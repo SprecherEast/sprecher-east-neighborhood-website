@@ -5,6 +5,7 @@
  * edit now loads much less than it did. The baseline numbers were measured on `main` before the
  * split with `npm run agent-context -- --for <file>`.
  */
+import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -12,6 +13,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
 import { loadedFor } from './agent-context.mjs'
+import { namedFiles } from './agent-context.testkit.mjs'
 import { GENERATED_DIR, buildRules, ruleName } from './agent-context-rules.mjs'
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -170,11 +172,28 @@ const WORK = {
       'src/app/(frontend)/sign-up/page.tsx',
       'src/app/(frontend)/next/seed/route.ts',
       '.github/scripts/robot-check-gate.sh',
+      'src/app/(frontend)/account/page.tsx',
+      'src/app/(frontend)/oauth/token/route.ts',
+      'src/platform/lib/fetchMetadata.ts',
+      'src/platform/lib/humanCheck.ts',
+      'src/platform/lib/clientIp.ts',
+      'src/platform/lib/slidingWindow.ts',
+      'src/platform/lib/readLimitedBody.ts',
+      'src/payload.config.protectedFields.test.ts',
+      'next.config.js',
+      '.env.local.example',
+      'ops/caddy-limits.sh',
     ],
     skips: ['src/modules/news/ui/PostCard.tsx', 'scripts/a.mjs', 'ops/deploy.sh'],
   },
   'security-dependencies.md': {
-    loads: ['package.json', 'package-lock.json', '.nsprc', '.github/dependabot.yml'],
+    loads: [
+      'package.json',
+      'package-lock.json',
+      '.nsprc',
+      '.github/dependabot.yml',
+      'scripts/audit-prod.mjs',
+    ],
     skips: [
       'src/modules/news/ui/PostCard.tsx',
       'src/modules/news/domain/scope.ts',
@@ -193,6 +212,7 @@ const WORK = {
       '.github/actions/preview-ssh/action.yml',
       '.github/scripts/preview-deploy.sh',
       'e2e/previewSeed.ts',
+      'ops/backup-db.mjs',
     ],
     skips: ['src/modules/news/ui/PostCard.tsx', 'ops/backup.sh', '.github/workflows/ci.yml'],
   },
@@ -288,5 +308,16 @@ describe('a typical edit loads much less than before the split', () => {
     )
     expect(security.map(({ rule }) => rule)).toEqual([ruleFor('security.md')])
     expect(security[0].tokens).toBeLessThan(1500)
+  })
+})
+
+describe('every file a part names loads that part', () => {
+  const tracked = execFileSync('git', ['ls-files'], { cwd: root, encoding: 'utf8' })
+    .split('\n')
+    .filter(Boolean)
+  it.each(Object.keys(WORK))('%s', (home) => {
+    const text = fs.readFileSync(path.join(root, GUIDELINES, home), 'utf8')
+    const missed = namedFiles(text, tracked).filter((file) => !isLoadedFor(home, file))
+    expect(missed).toEqual([])
   })
 })

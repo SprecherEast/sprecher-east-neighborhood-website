@@ -6,6 +6,7 @@
  * `npm run agent-context -- --for <file>` on the guidelines as they were when the split started
  * (the security guideline already split).
  */
+import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -13,6 +14,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
 import { loadedFor } from './agent-context.mjs'
+import { namedFiles } from './agent-context.testkit.mjs'
 import { GENERATED_DIR, buildRules, ruleName } from './agent-context-rules.mjs'
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -23,6 +25,7 @@ const read = (file) =>
 
 /** Each line of the old `docs/project.md` by a phrase, under the file that holds it now. */
 const INSTRUCTIONS = {
+  'project/gotchas-dates.md': ['Timezone: Configured via `SITE_TIMEZONE`'],
   'project.md': [
     'Project facts',
     'What the Sprecher East website runs on and',
@@ -234,7 +237,6 @@ const INSTRUCTIONS = {
     'Sign-in cookie is Secure in production: the',
     '"Keep me signed in" is our code, not a',
     'Open the site at exactly',
-    'Timezone: Configured via `SITE_TIMEZONE`',
   ],
 }
 
@@ -283,6 +285,9 @@ const WORK = {
   'project/environment.md': {
     loads: [
       '.env.local',
+      'src/environment.d.ts',
+      'src/platform/payload/generatePreviewPath.ts',
+      'src/app/(frontend)/next/preview/route.ts',
       'ops/environment.sh',
       'src/platform/email/emailAdapter.ts',
       '.github/workflows/deploy.yml',
@@ -305,8 +310,21 @@ const WORK = {
       'src/modules/accounts/use-cases/signUpResident.ts',
       'src/payload.config.ts',
       'src/platform/payload/roles.ts',
+      'src/modules/events/server.ts',
     ],
     skips: [UI, DOMAIN, 'scripts/a.mjs', 'ops/backup.sh', '.github/workflows/ci.yml'],
+  },
+  'project/gotchas-dates.md': {
+    loads: [
+      'src/modules/events/domain/thisWeek.ts',
+      'src/modules/events/use-cases/findEventsThisWeek.ts',
+      'src/modules/events/data/queries.ts',
+      'src/modules/accounts/domain/emailWhen.ts',
+      'src/modules/roadmap/domain/stats.ts',
+      'src/platform/lib/timezone.ts',
+      'src/app/(frontend)/events/page.tsx',
+    ],
+    skips: ['scripts/a.mjs', 'ops/backup.sh', '.github/workflows/ci.yml'],
   },
   'project/gotchas-site.md': {
     loads: [
@@ -402,5 +420,16 @@ describe('a typical edit loads much less than before the split', () => {
     expect(facts.map(({ rule }) => rule).sort()).toEqual(
       [ruleFor('project.md'), ruleFor('project/tooling.md')].sort(),
     )
+  })
+})
+
+describe('every file a part names loads that part', () => {
+  const tracked = execFileSync('git', ['ls-files'], { cwd: root, encoding: 'utf8' })
+    .split('\n')
+    .filter(Boolean)
+  it.each(Object.keys(WORK))('%s', (home) => {
+    const text = fs.readFileSync(path.join(root, DOCS, home), 'utf8')
+    const missed = namedFiles(text, tracked).filter((file) => !isLoadedFor(home, file))
+    expect(missed).toEqual([])
   })
 })

@@ -134,7 +134,7 @@ export function knowledgeProblems({ mapJson, files, noteExists, body }) {
   const uncovered = behavior.map((file) => file.filename).filter((path) => !covered.has(path))
   if (uncovered.length > 0 && docs.length === 0) {
     problems.push(
-      `This PR changes ${shown(uncovered)}, which can change behavior, and no note or doc changed with it. Update the one that describes it (a note, a guideline in \`docs/guidelines/\`, \`docs/project.md\`). ${howToFix(declared)}`,
+      `This PR changes ${shown(uncovered)}, which can change behavior, and no note or doc changed with it. Update the one that describes it (a note, a guideline in \`docs/guidelines/\`, \`docs/project.md\` or its parts in \`docs/project/\`). ${howToFix(declared)}`,
     )
   }
   return problems

@@ -23,7 +23,7 @@ Where this repo differs (the repo wins):
   require and lint enforces. The rule applies to third-party barrels (such as `lucide-react`).
 - `server-cache-lru`: don't add a cross-request cache in front of Payload. Content goes through
   Next's cache and is expired with `expireCacheTag()`, so drafts and restricted data never leak
-  and edits show up (see Known Gotchas in [`docs/project.md`](../../../docs/project.md)).
+  and edits show up (see Known Gotchas in [`docs/project/gotchas-cms.md`](../../../docs/project/gotchas-cms.md)).
 - `async-dependencies`: use `Promise.all` with plain promises; `better-all` is not a dependency.
 
 The code examples are upstream's, kept as they are: the "Documentation Is Code" rule doesn't

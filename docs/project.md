@@ -29,4 +29,5 @@ not loaded.
 | [Environment variables](project/environment.md)                       | Every variable, what it is for, and what is set at system level                                           |
 | [Hosting](project/hosting.md)                                         | The VPS, process manager, web server, analytics, backups, CI/CD, developer site, domains, connected tools |
 | [Gotchas in Payload and the CMS](project/gotchas-cms.md)              | Payload API and admin quirks, access and server-only code, cache tags, previews, agents and MCP           |
-| [Gotchas in Next.js, sign-in and the deploy](project/gotchas-site.md) | Build and deploy behavior, the proxy, sign-in cookies, the site address, timezone, audit exceptions       |
+| [Gotchas in Next.js, sign-in and the deploy](project/gotchas-site.md) | Build and deploy behavior, the proxy, sign-in cookies, the site address, audit exceptions                 |
+| [Gotchas with dates](project/gotchas-dates.md)                        | The site timezone and how day-only dates are made                                                         |
