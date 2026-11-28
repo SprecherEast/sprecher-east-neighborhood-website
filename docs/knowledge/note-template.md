@@ -20,6 +20,9 @@ looks like this: decision [0022](../architecture/decisions/0022-knowledge-note-s
   schedules are in the generated reference (`docs/reference/`): link it, never copy it.
 - Front matter holds the facts a program reads. `relationships` lists only what code and the
   reference cannot show; the scanner derives the rest from imports, links and the map.
+- Open with what the part holds, then link the note or file to read next (a Markdown link in the
+  paragraph under the title); a model that lands on the note learns where to go from it, and the
+  check fails a note whose opening links nowhere.
 - Every claim names the file or test it comes from, so a reader can check it and a reviewer can see
   when it goes stale. A path that doesn't exist is reported by the check (whether that fails the
   run is the state of its rule in the schema's `rules`).

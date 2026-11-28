@@ -6,7 +6,7 @@ import { GUARD_MESSAGES } from './guardMessages'
 
 /**
  * What every sign-up that passes the checks is told (#187). It never says whether an account
- * already uses the email (docs/guidelines/security.md), and it gives everyone the same hint about
+ * already uses the email (docs/guidelines/security-access.md), and it gives everyone the same hint about
  * resending, rather than saying when an address reached its cap (#289).
  */
 export const SIGN_UP_SENT = message('accounts.signUp.sent')

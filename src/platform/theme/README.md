@@ -8,7 +8,7 @@ relationships: []
 
 # Theme
 
-How the site's look is themed: where each colour and size token is named and valued, how a visitor's light or dark choice reaches the page, and how a theme adds a decoration. No content type or route is involved (a theme is chosen at build, not in the CMS), so the generated reference has nothing on it. Rules: [`nextjs-tailwind.md`](../../../docs/guidelines/nextjs-tailwind.md).
+How the site's look is themed: where each colour and size token is named and valued, how a visitor's light or dark choice reaches the page, and how a theme adds a decoration. No content type or route is involved (a theme is chosen at build, not in the CMS), so the generated reference has nothing on it. Rules: [`nextjs-tailwind.md`](../../../docs/guidelines/nextjs-tailwind.md). Read next: the [UI kit note](../ui/README.md), whose components use these tokens.
 
 ## How the pieces link
 

@@ -8,7 +8,7 @@ relationships: []
 
 # Seed
 
-Two things that fill an empty database: the demo seed (pages, posts, events, FAQ, resources, a contact form, placeholder pictures) that an admin runs in development, and the throwaway accounts of a pull request preview. In the CMS: it writes the same collections editors use, as a one-off; none of it is live content. A preview also copies the published site ([Preview copy](../../platform/payload/previewCopy/README.md)); the seed is what the rest of a preview starts from.
+Two things that fill an empty database: the demo seed (pages, posts, events, FAQ, resources, a contact form, placeholder pictures) that an admin runs in development, and the throwaway accounts of a pull request preview. In the CMS: it writes the same collections editors use, as a one-off; none of it is live content. A preview also copies the published site ([Preview copy](../../platform/payload/previewCopy/README.md)); the seed is what the rest of a preview starts from. Read next: [preview sign-in](../../../docs/process/preview-sign-in.md) for how a preview account is used, and the [accounts note](../../modules/accounts/README.md).
 
 ## How the pieces link
 
