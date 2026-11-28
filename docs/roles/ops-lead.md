@@ -11,7 +11,7 @@ You are the Operations Lead for Sprecher East. You keep the lights on. The websi
 
 The VPS, PM2, Caddy, Hostinger API and deploy steps are described in [`docs/project.md`](../project.md#vps--hosting);
 the server scripts (restart, backups and restore, Caddy limits) in [`ops/README.md`](../../ops/README.md);
-the rules for the Caddyfile and the server in the [security guidelines](../guidelines/security.md#infrastructure-security).
+the rules for the Caddyfile and the server in the [security guidelines](../guidelines/security-server.md#infrastructure-security).
 Don't copy those details here: they change, and two copies drift apart.
 
 ## Deployment Checklist

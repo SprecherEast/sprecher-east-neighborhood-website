@@ -1,0 +1,16 @@
+# Security: the server
+
+Part of the [security guidelines](security.md), split by topic so a task loads only the part its files need. The rules every change meets (packages, input, personal data, secrets) are in [`security.md`](security.md).
+
+## Infrastructure Security
+
+- SSH key-based auth only on VPS (no password auth)
+- Caddy handles SSL/TLS automatically when domain is configured
+- PM2 runs the app as a managed process (auto-restart on crash)
+- The VPS credentials are secrets of the GitHub environment `production`, which only runs from `main` (never in code; [where they live](../../ops/README.md#where-the-deploy-secrets-live))
+- **NEVER overwrite `/etc/caddy/Caddyfile`** — always read it first, then ADD new server blocks. The automated exceptions run by every deploy, each refusing any edit that changes more than its own: `ops/caddy-limits.sh` adds an `import` line inside the site blocks that proxy to the app (#124); `ops/caddy-https.sh` adds an HSTS `import` line to the domain's HTTPS block and a `redir` line to the site blocks that serve plain HTTP (#235); `ops/caddy-previews.sh` adds one top-level `import` line for the folder of pull request preview site blocks (#1072); `ops/install-umami.sh` adds one top-level `import` line for Umami's own site block, only after Umami's default admin password is replaced, and each deploy makes the route file it points at a closed 503 block (Caddy reloaded) unless both the Umami and database containers are running (#948)
+- Always back up before editing: `cp /etc/caddy/Caddyfile /etc/caddy/Caddyfile.bak`
+- Always validate before reloading: `caddy validate --config /etc/caddy/Caddyfile && systemctl reload caddy`
+- Live domains (`sprechereast.com`, `www.sprechereast.com`) must NEVER be removed from the Caddyfile
+- `ops/preview-caddy.sh` writes only files in the previews folder (`/etc/caddy/previews/`), never the Caddyfile (#1345)
+- `ops/developer-site.sh` (#1459, #1530) writes one more file in that folder, `developer.caddy`, the block for `dev.sprechereast.com`, and never the Caddyfile. It serves a folder of static files from `/var/www/sprecher-east-developer` with no proxy, no HSTS import and no form limits; the release's pages and Storybook showcase and then the folder are judged by `ops/developer-site-check.sh` (no link or hard link, no private-by-name file, nothing writable by anyone, no Google font host named in any file, and each font file in the theme's font folder present in the pages as `_next/static/media/<face with underscores>-<suffix>.woff2` and in the Storybook showcase as `<face>-<hash>.woff2`, since Storybook's own Nunito Sans files are in every build) before it is served. The folder must not be inside or above production's, a preview's or Caddy's, the block file is always `developer.caddy` in the previews' folder, and the block goes through the same validate, rename, reload and put-back as a preview's (`caddy_place_block` in `ops/caddy-block-lib.sh`, every step checked, under the shared lock). Its failure is a warning and never fails or rolls back the production deploy. The folder's pages are the static export of the separate `developer/` project (#1530), so the site's own app holds no route for them.

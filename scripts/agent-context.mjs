@@ -15,6 +15,7 @@
  *
  *   node scripts/agent-context.mjs            check: the maps are sound, the budget holds
  *   node scripts/agent-context.mjs --write    build the copies, then check
+ *   node scripts/agent-context.mjs --for FILE  what loads when the work touches FILE, and its size
  */
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -32,7 +33,7 @@ import {
   trackedFiles,
   writeRules,
 } from './agent-context-rules.mjs'
-import { frontmatterText } from './frontmatter.mjs'
+import { frontmatterText, parseFrontmatter } from './frontmatter.mjs'
 
 // The parsers live in a module with no packages, so `PR Policy` can import them (#737)
 export { globToRegExp, parseKnowledgeMap, parseLoadMap }
@@ -102,6 +103,20 @@ export function startupFiles(read, rules) {
 }
 
 /**
+ * The path-scoped rules that load when the work touches `file`, with their token counts, largest
+ * first (#1590). `rules` is the Map `buildRules` returns. This is what a task pays beyond the first
+ * layer, so a split of a large guideline can be measured, not estimated.
+ */
+export function loadedFor(rules, file) {
+  return [...rules]
+    .filter(([, text]) =>
+      (parseFrontmatter(text).paths ?? []).some((glob) => globToRegExp(glob).test(file)),
+    )
+    .map(([rule, text]) => ({ rule, tokens: countTokens(text) }))
+    .sort((a, b) => b.tokens - a.tokens)
+}
+
+/**
  * All problems with the load maps and the budget, as messages. Writes the rules if asked. The rules
  * are build output (#1593): nothing compares them with a committed copy, and the budget counts the
  * rules the maps produce, whether or not they are on disk yet.
@@ -126,6 +141,17 @@ export function run(root, { write = false, budgetTokens = BUDGET_TOKENS } = {}) 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
   const write = process.argv.includes('--write')
+  const forFile = process.argv.indexOf('--for')
+  if (forFile !== -1) {
+    const { rules } = buildRules(root)
+    for (const file of process.argv.slice(forFile + 1)) {
+      const loads = loadedFor(rules, file)
+      for (const { rule, tokens } of loads) console.log(`${String(tokens).padStart(6)}  ${rule}`)
+      const total = loads.reduce((sum, { tokens }) => sum + tokens, 0)
+      console.log(`${String(total).padStart(6)} tokens loaded for ${file}`)
+    }
+    process.exit(0)
+  }
   const { problems, loaded, total, lines } = run(root, { write })
   const row = (tokens, lineCount, label) =>
     console.log(

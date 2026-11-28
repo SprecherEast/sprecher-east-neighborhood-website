@@ -122,5 +122,5 @@ Payload v3 rich text should support:
 ## Admin User Setup
 
 - Primary admin: provided at task time, never stored in the repo
-- Roles and what each may do: [`security.md`](../guidelines/security.md#when-handling-auth-and-sessions)
+- Roles and what each may do: [`security-access.md`](../guidelines/security-access.md#when-handling-auth-and-sessions)
   (`admin`, `editor`, `guest`, `resident`, `agent`)

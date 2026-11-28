@@ -71,7 +71,7 @@ It is an unofficial, AI-assisted initiative (ground rules in [`AGENTS.md`](../AG
   setting "Automatically delete head branches", #1358). Turn it off by setting `delete_branch_on_merge`
   to false in the repository settings
 - **Caddy config**: `/etc/caddy/Caddyfile`. Rules for editing it (never overwrite, back up,
-  validate) are in [`guidelines/security.md`](guidelines/security.md#infrastructure-security)
+  validate) are in [`guidelines/security-server.md`](guidelines/security-server.md#infrastructure-security)
 - **Developer site** (#1459, #1530): `dev.sprechereast.com` serves the developer pages for the people building the
   site: the developer home page at `/`, the component showcase at `/showcase/` and, until #1541 removes it, the
   Storybook showcase at `/storybook/` (the system map, #1446, joins them). The pages are a second small Next.js
