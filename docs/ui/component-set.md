@@ -80,7 +80,7 @@ Each component's examples, the source of the showcase, are described in the
 
 Two parts of the set differed from rules already written down. Both are settled (#426):
 
-1. **Card looks.** Kept as they were, with the card rules in [`ui-ux-design.md`](../guidelines/ui-ux-design.md#card-design); the decision is in the [cards and layout note](../../src/platform/ui/cards-layout/README.md).
+1. **Card looks.** Kept as they were, with the card rules in [`ui-ux-components.md`](../guidelines/ui-ux-components.md#card-design); the decision is in the [cards and layout note](../../src/platform/ui/cards-layout/README.md).
 2. **Plain props for blocks and heroes.** Decided from established practice, as the owner asked:
    [decision 0013](../architecture/decisions/0013-cms-content-through-mappers.md). Blocks and
    heroes take plain typed props, built by a `to…Props` mapper in the module's `data/`, and
