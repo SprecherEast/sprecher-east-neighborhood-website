@@ -1,6 +1,6 @@
 # Security: access control and sign-in
 
-Part of the [security guidelines](security.md), split by topic so a task loads only the part its files need. The rules every change meets (packages, input, personal data, secrets) are in [`security.md`](security.md).
+Part of the [security guidelines](security.md), split by topic so a task loads only the part its files need. The rules every change meets (packages, input, personal data, secrets) are in [`security.md`](security.md). The rules here bind the same way: they are what to follow during development.
 
 ## When handling auth and sessions
 

@@ -144,7 +144,8 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
   const forFile = process.argv.indexOf('--for')
   if (forFile !== -1) {
     const { rules } = buildRules(root)
-    for (const file of process.argv.slice(forFile + 1)) {
+    const files = process.argv.slice(forFile + 1).filter((arg) => !arg.startsWith('--'))
+    for (const file of files) {
       const loads = loadedFor(rules, file)
       for (const { rule, tokens } of loads) console.log(`${String(tokens).padStart(6)}  ${rule}`)
       const total = loads.reduce((sum, { tokens }) => sum + tokens, 0)
