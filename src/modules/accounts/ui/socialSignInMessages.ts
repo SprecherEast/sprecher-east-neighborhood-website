@@ -3,7 +3,7 @@ import { GUARD_MESSAGES } from './guardMessages'
 
 /**
  * What `/login` says after a sign-in with Google that didn't open an account (#188).
- * Fixed texts only, never the provider's error (docs/guidelines/security-access.md).
+ * Fixed texts only, never the provider's error (docs/guidelines/security.md).
  */
 export const SOCIAL_SIGN_IN_MESSAGES: Record<SocialSignInFailure, string> = {
   failed:

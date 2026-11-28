@@ -19,7 +19,7 @@ const guard = createRequestGuard('Sign-up', SIGN_UP_LIMITS)
  * limits and the robot check (decision 0007); none of them depends on the email. Then every
  * request gets the same answer: an email an account already uses is refused by Payload and
  * answered like a new one, and a failure is logged rather than shown, as for a reset link (#269),
- * so no answer says whether an account exists (docs/guidelines/security-access.md).
+ * so no answer says whether an account exists (docs/guidelines/security.md).
  *
  * When that account isn't verified yet, its link is sent again, up to the resend cap (#289),
  * after the answer, so the reply takes no longer for it.

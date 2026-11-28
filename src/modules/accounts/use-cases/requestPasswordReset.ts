@@ -17,7 +17,7 @@ const guard = createRequestGuard('Password reset request', RESET_REQUEST_LIMITS)
  * Emails a reset link if an account uses the email (#269). First the limits and the robot check
  * (#282); none of them depends on the email. Then the answer comes back at once and Payload runs
  * after the response (Next's `after()`), so an existing and an unknown email answer in the same
- * time, and the same way even when sending fails (docs/guidelines/security-access.md). A failure is
+ * time, and the same way even when sending fails (docs/guidelines/security.md). A failure is
  * logged instead.
  */
 export async function requestPasswordReset(
