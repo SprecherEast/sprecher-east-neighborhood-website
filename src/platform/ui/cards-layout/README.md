@@ -24,7 +24,7 @@ The plain building blocks of a page. Props, variants and where each is used: [ca
 
 ## Rules and the tests that protect them
 
-- **Card looks (#426).** The owner kept today's looks (2026-10-26, Claude Code session): the `elevated`, `outline`, `muted`, `tinted` and `accent` variants and the compact `padding: sm` (`p-4`). The card rules in [`ui-ux-design.md`](../../../../docs/guidelines/ui-ux-design.md#card-design) now say so.
+- **Card looks (#426).** The owner kept today's looks (2026-10-26, Claude Code session): the `elevated`, `outline`, `muted`, `tinted` and `accent` variants and the compact `padding: sm` (`p-4`). The card rules in [`ui-ux-design.md`](../../../../docs/guidelines/ui-ux-components.md#card-design) now say so.
 
 ## Boundaries
 
