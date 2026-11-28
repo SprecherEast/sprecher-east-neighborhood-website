@@ -32,7 +32,8 @@ architecture, test-driven development and similar bounds.
 5. **Test first.** A rule, guard, mapper, hook or component behaviour starts as a failing test,
    then the code ([`write-code`](../../.agents/skills/write-code/SKILL.md) §4). A bug fix starts
    with the test that reproduces it. A new shared component comes with its test, an axe check, its
-   gallery entry and its row in `docs/ui/component-set.md`.
+   gallery entry and a note of its own (a `feature` note in its own folder with its own map
+   entry, never a row or paragraph in a shared file; [component set](../ui/component-set.md)).
 6. **Self-review before every PR.** Run the [`self-review`](../../.agents/skills/self-review/SKILL.md)
    skill on the final diff, and again after any later push. Record it in the PR's
    **Self-review** section: for reuse, quality, efficiency, guidelines and visual design, what was

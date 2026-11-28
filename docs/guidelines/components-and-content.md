@@ -30,7 +30,9 @@ Which of these applies is a routine technical call: make it, and note it on the 
 
 ## Key Reusable Components
 
-The full list of shared components, with their variants and props, is
+Each shared component's behavior and rules are in its own note under `src/platform/ui/`, listed in
+the [knowledge index](../knowledge/index.md), the props and variants are in the generated
+[reference](../reference/components/README.md) (`npm run docs:generate`), the rules for every component are in
 [`docs/ui/component-set.md`](../ui/component-set.md), and the code is in `src/platform/ui/`. This
 table names only the ones used most.
 
