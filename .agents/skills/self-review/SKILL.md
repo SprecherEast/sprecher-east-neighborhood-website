@@ -64,7 +64,7 @@ each; otherwise do them one after another.
    [`vercel-react-best-practices`](../vercel-react-best-practices/SKILL.md) (waterfalls, bundle
    size, server-side work, data sent to client components).
 8. **Public pages stay fast:** a change to a public page, a query or what ships to the browser
-   follows [Fast by default](../../../docs/guidelines/development.md#fast-by-default-public-pages-first),
+   follows [Fast by default](../../../docs/guidelines/development-ui.md#fast-by-default-public-pages-first),
    and a number it moves is explained in the PR.
 
 ### Visual design
@@ -81,7 +81,7 @@ treatment: follow [`visual-design-review`](../visual-design-review/SKILL.md).
    (the generated pages in `docs/reference/` are built, not committed, and never count); for a path the map doesn't list, in the doc that
    describes it (a guideline, the setup notes, a skill). None: update it in this PR. A module with
    no note yet needs none. Run `npm run docs:generate` to read a content type's page.
-3. Nothing changed? Check the PR's `Behavior change: none` reason is true of the diff ([how to decide](../../../docs/guidelines/development.md#documentation-follows-behavior)).
+3. Nothing changed? Check the PR's `Behavior change: none` reason is true of the diff ([how to decide](../../../docs/guidelines/development-docs.md#documentation-follows-behavior)).
 4. A change to `docs/knowledge/map.json` can drop a module from the check: say why in the PR.
 5. Run `npm run knowledge:check -- --body-file <your draft description>` on the committed diff. It applies the rule CI applies, so a missing note shows now and not after the pull request opens. Fix what it reports; a pass here is advisory and CI decides, and is not a reason to skip step 3. Compare against the pull request's real base after fetching it (`--base`), which for a pull request in a stack is the pull request below.
 6. Read the diff against each note it maps to, and flag only a claim in the note that the diff makes false, with the sentence and the line that contradicts it. Nothing to update is a valid answer: do not rewrite a note that is still true, or touch a note only because the folder changed. Beyond what steps 1 and 2 require, do not add detail the note did not carry. This read is not a CI check and does not fail the pull request on its own, but a note the diff makes false still breaches guard rail 9: fix it in this pull request.

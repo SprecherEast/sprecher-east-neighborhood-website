@@ -127,7 +127,7 @@ change: [decision 0019](../../../docs/architecture/decisions/0019-knowledge-laye
 ## 2d. Check the browser tests (UI changes)
 
 The `End-to-end tests` job runs on a UI change by itself
-([`development.md`](../../../docs/guidelines/development.md#visual-qa-is-mandatory-for-uiux-changes)); read
+([`development-ui.md`](../../../docs/guidelines/development-ui.md#visual-qa-is-mandatory-for-uiux-changes)); read
 its "End-to-end gate" summary in the job log for the decision and the files that counted.
 
 1. **Exemption.** If the description holds `End-to-end exemption: <reason>` (anything but `none` or
@@ -184,7 +184,7 @@ its "End-to-end gate" summary in the job log for the decision and the files that
   follow [`vercel-composition-patterns`](../vercel-composition-patterns/SKILL.md). This repo's own
   rules come first where they differ (#424).
 - **Fast by default:** a change to a public page, a query or what ships to the browser follows
-  [Fast by default](../../../docs/guidelines/development.md#fast-by-default-public-pages-first).
+  [Fast by default](../../../docs/guidelines/development-ui.md#fast-by-default-public-pages-first).
   A number the PR moves is explained, and a budget changed without its reason is **Changes
   requested**. A performance check that fires gets a verdict in the review: right, false alarm, or
   a miss when a speed change was not flagged.
