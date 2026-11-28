@@ -1,7 +1,7 @@
 # Frontend patterns: backdrops and glass
 
 Part of the [frontend pattern library](README.md): frosted glass, photo backdrops, and which placeholder photo goes where. Snippets are templates: adapt
-them to the component, and hold them to [the same standards as production code](../development.md#documentation-is-code).
+them to the component, and hold them to [the same standards as production code](../development-docs.md#documentation-is-code).
 
 ## Glassmorphism Components
 
