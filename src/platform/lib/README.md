@@ -8,7 +8,7 @@ relationships: []
 
 # Shared helpers
 
-The pure, framework-free helpers every module and the UI kit use (`src/platform/lib/`). Nothing here calls Payload, React or the network (types only, and one pure string helper from Payload's shared entry), so the browser, a module's `domain/` and the proxy may all import it. It holds no CMS content; it holds the rules behind the numbers, dates, messages and limits the other notes name. Content shapes such as `RichTextValue` and `ImageRef` are types only (`content.ts`).
+The pure, framework-free helpers every module and the UI kit use (`src/platform/lib/`). Nothing here calls Payload, React or the network (types only, and one pure string helper from Payload's shared entry), so the browser, a module's `domain/` and the proxy may all import it. It holds no CMS content; it holds the rules behind the numbers, dates, messages and limits the other notes name. Content shapes such as `RichTextValue` and `ImageRef` are types only (`content.ts`). Read next: [shared Payload code](../payload/README.md) for the CMS side, [platform services](../service/README.md) for email and the wrapper, and the module notes in the [knowledge index](../../../docs/knowledge/index.md) for the rules these helpers back.
 
 ## How the pieces link
 

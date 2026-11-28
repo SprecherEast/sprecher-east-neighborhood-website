@@ -43,7 +43,7 @@ describe('checkKnowledge', () => {
     const empty = JSON.stringify([{ note: NOTE_PATH, paths: ['src/modules/nothing/**'] }])
     expect(rules({ map: empty })).toEqual(['NOTE-NO-CODE'])
     const bare = goodNote(undefined, '# Demo\n\nWhat it is.\n\n## Behaviors and events\n\n- x\n')
-    expect(rules({ texts: { [NOTE_PATH]: bare } })).toEqual(['NOTE-NO-CODE'])
+    expect(rules({ texts: { [NOTE_PATH]: bare } })).toEqual(['NOTE-NO-CODE', 'NOTE-TITLE'])
   })
 
   it('INDEX-DRIFT: fails a line that differs from the note, a missing line and a stale one', () => {

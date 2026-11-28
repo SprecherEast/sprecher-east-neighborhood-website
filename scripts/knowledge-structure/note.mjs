@@ -37,6 +37,7 @@ export const FENCE = /^\s*(```|~~~)/
  * A note as `{ hasFrontmatter, error, data, title, purposeLines, sections, body, bodyLines }`.
  * `data` keeps the fields in the order written. The body starts after the front matter, and
  * `sections` are its level 2 headings (with their line in the body), code fences skipped;
+ * `purpose` is the text a reader sees between the title and the first section;
  * `emptySections` are the headings with no words a reader sees under them (before the next heading
  * or the end): a rule, an empty list marker, a table border or a bare tag is no words, while a
  * deeper heading or a code block counts as something.
@@ -62,6 +63,7 @@ export function parseNote(markdown) {
   note.sections = []
   note.emptySections = []
   note.purposeLines = 0
+  const purpose = []
   let fenced = false
   let inComment = false
   let written = true
@@ -87,10 +89,13 @@ export function parseNote(markdown) {
       note.sections.push({ heading: heading[1].trim(), line: index + 1 })
     } else {
       if (hasWords(visible.text)) written = true
-      if (note.sections.length === 0 && visible.text.trim() && !visible.text.startsWith('#'))
+      if (note.sections.length === 0 && visible.text.trim() && !visible.text.startsWith('#')) {
         note.purposeLines++
+        purpose.push(visible.text.trim())
+      }
     }
   })
   closeSection()
+  note.purpose = purpose.join('\n')
   return note
 }

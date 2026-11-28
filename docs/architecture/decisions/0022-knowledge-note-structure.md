@@ -62,6 +62,8 @@ its cap. Owner direction this rests on (recorded on #1446 and #1460):
    `/` (a link only) from the repository root. A bare link such as `[x](page.tsx)` is treated like
    an abbreviation, and a link to a folder or to a file with no known extension is not examined. A
    backticked `/x` or `@/x` is a route or an alias and is not checked.
+   The purpose paragraph under the title must hold a Markdown link to a file, the note or file to
+   read next (#1590); a link in a comment or under a section does not count.
    An HTML comment, on one line or across several, is not text a reader sees: a line of only
    comments is not a purpose paragraph, text next to a comment is, and a heading inside one is not a
    section. The body still starts with the level 1 title: a comment before it is not allowed.

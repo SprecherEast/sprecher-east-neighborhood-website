@@ -8,7 +8,7 @@ relationships: []
 
 # Platform services
 
-Five small shared areas that talk to the outside or shape what a page says about itself: `email/` (SMTP), `turnstile/` (the robot check), `analytics/` (the visit counter), `seo/` (metadata and search-engine rules) and `service/` (the wrapper every use case and action runs in). No CMS content; their settings are environment variables. Pure helpers are in [shared helpers](../lib/README.md).
+Five small shared areas that talk to the outside or shape what a page says about itself: `email/` (SMTP), `turnstile/` (the robot check), `analytics/` (the visit counter), `seo/` (metadata and search-engine rules) and `service/` (the wrapper every use case and action runs in). No CMS content; their settings are environment variables. Pure helpers are in [shared helpers](../lib/README.md). Read next: [shared Payload code](../payload/README.md) for access and hooks, and [architecture](../../../docs/architecture/README.md) for where use cases and actions live.
 
 ## How the pieces link
 

@@ -22,7 +22,7 @@ The files that put the modules together. The root layout, home page, error and n
 
 - **The proxy runs before any page and answers 404 for a malformed paging address** (`/posts/page/zz`, `/events/list/x/1`, a category slug with the wrong shape), because Next would otherwise cache the 404 and a flood of junk URLs could grow the page cache without limit (#119); `/events?category=<slug>` redirects to the category's own page; the admin's Forgot and Verify pages redirect to the site's (`src/proxy.ts`).
 - **The sitemap is rendered on request** and each list stays in the data cache until a save expires its tag, or 10 minutes, since a scheduled publish runs outside a request and cannot expire tags (`sitemap.ts`, decision 0011, #141).
-- **`next build` skips the type check** (`typescript.ignoreBuildErrors` in `next.config.js`; CI's `tsc --noEmit` does it), so a green build proves nothing about types; stated in [`docs/project.md`](../../docs/project.md).
+- **`next build` skips the type check** (`typescript.ignoreBuildErrors` in `next.config.js`; CI's `tsc --noEmit` does it), so a green build proves nothing about types; stated in [project gotchas](../../docs/project/gotchas-site.md).
 - **The home page re-renders every 10 minutes** (`page.tsx`); a failure of the layout itself shows `global-error.tsx`, which brings its own `<html>` and shows no error text (#521).
 - **The OAuth discovery documents answer under `/.well-known/`** through `rewrites` in `next.config.js` (the routes live under `/oauth/discovery/`, owned by the [agents](../modules/agents/README.md) note), and the config lists the OAuth clients and tokens collections (`next.config.js`; `src/app/wellKnownRewrites.test.ts`). Only the protected-resource document's path for the MCP address is served (RFC 9728 ties a document to the resource whose path it carries). The two connection pages, `/oauth/authorize` (reads no session) and `/oauth/approve`, and `/oauth/token` are the agents note's too (`src/app/(frontend)/oauth/`).
 - **The developer pages are not part of this app** (#1530): `dev.sprechereast.com` serves the static export of the separate project in `developer/` (its own `next.config.mjs`, `output: 'export'`, built by `npm run developer:build` from the UI kit, theme and fonts), so this app holds no route for them (nothing on `sprechereast.com` or a preview serves them); they cannot read Payload; how they are built and published is in [`ops/developer-site.md`](../../ops/developer-site.md).
@@ -48,4 +48,4 @@ The files that put the modules together. The root layout, home page, error and n
 
 ## Known gaps
 
-- `src/environment.d.ts` types the environment variables by hand; the full list of variables is in [`docs/project.md`](../../docs/project.md).
+- `src/environment.d.ts` types the environment variables by hand; the full list of variables is in [environment variables](../../docs/project/environment.md).
