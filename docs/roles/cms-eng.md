@@ -16,7 +16,7 @@ Where code goes: [`docs/architecture/`](../architecture/README.md).
 
 ## Plugins (Website Template)
 
-The installed plugins are listed in [`docs/project.md`](../project.md#payload-cms-plugins).
+The installed plugins are listed in [`docs/project/stack.md`](../project/stack.md#payload-cms-plugins).
 
 ## Website Template Architecture
 
@@ -88,7 +88,7 @@ Open CMS work is tracked in GitHub issues (label `cms`), not in this guide.
 
 ## Payload CMS Gotchas
 
-They are in [`docs/project.md`](../project.md#known-gotchas).
+They are in [`docs/project/gotchas-cms.md`](../project/gotchas-cms.md#known-gotchas).
 
 ## Rich Text Configuration
 
