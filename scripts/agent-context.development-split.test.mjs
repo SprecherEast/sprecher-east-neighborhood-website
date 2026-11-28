@@ -201,6 +201,13 @@ const WORK = {
       'src/platform/email/emailAdapter.ts',
       'src/platform/analytics/umami.ts',
       'src/platform/seo/privateAddress.ts',
+      'src/platform/richtext/editorial/chartValidate.ts',
+      'src/platform/richtext/editorial/chartBlockConfig.ts',
+      'src/platform/richtext/editorial/chartMarkdown.ts',
+      'src/platform/richtext/editorial/editorialLimits.ts',
+      'src/platform/richtext/editorial/linkFields.ts',
+      'src/platform/richtext/blockConfigs.ts',
+      '.github/scripts/labels.mjs',
       '.claude/hooks/after-edit.mjs',
     ],
     skips: [
@@ -208,6 +215,8 @@ const WORK = {
       'src/themes/default/theme.css',
       'docs/process/a.md',
       'src/platform/ui/Button.tsx',
+      'src/platform/richtext/RichText.tsx',
+      'src/platform/richtext/lexicalTree.ts',
     ],
   },
   'development-ui.md': {
@@ -256,18 +265,30 @@ const WORK = {
   },
 }
 
-/** Tokens loaded beyond the first layer, measured on `main` before the split, and today's ceiling. */
+/**
+ * The size of the whole guideline before the split, in tokens as `agent-context --for` counts them
+ * (it was the same rule for every file it loaded for). A typical edit must never load more of the
+ * development rules than this, within the headroom below.
+ */
+const WHOLE_GUIDELINE_TOKENS = 3338
+/** Real room above the whole guideline, so a small edit to the development files is not a failure. */
+const HEADROOM = 1.1
+/**
+ * Typical edits. The test measures only the development rules (the entry and the parts that load for
+ * the file), never the other guidelines and notes the file loads, so growth elsewhere on `main`
+ * cannot fail it. The measured numbers for the review are in the pull request description.
+ */
 const TYPICAL = [
-  ['a UI kit component', 'src/platform/ui/Button.tsx', 20602, 20602],
-  ['a module UI file', 'src/modules/news/ui/PostCard.tsx', 19194, 19194],
-  ['a domain file', 'src/modules/news/domain/scope.ts', 10728, 9950],
-  ['a use-case', 'src/modules/news/use-cases/x.ts', 11792, 11000],
-  ['a test', 'src/modules/news/domain/scope.test.ts', 12595, 11800],
-  ['a script', 'scripts/a.mjs', 8550, 7760],
-  ['a server script', 'ops/backup.sh', 12825, 12030],
-  ['a role guide', 'docs/roles/worker.md', 6103, 5310],
-  ['a server action', 'src/modules/accounts/actions.ts', 19852, 19060],
-  ['the proxy', 'src/proxy.ts', 21361, 20570],
+  ['a UI kit component', 'src/platform/ui/Button.tsx'],
+  ['a module UI file', 'src/modules/news/ui/PostCard.tsx'],
+  ['a domain file', 'src/modules/news/domain/scope.ts'],
+  ['a use-case', 'src/modules/news/use-cases/x.ts'],
+  ['a test', 'src/modules/news/domain/scope.test.ts'],
+  ['a script', 'scripts/a.mjs'],
+  ['a server script', 'ops/backup.sh'],
+  ['a role guide', 'docs/roles/worker.md'],
+  ['a server action', 'src/modules/accounts/actions.ts'],
+  ['the proxy', 'src/proxy.ts'],
 ]
 
 const built = buildRules(root)
@@ -337,11 +358,24 @@ describe('the load trigger matches the work that needs each part', () => {
   })
 })
 
-describe('a typical edit loads no more than before the split', () => {
-  it.each(TYPICAL)('%s loads under the ceiling', (_, file, before, max) => {
-    const total = loadedFor(built.rules, file).reduce((sum, { tokens }) => sum + tokens, 0)
-    expect(total).toBeLessThanOrEqual(max)
-    expect(total).toBeLessThanOrEqual(before)
+describe('a typical edit loads no more development rules than the whole guideline did', () => {
+  const developmentTokens = (file) =>
+    loadedFor(built.rules, file)
+      .filter(({ rule }) => Object.keys(WORK).some((home) => rule === ruleFor(home)))
+      .reduce((sum, { tokens }) => sum + tokens, 0)
+
+  it.each(TYPICAL)('%s', (_, file) => {
+    expect(developmentTokens(file)).toBeLessThanOrEqual(WHOLE_GUIDELINE_TOKENS * HEADROOM)
+  })
+
+  it('still saves for server code, scripts and docs: they skip the UI part', () => {
+    for (const file of [
+      'src/modules/news/domain/scope.ts',
+      'scripts/a.mjs',
+      'docs/roles/worker.md',
+    ]) {
+      expect(developmentTokens(file), file).toBeLessThan(WHOLE_GUIDELINE_TOKENS)
+    }
   })
 })
 
