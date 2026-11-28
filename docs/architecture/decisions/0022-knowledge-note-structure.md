@@ -52,7 +52,9 @@ its cap. Owner direction this rests on (recorded on #1446 and #1460):
    file belongs to one note. The sync check, the Claude Code hook and the generated path-scoped
    rules all honour it. Claude Code's `paths` has no exclude, so a parent's generated rule lists
    the folders and files it keeps; adding a file to such a parent's folder means running
-   `npm run agent-context -- --write`.
+   `npm run agent-context -- --write`. Where a parent would keep a whole folder, it lists only the
+   files it keeps instead of `**` plus excludes, so adding a note edits no other entry: the UI kit
+   does this, with one feature note per component or small group (#1602).
 6. **The check** (`scripts/knowledge-structure/`, a step of the `Knowledge sync` job, required
    without a ruleset change) enforces the schema and the rules in its `rules` list, each with a
    state. A relationship target is an exact repository-relative path. A link or a backticked

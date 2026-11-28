@@ -177,20 +177,20 @@ impossible; the judgment stays with the author and the reviewer.
 Every `.md` under `docs/` (except `docs/knowledge/`, which this record creates) and every
 `README.md` under `src/`, checked on 2026-11-06 at `aa0bd3d`:
 
-| Files                                                                                           | Verdict                                                                                                                 |
-| ----------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `architecture/README.md`, `conventions.md`, `glossary.md`, `agent-access.md`, `review-queue.md` | Keep. The notes link to them                                                                                            |
-| `architecture/data-model.md`                                                                    | Keep the reasons, relations and hooks; its field lists are replaced by the reference (#714)                             |
-| `architecture/decisions/` (0001 to 0018, and the index)                                         | Keep, as history of reasons                                                                                             |
-| `guidelines/` (12 files and `frontend-patterns/`, 5 files)                                      | Keep. They load by path since #144. Open drift: #279, #517, #531                                                        |
-| `process/`, `product/`, `project.md`                                                            | Keep                                                                                                                    |
-| `roles/` (README and 12 guides)                                                                 | Keep; they become skills in #695. Open drift: #158, #366                                                                |
-| `ui/component-set.md`                                                                           | Keep its rules and decided choices; its props tables are replaced by the reference (#718)                               |
-| `ui/component-set-modules.md`, `ui/data-types.md`                                               | Fold into the module notes (#715, #719), then mark as dated snapshots                                                   |
-| `ui/inventory.md`, `evidence.md`, the three `elements-*.md`, `screenshots/`                     | Keep as the dated snapshot they already say they are (`e887427`); routes move to the reference (#718). Open drift: #495 |
-| `memory/` (`MEMORY.md`, `progress.md`, `next-session-plan.md`, `vps.md`, `retro/sprint-2.md`)   | History. Two already say so; the other three get the same line (#725)                                                   |
-| `custom-skill-proposal.md`, `sprint-2-tasks.md`, `sprint-3-backlog.md` (Feb–Mar 2026)           | History: move into `memory/` with the same line (#725)                                                                  |
-| `src/modules/README.md`, `src/platform/README.md`                                               | Keep as the folder entry; they link to the notes. Both miss areas (#725)                                                |
+| Files                                                                                           | Verdict                                                                                                                                |
+| ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `architecture/README.md`, `conventions.md`, `glossary.md`, `agent-access.md`, `review-queue.md` | Keep. The notes link to them                                                                                                           |
+| `architecture/data-model.md`                                                                    | Keep the reasons, relations and hooks; its field lists are replaced by the reference (#714)                                            |
+| `architecture/decisions/` (0001 to 0018, and the index)                                         | Keep, as history of reasons                                                                                                            |
+| `guidelines/` (12 files and `frontend-patterns/`, 5 files)                                      | Keep. They load by path since #144. Open drift: #279, #517, #531                                                                       |
+| `process/`, `product/`, `project.md`                                                            | Keep                                                                                                                                   |
+| `roles/` (README and 12 guides)                                                                 | Keep; they become skills in #695. Open drift: #158, #366                                                                               |
+| `ui/component-set.md`                                                                           | Keep its rules for every component; props tables are replaced by the reference (#718), each component's entry has its own note (#1602) |
+| `ui/component-set-modules.md`, `ui/data-types.md`                                               | Fold into the module notes (#715, #719), then mark as dated snapshots                                                                  |
+| `ui/inventory.md`, `evidence.md`, the three `elements-*.md`, `screenshots/`                     | Keep as the dated snapshot they already say they are (`e887427`); routes move to the reference (#718). Open drift: #495                |
+| `memory/` (`MEMORY.md`, `progress.md`, `next-session-plan.md`, `vps.md`, `retro/sprint-2.md`)   | History. Two already say so; the other three get the same line (#725)                                                                  |
+| `custom-skill-proposal.md`, `sprint-2-tasks.md`, `sprint-3-backlog.md` (Feb–Mar 2026)           | History: move into `memory/` with the same line (#725)                                                                                 |
+| `src/modules/README.md`, `src/platform/README.md`                                               | Keep as the folder entry; they link to the notes. Both miss areas (#725)                                                               |
 
 New contradictions found while checking, filed as #725: `docs/project.md`'s folder tree misses the
 `verification` module and `platform/service`; `src/modules/README.md` misses `agents` and

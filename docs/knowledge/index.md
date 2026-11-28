@@ -14,7 +14,23 @@ Notes load when the work touches their files ([0019](../architecture/decisions/0
 - [Accounts](../../src/modules/accounts/README.md): sign-up, sign-in (password, Google, passkeys), resets, limits.
 - [Site navigation](../../src/modules/site/navigation/README.md): header, footer, forum link, redirects.
 - [UI kit](../../src/platform/ui/README.md): shared components; raw tags banned outside.
-- [Charts and data displays](../../src/platform/ui/chart/README.md): charts, heat map, breakdown.
+- [Buttons and links](../../src/platform/ui/actions/README.md): buttons, button row, links, skip link, text divider, brand logos, segmented control.
+- [Article pages](../../src/platform/ui/article-pages/README.md): post and event page header, meta bar, featured image, breadcrumbs, related links.
+- [Badges](../../src/platform/ui/badges/README.md): badge sizes, press behavior, certainty and cancelled marks.
+- [Cards and layout](../../src/platform/ui/cards-layout/README.md): cards, sections, text styles, empty state and plain layout parts.
+- [Dialogs and menus](../../src/platform/ui/dialogs/README.md): dialog, route dialog and header menu.
+- [Disclosure](../../src/platform/ui/disclosure/README.md): the open-and-close box, its looks and its scrolling.
+- [Form fields](../../src/platform/ui/form-fields/README.md): fields, form, money input, shared control box.
+- [Maps, figures and zoom](../../src/platform/ui/maps-figures-zoom/README.md): pictures, captions, credits, enlarge dialog and the map embed.
+- [Toast, alerts and progress](../../src/platform/ui/notices/README.md): toast, alert tones, dismissible notice, progress bar.
+- [Page behaviors](../../src/platform/ui/page-behaviors/README.md): version check, load more, admin bar, live preview.
+- [Photo surfaces](../../src/platform/ui/photo-surfaces/README.md): faded photo backdrops and the frosted glass panel.
+- [Showcase](../../src/platform/ui/showcase/README.md): Storybook, the native showcase and the examples files.
+- [Switch](../../src/platform/ui/switch/README.md): the on-or-off switch and its field.
+- [Tabs and page menu](../../src/platform/ui/tabs/README.md): tabs with their own links, and the On this page menu.
+- [Charts and data displays](../../src/platform/ui/chart/README.md): charts, breakdown, legends.
+- [Share bill and strip](../../src/platform/ui/chart/shares/README.md): the bill receipt, share strip and bar track.
+- [Activity maps](../../src/platform/ui/chart/activity/README.md): area chart, heat map and period navigation.
 - [Site pages](../../src/modules/site/README.md): CMS pages, blocks, layout (header: Site navigation).
 - [Shared Payload code](../../src/platform/payload/README.md): roles, drafts, queue, jobs, link, site-address helpers, keyset paging.
 - [Shared helpers](../../src/platform/lib/README.md): dates, money, page numbers, emails, chart rules, bill math.
