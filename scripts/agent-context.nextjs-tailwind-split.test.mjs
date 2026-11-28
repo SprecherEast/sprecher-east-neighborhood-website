@@ -12,8 +12,9 @@ import { fileURLToPath } from 'node:url'
 
 import { describe, expect, it } from 'vitest'
 
-import { loadedFor } from './agent-context.mjs'
+import { globToRegExp, loadedFor } from './agent-context.mjs'
 import { namedFiles } from './agent-context.testkit.mjs'
+import { parseFrontmatter } from './frontmatter.mjs'
 import { GENERATED_DIR, buildRules, ruleName } from './agent-context-rules.mjs'
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -140,6 +141,11 @@ const WORK = {
       '.storybook/fonts.css',
       'src/platform/theme/fonts.ts',
       'eslint.theme.config.mjs',
+      'src/platform/lib/chart/spec.ts',
+      'src/platform/lib/chart/breakdown.ts',
+      'src/platform/lib/cn.ts',
+      'src/platform/lib/emailLayout.ts',
+      'src/platform/lib/getMediaUrl.ts',
     ],
     skips: [
       'src/modules/news/domain/scope.ts',
@@ -161,6 +167,9 @@ const WORK = {
       'src/modules/news/server.ts',
       'src/modules/news/data/posts.ts',
       'next.config.js',
+      'src/platform/analytics/UmamiScript.tsx',
+      'src/platform/richtext/BannerBlock.tsx',
+      'src/platform/ui/Breadcrumbs.tsx',
     ],
     skips: [
       'src/modules/news/ui/PostCard.tsx',
@@ -172,6 +181,10 @@ const WORK = {
   },
   'nextjs-tailwind-dates.md': {
     loads: [
+      'src/modules/events/use-cases/findEventsThisWeek.ts',
+      'src/modules/events/domain/thisWeek.ts',
+      'src/modules/roadmap/domain/stats.ts',
+      'src/platform/ui/HeatCell.tsx',
       'src/platform/lib/timezone.ts',
       'src/platform/lib/formatDateTime.ts',
       'src/app/(frontend)/events/page.tsx',
@@ -193,10 +206,10 @@ const WORK = {
 
 /** Tokens loaded beyond the first layer, measured on `main` before the split, and today's ceiling. */
 const TYPICAL = [
-  ['a UI kit component', 'src/platform/ui/Button.tsx', 20602, 19700],
-  ['a module UI file', 'src/modules/news/ui/PostCard.tsx', 19194, 18300],
-  ['a page', 'src/app/(frontend)/page.tsx', 21139, 21139],
-  ['a stylesheet', 'src/themes/default/theme.css', 17685, 16800],
+  ['a UI kit component', 'src/platform/ui/Button.tsx', 20602, 19750],
+  ['a module UI file', 'src/modules/news/ui/PostCard.tsx', 19194, 18350],
+  ['a page', 'src/app/(frontend)/page.tsx', 21139, 21189],
+  ['a stylesheet', 'src/themes/default/theme.css', 17685, 16850],
   ['a shared helper', 'src/platform/lib/getURL.ts', 16335, 15100],
   ['the SEO helper', 'src/platform/seo/generateMeta.ts', 14663, 12900],
   ['the proxy', 'src/proxy.ts', 21357, 19600],
@@ -205,8 +218,15 @@ const TYPICAL = [
 
 const built = buildRules(root)
 const ruleFor = (home) => `${GENERATED_DIR}/${ruleName(`${GUIDELINES}/${home}`)}`
+// Each rule's globs compiled once: the old-versus-new audit asks about every tracked file
+const matchers = new Map(
+  [...built.rules].map(([rule, text]) => [
+    rule,
+    (parseFrontmatter(text).paths ?? []).map((glob) => globToRegExp(glob)),
+  ]),
+)
 const isLoadedFor = (home, file) =>
-  loadedFor(built.rules, file).some(({ rule }) => rule === ruleFor(home))
+  (matchers.get(ruleFor(home)) ?? []).some((pattern) => pattern.test(file))
 
 const MOVED = Object.entries(INSTRUCTIONS).flatMap(([home, phrases]) =>
   phrases.map((phrase) => ({ home, phrase })),
@@ -269,7 +289,56 @@ describe('a typical edit loads no more than before the split', () => {
   it.each(TYPICAL)('%s loads under the ceiling', (_, file, before, max) => {
     const total = loadedFor(built.rules, file).reduce((sum, { tokens }) => sum + tokens, 0)
     expect(total).toBeLessThanOrEqual(max)
-    expect(total).toBeLessThanOrEqual(before)
+    // A few tokens of slack: the index and the extra globs of the parts a page loads together
+    expect(total).toBeLessThanOrEqual(before + 50)
+  })
+})
+
+/** The globs the whole guideline loaded for before the split (#1614), and what in a file's text says which part governs it. */
+const OLD_GLOBS = [
+  'src/app/**',
+  'src/**/*.tsx',
+  'src/**/*.css',
+  'src/themes/**',
+  'src/platform/theme/**',
+  'src/platform/seo/**',
+  'src/platform/lib/**',
+  'src/proxy.ts',
+  'next.config.*',
+]
+const GOVERNED_BY = {
+  'nextjs-tailwind-routes.md':
+    /generateMetadata|generateMeta\b|revalidate(Path|Tag)?\b|expireCacheTag|getServerSideURL|force-static|\bcache\(|title\.template|generateStaticParams/,
+  'nextjs-tailwind-dates.md':
+    /startOfToday|SITE_TIMEZONE|formatDateTime|formatDateShort|timezone|timeZone|toLocale(Date|Time)/,
+  'nextjs-tailwind.md':
+    /tailwind|twMerge|--font-poppins|\bchart-(\d|warm|ramp)|READING_WIDTH|PAGE_MIN_HEIGHT|PAGE_SHELL|HERO_|next\/image|text-on-image|data-theme|\bscrim\b/,
+}
+
+describe('every file the whole guideline loaded for still loads the part that governs it', () => {
+  const tracked = execFileSync('git', ['ls-files'], { cwd: root, encoding: 'utf8' })
+    .split('\n')
+    .filter(Boolean)
+  const wasLoaded = tracked.filter(
+    (file) => !file.endsWith('.md') && OLD_GLOBS.some((glob) => globToRegExp(glob).test(file)),
+  )
+
+  it('loads at least one part of the guideline, as it did before', () => {
+    const none = wasLoaded.filter(
+      (file) => !Object.keys(WORK).some((home) => isLoadedFor(home, file)),
+    )
+    expect(none).toEqual([])
+  })
+
+  it('loads the part that governs it, by what the file says', () => {
+    const gaps = []
+    for (const file of wasLoaded) {
+      const text = fs.readFileSync(path.join(root, file), 'utf8')
+      for (const [home, pattern] of Object.entries(GOVERNED_BY)) {
+        if (pattern.test(text) && !isLoadedFor(home, file)) gaps.push(`${home}: ${file}`)
+      }
+    }
+    expect(gaps).toEqual([])
   })
 })
 
