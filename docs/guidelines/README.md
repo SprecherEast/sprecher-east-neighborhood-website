@@ -19,8 +19,8 @@ listed file or glob is missing or when what loads at session start passes its to
 tokenizer, so treat it as a close guide, not an exact figure).
 
 A large reference is split by topic into files that load for the work that needs them, with a short
-entry that says what the rest holds, so a task loads only its part (#1590). The security guideline, the project facts and the UI/UX design guideline are
-split this way. `npm run agent-context -- --for <file>` lists what loads when the work touches a
+entry that says what the rest holds, so a task loads only its part (#1590). Each large reference with parts below is
+split this way: its entry row says so. `npm run agent-context -- --for <file>` lists what loads when the work touches a
 file and how many tokens it costs; use it before and after a split.
 
 | Reference                                                                               | Loads by itself when the work touches                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Read it when                                                                                                  |
