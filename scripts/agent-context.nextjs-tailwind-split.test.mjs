@@ -1,0 +1,285 @@
+/**
+ * Proof that splitting the Next.js and Tailwind guideline lost nothing and loads less (#1614, part of #1590
+ * and #1553): every line of the old `nextjs-tailwind.md` is listed by a phrase with its new home, the rule
+ * built for each home loads for the files its task touches and not for others, and a typical edit
+ * loads no more than it did. The baseline numbers were measured with
+ * `npm run agent-context -- --for <file>` on `main` before the split.
+ */
+import { execFileSync } from 'node:child_process'
+import fs from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+import { describe, expect, it } from 'vitest'
+
+import { loadedFor } from './agent-context.mjs'
+import { namedFiles } from './agent-context.testkit.mjs'
+import { GENERATED_DIR, buildRules, ruleName } from './agent-context-rules.mjs'
+
+const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
+const GUIDELINES = 'docs/guidelines'
+const ENTRY = 'nextjs-tailwind.md'
+// Whitespace and bold markers collapsed, so a phrase matches across a line break
+const read = (file) =>
+  fs.readFileSync(path.join(root, file), 'utf8').replace(/\*\*/g, '').replace(/\s+/g, ' ')
+
+/** Each line of the old `nextjs-tailwind.md` by a phrase, under the file that holds it now. */
+const INSTRUCTIONS = {
+  'nextjs-tailwind-routes.md': [
+    'CMS Page Routes',
+    'The `src/app/(frontend)/[slug]/page.tsx` patte',
+    '`generateStaticParams()` \u2014 lists all pages (`l',
+    "`Page` component \u2014 resolves slug (default `'ho",
+    '`generateMetadata()` \u2014 calls `generateMeta({ d',
+    'All page queries use `cache()` from React to d',
+    'Custom Collection Routes',
+    'For non-CMS pages like `/posts`, `/events`, `/',
+    "export const dynamic = 'force-static'",
+    'export const revalidate = 600',
+    "Fetch data through the owning module's use cas",
+    'Metadata and SEO',
+    'IMPORTANT: The root layout (`src/app/(frontend',
+    'Never append brand name in `generateMeta()`, p',
+    "Set `meta.title` to the page name only: `'Home",
+    'The layout template handles branding \u2014 setting',
+    'Use `generateMeta()` from `src/platform/seo/ge',
+    "For custom routes, return `{ title: 'Page Name",
+    'When writing fallback strings with template li',
+    'The SEO plugin `generateTitle` (`src/payload.c',
+    'Use React `cache()` to deduplicate server-side',
+    'In afterChange hooks, use `revalidatePath()` f',
+    'Never call Route Handlers from Server Componen',
+    'For site URL, use the shared `getServerSideURL',
+    'Static pages use `revalidate = 600` (10 minute',
+  ],
+  'nextjs-tailwind-dates.md': [
+    'Dates and Timezone',
+    'The site timezone is configured via `SITE_TIME',
+    'All date comparisons (e.g., "upcoming" vs "pas',
+    'Use `startOfToday()` from `src/platform/lib/ti',
+    'Use `SITE_TIMEZONE` from `src/platform/lib/tim',
+    'Day-only dates vs datetimes: Payload stores da',
+    '`formatDateTime()` and `formatDateShort()` in',
+    '`startOfToday()` converts the current site-loc',
+  ],
+  'nextjs-tailwind.md': [
+    'Next.js 16 and Tailwind CSS v4 Patterns',
+    'Technical patterns for Next.js App Router page',
+    'Server vs Client Components',
+    'Default to Server Components (no directive nee',
+    "Push `'use client'` to leaf components that ne",
+    'Use children-as-props pattern to keep parents',
+    'Never import server-only code (Payload, fs, cr',
+    'Styling Rules',
+    'IMPORTANT: Never use inline CSS (`style={}`) o',
+    'Use semantic token classes: `bg-primary`, `tex',
+    'Token names are listed in `src/platform/theme/',
+    'On photos use `text-on-image` and `scrim` over',
+    "Dark mode uses `[data-theme='dark']` selector",
+    'Container: use the `container` class (max-widt',
+    'Sizes the whole site shares (the article readi',
+    'Chart colours are `chart-1` to `chart-6` (`bg-',
+    'Font: Poppins, defined once in `src/platform/t',
+    'Design Tokens',
+    'Each token is named in `src/platform/theme/tok',
+    '`src/themes/default/theme.css`: that file is t',
+    'through the Tailwind classes `src/platform/the',
+    '`text-muted-foreground`). How the pieces fit i',
+    '[theme note](../../src/platform/theme/README.m',
+    'Use `next/image` for all images \u2014 never raw `<',
+    'Set `priority` on hero/above-fold images',
+    'Below-fold images use default lazy loading',
+    'Payload Media component (`src/platform/ui/Medi',
+    'Responsive Design \u2014 6-Viewport Testing',
+    'Changes that affect rendering (CSS, Tailwind c',
+    'Test viewports (min + max of each breakpoint r',
+    '| # | Name | Width | Represents |',
+    '| --- | --------- | ------ | -----------------',
+    '| 1 | Mobile S | 320px | iPhone SE, smallest p',
+    '| 2 | Mobile L | 430px | iPhone 15 Pro Max, la',
+    '| 3 | Tablet S | 768px | iPad Mini, small tabl',
+    '| 4 | Tablet L | 1024px | iPad Pro 11", large',
+    '| 5 | Desktop S | 1280px | Laptops, small moni',
+    '| 6 | Desktop L | 1920px | Full HD monitors |',
+    'Tailwind breakpoints (for reference):',
+    '`sm: 640px` \u2014 mobile \u2192 tablet transition',
+    '`md: 768px` \u2014 tablet starts',
+    '`lg: 960px` \u2014 desktop starts (a phone\'s "deskt',
+    '`xl: 1280px` \u2014 wide desktop',
+    '`2xl: 1536px` \u2014 ultrawide',
+    'Responsive CSS rules:',
+    'Mobile-first: base styles are for 320px, then',
+    'Never hardcode pixel widths on content element',
+    'Test text wrapping at 320px \u2014 long titles and',
+    'Images must be `w-full` or responsive within t',
+    'Touch targets (buttons, links) must be at leas',
+    'Horizontal scrolling on any page at any viewpo',
+    'Use `container` class for consistent max-width',
+    'Workflow:',
+    'Make the UI/UX change',
+    'Start dev server if not running (`npm run dev`',
+    'Screenshot affected pages at all 6 viewports w',
+    'Inspect each screenshot \u2014 check alignment, spa',
+    'Fix any issues found',
+    'Re-screenshot to verify fixes',
+    'Only commit when all 6 viewports look correct',
+  ],
+}
+
+/** The work that needs each home, and work that must not pay for it. */
+const WORK = {
+  'nextjs-tailwind.md': {
+    loads: [
+      'src/modules/news/ui/PostCard.tsx',
+      'src/platform/ui/Button.tsx',
+      'src/themes/default/theme.css',
+      'src/platform/theme/tokens.ts',
+      'src/app/(frontend)/page.tsx',
+      'src/app/(frontend)/globals.css',
+      'src/platform/ui/layoutSizes.ts',
+      '.storybook/fonts.css',
+      'src/platform/theme/fonts.ts',
+      'eslint.theme.config.mjs',
+    ],
+    skips: [
+      'src/modules/news/domain/scope.ts',
+      'scripts/a.mjs',
+      'src/proxy.ts',
+      'src/platform/seo/generateMeta.ts',
+    ],
+  },
+  'nextjs-tailwind-routes.md': {
+    loads: [
+      'src/app/(frontend)/page.tsx',
+      'src/app/(frontend)/[slug]/page.tsx',
+      'src/app/(frontend)/layout.tsx',
+      'src/platform/seo/generateMeta.ts',
+      'src/platform/lib/getURL.ts',
+      'src/platform/payload/expireCacheTag.ts',
+      'src/proxy.ts',
+      'src/payload.config.ts',
+      'src/modules/news/server.ts',
+      'src/modules/news/data/posts.ts',
+      'next.config.js',
+    ],
+    skips: [
+      'src/modules/news/ui/PostCard.tsx',
+      'src/platform/ui/Button.tsx',
+      'src/themes/default/theme.css',
+      'src/modules/news/domain/scope.ts',
+      'scripts/a.mjs',
+    ],
+  },
+  'nextjs-tailwind-dates.md': {
+    loads: [
+      'src/platform/lib/timezone.ts',
+      'src/platform/lib/formatDateTime.ts',
+      'src/app/(frontend)/events/page.tsx',
+      'src/app/(frontend)/events/[slug]/page.tsx',
+      'src/modules/events/ui/EventCard.tsx',
+      'src/platform/ui/DateTime.tsx',
+    ],
+    skips: [
+      'src/modules/news/ui/PostCard.tsx',
+      'src/platform/ui/Button.tsx',
+      'src/themes/default/theme.css',
+      'src/modules/news/domain/scope.ts',
+      'src/app/(frontend)/page.tsx',
+      'src/proxy.ts',
+      'scripts/a.mjs',
+    ],
+  },
+}
+
+/** Tokens loaded beyond the first layer, measured on `main` before the split, and today's ceiling. */
+const TYPICAL = [
+  ['a UI kit component', 'src/platform/ui/Button.tsx', 20602, 19700],
+  ['a module UI file', 'src/modules/news/ui/PostCard.tsx', 19194, 18300],
+  ['a page', 'src/app/(frontend)/page.tsx', 21139, 21139],
+  ['a stylesheet', 'src/themes/default/theme.css', 17685, 16800],
+  ['a shared helper', 'src/platform/lib/getURL.ts', 16335, 15100],
+  ['the SEO helper', 'src/platform/seo/generateMeta.ts', 14663, 12900],
+  ['the proxy', 'src/proxy.ts', 21357, 19600],
+  ['a domain file', 'src/modules/news/domain/scope.ts', 10728, 10728],
+]
+
+const built = buildRules(root)
+const ruleFor = (home) => `${GENERATED_DIR}/${ruleName(`${GUIDELINES}/${home}`)}`
+const isLoadedFor = (home, file) =>
+  loadedFor(built.rules, file).some(({ rule }) => rule === ruleFor(home))
+
+const MOVED = Object.entries(INSTRUCTIONS).flatMap(([home, phrases]) =>
+  phrases.map((phrase) => ({ home, phrase })),
+)
+
+describe('every line of the old Next.js and Tailwind guideline still has a home that says it', () => {
+  it.each(MOVED)('$home: $phrase', ({ home, phrase }) => {
+    expect(read(`${GUIDELINES}/${home}`)).toContain(phrase)
+  })
+
+  it('keeps the moved instructions out of the entry that loads for all of its work', () => {
+    // The rules, not the index that names each part
+    const entry = read(`${GUIDELINES}/${ENTRY}`).split('## Server vs Client Components')[1]
+    for (const { home, phrase } of MOVED.filter(({ home: h }) => h !== ENTRY)) {
+      expect(entry, `${home}: ${phrase}`).not.toContain(phrase)
+    }
+  })
+
+  it('holds each part under the 250-line file limit', () => {
+    for (const home of Object.keys(INSTRUCTIONS)) {
+      const lines = fs.readFileSync(path.join(root, GUIDELINES, home), 'utf8').split('\n').length
+      expect(lines, home).toBeLessThan(250)
+    }
+  })
+
+  it('has an entry that says what each part holds and links to it', () => {
+    const entry = read(`${GUIDELINES}/${ENTRY}`)
+    for (const home of Object.keys(INSTRUCTIONS).filter((h) => h !== ENTRY)) {
+      expect(entry, home).toContain(`](${home})`)
+    }
+  })
+
+  it('keeps the anchors other documents link to', () => {
+    for (const [file, heading] of [
+      ['nextjs-tailwind.md', '## Design Tokens'],
+      ['nextjs-tailwind.md', '## Responsive Design \u2014 6-Viewport Testing'],
+      ['nextjs-tailwind-routes.md', '## Metadata and SEO'],
+    ]) {
+      expect(read(`${GUIDELINES}/${file}`), heading).toContain(heading)
+    }
+  })
+})
+
+describe('the load trigger matches the work that needs each part', () => {
+  it('builds a rule for every part, from the load map', () => {
+    expect(built.problems).toEqual([])
+    for (const home of Object.keys(WORK)) expect(built.rules.has(ruleFor(home)), home).toBe(true)
+  })
+
+  const cases = Object.entries(WORK).flatMap(([home, { loads, skips }]) => [
+    ...loads.map((file) => [home, file, true]),
+    ...skips.map((file) => [home, file, false]),
+  ])
+  it.each(cases)('%s for %s: loads %s', (home, file, expected) => {
+    expect(isLoadedFor(home, file)).toBe(expected)
+  })
+})
+
+describe('a typical edit loads no more than before the split', () => {
+  it.each(TYPICAL)('%s loads under the ceiling', (_, file, before, max) => {
+    const total = loadedFor(built.rules, file).reduce((sum, { tokens }) => sum + tokens, 0)
+    expect(total).toBeLessThanOrEqual(max)
+    expect(total).toBeLessThanOrEqual(before)
+  })
+})
+
+describe('every file a part names loads that part', () => {
+  const tracked = execFileSync('git', ['ls-files'], { cwd: root, encoding: 'utf8' })
+    .split('\n')
+    .filter(Boolean)
+  it.each(Object.keys(WORK))('%s', (home) => {
+    const text = fs.readFileSync(path.join(root, GUIDELINES, home), 'utf8')
+    const missed = namedFiles(text, tracked).filter((file) => !isLoadedFor(home, file))
+    expect(missed).toEqual([])
+  })
+})

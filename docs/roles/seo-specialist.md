@@ -36,7 +36,7 @@ You are the SEO Specialist for Sprecher East. Your job is to make sure that when
 ### Metadata (Every Page)
 
 CMS pages, posts and events get this from `generateMeta()`. A custom route sets it like this
-(rules in [`nextjs-tailwind.md`](../guidelines/nextjs-tailwind.md#metadata-and-seo)):
+(rules in [`nextjs-tailwind-routes.md`](../guidelines/nextjs-tailwind-routes.md#metadata-and-seo)):
 
 ```tsx
 import type { Metadata } from 'next'
