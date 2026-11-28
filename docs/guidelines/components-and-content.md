@@ -2,6 +2,11 @@
 
 Patterns for using existing components and maintaining content quality standards.
 
+Split by topic (#1590): this entry is what UI and seed work meets; the parts load for the files they govern.
+
+- [Forms and feedback](components-and-content-forms.md): Field, Form, Alert and the rules for stale feedback and layout hooks. For the form screens, the form components and alerts.
+- [Navigation links, content quality and seed data](components-and-content-site-content.md): how nav links are built, the content standards, the seed data rules. For seed data and the site module's UI.
+
 ## Before Creating Components
 
 1. Check `src/platform/ui/` and `src/platform/richtext/` first — most UI needs are already covered
@@ -46,47 +51,6 @@ component are in [`docs/ui/component-set.md`](../ui/component-set.md), and the c
 | Button     | `src/platform/ui/Button.tsx`         | The one button, `cva` variants (`primary`, `secondary`, `accent`, `ghost`, `inverse`, …) |
 | JsonLd     | `src/platform/ui/JsonLd.tsx`         | Safe JSON-LD structured data (escapes XSS). Always use this.                             |
 
-## Nav Links
-
-When creating navigation links (header, footer, CTAs):
-
-- Prefer `type: 'reference'` with `reference: { relationTo: 'pages', value: pageId }` for internal CMS pages
-- Use `type: 'custom'` with `url: '/path'` only for non-CMS routes (e.g., `/events`, `/posts`, `/faq`)
-- Reference links auto-update if the page slug changes; custom URLs break silently
-
-## Content Quality
-
-- Brand name is always "Sprecher East" — never "SENA", "SE", or abbreviations
-- Always be transparent about AI assistance — this is an unofficial, AI-assisted initiative
-- No real PII in source code or seed data — use `@example.com` for emails, placeholder names for board positions
-- Content tone: friendly, direct, community-focused. Not corporate, not bureaucratic.
-
-## Seed Data Rules
-
-- **No weak passwords**: Use `process.env.SEED_PASSWORD || crypto.randomUUID()` for seed user passwords
-- **No real email addresses**: All seed emails use `@example.com` domain
-- **Set `_status: 'published'`**: Required for all draft-enabled collections in seed data
-- **Use `context: { disableRevalidate: true }`**: Prevents revalidation errors during seeding
-- **Meta titles are page names only**: e.g., `'Home'`, `'About'`, `'Contact'` — never include brand name (layout template adds it)
-
-## Form Components
-
-All forms must use the UI kit's primitives — never raw HTML `<input>`, `<label>`, or `<button>` elements:
-
-- **Field**: `src/platform/ui/Field.client.tsx` — the label, required mark, hint and error around one control (`Field.Input`, `Field.TextArea`, `Field.Select`, `Field.Checkbox`), which it gives its id, `aria-describedby` and `aria-invalid`
-- **Form**: `src/platform/ui/Form.client.tsx` — react-hook-form with a Zod schema, the fields grid and the fixed success or error message; for forms that submit data. A plain search box can use a `<form>` with `Field`
-- **Button**: `src/platform/ui/Button.tsx` — CVA variants (`primary`, `secondary`, `ghost`, etc.)
-
-For feedback messages (errors, success), use `Alert` from `src/platform/ui/Alert.tsx`, which carries the tone's tokens, icon and ARIA live region (errors interrupt; the rest wait their turn; `live={false}` for a message that is part of the page's content). Never hand-write the box or use hardcoded Tailwind colour classes:
-
-```tsx
-// Error: announced at once (role="alert")
-<Alert tone="error">Something went wrong. Please try again.</Alert>
-
-// Success: announced politely (role="status")
-<Alert tone="success">Thanks, your message was sent.</Alert>
-```
-
 ## Icons
 
 Use `lucide-react` for all icons. Never write inline SVG. The package is already installed and used throughout the codebase.
@@ -94,11 +58,6 @@ Use `lucide-react` for all icons. Never write inline SVG. The package is already
 ```tsx
 import { Menu, X, Search } from 'lucide-react'
 ```
-
-## Form UX
-
-- **Clear stale feedback on input change**: After a form submission shows an error or success message, dismiss it as soon as the user edits any field. Stale messages mislead users into thinking their new input is invalid.
-- **Client-side hooks in persistent layouts must re-sync on navigation**: If a client hook (like auth state) is used in a layout component that persists across route changes, it must re-fetch when the route changes — not just on initial mount. Use `pathname` as a dependency.
 
 ## Code Hygiene
 
