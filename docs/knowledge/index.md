@@ -14,8 +14,8 @@ Notes load when the work touches their files ([0019](../architecture/decisions/0
 - [Accounts](../../src/modules/accounts/README.md): sign-up, sign-in (password, Google, passkeys), resets, limits.
 - [Site navigation](../../src/modules/site/navigation/README.md): header, footer, forum link, redirects.
 - [UI kit](../../src/platform/ui/README.md): shared components; raw tags banned outside.
-- [Buttons and links](../../src/platform/ui/actions/README.md): buttons, links, brand logos, segmented control.
-- [Article pages](../../src/platform/ui/article-pages/README.md): post and event page header, meta bar, featured image, breadcrumbs.
+- [Buttons and links](../../src/platform/ui/actions/README.md): buttons, button row, links, skip link, text divider, brand logos, segmented control.
+- [Article pages](../../src/platform/ui/article-pages/README.md): post and event page header, meta bar, featured image, breadcrumbs, related links.
 - [Badges](../../src/platform/ui/badges/README.md): badge sizes, press behavior, certainty and cancelled marks.
 - [Cards and layout](../../src/platform/ui/cards-layout/README.md): cards, sections, text styles, empty state and plain layout parts.
 - [Dialogs and menus](../../src/platform/ui/dialogs/README.md): dialog, route dialog and header menu.

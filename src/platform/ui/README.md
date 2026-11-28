@@ -31,7 +31,7 @@ This note is the signpost. Each component, or small group of components, has its
 
 - **The kit, not raw tags:** pages and modules never use raw `a`, `button`, `input`, `select`, `textarea`, `details`, `summary` or `img`; the native element lives inside a kit component, and lint bans them elsewhere (guard rail 2; `eslint.ui-kit.config.mjs`).
 - Each component's behavior and accessibility: its `*.test.tsx` beside it.
-- **A new shared component gets a note of its own,** a folder beside this one with a `feature` note and its own map entry, never a paragraph here or in the component set page (guard rail 5); this note keeps only what crosses components.
+- **A new shared component gets its own note, or its group's note:** a section in the group's folder, or a new folder beside this one with a `feature` note and its own map entry, never a paragraph here or in the component set page (guard rail 5); this note keeps only what crosses components.
 
 ## Boundaries
 

@@ -1,8 +1,8 @@
 ---
 name: 'Article pages'
 type: feature
-summary: 'post and event page header, meta bar, featured image, breadcrumbs.'
-aliases: ['article', 'meta bar', 'page header']
+summary: 'post and event page header, meta bar, featured image, breadcrumbs, related links.'
+aliases: ['article', 'meta bar', 'page header', 'related links']
 relationships: []
 ---
 

@@ -1,8 +1,8 @@
 ---
 name: 'Buttons and links'
 type: feature
-summary: 'buttons, links, brand logos, segmented control.'
-aliases: ['button', 'link', 'buttons']
+summary: 'buttons, button row, links, skip link, text divider, brand logos, segmented control.'
+aliases: ['button', 'link', 'buttons', 'button row', 'text divider', 'skip link']
 relationships: []
 ---
 
