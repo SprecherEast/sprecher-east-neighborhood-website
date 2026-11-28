@@ -12,6 +12,7 @@ import {
   globToRegExp,
   hasPaths,
   importsOf,
+  loadedFor,
   parseKnowledgeMap,
   parseLoadMap,
   renderRule,
@@ -184,6 +185,31 @@ describe('startupFiles', () => {
       { file: 'docs/guard.md', lines: 2 },
       { file: 'docs/big.md', lines: 3 },
     ])
+  })
+})
+
+describe('loadedFor', () => {
+  const rule = (paths) => renderRule({ source: 'a.md', paths, text: 'word '.repeat(50) })
+  const rules = new Map([
+    ['.claude/rules/generated/big.md', rule(['src/**'])],
+    ['.claude/rules/generated/small.md', rule(['src/app/**', 'ops/**'])],
+    ['.claude/rules/generated/none.md', 'no frontmatter'],
+  ])
+
+  it('lists the rules whose globs match the file, with their tokens', () => {
+    const loads = loadedFor(rules, 'src/app/page.tsx')
+    expect(loads.map(({ rule: name }) => name).sort()).toEqual([
+      '.claude/rules/generated/big.md',
+      '.claude/rules/generated/small.md',
+    ])
+    expect(loads[0].tokens).toBeGreaterThan(50)
+  })
+
+  it('leaves out the rules that do not match, and the files with no frontmatter', () => {
+    expect(loadedFor(rules, 'ops/deploy.sh').map(({ rule: name }) => name)).toEqual([
+      '.claude/rules/generated/small.md',
+    ])
+    expect(loadedFor(rules, 'docs/x.md')).toEqual([])
   })
 })
 

@@ -9,7 +9,7 @@ Collection configs live in the owning module's `cms/` folder (for example
 `src/platform/payload/media.ts` ([architecture](../architecture/README.md#where-does-it-go)).
 Every collection with public content uses:
 
-- `access: draftContentAccess` from `src/platform/payload/draftContentAccess.ts` (published-only reads for non-staff, staff-only writes and version history; see [`security.md`](security.md))
+- `access: draftContentAccess` from `src/platform/payload/draftContentAccess.ts` (published-only reads for non-staff, staff-only writes and version history; see [`security-access.md`](security-access.md))
 - `versions: { drafts: true }` for draft/publish workflow (adds `_status` field)
 - `defaultPopulate` to limit fields returned in relationship queries (e.g., `{ title: true, slug: true }`)
 - `hooks.afterChange` for revalidation (pattern: check `context.disableRevalidate` guard first)
