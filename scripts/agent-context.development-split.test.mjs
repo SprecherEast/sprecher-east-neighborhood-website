@@ -12,7 +12,8 @@ import { fileURLToPath } from 'node:url'
 
 import { describe, expect, it } from 'vitest'
 
-import { loadedFor } from './agent-context.mjs'
+import { globToRegExp, loadedFor } from './agent-context.mjs'
+import { parseFrontmatter } from './frontmatter.mjs'
 import { namedFiles } from './agent-context.testkit.mjs'
 import { GENERATED_DIR, buildRules, ruleName } from './agent-context-rules.mjs'
 
@@ -192,6 +193,15 @@ const WORK = {
       'scripts/a.mjs',
       'ops/backup.sh',
       'src/payload.config.ts',
+      'src/payload.config.roles.test.ts',
+      'src/modules/accounts/actions.ts',
+      'src/modules/news/actions.ts',
+      'src/proxy.ts',
+      'src/platform/turnstile/turnstileVerifier.ts',
+      'src/platform/email/emailAdapter.ts',
+      'src/platform/analytics/umami.ts',
+      'src/platform/seo/privateAddress.ts',
+      '.claude/hooks/after-edit.mjs',
     ],
     skips: [
       'src/modules/news/ui/PostCard.tsx',
@@ -211,6 +221,13 @@ const WORK = {
       'scripts/ui-change.mjs',
       '.github/scripts/e2e-gate.mjs',
       'next.config.js',
+      'src/modules/news/ui/postJsonLd.ts',
+      'src/platform/ui/AdminBar.scss',
+      'src/platform/richtext/RichText.tsx',
+      'src/platform/richtext/serialize.ts',
+      'tailwind.config.mjs',
+      'postcss.config.mjs',
+      'src/cssVariables.js',
     ],
     skips: [
       'src/modules/news/domain/scope.ts',
@@ -241,14 +258,16 @@ const WORK = {
 
 /** Tokens loaded beyond the first layer, measured on `main` before the split, and today's ceiling. */
 const TYPICAL = [
-  ['a UI kit component', 'src/platform/ui/Button.tsx', 20602, 20500],
-  ['a module UI file', 'src/modules/news/ui/PostCard.tsx', 19194, 19100],
-  ['a domain file', 'src/modules/news/domain/scope.ts', 10728, 9800],
-  ['a use-case', 'src/modules/news/use-cases/x.ts', 11792, 10900],
-  ['a test', 'src/modules/news/domain/scope.test.ts', 12595, 11700],
-  ['a script', 'scripts/a.mjs', 8550, 7650],
-  ['a server script', 'ops/backup.sh', 12825, 11900],
-  ['a role guide', 'docs/roles/worker.md', 6103, 5300],
+  ['a UI kit component', 'src/platform/ui/Button.tsx', 20602, 20602],
+  ['a module UI file', 'src/modules/news/ui/PostCard.tsx', 19194, 19194],
+  ['a domain file', 'src/modules/news/domain/scope.ts', 10728, 9950],
+  ['a use-case', 'src/modules/news/use-cases/x.ts', 11792, 11000],
+  ['a test', 'src/modules/news/domain/scope.test.ts', 12595, 11800],
+  ['a script', 'scripts/a.mjs', 8550, 7760],
+  ['a server script', 'ops/backup.sh', 12825, 12030],
+  ['a role guide', 'docs/roles/worker.md', 6103, 5310],
+  ['a server action', 'src/modules/accounts/actions.ts', 19852, 19060],
+  ['the proxy', 'src/proxy.ts', 21361, 20570],
 ]
 
 const built = buildRules(root)
@@ -323,6 +342,80 @@ describe('a typical edit loads no more than before the split', () => {
     const total = loadedFor(built.rules, file).reduce((sum, { tokens }) => sum + tokens, 0)
     expect(total).toBeLessThanOrEqual(max)
     expect(total).toBeLessThanOrEqual(before)
+  })
+})
+
+/** The globs the whole guideline loaded for before the split (#1612). */
+const OLD_GLOBS = [
+  'src/**',
+  'scripts/**',
+  'intelligence/**',
+  'ops/**',
+  'e2e/**',
+  '.claude/hooks/**',
+  '*.config.*',
+  'package.json',
+  'docs/guidelines/**',
+  'docs/roles/**',
+  'docs/ui/**',
+  '.agents/skills/**',
+]
+/** Files that load only the entry on purpose, with the reason: no part governs them. */
+const ENTRY_ONLY = [
+  [/^[^/]+$/, 'root tool configuration and package.json: no code a part governs'],
+  [/^src\/(environment\.d\.ts|payload-types\.ts)$/, 'generated types'],
+  [/^src\/migrations\//, 'generated database migrations and their snapshots'],
+  [/^src\/modules\/[^/]+\/index\.ts$/, 'module barrels: exports only'],
+  [/^src\/modules\/[^/]+\/testing\//, 'test fakes and harnesses'],
+  [/^src\/platform\/seo\//, 'metadata helpers: the Next.js guideline governs them'],
+]
+
+describe('every file the whole guideline loaded for still loads the parts that govern it', () => {
+  const tracked = execFileSync('git', ['ls-files'], { cwd: root, encoding: 'utf8' })
+    .split('\n')
+    .filter(Boolean)
+  const wasLoaded = tracked.filter((file) =>
+    OLD_GLOBS.some((glob) => globToRegExp(glob).test(file)),
+  )
+  const matchers = new Map(
+    [...built.rules].map(([rule, text]) => [
+      rule,
+      (parseFrontmatter(text).paths ?? []).map((glob) => globToRegExp(glob)),
+    ]),
+  )
+  const parts = (file) =>
+    Object.keys(WORK).filter((home) =>
+      (matchers.get(ruleFor(home)) ?? []).some((pattern) => pattern.test(file)),
+    )
+
+  it('loads the entry for every one of them', () => {
+    expect(wasLoaded.filter((file) => !parts(file).includes('development.md'))).toEqual([])
+  })
+
+  it('loads a part beyond the entry, unless it is listed as one no part governs', () => {
+    const entryOnly = wasLoaded.filter((file) => parts(file).length === 1)
+    const unexplained = entryOnly.filter(
+      (file) => !ENTRY_ONLY.some(([pattern]) => pattern.test(file)),
+    )
+    expect(unexplained).toEqual([])
+  })
+
+  it('loads the code parts for the module actions, the proxy and the shared platform services', () => {
+    for (const file of tracked.filter((f) =>
+      /^src\/modules\/[^/]+\/actions(\.test)?\.ts$/.test(f),
+    )) {
+      expect(parts(file), file).toContain('development-server-code.md')
+    }
+  })
+})
+
+describe('the entry points to the documentation rule that no longer loads for code', () => {
+  it('names guard rail 9 and links to the rule and its checks', () => {
+    const entry = read(`${GUIDELINES}/${ENTRY}`)
+    expect(entry).toContain('](development-docs.md#documentation-follows-behavior)')
+    expect(entry).toContain('guard rail 9')
+    expect(entry).toContain('PR Policy')
+    expect(entry).toContain('Knowledge sync')
   })
 })
 

@@ -9,6 +9,8 @@ Split by topic so a task loads only the part its files need (#1590). This entry 
 - [Props, visual checks and speed](development-ui.md): prefer props over re-fetching, visual QA and browser tests for UI changes, fast by default. For components, pages, styles, data reads and the browser tests.
 - [Documentation](development-docs.md): documentation is code, and documentation follows behavior. For guidelines, role guides, skills, notes, the pull request template and other docs.
 
+Documentation follows behavior (guard rail 9): a change in what a visitor, an editor or an agent gets changes the note that describes it in the same pull request. How to decide is in [Documentation](development-docs.md#documentation-follows-behavior); the `Behavior change:` line in the PR description, `PR Policy` and `Knowledge sync` enforce it.
+
 ## Native First, Then Plugins, Then Our Code
 
 The owner's rule (#262): never reinvent the wheel. Before any feature, go down this ladder in
