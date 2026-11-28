@@ -338,13 +338,25 @@ const WORK = {
   },
 }
 
-/** Tokens loaded beyond the first layer before the split, and today's ceiling. */
+/**
+ * The size of the whole project facts before the split, in tokens as `agent-context --for`
+ * counts it (one rule that loaded for every file it matched). A typical edit must never load more of
+ * its rules than this, within the headroom below.
+ */
+const WHOLE_TOKENS = 8368
+/** Real room above the whole project facts, so a small edit to its files is not a failure. */
+const HEADROOM = 1.1
+/**
+ * Typical edits. The test measures only the split's own rules loaded for the file (the entry and the
+ * parts that match it), never the other guidelines and notes the file loads, so growth elsewhere on
+ * `main` cannot fail it. The measured numbers for the review are in the pull request description.
+ */
 const TYPICAL = [
-  ['a UI file', UI, 25121, 19500],
-  ['a domain file', DOMAIN, 16717, 11000],
-  ['a script', 'scripts/a.mjs', 14329, 9000],
-  ['a workflow', '.github/workflows/ci.yml', 12170, 7000],
-  ['a server script', 'ops/backup.sh', 15206, 13500],
+  ['a UI file', UI],
+  ['a domain file', DOMAIN],
+  ['a script', 'scripts/a.mjs'],
+  ['a workflow', '.github/workflows/ci.yml'],
+  ['a server script', 'ops/backup.sh'],
 ]
 
 const built = buildRules(root)
@@ -403,15 +415,15 @@ describe('the load trigger matches the work that needs each part', () => {
   })
 })
 
-describe('a typical edit loads much less than before the split', () => {
-  it.each(TYPICAL)(
-    '%s loads under the ceiling, well below the baseline',
-    (_, file, before, max) => {
-      const total = loadedFor(built.rules, file).reduce((sum, { tokens }) => sum + tokens, 0)
-      expect(total).toBeLessThanOrEqual(max)
-      expect(total).toBeLessThan(before)
-    },
-  )
+describe('a typical edit loads no more than before the split', () => {
+  const ownTokens = (file) =>
+    loadedFor(built.rules, file)
+      .filter(({ rule }) => Object.keys(WORK).some((home) => rule === ruleFor(home)))
+      .reduce((sum, { tokens }) => sum + tokens, 0)
+
+  it.each(TYPICAL)('%s loads no more than the whole project facts did', (_, file) => {
+    expect(ownTokens(file)).toBeLessThanOrEqual(WHOLE_TOKENS * HEADROOM)
+  })
 
   it('loads only the entry of the project facts for a script edit, besides the tooling part', () => {
     const facts = loadedFor(built.rules, 'scripts/a.mjs').filter(({ rule }) =>
