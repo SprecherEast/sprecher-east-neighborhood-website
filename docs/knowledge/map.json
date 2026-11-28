@@ -65,31 +65,199 @@
   },
   {
     "note": "src/platform/ui/README.md",
-    "paths": ["src/platform/ui/**"],
-    "exclude": [
-      "src/platform/ui/chart/**",
-      "src/platform/ui/AreaChart*",
-      "src/platform/ui/HeatMap*",
-      "src/platform/ui/HeatCell*",
-      "src/platform/ui/Legend*",
-      "src/platform/ui/PeriodNav*",
+    "paths": [
+      "src/platform/ui/README.md",
+      "src/platform/ui/index.*",
+      "src/platform/ui/layoutSizes.*",
+      "src/platform/ui/scrollMargin.*",
+      "src/platform/ui/motion.client.*",
+      "src/platform/ui/useCountedNumber.*",
+      "src/platform/ui/useReplayProgress.*",
+      "src/platform/ui/testing/**"
+    ]
+  },
+  {
+    "note": "src/platform/ui/actions/README.md",
+    "paths": [
+      "src/platform/ui/actions/**",
+      "src/platform/ui/Button.*",
+      "src/platform/ui/ButtonRow.*",
+      "src/platform/ui/BrandLogo.*",
+      "src/platform/ui/SegmentedControl.*",
+      "src/platform/ui/TextDivider.*",
+      "src/platform/ui/Link.*",
+      "src/platform/ui/AppLink.*",
+      "src/platform/ui/CMSLink.*"
+    ]
+  },
+  {
+    "note": "src/platform/ui/article-pages/README.md",
+    "paths": [
+      "src/platform/ui/article-pages/**",
+      "src/platform/ui/PageHeader.*",
+      "src/platform/ui/MetaBar.*",
+      "src/platform/ui/FeaturedImage.*",
+      "src/platform/ui/ArticlePage.*",
+      "src/platform/ui/Breadcrumbs.*",
+      "src/platform/ui/RelatedLinks.*"
+    ]
+  },
+  {
+    "note": "src/platform/ui/badges/README.md",
+    "paths": [
+      "src/platform/ui/badges/**",
+      "src/platform/ui/Badge.*",
+      "src/platform/ui/CertaintyBadge.*",
+      "src/platform/ui/CancelledBadge.*"
+    ]
+  },
+  {
+    "note": "src/platform/ui/cards-layout/README.md",
+    "paths": [
+      "src/platform/ui/cards-layout/**",
+      "src/platform/ui/Section.*",
+      "src/platform/ui/Card.*",
+      "src/platform/ui/CardGrid.*",
+      "src/platform/ui/EmptyState.*",
+      "src/platform/ui/Text.*",
+      "src/platform/ui/DetailLayout.*",
+      "src/platform/ui/SidebarCTA.*",
+      "src/platform/ui/DateTime.*",
+      "src/platform/ui/JsonLd.*",
+      "src/platform/ui/MetaList.*"
+    ]
+  },
+  {
+    "note": "src/platform/ui/dialogs/README.md",
+    "paths": [
+      "src/platform/ui/dialogs/**",
+      "src/platform/ui/Dialog.*",
+      "src/platform/ui/RouteDialog.*",
+      "src/platform/ui/NavMenu.*"
+    ]
+  },
+  {
+    "note": "src/platform/ui/disclosure/README.md",
+    "paths": [
+      "src/platform/ui/disclosure/**",
+      "src/platform/ui/Disclosure.*",
+      "src/platform/ui/DisclosureSummary.*",
+      "src/platform/ui/reveal.*",
+      "src/platform/ui/revealShift.*"
+    ]
+  },
+  {
+    "note": "src/platform/ui/form-fields/README.md",
+    "paths": [
+      "src/platform/ui/form-fields/**",
+      "src/platform/ui/Field.*",
+      "src/platform/ui/FieldBar.*",
+      "src/platform/ui/FieldCheckbox.*",
+      "src/platform/ui/FieldInput.*",
+      "src/platform/ui/FieldMoney.*",
+      "src/platform/ui/FieldSelect.*",
+      "src/platform/ui/FieldTextArea.*",
+      "src/platform/ui/Form.*",
+      "src/platform/ui/fieldContext.*",
+      "src/platform/ui/formMessages.*",
+      "src/platform/ui/controlVariants.*"
+    ]
+  },
+  {
+    "note": "src/platform/ui/maps-figures-zoom/README.md",
+    "paths": [
+      "src/platform/ui/maps-figures-zoom/**",
+      "src/platform/ui/Media.*",
+      "src/platform/ui/ImageMedia.*",
+      "src/platform/ui/VideoMedia.*",
+      "src/platform/ui/ImageCredit.*",
+      "src/platform/ui/Caption.*",
+      "src/platform/ui/Figure.*",
+      "src/platform/ui/Zoom.*",
+      "src/platform/ui/MapEmbed.*",
+      "src/platform/ui/mediaProps.*"
+    ]
+  },
+  {
+    "note": "src/platform/ui/notices/README.md",
+    "paths": [
+      "src/platform/ui/notices/**",
+      "src/platform/ui/Toast.*",
+      "src/platform/ui/Alert.*",
+      "src/platform/ui/ProgressBar.*",
+      "src/platform/ui/Dismissible.*",
+      "src/platform/ui/ConfirmedEmail.*"
+    ]
+  },
+  {
+    "note": "src/platform/ui/page-behaviors/README.md",
+    "paths": [
+      "src/platform/ui/page-behaviors/**",
+      "src/platform/ui/VersionCheck.*",
+      "src/platform/ui/LoadMore.*",
+      "src/platform/ui/AdminBar.*",
+      "src/platform/ui/LivePreviewListener.*"
+    ]
+  },
+  {
+    "note": "src/platform/ui/photo-surfaces/README.md",
+    "paths": [
+      "src/platform/ui/photo-surfaces/**",
+      "src/platform/ui/PageBackdrop.*",
+      "src/platform/ui/GlassPanel.*",
+      "src/platform/ui/BandBackdrop.*"
+    ]
+  },
+  {
+    "note": "src/platform/ui/showcase/README.md",
+    "paths": [
+      "src/platform/ui/showcase/**",
+      "src/platform/ui/example.*",
+      "src/platform/ui/examples.*",
+      "src/platform/ui/showcaseRegistry.*"
+    ]
+  },
+  {
+    "note": "src/platform/ui/switch/README.md",
+    "paths": [
+      "src/platform/ui/switch/**",
+      "src/platform/ui/Switch.*",
+      "src/platform/ui/FieldSwitch.*",
+      "src/platform/ui/touchTarget.*"
+    ]
+  },
+  {
+    "note": "src/platform/ui/tabs/README.md",
+    "paths": [
+      "src/platform/ui/tabs/**",
+      "src/platform/ui/Tabs.*",
+      "src/platform/ui/OnThisPage.*",
+      "src/platform/ui/onThisPage.*"
+    ]
+  },
+  {
+    "note": "src/platform/ui/chart/README.md",
+    "paths": ["src/platform/ui/chart/**", "src/platform/ui/Legend*"],
+    "exclude": ["src/platform/ui/chart/shares/**", "src/platform/ui/chart/activity/**"]
+  },
+  {
+    "note": "src/platform/ui/chart/shares/README.md",
+    "paths": [
+      "src/platform/ui/chart/shares/**",
+      "src/platform/ui/BarTrack*",
       "src/platform/ui/ShareBill*",
       "src/platform/ui/ShareStrip*",
       "src/platform/ui/shareTones*"
     ]
   },
   {
-    "note": "src/platform/ui/chart/README.md",
+    "note": "src/platform/ui/chart/activity/README.md",
     "paths": [
-      "src/platform/ui/chart/**",
+      "src/platform/ui/chart/activity/**",
       "src/platform/ui/AreaChart*",
       "src/platform/ui/HeatMap*",
       "src/platform/ui/HeatCell*",
-      "src/platform/ui/Legend*",
-      "src/platform/ui/PeriodNav*",
-      "src/platform/ui/ShareBill*",
-      "src/platform/ui/ShareStrip*",
-      "src/platform/ui/shareTones*"
+      "src/platform/ui/PeriodNav*"
     ]
   },
   {
@@ -124,7 +292,10 @@
     "paths": ["src/platform/payload/**"],
     "exclude": ["src/platform/payload/previewCopy/**"]
   },
-  { "note": "src/platform/lib/README.md", "paths": ["src/platform/lib/**"] },
+  {
+    "note": "src/platform/lib/README.md",
+    "paths": ["src/platform/lib/**"]
+  },
   {
     "note": "src/platform/service/README.md",
     "paths": [
@@ -188,7 +359,16 @@
       "src/proxy.ts"
     ]
   },
-  { "note": "src/app/(payload)/README.md", "paths": ["src/app/(payload)/**"] },
-  { "note": "src/app/(frontend)/dev/README.md", "paths": ["src/app/(frontend)/dev/**"] },
-  { "note": "src/endpoints/seed/README.md", "paths": ["src/endpoints/seed/**"] }
+  {
+    "note": "src/app/(payload)/README.md",
+    "paths": ["src/app/(payload)/**"]
+  },
+  {
+    "note": "src/app/(frontend)/dev/README.md",
+    "paths": ["src/app/(frontend)/dev/**"]
+  },
+  {
+    "note": "src/endpoints/seed/README.md",
+    "paths": ["src/endpoints/seed/**"]
+  }
 ]
