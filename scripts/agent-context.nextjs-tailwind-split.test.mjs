@@ -208,10 +208,10 @@ const WORK = {
 const TYPICAL = [
   ['a UI kit component', 'src/platform/ui/Button.tsx', 20602, 19750],
   ['a module UI file', 'src/modules/news/ui/PostCard.tsx', 19194, 18350],
-  ['a page', 'src/app/(frontend)/page.tsx', 21139, 21189],
-  ['a stylesheet', 'src/themes/default/theme.css', 17685, 16850],
-  ['a shared helper', 'src/platform/lib/getURL.ts', 16335, 15100],
-  ['the SEO helper', 'src/platform/seo/generateMeta.ts', 14663, 12900],
+  ['a page', 'src/app/(frontend)/page.tsx', 21143, 21193],
+  ['a stylesheet', 'src/themes/default/theme.css', 17708, 16850],
+  ['a shared helper', 'src/platform/lib/getURL.ts', 16398, 15150],
+  ['the SEO helper', 'src/platform/seo/generateMeta.ts', 14705, 12950],
   ['the proxy', 'src/proxy.ts', 21357, 19600],
   ['a domain file', 'src/modules/news/domain/scope.ts', 10728, 10728],
 ]
