@@ -109,6 +109,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0 # the system map page shows what changed, from the git history (#1463)
           persist-credentials: false # npm install scripts run in this job
 
       - uses: actions/setup-node@v7
@@ -129,6 +130,11 @@ jobs:
           # /showcase/index.html, behind the same noindex headers, and it goes with the preview's folder.
           # Required: a showcase that does not build fails this build and says so in the comment.
           SHOWCASE_DEST: ${{ needs.gate.outputs.showcase == 'true' && 'public/showcase' || '' }}
+          # Every preview also carries the system map page at /system-map/index.html (#1463), so the owner can see
+          # the map running before a change to it merges. Optional: a map that does not build is a warning, and
+          # never a preview that fails for a change that did not touch the map.
+          MAP_DEST: public/system-map
+          MAP_OPTIONAL: 'yes'
           OUT: ${{ runner.temp }}/release.tar.gz
         run: |
           set -euo pipefail

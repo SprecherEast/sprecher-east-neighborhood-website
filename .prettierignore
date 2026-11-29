@@ -13,3 +13,6 @@ src/app/(payload)
 # Built from the guidelines by scripts/agent-context-rules.mjs, ignored by git (#1593)
 .claude/rules/generated
 storybook-static
+
+# Copied from the owner's working map sample (#1463), then adapted; its long lines are kept so a diff against the sample stays readable
+scripts/knowledge-map/page/template.html

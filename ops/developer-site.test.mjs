@@ -60,7 +60,7 @@ function makeRelease(name, { live = true, pages = true, storybook = true } = {})
   const html = `<!doctype html><title>${name}</title>\n`
   if (pages) {
     const dest = path.join(code, 'developer-site/pages')
-    for (const f of ['index.html', '404.html', 'showcase/index.html'])
+    for (const f of ['index.html', '404.html', 'showcase/index.html', 'map/index.html'])
       write(path.join(dest, f), html)
     write(path.join(dest, '_next/static/chunks/page.js'), `console.log("${name}")\n`)
     writePagesFonts(dest)
@@ -213,6 +213,7 @@ describe('developer-site.sh: the first publish', () => {
       '404.html',
       '_next',
       'index.html',
+      'map',
       'showcase',
       'storybook',
     ])
@@ -1056,6 +1057,7 @@ describe('developer-site.sh: leftovers, the folder being served, and what is kep
       '404.html',
       '_next',
       'index.html',
+      'map',
       'showcase',
       'storybook',
     ])

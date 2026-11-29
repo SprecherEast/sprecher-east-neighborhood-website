@@ -28,11 +28,12 @@ beforeEach(() => {
       '#!/usr/bin/env bash',
       'echo "npm $*" >> "$STUB_LOG"',
       '[ "$STUB_NPM" != slow ] || sleep 20',
-      'mkdir -p developer/.next developer/out/showcase developer/out/_next/static',
+      'mkdir -p developer/.next developer/public/map .knowledge-map developer/out/showcase developer/out/map developer/out/_next/static',
       'echo cache > developer/.next/cache',
       '[ "$STUB_NPM" = no-home ] || echo built > developer/out/index.html',
       '[ "$STUB_NPM" = no-404 ] || echo built > developer/out/404.html',
       '[ "$STUB_NPM" = no-showcase ] || echo built > developer/out/showcase/index.html',
+      '[ "$STUB_NPM" = no-map ] || echo built > developer/out/map/index.html',
       '[ "$STUB_NPM" = fail ] && exit 3',
       'exit 0',
       '',
@@ -65,10 +66,13 @@ describe('build-developer-pages.sh: a build that works', () => {
     const { code, out } = await build(['developer-site/pages', 'yes'])
     expect(code, out).toBe(0)
     expect(fs.readFileSync(path.join(dir, 'log'), 'utf8')).toBe('npm run developer:build\n')
-    for (const file of ['index.html', '404.html', 'showcase/index.html'])
+    for (const file of ['index.html', '404.html', 'showcase/index.html', 'map/index.html'])
       expect(exists('developer-site/pages', file)).toBe(true)
     expect(exists('developer/out')).toBe(false)
     expect(exists('developer/.next')).toBe(false)
+    // the map page it was made from and the scan's extras are not shipped
+    expect(exists('developer/public/map')).toBe(false)
+    expect(exists('.knowledge-map')).toBe(false)
     expect(out).toContain('built into developer-site/pages')
   })
 })
@@ -93,6 +97,7 @@ describe('build-developer-pages.sh: a build that does not work', () => {
     ['leaves no home page', { STUB_NPM: 'no-home' }],
     ['leaves no 404 page', { STUB_NPM: 'no-404' }],
     ['leaves no showcase page', { STUB_NPM: 'no-showcase' }],
+    ['leaves no system map page', { STUB_NPM: 'no-map' }],
     ['takes too long', { STUB_NPM: 'slow', DEVELOPER_PAGES_SECONDS: '1' }],
   ]) {
     it(`when optional, only warns if it ${what}, and leaves nothing behind`, async () => {

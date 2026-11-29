@@ -34,7 +34,7 @@ release is live and `caddy-previews.sh` has run). A step that fails stops the ne
 developer site, files and block, as it was:
 
 1. **In the build job** (no secret): `build-developer-pages.sh` runs `npm run developer:build` into the release's
-   `developer-site/pages` (about 50 s, 1 MB), and `build-showcase.sh` runs `npm run storybook:build` into
+   `developer-site/pages` (about 50 s, 1 MB; the build first writes the system map page, `npm run knowledge:page`, into `developer/public/map/`, so the pages hold `/map/index.html` and the check requires it; the map reads the change history from the checkout's git folder, `KNOWLEDGE_MAP_GIT_DIR`, which is why the deploy's checkout is complete, and a pull request preview carries the same page at `/system-map/index.html`, built by `build-map-page.sh`), and `build-showcase.sh` runs `npm run storybook:build` into
    `developer-site/storybook` (about 40 s, 9 MB more upload, 15 MB more per kept release on the server). Both share
    `optional-build-lib.sh`: if either fails or takes too long (3 minutes for the pages, `DEVELOPER_PAGES_SECONDS`; 10 for Storybook), the release is built without it, with a
    warning, and the build never fails for it. Both build before the site's build, while the dev dependencies are

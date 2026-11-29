@@ -12,7 +12,8 @@
 # empty), TURNSTILE_PAIRED (yes|no), OUT (archive path). Optionally SHOWCASE_DEST, a folder of the release
 # to build the component showcase into (ops/build-showcase.sh, #1459), and SHOWCASE_OPTIONAL=yes when a
 # failed showcase build must not fail the release (the production deploy). The same two for the developer
-# pages (DEVELOPER_PAGES_DEST, DEVELOPER_PAGES_OPTIONAL, ops/build-developer-pages.sh, #1530).
+# pages (DEVELOPER_PAGES_DEST, DEVELOPER_PAGES_OPTIONAL, ops/build-developer-pages.sh, #1530), and for the system
+# map page (MAP_DEST, MAP_OPTIONAL, ops/build-map-page.sh, #1463: a pull request preview's).
 set -euo pipefail
 
 : "${RELEASE_DIR:?}" "${SHA:?}" "${NODE_VERSION:?}" "${NEXT_PUBLIC_SERVER_URL:?}" "${OUT:?}"
@@ -51,8 +52,17 @@ NODE_OPTIONS=--no-deprecation npx --no-install payload migrate
 # in public/ at build time is served.
 if [ -n "${SHOWCASE_DEST:-}" ]; then bash ops/build-showcase.sh "$SHOWCASE_DEST" "${SHOWCASE_OPTIONAL:-no}"; fi
 
+# The system map page (#1463) reads the change history from the checkout's git folder: the release is a copy of
+# the files with no `.git` of its own.
+export KNOWLEDGE_MAP_GIT_DIR="$checkout/.git"
+
+# The system map page for a pull request preview (#1463), built into the release's public/ folder like the
+# showcase, so the preview's own app serves it at /system-map/index.html.
+if [ -n "${MAP_DEST:-}" ]; then bash ops/build-map-page.sh "$MAP_DEST" "${MAP_OPTIONAL:-no}"; fi
+
 # The developer pages (#1530), a second small build of the repository's UI kit and theme into plain files
-# for dev.sprechereast.com. Not in a pull request preview: the site's own build never holds them.
+# for dev.sprechereast.com, with the system map page in them. Not in a pull request preview: the site's own
+# build never holds them.
 if [ -n "${DEVELOPER_PAGES_DEST:-}" ]; then bash ops/build-developer-pages.sh "$DEVELOPER_PAGES_DEST" "${DEVELOPER_PAGES_OPTIONAL:-no}"; fi
 
 npm run build

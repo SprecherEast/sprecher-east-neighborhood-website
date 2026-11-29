@@ -123,3 +123,6 @@ storybook-static/
 # Every npm command that reads them builds them first when they are missing (scripts/ensure-reference.mjs).
 /docs/reference/
 /src/platform/ui/showcaseRegistry.ts
+
+# The system map page the developer pages publish, built from the scan by `npm run knowledge:page` (#1463); never committed
+/developer/public/map/
