@@ -34,7 +34,28 @@ const GENERATED = [
   '.claude/rules/generated', // built at session start by `npm run agent-context -- --write`
   'docs/reference', // built by the reference generators
 ]
-const TOP = ['docs', 'src', 'scripts', '.agents', '.claude', '.github', 'intelligence', 'tests']
+/** The top folders and root files a guide may name in backticks, and the test checks. */
+const TOP = [
+  'docs',
+  'src',
+  'scripts',
+  '.agents',
+  '.claude',
+  '.github',
+  'intelligence',
+  'tests',
+  'ops',
+  'e2e',
+  'developer',
+  '.husky',
+  '.storybook',
+]
+const ROOT_FILES = ['AGENTS.md', 'CLAUDE.md', 'GEMINI.md', 'package.json']
+
+/** Whether a path is inside (or is) one of the built folders: a whole path segment, so a similarly named folder is not skipped. */
+const isGenerated = (target) =>
+  GENERATED.some((folder) => target === folder || target.startsWith(`${folder}/`))
+
 const slug = (heading) =>
   heading
     .toLowerCase()
@@ -54,7 +75,8 @@ const anchorsOf = (file) =>
 export function namedPaths(file, text) {
   const out = []
   const stripped = text.replace(/```[\s\S]*?```/g, '')
-  for (const [, href] of stripped.matchAll(/\]\(([^)\s]+)\)/g)) {
+  // a link may carry a title: [text](path "title")
+  for (const [, href] of stripped.matchAll(/\]\(([^)\s]+)(?:\s+(?:"[^"]*"|'[^']*'))?\)/g)) {
     if (/^(https?:|mailto:)/.test(href)) continue
     const [target, anchor] = href.split('#')
     const resolved = !target
@@ -67,12 +89,20 @@ export function namedPaths(file, text) {
   for (const [, token] of stripped.matchAll(/`([^`\s]+)`/g)) {
     const clean = token.replace(/[,.:;]+$/, '').replace(/^\.\//, '')
     const [target, anchor] = clean.split('#')
-    if (!TOP.some((top) => target.startsWith(`${top}/`))) continue
-    if (GENERATED.some((prefix) => target.startsWith(prefix))) continue
+    if (!TOP.some((top) => target.startsWith(`${top}/`)) && !ROOT_FILES.includes(target)) continue
+    if (isGenerated(target)) continue
     if (/[*<>{}$=|]|\.\.\./.test(target) || /\/(NNN|N)\b/.test(target)) continue
     out.push({ target: target.replace(/\/$/, ''), anchor, how: `path ${token}` })
   }
   return out
+}
+
+/** Whether a named path's anchor is missing from its page; a link to a folder reads the folder's README. */
+export function anchorIsBroken({ target, anchor }) {
+  if (!anchor || !fs.existsSync(path.join(root, target))) return false
+  const page = fs.statSync(path.join(root, target)).isDirectory() ? `${target}/README.md` : target
+  if (!page.endsWith('.md') || !fs.existsSync(path.join(root, page))) return false
+  return !anchorsOf(page).has(anchor)
 }
 
 describe('paths named by role guides, skills, subagents and adapter notes', () => {
@@ -95,11 +125,7 @@ describe('paths named by role guides, skills, subagents and adapter notes', () =
   it.each(files)('%s links only to headings that exist', (file) => {
     const text = fs.readFileSync(path.join(root, file), 'utf8')
     const broken = namedPaths(file, text)
-      .filter(({ target, anchor }) => {
-        if (!anchor || !target.endsWith('.md') || !fs.existsSync(path.join(root, target)))
-          return false
-        return !anchorsOf(target).has(anchor)
-      })
+      .filter(anchorIsBroken)
       .map(({ how }) => how)
     expect(broken).toEqual([])
   })
@@ -111,6 +137,47 @@ describe('the Showcase example format comment', () => {
     const header = source.slice(0, source.indexOf('\n */'))
     expect(header).toContain('docs/ui/showcase-examples.md')
     expect(header).not.toContain('docs/ui/component-set.md')
+  })
+})
+
+describe('what the test reads from a guide', () => {
+  const named = (text) => namedPaths('docs/roles/x.md', text)
+
+  it('reads a link that carries a title', () => {
+    expect(named('See [a](worker.md "the worker").').map((n) => n.target)).toEqual([
+      'docs/roles/worker.md',
+    ])
+  })
+
+  it('reads backticked paths outside docs and src, and the root files', () => {
+    expect(
+      named('`ops/previews.md`, `e2e/helpers`, `AGENTS.md` and `.husky/pre-commit`.').map(
+        (n) => n.target,
+      ),
+    ).toEqual(['ops/previews.md', 'e2e/helpers', 'AGENTS.md', '.husky/pre-commit'])
+  })
+
+  it('checks the anchor of a link to a folder against the folder README', () => {
+    expect(anchorIsBroken({ target: 'docs/guidelines', anchor: 'guidelines' })).toBe(false)
+    expect(anchorIsBroken({ target: 'docs/guidelines', anchor: 'no-such-heading' })).toBe(true)
+  })
+
+  it('skips a built folder by whole segment, not by prefix', () => {
+    const targets = named('`docs/reference/a.md` and `docs/reference-notes/a.md`.').map(
+      (n) => n.target,
+    )
+    expect(targets).toEqual(['docs/reference-notes/a.md'])
+  })
+})
+
+describe('the generated showcase index', () => {
+  it('sends no component to a shared page for a section it no longer has', () => {
+    const index = JSON.parse(
+      fs.readFileSync(path.join(root, 'docs/reference/showcase-index.json'), 'utf8'),
+    )
+    const sendsThere = JSON.stringify(index).includes('docs/ui/component-set.md')
+    // Each component has its own note now; the shared page holds the rules, not component sections.
+    expect(sendsThere).toBe(false)
   })
 })
 

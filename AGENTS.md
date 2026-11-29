@@ -78,10 +78,10 @@ on a native GitHub stack ([`stacked-prs`](.agents/skills/stacked-prs/SKILL.md)).
 ## Where things live
 
 - **Procedures are skills** in `.agents/skills/`; open the one whose description matches the work.
-- **Before you change files,** read the references the table in
-  [`docs/guidelines/README.md`](docs/guidelines/README.md) names for them. Claude Code loads them
-  when it reads, writes or edits a matching file, not for work done only through `gh`, MCP or the
-  browser: there run `npm run agent-context -- --for <file>`. Others read them by hand.
+- **Before you change files,** read the references the
+  [load table](docs/guidelines/README.md) names. Claude Code loads each when it reads, writes or
+  edits a matching file; with no file open, run `npm run agent-context -- --for <file>`
+  ([why](docs/guidelines/writing-rules.md#loading-caveat)). Others read them by hand.
 - **Module notes** are listed in [`docs/knowledge/index.md`](docs/knowledge/index.md); read the note
   before changing a module.
 - **Durable knowledge lives in this repository,** never in a tool's private memory: see

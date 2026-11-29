@@ -89,13 +89,9 @@ topic file that matches the change: [access control and sign-in](../../../docs/g
       GitHub stack ([`stacked-prs`](../stacked-prs/SKILL.md)): the base is the branch of the PR
       below, the description starts with the stack line, and nothing outside the stack is
       needed. A merge order written only in prose is a **Blocker**.
-- [ ] **Policy changes are flagged.** If the diff touches `AGENTS.md`, `.agents/`,
-      `.github/` (workflows, templates, label policy), `docs/guidelines/`, `docs/roles/`,
-      `docs/knowledge/map.json` (it names the note for a path), `scripts/behavior-change.mjs` (the
-      classifier of what the sync check enforces), `scripts/ui-change.mjs` (what counts as a UI change), or the
-      Claude Code adapter (`CLAUDE.md`, `.claude/`), or changes how the team works in
-      `docs/process/` (the flow rules, Ready or Done, levels, the board's columns and fields, but
-      not wording, link or fact fixes), list each such change under
+- [ ] **Policy changes are flagged.** If the diff touches anything that
+      [`change-workflow`](../change-workflow/SKILL.md#the-path-to-main) (step 3) calls a policy
+      change, list each such change under
       **Policy changes** in the review. Then check the owner asked for it. Agents file issues
       through his account, so an issue alone isn't proof: the issue or PR must record a short
       summary of what he decided, with the date and where he decided it. Check the change stays

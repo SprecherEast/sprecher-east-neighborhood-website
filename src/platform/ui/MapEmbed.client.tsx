@@ -36,7 +36,7 @@ const TEXT = 'space-y-4 @3xl:order-1 @3xl:col-span-5'
 
 /**
  * A map picture with its text under it, and a live Google map in a dialog when a neighbor taps
- * the picture, its expand icon (#1426) or the text button (#764, docs/ui/component-set.md); the picture
+ * the picture, its expand icon (#1426) or the text button (#764); the picture
  * is for mouse and touch only, so the keyboard reaches two controls. It fills the width it is given:
  * the section it sits in decides how wide and where it goes (#884), and the picture sits beside the
  * text when that width allows (#1419). The frame is created only once the dialog is

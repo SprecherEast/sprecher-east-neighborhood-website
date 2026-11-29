@@ -3,7 +3,7 @@
 Engineering principles for building and maintaining this codebase. They apply to everyone who
 changes it, human or AI agent.
 
-Split by topic so a task loads only the part its files need (#1590). This entry is what every code change meets; the parts load by themselves for the files they govern, and any of them can be read by hand:
+Split by topic so a task loads only the part its files need (#1590). This entry is what every code change meets; the parts load by themselves when a file they govern is read, written or edited (for work that opens no file, run `npm run agent-context -- --for <file>`, [why](writing-rules.md#loading-caveat)), and any of them can be read by hand:
 
 - [Saving, validating and failing](development-server-code.md): persist before side effects, validate at boundaries, fail explicitly. For use-cases, domain, data, CMS, routes, shared platform code and scripts.
 - [Props, visual checks and speed](development-ui.md): prefer props over re-fetching, visual QA and browser tests for UI changes, fast by default. For components, pages, styles, data reads and the browser tests.

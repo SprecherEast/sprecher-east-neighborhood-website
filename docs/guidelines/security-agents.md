@@ -4,11 +4,11 @@ Part of the [security guidelines](security.md), split by topic so a task loads o
 
 ## Agents and the rules that bind them
 
-- **Agents never change their own guardrails.** `AGENTS.md`, the tool adapters, `.agents/`,
-  `.github/`, `docs/guidelines/`, `docs/roles/` and `docs/process/` set the rules. A change to any of
-  them is a pull request the owner decides, and the independent review lists it as a policy change
-  ([`change-workflow`](../../.agents/skills/change-workflow/SKILL.md#the-path-to-main), step 3). Wording, link and fact fixes under `docs/process/`
-  are not policy changes. `.github/CODEOWNERS` maps these paths to the owner.
+- **Agents never change their own guardrails.** The files that set the rules (the entry file, the
+  tool adapters, the skills, the guidelines, the role guides, the workflows and how the team works)
+  are listed in [`change-workflow`](../../.agents/skills/change-workflow/SKILL.md#the-path-to-main),
+  step 3. A change to any of them is a pull request the owner decides, and the independent review
+  lists it as a policy change. `.github/CODEOWNERS` maps these paths to the owner.
 - **Code-owner review is not required yet** (#694). The `main` ruleset needs a pull request and the
   checks but no approvals, and agents open pull requests through the owner's own account; GitHub
   doesn't let an author approve their own pull request, so requiring a code owner's approval would

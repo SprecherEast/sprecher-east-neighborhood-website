@@ -1,6 +1,6 @@
 # Knowledge index
 
-Notes load when the work reads, writes or edits their files ([0019](../architecture/decisions/0019-knowledge-layer.md)). Work done only through `gh`, MCP tools or the browser opens no file: run `npm run agent-context -- --for <file>` and read what it lists.
+Notes load when the work reads, writes or edits their files ([0019](../architecture/decisions/0019-knowledge-layer.md)). For work that opens no file, run `npm run agent-context -- --for <file>` and read what it lists ([why](../guidelines/writing-rules.md#loading-caveat)).
 
 ## Notes
 
