@@ -18,7 +18,7 @@ the pull request says so: `Behavior change: none` and a reason that is true of t
 - A good reason says why nothing observable changed, not that the change is small.
 - Do not edit a note only to satisfy the check. If the note is still true, the true statement is
   the declaration; if it is no longer true, fix the note.
-- **No mapped note:** code `docs/knowledge/map.json` does not list has no note to update. Change the
+- **No mapped note:** code the knowledge map does not list has no note to update. Change the
   doc that describes it (a guideline, `docs/project.md` or its parts, a skill), or declare
   `Behavior change: none`; `Knowledge sync` fails a behavior change with neither. Having no note is
   never a reason to skip this. A shared UI component is the exception: it always has its own or its
