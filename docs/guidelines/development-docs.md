@@ -20,9 +20,11 @@ the pull request says so: `Behavior change: none` and a reason that is true of t
   the declaration; if it is no longer true, fix the note.
 - **No mapped note:** code the knowledge map does not list has no note to update. Change the
   doc that describes it (a guideline, `docs/project.md` or its parts, a skill), or declare
-  `Behavior change: none`; `Knowledge sync` fails a behavior change with neither. Having no note is
-  never a reason to skip this. A shared UI component is the exception: it always has its own or its
-  group's note ([the component rule](../ui/component-set.md#rules-every-component-follows)).
+  `Behavior change: none`; `Knowledge sync` fails a behavior change with neither. It accepts any
+  changed doc, so the reviewer judges that it is the relevant one. Having no note is never a reason
+  to skip this. A shared UI component is the exception: it always has its own or its group's note
+  ([the component rule](../ui/component-set.md#rules-every-component-follows)); the component-note
+  test covers `src/platform/ui` only.
 - Before opening the pull request, run the local check (`npm run knowledge:check`) and read each
   note the diff maps to against the diff.
 - The reviewer checks the reason against the diff. A reason the diff does not support is a **Blocker**.

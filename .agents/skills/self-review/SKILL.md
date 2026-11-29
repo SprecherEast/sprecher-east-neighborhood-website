@@ -80,7 +80,7 @@ treatment: follow [`visual-design-review`](../visual-design-review/SKILL.md).
 2. For each, find the sentence in the note that describes it (`docs/knowledge/map.json` names it)
    (the generated pages in `docs/reference/` are built, not committed, and never count); for a path the map doesn't list, follow
    [the rule for it](../../../docs/guidelines/development-docs.md#documentation-follows-behavior); a new shared component
-   needs its note ([the component rule](../../../docs/ui/component-set.md#rules-every-component-follows)). None: update it in this PR. Run `npm run docs:generate` to read a content type's page.
+   needs its note ([the component rule](../../../docs/ui/component-set.md#rules-every-component-follows)). No sentence describes a change: update the note or doc in this PR. Run `npm run docs:generate` to read a content type's page.
 3. Nothing changed? Check the PR's `Behavior change: none` reason is true of the diff ([how to decide](../../../docs/guidelines/development-docs.md#documentation-follows-behavior)).
 4. A change to `docs/knowledge/map.json` can drop a module from the check: say why in the PR.
 5. Run `npm run knowledge:check -- --body-file <your draft description>` on the committed diff. It applies the rule CI applies, so a missing note shows now and not after the pull request opens. Fix what it reports; a pass here is advisory and CI decides, and is not a reason to skip step 3. Compare against the pull request's real base after fetching it (`--base`), which for a pull request in a stack is the pull request below.
