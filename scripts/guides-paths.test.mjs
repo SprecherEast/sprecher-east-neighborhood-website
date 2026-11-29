@@ -113,3 +113,13 @@ describe('the Showcase example format comment', () => {
     expect(header).not.toContain('docs/ui/component-set.md')
   })
 })
+
+describe('folders that are built, not tracked', () => {
+  it('are not required to exist in a fresh clone', () => {
+    const named = namedPaths(
+      'docs/roles/x.md',
+      'See `.claude/rules/generated/` and `docs/roles/worker.md`.',
+    )
+    expect(named.map(({ target }) => target)).toEqual(['docs/roles/worker.md'])
+  })
+})
