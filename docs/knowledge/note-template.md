@@ -14,6 +14,12 @@ Put the note next to the code it describes (`src/modules/<name>/README.md`, a sh
 `npm run knowledge:structure -- --write-index` to make its line in the [index](index.md). Why it
 looks like this: decision [0022](../architecture/decisions/0022-knowledge-note-structure.md).
 
+## When a note is needed
+
+[`development-docs.md`](../guidelines/development-docs.md#documentation-follows-behavior) says when a
+change must update a note, and [the component rule](../ui/component-set.md#rules-every-component-follows)
+says a shared component always has one. This page is only how to write it.
+
 ## What to write
 
 - Write only what the code doesn't show quickly. Field lists, props, routes, endpoints, tools and

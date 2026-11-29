@@ -33,9 +33,8 @@ architecture, test-driven development and similar bounds.
    then the code ([`write-code`](../../.agents/skills/write-code/SKILL.md) §4). A bug fix starts
    with the test that reproduces it. A new shared component comes with its test, an axe check, its
    examples and story ([showcase](../../src/platform/ui/showcase/README.md)), its gallery entry
-   ([gallery](<../../src/app/(frontend)/dev/README.md>)) and its own note, or its group's note (a `feature` note in a folder under
-   `src/platform/ui/`, with a map entry for a new folder, never a row or paragraph in a shared file;
-   [component set](../ui/component-set.md)).
+   ([gallery](<../../src/app/(frontend)/dev/README.md>)) and its note, or its group's
+   ([the component rule](../ui/component-set.md#rules-every-component-follows)).
 6. **Self-review before every PR.** Run the [`self-review`](../../.agents/skills/self-review/SKILL.md)
    skill on the final diff, and again after any later push. Record it in the PR's
    **Self-review** section: for reuse, quality, efficiency, guidelines and visual design, what was

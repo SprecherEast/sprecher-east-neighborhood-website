@@ -20,8 +20,10 @@ belong to one business area, what isn't needed yet, and the coverage table.
   `src/platform/richtext/`, area components in a module's `ui/`
   ([architecture](../architecture/README.md#where-does-it-go)). One component per file, under 250
   lines.
-- **Its own note, or its group's note:** every shared component is described by a `feature` note,
-  its own or its group's (`src/platform/ui/<folder>/README.md`, one map entry per folder); a component of a split area (a chart's files, say) is described by that
+- **Its own note, or its group's note:** the one home of this rule, checked by
+  `scripts/knowledge-structure/ui-notes.test.mjs`. Every shared component is described by a `feature` note,
+  its own or its group's (`src/platform/ui/<folder>/README.md`, one map entry per folder, never a row
+  or paragraph in a shared file); a component of a split area (a chart's files, say) is described by that
   area's note, not the UI kit's. Adding a component adds its section to its group's note, or a new note when it belongs to no group, never a paragraph here or in the
   [UI kit](../../src/platform/ui/README.md) note. A parent's generated rule lists its folders and files
   one by one, so a new file is picked up when the rules are next built (session start, or
