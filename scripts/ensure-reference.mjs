@@ -25,10 +25,24 @@ export function ensureReference({ root, exists = fs.existsSync, build, force = f
   return { built: true, status: build() }
 }
 
+/**
+ * How the build runs: the child's output and errors go straight to ours, so a failed build says
+ * why in the log (#1638; `--silent` used to hide npm's own error lines).
+ */
+export const BUILD_COMMAND = { command: 'npm', args: ['run', 'docs:generate'] }
+
+/** What to print when the build did not succeed; `status` is null when a signal ended it. */
+export const failureMessage = (status, signal) =>
+  status === null
+    ? `The reference build was ended by the signal ${signal}.`
+    : `The reference build (npm run docs:generate) failed with status ${status}.`
+
 const buildWithNpm = (root) => () => {
   console.log('Building the reference (npm run docs:generate, about 15 seconds)...')
-  return spawnSync('npm', ['run', '--silent', 'docs:generate'], { cwd: root, stdio: 'inherit' })
-    .status
+  const { command, args } = BUILD_COMMAND
+  const result = spawnSync(command, args, { cwd: root, stdio: 'inherit' })
+  if (result.status !== 0) console.error(failureMessage(result.status, result.signal))
+  return result.status
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

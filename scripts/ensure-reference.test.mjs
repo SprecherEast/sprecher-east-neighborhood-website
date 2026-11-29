@@ -1,6 +1,11 @@
 import { describe, expect, it, vi } from 'vitest'
 
-import { OUTPUTS_NEEDED, ensureReference } from './ensure-reference.mjs'
+import {
+  BUILD_COMMAND,
+  OUTPUTS_NEEDED,
+  ensureReference,
+  failureMessage,
+} from './ensure-reference.mjs'
 
 const ROOT = '/repo'
 const thereAll = () => true
@@ -63,5 +68,14 @@ describe('ensureReference', () => {
     })
 
     expect(seen).toEqual(OUTPUTS_NEEDED.map((file) => `${ROOT}/${file}`))
+  })
+
+  it('runs the build without --silent, so npm and the generator show why it failed', () => {
+    expect(BUILD_COMMAND).toEqual({ command: 'npm', args: ['run', 'docs:generate'] })
+  })
+
+  it('says the status of a failed build, or the signal that ended it', () => {
+    expect(failureMessage(13)).toContain('status 13')
+    expect(failureMessage(null, 'SIGKILL')).toContain('SIGKILL')
   })
 })
