@@ -29,8 +29,8 @@ What the evidence says, and what it rules out:
   ([Vercel, 2026](https://vercel.com/blog/agents-md-outperforms-skills-in-our-agent-evals)).
 - **Instructions are context, not enforcement**
   ([Claude Code](https://code.claude.com/docs/en/memory)). Sync is a CI check, not a sentence.
-- **What loads when** was tested in #144: a rule with `paths` loads when a matching file is read
-  or edited; the generator `scripts/agent-context.mjs` already turns a table into such rules.
+- **What loads when** was tested in #144: a rule with `paths` loads when a matching file is read,
+  written or edited; the generator `scripts/agent-context.mjs` already turns a table into such rules.
 
 ## Decision
 
@@ -64,8 +64,8 @@ agent and any person; instructions follow [AGENTS.md](https://agents.md/), proce
    token budget of #144 and #737 with room). #715 imported it in `CLAUDE.md`; since #1553 phase 1
    `CLAUDE.md` imports only `AGENTS.md`, which points to the index, so it is read on demand;
    `AGENTS.md` points to it for Codex and people.
-2. **Notes**, next to the code, at most 80 lines each (§3). Each loads by itself when the work reads
-   or edits a file under its paths: `scripts/agent-context.mjs` generates a path-scoped rule from
+2. **Notes**, next to the code, at most 80 lines each (§3). Each loads by itself when the work reads,
+   writes or edits a file under its paths: `scripts/agent-context.mjs` generates a path-scoped rule from
    the knowledge map (§5), as it does for the guidelines. #715 extends the script to read the map.
 3. **Reference**, `docs/reference/`, generated (§4). Read on demand: a note links its pages.
 

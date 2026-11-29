@@ -21,20 +21,27 @@ Each kind has the cheapest home that still reaches the work that needs it.
 
 ## The limits
 
-A limit is either **published** by a source, or **ours** with its reason. Nothing else is a limit.
+A limit is either **published** by a source, **recommended** by a source, or **ours** with its
+reason. Nothing else is a limit. Only the character cap for rules that load on demand is a hard
+cut-off in its source; the line and token figures are guidance there, and a check here holds the
+files to them.
 
-| Limit                                        | Number                  | Kind and source                                                                                                               |
-| -------------------------------------------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| A file loaded at the start of every session  | 200 lines               | Published: [memory documentation](https://code.claude.com/docs/en/memory). Imports do not reduce the cost, so the sum counts. |
-| A rule that loads on demand, per file        | 40,000 characters       | Published: the same page, for the smaller context window; read the current figure there. A longer file is cut off.            |
-| A skill's main file                          | 500 lines, 5,000 tokens | Published: [Agent Skills specification](https://agentskills.io/specification). Detail goes in reference files one level deep. |
-| Size of an entry file for tools in general   | none                    | Published: [agents.md](https://agents.md) sets none; the nearest file wins, so nest one per area.                             |
-| Everything loaded at session start, together | `BUDGET_TOKENS`         | Ours, in `scripts/agent-context.mjs`: it keeps what every task pays for small and leaves room for one index line per note.    |
-| A knowledge note                             | its schema              | Ours, in `docs/knowledge/note-schema.json`: a note is read whole, next to its code.                                           |
-| A generated reference page                   | its generator           | Ours, in `scripts/content-types/render.mjs`: a page is read by people and stays short.                                        |
+| Limit                                        | Number                  | Kind and source                                                                                                                 |
+| -------------------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| A file loaded at the start of every session  | 200 lines               | Recommended: [memory documentation](https://code.claude.com/docs/en/memory). Imports do not reduce the cost, so the sum counts. |
+| A rule that loads on demand, per file        | 40,000 characters       | Published: the same page, for the smaller context window; read the current figure there. A longer file is cut off.              |
+| A skill's main file                          | 500 lines, 5,000 tokens | Recommended: [Agent Skills specification](https://agentskills.io/specification). Detail goes in reference files one level deep. |
+| Size of an entry file for tools in general   | none                    | Published: [agents.md](https://agents.md) sets none; the nearest file wins, so nest one per area.                               |
+| Everything loaded at session start, together | `BUDGET_TOKENS`         | Ours, in `scripts/agent-context.mjs`: it keeps what every task pays for small and leaves room for one index line per note.      |
+| A knowledge note                             | its schema              | Ours, in `docs/knowledge/note-schema.json`: a note is read whole, next to its code.                                             |
+| A generated reference page                   | its generator           | Ours, in `scripts/content-types/render.mjs`: a page is read by people and stays short.                                          |
+
+The strictest figure applies everywhere: the 200-line figure comes from one tool's documentation,
+but every tool's entry file is held to it, so what one tool loads is never larger than the
+rest.
 
 The code file limit is a code rule (the architecture conventions), not an instruction limit. The
-published limits are enforced by `npm run agent-context`; a check never enforces a number this
+limits from sources are enforced by `npm run agent-context`; a check never enforces a number this
 table does not state.
 
 ## How to write one
@@ -59,8 +66,9 @@ table does not state.
 2. Add the part's row to the load map in [`README.md`](README.md): the globs that make it load, and
    the work that needs it. The map is the only place globs are written.
 3. Give a split a short entry file that says what each part holds and links to it.
-4. Measure with `npm run agent-context -- --for <file>` before and after: a typical edit must not
-   load more than it did.
+4. Measure with `npm run agent-context -- --for <file>` before and after, for a typical edit of
+   each file the part governs: a split must not make an edit load more of what it does not need.
+   Record the measured numbers in the pull request.
 5. Keep it within the limits above, and the whole session start within `BUDGET_TOKENS`.
 
 **When the first layer is nearly full**, move content down first: to a path-scoped rule, a skill, a
@@ -76,8 +84,9 @@ work from `npm run agent-context -- --for <file>` for the files it concerns, and
 
 ## Review
 
-Review the instructions for stale or conflicting ones on a schedule, and whenever a layout changes:
-the first layer, every rule, skill and role guide. Check each against the code, the checks and the
-other instructions; a duplicate is merged into its one home, a stale one fixed or removed. The
-findings go to an issue, and a change to a rule is a policy change
+Review the instructions for stale or conflicting ones every week, as a step of the
+[weekly review](../process/weekly-review.md) that the chief of staff runs, and whenever a layout
+changes: the first layer, every rule, skill and role guide. Check each against the code, the checks
+and the other instructions; a duplicate is merged into its one home, a stale one fixed or removed.
+The findings go to an issue, and a change to a rule is a policy change
 ([`change-workflow`](../../.agents/skills/change-workflow/SKILL.md#the-path-to-main)).

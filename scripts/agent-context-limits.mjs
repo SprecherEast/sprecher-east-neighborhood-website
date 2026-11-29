@@ -1,7 +1,7 @@
 /**
- * The published size limits for what an agent loads, in one place with no packages, so the check
+ * The size limits from sources for what an agent loads, in one place with no packages, so the check
  * (`agent-context.mjs`) and the tests enforce the same numbers the guideline states
- * (docs/guidelines/writing-rules.md, #1622). Each is the figure a source publishes, not ours; our
+ * (docs/guidelines/writing-rules.md, #1622). Each is the figure a source publishes (the character cap) or recommends (the line and token figures), not ours; our
  * own ceiling for the first layer is `BUDGET_TOKENS` in `agent-context.mjs`. Check the sources for
  * the current figures before changing one here.
  */

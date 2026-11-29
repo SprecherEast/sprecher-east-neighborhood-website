@@ -56,13 +56,49 @@ describe('the guideline follows itself', () => {
     expect(text.split('\n').length).toBeLessThan(LIMITS.alwaysLoadedLines)
   })
 
-  it('states every limit, with its number and whether it is published or ours', () => {
-    for (const number of ['200 lines', '500 lines', '5,000 tokens', '40,000 characters']) {
-      expect(text, number).toContain(number)
-    }
-    expect(text).toContain('Published')
-    expect(text).toContain('Ours')
+  it('states every limit, with its number and whether it is published, recommended or ours', () => {
+    const figures = [
+      `${LIMITS.alwaysLoadedLines} lines`,
+      `${LIMITS.skillLines} lines`,
+      `${LIMITS.skillTokens.toLocaleString('en-US')} tokens`,
+      `${LIMITS.ruleFileCharacters.toLocaleString('en-US')} characters`,
+    ]
+    for (const figure of figures) expect(text, figure).toContain(figure)
+    for (const kind of ['Published', 'Recommended', 'Ours']) expect(text, kind).toContain(kind)
     expect(text).toContain('BUDGET_TOKENS')
+  })
+
+  it('calls only the hard cut-off published, and the line and token figures recommended', () => {
+    const row = (figure) => text.split('\n').find((line) => line.includes(figure)) ?? ''
+    expect(row(`${LIMITS.ruleFileCharacters.toLocaleString('en-US')} characters`)).toContain(
+      'Published',
+    )
+    for (const figure of [
+      `${LIMITS.alwaysLoadedLines} lines`,
+      `${LIMITS.skillLines} lines`,
+      `${LIMITS.skillTokens.toLocaleString('en-US')} tokens`,
+    ]) {
+      expect(row(figure), figure).toContain('Recommended')
+      expect(row(figure), figure).not.toContain('Published')
+    }
+  })
+
+  it('says the strictest figure applies everywhere', () => {
+    expect(text).toMatch(/strictest figure applies everywhere/)
+  })
+
+  it('gives the review an owner and a cadence by pointing at the weekly review', () => {
+    const review = text.slice(text.indexOf('## Review'))
+    expect(review).toContain('process/weekly-review.md')
+    expect(review).toMatch(/every week/)
+    const weekly = fs.readFileSync(path.join(root, 'docs/process/weekly-review.md'), 'utf8')
+    expect(weekly).toContain('writing-rules.md#review')
+  })
+
+  it('measures a split by what an edit loads of what it does not need, and records it', () => {
+    expect(text).not.toMatch(/typical edit must not\s+load more/)
+    expect(text).toMatch(/must not make an edit load more of what it does not need/)
+    expect(text).toMatch(/Record the measured numbers in the pull request/)
   })
 
   it('links every source it cites', () => {

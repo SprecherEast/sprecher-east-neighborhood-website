@@ -96,9 +96,8 @@ Claude Code.
   ([memory documentation](https://code.claude.com/docs/en/memory)). An `@import` inside a rule
   loads at session start whatever the rule's `paths` say (tried here, not in the documentation), so
   the generated rules carry the text itself. **Known gap**
-  ([how we write rules](/docs/guidelines/writing-rules.md#loading-caveat)): nothing is opened for
-  work done only through `gh`, MCP tools or the browser, so start it from
-  `npm run agent-context -- --for <file>` and read what it lists. Never edit a copy in `.claude/rules/generated/`: edit the reference or the load map in
+  ([how we write rules](/docs/guidelines/writing-rules.md#loading-caveat)): for work that opens no
+  file, start from `npm run agent-context -- --for <file>` and read what it lists. Never edit a copy in `.claude/rules/generated/`: edit the reference or the load map in
   `docs/guidelines/README.md`, then run `npm run agent-context -- --write`. Symlinked rules work, but git
   on Windows checks symlinks out as plain text unless symlinks are enabled, so they aren't used.
 - **Generated rules are build output, not in git** (#1593): `.claude/rules/generated/` is ignored, so

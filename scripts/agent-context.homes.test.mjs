@@ -260,6 +260,39 @@ describe('the load trigger matches the work that needs the instruction', () => {
   })
 })
 
+describe('what counts as a policy change has one home', () => {
+  const HOME = '.agents/skills/change-workflow/SKILL.md'
+  const LINK = 'change-workflow/SKILL.md#the-path-to-main'
+  // The paths that make a change a policy change, each named in the home and nowhere else.
+  const PATHS = [
+    '`AGENTS.md`',
+    '`.agents/`',
+    '`docs/guidelines/`',
+    '`docs/roles/`',
+    '`.github/`',
+    '`docs/knowledge/map.json`',
+    '`scripts/behavior-change.mjs`',
+    '`scripts/ui-change.mjs`',
+    '`.claude/`',
+  ]
+
+  it('is listed in full in the home', () => {
+    for (const entry of PATHS) expect(read(HOME), entry).toContain(entry)
+  })
+
+  it.each(['.agents/skills/pr-review/SKILL.md', 'docs/guidelines/security-agents.md'])(
+    '%s links the home and does not restate the list',
+    (file) => {
+      // the pull request review skill names many paths elsewhere; look at its policy item only
+      const whole = read(file)
+      const at = whole.indexOf('Policy changes are flagged')
+      const text = at < 0 ? whole : whole.slice(at, at + 500)
+      expect(whole, 'link').toContain(LINK)
+      expect(PATHS.filter((entry) => text.includes(entry)).length, 'paths restated').toBeLessThan(3)
+    },
+  )
+})
+
 describe('the guard rails load for every path a change can touch', () => {
   // Only assets and an empty placeholder folder hold no code, config, docs, workflow or agent file
   const NO_CODE = [/^public\//, /^data\//]

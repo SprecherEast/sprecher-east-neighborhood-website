@@ -30,7 +30,9 @@ change follows these five steps:
    posted on the PR and ending with **Ready to merge**, and every review comment is answered and
    resolved. Without Copilot's review agent, a new session reviews each PR (`pr-review` step 0). Changes to the process are policy changes the review calls out explicitly:
    `AGENTS.md`, `.agents/`, `docs/guidelines/`, `docs/roles/`, `.github/`, the Claude Code adapter
-   (`CLAUDE.md`, `.claude/`), and, in `docs/process/`, how the team works (the flow rules, Ready or
+   (`CLAUDE.md`, `.claude/`), `docs/knowledge/map.json` (it names the note for a path),
+   `scripts/behavior-change.mjs` (the classifier of what the sync check enforces),
+   `scripts/ui-change.mjs` (what counts as a UI change), and, in `docs/process/`, how the team works (the flow rules, Ready or
    Done, the levels of work, the board's columns and fields), not wording, links or facts. A policy
    change the owner (Amine) asked for follows the normal path. Agents file issues through his
    account, so the issue or PR records a short summary of what he decided, with the date and where;

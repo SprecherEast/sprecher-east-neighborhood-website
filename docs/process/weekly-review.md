@@ -61,6 +61,11 @@ since=$(date -u -d '7 days ago' +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || date -u -v-7d
    a repeated fix, a repeated question) is the candidate. Prefer a free tool that fails a check by
    itself over agent judgment ([development](../guidelines/development-ui.md#fast-by-default-public-pages-first)).
 
+7. **Instructions gone stale.** Read what the week's merges changed in the first layer, the rules,
+   the skills and the role guides, against the code and the checks, as
+   [how we write rules](../guidelines/writing-rules.md#review) says: a duplicate or a conflict is
+   a finding, filed as an issue.
+
 A process change the owner put on trial is checked against this evidence (review results and
 problems met later) and revisited when it shows no benefit. The dated decisions in the
 [operating model](agent-operating-model.md#the-owners-direction-summary-recorded-on-685-and-721)

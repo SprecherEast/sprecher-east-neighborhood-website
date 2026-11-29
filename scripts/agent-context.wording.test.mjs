@@ -47,6 +47,10 @@ const STALE = [
     'the knowledge index is read on demand, not loaded every session',
   ],
   [/\bload by path since\b/i, 'say when a rule loads: when a matching file is touched'],
+  [
+    /\bloads?\b[^.]{0,80}\bread(?:s)? or edit/i,
+    'a rule loads when a matching file is read, written or edited: say all three',
+  ],
 ]
 
 describe('wording about how instructions load', () => {
@@ -57,26 +61,37 @@ describe('wording about how instructions load', () => {
     expect(hits, `use instead: ${instead}`).toEqual([])
   })
 
-  it('the setup note names every trigger the documentation names, and the limits of that', () => {
+  it('the setup note names every trigger the documentation names', () => {
     const text = flat('.claude/rules/claude-code-setup.md')
     expect(text).toMatch(/reads, writes or edits a matching file/)
     expect(text).toMatch(/single-file `cat` or `head`/)
-    expect(text).toMatch(/work done only through `gh`/)
   })
 })
 
-describe('the loading gap is stated where an agent starts', () => {
-  it.each([
-    'AGENTS.md',
-    'docs/guidelines/README.md',
-    'docs/guidelines/writing-rules.md',
-    '.claude/rules/claude-code-setup.md',
-    'docs/knowledge/index.md',
-  ])('%s says no path rule loads for gh, MCP or browser work, and what to run', (file) => {
-    const text = flat(file)
+/** The loading gap has one home; everywhere else a reader starts, it is a command and a link. */
+const GAP_HOME = 'docs/guidelines/writing-rules.md'
+const GAP_LINK = /writing-rules\.md#loading-caveat/
+
+describe('the loading gap is stated once, in its home', () => {
+  it('says no path rule loads for gh, MCP or browser work, and what to run', () => {
+    const text = flat(GAP_HOME)
     expect(text, 'gh').toMatch(/`gh`/)
     expect(text, 'MCP').toMatch(/MCP/)
     expect(text, 'browser').toMatch(/browser/)
     expect(text, 'remedy').toContain('npm run agent-context -- --for')
+  })
+})
+
+describe('the other places where an agent starts give the command and link to the gap', () => {
+  it.each([
+    'AGENTS.md',
+    'docs/guidelines/README.md',
+    'docs/guidelines/development.md',
+    '.claude/rules/claude-code-setup.md',
+    'docs/knowledge/index.md',
+  ])('%s has the remedy command and the link to the loading caveat', (file) => {
+    const text = flat(file)
+    expect(text, 'remedy').toContain('npm run agent-context -- --for')
+    expect(text, 'link').toMatch(GAP_LINK)
   })
 })
