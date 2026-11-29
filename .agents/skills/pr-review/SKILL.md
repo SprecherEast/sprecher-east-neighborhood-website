@@ -136,7 +136,11 @@ change: [decision 0019](../../../docs/architecture/decisions/0019-knowledge-laye
    scripts, workflows, config and `ops/` too. Quote it in the review. Also judge what the check
    skipped (comment-only, formatting-only, tests, lockfile patches): a "formatting" diff that
    moves logic is a **Blocker**. A change with no matching sentence is a
-   **Blocker**, except in a module with no note yet: say so, no Blocker.
+   **Blocker**. Code the map lists no note for follows the
+   [no-mapped-note rule](../../../docs/guidelines/development-docs.md#documentation-follows-behavior):
+   the doc that describes it must change, or the declaration must be true; `Knowledge sync` accepts
+   any changed doc, so judge that it is the relevant one. A new shared component without its note
+   is a **Blocker** ([the component rule](../../../docs/ui/component-set.md#rules-every-component-follows)).
 3. Read the Knowledge section in the raw description (`gh pr view --json body`), not the rendered
    page. `Behavior change: none` needs a true reason as written. A reason hidden from readers (a
    Markdown link-reference comment such as `[//]: # (…)`, an HTML comment), a stock phrase, or a

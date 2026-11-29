@@ -33,7 +33,7 @@ Which of these applies is a routine technical call: make it, and note it on the 
 Each shared component's behavior and rules are in its own note under `src/platform/ui/`, listed in
 the [knowledge index](../knowledge/index.md). The props and variants are in the generated
 [reference](../reference/components/README.md) (`npm run docs:generate`). The rules for every
-component are in [`docs/ui/component-set.md`](../ui/component-set.md), and the code is in
+component, including its note, are in [`docs/ui/component-set.md`](../ui/component-set.md#rules-every-component-follows), and the code is in
 `src/platform/ui/`. This table names only the ones used most.
 
 | Component  | Path                                 | Usage                                                                                    |

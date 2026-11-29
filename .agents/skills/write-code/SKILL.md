@@ -124,8 +124,8 @@ npx tsc --noEmit && npm run lint && npm test && npm run knip
 hook, a route, an email, a job, a limit), update the note that describes it in this PR: the one
 `docs/knowledge/map.json` names for the path, in the section the
 [template](../../../docs/knowledge/note-template.md) names (the generated reference is built, not committed, and never counts). A path the
-map doesn't list: the doc that describes it (a guideline, the setup notes, a skill). A module with
-no note yet needs none. If a content type changed, run `npm run docs:generate` to see its page (not committed). If behavior didn't change, the PR says `Behavior change: none` and why.
+map doesn't list, and a new shared component, follow [the rules for them](../../../docs/guidelines/development-docs.md#documentation-follows-behavior)
+and the [component rule](../../../docs/ui/component-set.md#rules-every-component-follows). If a content type changed, run `npm run docs:generate` to see its page (not committed). If behavior didn't change, the PR says `Behavior change: none` and why.
 
 Fix new lint warnings in the files you touched, then run [`self-review`](../self-review/SKILL.md)
 (and [`visual-design-review`](../visual-design-review/SKILL.md) when the page looks different).
