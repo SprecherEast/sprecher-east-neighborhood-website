@@ -43,6 +43,7 @@ import { renderJobs } from './reference/jobsPage.mjs'
 import { safeKitFilesIn } from './reference/kitFiles.mjs'
 import { listFiles } from './reference/listFiles.mjs'
 import { loadFacts } from './reference/loadFacts.mjs'
+import { createSteps } from './reference/steps.mjs'
 import { renderMcp } from './reference/mcpTools.mjs'
 import { collectRoutes, renderRoutes } from './reference/routes.mjs'
 import { buildShowcaseIndex, renderShowcaseIndex } from './reference/showcase.mjs'
@@ -129,13 +130,17 @@ const readBuilt = (directory) =>
   )
 
 const started = Date.now()
+// A failure says which step it died in; an import that never settles prints nothing else (#1638)
+const steps = createSteps({ process })
 const directory = path.join(ROOT, OUTPUT)
 // One program for the components and the facts. The component pages are built first: a type
 // checker orders the members of a union by when it first met them, so this order keeps their
 // prop types as they were
+steps.begin('reading the source')
 const source = createSourceProgram(ROOT)
 const { pages: componentPages, registry } = buildComponentPages(source)
-const facts = await loadFacts({ root: ROOT, program: source.program })
+const facts = await loadFacts({ root: ROOT, program: source.program, step: steps.begin })
+steps.begin('rendering and formatting the pages')
 const contentTypes = new Map(
   [...buildPages(facts.models)].map(([file, text]) => [`content-types/${file}`, text]),
 )
@@ -160,6 +165,7 @@ const registryFile = (await formatted(new Map([[SHOWCASE_REGISTRY_FILE, registry
 const registryPath = path.join(ROOT, SHOWCASE_REGISTRY_FILE)
 const seconds = ((Date.now() - started) / 1000).toFixed(1)
 
+steps.begin('writing the pages')
 fs.mkdirSync(directory, { recursive: true })
 for (const file of readBuilt(directory).keys()) {
   if (!pages.has(file)) fs.rmSync(path.join(directory, file))
@@ -170,4 +176,5 @@ for (const [file, text] of pages) {
 }
 fs.mkdirSync(path.dirname(registryPath), { recursive: true })
 fs.writeFileSync(registryPath, registryFile)
+steps.finish()
 console.log(`Wrote ${pages.size} pages to ${OUTPUT} (${seconds} s).`)
