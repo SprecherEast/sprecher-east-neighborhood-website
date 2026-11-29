@@ -18,8 +18,9 @@ its last step.
 [Images made for the site](../../../docs/guidelines/images.md):
 open the component that shows it to find what overlays it, preview the image at the card size on a
 phone, fix what the checks find, publish, then screenshot the live page at phone and desktop width.
-Claude Code stops a browser script that uploads media or sets an image until it carries the line
-`image-review: passed`; write that line only after this review.
+A check stops an upload of media or an image field set through the API until it carries the line
+`image-review: passed` (the [adapter note](../../../.claude/rules/claude-code-setup.md) says where);
+write that line only after this review.
 
 The reviewer acts as a design director: it evolves the existing design within the brand and the
 layout system, and never redesigns the site from scratch.

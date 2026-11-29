@@ -35,15 +35,15 @@ the current head after the wait means Copilot is out, whatever any message says 
 What to do then:
 
 - **Start a new session for each PR.** Never the session that wrote the PR, and never one that already reviewed
-  a different PR. In Claude Code that is a new subagent or a new session on the
-  `sonnet` alias (the latest Sonnet) at `medium` effort, with the largest context, `sonnet[1m]`
-  (1 million tokens), so the whole diff and the guidelines fit.
+  a different PR. Give it the largest context available, so the whole diff and the guidelines fit;
+  the model and effort for the fallback reviewer are in the tool's adapter
+  ([`claude-code-setup.md`](../../../.claude/rules/claude-code-setup.md), models and effort).
 - **Run this whole skill.** It is the full review, not a skim: the process checks, the guard rails
   (2b), behavior changes (2c) and the change itself (3), against every guideline the diff touches.
 - **Post it on the PR's current head** as step 4 says, and say in its first line that Copilot's
   review agent wasn't available and a fallback session reviewed it.
-- A PR that raises the scrutiny level ([`claude-code-setup.md`](../../../.claude/rules/claude-code-setup.md), models and effort) keeps
-  its rule: `opus` at `high`.
+- A PR that raises the scrutiny level keeps its stronger reviewer rule, which the same adapter note
+  states.
 
 ## 1. Gather context
 
