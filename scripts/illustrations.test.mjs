@@ -896,7 +896,7 @@ print(json.dumps(out))`,
 from scripts.illustrations import parts
 from scripts.illustrations.scenes import SCENES
 out = {}
-for name in ('thanksgiving_library', 'dropoff_unload', 'youth_garden', 'history', 'history_plan'):
+for name in ('thanksgiving_library', 'dropoff_unload', 'youth_garden', 'history'):
     parts.PANELS.clear()
     SCENES[name]()
     out[name] = [[p['title'], p['bullets']] for p in parts.PANELS]
@@ -937,7 +937,6 @@ print(json.dumps(out))`,
         dropoff_unload: drop,
         youth_garden: youth,
         history,
-        history_plan: history,
       })
     })
 
@@ -951,7 +950,7 @@ print(json.dumps([new, b.build(new)[1]]))`,
       )
       expect(r.stderr).toBe('')
       const [names, problems] = JSON.parse(r.stdout)
-      expect(names).toHaveLength(5)
+      expect(names).toHaveLength(4)
       expect(problems).toEqual([])
     })
 
