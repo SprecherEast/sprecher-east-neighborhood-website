@@ -370,5 +370,6 @@
   {
     "note": "src/endpoints/seed/README.md",
     "paths": ["src/endpoints/seed/**"]
-  }
+  },
+  { "note": "scripts/knowledge-map/README.md", "paths": ["scripts/knowledge-map/**"] }
 ]

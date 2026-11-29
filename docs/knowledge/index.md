@@ -43,6 +43,7 @@ Notes load when the work reads, writes or edits their files ([0019](../architect
 - [Payload routes](<../../src/app/(payload)/README.md>): admin, REST, GraphQL, access, API headers.
 - [Component gallery](<../../src/app/(frontend)/dev/README.md>): dev-only page.
 - [Seed](../../src/endpoints/seed/README.md): demo content, preview accounts.
+- [System map](../../scripts/knowledge-map/README.md): the scanner graph and the one-file map page built from it.
 
 ## Reference (`npm run docs:generate`)
 

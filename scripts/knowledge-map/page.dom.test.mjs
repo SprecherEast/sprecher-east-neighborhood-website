@@ -416,6 +416,34 @@ describe('the system map page in a browser (#1463)', () => {
     expect(document.getElementById('panel').classList.contains('on')).toBe(true)
   })
 
+  it('uses the phone layout on a tablet width too (768 px)', () => {
+    const { document } = open({ width: 768 })
+    expect(document.body.classList.contains('leftoff')).toBe(true)
+    expect(document.getElementById('showLeft')).not.toBeNull()
+  })
+
+  it('keeps the rebuild command outside the part of the footer a narrow screen drops', () => {
+    const { document } = open({ width: 320 })
+    const foot = document.getElementById('foot')
+    expect(foot.textContent).toContain('Rebuild: npm run knowledge:page')
+    const more = foot.querySelector('.more')
+    expect(more.textContent).toContain('Built from the scanner')
+    expect(more.textContent).not.toContain('npm run')
+  })
+
+  it('lets the overview be hidden and shown, starts hidden below a wide screen and open on a wide one', () => {
+    const narrow = open({ width: 1280 })
+    expect(narrow.document.body.classList.contains('minioff')).toBe(true)
+    const toggle = narrow.document.getElementById('miniToggle')
+    expect(toggle.getAttribute('aria-expanded')).toBe('false')
+    click(narrow.window, toggle)
+    expect(narrow.document.body.classList.contains('minioff')).toBe(false)
+    expect(toggle.getAttribute('aria-expanded')).toBe('true')
+    expect(toggle.getAttribute('aria-label')).toBe('Hide the overview')
+    const wide = open({ width: 1920 })
+    expect(wide.document.body.classList.contains('minioff')).toBe(false)
+  })
+
   for (const dark of [true, false]) {
     it(`has no accessibility violations an automated check can find (${dark ? 'dark' : 'light'} theme), with a part selected`, async () => {
       const { window, document } = open({ dark })
