@@ -954,19 +954,23 @@ print(json.dumps([new, b.build(new)[1]]))`,
       expect(problems).toEqual([])
     })
 
-    it('draws Pinney Library without its lettering when asked, and with it by default', () => {
+    it('draws the history picture as a plan sheet and dated steps, with nothing in the date badge corner and no real place', () => {
       const r = run(
         `import json
-from scripts.illustrations import parts
-from scripts.illustrations.places import pinney_library
-with_text = pinney_library(100, 700, 30)
-without = pinney_library(100, 700, 30, lettering=False)
-print(json.dumps([with_text.count('<text'), without.count('<text')]))`,
+from scripts.illustrations import parts, settings
+from scripts.illustrations.scenes import SCENES
+parts.PLACED.clear()
+svg = SCENES['history']()
+x0, y0, x1, y1 = settings.CLEAR_ZONE
+inside = [q['label'] for q in parts.PLACED if q['box'][0] < x1 and q['box'][1] < y1 and q['box'][2] > x0 and q['box'][3] > y0]
+print(json.dumps([inside, sorted({q['kind'] for q in parts.PLACED}), svg.count('>1998<'), svg.count('>2006<'), svg.count('>2012<'), svg.count('>2027<'), 'LIBRARY' in svg]))`,
       )
       expect(r.stderr).toBe('')
-      const [withText, without] = JSON.parse(r.stdout)
-      expect(withText).toBeGreaterThan(0)
-      expect(without).toBe(0)
+      const [inside, kinds, y98, y06, y12, y27, library] = JSON.parse(r.stdout)
+      expect(inside).toEqual([])
+      expect(kinds).not.toContain('building')
+      expect([y98, y06, y12, y27]).toEqual([1, 1, 1, 1])
+      expect(library).toBe(false)
     })
 
     it('audits the earlier pictures against the rules on request, and fails the ones that break them', () => {
