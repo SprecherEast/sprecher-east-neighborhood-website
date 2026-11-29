@@ -89,10 +89,16 @@ Claude Code.
   with `claude plugin install security-guidance@claude-plugins-official --scope project` (it needs
   Python 3.8+). Cloud sessions don't load plugins a repository turns on, so there CodeQL and the
   reviews cover it.
-- **How instructions load** (#144): a rule in
-  `.claude/rules/` with `paths` loads when Claude reads or edits a matching file, and one without
-  `paths` loads at session start. An `@import` inside a rule loads at session start whatever the
-  rule's `paths` say, so the generated rules carry the text itself. Never edit a copy in `.claude/rules/generated/`: edit the reference or the load map in
+- **How instructions load** (#144): `CLAUDE.md` and
+  rules without `paths` load at launch, and an `@import` loads with the file that imports it, so it
+  saves nothing. A rule in `.claude/rules/` with `paths` loads when Claude reads, writes or edits a
+  matching file, or views one with a single-file `cat` or `head`
+  ([memory documentation](https://code.claude.com/docs/en/memory)). An `@import` inside a rule
+  loads at session start whatever the rule's `paths` say (tried here, not in the documentation), so
+  the generated rules carry the text itself. **Known gap**
+  ([how we write rules](/docs/guidelines/writing-rules.md#loading-caveat)): nothing is opened for
+  work done only through `gh`, MCP tools or the browser, so start it from
+  `npm run agent-context -- --for <file>` and read what it lists. Never edit a copy in `.claude/rules/generated/`: edit the reference or the load map in
   `docs/guidelines/README.md`, then run `npm run agent-context -- --write`. Symlinked rules work, but git
   on Windows checks symlinks out as plain text unless symlinks are enabled, so they aren't used.
 - **Generated rules are build output, not in git** (#1593): `.claude/rules/generated/` is ignored, so

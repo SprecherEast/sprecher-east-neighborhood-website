@@ -9,9 +9,11 @@ Guidelines say how things should be. Step-by-step procedures are Agent Skills in
 [`docs/project.md`](../project.md) and [`docs/architecture/`](../architecture/README.md).
 
 [`AGENTS.md`](../../AGENTS.md) states the guard rails in a few lines; every reference here, the
-guard rails' full text included, loads by itself as soon as the work reads or edits a file that
+guard rails' full text included, loads by itself as soon as the work reads, writes or edits a file that
 matches its globs, so a session only carries what its task needs.
-Read one by hand whenever a task needs it and it hasn't loaded (#144). This table is the one place
+Work done only through `gh`, MCP tools or the browser opens no file, so nothing loads: start it from
+`npm run agent-context -- --for <file>` and read what it lists. Read one by hand whenever a task
+needs it and it hasn't loaded (#144). This table is the one place
 the globs are written: `scripts/agent-context-rules.mjs` copies each listed reference into the Claude Code
 adapter with them. The copies are build output: git ignores them, the session-start hook builds them in a
 fresh clone and in a worktree, and `npm run agent-context -- --write` builds them by hand. CI fails when a

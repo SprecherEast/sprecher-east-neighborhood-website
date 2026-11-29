@@ -46,7 +46,7 @@ personal knowledge bases, so this is an adaptation:
 | Raw sources | The code, the Payload config and the decision records. The layer never restates them       |
 | Wiki        | The notes (written) and the reference (generated from the sources)                         |
 | Schema      | This record, `docs/knowledge/note-template.md`, and "Where knowledge lives" in `AGENTS.md` |
-| `index.md`  | `docs/knowledge/index.md`, the only part loaded into every session                         |
+| `index.md`  | `docs/knowledge/index.md`, read on demand from `AGENTS.md`, not loaded every session       |
 | `log.md`    | Git history and the PRs; no extra file                                                     |
 | Ingest      | Each PR updates the notes its diff touches (the sync rule, §6)                             |
 | Lint        | A scheduled check for stale, orphaned or broken notes (#720)                               |
@@ -60,9 +60,9 @@ agent and any person; instructions follow [AGENTS.md](https://agents.md/), proce
 ### 2. Three levels, loaded progressively
 
 1. **Index**, `docs/knowledge/index.md`, at most 25 lines: one line per note and per reference
-   section, kept small because it loads every session (#713 asked for under 80; 25 fits the
-   session-start token budget of #144 and #737 with room). #715 imports it in `CLAUDE.md` with the
-   first note;
+   section, kept small because it is read often (#713 asked for under 80; 25 fits the
+   token budget of #144 and #737 with room). #715 imported it in `CLAUDE.md`; since #1553 phase 1
+   `CLAUDE.md` imports only `AGENTS.md`, which points to the index, so it is read on demand;
    `AGENTS.md` points to it for Codex and people.
 2. **Notes**, next to the code, at most 80 lines each (§3). Each loads by itself when the work reads
    or edits a file under its paths: `scripts/agent-context.mjs` generates a path-scoped rule from
@@ -182,7 +182,7 @@ Every `.md` under `docs/` (except `docs/knowledge/`, which this record creates) 
 | `architecture/README.md`, `conventions.md`, `glossary.md`, `agent-access.md`, `review-queue.md` | Keep. The notes link to them                                                                                                           |
 | `architecture/data-model.md`                                                                    | Keep the reasons, relations and hooks; its field lists are replaced by the reference (#714)                                            |
 | `architecture/decisions/` (0001 to 0018, and the index)                                         | Keep, as history of reasons                                                                                                            |
-| `guidelines/` (12 files and `frontend-patterns/`, 5 files)                                      | Keep. They load by path since #144. Open drift: #279, #517, #531                                                                       |
+| `guidelines/` (12 files and `frontend-patterns/`, 5 files)                                      | Keep. They load when a matching file is touched, since #144. Open drift: #279, #517, #531                                              |
 | `process/`, `product/`, `project.md`                                                            | Keep                                                                                                                                   |
 | `roles/` (README and 12 guides)                                                                 | Keep; they become skills in #695. Open drift: #158, #366                                                                               |
 | `ui/component-set.md`                                                                           | Keep its rules for every component; props tables are replaced by the reference (#718), each component's entry has its own note (#1602) |
