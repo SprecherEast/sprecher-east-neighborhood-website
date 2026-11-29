@@ -17,7 +17,7 @@ BLOCK_W, BLOCK_TOP, BLOCK_BOTTOM = 420, 150, 750
 EDGE_X = 472
 TOWN_TONE, CITY_TONE = "#e3c89a", "#b7d3e6"
 PIECE, PIECE_GAP, ROW_Y = 100, 180, 575
-LABEL_SIZE = 44
+LABEL_SIZE = 47
 LABEL_BASELINE, LABEL_LINE = 270, 90
 
 
@@ -29,7 +29,7 @@ def _block(x0, tone, label, lines):
         # font centres a line by its ink, and a descender (the y of "City", the g of "Grove") would lift it
         _, t, _, bt = measure.ink_box(line, LABEL_SIZE, "bold")
         cy = LABEL_BASELINE + k * LABEL_LINE + (t + bt) / 2
-        g += text_in(line, (x0 + 10, cy - LABEL_LINE / 2, x0 + BLOCK_W - 10, cy + LABEL_LINE / 2), LABEL_SIZE, role="lettering")
+        g += text_in(line, (x0 + 4, cy - LABEL_LINE / 2, x0 + BLOCK_W - 4, cy + LABEL_LINE / 2), LABEL_SIZE, role="lettering")
     return g
 
 
