@@ -3,7 +3,7 @@
 Durable knowledge lives in this repository and changes through the workflow in
 [`change-workflow`](../../.agents/skills/change-workflow/SKILL.md), never in a tool's private
 memory, a chat, or loose notes. Write it for any agent and human (no tool-specific commands or
-model names), each file under 250 lines.
+model names), sized and written as [How we write rules](writing-rules.md) says.
 
 - A rule everyone follows on every change: [`AGENTS.md`](../../AGENTS.md).
 - How a module or the content types work: [`docs/knowledge/index.md`](../knowledge/index.md), one

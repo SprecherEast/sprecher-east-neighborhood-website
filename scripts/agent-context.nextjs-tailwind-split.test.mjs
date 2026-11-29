@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
 import { globToRegExp, loadedFor } from './agent-context.mjs'
-import { namedFiles } from './agent-context.testkit.mjs'
+import { namedFiles, withinRuleLimit } from './agent-context.testkit.mjs'
 import { parseFrontmatter } from './frontmatter.mjs'
 import { GENERATED_DIR, buildRules, ruleName } from './agent-context-rules.mjs'
 
@@ -262,10 +262,10 @@ describe('every line of the old Next.js and Tailwind guideline still has a home 
     }
   })
 
-  it('holds each part under the 250-line file limit', () => {
+  it('holds each part within the size a rule that loads on demand may have', () => {
     for (const home of Object.keys(INSTRUCTIONS)) {
-      const lines = fs.readFileSync(path.join(root, GUIDELINES, home), 'utf8').split('\n').length
-      expect(lines, home).toBeLessThan(250)
+      const text = fs.readFileSync(path.join(root, GUIDELINES, home), 'utf8')
+      expect(withinRuleLimit(text), home).toBe(true)
     }
   })
 
