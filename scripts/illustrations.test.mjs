@@ -927,8 +927,9 @@ print(json.dumps(out))`,
           [
             '1998: City plan',
             '2006: Town-City plan',
-            '2012: Grandview area',
-            '2027: Town joins City',
+            'Dec. 2015: step 1',
+            'Dec. 2020: step 2',
+            'Oct. 31, 2027: end',
           ],
         ],
       ]
@@ -954,23 +955,54 @@ print(json.dumps([new, b.build(new)[1]]))`,
       expect(problems).toEqual([])
     })
 
-    it('draws the history picture as a plan sheet and dated steps, with nothing in the date badge corner and no real place', () => {
+    it('draws the history picture as two equal blocks and three identical pieces, with none of the banned parts', () => {
       const r = run(
-        `import json
-from scripts.illustrations import parts, settings
+        `import json, re
+from scripts.illustrations import parts
 from scripts.illustrations.scenes import SCENES
-parts.PLACED.clear()
+parts.PLACED.clear(); parts.TEXTS.clear(); parts.PANELS.clear()
 svg = SCENES['history']()
-x0, y0, x1, y1 = settings.CLEAR_ZONE
-inside = [q['label'] for q in parts.PLACED if q['box'][0] < x1 and q['box'][1] < y1 and q['box'][2] > x0 and q['box'][3] > y0]
-print(json.dumps([inside, sorted({q['kind'] for q in parts.PLACED}), svg.count('>1998<'), svg.count('>2006<'), svg.count('>2012<'), svg.count('>2027<'), 'LIBRARY' in svg]))`,
+blocks = [q for q in parts.PLACED if q['kind'] == 'block']
+pieces = [q for q in parts.PLACED if q['kind'] == 'piece']
+size = lambda q: [round(q['box'][2] - q['box'][0], 1), round(q['box'][3] - q['box'][1], 1)]
+mid = lambda q: round((q['box'][1] + q['box'][3]) / 2, 1)
+inside = lambda p, b: p['box'][0] >= b['box'][0] and p['box'][2] <= b['box'][2]
+town, city = blocks[0], blocks[1]
+ys = [q['box'][i] for q in parts.PLACED for i in (1, 3)]
+xs = sorted(q['box'][0] for q in pieces)
+gaps = [round(xs[i + 1] - xs[i], 1) for i in range(len(xs) - 1)]
+scene = svg[:svg.index('<rect x="' + str(parts.PANEL_X) + '"')]
+print(json.dumps({
+  'kinds': sorted({q['kind'] for q in parts.PLACED}),
+  'nBlocks': len(blocks), 'nPieces': len(pieces),
+  'blockSizes': [size(q) for q in blocks], 'tops': [q['box'][1] for q in blocks], 'bottoms': [q['box'][3] for q in blocks],
+  'pieceSizes': [size(q) for q in pieces], 'pieceMids': sorted({mid(q) for q in pieces}), 'gaps': gaps,
+  'townPieces': sum(inside(p, town) for p in pieces), 'cityPieces': sum(inside(p, city) for p in pieces),
+  'texts': [t['text'] for t in parts.TEXTS],
+  'margin': [min(ys), max(ys), parts.H],
+  'banned': [t for t in ('<line', '<polygon', 'stroke-dasharray', 'marker', '<circle') if t in scene],
+  'sceneDigits': bool(re.search(r'\\d', ''.join(re.findall(r'>([^<]*)</text>', scene)))),
+  'pathCount': scene.count('<path'),
+}))`,
       )
       expect(r.stderr).toBe('')
-      const [inside, kinds, y98, y06, y12, y27, library] = JSON.parse(r.stdout)
-      expect(inside).toEqual([])
-      expect(kinds).not.toContain('building')
-      expect([y98, y06, y12, y27]).toEqual([1, 1, 1, 1])
-      expect(library).toBe(false)
+      const o = JSON.parse(r.stdout)
+      expect(o.kinds).toEqual(['block', 'piece'])
+      expect([o.nBlocks, o.nPieces]).toEqual([2, 3])
+      expect(o.blockSizes[0]).toEqual(o.blockSizes[1])
+      expect(o.tops[0]).toBe(o.tops[1])
+      expect(o.bottoms[0]).toBe(o.bottoms[1])
+      expect(new Set(o.pieceSizes.map(String)).size).toBe(1)
+      expect(o.pieceMids).toHaveLength(1)
+      expect(new Set(o.gaps).size).toBe(1)
+      expect([o.cityPieces, o.townPieces]).toEqual([2, 1])
+      expect(o.texts).toEqual(['Town of', 'Blooming Grove', 'City of', 'Madison'])
+      // nothing within 8 percent of the top or bottom, so the link preview's crop keeps it
+      expect(o.margin[0]).toBeGreaterThanOrEqual(0.08 * o.margin[2])
+      expect(o.margin[1]).toBeLessThanOrEqual(0.92 * o.margin[2])
+      expect(o.banned).toEqual([])
+      expect(o.sceneDigits).toBe(false)
+      expect(o.pathCount).toBe(0)
     })
 
     it('audits the earlier pictures against the rules on request, and fails the ones that break them', () => {
