@@ -896,7 +896,7 @@ print(json.dumps(out))`,
 from scripts.illustrations import parts
 from scripts.illustrations.scenes import SCENES
 out = {}
-for name in ('thanksgiving_library', 'dropoff_unload', 'youth_garden', 'history'):
+for name in ('thanksgiving_library', 'dropoff_unload', 'youth_garden', 'history', 'history_plan'):
     parts.PANELS.clear()
     SCENES[name]()
     out[name] = [[p['title'], p['bullets']] for p in parts.PANELS]
@@ -924,7 +924,12 @@ print(json.dumps(out))`,
       const history = [
         [
           ['Key dates'],
-          ['1998: City plan', '2006: Joint plan', '2012: Plan update', '2027: Town joins City'],
+          [
+            '1998: City plan',
+            '2006: Town-City plan',
+            '2012: Grandview area',
+            '2027: Town joins City',
+          ],
         ],
       ]
       expect(JSON.parse(r.stdout)).toEqual({
@@ -932,6 +937,7 @@ print(json.dumps(out))`,
         dropoff_unload: drop,
         youth_garden: youth,
         history,
+        history_plan: history,
       })
     })
 
@@ -945,7 +951,7 @@ print(json.dumps([new, b.build(new)[1]]))`,
       )
       expect(r.stderr).toBe('')
       const [names, problems] = JSON.parse(r.stdout)
-      expect(names).toHaveLength(4)
+      expect(names).toHaveLength(5)
       expect(problems).toEqual([])
     })
 
