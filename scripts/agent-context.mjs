@@ -23,6 +23,7 @@ import { fileURLToPath } from 'node:url'
 import { Tiktoken } from 'js-tiktoken/lite'
 import o200kBase from 'js-tiktoken/ranks/o200k_base'
 
+import { limitProblems } from './agent-context-limits.mjs'
 import { globToRegExp, parseKnowledgeMap, parseLoadMap } from './agent-context-maps.mjs'
 import {
   buildRules,
@@ -43,7 +44,8 @@ export { renderRule, rootLinks, ruleName }
  * The most tokens that session start may load (#737, #799). It keeps what every session pays for
  * small: current need plus modest headroom, enough for one short index line per knowledge note.
  * It is our own ceiling, not a vendor limit, and the owner may raise or lower it. It is the only
- * place the number lives; the check prints the live count.
+ * place the number lives; the check prints the live count. The published limits, which this check
+ * also enforces, are in `agent-context-limits.mjs`; the guideline on writing rules says which is which.
  */
 export const BUDGET_TOKENS = 1725
 
@@ -135,6 +137,12 @@ export function run(root, { write = false, budgetTokens = BUDGET_TOKENS } = {}) 
       `session start loads ${total} tokens (approximate), over the budget of ${budgetTokens}`,
     )
   }
+  const skills = new Map(
+    tracked
+      .filter((file) => /^\.agents\/skills\/[^/]+\/SKILL\.md$/.test(file))
+      .map((file) => [file, readFile(root, file) ?? '']),
+  )
+  problems.push(...limitProblems({ rules: built, skills, startup: loaded, countTokens }))
   return { problems, loaded, total, lines }
 }
 

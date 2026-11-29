@@ -13,7 +13,7 @@ export const GENERATED_NOTICE = generatedNotice(
   'change the config',
 )
 
-/** The longest a page may be, as in `AGENTS.md`: a longer one is split. */
+/** The longest a generated page may be, our own limit (docs/guidelines/writing-rules.md): a longer one is split. */
 export const PAGE_LINE_LIMIT = 250
 
 /** A table cell is one line: a line break and the space around it become one space. */
