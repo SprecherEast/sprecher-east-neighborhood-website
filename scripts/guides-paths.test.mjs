@@ -28,6 +28,12 @@ export const guideFiles = () =>
     '.claude/rules/claude-code-setup.md',
   ].filter((file) => file.endsWith('.md') && fs.existsSync(path.join(root, file)))
 
+/** Folders the guides name that are built, not tracked: absent in a fresh clone. */
+const GENERATED = [
+  '.claude/worktrees', // made by each session
+  '.claude/rules/generated', // built at session start by `npm run agent-context -- --write`
+  'docs/reference', // built by the reference generators
+]
 const TOP = ['docs', 'src', 'scripts', '.agents', '.claude', '.github', 'intelligence', 'tests']
 const slug = (heading) =>
   heading
@@ -62,7 +68,7 @@ export function namedPaths(file, text) {
     const clean = token.replace(/[,.:;]+$/, '').replace(/^\.\//, '')
     const [target, anchor] = clean.split('#')
     if (!TOP.some((top) => target.startsWith(`${top}/`))) continue
-    if (target.startsWith('.claude/worktrees')) continue // untracked, made by each session
+    if (GENERATED.some((prefix) => target.startsWith(prefix))) continue
     if (/[*<>{}$=|]|\.\.\./.test(target) || /\/(NNN|N)\b/.test(target)) continue
     out.push({ target: target.replace(/\/$/, ''), anchor, how: `path ${token}` })
   }
