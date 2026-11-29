@@ -55,6 +55,28 @@ gh pr checks <number>
 gh api "repos/{owner}/{repo}/stacks?pull_request=<number>" -H 'X-GitHub-Api-Version: 2026-03-10'
 ```
 
+`gh pr` and `gh issue` subcommands use GraphQL, which some sandboxes block (cloud sessions). Use the
+REST forms there, as [`project-tracking`](../project-tracking/SKILL.md) does:
+
+```bash
+gh api repos/{owner}/{repo}/pulls/<number> -q '{title, body, user: .user.login, labels: [.labels[].name], head: .head.sha}'
+gh api repos/{owner}/{repo}/pulls/<number>/files --jq '.[].filename'   # add &page=N past 100 files
+gh api repos/{owner}/{repo}/pulls/<number> -H 'Accept: application/vnd.github.diff'
+gh api repos/{owner}/{repo}/issues/<linked-issue-number> -q '{title, body, labels: [.labels[].name]}'
+gh api repos/{owner}/{repo}/commits/<head sha>/check-runs -q '.check_runs[] | "\(.name) \(.conclusion // .status)"'
+```
+
+**Look up the references for each changed path.** You work from the diff and may never open a
+source file, so no path rule loads by itself. For every changed path, run
+`npm run agent-context -- --for <file>` (or read the load map in
+[`docs/guidelines/README.md`](../../../docs/guidelines/README.md)) and read what it lists: the
+guidelines, notes and project facts for that area. For the security checks in step 3, read the
+topic file that matches the change: [access control and sign-in](../../../docs/guidelines/security-access.md),
+[dependencies](../../../docs/guidelines/security-dependencies.md), [the server](../../../docs/guidelines/security-server.md),
+[pull request previews](../../../docs/guidelines/security-previews.md), or
+[agents and the rules that bind them](../../../docs/guidelines/security-agents.md); the
+[index](../../../docs/guidelines/security.md) covers packages, input and secrets.
+
 ## 2. Check the process (blockers if missing)
 
 - [ ] The PR links an issue with a closing keyword. The issue describes the problem and has a
