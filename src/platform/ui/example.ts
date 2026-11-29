@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 
 /**
- * The format of a component's examples (#1532, docs/ui/component-set.md "Showcase examples"): the
+ * The format of a component's examples (#1532, docs/ui/showcase-examples.md): the
  * `*.examples.tsx` file beside a component exports one `defineExample(…)` for each configuration
  * worth showing. The showcase draws them, the tests render each one and run axe on it, and the
  * generated showcase index (`docs/reference/showcase-index.json`) lists them. An example is plain
