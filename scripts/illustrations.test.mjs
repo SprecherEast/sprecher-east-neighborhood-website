@@ -955,6 +955,21 @@ print(json.dumps([new, b.build(new)[1]]))`,
       expect(problems).toEqual([])
     })
 
+    it('draws Pinney Library without its lettering when asked, and with it by default', () => {
+      const r = run(
+        `import json
+from scripts.illustrations import parts
+from scripts.illustrations.places import pinney_library
+with_text = pinney_library(100, 700, 30)
+without = pinney_library(100, 700, 30, lettering=False)
+print(json.dumps([with_text.count('<text'), without.count('<text')]))`,
+      )
+      expect(r.stderr).toBe('')
+      const [withText, without] = JSON.parse(r.stdout)
+      expect(withText).toBeGreaterThan(0)
+      expect(without).toBe(0)
+    })
+
     it('audits the earlier pictures against the rules on request, and fails the ones that break them', () => {
       const r = spawnSync(
         'python3',

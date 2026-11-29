@@ -110,13 +110,14 @@ def _fit(text, w, h, weight="bold"):
     l, t, r, b = measure.ink_box(text, 100, weight)
     return min(.86 * w / ((r - l) / 100), .7 * h / ((b - t) / 100))
 
-def pinney_library(x, y, ppm, sign=None):
+def pinney_library(x, y, ppm, sign=None, lettering=True):
     """Pinney Library, Madison Public Library's branch at 516 Cottage Grove Road: the library takes the
     ground floor of the four-storey Royster Commons building (opened March 2020, architect OPN
     Architects). Its left end is at (x, y), ground level, and it is `PINNEY_W` metres of frontage; the
     brick floors above rise out of the top of the frame. `sign` is the notice on the entrance glass: a
-    word with an optional second line, as "CLOSED|Nov. 26-27"; without it the doors are clear. Never
-    redrawn in a scene.
+    word with an optional second line, as "CLOSED|Nov. 26-27"; without it the doors are clear.
+    `lettering=False` leaves the sign bands blank, for a view too distant for the letters to be read
+    (the build fails lettering too small for a phone). Never redrawn in a scene.
 
     A composite of three sources, simplified to flat shapes (the likeness sheet sets this outline beside
     them); no single photograph shows this view, and each part follows one:
@@ -179,12 +180,12 @@ def pinney_library(x, y, ppm, sign=None):
     px = lambda mx, my: (x + mx * ppm, y + my * ppm)
     lines = ("MADISON PUBLIC", "LIBRARY")
     size = min(_fit(t, (wl - .4) * ppm, 1.1 * ppm) for t in lines)
-    for k, t in enumerate(lines):
+    for k, t in enumerate(lines if lettering else ()):
         a0, a1 = px(.3, -3.1 + k * .95), px(wl - .1, -2.0 + k * .95)
         g += text_in(t, (*a0, *a1), size, fill="#f4f6fa", role="lettering", extra=f'stroke="{NAVY}" stroke-width="3.5" paint-order="stroke"')
     r0, r1 = px(pv + .2, -4.9), px(pv + pw - .2, -3.4)
     rsize = min(_fit(t, (pw - .2) * ppm, .75 * ppm) for t in ("ROYSTER", "COMMONS"))
-    for k, t in enumerate(("ROYSTER", "COMMONS")):
+    for k, t in enumerate(("ROYSTER", "COMMONS") if lettering else ()):
         g += text_in(t, (r0[0], r0[1] + k * .8 * ppm, r1[0], r0[1] + (k + 1) * .8 * ppm), rsize, fill="#f4f6fa", role="lettering", extra=f'stroke="{NAVY}" stroke-width="3" paint-order="stroke"')
     if sign:
         words = sign.split("|")
