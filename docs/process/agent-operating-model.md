@@ -50,7 +50,7 @@ Session of 2026-11-23 (voice, recorded on #695):
 Decisions of 2026-11-24 (voice session, recorded on #1452 and #695), settling the three points
 PR #1452 raised, including the departure from the 2026-11-06 line above:
 
-- The role guides stay plain files in `docs/roles/`, loaded by path through the brief, not skills.
+- The role guides stay plain files in `docs/roles/`, loaded by name through the brief, not skills.
   Reason: predictability. The brief shows which guides a worker loaded, so it can be checked, and
   plain files work with any AI tool. This replaces that earlier line.
 - The worker guide's order (guides read before the change) is kept on trial. Reason: knowing the

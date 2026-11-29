@@ -13,7 +13,7 @@ Each kind has the cheapest home that still reaches the work that needs it.
 - **The first layer** (the entry file, loaded at the start of every session): only what every task
   needs, and pointers to where the rest is. Everyone pays for it on every task.
 - **Path-scoped rules** (guidelines and notes): what a task needs only when it touches certain
-  files. They load when a matching file is read, edited or created.
+  files. They load when a matching file is read, written or edited.
 - **Skills**: a procedure, loaded when a task matches its description.
 - **Hooks and CI**: anything that must happen every time. A sentence is guidance an agent may miss;
   a hook or a check cannot be skipped. Prefer one, and let the sentence only point at it.
@@ -69,8 +69,9 @@ layer could not meet.
 
 ## Loading caveat
 
-A path-scoped rule loads when a matching file is read, edited or created. It does not load for work
-done through `gh`, other shell commands, MCP tools or the browser: nothing is opened. Start that
+A path-scoped rule loads when a matching file is read, written or edited, or viewed with a
+single-file `cat` or `head`. It is not documented to load for work done through `gh`, other shell
+commands, MCP tools or the browser, where no file is opened, so assume it does not. Start that
 work from `npm run agent-context -- --for <file>` for the files it concerns, and read what it lists.
 
 ## Review

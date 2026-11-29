@@ -11,5 +11,4 @@ Loaded into every session, so keep it short (`npm run agent-context` fails over 
 What is specific to Claude Code (skill pointers, self-review, models and effort, unattended runs,
 hooks, plugins, the generated rule copies, built at session start and not in git) is in
 `.claude/rules/claude-code-setup.md`; it loads when the work touches `CLAUDE.md`, `.claude/`,
-`.agents/` or `.github/`. Every guideline and module note loads when the work reads or edits a
-matching file.
+`.agents/` or `.github/`.

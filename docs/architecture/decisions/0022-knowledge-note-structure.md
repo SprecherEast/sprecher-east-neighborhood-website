@@ -38,8 +38,8 @@ its cap. Owner direction this rests on (recorded on #1446 and #1460):
    from each note's name and summary, in map order; the check fails when they differ. The
    [0019](0019-knowledge-layer.md) §2.1 sentence that caps the index at 25 lines is **replaced**
    by the index's share of the always-loaded token budget, which the `Agent context` check
-   already enforces. The rest of §2.1 stands: one line per note and per reference section, loaded
-   every session, imported by `CLAUDE.md`.
+   already enforces. The rest of §2.1 stands: one line per note and per reference section, read
+   on demand: `AGENTS.md` points to it, and `CLAUDE.md` no longer imports it.
 4. **What of 0019 §3 is replaced and what stands.** Replaced: "what" a note holds is the sections
    of the schema (not the template's prose), and a part too big for one note (the example of
    `site`) gets a feature note next to its code with its own map entry. Stands: where notes live,
