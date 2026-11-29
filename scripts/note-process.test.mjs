@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { describe, expect, it } from 'vitest'
@@ -24,6 +24,11 @@ const instructions = [
     markdownIn,
   ),
   ...markdownIn('docs/architecture/decisions'),
+  ...markdownIn('docs/product'),
+  ...(existsSync(path.join(ROOT, '.claude/agents')) ? markdownIn('.claude/agents') : []),
+  '.claude/rules/claude-code-setup.md',
+  'docs/project.md',
+  'docs/knowledge/index.md',
   'docs/knowledge/note-template.md',
   '.github/pull_request_template.md',
   'AGENTS.md',
@@ -31,40 +36,38 @@ const instructions = [
 ]
 const flat = (text) => text.replace(/\s+/g, ' ')
 
-const NOTE = '(?:\\w+ ){0,2}notes?'
 /**
- * An exemption from the note rule, by meaning: a sentence about a note that says one is not needed,
- * not required, can be skipped or is excused, however it is worded. Three shapes cover the ways a
- * sentence can say that: a negated need, an absence presented as the excuse, an explicit pass.
+ * A pattern guard for the meaning of an exemption, not a judgment of it: a sentence about a note
+ * is flagged when, with contractions written out ("doesn't" becomes "does not"), it carries one of
+ * three ideas: an obligation negated, an excuse, or an absence offered as the excuse. The ideas are
+ * word groups, so a new wording of the same idea is caught; a sentence that denies the exemption is
+ * the rule itself and passes, and so does a "note update" or "note type" that is about the change, not the rule.
  */
+const NOTE = '(?:\\w+ ){0,2}notes?\\b(?! (?:updates?|types?|schema))'
+const NEGATION = '(?:no|not|never|without|nothing|none)'
+const OBLIGATION = '(?:need|needs|needed|require|required|requires|necessary|have to|has to|must)'
+const EXCUSE =
+  '(?:unnecessary|optional|skip|skipped|skippable|exempt|exempted|excused|fine|ok|okay|no blocker|nothing to (?:update|do|write))'
 const EXEMPTION = [
-  // a negated need: "does not need a note", "no note is needed", "a note isn't required", "needs none"
-  new RegExp(
-    `\\b(?:no|not|n't|never|without)\\b[^.;]{0,25}\\b(?:need|needs|needed|require|requires|required|necessary)\\b[^.;]{0,30}\\b${NOTE}`,
-    'i',
-  ),
-  new RegExp(
-    `\\b${NOTE}\\b[^.;]{0,30}\\b(?:isn't|aren't|(?:is|are|be) (?:not|no longer)) (?:needed|required|necessary)\\b`,
-    'i',
-  ),
-  new RegExp(`\\b${NOTE}\\b[^.;]{0,50}\\bneeds? none\\b`, 'i'),
-  new RegExp(`\\bno ${NOTE}\\b[^.;]{0,30}\\b(?:needed|required|necessary)\\b`, 'i'),
-  // an absence offered as the excuse: "no note yet: say so", "except where there is no note"
-  new RegExp(
-    `\\b(?:except|unless|unless there is|when there is|where there is)\\b[^.;]{0,40}\\bno ${NOTE}\\b`,
-    'i',
-  ),
-  new RegExp(`\\bno ${NOTE} yet\\b`, 'i'),
-  // an explicit pass: a missing note that is "no Blocker", "fine", "skipped" or "exempt"
-  new RegExp(
-    `\\b${NOTE}\\b[^.;]{0,60}\\b(?:no blocker|is fine|may be skipped|can be skipped|exempt)\\b`,
-    'i',
-  ),
+  // a negated obligation, either order: "does not need a note", "a note is not required"
+  new RegExp(`\\b${NEGATION}\\b[^.;]{0,25}\\b${OBLIGATION}\\b[^.;]{0,30}\\b${NOTE}`, 'i'),
+  new RegExp(`\\b${NOTE}[^.;]{0,40}\\b${NEGATION}\\b[^.;]{0,15}\\b${OBLIGATION}\\b`, 'i'),
+  new RegExp(`\\b${NOTE}[^.;]{0,50}\\bneeds? none\\b`, 'i'),
+  new RegExp(`\\bno ${NOTE}[^.;]{0,30}\\b${OBLIGATION}\\b`, 'i'),
+  // an excuse said about a note: "optional", "unnecessary", "may skip the note", "fine without"
+  new RegExp(`\\b${NOTE}[^.;]{0,60}\\b${EXCUSE}\\b`, 'i'),
+  new RegExp(`\\b${EXCUSE}\\b[^.;]{0,40}\\b${NOTE}`, 'i'),
+  // an absence offered as the excuse: "no note yet", "without a note ... fine", "except where there is no note"
+  new RegExp(`\\b(?:no|without|lacks?) ${NOTE}[^.;]{0,60}\\b(?:yet|${EXCUSE})\\b`, 'i'),
+  new RegExp(`\\b(?:except|unless|when|where|if)\\b[^.;]{0,40}\\b(?:no|without) ${NOTE}`, 'i'),
 ]
 // A sentence that denies the exemption is the rule itself, not a breach of it.
 const DENIES = /\b(?:never|not) (?:a|an) (?:reason|excuse|exemption)\b|\bnever an exemption\b/i
 const sentences = (text) =>
   flat(text)
+    .replace(/\bcan't\b/gi, 'can not')
+    .replace(/\bwon't\b/gi, 'will not')
+    .replace(/n't\b/gi, ' not')
     .split(/(?<=[.!?:;])\s+/)
     .map((sentence) => sentence.trim())
 const exemptions = (text) =>
@@ -90,6 +93,15 @@ describe('the note and component-note process', () => {
       "A note isn't required for a small component.",
       'The note is not required.',
       'Skip it when there is no note.',
+      "A module doesn't need a note.",
+      "Modules don't require a note.",
+      "A new component doesn't need its own note.",
+      "You don't have to write a note for a new module.",
+      'A note is unnecessary for scripts.',
+      'Notes are optional for helpers.',
+      'Modules may skip the note.',
+      'If a module has no note, there is nothing to update.',
+      'A module without a note is fine.',
     ]) {
       expect(exemptions(sentence), sentence).not.toEqual([])
     }
@@ -97,6 +109,8 @@ describe('the note and component-note process', () => {
       'Having no note is never a reason to skip this.',
       'A shared component always has its own or its group note.',
       'Do not edit a note only to satisfy the check.',
+      'This does not need a note update; it needs a reason.',
+      "A change that doesn't alter behavior declares it instead.",
     ]) {
       expect(exemptions(sentence), sentence).toEqual([])
     }
