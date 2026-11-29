@@ -64,6 +64,9 @@ const EXEMPTION = [
   // the duty first, the carve-out after: "a note is required, but not for scripts", "must have a note, except ..."
   new RegExp(`\\b${OBLIGATION}\\b[^.;,]{0,20}\\b${NOTE}[^.;]{0,20}${CARVE_OUT}`, 'i'),
   new RegExp(`\\b${NOTE}[^.;]{0,20}\\b${OBLIGATION}\\b[^.;]{0,20}${CARVE_OUT}`, 'i'),
+  // leaving it out with the note in the middle, or "need not": "leave the note out", "need not add a note"
+  new RegExp(`\\bleave\\b[^.;]{0,15}\\b${NOTE}[^.;]{0,10}\\bout\\b`, 'i'),
+  new RegExp(`\\bneeds? not\\b[^.;]{0,25}\\b${NOTE}`, 'i'),
   // an excuse said about a note: "optional", "unnecessary", "may skip the note", "fine without"
   new RegExp(`\\b${NOTE}[^.;]{0,60}\\b${EXCUSE}\\b`, 'i'),
   new RegExp(`\\b${EXCUSE}\\b[^.;]{0,40}\\b${NOTE}`, 'i'),
@@ -80,6 +83,11 @@ const DENIES = /\b(?:never|not) (?:a|an) (?:reason|excuse|exemption)\b|\bnever a
 // A negated excuse is the rule, not an exemption: "never skip the note", "a note is not optional".
 const NEGATED_EXCUSE =
   /\b(?:never|not|no|cannot|can not|must not|may not)\s+(?:be\s+|simply\s+)?(?:skip|skipped|omit|omitted|optional|exempt|exempted|excused|leave (?:it |them )?out|left out|go without)\b/gi
+// A denial that goes on to carve something out is an exemption again: "never skip the note, except ...".
+const DENIAL_WITH_CARVE_OUT = new RegExp(
+  `${NEGATED_EXCUSE.source}[^.;]{0,60}\\b(?:except|unless|but|other than|apart from)\\b`,
+  'i',
+)
 const sentences = (text) =>
   flat(text)
     .replace(/\bcan't\b/gi, 'can not')
@@ -90,7 +98,8 @@ const sentences = (text) =>
 const exemptions = (text) =>
   sentences(text).filter((sentence) => {
     const claim = sentence.replace(NEGATED_EXCUSE, '')
-    return EXEMPTION.some((pattern) => pattern.test(claim)) && !DENIES.test(sentence)
+    const carvedOut = DENIAL_WITH_CARVE_OUT.test(sentence) && new RegExp(NOTE, 'i').test(sentence)
+    return (EXEMPTION.some((pattern) => pattern.test(claim)) && !DENIES.test(sentence)) || carvedOut
   })
 
 describe('the note and component-note process', () => {
@@ -128,6 +137,12 @@ describe('the note and component-note process', () => {
       'A small module can go without a note.',
       'A note is required, but not for scripts.',
       'Every module must have a note, except the generated ones.',
+      'Never skip the note, except for scripts.',
+      'Never skip the note except in a hurry.',
+      'You must not omit a note unless the module is generated.',
+      'Do not skip the note unless the change is small.',
+      'You may leave the note out.',
+      "You needn't add a note.",
     ]) {
       expect(exemptions(sentence), sentence).not.toEqual([])
     }
@@ -138,6 +153,7 @@ describe('the note and component-note process', () => {
       'This does not need a note update; it needs a reason.',
       "A change that doesn't alter behavior declares it instead.",
       'Never skip the note.',
+      'Do not skip the note.',
       'A note is not optional.',
       'Where no note exists, change the doc that describes the behavior.',
       'A change must never go without the note that describes it.',
