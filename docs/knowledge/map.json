@@ -357,7 +357,12 @@
       "src/environment.d.ts",
       "src/payload.config.ts",
       "src/proxy.ts"
-    ]
+    ],
+    "exclude": ["developer/app/map/**"]
+  },
+  {
+    "note": "developer/app/map/README.md",
+    "paths": ["developer/app/map/**"]
   },
   {
     "note": "src/app/(payload)/README.md",

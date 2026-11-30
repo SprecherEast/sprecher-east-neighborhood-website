@@ -14,7 +14,7 @@ set -uo pipefail # no -e: every step that decides the result is checked by hand
 
 . "$(dirname "$0")/optional-build-lib.sh"
 
-optional_build "Developer pages" "${1:-}" "${2:-no}" "${DEVELOPER_PAGES_SECONDS:-180}" developer/out index.html 404.html showcase/index.html -- \
+optional_build "Developer pages" "${1:-}" "${2:-no}" "${DEVELOPER_PAGES_SECONDS:-180}" developer/out index.html 404.html showcase/index.html map/index.html -- \
   npm run developer:build
 rc=$?
 rm -rf developer/.next # the build's cache is not part of the release

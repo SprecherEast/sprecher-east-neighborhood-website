@@ -3,8 +3,8 @@
 Back to the [server scripts](README.md).
 
 `https://dev.sprechereast.com` serves the developer pages, for the people building the site: the developer home
-page at `/` and the component showcase at `/showcase/` (placeholders until the shell and the showcase land,
-#1531 and #1533), and, until #1541 removes it, the Storybook showcase at `/storybook/`. The pages are plain files
+page at `/`, the component showcase at `/showcase/` (a placeholder until the showcase lands,
+#1533) and the system map at `/map/` (#1463), and, until #1541 removes it, the Storybook showcase at `/storybook/`. The pages are plain files
 served by the same Caddy as the live site: no second app, no host check in the app, no sign-in (the repository is
 public, so a page shows nothing that is not), and kept out of search engines. The owner decided this on 2026-11-24
 (recorded on #1424, #1446 and #1459); the findings and the options weighed are on #1459, and #1530 chose how the
@@ -54,7 +54,7 @@ developer site, files and block, as it was:
    a link into the file it points to. Then they are copied into a staging folder (the pages at the top, the
    showcase in `storybook/`; a page called `storybook` is refused), which `developer-site-check.sh` judges again:
    only the names Next.js exports (`index.html`, `404.html`, `index.txt`, `__next.*.txt`, `_next/`, `_not-found/`,
-   `404/`, `showcase/`) and `storybook/`, and a new top-level page is added to that list in the script on purpose;
+   `404/`, `showcase/`, `map/`) and `storybook/`, and a new top-level page is added to that list in the script on purpose;
    no link, no file with another name elsewhere, no hidden name, no file named like a database (with its `-wal` and
    `-shm`), key, dump, archive, backup, log or environment file, in any letter case, nothing writable by anyone, at
    most `DEVELOPER_MAX_BYTES` (100 MiB), no mention of Google's font hosts in any file, in any letter case, and each
@@ -71,7 +71,7 @@ developer site, files and block, as it was:
    stops answering puts the previous block back and reloads again. A copy that cannot be put back stays in the
    folder under a name the import does not match, and the warning names it.
 5. **Switch.** `current` is pointed at the new release with one atomic rename.
-6. **Live check**, through Caddy on the server: `/`, `/showcase/` and, when there is one, `/storybook/index.html` answer 200; the page sends
+6. **Live check**, through Caddy on the server: `/`, `/showcase/`, `/map/` and, when there is one, `/storybook/index.html` answer 200; the page sends
    `X-Robots-Tag: noindex` and no `Strict-Transport-Security`; `/robots.txt` says `Disallow: /`; `/api/version`,
    `/admin` and `/.env.local` answer 404 (the app is not behind this name). It waits up to 120 s the first time
    (Caddy orders the certificate when the block first loads) and 20 s after. If it fails and there was an earlier
@@ -149,3 +149,12 @@ A pull request that changes a story, a shared component or what it imports (`src
   comment says the build failed. (The production deploy's build treats it as optional.)
 - **What it adds** to such a preview: about 40 s of build time, 9 MB more upload, and 15 MB of disk in each of its
   two kept releases. A preview without those changes builds exactly as before.
+
+## The developer pages in a preview (#1463)
+
+A pull request that changes `developer/`, the scanner (`scripts/knowledge-map/`) or `ops/build-developer-pages.sh`, and
+carries the `preview` label, gets the developer pages built into the preview's `public/developer-preview` folder (the
+gate's `developer` output, `plan-preview.sh`). The build sets `DEVELOPER_BASE_PATH=/developer-preview`, so the pages'
+links and assets start with that folder (`developer/next.config.mjs`), and the preview comment links the system map at
+`/developer-preview/map/index.html`. It is the preview app's own static files: no second server, no extra certificate.
+The published developer site sets no base path.

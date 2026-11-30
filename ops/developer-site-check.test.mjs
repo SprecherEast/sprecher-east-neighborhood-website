@@ -25,6 +25,7 @@ beforeEach(() => {
     'index.html',
     '404.html',
     'showcase/index.html',
+    'map/index.html',
     'storybook/index.html',
     'storybook/iframe.html',
   ])
@@ -103,6 +104,7 @@ describe('developer-site-check.sh: only the developer pages and the Storybook sh
     'index.html',
     '404.html',
     'showcase/index.html',
+    'map/index.html',
     'storybook/index.html',
     'storybook/iframe.html',
   ])

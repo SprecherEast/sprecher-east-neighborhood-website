@@ -78,7 +78,18 @@ function limitSentence(cap, holders) {
 }
 
 /** The comment's text. Throws on a value that isn't what it should be: better no comment than a wrong one. */
-export function commentBody({ state, number, sha, url, time, runUrl, cap, holders, showcase }) {
+export function commentBody({
+  state,
+  number,
+  sha,
+  url,
+  time,
+  runUrl,
+  cap,
+  holders,
+  showcase,
+  developer,
+}) {
   if (!Object.hasOwn(STATES, state)) throw new Error('unknown state')
   if (!NUMBER_PATTERN.test(String(number))) throw new Error('not a pull request number')
   if (!COMMIT_PATTERN.test(sha)) throw new Error('not a commit')
@@ -96,6 +107,9 @@ export function commentBody({ state, number, sha, url, time, runUrl, cap, holder
     // The preview was built with the component showcase (#1459): the same address, one path further
     if (showcase === 'true')
       sentence += `\n\nComponent showcase for this change: ${url}/showcase/index.html`
+    // And the developer pages, with the system map (#1463), from a folder of the preview's own files
+    if (developer === 'true')
+      sentence += `\n\nSystem map for this change: ${url}/developer-preview/map/index.html`
   }
   return [
     MARKER,

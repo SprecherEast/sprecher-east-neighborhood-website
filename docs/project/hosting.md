@@ -42,7 +42,7 @@ Part of the [project facts](../project.md), split by topic so a task loads only 
   validate) are in [`guidelines/security-server.md`](../guidelines/security-server.md#infrastructure-security)
 - **Developer site** (#1459, #1530): `dev.sprechereast.com` serves the developer pages for the people building the
   site: the developer home page at `/`, the component showcase at `/showcase/` and, until #1541 removes it, the
-  Storybook showcase at `/storybook/` (the system map, #1446, joins them). The pages are a second small Next.js
+  Storybook showcase at `/storybook/` and the system map at `/map/` (#1463). The pages are a second small Next.js
   project in `developer/` that exports plain files (`npm run developer:build`), built from the site's UI kit and
   theme; the site's own app holds no route for them. The files are in `/var/www/sprecher-east-developer`, served by
   the same Caddy through one block (`/etc/caddy/previews/developer.caddy`), open to everyone without sign-in and kept

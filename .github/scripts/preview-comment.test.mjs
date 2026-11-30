@@ -206,3 +206,27 @@ describe('the patterns it checks with', () => {
     expect(COMMIT_PATTERN.source).toBe(defined('PREVIEW_COMMIT_PATTERN'))
   })
 })
+
+describe('commentBody and the system map (#1463)', () => {
+  const live = {
+    state: 'live',
+    number: 7,
+    sha: 'a'.repeat(40),
+    url: 'https://pr-7.dev.sprechereast.com',
+    time: '2026-11-29 10:00 UTC',
+    runUrl: 'https://github.com/o/r/actions/runs/1',
+  }
+
+  it('links the map of a live preview built with the developer pages, from the preview’s own files', () => {
+    expect(commentBody({ ...live, developer: 'true' })).toContain(
+      'System map for this change: https://pr-7.dev.sprechereast.com/developer-preview/map/index.html',
+    )
+  })
+
+  it.each(['false', '', undefined, 'yes'])(
+    'links no map unless the gate said exactly true (%j)',
+    (value) => {
+      expect(commentBody({ ...live, developer: value })).not.toContain('System map')
+    },
+  )
+})

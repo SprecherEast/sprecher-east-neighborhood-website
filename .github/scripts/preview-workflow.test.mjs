@@ -369,3 +369,25 @@ describe('the component showcase in a pull request preview (#1459)', () => {
     expect(JSON.stringify(steps('report'))).toContain('showcase: process.env.SHOWCASE')
   })
 })
+
+describe('the developer pages in a pull request preview (#1463)', () => {
+  const buildEnv = () => steps('build').find((s) => s.name === 'Build').env
+
+  it('the gate passes on whether the change touches them', () => {
+    expect(jobs.gate.outputs.developer).toContain('steps.plan.outputs.developer')
+  })
+
+  it('the build names a folder in public/ and the matching base path only when the gate said so', () => {
+    expect(buildEnv().DEVELOPER_PAGES_DEST).toBe(
+      "${{ needs.gate.outputs.developer == 'true' && 'public/developer-preview' || '' }}",
+    )
+    expect(buildEnv().DEVELOPER_BASE_PATH).toBe(
+      "${{ needs.gate.outputs.developer == 'true' && '/developer-preview' || '' }}",
+    )
+    expect(buildEnv()).not.toHaveProperty('DEVELOPER_PAGES_OPTIONAL')
+  })
+
+  it('the comment learns whether to link the map from the gate', () => {
+    expect(JSON.stringify(steps('report'))).toContain('developer: process.env.DEVELOPER')
+  })
+})

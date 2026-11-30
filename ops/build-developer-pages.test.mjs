@@ -28,11 +28,12 @@ beforeEach(() => {
       '#!/usr/bin/env bash',
       'echo "npm $*" >> "$STUB_LOG"',
       '[ "$STUB_NPM" != slow ] || sleep 20',
-      'mkdir -p developer/.next developer/out/showcase developer/out/_next/static',
+      'mkdir -p developer/.next developer/out/showcase developer/out/map developer/out/_next/static',
       'echo cache > developer/.next/cache',
       '[ "$STUB_NPM" = no-home ] || echo built > developer/out/index.html',
       '[ "$STUB_NPM" = no-404 ] || echo built > developer/out/404.html',
       '[ "$STUB_NPM" = no-showcase ] || echo built > developer/out/showcase/index.html',
+      '[ "$STUB_NPM" = no-map ] || echo built > developer/out/map/index.html',
       '[ "$STUB_NPM" = fail ] && exit 3',
       'exit 0',
       '',
@@ -65,7 +66,7 @@ describe('build-developer-pages.sh: a build that works', () => {
     const { code, out } = await build(['developer-site/pages', 'yes'])
     expect(code, out).toBe(0)
     expect(fs.readFileSync(path.join(dir, 'log'), 'utf8')).toBe('npm run developer:build\n')
-    for (const file of ['index.html', '404.html', 'showcase/index.html'])
+    for (const file of ['index.html', '404.html', 'showcase/index.html', 'map/index.html'])
       expect(exists('developer-site/pages', file)).toBe(true)
     expect(exists('developer/out')).toBe(false)
     expect(exists('developer/.next')).toBe(false)
@@ -93,6 +94,7 @@ describe('build-developer-pages.sh: a build that does not work', () => {
     ['leaves no home page', { STUB_NPM: 'no-home' }],
     ['leaves no 404 page', { STUB_NPM: 'no-404' }],
     ['leaves no showcase page', { STUB_NPM: 'no-showcase' }],
+    ['leaves no system map page', { STUB_NPM: 'no-map' }],
     ['takes too long', { STUB_NPM: 'slow', DEVELOPER_PAGES_SECONDS: '1' }],
   ]) {
     it(`when optional, only warns if it ${what}, and leaves nothing behind`, async () => {
@@ -145,7 +147,10 @@ describe('where the developer pages are built into a release (#1530)', () => {
     expect(read('ops/developer-site.sh')).toContain('$CODE_DIR/developer-site/pages')
   })
 
-  it('never builds them in a pull request preview: the pages are not part of the site there', () => {
-    expect(read('.github/workflows/preview.yml')).not.toMatch(/DEVELOPER_PAGES/)
+  it('builds them in a pull request preview only into the preview folder, and only when the change touches them (#1463)', () => {
+    const workflow = read('.github/workflows/preview.yml')
+    expect(workflow).toMatch(/DEVELOPER_PAGES_DEST: .*public\/developer-preview/)
+    expect(workflow).toMatch(/DEVELOPER_BASE_PATH: .*\/developer-preview/)
+    expect(workflow).toMatch(/needs\.gate\.outputs\.developer/)
   })
 })

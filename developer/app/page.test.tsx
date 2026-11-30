@@ -19,6 +19,12 @@ describe('the developer home page', () => {
     expect(href).toMatch(/^\/showcase\/?$/)
   })
 
+  it('links to the system map', () => {
+    render(<Page />)
+    const href = screen.getByRole('link', { name: /system map/i }).getAttribute('href')
+    expect(href).toMatch(/^\/map\/?$/)
+  })
+
   it('says it is unofficial and made with AI tools, never naming a model', () => {
     const { container } = render(<Page />)
     expect(container.textContent).toMatch(/unofficial/i)
