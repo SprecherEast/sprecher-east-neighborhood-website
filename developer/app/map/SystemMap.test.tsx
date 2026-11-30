@@ -220,6 +220,8 @@ describe('the system map page', () => {
     const legend = within(details).getByRole('group', { name: 'Legend' })
     expect(within(legend).getByText('Content types')).toBeTruthy()
     expect(within(legend).getByText('More inside')).toBeTruthy()
+    // the foot that holds it never turns the wrapping list back into a sideways scroller
+    expect(legend.parentElement?.className).not.toMatch(/overflow-x|flex-nowrap|nowrap/)
   })
 
   it('opens the help with every shortcut on the question mark key', async () => {
