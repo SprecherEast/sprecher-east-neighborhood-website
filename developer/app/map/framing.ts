@@ -1,0 +1,21 @@
+import type { Focus } from './focus'
+import type { ViewNode } from './view'
+
+/**
+ * What the camera frames for the node `id`: an open area with its own parts alone, close up, so they spread across
+ * the screen and their names have room; a part with its direct neighbours, close up; any other hub with what it is
+ * joined to, at the overview's zoom; a node with nothing lit around it, alone.
+ */
+export function framedNodes(
+  nodes: readonly ViewNode[],
+  focus: Focus | null,
+  id: string,
+): { ids: ReadonlySet<string>; close: boolean } {
+  const node = nodes.find((n) => n.id === id)
+  if (node?.level === 'cluster' && !node.collapsed) {
+    const own = nodes.filter((n) => n.cluster === node.cluster && n.level !== 'module')
+    if (own.length > 1) return { ids: new Set(own.map((n) => n.id)), close: true }
+  }
+  const ids = focus && focus.nodes.has(id) ? focus.nodes : new Set([id])
+  return { ids, close: node?.level === 'part' || id.startsWith('p') }
+}

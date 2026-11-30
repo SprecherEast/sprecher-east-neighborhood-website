@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, type RefObject } from 'react'
 
 import type { Focus } from './focus'
 import type { Rect } from './fitView'
+import { framedNodes } from './framing'
 import type { GraphHandle } from './graphTypes'
 import type { View } from './view'
 
@@ -60,10 +61,9 @@ export function useCamera(input: CameraInput) {
       const free = freeRoom()
       if (what.kind === 'all') return g.fit(ms, free)
       if (!v.nodes.some((n) => n.id === what.id)) return
-      // the part with its direct neighbours, or alone when it has none on screen
-      const around = f && f.nodes.has(what.id) ? f.nodes : new Set([what.id])
-      // a part is framed close up; a picked hub with what it opened, at the overview's zoom
-      g.fit(ms, free, (n) => around.has(n.id), what.id.startsWith('p'))
+      // an open area with its parts, a part with its neighbours, a hub with what it is joined to (`framing.ts`)
+      const { ids, close } = framedNodes(v.nodes, f, what.id)
+      g.fit(ms, free, (n) => ids.has(n.id), close)
     },
     [graph, ms],
   )

@@ -24,15 +24,21 @@ const layerColour = (link: ViewLink, input: LinkLookInput) => {
 }
 
 /** How thick a line of the drill-down is: thickest from the root, thinnest to a part. */
-const TREE_WIDTH = { root: 2.6, module: 1.8, cluster: 1, part: 1 }
+const TREE_WIDTH = { root: 2.6, module: 1.8, cluster: 0.7, part: 1 }
 
-const isLit = (link: ViewLink, focus: Focus | null) => focus?.links.has(link.key) ?? false
+/** A line of the drill-down from an area to one of its parts: always quiet, so an open area is not a fan of lines. */
+const toPart = (link: ViewLink) =>
+  link.tree === true && typeof link.source !== 'string' && link.source.level === 'cluster'
+
+const isLit = (link: ViewLink, focus: Focus | null) =>
+  !toPart(link) && (focus?.links.has(link.key) ?? false)
 
 /** The line's colour: its layer's (a line of the drill-down, its domain's), strong when lit, quieter at rest, dim behind a focus. */
 export function linkColour(link: ViewLink, input: LinkLookInput): string {
   const colour = layerColour(link, input)
   if (isLit(link, input.focus)) return colour
   // the drill-down's own lines stay bright; behind a focus the context stays visible, dim
+  if (toPart(link)) return withAlpha(colour, 0.3)
   if (link.tree) return withAlpha(colour, input.focus ? 0.2 : 0.85)
   return withAlpha(colour, input.focus ? 0.1 : 0.38)
 }

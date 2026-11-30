@@ -58,4 +58,20 @@ describe('the look of a line', () => {
     expect(linkArrow(link, input({ particles: false }))).toBeGreaterThan(0)
     expect(linkArrow(other, input({ particles: false }))).toBe(0)
   })
+
+  it('keeps a line from an area to one of its parts quiet, even lit, so an open area is not a fan of bright lines', () => {
+    const toPart = {
+      ...link,
+      key: 'c:k|p1|tree',
+      tree: true,
+      source: { level: 'cluster' },
+      target: { tone: 0, level: 'part' },
+    } as unknown as ViewLink
+    const lit = input({ focus: { nodes: new Set(), links: new Set([toPart.key]) } })
+    expect(linkColour(toPart, lit)).toMatch(/rgba\(.*, 0\.(\d+)\)/)
+    expect(Number(/, (0\.\d+)\)$/.exec(linkColour(toPart, lit))?.[1])).toBeLessThanOrEqual(0.4)
+    expect(linkWidth(toPart, lit.focus)).toBeLessThanOrEqual(0.8)
+    expect(linkParticles(toPart, lit)).toBe(0)
+    expect(linkArrow(toPart, input({ ...lit, particles: false }))).toBe(0)
+  })
 })
