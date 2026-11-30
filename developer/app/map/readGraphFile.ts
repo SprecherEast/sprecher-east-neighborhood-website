@@ -1,6 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 
+import { plainGraph } from './plain'
 import type { MapGraph } from './types'
 
 /** Where the scanner writes the graph (`npm run knowledge:map`); never committed, so every build makes it first. */
@@ -43,5 +44,5 @@ export function readGraphFile(root: string): MapGraph {
       `${GRAPH_PATH} is version ${String(data.version)}; the map reads version ${KNOWN_VERSION}.`,
     )
   }
-  return data as unknown as MapGraph
+  return plainGraph(data as unknown as MapGraph)
 }

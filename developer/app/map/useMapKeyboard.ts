@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 
+import { controlOwnsKey } from './keyTarget'
 import { collapseAllNodes } from './mapState'
 import { connections } from './links'
 import { actionFor } from './shortcuts'
@@ -32,6 +33,8 @@ export function useMapKeyboard(m: MapState) {
         if (e.key === 'Escape' && target.closest('input')) clearAll()
         return
       }
+      // a focused button, tab, switch or handle answers Enter, Space and the arrows itself
+      if (controlOwnsKey(e.target, e.key)) return
       const arrow = (
         { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] } as Record<
           string,

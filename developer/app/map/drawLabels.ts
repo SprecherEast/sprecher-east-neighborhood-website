@@ -27,9 +27,11 @@ export function drawLabels(ctx: CanvasRenderingContext2D, scene: Scene) {
     const node = model.nodes[i]
     const style = styles.nodes[node.type]
     const ring = style.shape === 'ring' || style.shape === 'disc'
-    const must = i === selected || i === hovered || routeNodes.has(i) || matches.has(i)
+    const must = i === selected || i === hovered || routeNodes.has(i)
+    const matched = matches.has(i)
     const neighbour = focus?.has(i) === true && camera.k >= 0.45
-    if (!must && !neighbour && !labelWanted({ depth: model.depth[i], ring }, camera.k)) continue
+    if (!must && !matched && !neighbour && !labelWanted({ depth: model.depth[i], ring }, camera.k))
+      continue
     const x = points.x[i] * camera.k + camera.tx
     const y = points.y[i] * camera.k + camera.ty
     if (x < -200 || y < -20 || x > scene.width + 200 || y > scene.height + 20) continue
@@ -45,6 +47,7 @@ export function drawLabels(ctx: CanvasRenderingContext2D, scene: Scene) {
       h: LABEL_FONT_PX + 2,
       priority:
         (must ? 1000 : 0) +
+        (matched ? 500 : 0) +
         (ring ? 50 : 0) +
         (10 - Math.min(model.depth[i], 9)) +
         (neighbour ? 40 : 0),

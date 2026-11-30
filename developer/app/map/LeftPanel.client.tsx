@@ -139,7 +139,7 @@ export function LeftPanel(props: LeftPanelProps) {
           {layerRows.map((layer) => (
             <li key={layer.key} title={layer.what}>
               <Switch
-                className="w-full"
+                className="min-h-11 w-full lg:min-h-0"
                 checked={layersOn.has(layer.key)}
                 onCheckedChange={(on) => props.onToggleLayer(layer.key, on)}
                 label={

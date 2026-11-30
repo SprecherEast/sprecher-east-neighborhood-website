@@ -127,11 +127,20 @@ export function FloatingPanel(props: FloatingPanelProps) {
   return (
     <section
       aria-label={label}
-      style={floating ? { left: frame.x, top: frame.y, width: frame.width } : undefined}
+      style={
+        floating
+          ? {
+              left: frame.x,
+              top: frame.y,
+              width: frame.width,
+              maxHeight: `calc(100% - ${frame.y}px - 0.5rem)`,
+            }
+          : undefined
+      }
       className={cn(
         'absolute z-30 flex min-h-0 flex-col overflow-hidden border border-border bg-card/90 text-card-foreground shadow-xl backdrop-blur-md',
         floating
-          ? cn('max-h-[calc(100%-1rem)] rounded-xl', reduced && 'h-auto')
+          ? cn('rounded-xl', reduced && 'h-auto')
           : cn(
               'inset-x-0 w-full rounded-none',
               sheet === 'top' ? 'top-0 border-x-0 border-t-0' : 'bottom-0 border-x-0 border-b-0',
@@ -157,13 +166,20 @@ export function FloatingPanel(props: FloatingPanelProps) {
         <Button
           variant="ghost"
           size="icon-sm"
+          className="max-sm:size-11"
           aria-label={reduced ? `Expand ${label}` : `Reduce ${label}`}
           aria-expanded={!reduced}
           onClick={() => setReduced((r) => !r)}
         >
           {reduced ? <ChevronDown aria-hidden="true" /> : <ChevronUp aria-hidden="true" />}
         </Button>
-        <Button variant="ghost" size="icon-sm" aria-label={`Close ${label}`} onClick={onClose}>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          className="max-sm:size-11"
+          aria-label={`Close ${label}`}
+          onClick={onClose}
+        >
           <X aria-hidden="true" />
         </Button>
       </div>

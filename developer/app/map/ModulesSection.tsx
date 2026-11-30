@@ -41,7 +41,7 @@ export function ModulesSection(props: LeftPanelProps) {
               }}
             >
               <Switch
-                className="w-full"
+                className="min-h-11 w-full lg:min-h-0"
                 checked={!hiddenModules.has(module.key)}
                 onCheckedChange={(on) => props.onToggleModule(module.key, on)}
                 label={

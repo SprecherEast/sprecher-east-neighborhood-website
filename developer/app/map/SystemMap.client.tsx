@@ -95,7 +95,7 @@ export function SystemMap({ graph, builtAt, rebuildCommand }: SystemMapProps) {
       left: desktop && leftOpen ? 368 : 0,
       right: desktop && detailsOpen && selected >= 0 ? 416 : 0,
       top: 0,
-      bottom: 34,
+      bottom: desktop ? 34 : 56,
     }),
     [desktop, leftOpen, detailsOpen, selected],
   )
@@ -224,10 +224,10 @@ export function SystemMap({ graph, builtAt, rebuildCommand }: SystemMapProps) {
         </p>
       ) : null}
 
-      <footer className="absolute inset-x-0 bottom-0 z-20 flex min-h-8 items-center gap-3 border-t border-border bg-card/90 px-3 py-1 text-xs text-muted-foreground backdrop-blur-md">
-        <span className="min-w-0 flex-1 whitespace-nowrap">
+      <footer className="absolute inset-x-0 bottom-0 z-20 flex min-h-8 flex-wrap items-center justify-between gap-x-3 border-t border-border bg-card/90 px-3 py-1 text-xs text-muted-foreground backdrop-blur-md">
+        <span className="min-w-0">
           Built {builtAt}
-          <span className="hidden sm:inline"> from the repository’s notes and code</span>
+          <span> from the repository’s notes and code</span>
         </span>
         <span className="shrink-0">
           <span className="hidden sm:inline">Rebuild: </span>

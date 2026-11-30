@@ -3,7 +3,7 @@ import { SHORTCUTS } from './shortcuts'
 /** What the help dialog says: how the map is used, and the keyboard shortcuts. */
 export function HelpBody() {
   return (
-    <div className="flex flex-col gap-4 text-sm text-foreground">
+    <div className="flex flex-col gap-4 px-5 py-4 text-sm text-foreground">
       <ul className="list-disc space-y-1 pl-5">
         <li>
           Drag the background to pan. Scroll or pinch to zoom toward the pointer or your fingers.

@@ -213,3 +213,46 @@ describe('the system map page', () => {
     await expectAccessible(container)
   })
 })
+
+describe('the keyboard', () => {
+  it('lets Enter and Space press a focused control, as a keyboard user expects', async () => {
+    show()
+    const user = userEvent.setup()
+    const events = screen.getByRole('switch', { name: /Events/ })
+    events.focus()
+    await user.keyboard('{Enter}')
+    expect(events.getAttribute('aria-checked')).toBe('false')
+    await user.keyboard(' ')
+    expect(events.getAttribute('aria-checked')).toBe('true')
+    const only = screen.getByRole('button', { name: 'Show only News' })
+    only.focus()
+    await user.keyboard('{Enter}')
+    expect(screen.getByText(/Showing 4 of 8 parts/)).toBeTruthy()
+  })
+
+  it('never cancels Enter, Space or an arrow on a focused control', () => {
+    show()
+    const button = screen.getByRole('button', { name: 'Show only News' })
+    for (const key of ['Enter', ' ', 'ArrowDown']) {
+      const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
+      button.dispatchEvent(event)
+      expect(event.defaultPrevented, key).toBe(false)
+    }
+  })
+
+  it('still runs a letter shortcut while a control has the focus', async () => {
+    show()
+    const button = screen.getByRole('button', { name: 'Show only News' })
+    const event = new KeyboardEvent('keydown', { key: '?', bubbles: true, cancelable: true })
+    button.dispatchEvent(event)
+    expect(event.defaultPrevented).toBe(true)
+  })
+})
+
+describe('the panels', () => {
+  it('keeps a floating panel within the space below its top edge, so its end can be reached', () => {
+    show()
+    const panel = screen.getByRole('region', { name: 'Map controls' })
+    expect(panel.style.maxHeight).toMatch(/^calc\(100%.*\d+px.*0\.5rem/)
+  })
+})

@@ -16,6 +16,19 @@ export type MinimapInput = {
   dpr: number
 }
 
+type Rect = { x: number; y: number; w: number; h: number }
+
+/** The part of `rect` inside a canvas of `w` x `h`, kept a pixel in so no edge of it is drawn half; null if none is. */
+export function insideCanvas(rect: Rect, w: number, h: number): Rect | null {
+  const left = Math.max(rect.x, 1)
+  const top = Math.max(rect.y, 1)
+  const right = Math.min(rect.x + rect.w, w - 1)
+  const bottom = Math.min(rect.y + rect.h, h - 1)
+  return right - left < 2 || bottom - top < 2
+    ? null
+    : { x: left, y: top, w: right - left, h: bottom - top }
+}
+
 /**
  * Draws the overview of the whole map, with the current view outlined. Returns the camera that maps world points
  * to the overview's own pixels, which a press on it uses to move the view; null while it has no size.
@@ -49,11 +62,16 @@ export function drawMinimap(canvas: HTMLCanvasElement, input: MinimapInput): Cam
   const bottomRight = screenToWorld(input.camera, input.width, input.height)
   ctx.strokeStyle = palette.foreground
   ctx.lineWidth = 1.5
-  ctx.strokeRect(
-    topLeft.x * world.k + world.tx,
-    topLeft.y * world.k + world.ty,
-    (bottomRight.x - topLeft.x) * world.k,
-    (bottomRight.y - topLeft.y) * world.k,
+  const view = insideCanvas(
+    {
+      x: topLeft.x * world.k + world.tx,
+      y: topLeft.y * world.k + world.ty,
+      w: (bottomRight.x - topLeft.x) * world.k,
+      h: (bottomRight.y - topLeft.y) * world.k,
+    },
+    w,
+    h,
   )
+  if (view) ctx.strokeRect(view.x, view.y, view.w, view.h)
   return world
 }
