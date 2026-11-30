@@ -5,6 +5,7 @@ import { Badge } from '@/platform/ui/Badge'
 
 import type { FieldRow } from './details'
 import { FIELD_KINDS, kindCounts } from './fieldKinds'
+import { CHIP_TARGET } from './touch'
 
 const tokenColour = (key: string) =>
   `var(--${FIELD_KINDS.find((k) => k.key === key)?.token ?? 'primary'})`
@@ -49,6 +50,7 @@ export function FieldCards({
             <Badge
               variant={only === k.key ? 'current' : 'outline'}
               size="xs"
+              className={CHIP_TARGET}
               onPress={() => setOnly((was) => (was === k.key ? null : k.key))}
             >
               <span
@@ -91,7 +93,7 @@ export function FieldCards({
                 <Badge
                   variant="outline"
                   size="xs"
-                  className="font-mono text-foreground"
+                  className={cn(CHIP_TARGET, 'font-mono text-foreground')}
                   onPress={() => onSelect(field.target)}
                 >
                   {field.detail}

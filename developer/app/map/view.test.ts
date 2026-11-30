@@ -5,7 +5,16 @@ import { buildHierarchy } from './domains'
 import { FIXTURE_GRAPH, indexIn } from './fixture'
 import { buildModel } from './model'
 import { REVEAL_NONE } from './reveal'
-import { buildView, clusterId, endId, moduleId, partId, ROOT_ID, type ViewInput } from './view'
+import {
+  buildView,
+  clusterId,
+  endId,
+  moduleId,
+  partId,
+  ROOT_ID,
+  type ViewInput,
+  viewIdOf,
+} from './view'
 
 const model = buildModel(FIXTURE_GRAPH)
 const clusters = buildClusters(model)
@@ -33,6 +42,13 @@ const tree_ = (links: ReturnType<typeof buildView>['links']) =>
     .filter((l) => l.tree)
     .map((l) => `${endId(l.source)}>${endId(l.target)}`)
     .sort()
+
+describe('viewIdOf', () => {
+  it('stands an area’s own part for the area node, so picking it lights and frames the area', () => {
+    expect(viewIdOf(clusters, tree, at('module:events'))).toBe(clusterId('module:events'))
+    expect(viewIdOf(clusters, tree, at('screen:/events'))).toBe(partId(at('screen:/events')))
+  })
+})
 
 describe('buildView, the drill-down', () => {
   it('opens on the root alone, collapsed, holding its domains', () => {

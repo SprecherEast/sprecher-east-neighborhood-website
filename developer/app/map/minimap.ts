@@ -1,15 +1,12 @@
-import type { Rect } from './fitView'
-
-/** The graph's extent and how it maps into a minimap of `w` × `h` CSS pixels, with `pad` all round. */
+/** How the graph maps into the minimap: a scale and an offset, in CSS pixels. */
 export type MiniFrame = { scale: number; ox: number; oy: number }
 
 /**
- * How the whole graph fits the minimap: the box around the nodes (and the part on screen, so the viewport rectangle
- * always shows), scaled to fit inside `w` × `h` less `pad`, centred.
+ * How the whole graph fits the minimap: the box around the nodes alone, scaled to fit inside `w` × `h` less `pad`,
+ * centred. The part on screen is left out, so moving the view never moves the frame under the pointer.
  */
 export function miniFrame(
   points: readonly { x?: number; y?: number }[],
-  viewport: Rect | null,
   w: number,
   h: number,
   pad = 8,
@@ -22,10 +19,6 @@ export function miniFrame(
   }
   for (const p of points) if (p.x !== undefined && p.y !== undefined) take(p.x, p.y)
   if (lo.x === Infinity) return null
-  if (viewport) {
-    take(viewport.x, viewport.y)
-    take(viewport.x + viewport.w, viewport.y + viewport.h)
-  }
   const spanX = Math.max(1, hi.x - lo.x)
   const spanY = Math.max(1, hi.y - lo.y)
   const scale = Math.min((w - 2 * pad) / spanX, (h - 2 * pad) / spanY)

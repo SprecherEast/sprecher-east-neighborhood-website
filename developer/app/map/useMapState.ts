@@ -16,7 +16,7 @@ import { usePalette } from './usePalette'
 import { useTrace } from './useTrace'
 import { aroundSelection } from './reveal'
 import { useDrill } from './useDrill'
-import { buildView, partId, type ViewNode } from './view'
+import { buildView, viewIdOf, type ViewNode } from './view'
 
 /** How the map is laid out: by the forces alone, or as a mind map in rings around the root. */
 export type Layout = 'organic' | 'mind'
@@ -147,7 +147,8 @@ export function useMapState(graph: MapGraph) {
     setPicked(null)
   }, [drill])
 
-  const selectedId = selected >= 0 ? partId(selected) : picked
+  // an area's own part is the area on the map
+  const selectedId = selected >= 0 ? viewIdOf(clusters, tree, selected) : picked
   // a hover counts only while its node is drawn: an area that has just opened is gone from under the pointer
   const hoveredShown = hovered && shown.nodes.some((n) => n.id === hovered) ? hovered : null
   const focus = useMemo(

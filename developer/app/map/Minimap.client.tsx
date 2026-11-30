@@ -20,7 +20,7 @@ export const MINIMAP_REACH = W + 12 + 12 + 12
 
 /**
  * The overview at the bottom right: every node drawn as a dot in its colour, the lines faintly, and a rectangle for
- * the part on screen. A click or a drag in it moves the view there. Redrawn whenever the camera or the layout
+ * the part on screen. A click or a drag in it moves the view there; the frame is held during a drag. Redrawn whenever the camera or the layout
  * moves (`subscribe`), never on its own, so an idle map stays idle.
  */
 export function Minimap({
@@ -36,6 +36,7 @@ export function Minimap({
 }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const frame = useRef<MiniFrame | null>(null)
+  const dragging = useRef(false)
   const latest = useRef({ view, look })
   latest.current = { view, look }
 
@@ -50,7 +51,8 @@ export function Minimap({
     }
     const { view: v, look: l } = latest.current
     const port = graph.current?.viewport() ?? null
-    const f = miniFrame(v.nodes, port, W, H)
+    // while the reader drags, the frame is held, so the same pixel keeps meaning the same graph point
+    const f = dragging.current && frame.current ? frame.current : miniFrame(v.nodes, W, H)
     frame.current = f
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
     ctx.clearRect(0, 0, W, H)
@@ -113,7 +115,15 @@ export function Minimap({
         className="block cursor-crosshair touch-none rounded-lg"
         onPointerDown={(e) => {
           e.currentTarget.setPointerCapture(e.pointerId)
+          dragging.current = true
           move(e)
+        }}
+        onPointerUp={() => {
+          dragging.current = false
+          draw()
+        }}
+        onPointerCancel={() => {
+          dragging.current = false
         }}
         onPointerMove={(e) => {
           if (e.buttons) move(e)

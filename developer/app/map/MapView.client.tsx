@@ -215,7 +215,7 @@ export function MapView(props: MapViewProps) {
       ref={box}
       aria-hidden="true"
       style={insets}
-      className="absolute touch-none"
+      className="map-drawing absolute touch-none"
       onPointerMove={(e) => gate.current.pointer(e.pointerType, e.clientX, e.clientY)}
       onWheel={camera.onReaderMove}
       onPointerDown={(e) => {

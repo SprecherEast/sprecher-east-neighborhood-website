@@ -9,7 +9,7 @@ import type { Glance, Item, Stat } from './details'
 import type { HubItem } from './detailsHubs'
 import { kindByKey } from './kinds'
 import { KindSwatch, SphereSwatch } from './Swatches'
-import { COARSE_TARGET } from './touch'
+import { CHIP_TARGET, COARSE_TARGET } from './touch'
 
 /** A section of the details: a small capitals heading with its count, and an anchor the stat tiles jump to. */
 export function Section({
@@ -25,7 +25,7 @@ export function Section({
 }) {
   return (
     <section id={id ? `details-${id}` : undefined} aria-label={title} className="scroll-mt-4">
-      <Text variant="label" as="h4">
+      <Text variant="label" as="h3">
         {title}
         {count !== undefined ? (
           <span className="ml-1.5 text-muted-foreground tabular-nums">{count}</span>
@@ -51,7 +51,12 @@ export function GlanceRows({
           <dt className="text-muted-foreground">{row.label}</dt>
           <dd className="min-w-0 break-words text-foreground">
             {row.part !== undefined ? (
-              <Badge variant="outline" size="xs" onPress={() => onSelect(row.part as number)}>
+              <Badge
+                variant="outline"
+                size="xs"
+                className={CHIP_TARGET}
+                onPress={() => onSelect(row.part as number)}
+              >
                 {row.value}
               </Badge>
             ) : row.mono ? (
@@ -200,7 +205,7 @@ export function PartChips({
             variant="outline"
             size="xs"
             onPress={() => onSelect(item.part)}
-            className={cn('text-foreground', mono && 'font-mono')}
+            className={cn(CHIP_TARGET, 'text-foreground', mono && 'font-mono')}
           >
             {item.name}
           </Badge>

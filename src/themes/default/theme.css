@@ -49,6 +49,12 @@
   --chart-ramp-6: #8c9096;
   --chart-ramp-7: #c3c6ca;
   --chart-ramp-edge: rgb(35 32 29 / 0.16);
+  /* The system map (developer site) is a dark blue surface in both modes; light text passes on all but the glow */
+  --map-surface: #060c2a;
+  --map-glow: #1c45c9;
+  --map-panel: #13205c;
+  --map-accent: #2c56cf;
+  --map-accent-strong: #8eb0ff;
   --radius: 0.625rem;
   --type-fine: 0.625rem;
   --type-list-row: 1.08em;

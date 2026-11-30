@@ -98,11 +98,13 @@ export function Legends({ model, styles, vocabulary, layout }: LegendsProps) {
   const chips = { model, styles, vocabulary }
   if (layout === 'compact')
     return (
-      <ul role="group" aria-label="Legend" className="flex flex-wrap items-center gap-x-4 gap-y-1">
-        <GlyphItems />
-        <KindItems {...chips} counts={false} />
-        <LayerItems {...chips} counts={false} />
-      </ul>
+      <div role="group" aria-label="Legend">
+        <ul className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <GlyphItems />
+          <KindItems {...chips} counts={false} />
+          <LayerItems {...chips} counts={false} />
+        </ul>
+      </div>
     )
   return (
     <div className="flex flex-col gap-3">

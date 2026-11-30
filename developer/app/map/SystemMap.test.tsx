@@ -114,6 +114,23 @@ describe('the system map page', () => {
     expect(within(details()).queryByRole('region', { name: 'Watch out' })).toBeNull()
   })
 
+  it('picks an area’s own part as the area: it is drawn, and the breadcrumb does not repeat its name', async () => {
+    show()
+    const user = userEvent.setup()
+    await user.type(screen.getByRole('combobox', { name: /Find a part/ }), 'Events')
+    const options = within(screen.getByRole('listbox', { name: 'Search results' })).getAllByRole(
+      'option',
+    )
+    await user.click(options.find((o) => /module/i.test(o.textContent ?? '')) as HTMLElement)
+    expect(node('Events')).toBeTruthy()
+    const crumbs = screen.getByRole('navigation', { name: 'Where you are on the map' })
+    expect(
+      within(crumbs)
+        .getAllByRole('button')
+        .map((b) => b.textContent),
+    ).toEqual(['Sprecher East', 'Site features', 'Events'])
+  })
+
   it('shows a table’s columns with their kinds, and the parts that point at it', async () => {
     show()
     const user = userEvent.setup()
@@ -225,8 +242,21 @@ describe('the system map page', () => {
     expect(fetchSpy).not.toHaveBeenCalled()
   })
 
-  it('passes the accessibility check', async () => {
+  it('passes the accessibility check, on the root and with a part picked and its legend and chips shown', async () => {
     const { container } = show()
     await expectAccessible(container)
+    await search(userEvent.setup(), 'events')
+    await expectAccessible(container)
+  })
+
+  it('gives every pressable chip in the details at least the 24 px target, and 44 px to a finger', async () => {
+    show()
+    await search(userEvent.setup(), 'events')
+    const chips = within(details())
+      .getAllByRole('button')
+      .filter((b) => b.className.includes('rounded-full'))
+    expect(chips.length).toBeGreaterThan(0)
+    for (const chip of chips.filter((b) => !b.className.includes('h-auto')))
+      expect(chip.className, chip.textContent ?? '').toMatch(/min-h-(6|11|8|9)/)
   })
 })

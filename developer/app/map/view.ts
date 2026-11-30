@@ -78,6 +78,12 @@ export const partId = (part: number) => `p${part}`
 export const clusterId = (key: string) => `c:${key}`
 export const moduleId = (key: string) => `m:${key}`
 
+/** The node that stands for a part on the map: the area itself for an area's own part, else the part. */
+export function viewIdOf(clusters: Clusters, tree: Hierarchy, part: number): string {
+  const key = clusters.clusterOf[part]
+  return tree.areaPart.get(key) === part ? clusterId(key) : partId(part)
+}
+
 /** The end id of a link, before or after the graph library swaps ids for the node objects. */
 export const endId = (end: string | ViewNode) => (typeof end === 'string' ? end : end.id)
 

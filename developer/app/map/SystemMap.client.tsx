@@ -58,7 +58,7 @@ export function SystemMap({ graph, builtAt, rebuildCommand }: SystemMapProps) {
     <div
       ref={root}
       data-theme="dark"
-      className="relative h-dvh w-full overflow-hidden bg-background text-foreground [color-scheme:dark]"
+      className="map-root relative h-dvh w-full overflow-hidden bg-background text-foreground [color-scheme:dark]"
     >
       <div aria-hidden="true" className="map-backdrop pointer-events-none absolute inset-0" />
       <MapView

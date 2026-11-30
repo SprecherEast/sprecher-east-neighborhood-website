@@ -15,22 +15,57 @@
 }
 
 /*
- * The canvas behind the graph: a deep blue glow in the theme's info colour, brightest behind the middle and
- * falling to the dark page colour at the edges, with a faint grid of dots so a pan or a zoom has something to
- * move against. Theme tokens only (the map takes the dark theme on its root).
+ * The map's own surface (#1463): its root takes the theme's dark colours, then the map tokens recolour the kit
+ * there, so panels are blue glass over the blue canvas and the controls are in the blue family. Theme tokens only.
+ */
+.map-root {
+  --background: var(--map-surface);
+  --card: var(--map-panel);
+  --popover: var(--map-panel);
+  --surface: var(--map-panel);
+  --muted: color-mix(in oklab, var(--map-accent) 22%, var(--map-panel));
+  --secondary: color-mix(in oklab, var(--map-accent) 22%, var(--map-panel));
+  --border: color-mix(in oklab, var(--map-accent-strong) 30%, var(--map-panel));
+  --primary: var(--map-accent-strong);
+  --primary-strong: var(--map-accent-strong);
+  --primary-fill: var(--map-accent);
+  --primary-fill-hover: color-mix(in oklab, var(--map-accent) 80%, var(--map-surface));
+  --primary-foreground: var(--foreground);
+  --primary-dark: var(--map-accent);
+  --accent: var(--map-accent);
+  --accent-dark: color-mix(in oklab, var(--map-accent-strong) 45%, var(--map-panel));
+  --accent-foreground: var(--foreground);
+  --ring: var(--map-accent-strong);
+}
+
+/*
+ * The canvas behind the graph: the saturated blue glow at the middle, falling to deep navy at the edges, with a
+ * faint grid of dots so a pan or a zoom has something to move against.
  */
 .map-backdrop {
   background:
     radial-gradient(
         circle,
-        color-mix(in oklab, var(--info) 22%, transparent) 1px,
+        color-mix(in oklab, var(--map-accent-strong) 18%, transparent) 1px,
         transparent 1.2px
       )
       0 0 / 28px 28px,
     radial-gradient(
-      ellipse 75% 70% at 55% 48%,
-      color-mix(in oklab, var(--info) 55%, var(--background)),
-      color-mix(in oklab, var(--info) 34%, var(--background)) 50%,
-      color-mix(in oklab, var(--info) 16%, var(--background)) 100%
+      ellipse 70% 75% at 55% 50%,
+      var(--map-glow),
+      color-mix(in oklab, var(--map-glow) 45%, var(--map-surface)) 50%,
+      var(--map-surface) 100%
     );
+}
+
+/* The graph fades out at its sides (the mask reads only the alpha), so a glow near a panel ends softly instead of at
+ * a straight seam. */
+.map-drawing > :not([data-map-overlay]) canvas {
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    var(--foreground) 28px,
+    var(--foreground) calc(100% - 28px),
+    transparent
+  );
 }

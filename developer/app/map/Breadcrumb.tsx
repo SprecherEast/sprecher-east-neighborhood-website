@@ -33,7 +33,9 @@ export function crumbs(
   if (domain) steps.push({ id: moduleId(domain.key), label: domain.label })
   const cluster = m.clusters.byKey.get(area)
   if (cluster) steps.push({ id: clusterId(cluster.key), label: cluster.label })
-  if (m.selected >= 0) steps.push({ id: `p${m.selected}`, label: m.model.nodes[m.selected].name })
+  // an area's own part is the area, already the last step
+  if (m.selected >= 0 && m.tree.areaPart.get(area) !== m.selected)
+    steps.push({ id: `p${m.selected}`, label: m.model.nodes[m.selected].name })
   return steps
 }
 
