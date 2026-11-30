@@ -2,7 +2,7 @@ import type { Camera } from './camera'
 import type { Points } from './arrange'
 import { drawScene } from './draw'
 import type { EngineInputs } from './engine'
-import { neighboursOf } from './model'
+import { linkedTo, territoriesOf } from './overview'
 import { drawMinimap } from './minimap'
 import type { Scene } from './scene'
 
@@ -28,6 +28,8 @@ export function renderFrame(
   state: FrameState,
 ): Camera | null {
   const { inputs } = state
+  // the focus is the selected part, or else the one under the pointer: its links light up either way
+  const focusNode = inputs.selected >= 0 ? inputs.selected : state.hovered
   const scene: Scene = {
     model: inputs.model,
     shown: state.shown,
@@ -37,16 +39,14 @@ export function renderFrame(
     height: state.height,
     palette: inputs.palette,
     styles: inputs.styles,
-    layersOn: inputs.layersOn,
+    edges: inputs.edges,
+    radii: inputs.radii,
+    descendants: inputs.descendants,
+    moduleTokens: territoriesOf(inputs.model),
     selected: inputs.selected,
     hovered: state.hovered,
-    focus:
-      inputs.selected >= 0
-        ? new Set([
-            inputs.selected,
-            ...neighboursOf(inputs.model, inputs.selected, inputs.layersOn),
-          ])
-        : null,
+    focusNode,
+    focus: focusNode >= 0 ? new Set([focusNode, ...linkedTo(inputs.edges, focusNode)]) : null,
     route: inputs.route,
     pinned: state.pinned,
     collapsed: inputs.collapsed,
@@ -66,7 +66,8 @@ export function renderFrame(
     width: state.width,
     height: state.height,
     palette: inputs.palette,
-    styles: inputs.styles,
+    radii: inputs.radii,
+    moduleTokens: territoriesOf(inputs.model),
     dpr: state.dpr,
   })
 }

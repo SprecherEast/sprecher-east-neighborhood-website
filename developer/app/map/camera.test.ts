@@ -12,6 +12,7 @@ import {
   worldToScreen,
   zoomAt,
   fitPadding,
+  framingCamera,
 } from './camera'
 
 const cam = { tx: 100, ty: 50, k: 2 }
@@ -114,5 +115,15 @@ describe('fitPadding', () => {
 
   it('counts only the free area when panels take some', () => {
     expect(fitPadding(1280, 800, { left: 368, right: 0, top: 0, bottom: 300 })).toBe(42)
+  })
+})
+
+describe('framingCamera on a small free area', () => {
+  it('keeps a margin in proportion to the space, so a phone above its details sheet still frames close up', () => {
+    const bounds = { minX: 0, minY: 0, maxX: 400, maxY: 400 }
+    const insets = { left: 0, right: 0, top: 72, bottom: 464 }
+    const cam = framingCamera(bounds, 390, 844, insets, true)
+    // the box fills at least half of the free height (844 - 72 - 464 = 308 px)
+    expect(400 * cam.k).toBeGreaterThan(154)
   })
 })

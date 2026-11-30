@@ -4,68 +4,22 @@ import type { MapModel, ModelEdge } from './model'
 /** Positions in world units, one per node of the model (NaN for a node that is not placed). */
 export type Points = { x: Float64Array; y: Float64Array }
 
-const RING = 150
-/** The room one node needs along its ring, so a crowded ring is drawn wider instead of overlapping */
-const SLOT = 30
-const TAU = Math.PI * 2
-
-/** How many shown nodes sit at or below each node, counting a node with no shown children as 1. */
-function leafCounts(model: MapModel, shown: readonly boolean[]): Float64Array {
-  const counts = new Float64Array(model.nodes.length)
-  const order: number[] = []
-  const stack = model.nodes.flatMap((_, i) => (model.parent[i] === -1 && shown[i] ? [i] : []))
-  for (let at = stack.pop(); at !== undefined; at = stack.pop()) {
-    order.push(at)
-    for (const child of model.children[at]) if (shown[child]) stack.push(child)
-  }
-  for (let i = order.length - 1; i >= 0; i--) {
-    const at = order[i]
-    const kids = model.children[at].filter((child) => shown[child])
-    counts[at] = kids.length === 0 ? 1 : kids.reduce((sum, child) => sum + counts[child], 0)
-  }
-  return counts
-}
-
-/**
- * The mind-map layout: the root in the middle, each depth on a ring, each node's children in a
- * wedge as wide as the number of leaves under them. Pure and deterministic.
- */
-export function radialLayout(model: MapModel, shown: readonly boolean[]): Points {
-  const n = model.nodes.length
-  const x = new Float64Array(n).fill(NaN)
-  const y = new Float64Array(n).fill(NaN)
-  const leaves = leafCounts(model, shown)
-  const perDepth = new Map<number, number>()
-  model.nodes.forEach((_, i) => {
-    if (shown[i]) perDepth.set(model.depth[i], (perDepth.get(model.depth[i]) ?? 0) + 1)
-  })
-  let ring = RING
-  for (const [depth, count] of perDepth)
-    if (depth > 0) ring = Math.max(ring, (SLOT * count) / (TAU * depth))
-  const place = (at: number, from: number, to: number) => {
-    const middle = (from + to) / 2
-    const radius = model.depth[at] * ring
-    x[at] = radius === 0 ? 0 : Math.cos(middle) * radius
-    y[at] = radius === 0 ? 0 : Math.sin(middle) * radius
-    const kids = model.children[at].filter((child) => shown[child])
-    const total = kids.reduce((sum, child) => sum + leaves[child], 0)
-    let angle = from
-    for (const child of kids) {
-      const span = ((to - from) * leaves[child]) / total
-      place(child, angle, angle + span)
-      angle += span
-    }
-  }
-  model.nodes.forEach((_, i) => {
-    if (model.parent[i] === -1 && shown[i]) place(i, 0, TAU)
-  })
-  return { x, y }
-}
+/** The mind map lives in its own file; it is the free layout's starting point too */
+export { radialLayout } from './radial'
 
 export type ForceOptions = {
   /** Layer keys whose relationships pull on their ends; `structure` always does, the others only if listed */
   layers: ReadonlySet<string>
   pinned: ReadonlySet<number>
+  /** Each node's radius in world units; big nodes keep the others further off. Without it all are small */
+  radii?: ArrayLike<number>
+  /** The lines that pull, when the caller has them already (the lines on screen); otherwise read from the model */
+  links?: readonly ModelEdge[]
+  /**
+   * How much taller than wide the layout settles (1 for not at all): the forces work on heights divided by it and the
+   * result is multiplied back, so a tall screen gets a tall map instead of a circle
+   */
+  stretch?: number
 }
 
 export type Force = {
@@ -94,15 +48,23 @@ export function createForce(
   start: Points,
   options: ForceOptions,
 ): Force {
+  const stretch = options.stretch ?? 1
   const x = Float64Array.from(start.x)
-  const y = Float64Array.from(start.y)
-  const home = { x: Float64Array.from(start.x), y: Float64Array.from(start.y) }
+  // the forces work on `y`, the heights squashed by the stretch; `realY` is what the caller reads and may move
+  const realY = Float64Array.from(start.y)
+  const y = Float64Array.from(start.y, (v) => v / stretch)
+  const home = { x: Float64Array.from(start.x), y: Float64Array.from(y) }
+  const radius = (i: number) => options.radii?.[i] ?? 0
+  let biggest = 0
+  for (let i = 0; i < x.length; i++) if (shown[i]) biggest = Math.max(biggest, radius(i))
+  // a cell as wide as the furthest two nodes may need to be apart, so only neighbouring cells are ever compared
+  const cellSize = Math.max(CELL, biggest * 2 + MIN_GAP)
   const vx = new Float64Array(x.length)
   const vy = new Float64Array(y.length)
   const ids = model.nodes.flatMap((_, i) => (shown[i] ? [i] : []))
-  const links = model.edges.filter(
+  const links = (options.links ?? model.edges).filter(
     (edge) =>
-      (edge.type === 'contains' || options.layers.has(edge.layer)) &&
+      (options.links !== undefined || edge.type === 'contains' || options.layers.has(edge.layer)) &&
       shown[edge.from] &&
       shown[edge.to],
   )
@@ -114,16 +76,20 @@ export function createForce(
   }
   let step = 0
   const state: Force = {
-    points: { x, y },
+    points: { x, y: realY },
     get done() {
       return step >= STEPS
     },
     tick(count) {
+      if (step >= STEPS) return true
+      // a part dragged or pinned by the reader moved `realY`: take it in before stepping
+      for (const i of ids) y[i] = realY[i] / stretch
       for (let i = 0; i < count && step < STEPS; i++) {
         const alpha = Math.pow(1 - step / STEPS, 2)
         advance(alpha)
         step++
       }
+      for (const i of ids) realY[i] = y[i] * stretch
       return step >= STEPS
     },
   }
@@ -158,29 +124,30 @@ export function createForce(
     const grid = new Map<number, number[]>()
     const key = (cx: number, cy: number) => cx * 73856093 + cy * 19349663
     for (const i of ids) {
-      const k = key(Math.floor(x[i] / CELL), Math.floor(y[i] / CELL))
+      const k = key(Math.floor(x[i] / cellSize), Math.floor(y[i] / cellSize))
       const cell = grid.get(k)
       if (cell) cell.push(i)
       else grid.set(k, [i])
     }
     for (const a of ids) {
-      const cx = Math.floor(x[a] / CELL)
-      const cy = Math.floor(y[a] / CELL)
+      const cx = Math.floor(x[a] / cellSize)
+      const cy = Math.floor(y[a] / cellSize)
       for (let dx = -1; dx <= 1; dx++) {
         for (let dy = -1; dy <= 1; dy++) {
           for (const b of grid.get(key(cx + dx, cy + dy)) ?? []) {
             if (b <= a) continue
+            const reach = Math.max(REPEL_RADIUS, radius(a) + radius(b) + MIN_GAP * 2)
             let ex = x[b] - x[a]
             let ey = y[b] - y[a]
             let d = Math.hypot(ex, ey)
-            if (d >= REPEL_RADIUS) continue
+            if (d >= reach) continue
             if (d < 0.01) {
               // two nodes on one spot are parted along a fixed direction made from their positions
               ex = Math.cos(a * 2.399963)
               ey = Math.sin(a * 2.399963)
               d = 0.01
             }
-            const push = ((REPEL_RADIUS - d) / REPEL_RADIUS) * 3.2 * (alpha + 0.15)
+            const push = ((reach - d) / reach) * 3.2 * (alpha + 0.15)
             const ux = ex / d
             const uy = ey / d
             vx[a] -= ux * push
@@ -197,8 +164,8 @@ export function createForce(
 
   function separate(grid: Map<number, number[]>, key: (cx: number, cy: number) => number) {
     for (const a of ids) {
-      const cx = Math.floor(x[a] / CELL)
-      const cy = Math.floor(y[a] / CELL)
+      const cx = Math.floor(x[a] / cellSize)
+      const cy = Math.floor(y[a] / cellSize)
       for (let dx = -1; dx <= 1; dx++) {
         for (let dy = -1; dy <= 1; dy++) {
           for (const b of grid.get(key(cx + dx, cy + dy)) ?? []) {
@@ -206,8 +173,9 @@ export function createForce(
             const ex = x[b] - x[a]
             const ey = y[b] - y[a]
             const d = Math.hypot(ex, ey)
-            if (d >= MIN_GAP || d < 0.0001) continue
-            const move = (MIN_GAP - d) / 2
+            const floor = Math.max(MIN_GAP, radius(a) + radius(b) + 4)
+            if (d >= floor || d < 0.0001) continue
+            const move = (floor - d) / 2
             if (!options.pinned.has(a)) {
               x[a] -= (ex / d) * move
               y[a] -= (ey / d) * move
@@ -224,7 +192,8 @@ export function createForce(
 
   function pull(edge: ModelEdge, alpha: number) {
     const structural = edge.type === 'contains'
-    const rest = structural ? 70 : 160
+    const ends = radius(edge.from) + radius(edge.to)
+    const rest = (structural ? 70 : 160) + ends
     const share = 1 / Math.min(degree[edge.from], degree[edge.to])
     const strength = (structural ? 0.35 : 0.1) * share * (alpha + 0.2)
     const ex = x[edge.to] - x[edge.from]

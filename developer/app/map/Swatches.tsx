@@ -11,7 +11,8 @@ const CLIP: Partial<Record<Shape, string>> = {
   triangle: 'polygon(50% 5%, 100% 95%, 0 95%)',
 }
 
-const tokenColour = (token: StyleToken) => `var(--${token})`
+/** A theme colour token as a CSS colour, so a swatch follows light and dark. */
+export const tokenColour = (token: StyleToken) => `var(--${token})`
 
 /** A node type's shape in its colour, as the canvas draws it (a theme colour, so it follows light and dark). */
 export function ShapeSwatch({
@@ -68,5 +69,20 @@ export function StripeSwatch({
       style={{ background: STRIPE[dash](tokenColour(token)) }}
       className={cn('inline-block h-0.5 w-7 shrink-0 rounded-full', className)}
     />
+  )
+}
+
+/** The page's small mark: three overlapping dots in theme colours, like a cluster on the map. */
+export function LogoMark() {
+  const dot = 'absolute size-2.5 rounded-full ring-2 ring-card'
+  return (
+    <span aria-hidden="true" className="relative inline-block size-5 shrink-0">
+      <span className={cn(dot, 'top-0 left-1')} style={{ background: tokenColour('chart-1') }} />
+      <span className={cn(dot, 'bottom-0 left-0')} style={{ background: tokenColour('chart-2') }} />
+      <span
+        className={cn(dot, 'right-0 bottom-0.5')}
+        style={{ background: tokenColour('chart-3') }}
+      />
+    </span>
   )
 }

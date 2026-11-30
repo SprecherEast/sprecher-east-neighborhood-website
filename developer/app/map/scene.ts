@@ -1,13 +1,13 @@
 import type { Camera } from './camera'
 import type { Points } from './arrange'
-import type { MapModel } from './model'
 import type { Palette } from './palette'
 import type { Route } from './path'
-import type { NodeStyle, Styles } from './style'
+import type { MapModel as Model, ModelEdge } from './model'
+import type { Styles, StyleToken } from './style'
 
 /** Everything one frame needs. The renderer never changes it. */
 export type Scene = {
-  model: MapModel
+  model: Model
   shown: readonly boolean[]
   points: Points
   camera: Camera
@@ -15,10 +15,19 @@ export type Scene = {
   height: number
   palette: Palette
   styles: Styles
-  layersOn: ReadonlySet<string>
+  /** The lines on screen (relationships into folded groups carried up to them) */
+  edges: readonly ModelEdge[]
+  /** Each node's radius in world units */
+  radii: Float64Array
+  /** How many parts sit inside each node */
+  descendants: Int32Array
+  /** The colour of each module's territory */
+  moduleTokens: ReadonlyMap<string, StyleToken>
   selected: number
   hovered: number
-  /** The selected node and what it connects to; everything else is dimmed while it is set */
+  /** The node in focus (the selected one, else the hovered one), or -1 */
+  focusNode: number
+  /** The focus node and what it connects to; everything else is dimmed while it is set */
   focus: ReadonlySet<number> | null
   route: Route | null
   pinned: ReadonlySet<number>
@@ -35,9 +44,9 @@ export type Scene = {
 
 export const clamp01 = (n: number) => Math.max(0, Math.min(1, n))
 
-/** Nodes grow a little as the view zooms in, and never shrink past what can still be seen or tapped. */
-export const nodeScale = (zoom: number) => Math.min(1.6, Math.max(0.55, Math.pow(zoom, 0.35)))
-
-/** A node's radius on the screen, in pixels, at this zoom. */
-export const screenRadius = (style: NodeStyle, zoom: number) =>
-  Math.max(style.radius * zoom * nodeScale(zoom), 2.5)
+/**
+ * A node's radius on the screen, in pixels, at this zoom, from its radius in world units: it follows the zoom up to
+ * full size, then grows more slowly than the spacing, and never shrinks past what can still be seen or tapped.
+ */
+export const screenRadius = (radius: number, zoom: number) =>
+  Math.max(radius * (zoom <= 1 ? zoom : Math.pow(zoom, 0.6)), 3)

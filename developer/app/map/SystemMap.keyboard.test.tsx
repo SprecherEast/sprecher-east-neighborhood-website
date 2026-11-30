@@ -20,7 +20,7 @@ describe('the keyboard', () => {
     const only = screen.getByRole('button', { name: 'Show only News' })
     only.focus()
     await user.keyboard('{Enter}')
-    expect(screen.getByText(/Showing 4 of 8 parts/)).toBeTruthy()
+    expect(screen.getByText(/Showing 3 of 8 parts/)).toBeTruthy()
   })
 
   it('never cancels Enter, Space or an arrow on a focused control', () => {

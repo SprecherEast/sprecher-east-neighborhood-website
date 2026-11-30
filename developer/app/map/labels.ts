@@ -33,7 +33,7 @@ export function chooseLabels(candidates: readonly LabelBox[]): number[] {
 
 /** The owner's rule for when a name is shown: the root and modules always, groups from a middle zoom, all when close. */
 export function labelWanted(node: { depth: number; ring: boolean }, zoom: number): boolean {
-  if (node.depth <= 1) return true
+  if (node.depth === 0 || (node.depth === 1 && node.ring)) return true
   if (node.ring) return zoom >= 0.35
   return zoom >= 0.9
 }

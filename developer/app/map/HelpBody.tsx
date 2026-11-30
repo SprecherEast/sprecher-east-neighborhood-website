@@ -14,12 +14,13 @@ export function HelpBody() {
         </li>
         <li>Double-click (or double-tap) a group to fold or unfold what is inside it.</li>
         <li>
-          Drag a part to move it; it stays pinned until you unpin it (right-click, or the Unpin
-          button).
+          Drag a part to pull it away: what it links to follows a little, and it springs back when
+          you let go. Switch on “Keep parts where I drop them” to pin it instead; right-click or
+          Unpin frees it.
         </li>
         <li>
-          Switch relationships and modules on and off in the controls. “Only” shows one module
-          alone.
+          Switch relationships and modules on and off in the controls. “Only”, or Shift-click on a
+          switch, shows one module alone.
         </li>
         <li>To trace a path, select a part, press T, then pick another part.</li>
         <li>

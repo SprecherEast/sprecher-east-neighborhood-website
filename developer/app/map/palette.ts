@@ -33,6 +33,12 @@ export function mixColours(from: string, to: string, share: number): string {
   return `#${channels.map((c) => c.toString(16).padStart(2, '0')).join('')}`
 }
 
+/** A hex colour with an opacity (0 to 1), as a CSS colour the canvas understands. */
+export function withAlpha(hex: string, alpha: number): string {
+  const [r, g, b] = parseHex(hex)
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`
+}
+
 /** Relative luminance below a half: the theme is a dark one. */
 function isDark(hex: string): boolean {
   const [r, g, b] = parseHex(hex)

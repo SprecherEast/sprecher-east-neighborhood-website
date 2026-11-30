@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { FIXTURE_GRAPH, indexIn } from './fixture'
-import { buildModel, neighboursOf, visibility } from './model'
+import { buildModel, visibility } from './model'
 
 const model = buildModel(FIXTURE_GRAPH)
 const at = (id: string) => indexIn(model, id)
@@ -68,20 +68,5 @@ describe('visibility', () => {
     expect(v[at('site:s')]).toBe(true)
     expect(v[at('screen:/lonely')]).toBe(true)
     expect(v[at('collection:posts')]).toBe(true)
-  })
-})
-
-describe('neighboursOf', () => {
-  it('lists the tree neighbours and those on layers that are on', () => {
-    const on = new Set(['data'])
-    const names = neighboursOf(model, at('collection:events'), on).map((i) => model.nodes[i].id)
-    expect(names.sort()).toEqual(['collection:posts', 'collection:venues', 'module:events'])
-  })
-  it('leaves out a layer that is off, and what is not drawn', () => {
-    expect(
-      neighboursOf(model, at('collection:events'), new Set()).map((i) => model.nodes[i].id),
-    ).toEqual(['module:events'])
-    const shown = model.nodes.map((_, i) => i !== at('module:events'))
-    expect(neighboursOf(model, at('collection:events'), new Set(), shown)).toEqual([])
   })
 })

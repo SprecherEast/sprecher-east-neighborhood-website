@@ -14,7 +14,8 @@ export type PointerHost = {
   userMoved(): void
   nodeAt(x: number, y: number, slop: number): number
   dragNode(node: number, world: Point): void
-  pin(node: number): void
+  /** The drag of a node has ended where it is now */
+  drop(node: number): void
   unpin(node: number): void
   zoomBy(factor: number, at: Point): void
   hover(node: number, clientX: number, clientY: number): void
@@ -28,7 +29,7 @@ type Gesture =
   | { kind: 'pinch'; began: Camera; start: [Point, Point] }
 
 /**
- * The map's pointer input: drag to pan, drag a node to move and pin it, tap to select, double-tap to fold, wheel to
+ * The map's pointer input: drag to pan, drag a node to pull it and its links, tap to select, double-tap to fold, wheel to
  * zoom toward the pointer, two fingers to pinch, right-click to unpin. Mouse, touch and pen go through one path.
  */
 export class PointerInput {
@@ -127,7 +128,7 @@ export class PointerInput {
       return
     }
     if (!g || cancelled) return
-    if (g.kind === 'node' && g.moved) return this.host.pin(g.node)
+    if (g.kind === 'node' && g.moved) return this.host.drop(g.node)
     if (g.kind === 'pan') {
       if (!g.moved) this.host.select(-1)
       return

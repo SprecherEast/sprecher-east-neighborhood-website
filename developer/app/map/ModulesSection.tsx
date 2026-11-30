@@ -5,10 +5,13 @@ import { Switch } from '@/platform/ui/Switch.client'
 import { Text } from '@/platform/ui/Text'
 
 import type { LeftPanelProps } from './LeftPanel.client'
+import { territoriesOf } from './overview'
+import { tokenColour } from './Swatches'
 
 /** One switch for each module and area, and "Only" to show a single one alone (Shift-click a switch does the same). */
 export function ModulesSection(props: LeftPanelProps) {
   const { model, hiddenModules } = props
+  const colours = territoriesOf(model)
   return (
     <section aria-labelledby="map-modules">
       <div className="flex items-center justify-between gap-2">
@@ -24,10 +27,6 @@ export function ModulesSection(props: LeftPanelProps) {
           Show all
         </Button>
       </div>
-      <p className="mt-1 text-xs text-muted-foreground">
-        Switch one off to hide its parts. “Only” shows that one alone; Shift-click a switch does the
-        same.
-      </p>
       <ul className="mt-2 flex flex-col gap-1">
         {model.modules.map((module) => (
           <li key={module.key} className="flex items-center gap-2">
@@ -45,8 +44,13 @@ export function ModulesSection(props: LeftPanelProps) {
                 checked={!hiddenModules.has(module.key)}
                 onCheckedChange={(on) => props.onToggleModule(module.key, on)}
                 label={
-                  <span className="min-w-0">
-                    {module.label}{' '}
+                  <span className="flex min-w-0 items-center gap-2">
+                    <span
+                      aria-hidden="true"
+                      style={{ background: tokenColour(colours.get(module.key) ?? 'primary') }}
+                      className="size-2.5 shrink-0 rounded-full"
+                    />
+                    {module.label}
                     <span className="text-xs text-muted-foreground tabular-nums">
                       {module.count}
                     </span>

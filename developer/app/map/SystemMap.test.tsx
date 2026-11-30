@@ -31,20 +31,27 @@ describe('the system map page', () => {
     expect(switches.every((s) => s.getAttribute('aria-checked') === 'true')).toBe(true)
   })
 
+  it('opens on the overview: the site and its first level, with each group folded', async () => {
+    show()
+    expect(screen.getByText(/Showing 4 of 8 parts/)).toBeTruthy()
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Expand all' }))
+    expect(screen.getByText(/Showing 8 of 8 parts/)).toBeTruthy()
+  })
+
   it('turns a module off and back on, and the count of what is shown follows', async () => {
     show()
     const user = userEvent.setup()
-    expect(screen.getByText(/Showing 8 of 8 parts/)).toBeTruthy()
-    await user.click(screen.getByRole('switch', { name: /Events/ }))
     expect(screen.getByText(/Showing 4 of 8 parts/)).toBeTruthy()
+    await user.click(screen.getByRole('switch', { name: /Events/ }))
+    expect(screen.getByText(/Showing 3 of 8 parts/)).toBeTruthy()
     await user.click(screen.getByRole('button', { name: 'Show all' }))
-    expect(screen.getByText(/Showing 8 of 8 parts/)).toBeTruthy()
+    expect(screen.getByText(/Showing 4 of 8 parts/)).toBeTruthy()
   })
 
   it('shows one module alone with "Only"', async () => {
     show()
     await userEvent.setup().click(screen.getByRole('button', { name: 'Show only News' }))
-    expect(screen.getByText(/Showing 4 of 8 parts/)).toBeTruthy()
+    expect(screen.getByText(/Showing 3 of 8 parts/)).toBeTruthy()
     expect(screen.getByRole('switch', { name: /News/ }).getAttribute('aria-checked')).toBe('true')
     expect(screen.getByRole('switch', { name: /Events/ }).getAttribute('aria-checked')).toBe(
       'false',
@@ -72,8 +79,8 @@ describe('the system map page', () => {
     const details = screen.getByRole('region', { name: 'Details' })
     await user.click(within(details).getByRole('tab', { name: 'Connections' }))
     expect(within(details).getByText(/is what this part builds on/)).toBeTruthy()
-    expect(within(details).getByText(/Uses \(1\)/)).toBeTruthy()
-    expect(within(details).getByText(/Used by \(2\)/)).toBeTruthy()
+    expect(within(details).getByRole('heading', { name: '→ Uses 1' })).toBeTruthy()
+    expect(within(details).getByRole('heading', { name: '← Used by 2' })).toBeTruthy()
   })
 
   it('lets the details panel be reduced and closed, and the controls panel closed and brought back', async () => {
@@ -103,18 +110,20 @@ describe('the system map page', () => {
     expect(Number(handle.getAttribute('aria-valuenow'))).toBeGreaterThan(before)
   })
 
-  it('has separate legends for node colours and line stripes, naming every node type and layer', () => {
+  it('has separate legends for node colours and line stripes, naming only what is on screen', async () => {
     show()
-    const nodes = screen
-      .getByRole('heading', { name: 'Node colours and shapes' })
-      .closest('section') as HTMLElement
-    for (const type of Object.keys(FIXTURE_GRAPH.nodeTypes))
-      expect(within(nodes).getByText(new RegExp(`^${type}$`, 'i'))).toBeTruthy()
-    const lines = screen
-      .getByRole('heading', { name: 'Line stripes' })
-      .closest('section') as HTMLElement
-    for (const layer of FIXTURE_GRAPH.layers)
-      expect(within(lines).getByText(layer.label)).toBeTruthy()
+    const legend = (name: string) =>
+      screen.getByRole('heading', { name }).closest('section') as HTMLElement
+    for (const type of ['site', 'module', 'screen'])
+      expect(within(legend('Node colours and shapes')).getByText(new RegExp(`^${type}$`, 'i')))
+    expect(within(legend('Node colours and shapes')).queryByText(/^collection$/i)).toBeNull()
+    expect(within(legend('Line stripes')).getByText('Structure')).toBeTruthy()
+    expect(within(legend('Line stripes')).getByText('Data model')).toBeTruthy()
+    // the one code relationship is inside a folded group, so its stripe is not listed yet
+    expect(within(legend('Line stripes')).queryByText('Code dependencies')).toBeNull()
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Expand all' }))
+    expect(within(legend('Node colours and shapes')).getByText(/^collection$/i)).toBeTruthy()
+    expect(within(legend('Line stripes')).getByText('Code dependencies')).toBeTruthy()
   })
 
   it('opens the help with every shortcut on the question mark key', async () => {

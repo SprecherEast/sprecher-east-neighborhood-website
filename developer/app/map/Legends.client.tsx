@@ -1,105 +1,75 @@
 'use client'
 
-import React, { useMemo } from 'react'
+import React from 'react'
 
+import { cn } from '@/platform/lib/cn'
 import { Text } from '@/platform/ui/Text'
 
+import { humanise } from './detailsShared'
 import type { MapModel } from './model'
+import type { Vocabulary } from './overview'
 import { ShapeSwatch, StripeSwatch } from './Swatches'
 import type { Styles } from './style'
 
-/** Plain names for the two groups the scanner puts node types in. */
-const GROUP_LABEL: Record<string, string> = {
-  product: 'The application',
-  'how-we-work': 'How we work',
-}
+const CHIP = 'flex min-w-0 items-center gap-1.5 text-xs text-foreground'
+const COUNT = 'text-muted-foreground tabular-nums'
 
-function humanise(key: string) {
-  return key.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase())
+export type LegendsProps = {
+  model: MapModel
+  styles: Styles
+  /** What is on screen now: the legend names only these, with their counts */
+  vocabulary: Vocabulary
+  /** Side by side, for the dock along the bottom; stacked in the narrow controls panel */
+  layout: 'row' | 'stacked'
 }
 
 /**
- * The two legends, separate on purpose: the colours and shapes of the nodes, and the stripes of the lines. Every
- * entry is read from the graph's own vocabulary, so a new node type or relationship layer appears here by itself.
+ * The two legends, separate on purpose: the colours and shapes of the nodes, and the stripes of the lines. Each lists
+ * only the kinds on screen, with how many, so it follows the folds, the module and layer switches and the focus.
  */
-export function Legends({ model, styles }: { model: MapModel; styles: Styles }) {
-  const counts = useMemo(() => {
-    const byType = new Map<string, number>()
-    for (const node of model.nodes) byType.set(node.type, (byType.get(node.type) ?? 0) + 1)
-    return byType
-  }, [model])
-  const groups = useMemo(() => {
-    const out = new Map<string, string[]>()
-    for (const type of Object.keys(model.graph.nodeTypes).sort()) {
-      const group = model.graph.nodeTypes[type].group
-      out.set(group, [...(out.get(group) ?? []), type])
-    }
-    return [...out]
-  }, [model])
-  const typesOfLayer = useMemo(() => {
-    const out = new Map<string, string[]>()
-    for (const [type, info] of Object.entries(model.graph.edgeTypes))
-      for (const layer of info.layers) out.set(layer, [...(out.get(layer) ?? []), type])
-    return out
-  }, [model])
-
+export function Legends({ model, styles, vocabulary, layout }: LegendsProps) {
+  const layers = model.graph.layers.filter((layer) => vocabulary.layers.has(layer.key))
   return (
-    <div className="flex flex-col gap-4">
-      <section aria-labelledby="legend-nodes">
+    <div className={cn('flex gap-x-8 gap-y-4', layout === 'row' ? 'flex-row' : 'flex-col')}>
+      <section aria-labelledby="legend-nodes" className="min-w-0 flex-[3]">
         <Text variant="label" as="h3" id="legend-nodes">
           Node colours and shapes
         </Text>
-        {groups.map(([group, types]) => (
-          <div key={group} className="mt-2">
-            <p className="text-xs font-semibold text-foreground">
-              {GROUP_LABEL[group] ?? humanise(group)}
-            </p>
-            <ul className="mt-1 grid grid-cols-1 gap-x-3 gap-y-1 min-[420px]:grid-cols-2">
-              {types.map((type) => (
-                <li
-                  key={type}
-                  className="flex min-w-0 items-center gap-2 text-xs text-foreground"
-                  title={model.graph.nodeTypes[type].what}
-                >
-                  <ShapeSwatch shape={styles.nodes[type].shape} token={styles.nodes[type].token} />
-                  <span className="min-w-0 truncate">{humanise(type)}</span>
-                  <span className="ml-auto text-muted-foreground tabular-nums">
-                    {counts.get(type) ?? 0}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
-        <p className="mt-2 text-xs text-muted-foreground">
-          A ring with a dashed edge is a group that is folded; double-click it to open it. An amber
-          dashed ring marks a part with a gap in its notes.
-        </p>
+        <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1.5">
+          {[...vocabulary.types].map(([type, count]) => (
+            <li key={type} className={CHIP} title={model.graph.nodeTypes[type]?.what}>
+              <ShapeSwatch shape={styles.nodes[type].shape} token={styles.nodes[type].token} />
+              <span className="truncate">{humanise(type)}</span>
+              <span className={COUNT}>{count}</span>
+            </li>
+          ))}
+          <li className={cn(CHIP, 'text-muted-foreground')}>
+            <span
+              aria-hidden="true"
+              className="inline-block size-4 shrink-0 rounded-full border-2 border-dashed border-muted-foreground"
+            />
+            Folded: double-click to open
+          </li>
+        </ul>
       </section>
-      <section aria-labelledby="legend-lines">
+      <section aria-labelledby="legend-lines" className="min-w-0 flex-[2]">
         <Text variant="label" as="h3" id="legend-lines">
           Line stripes
         </Text>
-        <ul className="mt-2 flex flex-col gap-1.5">
-          {model.graph.layers.map((layer) => (
-            <li key={layer.key} className="flex items-start gap-2 text-xs text-foreground">
+        <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1.5">
+          {layers.map((layer) => (
+            <li key={layer.key} className={CHIP} title={layer.what}>
               <StripeSwatch
                 dash={styles.layers[layer.key].dash}
                 token={styles.layers[layer.key].token}
-                className="mt-1.5"
               />
-              <span className="min-w-0">
-                <span className="font-medium">{layer.label}</span>
-                <span className="block text-muted-foreground">
-                  {(typesOfLayer.get(layer.key) ?? []).join(', ')}
-                </span>
-              </span>
+              <span className="truncate">{layer.label}</span>
+              <span className={COUNT}>{vocabulary.layers.get(layer.key)}</span>
             </li>
           ))}
         </ul>
         <p className="mt-2 text-xs text-muted-foreground">
-          A line gets thicker when it stands for more links. An arrow shows which way a relationship
-          points.
+          Light runs from a part to what it uses. Thicker lines stand for more links.
         </p>
       </section>
     </div>

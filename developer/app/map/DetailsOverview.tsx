@@ -16,6 +16,9 @@ import { Text } from '@/platform/ui/Text'
 import type { DetailsContentProps } from './detailsShared'
 import { editorUrl, githubUrl, noteNode } from './links'
 
+/** The details' actions are one row of rounded chips */
+const chip = { variant: 'secondary', size: 'sm', className: 'rounded-full' } as const
+
 export function Overview(props: DetailsContentProps) {
   const { model, node: index } = props
   const node = model.nodes[index]
@@ -33,8 +36,8 @@ export function Overview(props: DetailsContentProps) {
       <div className="flex flex-wrap gap-2">
         {note >= 0 ? (
           <Button
+            {...chip}
             variant="primary"
-            size="sm"
             href={githubUrl(model.graph.repository, model.nodes[note].path)}
             external
             iconStart={<FileText aria-hidden="true" />}
@@ -43,8 +46,7 @@ export function Overview(props: DetailsContentProps) {
           </Button>
         ) : null}
         <Button
-          variant="secondary"
-          size="sm"
+          {...chip}
           href={githubUrl(model.graph.repository, node.path)}
           external
           iconStart={<GitBranch aria-hidden="true" />}
@@ -52,29 +54,15 @@ export function Overview(props: DetailsContentProps) {
           Open on GitHub
         </Button>
         {checkout ? (
-          <Button
-            variant="secondary"
-            size="sm"
-            href={checkout}
-            iconStart={<SquareCode aria-hidden="true" />}
-          >
+          <Button {...chip} href={checkout} iconStart={<SquareCode aria-hidden="true" />}>
             Open in editor
           </Button>
         ) : null}
-      </div>
-      <p className="text-xs break-all text-muted-foreground">{node.path}</p>
-      <div className="flex flex-wrap gap-2">
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={props.onTrace}
-          iconStart={<RouteIcon aria-hidden="true" />}
-        >
-          Trace a path from here
+        <Button {...chip} onClick={props.onTrace} iconStart={<RouteIcon aria-hidden="true" />}>
+          Trace a path
         </Button>
         <Button
-          variant="ghost"
-          size="sm"
+          {...chip}
           onClick={props.onTogglePin}
           iconStart={props.pinned ? <PinOff aria-hidden="true" /> : <Pin aria-hidden="true" />}
         >
@@ -82,8 +70,7 @@ export function Overview(props: DetailsContentProps) {
         </Button>
         {model.children[index].length > 0 ? (
           <Button
-            variant="ghost"
-            size="sm"
+            {...chip}
             onClick={props.onToggleFold}
             iconStart={<UnfoldVertical aria-hidden="true" />}
           >
@@ -91,8 +78,9 @@ export function Overview(props: DetailsContentProps) {
           </Button>
         ) : null}
       </div>
+      <p className="font-mono text-xs break-all text-muted-foreground">{node.path}</p>
       {node.facts.length > 0 ? (
-        <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 rounded-xl border-l-2 border-primary bg-muted/40 py-2.5 pr-3 pl-3.5 text-sm">
           {node.facts.map((fact) => (
             <React.Fragment key={fact.label}>
               <dt className="text-muted-foreground">{fact.label}</dt>

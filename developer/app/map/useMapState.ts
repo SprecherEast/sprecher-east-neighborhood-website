@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import type { LayoutMode } from './engine'
-import { defaultLayers, reveal } from './mapState'
+import { collapseAllNodes, defaultLayers, reveal } from './mapState'
 import type { MapViewHandle } from './MapView.client'
 import { buildModel, visibility } from './model'
+import { descendantCounts, importanceRadius, liftEdges, visibleVocabulary } from './overview'
 import { shortestPath, type Route } from './path'
 import { searchNodes } from './search'
 import { buildStyles } from './style'
@@ -44,11 +45,14 @@ export function useMapState(graph: MapGraph) {
   const [layout, setLayout] = useState<LayoutMode>('free')
   const [layersOn, setLayersOn] = useState<ReadonlySet<string>>(() => defaultLayers(model))
   const [hiddenModules, setHiddenModules] = useState<ReadonlySet<string>>(empty)
-  const [collapsed, setCollapsed] = useState<ReadonlySet<number>>(empty)
+  // opens on the overview: the site and its first level, each group folded, so the story reads at a glance
+  const [collapsed, setCollapsed] = useState<ReadonlySet<number>>(() => collapseAllNodes(model))
   const [selected, setSelected] = useState(-1)
   const [pathFrom, setPathFrom] = useState(-1)
   const [route, setRoute] = useState<Route | null>(null)
   const [pinned, setPinned] = useState<ReadonlySet<number>>(empty)
+  // a dragged part springs back home when let go, unless the reader asks to keep it where it is dropped
+  const [keepDropped, setKeepDropped] = useState(false)
   const [query, setQuery] = useState('')
   const [leftOpen, setLeftOpen] = useState(true)
   const [detailsOpen, setDetailsOpen] = useState(true)
@@ -80,16 +84,24 @@ export function useMapState(graph: MapGraph) {
     () => visibility(model, { collapsed, hiddenModules }),
     [model, collapsed, hiddenModules],
   )
-  const shownCount = useMemo(() => {
-    const nodes = shownNodes.filter(Boolean).length
-    const edges = model.edges.filter(
-      (e) =>
-        shownNodes[e.from] &&
-        shownNodes[e.to] &&
-        (layersOn.has(e.layer) || (e.layer === 'structure' && layersOn.has('structure'))),
-    ).length
-    return { nodes, edges }
-  }, [model, shownNodes, layersOn])
+  const descendants = useMemo(() => descendantCounts(model), [model])
+  // a folded group is drawn larger the more it holds; an open one at its type's size, its parts around it
+  const radii = useMemo(
+    () =>
+      Float64Array.from(model.nodes, (node, i) =>
+        importanceRadius(styles.nodes[node.type].radius, collapsed.has(i) ? descendants[i] : 0),
+      ),
+    [model, styles, collapsed, descendants],
+  )
+  const edges = useMemo(() => liftEdges(model, shownNodes, layersOn), [model, shownNodes, layersOn])
+  const vocabulary = useMemo(
+    () => visibleVocabulary(model, shownNodes, edges),
+    [model, shownNodes, edges],
+  )
+  const shownCount = useMemo(
+    () => ({ nodes: shownNodes.filter(Boolean).length, edges: edges.length }),
+    [shownNodes, edges],
+  )
 
   const matches = useMemo(
     () => (query.trim() === '' ? empty<number>() : new Set(results.map((r) => r.node))),
@@ -178,6 +190,8 @@ export function useMapState(graph: MapGraph) {
     route,
     pinned,
     setPinned,
+    keepDropped,
+    setKeepDropped,
     query,
     setQuery,
     leftOpen,
@@ -208,6 +222,10 @@ export function useMapState(graph: MapGraph) {
     clearAll,
     toggleFullscreen,
     shownNodes,
+    descendants,
+    radii,
+    edges,
+    vocabulary,
   }
 }
 

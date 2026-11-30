@@ -89,6 +89,32 @@ describe('createForce (the free layout)', () => {
   })
 })
 
+describe('room for big nodes', () => {
+  // a node of radius 60 among small ones: neither layout may let anything overlap it
+  const radii = Float64Array.from(model.nodes.map((_, i) => (i === at('module:events') ? 60 : 8)))
+  const clear = (p: { x: ArrayLike<number>; y: ArrayLike<number> }) => {
+    const big = at('module:events')
+    for (let i = 0; i < model.nodes.length; i++) {
+      if (i === big || model.parent[i] === big) continue
+      expect(dist(p, big, i)).toBeGreaterThanOrEqual(radii[big] + radii[i])
+    }
+  }
+
+  it('the mind map widens its rings so a big node fits', () => {
+    clear(radialLayout(model, all, radii))
+  })
+
+  it('the free layout keeps every other node off a big one', () => {
+    const force = createForce(model, all, radialLayout(model, all, radii), {
+      layers: new Set(['structure']),
+      pinned: new Set(),
+      radii,
+    })
+    force.tick(1000)
+    clear(force.points)
+  })
+})
+
 describe('boundsOf', () => {
   it('is the box around the shown nodes, ignoring the ones not placed', () => {
     const x = Float64Array.from([0, 10, NaN, -4])

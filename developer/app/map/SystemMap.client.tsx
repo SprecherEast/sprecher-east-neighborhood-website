@@ -3,13 +3,28 @@
 import { PanelLeft } from 'lucide-react'
 import React, { useMemo } from 'react'
 
+import { cn } from '@/platform/lib/cn'
+
 import { Button } from '@/platform/ui/Button'
 import { Dialog } from '@/platform/ui/Dialog.client'
 
+import { Breadcrumb } from './Breadcrumb'
 import { ControlsPanel } from './ControlsPanel.client'
 import { DetailsContent } from './DetailsPanel.client'
 import { FloatingPanel } from './FloatingPanel.client'
+import { GLASS_SURFACE as GLASS } from '@/platform/ui/glassSurface'
+import { LegendDock } from './LegendDock.client'
 import { HelpBody } from './HelpBody'
+import { MapFooter } from './MapFooter'
+import {
+  CONTROLS_REACH,
+  DETAILS_REACH,
+  DOCK_MIN_WIDTH,
+  reservedSides,
+  DETAILS_WIDTH,
+  OVERVIEW_REACH,
+  PANEL_GAP,
+} from './panelFrame'
 import { connections } from './links'
 import { MapView } from './MapView.client'
 import type { MapGraph } from './types'
@@ -32,7 +47,6 @@ export function SystemMap({ graph, builtAt, rebuildCommand }: SystemMapProps) {
     styles,
     gapNodes,
     layout,
-    layersOn,
     hiddenModules,
     collapsed,
     selected,
@@ -59,26 +73,37 @@ export function SystemMap({ graph, builtAt, rebuildCommand }: SystemMapProps) {
     select,
     toggleFold,
     startTrace,
+    radii,
+    descendants,
+    edges,
+    vocabulary,
+    keepDropped,
   } = m
   const inputs = useMemo(
     () => ({
       model,
       styles,
       layout,
-      layersOn,
       hiddenModules,
       collapsed,
       selected,
       route,
       matches,
       gapNodes,
+      radii,
+      descendants,
+      edges,
+      keepDropped,
       motion: !reducedMotion,
     }),
     [
+      keepDropped,
       model,
       styles,
       layout,
-      layersOn,
+      radii,
+      descendants,
+      edges,
       hiddenModules,
       collapsed,
       selected,
@@ -90,14 +115,31 @@ export function SystemMap({ graph, builtAt, rebuildCommand }: SystemMapProps) {
   )
 
   // The panels' default places, so the map is framed in the free space; a panel the reader moves is theirs to place
+  const sides = reservedSides(
+    rootWidth,
+    desktop && leftOpen ? CONTROLS_REACH : 0,
+    desktop && detailsOpen && selected >= 0 ? DETAILS_REACH : 0,
+  )
+  // the legend docks along the bottom where it has the room, else it sits in the controls
+  const dockLeft = leftOpen ? CONTROLS_REACH : PANEL_GAP
+  const dockRight = detailsOpen && selected >= 0 ? DETAILS_REACH : OVERVIEW_REACH
+  const docked = wide && rootWidth - dockLeft - dockRight >= DOCK_MIN_WIDTH
   const insets = useMemo(
     () => ({
-      left: desktop && leftOpen ? 368 : 0,
-      right: desktop && detailsOpen && selected >= 0 ? 416 : 0,
-      top: 0,
-      bottom: desktop ? 34 : 56,
+      left: sides.left,
+      right: sides.right,
+      // on a phone the controls card stays at the top, with the search in it
+      top: !desktop && leftOpen ? (detailsOpen && selected >= 0 ? 72 : 176) : 0,
+      // room for the legend along the bottom of a wide screen, and for the details sheet on a phone
+      bottom: wide
+        ? 150
+        : desktop
+          ? 34
+          : detailsOpen && selected >= 0
+            ? (root.current?.clientHeight ?? 800) * 0.55
+            : 56,
     }),
-    [desktop, leftOpen, detailsOpen, selected],
+    [desktop, wide, leftOpen, detailsOpen, selected, root, sides.left, sides.right],
   )
 
   const events = useMemo(
@@ -133,45 +175,19 @@ export function SystemMap({ graph, builtAt, rebuildCommand }: SystemMapProps) {
 
       {!ready ? (
         <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
-          <p className="rounded-full border border-border bg-card/85 px-4 py-2 text-sm text-muted-foreground backdrop-blur-md">
+          <p className={cn('rounded-full px-4 py-2 text-sm text-muted-foreground', GLASS)}>
             Mapping…
           </p>
         </div>
       ) : null}
 
-      {ancestors.length > 0 ? (
-        <nav
-          aria-label="Where the selected part sits"
-          className="pointer-events-none absolute top-3 left-1/2 z-20 hidden max-w-[calc(100%-46rem)] -translate-x-1/2 xl:block"
-        >
-          <ol className="pointer-events-auto flex flex-nowrap items-center gap-x-1 overflow-hidden rounded-full border border-border bg-card/85 px-3 py-1 text-xs backdrop-blur-md">
-            {ancestors.map((at, i) => (
-              <li key={at} className="flex items-center gap-1">
-                {i > 0 ? (
-                  <span aria-hidden="true" className="text-muted-foreground">
-                    /
-                  </span>
-                ) : null}
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-auto min-h-0 px-1.5 py-0.5 text-xs lg:min-h-0"
-                  aria-current={i === ancestors.length - 1 ? 'location' : undefined}
-                  onClick={() => select(at)}
-                >
-                  {model.nodes[at].name}
-                </Button>
-              </li>
-            ))}
-          </ol>
-        </nav>
-      ) : null}
+      <Breadcrumb model={model} chain={ancestors} onSelect={select} />
 
       {!leftOpen ? (
         <Button
           variant="secondary"
           size="sm"
-          className="absolute top-3 left-3 z-30 bg-card/90 backdrop-blur-md"
+          className={cn('absolute top-3 left-3 z-30', GLASS)}
           iconStart={<PanelLeft aria-hidden="true" />}
           onClick={() => setLeftOpen(true)}
         >
@@ -179,20 +195,35 @@ export function SystemMap({ graph, builtAt, rebuildCommand }: SystemMapProps) {
         </Button>
       ) : null}
 
-      {leftOpen && rootWidth > 0 ? <ControlsPanel m={m} /> : null}
+      {leftOpen && rootWidth > 0 ? <ControlsPanel m={m} legendInPanel={!docked} /> : null}
+
+      {docked && rootWidth > 0 ? (
+        <LegendDock
+          model={model}
+          styles={styles}
+          vocabulary={vocabulary}
+          left={dockLeft}
+          right={dockRight}
+        />
+      ) : null}
 
       {node && detailsOpen && rootWidth > 0 ? (
         <FloatingPanel
           key="details"
           title={node.name}
           label="Details"
-          initial={{ x: Math.max(12, rootWidth - 404), y: 12, width: 392 }}
+          initial={{
+            x: Math.max(PANEL_GAP, rootWidth - DETAILS_WIDTH - PANEL_GAP),
+            y: PANEL_GAP,
+            width: DETAILS_WIDTH,
+          }}
           resizeFrom="left"
           sheet="bottom"
           container={root}
           startReduced={desktop && !wide}
           onClose={() => setDetailsOpen(false)}
-          className={desktop ? 'max-h-[calc(100%-13rem)]' : 'bottom-9 max-h-[52%]'}
+          reserveBottom="13rem"
+          className={desktop ? undefined : 'bottom-9 max-h-[52%]'}
         >
           <DetailsContent
             model={model}
@@ -217,24 +248,16 @@ export function SystemMap({ graph, builtAt, rebuildCommand }: SystemMapProps) {
       {status ? (
         <p
           aria-hidden="true"
-          className="pointer-events-none absolute bottom-12 left-1/2 z-40 max-w-[90%] -translate-x-1/2 rounded-full border border-border bg-popover px-4 py-2 text-center text-sm text-popover-foreground shadow-lg"
+          className={cn(
+            'pointer-events-none absolute top-16 left-1/2 z-40 max-w-[90%] -translate-x-1/2 rounded-full px-4 py-2 text-center text-sm',
+            GLASS,
+          )}
         >
           {status}
         </p>
       ) : null}
 
-      <footer className="absolute inset-x-0 bottom-0 z-20 flex min-h-8 flex-wrap items-center justify-between gap-x-3 border-t border-border bg-card/90 px-3 py-1 text-xs text-muted-foreground backdrop-blur-md">
-        <span className="min-w-0">
-          Built {builtAt}
-          <span> from the repository’s notes and code</span>
-        </span>
-        <span className="shrink-0">
-          <span className="hidden sm:inline">Rebuild: </span>
-          <code className="rounded bg-muted px-1 py-0.5 font-mono text-foreground">
-            {rebuildCommand}
-          </code>
-        </span>
-      </footer>
+      <MapFooter builtAt={builtAt} rebuildCommand={rebuildCommand} />
 
       <Dialog
         open={helpOpen}

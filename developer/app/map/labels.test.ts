@@ -25,7 +25,11 @@ describe('chooseLabels', () => {
 
 describe('labelWanted', () => {
   it('shows the root and modules always, groups from a middle zoom, everything when close', () => {
-    expect(labelWanted({ depth: 1, ring: false }, 0.1)).toBe(true)
+    expect(labelWanted({ depth: 0, ring: true }, 0.1)).toBe(true)
+    expect(labelWanted({ depth: 1, ring: true }, 0.1)).toBe(true)
+    // a single part at the first level (an endpoint, say) is named only when close, like any other part
+    expect(labelWanted({ depth: 1, ring: false }, 0.1)).toBe(false)
+    expect(labelWanted({ depth: 1, ring: false }, 1.2)).toBe(true)
     expect(labelWanted({ depth: 3, ring: true }, 0.2)).toBe(false)
     expect(labelWanted({ depth: 3, ring: true }, 0.5)).toBe(true)
     expect(labelWanted({ depth: 3, ring: false }, 0.5)).toBe(false)

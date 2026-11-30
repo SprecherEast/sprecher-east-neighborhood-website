@@ -93,23 +93,3 @@ export function visibility(model: MapModel, input: VisibilityInput): boolean[] {
   })
   return shown
 }
-
-/**
- * The nodes joined to `node` by the tree or by a relationship on a layer that is switched on (and, when `shown` is
- * given, drawn), in the order the relationships are listed. Never includes the node itself.
- */
-export function neighboursOf(
-  model: MapModel,
-  node: number,
-  layersOn: ReadonlySet<string>,
-  shown?: readonly boolean[],
-): number[] {
-  const out: number[] = []
-  for (const edgeIndex of model.incident[node]) {
-    const edge = model.edges[edgeIndex]
-    if (edge.layer !== 'structure' && !layersOn.has(edge.layer)) continue
-    const other = edge.from === node ? edge.to : edge.from
-    if (!shown || shown[other]) out.push(other)
-  }
-  return out
-}

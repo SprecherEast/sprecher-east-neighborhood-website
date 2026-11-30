@@ -98,7 +98,7 @@ const MAX_FRAMING_ZOOM = 1.3
 
 /**
  * A close view of a few nodes: framed in the space the panels leave free, and never zoomed in further than reads
- * comfortably (a single node gets a wider margin than several).
+ * comfortably (a single node gets a wider margin than several, and a small free space a smaller one).
  */
 export function framingCamera(
   bounds: Bounds,
@@ -107,7 +107,10 @@ export function framingCamera(
   insets: Insets,
   several: boolean,
 ): Camera {
-  const framed = fitBoundsInside(bounds, width, height, insets, several ? 98 : 140)
+  // the margin is in proportion to the free space, so a small one (a phone above its details sheet) still frames close
+  const free = Math.min(width - insets.left - insets.right, height - insets.top - insets.bottom)
+  const margin = Math.min(several ? 98 : 140, Math.round(free / 6))
+  const framed = fitBoundsInside(bounds, width, height, insets, margin)
   const k = Math.min(framed.k, MAX_FRAMING_ZOOM)
   if (k === framed.k) return framed
   const cx = (bounds.minX + bounds.maxX) / 2

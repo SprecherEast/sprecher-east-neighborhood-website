@@ -1,46 +1,19 @@
 import { screenToWorld, type Camera, type Point } from './camera'
 import { CameraRig } from './cameraRig'
-import { boundsOf, type Force, type Points } from './arrange'
+import type { Force, Points } from './arrange'
+import type { EngineEvents, EngineInputs } from './engineTypes'
 import { renderFrame } from './render'
 import { neighbourInDirection, nodeAtPoint } from './hit'
-import { planLayout } from './layoutPlan'
-import { neighboursOf, visibility, type MapModel } from './model'
-import type { Palette } from './palette'
-import type { Route } from './path'
+import { planLayout, stretchFor } from './layoutPlan'
+import { visibility } from './model'
+import { framedBounds, nearestLinked } from './overview'
 import { PointerInput } from './pointerInput'
 import { cosmeticRunning, QUIET_MS } from './quiet'
 import { screenRadius } from './scene'
-import { easeToward, moveWithParts, placeNewcomers, snapToTarget } from './settle'
-import type { Styles } from './style'
+import { NodeDrag } from './drag'
+import { easeToward, placeNewcomers, snapToTarget } from './settle'
 
-export type LayoutMode = 'free' | 'mind'
-
-/** What the React side tells the engine; each is replaced, never changed in place, so a changed reference is a change. */
-export type EngineInputs = {
-  model: MapModel
-  styles: Styles
-  palette: Palette
-  layout: LayoutMode
-  layersOn: ReadonlySet<string>
-  hiddenModules: ReadonlySet<string>
-  collapsed: ReadonlySet<number>
-  selected: number
-  route: Route | null
-  matches: ReadonlySet<number>
-  gapNodes: ReadonlySet<number>
-  /** False when the reader asked for reduced motion */
-  motion: boolean
-}
-
-export type EngineEvents = {
-  onSelect(node: number): void
-  /** Pointer over a node (-1 for none), with the pointer's place in the page for a tooltip */
-  onHover(node: number, clientX: number, clientY: number): void
-  onToggleCollapse(node: number): void
-  onPinnedChange(pinned: ReadonlySet<number>): void
-  /** The first layout has settled: the loading message can go */
-  onReady(): void
-}
+export type { EngineEvents, EngineInputs, LayoutMode } from './engineTypes'
 
 const FRAME_MS = 1000 / 30
 
@@ -59,7 +32,7 @@ export class MapEngine {
   private hovered = -1
   private dpr = 1
   readonly rig = new CameraRig(
-    (ids) => boundsOf(this.target, this.shown, ids),
+    (ids) => framedBounds(this.target, this.shown, this.inputs.radii, ids),
     () => this.inputs.motion,
     () => this.redraw(),
   )
@@ -74,6 +47,15 @@ export class MapEngine {
   private animating = false // something moved in the last frame
   private started = performance.now()
   private input: PointerInput
+  private drag = new NodeDrag({
+    inputs: () => this.inputs,
+    shown: () => this.shown,
+    display: () => this.display,
+    target: () => this.target,
+    pinned: () => this.pinned,
+    pin: (node) => this.pin(node),
+    redraw: () => this.redraw(),
+  })
 
   constructor(
     private canvas: HTMLCanvasElement,
@@ -86,8 +68,8 @@ export class MapEngine {
       setCamera: (camera) => this.rig.set(camera),
       userMoved: () => this.rig.stop(),
       nodeAt: (x, y, slop) => this.nodeAt(x, y, slop),
-      dragNode: (node, world) => this.dragNode(node, world),
-      pin: (node) => this.pin(node),
+      dragNode: (node, world) => this.drag.move(node, world),
+      drop: (node) => this.drag.drop(node),
       unpin: (node) => this.unpin(node),
       zoomBy: (factor, at) => this.rig.zoomBy(factor, at),
       hover: (node, x, y) => this.setHovered(node, x, y),
@@ -123,7 +105,7 @@ export class MapEngine {
     const visibleChanged =
       modelChanged || prev.collapsed !== next.collapsed || prev.hiddenModules !== next.hiddenModules
     const modeChanged = prev?.layout !== next.layout
-    const layersChanged = prev?.layersOn !== next.layersOn && next.layout === 'free'
+    const layersChanged = prev?.edges !== next.edges && next.layout === 'free'
     if (modelChanged) {
       this.pinned = new Set()
       const blank = () => new Float64Array(next.model.nodes.length).fill(NaN)
@@ -150,21 +132,27 @@ export class MapEngine {
     this.dpr = dpr
     this.canvas.width = Math.round(width * dpr)
     this.canvas.height = Math.round(height * dpr)
-    if (first && this.inputs) this.rig.fit(false)
+    // the first layout may have been planned before the canvas had a size: plan it again for this screen's shape
+    if (first && this.inputs) {
+      this.relayout('fresh')
+      this.rig.fit(false)
+    }
     this.redraw()
   }
 
   private relayout(from: 'fresh' | 'keep') {
-    const { model, layout, layersOn, motion } = this.inputs
+    const { model, layout, edges, radii, motion } = this.inputs
     const plan = planLayout({
       model,
       shown: this.shown,
       layout,
-      layersOn,
+      edges,
+      radii,
       pinned: this.pinned,
       display: this.display,
       target: this.target,
       from,
+      stretch: stretchFor(this.rig.width, this.rig.height),
     })
     this.target = plan.target
     this.force = plan.force
@@ -178,8 +166,8 @@ export class MapEngine {
 
   /** Flies to a node and its nearest connections, and keeps them framed while the layout settles. */
   flyToNode(node: number) {
-    const near = neighboursOf(this.inputs.model, node, this.inputs.layersOn, this.shown)
-    this.rig.fly([node, ...near].slice(0, 12))
+    const near = nearestLinked(this.inputs.edges, this.shown, this.target, node, 6)
+    this.rig.fly([node, ...near])
   }
 
   // ----- nodes --------------------------------------------------------------------------------------------
@@ -200,8 +188,8 @@ export class MapEngine {
   }
 
   private nodeAt(sx: number, sy: number, slop: number): number {
-    const { model, styles } = this.inputs
-    const radius = (i: number) => screenRadius(styles.nodes[model.nodes[i].type], this.camera.k)
+    const { model, radii } = this.inputs
+    const radius = (i: number) => screenRadius(radii[i], this.camera.k)
     return nodeAtPoint(model, this.shown, this.display, this.camera, radius, sx, sy, slop)
   }
 
@@ -216,13 +204,6 @@ export class MapEngine {
       this.redraw()
     }
     this.events.onHover(node, clientX, clientY)
-  }
-
-  private dragNode(node: number, world: Point) {
-    const dx = world.x - this.display.x[node]
-    const dy = world.y - this.display.y[node]
-    moveWithParts(this.inputs.model, this.shown, [this.display, this.target], node, dx, dy)
-    this.pin(node)
   }
 
   // ----- frame --------------------------------------------------------------------------------------------

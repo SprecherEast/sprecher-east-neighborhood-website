@@ -5,6 +5,8 @@ import React, { useEffect, useImperativeHandle, useRef, useState } from 'react'
 import { cn } from '@/platform/lib/cn'
 
 import type { Insets } from './camera'
+import { GLASS_SURFACE as GLASS } from '@/platform/ui/glassSurface'
+import { connections } from './links'
 import { MapEngine, type EngineEvents, type EngineInputs } from './engine'
 import { readPagePalette, type Palette } from './palette'
 import { pixelRatio } from './quiet'
@@ -118,6 +120,7 @@ export function MapView({ inputs, insets, events, onReady, ref, className }: Map
   }
 
   const node = hover ? inputs.model.nodes[hover.node] : null
+  const links = hover ? connections(inputs.model, hover.node) : null
   return (
     <div ref={wrapper} className={cn('absolute inset-0', className)}>
       <canvas ref={canvas} aria-hidden="true" className="block size-full touch-none" />
@@ -130,7 +133,10 @@ export function MapView({ inputs, insets, events, onReady, ref, className }: Map
           jump(e)
         }}
         onPointerMove={jump}
-        className="absolute right-3 bottom-11 z-20 hidden h-28 w-44 touch-none rounded-lg border border-border bg-card/85 shadow-lg backdrop-blur-md md:block"
+        className={cn(
+          'absolute right-3 bottom-11 z-20 hidden h-32 w-48 touch-none rounded-2xl md:block',
+          GLASS,
+        )}
       />
       {node && hover ? (
         <div
@@ -142,14 +148,31 @@ export function MapView({ inputs, insets, events, onReady, ref, className }: Map
             ),
             top: hover.y + 14,
           }}
-          className="pointer-events-none fixed z-40 w-64 rounded-lg border border-border bg-popover px-3 py-2 text-popover-foreground shadow-lg motion-safe:animate-[map-tooltip-in_150ms_ease-out]"
+          className={cn(
+            'pointer-events-none fixed z-40 w-64 rounded-xl px-3.5 py-2.5 motion-safe:animate-[map-tooltip-in_150ms_ease-out]',
+            GLASS,
+          )}
         >
+          <p className="text-xs text-muted-foreground capitalize">{node.type.replace(/-/g, ' ')}</p>
           <p className="text-sm font-semibold break-words">{node.name}</p>
-          <p className="text-xs text-muted-foreground">{node.type.replace(/-/g, ' ')}</p>
-          {node.summary ? <p className="mt-1 line-clamp-3 text-xs">{node.summary}</p> : null}
-          <p className="mt-1 text-xs text-muted-foreground">
-            Click for details. Double-click to fold or unfold.
-          </p>
+          {node.summary ? (
+            <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{node.summary}</p>
+          ) : null}
+          {links ? (
+            <p className="mt-2 flex gap-3 text-xs tabular-nums">
+              <span>
+                <span aria-hidden="true">→ </span>uses {links.uses.length}
+              </span>
+              <span>
+                <span aria-hidden="true">← </span>used by {links.usedBy.length}
+              </span>
+              {inputs.collapsed.has(hover.node) ? (
+                <span className="text-muted-foreground">
+                  {inputs.descendants[hover.node]} inside
+                </span>
+              ) : null}
+            </p>
+          ) : null}
         </div>
       ) : null}
     </div>

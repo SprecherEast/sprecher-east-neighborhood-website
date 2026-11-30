@@ -2,11 +2,13 @@ import { Expand, Eye, Fullscreen, HelpCircle, Minimize2, Pin, Shrink } from 'luc
 import React from 'react'
 
 import { Button } from '@/platform/ui/Button'
+import { Switch } from '@/platform/ui/Switch.client'
 import { Text } from '@/platform/ui/Text'
 
+import { KeyHint } from './KeyHint'
 import type { LeftPanelProps } from './LeftPanel.client'
 
-const toolbarButton = { variant: 'secondary', size: 'sm' } as const
+const toolbarButton = { variant: 'secondary', size: 'sm', className: 'justify-start' } as const
 
 /** The view buttons: fit, expand, collapse, unpin, the data model, full screen and the help. */
 export function ViewSection(props: LeftPanelProps) {
@@ -15,9 +17,16 @@ export function ViewSection(props: LeftPanelProps) {
       <Text variant="label" as="h3" id="map-views">
         View
       </Text>
+      <Switch
+        className="mt-2 min-h-11 w-full lg:min-h-0"
+        checked={props.keepDropped}
+        onCheckedChange={props.onKeepDropped}
+        label="Keep parts where I drop them"
+      />
       <div className="mt-2 grid grid-cols-2 gap-2">
         <Button {...toolbarButton} iconStart={<Shrink aria-hidden="true" />} onClick={props.onFit}>
           Fit all
+          <KeyHint keys="F" />
         </Button>
         <Button
           {...toolbarButton}
@@ -25,6 +34,7 @@ export function ViewSection(props: LeftPanelProps) {
           onClick={props.onExpandAll}
         >
           Expand all
+          <KeyHint keys="E" />
         </Button>
         <Button
           {...toolbarButton}
@@ -32,6 +42,7 @@ export function ViewSection(props: LeftPanelProps) {
           onClick={props.onCollapseAll}
         >
           Collapse all
+          <KeyHint keys="C" />
         </Button>
         <Button
           {...toolbarButton}
@@ -40,6 +51,7 @@ export function ViewSection(props: LeftPanelProps) {
           disabled={props.pinnedCount === 0}
         >
           Unpin ({props.pinnedCount})
+          <KeyHint keys="U" />
         </Button>
         <Button
           {...toolbarButton}
@@ -54,6 +66,7 @@ export function ViewSection(props: LeftPanelProps) {
           onClick={props.onFullscreen}
         >
           Full screen
+          <KeyHint keys="⇧F" />
         </Button>
         <Button
           {...toolbarButton}

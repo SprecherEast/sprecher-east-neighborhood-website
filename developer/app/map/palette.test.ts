@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { mixColours, resolvePalette } from './palette'
+import { mixColours, resolvePalette, withAlpha } from './palette'
 import { NODE_TOKENS } from './style'
 
 describe('mixColours', () => {
@@ -11,6 +11,12 @@ describe('mixColours', () => {
   })
   it('reads three-digit hex too', () => {
     expect(mixColours('#f00', '#00f', 0)).toBe('#ff0000')
+  })
+})
+
+describe('withAlpha', () => {
+  it('turns a hex colour into the same colour with an opacity, for the canvas', () => {
+    expect(withAlpha('#336699', 0.5)).toBe('rgba(51, 102, 153, 0.5)')
   })
 })
 

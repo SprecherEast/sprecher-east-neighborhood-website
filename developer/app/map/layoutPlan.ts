@@ -1,6 +1,6 @@
 import { createForce, radialLayout, type Force, type Points } from './arrange'
 import type { LayoutMode } from './engine'
-import type { MapModel } from './model'
+import type { MapModel, ModelEdge } from './model'
 
 export type LayoutPlan = { target: Points; force: Force | null }
 
@@ -8,22 +8,38 @@ type PlanInput = {
   model: MapModel
   shown: readonly boolean[]
   layout: LayoutMode
-  layersOn: ReadonlySet<string>
+  /** The lines on screen: the free layout pulls their ends together */
+  edges: readonly ModelEdge[]
+  /** Each node's radius in world units, so a big node gets room */
+  radii: ArrayLike<number>
   pinned: ReadonlySet<number>
   /** Where the nodes are now, for a pinned node in the mind map and for the nodes that stay put */
   display: Points
   target: Points
   /** `fresh` starts from the mind map's places, always the same; `keep` starts from where the nodes are */
   from: 'fresh' | 'keep'
+  /** How much taller than wide to make a fresh layout (1 for none), so it fills a tall phone screen */
+  stretch: number
+}
+
+/** How much to stretch a fresh layout for a screen of this size: nothing on a wide one, at most 1.8 on a tall phone. */
+export function stretchFor(width: number, height: number): number {
+  if (width <= 0) return 1
+  return Math.max(1, Math.min(1.8, height / width / 0.75))
+}
+
+function stretched(points: Points, by: number): Points {
+  if (by !== 1) for (let i = 0; i < points.y.length; i++) points.y[i] *= by
+  return points
 }
 
 const FREE_START_SCALE = 0.55
 
 /** The places the nodes are heading for: the mind map at once, or the free layout's settling force. */
 export function planLayout(input: PlanInput): LayoutPlan {
-  const { model, shown, layout, layersOn, pinned, display, target, from } = input
+  const { model, shown, layout, edges, radii, pinned, display, target, from, stretch } = input
   if (layout === 'mind') {
-    const places = radialLayout(model, shown)
+    const places = stretched(radialLayout(model, shown, radii), stretch)
     pinned.forEach((i) => {
       if (Number.isNaN(display.x[i])) return
       places.x[i] = display.x[i]
@@ -31,13 +47,30 @@ export function planLayout(input: PlanInput): LayoutPlan {
     })
     return { target: places, force: null }
   }
-  const start = from === 'fresh' ? scaledRadial(model, shown) : keepPlaces(model, shown, target)
-  const force = createForce(model, shown, start, { layers: layersOn, pinned })
+  const start =
+    from === 'fresh'
+      ? stretched(scaledRadial(model, shown, radii), stretch)
+      : keepPlaces(model, shown, target)
+  // the tree always holds the layout together, even with its lines switched off
+  const links = edges.some((edge) => edge.type === 'contains')
+    ? edges
+    : edges.concat(model.edges.filter((e) => e.type === 'contains' && shown[e.from] && shown[e.to]))
+  const force = createForce(model, shown, start, {
+    layers: new Set(),
+    links,
+    pinned,
+    radii,
+    stretch,
+  })
   return { target: force.points, force }
 }
 
-function scaledRadial(model: MapModel, shown: readonly boolean[]): Points {
-  const start = radialLayout(model, shown)
+function scaledRadial(
+  model: MapModel,
+  shown: readonly boolean[],
+  radii: ArrayLike<number>,
+): Points {
+  const start = radialLayout(model, shown, radii)
   for (let i = 0; i < start.x.length; i++) {
     start.x[i] *= FREE_START_SCALE
     start.y[i] *= FREE_START_SCALE

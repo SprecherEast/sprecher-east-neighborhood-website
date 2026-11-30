@@ -1,5 +1,6 @@
 import type { Points } from './arrange'
-import type { MapModel } from './model'
+import type { MapModel, ModelEdge } from './model'
+import { linkedTo } from './overview'
 
 const CLOSE = 0.05
 
@@ -79,5 +80,36 @@ export function moveWithParts(
       points.y[at] += dy
     }
     for (const child of model.children[at]) if (shown[child]) stack.push(child)
+  }
+}
+
+/** How far a linked part follows a dragged one: a share of each move, so the links between them stretch */
+export const FOLLOW = 0.35
+
+/**
+ * One move of a drag, on the drawn places only: the part and everything inside it go all the way; each part linked
+ * to it by a line on screen goes `FOLLOW` of the way with its own parts, so the links stretch like springs. The
+ * places the layout aims for are left alone, so when the drag ends everything eases back unless the part is kept.
+ * The groups that hold the dragged part are not tugged, since moving them would move it twice.
+ */
+export function tug(
+  model: MapModel,
+  shown: readonly boolean[],
+  edges: readonly ModelEdge[],
+  display: Points,
+  node: number,
+  dx: number,
+  dy: number,
+) {
+  moveWithParts(model, shown, [display], node, dx, dy)
+  const holders = new Set<number>()
+  for (let at = model.parent[node]; at >= 0; at = model.parent[at]) holders.add(at)
+  const inside = (at: number) => {
+    for (let up = model.parent[at]; up >= 0; up = model.parent[up]) if (up === node) return true
+    return false
+  }
+  for (const other of linkedTo(edges, node)) {
+    if (holders.has(other) || inside(other)) continue
+    moveWithParts(model, shown, [display], other, dx * FOLLOW, dy * FOLLOW)
   }
 }

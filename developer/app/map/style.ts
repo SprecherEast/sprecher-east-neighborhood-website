@@ -101,3 +101,10 @@ export function buildStyles(nodeTypes: readonly string[], layers: readonly strin
   })
   return { nodes, layers: layerStyles }
 }
+
+/** A colour for each module's territory on the map, by its place in alphabetical order. Same input, same output. */
+export function moduleTokens(keys: readonly string[]): Map<string, StyleToken> {
+  return new Map(
+    [...keys].sort().map((key, i) => [key, NODE_TOKENS[i % NODE_TOKENS.length]] as const),
+  )
+}

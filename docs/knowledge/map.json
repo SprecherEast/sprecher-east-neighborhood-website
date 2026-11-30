@@ -205,6 +205,7 @@
       "src/platform/ui/photo-surfaces/**",
       "src/platform/ui/PageBackdrop.*",
       "src/platform/ui/GlassPanel.*",
+      "src/platform/ui/glassSurface.*",
       "src/platform/ui/BandBackdrop.*"
     ]
   },

@@ -22,3 +22,30 @@ export function clampFrame(
   const y = Math.round(Math.min(Math.max(frame.y, 0), container.height - KEEP_VISIBLE))
   return { x, y, width }
 }
+
+/** Space between a panel and the map's edge, in pixels */
+export const PANEL_GAP = 12
+/** The controls panel's width when it opens, and the details panel's */
+export const CONTROLS_WIDTH = 344
+export const DETAILS_WIDTH = 392
+/** How far in from the left the controls reach, and from the right the details, with the gap beside each */
+export const CONTROLS_REACH = PANEL_GAP * 2 + CONTROLS_WIDTH
+export const DETAILS_REACH = PANEL_GAP * 2 + DETAILS_WIDTH
+/** How far in from the right the overview map reaches (its width, `w-48`, and the gaps beside it) */
+export const OVERVIEW_REACH = 192 + PANEL_GAP * 2
+
+/** The narrowest stretch of map worth framing between the panels, in pixels */
+export const MIN_FRAMED_WIDTH = 200
+
+/**
+ * The room the panels keep at each side when the map is framed: both while enough map is left between them, else
+ * the details side is given up (its panel starts reduced there), then the controls side.
+ */
+export function reservedSides(width: number, left: number, right: number) {
+  if (width - left - right >= MIN_FRAMED_WIDTH) return { left, right }
+  if (width - left >= MIN_FRAMED_WIDTH) return { left, right: 0 }
+  return { left: 0, right: 0 }
+}
+
+/** The legend docks along the bottom only where it gets at least this much width; otherwise it sits in the controls */
+export const DOCK_MIN_WIDTH = 560

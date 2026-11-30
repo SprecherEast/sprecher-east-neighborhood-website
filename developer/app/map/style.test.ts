@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { buildStyles, NODE_TOKENS } from './style'
+import { buildStyles, NODE_TOKENS, moduleTokens } from './style'
 
 const types = [
   'site',
@@ -89,5 +89,14 @@ describe('buildStyles', () => {
 
   it('keeps the relationship colours apart from the amber that means a warning', () => {
     expect(NODE_TOKENS).not.toContain('warning')
+  })
+})
+
+describe('moduleTokens', () => {
+  it('gives each module its own colour, the same every time', () => {
+    const keys = ['module:news', 'module:events', 'platform-area:ui']
+    const tokens = moduleTokens(keys)
+    expect(new Set(tokens.values()).size).toBe(3)
+    expect([...moduleTokens([...keys].reverse())].sort()).toEqual([...tokens].sort())
   })
 })

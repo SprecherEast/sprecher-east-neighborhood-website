@@ -6,6 +6,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import { cn } from '@/platform/lib/cn'
 import { Button } from '@/platform/ui/Button'
 
+import { GLASS_SURFACE as GLASS } from '@/platform/ui/glassSurface'
 import { clampFrame, MAX_PANEL_WIDTH, MIN_PANEL_WIDTH, type PanelFrame } from './panelFrame'
 import { DESKTOP_QUERY, useMediaQuery } from './useMediaQuery'
 
@@ -27,6 +28,10 @@ export type FloatingPanelProps = {
   autoReduce?: boolean
   /** Starts reduced to its title bar, where open it would hide too much of the map; read once, on arrival */
   startReduced?: boolean
+  /** Shown under the title bar even when the panel is reduced: what is needed at once, like the search */
+  summary?: React.ReactNode
+  /** Space kept free below a floating panel, so it never covers what sits at the bottom (the overview map) */
+  reserveBottom?: string
   className?: string
   children: React.ReactNode
 }
@@ -133,17 +138,18 @@ export function FloatingPanel(props: FloatingPanelProps) {
               left: frame.x,
               top: frame.y,
               width: frame.width,
-              maxHeight: `calc(100% - ${frame.y}px - 0.5rem)`,
+              maxHeight: `calc(100% - ${frame.y}px - ${props.reserveBottom ?? '0.5rem'})`,
             }
           : undefined
       }
       className={cn(
-        'absolute z-30 flex min-h-0 flex-col overflow-hidden border border-border bg-card/90 text-card-foreground shadow-xl backdrop-blur-md',
+        'absolute z-30 flex min-h-0 flex-col overflow-hidden',
+        GLASS,
         floating
-          ? cn('rounded-xl', reduced && 'h-auto')
+          ? cn('rounded-2xl', reduced && 'h-auto')
           : cn(
-              'inset-x-0 w-full rounded-none',
-              sheet === 'top' ? 'top-0 border-x-0 border-t-0' : 'bottom-0 border-x-0 border-b-0',
+              'inset-x-2 rounded-2xl',
+              sheet === 'top' ? 'top-2' : 'bottom-2',
               reduced ? 'h-auto' : 'max-h-[58%]',
             ),
         className,
@@ -155,14 +161,16 @@ export function FloatingPanel(props: FloatingPanelProps) {
         onPointerUp={() => (drag.current = null)}
         onPointerCancel={() => (drag.current = null)}
         className={cn(
-          'flex shrink-0 items-center gap-2 border-b border-border/70 py-1.5 pr-1.5 pl-3',
+          'flex shrink-0 items-center gap-2 py-2 pr-2 pl-4',
           floating && 'cursor-grab touch-none active:cursor-grabbing',
         )}
       >
+        <h2 className="flex min-w-0 flex-1 items-center gap-2 truncate text-sm font-semibold text-foreground">
+          {title}
+        </h2>
         {floating ? (
-          <GripHorizontal aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+          <GripHorizontal aria-hidden="true" className="size-4 shrink-0 text-muted-foreground/70" />
         ) : null}
-        <h2 className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">{title}</h2>
         <Button
           variant="ghost"
           size="icon-sm"
@@ -183,7 +191,13 @@ export function FloatingPanel(props: FloatingPanelProps) {
           <X aria-hidden="true" />
         </Button>
       </div>
-      <div hidden={reduced} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+      {props.summary && !(props.autoReduce && reduced) ? (
+        <div className="shrink-0 px-4 pt-1 pb-3">{props.summary}</div>
+      ) : null}
+      <div
+        hidden={reduced}
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain border-t border-border/50"
+      >
         {children}
       </div>
       {floating && !reduced ? (

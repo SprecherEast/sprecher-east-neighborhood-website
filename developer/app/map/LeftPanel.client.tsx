@@ -11,10 +11,12 @@ import { Switch } from '@/platform/ui/Switch.client'
 import { Text } from '@/platform/ui/Text'
 
 import type { LayoutMode } from './engine'
+import { KeyHint } from './KeyHint'
 import { Legends } from './Legends.client'
 import { ModulesSection } from './ModulesSection'
 import { ViewSection } from './ViewSection'
 import type { MapModel } from './model'
+import type { Vocabulary } from './overview'
 import type { SearchResult } from './search'
 import type { Styles } from './style'
 import { StripeSwatch } from './Swatches'
@@ -47,41 +49,132 @@ export type LeftPanelProps = {
   onExpandAll: () => void
   onCollapseAll: () => void
   onUnpinAll: () => void
+  /** A dragged part stays where it is dropped, instead of springing back */
+  keepDropped: boolean
+  onKeepDropped: (keep: boolean) => void
   onFullscreen: () => void
   onHelp: () => void
   onDataView: () => void
   editorFolder: string
   onEditorFolder: (folder: string) => void
   searchRef: React.RefObject<HTMLInputElement | null>
+  /** What is on screen, for the legend */
+  vocabulary: Vocabulary
+  /** The legend sits here where there is no room for it along the bottom */
+  legendInPanel: boolean
 }
 
-/** The controls: search, the layout, the two kinds of switch, the view buttons and the legends. */
+/** The controls below the search: the layout, the two kinds of switch, the view buttons and the legends. */
 export function LeftPanel(props: LeftPanelProps) {
-  const { model, styles, layout, layersOn, results, query } = props
+  const { model, styles, layout, layersOn } = props
   const [editor, setEditor] = useState(props.editorFolder)
-  const nodeWord = model.nodes.length === 1 ? 'part' : 'parts'
   const layerRows = useMemo(
     () => model.graph.layers.filter((layer) => styles.layers[layer.key]),
     [model, styles],
   )
 
   return (
-    <div className="flex flex-col gap-5 px-3 py-3">
-      <p className="text-xs text-muted-foreground" aria-live="polite">
-        Showing {props.shown.nodes} of {model.nodes.length} {nodeWord} and {props.shown.edges} of{' '}
-        {model.edges.length} relationships.
+    <div className="flex flex-col gap-6 px-4 pt-3 pb-4">
+      <section aria-labelledby="map-layout">
+        <Text variant="label" as="h3" id="map-layout">
+          Layout
+        </Text>
+        <SegmentedControl
+          size="comfortable"
+          className="mt-2 w-full"
+          labelledBy="map-layout"
+          options={LAYOUTS}
+          selected={LAYOUTS.findIndex((l) => l.key === layout)}
+          onSelect={(i) => props.onLayout(LAYOUTS[i].key)}
+        />
+      </section>
+
+      <section aria-labelledby="map-layers">
+        <Text variant="label" as="h3" id="map-layers">
+          Relationships
+        </Text>
+        <ul className="mt-2 flex flex-col gap-0.5">
+          {layerRows.map((layer) => (
+            <li key={layer.key} title={layer.what} className="flex items-center gap-3">
+              <Switch
+                className="min-h-11 min-w-0 flex-1 lg:min-h-0"
+                checked={layersOn.has(layer.key)}
+                onCheckedChange={(on) => props.onToggleLayer(layer.key, on)}
+                label={
+                  <span className="min-w-0">
+                    {layer.label}{' '}
+                    <span className="text-xs text-muted-foreground tabular-nums">
+                      {props.layerCounts.get(layer.key) ?? 0}
+                    </span>
+                  </span>
+                }
+              />
+              <StripeSwatch
+                dash={styles.layers[layer.key].dash}
+                token={styles.layers[layer.key].token}
+                className="w-8"
+              />
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <ModulesSection {...props} />
+
+      <ViewSection {...props} />
+
+      <Disclosure variant="link" summary="Editor links">
+        <Field
+          label="Your checkout folder"
+          hint="Saved on this device only. “Open in editor” appears once it is set."
+          className="mt-2"
+        >
+          <Field.Input
+            value={editor}
+            placeholder="/Users/you/code/sprecher-east"
+            onChange={(e) => setEditor(e.target.value)}
+            onBlur={() => props.onEditorFolder(editor)}
+            autoComplete="off"
+            spellCheck={false}
+          />
+        </Field>
+      </Disclosure>
+
+      {props.legendInPanel ? (
+        <section aria-label="Legend" className="border-t border-border/50 pt-4">
+          <Legends model={model} styles={styles} vocabulary={props.vocabulary} layout="stacked" />
+        </section>
+      ) : null}
+    </div>
+  )
+}
+
+/**
+ * What the controls always show, even reduced: the page's counts and the search with its results, so a part can be
+ * found at once on a phone without opening the rest.
+ */
+export function SearchBlock(props: LeftPanelProps) {
+  const { model, results, query } = props
+  const nodeWord = model.nodes.length === 1 ? 'part' : 'parts'
+  return (
+    <div className="flex flex-col gap-3">
+      <p className="text-xs text-muted-foreground tabular-nums" aria-live="polite">
+        Showing {props.shown.nodes} of {model.nodes.length} {nodeWord} · {props.shown.edges} lines
       </p>
 
       <div>
         <Field
           label="Find a part"
-          hint="By name, alias, path, route, field or endpoint. Press / to jump here."
+          hideLabel
+          layout="bar"
+          action={<KeyHint keys="/" className="mx-2" />}
+          actionPlacement="inside"
         >
           <Field.Input
             ref={props.searchRef}
             type="search"
             value={query}
-            placeholder="events, /api/posts, venue…"
+            placeholder="Find a part or a route…"
             leadingIcon={<Search aria-hidden="true" />}
             onChange={(e) => props.onQuery(e.target.value)}
             autoComplete="off"
@@ -117,79 +210,6 @@ export function LeftPanel(props: LeftPanelProps) {
           )
         ) : null}
       </div>
-
-      <section aria-labelledby="map-layout">
-        <Text variant="label" as="h3" id="map-layout">
-          Layout
-        </Text>
-        <SegmentedControl
-          size="comfortable"
-          className="mt-2 w-full"
-          labelledBy="map-layout"
-          options={LAYOUTS}
-          selected={LAYOUTS.findIndex((l) => l.key === layout)}
-          onSelect={(i) => props.onLayout(LAYOUTS[i].key)}
-        />
-      </section>
-
-      <section aria-labelledby="map-layers">
-        <Text variant="label" as="h3" id="map-layers">
-          Relationships
-        </Text>
-        <ul className="mt-2 flex flex-col gap-1">
-          {layerRows.map((layer) => (
-            <li key={layer.key} title={layer.what}>
-              <Switch
-                className="min-h-11 w-full lg:min-h-0"
-                checked={layersOn.has(layer.key)}
-                onCheckedChange={(on) => props.onToggleLayer(layer.key, on)}
-                label={
-                  <span className="flex min-w-0 items-center gap-2">
-                    <StripeSwatch
-                      dash={styles.layers[layer.key].dash}
-                      token={styles.layers[layer.key].token}
-                    />
-                    <span className="min-w-0">
-                      {layer.label}{' '}
-                      <span className="text-xs text-muted-foreground tabular-nums">
-                        {props.layerCounts.get(layer.key) ?? 0}
-                      </span>
-                    </span>
-                  </span>
-                }
-              />
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <ModulesSection {...props} />
-
-      <ViewSection {...props} />
-
-      <Disclosure variant="link" summary="Editor links">
-        <Field
-          label="Your checkout folder"
-          hint="Saved on this device only. “Open in editor” appears once it is set."
-          className="mt-2"
-        >
-          <Field.Input
-            value={editor}
-            placeholder="/Users/you/code/sprecher-east"
-            onChange={(e) => setEditor(e.target.value)}
-            onBlur={() => props.onEditorFolder(editor)}
-            autoComplete="off"
-            spellCheck={false}
-          />
-        </Field>
-      </Disclosure>
-
-      <section aria-labelledby="map-legend" className="border-t border-border pt-4">
-        <Text variant="subsection" as="h3" id="map-legend" className="mb-3 text-base">
-          Legend
-        </Text>
-        <Legends model={model} styles={styles} />
-      </section>
     </div>
   )
 }

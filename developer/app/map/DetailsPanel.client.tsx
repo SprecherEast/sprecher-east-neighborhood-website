@@ -3,7 +3,7 @@
 import React from 'react'
 
 import { Tabs, type TabsItem } from '@/platform/ui/Tabs.client'
-import { Text } from '@/platform/ui/Text'
+import { Badge } from '@/platform/ui/Badge'
 
 import { ConnectionsTab } from './DetailsConnections'
 import { FieldsTab } from './DetailsFields'
@@ -33,15 +33,17 @@ export function DetailsContent(props: DetailsContentProps) {
       panel: <FieldsTab {...props} />,
     })
   return (
-    <div className="px-3 py-3">
-      <div className="mb-3 flex items-center gap-2">
-        <ShapeSwatch shape={style.shape} token={style.token} />
-        <Text variant="small" as="span" className="text-foreground">
-          {humanise(node.type)} ·{' '}
+    <div className="px-4 pt-3 pb-4">
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <Badge variant="official" size="xs" className="tracking-wider uppercase">
+          <ShapeSwatch shape={style.shape} token={style.token} className="size-3" />
+          {humanise(node.type)}
+        </Badge>
+        <Badge variant="outline" size="xs" className="tracking-wider uppercase">
           {props.model.graph.nodeTypes[node.type]?.group === 'how-we-work'
-            ? 'how we work'
-            : 'the application'}
-        </Text>
+            ? 'How we work'
+            : 'The application'}
+        </Badge>
       </div>
       <Tabs
         key={node.id}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { clampFrame, MAX_PANEL_WIDTH, MIN_PANEL_WIDTH } from './panelFrame'
+import { clampFrame, MAX_PANEL_WIDTH, MIN_PANEL_WIDTH, reservedSides } from './panelFrame'
 
 const box = { width: 1000, height: 700 }
 
@@ -20,5 +20,16 @@ describe('clampFrame', () => {
     const gone = clampFrame({ x: -5000, y: -50, width: 300 }, box)
     expect(gone.x + gone.width).toBeGreaterThan(0)
     expect(gone.y).toBe(0)
+  })
+})
+
+describe('reservedSides', () => {
+  it('keeps both panels’ room when enough map is left between them', () => {
+    expect(reservedSides(1440, 368, 416)).toEqual({ left: 368, right: 416 })
+  })
+
+  it('gives up the details side first, then the controls side, so some map is always framed', () => {
+    expect(reservedSides(900, 368, 416)).toEqual({ left: 368, right: 0 })
+    expect(reservedSides(500, 368, 416)).toEqual({ left: 0, right: 0 })
   })
 })
