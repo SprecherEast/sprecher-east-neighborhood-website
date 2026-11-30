@@ -1,4 +1,3 @@
-import { Expand, Fullscreen, HelpCircle, Minimize2, Pin, Shrink } from 'lucide-react'
 import React from 'react'
 
 import { cn } from '@/platform/lib/cn'
@@ -19,12 +18,12 @@ const toolbarButton = {
 /** The view buttons, each with its key: expand all, collapse, fit view, unpin all, full screen and the help. */
 export function ViewSection(props: LeftPanelProps) {
   const buttons = [
-    { label: 'Expand all', keys: 'E', icon: Expand, onClick: props.onExpandAll },
-    { label: 'Collapse', keys: 'C', icon: Minimize2, onClick: props.onCollapseAll },
-    { label: 'Fit view', keys: 'F', icon: Shrink, onClick: props.onFit },
-    { label: 'Unpin all', keys: 'U', icon: Pin, onClick: props.onUnpinAll },
-    { label: 'Full screen', keys: 'Z', icon: Fullscreen, onClick: props.m.toggleFullscreen },
-    { label: 'How to use', keys: '?', icon: HelpCircle, onClick: () => props.m.setHelpOpen(true) },
+    { label: 'Expand all', keys: 'E', onClick: props.onExpandAll },
+    { label: 'Collapse', keys: 'C', onClick: props.onCollapseAll },
+    { label: 'Fit view', keys: 'F', onClick: props.onFit },
+    { label: 'Unpin all', keys: 'U', onClick: props.onUnpinAll },
+    { label: 'Full screen', keys: 'Z', onClick: props.m.toggleFullscreen },
+    { label: 'How to use', keys: '?', onClick: () => props.m.setHelpOpen(true) },
   ]
   return (
     <section aria-labelledby="map-actions">
@@ -32,13 +31,8 @@ export function ViewSection(props: LeftPanelProps) {
         View
       </Text>
       <div className="mt-2 grid grid-cols-2 gap-2">
-        {buttons.map(({ label, keys, icon: Icon, onClick }) => (
-          <Button
-            key={label}
-            {...toolbarButton}
-            iconStart={<Icon aria-hidden="true" />}
-            onClick={onClick}
-          >
+        {buttons.map(({ label, keys, onClick }) => (
+          <Button key={label} {...toolbarButton} onClick={onClick}>
             {label}
             <KeyHint keys={keys} />
           </Button>

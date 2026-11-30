@@ -146,6 +146,15 @@ export function PartBody({ d, a }: { d: PartDetails; a: BodyActions }) {
       ) : null}
       {d.watchOuts.length > 0 ? <WatchOutSection items={d.watchOuts} /> : null}
       {d.issues.length > 0 ? <Issues issues={d.issues} issueUrl={a.issueUrl} /> : null}
+      {d.more.length > 0 ? (
+        <Section title="More facts" count={d.more.length}>
+          <Disclosure variant="link" summary="Access, hooks and the rest">
+            <div className="mt-2">
+              <GlanceRows rows={d.more} onSelect={a.onSelect} />
+            </div>
+          </Disclosure>
+        </Section>
+      ) : null}
     </>
   )
 }

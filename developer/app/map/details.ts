@@ -27,6 +27,8 @@ export type PartDetails = {
   title: string
   summary: string
   glance: Glance[]
+  /** The facts too long for a glance */
+  more: Glance[]
   stats: Stat[]
   lists: ListSection[]
   aliases: string[]
@@ -47,6 +49,8 @@ export type PartDetails = {
 const DOCS = new Set(['docs', 'rules', 'skills', 'agents'])
 const DATA = new Set(['data', 'api', 'jobs', 'mcp'])
 const PAYLOAD_PARTS = ['request', 'query', 'form', 'response']
+/** A fact longer than this many characters is a detail, shown under "More facts" rather than at a glance */
+const SHORT_FACT = 48
 const SKIP_FACTS = new Set(['Issues', 'Methods', 'Answers'])
 
 /** The area a part belongs to, by name. */
@@ -151,9 +155,19 @@ export function partDetails(
       : []),
     { label: 'File', value: node.path, mono: true },
     ...node.facts
-      .filter((f) => !SKIP_FACTS.has(f.label) && f.label !== 'Address' && f.value)
+      .filter(
+        (f) =>
+          !SKIP_FACTS.has(f.label) &&
+          f.label !== 'Address' &&
+          f.value &&
+          f.value.length <= SHORT_FACT,
+      )
       .map((f) => ({ label: f.label, value: f.value })),
   ]
+  // the long facts (access rules, hooks) wait behind a summary at the end
+  const more = node.facts
+    .filter((f) => !SKIP_FACTS.has(f.label) && f.value.length > SHORT_FACT)
+    .map((f) => ({ label: f.label, value: f.value }))
   const fields = isEndpoint ? [] : own
   const stats: Stat[] = [
     { label: 'fields', value: fields.length, section: 'fields' },
@@ -169,6 +183,7 @@ export function partDetails(
     title: node.name,
     summary: sentence(node.summary),
     glance,
+    more,
     stats,
     lists: [
       list('uses', 'Uses', uses),

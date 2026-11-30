@@ -39,14 +39,12 @@ export const resultTag = (type: string) => TAGS[type] ?? type.replace(/-/g, ' ')
 const count = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 
 /**
- * What the controls always show, even reduced: the counts, the search with its results as the reader types (a list
+ * What the controls always show, even reduced: the map's size, the search with its results as the reader types (a list
  * the arrow keys move through, Enter picks the highlighted one), and on a phone where the reader is. Picking a
  * result opens the way down to it, flies to it and fills the details.
  */
 export function SearchBlock({ m }: { m: MapState }) {
   const { model, results, query } = m
-  const parts = m.shown.nodes.filter((n) => n.part >= 0).length
-  const areas = m.shown.nodes.filter((n) => n.level === 'cluster').length
   const listed = results.slice(0, RESULT_LIMIT)
   // the highlighted result: the first as the reader types, moved by the arrow keys
   const [active, setActive] = useState(0)
@@ -59,10 +57,20 @@ export function SearchBlock({ m }: { m: MapState }) {
   const open = query.trim() !== '' && listed.length > 0
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-xs text-muted-foreground tabular-nums" aria-live="polite">
-        {count(areas, 'area')}
-        {parts > 0 ? ` and ${count(parts, 'part')}` : ''} shown of {model.nodes.length} parts ·{' '}
-        {count(m.shown.links.length, 'line')}
+      <p className="text-xs text-muted-foreground tabular-nums">
+        {[
+          count(model.nodes.length, 'part'),
+          count(m.clusters.list.length, 'area'),
+          count(
+            m.layerCounts.size ? [...m.layerCounts.values()].reduce((a, b) => a + b, 0) : 0,
+            'link',
+          ),
+          count(
+            model.nodes.filter((n) => n.type === 'collection' || n.type === 'global').length,
+            'table',
+          ),
+          count(model.nodes.filter((n) => n.type === 'endpoint').length, 'endpoint'),
+        ].join(' · ')}
       </p>
       <div className="relative">
         <Field label="Find a part" hideLabel>
