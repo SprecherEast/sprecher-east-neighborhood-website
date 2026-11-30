@@ -3,7 +3,7 @@
  * types of its own. Each force is a function of the simulation's heat, set up once with the nodes.
  */
 declare module 'd3-force-3d' {
-  type Accessor<N, T> = T | ((node: N) => T)
+  type Accessor<N, T> = T | ((node: N, i: number, nodes: N[]) => T)
 
   interface Force<N> {
     (alpha: number): void

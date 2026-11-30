@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { clusterForce, configureForces, GROUP_GAP, GROUP_SPREAD } from './forces'
+import { clusterForce, GROUP_GAP, GROUP_SPREAD } from './clusterForce'
+import { configureForces } from './forces'
 import type { ViewNode } from './view'
 
 const node = (id: string, cluster: string, part: number, x: number, y: number, group = cluster) =>
