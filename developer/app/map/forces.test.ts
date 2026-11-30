@@ -157,4 +157,22 @@ describe('configureForces', () => {
     configureForces(host, 2, 1, 'mind')
     expect(set.get('orbit')).toBeTypeOf('function')
   })
+
+  it('lets a relationship between domains barely pull, so the star around the root stays balanced', () => {
+    let strength: ((l: unknown) => number) | null = null
+    const link = {
+      distance: () => link,
+      strength: (fn: (l: unknown) => number) => {
+        strength = fn
+        return link
+      },
+    }
+    configureForces({ d3Force: (name: string) => (name === 'link' ? link : undefined) }, 2)
+    const domain = (id: string) => ({ ...node(id, '', -1, 0, 0), level: 'module' })
+    const area = (id: string) => ({ ...node(id, id, -1, 0, 0), level: 'cluster' })
+    const pull = strength as unknown as (l: unknown) => number
+    const between = pull({ source: domain('a'), target: domain('b'), count: 8, layer: 'code' })
+    const areas = pull({ source: area('a'), target: area('b'), count: 8, layer: 'code' })
+    expect(between).toBeLessThan(areas / 5)
+  })
 })

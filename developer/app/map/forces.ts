@@ -170,6 +170,9 @@ export function configureForces(
       if (typeof l.source === 'string' || typeof l.target === 'string') return weight
       // the drill-down holds what a node opened close around it (the orbits place the root and the domains)
       if (l.tree) return l.source.level === 'cluster' ? 0.6 : l.source.level === 'module' ? 0.15 : 0
+      // a relationship between domains (or the root) barely pulls: the orbits keep the star balanced
+      const hub = (n: ViewNode) => n.level === 'root' || n.level === 'module'
+      if (hub(l.source) || hub(l.target)) return weight * 0.02
       // inside an open area the tree pulls gently, so its groups, not one hub, give it its shape
       if (l.source.cluster === l.target.cluster)
         return l.layer === 'structure' ? weight * 0.12 : weight

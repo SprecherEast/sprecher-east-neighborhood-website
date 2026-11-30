@@ -68,6 +68,8 @@ describe('orbitForce', () => {
   it('draws a node toward its target, and leaves a pinned one where it is', () => {
     const moving = nodes.map((x) => ({ ...x, x: 50, y: 50, vx: 0, vy: 0 }))
     moving[1].fx = 50
+    // the graph library writes null for a node it has not pinned
+    ;(moving[0] as { fx?: number | null }).fx = null
     const force = orbitForce('organic')
     force.initialize(moving)
     force(1)

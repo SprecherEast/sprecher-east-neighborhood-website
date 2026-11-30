@@ -206,7 +206,8 @@ export function MapView(props: MapViewProps) {
           idle.onSettled()
           camera.onSettled()
         },
-        onDrop: () => props.onPinnedCount(data.nodes.filter((n) => n.fx !== undefined).length),
+        onDrop: () =>
+          props.onPinnedCount(data.nodes.filter((n) => n.fx !== undefined && n.fx !== null).length),
         graphRef: graph,
       }
     : null

@@ -53,7 +53,8 @@ export function orbitForce(layout: Layout) {
   const force = (alpha: number) => {
     for (const node of nodes) {
       const t = targets.get(node.id)
-      if (!t || node.x === undefined || node.fx !== undefined) continue
+      // a pinned node (fx set; the library writes null when it is not) stays where it is
+      if (!t || node.x === undefined || (node.fx !== undefined && node.fx !== null)) continue
       node.vx = (node.vx ?? 0) + (t.x - node.x) * t.pull * alpha
       node.vy = (node.vy ?? 0) + (t.y - (node.y ?? 0)) * t.pull * alpha
     }
