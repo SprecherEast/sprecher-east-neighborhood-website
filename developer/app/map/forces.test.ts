@@ -121,7 +121,7 @@ describe('configureForces', () => {
       2,
       2,
     )
-    const pull = (axis: string) => forces.get(axis)?.strength()({}) ?? 0
+    const pull = (axis: string) => forces.get(axis)?.strength()({ level: 'part' }) ?? 0
     expect(pull('x')).toBeGreaterThan(pull('y'))
   })
 
@@ -139,14 +139,14 @@ describe('configureForces', () => {
         dimensions,
         2,
       )
-      const pull = (axis: string) => forces.get(axis)?.strength()({}) ?? 0
+      const pull = (axis: string) => forces.get(axis)?.strength()({ level: 'part' }) ?? 0
       return pull('x') / pull('y')
     }
     expect(ratio(3)).toBeGreaterThan(1)
     expect(ratio(3)).toBeLessThan(ratio(2))
   })
 
-  it('holds each level on a ring of its own in the mind map, and not in the organic layout', () => {
+  it('sets the orbit force for either layout', () => {
     const set = new Map<string, unknown>()
     const host = {
       d3Force: (name: string, ...force: unknown[]) => {
@@ -155,8 +155,6 @@ describe('configureForces', () => {
       },
     }
     configureForces(host, 2, 1, 'mind')
-    expect(set.get('radial')).toBeTypeOf('function')
-    configureForces(host, 2, 1, 'organic')
-    expect(set.get('radial')).toBeNull()
+    expect(set.get('orbit')).toBeTypeOf('function')
   })
 })

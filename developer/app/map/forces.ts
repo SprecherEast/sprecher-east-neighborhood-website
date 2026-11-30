@@ -1,6 +1,7 @@
-import { forceCollide, forceRadial, forceX, forceY, forceZ } from 'd3-force-3d'
+import { forceCollide, forceX, forceY, forceZ } from 'd3-force-3d'
 
 import { packGroups } from './groups'
+import { orbitForce, type Layout } from './orbits'
 import type { ViewLink, ViewNode } from './view'
 
 /** The part of a react-force-graph instance (2D or 3D) the forces are set on. */
@@ -138,16 +139,14 @@ const radiusOf = (end: ViewLink['source']) => (typeof end === 'string' ? 8 : end
  * more relationships it stands for, so areas that depend on each other a lot settle side by side; the parts of an
  * open cluster hold together; and a gentle pull to the middle keeps loose nodes from drifting off. The pull is
  * shaped by the screen's `aspect` (height over width), so the map settles tall on a phone and wide on a desktop.
- * The mind map (`layout`) holds each level on a ring of its own around the root (`RINGS`).
+ * The root sits in the middle with the domains a balanced star around it; the mind map (`layout`) holds every level
+ * on a ring of its own (`orbits.ts`).
  */
-/** In the mind map, how far out each level settles: the root in the middle, then rings of domains, areas and parts. */
-export const RINGS = { root: 0, module: 170, cluster: 340, part: 520 } as const
-
 export function configureForces(
   host: ForceHost,
   dimensions: 2 | 3,
   aspect = 1,
-  layout: 'organic' | 'mind' = 'organic',
+  layout: Layout = 'organic',
 ) {
   const charge = host.d3Force('charge') as ChargeForce | undefined
   // the parts of an open area push apart gently, so their groups, not the push, give the area its shape
@@ -182,10 +181,17 @@ export function configureForces(
       ? Math.min(1.3, Math.max(0.8, Math.sqrt(aspect)))
       : Math.min(2.5, Math.max(0.4, aspect))
   const stretch = shape ** 1.5
-  const mind = layout === 'mind'
-  // the mind map holds each level on its ring around the root; the organic layout only pulls gently to the middle
-  host.d3Force('radial', mind ? forceRadial<ViewNode>((n) => RINGS[n.level]).strength(0.9) : null)
-  host.d3Force('x', forceX<ViewNode>(0).strength((mind ? 0.01 : 0.1) * stretch))
-  host.d3Force('y', forceY<ViewNode>(0).strength((mind ? 0.01 : 0.1) / stretch))
+  // the root in the middle, the domains a balanced star around it; in the mind map every level on its ring
+  host.d3Force('orbit', orbitForce(layout))
+  // only the parts are pulled gently to the middle: the rest have places of their own
+  const middle = (n: ViewNode) => (n.level === 'part' ? 0.06 : 0)
+  host.d3Force(
+    'x',
+    forceX<ViewNode>(0).strength((n: ViewNode) => middle(n) * stretch),
+  )
+  host.d3Force(
+    'y',
+    forceY<ViewNode>(0).strength((n: ViewNode) => middle(n) / stretch),
+  )
   host.d3Force('z', dimensions === 3 ? forceZ<ViewNode>(0).strength(0.1) : null)
 }

@@ -16,6 +16,7 @@ How the site's look is themed: where each colour and size token is named and val
 - **The active theme:** each name in `registry.ts` has a folder in `src/themes/`; `ACTIVE_THEME` is the one the site shows and `src/app/(frontend)/globals.css` imports its `theme.css` (`registry.test.ts` checks they agree). What tokens cannot express is a theme option with defaults in `options.ts` (decision 0012).
 - **Fonts:** Poppins is defined once in `fonts.ts` (`next/font/local`) over the files in `fonts/` (SIL OFL 1.1), latin preloaded and latin-ext loaded only when a page needs a letter the first lacks; the Storybook showcase declares the same faces (`.storybook/fonts.css`, kept equal by `.storybook/fonts.test.ts`).
 - **Chart colours:** `chart-1` to `chart-6`, a warm set (`chart-warm-1` to `-6`, used inside `data-chart-palette="warm"`) and a seven-step ramp for breakdowns (`chart-ramp-1` to `-7`); the [charts](../ui/chart/README.md) draw with them.
+- **The system map's surface:** `map-surface`, `map-glow`, `map-panel`, `map-accent` and `map-accent-strong` (`base`, set once) are the developer site's map, a dark blue surface in every theme; its own stylesheet maps the kit's tokens onto them inside the map (#1463). Their contrast is checked by the map's tests (`developer/app/map/palette.contrast.test.ts`), not by `CONTRAST_PAIRS`.
 - **Used by:** the [UI kit](../ui/README.md); rich-text colours (`tailwind.config.mjs`) are token variables too, so a theme recolours posts ([rich text](../richtext/README.md)).
 - **Libraries doing real work:** Tailwind CSS (tokens map to its classes), `next/font`.
 
@@ -33,7 +34,7 @@ How the site's look is themed: where each colour and size token is named and val
 
 ## Rules and the tests that protect them
 
-- **Every theme sets every token,** in light and dark when the token is marked `both` (`diagram-marker`, `radius`, `type-fine` and `type-list-row` are `base`, set once); dark inherits a light token it leaves out (`tokens.ts`, `themeFile.ts`; `themes.test.ts`).
+- **Every theme sets every token,** in light and dark when the token is marked `both` (`diagram-marker`, the `map-` tokens, `radius`, `type-fine` and `type-list-row` are `base`, set once); dark inherits a light token it leaves out (`tokens.ts`, `themeFile.ts`; `themes.test.ts`).
 - **Contrast is checked in both modes:** text pairs 4.5:1, chart marks and control borders 3:1, tinted and scrim backgrounds included; the pale breakdown steps sit outside the 3:1 pairs and carry a thin outline and their amount as text (`CHART_PAIRS` in `tokens.ts`, #659, #866; `themes.test.ts`).
 - **Tones:** `info` is blue, work that is open is green (`success`), done is purple (`done`), each with a `-strong` text colour; orange text is `accent-strong`, since the plain accent is too light to read (`tokens.ts`, #818, #946, #1118; `themes.test.ts`).
 - **Text over a photo stays readable:** a title band's photo is faded by `BAND_PHOTO_ALPHA` and `BAND_SCRIM_ALPHA` and the glass panel is darkened by `GLASS_SCRIM_ALPHA`, so the title passes WCAG AA over a black or a white photo and glass text over a bright gray (#1024, #1278; `themes.test.ts`, `src/platform/ui/GlassPanel.test.tsx`).
