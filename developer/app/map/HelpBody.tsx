@@ -8,7 +8,8 @@ export function HelpBody() {
         <li>
           The map opens on one node, the whole site. Click it to see its domains, a domain to see
           its areas, and an area to see its parts. Click an open node again to close it; the
-          breadcrumb at the top shows where you are.
+          breadcrumb at the top shows where you are. A dashed ring means there is more inside; an
+          open area spreads its groups around it, each named.
         </li>
         <li>
           Click anything to see its details: what it is, its size, what it uses and what uses it,
@@ -25,6 +26,7 @@ export function HelpBody() {
         </li>
         <li>
           Organic lets the map settle by itself; Mind map puts each level on a ring around the root.
+          The map follows your device’s light or dark setting.
         </li>
         <li>
           Click a domain chip to hide or show that domain; Shift-click a domain chip to show it
