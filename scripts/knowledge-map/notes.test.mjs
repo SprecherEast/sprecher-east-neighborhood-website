@@ -1,7 +1,7 @@
 import fs from 'node:fs'
-import { describe, expect, it } from 'vitest'
+import { issuesIn, describe, expect, it } from 'vitest'
 
-import { bulletsOf, linkedPaths, readNote, resolveToken } from './notes.mjs'
+import { bulletsOf, issuesIn, linkedPaths, readNote, resolveToken } from './notes.mjs'
 
 const schema = JSON.parse(fs.readFileSync('docs/knowledge/note-schema.json', 'utf8'))
 
@@ -151,5 +151,13 @@ describe('readNote', () => {
       relationships: [],
       watchOuts: [],
     })
+  })
+})
+
+describe('issuesIn', () => {
+  it('finds the issues a note cites, once each and in order, but not a link anchor or a colour', () => {
+    expect(
+      issuesIn('Decided in #1463 and #12; see #1463 again. [x](a.md#intro) &#123; #ff00ff'),
+    ).toEqual([12, 1463])
   })
 })

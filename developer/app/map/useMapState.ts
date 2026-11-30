@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { buildClusters } from './clusters'
 import { focusOf, legendVocabulary } from './focus'
-import { defaultLayers, reveal } from './mapState'
+import { buildHierarchy } from './domains'
+import { defaultLayers } from './mapState'
 import type { MapViewHandle } from './MapView.client'
 import { buildModel } from './model'
 import { routeFocus } from './routeFocus'
@@ -13,12 +14,15 @@ import type { MapGraph } from './types'
 import { DESKTOP_QUERY, REDUCED_MOTION_QUERY, WIDE_QUERY, useMediaQuery } from './useMediaQuery'
 import { usePalette } from './usePalette'
 import { useTrace } from './useTrace'
-import { buildView, partId } from './view'
+import { aroundSelection } from './reveal'
+import { useDrill } from './useDrill'
+import { buildView, partId, type ViewNode } from './view'
+
+/** How the map is laid out: by the forces alone, or as a mind map in rings around the root. */
+export type Layout = 'organic' | 'mind'
 
 export const EDITOR_KEY = 'sprecher-east-map-editor-folder'
 export type Dimension = '2d' | '3d'
-
-const empty = <T>() => new Set<T>()
 
 /** The theme's chart colours the areas' colours are spread from. */
 const AREA_BASES = ['chart-1', 'chart-2', 'chart-3', 'chart-4', 'chart-5', 'chart-6'] as const
@@ -27,6 +31,8 @@ const AREA_BASES = ['chart-1', 'chart-2', 'chart-3', 'chart-4', 'chart-5', 'char
 export function useMapState(graph: MapGraph) {
   const model = useMemo(() => buildModel(graph), [graph])
   const clusters = useMemo(() => buildClusters(model), [model])
+  const tree = useMemo(() => buildHierarchy(model, clusters), [model, clusters])
+  const drill = useDrill(clusters, tree)
   const styles = useMemo(() => buildStyles(graph.layers.map((l) => l.key)), [graph])
   const layerCounts = useMemo(() => {
     const counts = new Map<string, number>()
@@ -36,10 +42,10 @@ export function useMapState(graph: MapGraph) {
 
   const [dimension, setDimension] = useState<Dimension>('2d')
   const [layersOn, setLayersOn] = useState<ReadonlySet<string>>(() => defaultLayers(model))
-  const [hidden, setHidden] = useState<ReadonlySet<string>>(empty)
-  // opens on the overview: one node per area, so the story reads at a glance
-  const [open, setOpen] = useState<ReadonlySet<string>>(empty)
+  const [layout, setLayout] = useState<Layout>('organic')
   const [selected, setSelected] = useState(-1)
+  // the root, a domain or an area picked for its details (a part is `selected`)
+  const [picked, setPicked] = useState<string | null>(null)
   const [hovered, setHovered] = useState<string | null>(null)
   const [pinnedCount, setPinnedCount] = useState(0)
   const [keepDropped, setKeepDropped] = useState(false)
@@ -58,18 +64,18 @@ export function useMapState(graph: MapGraph) {
   const desktop = useMediaQuery(DESKTOP_QUERY)
   const wide = useMediaQuery(WIDE_QUERY)
   const reducedMotion = useMediaQuery(REDUCED_MOTION_QUERY)
-  const palette = usePalette()
-  // the areas' colours, as distinct as the theme allows (`spreadColours`), from its own chart colours
+  const palette = usePalette(root)
+  // the domains' colours, as distinct as the theme allows (`spreadColours`), from its own chart colours
   const areaColours = useMemo(
     () =>
       palette
         ? spreadColours(
             AREA_BASES.map((t) => palette.tokens[t]),
-            clusters.list.length,
+            tree.domains.length,
             palette.background,
           )
         : [],
-    [palette, clusters],
+    [palette, tree],
   )
 
   useEffect(() => {
@@ -83,18 +89,30 @@ export function useMapState(graph: MapGraph) {
   }, [])
 
   const results = useMemo(() => searchNodes(model, query), [model, query])
+  const { rootOpen, modulesOpen, open, hidden, reveal, showPart } = drill
+  const extra = useMemo(() => {
+    const around = aroundSelection(model, selected, reveal)
+    if (selected >= 0) around.add(selected)
+    return around
+  }, [model, selected, reveal])
   const shown = useMemo(
-    () => buildView(model, clusters, { open, hidden, layersOn }),
-    [model, clusters, open, hidden, layersOn],
+    () =>
+      buildView(model, clusters, tree, {
+        rootOpen,
+        modulesOpen,
+        open,
+        hidden,
+        layersOn,
+        reveal,
+        extra,
+      }),
+    [model, clusters, tree, rootOpen, modulesOpen, open, hidden, layersOn, reveal, extra],
   )
 
   // functional updates, so several parts revealed at once (a traced path) all stay revealed
   const show = useCallback(
-    (part: number) => {
-      setOpen((prev) => reveal(clusters, part, prev, empty()).open)
-      setHidden((prev) => reveal(clusters, part, empty(), prev).hidden)
-    },
-    [clusters],
+    (part: number) => showPart(clusters.clusterOf[part]),
+    [clusters, showPart],
   )
   const trace = useTrace(model, say, show)
 
@@ -103,6 +121,7 @@ export function useMapState(graph: MapGraph) {
       if (part >= 0) {
         show(part)
         setDetailsOpen(true)
+        setPicked(null)
         trace.picked(part)
       }
       setSelected(part)
@@ -110,28 +129,33 @@ export function useMapState(graph: MapGraph) {
     [show, trace],
   )
 
-  const toggleCluster = useCallback((key: string) => {
-    setOpen((prev) => {
-      const next = new Set(prev)
-      if (!next.delete(key)) next.add(key)
-      return next
-    })
-  }, [])
+  /** A click on a node: a part is selected; the root, a domain or an area opens or closes and shows its details. */
+  const pickNode = useCallback(
+    (node: Pick<ViewNode, 'id' | 'level' | 'part' | 'module' | 'cluster'>) => {
+      if (node.part >= 0) return select(node.part)
+      drill.toggleNode(node)
+      setSelected(-1)
+      setPicked(node.id)
+      setDetailsOpen(true)
+    },
+    [select, drill],
+  )
 
   const closeAll = useCallback(() => {
-    setOpen(empty())
+    drill.collapseAll()
     setSelected(-1)
-  }, [])
+    setPicked(null)
+  }, [drill])
 
-  const selectedId = selected >= 0 ? partId(selected) : null
+  const selectedId = selected >= 0 ? partId(selected) : picked
   // a hover counts only while its node is drawn: an area that has just opened is gone from under the pointer
   const hoveredShown = hovered && shown.nodes.some((n) => n.id === hovered) ? hovered : null
   const focus = useMemo(
     () =>
       trace.route
-        ? routeFocus(clusters, shown.links, trace.route, open)
+        ? routeFocus(clusters, shown.links, trace.route, new Set(shown.nodes.map((n) => n.id)))
         : focusOf(shown.links, selectedId ?? hoveredShown),
-    [trace.route, clusters, shown.links, open, selectedId, hoveredShown],
+    [trace.route, clusters, shown, selectedId, hoveredShown],
   )
   const vocabulary = useMemo(
     () => legendVocabulary(shown.nodes, shown.links, focus, open),
@@ -140,6 +164,7 @@ export function useMapState(graph: MapGraph) {
 
   const clearAll = useCallback(() => {
     setSelected(-1)
+    setPicked(null)
     trace.clear()
     setQuery('')
     setHelpOpen(false)
@@ -154,6 +179,13 @@ export function useMapState(graph: MapGraph) {
   return {
     model,
     clusters,
+    tree,
+    drill,
+    layout,
+    setLayout,
+    picked,
+    setPicked,
+    pickNode,
     styles,
     layerCounts,
     dimension,
@@ -161,10 +193,7 @@ export function useMapState(graph: MapGraph) {
     layersOn,
     setLayersOn,
     hidden,
-    setHidden,
     open,
-    setOpen,
-    toggleCluster,
     closeAll,
     selected,
     selectedId,

@@ -3,13 +3,14 @@ export type Shortcut = { keys: string; does: string }
 
 export const SHORTCUTS: readonly Shortcut[] = [
   { keys: '/', does: 'Find a part (jumps to the search box)' },
-  { keys: 'F', does: 'Fit the whole map in the window' },
-  { keys: 'E', does: 'Open every area' },
-  { keys: 'C', does: 'Close every area, back to the overview' },
+  { keys: 'F', does: 'Fit view: everything drawn, in the window' },
+  { keys: 'E', does: 'Expand all: every domain with its areas' },
+  { keys: 'C', does: 'Collapse: back to the domains' },
+  { keys: 'L', does: 'Switch the layout between organic and mind map' },
   { keys: 'D', does: 'Switch between the flat (2D) and the depth (3D) view' },
   { keys: 'T', does: 'Trace a path: from the selected part to the next one you pick' },
   { keys: 'U', does: 'Unpin every part you moved' },
-  { keys: 'Shift + F', does: 'Full screen' },
+  { keys: 'Z', does: 'Full screen' },
   { keys: '+  and  −', does: 'Zoom in and out' },
   { keys: 'Arrow keys', does: 'Pan the view' },
   { keys: 'Enter', does: 'In the search box, go to the first result' },
@@ -27,6 +28,7 @@ export type ShortcutAction =
   | 'trace'
   | 'unpin'
   | 'fullscreen'
+  | 'layout'
   | 'zoom-in'
   | 'zoom-out'
   | 'escape'
@@ -47,8 +49,10 @@ export function actionFor(event: {
   if (key === '+' || key === '=') return 'zoom-in'
   if (key === '-' || key === '_') return 'zoom-out'
   const letter = key.length === 1 ? key.toLowerCase() : ''
-  if (letter === 'f') return event.shiftKey ? 'fullscreen' : 'fit'
   const byLetter: Record<string, ShortcutAction> = {
+    f: 'fit',
+    z: 'fullscreen',
+    l: 'layout',
     e: 'expand',
     c: 'collapse',
     d: 'dimension',

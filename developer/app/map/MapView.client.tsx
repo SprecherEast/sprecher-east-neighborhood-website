@@ -14,7 +14,8 @@ import type { Styles } from './style'
 import { useCamera } from './useCamera'
 import { useIdle } from './useIdle'
 import type { Dimension } from './useMapState'
-import { carryPositions, type View, type ViewNode } from './view'
+import { carryPositions } from './carry'
+import type { View, ViewNode } from './view'
 
 // The graph needs the browser (a canvas, the window), so it is drawn on the client only; the 3D one, with
 // three.js, is fetched only when the reader picks 3D
@@ -23,8 +24,8 @@ const Graph3D = dynamic(() => import('./Graph3D.client'), { ssr: false })
 
 export type MapViewHandle = {
   fit: () => void
-  /** Frames one open area */
-  frameCluster: (key: string) => void
+  /** Frames one node (a view node id) with its neighbours */
+  center: (id: string) => void
   zoomBy: (factor: number) => void
   panBy: (dx: number, dy: number) => void
   unpinAll: () => void
@@ -39,6 +40,7 @@ export type MapViewProps = {
   areas: readonly string[]
   view: View
   dimension: Dimension
+  layout: 'organic' | 'mind'
   styles: Styles
   focus: Focus | null
   selectedId: string | null
@@ -120,12 +122,14 @@ export function MapView(props: MapViewProps) {
   useEffect(() => {
     if (size.width > 0) onResize()
   }, [size, onResize])
-  const shownIn = useRef(props.dimension)
+  // the view or the layout changed: the camera frames the new one once it has spread
+  const shownIn = useRef(`${props.dimension}|${props.layout}`)
   useEffect(() => {
-    if (shownIn.current === props.dimension) return
-    shownIn.current = props.dimension
+    const now = `${props.dimension}|${props.layout}`
+    if (shownIn.current === now) return
+    shownIn.current = now
     reframe()
-  }, [props.dimension, reframe])
+  }, [props.dimension, props.layout, reframe])
 
   const onPinnedCount = useRef(props.onPinnedCount)
   onPinnedCount.current = props.onPinnedCount
@@ -133,7 +137,7 @@ export function MapView(props: MapViewProps) {
     ref,
     () => ({
       fit: camera.fitAll,
-      frameCluster: camera.frameCluster,
+      center: camera.center,
       zoomBy: (f) => graph.current?.zoomBy(f, motion ? 300 : 0),
       panBy: (dx, dy) => graph.current?.panBy(dx, dy, motion ? 200 : 0),
       unpinAll: () => {
@@ -141,7 +145,7 @@ export function MapView(props: MapViewProps) {
         onPinnedCount.current(0)
       },
     }),
-    [camera.fitAll, camera.frameCluster, motion],
+    [camera.fitAll, camera.center, motion],
   )
 
   // the "Mapping…" note goes once the first layout has spread and been framed
@@ -176,6 +180,7 @@ export function MapView(props: MapViewProps) {
         particles: idle.particles,
         motion,
         keepDropped: props.keepDropped,
+        layout: props.layout,
         onNodeClick: (node) => {
           gate.current.clicked()
           setHover(null)

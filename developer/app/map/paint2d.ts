@@ -18,29 +18,12 @@ export type Look = {
 /** A faded node keeps a tenth of its strength, so the shape of the map stays readable behind a focus. */
 export const FADED = 0.1
 
-const shades = new Map<string, { light: string; deep: string }>()
-
-/** The light and the shadow side of a sphere in `colour`, worked out once per colour. */
-function shadesOf(colour: string, palette: Palette) {
-  // the shadow side darkens toward the theme's darkest colour: the page in a dark theme, the text in a light one
-  const shadow = palette.dark ? palette.background : palette.foreground
-  const key = `${colour}|${palette.highlight}|${shadow}`
-  let known = shades.get(key)
-  if (!known) {
-    known = {
-      light: mixColours(colour, palette.highlight, 0.6),
-      deep: mixColours(colour, shadow, 0.35),
-    }
-    shades.set(key, known)
-  }
-  return known
-}
-
-/** A closed cluster in its area's colour, a part in its kind's. */
+/** The colour a node glows in: the root in the theme's light, an endpoint or a table in its kind's, the rest in its domain's. */
 export function nodeColour(node: ViewNode, look: Pick<Look, 'palette' | 'areas'>): string {
-  return node.part < 0
-    ? look.areas[node.tone % look.areas.length]
-    : kindColour(kindByKey(node.kind), look.palette)
+  if (node.level === 'root') return look.palette.highlight
+  if (node.level === 'part' && (node.kind === 'api' || node.kind === 'data'))
+    return kindColour(kindByKey(node.kind), look.palette)
+  return look.areas[node.tone % Math.max(1, look.areas.length)] ?? look.palette.primary
 }
 
 const circle = (ctx: CanvasRenderingContext2D, x: number, y: number, r: number) => {
@@ -52,8 +35,10 @@ const circle = (ctx: CanvasRenderingContext2D, x: number, y: number, r: number) 
 export const FADED_DOT_PX = 3.5
 
 /**
- * Draws one node: a soft glow, a glossy sphere lit from the upper left, and the marks of a cluster or a selection.
- * A faded one is a small dot of its colour, so the shape of the map stays without blotches behind a focus.
+ * Draws one node as a bright dot of light: a wide soft glow, a core that whitens toward its middle, and the marks
+ * of its level. The root, a domain and an area are rings round their core, dashed while collapsed, with a badge
+ * counting what they hold; a part with watch-outs carries a small warning dot; the selected node a ring of light.
+ * A faded one is a small dim dot, so the shape of the map stays without blotches behind a focus.
  */
 export function drawNode(ctx: CanvasRenderingContext2D, node: ViewNode, k: number, look: Look) {
   const { palette, focus, selected } = look
@@ -62,60 +47,101 @@ export function drawNode(ctx: CanvasRenderingContext2D, node: ViewNode, k: numbe
   const r = node.radius
   const colour = nodeColour(node, look)
   if (focus && !focus.nodes.has(node.id)) {
-    ctx.fillStyle = withAlpha(colour, FADED * 2.5)
+    ctx.fillStyle = withAlpha(colour, FADED * 3)
     circle(ctx, x, y, Math.min(r, FADED_DOT_PX / k))
     ctx.fill()
     return
   }
-  if (node.part < 0 || focus) {
-    const glow = ctx.createRadialGradient(x, y, r * 0.6, x, y, r * 2.1)
-    glow.addColorStop(0, withAlpha(colour, palette.dark ? 0.4 : 0.25))
-    glow.addColorStop(1, withAlpha(colour, 0))
-    ctx.fillStyle = glow
-    circle(ctx, x, y, r * 2.1)
-    ctx.fill()
-  }
-  const { light, deep } = shadesOf(colour, palette)
-  const body = ctx.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r)
-  body.addColorStop(0, light)
-  body.addColorStop(0.45, colour)
-  body.addColorStop(1, deep)
-  ctx.fillStyle = body
-  circle(ctx, x, y, r)
+  const glow = ctx.createRadialGradient(x, y, r * 0.3, x, y, r * 3.2)
+  glow.addColorStop(0, withAlpha(colour, 0.55))
+  glow.addColorStop(1, withAlpha(colour, 0))
+  ctx.fillStyle = glow
+  circle(ctx, x, y, r * 3.2)
   ctx.fill()
-  if (node.part < 0) {
-    // a closed cluster: a dashed ring says there is more inside
-    ctx.strokeStyle = withAlpha(colour, 0.75)
-    ctx.lineWidth = 1.4 / k
-    ctx.setLineDash([4 / k, 3 / k])
-    circle(ctx, x, y, r + 4 / k + 1.5)
+  const hub = node.level !== 'part'
+  const core = hub ? r * 0.62 : r
+  const body = ctx.createRadialGradient(x - core * 0.25, y - core * 0.3, core * 0.05, x, y, core)
+  body.addColorStop(0, mixColours(colour, palette.highlight, 0.85))
+  body.addColorStop(0.55, mixColours(colour, palette.highlight, 0.25))
+  body.addColorStop(1, colour)
+  ctx.fillStyle = body
+  circle(ctx, x, y, core)
+  ctx.fill()
+  if (hub) {
+    ctx.strokeStyle = withAlpha(mixColours(colour, palette.highlight, 0.3), 0.95)
+    ctx.lineWidth = Math.max(1.2 / k, r * 0.12)
+    if (node.collapsed) ctx.setLineDash([3 / k, 2.5 / k])
+    circle(ctx, x, y, r)
     ctx.stroke()
     ctx.setLineDash([])
   }
+  if (node.collapsed && node.size > 0 && node.level !== 'root')
+    drawBadge(ctx, node, k, colour, palette)
+  if (node.warns) {
+    ctx.fillStyle = palette.warning
+    circle(ctx, x + r * 0.75, y - r * 0.75, Math.max(r * 0.35, 1.8 / k))
+    ctx.fill()
+  }
   if (node.id === selected) {
     ctx.strokeStyle = palette.foreground
-    ctx.lineWidth = 2 / k
-    circle(ctx, x, y, r + 3 / k)
+    ctx.lineWidth = 1.6 / k
+    circle(ctx, x, y, r + 3.5 / k)
     ctx.stroke()
   }
 }
 
+/** The count a collapsed node holds, on a small disc at its upper right. */
+function drawBadge(
+  ctx: CanvasRenderingContext2D,
+  node: ViewNode,
+  k: number,
+  colour: string,
+  palette: Palette,
+) {
+  const text = String(node.size)
+  const size = 8.5 / k
+  const rx = Math.max(size * 0.95, (text.length * size * 0.62 + size * 0.7) / 2)
+  const cx = (node.x ?? 0) + node.radius * 0.8
+  const cy = (node.y ?? 0) - node.radius * 0.8
+  ctx.fillStyle = palette.background
+  ctx.strokeStyle = colour
+  ctx.lineWidth = 1 / k
+  ctx.beginPath()
+  ctx.roundRect(cx - rx, cy - size * 0.95, rx * 2, size * 1.9, size * 0.95)
+  ctx.fill()
+  ctx.stroke()
+  ctx.fillStyle = palette.foreground
+  ctx.font = `700 ${size}px ${palette.font}`
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.fillText(text, cx, cy + size * 0.05)
+}
+
 /** The size of a name on screen, in CSS pixels, whatever the zoom. */
-export const FONT_PX = { cluster: 13, part: 11.5, group: 11 }
+export const FONT_PX = { root: 15, module: 14, cluster: 12.5, part: 11, group: 10.5 }
 
-/** The text of a node's name: a cluster says how many parts it holds. */
+/** The size of a node's name on screen, by its level. */
+export const fontPx = (node: ViewNode) => FONT_PX[node.level]
+
+/** The longest a part's name runs on the map before it is cut with an ellipsis (a rule's name is a sentence). */
+export const NAME_CHARS = 30
+
+/** The text of a node's name: its name alone (a collapsed node's count is on its badge), a long one cut short. */
 export const labelText = (node: ViewNode) =>
-  node.part < 0 ? `${node.label}  ${node.size}` : node.label
+  node.level === 'part' && node.label.length > NAME_CHARS
+    ? `${node.label.slice(0, NAME_CHARS - 1).trimEnd()}…`
+    : node.label
 
-const fontOf = (node: ViewNode, size: number, palette: Palette) =>
-  `${node.part < 0 ? 600 : 500} ${size}px ${palette.font}`
+/** The font of a node's name: bolder for the root, the domains and the areas. */
+export const fontOf = (node: ViewNode, size: number, palette: Palette) =>
+  `${node.level === 'part' ? 500 : 650} ${size}px ${palette.font}`
 
 let measurer: CanvasRenderingContext2D | null = null
 
-/** How wide a node's name pill is on screen, in CSS pixels, so the camera can keep room for it. */
+/** How wide a node's name is on screen, in CSS pixels, so the camera can keep room for it. */
 export function labelWidthPx(node: ViewNode, palette: Palette): number {
   measurer ??= document.createElement('canvas').getContext('2d')
-  const size = node.part < 0 ? FONT_PX.cluster : FONT_PX.part
+  const size = fontPx(node)
   if (!measurer) return labelText(node).length * size * 0.6 + size
   measurer.font = fontOf(node, size, palette)
   return measurer.measureText(labelText(node)).width + size

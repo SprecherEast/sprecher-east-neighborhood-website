@@ -16,7 +16,8 @@ type FramingInput = {
   wide: boolean
   leftOpen: boolean
   detailsOpen: boolean
-  selected: number
+  /** What the details show: a part's id, or the picked root, domain or area; null for nothing */
+  selected: string | null
   rootWidth: number
   root: RefObject<HTMLDivElement | null>
 }
@@ -58,7 +59,7 @@ export function useFraming({
   rootWidth,
   root,
 }: FramingInput) {
-  const details = detailsOpen && selected >= 0
+  const details = detailsOpen && selected !== null
   // below CROWDED_WIDTH the controls fold to their title bar while the details are open (ControlsPanel)
   const controlsFolded = desktop && details && rootWidth < CROWDED_WIDTH
   const sides = reservedSides(

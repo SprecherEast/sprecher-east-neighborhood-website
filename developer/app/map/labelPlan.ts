@@ -1,33 +1,32 @@
 import type { Focus } from './focus'
 import type { ViewNode } from './view'
 
-/** From this zoom on, with nothing in focus, the parts of an open cluster are named too. */
-export const PART_LABEL_ZOOM = 2.4
-
 /**
- * How much a node's name matters, or null when it is not named: the selected part most, then the closed clusters
- * (largest first), then the hubs that head the groups of an open cluster, then the neighbours of the part in
- * focus, then, close up, the other parts of an open cluster. Faded
- * nodes are never named, so names never pile up behind a focus.
+ * How much a node's name matters, or null when it is not named: the selected node most, then the root, the domains
+ * and the areas (largest first), then the hubs that head the groups of an open area, then the neighbours of the
+ * node in focus, then the other parts, where there is room. Faded nodes are never named, so names never pile up
+ * behind a focus.
  */
 export function labelPriority(
   node: ViewNode,
   focus: Focus | null,
   selected: string | null,
-  zoom: number,
 ): number | null {
   if (node.id === selected) return 10_000
   if (focus && !focus.nodes.has(node.id)) return null
-  if (node.part < 0) return 5_000 + node.size
+  if (node.level === 'root') return 9_000
+  if (node.level === 'module') return 8_000
+  if (node.level === 'cluster') return 5_000 + node.size
   if (focus) return 1_000 + node.radius
-  // a group's hub names its group
   if (node.hub) return 3_000 + node.radius
-  return zoom >= PART_LABEL_ZOOM ? 100 + node.radius : null
+  return 100 + node.radius
 }
 
 /**
- * A name that must be shown even with no free room: the selected part, a lit neighbour, and the areas on the
- * overview. While an area is open (`opened`), the other areas' names give way where there is no room.
+ * A name that must be shown even with no free room: the selected node, a lit neighbour of a selected part, the root
+ * and the domains,
+ * and the areas while no area is open (`opened`); once one is, the other areas' names give way where there is no
+ * room.
  */
 export function labelRequired(
   node: ViewNode,
@@ -35,8 +34,10 @@ export function labelRequired(
   selected: string | null,
   opened = false,
 ) {
-  if (node.id === selected || (focus?.nodes.has(node.id) ?? false)) return true
-  return node.part < 0 && !opened && !focus
+  if (node.id === selected) return true
+  // around a selected part every neighbour is named; around an opened hub (an area of many parts) they give way
+  if (focus) return (selected?.startsWith('p') ?? false) && focus.nodes.has(node.id)
+  return node.level === 'root' || node.level === 'module' || (node.level === 'cluster' && !opened)
 }
 
 export type Box = { x: number; y: number; w: number; h: number }

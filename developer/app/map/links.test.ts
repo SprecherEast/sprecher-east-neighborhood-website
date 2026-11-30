@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { FIXTURE_GRAPH, indexIn } from './fixture'
 import { buildModel } from './model'
-import { connections, editorUrl, fieldTarget, githubUrl, groupByLayer, noteNode } from './links'
+import { connections, editorUrl, fieldTarget, githubUrl } from './links'
 
 const repository = { owner: 'Owner', name: 'repo' }
 
@@ -56,53 +56,6 @@ describe('connections', () => {
   })
   it('lists the children of a node', () => {
     expect(connections(model, at('module:news')).children).toEqual([at('collection:posts')])
-  })
-})
-
-describe('noteNode', () => {
-  it('is the node itself for a note, and none when no note describes it', () => {
-    const model = buildModel(FIXTURE_GRAPH)
-    expect(noteNode(model, 0)).toBe(-1)
-  })
-  it('finds the note that documents a node', () => {
-    const graph = {
-      ...FIXTURE_GRAPH,
-      nodes: [
-        ...FIXTURE_GRAPH.nodes,
-        {
-          ...FIXTURE_GRAPH.nodes[0],
-          id: 'note:n',
-          type: 'note',
-          name: 'Events note',
-          path: 'src/n/README.md',
-        },
-      ],
-      edges: [
-        ...FIXTURE_GRAPH.edges,
-        {
-          from: 'note:n',
-          to: 'module:events',
-          type: 'documents',
-          layer: 'docs',
-          count: 1,
-          via: [],
-        },
-      ],
-    }
-    const model = buildModel(graph)
-    expect(model.nodes[noteNode(model, indexIn(model, 'module:events'))].id).toBe('note:n')
-    expect(model.nodes[noteNode(model, indexIn(model, 'note:n'))].id).toBe('note:n')
-  })
-})
-
-describe('groupByLayer', () => {
-  const model = buildModel(FIXTURE_GRAPH)
-  const at = (id: string) => indexIn(model, id)
-  it('groups connections by layer in the graph’s layer order, each sorted by name', () => {
-    const c = connections(model, at('screen:/events'))
-    const groups = groupByLayer(model, c.uses)
-    expect(groups.map((g) => g.layer)).toEqual(['code'])
-    expect(groups[0].items.map((i) => model.nodes[i.other].name)).toEqual(['events'])
   })
 })
 

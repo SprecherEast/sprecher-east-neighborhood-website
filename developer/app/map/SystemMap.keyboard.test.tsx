@@ -14,27 +14,44 @@ describe('the keyboard', () => {
   it('moves the focus to the search box at once on /, so the next key typed lands in it', () => {
     show()
     fireEvent.keyDown(window, { key: '/' })
-    expect(document.activeElement).toBe(screen.getByRole('searchbox', { name: /Find a part/ }))
+    expect(document.activeElement).toBe(screen.getByRole('combobox', { name: /Find a part/ }))
+  })
+
+  it('moves through the search results with the arrow keys, and Enter picks the highlighted one', async () => {
+    show()
+    const user = userEvent.setup()
+    await user.type(screen.getByRole('combobox', { name: /Find a part/ }), 'e')
+    const options = within(screen.getByRole('listbox', { name: 'Search results' })).getAllByRole(
+      'option',
+    )
+    expect(options[0].getAttribute('aria-selected')).toBe('true')
+    await user.keyboard('{ArrowDown}')
+    expect(options[1].getAttribute('aria-selected')).toBe('true')
+    const name = options[1].querySelector('span span')?.textContent ?? ''
+    await user.keyboard('{Enter}')
+    expect(
+      within(screen.getByRole('region', { name: 'Details' })).getByRole('heading', { name }),
+    ).toBeTruthy()
   })
 
   it('lets Enter and Space press a focused control, as a keyboard user expects', async () => {
     show()
     const user = userEvent.setup()
-    const events = screen.getByRole('switch', { name: /Events/ })
-    events.focus()
+    const code = screen.getByRole('switch', { name: /Code dependencies/ })
+    code.focus()
     await user.keyboard('{Enter}')
-    expect(events.getAttribute('aria-checked')).toBe('false')
+    expect(code.getAttribute('aria-checked')).toBe('false')
     await user.keyboard(' ')
-    expect(events.getAttribute('aria-checked')).toBe('true')
-    const only = screen.getByRole('button', { name: 'Show only News' })
-    only.focus()
+    expect(code.getAttribute('aria-checked')).toBe('true')
+    const chip = screen.getByRole('button', { name: 'Site features' })
+    chip.focus()
     await user.keyboard('{Enter}')
-    expect(screen.getByText(/1 area shown of/)).toBeTruthy()
+    expect(chip.getAttribute('aria-pressed')).toBe('false')
   })
 
   it('never cancels Enter, Space or an arrow on a focused control', () => {
     show()
-    const button = screen.getByRole('button', { name: 'Show only News' })
+    const button = screen.getByRole('button', { name: 'Site features' })
     for (const key of ['Enter', ' ', 'ArrowDown']) {
       const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
       button.dispatchEvent(event)
@@ -44,7 +61,7 @@ describe('the keyboard', () => {
 
   it('still runs a letter shortcut while a control has the focus', async () => {
     show()
-    const button = screen.getByRole('button', { name: 'Show only News' })
+    const button = screen.getByRole('button', { name: 'Site features' })
     const event = new KeyboardEvent('keydown', { key: '?', bubbles: true, cancelable: true })
     button.dispatchEvent(event)
     expect(event.defaultPrevented).toBe(true)
@@ -62,9 +79,9 @@ describe('the panels', () => {
 describe('the details panel', () => {
   async function pick() {
     const user = userEvent.setup()
-    await user.type(screen.getByRole('searchbox', { name: /Find a part/ }), 'venue')
+    await user.type(screen.getByRole('combobox', { name: /Find a part/ }), 'venue')
     await user.click(
-      within(screen.getByRole('list', { name: 'Search results' })).getAllByRole('button')[0],
+      within(screen.getByRole('listbox', { name: 'Search results' })).getAllByRole('option')[0],
     )
     return user
   }

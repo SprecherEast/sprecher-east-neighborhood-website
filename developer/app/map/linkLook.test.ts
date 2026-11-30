@@ -22,10 +22,24 @@ const input = (over: Partial<LinkLookInput> = {}): LinkLookInput => ({
 })
 
 describe('the look of a line', () => {
-  it('is strong when lit, nearly gone behind a focus, and faint at rest', () => {
+  it('is strong when lit, dim behind a focus, and quieter at rest', () => {
     expect(linkColour(link, input())).toBe('#336699')
-    expect(linkColour(other, input())).toContain('0.05')
-    expect(linkColour(other, input({ focus: null }))).toContain('0.22')
+    expect(linkColour(other, input())).toContain('0.1)')
+    expect(linkColour(other, input({ focus: null }))).toContain('0.38')
+  })
+
+  it('draws a line of the drill-down in the colour of what it opens, bright, thickest from the root', () => {
+    const domain = {
+      ...other,
+      tree: true,
+      source: { level: 'root' },
+      target: { tone: 1 },
+    } as unknown as typeof other
+    const area = { ...domain, source: { level: 'module' } } as unknown as typeof other
+    expect(linkColour(domain, input({ focus: null, areas: ['#000000', '#ff0000'] }))).toBe(
+      'rgba(255, 0, 0, 0.85)',
+    )
+    expect(linkWidth(domain, null)).toBeGreaterThan(linkWidth(area, null))
   })
 
   it('grows with how many relationships it stands for, and when lit', () => {

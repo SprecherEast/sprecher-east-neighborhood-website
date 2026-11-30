@@ -80,9 +80,12 @@ export function resolvePalette(
   }
 }
 
-/** The palette of the page in the browser: custom properties from `<html>`, colours normalised by a canvas. */
-export function readPagePalette(): Palette {
-  const style = getComputedStyle(document.documentElement)
+/**
+ * The palette in the browser: custom properties as `element` sees them (the map draws in the theme's dark colours,
+ * set on its own root), colours normalised by a canvas.
+ */
+export function readPagePalette(element: Element = document.documentElement): Palette {
+  const style = getComputedStyle(element)
   const probe = document.createElement('canvas').getContext('2d')
   if (!probe) throw new Error('A canvas is needed to read the page colours')
   const normalize = (css: string) => {

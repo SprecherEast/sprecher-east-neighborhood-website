@@ -16,12 +16,15 @@ vi.mock('next/dynamic', () => import('./graphStandIn'))
 installMapEnvironment()
 
 const drawn = () => within(screen.getByRole('list', { name: 'Drawn nodes', hidden: true }))
+const node = (name: string) => drawn().getByRole('button', { name, hidden: true })
 const search = async (user: ReturnType<typeof userEvent.setup>, text: string) => {
-  await user.type(screen.getByRole('searchbox', { name: /Find a part/ }), text)
+  await user.type(screen.getByRole('combobox', { name: /Find a part/ }), text)
   await user.click(
-    within(screen.getByRole('list', { name: 'Search results' })).getAllByRole('button')[0],
+    within(screen.getByRole('listbox', { name: 'Search results' })).getAllByRole('option')[0],
   )
 }
+const details = () => screen.getByRole('region', { name: 'Details' })
+const section = (name: string) => within(details()).getByRole('region', { name })
 
 describe('the system map page', () => {
   it('says what it was built from and the command that rebuilds it', () => {
@@ -30,75 +33,97 @@ describe('the system map page', () => {
     expect(screen.getByText('npm run developer:build')).toBeTruthy()
   })
 
-  it('has a switch for every relationship layer and every area, all on as the map opens', () => {
+  it('has a switch for every relationship layer, the tables and the endpoints, and a chip per domain', () => {
     show()
     const layers = screen
       .getByRole('heading', { name: 'Relationships' })
       .closest('section') as HTMLElement
-    expect(within(layers).getAllByRole('switch')).toHaveLength(FIXTURE_GRAPH.layers.length)
-    const areas = screen.getByRole('heading', { name: 'Areas' }).closest('section') as HTMLElement
-    const switches = within(areas).getAllByRole('switch')
-    expect(switches).toHaveLength(3)
-    expect(switches.every((s) => s.getAttribute('aria-checked') === 'true')).toBe(true)
+    expect(
+      within(layers).getAllByRole('switch', { name: /Database tables|API endpoints/ }),
+    ).toHaveLength(2)
+    expect(within(layers).getAllByRole('switch')).toHaveLength(FIXTURE_GRAPH.layers.length + 4)
+    const domains = screen
+      .getByRole('heading', { name: /Domains/ })
+      .closest('section') as HTMLElement
+    expect(
+      within(domains)
+        .getAllByRole('button')
+        .map((b) => b.textContent),
+    ).toEqual(['Site features', 'Libraries and jobs'])
   })
 
-  it('opens on one node per area, and a click on an area opens it in place', async () => {
+  it('drills down from the root to the domains, an area and its parts, with the way shown in the breadcrumb', async () => {
     show()
     const user = userEvent.setup()
-    expect(screen.getByText(/3 areas shown of 8 parts/)).toBeTruthy()
-    await user.click(drawn().getByRole('button', { name: 'Events', hidden: true }))
-    expect(drawn().getByRole('button', { name: 'venues', hidden: true })).toBeTruthy()
-    expect(screen.getByText(/2 areas and 4 parts shown/)).toBeTruthy()
-    await user.click(screen.getByRole('button', { name: 'All areas' }))
-    expect(screen.getByText(/3 areas shown of 8 parts/)).toBeTruthy()
+    expect(
+      drawn()
+        .getAllByRole('button', { hidden: true })
+        .map((b) => b.textContent),
+    ).toEqual(['Sprecher East'])
+    await user.click(node('Sprecher East'))
+    expect(node('Site features')).toBeTruthy()
+    expect(within(section('Domains')).getByRole('button', { name: /Site features/ })).toBeTruthy()
+    await user.click(node('Site features'))
+    expect(node('Events')).toBeTruthy()
+    expect(within(section('Areas')).getAllByRole('button')).toHaveLength(2)
+    await user.click(node('Events'))
+    expect(node('/events')).toBeTruthy()
+    expect(within(section('Parts')).getByRole('button', { name: /\/events/ })).toBeTruthy()
+    const crumbs = screen.getByRole('navigation', { name: 'Where you are on the map' })
+    expect(
+      within(crumbs)
+        .getAllByRole('button')
+        .map((b) => b.textContent),
+    ).toEqual(['Sprecher East', 'Site features', 'Events'])
   })
 
-  it('opens and closes every area at once', async () => {
+  it('expands every domain at once, and collapses back to the domains', async () => {
     show()
     const user = userEvent.setup()
-    await user.click(screen.getByRole('button', { name: 'Open all' }))
-    expect(screen.getByText(/8 parts shown/)).toBeTruthy()
-    await user.click(screen.getByRole('button', { name: 'Close all' }))
-    expect(screen.getByText(/3 areas shown/)).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: /^Expand all/ }))
+    expect(node('Events')).toBeTruthy()
+    expect(node('Other parts')).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: /^Collapse/ }))
+    expect(drawn().queryByRole('button', { name: 'Events', hidden: true })).toBeNull()
+    expect(node('Site features')).toBeTruthy()
   })
 
-  it('turns an area off and back on, and shows one area alone with "Only"', async () => {
+  it('switches a domain off with its chip, and shows one domain alone with Shift-click', async () => {
     show()
     const user = userEvent.setup()
-    await user.click(screen.getByRole('switch', { name: /Events/ }))
-    expect(screen.getByText(/2 areas shown/)).toBeTruthy()
-    await user.click(screen.getByRole('button', { name: 'Show all' }))
-    await user.click(screen.getByRole('button', { name: 'Show only News' }))
-    expect(screen.getByText(/1 area shown of/)).toBeTruthy()
-    expect(screen.getByRole('switch', { name: /Events/ }).getAttribute('aria-checked')).toBe(
-      'false',
-    )
+    await user.click(screen.getByRole('button', { name: /^Expand all/ }))
+    const chip = screen.getByRole('button', { name: 'Libraries and jobs' })
+    await user.click(chip)
+    expect(chip.getAttribute('aria-pressed')).toBe('false')
+    expect(drawn().queryByRole('button', { name: 'Other parts', hidden: true })).toBeNull()
+    await user.click(chip)
+    await user.keyboard('{Shift>}')
+    await user.click(screen.getByRole('button', { name: 'Site features' }))
+    await user.keyboard('{/Shift}')
+    expect(drawn().queryByRole('button', { name: 'Libraries and jobs', hidden: true })).toBeNull()
   })
 
-  it('finds a part by search: picking it opens its area and its details, in tabs', async () => {
+  it('finds a table by search: it is drawn, and its details show what is known, with no empty section', async () => {
     show()
     const user = userEvent.setup()
     await search(user, 'venue')
-    expect(drawn().getByRole('button', { name: 'venues', hidden: true })).toBeTruthy()
-    const details = screen.getByRole('region', { name: 'Details' })
-    expect(within(details).getByRole('heading', { name: 'venues' })).toBeTruthy()
-    for (const tab of ['Overview', /Uses/, /Used by/])
-      expect(within(details).getByRole('tab', { name: tab })).toBeTruthy()
+    expect(node('venues')).toBeTruthy()
+    expect(within(details()).getByRole('heading', { name: 'venues' })).toBeTruthy()
+    expect(within(section('At a glance')).getByText('collection:venues')).toBeTruthy()
+    expect(within(details()).queryByText(/No summary/)).toBeNull()
+    expect(within(details()).queryByRole('region', { name: 'Watch out' })).toBeNull()
   })
 
-  it('lists what a part uses and what uses it on their own tabs', async () => {
+  it('shows a table’s columns with their kinds, and the parts that point at it', async () => {
     show()
     const user = userEvent.setup()
     await search(user, 'events')
-    const details = screen.getByRole('region', { name: 'Details' })
-    await user.click(within(details).getByRole('tab', { name: 'Uses 1' }))
-    expect(within(details).getAllByRole('button', { name: /venues/ }).length).toBeGreaterThan(0)
-    await user.click(within(details).getByRole('tab', { name: 'Used by 2' }))
-    expect(within(details).getAllByRole('button', { name: /posts/ }).length).toBeGreaterThan(0)
-    expect(within(details).getAllByRole('button', { name: /\/events/ }).length).toBeGreaterThan(0)
+    expect(within(section('Fields')).getByText('venue')).toBeTruthy()
+    expect(within(section('Fields')).getByRole('button', { name: /Link 1/ })).toBeTruthy()
+    expect(within(section('Referenced by')).getByRole('button', { name: /posts/ })).toBeTruthy()
   })
 
-  it('shows the twelve most connected neighbours and the rest behind "+N more"', async () => {
+  it('shows the twelve most connected in a list and the rest behind "+N more"', async () => {
     const extra = Array.from({ length: 14 }, (_, i) => `screen:/p${i}`)
     const graph: MapGraph = {
       ...FIXTURE_GRAPH,
@@ -121,11 +146,9 @@ describe('the system map page', () => {
     render(<SystemMap graph={graph} builtAt="2026-01-01" rebuildCommand="x" />)
     const user = userEvent.setup()
     await search(user, 'venue')
-    const details = screen.getByRole('region', { name: 'Details' })
-    await user.click(within(details).getByRole('tab', { name: /Used by/ }))
-    const more = within(details).getByRole('button', { name: /^\+\d+ more$/ })
+    const more = within(section('Used by')).getByRole('button', { name: /^\+\d+ more$/ })
     await user.click(more)
-    expect(within(details).queryByRole('button', { name: /more$/ })).toBeNull()
+    expect(within(section('Used by')).queryByRole('button', { name: /more$/ })).toBeNull()
   })
 
   it('lets the details panel be reduced and closed, and the controls panel closed and brought back', async () => {
@@ -186,12 +209,12 @@ describe('the system map page', () => {
     show()
     fireEvent.keyDown(window, { key: '?', shiftKey: true })
     const dialog = await screen.findByRole('dialog')
-    expect(within(dialog).getByText(/Fit the whole map/)).toBeTruthy()
+    expect(within(dialog).getByText(/Fit view/)).toBeTruthy()
   })
 
   it('does not take the shortcut keys while a search is being typed', async () => {
     show()
-    await userEvent.setup().type(screen.getByRole('searchbox', { name: /Find a part/ }), '?')
+    await userEvent.setup().type(screen.getByRole('combobox', { name: /Find a part/ }), '?')
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 

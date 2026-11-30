@@ -40,7 +40,12 @@ export default function Graph3D(props: GraphProps) {
   useEffect(() => {
     const instance = fg.current
     if (!instance) return
-    configureForces(instance as unknown as ForceHost, 3, props.height / Math.max(1, props.width))
+    configureForces(
+      instance as unknown as ForceHost,
+      3,
+      props.height / Math.max(1, props.width),
+      props.layout,
+    )
     instance.renderer().setPixelRatio(cappedRatio(window.devicePixelRatio))
     setArmed(true)
     // the layout's shape is set once, from the first size
@@ -136,7 +141,13 @@ export default function Graph3D(props: GraphProps) {
     }
   }, [graphRef, declutter])
 
-  const lookInput: LinkLookInput = { palette: look.palette, styles, focus: look.focus, particles }
+  const lookInput: LinkLookInput = {
+    palette: look.palette,
+    styles,
+    focus: look.focus,
+    particles,
+    areas: look.areas,
+  }
   const lit = (link: ViewLink) => look.focus?.links.has(link.key) ?? false
   return (
     <ForceGraph3D<ViewNode, ViewLink>
@@ -153,7 +164,7 @@ export default function Graph3D(props: GraphProps) {
       nodeThreeObject={objectFor}
       linkColor={(link) => linkColour(link, lookInput)}
       linkOpacity={1}
-      linkWidth={(link) => (lit(link) ? 1.1 : 0)}
+      linkWidth={(link) => (lit(link) || link.tree ? 1.1 : 0)}
       linkCurvature={0.14}
       linkDirectionalParticles={(link) => linkParticles(link, lookInput)}
       linkDirectionalParticleSpeed={PARTICLE_SPEED}

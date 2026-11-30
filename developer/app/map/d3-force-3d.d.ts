@@ -24,4 +24,9 @@ declare module 'd3-force-3d' {
   export function forceX<N>(x?: number): PositionForce<N>
   export function forceY<N>(y?: number): PositionForce<N>
   export function forceZ<N>(z?: number): PositionForce<N>
+  export function forceRadial<N>(
+    radius: Accessor<N, number>,
+    x?: number,
+    y?: number,
+  ): PositionForce<N>
 }

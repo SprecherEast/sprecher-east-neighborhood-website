@@ -50,11 +50,18 @@ export default function Graph2D(props: GraphProps) {
   const [armed, setArmed] = useState(false)
   useEffect(() => {
     if (!capped || !fg.current) return
-    configureForces(fg.current as unknown as ForceHost, 2, props.height / Math.max(1, props.width))
+    configureForces(
+      fg.current as unknown as ForceHost,
+      2,
+      props.height / Math.max(1, props.width),
+      props.layout,
+    )
+    if (armed) fg.current.d3ReheatSimulation()
     setArmed(true)
-    // the layout's shape is set once, from the first size; a later resize keeps the layout the reader knows
+    // the layout's shape is set from the size it had when made, or the layout changed; a later resize keeps the
+    // layout the reader knows
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [capped])
+  }, [capped, props.layout])
 
   useEffect(() => {
     graphRef.current = {
@@ -95,7 +102,13 @@ export default function Graph2D(props: GraphProps) {
     }
   }, [graphRef])
 
-  const lookInput: LinkLookInput = { palette: look.palette, styles, focus: look.focus, particles }
+  const lookInput: LinkLookInput = {
+    palette: look.palette,
+    styles,
+    focus: look.focus,
+    particles,
+    areas: look.areas,
+  }
   if (!capped) return null
   return (
     <ForceGraph2D<ViewNode, ViewLink>
@@ -121,7 +134,8 @@ export default function Graph2D(props: GraphProps) {
       linkColor={(link) => linkColour(link, lookInput)}
       linkWidth={(link) => linkWidth(link, look.focus)}
       linkLineDash={(link) => dashPattern(styles.layers[link.layer]?.dash ?? 'solid')}
-      linkCurvature={0.14}
+      // the drill-down's own lines run straight, the relationships curve
+      linkCurvature={(link) => (link.tree ? 0 : 0.2)}
       linkDirectionalParticles={(link) => linkParticles(link, lookInput)}
       linkDirectionalParticleSpeed={PARTICLE_SPEED}
       linkDirectionalParticleWidth={(link) => Math.min(4, 2 + link.count * 0.2)}

@@ -3,18 +3,20 @@ import type { Focus } from './focus'
 import type { Route } from './path'
 import { clusterId, endId, partId, type ViewLink } from './view'
 
-/** A traced path lit like a focus: the nodes it passes through on screen, and the lines between them. */
+/**
+ * A traced path lit like a focus: the nodes it passes through on screen (each part, or its area where the part is
+ * not drawn), and the lines between them.
+ */
 export function routeFocus(
   clusters: Clusters,
   links: readonly ViewLink[],
   route: Route,
-  open: ReadonlySet<string>,
+  drawn: ReadonlySet<string>,
 ): Focus {
   const nodes = new Set(
-    route.nodes.map((part) => {
-      const key = clusters.clusterOf[part]
-      return open.has(key) ? partId(part) : clusterId(key)
-    }),
+    route.nodes.map((part) =>
+      drawn.has(partId(part)) ? partId(part) : clusterId(clusters.clusterOf[part]),
+    ),
   )
   const lit = new Set(
     links

@@ -9,7 +9,7 @@ import {
   type LabelCandidate,
   type Spot,
 } from './labelPlan'
-import { FONT_PX, labelText, type Look } from './paint2d'
+import { FONT_PX, fontOf, fontPx, labelText, type Look } from './paint2d'
 import { withAlpha, type Palette } from './palette'
 import type { ViewNode } from './view'
 
@@ -25,10 +25,10 @@ type Pill = {
   size: number
   spot: Spot
   from?: { x: number; y: number; r: number }
+  /** A group's name, quieter than a node's */
+  quiet?: boolean
 }
 
-const nodeFont = (node: ViewNode, size: number, palette: Palette) =>
-  `${node.part < 0 ? 600 : 500} ${size}px ${palette.font}`
 const groupFont = (size: number, palette: Palette) => `650 ${size}px ${palette.font}`
 const groupText = (g: GroupInfo) => `${g.text.toUpperCase()}  ${g.size}`
 
@@ -44,7 +44,7 @@ function groupSpots(g: GroupInfo, w: number, h: number, gap: number): Spot[] {
 }
 
 /**
- * Every name that matters, on a pill beside its node: below, above, right or left, else a little further out with
+ * Every name that matters, in light text on a soft shadow beside its node: below, above, right or left, else a little further out with
  * a leader line; never over another name or a lit node, every required name shown, and each keeps its side while
  * it stays free (`labelPlan.ts`). In an open area with nothing in focus, each group is named over it, in capitals
  * with its size, after its hub or its kind (`groups.ts`), the largest first where there is room, so a large area
@@ -59,7 +59,8 @@ export function drawLabels(
   const { palette, focus, selected } = look
   const candidates: (LabelCandidate & { make: (spot: Spot) => Pill })[] = []
   const opened = nodes.some((n) => n.part >= 0)
-  const groups = focus ? [] : groupsOf(nodes)
+  // groups are named on an open area, and when it is the area itself that is picked
+  const groups = focus && selected?.startsWith('p') ? [] : groupsOf(nodes)
   const named = new Set(groups.map((g) => `${g.cluster}|${g.key}`))
   const boxes: { id: string; x: number; y: number; w: number; h: number }[] = []
   for (const node of nodes) {
@@ -68,11 +69,11 @@ export function drawLabels(
     // faded nodes never keep a name away
     if (!focus || focus.nodes.has(node.id))
       boxes.push({ id: node.id, x: node.x - r, y: node.y - r, w: r * 2, h: r * 2 })
-    const priority = labelPriority(node, focus, selected, k)
+    const priority = labelPriority(node, focus, selected)
     // a hub's name is its group's, drawn over the group
     if (priority === null || (node.hub && named.has(`${node.cluster}|${node.group}`))) continue
-    const size = (node.part < 0 ? FONT_PX.cluster : FONT_PX.part) / k
-    const font = nodeFont(node, size, palette)
+    const size = fontPx(node) / k
+    const font = fontOf(node, size, palette)
     ctx.font = font
     const text = labelText(node)
     const w = ctx.measureText(text).width + size
@@ -98,7 +99,7 @@ export function drawLabels(
       required: false,
       overNodes: true,
       spots: groupSpots(g, w, size * 1.8, 4 / k),
-      make: (spot) => ({ text, font, size, spot }),
+      make: (spot) => ({ text, font, size, spot, quiet: true }),
     })
   }
   // where names may go, in graph units: the room nothing floats over (else the whole canvas), a margin in
@@ -136,13 +137,15 @@ function drawPill(ctx: CanvasRenderingContext2D, pill: Pill, k: number, palette:
     ctx.lineTo(cx, cy)
     ctx.stroke()
   }
-  ctx.fillStyle = withAlpha(palette.card, 0.86)
-  ctx.beginPath()
-  ctx.roundRect(spot.x, spot.y, spot.w, spot.h, spot.h / 2)
-  ctx.fill()
+  // light text on a soft shadow of the page's darkest colour: readable over lines and glow alike
   ctx.font = pill.font
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
-  ctx.fillStyle = palette.foreground
+  ctx.shadowColor = palette.background
+  ctx.shadowBlur = 6
+  ctx.fillStyle = pill.quiet ? palette.muted : palette.foreground
   ctx.fillText(pill.text, cx, cy)
+  ctx.fillText(pill.text, cx, cy)
+  ctx.shadowBlur = 0
+  ctx.shadowColor = 'transparent'
 }

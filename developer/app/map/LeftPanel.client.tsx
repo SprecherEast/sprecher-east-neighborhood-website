@@ -12,7 +12,8 @@ import { Text } from '@/platform/ui/Text'
 import { Legends } from './Legends.client'
 import { ModulesSection } from './ModulesSection'
 import { StripeSwatch } from './Swatches'
-import type { Dimension, MapState } from './useMapState'
+import { RevealSection } from './RevealSection'
+import type { Dimension, Layout, MapState } from './useMapState'
 import { ViewSection } from './ViewSection'
 import { COARSE_TARGET } from './touch'
 
@@ -20,24 +21,29 @@ const DIMENSIONS: readonly { key: Dimension; label: string }[] = [
   { key: '2d', label: 'Flat (2D)' },
   { key: '3d', label: 'Depth (3D)' },
 ]
+const LAYOUTS: readonly { key: Layout; label: string }[] = [
+  { key: 'organic', label: 'Organic' },
+  { key: 'mind', label: 'Mind map' },
+]
+const SEGMENTS =
+  'mt-2 w-full pointer-coarse:h-[calc(2.75rem+2px)] lg:pointer-coarse:h-[calc(2.75rem+2px)]'
 
 export type LeftPanelProps = {
   m: MapState
   onToggleLayer: (key: string, on: boolean) => void
-  onToggleCluster: (key: string, on: boolean) => void
-  onSoloCluster: (key: string) => void
-  onShowAllClusters: () => void
   onFit: () => void
   onExpandAll: () => void
   onCollapseAll: () => void
   onUnpinAll: () => void
-  onDataView: () => void
   onEditorFolder: (folder: string) => void
   /** The legend sits here where there is no room for it along the bottom */
   legendInPanel: boolean
 }
 
-/** The controls below the search: 2D or 3D, the relationship and area switches, the view buttons and the legend. */
+/**
+ * The controls below the search: the layout (organic or mind map, flat or in depth), the relationship switches with
+ * their line samples, the endpoint and table switches, the domain chips, the view buttons and the legend.
+ */
 export function LeftPanel(props: LeftPanelProps) {
   const { m } = props
   const [editor, setEditor] = useState(m.editorFolder)
@@ -45,14 +51,22 @@ export function LeftPanel(props: LeftPanelProps) {
 
   return (
     <div className="flex flex-col gap-6 px-4 pt-3 pb-4">
-      <section aria-labelledby="map-dimension">
-        <Text variant="label" as="h3" id="map-dimension">
-          View
+      <section aria-labelledby="map-layout">
+        <Text variant="label" as="h3" id="map-layout">
+          Layout
         </Text>
         <SegmentedControl
           size="comfortable"
-          className="mt-2 w-full pointer-coarse:h-[calc(2.75rem+2px)] lg:pointer-coarse:h-[calc(2.75rem+2px)]"
-          labelledBy="map-dimension"
+          className={SEGMENTS}
+          labelledBy="map-layout"
+          options={LAYOUTS}
+          selected={LAYOUTS.findIndex((l) => l.key === m.layout)}
+          onSelect={(i) => m.setLayout(LAYOUTS[i].key)}
+        />
+        <SegmentedControl
+          size="comfortable"
+          className={SEGMENTS}
+          labelledBy="map-layout"
           options={DIMENSIONS}
           selected={DIMENSIONS.findIndex((d) => d.key === m.dimension)}
           onSelect={(i) => m.setDimension(DIMENSIONS[i].key)}
@@ -87,6 +101,7 @@ export function LeftPanel(props: LeftPanelProps) {
             </li>
           ))}
         </ul>
+        <RevealSection m={m} />
       </section>
 
       <ModulesSection {...props} />

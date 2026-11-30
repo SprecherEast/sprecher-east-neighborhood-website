@@ -1,5 +1,3 @@
-import type { Connection } from './links'
-import type { MapModel } from './model'
 import { endId, type ViewLink, type ViewNode } from './view'
 
 /** What stays lit around the node in focus: it, its direct neighbours on screen, and the lines to them. */
@@ -23,25 +21,6 @@ export function focusOf(links: readonly ViewLink[], id: string | null): Focus | 
 
 /** The details list at most this many neighbours each way at first; the rest wait behind "+N more". */
 export const NEIGHBOUR_LIMIT = 12
-
-/**
- * A part's neighbours that way (uses or used by), the most important first: those linked to the most parts, then
- * by name, each neighbour once. `shown` is the first `limit`, `more` how many wait behind them.
- */
-export function rankNeighbours(
-  model: MapModel,
-  list: readonly Connection[],
-  limit = NEIGHBOUR_LIMIT,
-): { shown: Connection[]; more: number } {
-  const seen = new Set<number>()
-  const unique = list.filter((c) => !seen.has(c.other) && seen.add(c.other))
-  const weight = (c: Connection) => model.incident[c.other].length
-  unique.sort(
-    (a, b) =>
-      weight(b) - weight(a) || model.nodes[a.other].name.localeCompare(model.nodes[b.other].name),
-  )
-  return { shown: unique.slice(0, limit), more: Math.max(0, unique.length - limit) }
-}
 
 export type Vocabulary = {
   /** Kinds of node in scope, with how many of each */

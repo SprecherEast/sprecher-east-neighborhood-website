@@ -9,7 +9,7 @@ import {
   type LabelCandidate,
   type Spot,
 } from './labelPlan'
-import { FONT_PX } from './paint2d'
+import { fontPx } from './paint2d'
 import type { Parts, WithObject } from './three3d'
 import type { ViewNode } from './view'
 
@@ -88,7 +88,7 @@ export function declutter3d(
       continue
     }
     // a touch larger than in 2D: a sprite over the scene needs the extra weight to read
-    const h = (node.part < 0 ? FONT_PX.cluster : FONT_PX.part) * 1.7 * 1.15
+    const h = fontPx(node) * 1.7 * 1.15
     const w = h * parts.aspect
     label.scale.set(((2 * h) / (height * focal)) * parts.aspect, (2 * h) / (height * focal), 1)
     sprites.set(node.id, { parts, at: seen, w, h })

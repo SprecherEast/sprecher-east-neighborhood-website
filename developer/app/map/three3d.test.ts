@@ -1,5 +1,6 @@
+// @vitest-environment jsdom
 import { Group, Mesh, MeshPhongMaterial, Sprite } from 'three'
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { Look } from './paint2d'
 import type { Palette } from './palette'
@@ -9,6 +10,9 @@ import type { ViewNode } from './view'
 const area: ViewNode = {
   id: 'c:big',
   part: -1,
+  level: 'cluster',
+  module: 'site',
+  collapsed: true,
   cluster: 'big',
   group: 'big',
   label: 'Big',
@@ -27,18 +31,32 @@ function objectFor() {
 }
 
 const look = (focus: Look['focus']): Look => ({
-  palette: {} as Palette,
+  palette: { font: 'sans-serif', card: '#000000', foreground: '#ffffff' } as Palette,
   areas: ['#336699'],
   focus,
   selected: focus ? 'other' : null,
 })
 
 describe('restyleNode', () => {
+  beforeEach(() => {
+    // a name is drawn on a canvas, which jsdom has not: one that measures and draws nothing
+    const ctx = new Proxy(
+      {},
+      {
+        get: (_, key) => (key === 'measureText' ? () => ({ width: 40 }) : () => undefined),
+        set: () => true,
+      },
+    )
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
+      ctx as unknown as CanvasRenderingContext2D,
+    )
+  })
+
   it('shrinks a faded area to a small sphere, and gives it its size back once lit again', () => {
     const object = objectFor()
     restyleNode(area, object, look({ nodes: new Set(['other']), links: new Set() }), false)
     expect(object.children[0].scale.x * area.radius).toBeCloseTo(FADED_RADIUS)
-    // the focus is cleared: lit again (as an unnamed part, since a name is drawn on a canvas the test has not)
+    // the focus is cleared: lit again
     restyleNode({ ...area, part: 3 }, object, look(null), true)
     expect(object.children[0].scale.x).toBe(1)
   })

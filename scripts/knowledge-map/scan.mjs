@@ -5,6 +5,7 @@
  */
 import { parseKnowledgeMap } from '../agent-context-maps.mjs'
 import { buildApi } from './api.mjs'
+import { readPayload } from './payloads.mjs'
 import { buildAreas, SITE_ID } from './areas.mjs'
 import { buildComponents } from './components.mjs'
 import { buildContentTypes } from './contentTypes.mjs'
@@ -78,7 +79,16 @@ export function scanGraph(inputs) {
     contentTypeIds: typeIds,
     siteId: SITE_ID,
   })
-  const api = buildApi({ api: facts.api, contentTypes: typeNodes, ownerOf, siteId: SITE_ID })
+  // what each endpoint takes and answers, read from its source; a file that is not there reads as nothing
+  const known = new Set(files)
+  const readKnown = (file) => (known.has(file) ? read(file) : '')
+  const api = buildApi({
+    api: facts.api,
+    contentTypes: typeNodes,
+    ownerOf,
+    siteId: SITE_ID,
+    payloadOf: (file, name) => readPayload(file, name, readKnown),
+  })
   const holderId = ownerOf(facts.mcp.auth.file)?.top ?? SITE_ID
   const tools = buildTools({
     mcp: facts.mcp,

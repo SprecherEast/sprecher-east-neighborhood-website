@@ -145,4 +145,18 @@ describe('configureForces', () => {
     expect(ratio(3)).toBeGreaterThan(1)
     expect(ratio(3)).toBeLessThan(ratio(2))
   })
+
+  it('holds each level on a ring of its own in the mind map, and not in the organic layout', () => {
+    const set = new Map<string, unknown>()
+    const host = {
+      d3Force: (name: string, ...force: unknown[]) => {
+        if (force.length > 0) set.set(name, force[0])
+        return undefined
+      },
+    }
+    configureForces(host, 2, 1, 'mind')
+    expect(set.get('radial')).toBeTypeOf('function')
+    configureForces(host, 2, 1, 'organic')
+    expect(set.get('radial')).toBeNull()
+  })
 })

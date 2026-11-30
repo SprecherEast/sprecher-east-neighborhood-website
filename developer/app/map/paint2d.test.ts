@@ -16,6 +16,8 @@ function recorder() {
     stroke: () => undefined,
     setLineDash: () => undefined,
     createRadialGradient: () => gradient,
+    roundRect: () => undefined,
+    fillText: () => undefined,
   }
   return ctx as unknown as CanvasRenderingContext2D & { arcs: number[] }
 }
@@ -33,6 +35,9 @@ const palette = {
 const area: ViewNode = {
   id: 'c:big',
   part: -1,
+  level: 'cluster',
+  module: 'site',
+  collapsed: true,
   cluster: 'big',
   group: 'big',
   label: 'Big',

@@ -1,30 +1,119 @@
 import { describe, expect, it } from 'vitest'
 
 import { buildClusters } from './clusters'
+import { buildHierarchy } from './domains'
 import { FIXTURE_GRAPH, indexIn } from './fixture'
 import { buildModel } from './model'
-import {
-  buildView,
-  carryPositions,
-  clusterId,
-  clusterRadius,
-  endId,
-  partId,
-  partRadius,
-  type ViewNode,
-} from './view'
+import { REVEAL_NONE } from './reveal'
+import { buildView, clusterId, endId, moduleId, partId, ROOT_ID, type ViewInput } from './view'
 
 const model = buildModel(FIXTURE_GRAPH)
 const clusters = buildClusters(model)
+const tree = buildHierarchy(model, clusters)
 const at = (id: string) => indexIn(model, id)
 const all = new Set(['structure', 'data', 'code'])
 const none = new Set<string>()
+const base: ViewInput = {
+  rootOpen: false,
+  modulesOpen: none,
+  open: none,
+  hidden: none,
+  layersOn: all,
+  reveal: REVEAL_NONE,
+}
+const view = (input: Partial<ViewInput>) => buildView(model, clusters, tree, { ...base, ...input })
 const ids = (nodes: { id: string }[]) => nodes.map((n) => n.id).sort()
 const lines = (links: ReturnType<typeof buildView>['links']) =>
-  links.map((l) => `${endId(l.source)}>${endId(l.target)}:${l.layer}:${l.count}`).sort()
+  links
+    .filter((l) => !l.tree)
+    .map((l) => `${endId(l.source)}>${endId(l.target)}:${l.layer}:${l.count}`)
+    .sort()
+const tree_ = (links: ReturnType<typeof buildView>['links']) =>
+  links
+    .filter((l) => l.tree)
+    .map((l) => `${endId(l.source)}>${endId(l.target)}`)
+    .sort()
 
-describe('buildView', () => {
-  it('marks the part that heads a group in an open area as its hub, never the area’s own part', () => {
+describe('buildView, the drill-down', () => {
+  it('opens on the root alone, collapsed, holding its domains', () => {
+    const v = view({})
+    expect(ids(v.nodes)).toEqual([ROOT_ID])
+    expect(v.nodes[0]).toMatchObject({
+      level: 'root',
+      collapsed: true,
+      size: 2,
+      label: 'Sprecher East',
+    })
+    expect(v.links).toEqual([])
+  })
+
+  it('shows the domains around the open root, each joined to it', () => {
+    const v = view({ rootOpen: true })
+    expect(ids(v.nodes)).toEqual([ROOT_ID, moduleId('site'), moduleId('tools')].sort())
+    expect(tree_(v.links)).toEqual(['root>m:site', 'root>m:tools'])
+    expect(v.nodes.find((n) => n.id === moduleId('site'))).toMatchObject({
+      collapsed: true,
+      size: 2,
+    })
+  })
+
+  it('shows the areas of an open domain, and carries relationships to the nearest node drawn', () => {
+    const v = view({ rootOpen: true, modulesOpen: new Set(['site']) })
+    expect(ids(v.nodes)).toContain(clusterId('module:events'))
+    expect(tree_(v.links)).toContain('m:site>c:module:news')
+    expect(lines(v.links)).toEqual(['c:module:news>c:module:events:data:1'])
+  })
+
+  it('shows an open area part by part around it, without its own node, and endpoints or tables only when switched on', () => {
+    const open = {
+      rootOpen: true,
+      modulesOpen: new Set(['site']),
+      open: new Set(['module:events']),
+    }
+    const hidden = view(open)
+    expect(hidden.nodes.some((n) => n.id === partId(at('module:events')))).toBe(false)
+    expect(ids(hidden.nodes.filter((n) => n.level === 'part'))).toEqual([
+      partId(at('screen:/events')),
+    ])
+    const shown = view({ ...open, reveal: { endpoints: 'off', tables: 'all' } })
+    expect(ids(shown.nodes.filter((n) => n.level === 'part'))).toEqual(
+      [
+        partId(at('collection:events')),
+        partId(at('collection:venues')),
+        partId(at('screen:/events')),
+      ].sort(),
+    )
+    expect(tree_(shown.links)).toContain(`c:module:events>${partId(at('collection:events'))}`)
+    expect(lines(shown.links)).toContain(
+      `${partId(at('screen:/events'))}>${partId(at('collection:events'))}:code:1`,
+    )
+    // busy: only those with five relationships or more; none in the fixture
+    const busy = view({ ...open, reveal: { endpoints: 'off', tables: 'busy' } })
+    expect(busy.nodes.filter((n) => n.kind === 'data')).toEqual([])
+  })
+
+  it('draws the endpoints and tables around the selected part even when their area is closed', () => {
+    const v = view({
+      rootOpen: true,
+      modulesOpen: new Set(['site']),
+      reveal: { endpoints: 'off', tables: 'all' },
+      extra: new Set([at('collection:events')]),
+    })
+    expect(ids(v.nodes)).toContain(partId(at('collection:events')))
+  })
+
+  it('leaves out the areas and layers switched off', () => {
+    const v = view({
+      rootOpen: true,
+      modulesOpen: new Set(['site']),
+      hidden: new Set(['module:news']),
+      layersOn: new Set(['code']),
+    })
+    expect(ids(v.nodes)).not.toContain(clusterId('module:news'))
+    expect(lines(v.links)).toEqual([])
+  })
+
+  it('marks the part that heads a group in an open area as its hub', () => {
     const graph = {
       ...FIXTURE_GRAPH,
       edges: FIXTURE_GRAPH.edges.map((e) =>
@@ -32,121 +121,14 @@ describe('buildView', () => {
       ),
     }
     const m = buildModel(graph)
-    const view = buildView(m, buildClusters(m), {
+    const c = buildClusters(m)
+    const v = buildView(m, c, buildHierarchy(m, c), {
+      ...base,
+      rootOpen: true,
+      modulesOpen: new Set(['site']),
       open: new Set(['module:events']),
-      hidden: none,
-      layersOn: all,
+      reveal: { endpoints: 'off', tables: 'all' },
     })
-    const hubs = view.nodes.filter((n) => n.hub).map((n) => n.label)
-    expect(hubs).toEqual(['events'])
-  })
-
-  it('opens on one node per cluster, sized by how many parts it holds', () => {
-    const view = buildView(model, clusters, { open: none, hidden: none, layersOn: all })
-    expect(ids(view.nodes)).toEqual(
-      [clusterId('module:events'), clusterId('module:news'), clusterId('other')].sort(),
-    )
-    const events = view.nodes.find((n) => n.id === clusterId('module:events'))
-    expect(events?.size).toBe(4)
-    expect(events?.radius).toBe(clusterRadius(4))
-  })
-
-  it('carries relationships to the clusters and shows how they depend on each other, without the folder tree', () => {
-    const view = buildView(model, clusters, { open: none, hidden: none, layersOn: all })
-    expect(lines(view.links)).toEqual(['c:module:news>c:module:events:data:1'])
-  })
-
-  it('shows an open cluster part by part, with the lines inside it and to the clusters around it', () => {
-    const view = buildView(model, clusters, {
-      open: new Set(['module:events']),
-      hidden: none,
-      layersOn: all,
-    })
-    expect(view.nodes.some((n) => n.id === partId(at('collection:venues')))).toBe(true)
-    expect(lines(view.links)).toEqual(
-      [
-        `${partId(at('collection:events'))}>${partId(at('collection:venues'))}:data:1`,
-        `${partId(at('screen:/events'))}>${partId(at('collection:events'))}:code:1`,
-        `c:module:news>${partId(at('collection:events'))}:data:1`,
-        `${partId(at('module:events'))}>${partId(at('collection:events'))}:structure:1`,
-        `${partId(at('module:events'))}>${partId(at('collection:venues'))}:structure:1`,
-        `${partId(at('module:events'))}>${partId(at('screen:/events'))}:structure:1`,
-      ].sort(),
-    )
-    const part = view.nodes.find((n) => n.id === partId(at('collection:events')))
-    expect(part?.radius).toBe(partRadius(model.incident[at('collection:events')].length))
-  })
-
-  it('adds up the relationships one line stands for', () => {
-    const graph = {
-      ...FIXTURE_GRAPH,
-      edges: [
-        ...FIXTURE_GRAPH.edges,
-        {
-          from: 'collection:posts',
-          to: 'collection:venues',
-          type: 'references',
-          layer: 'data',
-          count: 2,
-          via: [],
-        },
-      ],
-    }
-    const m = buildModel(graph)
-    const view = buildView(m, buildClusters(m), { open: none, hidden: none, layersOn: all })
-    expect(lines(view.links)).toEqual(['c:module:news>c:module:events:data:3'])
-  })
-
-  it('leaves out the clusters and layers that are switched off', () => {
-    const view = buildView(model, clusters, {
-      open: none,
-      hidden: new Set(['module:news']),
-      layersOn: new Set(['structure']),
-    })
-    expect(view.nodes.some((n) => n.cluster === 'module:news')).toBe(false)
-    expect(view.links).toEqual([])
-  })
-})
-
-describe('carryPositions', () => {
-  const node = (id: string, cluster: string, part: number, x?: number): ViewNode => ({
-    id,
-    part,
-    cluster,
-    group: cluster,
-    label: id,
-    kind: 'data',
-    tone: 0,
-    size: 1,
-    radius: 10,
-    x,
-    y: x,
-    z: 0,
-  })
-
-  it('keeps a node where it was, with its pin', () => {
-    const before = { ...node('a', 'k', 1, 40), fx: 40, fy: 40 }
-    const next = [node('a', 'k', 1)]
-    carryPositions(new Map([['a', before]]), next)
-    expect(next[0]).toMatchObject({ x: 40, y: 40, fx: 40, fy: 40 })
-  })
-
-  it('starts the parts of a cluster just opened around where the cluster stood', () => {
-    const cluster = node(clusterId('k'), 'k', -1, 100)
-    const next = [node('p1', 'k', 1), node('p2', 'k', 2)]
-    carryPositions(new Map([[cluster.id, cluster]]), next)
-    for (const part of next)
-      expect(Math.hypot((part.x ?? 0) - 100, (part.y ?? 0) - 100)).toBeLessThanOrEqual(10)
-    expect(next[0].x).not.toBe(next[1].x)
-  })
-
-  it('starts a cluster just closed in the middle of its parts', () => {
-    const previous = new Map([
-      ['p1', node('p1', 'k', 1, 0)],
-      ['p2', node('p2', 'k', 2, 20)],
-    ])
-    const next = [node(clusterId('k'), 'k', -1)]
-    carryPositions(previous, next)
-    expect(next[0]).toMatchObject({ x: 10, y: 10 })
+    expect(v.nodes.filter((n) => n.hub).map((n) => n.label)).toEqual(['events'])
   })
 })

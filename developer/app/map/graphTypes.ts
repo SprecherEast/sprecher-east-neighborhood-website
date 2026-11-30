@@ -31,6 +31,8 @@ export type GraphProps = {
   particles: boolean
   /** Transitions animate; with reduced motion the camera jumps */
   motion: boolean
+  /** Organic (the forces alone) or a mind map (rings around the root) */
+  layout: 'organic' | 'mind'
   /** A dragged node stays where it is dropped */
   keepDropped: boolean
   onNodeClick: (node: ViewNode) => void

@@ -1,4 +1,4 @@
-import { Expand, Eye, Fullscreen, HelpCircle, Minimize2, Pin, Shrink } from 'lucide-react'
+import { Expand, Fullscreen, HelpCircle, Minimize2, Pin, Shrink } from 'lucide-react'
 import React from 'react'
 
 import { cn } from '@/platform/lib/cn'
@@ -16,73 +16,40 @@ const toolbarButton = {
   className: cn('justify-start', COARSE_TARGET),
 } as const
 
-/** The view buttons: fit, open and close every area, unpin, the data model, full screen and the help. */
+/** The view buttons, each with its key: expand all, collapse, fit view, unpin all, full screen and the help. */
 export function ViewSection(props: LeftPanelProps) {
+  const buttons = [
+    { label: 'Expand all', keys: 'E', icon: Expand, onClick: props.onExpandAll },
+    { label: 'Collapse', keys: 'C', icon: Minimize2, onClick: props.onCollapseAll },
+    { label: 'Fit view', keys: 'F', icon: Shrink, onClick: props.onFit },
+    { label: 'Unpin all', keys: 'U', icon: Pin, onClick: props.onUnpinAll },
+    { label: 'Full screen', keys: 'Z', icon: Fullscreen, onClick: props.m.toggleFullscreen },
+    { label: 'How to use', keys: '?', icon: HelpCircle, onClick: () => props.m.setHelpOpen(true) },
+  ]
   return (
     <section aria-labelledby="map-actions">
       <Text variant="label" as="h3" id="map-actions">
-        Actions
+        View
       </Text>
+      <div className="mt-2 grid grid-cols-2 gap-2">
+        {buttons.map(({ label, keys, icon: Icon, onClick }) => (
+          <Button
+            key={label}
+            {...toolbarButton}
+            iconStart={<Icon aria-hidden="true" />}
+            onClick={onClick}
+          >
+            {label}
+            <KeyHint keys={keys} />
+          </Button>
+        ))}
+      </div>
       <Switch
         className={cn('mt-2 min-h-9 w-full', COARSE_TARGET)}
         checked={props.m.keepDropped}
         onCheckedChange={props.m.setKeepDropped}
         label="Keep parts where I drop them"
       />
-      <div className="mt-2 grid grid-cols-2 gap-2">
-        <Button {...toolbarButton} iconStart={<Shrink aria-hidden="true" />} onClick={props.onFit}>
-          Fit all
-          <KeyHint keys="F" />
-        </Button>
-        <Button
-          {...toolbarButton}
-          iconStart={<Expand aria-hidden="true" />}
-          onClick={props.onExpandAll}
-        >
-          Open all
-          <KeyHint keys="E" />
-        </Button>
-        <Button
-          {...toolbarButton}
-          iconStart={<Minimize2 aria-hidden="true" />}
-          onClick={props.onCollapseAll}
-        >
-          Close all
-          <KeyHint keys="C" />
-        </Button>
-        <Button
-          {...toolbarButton}
-          iconStart={<Pin aria-hidden="true" />}
-          onClick={props.onUnpinAll}
-          disabled={props.m.pinnedCount === 0}
-        >
-          Unpin ({props.m.pinnedCount})
-          <KeyHint keys="U" />
-        </Button>
-        <Button
-          {...toolbarButton}
-          iconStart={<Eye aria-hidden="true" />}
-          onClick={props.onDataView}
-        >
-          Data model
-        </Button>
-        <Button
-          {...toolbarButton}
-          iconStart={<Fullscreen aria-hidden="true" />}
-          onClick={props.m.toggleFullscreen}
-        >
-          Full screen
-          <KeyHint keys="⇧F" />
-        </Button>
-        <Button
-          {...toolbarButton}
-          className={cn('col-span-2 justify-start', COARSE_TARGET)}
-          iconStart={<HelpCircle aria-hidden="true" />}
-          onClick={() => props.m.setHelpOpen(true)}
-        >
-          How to use the map
-        </Button>
-      </div>
     </section>
   )
 }

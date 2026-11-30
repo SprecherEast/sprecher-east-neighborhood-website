@@ -131,7 +131,7 @@ export function useCamera(input: CameraInput) {
       onResize,
       onReaderMove,
       fitAll: () => ask({ kind: 'all' }, 0),
-      frameCluster: (key: string) => ask({ kind: 'cluster', key }, 0),
+      center: (id: string) => ask({ kind: 'focus', id }, 0),
       /** After the view changes between 2D and 3D: the part in focus, else the whole map, once the new view has spread */
       reframe: () =>
         ask(intent.current.kind === 'focus' ? intent.current : { kind: 'all' }, SWITCH_MS),

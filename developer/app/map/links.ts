@@ -50,38 +50,6 @@ export function connections(model: MapModel, node: number): Connections {
   return { parent: model.parent[node], children: model.children[node], uses, usedBy }
 }
 
-/** The note that describes a node (the node itself, for a note), or -1. */
-export function noteNode(model: MapModel, node: number): number {
-  if (model.nodes[node].type === 'note') return node
-  for (const edgeIndex of model.incident[node]) {
-    const edge = model.edges[edgeIndex]
-    if (edge.type === 'documents' && edge.to === node && model.nodes[edge.from].type === 'note')
-      return edge.from
-  }
-  return -1
-}
-
-/** Connections grouped by the layer of their relationship, in the order the graph lists its layers. */
-export function groupByLayer(
-  model: MapModel,
-  list: readonly Connection[],
-): { layer: string; items: Connection[] }[] {
-  const order = model.graph.layers.map((l) => l.key)
-  const groups = new Map<string, Connection[]>()
-  for (const item of list) {
-    const layer = model.edges[item.edge].layer
-    groups.set(layer, [...(groups.get(layer) ?? []), item])
-  }
-  return [...groups]
-    .sort(([a], [b]) => order.indexOf(a) - order.indexOf(b))
-    .map(([layer, items]) => ({
-      layer,
-      items: items.sort((a, b) =>
-        model.nodes[a.other].name.localeCompare(model.nodes[b.other].name),
-      ),
-    }))
-}
-
 /** The content type a relationship field points at: its detail reads "→ name" (or "→ a, b"). -1 if none is a node. */
 export function fieldTarget(model: MapModel, detail: string): number {
   if (!detail.startsWith('→')) return -1

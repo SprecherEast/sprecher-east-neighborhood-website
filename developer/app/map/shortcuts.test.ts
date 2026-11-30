@@ -11,7 +11,9 @@ describe('actionFor', () => {
   it('maps the keys the help lists', () => {
     expect(press('/')).toBe('search')
     expect(press('f')).toBe('fit')
-    expect(press('F', { shiftKey: true })).toBe('fullscreen')
+    expect(press('z')).toBe('fullscreen')
+    expect(press('F', { shiftKey: true })).toBe('fit')
+    expect(press('l')).toBe('layout')
     expect(press('e')).toBe('expand')
     expect(press('c')).toBe('collapse')
     expect(press('d')).toBe('dimension')

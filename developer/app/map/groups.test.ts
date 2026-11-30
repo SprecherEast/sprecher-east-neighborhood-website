@@ -6,6 +6,9 @@ import type { ViewNode } from './view'
 const part = (id: string, group: string, x: number, extra: Partial<ViewNode> = {}): ViewNode => ({
   id,
   part: 1,
+  level: 'part',
+  module: 'site',
+  collapsed: false,
   cluster: 'k',
   group,
   label: id,

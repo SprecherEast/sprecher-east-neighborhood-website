@@ -135,7 +135,7 @@ export function restyleNode(node: ViewNode, object: Group, look: Look, crowded: 
   object.children[0]?.scale.setScalar(lit ? 1 : Math.min(1, FADED_RADIUS / node.radius))
   parts.body.emissiveIntensity = node.id === look.selected ? 0.45 : 0.12
   parts.halo.visible = lit && (node.part < 0 || look.focus !== null)
-  const named = labelPriority(node, look.focus, look.selected, 1)
+  const named = labelPriority(node, look.focus, look.selected)
   if (named !== null && !parts.label) {
     const made = labelSprite(labelText(node), look.palette, node.part < 0)
     object.add(made.sprite)

@@ -6,7 +6,6 @@ import {
   labelPriority,
   labelRequired,
   labelSpots,
-  PART_LABEL_ZOOM,
   placeLabels,
 } from './labelPlan'
 import type { ViewNode } from './view'
@@ -14,6 +13,9 @@ import type { ViewNode } from './view'
 const node = (id: string, part: number, size = 1): ViewNode => ({
   id,
   part,
+  level: part < 0 ? 'cluster' : 'part',
+  module: 'site',
+  collapsed: part < 0,
   cluster: 'k',
   group: 'k',
   label: id,
@@ -26,23 +28,26 @@ const focus = { nodes: new Set(['a', 'b']), links: new Set<string>() }
 
 describe('labelPriority', () => {
   it('names the selected part first, then the clusters, then the neighbours in focus', () => {
-    const selected = labelPriority(node('a', 1), focus, 'a', 1) ?? 0
-    const neighbour = labelPriority(node('b', 2), focus, 'a', 1) ?? 0
-    const cluster = labelPriority(node('c:x', -1, 9), null, null, 1) ?? 0
+    const selected = labelPriority(node('a', 1), focus, 'a') ?? 0
+    const neighbour = labelPriority(node('b', 2), focus, 'a') ?? 0
+    const cluster = labelPriority(node('c:x', -1, 9), null, null) ?? 0
     expect(selected).toBeGreaterThan(cluster)
     expect(cluster).toBeGreaterThan(neighbour)
   })
 
   it('names the hub of a group in an open area at any zoom, below the areas', () => {
-    const hub = labelPriority({ ...node('h', 4), hub: true }, null, null, 1) ?? 0
+    const hub = labelPriority({ ...node('h', 4), hub: true }, null, null) ?? 0
     expect(hub).toBeGreaterThan(0)
-    expect(labelPriority(node('c:x', -1, 1), null, null, 1) ?? 0).toBeGreaterThan(hub)
+    expect(labelPriority(node('c:x', -1), null, null) ?? 0).toBeGreaterThan(hub)
   })
 
-  it('never names a faded node, and names the parts of an open cluster only close up', () => {
-    expect(labelPriority(node('z', 3), focus, 'a', 5)).toBeNull()
-    expect(labelPriority(node('p', 3), null, null, 1)).toBeNull()
-    expect(labelPriority(node('p', 3), null, null, PART_LABEL_ZOOM)).not.toBeNull()
+  it('never names a faded node, and names the root and the domains above the areas', () => {
+    expect(labelPriority(node('z', 3), focus, 'a')).toBeNull()
+    const root = labelPriority({ ...node('root', -1), level: 'root' }, null, null) ?? 0
+    const domain = labelPriority({ ...node('m:x', -1), level: 'module' }, null, null) ?? 0
+    expect(root).toBeGreaterThan(domain)
+    expect(domain).toBeGreaterThan(labelPriority(node('c:x', -1, 99), null, null) ?? 0)
+    expect(labelPriority(node('p', 3), null, null)).not.toBeNull()
   })
 })
 
@@ -50,7 +55,9 @@ describe('labelRequired', () => {
   it('requires the areas, the selected part and the lit neighbours, not the parts seen close up', () => {
     expect(labelRequired(node('c:x', -1), null, null)).toBe(true)
     expect(labelRequired(node('a', 1), focus, 'a')).toBe(true)
-    expect(labelRequired(node('b', 2), focus, 'a')).toBe(true)
+    expect(labelRequired(node('b', 2), focus, 'p7')).toBe(true)
+    // around a picked area of many parts, the parts' names give way
+    expect(labelRequired(node('b', 2), focus, 'c:x')).toBe(false)
     expect(labelRequired(node('p', 3), null, null)).toBe(false)
   })
 

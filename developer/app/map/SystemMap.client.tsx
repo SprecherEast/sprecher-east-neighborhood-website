@@ -41,7 +41,7 @@ export function SystemMap({ graph, builtAt, rebuildCommand }: SystemMapProps) {
     wide: m.wide,
     leftOpen: m.leftOpen,
     detailsOpen: m.detailsOpen,
-    selected,
+    selected: m.selectedId,
     rootWidth,
     root,
   })
@@ -53,7 +53,12 @@ export function SystemMap({ graph, builtAt, rebuildCommand }: SystemMapProps) {
     : ''
 
   return (
-    <div ref={root} className="relative h-dvh w-full overflow-hidden bg-background text-foreground">
+    // the map is a dark surface in every theme, as a map at night: its root takes the theme's dark colours
+    <div
+      ref={root}
+      data-theme="dark"
+      className="relative h-dvh w-full overflow-hidden bg-background text-foreground [color-scheme:dark]"
+    >
       <div aria-hidden="true" className="map-backdrop pointer-events-none absolute inset-0" />
       <MapView
         ref={m.view}
@@ -62,6 +67,7 @@ export function SystemMap({ graph, builtAt, rebuildCommand }: SystemMapProps) {
         areas={m.areaColours}
         view={m.shown}
         dimension={m.dimension}
+        layout={m.layout}
         styles={m.styles}
         focus={m.focus}
         selectedId={m.selectedId}
@@ -69,7 +75,7 @@ export function SystemMap({ graph, builtAt, rebuildCommand }: SystemMapProps) {
         motion={!m.reducedMotion}
         keepDropped={m.keepDropped}
         insets={insets}
-        onNodeClick={(n) => (n.part >= 0 ? m.select(n.part) : m.toggleCluster(n.cluster))}
+        onNodeClick={m.pickNode}
         onBackgroundClick={() => m.select(-1)}
         onHover={m.setHovered}
         onPinnedCount={m.setPinnedCount}
@@ -115,7 +121,9 @@ export function SystemMap({ graph, builtAt, rebuildCommand }: SystemMapProps) {
         />
       ) : null}
 
-      {node && m.detailsOpen && rootWidth > 0 ? <DetailsSheet m={m} legend={!docked} /> : null}
+      {(node || m.picked) && m.detailsOpen && rootWidth > 0 ? (
+        <DetailsSheet m={m} legend={!docked} />
+      ) : null}
 
       {m.status ? (
         <p
