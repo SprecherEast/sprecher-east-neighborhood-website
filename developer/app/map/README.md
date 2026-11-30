@@ -26,6 +26,7 @@ The page at `/map/` on the developer site: every part of the application and of 
 - T traces the shortest path between the selected part and the next one picked (`path.ts`). The keys are listed once in `shortcuts.ts`, which the help dialog also shows.
 - "Open note" and "Open on GitHub" link to the files on the main branch; "Open in editor" appears only after the reader saves their checkout folder, which stays on that device (`links.ts`).
 - With reduced motion set, nothing breathes, travels or grows in, and the camera jumps instead of flying.
+- The breathing halo and travelling light run only for four seconds after the last interaction; a still map draws nothing, and the canvas draws at no more than twice the screen's pixel ratio.
 
 ## Shared pieces it uses
 
