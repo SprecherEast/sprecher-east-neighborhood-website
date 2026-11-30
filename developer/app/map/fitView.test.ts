@@ -71,3 +71,20 @@ describe('freeRoom', () => {
     expect(free).toEqual({ x: 0, y: 0, w: 600, h: 800 })
   })
 })
+
+describe('fitView with names set along their spokes', () => {
+  it('keeps room for the whole name on every side of a node whose name runs outward', () => {
+    const free = { x: 0, y: 0, w: 400, h: 400 }
+    const limits = { minZoom: 0.1, maxZoom: 8 }
+    const node = (x: number, y: number, radial: boolean) => ({
+      x,
+      y,
+      radius: 4,
+      labelPx: 120,
+      radial,
+    })
+    const flat = fitView([node(0, -100, false), node(0, 100, false)], free, 400, 400, limits)
+    const spoke = fitView([node(0, -100, true), node(0, 100, true)], free, 400, 400, limits)
+    expect(spoke?.k ?? 0).toBeLessThan(flat?.k ?? 0)
+  })
+})

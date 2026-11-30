@@ -45,4 +45,10 @@ describe('framedNodes', () => {
   it('frames a node alone when nothing around it is lit', () => {
     expect([...framedNodes(nodes, null, 'p2').ids]).toEqual(['p2'])
   })
+
+  it('frames the whole map when the root is picked, so Expand all with the root picked shows everything', () => {
+    const f = framedNodes(nodes, { nodes: new Set(['root', 'm:site']), links: new Set() }, 'root')
+    expect(f.ids.size).toBe(nodes.length)
+    expect(f.close).toBe(false)
+  })
 })

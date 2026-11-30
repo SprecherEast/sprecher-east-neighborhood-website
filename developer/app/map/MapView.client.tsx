@@ -171,9 +171,10 @@ export function MapView(props: MapViewProps) {
             focus,
             selected: props.selectedId,
             room: () => freeRoomNow(box.current),
+            radial: props.layout === 'mind',
           }
         : null,
-    [palette, areas, focus, props.selectedId],
+    [palette, areas, focus, props.selectedId, props.layout],
   )
   const graphProps: GraphProps | null = look
     ? {

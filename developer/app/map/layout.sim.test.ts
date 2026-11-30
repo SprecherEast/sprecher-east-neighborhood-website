@@ -191,10 +191,13 @@ describe('an open area', () => {
       }
   })
 
-  it('keeps the other areas out of it', () => {
-    const m = middle(parts)
-    const room = reach(parts)
-    for (const area of nodes.filter((n) => n.level === 'cluster' && n.id !== hub.id))
-      expect(Math.hypot((area.x ?? 0) - m.x, (area.y ?? 0) - m.y)).toBeGreaterThan(room)
+  it('keeps the other areas out of its groups', () => {
+    const byGroup = new Map<string, ViewNode[]>()
+    for (const p of parts) byGroup.set(p.group, [...(byGroup.get(p.group) ?? []), p])
+    for (const members of byGroup.values()) {
+      const m = middle(members)
+      for (const area of nodes.filter((n) => n.level === 'cluster' && n.id !== hub.id))
+        expect(Math.hypot((area.x ?? 0) - m.x, (area.y ?? 0) - m.y)).toBeGreaterThan(reach(members))
+    }
   })
 })

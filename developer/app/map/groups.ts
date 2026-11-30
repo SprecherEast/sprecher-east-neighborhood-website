@@ -87,3 +87,47 @@ export function packGroups(radii: readonly number[], gap: number): { x: number; 
   for (const c of placed) out[c.i] = { x: c.x - mid.x, y: c.y - mid.y }
   return out
 }
+
+/** How far round its hub an open area's groups may reach from straight out, each way: the side toward the root stays free. */
+export const FAN_REACH = (2 * Math.PI) / 3
+
+/**
+ * Where each group of an open area settles round its hub, as offsets from the hub facing straight out (+x): the
+ * centres on one ring, as close to the hub as lets every group keep `gap` from the hub (of radius `hub`) and from
+ * its neighbours, the largest straight out and the next ones alternately to either side, none further round than
+ * `FAN_REACH`, so the area opens like a fan into the free room away from the root.
+ */
+export function fanGroups(
+  radii: readonly number[],
+  gap: number,
+  hub: number,
+): { x: number; y: number }[] {
+  const order = radii.map((r, i) => ({ r, i })).sort((a, b) => b.r - a.r)
+  const out = radii.map(() => ({ x: 0, y: 0 }))
+  if (order.length === 0) return out
+  let ring = hub + gap + order[0].r
+  for (let tries = 0; tries < 200; tries++, ring *= 1.04) {
+    // the angle each group takes on the ring, with half the gap at either side
+    const width = (r: number) => 2 * Math.asin(Math.min(1, (r + gap / 2) / ring))
+    const angles: number[] = []
+    let right = width(order[0].r) / 2
+    let left = -right
+    angles.push(0)
+    for (let k = 1; k < order.length; k++) {
+      const w = width(order[k].r)
+      if (k % 2 === 1) {
+        angles.push(right + w / 2)
+        right += w
+      } else {
+        angles.push(left - w / 2)
+        left -= w
+      }
+    }
+    if (angles.some((a) => Math.abs(a) > FAN_REACH) || right - left > 2 * Math.PI) continue
+    order.forEach(({ i }, k) => {
+      out[i] = { x: Math.cos(angles[k]) * ring, y: Math.sin(angles[k]) * ring }
+    })
+    return out
+  }
+  return out
+}

@@ -66,8 +66,11 @@ export function drawLabels(
 ) {
   const { palette, focus, selected } = look
   const candidates: (LabelCandidate & { make: (spot: Spot) => Pill })[] = []
-  // groups are named on an open area, and when it is the area itself that is picked
-  const groups = focus && selected?.startsWith('p') ? [] : groupsOf(nodes)
+  // groups are named on an open area (the lit ones behind a focus), and when it is the area itself that is picked;
+  // the mind map sets its parts on rings, not in groups
+  const lit = focus ? nodes.filter((n) => focus.nodes.has(n.id)) : nodes
+  const groups = (focus && selected?.startsWith('p')) || look.radial ? [] : groupsOf(lit)
+  const spokes: { node: ViewNode; text: string; font: string }[] = []
   const named = new Set(groups.map((g) => `${g.cluster}|${g.key}`))
   const boxes: { id: string; x: number; y: number; w: number; h: number }[] = []
   for (const node of nodes) {
@@ -93,6 +96,11 @@ export function drawLabels(
     const font = fontOf(node, size, palette)
     ctx.font = font
     const text = labelText(node)
+    // in the mind map the areas' and parts' names run outward along their spokes, where they never meet
+    if (look.radial && (node.level === 'cluster' || node.level === 'part')) {
+      spokes.push({ node, text, font })
+      continue
+    }
     const w = ctx.measureText(text).width + size
     const from = { x: node.x, y: node.y, r }
     candidates.push({
@@ -138,6 +146,59 @@ export function drawLabels(
     const spot = placed.get(c.id)
     if (spot) drawPill(ctx, c.make(spot), k, palette)
   }
+  for (const { node, text, font } of spokes) {
+    // clear of a collapsed area's count badge, at its upper right
+    const at = radialLabel(node, (node.collapsed ? 16 : 4) / k)
+    ctx.save()
+    ctx.translate(at.x, at.y)
+    ctx.rotate(at.angle)
+    drawText(ctx, text, font, 0, 0, palette.foreground, palette, at.align)
+    ctx.restore()
+  }
+}
+
+/**
+ * Where a name runs along its node's spoke from the root (at the middle): from just outside the node, `gap` off,
+ * outward; on the left half turned the other way up and aligned to its end, so it never reads upside down.
+ */
+export function radialLabel(
+  node: { x?: number; y?: number; radius: number },
+  gap: number,
+): { x: number; y: number; angle: number; align: 'left' | 'right' } {
+  const x = node.x ?? 0
+  const y = node.y ?? 0
+  const t = Math.atan2(y, x)
+  const d = node.radius + gap
+  const left = Math.cos(t) < -1e-9
+  return {
+    x: x + Math.cos(t) * d,
+    y: y + Math.sin(t) * d,
+    angle: left ? t - Math.PI * Math.sign(t || 1) : t,
+    align: left ? 'right' : 'left',
+  }
+}
+
+/** Light text on a soft shadow of the page's darkest colour: readable over lines and glow alike. */
+function drawText(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  font: string,
+  x: number,
+  y: number,
+  colour: string,
+  palette: Palette,
+  align: CanvasTextAlign = 'center',
+) {
+  ctx.font = font
+  ctx.textAlign = align
+  ctx.textBaseline = 'middle'
+  ctx.shadowColor = palette.background
+  ctx.shadowBlur = 6
+  ctx.fillStyle = colour
+  ctx.fillText(text, x, y)
+  ctx.fillText(text, x, y)
+  ctx.shadowBlur = 0
+  ctx.shadowColor = 'transparent'
 }
 
 function drawPill(ctx: CanvasRenderingContext2D, pill: Pill, k: number, palette: Palette) {
@@ -153,15 +214,13 @@ function drawPill(ctx: CanvasRenderingContext2D, pill: Pill, k: number, palette:
     ctx.lineTo(cx, cy)
     ctx.stroke()
   }
-  // light text on a soft shadow of the page's darkest colour: readable over lines and glow alike
-  ctx.font = pill.font
-  ctx.textAlign = 'center'
-  ctx.textBaseline = 'middle'
-  ctx.shadowColor = palette.background
-  ctx.shadowBlur = 6
-  ctx.fillStyle = pill.quiet ? palette.muted : palette.foreground
-  ctx.fillText(pill.text, cx, cy)
-  ctx.fillText(pill.text, cx, cy)
-  ctx.shadowBlur = 0
-  ctx.shadowColor = 'transparent'
+  drawText(
+    ctx,
+    pill.text,
+    pill.font,
+    cx,
+    cy,
+    pill.quiet ? palette.muted : palette.foreground,
+    palette,
+  )
 }

@@ -1,4 +1,4 @@
-import { packGroups } from './groups'
+import { fanGroups, packGroups } from './groups'
 import type { ViewNode } from './view'
 
 type Moving = ViewNode & { vx?: number; vy?: number; vz?: number }
@@ -36,18 +36,17 @@ function pullToward(node: Moving, c: Centre | undefined, pull: number) {
 /** How far a group of parts reaches per square root of its size, and the room kept between two groups. */
 export const GROUP_SPREAD = 18
 export const GROUP_GAP = 50
-/** Room between an open area's own node and the nearest edge of its groups. */
-export const BLOOM_GAP = 36
 
 type Places = {
-  /** Each group's place from the middle of its area's groups, by `area|group` */
+  /** Each group's place, by `area|group`: from the hub facing straight out for an open area, else from its middle */
   at: Map<string, { x: number; y: number }>
-  /** How far each area's groups reach from their middle, by area */
-  reach: Map<string, number>
 }
 
-/** Where each group of each open area settles, from the middle of its area (`packGroups`). */
-function groupPlaces(nodes: readonly Moving[]): Places {
+/**
+ * Where each group of each area settles: round its hub, facing straight out (`fanGroups`), when the area is drawn
+ * open; else round the middle of its parts (`packGroups`).
+ */
+function groupPlaces(nodes: readonly Moving[], hubs: Map<string, Moving>): Places {
   const sizes = new Map<string, Map<string, number>>()
   for (const node of nodes) {
     if (node.part < 0) continue
@@ -56,46 +55,44 @@ function groupPlaces(nodes: readonly Moving[]): Places {
     area.set(node.group, (area.get(node.group) ?? 0) + 1)
   }
   const at = new Map<string, { x: number; y: number }>()
-  const reach = new Map<string, number>()
   for (const [cluster, groups] of sizes) {
     const keys = [...groups.keys()]
     const radii = keys.map((key) => GROUP_SPREAD * Math.sqrt(groups.get(key) ?? 1))
-    const places = packGroups(radii, GROUP_GAP)
+    const hub = hubs.get(cluster)
+    const places = hub ? fanGroups(radii, GROUP_GAP, hub.radius) : packGroups(radii, GROUP_GAP)
     keys.forEach((key, i) => at.set(`${cluster}|${key}`, places[i]))
-    reach.set(cluster, Math.max(...places.map((p, i) => Math.hypot(p.x, p.y) + radii[i])))
   }
-  return { at, reach }
+  return { at }
 }
 
-/**
- * Where an open area's groups gather: beyond its own node, on the side away from the root (held at the middle),
- * so the area spreads into the free room outside the map instead of piling onto its domain.
- */
-export function bloomCentre(hub: { x?: number; y?: number; radius: number }, reach: number) {
+/** The direction straight out from the root (held at the middle) through an area's own node, as a unit vector. */
+export function outward(hub: { x?: number; y?: number }): { x: number; y: number } {
   const x = hub.x ?? 0
   const y = hub.y ?? 0
   const d = Math.hypot(x, y)
-  const [ux, uy] = d < 1 ? [0, -1] : [x / d, y / d]
-  const out = hub.radius + BLOOM_GAP + reach
-  return { x: x + ux * out, y: y + uy * out }
+  return d < 1 ? { x: 0, y: -1 } : { x: x / d, y: y / d }
 }
 
-/** Room kept between an open area's farthest part and a closed area beside it. */
+/** Room kept between a group's farthest part and a closed area beside it. */
 const KEEP_OUT_MARGIN = 24
 
-/** Moves every closed cluster that sits inside an open area (of two parts or more) out toward its edge. */
-function keepOut(nodes: readonly Moving[], areas: Map<string, Centre>, alpha: number) {
+/**
+ * Moves every closed cluster that sits inside a group of an open area (of two parts or more, by `area|group` in
+ * `groups`) out toward the group's edge.
+ */
+function keepOut(nodes: readonly Moving[], groups: Map<string, Centre>, alpha: number) {
   const reach = new Map<string, number>()
   for (const node of nodes) {
-    const c = areas.get(node.cluster)
+    const key = `${node.cluster}|${node.group}`
+    const c = groups.get(key)
     if (node.part < 0 || !c || c.n < 2 || node.x === undefined) continue
     const d = Math.hypot(node.x - c.x / c.n, (node.y ?? 0) - c.y / c.n) + node.radius
-    reach.set(node.cluster, Math.max(reach.get(node.cluster) ?? 0, d))
+    reach.set(key, Math.max(reach.get(key) ?? 0, d))
   }
   for (const node of nodes) {
     if (node.part >= 0 || node.x === undefined) continue
     for (const [key, r] of reach) {
-      const c = areas.get(key) as Centre
+      const c = groups.get(key) as Centre
       const dx = node.x - c.x / c.n
       const dy = (node.y ?? 0) - c.y / c.n
       const d = Math.hypot(dx, dy) || 1
@@ -109,29 +106,31 @@ function keepOut(nodes: readonly Moving[], areas: Map<string, Centre>, alpha: nu
 
 /**
  * Holds each open cluster together and sets its groups apart: every part is pulled toward its group's own place
- * (`packGroups`, worked out when the nodes change) around the area's bloom (`bloomCentre`: beyond the area's own
- * node, away from the root), and gently toward the middle of its group, so a large area forms a few groups with
- * clear room between them in the free room outside the map. A part whose area's node is not drawn open gathers
- * round the middle of its area instead. A closed cluster that strays into an open one is moved out (`keepOut`).
+ * (worked out when the nodes change): round the area's own node, facing away from the root (`fanGroups`), and
+ * gently toward the middle of its group, so a large area opens like a fan of a few groups with clear room between
+ * them, into the free room outside the map. A part whose area's node is not drawn open gathers round the middle of
+ * its area instead (`packGroups`). A closed cluster that strays into an open one is moved out (`keepOut`).
  */
 export function clusterForce(strength = 0.12) {
   let nodes: Moving[] = []
-  let places: Places = { at: new Map(), reach: new Map() }
+  let places: Places = { at: new Map() }
   let hubs = new Map<string, Moving>()
   const force = (alpha: number) => {
     const areas = centres(nodes, (n) => n.cluster)
     const branches = centres(nodes, (n) => `${n.cluster}|${n.group}`)
-    const blooms = new Map<string, { x: number; y: number }>()
-    for (const [cluster, hub] of hubs)
-      blooms.set(cluster, bloomCentre(hub, places.reach.get(cluster) ?? 0))
     for (const node of nodes) {
       if (node.part < 0) continue
       const key = `${node.cluster}|${node.group}`
       const place = places.at.get(key)
-      const bloom = blooms.get(node.cluster)
+      const hub = hubs.get(node.cluster)
       const area = areas.get(node.cluster)
-      if (bloom && place) pullTo(node, bloom.x + place.x, bloom.y + place.y, strength * 4 * alpha)
-      else if (area && place && area.n > 1)
+      if (hub && place) {
+        // the fan turned to face straight out from the root through the hub
+        const u = outward(hub)
+        const x = (hub.x ?? 0) + place.x * u.x - place.y * u.y
+        const y = (hub.y ?? 0) + place.x * u.y + place.y * u.x
+        pullTo(node, x, y, strength * 4 * alpha)
+      } else if (area && place && area.n > 1)
         pullToward(
           node,
           { x: area.x + place.x * area.n, y: area.y + place.y * area.n, z: area.z, n: area.n },
@@ -139,19 +138,19 @@ export function clusterForce(strength = 0.12) {
         )
       pullToward(node, branches.get(key), strength * 2 * alpha)
     }
-    keepOut(nodes, areas, alpha)
+    keepOut(nodes, branches, alpha)
   }
   force.initialize = (all: Moving[]) => {
     nodes = all
-    places = groupPlaces(all)
     hubs = new Map(
       all.filter((n) => n.level === 'cluster' && !n.collapsed).map((n) => [n.cluster, n]),
     )
+    places = groupPlaces(all, hubs)
   }
   return force
 }
 
-/** Whether a node is a part of an area drawn open, which its area's bloom places (so nothing else pulls it). */
+/** Whether a node is a part of an area drawn open, which its area's fan places (so nothing else pulls it). */
 export function inOpenArea(node: ViewNode, all: readonly ViewNode[]): boolean {
   return (
     node.part >= 0 &&

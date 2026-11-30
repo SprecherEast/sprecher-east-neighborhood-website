@@ -1,8 +1,11 @@
 /** A rectangle on screen, in CSS pixels from the top left of the drawing. */
 export type Rect = { x: number; y: number; w: number; h: number }
 
-/** A node as the fit sees it: where it is, how big, and how wide its name is on screen (0 when it has none). */
-export type FitNode = { x?: number; y?: number; radius: number; labelPx: number }
+/**
+ * A node as the fit sees it: where it is, how big, how wide its name is on screen (0 when it has none), and whether
+ * its name runs outward along its spoke (the mind map), so it may reach that far on any side.
+ */
+export type FitNode = { x?: number; y?: number; radius: number; labelPx: number; radial?: boolean }
 
 /** Room kept around what is framed, in CSS pixels. */
 export const FIT_MARGIN = 20
@@ -31,7 +34,14 @@ export function fitView(
     let hi = -Infinity
     for (const n of placed) {
       const at = (axis === 'x' ? (n.x ?? 0) : (n.y ?? 0)) * k
-      const reach = n.radius * k + (axis === 'x' ? n.labelPx / 2 : n.labelPx > 0 ? LABEL_ROOM : 0)
+      const name = n.radial
+        ? n.labelPx
+        : axis === 'x'
+          ? n.labelPx / 2
+          : n.labelPx > 0
+            ? LABEL_ROOM
+            : 0
+      const reach = n.radius * k + name
       lo = Math.min(lo, at - reach)
       hi = Math.max(hi, at + reach)
     }

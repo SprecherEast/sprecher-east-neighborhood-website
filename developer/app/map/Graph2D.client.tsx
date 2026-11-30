@@ -78,6 +78,7 @@ export default function Graph2D(props: GraphProps) {
               labelRequired(n, l.focus, l.selected) || n.level === 'cluster'
                 ? labelWidthPx(n, l.palette)
                 : 0,
+            radial: l.radial && (n.level === 'cluster' || n.level === 'part'),
           })),
           free,
           width,

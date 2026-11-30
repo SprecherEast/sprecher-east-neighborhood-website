@@ -13,6 +13,8 @@ export type Look = {
   selected: string | null
   /** The part of the drawing nothing floats over now, in CSS pixels from its top left: names stay inside it */
   room?: () => Rect
+  /** The mind map: the names of the areas and parts run outward along their spokes */
+  radial?: boolean
 }
 
 /** A faded node keeps a tenth of its strength, so the shape of the map stays readable behind a focus. */

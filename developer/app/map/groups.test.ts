@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { groupsOf, packGroups } from './groups'
+import { fanGroups, groupsOf, packGroups } from './groups'
 import type { ViewNode } from './view'
 
 const part = (id: string, group: string, x: number, extra: Partial<ViewNode> = {}): ViewNode => ({
@@ -62,5 +62,37 @@ describe('packGroups', () => {
     const far = Math.max(...at.map((p, i) => Math.hypot(p.x, p.y) + radii[i]))
     const own = Math.sqrt(radii.reduce((sum, r) => sum + (r + 12) ** 2, 0))
     expect(far).toBeLessThan(own * 1.8)
+  })
+})
+
+describe('fanGroups', () => {
+  const radii = [60, 54, 31, 25, 25]
+  const gap = 40
+  const hub = 12
+  const at = fanGroups(radii, gap, hub)
+
+  it('sets every group round the hub, clear of it and of each other by the gap', () => {
+    at.forEach((p, i) => {
+      expect(Math.hypot(p.x, p.y)).toBeGreaterThanOrEqual(hub + gap + radii[i] - 0.5)
+      for (let j = i + 1; j < at.length; j++)
+        expect(Math.hypot(p.x - at[j].x, p.y - at[j].y)).toBeGreaterThanOrEqual(
+          radii[i] + radii[j] + gap - 0.5,
+        )
+    })
+  })
+
+  it('faces outward (along +x): the largest group straight out, none on the side toward the root', () => {
+    const largest = at[0]
+    expect(Math.abs(Math.atan2(largest.y, largest.x))).toBeLessThan(0.05)
+    for (const p of at)
+      expect(Math.abs(Math.atan2(p.y, p.x))).toBeLessThanOrEqual((2 * Math.PI) / 3 + 0.01)
+  })
+
+  it('keeps the groups close round the hub rather than far beyond it', () => {
+    for (const p of at) expect(Math.hypot(p.x, p.y)).toBeLessThan(hub + gap + 60 + 3 * 60)
+  })
+
+  it('places a lone group straight out', () => {
+    expect(fanGroups([30], gap, hub)[0]).toMatchObject({ y: 0 })
   })
 })
