@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
-import { clampFrame, MAX_PANEL_WIDTH, MIN_PANEL_WIDTH, reservedSides } from './panelFrame'
+import {
+  clampFrame,
+  CONTROLS_REACH,
+  controlsReach,
+  MAX_PANEL_WIDTH,
+  MIN_PANEL_WIDTH,
+  reservedSides,
+} from './panelFrame'
 
 const box = { width: 1000, height: 700 }
 
@@ -31,5 +38,21 @@ describe('reservedSides', () => {
   it('gives up the details side first, then the controls side, so some map is always framed', () => {
     expect(reservedSides(900, 368, 416)).toEqual({ left: 368, right: 0 })
     expect(reservedSides(500, 368, 416)).toEqual({ left: 0, right: 0 })
+  })
+})
+
+describe('controlsReach', () => {
+  const base = { desktop: true, open: true, folded: false, reduced: false }
+
+  it('keeps the controls’ side of the map only while the panel stands open beside it', () => {
+    expect(controlsReach(base)).toBe(CONTROLS_REACH)
+  })
+
+  it('gives the side back to the map when the panel is closed, folded or reduced to its title bar, or on a phone', () => {
+    expect(controlsReach({ ...base, open: false })).toBe(0)
+    expect(controlsReach({ ...base, folded: true })).toBe(0)
+    // reduced, it floats over the top like a bar, which the camera already keeps clear of
+    expect(controlsReach({ ...base, reduced: true })).toBe(0)
+    expect(controlsReach({ ...base, desktop: false })).toBe(0)
   })
 })

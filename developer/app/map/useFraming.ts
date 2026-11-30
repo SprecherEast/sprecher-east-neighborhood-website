@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type RefObject } from 'react'
 
 import type { Insets } from './MapView.client'
 import {
-  CONTROLS_REACH,
+  controlsReach,
   CROWDED_WIDTH,
   DETAILS_REACH,
   DOCK_MIN_WIDTH,
@@ -49,6 +49,22 @@ function useSheetRoom(root: RefObject<HTMLDivElement | null>, phone: boolean, la
   return room
 }
 
+/** Whether the controls panel is reduced to its title bar now (its `data-reduced`), watched as it changes. */
+function useControlsReduced(root: RefObject<HTMLDivElement | null>, layout: string) {
+  const [reduced, setReduced] = useState(false)
+  useEffect(() => {
+    const panel = root.current?.querySelector<HTMLElement>('[aria-label="Map controls"]')
+    if (!panel) return
+    const read = () => setReduced(panel.dataset.reduced === 'true')
+    const watcher = new MutationObserver(read)
+    watcher.observe(panel, { attributes: true, attributeFilter: ['data-reduced'] })
+    read()
+    return () => watcher.disconnect()
+    // `layout` changes when a panel opens or closes, so a new panel is watched
+  }, [root, layout])
+  return reduced
+}
+
 /** Where the map is drawn (the room the panels keep at each edge) and whether, and where, the legend docks. */
 export function useFraming({
   desktop,
@@ -62,9 +78,10 @@ export function useFraming({
   const details = detailsOpen && selected !== null
   // below CROWDED_WIDTH the controls fold to their title bar while the details are open (ControlsPanel)
   const controlsFolded = desktop && details && rootWidth < CROWDED_WIDTH
+  const reduced = useControlsReduced(root, `${leftOpen}|${details}|${selected}`)
   const sides = reservedSides(
     rootWidth,
-    desktop && leftOpen && !controlsFolded ? CONTROLS_REACH : 0,
+    controlsReach({ desktop, open: leftOpen, folded: controlsFolded, reduced }),
     wide && details ? DETAILS_REACH : 0,
   )
   const sheets = useSheetRoom(root, !desktop, `${leftOpen}|${details}|${selected}`)

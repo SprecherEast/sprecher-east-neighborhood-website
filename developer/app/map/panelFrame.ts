@@ -36,6 +36,20 @@ export const DETAILS_REACH = PANEL_GAP * 2 + DETAILS_WIDTH
 export const MIN_FRAMED_WIDTH = 200
 
 /**
+ * The room the controls keep at the map's left: their reach while the panel stands open beside the map on a wide
+ * enough screen; none while it is closed, folded for the details, or reduced to its title bar (then it floats over
+ * the top like a bar, which the camera keeps clear of), nor on a phone, where it is a sheet.
+ */
+export function controlsReach(panel: {
+  desktop: boolean
+  open: boolean
+  folded: boolean
+  reduced: boolean
+}): number {
+  return panel.desktop && panel.open && !panel.folded && !panel.reduced ? CONTROLS_REACH : 0
+}
+
+/**
  * The room the panels keep at each side when the map is framed: both while enough map is left between them, else
  * the details side is given up (its panel starts reduced there), then the controls side.
  */
