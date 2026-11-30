@@ -95,7 +95,8 @@ export function declutter3d(
     candidates.push({
       id: node.id,
       priority: priority + (label.userData.required ? 100_000 : 0),
-      required: false,
+      // the selected node's name takes its place first, so the others make room around it
+      required: priority >= SELECTED,
       spots: labelSpots(seen.x, seen.y, seen.r, w, h, 3).slice(0, 4).map(slide),
     })
   }
@@ -104,9 +105,7 @@ export function declutter3d(
   const rest = candidates.filter((c) => !clear.has(c.id))
   const over = placeLabels(rest, taken, bounds, sides.over)
   for (const [id, { parts, at, w, h }] of sprites) {
-    // the selected part is always named, where its first side lies
-    const selected = candidates.find((c) => c.id === id && c.priority >= SELECTED)
-    const spot: Spot | undefined = clear.get(id) ?? over.get(id) ?? selected?.spots[0]
+    const spot: Spot | undefined = clear.get(id) ?? over.get(id)
     if (!parts.label) continue
     parts.label.visible = spot !== undefined
     // the sprite stands at the sphere's middle; its centre point puts the pill on the chosen side

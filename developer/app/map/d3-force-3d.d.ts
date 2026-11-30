@@ -33,9 +33,9 @@ declare module 'd3-force-3d' {
     velocityDecay(decay: number): Simulation<N>
   }
   export function forceSimulation<N>(nodes?: N[], dimensions?: number): Simulation<N>
-  export function forceManyBody<N>(): unknown
-  export function forceCenter<N>(): unknown
-  export function forceLink<N>(links?: unknown[]): unknown
+  export function forceManyBody(): unknown
+  export function forceCenter(): unknown
+  export function forceLink(links?: unknown[]): unknown
   export function forceRadial<N>(
     radius: Accessor<N, number>,
     x?: number,
