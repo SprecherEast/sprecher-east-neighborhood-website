@@ -6,7 +6,7 @@ import { cn } from '@/platform/lib/cn'
 import { GLASS_SURFACE } from '@/platform/ui/glassSurface'
 
 import type { GraphHandle } from './graphTypes'
-import { miniFrame, miniToGraph, type MiniFrame } from './minimap'
+import { miniFrame, miniToGraph, viewRect, type MiniFrame } from './minimap'
 import { nodeColour, type Look } from './paint2d'
 import { withAlpha } from './palette'
 import type { View } from './view'
@@ -76,11 +76,11 @@ export function Minimap({
       ctx.arc(...at(node.x, node.y), node.level === 'part' ? 1.3 : 2.6, 0, Math.PI * 2)
       ctx.fill()
     }
-    if (port) {
-      const [x, y] = at(port.x, port.y)
+    const rect = port ? viewRect(f, port, W, H) : null
+    if (rect) {
       ctx.strokeStyle = l.palette.foreground
       ctx.lineWidth = 1.2
-      ctx.strokeRect(x, y, port.w * f.scale, port.h * f.scale)
+      ctx.strokeRect(rect.x, rect.y, rect.w, rect.h)
     }
   }, [graph])
 

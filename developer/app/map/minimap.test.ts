@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { miniFrame, miniToGraph } from './minimap'
+import { miniFrame, miniToGraph, viewRect, type MiniFrame } from './minimap'
 
 describe('miniFrame', () => {
   it('fits every node inside the minimap, centred', () => {
@@ -48,5 +48,35 @@ describe('miniFrame', () => {
 
   it('draws nothing before the nodes have places', () => {
     expect(miniFrame([{}], 100, 100)).toBeNull()
+  })
+})
+
+describe('viewRect', () => {
+  const frame = miniFrame(
+    [
+      { x: 0, y: 0 },
+      { x: 100, y: 50 },
+    ],
+    200,
+    128,
+  ) as MiniFrame
+
+  it('draws no rectangle while the whole map is on screen, so it never shows as two stray lines', () => {
+    expect(viewRect(frame, { x: -400, y: -100, w: 900, h: 300 }, 200, 128)).toBeNull()
+  })
+
+  it('draws the part on screen, kept inside the overview', () => {
+    const r = viewRect(frame, { x: 50, y: -100, w: 900, h: 300 }, 200, 128)
+    expect(r).not.toBeNull()
+    const { x, y, w, h } = r as { x: number; y: number; w: number; h: number }
+    expect(x).toBeGreaterThan(8)
+    expect(x + w).toBeLessThanOrEqual(200)
+    expect(y).toBeGreaterThanOrEqual(0)
+    expect(y + h).toBeLessThanOrEqual(128)
+  })
+
+  it('draws a small view as it is', () => {
+    const r = viewRect(frame, { x: 10, y: 10, w: 20, h: 10 }, 200, 128)
+    expect(r?.w).toBeCloseTo(20 * frame.scale)
   })
 })
