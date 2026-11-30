@@ -150,7 +150,8 @@ export function FloatingPanel(props: FloatingPanelProps) {
           : undefined
       }
       className={cn(
-        'absolute z-30 flex min-h-0 flex-col overflow-hidden',
+        // in front while in use (its search list over the other sheet on a phone)
+        'absolute z-30 flex min-h-0 flex-col overflow-hidden focus-within:z-40',
         GLASS,
         floating
           ? cn('rounded-2xl', reduced && 'h-auto')
@@ -207,6 +208,10 @@ export function FloatingPanel(props: FloatingPanelProps) {
       >
         {children}
       </div>
+      {floating && !reduced ? (
+        // a finger's resize grip sits in a strip of its own at the foot, never over a row
+        <div data-grip-strip className="hidden shrink-0 pointer-coarse:block pointer-coarse:h-11" />
+      ) : null}
       {floating && !reduced ? (
         <div
           role="separator"

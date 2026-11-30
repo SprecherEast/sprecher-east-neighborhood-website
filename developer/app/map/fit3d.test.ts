@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { cameraFor } from './fit3d'
+import { cameraFor, MIN_SPAN_3D } from './fit3d'
 
 const nodes = [
   { x: -50, y: 0, z: 0, radius: 5 },
@@ -33,6 +33,16 @@ describe('cameraFor', () => {
     expect(look.y).toBeCloseTo(at.y)
     const tan = Math.tan((40 * Math.PI) / 360)
     expect((0 - at.y) / (at.z * tan)).toBeCloseTo(-0.5)
+  })
+
+  it('never comes closer than a set span across, so a node alone (the root on a phone) is not drawn huge', () => {
+    const alone = cameraFor([{ x: 0, y: 0, z: 0, radius: 18 }], { x: 0, y: 0, z: 1 }, 40, 0.5, {
+      across: 0.9,
+      up: 0.9,
+    })
+    const d = alone?.position.z ?? 0
+    // the view across, at that distance, is at least the minimum span
+    expect(2 * d * Math.tan((40 * Math.PI) / 360) * 0.5).toBeGreaterThanOrEqual(MIN_SPAN_3D * 0.99)
   })
 
   it('gives up with nothing to show', () => {

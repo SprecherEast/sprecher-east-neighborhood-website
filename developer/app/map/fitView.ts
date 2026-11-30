@@ -74,7 +74,8 @@ export function fitView(
 /**
  * The room left free by what floats over the drawing (`overlays`, each a screen rectangle): a short overlay in the
  * top half keeps the space above its bottom edge, one in the bottom half the space below its top edge. Overlays
- * taller than nearly half the drawing are side panels, which the drawing is already sized around.
+ * taller than nearly half the drawing and not across most of its width are side panels, which the drawing is
+ * already sized around; a sheet across the width (the details on a phone) counts however tall it is.
  */
 export function freeRoom(drawing: Rect, overlays: readonly Rect[]): Rect {
   let top = 0
@@ -83,7 +84,9 @@ export function freeRoom(drawing: Rect, overlays: readonly Rect[]): Rect {
     const across =
       Math.min(o.x + o.w, drawing.x + drawing.w) - Math.max(o.x, drawing.x) > 0 &&
       Math.min(o.y + o.h, drawing.y + drawing.h) - Math.max(o.y, drawing.y) > 0
-    if (!across || o.h > drawing.h * 0.45) continue
+    // a tall panel at one side is a side panel; a sheet across nearly the whole width covers the map, however tall
+    const side = o.h > drawing.h * 0.45 && o.w < drawing.w * 0.75
+    if (!across || side) continue
     if (o.y + o.h / 2 < drawing.y + drawing.h / 2) top = Math.max(top, o.y + o.h - drawing.y)
     else bottom = Math.max(bottom, drawing.y + drawing.h - o.y)
   }

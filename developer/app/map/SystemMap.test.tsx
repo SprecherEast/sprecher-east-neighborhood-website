@@ -239,6 +239,14 @@ describe('the system map page', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
+  it('centres the glow on the drawing between the panels, not on the whole page', () => {
+    const { container } = show()
+    const backdrop = container.querySelector('[data-map-backdrop]') as HTMLElement
+    expect(backdrop.style.getPropertyValue('--glow-x')).toMatch(
+      /^calc\(\d+px \+ \(100% - \d+px\) \/ 2\)$/,
+    )
+  })
+
   it('makes no network request', () => {
     const fetchSpy = vi.fn()
     vi.stubGlobal('fetch', fetchSpy)

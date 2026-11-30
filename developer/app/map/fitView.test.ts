@@ -70,6 +70,15 @@ describe('freeRoom', () => {
     ])
     expect(free).toEqual({ x: 0, y: 0, w: 600, h: 800 })
   })
+
+  it('keeps the room above a sheet across the whole width, even a tall one, as the details are on a phone', () => {
+    const phone = { x: 0, y: 0, w: 390, h: 760 }
+    const free = freeRoom(phone, [
+      { x: 8, y: 8, w: 374, h: 120 },
+      { x: 8, y: 380, w: 374, h: 372 },
+    ])
+    expect(free).toEqual({ x: 0, y: 128, w: 390, h: 252 })
+  })
 })
 
 describe('fitView with names set along their spokes', () => {

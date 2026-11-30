@@ -1,5 +1,8 @@
 type Point = { x: number; y: number; z: number }
 
+/** The least the 3D camera shows across, in graph units: about a node and its nearest ring of neighbours. */
+export const MIN_SPAN_3D = 180
+
 const add = (a: Point, b: Point, s = 1) => ({
   x: a.x + b.x * s,
   y: a.y + b.y * s,
@@ -50,7 +53,8 @@ export function cameraFor(
   const mid = [0, 1, 2].map((i) => (lo[i] + hi[i]) / 2)
   const middle = add(add(add({ x: 0, y: 0, z: 0 }, across, mid[0]), up, mid[1]), back, mid[2])
   const tanUp = Math.tan((fovDeg * Math.PI) / 360)
-  const halfAcross = (hi[0] - lo[0]) / 2
+  // never closer than a set span across, so a node alone is not drawn huge
+  const halfAcross = Math.max((hi[0] - lo[0]) / 2, MIN_SPAN_3D / 2)
   const halfUp = (hi[1] - lo[1]) / 2
   const halfDepth = (hi[2] - lo[2]) / 2
   // a little nearer than the front of the nodes: perspective makes the far ones smaller, so they still fit

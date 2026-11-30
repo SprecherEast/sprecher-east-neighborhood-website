@@ -60,7 +60,17 @@ export function SystemMap({ graph, builtAt, rebuildCommand }: SystemMapProps) {
       data-theme="dark"
       className="map-root relative h-dvh w-full overflow-hidden bg-background text-foreground [color-scheme:dark]"
     >
-      <div aria-hidden="true" className="map-backdrop pointer-events-none absolute inset-0" />
+      {/* the glow sits at the middle of the drawing, between the panels, not of the whole page */}
+      <div
+        aria-hidden="true"
+        data-map-backdrop
+        style={
+          {
+            '--glow-x': `calc(${insets.left}px + (100% - ${insets.left + insets.right}px) / 2)`,
+          } as React.CSSProperties
+        }
+        className="map-backdrop pointer-events-none absolute inset-0"
+      />
       <MapView
         ref={m.view}
         model={model}

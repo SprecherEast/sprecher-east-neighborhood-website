@@ -39,7 +39,8 @@
 }
 
 /*
- * The canvas behind the graph: the saturated blue glow at the middle, falling to deep navy at the edges, with a
+ * The canvas behind the graph: the saturated blue glow at the middle of the drawing (`--glow-x`, between the
+ * panels), falling to deep navy at the edges, with a
  * faint grid of dots so a pan or a zoom has something to move against.
  */
 .map-backdrop {
@@ -51,7 +52,7 @@
       )
       0 0 / 28px 28px,
     radial-gradient(
-      ellipse 70% 75% at 55% 50%,
+      ellipse 70% 75% at var(--glow-x, 50%) 50%,
       var(--map-glow),
       color-mix(in oklab, var(--map-glow) 45%, var(--map-surface)) 50%,
       var(--map-surface) 100%
