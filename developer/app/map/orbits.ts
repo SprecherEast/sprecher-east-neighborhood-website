@@ -21,32 +21,53 @@ export function orbitTargets(nodes: readonly ViewNode[], layout: Layout): Map<st
   const mind = layout === 'mind'
   const domains = nodes.filter((n) => n.level === 'module')
   const at = (angle: number, r: number) => ({ x: Math.cos(angle) * r, y: Math.sin(angle) * r })
-  for (const n of nodes) if (n.level === 'root') out.set(n.id, { x: 0, y: 0, pull: 1 })
+  for (const n of nodes) if (n.level === 'root') out.set(n.id, { x: 0, y: 0, pull: 0.3 })
   const share = (Math.PI * 2) / Math.max(1, domains.length)
+  // each ring grows with what it holds, so its nodes and their names have room side by side
+  const areaCount = nodes.filter((n) => n.level === 'cluster').length
+  const partCount = nodes.filter((n) => n.level === 'part').length
+  const ring: { module: number; cluster: number; part: number } = {
+    module: RINGS.module,
+    // the fullest domain's areas must fit side by side in its share of the circle
+    cluster: Math.max(
+      RINGS.cluster,
+      (areaCount * 110) / (2 * Math.PI),
+      ...domains.map((d) => {
+        const own = nodes.filter((n) => n.level === 'cluster' && n.module === d.module).length
+        return mind ? (own * 95) / (((Math.PI * 2) / Math.max(1, domains.length)) * 0.85) : 0
+      }),
+    ),
+    part: Math.max(RINGS.part, (partCount * 46) / (2 * Math.PI)),
+  }
+  ring.module = mind ? Math.max(RINGS.module, ring.cluster * 0.45) : RINGS.module
+  ring.part = Math.max(ring.part, ring.cluster + 220)
   domains.forEach((domain, i) => {
     const angle = -Math.PI / 2 + i * share
-    out.set(domain.id, { ...at(angle, RINGS.module), pull: mind ? 0.8 : 0.6 })
+    out.set(domain.id, { ...at(angle, ring.module), pull: mind ? 0.3 : 0.25 })
     const areas = nodes.filter((n) => n.level === 'cluster' && n.module === domain.module)
     const width = share * 0.85
     areas.forEach((area, j) => {
       const a = angle - width / 2 + (width * (j + 0.5)) / areas.length
       out.set(area.id, {
-        ...at(mind ? a : angle + (a - angle) * 0.6, RINGS.cluster),
-        pull: mind ? 0.45 : 0.04,
+        ...at(mind ? a : angle + (a - angle) * 0.6, ring.cluster),
+        pull: mind ? 0.3 : 0.1,
       })
       if (!mind) return
       const parts = nodes.filter((n) => n.level === 'part' && n.cluster === area.cluster)
       const sub = width / Math.max(1, areas.length)
       parts.forEach((part, k) => {
         const p = a - sub / 2 + (sub * (k + 0.5)) / parts.length
-        out.set(part.id, { ...at(p, RINGS.part + (k % 3) * 26), pull: 0.5 })
+        out.set(part.id, { ...at(p, ring.part + (k % 3) * 26), pull: 0.2 })
       })
     })
   })
   return out
 }
 
-/** The force that draws each node toward its target (`orbitTargets`), worked out again when the nodes change. */
+/**
+ * The force that draws each node toward its target (`orbitTargets`), worked out again when the nodes change. The
+ * pulls stay at 0.3 or under: a stronger spring overshoots and the layout ends off its places.
+ */
 export function orbitForce(layout: Layout) {
   let nodes: Moving[] = []
   let targets = new Map<string, Target>()
@@ -55,6 +76,12 @@ export function orbitForce(layout: Layout) {
       const t = targets.get(node.id)
       // a pinned node (fx set; the library writes null when it is not) stays where it is
       if (!t || node.x === undefined || (node.fx !== undefined && node.fx !== null)) continue
+      if (layout === 'mind') {
+        // the mind map holds each node firmly on its ring: most of its other motion is damped away
+        node.vx = (node.vx ?? 0) * 0.2 + (t.x - node.x) * t.pull
+        node.vy = (node.vy ?? 0) * 0.2 + (t.y - (node.y ?? 0)) * t.pull
+        continue
+      }
       node.vx = (node.vx ?? 0) + (t.x - node.x) * t.pull * alpha
       node.vy = (node.vy ?? 0) + (t.y - (node.y ?? 0)) * t.pull * alpha
     }
@@ -62,6 +89,12 @@ export function orbitForce(layout: Layout) {
   force.initialize = (all: Moving[]) => {
     nodes = all
     targets = orbitTargets(all, layout)
+    // the root is held at the middle (the areas' push would carry it off); a reader's drag still moves it
+    for (const node of all)
+      if (node.level === 'root' && (node.fx === undefined || node.fx === null)) {
+        node.fx = 0
+        node.fy = 0
+      }
   }
   return force
 }

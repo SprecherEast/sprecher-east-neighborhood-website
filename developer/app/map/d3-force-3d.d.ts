@@ -24,6 +24,18 @@ declare module 'd3-force-3d' {
   export function forceX<N>(x?: number): PositionForce<N>
   export function forceY<N>(y?: number): PositionForce<N>
   export function forceZ<N>(z?: number): PositionForce<N>
+
+  interface Simulation<N> {
+    force(name: string, force?: unknown): Simulation<N> & unknown
+    tick(iterations?: number): Simulation<N>
+    stop(): Simulation<N>
+    alphaDecay(decay: number): Simulation<N>
+    velocityDecay(decay: number): Simulation<N>
+  }
+  export function forceSimulation<N>(nodes?: N[], dimensions?: number): Simulation<N>
+  export function forceManyBody<N>(): unknown
+  export function forceCenter<N>(): unknown
+  export function forceLink<N>(links?: unknown[]): unknown
   export function forceRadial<N>(
     radius: Accessor<N, number>,
     x?: number,

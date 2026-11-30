@@ -159,7 +159,10 @@ export function configureForces(
   // the parts of an open area push apart gently, so their groups, not the push, give the area its shape
   charge
     ?.strength((node) =>
-      node.part >= 0 ? -30 - node.radius * node.radius : -120 - node.radius * node.radius * 3,
+      node.part >= 0
+        ? -30 - node.radius * node.radius
+        : // in the mind map the rings space the hubs, so they push each other only a little
+          (layout === 'mind' ? 0.3 : 1) * (-120 - node.radius * node.radius * 1.5),
     )
     .distanceMax(380)
   const link = host.d3Force('link') as LinkForce | undefined
@@ -169,10 +172,20 @@ export function configureForces(
       const weight = Math.min(1, 0.12 + 0.1 * Math.log2(1 + l.count))
       if (typeof l.source === 'string' || typeof l.target === 'string') return weight
       // the drill-down holds what a node opened close around it (the orbits place the root and the domains)
-      if (l.tree) return l.source.level === 'cluster' ? 0.6 : l.source.level === 'module' ? 0.15 : 0
+      // (in the mind map the rings place every level, so the tree's lines do not pull)
+      if (l.tree)
+        return layout === 'mind'
+          ? 0
+          : l.source.level === 'cluster'
+            ? 0.6
+            : l.source.level === 'module'
+              ? 0.15
+              : 0
       // a relationship between domains (or the root) barely pulls: the orbits keep the star balanced
       const hub = (n: ViewNode) => n.level === 'root' || n.level === 'module'
       if (hub(l.source) || hub(l.target)) return weight * 0.02
+      // in the mind map only parts pull on each other: the rings hold the domains and the areas
+      if (layout === 'mind' && (l.source.part < 0 || l.target.part < 0)) return weight * 0.02
       // inside an open area the tree pulls gently, so its groups, not one hub, give it its shape
       if (l.source.cluster === l.target.cluster)
         return l.layer === 'structure' ? weight * 0.12 : weight
@@ -183,10 +196,13 @@ export function configureForces(
     'collide',
     // an area keeps room for its name beside it, so names find a free place on the overview
     forceCollide<ViewNode>((node) =>
-      node.part < 0 ? node.radius + 14 + node.label.length * 2.6 : node.radius + 6,
+      // in the mind map the rings give the room; a hub keeps only a little around it there
+      node.part < 0
+        ? node.radius + (layout === 'mind' ? 10 : 14 + node.label.length * 2.6)
+        : node.radius + 6,
     ).iterations(2),
   )
-  host.d3Force('cluster', clusterForce())
+  host.d3Force('cluster', layout === 'mind' ? null : clusterForce())
   // a flat layout takes the screen's shape; a 3D one, which the reader turns, only a little of it
   const shape =
     dimensions === 3
@@ -195,6 +211,8 @@ export function configureForces(
   const stretch = shape ** 1.5
   // the root in the middle, the domains a balanced star around it; in the mind map every level on its ring
   host.d3Force('orbit', orbitForce(layout))
+  // the library's own centring force would shift every node to balance a lopsided map, off its place
+  host.d3Force('center', null)
   // only the parts are pulled gently to the middle: the rest have places of their own
   const middle = (n: ViewNode) => (n.level === 'part' ? 0.06 : 0)
   host.d3Force(

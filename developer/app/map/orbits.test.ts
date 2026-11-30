@@ -73,7 +73,9 @@ describe('orbitForce', () => {
     const force = orbitForce('organic')
     force.initialize(moving)
     force(1)
-    expect(moving[0].vx).toBeLessThan(0)
+    // the root is held at the middle; a pinned domain stays where it is
+    expect(moving[0]).toMatchObject({ fx: 0, fy: 0 })
     expect(moving[1].vx).toBe(0)
+    expect(moving[2].vx).not.toBe(0)
   })
 })
