@@ -5,8 +5,8 @@ import type { Rect } from './fitView'
 import type { GraphHandle } from './graphTypes'
 import type { View } from './view'
 
-/** What the camera was last asked to show: a part with its neighbours, an opened cluster, or everything. */
-type Intent = { kind: 'focus'; id: string } | { kind: 'cluster'; key: string } | { kind: 'all' }
+/** What the camera was last asked to show: a node with its neighbours, or everything. */
+type Intent = { kind: 'focus'; id: string } | { kind: 'all' }
 
 /** How long a camera move takes; with reduced motion it jumps. */
 const MOVE_MS = 700
@@ -20,7 +20,8 @@ type CameraInput = {
   view: View
   selectedId: string | null
   focus: Focus | null
-  open: ReadonlySet<string>
+  /** How far the map is opened (the root, the domains, the areas), as one key that changes with it */
+  drill: string
   motion: boolean
   wake: () => void
   /** The part of the drawing nothing covers now, where the camera frames what it shows */
@@ -33,7 +34,7 @@ type CameraInput = {
  * again, more exactly, when the layout settles, unless the reader has panned or zoomed since.
  */
 export function useCamera(input: CameraInput) {
-  const { graph, view, selectedId, focus, open, motion, wake } = input
+  const { graph, view, selectedId, focus, drill, motion, wake } = input
   const intent = useRef<Intent>({ kind: 'all' })
   const readerMoved = useRef(false)
   // the move was made again, exactly, when the layout settled
@@ -58,7 +59,6 @@ export function useCamera(input: CameraInput) {
       const { view: v, focus: f, freeRoom } = latest.current
       const free = freeRoom()
       if (what.kind === 'all') return g.fit(ms, free)
-      if (what.kind === 'cluster') return g.fit(ms, free, (n) => n.cluster === what.key)
       if (!v.nodes.some((n) => n.id === what.id)) return
       // the part with its direct neighbours, or alone when it has none on screen
       const around = f && f.nodes.has(what.id) ? f.nodes : new Set([what.id])
@@ -99,15 +99,17 @@ export function useCamera(input: CameraInput) {
     if (selectedId) ask({ kind: 'focus', id: selectedId }, 80)
   }, [selectedId, ask])
 
-  const before = useRef(open)
+  // whatever opens or closes (a click, Expand all, Collapse) is framed once it has spread: the picked node with
+  // what it opened, else everything drawn, so nothing is left cut by an edge
+  const before = useRef(drill)
   useEffect(() => {
-    const added = [...open].filter((key) => !before.current.has(key))
-    const closedAll = open.size === 0 && before.current.size > 0
-    before.current = open
-    if (latest.current.focus && selectedId) return
-    // an opened area is framed with the areas around it, so none of them is left cut by an edge
-    if (added.length > 0 || closedAll) ask({ kind: 'all' }, SPREAD_MS)
-  }, [open, selectedId, ask])
+    if (before.current === drill) return
+    before.current = drill
+    ask(
+      latest.current.focus && selectedId ? { kind: 'focus', id: selectedId } : { kind: 'all' },
+      SPREAD_MS,
+    )
+  }, [drill, selectedId, ask])
 
   /** The layout came to rest: make the last move again, exactly, unless the reader has taken over. */
   const onSettled = useCallback(() => {

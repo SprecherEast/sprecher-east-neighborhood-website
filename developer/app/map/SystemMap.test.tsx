@@ -219,7 +219,7 @@ describe('the system map page', () => {
     const details = screen.getByRole('region', { name: 'Details' })
     const legend = within(details).getByRole('group', { name: 'Legend' })
     expect(within(legend).getByText('Content types')).toBeTruthy()
-    expect(within(legend).getByText('Data model')).toBeTruthy()
+    expect(within(legend).getByText('Has watch-outs')).toBeTruthy()
   })
 
   it('opens the help with every shortcut on the question mark key', async () => {
@@ -227,6 +227,10 @@ describe('the system map page', () => {
     fireEvent.keyDown(window, { key: '?', shiftKey: true })
     const dialog = await screen.findByRole('dialog')
     expect(within(dialog).getByText(/Fit view/)).toBeTruthy()
+    // it describes the map as it is: the root first, the details in sections, solo on a domain chip
+    expect(within(dialog).getByText(/opens on one node/)).toBeTruthy()
+    expect(within(dialog).getByText(/Shift-click a domain chip/)).toBeTruthy()
+    expect(within(dialog).queryByText(/tabs|“Only”|opens on the areas/)).toBeNull()
   })
 
   it('does not take the shortcut keys while a search is being typed', async () => {

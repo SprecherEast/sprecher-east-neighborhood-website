@@ -148,7 +148,6 @@ export function DetailsSheet({ m, legend }: { m: MapState; legend: boolean }) {
         )}
       </div>
       {legend ? (
-        // one line that scrolls sideways, so the legend never takes the sheet's room
         <div className="sticky bottom-0 border-t border-border/50 bg-card px-4 py-2 [&_li]:shrink-0 [&_ul]:flex-nowrap [&_ul]:overflow-x-auto [&_ul]:whitespace-nowrap">
           <Legends model={model} styles={m.styles} vocabulary={m.vocabulary} layout="compact" />
         </div>

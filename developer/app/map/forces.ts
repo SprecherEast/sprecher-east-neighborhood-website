@@ -134,6 +134,13 @@ type ChargeForce = {
 
 const radiusOf = (end: ViewLink['source']) => (typeof end === 'string' ? 8 : end.radius)
 
+/** How far a node sits from the one it was opened from: a part just outside its area's ring, an area further. */
+function treeDistance(l: ViewLink): number {
+  const from = typeof l.source === 'string' ? null : l.source
+  if (from?.level === 'cluster') return radiusOf(l.source) + 46 + Math.sqrt(from.size) * 6
+  return radiusOf(l.source) + radiusOf(l.target) + 120
+}
+
 /**
  * The layout's forces: nodes push apart in proportion to their size and never overlap; a line pulls harder the
  * more relationships it stands for, so areas that depend on each other a lot settle side by side; the parts of an
@@ -157,10 +164,12 @@ export function configureForces(
     .distanceMax(380)
   const link = host.d3Force('link') as LinkForce | undefined
   link
-    ?.distance((l) => radiusOf(l.source) + radiusOf(l.target) + 40)
+    ?.distance((l) => (l.tree ? treeDistance(l) : radiusOf(l.source) + radiusOf(l.target) + 40))
     .strength((l) => {
       const weight = Math.min(1, 0.12 + 0.1 * Math.log2(1 + l.count))
       if (typeof l.source === 'string' || typeof l.target === 'string') return weight
+      // the drill-down holds what a node opened close around it (the orbits place the root and the domains)
+      if (l.tree) return l.source.level === 'cluster' ? 0.6 : l.source.level === 'module' ? 0.15 : 0
       // inside an open area the tree pulls gently, so its groups, not one hub, give it its shape
       if (l.source.cluster === l.target.cluster)
         return l.layer === 'structure' ? weight * 0.12 : weight

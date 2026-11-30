@@ -52,14 +52,17 @@ export function drawNode(ctx: CanvasRenderingContext2D, node: ViewNode, k: numbe
     ctx.fill()
     return
   }
-  const glow = ctx.createRadialGradient(x, y, r * 0.3, x, y, r * 3.2)
-  glow.addColorStop(0, withAlpha(colour, 0.55))
-  glow.addColorStop(1, withAlpha(colour, 0))
+  const root = node.level === 'root'
+  // the root is a sphere of light with a wide halo; every other node a dot with a softer glow
+  const reach = root ? r * 5 : r * 3.2
+  const glow = ctx.createRadialGradient(x, y, r * 0.3, x, y, reach)
+  glow.addColorStop(0, withAlpha(root ? palette.primary : colour, root ? 0.75 : 0.55))
+  glow.addColorStop(1, withAlpha(root ? palette.primary : colour, 0))
   ctx.fillStyle = glow
-  circle(ctx, x, y, r * 3.2)
+  circle(ctx, x, y, reach)
   ctx.fill()
   const hub = node.level !== 'part'
-  const core = hub ? r * 0.62 : r
+  const core = root ? r : hub ? r * 0.62 : r
   const body = ctx.createRadialGradient(x - core * 0.25, y - core * 0.3, core * 0.05, x, y, core)
   body.addColorStop(0, mixColours(colour, palette.highlight, 0.85))
   body.addColorStop(0.55, mixColours(colour, palette.highlight, 0.25))
@@ -67,7 +70,7 @@ export function drawNode(ctx: CanvasRenderingContext2D, node: ViewNode, k: numbe
   ctx.fillStyle = body
   circle(ctx, x, y, core)
   ctx.fill()
-  if (hub) {
+  if (hub && (!root || node.collapsed)) {
     ctx.strokeStyle = withAlpha(mixColours(colour, palette.highlight, 0.3), 0.95)
     ctx.lineWidth = Math.max(1.2 / k, r * 0.12)
     if (node.collapsed) ctx.setLineDash([3 / k, 2.5 / k])

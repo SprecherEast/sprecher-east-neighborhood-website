@@ -24,6 +24,8 @@ export type LegendsProps = {
    * the kinds and the line types in scope), for the dock along the bottom and the foot of the details
    */
   layout: 'stacked' | 'compact'
+  /** In the compact one, the line types too (the switches in the controls already show each line's sample) */
+  lines?: boolean
 }
 
 const SCOPE_NOTE: Record<Vocabulary['scope'], string> = {
@@ -94,15 +96,15 @@ function LayerItems({ model, styles, vocabulary, counts }: Chips) {
 }
 
 /** The two legends, the colours of the kinds of part and the stripes of the lines, naming only what is in scope. */
-export function Legends({ model, styles, vocabulary, layout }: LegendsProps) {
+export function Legends({ model, styles, vocabulary, layout, lines = false }: LegendsProps) {
   const chips = { model, styles, vocabulary }
   if (layout === 'compact')
     return (
       <div role="group" aria-label="Legend">
-        <ul className="flex flex-wrap items-center gap-x-4 gap-y-1">
+        <ul className="flex flex-nowrap items-center gap-x-4 overflow-x-auto [mask-image:linear-gradient(to_right,var(--foreground)_88%,transparent)] whitespace-nowrap [&>li]:shrink-0">
           <GlyphItems />
           <KindItems {...chips} counts={false} />
-          <LayerItems {...chips} counts={false} />
+          {lines ? <LayerItems {...chips} counts={false} /> : null}
         </ul>
       </div>
     )

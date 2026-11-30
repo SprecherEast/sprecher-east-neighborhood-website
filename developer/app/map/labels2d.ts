@@ -67,8 +67,18 @@ export function drawLabels(
     if (node.x === undefined || node.y === undefined) continue
     const r = node.radius
     // faded nodes never keep a name away
-    if (!focus || focus.nodes.has(node.id))
+    if (!focus || focus.nodes.has(node.id)) {
       boxes.push({ id: node.id, x: node.x - r, y: node.y - r, w: r * 2, h: r * 2 })
+      // a collapsed node's count badge at its upper right keeps names off it too
+      if (node.collapsed && node.level !== 'root')
+        boxes.push({
+          id: node.id,
+          x: node.x + r * 0.8 - 9 / k,
+          y: node.y - r * 0.8 - 8 / k,
+          w: 18 / k,
+          h: 16 / k,
+        })
+    }
     const priority = labelPriority(node, focus, selected)
     // a hub's name is its group's, drawn over the group
     if (priority === null || (node.hub && named.has(`${node.cluster}|${node.group}`))) continue

@@ -54,7 +54,7 @@ export function LegendDock({ left, right, ...legend }: LegendDockProps) {
         </Button>
       </div>
       {open ? (
-        <div className="max-h-28 overflow-y-auto pr-8">
+        <div className="pr-8">
           <Legends {...legend} layout="compact" />
         </div>
       ) : null}

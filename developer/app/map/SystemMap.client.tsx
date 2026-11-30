@@ -72,7 +72,7 @@ export function SystemMap({ graph, builtAt, rebuildCommand }: SystemMapProps) {
         styles={m.styles}
         focus={m.focus}
         selectedId={m.selectedId}
-        open={m.open}
+        drill={`${m.drill.rootOpen}|${[...m.drill.modulesOpen]}|${[...m.open]}|${[...m.hidden]}`}
         motion={!m.reducedMotion}
         keepDropped={m.keepDropped}
         insets={insets}

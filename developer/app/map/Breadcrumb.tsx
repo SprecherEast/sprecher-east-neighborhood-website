@@ -56,8 +56,11 @@ export function Breadcrumb({ m, placement }: { m: MapState; placement: 'floating
     >
       <ol
         className={cn(
-          'pointer-events-auto flex min-w-0 flex-nowrap items-center gap-x-0.5 overflow-hidden text-xs',
-          placement === 'floating' && cn('rounded-full px-2 py-1', GLASS),
+          'pointer-events-auto flex min-w-0 items-center gap-x-0.5 text-xs',
+          // floating, one line that never wraps; inline in the phone's controls, steps wrap onto a second line
+          placement === 'floating'
+            ? cn('flex-nowrap overflow-hidden rounded-full px-2 py-1', GLASS)
+            : 'flex-wrap',
         )}
       >
         {steps.map((step, i) => {

@@ -46,7 +46,8 @@ export type MapViewProps = {
   styles: Styles
   focus: Focus | null
   selectedId: string | null
-  open: ReadonlySet<string>
+  /** How far the map is opened, as one key (`useCamera`) */
+  drill: string
   motion: boolean
   keepDropped: boolean
   /** The room the panels keep at each edge: the map is drawn in what is left */
@@ -111,7 +112,7 @@ export function MapView(props: MapViewProps) {
     view: data,
     selectedId: props.selectedId,
     focus,
-    open: props.open,
+    drill: props.drill,
     motion,
     wake: idle.wake,
     freeRoom: () => freeRoomNow(box.current),

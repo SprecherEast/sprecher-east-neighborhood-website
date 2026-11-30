@@ -6,26 +6,33 @@ export function HelpBody() {
     <div className="flex flex-col gap-4 px-5 py-4 text-sm text-foreground">
       <ul className="list-disc space-y-1 pl-5">
         <li>
-          The map opens on the areas, one circle each, sized by how many parts it holds. Click or
-          tap an area to open it in place; the breadcrumb at the top closes it again.
+          The map opens on one node, the whole site. Click it to see its domains, a domain to see
+          its areas, and an area to see its parts. Click an open node again to close it; the
+          breadcrumb at the top shows where you are.
         </li>
         <li>
-          Click a part to focus it: only the parts it uses and that use it stay lit, light runs
-          along the lines toward what it uses, and the details list them in tabs.
+          Click anything to see its details: what it is, its size, what it uses and what uses it,
+          its tables, endpoints and fields, what to watch out for and its issues. Only what it
+          touches stays lit, and light runs along the lines toward what it uses.
         </li>
         <li>
-          Drag the background to pan, and scroll or pinch to zoom. In 3D, drag the background to
-          orbit.
+          Turn on Database tables or API endpoints to show those parts too; around a selected part
+          they fan out, even when their area is closed.
         </li>
         <li>
-          Drag a part to pull its links along; it settles when you let go. Switch on “Keep parts
-          where I drop them” to pin it there, and Unpin frees every part.
+          Drag the background to pan, and scroll or pinch to zoom; the overview at the bottom right
+          shows the whole map, and a click or a drag in it moves the view. In 3D, drag to orbit.
         </li>
         <li>
-          Switch relationships and areas on and off in the controls. “Only”, or Shift-click on a
-          switch, shows one area alone.
+          Organic lets the map settle by itself; Mind map puts each level on a ring around the root.
         </li>
-        <li>Search to find a part: picking a result opens its area and flies to it.</li>
+        <li>
+          Click a domain chip to hide or show that domain; Shift-click a domain chip to show it
+          alone.
+        </li>
+        <li>
+          Search to find any part: the arrow keys move through the results and Enter picks one.
+        </li>
         <li>To trace a path, select a part, press T, then pick another part.</li>
       </ul>
       <table className="w-full text-left">

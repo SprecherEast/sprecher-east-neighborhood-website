@@ -21,11 +21,11 @@ export function orbitTargets(nodes: readonly ViewNode[], layout: Layout): Map<st
   const mind = layout === 'mind'
   const domains = nodes.filter((n) => n.level === 'module')
   const at = (angle: number, r: number) => ({ x: Math.cos(angle) * r, y: Math.sin(angle) * r })
-  for (const n of nodes) if (n.level === 'root') out.set(n.id, { x: 0, y: 0, pull: 0.6 })
+  for (const n of nodes) if (n.level === 'root') out.set(n.id, { x: 0, y: 0, pull: 1 })
   const share = (Math.PI * 2) / Math.max(1, domains.length)
   domains.forEach((domain, i) => {
     const angle = -Math.PI / 2 + i * share
-    out.set(domain.id, { ...at(angle, RINGS.module), pull: mind ? 0.5 : 0.25 })
+    out.set(domain.id, { ...at(angle, RINGS.module), pull: mind ? 0.8 : 0.6 })
     const areas = nodes.filter((n) => n.level === 'cluster' && n.module === domain.module)
     const width = share * 0.85
     areas.forEach((area, j) => {
@@ -39,7 +39,7 @@ export function orbitTargets(nodes: readonly ViewNode[], layout: Layout): Map<st
       const sub = width / Math.max(1, areas.length)
       parts.forEach((part, k) => {
         const p = a - sub / 2 + (sub * (k + 0.5)) / parts.length
-        out.set(part.id, { ...at(p, RINGS.part + (k % 3) * 26), pull: 0.35 })
+        out.set(part.id, { ...at(p, RINGS.part + (k % 3) * 26), pull: 0.5 })
       })
     })
   })

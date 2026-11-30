@@ -56,8 +56,9 @@ describe('labelRequired', () => {
     expect(labelRequired(node('c:x', -1), null, null)).toBe(true)
     expect(labelRequired(node('a', 1), focus, 'a')).toBe(true)
     expect(labelRequired(node('b', 2), focus, 'p7')).toBe(true)
-    // around a picked area of many parts, the parts' names give way
+    // around a picked area of many parts, the parts' names give way; around a picked domain its areas are named
     expect(labelRequired(node('b', 2), focus, 'c:x')).toBe(false)
+    expect(labelRequired({ ...node('b', -1), level: 'cluster' }, focus, 'm:x')).toBe(true)
     expect(labelRequired(node('p', 3), null, null)).toBe(false)
   })
 

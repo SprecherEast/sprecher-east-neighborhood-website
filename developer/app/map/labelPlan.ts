@@ -35,8 +35,11 @@ export function labelRequired(
   opened = false,
 ) {
   if (node.id === selected) return true
-  // around a selected part every neighbour is named; around an opened hub (an area of many parts) they give way
-  if (focus) return (selected?.startsWith('p') ?? false) && focus.nodes.has(node.id)
+  // around a selected part every lit neighbour is named; around a picked hub its lit hubs are, its parts give way
+  if (focus)
+    return (
+      focus.nodes.has(node.id) && ((selected?.startsWith('p') ?? false) || node.level !== 'part')
+    )
   return node.level === 'root' || node.level === 'module' || (node.level === 'cluster' && !opened)
 }
 
