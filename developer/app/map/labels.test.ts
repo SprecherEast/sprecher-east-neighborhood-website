@@ -84,3 +84,22 @@ describe('chooseLabels with nowhere free', () => {
     })
   })
 })
+
+describe('chooseLabels and a label’s own part', () => {
+  it('lets a name sit on its own part, never on another', () => {
+    const own = { x: 0, y: 0, w: 60, h: 60, owner: 1 }
+    const other = { x: 0, y: 0, w: 60, h: 60, owner: 2 }
+    expect(chooseLabels([box(1, 0, 20, 1)], [own])).toHaveLength(1)
+    expect(chooseLabels([box(3, 0, 20, 1)], [other])).toHaveLength(0)
+  })
+})
+
+describe('round obstacles', () => {
+  it('lets a name pass the empty corner of a round part, but not its disc', () => {
+    const disc = { x: 0, y: 0, w: 100, h: 100, round: true }
+    // the corner of the square around the disc is empty: a name there is free
+    expect(chooseLabels([{ ...box(1, 92, 92, 1), w: 20, h: 10 }], [disc])).toHaveLength(1)
+    // over the disc itself it is not
+    expect(chooseLabels([{ ...box(2, 40, 45, 1), w: 20, h: 10 }], [disc])).toHaveLength(0)
+  })
+})

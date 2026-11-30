@@ -1,4 +1,13 @@
-export type Box = { x: number; y: number; w: number; h: number }
+export type Box = {
+  x: number
+  y: number
+  w: number
+  h: number
+  /** The part an obstacle belongs to: its own name may sit on it */
+  owner?: number
+  /** A round part: only the disc inside the box is taken, not the box's corners */
+  round?: boolean
+}
 
 export type LabelBox = Box & {
   id: number
@@ -13,8 +22,26 @@ const GAP = 3
 /** The grid the taken boxes are filed in, so each try looks only at its neighbours */
 const CELL = 64
 
-const touches = (a: Box, b: Box) =>
-  a.x < b.x + b.w + GAP && b.x < a.x + a.w + GAP && a.y < b.y + b.h + GAP && b.y < a.y + a.h + GAP
+const boxesTouch = (a: Box, b: Box, gap: number) =>
+  a.x < b.x + b.w + gap && b.x < a.x + a.w + gap && a.y < b.y + b.h + gap && b.y < a.y + a.h + gap
+
+/** Whether a box comes within the gap of a disc: the nearest point of the box to the disc's centre. */
+function boxTouchesDisc(a: Box, disc: Box, gap: number) {
+  const r = disc.w / 2
+  const cx = disc.x + r
+  const cy = disc.y + r
+  const nx = Math.max(a.x, Math.min(cx, a.x + a.w))
+  const ny = Math.max(a.y, Math.min(cy, a.y + a.h))
+  return Math.hypot(cx - nx, cy - ny) < r + gap
+}
+
+/** Whether two boxes come within `gap` of each other; a part's own name never counts against it. */
+const touches = (a: Box, b: Box, gap = GAP) => {
+  if (a.owner !== undefined && a.owner === b.owner) return false
+  if (b.round) return boxTouchesDisc(a, b, gap)
+  if (a.round) return boxTouchesDisc(b, a, gap)
+  return boxesTouch(a, b, gap)
+}
 
 /** Boxes filed by the grid cells they cover. */
 class Taken {
@@ -38,11 +65,11 @@ class Taken {
     })
     return hit
   }
-  /** How many taken boxes this one touches, each counted once */
+  /** How many taken boxes this one truly overlaps (no gap), each counted once */
   count(box: Box): number {
     const seen = new Set<Box>()
     this.each(box, (key) => {
-      for (const other of this.cells.get(key) ?? []) if (touches(box, other)) seen.add(other)
+      for (const other of this.cells.get(key) ?? []) if (touches(box, other, 0)) seen.add(other)
     })
     return seen.size
   }
@@ -66,17 +93,18 @@ export function chooseLabels(
   const placed: LabelBox[] = []
   for (const label of ordered) {
     const tries = [{ x: label.x, y: label.y }, ...(label.options ?? [])]
-    const free = tries.find((at) => !taken.hits({ ...at, w: label.w, h: label.h }))
+    const sized = (at: { x: number; y: number }) => ({
+      ...at,
+      w: label.w,
+      h: label.h,
+      owner: label.id,
+    })
+    const free = tries.find((at) => !taken.hits(sized(at)))
     const fewest = () =>
-      tries.reduce((best, at) =>
-        taken.count({ ...at, w: label.w, h: label.h }) <
-        taken.count({ ...best, w: label.w, h: label.h })
-          ? at
-          : best,
-      )
+      tries.reduce((best, at) => (taken.count(sized(at)) < taken.count(sized(best)) ? at : best))
     const at = free ?? (label.must ? fewest() : null)
     if (!at) continue
-    const box = { ...label, x: at.x, y: at.y }
+    const box = { ...label, x: at.x, y: at.y, owner: undefined }
     taken.add(box)
     placed.push(box)
   }

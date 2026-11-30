@@ -31,9 +31,11 @@ export function drawLabels(ctx: CanvasRenderingContext2D, scene: Scene) {
     if (x < -r || y < -r || x > scene.width + r || y > scene.height + r) continue
     // a part faded behind the focus does not keep a name away
     if (focus && !focus.has(i)) continue
-    obstacles.push({ x: x - r, y: y - r, w: r * 2, h: r * 2 })
+    // groups and spheres are round; the other shapes fill their box closely enough to count as it
+    const round = ['ring', 'disc', 'sphere'].includes(styles.nodes[model.nodes[i].type].shape)
+    obstacles.push({ x: x - r, y: y - r, w: r * 2, h: r * 2, owner: i, round })
     const badge = countBadge(scene, i, x, y, r)
-    if (badge) obstacles.push(badge)
+    if (badge) obstacles.push(badge) // not even its own name may cover a badge
   }
   for (let i = 0; i < model.nodes.length; i++) {
     if (!shown[i]) continue
@@ -80,11 +82,15 @@ export function drawLabels(ctx: CanvasRenderingContext2D, scene: Scene) {
     }
     const onScreen = (at: { x: number; y: number }) =>
       at.x >= 4 && at.y >= 4 && at.x + w <= scene.width - 4 && at.y + h <= scene.height - 4
-    // only the names that matter most may move further out; a minor one too far from its part would mislead
-    const all = must || tier < 2 ? [...places(5), ...places(18), ...places(34)] : places(5)
+    // only the names that matter most may move further out, and then only straight above or below their part, centred
+    // on it: a name pushed far to one side would read as another part's
+    const centred = (gap: number) => places(gap).filter((at) => Math.abs(at.x + w / 2 - x) < 1)
+    const all = must || tier < 2 ? [...places(5), ...centred(18), ...centred(34)] : places(5)
     const order = all.filter(onScreen)
     // at rest the root is always named; while a part is in focus, the focus comes first
     const always = must || (tier === 0 && !focus)
+    // last of all, the root may be named on its own disc, its largest part, rather than over another part
+    if (tier === 0) order.push({ x: x - w / 2, y: y - h / 2 })
     if (order.length === 0 && !always) continue
     if (order.length === 0) order.push(all[0])
     placed.set(i, { text, tier, pill })
