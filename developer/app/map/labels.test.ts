@@ -103,3 +103,11 @@ describe('round obstacles', () => {
     expect(chooseLabels([{ ...box(2, 40, 45, 1), w: 20, h: 10 }], [disc])).toHaveLength(0)
   })
 })
+
+describe('a fallback place', () => {
+  it('is where a name that must show goes when none of its places is free', () => {
+    const wall = { x: 0, y: 0, w: 300, h: 300 }
+    const root = { ...box(1, 10, 10, 1), must: true, fallback: { x: 500, y: 500 } }
+    expect(chooseLabels([root], [wall])[0]).toMatchObject({ x: 500, y: 500 })
+  })
+})

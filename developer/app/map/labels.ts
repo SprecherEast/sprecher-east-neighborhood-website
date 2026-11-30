@@ -15,6 +15,8 @@ export type LabelBox = Box & {
   must?: boolean
   /** Other places to try, in order, when the first (`x`, `y`) is taken; same size */
   options?: readonly { x: number; y: number }[]
+  /** Where a name that must show goes when none of its places is free (the root: on its own disc) */
+  fallback?: { x: number; y: number }
 }
 
 /** Space kept clear around a label, in pixels, so it never touches another or a node */
@@ -102,7 +104,7 @@ export function chooseLabels(
     const free = tries.find((at) => !taken.hits(sized(at)))
     const fewest = () =>
       tries.reduce((best, at) => (taken.count(sized(at)) < taken.count(sized(best)) ? at : best))
-    const at = free ?? (label.must ? fewest() : null)
+    const at = free ?? (label.must ? (label.fallback ?? fewest()) : null)
     if (!at) continue
     const box = { ...label, x: at.x, y: at.y, owner: undefined }
     taken.add(box)

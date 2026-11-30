@@ -89,8 +89,9 @@ export function drawLabels(ctx: CanvasRenderingContext2D, scene: Scene) {
     const order = all.filter(onScreen)
     // at rest the root is always named; while a part is in focus, the focus comes first
     const always = must || (tier === 0 && !focus)
-    // last of all, the root may be named on its own disc, its largest part, rather than over another part
-    if (tier === 0) order.push({ x: x - w / 2, y: y - h / 2 })
+    // the root may be named on its own disc rather than over another part: first if it is free, else as the fallback
+    const ownDisc = tier === 0 ? { x: x - w / 2, y: y - h / 2 } : undefined
+    if (ownDisc) order.push(ownDisc)
     if (order.length === 0 && !always) continue
     if (order.length === 0) order.push(all[0])
     placed.set(i, { text, tier, pill })
@@ -107,6 +108,7 @@ export function drawLabels(ctx: CanvasRenderingContext2D, scene: Scene) {
         (3 - tier) * 60 +
         Math.min(scene.descendants[i], 50),
       must: always,
+      fallback: ownDisc,
     })
   }
   for (const box of chooseLabels(boxes, obstacles)) {
