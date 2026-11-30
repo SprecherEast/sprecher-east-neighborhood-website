@@ -109,26 +109,27 @@ export const THEME_TOKENS = {
     meaning: 'The thin outline of every breakdown mark, so the pale steps keep a visible edge',
   },
   'map-surface': {
-    modes: 'base',
+    modes: 'both',
     meaning:
-      "The system map's canvas at its edges: a deep navy, the same in light and dark (the map is a dark surface)",
+      "The system map's canvas at its edges: a deep green in dark mode, a light mint in light mode",
   },
   'map-glow': {
-    modes: 'base',
-    meaning: "The saturated blue the system map's canvas glows with at its middle",
+    modes: 'both',
+    meaning:
+      "What the system map's canvas glows with at its middle: a saturated green in dark mode, near-white mint in light",
   },
   'map-panel': {
-    modes: 'base',
-    meaning: "The blue under the system map's glass panels; light text passes on it",
+    modes: 'both',
+    meaning: "The green under the system map's glass panels; text passes on it",
   },
   'map-accent': {
-    modes: 'base',
+    modes: 'both',
     meaning:
-      "The system map's control fill (picked segment, primary button); light text passes on it",
+      "The system map's control fill (picked segment, primary button); the button text colour passes on it",
   },
   'map-accent-strong': {
-    modes: 'base',
-    meaning: "Blue text and outlines on the system map's panels",
+    modes: 'both',
+    meaning: "Green text and outlines on the system map's panels",
   },
   radius: { modes: 'base', meaning: 'Base corner radius; sm to xl derive from it' },
   'type-fine': {

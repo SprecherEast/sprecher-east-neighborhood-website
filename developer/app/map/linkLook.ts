@@ -64,7 +64,13 @@ export function linkArrow(link: ViewLink, input: LinkLookInput): number {
   return isLit(link, input.focus) && !input.particles ? 5 : 0
 }
 
-/** The travelling light: the layer's colour, lifted toward the page's light so it reads on the line. */
+/**
+ * The travelling light: the layer's colour, lifted toward the page's light in dark mode, deepened toward the text
+ * colour in light mode, so it reads on the line either way.
+ */
 export function particleColour(link: ViewLink, input: LinkLookInput): string {
-  return mixColours(layerColour(link, input), input.palette.highlight, 0.45)
+  const { palette } = input
+  return palette.dark
+    ? mixColours(layerColour(link, input), palette.highlight, 0.45)
+    : mixColours(layerColour(link, input), palette.foreground, 0.35)
 }

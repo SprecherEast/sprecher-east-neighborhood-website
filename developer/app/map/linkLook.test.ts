@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
-import { linkArrow, linkColour, linkParticles, linkWidth, type LinkLookInput } from './linkLook'
+import {
+  linkArrow,
+  linkColour,
+  linkParticles,
+  linkWidth,
+  particleColour,
+  type LinkLookInput,
+} from './linkLook'
 import type { Palette } from './palette'
 import { buildStyles, NODE_TOKENS } from './style'
 import type { ViewLink } from './view'
@@ -73,5 +80,24 @@ describe('the look of a line', () => {
     expect(linkWidth(toPart, lit.focus)).toBeLessThanOrEqual(0.8)
     expect(linkParticles(toPart, lit)).toBe(0)
     expect(linkArrow(toPart, input({ ...lit, particles: false }))).toBe(0)
+  })
+
+  it('lifts the travelling light toward the page’s light in dark mode, and deepens it in light mode, so it reads on the line', () => {
+    const lum = (hex: string) => parseInt(hex.slice(1, 3), 16) + parseInt(hex.slice(3, 5), 16)
+    const tokens = Object.fromEntries(NODE_TOKENS.map((t) => [t, '#336699']))
+    const dark = {
+      dark: true,
+      highlight: '#eeeeee',
+      foreground: '#eeeeee',
+      tokens,
+    } as unknown as Palette
+    const light = {
+      dark: false,
+      highlight: '#ffffff',
+      foreground: '#1a1a1a',
+      tokens,
+    } as unknown as Palette
+    expect(lum(particleColour(link, input({ palette: dark })))).toBeGreaterThan(lum('#336699'))
+    expect(lum(particleColour(link, input({ palette: light })))).toBeLessThan(lum('#336699'))
   })
 })

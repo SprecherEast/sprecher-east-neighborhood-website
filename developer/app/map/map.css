@@ -15,8 +15,9 @@
 }
 
 /*
- * The map's own surface (#1463): its root takes the theme's dark colours, then the map tokens recolour the kit
- * there, so panels are blue glass over the blue canvas and the controls are in the blue family. Theme tokens only.
+ * The map's own surface (#1463): in the site's light or dark mode, the map tokens recolour the kit inside its root,
+ * so panels are green glass over the green canvas and the controls are in the green family. Theme tokens only.
+ * Text on a filled control keeps the theme's button text colour, which passes on `map-accent` in both modes.
  */
 .map-root {
   --background: var(--map-surface);
@@ -30,17 +31,16 @@
   --primary-strong: var(--map-accent-strong);
   --primary-fill: var(--map-accent);
   --primary-fill-hover: color-mix(in oklab, var(--map-accent) 80%, var(--map-surface));
-  --primary-foreground: var(--foreground);
   --primary-dark: var(--map-accent);
   --accent: var(--map-accent);
   --accent-dark: color-mix(in oklab, var(--map-accent-strong) 45%, var(--map-panel));
-  --accent-foreground: var(--foreground);
+  --accent-foreground: var(--primary-foreground);
   --ring: var(--map-accent-strong);
 }
 
 /*
- * The canvas behind the graph: the saturated blue glow at the middle of the drawing (`--glow-x`, between the
- * panels), falling to deep navy at the edges, with a
+ * The canvas behind the graph: the glow at the middle of the drawing (`--glow-x`, between the
+ * panels), falling to the map surface at the edges, with a
  * faint grid of dots so a pan or a zoom has something to move against.
  */
 .map-backdrop {

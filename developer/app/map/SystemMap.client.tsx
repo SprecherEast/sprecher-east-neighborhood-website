@@ -54,11 +54,10 @@ export function SystemMap({ graph, builtAt, rebuildCommand }: SystemMapProps) {
     : ''
 
   return (
-    // the map is a dark surface in every theme, as a map at night: its root takes the theme's dark colours
+    // the map follows the site's light or dark mode; map.css recolours the kit inside it with the map tokens
     <div
       ref={root}
-      data-theme="dark"
-      className="map-root relative h-dvh w-full overflow-hidden bg-background text-foreground [color-scheme:dark]"
+      className="map-root relative h-dvh w-full overflow-hidden bg-background text-foreground"
     >
       {/* the glow sits at the middle of the drawing, between the panels, not of the whole page */}
       <div

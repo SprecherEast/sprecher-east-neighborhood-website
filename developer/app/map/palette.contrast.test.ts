@@ -63,26 +63,55 @@ describe.each([
   })
 })
 
-describe('the map surface (always dark, in every theme)', () => {
-  const light = tokens(/:root,\s*\n?\[data-theme='light'\]/)
-  const dark = tokens(/\[data-theme='dark'\]/)
-  const map = { ...light, ...dark }
+const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
 
-  it('has its own deep blue surface, glow, glass panel and accent, set once for both modes', () => {
-    for (const token of ['map-surface', 'map-glow', 'map-panel', 'map-accent', 'map-accent-strong'])
-      expect(light[token], token).toBeTruthy()
-    // a saturated blue: the blue channel well above red and green
-    const [r, g, b] = [1, 3, 5].map((i) => parseInt(light['map-glow'].slice(i, i + 2), 16))
-    expect(b).toBeGreaterThan(r * 2)
-    expect(b).toBeGreaterThan(g * 1.4)
+describe.each([
+  ['light', /:root,\s*\n?\[data-theme='light'\]/],
+  ['dark', /\[data-theme='dark'\]/],
+])('the map surface in the %s theme', (mode, selector) => {
+  const light = tokens(/:root,\s*\n?\[data-theme='light'\]/)
+  // dark inherits a token it leaves out
+  const theme = mode === 'light' ? light : { ...light, ...tokens(selector) }
+  const MAP = ['map-surface', 'map-glow', 'map-panel', 'map-accent', 'map-accent-strong']
+
+  it('has a surface, glow, glass panel and accent of its own in this mode', () => {
+    for (const token of MAP) expect(tokens(selector)[token], token).toBeTruthy()
   })
 
-  it('keeps text readable on the panels and the accent, and every node colour visible on the surface', () => {
-    expect(contrast(map.foreground, map['map-panel'])).toBeGreaterThanOrEqual(4.5)
-    expect(contrast(map.foreground, map['map-surface'])).toBeGreaterThanOrEqual(4.5)
-    expect(contrast(map.foreground, map['map-accent'])).toBeGreaterThanOrEqual(4.5)
-    expect(contrast(map['map-accent-strong'], map['map-panel'])).toBeGreaterThanOrEqual(4.5)
-    const weak = NODE_TOKENS.filter((token) => contrast(dark[token], map['map-surface']) < 3)
+  it('is a green family matching the site’s green: the green channel leads in every map colour', () => {
+    for (const token of MAP) {
+      const [r, g, b] = rgb(theme[token])
+      expect(g, token).toBeGreaterThan(r)
+      expect(g, token).toBeGreaterThanOrEqual(b)
+    }
+  })
+
+  it(
+    mode === 'dark'
+      ? 'glows a saturated green on a deep surface'
+      : 'is a light surface with a luminous middle',
+    () => {
+      if (mode === 'dark') {
+        const [r, g, b] = rgb(theme['map-glow'])
+        expect(g).toBeGreaterThan(r * 2)
+        expect(g).toBeGreaterThan(b * 1.3)
+        expect(luminance(theme['map-surface'])).toBeLessThan(0.02)
+      } else {
+        expect(luminance(theme['map-surface'])).toBeGreaterThan(0.6)
+        expect(luminance(theme['map-glow'])).toBeGreaterThan(luminance(theme['map-surface']))
+      }
+    },
+  )
+
+  it('keeps text readable on the panels, the surface and the accent, and every node colour visible', () => {
+    expect(contrast(theme.foreground, theme['map-panel'])).toBeGreaterThanOrEqual(4.5)
+    expect(contrast(theme.foreground, theme['map-surface'])).toBeGreaterThanOrEqual(4.5)
+    expect(contrast(theme.foreground, theme['map-glow'])).toBeGreaterThanOrEqual(4.5)
+    expect(contrast(theme['primary-foreground'], theme['map-accent'])).toBeGreaterThanOrEqual(4.5)
+    expect(contrast(theme['map-accent-strong'], theme['map-panel'])).toBeGreaterThanOrEqual(4.5)
+    expect(contrast(theme['muted-foreground'], theme['map-panel'])).toBeGreaterThanOrEqual(4.5)
+    const drawn = [...NODE_TOKENS, ...KINDS.map((kind) => kind.token)]
+    const weak = drawn.filter((token) => contrast(theme[token], theme['map-surface']) < 3)
     expect(weak).toEqual([])
   })
 })

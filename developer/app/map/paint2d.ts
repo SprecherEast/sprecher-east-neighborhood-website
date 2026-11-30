@@ -58,7 +58,9 @@ export function drawNode(ctx: CanvasRenderingContext2D, node: ViewNode, k: numbe
   // the root is a sphere of light with a wide halo; every other node a dot with a softer glow
   const reach = root ? r * 5 : r * 3.2
   const glow = ctx.createRadialGradient(x, y, r * 0.3, x, y, reach)
-  glow.addColorStop(0, withAlpha(root ? palette.primary : colour, root ? 0.75 : 0.55))
+  // a glow is softer on a light surface, where a strong halo reads as a smudge
+  const strength = (root ? 0.75 : 0.55) * (palette.dark ? 1 : 0.6)
+  glow.addColorStop(0, withAlpha(root ? palette.primary : colour, strength))
   glow.addColorStop(1, withAlpha(root ? palette.primary : colour, 0))
   ctx.fillStyle = glow
   circle(ctx, x, y, reach)
