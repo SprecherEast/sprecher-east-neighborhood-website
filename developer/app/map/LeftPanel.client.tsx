@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react'
 
+import { cn } from '@/platform/lib/cn'
 import { Disclosure } from '@/platform/ui/Disclosure'
 import { Field } from '@/platform/ui/Field.client'
 import { SegmentedControl } from '@/platform/ui/SegmentedControl'
@@ -13,6 +14,7 @@ import { ModulesSection } from './ModulesSection'
 import { StripeSwatch } from './Swatches'
 import type { Dimension, MapState } from './useMapState'
 import { ViewSection } from './ViewSection'
+import { COARSE_TARGET } from './touch'
 
 const DIMENSIONS: readonly { key: Dimension; label: string }[] = [
   { key: '2d', label: 'Flat (2D)' },
@@ -49,7 +51,7 @@ export function LeftPanel(props: LeftPanelProps) {
         </Text>
         <SegmentedControl
           size="comfortable"
-          className="mt-2 w-full"
+          className="mt-2 w-full pointer-coarse:h-[calc(2.75rem+2px)] lg:pointer-coarse:h-[calc(2.75rem+2px)]"
           labelledBy="map-dimension"
           options={DIMENSIONS}
           selected={DIMENSIONS.findIndex((d) => d.key === m.dimension)}
@@ -65,7 +67,7 @@ export function LeftPanel(props: LeftPanelProps) {
           {layers.map((layer) => (
             <li key={layer.key} title={layer.what} className="flex items-center gap-3">
               <Switch
-                className="min-h-11 min-w-0 flex-1 lg:min-h-9"
+                className={cn('min-h-9 min-w-0 flex-1', COARSE_TARGET)}
                 checked={m.layersOn.has(layer.key)}
                 onCheckedChange={(on) => props.onToggleLayer(layer.key, on)}
                 label={

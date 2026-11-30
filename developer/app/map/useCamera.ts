@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, type RefObject } from 'react'
 
 import type { Focus } from './focus'
+import type { Rect } from './fitView'
 import type { GraphHandle } from './graphTypes'
 import type { View } from './view'
 
@@ -22,6 +23,8 @@ type CameraInput = {
   open: ReadonlySet<string>
   motion: boolean
   wake: () => void
+  /** The part of the drawing nothing covers now, where the camera frames what it shows */
+  freeRoom: () => Rect
 }
 
 /**
@@ -29,9 +32,12 @@ type CameraInput = {
  * cluster when it is opened, back to the whole map when the clusters close. Each move is made at once and made
  * again, more exactly, when the layout settles, unless the reader has panned or zoomed since.
  */
-export function useCamera({ graph, view, selectedId, focus, open, motion, wake }: CameraInput) {
+export function useCamera(input: CameraInput) {
+  const { graph, view, selectedId, focus, open, motion, wake } = input
   const intent = useRef<Intent>({ kind: 'all' })
   const readerMoved = useRef(false)
+  // the move was made again, exactly, when the layout settled
+  const refined = useRef(false)
   // pending moves are dropped when the map goes away
   const timers = useRef(new Set<number>())
   useEffect(() => {
@@ -41,21 +47,22 @@ export function useCamera({ graph, view, selectedId, focus, open, motion, wake }
       pending.clear()
     }
   }, [])
-  const latest = useRef({ view, focus })
-  latest.current = { view, focus }
+  const latest = useRef({ view, focus, freeRoom: input.freeRoom })
+  latest.current = { view, focus, freeRoom: input.freeRoom }
   const ms = motion ? MOVE_MS : 0
 
   const run = useCallback(
     (what: Intent) => {
       const g = graph.current
       if (!g) return
-      const { view: v, focus: f } = latest.current
-      if (what.kind === 'all') return g.fit(ms)
-      if (what.kind === 'cluster') return g.fit(ms, (n) => n.cluster === what.key)
-      const node = v.nodes.find((n) => n.id === what.id)
-      if (!node) return
-      if (f && f.nodes.size > 1) g.fit(ms, (n) => f.nodes.has(n.id))
-      else g.focusOn(node, ms)
+      const { view: v, focus: f, freeRoom } = latest.current
+      const free = freeRoom()
+      if (what.kind === 'all') return g.fit(ms, free)
+      if (what.kind === 'cluster') return g.fit(ms, free, (n) => n.cluster === what.key)
+      if (!v.nodes.some((n) => n.id === what.id)) return
+      // the part with its direct neighbours, or alone when it has none on screen
+      const around = f && f.nodes.has(what.id) ? f.nodes : new Set([what.id])
+      g.fit(ms, free, (n) => around.has(n.id), true)
     },
     [graph, ms],
   )
@@ -64,6 +71,7 @@ export function useCamera({ graph, view, selectedId, focus, open, motion, wake }
     (what: Intent, delay: number) => {
       intent.current = what
       readerMoved.current = false
+      refined.current = false
       wake()
       // the graph may still be loading (it is fetched on demand): try again shortly until it is there
       const later = (fn: () => void, ms: number) => {
@@ -103,8 +111,13 @@ export function useCamera({ graph, view, selectedId, focus, open, motion, wake }
 
   /** The layout came to rest: make the last move again, exactly, unless the reader has taken over. */
   const onSettled = useCallback(() => {
+    if (!readerMoved.current && !refined.current) run(intent.current)
+    refined.current = true
+  }, [run])
+
+  /** The drawing changed size (a panel opened or closed): the same move again, unless the reader has taken over. */
+  const onResize = useCallback(() => {
     if (!readerMoved.current) run(intent.current)
-    readerMoved.current = true
   }, [run])
 
   /** The reader panned or zoomed: the camera is theirs until the next selection. */
@@ -115,6 +128,7 @@ export function useCamera({ graph, view, selectedId, focus, open, motion, wake }
   return useMemo(
     () => ({
       onSettled,
+      onResize,
       onReaderMove,
       fitAll: () => ask({ kind: 'all' }, 0),
       frameCluster: (key: string) => ask({ kind: 'cluster', key }, 0),
@@ -122,6 +136,6 @@ export function useCamera({ graph, view, selectedId, focus, open, motion, wake }
       reframe: () =>
         ask(intent.current.kind === 'focus' ? intent.current : { kind: 'all' }, SWITCH_MS),
     }),
-    [onSettled, onReaderMove, ask],
+    [onSettled, onResize, onReaderMove, ask],
   )
 }

@@ -7,7 +7,9 @@ import type { Focus } from './focus'
 import type { GraphHandle, GraphProps } from './graphTypes'
 import { HoverCard } from './HoverCard'
 import type { MapModel } from './model'
-import { readPagePalette, type Palette } from './palette'
+import { freeRoom, type Rect } from './fitView'
+import { HoverGate } from './hoverGate'
+import type { Palette } from './palette'
 import type { Styles } from './style'
 import { useCamera } from './useCamera'
 import { useIdle } from './useIdle'
@@ -32,6 +34,9 @@ export type Insets = { top: number; right: number; bottom: number; left: number 
 
 export type MapViewProps = {
   model: MapModel
+  /** The theme's colours, and the areas' colours spread from them */
+  palette: Palette | null
+  areas: readonly string[]
   view: View
   dimension: Dimension
   styles: Styles
@@ -51,20 +56,15 @@ export type MapViewProps = {
   ref: React.Ref<MapViewHandle>
 }
 
-/** The theme's colours, read again whenever the theme changes. */
-function usePalette() {
-  const [palette, setPalette] = useState<Palette | null>(null)
-  useEffect(() => {
-    const read = () => setPalette(readPagePalette())
-    read()
-    const watcher = new MutationObserver(read)
-    watcher.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['data-theme', 'class'],
-    })
-    return () => watcher.disconnect()
-  }, [])
-  return palette
+/** The part of the drawing nothing floats over now: the bars, the legend, the breadcrumb (`data-map-overlay`). */
+function freeRoomNow(el: HTMLElement | null): Rect {
+  if (!el) return { x: 0, y: 0, w: 0, h: 0 }
+  const r = el.getBoundingClientRect()
+  const overlays = [...document.querySelectorAll('[data-map-overlay]')].map((o) => {
+    const b = o.getBoundingClientRect()
+    return { x: b.left, y: b.top, w: b.width, h: b.height }
+  })
+  return freeRoom({ x: r.left, y: r.top, w: r.width, h: r.height }, overlays)
 }
 
 /** The drawing surface: the 2D or 3D graph sized to the room the panels leave, its camera, its idling and its tooltip. */
@@ -72,10 +72,11 @@ export function MapView(props: MapViewProps) {
   const { view, focus, motion, insets, ref } = props
   const box = useRef<HTMLDivElement>(null)
   const graph = useRef<GraphHandle | null>(null)
-  const palette = usePalette()
+  const { palette, areas } = props
   const [size, setSize] = useState({ width: 0, height: 0 })
   const [hover, setHover] = useState<{ node: ViewNode; x: number; y: number } | null>(null)
-  const pointer = useRef({ x: 0, y: 0 })
+  // only a mouse hovers, and not until it moves after a click (`hoverGate.ts`)
+  const gate = useRef(new HoverGate())
 
   useEffect(() => {
     const el = box.current
@@ -107,6 +108,7 @@ export function MapView(props: MapViewProps) {
     open: props.open,
     motion,
     wake: idle.wake,
+    freeRoom: () => freeRoomNow(box.current),
   })
   const { wake, onMoving } = idle
   useEffect(() => {
@@ -114,7 +116,10 @@ export function MapView(props: MapViewProps) {
     wake()
   }, [data, props.dimension, onMoving, wake])
   useEffect(() => wake(), [focus, palette, wake])
-  const { reframe } = camera
+  const { reframe, onResize } = camera
+  useEffect(() => {
+    if (size.width > 0) onResize()
+  }, [size, onResize])
   const shownIn = useRef(props.dimension)
   useEffect(() => {
     if (shownIn.current === props.dimension) return
@@ -148,24 +153,34 @@ export function MapView(props: MapViewProps) {
     const t = window.setTimeout(() => onReady.current(), 600)
     return () => window.clearTimeout(t)
   }, [drawing])
-  const graphProps: GraphProps | null = palette
+  const look = useMemo(
+    () => (palette ? { palette, areas, focus, selected: props.selectedId } : null),
+    [palette, areas, focus, props.selectedId],
+  )
+  const graphProps: GraphProps | null = look
     ? {
         data,
         width: size.width,
         height: size.height,
-        look: { palette, focus, selected: props.selectedId },
+        look,
         styles: props.styles,
         particles: idle.particles,
         motion,
         keepDropped: props.keepDropped,
         onNodeClick: (node) => {
+          gate.current.clicked()
           setHover(null)
+          props.onHover(null)
           props.onNodeClick(node)
         },
-        onBackgroundClick: props.onBackgroundClick,
+        onBackgroundClick: () => {
+          gate.current.clicked()
+          props.onBackgroundClick()
+        },
         onHover: (node) => {
-          setHover(node ? { node, ...pointer.current } : null)
-          props.onHover(node?.id ?? null)
+          const allowed = node !== null && gate.current.allows()
+          setHover(allowed ? { node, ...gate.current.where() } : null)
+          props.onHover(allowed ? node.id : null)
         },
         onSettled: () => {
           idle.onSettled()
@@ -182,9 +197,12 @@ export function MapView(props: MapViewProps) {
       aria-hidden="true"
       style={insets}
       className="absolute touch-none"
-      onPointerMove={(e) => (pointer.current = { x: e.clientX, y: e.clientY })}
+      onPointerMove={(e) => gate.current.pointer(e.pointerType, e.clientX, e.clientY)}
       onWheel={camera.onReaderMove}
-      onPointerDown={camera.onReaderMove}
+      onPointerDown={(e) => {
+        gate.current.pointer(e.pointerType, e.clientX, e.clientY)
+        camera.onReaderMove()
+      }}
     >
       {graphProps && drawing ? (
         props.dimension === '3d' ? (

@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 
+import { cn } from '@/platform/lib/cn'
 import { Button } from '@/platform/ui/Button'
 
 import type { DetailsContentProps } from './detailsShared'
@@ -7,6 +8,7 @@ import { rankNeighbours } from './focus'
 import { connections, groupByLayer } from './links'
 import { NodeButton } from './NodeButton'
 import { StripeSwatch } from './Swatches'
+import { COARSE_TARGET } from './touch'
 
 /**
  * One direction of a part's connections (what it uses, or what uses it): the most connected neighbours first,
@@ -64,7 +66,12 @@ export function NeighbourList({
         </section>
       ))}
       {ranked.more > 0 ? (
-        <Button variant="secondary" size="sm" className="self-start" onClick={() => setAll(true)}>
+        <Button
+          variant="secondary"
+          size="sm"
+          className={cn('self-start', COARSE_TARGET)}
+          onClick={() => setAll(true)}
+        >
           +{ranked.more} more
         </Button>
       ) : null}

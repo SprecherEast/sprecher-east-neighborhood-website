@@ -1,0 +1,7 @@
+/**
+ * Every control 44 px tall (or square) wherever the pointer is a finger (`pointer: coarse`), whatever the width,
+ * so a tablet gets the phone's targets; a mouse keeps the compact ones. The `lg:` copy outweighs the kit's own
+ * compact size from that width on.
+ */
+export const COARSE_TARGET = 'pointer-coarse:min-h-11 lg:pointer-coarse:min-h-11'
+export const COARSE_ICON = 'pointer-coarse:size-11 lg:pointer-coarse:size-11'

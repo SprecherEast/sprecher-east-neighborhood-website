@@ -8,7 +8,11 @@ export const tokenColour = (token: KindToken) => `var(--${token})`
 
 /** A kind's colour as the map draws it: a small glossy sphere lit from the upper left. */
 export function KindSwatch({ token, className }: { token: KindToken; className?: string }) {
-  const colour = tokenColour(token)
+  return <SphereSwatch colour={tokenColour(token)} className={className} />
+}
+
+/** A small glossy sphere in `colour` (a theme colour, or one worked out from the theme, like an area's). */
+export function SphereSwatch({ colour, className }: { colour: string; className?: string }) {
   return (
     <span
       aria-hidden="true"

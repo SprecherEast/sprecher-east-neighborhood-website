@@ -1,8 +1,10 @@
+import { cn } from '@/platform/lib/cn'
 import { Button } from '@/platform/ui/Button'
 
 import { kindOf } from './kinds'
 import type { MapModel } from './model'
 import { KindSwatch } from './Swatches'
+import { COARSE_TARGET } from './touch'
 
 /** A row that selects a node: its kind's colour, its name, and a short note at the end (its type unless told otherwise). */
 export function NodeButton({
@@ -21,7 +23,7 @@ export function NodeButton({
     <Button
       variant="ghost"
       size="sm"
-      className="min-h-11 w-full justify-start gap-2.5 text-left font-normal md:min-h-9"
+      className={cn('min-h-9 w-full justify-start gap-2.5 text-left font-normal', COARSE_TARGET)}
       onClick={() => onSelect(node)}
     >
       <KindSwatch token={kindOf(type).token} />

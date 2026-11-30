@@ -21,6 +21,7 @@ import type { MapGraph } from './types'
 import { useFraming } from './useFraming'
 import { useMapKeyboard } from './useMapKeyboard'
 import { useMapState } from './useMapState'
+import { COARSE_TARGET } from './touch'
 
 export type SystemMapProps = {
   graph: MapGraph
@@ -57,6 +58,8 @@ export function SystemMap({ graph, builtAt, rebuildCommand }: SystemMapProps) {
       <MapView
         ref={m.view}
         model={model}
+        palette={m.palette}
+        areas={m.areaColours}
         view={m.shown}
         dimension={m.dimension}
         styles={m.styles}
@@ -91,7 +94,8 @@ export function SystemMap({ graph, builtAt, rebuildCommand }: SystemMapProps) {
         <Button
           variant="secondary"
           size="sm"
-          className={cn('absolute top-3 left-3 z-30 max-md:min-h-11', GLASS)}
+          data-map-overlay
+          className={cn('absolute top-3 left-3 z-30', COARSE_TARGET, GLASS)}
           iconStart={<PanelLeft aria-hidden="true" />}
           onClick={() => m.setLeftOpen(true)}
         >

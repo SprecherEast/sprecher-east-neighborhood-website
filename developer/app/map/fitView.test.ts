@@ -1,0 +1,73 @@
+import { describe, expect, it } from 'vitest'
+
+import { FIT_MARGIN, fitView, freeRoom, LABEL_ROOM } from './fitView'
+
+const limits = { minZoom: 0.1, maxZoom: 4 }
+const square = [
+  { x: -100, y: -100, radius: 10, labelPx: 0 },
+  { x: 100, y: 100, radius: 10, labelPx: 0 },
+]
+
+describe('fitView', () => {
+  it('shows every node, with its size and room for its name, inside the free room', () => {
+    const free = { x: 0, y: 0, w: 800, h: 600 }
+    const fit = fitView(square, free, 800, 600, limits)
+    expect(fit).not.toBeNull()
+    const k = fit?.k ?? 0
+    expect(220 * k).toBeLessThanOrEqual(600 - 2 * FIT_MARGIN + 0.001)
+    expect(220 * k).toBeGreaterThan(600 - 2 * FIT_MARGIN - 1)
+    expect(fit?.x).toBeCloseTo(0, 5)
+    expect(fit?.y).toBeCloseTo(0, 5)
+  })
+
+  it('keeps room for the names below the nodes that have one', () => {
+    const named = square.map((n) => ({ ...n, labelPx: 40 }))
+    const k = fitView(named, { x: 0, y: 0, w: 800, h: 600 }, 800, 600, limits)?.k ?? 0
+    expect(220 * k + 2 * LABEL_ROOM).toBeLessThanOrEqual(600 - 2 * FIT_MARGIN + 0.001)
+  })
+
+  it('keeps half of each name free beside its node, not the widest one at every edge', () => {
+    const free = { x: 0, y: 0, w: 400, h: 2000 }
+    const one = [
+      { x: -100, y: 0, radius: 10, labelPx: 20 },
+      { x: 100, y: 0, radius: 10, labelPx: 200 },
+    ]
+    const k = fitView(one, free, 400, 2000, limits)?.k ?? 0
+    expect(200 * k + 10 * k * 2 + 10 + 100).toBeLessThanOrEqual(400 - 2 * FIT_MARGIN + 0.001)
+    expect(200 * k + 10 * k * 2 + 10 + 100).toBeGreaterThan(400 - 2 * FIT_MARGIN - 1)
+  })
+
+  it('centres the nodes in the free room, not under a bar that covers the top', () => {
+    const free = { x: 0, y: 100, w: 800, h: 500 }
+    const fit = fitView(square, free, 800, 600, limits)
+    const k = fit?.k ?? 1
+    // the graph point at the drawing's middle sits above the nodes' middle, by half the bar, so they move down
+    expect(fit?.y).toBeCloseTo(-50 / k, 5)
+  })
+
+  it('stays within the zoom limits, and gives up with nothing to frame', () => {
+    const one = [{ x: 0, y: 0, radius: 1, labelPx: 0 }]
+    expect(fitView(one, { x: 0, y: 0, w: 800, h: 600 }, 800, 600, limits)?.k).toBe(4)
+    expect(fitView([], { x: 0, y: 0, w: 800, h: 600 }, 800, 600, limits)).toBeNull()
+  })
+})
+
+describe('freeRoom', () => {
+  const drawing = { x: 0, y: 0, w: 1000, h: 800 }
+
+  it('keeps the room under a bar along the top and above a legend along the bottom', () => {
+    const free = freeRoom(drawing, [
+      { x: 10, y: 10, w: 340, h: 50 },
+      { x: 300, y: 620, w: 600, h: 170 },
+    ])
+    expect(free).toEqual({ x: 0, y: 60, w: 1000, h: 560 })
+  })
+
+  it('ignores what lies outside the drawing and the tall side panels', () => {
+    const free = freeRoom({ x: 400, y: 0, w: 600, h: 800 }, [
+      { x: 10, y: 10, w: 340, h: 760 },
+      { x: 10, y: 600, w: 300, h: 100 },
+    ])
+    expect(free).toEqual({ x: 0, y: 0, w: 600, h: 800 })
+  })
+})

@@ -1,17 +1,19 @@
 import { Expand, Eye, Fullscreen, HelpCircle, Minimize2, Pin, Shrink } from 'lucide-react'
 import React from 'react'
 
+import { cn } from '@/platform/lib/cn'
 import { Button } from '@/platform/ui/Button'
 import { Switch } from '@/platform/ui/Switch.client'
 import { Text } from '@/platform/ui/Text'
 
 import { KeyHint } from './KeyHint'
 import type { LeftPanelProps } from './LeftPanel.client'
+import { COARSE_TARGET } from './touch'
 
 const toolbarButton = {
   variant: 'secondary',
   size: 'sm',
-  className: 'justify-start max-md:min-h-11',
+  className: cn('justify-start', COARSE_TARGET),
 } as const
 
 /** The view buttons: fit, open and close every area, unpin, the data model, full screen and the help. */
@@ -22,7 +24,7 @@ export function ViewSection(props: LeftPanelProps) {
         Actions
       </Text>
       <Switch
-        className="mt-2 min-h-11 w-full lg:min-h-0"
+        className={cn('mt-2 min-h-9 w-full', COARSE_TARGET)}
         checked={props.m.keepDropped}
         onCheckedChange={props.m.setKeepDropped}
         label="Keep parts where I drop them"
@@ -74,7 +76,7 @@ export function ViewSection(props: LeftPanelProps) {
         </Button>
         <Button
           {...toolbarButton}
-          className="col-span-2 justify-start max-md:min-h-11"
+          className={cn('col-span-2 justify-start', COARSE_TARGET)}
           iconStart={<HelpCircle aria-hidden="true" />}
           onClick={() => props.m.setHelpOpen(true)}
         >

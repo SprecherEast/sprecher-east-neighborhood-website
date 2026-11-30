@@ -17,6 +17,15 @@ import { DETAILS_WIDTH, PANEL_GAP } from './panelFrame'
 import { KindSwatch } from './Swatches'
 import type { MapState } from './useMapState'
 
+/** A tab's name with its count beside it, quieter, so the name reads first and the tab keeps room around it. */
+function TabCount({ label, count }: { label: string; count: number }) {
+  return (
+    <span className="whitespace-nowrap">
+      {label} <span className="text-xs text-muted-foreground tabular-nums">{count}</span>
+    </span>
+  )
+}
+
 /** The selected part's details, in tabs: what it is, what it uses, what uses it, and its fields. */
 export function DetailsContent(props: DetailsContentProps) {
   const node = props.model.nodes[props.node]
@@ -26,13 +35,13 @@ export function DetailsContent(props: DetailsContentProps) {
     { value: 'overview', trigger: 'Overview', heading: 'Overview', panel: <Overview {...props} /> },
     {
       value: 'uses',
-      trigger: `Uses (${c.uses.length})`,
+      trigger: <TabCount label="Uses" count={c.uses.length} />,
       heading: 'Uses',
       panel: <NeighbourList {...props} direction="uses" />,
     },
     {
       value: 'used-by',
-      trigger: `Used by (${c.usedBy.length})`,
+      trigger: <TabCount label="Used by" count={c.usedBy.length} />,
       heading: 'Used by',
       panel: <NeighbourList {...props} direction="usedBy" />,
     },
@@ -40,7 +49,7 @@ export function DetailsContent(props: DetailsContentProps) {
   if (node.fields.length > 0)
     items.push({
       value: 'fields',
-      trigger: `Fields (${node.fields.length})`,
+      trigger: <TabCount label="Fields" count={node.fields.length} />,
       heading: 'Fields',
       panel: <FieldsTab {...props} />,
     })
@@ -74,7 +83,8 @@ export function DetailsSheet({ m }: { m: MapState }) {
   return (
     <FloatingPanel
       key="details"
-      title={model.nodes[selected].name}
+      // a long name wraps onto a second line instead of being cut off mid-word
+      title={<span className="line-clamp-2 min-w-0 break-words">{model.nodes[selected].name}</span>}
       label="Details"
       initial={{
         x: Math.max(PANEL_GAP, m.rootWidth - DETAILS_WIDTH - PANEL_GAP),

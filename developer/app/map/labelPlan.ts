@@ -22,31 +22,85 @@ export function labelPriority(
   return zoom >= PART_LABEL_ZOOM ? 100 + node.radius : null
 }
 
-export type Box = { x: number; y: number; w: number; h: number }
-export type LabelCandidate = { id: string; priority: number; box: Box }
+/**
+ * A name that must be shown even with no free room: the selected part, a lit neighbour, and the areas on the
+ * overview. While an area is open (`opened`), the other areas' names give way where there is no room.
+ */
+export function labelRequired(
+  node: ViewNode,
+  focus: Focus | null,
+  selected: string | null,
+  opened = false,
+) {
+  if (node.id === selected || (focus?.nodes.has(node.id) ?? false)) return true
+  return node.part < 0 && !opened && !focus
+}
 
-const overlaps = (a: Box, b: Box) =>
-  a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
+export type Box = { x: number; y: number; w: number; h: number }
+
+/** Where a name may go; a far one is joined to its node by a short leader line. */
+export type Spot = Box & { leader: boolean }
 
 /**
- * Which names are drawn: the most important first, each only where it covers no name already placed and no node
- * (other than its own). A name that has no room is left out rather than drawn over another; the most important
- * one (the selected part) is always named.
+ * The places tried, in order, for a name `w` wide and `h` tall beside a node of radius `r` at (`x`, `y`): below,
+ * above, right, left, then the same four further out, twice, with a leader line.
+ */
+export function labelSpots(
+  x: number,
+  y: number,
+  r: number,
+  w: number,
+  h: number,
+  gap: number,
+): Spot[] {
+  const ring = (d: number, leader: boolean): Spot[] => [
+    { x: x - w / 2, y: y + r + d, w, h, leader },
+    { x: x - w / 2, y: y - r - d - h, w, h, leader },
+    { x: x + r + d, y: y - h / 2, w, h, leader },
+    { x: x - r - d - w, y: y - h / 2, w, h, leader },
+  ]
+  return [...ring(gap, false), ...ring(gap + h * 1.6, true), ...ring(gap + h * 3.2, true)]
+}
+
+export type LabelCandidate = { id: string; priority: number; required: boolean; spots: Spot[] }
+
+const overlapArea = (a: Box, b: Box) =>
+  Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) *
+  Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y))
+
+/** How much of `box` lies outside `bounds`. */
+const outside = (box: Box, bounds: Box | undefined) =>
+  bounds ? box.w * box.h - overlapArea(box, bounds) : 0
+
+/**
+ * Where each name goes: the most important first, at the first of its spots that covers no name already placed,
+ * no other node and stays on screen (`bounds`). A required name with no free spot takes the one that covers
+ * least; an optional one is left out rather than drawn over another.
  */
 export function placeLabels(
   candidates: readonly LabelCandidate[],
   nodes: readonly (Box & { id: string })[],
-): Set<string> {
+  bounds?: Box,
+): Map<string, Spot> {
   const placed: Box[] = []
-  const out = new Set<string>()
-  const ranked = [...candidates].sort((a, b) => b.priority - a.priority)
-  ranked.forEach((c, i) => {
-    const blocked =
-      placed.some((box) => overlaps(box, c.box)) ||
-      nodes.some((n) => n.id !== c.id && overlaps(n, c.box))
-    if (blocked && i > 0) return
-    placed.push(c.box)
-    out.add(c.id)
-  })
+  const out = new Map<string, Spot>()
+  for (const c of [...candidates].sort((a, b) => b.priority - a.priority)) {
+    let best: Spot | null = null
+    let least = Infinity
+    for (const spot of c.spots) {
+      const covered =
+        outside(spot, bounds) * 4 +
+        placed.reduce((sum, box) => sum + overlapArea(box, spot), 0) +
+        nodes.reduce((sum, n) => sum + (n.id === c.id ? 0 : overlapArea(n, spot)), 0)
+      if (covered < least) {
+        least = covered
+        best = spot
+      }
+      if (covered === 0) break
+    }
+    if (!best || (least > 0 && !c.required)) continue
+    placed.push(best)
+    out.set(c.id, best)
+  }
   return out
 }

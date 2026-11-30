@@ -1,7 +1,6 @@
 import type { Clusters } from './clusters'
 import { kindOf } from './kinds'
 import type { MapModel } from './model'
-import type { StyleToken } from './style'
 
 /** A node the graph library draws: a closed cluster, or one part of an open one. */
 export type ViewNode = {
@@ -9,10 +8,12 @@ export type ViewNode = {
   /** The part's position in `model.nodes`; -1 for a closed cluster */
   part: number
   cluster: string
+  /** The branch of its area's tree a part sits on (`Clusters.groupOf`); the cluster's key for a closed cluster */
+  group: string
   label: string
   kind: string
   /** The colour of the area it belongs to: a closed cluster is drawn in it, an open one's parts sit on a ground of it */
-  tone: StyleToken
+  tone: number
   /** Parts a closed cluster holds; 1 for a part */
   size: number
   radius: number
@@ -75,6 +76,7 @@ export function buildView(model: MapModel, clusters: Clusters, input: ViewInput)
         id: clusterId(cluster.key),
         part: -1,
         cluster: cluster.key,
+        group: cluster.key,
         label: cluster.label,
         kind: 'area',
         tone: cluster.tone,
@@ -89,6 +91,7 @@ export function buildView(model: MapModel, clusters: Clusters, input: ViewInput)
         id: partId(part),
         part,
         cluster: cluster.key,
+        group: clusters.groupOf[part],
         label: node.name,
         kind: kindOf(node.type).key,
         tone: cluster.tone,

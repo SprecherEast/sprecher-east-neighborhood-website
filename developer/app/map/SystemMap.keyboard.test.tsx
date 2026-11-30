@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { screen, within } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -11,6 +11,12 @@ vi.mock('next/dynamic', () => import('./graphStandIn'))
 installMapEnvironment()
 
 describe('the keyboard', () => {
+  it('moves the focus to the search box at once on /, so the next key typed lands in it', () => {
+    show()
+    fireEvent.keyDown(window, { key: '/' })
+    expect(document.activeElement).toBe(screen.getByRole('searchbox', { name: /Find a part/ }))
+  })
+
   it('lets Enter and Space press a focused control, as a keyboard user expects', async () => {
     show()
     const user = userEvent.setup()

@@ -9,6 +9,40 @@ const model = buildModel(FIXTURE_GRAPH)
 const at = (id: string) => indexIn(model, id)
 
 describe('searchNodes', () => {
+  it('ranks a part named by the word above a rule whose sentence holds it', () => {
+    const graph = {
+      ...FIXTURE_GRAPH,
+      nodeTypes: {
+        ...FIXTURE_GRAPH.nodeTypes,
+        'business-rule': { group: 'product', what: 'A rule.' },
+      },
+      nodes: [
+        ...FIXTURE_GRAPH.nodes,
+        {
+          ...FIXTURE_GRAPH.nodes[7],
+          id: 'business-rule:a',
+          type: 'business-rule',
+          name: 'A column link button sits at the end',
+        },
+        {
+          ...FIXTURE_GRAPH.nodes[7],
+          id: 'shared-component:buttonrow',
+          type: 'shared-component',
+          name: 'ButtonRow',
+        },
+        {
+          ...FIXTURE_GRAPH.nodes[7],
+          id: 'shared-component:button',
+          type: 'shared-component',
+          name: 'Button',
+        },
+      ],
+    }
+    const m = buildModel(graph)
+    const names = searchNodes(m, 'butt').map((r) => m.nodes[r.node].name)
+    expect(names).toEqual(['Button', 'ButtonRow', 'A column link button sits at the end'])
+  })
+
   it('finds by name, ranking an exact name before a partial one', () => {
     const found = searchNodes(model, 'events')
     expect(found[0].node).toBe(at('collection:events'))

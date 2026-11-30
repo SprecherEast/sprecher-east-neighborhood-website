@@ -1,6 +1,6 @@
 'use client'
 
-import { ChevronDown, ChevronUp, GripHorizontal, X } from 'lucide-react'
+import { ChevronDown, ChevronUp, GripHorizontal, GripVertical, X } from 'lucide-react'
 import React, { useEffect, useRef, useState } from 'react'
 
 import { cn } from '@/platform/lib/cn'
@@ -9,6 +9,7 @@ import { Button } from '@/platform/ui/Button'
 import { GLASS_SURFACE as GLASS } from '@/platform/ui/glassSurface'
 import { clampFrame, MAX_PANEL_WIDTH, MIN_PANEL_WIDTH, type PanelFrame } from './panelFrame'
 import { DESKTOP_QUERY, useMediaQuery } from './useMediaQuery'
+import { COARSE_ICON } from './touch'
 
 export type FloatingPanelProps = {
   /** The panel's heading */
@@ -133,6 +134,7 @@ export function FloatingPanel(props: FloatingPanelProps) {
     <section
       aria-label={label}
       data-sheet={floating ? undefined : sheet}
+      data-map-overlay
       data-reduced={reduced}
       style={
         floating
@@ -167,7 +169,7 @@ export function FloatingPanel(props: FloatingPanelProps) {
           floating && 'cursor-grab touch-none active:cursor-grabbing',
         )}
       >
-        <h2 className="flex min-w-0 flex-1 items-center gap-2 truncate text-sm font-semibold text-foreground">
+        <h2 className="flex min-w-0 flex-1 items-center gap-2 text-sm font-semibold text-foreground">
           {title}
         </h2>
         {floating ? (
@@ -176,7 +178,7 @@ export function FloatingPanel(props: FloatingPanelProps) {
         <Button
           variant="ghost"
           size="icon-sm"
-          className="max-sm:size-11"
+          className={COARSE_ICON}
           aria-label={reduced ? `Expand ${label}` : `Reduce ${label}`}
           aria-expanded={!reduced}
           onClick={() => setReduced((r) => !r)}
@@ -186,7 +188,7 @@ export function FloatingPanel(props: FloatingPanelProps) {
         <Button
           variant="ghost"
           size="icon-sm"
-          className="max-sm:size-11"
+          className={COARSE_ICON}
           aria-label={`Close ${label}`}
           onClick={onClose}
         >
@@ -217,10 +219,14 @@ export function FloatingPanel(props: FloatingPanelProps) {
           onPointerCancel={() => (size.current = null)}
           onKeyDown={keyResize}
           className={cn(
-            'absolute inset-y-0 w-2 cursor-col-resize touch-none bg-transparent hover:bg-primary/30 focus-visible:bg-primary/40 focus-visible:outline-2 focus-visible:outline-ring',
+            'absolute inset-y-0 flex w-2 cursor-col-resize touch-none items-center justify-center bg-transparent text-muted-foreground hover:bg-primary/30 focus-visible:bg-primary/40 focus-visible:outline-2 focus-visible:outline-ring',
+            // a finger gets a 44 px grip at the bottom corner instead of a thin edge
+            'pointer-coarse:top-auto pointer-coarse:bottom-0 pointer-coarse:size-11',
             resizeFrom === 'right' ? 'right-0' : 'left-0',
           )}
-        />
+        >
+          <GripVertical aria-hidden="true" className="hidden size-4 pointer-coarse:block" />
+        </div>
       ) : null}
     </section>
   )

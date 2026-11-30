@@ -3,6 +3,7 @@ import { Button } from '@/platform/ui/Button'
 
 import type { DetailsContentProps } from './detailsShared'
 import { fieldTarget } from './links'
+import { COARSE_TARGET } from './touch'
 
 export function FieldsTab({ model, node: index, onSelect }: DetailsContentProps) {
   const node = model.nodes[index]
@@ -42,7 +43,7 @@ export function FieldsTab({ model, node: index, onSelect }: DetailsContentProps)
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="font-normal text-primary-strong underline"
+                      className={`font-normal text-primary-strong underline ${COARSE_TARGET}`}
                       onClick={() => onSelect(target)}
                     >
                       {field.detail}

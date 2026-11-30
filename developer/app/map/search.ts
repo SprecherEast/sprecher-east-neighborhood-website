@@ -1,4 +1,7 @@
+import { kindOf } from './kinds'
 import type { MapModel } from './model'
+
+const SENTENCE_KINDS = new Set(['rule', 'doc'])
 
 export type SearchMatch = 'name' | 'alias' | 'path' | 'field' | 'fact' | 'type'
 export type SearchResult = { node: number; matched: SearchMatch }
@@ -44,11 +47,22 @@ export function searchNodes(model: MapModel, query: string, limit = 50): SearchR
     const matched = [...best.values()].sort((a, b) => RANK[a] - RANK[b])[0]
     const name = node.name.toLowerCase()
     const phrase = words.join(' ')
-    const bonus = name === phrase ? 0 : name.startsWith(phrase) ? 0.3 : 0.6
-    scored.push({ node: i, matched, score: RANK[matched] + (matched === 'name' ? bonus : 0.9) })
+    const atWord = new RegExp(`(^|[^a-z0-9])${phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`)
+    const bonus =
+      name === phrase ? 0 : name.startsWith(phrase) ? 0.3 : atWord.test(name) ? 0.5 : 0.6
+    // a rule or a note is named by a sentence: on an equal match a part named by its own name comes first
+    const sentence = SENTENCE_KINDS.has(kindOf(node.type).key) ? 0.05 : 0
+    scored.push({
+      node: i,
+      matched,
+      score: RANK[matched] + (matched === 'name' ? bonus : 0.9) + sentence,
+    })
   })
   scored.sort(
-    (a, b) => a.score - b.score || model.nodes[a.node].name.localeCompare(model.nodes[b.node].name),
+    (a, b) =>
+      a.score - b.score ||
+      model.nodes[a.node].name.length - model.nodes[b.node].name.length ||
+      model.nodes[a.node].name.localeCompare(model.nodes[b.node].name),
   )
   return scored.slice(0, limit).map(({ node, matched }) => ({ node, matched }))
 }

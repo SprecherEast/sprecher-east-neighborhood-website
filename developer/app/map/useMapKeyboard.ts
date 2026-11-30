@@ -37,8 +37,12 @@ export function useMapKeyboard(m: MapState) {
       e.preventDefault()
       const run: Record<typeof action, () => void> = {
         search: () => {
-          m.setLeftOpen(true)
-          window.setTimeout(() => m.searchInput.current?.focus(), 0)
+          // focused at once when the box is there, so the next key typed lands in it, not on the page
+          if (m.searchInput.current) m.searchInput.current.focus()
+          else {
+            m.setLeftOpen(true)
+            window.setTimeout(() => m.searchInput.current?.focus(), 0)
+          }
         },
         fit: () => m.view.current?.fit(),
         expand: () => m.setOpen(new Set(m.clusters.list.map((c) => c.key))),

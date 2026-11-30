@@ -1,12 +1,20 @@
 import type { Focus } from './focus'
 import { kindByKey, kindColour } from './kinds'
-import { labelPriority, placeLabels, type LabelCandidate } from './labelPlan'
+import {
+  labelPriority,
+  labelRequired,
+  labelSpots,
+  placeLabels,
+  type LabelCandidate,
+} from './labelPlan'
 import { mixColours, withAlpha, type Palette } from './palette'
 import type { ViewNode } from './view'
 
-/** What the drawing needs to know about the moment: the theme, the focus and the selected node. */
+/** What the drawing needs to know about the moment: the theme, the areas' colours, the focus, the selection. */
 export type Look = {
   palette: Palette
+  /** The areas' colours, by `ViewNode.tone` (`spreadColours`) */
+  areas: readonly string[]
   focus: Focus | null
   selected: string | null
 }
@@ -32,27 +40,40 @@ function shadesOf(colour: string, palette: Palette) {
   return known
 }
 
-/** A closed cluster in its own colour, a part in its kind's. */
-export function nodeColour(node: ViewNode, palette: Palette): string {
-  return node.part < 0 ? palette.tokens[node.tone] : kindColour(kindByKey(node.kind), palette)
+/** A closed cluster in its area's colour, a part in its kind's. */
+export function nodeColour(node: ViewNode, look: Pick<Look, 'palette' | 'areas'>): string {
+  return node.part < 0
+    ? look.areas[node.tone % look.areas.length]
+    : kindColour(kindByKey(node.kind), look.palette)
 }
 
-/** Draws one node: a soft glow, a glossy sphere lit from the upper left, and the marks of a cluster or a selection. */
+const circle = (ctx: CanvasRenderingContext2D, x: number, y: number, r: number) => {
+  ctx.beginPath()
+  ctx.arc(x, y, r, 0, Math.PI * 2)
+}
+
+/**
+ * Draws one node: a soft glow, a glossy sphere lit from the upper left, and the marks of a cluster or a selection.
+ * A faded one is a flat tint of its colour, so nothing grey is left behind a focus.
+ */
 export function drawNode(ctx: CanvasRenderingContext2D, node: ViewNode, k: number, look: Look) {
   const { palette, focus, selected } = look
   const x = node.x ?? 0
   const y = node.y ?? 0
   const r = node.radius
-  const colour = nodeColour(node, palette)
-  const lit = !focus || focus.nodes.has(node.id)
-  ctx.globalAlpha = lit ? 1 : FADED
-  if (lit && (node.part < 0 || focus)) {
+  const colour = nodeColour(node, look)
+  if (focus && !focus.nodes.has(node.id)) {
+    ctx.fillStyle = withAlpha(colour, FADED)
+    circle(ctx, x, y, r)
+    ctx.fill()
+    return
+  }
+  if (node.part < 0 || focus) {
     const glow = ctx.createRadialGradient(x, y, r * 0.6, x, y, r * 2.1)
     glow.addColorStop(0, withAlpha(colour, palette.dark ? 0.4 : 0.25))
     glow.addColorStop(1, withAlpha(colour, 0))
     ctx.fillStyle = glow
-    ctx.beginPath()
-    ctx.arc(x, y, r * 2.1, 0, Math.PI * 2)
+    circle(ctx, x, y, r * 2.1)
     ctx.fill()
   }
   const { light, deep } = shadesOf(colour, palette)
@@ -61,38 +82,50 @@ export function drawNode(ctx: CanvasRenderingContext2D, node: ViewNode, k: numbe
   body.addColorStop(0.45, colour)
   body.addColorStop(1, deep)
   ctx.fillStyle = body
-  ctx.beginPath()
-  ctx.arc(x, y, r, 0, Math.PI * 2)
+  circle(ctx, x, y, r)
   ctx.fill()
   if (node.part < 0) {
     // a closed cluster: a dashed ring says there is more inside
     ctx.strokeStyle = withAlpha(colour, 0.75)
     ctx.lineWidth = 1.4 / k
     ctx.setLineDash([4 / k, 3 / k])
-    ctx.beginPath()
-    ctx.arc(x, y, r + 4 / k + 1.5, 0, Math.PI * 2)
+    circle(ctx, x, y, r + 4 / k + 1.5)
     ctx.stroke()
     ctx.setLineDash([])
   }
   if (node.id === selected) {
     ctx.strokeStyle = palette.foreground
     ctx.lineWidth = 2 / k
-    ctx.beginPath()
-    ctx.arc(x, y, r + 3 / k, 0, Math.PI * 2)
+    circle(ctx, x, y, r + 3 / k)
     ctx.stroke()
   }
-  ctx.globalAlpha = 1
 }
 
 /** The size of a name on screen, in CSS pixels, whatever the zoom. */
-const FONT_PX = { cluster: 13, part: 11.5 }
+export const FONT_PX = { cluster: 13, part: 11.5 }
 
-/** The text and look of a node's name: a cluster says how many parts it holds. */
-function labelText(node: ViewNode) {
-  return node.part < 0 ? `${node.label}  ${node.size}` : node.label
+/** The text of a node's name: a cluster says how many parts it holds. */
+export const labelText = (node: ViewNode) =>
+  node.part < 0 ? `${node.label}  ${node.size}` : node.label
+
+const fontOf = (node: ViewNode, size: number, palette: Palette) =>
+  `${node.part < 0 ? 600 : 500} ${size}px ${palette.font}`
+
+let measurer: CanvasRenderingContext2D | null = null
+
+/** How wide a node's name pill is on screen, in CSS pixels, so the camera can keep room for it. */
+export function labelWidthPx(node: ViewNode, palette: Palette): number {
+  measurer ??= document.createElement('canvas').getContext('2d')
+  const size = node.part < 0 ? FONT_PX.cluster : FONT_PX.part
+  if (!measurer) return labelText(node).length * size * 0.6 + size
+  measurer.font = fontOf(node, size, palette)
+  return measurer.measureText(labelText(node)).width + size
 }
 
-/** Every node's name that matters and fits, drawn on a pill under the node, never over another name or node. */
+/**
+ * Every name that matters, on a pill beside its node: below, above, right or left, else a little further out with
+ * a leader line; never over another name or a lit node, and every required name shown (`labelPlan.ts`).
+ */
 export function drawLabels(
   ctx: CanvasRenderingContext2D,
   nodes: readonly ViewNode[],
@@ -101,6 +134,7 @@ export function drawLabels(
 ) {
   const { palette, focus, selected } = look
   const candidates: (LabelCandidate & { node: ViewNode; size: number })[] = []
+  const opened = nodes.some((n) => n.part >= 0)
   const boxes: { id: string; x: number; y: number; w: number; h: number }[] = []
   for (const node of nodes) {
     if (node.x === undefined || node.y === undefined) continue
@@ -111,25 +145,52 @@ export function drawLabels(
     const priority = labelPriority(node, focus, selected, k)
     if (priority === null) continue
     const size = (node.part < 0 ? FONT_PX.cluster : FONT_PX.part) / k
-    ctx.font = `${node.part < 0 ? 600 : 500} ${size}px ${palette.font}`
+    ctx.font = fontOf(node, size, palette)
     const w = ctx.measureText(labelText(node)).width + size
-    const h = size * 1.7
-    const box = { x: node.x - w / 2, y: node.y + r + 3 / k, w, h }
-    candidates.push({ id: node.id, priority, box, node, size })
+    candidates.push({
+      id: node.id,
+      priority,
+      required: labelRequired(node, focus, selected, opened),
+      spots: labelSpots(node.x, node.y, r, w, size * 1.7, 3 / k),
+      node,
+      size,
+    })
   }
-  const shown = placeLabels(candidates, boxes)
+  // what is on screen, in graph units: the canvas through the inverse of the graph's transform
+  const t = ctx.getTransform()
+  const screen = {
+    x: -t.e / t.a,
+    y: -t.f / t.d,
+    w: ctx.canvas.width / t.a,
+    h: ctx.canvas.height / t.d,
+  }
+  const placed = placeLabels(candidates, boxes, screen)
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
   for (const c of candidates) {
-    if (!shown.has(c.id)) continue
-    const { box, node, size } = c
-    ctx.fillStyle = withAlpha(palette.card, 0.82)
+    const spot = placed.get(c.id)
+    if (!spot) continue
+    const { node, size } = c
+    const x = node.x ?? 0
+    const y = node.y ?? 0
+    const cx = spot.x + spot.w / 2
+    const cy = spot.y + spot.h / 2
+    if (spot.leader) {
+      const angle = Math.atan2(cy - y, cx - x)
+      ctx.strokeStyle = withAlpha(palette.muted, 0.7)
+      ctx.lineWidth = 1 / k
+      ctx.beginPath()
+      ctx.moveTo(x + Math.cos(angle) * node.radius, y + Math.sin(angle) * node.radius)
+      ctx.lineTo(cx, cy)
+      ctx.stroke()
+    }
+    ctx.fillStyle = withAlpha(palette.card, 0.86)
     ctx.beginPath()
-    ctx.roundRect(box.x, box.y, box.w, box.h, box.h / 2)
+    ctx.roundRect(spot.x, spot.y, spot.w, spot.h, spot.h / 2)
     ctx.fill()
-    ctx.font = `${node.part < 0 ? 600 : 500} ${size}px ${palette.font}`
+    ctx.font = fontOf(node, size, palette)
     ctx.fillStyle = palette.foreground
-    ctx.fillText(labelText(node), node.x ?? 0, box.y + box.h / 2)
+    ctx.fillText(labelText(node), cx, cy)
   }
 }
 
@@ -139,23 +200,27 @@ export function drawLabels(
  */
 export function drawGrounds(ctx: CanvasRenderingContext2D, nodes: readonly ViewNode[], look: Look) {
   const areas = new Map<string, ViewNode[]>()
-  for (const node of nodes)
-    if (node.part >= 0 && node.x !== undefined)
-      areas.set(node.cluster, [...(areas.get(node.cluster) ?? []), node])
+  for (const node of nodes) {
+    if (node.part < 0 || node.x === undefined) continue
+    const parts = areas.get(node.cluster)
+    if (parts) parts.push(node)
+    else areas.set(node.cluster, [node])
+  }
   for (const parts of areas.values()) {
     if (parts.length < 2) continue
     const cx = parts.reduce((sum, n) => sum + (n.x ?? 0), 0) / parts.length
     const cy = parts.reduce((sum, n) => sum + (n.y ?? 0), 0) / parts.length
-    const reach =
-      Math.max(...parts.map((n) => Math.hypot((n.x ?? 0) - cx, (n.y ?? 0) - cy) + n.radius)) + 24
-    const colour = look.palette.tokens[parts[0].tone]
-    const fade = look.focus ? 0.5 : 1
+    let reach = 0
+    for (const n of parts)
+      reach = Math.max(reach, Math.hypot((n.x ?? 0) - cx, (n.y ?? 0) - cy) + n.radius)
+    reach += 24
+    const colour = look.areas[parts[0].tone % look.areas.length]
+    const strength = (look.palette.dark ? 0.12 : 0.1) * (look.focus ? 0.5 : 1)
     const ground = ctx.createRadialGradient(cx, cy, reach * 0.2, cx, cy, reach)
-    ground.addColorStop(0, withAlpha(colour, (look.palette.dark ? 0.12 : 0.1) * fade))
+    ground.addColorStop(0, withAlpha(colour, strength))
     ground.addColorStop(1, withAlpha(colour, 0))
     ctx.fillStyle = ground
-    ctx.beginPath()
-    ctx.arc(cx, cy, reach, 0, Math.PI * 2)
+    circle(ctx, cx, cy, reach)
     ctx.fill()
   }
 }

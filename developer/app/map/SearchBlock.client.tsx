@@ -3,15 +3,18 @@
 import { Search } from 'lucide-react'
 import React from 'react'
 
+import { cn } from '@/platform/lib/cn'
 import { Button } from '@/platform/ui/Button'
 import { Field } from '@/platform/ui/Field.client'
 
 import { Breadcrumb } from './Breadcrumb'
+import { humanise } from './detailsShared'
 import { BREADCRUMB_FLOATS } from './panelFrame'
 import { kindOf } from './kinds'
 import { KeyHint } from './KeyHint'
 import { KindSwatch } from './Swatches'
 import type { MapState } from './useMapState'
+import { COARSE_TARGET } from './touch'
 
 /** Results shown as the reader types: enough to choose from without scrolling a phone's sheet. */
 const RESULT_LIMIT = 8
@@ -69,12 +72,17 @@ export function SearchBlock({ m }: { m: MapState }) {
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="min-h-11 w-full justify-start gap-2.5 text-left font-normal md:min-h-9"
+                    className={cn(
+                      'min-h-9 w-full justify-start gap-2.5 text-left font-normal',
+                      COARSE_TARGET,
+                    )}
                     onClick={() => pick(result.node)}
                   >
                     <KindSwatch token={kindOf(node.type).token} />
                     <span className="min-w-0 flex-1 truncate">{node.name}</span>
-                    <span className="shrink-0 text-xs text-muted-foreground">
+                    {/* what it is and where, so two parts with the same name are told apart */}
+                    <span className="max-w-[45%] shrink-0 truncate text-xs text-muted-foreground">
+                      {humanise(node.type)} ·{' '}
                       {m.clusters.byKey.get(m.clusters.clusterOf[result.node])?.label}
                     </span>
                   </Button>

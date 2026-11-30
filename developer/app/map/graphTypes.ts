@@ -1,15 +1,17 @@
 import type { RefObject } from 'react'
 
+import type { Rect } from './fitView'
 import type { Look } from './paint2d'
 import type { Styles } from './style'
 import type { View, ViewNode } from './view'
 
 /** What the page asks of the drawing, the same in 2D and 3D. */
 export type GraphHandle = {
-  /** Brings the node to the middle and close, with its neighbours around it */
-  focusOn: (node: ViewNode, ms: number) => void
-  /** Frames every node, or those `only` keeps */
-  fit: (ms: number, only?: (node: ViewNode) => boolean) => void
+  /**
+   * Frames every node, or those `only` keeps, with their names, inside `free` (the part of the drawing nothing
+   * covers); `close` allows a closer zoom, for a part and its neighbours
+   */
+  fit: (ms: number, free: Rect, only?: (node: ViewNode) => boolean, close?: boolean) => void
   zoomBy: (factor: number, ms: number) => void
   panBy: (dx: number, dy: number, ms: number) => void
   /** Stops drawing while nothing moves, and starts again */

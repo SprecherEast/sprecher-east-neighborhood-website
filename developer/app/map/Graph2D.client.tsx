@@ -14,15 +14,19 @@ import {
   particleColour,
   type LinkLookInput,
 } from './linkLook'
-import { drawGrounds, drawLabels, drawNode } from './paint2d'
+import { fitView } from './fitView'
+import { labelRequired } from './labelPlan'
+import { drawGrounds, drawLabels, drawNode, labelWidthPx } from './paint2d'
 import { capWindowPixelRatio } from './pixelRatio'
 import { dashPattern } from './style'
 import type { ViewLink, ViewNode } from './view'
 
 type Methods = ForceGraphMethods<ViewNode, ViewLink>
 
-/** How close the camera comes to a part in focus, and the zoom limits. */
+/** How close the camera comes to a part in focus, to the whole map, and how far out it may go. */
 const FOCUS_ZOOM = 2.6
+const OVERVIEW_ZOOM = 1.8
+const MIN_ZOOM = 0.15
 const EMPTY = { nodes: [], links: [] }
 
 /** The flat map, drawn by react-force-graph-2d on one canvas: glossy spheres, quiet curved lines, names that never pile up. */
@@ -53,11 +57,25 @@ export default function Graph2D(props: GraphProps) {
 
   useEffect(() => {
     graphRef.current = {
-      focusOn: (node, ms) => {
-        fg.current?.centerAt(node.x, node.y, ms)
-        fg.current?.zoom(Math.max(FOCUS_ZOOM, fg.current.zoom()), ms)
+      fit: (ms, free, only, close) => {
+        const { data: d, look: l, width, height } = latest.current
+        const nodes = only ? d.nodes.filter(only) : d.nodes
+        const view = fitView(
+          nodes.map((n) => ({
+            x: n.x,
+            y: n.y,
+            radius: n.radius,
+            labelPx: labelRequired(n, l.focus, l.selected) ? labelWidthPx(n, l.palette) : 0,
+          })),
+          free,
+          width,
+          height,
+          { minZoom: MIN_ZOOM, maxZoom: close ? FOCUS_ZOOM : OVERVIEW_ZOOM },
+        )
+        if (!view) return
+        fg.current?.centerAt(view.x, view.y, ms)
+        fg.current?.zoom(view.k, ms)
       },
-      fit: (ms, only) => fg.current?.zoomToFit(ms, 48, only),
       zoomBy: (factor, ms) => fg.current?.zoom(fg.current.zoom() * factor, ms),
       panBy: (dx, dy, ms) => {
         const at = fg.current?.centerAt()
@@ -84,7 +102,7 @@ export default function Graph2D(props: GraphProps) {
       graphData={armed ? data : EMPTY}
       width={props.width}
       height={props.height}
-      backgroundColor="rgba(0,0,0,0)"
+      backgroundColor="transparent"
       nodeId="id"
       nodeLabel={() => ''}
       nodeVal={(node) => node.radius}
@@ -113,7 +131,7 @@ export default function Graph2D(props: GraphProps) {
       warmupTicks={motion ? WARMUP_TICKS : WARMUP_TICKS + COOLDOWN_TICKS}
       cooldownTicks={motion ? COOLDOWN_TICKS : 0}
       d3VelocityDecay={0.32}
-      minZoom={0.15}
+      minZoom={MIN_ZOOM}
       maxZoom={8}
       onEngineStop={() => latest.current.onSettled()}
       onNodeClick={(node) => latest.current.onNodeClick(node)}

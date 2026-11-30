@@ -9,9 +9,9 @@ import {
   type Texture,
 } from 'three'
 
-import { labelPriority } from './labelPlan'
-import { FADED, nodeColour, type Look } from './paint2d'
-import { mixColours, withAlpha } from './palette'
+import { labelPriority, labelRequired } from './labelPlan'
+import { FADED, labelText, nodeColour, type Look } from './paint2d'
+import { mixColours, withAlpha, type Palette } from './palette'
 import type { ViewNode } from './view'
 
 const geometries = new Map<number, SphereGeometry>()
@@ -45,10 +45,15 @@ function glow(light: string): Texture {
   return texture
 }
 
-/** A name on a pill, as a sprite that always faces the camera; sized in world units from the node's size. */
-function labelSprite(text: string, look: Look, strong: boolean): Sprite {
-  const { palette } = look
-  const px = 40
+/** The parts of a node's 3D object the restyling changes. */
+export type Parts = { body: MeshPhongMaterial; halo: Sprite; label?: Sprite; aspect: number }
+
+/**
+ * A name on a pill, as a sprite that always faces the camera, keeps one size on screen whatever the distance
+ * (`sizeAttenuation` off, sized by `declutter3d.ts`) and is drawn over the spheres, never hidden behind one.
+ */
+function labelSprite(text: string, palette: Palette, strong: boolean) {
+  const px = 44
   const canvas = document.createElement('canvas')
   const ctx = canvas.getContext('2d') as CanvasRenderingContext2D
   const font = `${strong ? 600 : 500} ${px}px ${palette.font}`
@@ -58,7 +63,7 @@ function labelSprite(text: string, look: Look, strong: boolean): Sprite {
   canvas.width = w
   canvas.height = h
   ctx.font = font
-  ctx.fillStyle = withAlpha(palette.card, 0.85)
+  ctx.fillStyle = withAlpha(palette.card, 0.88)
   ctx.beginPath()
   ctx.roundRect(0, 0, w, h, h / 2)
   ctx.fill()
@@ -67,51 +72,82 @@ function labelSprite(text: string, look: Look, strong: boolean): Sprite {
   ctx.textBaseline = 'middle'
   ctx.fillText(text, w / 2, h / 2)
   const sprite = new Sprite(
-    new SpriteMaterial({ map: new CanvasTexture(canvas), depthWrite: false, transparent: true }),
+    new SpriteMaterial({
+      map: new CanvasTexture(canvas),
+      depthTest: false,
+      depthWrite: false,
+      transparent: true,
+      sizeAttenuation: false,
+    }),
   )
-  const height = strong ? 13 : 9
-  sprite.scale.set((height * w) / h, height, 1)
-  return sprite
+  sprite.renderOrder = 10
+  sprite.center.set(0.5, 1.15)
+  sprite.visible = false
+  return { sprite, aspect: w / h }
 }
 
-/**
- * A node in 3D: a glossy sphere in its kind's colour lit by the scene, a soft glow, and its name below when it
- * matters (the same rule as in 2D). Faded nodes keep a tenth of their strength.
- */
-export function nodeObject(node: ViewNode, look: Look): Group {
-  const colour = nodeColour(node, look.palette)
-  const lit = !look.focus || look.focus.nodes.has(node.id)
-  const opacity = lit ? 1 : FADED
+/** A node in 3D: a glossy sphere in its colour, lit by the scene, with a soft glow; restyled in place by `restyle3d`. */
+export function nodeObject(node: ViewNode, look: Pick<Look, 'palette' | 'areas'>): Group {
+  const colour = nodeColour(node, look)
   const group = new Group()
-  const selected = node.id === look.selected
-  const material = new MeshPhongMaterial({
+  const body = new MeshPhongMaterial({
     color: colour,
     emissive: colour,
-    emissiveIntensity: selected ? 0.45 : 0.12,
+    emissiveIntensity: 0.12,
     shininess: 90,
     specular: mixColours(look.palette.highlight, colour, 0.5),
-    transparent: !lit,
-    opacity,
+    transparent: true,
   })
-  group.add(new Mesh(sphereOf(node.radius), material))
-  if (lit && (node.part < 0 || look.focus)) {
-    const halo = new Sprite(
-      new SpriteMaterial({
-        map: glow(look.palette.highlight),
-        color: colour,
-        transparent: true,
-        opacity: look.palette.dark ? 0.35 : 0.22,
-        depthWrite: false,
-      }),
-    )
-    halo.scale.set(node.radius * 4.2, node.radius * 4.2, 1)
-    group.add(halo)
-  }
-  if (labelPriority(node, look.focus, look.selected, 1) !== null) {
-    const text = node.part < 0 ? `${node.label}  ${node.size}` : node.label
-    const label = labelSprite(text, look, node.part < 0 || selected)
-    label.position.set(0, -(node.radius + 9), 0)
-    group.add(label)
-  }
+  group.add(new Mesh(sphereOf(node.radius), body))
+  const halo = new Sprite(
+    new SpriteMaterial({
+      map: glow(look.palette.highlight),
+      color: colour,
+      transparent: true,
+      opacity: look.palette.dark ? 0.35 : 0.22,
+      depthWrite: false,
+    }),
+  )
+  halo.scale.set(node.radius * 4.2, node.radius * 4.2, 1)
+  group.add(halo)
+  const parts: Parts = { body, halo, aspect: 1 }
+  group.userData.parts = parts
   return group
+}
+
+/** A node with the 3D object the graph library made for it. */
+export type WithObject = ViewNode & { __threeObj?: Group }
+
+/**
+ * Brings one node's 3D object up to date with the focus and the selection, without making it again: a faded node
+ * keeps a tenth of its strength and loses its glow, the selected one glows brighter, and a node that should be
+ * named gets its name (made once, then shown or hidden by `declutter3d`).
+ */
+export function restyleNode(node: ViewNode, object: Group, look: Look, crowded: boolean) {
+  const parts = object.userData.parts as Parts | undefined
+  if (!parts) return
+  const lit = !look.focus || look.focus.nodes.has(node.id)
+  parts.body.opacity = lit ? 1 : FADED
+  parts.body.emissiveIntensity = node.id === look.selected ? 0.45 : 0.12
+  parts.halo.visible = lit && (node.part < 0 || look.focus !== null)
+  const named = labelPriority(node, look.focus, look.selected, 1)
+  if (named !== null && !parts.label) {
+    const made = labelSprite(labelText(node), look.palette, node.part < 0)
+    made.sprite.position.set(0, -(node.radius + 2), 0)
+    object.add(made.sprite)
+    parts.label = made.sprite
+    parts.aspect = made.aspect
+  }
+  if (parts.label) {
+    parts.label.userData.priority = named
+    parts.label.userData.required = labelRequired(node, look.focus, look.selected, crowded)
+    if (named === null) parts.label.visible = false
+  }
+}
+
+/** `restyleNode` for every node that has its 3D object. */
+export function restyle3d(nodes: readonly ViewNode[], look: Look) {
+  const crowded = nodes.some((n) => n.part >= 0)
+  for (const node of nodes as readonly WithObject[])
+    if (node.__threeObj) restyleNode(node, node.__threeObj, look, crowded)
 }

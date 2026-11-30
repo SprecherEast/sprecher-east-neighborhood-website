@@ -27,7 +27,7 @@ export function clampFrame(
 export const PANEL_GAP = 12
 /** The controls panel's width when it opens, and the details panel's */
 export const CONTROLS_WIDTH = 344
-export const DETAILS_WIDTH = 392
+export const DETAILS_WIDTH = 416
 /** How far in from the left the controls reach, and from the right the details, with the gap beside each */
 export const CONTROLS_REACH = PANEL_GAP * 2 + CONTROLS_WIDTH
 export const DETAILS_REACH = PANEL_GAP * 2 + DETAILS_WIDTH

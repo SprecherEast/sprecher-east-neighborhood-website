@@ -13,9 +13,14 @@ import { Text } from '@/platform/ui/Text'
 
 import type { DetailsContentProps } from './detailsShared'
 import { editorUrl, githubUrl, noteNode } from './links'
+import { COARSE_TARGET } from './touch'
 
 /** The details' actions are one row of rounded chips */
-const chip = { variant: 'secondary', size: 'sm', className: 'rounded-full' } as const
+const chip = {
+  variant: 'secondary',
+  size: 'sm',
+  className: `rounded-full ${COARSE_TARGET}`,
+} as const
 
 export function Overview(props: DetailsContentProps) {
   const { model, node: index } = props

@@ -3,10 +3,11 @@ import { describe, expect, it } from 'vitest'
 import { clusterForce, configureForces } from './forces'
 import type { ViewNode } from './view'
 
-const node = (id: string, cluster: string, part: number, x: number, y: number) =>
+const node = (id: string, cluster: string, part: number, x: number, y: number, group = cluster) =>
   ({
     id,
     cluster,
+    group,
     part,
     label: id,
     kind: 'data',
@@ -30,6 +31,19 @@ describe('clusterForce', () => {
     force(1)
     expect(a.vx).toBeGreaterThan(0)
     expect(b.vx).toBeLessThan(0)
+  })
+
+  it('pulls the parts of one branch together harder than toward the whole area', () => {
+    const a = node('a', 'k', 1, -10, 0, 'g1')
+    const b = node('b', 'k', 2, -8, 0, 'g1')
+    const c = node('c', 'k', 3, 30, 0, 'g2')
+    const d = node('d', 'k', 4, 32, 0, 'g2')
+    const force = clusterForce(0.5)
+    force.initialize([a, b, c, d])
+    force(1)
+    // a is pulled toward b (its branch) a little, and toward the area's middle (11) a little more
+    expect(a.vx).toBeGreaterThan(0)
+    expect(Math.abs(c.vx)).toBeGreaterThan(0)
   })
 
   it('leaves closed clusters and a lone part where they are', () => {

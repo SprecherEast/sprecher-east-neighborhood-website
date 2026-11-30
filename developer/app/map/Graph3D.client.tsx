@@ -1,6 +1,7 @@
 'use client'
 
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
+import { Vector3, type EventDispatcher, type PerspectiveCamera } from 'three'
 import ForceGraph3D, { type ForceGraphMethods } from 'react-force-graph-3d'
 
 import { configureForces, type ForceHost } from './forces'
@@ -14,13 +15,15 @@ import {
   type LinkLookInput,
 } from './linkLook'
 import { cappedRatio } from './pixelRatio'
-import { nodeObject } from './three3d'
+import { declutter3d } from './declutter3d'
+import { cameraFor } from './fit3d'
+import { nodeObject, restyle3d, restyleNode } from './three3d'
 import type { ViewLink, ViewNode } from './view'
 
 type Methods = ForceGraphMethods<ViewNode, ViewLink>
 
-/** How far the camera stands from a part in focus. */
-const FOCUS_DISTANCE = 140
+/** Room kept around what the camera frames, in CSS pixels, with room for the names. */
+const FIT_PADDING = 56
 const EMPTY = { nodes: [], links: [] }
 
 /**
@@ -37,20 +40,79 @@ export default function Graph3D(props: GraphProps) {
   useEffect(() => {
     const instance = fg.current
     if (!instance) return
-    configureForces(instance as unknown as ForceHost, 3)
+    configureForces(instance as unknown as ForceHost, 3, props.height / Math.max(1, props.width))
     instance.renderer().setPixelRatio(cappedRatio(window.devicePixelRatio))
     setArmed(true)
+    // the layout's shape is set once, from the first size
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  // names follow the camera: re-placed (at most once a frame) whenever it or the layout moves
+  const frame = useRef(0)
+  const declutter = useCallback(() => {
+    cancelAnimationFrame(frame.current)
+    frame.current = requestAnimationFrame(() => {
+      const camera = fg.current?.camera() as PerspectiveCamera | undefined
+      const { data: d, width, height } = latest.current
+      if (camera) declutter3d(d.nodes, camera, width, height)
+    })
+  }, [])
+  useEffect(() => {
+    const controls = fg.current?.controls() as EventDispatcher<{ change: object }> | undefined
+    controls?.addEventListener('change', declutter)
+    return () => {
+      controls?.removeEventListener('change', declutter)
+      cancelAnimationFrame(frame.current)
+    }
+  }, [armed, declutter])
+
+  // the spheres are made once per node and theme; the focus and the selection restyle them in place
+  const { palette, areas } = look
+  const objectFor = useCallback(
+    (node: ViewNode) => {
+      // made with the moment's focus already applied: the library makes its objects a little later
+      const object = nodeObject(node, { palette, areas })
+      const now = latest.current
+      restyleNode(
+        node,
+        object,
+        now.look,
+        now.data.nodes.some((n) => n.part >= 0),
+      )
+      return object
+    },
+    [palette, areas],
+  )
+  useEffect(() => {
+    if (!armed) return
+    restyle3d(data.nodes, look)
+    declutter()
+  }, [armed, data, look, declutter])
 
   useEffect(() => {
     graphRef.current = {
-      focusOn: (node, ms) => {
-        const { x = 0, y = 0, z = 0 } = node
-        const away = Math.hypot(x, y, z) || 1
-        const ratio = 1 + FOCUS_DISTANCE / away
-        fg.current?.cameraPosition({ x: x * ratio, y: y * ratio, z: z * ratio }, { x, y, z }, ms)
+      fit: (ms, free, only) => {
+        const g = fg.current
+        const camera = g?.camera() as PerspectiveCamera | undefined
+        const { data: d, width, height } = latest.current
+        if (!g || !camera) return
+        // the covered top and bottom are kept clear on both sides, and a margin all round for the names
+        const covered = Math.max(free.y, height - free.y - free.h)
+        const target = (g.controls() as { target?: Vector3 }).target ?? new Vector3()
+        const view = cameraFor(
+          only ? d.nodes.filter(only) : d.nodes,
+          camera.position.clone().sub(target),
+          camera.fov,
+          width / Math.max(1, height),
+          {
+            across: Math.max(0.3, 1 - (2 * FIT_PADDING) / width),
+            up: Math.max(0.3, 1 - (2 * (FIT_PADDING + covered)) / height),
+          },
+        )
+        if (view) g.cameraPosition(view.position, view.lookAt, ms)
+        // the camera's flight does not tell the controls: names are placed again once it lands
+        window.setTimeout(declutter, ms + 50)
       },
-      fit: (ms, only) => fg.current?.zoomToFit(ms, 48, only),
       zoomBy: (factor, ms) => {
         const camera = fg.current?.camera()
         if (!camera) return
@@ -68,7 +130,7 @@ export default function Graph3D(props: GraphProps) {
     return () => {
       graphRef.current = null
     }
-  }, [graphRef])
+  }, [graphRef, declutter])
 
   const lookInput: LinkLookInput = { palette: look.palette, styles, focus: look.focus, particles }
   const lit = (link: ViewLink) => look.focus?.links.has(link.key) ?? false
@@ -78,12 +140,13 @@ export default function Graph3D(props: GraphProps) {
       graphData={armed ? data : EMPTY}
       width={props.width}
       height={props.height}
+      // the 3D library parses this colour itself and does not know the keyword `transparent`
       backgroundColor="rgba(0,0,0,0)"
       showNavInfo={false}
       controlType="orbit"
       nodeId="id"
       nodeLabel={() => ''}
-      nodeThreeObject={(node) => nodeObject(node, look)}
+      nodeThreeObject={objectFor}
       linkColor={(link) => linkColour(link, lookInput)}
       linkOpacity={1}
       linkWidth={(link) => (lit(link) ? 1.1 : 0)}
@@ -97,7 +160,11 @@ export default function Graph3D(props: GraphProps) {
       warmupTicks={motion ? WARMUP_TICKS : WARMUP_TICKS + COOLDOWN_TICKS}
       cooldownTicks={motion ? COOLDOWN_TICKS : 0}
       d3VelocityDecay={0.32}
-      onEngineStop={() => latest.current.onSettled()}
+      onEngineTick={declutter}
+      onEngineStop={() => {
+        declutter()
+        latest.current.onSettled()
+      }}
       onNodeClick={(node) => latest.current.onNodeClick(node)}
       onNodeHover={(node) => latest.current.onHover(node)}
       onBackgroundClick={() => latest.current.onBackgroundClick()}

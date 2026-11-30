@@ -27,16 +27,45 @@ export type Styles = { layers: Record<string, LayerStyle> }
 const DASHES: Dash[] = ['solid', 'long', 'dots']
 
 /**
+ * The layers the scanner writes today, each in a hue of its own among those switched on when the map opens
+ * (structure, notes, code, components, data, API, AI agent tools, jobs, libraries, CI), so a lit line says
+ * what kind of link it is by colour alone. The ones about how the team works reuse hues with another stripe.
+ */
+const KNOWN_LAYERS: Record<string, LayerStyle> = {
+  structure: { token: 'chart-1', dash: 'solid' },
+  docs: { token: 'chart-warm-6', dash: 'dots' },
+  code: { token: 'chart-2', dash: 'solid' },
+  ui: { token: 'chart-6', dash: 'solid' },
+  data: { token: 'chart-5', dash: 'long' },
+  api: { token: 'chart-3', dash: 'long' },
+  mcp: { token: 'info', dash: 'dots' },
+  jobs: { token: 'chart-warm-1', dash: 'dots' },
+  libraries: { token: 'chart-4', dash: 'long' },
+  ci: { token: 'done', dash: 'dots' },
+  skills: { token: 'chart-4', dash: 'dots' },
+  agents: { token: 'chart-6', dash: 'long' },
+  rules: { token: 'chart-2', dash: 'dots' },
+}
+
+/**
  * A colour and a line style for every relationship layer, so the switch, the legend and the line read as one
- * thing: by its place in alphabetical order, moved on to the next colour when a pair is taken, so every pair is
- * unique. Structure is always the plain line. Same input, same output.
+ * thing. A layer the map has never heard of takes the next free colour-and-stripe pair, by its place in
+ * alphabetical order, so every pair stays unique. Same input, same output.
  */
 export function buildStyles(layers: readonly string[]): Styles {
   const out: Record<string, LayerStyle> = {}
-  const usedLooks = new Set<string>()
+  const usedLooks = new Set(
+    layers
+      .filter((l) => KNOWN_LAYERS[l])
+      .map((l) => `${KNOWN_LAYERS[l].token}/${KNOWN_LAYERS[l].dash}`),
+  )
   ;[...layers].sort().forEach((layer, i) => {
-    let slot = layer === 'structure' ? 0 : i + 1
-    const dash = layer === 'structure' ? 'solid' : DASHES[i % DASHES.length]
+    if (KNOWN_LAYERS[layer]) {
+      out[layer] = KNOWN_LAYERS[layer]
+      return
+    }
+    const dash = DASHES[i % DASHES.length]
+    let slot = i
     while (usedLooks.has(`${NODE_TOKENS[slot % NODE_TOKENS.length]}/${dash}`)) slot++
     const token = NODE_TOKENS[slot % NODE_TOKENS.length]
     usedLooks.add(`${token}/${dash}`)

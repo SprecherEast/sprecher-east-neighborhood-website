@@ -1,15 +1,16 @@
 import { describe, expect, it } from 'vitest'
 
-import { labelPriority, PART_LABEL_ZOOM, placeLabels } from './labelPlan'
+import { labelPriority, labelRequired, labelSpots, PART_LABEL_ZOOM, placeLabels } from './labelPlan'
 import type { ViewNode } from './view'
 
 const node = (id: string, part: number, size = 1): ViewNode => ({
   id,
   part,
   cluster: 'k',
+  group: 'k',
   label: id,
   kind: 'data',
-  tone: 'chart-1',
+  tone: 0,
   size,
   radius: 6,
 })
@@ -31,30 +32,84 @@ describe('labelPriority', () => {
   })
 })
 
+describe('labelRequired', () => {
+  it('requires the areas, the selected part and the lit neighbours, not the parts seen close up', () => {
+    expect(labelRequired(node('c:x', -1), null, null)).toBe(true)
+    expect(labelRequired(node('a', 1), focus, 'a')).toBe(true)
+    expect(labelRequired(node('b', 2), focus, 'a')).toBe(true)
+    expect(labelRequired(node('p', 3), null, null)).toBe(false)
+  })
+
+  it('lets the other areas’ names give way while an area is open or a part is in focus', () => {
+    expect(labelRequired(node('c:x', -1), null, null, true)).toBe(false)
+    expect(labelRequired(node('c:x', -1), focus, 'a')).toBe(false)
+  })
+})
+
+describe('labelSpots', () => {
+  it('tries below, above, right and left, then the same further out with a leader line', () => {
+    const spots = labelSpots(0, 0, 10, 20, 6, 2)
+    const ring = [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ]
+    expect(spots.map((s) => [Math.sign(s.y + s.h / 2), Math.sign(s.x + s.w / 2)])).toEqual([
+      ...ring,
+      ...ring,
+      ...ring,
+    ])
+    expect(spots.slice(0, 4).every((s) => !s.leader)).toBe(true)
+    expect(spots.slice(4).every((s) => s.leader)).toBe(true)
+  })
+})
+
 describe('placeLabels', () => {
-  it('keeps the more important of two names that would overlap', () => {
-    const shown = placeLabels(
+  const box = (x: number, y: number) => ({ x, y, w: 10, h: 4 })
+  const spots = (...boxes: { x: number; y: number; w: number; h: number }[]) =>
+    boxes.map((b) => ({ ...b, leader: false }))
+
+  it('moves a name to its next spot when the first is taken, and keeps the more important first', () => {
+    const placed = placeLabels(
       [
-        { id: 'low', priority: 1, box: { x: 0, y: 0, w: 10, h: 4 } },
-        { id: 'high', priority: 9, box: { x: 5, y: 1, w: 10, h: 4 } },
-        { id: 'apart', priority: 1, box: { x: 40, y: 0, w: 10, h: 4 } },
+        { id: 'low', priority: 1, required: false, spots: spots(box(0, 0), box(0, 20)) },
+        { id: 'high', priority: 9, required: false, spots: spots(box(5, 1)) },
       ],
       [],
     )
-    expect([...shown].sort()).toEqual(['apart', 'high'])
+    expect(placed.get('high')).toMatchObject({ x: 5, y: 1 })
+    expect(placed.get('low')).toMatchObject({ x: 0, y: 20 })
   })
 
-  it('never puts a name over another node, only over its own', () => {
-    const box = { x: 0, y: 0, w: 10, h: 4 }
-    expect(placeLabels([{ id: 'a', priority: 1, box }], [{ id: 'a', ...box }]).has('a')).toBe(true)
-    const top = { id: 'top', priority: 9, box: { x: 50, y: 0, w: 10, h: 4 } }
-    expect(placeLabels([top, { id: 'a', priority: 1, box }], [{ id: 'b', ...box }]).has('a')).toBe(
-      false,
+  it('never puts an optional name over another node, only over its own', () => {
+    const at = box(0, 0)
+    const own = placeLabels(
+      [{ id: 'a', priority: 1, required: false, spots: spots(at) }],
+      [{ id: 'a', ...at }],
     )
+    expect(own.has('a')).toBe(true)
+    const other = placeLabels(
+      [{ id: 'a', priority: 1, required: false, spots: spots(at) }],
+      [{ id: 'b', ...at }],
+    )
+    expect(other.has('a')).toBe(false)
   })
 
-  it('always names the most important one, even with no free room', () => {
-    const box = { x: 0, y: 0, w: 10, h: 4 }
-    expect(placeLabels([{ id: 'a', priority: 1, box }], [{ id: 'b', ...box }]).has('a')).toBe(true)
+  it('keeps a name on screen, moving it to a spot inside the edges', () => {
+    const placed = placeLabels(
+      [{ id: 'a', priority: 1, required: true, spots: spots(box(-8, 0), box(2, 0)) }],
+      [],
+      { x: 0, y: 0, w: 100, h: 100 },
+    )
+    expect(placed.get('a')).toMatchObject({ x: 2 })
+  })
+
+  it('always shows a required name, where it covers least', () => {
+    const placed = placeLabels(
+      [{ id: 'a', priority: 1, required: true, spots: spots(box(0, 0), box(6, 0)) }],
+      [{ id: 'b', ...box(0, 0) }],
+    )
+    expect(placed.get('a')).toMatchObject({ x: 6 })
   })
 })

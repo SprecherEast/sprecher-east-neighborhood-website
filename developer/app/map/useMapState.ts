@@ -6,10 +6,12 @@ import { defaultLayers, reveal } from './mapState'
 import type { MapViewHandle } from './MapView.client'
 import { buildModel } from './model'
 import { routeFocus } from './routeFocus'
+import { spreadColours } from './oklab'
 import { searchNodes } from './search'
 import { buildStyles } from './style'
 import type { MapGraph } from './types'
 import { DESKTOP_QUERY, REDUCED_MOTION_QUERY, WIDE_QUERY, useMediaQuery } from './useMediaQuery'
+import { usePalette } from './usePalette'
 import { useTrace } from './useTrace'
 import { buildView, partId } from './view'
 
@@ -17,6 +19,9 @@ export const EDITOR_KEY = 'sprecher-east-map-editor-folder'
 export type Dimension = '2d' | '3d'
 
 const empty = <T>() => new Set<T>()
+
+/** The theme's chart colours the areas' colours are spread from. */
+const AREA_BASES = ['chart-1', 'chart-2', 'chart-3', 'chart-4', 'chart-5', 'chart-6'] as const
 
 /** Everything the page remembers and does: what is shown, what is in focus, and the actions on both. */
 export function useMapState(graph: MapGraph) {
@@ -53,6 +58,19 @@ export function useMapState(graph: MapGraph) {
   const desktop = useMediaQuery(DESKTOP_QUERY)
   const wide = useMediaQuery(WIDE_QUERY)
   const reducedMotion = useMediaQuery(REDUCED_MOTION_QUERY)
+  const palette = usePalette()
+  // the areas' colours, as distinct as the theme allows (`spreadColours`), from its own chart colours
+  const areaColours = useMemo(
+    () =>
+      palette
+        ? spreadColours(
+            AREA_BASES.map((t) => palette.tokens[t]),
+            clusters.list.length,
+            palette.background,
+          )
+        : [],
+    [palette, clusters],
+  )
 
   useEffect(() => {
     setEditorFolder(window.localStorage.getItem(EDITOR_KEY) ?? '')
@@ -106,12 +124,14 @@ export function useMapState(graph: MapGraph) {
   }, [])
 
   const selectedId = selected >= 0 ? partId(selected) : null
+  // a hover counts only while its node is drawn: an area that has just opened is gone from under the pointer
+  const hoveredShown = hovered && shown.nodes.some((n) => n.id === hovered) ? hovered : null
   const focus = useMemo(
     () =>
       trace.route
         ? routeFocus(clusters, shown.links, trace.route, open)
-        : focusOf(shown.links, selectedId ?? hovered),
-    [trace.route, clusters, shown.links, open, selectedId, hovered],
+        : focusOf(shown.links, selectedId ?? hoveredShown),
+    [trace.route, clusters, shown.links, open, selectedId, hoveredShown],
   )
   const vocabulary = useMemo(
     () => legendVocabulary(shown.nodes, shown.links, focus, open),
@@ -176,6 +196,8 @@ export function useMapState(graph: MapGraph) {
     desktop,
     wide,
     reducedMotion,
+    palette,
+    areaColours,
     say,
     results,
     shown,

@@ -6,8 +6,9 @@ import { Button } from '@/platform/ui/Button'
 import { GLASS_SURFACE as GLASS } from '@/platform/ui/glassSurface'
 
 import type { MapState } from './useMapState'
+import { COARSE_ICON, COARSE_TARGET } from './touch'
 
-const STEP = 'h-auto min-h-11 px-2 py-1 text-xs md:min-h-8'
+const STEP = cn('h-auto min-h-8 shrink-0 px-2 py-1 text-xs whitespace-nowrap', COARSE_TARGET)
 
 /**
  * Where the reader is: all areas, the open area, the part in focus. "All areas" closes every open area; the
@@ -22,6 +23,7 @@ export function Breadcrumb({ m, placement }: { m: MapState; placement: 'floating
   if (!cluster && part < 0) return null
   return (
     <nav
+      data-map-overlay={placement === 'floating' ? '' : undefined}
       aria-label="Where you are on the map"
       className={cn(
         placement === 'floating' &&
@@ -58,7 +60,7 @@ export function Breadcrumb({ m, placement }: { m: MapState; placement: 'floating
               <Button
                 variant="ghost"
                 size="icon-sm"
-                className="max-md:size-11"
+                className={COARSE_ICON}
                 aria-label={`Close ${cluster.label}`}
                 onClick={() => {
                   m.select(-1)

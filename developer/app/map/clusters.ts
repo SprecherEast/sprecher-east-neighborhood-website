@@ -1,18 +1,23 @@
+import { kindOf } from './kinds'
 import type { MapModel } from './model'
-import { NODE_TOKENS, type StyleToken } from './style'
 
 /** One area or domain of the scanner's graph: the parts that belong to it, and its own colour. */
 export type Cluster = {
   key: string
   label: string
   members: number[]
-  /** The area's own colour on the map, its switch and the soft ground under its parts when open */
-  tone: StyleToken
+  /** Which of the areas' colours it takes (`areaColours`): the largest areas take the most distinct ones */
+  tone: number
 }
 
 export type Clusters = {
   /** The cluster each node belongs to, by position in `model.nodes` */
   clusterOf: string[]
+  /**
+   * The group inside its cluster each node belongs to: the branch of the area's tree it sits on (the child of the
+   * area's own node above it), so a large area opens as a few readable groups rather than one tangle
+   */
+  groupOf: string[]
   /** Every cluster, largest first, then by name */
   list: Cluster[]
   byKey: Map<string, Cluster>
@@ -45,13 +50,31 @@ export function buildClusters(model: MapModel): Clusters {
   const list = [...members]
     .map(([key, parts]) => ({ key, label: labelOf(model, key), members: parts }))
     .sort((a, b) => b.members.length - a.members.length || a.label.localeCompare(b.label))
-    // the largest areas take the colours first, so the ones a reader sees most never share one
-    .map((c, i) => ({ ...c, tone: NODE_TOKENS[i % NODE_TOKENS.length] }))
-  return { clusterOf, list, byKey: new Map(list.map((c) => [c.key, c])) }
+    .map((c, i) => ({ ...c, tone: i }))
+  const groupOf = model.nodes.map((node, i) => branchOf(model, i, clusterOf[i]))
+  return { clusterOf, groupOf, list, byKey: new Map(list.map((c) => [c.key, c])) }
+}
+
+/**
+ * The branch of the area's tree `node` sits on: the child of the area's own node on the way up. A part that is
+ * itself such a child, or sits outside the tree, joins the others of its kind instead, so an area of many loose
+ * parts (a hundred components, say) still forms a few groups.
+ */
+function branchOf(model: MapModel, node: number, key: string): string {
+  const area = model.index.get(key)
+  if (node === area) return key
+  const byKind = `${key}|kind:${kindOf(model.nodes[node].type).key}`
+  if (area === undefined) return byKind
+  for (let at = model.parent[node]; at >= 0; at = model.parent[at]) {
+    if (model.parent[at] === area) return model.nodes[at].id
+  }
+  return byKind
 }
 
 function labelOf(model: MapModel, key: string): string {
   if (key === OTHER_CLUSTER) return 'Other parts'
   const own = model.index.get(key)
-  return own === undefined ? key.replace(/^[a-z-]+:/, '') : model.nodes[own].name
+  const name = own === undefined ? key.replace(/^[a-z-]+:/, '') : model.nodes[own].name
+  // the scanner names a few areas after their folder, in lower case: they read as names beside the others
+  return name.charAt(0).toUpperCase() + name.slice(1)
 }

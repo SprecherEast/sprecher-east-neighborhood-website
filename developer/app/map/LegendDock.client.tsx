@@ -8,6 +8,7 @@ import { Button } from '@/platform/ui/Button'
 
 import { GLASS_SURFACE as GLASS } from '@/platform/ui/glassSurface'
 import { Legends, type LegendsProps } from './Legends.client'
+import { COARSE_ICON } from './touch'
 
 export type LegendDockProps = Omit<LegendsProps, 'layout'> & {
   /** Pixels from the map's left edge: clear of the controls panel when it is open */
@@ -28,6 +29,7 @@ export function LegendDock({ left, right, ...legend }: LegendDockProps) {
   const setOpen = (toggle: (was: boolean) => boolean) => setChosen({ scope, open: toggle(open) })
   return (
     <aside
+      data-map-overlay
       aria-label="Legend"
       style={{ left, maxWidth: `calc(100% - ${left + right}px)` }}
       className={cn(
@@ -43,7 +45,7 @@ export function LegendDock({ left, right, ...legend }: LegendDockProps) {
         <Button
           variant="ghost"
           size="icon-sm"
-          className={cn(open && 'absolute top-1.5 right-1.5')}
+          className={cn(COARSE_ICON, open && 'absolute top-1.5 right-1.5')}
           aria-label={open ? 'Reduce the legend' : 'Show the legend'}
           aria-expanded={open}
           onClick={() => setOpen((o) => !o)}

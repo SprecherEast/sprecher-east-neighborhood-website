@@ -24,8 +24,24 @@ describe('buildClusters', () => {
   it('names a cluster after its area node, lists the largest first, and gives each its own colour', () => {
     expect(clusters.list[0].key).toBe('module:events')
     expect(clusters.byKey.get('module:news')?.label).toBe('News')
-    const tones = clusters.list.map((c) => c.tone)
-    expect(new Set(tones).size).toBe(tones.length)
+    expect(clusters.list.map((c) => c.tone)).toEqual([0, 1, 2])
+  })
+
+  it('names an area in title case, even when the scanner wrote it in lower case', () => {
+    const graph = {
+      ...FIXTURE_GRAPH,
+      nodes: FIXTURE_GRAPH.nodes.map((n) => (n.id === 'module:news' ? { ...n, name: 'seo' } : n)),
+    }
+    expect(buildClusters(buildModel(graph)).byKey.get('module:news')?.label).toBe('Seo')
+  })
+
+  it('splits an area into the branches of its tree, so a large one opens as groups', () => {
+    // venues and events hang straight off the area: they group with the others of their kind
+    expect(clusters.groupOf[at('collection:venues')]).toBe('module:events|kind:data')
+    expect(clusters.groupOf[at('collection:events')]).toBe('module:events|kind:data')
+    expect(clusters.groupOf[at('screen:/events')]).toBe('module:events|kind:ui')
+    expect(clusters.groupOf[at('module:events')]).toBe('module:events')
+    expect(clusters.groupOf[at('screen:/lonely')]).toBe('other|kind:ui')
   })
 
   it('puts every part in exactly one cluster', () => {
