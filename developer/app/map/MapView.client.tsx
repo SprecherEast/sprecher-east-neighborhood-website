@@ -9,10 +9,12 @@ import { HoverCard } from './HoverCard'
 import type { MapModel } from './model'
 import { freeRoom, type Rect } from './fitView'
 import { HoverGate } from './hoverGate'
+import { Minimap } from './Minimap.client'
 import type { Palette } from './palette'
 import type { Styles } from './style'
 import { useCamera } from './useCamera'
 import { useIdle } from './useIdle'
+import { useWatchers } from './useWatchers'
 import type { Dimension } from './useMapState'
 import { carryPositions } from './carry'
 import type { View, ViewNode } from './view'
@@ -77,6 +79,8 @@ export function MapView(props: MapViewProps) {
   const { palette, areas } = props
   const [size, setSize] = useState({ width: 0, height: 0 })
   const [hover, setHover] = useState<{ node: ViewNode; x: number; y: number } | null>(null)
+  // the minimap redraws when the camera or the layout moves
+  const { subscribe, notify } = useWatchers()
   // only a mouse hovers, and not until it moves after a click (`hoverGate.ts`)
   const gate = useRef(new HoverGate())
 
@@ -181,6 +185,7 @@ export function MapView(props: MapViewProps) {
         motion,
         keepDropped: props.keepDropped,
         layout: props.layout,
+        onViewChange: notify,
         onNodeClick: (node) => {
           gate.current.clicked()
           setHover(null)
@@ -224,6 +229,9 @@ export function MapView(props: MapViewProps) {
         ) : (
           <Graph2D {...graphProps} />
         )
+      ) : null}
+      {look && props.dimension === '2d' ? (
+        <Minimap graph={graph} view={data} look={look} subscribe={subscribe} />
       ) : null}
       {hover && hover.node.id !== props.selectedId ? (
         <HoverCard model={props.model} node={hover.node} x={hover.x} y={hover.y} />

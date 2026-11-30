@@ -96,6 +96,15 @@ export default function Graph2D(props: GraphProps) {
         for (const node of latest.current.data.nodes) node.fx = node.fy = undefined
         fg.current?.d3ReheatSimulation()
       },
+      viewport: () => {
+        const g = fg.current
+        if (!g) return null
+        const { width, height } = latest.current
+        const a = g.screen2GraphCoords(0, 0)
+        const b = g.screen2GraphCoords(width, height)
+        return { x: a.x, y: a.y, w: b.x - a.x, h: b.y - a.y }
+      },
+      centerAt: (x, y, ms) => fg.current?.centerAt(x, y, ms),
     }
     return () => {
       graphRef.current = null
@@ -148,7 +157,12 @@ export default function Graph2D(props: GraphProps) {
       d3VelocityDecay={0.32}
       minZoom={MIN_ZOOM}
       maxZoom={8}
-      onEngineStop={() => latest.current.onSettled()}
+      onEngineStop={() => {
+        latest.current.onSettled()
+        latest.current.onViewChange?.()
+      }}
+      onEngineTick={() => latest.current.onViewChange?.()}
+      onZoom={() => latest.current.onViewChange?.()}
       onNodeClick={(node) => latest.current.onNodeClick(node)}
       onNodeHover={(node) => latest.current.onHover(node)}
       onBackgroundClick={() => latest.current.onBackgroundClick()}

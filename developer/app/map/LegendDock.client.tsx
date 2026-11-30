@@ -55,7 +55,7 @@ export function LegendDock({ left, right, ...legend }: LegendDockProps) {
       </div>
       {open ? (
         <div className="pr-8">
-          <Legends {...legend} layout="row" />
+          <Legends {...legend} layout="compact" />
         </div>
       ) : null}
     </aside>

@@ -135,6 +135,8 @@ export default function Graph3D(props: GraphProps) {
         for (const node of latest.current.data.nodes) node.fx = node.fy = node.fz = undefined
         fg.current?.d3ReheatSimulation()
       },
+      viewport: () => null,
+      centerAt: () => undefined,
     }
     return () => {
       graphRef.current = null

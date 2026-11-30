@@ -64,6 +64,9 @@ const itemOf = (model: MapModel, clusters: Clusters, part: number, count?: numbe
 
 const byName = (a: Item, b: Item) => a.name.localeCompare(b.name)
 
+/** A summary as a sentence: the notes write theirs from a lower-case word, to follow a name. */
+export const sentence = (text: string) => (text ? text.charAt(0).toUpperCase() + text.slice(1) : '')
+
 /** The issue numbers a node's facts cite. */
 export function issuesOf(facts: readonly { label: string; value: string }[]): number[] {
   const fact = facts.find((f) => f.label === 'Issues')
@@ -164,7 +167,7 @@ export function partDetails(
       tree.domains.find((d) => d.key === tree.domainOf.get(cluster))?.label ?? '',
     ].filter(Boolean),
     title: node.name,
-    summary: node.summary,
+    summary: sentence(node.summary),
     glance,
     stats,
     lists: [

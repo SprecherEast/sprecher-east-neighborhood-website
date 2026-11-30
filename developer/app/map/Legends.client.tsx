@@ -20,16 +20,51 @@ export type LegendsProps = {
   /** What is in scope now (the focus, the open areas, or the overview): the legend names only these */
   vocabulary: Vocabulary
   /**
-   * Side by side, for the dock along the bottom; stacked in the narrow controls panel; one short list with no
-   * headings, kept in view at the foot of the details where the legend cannot dock
+   * Stacked with headings and counts in the controls panel; or one short list with no headings (the node marks,
+   * the kinds and the line types in scope), for the dock along the bottom and the foot of the details
    */
-  layout: 'row' | 'stacked' | 'compact'
+  layout: 'stacked' | 'compact'
 }
 
 const SCOPE_NOTE: Record<Vocabulary['scope'], string> = {
   focus: 'Around the selected part. Light runs from a part to what it uses.',
   cluster: 'In the open areas.',
   overview: 'Each circle is an area, in its own colour. Click one to open it.',
+}
+
+/** The marks every node may carry: a ring for an area or a domain, a dot for a part, the dashed ring of one that
+ * opens, the warning dot, and the arrow of a direction. */
+function GlyphItems() {
+  const ring = 'inline-block size-3 shrink-0 rounded-full border-2 border-foreground/80'
+  return (
+    <>
+      <li className={CHIP}>
+        <span aria-hidden="true" className={ring} />
+        Area
+      </li>
+      <li className={CHIP}>
+        <span
+          aria-hidden="true"
+          className="inline-block size-2.5 shrink-0 rounded-full bg-foreground/80"
+        />
+        Part
+      </li>
+      <li className={CHIP}>
+        <span aria-hidden="true" className={cn(ring, 'border-dashed')} />
+        Opens on a click
+      </li>
+      <li className={CHIP}>
+        <span aria-hidden="true" className="inline-block size-2 shrink-0 rounded-full bg-warning" />
+        Has watch-outs
+      </li>
+      <li className={CHIP}>
+        <span aria-hidden="true" className="text-foreground/80">
+          →
+        </span>
+        Uses
+      </li>
+    </>
+  )
 }
 
 type Chips = Pick<LegendsProps, 'model' | 'styles' | 'vocabulary'> & { counts: boolean }
@@ -63,14 +98,15 @@ export function Legends({ model, styles, vocabulary, layout }: LegendsProps) {
   const chips = { model, styles, vocabulary }
   if (layout === 'compact')
     return (
-      <ul role="group" aria-label="Legend" className="flex flex-wrap gap-x-4 gap-y-1">
+      <ul role="group" aria-label="Legend" className="flex flex-wrap items-center gap-x-4 gap-y-1">
+        <GlyphItems />
         <KindItems {...chips} counts={false} />
         <LayerItems {...chips} counts={false} />
       </ul>
     )
   return (
     <div className="flex flex-col gap-3">
-      <div className={cn('flex gap-x-8 gap-y-4', layout === 'row' ? 'flex-row' : 'flex-col')}>
+      <div className="flex flex-col gap-y-4">
         <section aria-labelledby="legend-nodes" className="min-w-0 flex-[3]">
           <Text variant="label" as="h3" id="legend-nodes">
             Kinds of part

@@ -16,6 +16,7 @@ import { LegendDock } from './LegendDock.client'
 import { connections } from './links'
 import { MapFooter } from './MapFooter'
 import { MapView } from './MapView.client'
+import { MINIMAP_REACH } from './Minimap.client'
 import { BREADCRUMB_FLOATS } from './panelFrame'
 import type { MapGraph } from './types'
 import { useFraming } from './useFraming'
@@ -117,7 +118,8 @@ export function SystemMap({ graph, builtAt, rebuildCommand }: SystemMapProps) {
           styles={m.styles}
           vocabulary={m.vocabulary}
           left={dockLeft}
-          right={dockRight}
+          // the overview sits at the bottom right of a flat map from 48rem: the legend keeps clear of it
+          right={dockRight + (m.dimension === '2d' && rootWidth >= 768 ? MINIMAP_REACH : 0)}
         />
       ) : null}
 

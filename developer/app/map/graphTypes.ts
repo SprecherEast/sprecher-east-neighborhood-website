@@ -19,6 +19,10 @@ export type GraphHandle = {
   resume: () => void
   /** Lets every node go where the forces take it */
   unpinAll: () => void
+  /** The part of the graph on screen, in graph units; null where it cannot be told (3D) */
+  viewport: () => Rect | null
+  /** Puts a graph point in the middle of the drawing */
+  centerAt: (x: number, y: number, ms: number) => void
 }
 
 export type GraphProps = {
@@ -40,6 +44,8 @@ export type GraphProps = {
   onHover: (node: ViewNode | null) => void
   /** The layout has come to rest */
   onSettled: () => void
+  /** The camera or the layout moved (for the minimap) */
+  onViewChange?: () => void
   /** A node was dropped; `pinned` says whether it stays there */
   onDrop: (node: ViewNode, pinned: boolean) => void
   graphRef: RefObject<GraphHandle | null>

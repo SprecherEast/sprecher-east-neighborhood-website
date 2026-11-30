@@ -1,6 +1,6 @@
 import type { Clusters } from './clusters'
 import type { Hierarchy } from './domains'
-import { issuesOf, placeOf, type Item, type Stat } from './details'
+import { issuesOf, placeOf, sentence, type Item, type Stat } from './details'
 import { KINDS, kindOf } from './kinds'
 import type { MapModel } from './model'
 
@@ -55,7 +55,7 @@ export function rootDetails(model: MapModel, clusters: Clusters, tree: Hierarchy
   return {
     chips: ['Knowledge map'],
     title: tree.rootLabel,
-    summary: tree.rootSummary,
+    summary: sentence(tree.rootSummary),
     stats: [
       { label: 'parts', value: model.nodes.length },
       { label: 'areas', value: clusters.list.length },
@@ -151,7 +151,7 @@ export function areaDetails(
   return {
     chips: ['Area', domain?.label ?? ''].filter(Boolean),
     title: cluster?.label ?? key,
-    summary: node?.summary ?? '',
+    summary: sentence(node?.summary ?? ''),
     stats: [
       { label: 'parts', value: members.length },
       { label: 'links', value: links },
