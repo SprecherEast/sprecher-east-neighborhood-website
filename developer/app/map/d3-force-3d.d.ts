@@ -1,0 +1,27 @@
+/**
+ * The few forces the map takes from d3-force-3d (the force engine react-force-graph runs on), which ships no
+ * types of its own. Each force is a function of the simulation's heat, set up once with the nodes.
+ */
+declare module 'd3-force-3d' {
+  type Accessor<N, T> = T | ((node: N) => T)
+
+  interface Force<N> {
+    (alpha: number): void
+    initialize?: (nodes: N[], ...rest: unknown[]) => void
+  }
+
+  interface CollideForce<N> extends Force<N> {
+    radius(radius: Accessor<N, number>): CollideForce<N>
+    strength(strength: number): CollideForce<N>
+    iterations(iterations: number): CollideForce<N>
+  }
+
+  interface PositionForce<N> extends Force<N> {
+    strength(strength: Accessor<N, number>): PositionForce<N>
+  }
+
+  export function forceCollide<N>(radius?: Accessor<N, number>): CollideForce<N>
+  export function forceX<N>(x?: number): PositionForce<N>
+  export function forceY<N>(y?: number): PositionForce<N>
+  export function forceZ<N>(z?: number): PositionForce<N>
+}

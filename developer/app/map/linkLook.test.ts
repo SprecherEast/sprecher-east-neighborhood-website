@@ -1,0 +1,47 @@
+import { describe, expect, it } from 'vitest'
+
+import { linkArrow, linkColour, linkParticles, linkWidth, type LinkLookInput } from './linkLook'
+import type { Palette } from './palette'
+import { buildStyles, NODE_TOKENS } from './style'
+import type { ViewLink } from './view'
+
+const palette = {
+  dark: true,
+  tokens: Object.fromEntries(NODE_TOKENS.map((t) => [t, '#336699'])),
+} as unknown as Palette
+const styles = buildStyles(['structure', 'code'])
+const link: ViewLink = { key: 'a|b|code', source: 'a', target: 'b', layer: 'code', count: 1 }
+const other: ViewLink = { key: 'c|d|code', source: 'c', target: 'd', layer: 'code', count: 1 }
+const focus = { nodes: new Set(['a', 'b']), links: new Set([link.key]) }
+const input = (over: Partial<LinkLookInput> = {}): LinkLookInput => ({
+  palette,
+  styles,
+  focus,
+  particles: true,
+  ...over,
+})
+
+describe('the look of a line', () => {
+  it('is strong when lit, nearly gone behind a focus, and faint at rest', () => {
+    expect(linkColour(link, input())).toBe('#336699')
+    expect(linkColour(other, input())).toContain('0.05')
+    expect(linkColour(other, input({ focus: null }))).toContain('0.22')
+  })
+
+  it('grows with how many relationships it stands for, and when lit', () => {
+    expect(linkWidth({ ...other, count: 8 }, null)).toBeGreaterThan(linkWidth(other, null))
+    expect(linkWidth(link, focus)).toBeGreaterThan(linkWidth(link, null))
+  })
+
+  it('carries travelling light only on lit lines, and only while it may move', () => {
+    expect(linkParticles(link, input())).toBeGreaterThan(0)
+    expect(linkParticles(other, input())).toBe(0)
+    expect(linkParticles(link, input({ particles: false }))).toBe(0)
+  })
+
+  it('shows an arrowhead instead when the light is still (reduced motion), on lit lines only', () => {
+    expect(linkArrow(link, input())).toBe(0)
+    expect(linkArrow(link, input({ particles: false }))).toBeGreaterThan(0)
+    expect(linkArrow(other, input({ particles: false }))).toBe(0)
+  })
+})

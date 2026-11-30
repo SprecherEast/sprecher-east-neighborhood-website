@@ -1,17 +1,16 @@
-import type { Styles } from './style'
 import type { MapModel } from './model'
+import type { Styles } from './style'
 
 /** What each tab of the details panel is given. */
 export type DetailsContentProps = {
   model: MapModel
   styles: Styles
   node: number
-  pinned: boolean
-  folded: boolean
+  /** The name of the area the part belongs to, which the panel can close */
+  areaLabel: string
   editorFolder: string
   onSelect: (node: number) => void
-  onTogglePin: () => void
-  onToggleFold: () => void
+  onCloseArea: () => void
   onTrace: () => void
 }
 

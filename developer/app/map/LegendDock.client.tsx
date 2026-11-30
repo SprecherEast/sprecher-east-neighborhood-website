@@ -12,13 +12,20 @@ import { Legends, type LegendsProps } from './Legends.client'
 export type LegendDockProps = Omit<LegendsProps, 'layout'> & {
   /** Pixels from the map's left edge: clear of the controls panel when it is open */
   left: number
-  /** Pixels from the map's right edge: clear of the overview map */
+  /** Pixels from the map's right edge: clear of the details panel */
   right: number
 }
 
-/** The legend along the bottom of a wide screen, between the controls and the overview; it can be reduced to its title. */
+/**
+ * The legend along the bottom of a wide screen. It opens by itself when there is something to explain (a part in
+ * focus, an open area) and folds to its title on the overview, where the areas are named on the map; the reader
+ * can open or fold it, until what it explains changes.
+ */
 export function LegendDock({ left, right, ...legend }: LegendDockProps) {
-  const [open, setOpen] = useState(true)
+  const scope = legend.vocabulary.scope
+  const [chosen, setChosen] = useState<{ scope: string; open: boolean } | null>(null)
+  const open = chosen?.scope === scope ? chosen.open : scope !== 'overview'
+  const setOpen = (toggle: (was: boolean) => boolean) => setChosen({ scope, open: toggle(open) })
   return (
     <aside
       aria-label="Legend"

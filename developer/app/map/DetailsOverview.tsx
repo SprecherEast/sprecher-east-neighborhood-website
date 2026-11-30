@@ -2,11 +2,9 @@ import {
   ExternalLink,
   FileText,
   GitBranch,
-  Pin,
-  PinOff,
   Route as RouteIcon,
+  Shrink,
   SquareCode,
-  UnfoldVertical,
 } from 'lucide-react'
 import React from 'react'
 
@@ -61,22 +59,9 @@ export function Overview(props: DetailsContentProps) {
         <Button {...chip} onClick={props.onTrace} iconStart={<RouteIcon aria-hidden="true" />}>
           Trace a path
         </Button>
-        <Button
-          {...chip}
-          onClick={props.onTogglePin}
-          iconStart={props.pinned ? <PinOff aria-hidden="true" /> : <Pin aria-hidden="true" />}
-        >
-          {props.pinned ? 'Unpin' : 'Pin in place'}
+        <Button {...chip} onClick={props.onCloseArea} iconStart={<Shrink aria-hidden="true" />}>
+          Close {props.areaLabel}
         </Button>
-        {model.children[index].length > 0 ? (
-          <Button
-            {...chip}
-            onClick={props.onToggleFold}
-            iconStart={<UnfoldVertical aria-hidden="true" />}
-          >
-            {props.folded ? `Show ${model.children[index].length} inside` : 'Fold what is inside'}
-          </Button>
-        ) : null}
       </div>
       <p className="font-mono text-xs break-all text-muted-foreground">{node.path}</p>
       {node.facts.length > 0 ? (

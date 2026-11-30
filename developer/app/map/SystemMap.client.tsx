@@ -1,28 +1,26 @@
 'use client'
 
 import { PanelLeft } from 'lucide-react'
-import React, { useMemo } from 'react'
+import React from 'react'
 
 import { cn } from '@/platform/lib/cn'
-
 import { Button } from '@/platform/ui/Button'
 import { Dialog } from '@/platform/ui/Dialog.client'
+import { GLASS_SURFACE as GLASS } from '@/platform/ui/glassSurface'
 
 import { Breadcrumb } from './Breadcrumb'
 import { ControlsPanel } from './ControlsPanel.client'
-import { DetailsContent } from './DetailsPanel.client'
-import { FloatingPanel } from './FloatingPanel.client'
-import { GLASS_SURFACE as GLASS } from '@/platform/ui/glassSurface'
-import { LegendDock } from './LegendDock.client'
+import { DetailsSheet } from './DetailsSheet.client'
 import { HelpBody } from './HelpBody'
-import { MapFooter } from './MapFooter'
-import { DETAILS_WIDTH, PANEL_GAP } from './panelFrame'
+import { LegendDock } from './LegendDock.client'
 import { connections } from './links'
+import { MapFooter } from './MapFooter'
 import { MapView } from './MapView.client'
+import { BREADCRUMB_FLOATS } from './panelFrame'
 import type { MapGraph } from './types'
 import { useFraming } from './useFraming'
-import { useMapState } from './useMapState'
 import { useMapKeyboard } from './useMapKeyboard'
+import { useMapState } from './useMapState'
 
 export type SystemMapProps = {
   graph: MapGraph
@@ -31,124 +29,55 @@ export type SystemMapProps = {
   rebuildCommand: string
 }
 
-/** The system map page: the canvas with its three panels, the overview map, the breadcrumbs and the keyboard. */
+/** The system map page: the graph with its panels, the breadcrumb, the legend and the keyboard. */
 export function SystemMap({ graph, builtAt, rebuildCommand }: SystemMapProps) {
   const m = useMapState(graph)
   useMapKeyboard(m)
-  const {
-    model,
-    styles,
-    gapNodes,
-    layout,
-    hiddenModules,
-    collapsed,
-    selected,
-    route,
-    pinned,
-    setPinned,
-    leftOpen,
-    setLeftOpen,
-    detailsOpen,
-    setDetailsOpen,
-    helpOpen,
-    setHelpOpen,
-    ready,
-    setReady,
-    status,
-    editorFolder,
-    rootWidth,
-    root,
-    view,
-    desktop,
-    wide,
-    reducedMotion,
-    matches,
-    select,
-    toggleFold,
-    startTrace,
-    radii,
-    descendants,
-    edges,
-    vocabulary,
-    keepDropped,
-  } = m
-  const inputs = useMemo(
-    () => ({
-      model,
-      styles,
-      layout,
-      hiddenModules,
-      collapsed,
-      selected,
-      route,
-      matches,
-      gapNodes,
-      radii,
-      descendants,
-      edges,
-      keepDropped,
-      motion: !reducedMotion,
-    }),
-    [
-      keepDropped,
-      model,
-      styles,
-      layout,
-      radii,
-      descendants,
-      edges,
-      hiddenModules,
-      collapsed,
-      selected,
-      route,
-      matches,
-      gapNodes,
-      reducedMotion,
-    ],
-  )
+  const { model, selected, root, rootWidth } = m
 
   const { insets, docked, dockLeft, dockRight } = useFraming({
-    desktop,
-    wide,
-    leftOpen,
-    detailsOpen,
+    desktop: m.desktop,
+    wide: m.wide,
+    leftOpen: m.leftOpen,
+    detailsOpen: m.detailsOpen,
     selected,
     rootWidth,
     root,
   })
 
-  const events = useMemo(
-    () => ({ onSelect: select, onToggleCollapse: toggleFold, onPinnedChange: setPinned }),
-    [select, toggleFold, setPinned],
-  )
-
-  const ancestors = useMemo(() => {
-    if (selected < 0) return []
-    const chain: number[] = []
-    for (let at = selected; at >= 0; at = model.parent[at]) chain.unshift(at)
-    return chain
-  }, [model, selected])
-
   const node = selected >= 0 ? model.nodes[selected] : null
+  const links = node ? connections(model, selected) : null
   const announcement = node
-    ? `${node.name}, ${node.type.replace(/-/g, ' ')}. ${connections(model, selected).uses.length} uses, ${connections(model, selected).usedBy.length} used by.`
+    ? `${node.name}, ${node.type.replace(/-/g, ' ')}. Uses ${links?.uses.length}, used by ${links?.usedBy.length}.`
     : ''
 
   return (
     <div ref={root} className="relative h-dvh w-full overflow-hidden bg-background text-foreground">
+      <div aria-hidden="true" className="map-backdrop pointer-events-none absolute inset-0" />
       <MapView
-        ref={view}
-        inputs={inputs}
+        ref={m.view}
+        model={model}
+        view={m.shown}
+        dimension={m.dimension}
+        styles={m.styles}
+        focus={m.focus}
+        selectedId={m.selectedId}
+        open={m.open}
+        motion={!m.reducedMotion}
+        keepDropped={m.keepDropped}
         insets={insets}
-        events={events}
-        onReady={() => setReady(true)}
+        onNodeClick={(n) => (n.part >= 0 ? m.select(n.part) : m.toggleCluster(n.cluster))}
+        onBackgroundClick={() => m.select(-1)}
+        onHover={m.setHovered}
+        onPinnedCount={m.setPinnedCount}
+        onReady={() => m.setReady(true)}
       />
 
       <p className="sr-only" role="status" aria-live="polite">
-        {announcement || status}
+        {announcement || m.status}
       </p>
 
-      {!ready ? (
+      {!m.ready ? (
         <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
           <p className={cn('rounded-full px-4 py-2 text-sm text-muted-foreground', GLASS)}>
             Mapping…
@@ -156,71 +85,35 @@ export function SystemMap({ graph, builtAt, rebuildCommand }: SystemMapProps) {
         </div>
       ) : null}
 
-      <Breadcrumb model={model} chain={ancestors} onSelect={select} />
+      {rootWidth >= BREADCRUMB_FLOATS ? <Breadcrumb m={m} placement="floating" /> : null}
 
-      {!leftOpen ? (
+      {!m.leftOpen ? (
         <Button
           variant="secondary"
           size="sm"
-          className={cn('absolute top-3 left-3 z-30', GLASS)}
+          className={cn('absolute top-3 left-3 z-30 max-md:min-h-11', GLASS)}
           iconStart={<PanelLeft aria-hidden="true" />}
-          onClick={() => setLeftOpen(true)}
+          onClick={() => m.setLeftOpen(true)}
         >
           Controls
         </Button>
       ) : null}
 
-      {leftOpen && rootWidth > 0 ? <ControlsPanel m={m} legendInPanel={!docked} /> : null}
+      {m.leftOpen && rootWidth > 0 ? <ControlsPanel m={m} legendInPanel={!docked} /> : null}
 
       {docked && rootWidth > 0 ? (
         <LegendDock
           model={model}
-          styles={styles}
-          vocabulary={vocabulary}
+          styles={m.styles}
+          vocabulary={m.vocabulary}
           left={dockLeft}
           right={dockRight}
         />
       ) : null}
 
-      {node && detailsOpen && rootWidth > 0 ? (
-        <FloatingPanel
-          key="details"
-          title={node.name}
-          label="Details"
-          initial={{
-            x: Math.max(PANEL_GAP, rootWidth - DETAILS_WIDTH - PANEL_GAP),
-            y: PANEL_GAP,
-            width: DETAILS_WIDTH,
-          }}
-          resizeFrom="left"
-          sheet="bottom"
-          container={root}
-          startReduced={desktop && !wide}
-          onClose={() => setDetailsOpen(false)}
-          reserveBottom="13rem"
-          className={desktop ? undefined : 'bottom-9 max-h-[45%]'}
-        >
-          <DetailsContent
-            model={model}
-            styles={styles}
-            node={selected}
-            pinned={pinned.has(selected)}
-            folded={collapsed.has(selected)}
-            editorFolder={editorFolder}
-            onSelect={(n) => {
-              select(n)
-              view.current?.flyToNode(n)
-            }}
-            onTogglePin={() =>
-              pinned.has(selected) ? view.current?.unpin(selected) : view.current?.pin(selected)
-            }
-            onToggleFold={() => toggleFold(selected)}
-            onTrace={startTrace}
-          />
-        </FloatingPanel>
-      ) : null}
+      {node && m.detailsOpen && rootWidth > 0 ? <DetailsSheet m={m} /> : null}
 
-      {status ? (
+      {m.status ? (
         <p
           aria-hidden="true"
           className={cn(
@@ -228,15 +121,15 @@ export function SystemMap({ graph, builtAt, rebuildCommand }: SystemMapProps) {
             GLASS,
           )}
         >
-          {status}
+          {m.status}
         </p>
       ) : null}
 
       <MapFooter builtAt={builtAt} rebuildCommand={rebuildCommand} />
 
       <Dialog
-        open={helpOpen}
-        onOpenChange={setHelpOpen}
+        open={m.helpOpen}
+        onOpenChange={m.setHelpOpen}
         title="How to use the map"
         placement="center"
       >

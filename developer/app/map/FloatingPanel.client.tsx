@@ -132,6 +132,8 @@ export function FloatingPanel(props: FloatingPanelProps) {
   return (
     <section
       aria-label={label}
+      data-sheet={floating ? undefined : sheet}
+      data-reduced={reduced}
       style={
         floating
           ? {

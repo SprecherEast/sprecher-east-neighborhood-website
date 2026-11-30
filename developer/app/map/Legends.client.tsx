@@ -5,11 +5,11 @@ import React from 'react'
 import { cn } from '@/platform/lib/cn'
 import { Text } from '@/platform/ui/Text'
 
-import { humanise } from './detailsShared'
+import type { Vocabulary } from './focus'
+import { KINDS } from './kinds'
 import type { MapModel } from './model'
-import type { Vocabulary } from './overview'
-import { ShapeSwatch, StripeSwatch } from './Swatches'
 import type { Styles } from './style'
+import { KindSwatch, StripeSwatch } from './Swatches'
 
 const CHIP = 'flex min-w-0 items-center gap-1.5 text-xs text-foreground'
 const COUNT = 'text-muted-foreground tabular-nums'
@@ -17,62 +17,60 @@ const COUNT = 'text-muted-foreground tabular-nums'
 export type LegendsProps = {
   model: MapModel
   styles: Styles
-  /** What is on screen now: the legend names only these, with their counts */
+  /** What is in scope now (the focus, the open areas, or the overview): the legend names only these */
   vocabulary: Vocabulary
   /** Side by side, for the dock along the bottom; stacked in the narrow controls panel */
   layout: 'row' | 'stacked'
 }
 
-/**
- * The two legends, separate on purpose: the colours and shapes of the nodes, and the stripes of the lines. Each lists
- * only the kinds on screen, with how many, so it follows the folds, the module and layer switches and the focus.
- */
+const SCOPE_NOTE: Record<Vocabulary['scope'], string> = {
+  focus: 'Around the selected part. Light runs from a part to what it uses.',
+  cluster: 'In the open areas.',
+  overview: 'Each circle is an area, in its own colour. Click one to open it.',
+}
+
+/** The two legends, the colours of the kinds of part and the stripes of the lines, naming only what is in scope. */
 export function Legends({ model, styles, vocabulary, layout }: LegendsProps) {
   const layers = model.graph.layers.filter((layer) => vocabulary.layers.has(layer.key))
+  const kinds = KINDS.filter((kind) => vocabulary.kinds.has(kind.key))
   return (
-    <div className={cn('flex gap-x-8 gap-y-4', layout === 'row' ? 'flex-row' : 'flex-col')}>
-      <section aria-labelledby="legend-nodes" className="min-w-0 flex-[3]">
-        <Text variant="label" as="h3" id="legend-nodes">
-          Node colours and shapes
-        </Text>
-        <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1.5">
-          {[...vocabulary.types].map(([type, count]) => (
-            <li key={type} className={CHIP} title={model.graph.nodeTypes[type]?.what}>
-              <ShapeSwatch shape={styles.nodes[type].shape} token={styles.nodes[type].token} />
-              <span className="truncate">{humanise(type)}</span>
-              <span className={COUNT}>{count}</span>
-            </li>
-          ))}
-          <li className={cn(CHIP, 'text-muted-foreground')}>
-            <span
-              aria-hidden="true"
-              className="inline-block size-4 shrink-0 rounded-full border-2 border-dashed border-muted-foreground"
-            />
-            Folded: double-click to open
-          </li>
-        </ul>
-      </section>
-      <section aria-labelledby="legend-lines" className="min-w-0 flex-[2]">
-        <Text variant="label" as="h3" id="legend-lines">
-          Line stripes
-        </Text>
-        <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1.5">
-          {layers.map((layer) => (
-            <li key={layer.key} className={CHIP} title={layer.what}>
-              <StripeSwatch
-                dash={styles.layers[layer.key].dash}
-                token={styles.layers[layer.key].token}
-              />
-              <span className="truncate">{layer.label}</span>
-              <span className={COUNT}>{vocabulary.layers.get(layer.key)}</span>
-            </li>
-          ))}
-        </ul>
-        <p className="mt-2 text-xs text-muted-foreground">
-          Counts are what is on screen. Light runs from a part to what it uses; thicker lines stand
-          for more links.
-        </p>
-      </section>
+    <div className="flex flex-col gap-3">
+      <div className={cn('flex gap-x-8 gap-y-4', layout === 'row' ? 'flex-row' : 'flex-col')}>
+        <section aria-labelledby="legend-nodes" className="min-w-0 flex-[3]">
+          <Text variant="label" as="h3" id="legend-nodes">
+            Kinds of part
+          </Text>
+          <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1.5">
+            {kinds.map((kind) => (
+              <li key={kind.key} className={CHIP}>
+                <KindSwatch token={kind.token} />
+                <span className="truncate">{kind.label}</span>
+                <span className={COUNT}>{vocabulary.kinds.get(kind.key)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+        {layers.length > 0 ? (
+          <section aria-labelledby="legend-lines" className="min-w-0 flex-[2]">
+            <Text variant="label" as="h3" id="legend-lines">
+              Line stripes
+            </Text>
+            <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1.5">
+              {layers.map((layer) => (
+                <li key={layer.key} className={CHIP} title={layer.what}>
+                  <StripeSwatch
+                    dash={styles.layers[layer.key].dash}
+                    token={styles.layers[layer.key].token}
+                  />
+                  <span className="truncate">{layer.label}</span>
+                  <span className={COUNT}>{vocabulary.layers.get(layer.key)}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+      </div>
+      <p className="text-xs text-muted-foreground">{SCOPE_NOTE[vocabulary.scope]}</p>
     </div>
   )
 }

@@ -2,6 +2,7 @@ import { cleanup, render } from '@testing-library/react'
 import { afterEach, beforeEach, vi } from 'vitest'
 
 import { FIXTURE_GRAPH } from './fixture'
+
 import { NODE_TOKENS } from './style'
 import { SystemMap } from './SystemMap.client'
 

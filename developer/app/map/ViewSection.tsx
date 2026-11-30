@@ -8,19 +8,23 @@ import { Text } from '@/platform/ui/Text'
 import { KeyHint } from './KeyHint'
 import type { LeftPanelProps } from './LeftPanel.client'
 
-const toolbarButton = { variant: 'secondary', size: 'sm', className: 'justify-start' } as const
+const toolbarButton = {
+  variant: 'secondary',
+  size: 'sm',
+  className: 'justify-start max-md:min-h-11',
+} as const
 
-/** The view buttons: fit, expand, collapse, unpin, the data model, full screen and the help. */
+/** The view buttons: fit, open and close every area, unpin, the data model, full screen and the help. */
 export function ViewSection(props: LeftPanelProps) {
   return (
-    <section aria-labelledby="map-views">
-      <Text variant="label" as="h3" id="map-views">
-        View
+    <section aria-labelledby="map-actions">
+      <Text variant="label" as="h3" id="map-actions">
+        Actions
       </Text>
       <Switch
         className="mt-2 min-h-11 w-full lg:min-h-0"
-        checked={props.keepDropped}
-        onCheckedChange={props.onKeepDropped}
+        checked={props.m.keepDropped}
+        onCheckedChange={props.m.setKeepDropped}
         label="Keep parts where I drop them"
       />
       <div className="mt-2 grid grid-cols-2 gap-2">
@@ -33,7 +37,7 @@ export function ViewSection(props: LeftPanelProps) {
           iconStart={<Expand aria-hidden="true" />}
           onClick={props.onExpandAll}
         >
-          Expand all
+          Open all
           <KeyHint keys="E" />
         </Button>
         <Button
@@ -41,16 +45,16 @@ export function ViewSection(props: LeftPanelProps) {
           iconStart={<Minimize2 aria-hidden="true" />}
           onClick={props.onCollapseAll}
         >
-          Collapse all
+          Close all
           <KeyHint keys="C" />
         </Button>
         <Button
           {...toolbarButton}
           iconStart={<Pin aria-hidden="true" />}
           onClick={props.onUnpinAll}
-          disabled={props.pinnedCount === 0}
+          disabled={props.m.pinnedCount === 0}
         >
-          Unpin ({props.pinnedCount})
+          Unpin ({props.m.pinnedCount})
           <KeyHint keys="U" />
         </Button>
         <Button
@@ -63,16 +67,16 @@ export function ViewSection(props: LeftPanelProps) {
         <Button
           {...toolbarButton}
           iconStart={<Fullscreen aria-hidden="true" />}
-          onClick={props.onFullscreen}
+          onClick={props.m.toggleFullscreen}
         >
           Full screen
           <KeyHint keys="⇧F" />
         </Button>
         <Button
           {...toolbarButton}
-          className="col-span-2"
+          className="col-span-2 justify-start max-md:min-h-11"
           iconStart={<HelpCircle aria-hidden="true" />}
-          onClick={props.onHelp}
+          onClick={() => props.m.setHelpOpen(true)}
         >
           How to use the map
         </Button>

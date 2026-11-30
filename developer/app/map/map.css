@@ -13,3 +13,22 @@
     transform: translateY(0);
   }
 }
+
+/*
+ * The canvas behind the graph: a soft glow off-centre in the theme's info colour, falling to the page colour,
+ * with a faint grid of dots so a pan or a zoom has something to move against. Theme tokens only.
+ */
+.map-backdrop {
+  background:
+    radial-gradient(
+        circle,
+        color-mix(in oklab, var(--foreground) 9%, transparent) 1px,
+        transparent 1.2px
+      )
+      0 0 / 26px 26px,
+    radial-gradient(
+      ellipse 80% 70% at 38% 32%,
+      color-mix(in oklab, var(--info) 13%, var(--background)),
+      var(--background) 72%
+    );
+}

@@ -31,8 +31,6 @@ export const DETAILS_WIDTH = 392
 /** How far in from the left the controls reach, and from the right the details, with the gap beside each */
 export const CONTROLS_REACH = PANEL_GAP * 2 + CONTROLS_WIDTH
 export const DETAILS_REACH = PANEL_GAP * 2 + DETAILS_WIDTH
-/** How far in from the right the overview map reaches (its width, `w-48`, and the gaps beside it) */
-export const OVERVIEW_REACH = 192 + PANEL_GAP * 2
 
 /** The narrowest stretch of map worth framing between the panels, in pixels */
 export const MIN_FRAMED_WIDTH = 200
@@ -53,8 +51,11 @@ export const DOCK_MIN_WIDTH = 560
 /** Below this width the controls fold to their title bar while the details are open, so the map keeps its room */
 export const CROWDED_WIDTH = 1200
 
-/** How tall a panel folded to its title bar stands from the top of the map, gap included, in pixels */
-export const FOLDED_PANEL_HEIGHT = 72
+/** The footer's height along the bottom of the map, in pixels (`min-h-8`) */
+export const FOOTER_HEIGHT = 32
 
 /** Room kept below a floating panel for the footer (its 2 rem and a gap), so its text is never covered */
 export const FOOTER_ROOM = '2.75rem'
+
+/** From this width the breadcrumb floats along the top between the panels; narrower, it sits in the controls */
+export const BREADCRUMB_FLOATS = 1280

@@ -5,6 +5,9 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { installMapEnvironment, show } from './systemMap.testkit'
 
+// jsdom has no canvas or WebGL: the graph is a stand-in that lists what would be drawn
+vi.mock('next/dynamic', () => import('./graphStandIn'))
+
 installMapEnvironment()
 
 describe('the keyboard', () => {
@@ -20,7 +23,7 @@ describe('the keyboard', () => {
     const only = screen.getByRole('button', { name: 'Show only News' })
     only.focus()
     await user.keyboard('{Enter}')
-    expect(screen.getByText(/Showing 3 of 8 parts/)).toBeTruthy()
+    expect(screen.getByText(/1 areas shown/)).toBeTruthy()
   })
 
   it('never cancels Enter, Space or an arrow on a focused control', () => {
@@ -59,16 +62,6 @@ describe('the details panel', () => {
     )
     return user
   }
-
-  it('pins the selected part in place from the keyboard, and unpins it', async () => {
-    show()
-    const user = await pick()
-    const details = screen.getByRole('region', { name: 'Details' })
-    await user.click(within(details).getByRole('button', { name: 'Pin in place' }))
-    expect(within(details).getByRole('button', { name: 'Unpin' })).toBeTruthy()
-    await user.click(within(details).getByRole('button', { name: 'Unpin' }))
-    expect(within(details).getByRole('button', { name: 'Pin in place' })).toBeTruthy()
-  })
 
   it('starts reduced where the controls and the details would cover the map, open where there is room', async () => {
     vi.stubGlobal('matchMedia', (query: string) => ({

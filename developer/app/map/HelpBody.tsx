@@ -6,27 +6,27 @@ export function HelpBody() {
     <div className="flex flex-col gap-4 px-5 py-4 text-sm text-foreground">
       <ul className="list-disc space-y-1 pl-5">
         <li>
-          Drag the background to pan. Scroll or pinch to zoom toward the pointer or your fingers.
+          The map opens on the areas, one circle each, sized by how many parts it holds. Click or
+          tap an area to open it in place; the breadcrumb at the top closes it again.
         </li>
         <li>
-          Hover a part for a short description. Click it for details, with tabs for the overview,
-          its connections and its fields.
-        </li>
-        <li>Double-click (or double-tap) a group to fold or unfold what is inside it.</li>
-        <li>
-          Drag a part to pull it away: what it links to follows a little, and it springs back when
-          you let go. Switch on “Keep parts where I drop them” to pin it instead; right-click or
-          Unpin frees it.
+          Click a part to focus it: only the parts it uses and that use it stay lit, light runs
+          along the lines toward what it uses, and the details list them in tabs.
         </li>
         <li>
-          Switch relationships and modules on and off in the controls. “Only”, or Shift-click on a
-          switch, shows one module alone.
+          Drag the background to pan, and scroll or pinch to zoom. In 3D, drag the background to
+          orbit.
         </li>
+        <li>
+          Drag a part to pull its links along; it settles when you let go. Switch on “Keep parts
+          where I drop them” to pin it there, and Unpin frees every part.
+        </li>
+        <li>
+          Switch relationships and areas on and off in the controls. “Only”, or Shift-click on a
+          switch, shows one area alone.
+        </li>
+        <li>Search to find a part: picking a result opens its area and flies to it.</li>
         <li>To trace a path, select a part, press T, then pick another part.</li>
-        <li>
-          The panels can be dragged by their title bar, resized by their inner edge, reduced and
-          closed.
-        </li>
       </ul>
       <table className="w-full text-left">
         <caption className="sr-only">Keyboard shortcuts</caption>

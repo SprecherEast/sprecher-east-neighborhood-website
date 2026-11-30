@@ -1,14 +1,27 @@
 // @vitest-environment jsdom
-import { fireEvent, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
 import { expectAccessible } from '@/platform/ui/testing/expectAccessible'
 
 import { FIXTURE_GRAPH } from './fixture'
+import { SystemMap } from './SystemMap.client'
 import { installMapEnvironment, show } from './systemMap.testkit'
+import type { MapGraph } from './types'
+
+// jsdom has no canvas or WebGL: the graph is a stand-in that lists what would be drawn
+vi.mock('next/dynamic', () => import('./graphStandIn'))
 
 installMapEnvironment()
+
+const drawn = () => within(screen.getByRole('list', { name: 'Drawn nodes', hidden: true }))
+const search = async (user: ReturnType<typeof userEvent.setup>, text: string) => {
+  await user.type(screen.getByRole('searchbox', { name: /Find a part/ }), text)
+  await user.click(
+    within(screen.getByRole('list', { name: 'Search results' })).getAllByRole('button')[0],
+  )
+}
 
 describe('the system map page', () => {
   it('says what it was built from and the command that rebuilds it', () => {
@@ -17,79 +30,108 @@ describe('the system map page', () => {
     expect(screen.getByText('npm run developer:build')).toBeTruthy()
   })
 
-  it('has a switch for every relationship layer and every module, all on or off as the map opens', () => {
+  it('has a switch for every relationship layer and every area, all on as the map opens', () => {
     show()
     const layers = screen
       .getByRole('heading', { name: 'Relationships' })
       .closest('section') as HTMLElement
     expect(within(layers).getAllByRole('switch')).toHaveLength(FIXTURE_GRAPH.layers.length)
-    const modules = screen
-      .getByRole('heading', { name: /Modules and areas/ })
-      .closest('section') as HTMLElement
-    const switches = within(modules).getAllByRole('switch')
-    expect(switches).toHaveLength(2)
+    const areas = screen.getByRole('heading', { name: 'Areas' }).closest('section') as HTMLElement
+    const switches = within(areas).getAllByRole('switch')
+    expect(switches).toHaveLength(3)
     expect(switches.every((s) => s.getAttribute('aria-checked') === 'true')).toBe(true)
   })
 
-  it('opens on the overview: the site and its first level, with each group folded', async () => {
-    show()
-    expect(screen.getByText(/Showing 4 of 8 parts/)).toBeTruthy()
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Expand all' }))
-    expect(screen.getByText(/Showing 8 of 8 parts/)).toBeTruthy()
-  })
-
-  it('turns a module off and back on, and the count of what is shown follows', async () => {
+  it('opens on one node per area, and a click on an area opens it in place', async () => {
     show()
     const user = userEvent.setup()
-    expect(screen.getByText(/Showing 4 of 8 parts/)).toBeTruthy()
-    await user.click(screen.getByRole('switch', { name: /Events/ }))
-    expect(screen.getByText(/Showing 3 of 8 parts/)).toBeTruthy()
-    await user.click(screen.getByRole('button', { name: 'Show all' }))
-    expect(screen.getByText(/Showing 4 of 8 parts/)).toBeTruthy()
+    expect(screen.getByText(/3 areas shown of 8 parts/)).toBeTruthy()
+    await user.click(drawn().getByRole('button', { name: 'Events', hidden: true }))
+    expect(drawn().getByRole('button', { name: 'venues', hidden: true })).toBeTruthy()
+    expect(screen.getByText(/2 areas and 4 parts shown/)).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'All areas' }))
+    expect(screen.getByText(/3 areas shown of 8 parts/)).toBeTruthy()
   })
 
-  it('shows one module alone with "Only"', async () => {
+  it('opens and closes every area at once', async () => {
     show()
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Show only News' }))
-    expect(screen.getByText(/Showing 3 of 8 parts/)).toBeTruthy()
-    expect(screen.getByRole('switch', { name: /News/ }).getAttribute('aria-checked')).toBe('true')
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'Open all' }))
+    expect(screen.getByText(/8 parts shown/)).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Close all' }))
+    expect(screen.getByText(/3 areas shown/)).toBeTruthy()
+  })
+
+  it('turns an area off and back on, and shows one area alone with "Only"', async () => {
+    show()
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('switch', { name: /Events/ }))
+    expect(screen.getByText(/2 areas shown/)).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Show all' }))
+    await user.click(screen.getByRole('button', { name: 'Show only News' }))
+    expect(screen.getByText(/1 areas shown/)).toBeTruthy()
     expect(screen.getByRole('switch', { name: /Events/ }).getAttribute('aria-checked')).toBe(
       'false',
     )
   })
 
-  it('finds a part by search, and picking it opens its details with tabs', async () => {
+  it('finds a part by search: picking it opens its area and its details, in tabs', async () => {
     show()
     const user = userEvent.setup()
-    await user.type(screen.getByRole('searchbox', { name: /Find a part/ }), 'venue')
-    const results = screen.getByRole('list', { name: 'Search results' })
-    await user.click(within(results).getAllByRole('button')[0])
+    await search(user, 'venue')
+    expect(drawn().getByRole('button', { name: 'venues', hidden: true })).toBeTruthy()
     const details = screen.getByRole('region', { name: 'Details' })
     expect(within(details).getByRole('heading', { name: 'venues' })).toBeTruthy()
-    expect(within(details).getByRole('tab', { name: 'Connections' })).toBeTruthy()
+    for (const tab of ['Overview', /Uses/, /Used by/])
+      expect(within(details).getByRole('tab', { name: tab })).toBeTruthy()
   })
 
-  it('lists what a part uses and what uses it, explained, and goes to a connected part when pressed', async () => {
+  it('lists what a part uses and what uses it on their own tabs', async () => {
     show()
     const user = userEvent.setup()
-    await user.type(screen.getByRole('searchbox', { name: /Find a part/ }), 'events')
-    await user.click(
-      within(screen.getByRole('list', { name: 'Search results' })).getAllByRole('button')[0],
-    )
+    await search(user, 'events')
     const details = screen.getByRole('region', { name: 'Details' })
-    await user.click(within(details).getByRole('tab', { name: 'Connections' }))
-    expect(within(details).getByText(/is what this part builds on/)).toBeTruthy()
-    expect(within(details).getByRole('heading', { name: '→ Uses 1' })).toBeTruthy()
-    expect(within(details).getByRole('heading', { name: '← Used by 2' })).toBeTruthy()
+    await user.click(within(details).getByRole('tab', { name: 'Uses (1)' }))
+    expect(within(details).getAllByRole('button', { name: /venues/ }).length).toBeGreaterThan(0)
+    await user.click(within(details).getByRole('tab', { name: 'Used by (2)' }))
+    expect(within(details).getAllByRole('button', { name: /posts/ }).length).toBeGreaterThan(0)
+    expect(within(details).getAllByRole('button', { name: /\/events/ }).length).toBeGreaterThan(0)
+  })
+
+  it('shows the twelve most connected neighbours and the rest behind "+N more"', async () => {
+    const extra = Array.from({ length: 14 }, (_, i) => `screen:/p${i}`)
+    const graph: MapGraph = {
+      ...FIXTURE_GRAPH,
+      nodes: [
+        ...FIXTURE_GRAPH.nodes,
+        ...extra.map((id) => ({ ...FIXTURE_GRAPH.nodes[7], id, name: id.slice(7) })),
+      ],
+      edges: [
+        ...FIXTURE_GRAPH.edges,
+        ...extra.map((from) => ({
+          from,
+          to: 'collection:venues',
+          type: 'uses',
+          layer: 'code',
+          count: 1,
+          via: [],
+        })),
+      ],
+    }
+    render(<SystemMap graph={graph} builtAt="2026-01-01" rebuildCommand="x" />)
+    const user = userEvent.setup()
+    await search(user, 'venue')
+    const details = screen.getByRole('region', { name: 'Details' })
+    await user.click(within(details).getByRole('tab', { name: /Used by/ }))
+    const more = within(details).getByRole('button', { name: /^\+\d+ more$/ })
+    await user.click(more)
+    expect(within(details).queryByRole('button', { name: /more$/ })).toBeNull()
   })
 
   it('lets the details panel be reduced and closed, and the controls panel closed and brought back', async () => {
     show()
     const user = userEvent.setup()
-    await user.type(screen.getByRole('searchbox', { name: /Find a part/ }), 'news')
-    await user.click(
-      within(screen.getByRole('list', { name: 'Search results' })).getAllByRole('button')[0],
-    )
+    await search(user, 'news')
     await user.click(screen.getByRole('button', { name: 'Reduce Details' }))
     expect(
       screen.getByRole('button', { name: 'Expand Details' }).getAttribute('aria-expanded'),
@@ -110,20 +152,20 @@ describe('the system map page', () => {
     expect(Number(handle.getAttribute('aria-valuenow'))).toBeGreaterThan(before)
   })
 
-  it('has separate legends for node colours and line stripes, naming only what is on screen', async () => {
+  it('keeps the legend folded on the overview and explains only what is around the part in focus', async () => {
     show()
-    const legend = (name: string) =>
-      screen.getByRole('heading', { name }).closest('section') as HTMLElement
-    for (const type of ['site', 'module', 'screen'])
-      expect(within(legend('Node colours and shapes')).getByText(new RegExp(`^${type}$`, 'i')))
-    expect(within(legend('Node colours and shapes')).queryByText(/^collection$/i)).toBeNull()
-    expect(within(legend('Line stripes')).getByText('Structure')).toBeTruthy()
-    expect(within(legend('Line stripes')).getByText('Data model')).toBeTruthy()
-    // the one code relationship is inside a folded group, so its stripe is not listed yet
-    expect(within(legend('Line stripes')).queryByText('Code dependencies')).toBeNull()
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Expand all' }))
-    expect(within(legend('Node colours and shapes')).getByText(/^collection$/i)).toBeTruthy()
-    expect(within(legend('Line stripes')).getByText('Code dependencies')).toBeTruthy()
+    expect(screen.queryByRole('heading', { name: 'Kinds of part' })).toBeNull()
+    await search(userEvent.setup(), 'venue')
+    const legend = screen
+      .getByRole('heading', { name: 'Kinds of part' })
+      .closest('section') as HTMLElement
+    expect(within(legend).getByText('Content types')).toBeTruthy()
+    expect(within(legend).queryByText('Screens and components')).toBeNull()
+    const lines = screen
+      .getByRole('heading', { name: 'Line stripes' })
+      .closest('section') as HTMLElement
+    expect(within(lines).getByText('Data model')).toBeTruthy()
+    expect(within(lines).queryByText('Code dependencies')).toBeNull()
   })
 
   it('opens the help with every shortcut on the question mark key', async () => {
@@ -135,8 +177,7 @@ describe('the system map page', () => {
 
   it('does not take the shortcut keys while a search is being typed', async () => {
     show()
-    const user = userEvent.setup()
-    await user.type(screen.getByRole('searchbox', { name: /Find a part/ }), '?')
+    await userEvent.setup().type(screen.getByRole('searchbox', { name: /Find a part/ }), '?')
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 

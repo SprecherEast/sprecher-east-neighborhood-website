@@ -3,6 +3,7 @@ import path from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
+import { KINDS } from './kinds'
 import { NODE_TOKENS } from './style'
 
 const css = fs.readFileSync(
@@ -52,7 +53,8 @@ describe.each([
   })
 
   it('shows every node and line colour against the page at 3:1 or better (WCAG 1.4.11)', () => {
-    const weak = NODE_TOKENS.filter((token) => contrast(theme[token], theme.background) < 3)
+    const drawn = [...NODE_TOKENS, ...KINDS.map((kind) => kind.token)]
+    const weak = drawn.filter((token) => contrast(theme[token], theme.background) < 3)
     expect(weak).toEqual([])
   })
 

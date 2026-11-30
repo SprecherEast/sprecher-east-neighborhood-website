@@ -1,12 +1,12 @@
-import { useMemo, type RefObject } from 'react'
+import { useEffect, useMemo, useState, type RefObject } from 'react'
 
+import type { Insets } from './MapView.client'
 import {
   CONTROLS_REACH,
   CROWDED_WIDTH,
   DETAILS_REACH,
   DOCK_MIN_WIDTH,
-  FOLDED_PANEL_HEIGHT,
-  OVERVIEW_REACH,
+  FOOTER_HEIGHT,
   PANEL_GAP,
   reservedSides,
 } from './panelFrame'
@@ -21,7 +21,34 @@ type FramingInput = {
   root: RefObject<HTMLDivElement | null>
 }
 
-/** Where the map is framed (the room the panels keep at each edge) and whether, and where, the legend docks. */
+/** On a phone, how tall the top sheet (the controls) and the bottom sheet (the details) stand while reduced or open. */
+function useSheetRoom(root: RefObject<HTMLDivElement | null>, phone: boolean, layout: string) {
+  const [room, setRoom] = useState({ top: 0, bottom: 0 })
+  useEffect(() => {
+    const el = root.current
+    if (!phone || !el) return
+    const measure = () => {
+      const sheet = (edge: string) => {
+        const panel = el.querySelector<HTMLElement>(`[data-sheet="${edge}"]`)
+        // an opened controls sheet floats over the map for a moment; only its reduced height is kept free
+        if (!panel || (edge === 'top' && panel.dataset.reduced !== 'true')) return null
+        return panel.getBoundingClientRect().height
+      }
+      setRoom((was) => ({
+        top: sheet('top') ?? (el.querySelector('[data-sheet="top"]') ? was.top : 0),
+        bottom: sheet('bottom') ?? 0,
+      }))
+    }
+    const observer = new ResizeObserver(measure)
+    el.querySelectorAll('[data-sheet]').forEach((panel) => observer.observe(panel))
+    measure()
+    return () => observer.disconnect()
+    // `layout` changes when a panel opens or closes, so the new one is observed
+  }, [root, phone, layout])
+  return room
+}
+
+/** Where the map is drawn (the room the panels keep at each edge) and whether, and where, the legend docks. */
 export function useFraming({
   desktop,
   wide,
@@ -31,44 +58,29 @@ export function useFraming({
   rootWidth,
   root,
 }: FramingInput) {
-  // The panels' default places, so the map is framed in the free space; a panel the reader moves is theirs to place
+  const details = detailsOpen && selected >= 0
   // below CROWDED_WIDTH the controls fold to their title bar while the details are open (ControlsPanel)
-  const controlsFolded = desktop && detailsOpen && selected >= 0 && rootWidth < CROWDED_WIDTH
+  const controlsFolded = desktop && details && rootWidth < CROWDED_WIDTH
   const sides = reservedSides(
     rootWidth,
     desktop && leftOpen && !controlsFolded ? CONTROLS_REACH : 0,
-    // the details open unfolded only where it is wide (below that they start as a title bar)
-    wide && detailsOpen && selected >= 0 ? DETAILS_REACH : 0,
+    wide && details ? DETAILS_REACH : 0,
   )
-  // the legend docks along the bottom where it has the room, else it sits in the controls
-  const dockLeft = leftOpen && !controlsFolded ? CONTROLS_REACH : PANEL_GAP
-  const dockRight = detailsOpen && selected >= 0 ? DETAILS_REACH : OVERVIEW_REACH
+  const sheets = useSheetRoom(root, !desktop, `${leftOpen}|${details}|${selected}`)
+  const dockLeft = sides.left || PANEL_GAP
+  const dockRight = sides.right || PANEL_GAP
   const docked = wide && rootWidth - dockLeft - dockRight >= DOCK_MIN_WIDTH
-  const insets = useMemo(
-    () => ({
-      left: sides.left,
-      right: sides.right,
-      // on a phone the controls card stays at the top, with the search in it
-      top: leftOpen
-        ? desktop
-          ? controlsFolded
-            ? FOLDED_PANEL_HEIGHT
-            : 0
-          : detailsOpen && selected >= 0
-            ? FOLDED_PANEL_HEIGHT
-            : 176
-        : 0,
-      // room for the legend along the bottom of a wide screen, and for the details sheet on a phone
-      bottom: wide
-        ? 150
-        : desktop
-          ? 34
-          : detailsOpen && selected >= 0
-            ? (root.current?.clientHeight ?? 800) * 0.48
-            : 56,
-    }),
-    [desktop, wide, leftOpen, detailsOpen, selected, root, sides.left, sides.right, controlsFolded],
+  const insets: Insets = useMemo(
+    () =>
+      desktop
+        ? { top: 0, right: sides.right, bottom: FOOTER_HEIGHT, left: sides.left }
+        : {
+            top: leftOpen && sheets.top > 0 ? sheets.top + PANEL_GAP : 0,
+            right: 0,
+            bottom: Math.max(FOOTER_HEIGHT, details ? sheets.bottom + PANEL_GAP : 0),
+            left: 0,
+          },
+    [desktop, sides.left, sides.right, leftOpen, sheets, details],
   )
-
   return { insets, docked, dockLeft, dockRight }
 }

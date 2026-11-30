@@ -13,41 +13,42 @@ The page at `/map/` on the developer site: every part of the application and of 
 ## How the pieces link
 
 - **Data:** `page.tsx` reads the graph file that `npm run knowledge:map` generates (git-ignored build output) once, when the page is exported (`readGraphFile.ts`), and hands it, with markdown marks stripped from every name and summary (`plain.ts`), to the client component `SystemMap.client.tsx`. Nothing is fetched when the page is viewed (`SystemMap.test.tsx`). The graph is build output: `npm run developer:build` (and `developer:dev`) run `npm run knowledge:map` first (`package.json`).
-- **Model:** `model.ts` turns the graph into positions, the `contains` tree and the module list; `visibility` decides what is drawn from the folded nodes and the modules switched off. `overview.ts` derives what the screen shows from that: the lines on screen (`liftEdges`: a relationship into a folded group is carried up to the group, and lines between the same two nodes become one whose weight adds them up), each node's size (`importanceRadius`: a folded group grows with what it holds), the module colours and the vocabulary the legend lists.
-- **Engine, outside React:** `engine.ts` owns the positions, the camera (`cameraRig.ts`) and the frame loop; it draws only while something moves or changes. `arrange.ts` has the two layouts (the mind map is a pure radial tree, the free layout a fixed-step force that settles and stops; both give big nodes room, and both are shaped to the free area the panels leave, taller on a phone and wider on a wide strip, `layoutPlan.ts`), `pointerInput.ts` the mouse, touch and pinch handling, `render.ts` and the `draw*.ts` files the canvas drawing (shaded shapes and glows are drawn once per colour and copied, `sprites.ts`; the background is drawn once per size and theme), `minimap.ts` the overview.
-- **Panels:** `ControlsPanel`/`LeftPanel` (the counts and search, which stay shown when the panel is reduced, then layout, relationship and module switches, view buttons), `DetailsPanel` (overview, connections, fields), inside `FloatingPanel`, which drags, resizes, reduces and closes, and is a floating card on a phone. The legend (`Legends`) docks along the bottom from 64rem (`LegendDock`) and sits in the controls below that. Every floating surface uses the kit's `GLASS_SURFACE`.
-- **Looks:** `style.ts` gives every node type a shape and a colour, and every relationship layer a colour and a line stripe, both read from the graph's own vocabulary; `palette.ts` reads the colours from the theme's custom properties each time the theme changes.
+- **Model:** `model.ts` turns the graph into positions, the `contains` tree and each node's relationships. `clusters.ts` groups the parts by the area the scanner gave them (a part with none joins the nearest area above it, the rest "Other parts"), and gives each area its own colour. `view.ts` derives what is drawn: one node per closed area, sized by its parts, or the parts of an open one; a relationship into a closed area is carried to it, and lines between the same two nodes on one layer add up. `kinds.ts` sorts the node types into a few kinds, each with a colour of its own.
+- **Drawing:** the graph library [react-force-graph](https://github.com/vasturiano/react-force-graph) (MIT, by vasturiano): `react-force-graph-2d` for the flat view (`Graph2D.client.tsx`), and `react-force-graph-3d` with three.js for the depth view (`Graph3D.client.tsx`), both loaded on the client only with `next/dynamic`, the 3D one only when the reader picks it. The library brings the force layout, zoom, pan, drag, hit-testing and the light that travels along lines; this folder adds the looks and the forces: `paint2d.ts` (glossy spheres, the soft ground under an open area, names on pills), `three3d.ts` (the same spheres and names as three.js objects), `linkLook.ts` (line colour, width, light and arrowheads), `labelPlan.ts` (which names are drawn), `forces.ts` (the layout's forces). `graphTypes.ts` is what the page asks of either view.
+- **Around the drawing:** `MapView.client.tsx` sizes the graph to the room the panels leave (`useFraming.ts`), carries positions over when the view changes, reads the theme's colours (`palette.ts`), and runs the camera (`useCamera.ts`) and the idling (`useIdle.ts`).
+- **Panels:** `ControlsPanel` with `SearchBlock` (the counts, the search and its results, and on a narrow screen the breadcrumb, all shown even when the panel is reduced) and `LeftPanel` (2D or 3D, the relationship switches, the area switches in `ModulesSection`, the actions in `ViewSection`, the legend where it cannot dock); `DetailsSheet` (tabs: overview, uses, used by, fields), inside `FloatingPanel`, which drags, resizes, reduces and closes, and is a sheet along the top or bottom on a phone. The legend (`Legends`) docks along the bottom from 64rem (`LegendDock`). `Breadcrumb` floats along the top from 1280 px. Every floating surface uses the kit's `GLASS_SURFACE`.
 
 ## Behaviors and events
 
-- Opens on the overview: the site and its first level with every group folded, every module on, and the structure, notes, code, data and API layers on; the other layers are one switch away (`mapState.ts`, `useMapState.ts`). A folded group shows how many parts it holds and its lines to other groups.
-- Hovering a node shows a tooltip with how many parts it uses and is used by, and lights up its links, like a selection; a click selects it and opens the details panel; on the lines touching the part in focus, light runs from a part to what it uses, with arrowheads; everything else dims and only the lit parts are named. At rest the lines are thin, faint and close to neutral, with no arrowheads until the view is close, so the parts read first; the site and the modules are the primary types (`style.ts`): only they glow and carry a name on a pill at rest. A double-click or double-tap folds or unfolds what is inside. Dragging a node pulls it with its parts, tugs the parts it links to part of the way (`tug` in `settle.ts`), and on release it springs back home, unless "Keep parts where I drop them" is on, which pins it; right-click unpins (`pointerInput.ts`, `engine.ts`).
-- "Only" on a module (or Shift-click its switch) shows that module alone; selecting a hidden part switches its module on and opens the folds above it (`mapState.ts`).
-- T traces the shortest path between the selected part and the next one picked (`path.ts`). The keys are listed once in `shortcuts.ts`, which the help dialog also shows. A focused button, tab, switch or handle keeps Enter, Space and the arrow keys for itself (`keyTarget.ts`); the letter shortcuts work wherever the focus is, except in a text field or a dialog.
+- Opens on the areas, one node each, sized by how many parts it holds and drawn in its own colour with a dashed ring that says there is more inside. Areas that depend on each other a lot settle side by side (`forces.ts`), and the layout is shaped to the screen, taller on a phone.
+- A click or tap on an area opens it in place: its parts spread out from where it stood, on a soft ground of its colour, and the camera frames them. The breadcrumb's "All areas" closes every area; the area's close button closes that one, and its name frames it. "Open all" and "Close all" do it for every area.
+- A click on a part focuses it: only the part, its direct neighbours on screen and the lines between them stay lit; everything else fades to a tenth (`focus.ts`). Light travels along the lit lines from the part that depends toward what it depends on; with reduced motion, or once the reader has been still for eight seconds, the light stops and the lit lines carry arrowheads instead (`linkLook.ts`, `useIdle.ts`). On a mouse, hovering does the same until something is selected, with a small card beside the pointer.
+- The details list the part's neighbours on two tabs, "Uses" and "Used by", the most connected first, at most twelve until "+N more" is pressed, grouped by relationship (`DetailsConnections.tsx`).
+- Names are drawn only for the areas, the selected part and its neighbours, and, close up, the parts of an open area; the most important first, never over another name or a lit node, and the selected part always (`labelPlan.ts`).
+- Search finds parts by name, alias, path, field, fact or type as the reader types; picking a result (or Enter for the first) opens its area, selects it and flies the camera to it with its neighbours (`search.ts`, `useCamera.ts`).
+- The camera moves on every selection and every area opened or closed, and makes the same move again more exactly once the layout settles, unless the reader has panned or zoomed since (`useCamera.ts`). Reduced motion makes it jump.
+- Dragging a node pulls its links along and the layout settles again when it is let go; with "Keep parts where I drop them" on, it stays where it was dropped, and Unpin frees every node. In 3D the background orbits.
+- The legend names only the kinds and line types in scope: around the selected part, else in the open areas; on the overview it folds to its title, since the areas are named on the map. It opens by itself when there is something to explain (`legendVocabulary`, `LegendDock`).
+- T traces the shortest path between the selected part and the next one picked, lit like a focus (`path.ts`, `routeFocus.ts`, `useTrace.ts`). The keys are listed once in `shortcuts.ts`, which the help dialog also shows. A focused button, tab, switch or handle keeps Enter, Space and the arrow keys for itself (`keyTarget.ts`).
 - "Open note" and "Open on GitHub" link to the files on the main branch; "Open in editor" appears only after the reader saves their checkout folder, which stays on that device (`links.ts`).
-- With reduced motion set, nothing breathes, travels or grows in, and the camera jumps instead of flying.
-- The details panel starts reduced to its title bar below 64rem wide, where it and the controls would cover the map; "Pin in place" pins the selected part where it is, and the breadcrumb shows from 80rem. "Open in editor" encodes the saved folder in the link.
-- Names never sit on a node or a count badge: each tries its sides, then its corners, then a little further out, on screen only, and is left out if none is free; the selected part and, at rest, the root are always named, where they cover least (`labels.ts`). Parts faded behind a focus do not keep names away.
-- A tap on the map cancels its own follow-up click, so it never presses a button on the details sheet that opened under the finger (`pointerInput.ts`). The tooltip hides once a part is selected.
-- Below 1200 px the controls fold to their title bar while the details are open, and the map takes the room; the controls stop above the footer (`useFraming.ts`, `panelFrame.ts`).
-- The legend lists only the node types and relationship layers on screen, with their counts, so it follows the folds and switches (`visibleVocabulary`).
-- Selecting a part frames it with its nearest few links, with a margin in proportion to the free space (`camera.ts`).
-- The breathing halo and travelling light run only for four seconds after the last interaction; a still map draws nothing, and the canvas draws at no more than twice the screen's pixel ratio.
+- The layout stops after a fixed number of steps; once it has settled and no light travels, drawing stops until the next touch, click, wheel or key (`useIdle.ts`). The 2D canvas and the 3D renderer draw at no more than twice the screen's pixel ratio (`pixelRatio.ts`).
+- On a phone the controls are a sheet along the top, reduced to the search, and the details a sheet along the bottom; the map is drawn between them (`useFraming.ts`). Below 1200 px the controls fold to their title bar while the details are open.
 
 ## Shared pieces it uses
 
-- The UI kit: `Button`, `Switch`, `SegmentedControl`, `Field`, `Tabs`, `Dialog`, `Badge`, `Text`, `Disclosure`; the theme tokens only (the canvas reads them as custom properties). The panel surface and the legend swatches are the page's own, since the kit has no floating panel.
+- The UI kit: `Button`, `Switch`, `SegmentedControl`, `Field`, `Tabs`, `Dialog`, `Badge`, `Text`, `Disclosure`, `GLASS_SURFACE`; the theme tokens only (the drawing reads them as custom properties, `palette.ts`).
+- The packages `react-force-graph-2d`, `react-force-graph-3d`, `three` and `d3-force-3d` (the library's force engine, for the collision and centring forces), as dev dependencies: only the developer build uses them.
 
 ## Rules and the tests that protect them
 
-- The layout never drifts: it is deterministic, takes a fixed number of cooling steps and then stops, and never throws a node far from where it began, even from a module of hundreds of parts (`arrange.test.ts`).
-- A relationship into a folded group is drawn to the group, and lines that end up joining the same two nodes add up; the legend counts only what is on screen (`overview.test.ts`).
-- Neither layout lets a big node overlap another; on a tall screen both settle taller than wide (`arrange.test.ts`, `layoutPlan.test.ts`).
-- A dragged part moves all the way, and what it links to part of the way (`tug.test.ts`).
-- Every node type has a shape-and-colour no other type has, and every layer a colour-and-stripe no other layer has (`style.test.ts`).
+- The map opens on one node per area; opening one shows its parts with the lines to the areas around it, and lines that join the same two nodes add up (`view.test.ts`, `clusters.test.ts`).
+- A focus lights one hop only, and the details show at most twelve neighbours each way before "+N more" (`focus.test.ts`, `SystemMap.test.tsx`).
+- Light travels only on lit lines and only while motion is allowed; otherwise lit lines carry arrowheads (`linkLook.test.ts`).
+- Names never overlap and faded nodes are never named (`labelPlan.test.ts`).
+- Every kind and every area has a colour of its own, and every layer a colour-and-stripe of its own (`kinds.test.ts`, `clusters.test.ts`, `style.test.ts`).
 - Every colour the map draws with has at least 3:1 contrast with the page in the light and the dark theme (`palette.contrast.test.ts`).
-- Pinching never jumps when a finger lifts; zoom keeps the point under the pointer still (`camera.test.ts`).
-- The page passes an axe check, and every control works from the keyboard (`SystemMap.test.tsx`).
+- The pixel ratio is capped at two (`pixelRatio.test.ts`).
+- The page passes an axe check, and every control works from the keyboard (`SystemMap.test.tsx`, `SystemMap.keyboard.test.tsx`).
 
 ## Boundaries
 
@@ -55,8 +56,10 @@ The page at `/map/` on the developer site: every part of the application and of 
 
 ## Decisions
 
-Issue #1463 (the page, built from the written description only), #1462 (the scanner) and #1581 (the graph is not committed).
+Issue #1463 (the page, built from the written description only; the owner chose react-force-graph over our own canvas engine on 2026-11-30), #1462 (the scanner) and #1581 (the graph is not committed).
 
 ## Known gaps
 
 - The "what changed" view and the open-issue snapshot (`npm run knowledge:map -- --extras`) are not on the page yet.
+- The overview map of the whole graph (a minimap) is not drawn: the graph library has none.
+- In 3D the arrow keys do not pan.
