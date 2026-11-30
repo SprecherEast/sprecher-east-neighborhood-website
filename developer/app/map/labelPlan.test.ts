@@ -52,8 +52,9 @@ describe('labelPriority', () => {
 })
 
 describe('labelRequired', () => {
-  it('requires the areas, the selected part and the lit neighbours, not the parts seen close up', () => {
-    expect(labelRequired(node('c:x', -1), null, null)).toBe(true)
+  it('requires the selected part and the lit neighbours, not the parts seen close up', () => {
+    // an area's name is never forced over another: it gives way where there is no free spot, until the reader zooms
+    expect(labelRequired(node('c:x', -1), null, null)).toBe(false)
     expect(labelRequired(node('a', 1), focus, 'a')).toBe(true)
     expect(labelRequired(node('b', 2), focus, 'p7')).toBe(true)
     // around a picked area of many parts, the parts' names give way; around a picked domain its areas are named
@@ -63,27 +64,43 @@ describe('labelRequired', () => {
   })
 
   it('lets the other areas’ names give way while an area is open or a part is in focus', () => {
-    expect(labelRequired(node('c:x', -1), null, null, true)).toBe(false)
     expect(labelRequired(node('c:x', -1), focus, 'a')).toBe(false)
   })
 })
 
 describe('labelSpots', () => {
-  it('tries below, above, right and left, then the same further out with a leader line', () => {
+  it('tries below, above, right and left, then the four corners beside the node, then further out with a leader line', () => {
     const spots = labelSpots(0, 0, 10, 20, 6, 2)
-    const ring = [
+    const sides = [
       [1, 0],
       [-1, 0],
       [0, 1],
       [0, -1],
     ]
+    // [below or above, right or left]: below right, below left, above right, above left
+    const corners = [
+      [1, 1],
+      [1, -1],
+      [-1, 1],
+      [-1, -1],
+    ]
     expect(spots.map((s) => [Math.sign(s.y + s.h / 2), Math.sign(s.x + s.w / 2)])).toEqual([
-      ...ring,
-      ...ring,
-      ...ring,
+      ...sides,
+      ...corners,
+      ...sides,
+      ...sides,
     ])
-    expect(spots.slice(0, 4).every((s) => !s.leader)).toBe(true)
-    expect(spots.slice(4).every((s) => s.leader)).toBe(true)
+    expect(spots.slice(0, 8).every((s) => !s.leader)).toBe(true)
+    expect(spots.slice(8).every((s) => s.leader)).toBe(true)
+  })
+
+  it('keeps every spot close to its node: a leader line is never longer than three names are tall', () => {
+    const h = 20
+    for (const s of labelSpots(0, 0, 10, 60, h, 3)) {
+      const gapX = Math.max(0, Math.abs(s.x + s.w / 2) - s.w / 2 - 10)
+      const gapY = Math.max(0, Math.abs(s.y + s.h / 2) - s.h / 2 - 10)
+      expect(Math.max(gapX, gapY)).toBeLessThanOrEqual(3 * h)
+    }
   })
 })
 
@@ -118,23 +135,6 @@ describe('placeLabels', () => {
     expect(other.has('a')).toBe(false)
   })
 
-  it('lets a group’s name lie over nodes, but never over another name', () => {
-    const at = box(0, 0)
-    const over = placeLabels(
-      [{ id: 'g', priority: 1, required: false, overNodes: true, spots: spots(at) }],
-      [{ id: 'b', ...at }],
-    )
-    expect(over.has('g')).toBe(true)
-    const names = placeLabels(
-      [
-        { id: 'a', priority: 2, required: false, spots: spots(at) },
-        { id: 'g', priority: 1, required: false, overNodes: true, spots: spots(at) },
-      ],
-      [],
-    )
-    expect(names.has('g')).toBe(false)
-  })
-
   it('keeps a name on screen, moving it to a spot inside the edges', () => {
     const placed = placeLabels(
       [{ id: 'a', priority: 1, required: true, spots: spots(box(-8, 0), box(2, 0)) }],
@@ -152,14 +152,28 @@ describe('placeLabels', () => {
     expect(placed.get('a')).toMatchObject({ x: 6 })
   })
 
-  it('keeps a name on the side it had while that side stays free, so names do not jump between frames', () => {
+  it('keeps a name on the side it had while its first side stays taken, so names do not jump between frames', () => {
     const memory = new Map<string, number>()
-    const free = [{ id: 'a', priority: 1, required: false, spots: spots(box(0, 0), box(0, 20)) }]
-    // the first side is taken in one frame, so the name moves to the second
-    placeLabels(free, [{ id: 'b', ...box(0, 0) }], undefined, memory)
-    expect(memory.get('a')).toBe(1)
-    // the next frame the first side is free again: the name stays where it was
-    expect(placeLabels(free, [], undefined, memory).get('a')).toMatchObject({ y: 20 })
+    const free = [
+      { id: 'a', priority: 1, required: false, spots: spots(box(0, 0), box(0, 20), box(0, 40)) },
+    ]
+    // the first two sides are taken in one frame, so the name moves to the third
+    placeLabels(
+      free,
+      [
+        { id: 'b', ...box(0, 0) },
+        { id: 'c', ...box(0, 20) },
+      ],
+      undefined,
+      memory,
+    )
+    expect(memory.get('a')).toBe(2)
+    // the next frame the second side is free, the first still taken: the name stays where it was
+    expect(
+      placeLabels(free, [{ id: 'b', ...box(0, 0) }], undefined, memory).get('a'),
+    ).toMatchObject({ y: 40 })
+    // once its first side is free, the name goes back there, under its node
+    expect(placeLabels(free, [], undefined, memory).get('a')).toMatchObject({ y: 0 })
   })
 
   it('still brings a name back beside its node once a side there is free, rather than keeping a leader line', () => {

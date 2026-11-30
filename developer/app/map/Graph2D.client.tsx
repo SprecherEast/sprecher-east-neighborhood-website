@@ -73,7 +73,11 @@ export default function Graph2D(props: GraphProps) {
             x: n.x,
             y: n.y,
             radius: n.radius,
-            labelPx: labelRequired(n, l.focus, l.selected) ? labelWidthPx(n, l.palette) : 0,
+            // room for every forced name and every area's, so none is cut by an edge
+            labelPx:
+              labelRequired(n, l.focus, l.selected) || n.level === 'cluster'
+                ? labelWidthPx(n, l.palette)
+                : 0,
           })),
           free,
           width,

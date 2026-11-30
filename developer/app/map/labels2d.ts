@@ -33,20 +33,28 @@ const groupFont = (size: number, palette: Palette) => `650 ${size}px ${palette.f
 const groupText = (g: GroupInfo) => `${g.text.toUpperCase()}  ${g.size}`
 
 /**
- * The places tried for a group's name, `w` wide and `h` tall: above the group, below it, then further out, then
- * across its middle.
+ * The places tried for a group's name, `w` wide and `h` tall, all clear of its dots: above the group, below it,
+ * to its right and left, then a little further above and below.
  */
-function groupSpots(g: GroupInfo, w: number, h: number, gap: number): Spot[] {
-  const at = (y: number) => ({ x: g.x - w / 2, y, w, h, leader: false })
+export function groupSpots(g: GroupInfo, w: number, h: number, gap: number): Spot[] {
+  const at = (x: number, y: number) => ({ x, y, w, h, leader: false })
   const top = g.y - g.reach - gap - h
   const bottom = g.y + g.reach + gap
-  return [at(top), at(bottom), at(top - h), at(bottom + h), at(g.y - h / 2)]
+  const middle = g.y - h / 2
+  return [
+    at(g.x - w / 2, top),
+    at(g.x - w / 2, bottom),
+    at(g.x + g.reach + gap, middle),
+    at(g.x - g.reach - gap - w, middle),
+    at(g.x - w / 2, top - h),
+    at(g.x - w / 2, bottom + h),
+  ]
 }
 
 /**
  * Every name that matters, in light text on a soft shadow beside its node: below, above, right or left, else a little further out with
  * a leader line; never over another name or a lit node, every required name shown, and each keeps its side while
- * it stays free (`labelPlan.ts`). In an open area with nothing in focus, each group is named over it, in capitals
+ * it stays free (`labelPlan.ts`). In an open area with nothing in focus, each group is named beside it, clear of its dots, in capitals
  * with its size, after its hub or its kind (`groups.ts`), the largest first where there is room, so a large area
  * reads as a few named groups.
  */
@@ -58,7 +66,6 @@ export function drawLabels(
 ) {
   const { palette, focus, selected } = look
   const candidates: (LabelCandidate & { make: (spot: Spot) => Pill })[] = []
-  const opened = nodes.some((n) => n.part >= 0)
   // groups are named on an open area, and when it is the area itself that is picked
   const groups = focus && selected?.startsWith('p') ? [] : groupsOf(nodes)
   const named = new Set(groups.map((g) => `${g.cluster}|${g.key}`))
@@ -91,7 +98,7 @@ export function drawLabels(
     candidates.push({
       id: node.id,
       priority,
-      required: labelRequired(node, focus, selected, opened),
+      required: labelRequired(node, focus, selected),
       spots: labelSpots(node.x, node.y, r, w, size * 1.7, 3 / k),
       make: (spot) => ({ text, font, size, spot, from }),
     })
@@ -107,7 +114,6 @@ export function drawLabels(
       priority: GROUP_PRIORITY + g.size,
       // the largest groups are named first; one with no free room waits until the reader zooms in
       required: false,
-      overNodes: true,
       spots: groupSpots(g, w, size * 1.8, 4 / k),
       make: (spot) => ({ text, font, size, spot, quiet: true }),
     })

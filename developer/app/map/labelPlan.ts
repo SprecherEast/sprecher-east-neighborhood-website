@@ -24,23 +24,17 @@ export function labelPriority(
 
 /**
  * A name that must be shown even with no free room: the selected node, a lit neighbour of a selected part, the root
- * and the domains,
- * and the areas while no area is open (`opened`); once one is, the other areas' names give way where there is no
- * room.
+ * and the domains. An area's name is never forced over another: it gives way where there is no free spot, until
+ * the reader zooms in.
  */
-export function labelRequired(
-  node: ViewNode,
-  focus: Focus | null,
-  selected: string | null,
-  opened = false,
-) {
+export function labelRequired(node: ViewNode, focus: Focus | null, selected: string | null) {
   if (node.id === selected) return true
   // around a selected part every lit neighbour is named; around a picked hub its lit hubs are, its parts give way
   if (focus)
     return (
       focus.nodes.has(node.id) && ((selected?.startsWith('p') ?? false) || node.level !== 'part')
     )
-  return node.level === 'root' || node.level === 'module' || (node.level === 'cluster' && !opened)
+  return node.level === 'root' || node.level === 'module'
 }
 
 export type Box = { x: number; y: number; w: number; h: number }
@@ -50,7 +44,8 @@ export type Spot = Box & { leader: boolean }
 
 /**
  * The places tried, in order, for a name `w` wide and `h` tall beside a node of radius `r` at (`x`, `y`): below,
- * above, right, left, then the same four further out, twice, with a leader line.
+ * above, right, left, then the four corners beside it, then the four sides a little further out, twice, with a
+ * short leader line.
  */
 export function labelSpots(
   x: number,
@@ -66,7 +61,20 @@ export function labelSpots(
     { x: x + r + d, y: y - h / 2, w, h, leader },
     { x: x - r - d - w, y: y - h / 2, w, h, leader },
   ]
-  return [...ring(gap, false), ...ring(gap + h * 1.6, true), ...ring(gap + h * 3.2, true)]
+  // the corners: the name's near corner just off the node's, below right, below left, above right, above left
+  const lean = r * 0.7 + gap
+  const corners: Spot[] = [
+    { x: x + lean, y: y + lean, w, h, leader: false },
+    { x: x - lean - w, y: y + lean, w, h, leader: false },
+    { x: x + lean, y: y - lean - h, w, h, leader: false },
+    { x: x - lean - w, y: y - lean - h, w, h, leader: false },
+  ]
+  return [
+    ...ring(gap, false),
+    ...corners,
+    ...ring(gap + h * 1.2, true),
+    ...ring(gap + h * 2.4, true),
+  ]
 }
 
 export type LabelCandidate = {
@@ -74,8 +82,6 @@ export type LabelCandidate = {
   priority: number
   required: boolean
   spots: Spot[]
-  /** A name that may lie over nodes (a group's, over its own parts), though never over another name */
-  overNodes?: boolean
 }
 
 const overlapArea = (a: Box, b: Box) =>
@@ -101,8 +107,8 @@ const outside = (box: Box, bounds: Box | undefined) =>
  * Where each name goes: the most important first, at the first of its spots that covers no name already placed,
  * no other node and stays on screen (`bounds`). A required name with no free spot takes the one that covers
  * least; an optional one is left out rather than drawn over another. With a `memory` (the spot each name took
- * last time), a name keeps its side while that side stays free, unless it had a leader line and a spot beside its
- * node is free now, so names do not jump between frames.
+ * last time), a name keeps its side while that side stays free and its first side stays taken, unless it had a
+ * leader line and a spot beside its node is free now, so names do not jump between frames.
  */
 export function placeLabels(
   candidates: readonly LabelCandidate[],
@@ -116,18 +122,23 @@ export function placeLabels(
     const cost = (spot: Spot) =>
       outside(spot, bounds) * 40 +
       placed.reduce((sum, box) => sum + overlapArea(box, spot), 0) +
-      (c.overNodes
-        ? 0
-        : nodes.reduce((sum, n) => sum + (n.id === c.id ? 0 : overlapArea(n, spot)), 0))
+      nodes.reduce((sum, n) => sum + (n.id === c.id ? 0 : overlapArea(n, spot)), 0)
     let best = -1
     let least = Infinity
     for (let i = 0; i < c.spots.length && least > 0; i++) {
       const covered = cost(c.spots[i])
       if (covered < least) [least, best] = [covered, i]
     }
+    // the first side wins back as soon as it is free; between the others the name keeps the side it had
     const last = memory?.get(c.id)
     const kept = last === undefined ? undefined : c.spots[last]
-    if (kept && least === 0 && (!kept.leader || c.spots[best].leader) && cost(kept) === 0)
+    if (
+      kept &&
+      best > 0 &&
+      least === 0 &&
+      (!kept.leader || c.spots[best].leader) &&
+      cost(kept) === 0
+    )
       best = last as number
     if (best < 0 || (least > 0 && !c.required)) {
       memory?.delete(c.id)

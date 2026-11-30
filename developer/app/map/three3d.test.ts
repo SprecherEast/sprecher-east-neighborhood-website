@@ -54,10 +54,10 @@ describe('restyleNode', () => {
 
   it('shrinks a faded area to a small sphere, and gives it its size back once lit again', () => {
     const object = objectFor()
-    restyleNode(area, object, look({ nodes: new Set(['other']), links: new Set() }), false)
+    restyleNode(area, object, look({ nodes: new Set(['other']), links: new Set() }))
     expect(object.children[0].scale.x * area.radius).toBeCloseTo(FADED_RADIUS)
     // the focus is cleared: lit again
-    restyleNode({ ...area, part: 3 }, object, look(null), true)
+    restyleNode({ ...area, part: 3 }, object, look(null))
     expect(object.children[0].scale.x).toBe(1)
   })
 })

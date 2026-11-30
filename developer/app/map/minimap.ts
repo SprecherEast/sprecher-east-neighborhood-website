@@ -1,5 +1,11 @@
-/** How the graph maps into the minimap: a scale and an offset, in CSS pixels. */
-export type MiniFrame = { scale: number; ox: number; oy: number }
+/** How the graph maps into the minimap: a scale and an offset, and where the nodes lie, in CSS pixels. */
+export type MiniFrame = {
+  scale: number
+  ox: number
+  oy: number
+  /** The box round every node in the minimap */
+  nodes: { x0: number; y0: number; x1: number; y1: number }
+}
 
 /**
  * How the whole graph fits the minimap: the box around the nodes alone, scaled to fit inside `w` × `h` less `pad`,
@@ -22,10 +28,18 @@ export function miniFrame(
   const spanX = Math.max(1, hi.x - lo.x)
   const spanY = Math.max(1, hi.y - lo.y)
   const scale = Math.min((w - 2 * pad) / spanX, (h - 2 * pad) / spanY)
+  const ox = (w - spanX * scale) / 2 - lo.x * scale
+  const oy = (h - spanY * scale) / 2 - lo.y * scale
   return {
     scale,
-    ox: (w - spanX * scale) / 2 - lo.x * scale,
-    oy: (h - spanY * scale) / 2 - lo.y * scale,
+    ox,
+    oy,
+    nodes: {
+      x0: lo.x * scale + ox,
+      y0: lo.y * scale + oy,
+      x1: hi.x * scale + ox,
+      y1: hi.y * scale + oy,
+    },
   }
 }
 
@@ -38,14 +52,15 @@ type Box = { x: number; y: number; w: number; h: number }
 
 /**
  * The rectangle of the part on screen (`port`, in graph units) in the minimap `w` × `h`, kept inside it; null while
- * the whole map is on screen, where a rectangle wider than the overview would show only as two stray lines.
+ * every node is on screen, where a rectangle wider than the overview would show only as two stray lines.
  */
-export function viewRect(frame: MiniFrame, port: Box, w: number, h: number, pad = 8): Box | null {
+export function viewRect(frame: MiniFrame, port: Box, w: number, h: number): Box | null {
   const x0 = port.x * frame.scale + frame.ox
   const y0 = port.y * frame.scale + frame.oy
   const x1 = x0 + port.w * frame.scale
   const y1 = y0 + port.h * frame.scale
-  if (x0 <= pad && y0 <= pad && x1 >= w - pad && y1 >= h - pad) return null
+  const n = frame.nodes
+  if (x0 <= n.x0 && y0 <= n.y0 && x1 >= n.x1 && y1 >= n.y1) return null
   const edge = 1
   const x = Math.max(edge, x0)
   const y = Math.max(edge, y0)

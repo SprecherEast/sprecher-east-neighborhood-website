@@ -126,7 +126,7 @@ export type WithObject = ViewNode & { __threeObj?: Group }
  * keeps a tenth of its strength, shrinks and loses its glow, the selected one glows brighter, and a node that should be
  * named gets its name (made once, then shown or hidden by `declutter3d`).
  */
-export function restyleNode(node: ViewNode, object: Group, look: Look, crowded: boolean) {
+export function restyleNode(node: ViewNode, object: Group, look: Look) {
   const parts = object.userData.parts as Parts | undefined
   if (!parts) return
   const lit = !look.focus || look.focus.nodes.has(node.id)
@@ -144,14 +144,13 @@ export function restyleNode(node: ViewNode, object: Group, look: Look, crowded: 
   }
   if (parts.label) {
     parts.label.userData.priority = named
-    parts.label.userData.required = labelRequired(node, look.focus, look.selected, crowded)
+    parts.label.userData.required = labelRequired(node, look.focus, look.selected)
     if (named === null) parts.label.visible = false
   }
 }
 
 /** `restyleNode` for every node that has its 3D object. */
 export function restyle3d(nodes: readonly ViewNode[], look: Look) {
-  const crowded = nodes.some((n) => n.part >= 0)
   for (const node of nodes as readonly WithObject[])
-    if (node.__threeObj) restyleNode(node, node.__threeObj, look, crowded)
+    if (node.__threeObj) restyleNode(node, node.__threeObj, look)
 }

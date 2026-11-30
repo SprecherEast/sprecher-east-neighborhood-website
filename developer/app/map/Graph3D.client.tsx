@@ -81,12 +81,7 @@ export default function Graph3D(props: GraphProps) {
       // made with the moment's focus already applied: the library makes its objects a little later
       const object = nodeObject(node, { palette, areas })
       const now = latest.current
-      restyleNode(
-        node,
-        object,
-        now.look,
-        now.data.nodes.some((n) => n.part >= 0),
-      )
+      restyleNode(node, object, now.look)
       return object
     },
     [palette, areas],

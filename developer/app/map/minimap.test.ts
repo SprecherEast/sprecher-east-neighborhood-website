@@ -61,7 +61,7 @@ describe('viewRect', () => {
     128,
   ) as MiniFrame
 
-  it('draws no rectangle while the whole map is on screen, so it never shows as two stray lines', () => {
+  it('draws no rectangle while every node is on screen, so it never shows as two stray lines', () => {
     expect(viewRect(frame, { x: -400, y: -100, w: 900, h: 300 }, 200, 128)).toBeNull()
   })
 
