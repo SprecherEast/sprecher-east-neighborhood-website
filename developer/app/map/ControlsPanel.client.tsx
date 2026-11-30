@@ -4,6 +4,7 @@ import React from 'react'
 
 import { FloatingPanel } from './FloatingPanel.client'
 import { LeftPanel, type LeftPanelProps } from './LeftPanel.client'
+import { MapTitle } from './MapTitle'
 import { CONTROLS_WIDTH, CROWDED_WIDTH, FOOTER_ROOM, PANEL_GAP } from './panelFrame'
 import { SearchBlock } from './SearchBlock.client'
 import { LogoMark } from './Swatches'
@@ -41,7 +42,7 @@ export function ControlsPanel({ m, legendInPanel }: { m: MapState; legendInPanel
       title={
         <>
           <LogoMark />
-          System map
+          <MapTitle />
         </>
       }
       label="Map controls"
