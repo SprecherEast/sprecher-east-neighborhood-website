@@ -12,14 +12,39 @@ const box = (id: number, x: number, y: number, priority: number) => ({
 })
 
 describe('chooseLabels', () => {
+  const ids = (placed: { id: number }[]) => placed.map((p) => p.id).sort()
+
   it('keeps the more important of two labels that would overlap', () => {
-    expect(chooseLabels([box(1, 0, 0, 1), box(2, 30, 4, 5)])).toEqual([2])
+    expect(ids(chooseLabels([box(1, 0, 0, 1), box(2, 30, 4, 5)]))).toEqual([2])
   })
   it('keeps labels that do not touch, in any order', () => {
-    expect(chooseLabels([box(1, 0, 0, 1), box(2, 100, 0, 1)]).sort()).toEqual([1, 2])
+    expect(ids(chooseLabels([box(1, 0, 0, 1), box(2, 100, 0, 1)]))).toEqual([1, 2])
   })
   it('always keeps a label that must show, even over another', () => {
-    expect(chooseLabels([box(1, 0, 0, 1), { ...box(2, 10, 2, 0), must: true }]).sort()).toEqual([2])
+    expect(ids(chooseLabels([box(1, 0, 0, 1), { ...box(2, 10, 2, 0), must: true }]))).toEqual([2])
+  })
+  it('never puts a label on a node or a count badge: it moves to the next free place, or is left out', () => {
+    const node = { x: 0, y: 20, w: 30, h: 30 }
+    const badge = { x: 100, y: 0, w: 20, h: 16 }
+    const label = {
+      ...box(1, 0, 22, 1),
+      options: [
+        { x: 100, y: 0 },
+        { x: 0, y: 80 },
+      ],
+    }
+    expect(chooseLabels([label], [node, badge])).toEqual([
+      expect.objectContaining({ id: 1, x: 0, y: 80 }),
+    ])
+    const boxedIn = { ...box(2, 0, 22, 1), options: [{ x: 100, y: 0 }] }
+    expect(chooseLabels([boxedIn], [node, badge])).toEqual([])
+  })
+  it('places a label that must show at its first free place, else where it was asked', () => {
+    const node = { x: 0, y: 20, w: 30, h: 30 }
+    const must = { ...box(1, 0, 22, 1), must: true, options: [{ x: 0, y: 80 }] }
+    expect(chooseLabels([must], [node])[0]).toMatchObject({ x: 0, y: 80 })
+    const stuck = { ...box(2, 0, 22, 1), must: true }
+    expect(chooseLabels([stuck], [node])[0]).toMatchObject({ x: 0, y: 22 })
   })
 })
 
@@ -41,5 +66,21 @@ describe('shorten', () => {
   it('cuts a long name with an ellipsis and leaves a short one', () => {
     expect(shorten('abc', 10)).toBe('abc')
     expect(shorten('abcdefghijklmnop', 8)).toBe('abcdefg…')
+  })
+})
+
+describe('chooseLabels with nowhere free', () => {
+  it('puts a label that must show where it covers the fewest things', () => {
+    const a = { x: 0, y: 0, w: 60, h: 14 }
+    const b = { x: 0, y: 40, w: 20, h: 14 }
+    const c = { x: 40, y: 40, w: 20, h: 14 }
+    const must = { ...box(1, 0, 0, 1), must: true, options: [{ x: 0, y: 40 }] }
+    // its first place covers `a` fully; the second only touches `b` and `c`, but it covers two things, not one
+    expect(chooseLabels([must], [a, b, c])[0]).toMatchObject({ x: 0, y: 0 })
+    const fewer = { ...box(2, 0, 0, 1), must: true, options: [{ x: 100, y: 0 }] }
+    expect(chooseLabels([fewer], [a, b, c, { x: 100, y: 0, w: 5, h: 5 }])[0]).toMatchObject({
+      x: 0,
+      y: 0,
+    })
   })
 })

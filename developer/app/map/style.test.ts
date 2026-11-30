@@ -100,3 +100,13 @@ describe('moduleTokens', () => {
     expect([...moduleTokens([...keys].reverse())].sort()).toEqual([...tokens].sort())
   })
 })
+
+describe('primary node types', () => {
+  it('marks the site and the modules as what the eye should find first, and nothing else', () => {
+    const styles = buildStyles(['site', 'module', 'platform-area', 'group', 'note'], ['structure'])
+    expect(styles.nodes.site.primary).toBe(true)
+    expect(styles.nodes.module.primary).toBe(true)
+    expect(styles.nodes['platform-area'].primary).toBe(false)
+    expect(styles.nodes.note.primary).toBe(false)
+  })
+})

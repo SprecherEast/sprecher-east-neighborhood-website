@@ -1,5 +1,5 @@
 import { withAlpha, type Palette } from './palette'
-import { clamp01, screenRadius, type Scene } from './scene'
+import { clamp01, countBadge, screenRadius, type Scene } from './scene'
 import { shapePath } from './shapes'
 import { drawGlow, drawSprite, glowSprite, shadedSprite, type Lighting } from './sprites'
 import type { NodeStyle } from './style'
@@ -60,7 +60,7 @@ export function drawNodes(ctx: CanvasRenderingContext2D, scene: Scene) {
 
     // a glow: breathing round the root and the modules, steady round the part in focus
     const glow = glowSprite(isGroup(style) ? groupColour : colour)
-    if (glow && lit && ((model.depth[i] <= 1 && isGroup(style)) || hot)) {
+    if (glow && lit && (style.primary || hot)) {
       const breathe = scene.motion ? 1 + Math.sin(scene.time * 1.1 + i) * 0.07 : 1
       ctx.globalAlpha = alpha * (hot ? 0.9 : 0.4)
       drawGlow(ctx, glow, x, y, r * (hot ? 2.6 : 2.1) * breathe)
@@ -162,26 +162,22 @@ function drawGroup(
   const core = shadedSprite('sphere', coreColour, light)
   const coreR = r * (style.shape === 'disc' ? 0.42 : 0.36)
   if (core) drawSprite(ctx, core, x, y, coreR)
-  const count = scene.descendants[i]
-  if (folded && count > 0 && r >= 16) {
-    // the badge: how many parts are folded inside, on the ring at the upper right
-    const text = String(count)
+  const badge = countBadge(scene, i, x, y, r)
+  if (badge) {
+    // how many parts are folded inside, on the ring at the upper right
     ctx.font = `600 10px ${palette.font}`
-    const w = Math.max(16, ctx.measureText(text).width + 9)
-    const bx = x + r * 0.707
-    const by = y - r * 0.707
     ctx.globalAlpha = base
     ctx.fillStyle = palette.card
     ctx.strokeStyle = colour
     ctx.lineWidth = 1.25
     ctx.beginPath()
-    ctx.roundRect(bx - w / 2, by - 8, w, 16, 8)
+    ctx.roundRect(badge.x, badge.y, badge.w, badge.h, badge.h / 2)
     ctx.fill()
     ctx.stroke()
     ctx.fillStyle = palette.foreground
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
-    ctx.fillText(text, bx, by + 0.5)
+    ctx.fillText(badge.text, badge.x + badge.w / 2, badge.y + badge.h / 2 + 0.5)
     ctx.textAlign = 'left'
   }
 }

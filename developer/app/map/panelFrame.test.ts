@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { clampFrame, MAX_PANEL_WIDTH, MIN_PANEL_WIDTH, reservedSides } from './panelFrame'
+import { stretchFor } from './layoutPlan'
 
 const box = { width: 1000, height: 700 }
 
@@ -31,5 +32,14 @@ describe('reservedSides', () => {
   it('gives up the details side first, then the controls side, so some map is always framed', () => {
     expect(reservedSides(900, 368, 416)).toEqual({ left: 368, right: 0 })
     expect(reservedSides(500, 368, 416)).toEqual({ left: 0, right: 0 })
+  })
+})
+
+describe('stretchFor', () => {
+  it('shapes the layout to the free area: taller on a tall one, wider on a wide one, within limits', () => {
+    expect(stretchFor(390, 700)).toBeGreaterThan(1.5)
+    expect(stretchFor(1100, 560)).toBeLessThan(1)
+    expect(stretchFor(4000, 200)).toBe(0.6)
+    expect(stretchFor(0, 500)).toBe(1)
   })
 })

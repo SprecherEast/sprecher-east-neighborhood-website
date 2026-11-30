@@ -43,10 +43,10 @@ describe('the keyboard', () => {
 })
 
 describe('the panels', () => {
-  it('keeps a floating panel within the space below its top edge, so its end can be reached', () => {
+  it('keeps the controls within the space below their top edge and above the footer, so neither is covered', () => {
     show()
     const panel = screen.getByRole('region', { name: 'Map controls' })
-    expect(panel.style.maxHeight).toMatch(/^calc\(100%.*\d+px.*0\.5rem/)
+    expect(panel.style.maxHeight).toMatch(/^calc\(100%.*\d+px.*2\.75rem/)
   })
 })
 
@@ -79,6 +79,24 @@ describe('the details panel', () => {
     show()
     await pick()
     expect(screen.getByRole('button', { name: 'Expand Details' })).toBeTruthy()
+  })
+
+  it('reduces the controls when the details open below 1200 px, so the map keeps its room', async () => {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+      width: 1100,
+      height: 800,
+      left: 0,
+      top: 0,
+      right: 1100,
+      bottom: 800,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    })
+    show()
+    expect(screen.getByRole('button', { name: 'Reduce Map controls' })).toBeTruthy()
+    await pick()
+    expect(screen.getByRole('button', { name: 'Expand Map controls' })).toBeTruthy()
   })
 
   it('starts open on a wide screen', async () => {

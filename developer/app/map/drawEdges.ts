@@ -1,6 +1,7 @@
 import { curveControl, curveSide, pointOnCurve } from './curve'
 import { grownShare } from './drawNodes'
 import type { ModelEdge } from './model'
+import { mixColours } from './palette'
 import { screenRadius, type Scene } from './scene'
 import type { Dash } from './style'
 
@@ -29,6 +30,12 @@ function weightOf(scene: Scene, edge: ModelEdge): number {
   return 0.8 + Math.min(Math.log2(edge.count) * 0.45, 2)
 }
 
+/**
+ * A line at rest: thin, faint and close to neutral, so the parts read first and the web of relationships stays in the
+ * background until a part is picked. Its layer's hue is kept, faintly, to match the legend.
+ */
+const QUIET = { share: 0.65, alpha: 0.16, lightAlpha: 0.22, maxWidth: 1.4, focusDim: 0.5 }
+
 export function drawEdges(ctx: CanvasRenderingContext2D, scene: Scene) {
   const { model, points, camera, palette, styles, focus, focusNode, route } = scene
   // the route's relationships, as the line objects on screen (a route opens the folds along it, so they are its own)
@@ -43,7 +50,6 @@ export function drawEdges(ctx: CanvasRenderingContext2D, scene: Scene) {
     { colour: string; dash: Dash; width: number; alpha: number; items: ModelEdge[] }
   >()
   const strong: ModelEdge[] = []
-  const quietAlpha = palette.dark ? 1 : 1.25
   for (const edge of scene.edges) {
     const a = screen(edge.from)
     const b = screen(edge.to)
@@ -57,13 +63,13 @@ export function drawEdges(ctx: CanvasRenderingContext2D, scene: Scene) {
       ? styles.nodes[model.nodes[edge.to].type].token
       : styles.layers[edge.layer].token
     const dash = structure ? 'solid' : styles.layers[edge.layer].dash
-    const width = weightOf(scene, edge)
+    const width = Math.min(weightOf(scene, edge) * 0.7, QUIET.maxWidth)
     const entrance = Math.min(grownShare(scene, edge.from), grownShare(scene, edge.to))
-    const dim = focus ? 0.12 : 1
-    const alpha = (structure ? 0.24 : 0.26) * quietAlpha * dim * entrance
+    const dim = focus ? QUIET.focusDim : 1
+    const alpha = (palette.dark ? QUIET.alpha : QUIET.lightAlpha) * dim * entrance
     const key = `${token}|${dash}|${width.toFixed(1)}|${alpha.toFixed(2)}`
     const batch = batches.get(key) ?? {
-      colour: palette.tokens[token],
+      colour: mixColours(palette.tokens[token], palette.muted, QUIET.share),
       dash,
       width,
       alpha,
@@ -86,15 +92,14 @@ export function drawEdges(ctx: CanvasRenderingContext2D, scene: Scene) {
   for (const edge of strong)
     drawStrong(ctx, scene, edge, screen(edge.from), screen(edge.to), routeEdges)
   ctx.lineCap = 'butt'
-  // once close enough to read, every relationship shows which way it points
-  if (camera.k >= 0.7 && !focus) {
-    ctx.globalAlpha = 0.5
+  // close up, every relationship shows which way it points, faintly; further out at rest, none does
+  if (camera.k >= 1.4 && !focus) {
+    ctx.globalAlpha = 0.35
     for (const edge of scene.edges) {
       if (edge.type === 'contains') continue
       const a = screen(edge.from)
       const b = screen(edge.to)
-      if (inView(scene, a, b))
-        arrowHead(ctx, scene, a, b, edge, palette.tokens[styles.layers[edge.layer].token], 6)
+      if (inView(scene, a, b)) arrowHead(ctx, scene, a, b, edge, palette.muted, 5)
     }
   }
   ctx.globalAlpha = 1

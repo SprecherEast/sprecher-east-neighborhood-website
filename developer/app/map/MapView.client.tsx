@@ -86,15 +86,19 @@ export function MapView({ inputs, insets, events, onReady, ref, className }: Map
     }
   }, [])
 
-  useEffect(() => {
-    if (palette && engine.current) engine.current.setInputs({ ...inputs, palette })
-  }, [inputs, palette])
+  // a selection puts the camera in motion, so the part leaves the pointer: its tooltip goes
+  useEffect(() => setHover(null), [inputs.selected])
 
+  // the panels' room first, so the first layout is shaped to the free area
   useEffect(() => {
     if (!engine.current) return
     engine.current.rig.insets = insets
     engine.current.redraw()
   }, [insets])
+
+  useEffect(() => {
+    if (palette && engine.current) engine.current.setInputs({ ...inputs, palette })
+  }, [inputs, palette])
 
   useImperativeHandle(
     ref,
@@ -119,7 +123,8 @@ export function MapView({ inputs, insets, events, onReady, ref, className }: Map
     if (world) engine.current?.rig.centerOn(world)
   }
 
-  const node = hover ? inputs.model.nodes[hover.node] : null
+  // the details panel says the same as the tooltip, so a selected part has none
+  const node = hover && hover.node !== inputs.selected ? inputs.model.nodes[hover.node] : null
   const links = hover ? connections(inputs.model, hover.node) : null
   return (
     <div ref={wrapper} className={cn('absolute inset-0', className)}>

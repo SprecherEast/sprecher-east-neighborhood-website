@@ -16,18 +16,11 @@ import { GLASS_SURFACE as GLASS } from '@/platform/ui/glassSurface'
 import { LegendDock } from './LegendDock.client'
 import { HelpBody } from './HelpBody'
 import { MapFooter } from './MapFooter'
-import {
-  CONTROLS_REACH,
-  DETAILS_REACH,
-  DOCK_MIN_WIDTH,
-  reservedSides,
-  DETAILS_WIDTH,
-  OVERVIEW_REACH,
-  PANEL_GAP,
-} from './panelFrame'
+import { DETAILS_WIDTH, PANEL_GAP } from './panelFrame'
 import { connections } from './links'
 import { MapView } from './MapView.client'
 import type { MapGraph } from './types'
+import { useFraming } from './useFraming'
 import { useMapState } from './useMapState'
 import { useMapKeyboard } from './useMapKeyboard'
 
@@ -114,33 +107,15 @@ export function SystemMap({ graph, builtAt, rebuildCommand }: SystemMapProps) {
     ],
   )
 
-  // The panels' default places, so the map is framed in the free space; a panel the reader moves is theirs to place
-  const sides = reservedSides(
+  const { insets, docked, dockLeft, dockRight } = useFraming({
+    desktop,
+    wide,
+    leftOpen,
+    detailsOpen,
+    selected,
     rootWidth,
-    desktop && leftOpen ? CONTROLS_REACH : 0,
-    desktop && detailsOpen && selected >= 0 ? DETAILS_REACH : 0,
-  )
-  // the legend docks along the bottom where it has the room, else it sits in the controls
-  const dockLeft = leftOpen ? CONTROLS_REACH : PANEL_GAP
-  const dockRight = detailsOpen && selected >= 0 ? DETAILS_REACH : OVERVIEW_REACH
-  const docked = wide && rootWidth - dockLeft - dockRight >= DOCK_MIN_WIDTH
-  const insets = useMemo(
-    () => ({
-      left: sides.left,
-      right: sides.right,
-      // on a phone the controls card stays at the top, with the search in it
-      top: !desktop && leftOpen ? (detailsOpen && selected >= 0 ? 72 : 176) : 0,
-      // room for the legend along the bottom of a wide screen, and for the details sheet on a phone
-      bottom: wide
-        ? 150
-        : desktop
-          ? 34
-          : detailsOpen && selected >= 0
-            ? (root.current?.clientHeight ?? 800) * 0.55
-            : 56,
-    }),
-    [desktop, wide, leftOpen, detailsOpen, selected, root, sides.left, sides.right],
-  )
+    root,
+  })
 
   const events = useMemo(
     () => ({ onSelect: select, onToggleCollapse: toggleFold, onPinnedChange: setPinned }),
@@ -223,7 +198,7 @@ export function SystemMap({ graph, builtAt, rebuildCommand }: SystemMapProps) {
           startReduced={desktop && !wide}
           onClose={() => setDetailsOpen(false)}
           reserveBottom="13rem"
-          className={desktop ? undefined : 'bottom-9 max-h-[52%]'}
+          className={desktop ? undefined : 'bottom-9 max-h-[45%]'}
         >
           <DetailsContent
             model={model}

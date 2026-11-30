@@ -49,3 +49,12 @@ export function reservedSides(width: number, left: number, right: number) {
 
 /** The legend docks along the bottom only where it gets at least this much width; otherwise it sits in the controls */
 export const DOCK_MIN_WIDTH = 560
+
+/** Below this width the controls fold to their title bar while the details are open, so the map keeps its room */
+export const CROWDED_WIDTH = 1200
+
+/** How tall a panel folded to its title bar stands from the top of the map, gap included, in pixels */
+export const FOLDED_PANEL_HEIGHT = 72
+
+/** Room kept below a floating panel for the footer (its 2 rem and a gap), so its text is never covered */
+export const FOOTER_ROOM = '2.75rem'

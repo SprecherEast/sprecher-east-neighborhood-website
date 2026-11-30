@@ -69,7 +69,8 @@ export function Legends({ model, styles, vocabulary, layout }: LegendsProps) {
           ))}
         </ul>
         <p className="mt-2 text-xs text-muted-foreground">
-          Light runs from a part to what it uses. Thicker lines stand for more links.
+          Counts are what is on screen. Light runs from a part to what it uses; thicker lines stand
+          for more links.
         </p>
       </section>
     </div>

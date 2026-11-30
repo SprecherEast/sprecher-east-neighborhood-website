@@ -53,6 +53,9 @@ export class PointerInput {
     on('pointercancel', (e) => this.up(e, true))
     on('pointerleave', (e) => e.pointerType === 'mouse' && host.hover(-1, 0, 0))
     on('wheel', (e) => this.wheel(e), { passive: false })
+    // a tap's follow-up click is cancelled: the map works from pointer events, and on a phone that click would land on
+    // whatever the tap opened under the finger (a button on the details sheet)
+    on('touchend', (e) => e.preventDefault(), { passive: false })
     on('contextmenu', (e) => {
       e.preventDefault()
       const at = this.local(e)

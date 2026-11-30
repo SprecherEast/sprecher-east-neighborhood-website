@@ -152,7 +152,10 @@ export class MapEngine {
       display: this.display,
       target: this.target,
       from,
-      stretch: stretchFor(this.rig.width, this.rig.height),
+      stretch: stretchFor(
+        this.rig.width - this.rig.insets.left - this.rig.insets.right,
+        this.rig.height - this.rig.insets.top - this.rig.insets.bottom,
+      ),
     })
     this.target = plan.target
     this.force = plan.force

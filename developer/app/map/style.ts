@@ -23,14 +23,20 @@ export const NODE_TOKENS = [
 ] as const
 export type StyleToken = (typeof NODE_TOKENS)[number]
 
-export type NodeStyle = { shape: Shape; token: StyleToken; radius: number }
+export type NodeStyle = {
+  shape: Shape
+  token: StyleToken
+  radius: number
+  /** What the eye should find first (the site and its modules): it glows and is named on a pill at rest */
+  primary: boolean
+}
 export type LayerStyle = { token: StyleToken; dash: Dash }
 export type Styles = { nodes: Record<string, NodeStyle>; layers: Record<string, LayerStyle> }
 
 /** What the owner's description fixes: the shape of a kind of node, and its size where it is not an ordinary one. */
-const KNOWN: Record<string, { shape: Shape; radius?: number }> = {
-  site: { shape: 'disc', radius: 30 },
-  module: { shape: 'disc', radius: 22 },
+const KNOWN: Record<string, { shape: Shape; radius?: number; primary?: boolean }> = {
+  site: { shape: 'disc', radius: 30, primary: true },
+  module: { shape: 'disc', radius: 22, primary: true },
   'platform-area': { shape: 'disc', radius: 20 },
   feature: { shape: 'disc', radius: 18 },
   group: { shape: 'ring', radius: 16 },
@@ -85,7 +91,7 @@ export function buildStyles(nodeTypes: readonly string[], layers: readonly strin
     while (taken.has(`${shape}/${NODE_TOKENS[slot % NODE_TOKENS.length]}`)) slot++
     const token = NODE_TOKENS[slot % NODE_TOKENS.length]
     taken.add(`${shape}/${token}`)
-    nodes[type] = { shape, token, radius: known?.radius ?? 9 }
+    nodes[type] = { shape, token, radius: known?.radius ?? 9, primary: known?.primary ?? false }
   })
   const layerStyles: Record<string, LayerStyle> = {}
   const usedLooks = new Set<string>()

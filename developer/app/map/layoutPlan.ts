@@ -18,14 +18,17 @@ type PlanInput = {
   target: Points
   /** `fresh` starts from the mind map's places, always the same; `keep` starts from where the nodes are */
   from: 'fresh' | 'keep'
-  /** How much taller than wide to make a fresh layout (1 for none), so it fills a tall phone screen */
+  /** How much taller than wide to make the layout (1 for none), so it fills the free area (`stretchFor`) */
   stretch: number
 }
 
-/** How much to stretch a fresh layout for a screen of this size: nothing on a wide one, at most 1.8 on a tall phone. */
+/**
+ * How much taller than wide to make a layout for the free area the panels leave (width and height in pixels): up to
+ * 1.8 on a tall phone, down to 0.6 on a wide strip, so the map fills the space it has.
+ */
 export function stretchFor(width: number, height: number): number {
-  if (width <= 0) return 1
-  return Math.max(1, Math.min(1.8, height / width / 0.75))
+  if (width <= 0 || height <= 0) return 1
+  return Math.max(0.6, Math.min(1.8, height / width / 0.75))
 }
 
 function stretched(points: Points, by: number): Points {

@@ -50,3 +50,16 @@ export const clamp01 = (n: number) => Math.max(0, Math.min(1, n))
  */
 export const screenRadius = (radius: number, zoom: number) =>
   Math.max(radius * (zoom <= 1 ? zoom : Math.pow(zoom, 0.6)), 3)
+
+/**
+ * Where a folded group's count badge sits on its ring (upper right), as a box in screen pixels; null when the node
+ * has none (not folded, nothing inside, or too small to carry one). Drawing and label placement both use it.
+ */
+export function countBadge(scene: Scene, node: number, x: number, y: number, r: number) {
+  const count = scene.descendants[node]
+  if (!scene.collapsed.has(node) || count <= 0 || r < 16) return null
+  const w = Math.max(16, String(count).length * 6.2 + 9)
+  const cx = x + r * 0.707
+  const cy = y - r * 0.707
+  return { x: cx - w / 2, y: cy - 8, w, h: 16, text: String(count) }
+}

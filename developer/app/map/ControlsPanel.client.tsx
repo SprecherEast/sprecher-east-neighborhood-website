@@ -5,7 +5,7 @@ import React from 'react'
 import { FloatingPanel } from './FloatingPanel.client'
 import { LeftPanel, SearchBlock, type LeftPanelProps } from './LeftPanel.client'
 import { collapseAllNodes, soloModules } from './mapState'
-import { CONTROLS_WIDTH, PANEL_GAP } from './panelFrame'
+import { CONTROLS_WIDTH, CROWDED_WIDTH, FOOTER_ROOM, PANEL_GAP } from './panelFrame'
 import { LogoMark } from './Swatches'
 import { EDITOR_KEY, type MapState } from './useMapState'
 
@@ -41,6 +41,7 @@ export function ControlsPanel({ m, legendInPanel }: { m: MapState; legendInPanel
     selected,
     detailsOpen,
     vocabulary,
+    rootWidth,
     keepDropped,
     setKeepDropped,
   } = m
@@ -116,9 +117,10 @@ export function ControlsPanel({ m, legendInPanel }: { m: MapState; legendInPanel
       sheet="top"
       container={root}
       onClose={() => setLeftOpen(false)}
-      autoReduce={!desktop && node !== null && detailsOpen}
+      autoReduce={node !== null && detailsOpen && (!desktop || rootWidth < CROWDED_WIDTH)}
       startReduced={!desktop}
-      className={desktop ? 'max-h-[calc(100%-3.5rem)]' : 'max-h-[60%]'}
+      reserveBottom={desktop ? FOOTER_ROOM : undefined}
+      className={desktop ? undefined : 'max-h-[60%]'}
       summary={<SearchBlock {...panel} />}
     >
       <LeftPanel {...panel} />
