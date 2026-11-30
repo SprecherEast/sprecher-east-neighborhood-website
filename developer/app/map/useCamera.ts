@@ -32,6 +32,15 @@ type CameraInput = {
 export function useCamera({ graph, view, selectedId, focus, open, motion, wake }: CameraInput) {
   const intent = useRef<Intent>({ kind: 'all' })
   const readerMoved = useRef(false)
+  // pending moves are dropped when the map goes away
+  const timers = useRef(new Set<number>())
+  useEffect(() => {
+    const pending = timers.current
+    return () => {
+      for (const t of pending) window.clearTimeout(t)
+      pending.clear()
+    }
+  }, [])
   const latest = useRef({ view, focus })
   latest.current = { view, focus }
   const ms = motion ? MOVE_MS : 0
@@ -57,11 +66,18 @@ export function useCamera({ graph, view, selectedId, focus, open, motion, wake }
       readerMoved.current = false
       wake()
       // the graph may still be loading (it is fetched on demand): try again shortly until it is there
+      const later = (fn: () => void, ms: number) => {
+        const t = window.setTimeout(() => {
+          timers.current.delete(t)
+          fn()
+        }, ms)
+        timers.current.add(t)
+      }
       const attempt = (left: number) => {
         if (graph.current || left === 0) run(what)
-        else window.setTimeout(() => attempt(left - 1), 150)
+        else later(() => attempt(left - 1), 150)
       }
-      window.setTimeout(() => attempt(20), delay)
+      later(() => attempt(20), delay)
     },
     [graph, run, wake],
   )
