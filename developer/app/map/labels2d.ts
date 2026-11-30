@@ -66,6 +66,21 @@ export function drawLabels(
   look: Look,
 ) {
   const { palette, focus, selected } = look
+  // where names may go, in graph units: the room nothing floats over (else the whole canvas), a margin in
+  const t = ctx.getTransform()
+  const ratio = ctx.canvas.width / Math.max(1, ctx.canvas.clientWidth || ctx.canvas.width)
+  const css = look.room?.() ?? {
+    x: 0,
+    y: 0,
+    w: ctx.canvas.width / ratio,
+    h: ctx.canvas.height / ratio,
+  }
+  const room = {
+    x: (css.x * ratio - t.e) / t.a,
+    y: (css.y * ratio - t.f) / t.d,
+    w: (css.w * ratio) / t.a,
+    h: (css.h * ratio) / t.d,
+  }
   const candidates: (LabelCandidate & { make: (spot: Spot) => Pill })[] = []
   // groups are named on an open area (the lit ones behind a focus), and when it is the area itself that is picked;
   // the mind map sets its parts on rings, not in groups
@@ -90,7 +105,10 @@ export function drawLabels(
           h: 16 / k,
         })
     }
-    const priority = labelPriority(node, focus, selected)
+    // a node off the room on screen is not named: its name could only be cut by the edge
+    const onScreen =
+      node.x >= room.x && node.x <= room.x + room.w && node.y >= room.y && node.y <= room.y + room.h
+    const priority = onScreen ? labelPriority(node, focus, selected) : null
     // a hub's name is its group's, drawn over the group
     if (priority === null || (node.hub && named.has(`${node.cluster}|${node.group}`))) continue
     const size = fontPx(node) / k
@@ -126,21 +144,6 @@ export function drawLabels(
       spots: groupSpots(g, w, size * 1.8, 4 / k),
       make: (spot) => ({ text, font, size, spot, quiet: true }),
     })
-  }
-  // where names may go, in graph units: the room nothing floats over (else the whole canvas), a margin in
-  const t = ctx.getTransform()
-  const ratio = ctx.canvas.width / Math.max(1, ctx.canvas.clientWidth || ctx.canvas.width)
-  const css = look.room?.() ?? {
-    x: 0,
-    y: 0,
-    w: ctx.canvas.width / ratio,
-    h: ctx.canvas.height / ratio,
-  }
-  const room = {
-    x: (css.x * ratio - t.e) / t.a,
-    y: (css.y * ratio - t.f) / t.d,
-    w: (css.w * ratio) / t.a,
-    h: (css.h * ratio) / t.d,
   }
   const placed = placeLabels(candidates, boxes, inset(room, LABEL_SIDE / k, LABEL_EDGE / k), sides)
   for (const c of candidates) {

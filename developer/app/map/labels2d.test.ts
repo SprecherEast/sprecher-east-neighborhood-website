@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
-import { groupSpots, radialLabel } from './labels2d'
+import { drawLabels, groupSpots, radialLabel } from './labels2d'
+import type { Look } from './paint2d'
+import type { ViewNode } from './view'
 
 describe('groupSpots', () => {
   const group = { key: 'g', cluster: 'k', text: 'Rules', size: 8, x: 100, y: 50, reach: 30 }
@@ -40,5 +42,48 @@ describe('radialLabel', () => {
     const at = radialLabel({ x: 0, y: -100, radius: 6 }, 3)
     expect(Math.hypot(at.x, at.y)).toBeCloseTo(109)
     expect(Math.abs(at.angle)).toBeLessThanOrEqual(Math.PI / 2 + 1e-9)
+  })
+})
+
+describe('drawLabels', () => {
+  it('names no node that lies outside the room on screen, where its name could only be cut by the edge', () => {
+    const texts: string[] = []
+    const ctx = {
+      canvas: { width: 400, height: 300, clientWidth: 400 },
+      getTransform: () => ({ a: 1, d: 1, e: 0, f: 0 }),
+      measureText: (t: string) => ({ width: t.length * 6 }),
+      fillText: (t: string) => texts.push(t),
+      beginPath() {},
+      moveTo() {},
+      lineTo() {},
+      stroke() {},
+    } as unknown as CanvasRenderingContext2D
+    const node = (id: string, label: string, x: number) =>
+      ({
+        id,
+        label,
+        level: 'module',
+        part: -1,
+        cluster: '',
+        module: id,
+        group: id,
+        kind: 'area',
+        tone: 0,
+        size: 1,
+        collapsed: false,
+        radius: 6,
+        x,
+        y: 150,
+      }) as ViewNode
+    const look = {
+      palette: { font: 'P', muted: '#999999', foreground: '#ffffff', background: '#000000' },
+      areas: ['#336699'],
+      focus: null,
+      selected: null,
+      room: () => ({ x: 0, y: 0, w: 400, h: 300 }),
+    } as unknown as Look
+    drawLabels(ctx, [node('m:in', 'Inside', 200), node('m:out', 'Outside', -40)], 1, look)
+    expect(texts).toContain('Inside')
+    expect(texts).not.toContain('Outside')
   })
 })
