@@ -8,7 +8,7 @@ import { shortestPath, type Route } from './path'
 import { searchNodes } from './search'
 import { buildStyles } from './style'
 import type { MapGraph } from './types'
-import { DESKTOP_QUERY, REDUCED_MOTION_QUERY, useMediaQuery } from './useMediaQuery'
+import { DESKTOP_QUERY, REDUCED_MOTION_QUERY, WIDE_QUERY, useMediaQuery } from './useMediaQuery'
 
 export const EDITOR_KEY = 'sprecher-east-map-editor-folder'
 
@@ -62,6 +62,7 @@ export function useMapState(graph: MapGraph) {
   const view = useRef<MapViewHandle>(null)
   const searchInput = useRef<HTMLInputElement>(null)
   const desktop = useMediaQuery(DESKTOP_QUERY)
+  const wide = useMediaQuery(WIDE_QUERY)
   const reducedMotion = useMediaQuery(REDUCED_MOTION_QUERY)
 
   useEffect(() => {
@@ -195,6 +196,7 @@ export function useMapState(graph: MapGraph) {
     view,
     searchInput,
     desktop,
+    wide,
     reducedMotion,
     say,
     results,

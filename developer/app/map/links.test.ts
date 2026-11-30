@@ -29,6 +29,12 @@ describe('editorUrl', () => {
     )
     expect(editorUrl('C:\\code\\repo', 'src/a.ts')).toBe('vscode://file/C:/code/repo/src/a.ts')
   })
+  it('encodes a folder or file name with a space, a hash or a question mark', () => {
+    expect(editorUrl('/Users/me/my code/repo#1', 'src/a b.ts')).toBe(
+      'vscode://file/Users/me/my%20code/repo%231/src/a%20b.ts',
+    )
+    expect(editorUrl('C:\\my code\\repo?', 'a.ts')).toBe('vscode://file/C:/my%20code/repo%3F/a.ts')
+  })
   it('gives nothing until a folder is saved', () => {
     expect(editorUrl('', 'src/a.ts')).toBeNull()
     expect(editorUrl('   ', 'src/a.ts')).toBeNull()

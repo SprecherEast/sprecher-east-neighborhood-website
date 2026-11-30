@@ -42,7 +42,7 @@ export function FieldsTab({ model, node: index, onSelect }: DetailsContentProps)
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="h-auto min-h-0 py-0.5 font-normal text-primary-strong underline"
+                      className="font-normal text-primary-strong underline"
                       onClick={() => onSelect(target)}
                     >
                       {field.detail}

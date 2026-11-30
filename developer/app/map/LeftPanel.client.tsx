@@ -123,6 +123,7 @@ export function LeftPanel(props: LeftPanelProps) {
           Layout
         </Text>
         <SegmentedControl
+          size="comfortable"
           className="mt-2 w-full"
           labelledBy="map-layout"
           options={LAYOUTS}

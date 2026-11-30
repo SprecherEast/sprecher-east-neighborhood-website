@@ -87,10 +87,7 @@ export class MapEngine {
       userMoved: () => this.rig.stop(),
       nodeAt: (x, y, slop) => this.nodeAt(x, y, slop),
       dragNode: (node, world) => this.dragNode(node, world),
-      pin: (node) => {
-        this.pinned.add(node)
-        this.events.onPinnedChange(new Set(this.pinned))
-      },
+      pin: (node) => this.pin(node),
       unpin: (node) => this.unpin(node),
       zoomBy: (factor, at) => this.rig.zoomBy(factor, at),
       hover: (node, x, y) => this.setHovered(node, x, y),
@@ -187,14 +184,19 @@ export class MapEngine {
 
   // ----- nodes --------------------------------------------------------------------------------------------
 
+  pin(node: number) {
+    const fresh = !this.pinned.has(node)
+    this.pinned.add(node)
+    if (fresh) this.events.onPinnedChange(new Set(this.pinned))
+    this.redraw()
+  }
+
   unpin(node: number) {
     if (this.pinned.delete(node)) this.events.onPinnedChange(new Set(this.pinned))
   }
 
   unpinAll() {
-    if (this.pinned.size === 0) return
-    this.pinned.clear()
-    this.events.onPinnedChange(new Set(this.pinned))
+    for (const node of [...this.pinned]) this.unpin(node)
   }
 
   private nodeAt(sx: number, sy: number, slop: number): number {
@@ -220,8 +222,7 @@ export class MapEngine {
     const dx = world.x - this.display.x[node]
     const dy = world.y - this.display.y[node]
     moveWithParts(this.inputs.model, this.shown, [this.display, this.target], node, dx, dy)
-    this.pinned.add(node)
-    this.redraw()
+    this.pin(node)
   }
 
   // ----- frame --------------------------------------------------------------------------------------------

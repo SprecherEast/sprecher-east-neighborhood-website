@@ -13,6 +13,7 @@ export type MapViewHandle = {
   fit: () => void
   zoomBy: (factor: number) => void
   panBy: (dx: number, dy: number) => void
+  pin: (node: number) => void
   unpin: (node: number) => void
   unpinAll: () => void
   flyToNode: (node: number) => void
@@ -99,6 +100,7 @@ export function MapView({ inputs, insets, events, onReady, ref, className }: Map
       fit: () => engine.current?.rig.fit(true),
       zoomBy: (f) => engine.current?.rig.zoomBy(f),
       panBy: (dx, dy) => engine.current?.rig.panBy(dx, dy),
+      pin: (n) => engine.current?.pin(n),
       unpin: (n) => engine.current?.unpin(n),
       unpinAll: () => engine.current?.unpinAll(),
       flyToNode: (n) => engine.current?.flyToNode(n),

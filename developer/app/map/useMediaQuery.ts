@@ -15,4 +15,6 @@ export function useMediaQuery(query: string, fallback = false): boolean {
 
 /** The tablet width and up (the theme's `md` breakpoint), where the panels float and can be dragged. */
 export const DESKTOP_QUERY = '(min-width: 48rem)'
+/** Wide enough (the theme's `lg` breakpoint) for the controls and the details to be open side by side. */
+export const WIDE_QUERY = '(min-width: 64rem)'
 export const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)'

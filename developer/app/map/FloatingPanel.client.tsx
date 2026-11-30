@@ -25,8 +25,8 @@ export type FloatingPanelProps = {
   container: React.RefObject<HTMLElement | null>
   /** True when something else needs the room: a phone's controls sheet shrinks to its title bar while details show */
   autoReduce?: boolean
-  /** Starts reduced to its title bar on a phone, where an open sheet would hide the map */
-  startReducedOnPhone?: boolean
+  /** Starts reduced to its title bar, where open it would hide too much of the map; read once, on arrival */
+  startReduced?: boolean
   className?: string
   children: React.ReactNode
 }
@@ -60,12 +60,12 @@ export function FloatingPanel(props: FloatingPanelProps) {
   const drag = useRef<{ dx: number; dy: number } | null>(null)
   const size = useRef<{ startX: number; width: number; x: number } | null>(null)
 
-  // Once, on arrival: a phone's controls start out of the way (the media query is known by then)
+  // Once, on arrival: a panel that would cover too much starts out of the way (the media query is known by then)
   useEffect(() => {
     if (arrived.current) return
     arrived.current = true
-    if (props.startReducedOnPhone && !floating) setReduced(true)
-  }, [props.startReducedOnPhone, floating])
+    if (props.startReduced) setReduced(true)
+  }, [props.startReduced])
 
   useEffect(() => {
     if (props.autoReduce) setReduced(true)

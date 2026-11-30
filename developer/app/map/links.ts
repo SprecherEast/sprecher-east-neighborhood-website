@@ -18,7 +18,13 @@ export function githubUrl(repository: MapGraph['repository'], path: string): str
 export function editorUrl(checkout: string, path: string): string | null {
   const folder = checkout.trim().replace(/\\/g, '/').replace(/\/+$/, '')
   if (folder === '') return null
-  return `vscode://file/${folder.replace(/^\//, '')}/${path}`
+  // each part of the path is encoded; a Windows drive (`C:`) stays as it is
+  const encode = (text: string) =>
+    text
+      .split('/')
+      .map((part) => (/^[A-Za-z]:$/.test(part) ? part : encodeURIComponent(part)))
+      .join('/')
+  return `vscode://file/${encode(folder.replace(/^\//, ''))}/${encode(path)}`
 }
 
 export type Connection = { edge: number; other: number }

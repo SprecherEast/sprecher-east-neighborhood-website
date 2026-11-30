@@ -50,7 +50,7 @@ export function ControlsPanel({ m }: { m: MapState }) {
       container={root}
       onClose={() => setLeftOpen(false)}
       autoReduce={!desktop && node !== null && detailsOpen}
-      startReducedOnPhone
+      startReduced={!desktop}
       className={desktop ? 'max-h-[calc(100%-3.5rem)]' : 'max-h-[50%]'}
     >
       <LeftPanel

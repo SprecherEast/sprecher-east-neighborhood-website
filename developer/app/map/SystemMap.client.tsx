@@ -53,8 +53,8 @@ export function SystemMap({ graph, builtAt, rebuildCommand }: SystemMapProps) {
     root,
     view,
     desktop,
+    wide,
     reducedMotion,
-    say,
     matches,
     select,
     toggleFold,
@@ -142,9 +142,9 @@ export function SystemMap({ graph, builtAt, rebuildCommand }: SystemMapProps) {
       {ancestors.length > 0 ? (
         <nav
           aria-label="Where the selected part sits"
-          className="pointer-events-none absolute top-3 left-1/2 z-20 hidden max-w-[calc(100%-46rem)] -translate-x-1/2 lg:block"
+          className="pointer-events-none absolute top-3 left-1/2 z-20 hidden max-w-[calc(100%-46rem)] -translate-x-1/2 xl:block"
         >
-          <ol className="pointer-events-auto flex flex-wrap items-center gap-x-1 rounded-full border border-border bg-card/85 px-3 py-1 text-xs backdrop-blur-md">
+          <ol className="pointer-events-auto flex flex-nowrap items-center gap-x-1 overflow-hidden rounded-full border border-border bg-card/85 px-3 py-1 text-xs backdrop-blur-md">
             {ancestors.map((at, i) => (
               <li key={at} className="flex items-center gap-1">
                 {i > 0 ? (
@@ -190,6 +190,7 @@ export function SystemMap({ graph, builtAt, rebuildCommand }: SystemMapProps) {
           resizeFrom="left"
           sheet="bottom"
           container={root}
+          startReduced={desktop && !wide}
           onClose={() => setDetailsOpen(false)}
           className={desktop ? 'max-h-[calc(100%-13rem)]' : 'bottom-9 max-h-[52%]'}
         >
@@ -205,9 +206,7 @@ export function SystemMap({ graph, builtAt, rebuildCommand }: SystemMapProps) {
               view.current?.flyToNode(n)
             }}
             onTogglePin={() =>
-              pinned.has(selected)
-                ? view.current?.unpin(selected)
-                : say('Drag the part to pin it where you drop it.')
+              pinned.has(selected) ? view.current?.unpin(selected) : view.current?.pin(selected)
             }
             onToggleFold={() => toggleFold(selected)}
             onTrace={startTrace}

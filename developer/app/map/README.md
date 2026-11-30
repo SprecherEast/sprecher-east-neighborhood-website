@@ -26,6 +26,7 @@ The page at `/map/` on the developer site: every part of the application and of 
 - T traces the shortest path between the selected part and the next one picked (`path.ts`). The keys are listed once in `shortcuts.ts`, which the help dialog also shows. A focused button, tab, switch or handle keeps Enter, Space and the arrow keys for itself (`keyTarget.ts`); the letter shortcuts work wherever the focus is, except in a text field or a dialog.
 - "Open note" and "Open on GitHub" link to the files on the main branch; "Open in editor" appears only after the reader saves their checkout folder, which stays on that device (`links.ts`).
 - With reduced motion set, nothing breathes, travels or grows in, and the camera jumps instead of flying.
+- The details panel starts reduced to its title bar below 64rem wide, where it and the controls would cover the map; "Pin in place" pins the selected part where it is, and the breadcrumb shows from 80rem. "Open in editor" encodes the saved folder in the link.
 - The breathing halo and travelling light run only for four seconds after the last interaction; a still map draws nothing, and the canvas draws at no more than twice the screen's pixel ratio.
 
 ## Shared pieces it uses
