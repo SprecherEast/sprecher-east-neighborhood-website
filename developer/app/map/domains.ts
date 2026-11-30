@@ -44,7 +44,7 @@ const DOMAINS = [
   },
   {
     key: 'work',
-    label: 'How we work',
+    label: 'Team and AI agents',
     summary: 'The rules, guides, skills and checks the team and its AI agents follow.',
     takes: ['group:how-we-work'],
   },
