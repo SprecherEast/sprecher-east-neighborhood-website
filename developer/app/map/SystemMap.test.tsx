@@ -219,7 +219,7 @@ describe('the system map page', () => {
     const details = screen.getByRole('region', { name: 'Details' })
     const legend = within(details).getByRole('group', { name: 'Legend' })
     expect(within(legend).getByText('Content types')).toBeTruthy()
-    expect(within(legend).getByText('Has watch-outs')).toBeTruthy()
+    expect(within(legend).getByText('More inside')).toBeTruthy()
   })
 
   it('opens the help with every shortcut on the question mark key', async () => {

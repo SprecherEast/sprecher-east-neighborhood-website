@@ -20,12 +20,11 @@ export type LegendsProps = {
   /** What is in scope now (the focus, the open areas, or the overview): the legend names only these */
   vocabulary: Vocabulary
   /**
-   * Stacked with headings and counts in the controls panel; or one short list with no headings (the node marks,
-   * the kinds and the line types in scope), for the dock along the bottom and the foot of the details
+   * Stacked with headings and counts in the controls panel; or one short list that wraps, with no headings (the
+   * node marks, and the kinds drawn in a colour of their own when in scope), for the dock along the bottom and the
+   * foot of the details
    */
   layout: 'stacked' | 'compact'
-  /** In the compact one, the line types too (the switches in the controls already show each line's sample) */
-  lines?: boolean
 }
 
 const SCOPE_NOTE: Record<Vocabulary['scope'], string> = {
@@ -53,7 +52,7 @@ function GlyphItems() {
       </li>
       <li className={CHIP}>
         <span aria-hidden="true" className={cn(ring, 'border-dashed')} />
-        Opens on a click
+        More inside
       </li>
       <li className={CHIP}>
         <span aria-hidden="true" className="inline-block size-2 shrink-0 rounded-full bg-warning" />
@@ -71,12 +70,17 @@ function GlyphItems() {
 
 type Chips = Pick<LegendsProps, 'model' | 'styles' | 'vocabulary'> & { counts: boolean }
 
-/** One item per kind of part in scope, with its colour, and its count when `counts`. */
-function KindItems({ vocabulary, counts }: Chips) {
-  return KINDS.filter((kind) => vocabulary.kinds.has(kind.key)).map((kind) => (
+/** The kinds drawn on the map in a colour of their own: every other part takes its domain's colour. */
+const OWN_COLOUR = new Set(['data', 'api'])
+
+/** One item per kind of part in scope (of `only` when given), with its colour, and its count when `counts`. */
+function KindItems({ vocabulary, counts, only }: Chips & { only?: ReadonlySet<string> }) {
+  return KINDS.filter(
+    (kind) => vocabulary.kinds.has(kind.key) && (!only || only.has(kind.key)),
+  ).map((kind) => (
     <li key={kind.key} className={CHIP}>
       <KindSwatch token={kind.token} />
-      <span className="truncate">{kind.label}</span>
+      <span>{kind.label}</span>
       {counts ? <span className={COUNT}>{vocabulary.kinds.get(kind.key)}</span> : null}
     </li>
   ))
@@ -96,15 +100,15 @@ function LayerItems({ model, styles, vocabulary, counts }: Chips) {
 }
 
 /** The two legends, the colours of the kinds of part and the stripes of the lines, naming only what is in scope. */
-export function Legends({ model, styles, vocabulary, layout, lines = false }: LegendsProps) {
+export function Legends({ model, styles, vocabulary, layout }: LegendsProps) {
   const chips = { model, styles, vocabulary }
+  // every item stays in view: the list wraps rather than scrolling (a scroller a keyboard cannot reach fails axe)
   if (layout === 'compact')
     return (
       <div role="group" aria-label="Legend">
-        <ul className="flex flex-nowrap items-center gap-x-4 overflow-x-auto [mask-image:linear-gradient(to_right,var(--foreground)_88%,transparent)] whitespace-nowrap [&>li]:shrink-0">
+        <ul className="flex flex-wrap items-center gap-x-4 gap-y-1 whitespace-nowrap">
           <GlyphItems />
-          <KindItems {...chips} counts={false} />
-          {lines ? <LayerItems {...chips} counts={false} /> : null}
+          <KindItems {...chips} counts={false} only={OWN_COLOUR} />
         </ul>
       </div>
     )
