@@ -135,6 +135,16 @@ describe('where the developer pages are built into a release (#1530)', () => {
     )
   })
 
+  it('hands the build a list of the committed files, as the release has no .git, and removes it after (#1463)', () => {
+    expect(script).toContain(
+      'git -C "$checkout" ls-tree -r -z --name-only "$SHA" > "$RELEASE_DIR/.release-files"',
+    )
+    expect(at('.release-files"')).toBeGreaterThan(at('tar -x -C'))
+    expect(at('.release-files"')).toBeLessThan(at('then bash ops/build-developer-pages.sh'))
+    expect(at('rm -f .release-files')).toBeGreaterThan(at('then bash ops/build-developer-pages.sh'))
+    expect(at('rm -f .release-files')).toBeLessThan(at('npm run build'))
+  })
+
   it('builds them with the dev dependencies still installed, and before the packages are pruned', () => {
     expect(at('then bash ops/build-developer-pages.sh')).toBeGreaterThan(at('npm ci --no-audit'))
     expect(at('then bash ops/build-developer-pages.sh')).toBeLessThan(at('npm prune'))

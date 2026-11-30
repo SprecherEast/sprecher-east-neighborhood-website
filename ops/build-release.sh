@@ -29,6 +29,9 @@ checkout=$(pwd)
 sudo mkdir -p "$RELEASE_DIR"
 sudo chown "$(id -u):$(id -g)" "$RELEASE_DIR"
 git -C "$checkout" archive --format=tar "$SHA" | tar -x -C "$RELEASE_DIR"
+# The release has no .git, and the developer pages' build scans the repository (npm run knowledge:map), which
+# lists files with git: it reads this list of the committed files instead (#1463). Removed once they are built.
+if [ -n "${DEVELOPER_PAGES_DEST:-}" ]; then git -C "$checkout" ls-tree -r -z --name-only "$SHA" > "$RELEASE_DIR/.release-files"; fi
 cd "$RELEASE_DIR"
 
 export HUSKY=0 # no git hooks in a release
@@ -54,6 +57,7 @@ if [ -n "${SHOWCASE_DEST:-}" ]; then bash ops/build-showcase.sh "$SHOWCASE_DEST"
 # The developer pages (#1530), a second small build of the repository's UI kit and theme into plain files
 # for dev.sprechereast.com. Not in a pull request preview: the site's own build never holds them.
 if [ -n "${DEVELOPER_PAGES_DEST:-}" ]; then bash ops/build-developer-pages.sh "$DEVELOPER_PAGES_DEST" "${DEVELOPER_PAGES_OPTIONAL:-no}"; fi
+rm -f .release-files
 
 npm run build
 

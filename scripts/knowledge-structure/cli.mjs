@@ -55,21 +55,34 @@ export function summarize(found) {
   ].join('\n')
 }
 
+/** Where a release (built from `git archive`, so with no .git) keeps the list of the files git would list. */
+export const RELEASE_FILES = '.release-files'
+
+/** The `\0`-separated file names git lists for `root`: from git, or in a release from its file list. */
+function gitFiles(root) {
+  if (fs.existsSync(path.join(root, '.git'))) {
+    return execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], {
+      cwd: root,
+      encoding: 'utf8',
+      maxBuffer: Infinity,
+    })
+  }
+  const list = path.join(root, RELEASE_FILES)
+  if (!fs.existsSync(list)) {
+    throw new Error(
+      `${root} is not a git repository and has no ${RELEASE_FILES}: the files cannot be listed. A release writes it (ops/build-release.sh).`,
+    )
+  }
+  return fs.readFileSync(list, 'utf8')
+}
+
 /**
  * The files of the repository: those git tracks or would, that still exist (never an empty entry),
  * and the reference built from the code and the showcase import map (#1594), which git ignores
  * but the notes link into.
  */
 export function listFiles(root) {
-  const out = execFileSync(
-    'git',
-    ['ls-files', '-z', '--cached', '--others', '--exclude-standard'],
-    {
-      cwd: root,
-      encoding: 'utf8',
-      maxBuffer: Infinity,
-    },
-  )
+  const out = gitFiles(root)
   const built = [
     ...listBuilt(path.join(root, REFERENCE_DIR)).map((file) => `${REFERENCE_DIR}/${file}`),
     ...[SHOWCASE_REGISTRY_FILE].filter((file) => fs.existsSync(path.join(root, file))),
