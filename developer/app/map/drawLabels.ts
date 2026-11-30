@@ -55,7 +55,8 @@ export function drawLabels(ctx: CanvasRenderingContext2D, scene: Scene) {
   ctx.lineJoin = 'round'
   for (const box of boxes) {
     if (!keep.has(box.id)) continue
-    const label = text.get(box.id)!
+    const label = text.get(box.id)
+    if (label === undefined) continue
     ctx.globalAlpha = focus && !focus.has(box.id) && !matches.has(box.id) ? 0.4 : 1
     ctx.lineWidth = 3.5
     ctx.strokeStyle = palette.background

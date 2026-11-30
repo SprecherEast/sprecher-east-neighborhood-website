@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
-import { FIXTURE_GRAPH } from './fixture'
+import { FIXTURE_GRAPH, indexIn } from './fixture'
 import { buildModel } from './model'
 import { shortestPath } from './path'
 import { searchNodes } from './search'
 
 const model = buildModel(FIXTURE_GRAPH)
-const at = (id: string) => model.index.get(id)!
+const at = (id: string) => indexIn(model, id)
 
 describe('searchNodes', () => {
   it('finds by name, ranking an exact name before a partial one', () => {
@@ -43,7 +43,8 @@ describe('searchNodes', () => {
 
 describe('shortestPath', () => {
   it('finds the fewest steps, in either direction of a relationship', () => {
-    const route = shortestPath(model, at('collection:posts'), at('collection:venues'))!
+    const route = shortestPath(model, at('collection:posts'), at('collection:venues'))
+    if (!route) throw new Error('no route')
     expect(route.nodes[0]).toBe(at('collection:posts'))
     expect(route.nodes.at(-1)).toBe(at('collection:venues'))
     expect(route.nodes).toHaveLength(3)

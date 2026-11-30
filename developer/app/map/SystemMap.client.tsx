@@ -28,25 +28,17 @@ export function SystemMap({ graph, builtAt, rebuildCommand }: SystemMapProps) {
   const m = useMapState(graph)
   useMapKeyboard(m)
   const {
-    toggleFullscreen,
     model,
     styles,
     gapNodes,
-    layerCounts,
     layout,
-    setLayout,
     layersOn,
-    setLayersOn,
     hiddenModules,
-    setHiddenModules,
     collapsed,
-    setCollapsed,
     selected,
     route,
     pinned,
     setPinned,
-    query,
-    setQuery,
     leftOpen,
     setLeftOpen,
     detailsOpen,
@@ -57,16 +49,12 @@ export function SystemMap({ graph, builtAt, rebuildCommand }: SystemMapProps) {
     setReady,
     status,
     editorFolder,
-    setEditorFolder,
     rootWidth,
     root,
     view,
-    searchInput,
     desktop,
     reducedMotion,
     say,
-    results,
-    shownCount,
     matches,
     select,
     toggleFold,
@@ -114,7 +102,7 @@ export function SystemMap({ graph, builtAt, rebuildCommand }: SystemMapProps) {
 
   const events = useMemo(
     () => ({ onSelect: select, onToggleCollapse: toggleFold, onPinnedChange: setPinned }),
-    [select, toggleFold],
+    [select, toggleFold, setPinned],
   )
 
   const ancestors = useMemo(() => {

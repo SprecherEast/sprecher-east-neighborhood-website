@@ -71,7 +71,8 @@ export function resolvePalette(
 /** The palette of the page in the browser: custom properties from `<html>`, colours normalised by a canvas. */
 export function readPagePalette(): Palette {
   const style = getComputedStyle(document.documentElement)
-  const probe = document.createElement('canvas').getContext('2d')!
+  const probe = document.createElement('canvas').getContext('2d')
+  if (!probe) throw new Error('A canvas is needed to read the page colours')
   const normalize = (css: string) => {
     probe.fillStyle = '#000000'
     probe.fillStyle = css

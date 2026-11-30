@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { FIXTURE_GRAPH } from './fixture'
+import { FIXTURE_GRAPH, indexIn } from './fixture'
 import { buildModel } from './model'
 import { connections, editorUrl, fieldTarget, githubUrl, groupByLayer, noteNode } from './links'
 
@@ -37,7 +37,7 @@ describe('editorUrl', () => {
 
 describe('connections', () => {
   const model = buildModel(FIXTURE_GRAPH)
-  const at = (id: string) => model.index.get(id)!
+  const at = (id: string) => indexIn(model, id)
   it('splits what a node uses from what uses it, leaving out the tree, and groups by layer', () => {
     const c = connections(model, at('collection:events'))
     expect(c.uses.map((x) => model.nodes[x.other].id)).toEqual(['collection:venues'])
@@ -84,14 +84,14 @@ describe('noteNode', () => {
       ],
     }
     const model = buildModel(graph)
-    expect(model.nodes[noteNode(model, model.index.get('module:events')!)].id).toBe('note:n')
-    expect(model.nodes[noteNode(model, model.index.get('note:n')!)].id).toBe('note:n')
+    expect(model.nodes[noteNode(model, indexIn(model, 'module:events'))].id).toBe('note:n')
+    expect(model.nodes[noteNode(model, indexIn(model, 'note:n'))].id).toBe('note:n')
   })
 })
 
 describe('groupByLayer', () => {
   const model = buildModel(FIXTURE_GRAPH)
-  const at = (id: string) => model.index.get(id)!
+  const at = (id: string) => indexIn(model, id)
   it('groups connections by layer in the graph’s layer order, each sorted by name', () => {
     const c = connections(model, at('screen:/events'))
     const groups = groupByLayer(model, c.uses)

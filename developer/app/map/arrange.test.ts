@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
-import { FIXTURE_GRAPH } from './fixture'
+import { FIXTURE_GRAPH, indexIn } from './fixture'
 import { boundsOf, createForce, radialLayout } from './arrange'
 import { buildModel, visibility } from './model'
 
 const model = buildModel(FIXTURE_GRAPH)
-const at = (id: string) => model.index.get(id)!
+const at = (id: string) => indexIn(model, id)
 const all = visibility(model, { collapsed: new Set(), hiddenModules: new Set() })
 const dist = (p: { x: ArrayLike<number>; y: ArrayLike<number> }, a: number, b: number) =>
   Math.hypot(p.x[a] - p.x[b], p.y[a] - p.y[b])

@@ -28,9 +28,10 @@ export function useMapState(graph: MapGraph) {
   const gapNodes = useMemo(
     () =>
       new Set(
-        graph.gaps.flatMap((gap) =>
-          model.index.has(gap.node) ? [model.index.get(gap.node)!] : [],
-        ),
+        graph.gaps.flatMap((gap) => {
+          const at = model.index.get(gap.node)
+          return at === undefined ? [] : [at]
+        }),
       ),
     [graph, model],
   )

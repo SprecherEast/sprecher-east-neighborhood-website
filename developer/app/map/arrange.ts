@@ -14,8 +14,7 @@ function leafCounts(model: MapModel, shown: readonly boolean[]): Float64Array {
   const counts = new Float64Array(model.nodes.length)
   const order: number[] = []
   const stack = model.nodes.flatMap((_, i) => (model.parent[i] === -1 && shown[i] ? [i] : []))
-  while (stack.length > 0) {
-    const at = stack.pop()!
+  for (let at = stack.pop(); at !== undefined; at = stack.pop()) {
     order.push(at)
     for (const child of model.children[at]) if (shown[child]) stack.push(child)
   }

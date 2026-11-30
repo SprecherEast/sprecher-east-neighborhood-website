@@ -47,8 +47,7 @@ export function buildModel(graph: MapGraph): MapModel {
   const depth = new Int32Array(nodes.length)
   const walk = (start: number) => {
     const stack = [start]
-    while (stack.length > 0) {
-      const at = stack.pop()!
+    for (let at = stack.pop(); at !== undefined; at = stack.pop()) {
       for (const child of children[at]) {
         depth[child] = depth[at] + 1
         stack.push(child)
@@ -82,8 +81,7 @@ export function visibility(model: MapModel, input: VisibilityInput): boolean[] {
   const shown = new Array<boolean>(model.nodes.length).fill(false)
   const visit = (start: number) => {
     const stack = [start]
-    while (stack.length > 0) {
-      const at = stack.pop()!
+    for (let at = stack.pop(); at !== undefined; at = stack.pop()) {
       if (input.hiddenModules.has(model.moduleOf[at])) continue
       shown[at] = true
       if (input.collapsed.has(at)) continue

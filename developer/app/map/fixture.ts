@@ -81,3 +81,10 @@ function node(
 function edge(from: string, to: string, type: string, layer: string): MapGraph['edges'][number] {
   return { from, to, type, layer, count: 1, via: [] }
 }
+
+/** The index of a node in a model, for tests: a missing id is a test mistake, so it throws. */
+export function indexIn(model: { index: Map<string, number> }, id: string): number {
+  const at = model.index.get(id)
+  if (at === undefined) throw new Error(`No node ${id} in the model`)
+  return at
+}

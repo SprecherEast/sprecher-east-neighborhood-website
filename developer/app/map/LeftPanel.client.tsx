@@ -57,7 +57,7 @@ export type LeftPanelProps = {
 
 /** The controls: search, the layout, the two kinds of switch, the view buttons and the legends. */
 export function LeftPanel(props: LeftPanelProps) {
-  const { model, styles, layout, layersOn, hiddenModules, results, query } = props
+  const { model, styles, layout, layersOn, results, query } = props
   const [editor, setEditor] = useState(props.editorFolder)
   const nodeWord = model.nodes.length === 1 ? 'part' : 'parts'
   const layerRows = useMemo(

@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
 import { nodeAtPoint, neighbourInDirection } from './hit'
-import { FIXTURE_GRAPH } from './fixture'
+import { FIXTURE_GRAPH, indexIn } from './fixture'
 import { buildModel } from './model'
 
 const model = buildModel(FIXTURE_GRAPH)
-const at = (id: string) => model.index.get(id)!
+const at = (id: string) => indexIn(model, id)
 const n = model.nodes.length
 const x = new Float64Array(n)
 const y = new Float64Array(n)

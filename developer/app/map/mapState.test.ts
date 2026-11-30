@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
-import { FIXTURE_GRAPH } from './fixture'
+import { FIXTURE_GRAPH, indexIn } from './fixture'
 import { collapseAllNodes, defaultLayers, reveal, soloModules } from './mapState'
 import { buildModel } from './model'
 
 const model = buildModel(FIXTURE_GRAPH)
-const at = (id: string) => model.index.get(id)!
+const at = (id: string) => indexIn(model, id)
 
 describe('map state helpers', () => {
   it('opens with the tree and the common relationship layers the graph has', () => {

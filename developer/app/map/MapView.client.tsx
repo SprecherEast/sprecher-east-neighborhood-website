@@ -56,7 +56,9 @@ export function MapView({ inputs, insets, events, onReady, ref, className }: Map
   }, [])
 
   useEffect(() => {
-    const el = canvas.current!
+    const el = canvas.current
+    const box0 = wrapper.current
+    if (!el || !box0) return
     const made = new MapEngine(el, {
       onSelect: (n) => latest.current.events.onSelect(n),
       onToggleCollapse: (n) => latest.current.events.onToggleCollapse(n),
@@ -67,11 +69,11 @@ export function MapView({ inputs, insets, events, onReady, ref, className }: Map
     engine.current = made
     made.minimap = overview.current
     const fitToBox = () => {
-      const box = wrapper.current!.getBoundingClientRect()
+      const box = box0.getBoundingClientRect()
       made.resize(box.width, box.height, window.devicePixelRatio || 1)
     }
     const observer = new ResizeObserver(fitToBox)
-    observer.observe(wrapper.current!)
+    observer.observe(box0)
     fitToBox()
     return () => {
       observer.disconnect()
@@ -127,15 +129,15 @@ export function MapView({ inputs, insets, events, onReady, ref, className }: Map
         onPointerMove={jump}
         className="absolute right-3 bottom-11 z-20 hidden h-28 w-44 touch-none rounded-lg border border-border bg-card/85 shadow-lg backdrop-blur-md md:block"
       />
-      {node ? (
+      {node && hover ? (
         <div
           role="presentation"
           style={{
             left: Math.min(
-              hover!.x + 14,
+              hover.x + 14,
               (typeof window === 'undefined' ? 0 : window.innerWidth) - 280,
             ),
-            top: hover!.y + 14,
+            top: hover.y + 14,
           }}
           className="pointer-events-none fixed z-40 w-64 rounded-lg border border-border bg-popover px-3 py-2 text-popover-foreground shadow-lg motion-safe:animate-[map-tooltip-in_150ms_ease-out]"
         >

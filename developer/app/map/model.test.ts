@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
-import { FIXTURE_GRAPH } from './fixture'
+import { FIXTURE_GRAPH, indexIn } from './fixture'
 import { buildModel, neighboursOf, visibility } from './model'
 
 const model = buildModel(FIXTURE_GRAPH)
-const at = (id: string) => model.index.get(id)!
+const at = (id: string) => indexIn(model, id)
 
 describe('buildModel', () => {
   it('finds each node by id and keeps the graph order', () => {

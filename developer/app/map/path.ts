@@ -44,7 +44,8 @@ function rebuild(
   const nodes = [to]
   const edges: number[] = []
   for (let at = to; at !== from;) {
-    const step = cameFrom.get(at)!
+    const step = cameFrom.get(at)
+    if (!step) break
     edges.unshift(step.edge)
     nodes.unshift(step.node)
     at = step.node

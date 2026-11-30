@@ -84,7 +84,8 @@ export function drawNodes(ctx: CanvasRenderingContext2D, scene: Scene) {
     const y = points.y[i] * camera.k + camera.ty
     const r = screenRadius(style, camera.k)
     if (x < -r * 3 || y < -r * 3 || x > scene.width + r * 3 || y > scene.height + r * 3) continue
-    const age = motion && born.has(i) ? clamp01((time - born.get(i)!) / 0.45) : 1
+    const bornAt = born.get(i)
+    const age = motion && bornAt !== undefined ? clamp01((time - bornAt) / 0.45) : 1
     const grown = age < 1 ? r * Math.max(0.01, easeOutBack(age)) : r
     const colour = palette.tokens[style.token]
     ctx.globalAlpha = focus && !focus.has(i) && !matches.has(i) && !routeNodes.has(i) ? 0.22 : 1
