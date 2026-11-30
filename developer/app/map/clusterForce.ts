@@ -37,10 +37,8 @@ function pullToward(node: Moving, c: Centre | undefined, pull: number) {
 export const GROUP_SPREAD = 18
 export const GROUP_GAP = 50
 
-type Places = {
-  /** Each group's place, by `area|group`: from the hub facing straight out for an open area, else from its middle */
-  at: Map<string, { x: number; y: number }>
-}
+/** Each group's place, by `area|group`: from the hub facing straight out for an open area, else from its middle. */
+type Places = Map<string, { x: number; y: number }>
 
 /**
  * Where each group of each area settles: round its hub, facing straight out (`fanGroups`), when the area is drawn
@@ -62,11 +60,11 @@ function groupPlaces(nodes: readonly Moving[], hubs: Map<string, Moving>): Place
     const places = hub ? fanGroups(radii, GROUP_GAP, hub.radius) : packGroups(radii, GROUP_GAP)
     keys.forEach((key, i) => at.set(`${cluster}|${key}`, places[i]))
   }
-  return { at }
+  return at
 }
 
 /** The direction straight out from the root (held at the middle) through an area's own node, as a unit vector. */
-export function outward(hub: { x?: number; y?: number }): { x: number; y: number } {
+function outward(hub: { x?: number; y?: number }): { x: number; y: number } {
   const x = hub.x ?? 0
   const y = hub.y ?? 0
   const d = Math.hypot(x, y)
@@ -113,7 +111,7 @@ function keepOut(nodes: readonly Moving[], groups: Map<string, Centre>, alpha: n
  */
 export function clusterForce(strength = 0.12) {
   let nodes: Moving[] = []
-  let places: Places = { at: new Map() }
+  let places: Places = new Map()
   let hubs = new Map<string, Moving>()
   const force = (alpha: number) => {
     const areas = centres(nodes, (n) => n.cluster)
@@ -121,7 +119,7 @@ export function clusterForce(strength = 0.12) {
     for (const node of nodes) {
       if (node.part < 0) continue
       const key = `${node.cluster}|${node.group}`
-      const place = places.at.get(key)
+      const place = places.get(key)
       const hub = hubs.get(node.cluster)
       const area = areas.get(node.cluster)
       if (hub && place) {
@@ -150,10 +148,16 @@ export function clusterForce(strength = 0.12) {
   return force
 }
 
+/** The areas drawn open among `all`, worked out once per node list. */
+const openAreasOf = new WeakMap<readonly ViewNode[], Set<string>>()
+
 /** Whether a node is a part of an area drawn open, which its area's fan places (so nothing else pulls it). */
 export function inOpenArea(node: ViewNode, all: readonly ViewNode[]): boolean {
-  return (
-    node.part >= 0 &&
-    all.some((n) => n.level === 'cluster' && !n.collapsed && n.cluster === node.cluster)
-  )
+  if (!(node.part >= 0) || !all) return false
+  let open = openAreasOf.get(all)
+  if (!open) {
+    open = new Set(all.filter((n) => n.level === 'cluster' && !n.collapsed).map((n) => n.cluster))
+    openAreasOf.set(all, open)
+  }
+  return open.has(node.cluster)
 }
