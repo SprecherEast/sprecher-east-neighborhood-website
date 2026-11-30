@@ -8,6 +8,7 @@ import { neighboursOf, visibility, type MapModel } from './model'
 import type { Palette } from './palette'
 import type { Route } from './path'
 import { PointerInput } from './pointerInput'
+import { cosmeticRunning, QUIET_MS } from './quiet'
 import { screenRadius } from './scene'
 import { easeToward, moveWithParts, placeNewcomers, snapToTarget } from './settle'
 import type { Styles } from './style'
@@ -63,15 +64,14 @@ export class MapEngine {
     () => this.redraw(),
   )
   private ctx: CanvasRenderingContext2D
-  /** The overview's canvas, drawn with every frame once set */
   minimap: HTMLCanvasElement | null = null
   private minimapCamera: Camera = { tx: 0, ty: 0, k: 1 }
   private raf = 0
   private lastFrame = 0
   private dirty = true
+  private activeUntil = 0 // cosmetic animation runs until then; each interaction pushes it out
   private ready = false
-  /** Something moved in the last frame, so the next one must not be skipped */
-  private animating = false
+  private animating = false // something moved in the last frame
   private started = performance.now()
   private input: PointerInput
 
@@ -109,6 +109,7 @@ export class MapEngine {
 
   redraw() {
     this.dirty = true
+    this.activeUntil = performance.now() + QUIET_MS
     this.schedule()
   }
 
@@ -234,8 +235,8 @@ export class MapEngine {
   private frame(now: number) {
     this.raf = 0
     const dt = Math.min((now - (this.lastFrame || now - 16)) / 1000, 0.1)
-    const cosmetic = this.inputs.motion && !document.hidden
-    // the cosmetic animations (a breathing halo, travelling light) run at half the rate
+    const cosmetic = cosmeticRunning(now, this.activeUntil, this.inputs.motion)
+    // the cosmetic animations (a breathing halo, travelling light) run at half the rate, and stop when the map has been left alone
     if (!this.dirty && !this.animating && cosmetic && now - this.lastFrame < FRAME_MS) {
       this.schedule()
       return
@@ -255,11 +256,9 @@ export class MapEngine {
   }
 
   private stepLayout(dt: number): boolean {
-    let moving = false
-    if (this.force && !this.force.done) {
-      this.force.tick(6)
-      moving = true
-    }
+    const growing = Boolean(this.force && !this.force.done)
+    if (growing) this.force?.tick(6)
+    let moving = growing
     if (this.inputs.motion) {
       moving = easeToward(this.display, this.target, this.shown, 1 - Math.exp(-dt * 9)) || moving
     } else snapToTarget(this.display, this.target, this.shown)

@@ -47,6 +47,15 @@ describe('resolvePalette', () => {
     expect(light.dark).toBe(false)
   })
 
+  it('lights spheres with a theme colour: the text colour in a dark theme, the card in a light one', () => {
+    expect(palette.highlight).toBe('#eeeeee')
+    const light = resolvePalette(
+      (n) => (n === '--background' ? '#f9f8f5' : (values[n] ?? '')),
+      (c) => c,
+    )
+    expect(light.highlight).toBe('#1a1f24')
+  })
+
   it('fails loudly when the theme lacks a token, instead of drawing in black', () => {
     expect(() =>
       resolvePalette(

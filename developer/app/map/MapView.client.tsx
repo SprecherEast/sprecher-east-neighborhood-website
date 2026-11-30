@@ -7,6 +7,7 @@ import { cn } from '@/platform/lib/cn'
 import type { Insets } from './camera'
 import { MapEngine, type EngineEvents, type EngineInputs } from './engine'
 import { readPagePalette, type Palette } from './palette'
+import { pixelRatio } from './quiet'
 
 export type MapViewHandle = {
   fit: () => void
@@ -70,7 +71,7 @@ export function MapView({ inputs, insets, events, onReady, ref, className }: Map
     made.minimap = overview.current
     const fitToBox = () => {
       const box = box0.getBoundingClientRect()
-      made.resize(box.width, box.height, window.devicePixelRatio || 1)
+      made.resize(box.width, box.height, pixelRatio(window.devicePixelRatio))
     }
     const observer = new ResizeObserver(fitToBox)
     observer.observe(box0)

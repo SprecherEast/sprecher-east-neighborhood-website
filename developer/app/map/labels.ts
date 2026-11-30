@@ -8,8 +8,11 @@ export type LabelBox = {
   must?: boolean
 }
 
+/** Space kept clear between two labels, in pixels, so they never touch */
+const GAP = 4
+
 const touches = (a: LabelBox, b: LabelBox) =>
-  a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
+  a.x < b.x + b.w + GAP && b.x < a.x + a.w + GAP && a.y < b.y + b.h + GAP && b.y < a.y + a.h + GAP
 
 /**
  * The labels to draw: highest priority first, each kept only if it does not overlap one already kept. A label

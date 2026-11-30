@@ -85,6 +85,15 @@ export function fitBoundsInside(
   return { ...inner, tx: inner.tx + insets.left, ty: inner.ty + insets.top }
 }
 
+/** The most margin round the whole map, in pixels */
+const MAX_FIT_PADDING = 70
+
+/** The margin round the whole map: roomy on a big screen, but never more than a twelfth of the free area, so a phone is used. */
+export function fitPadding(width: number, height: number, insets: Insets): number {
+  const free = Math.min(width - insets.left - insets.right, height - insets.top - insets.bottom)
+  return Math.max(8, Math.min(MAX_FIT_PADDING, Math.round(free / 12)))
+}
+
 const MAX_FRAMING_ZOOM = 1.3
 
 /**

@@ -11,6 +11,7 @@ import {
   screenToWorld,
   worldToScreen,
   zoomAt,
+  fitPadding,
 } from './camera'
 
 const cam = { tx: 100, ty: 50, k: 2 }
@@ -96,5 +97,22 @@ describe('fitBoundsInside', () => {
     expect((a.y + b.y) / 2).toBeCloseTo(300)
     expect(a.x).toBeGreaterThanOrEqual(300)
     expect(b.x).toBeLessThanOrEqual(900)
+  })
+})
+
+describe('fitPadding', () => {
+  const none = { left: 0, right: 0, top: 0, bottom: 0 }
+
+  it('keeps a roomy margin on a big screen', () => {
+    expect(fitPadding(1600, 1000, none)).toBe(70)
+  })
+
+  it('keeps the margin small on a phone, so the map fills the screen', () => {
+    expect(fitPadding(320, 560, none)).toBeLessThanOrEqual(27)
+    expect(fitPadding(320, 560, none)).toBeGreaterThanOrEqual(8)
+  })
+
+  it('counts only the free area when panels take some', () => {
+    expect(fitPadding(1280, 800, { left: 368, right: 0, top: 0, bottom: 300 })).toBe(42)
   })
 })

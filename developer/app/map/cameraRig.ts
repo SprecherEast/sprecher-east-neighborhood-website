@@ -1,5 +1,6 @@
 import {
   fitBoundsInside,
+  fitPadding,
   framingCamera,
   lerpCamera,
   zoomAt,
@@ -8,8 +9,6 @@ import {
   type Insets,
   type Point,
 } from './camera'
-
-const FIT_PADDING = 70
 
 /**
  * The map's camera and everything that moves it: the reader's pans and zooms, flights to a node, and "following" a
@@ -90,7 +89,13 @@ export class CameraRig {
   }
 
   private wholeMap(): Camera {
-    return fitBoundsInside(this.boundsOf(), this.width, this.height, this.insets, FIT_PADDING)
+    return fitBoundsInside(
+      this.boundsOf(),
+      this.width,
+      this.height,
+      this.insets,
+      fitPadding(this.width, this.height, this.insets),
+    )
   }
 
   private framing(ids: number[]): Camera {

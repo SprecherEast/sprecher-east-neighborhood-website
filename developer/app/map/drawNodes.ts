@@ -1,6 +1,7 @@
 import { clamp01, screenRadius, type Scene } from './scene'
 import { mixColours, type Palette } from './palette'
 import type { NodeStyle, Shape } from './style'
+import { sphereSprite } from './sphereSprite'
 
 const easeOutBack = (t: number) => {
   const c = 1.70158
@@ -169,8 +170,13 @@ function fillShape(
   }
   if (style.shape === 'sphere') {
     // shaded from a light highlight at the upper left to the full colour, with no outline
+    const sprite = sphereSprite(colour, palette.highlight)
+    if (sprite) {
+      ctx.drawImage(sprite, x - r, y - r, r * 2, r * 2)
+      return
+    }
     const gradient = ctx.createRadialGradient(x - r * 0.35, y - r * 0.35, r * 0.1, x, y, r)
-    gradient.addColorStop(0, mixColours(colour, '#ffffff', 0.55))
+    gradient.addColorStop(0, mixColours(colour, palette.highlight, 0.55))
     gradient.addColorStop(1, colour)
     ctx.fillStyle = gradient
     shapePath(ctx, 'sphere', x, y, r)

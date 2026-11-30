@@ -225,12 +225,12 @@ export function SystemMap({ graph, builtAt, rebuildCommand }: SystemMapProps) {
       ) : null}
 
       <footer className="absolute inset-x-0 bottom-0 z-20 flex min-h-8 items-center gap-3 border-t border-border bg-card/90 px-3 py-1 text-xs text-muted-foreground backdrop-blur-md">
-        <span className="min-w-0 flex-1 truncate">
+        <span className="min-w-0 flex-1 whitespace-nowrap">
           Built {builtAt}
           <span className="hidden sm:inline"> from the repository’s notes and code</span>
         </span>
         <span className="shrink-0">
-          Rebuild:{' '}
+          <span className="hidden sm:inline">Rebuild: </span>
           <code className="rounded bg-muted px-1 py-0.5 font-mono text-foreground">
             {rebuildCommand}
           </code>

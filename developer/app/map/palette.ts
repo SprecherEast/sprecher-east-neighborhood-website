@@ -7,6 +7,8 @@ export type Palette = {
   muted: string
   border: string
   card: string
+  /** The light the spheres are lit with: the page's light surface or text colour, never a literal white */
+  highlight: string
   primary: string
   warning: string
   dark: boolean
@@ -54,15 +56,19 @@ export function resolvePalette(
     NODE_TOKENS.map((token) => [token, colour(`--${token}`)]),
   ) as Record<StyleToken, string>
   const background = colour('--background')
+  const foreground = colour('--foreground')
+  const card = colour('--card')
+  const dark = isDark(background)
   return {
     background,
-    foreground: colour('--foreground'),
+    foreground,
     muted: colour('--muted-foreground'),
     border: colour('--border'),
-    card: colour('--card'),
+    card,
+    highlight: dark ? foreground : card,
     primary: colour('--primary'),
     warning: colour('--warning'),
-    dark: isDark(background),
+    dark,
     font: read('--font-sans').trim() || 'sans-serif',
     tokens,
   }
@@ -74,6 +80,7 @@ export function readPagePalette(): Palette {
   const probe = document.createElement('canvas').getContext('2d')
   if (!probe) throw new Error('A canvas is needed to read the page colours')
   const normalize = (css: string) => {
+    // a known colour first, so a value the canvas cannot parse is seen as unchanged
     probe.fillStyle = '#000000'
     probe.fillStyle = css
     const value = String(probe.fillStyle)
