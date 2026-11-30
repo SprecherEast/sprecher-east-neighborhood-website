@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   inset,
   LABEL_EDGE,
+  LABEL_SIDE,
   labelPriority,
   labelRequired,
   labelSpots,
@@ -197,5 +198,30 @@ describe('placeLabels', () => {
       inset({ x: 0, y: 0, w: 100, h: 100 }, LABEL_EDGE),
     )
     expect(placed.get('a')).toMatchObject({ y: 40 })
+  })
+
+  it('keeps names clear of the drawing’s faded sides, where they would look cut', () => {
+    // the canvas fades out over its outer 28 px at the left and right (map.css)
+    expect(LABEL_SIDE).toBeGreaterThanOrEqual(28)
+    const room = inset({ x: 0, y: 0, w: 400, h: 300 }, LABEL_SIDE, LABEL_EDGE)
+    expect(room).toEqual({
+      x: LABEL_SIDE,
+      y: LABEL_EDGE,
+      w: 400 - 2 * LABEL_SIDE,
+      h: 300 - 2 * LABEL_EDGE,
+    })
+  })
+
+  it('counts a spot as free when it meets a node or the screen edge only within rounding', () => {
+    const spot = { x: 59.68, y: -411.13, w: 56.6, h: 9.75, leader: false }
+    // a node whose edge reaches a hair (1e-9) into the spot, as fractional graph units leave it
+    const node = { id: 'n', x: 40, y: -420, w: 19.68 + 1e-9, h: 30 }
+    const bounds = { x: 59.68 + 1e-9, y: -500, w: 300, h: 300 }
+    const placed = placeLabels(
+      [{ id: 'g', priority: 1, required: false, spots: [spot] }],
+      [node],
+      bounds,
+    )
+    expect(placed.has('g')).toBe(true)
   })
 })

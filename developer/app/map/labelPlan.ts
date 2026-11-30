@@ -88,15 +88,21 @@ const overlapArea = (a: Box, b: Box) =>
   Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) *
   Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y))
 
+/** The share of a name's box that may be covered and still count as free: rounding, never a real overlap. */
+const COVER_EPSILON = 1e-6
+
 /** Room kept between a name and the edge of the drawing, in CSS pixels, so a name never touches a sheet or a bar. */
 export const LABEL_EDGE = 8
 
-/** `box` shrunk by `d` on every side. */
-export const inset = (box: Box, d: number): Box => ({
-  x: box.x + d,
-  y: box.y + d,
-  w: Math.max(0, box.w - 2 * d),
-  h: Math.max(0, box.h - 2 * d),
+/** Room kept between a name and the drawing's left and right edges, in CSS pixels: clear of their fade (`map.css`). */
+export const LABEL_SIDE = 32
+
+/** `box` shrunk by `dx` at the left and right and `dy` at the top and bottom (`dx` on every side by default). */
+export const inset = (box: Box, dx: number, dy = dx): Box => ({
+  x: box.x + dx,
+  y: box.y + dy,
+  w: Math.max(0, box.w - 2 * dx),
+  h: Math.max(0, box.h - 2 * dy),
 })
 
 /** How much of `box` lies outside `bounds`. */
@@ -123,10 +129,15 @@ export function placeLabels(
       outside(spot, bounds) * 40 +
       placed.reduce((sum, box) => sum + overlapArea(box, spot), 0) +
       nodes.reduce((sum, n) => sum + (n.id === c.id ? 0 : overlapArea(n, spot)), 0)
+    // a cover within rounding (fractional graph units leave about 1e-9) is no cover
+    const covers = (spot: Spot) => {
+      const raw = cost(spot)
+      return raw < COVER_EPSILON * spot.w * spot.h ? 0 : raw
+    }
     let best = -1
     let least = Infinity
     for (let i = 0; i < c.spots.length && least > 0; i++) {
-      const covered = cost(c.spots[i])
+      const covered = covers(c.spots[i])
       if (covered < least) [least, best] = [covered, i]
     }
     // the first side wins back as soon as it is free; between the others the name keeps the side it had
@@ -137,7 +148,7 @@ export function placeLabels(
       best > 0 &&
       least === 0 &&
       (!kept.leader || c.spots[best].leader) &&
-      cost(kept) === 0
+      covers(kept) === 0
     )
       best = last as number
     if (best < 0 || (least > 0 && !c.required)) {

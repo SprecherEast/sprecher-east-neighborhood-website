@@ -2,6 +2,7 @@ import { groupsOf, type GroupInfo } from './groups'
 import {
   inset,
   LABEL_EDGE,
+  LABEL_SIDE,
   labelPriority,
   labelRequired,
   labelSpots,
@@ -141,7 +142,7 @@ export function drawLabels(
     w: (css.w * ratio) / t.a,
     h: (css.h * ratio) / t.d,
   }
-  const placed = placeLabels(candidates, boxes, inset(room, LABEL_EDGE / k), sides)
+  const placed = placeLabels(candidates, boxes, inset(room, LABEL_SIDE / k, LABEL_EDGE / k), sides)
   for (const c of candidates) {
     const spot = placed.get(c.id)
     if (spot) drawPill(ctx, c.make(spot), k, palette)
