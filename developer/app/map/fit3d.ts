@@ -51,8 +51,9 @@ export function cameraFor(
   const halfAcross = (hi[0] - lo[0]) / 2
   const halfUp = (hi[1] - lo[1]) / 2
   const halfDepth = (hi[2] - lo[2]) / 2
-  // measured from the front of the nodes, so the nearest ones fit too
+  // a little nearer than the front of the nodes: perspective makes the far ones smaller, so they still fit
   const distance =
-    Math.max(halfAcross / (tanUp * aspect * share.across), halfUp / (tanUp * share.up)) + halfDepth
+    Math.max(halfAcross / (tanUp * aspect * share.across), halfUp / (tanUp * share.up)) +
+    halfDepth * 0.35
   return { position: add(lookAt, back, distance), lookAt }
 }
