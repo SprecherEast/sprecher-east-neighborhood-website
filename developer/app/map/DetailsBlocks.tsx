@@ -76,7 +76,7 @@ export function GlanceRows({
 /** The stat tiles: a number and its word; a click jumps to the section it counts; a warning count is tinted. */
 export function StatTiles({ stats }: { stats: Stat[] }) {
   return (
-    <ul className="grid grid-cols-[repeat(auto-fit,minmax(5.5rem,1fr))] gap-2">
+    <ul className="grid grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] gap-2">
       {stats.map((stat) => {
         const look = cn(
           'flex h-auto w-full flex-col items-center gap-0 rounded-xl border px-2 py-2 text-center',
@@ -92,7 +92,9 @@ export function StatTiles({ stats }: { stats: Stat[] }) {
             >
               {stat.value}
             </span>
-            <span className="text-xs text-muted-foreground">{stat.label}</span>
+            <span className="text-xs text-muted-foreground">
+              {stat.value === 1 ? stat.label.replace(/s$/, '') : stat.label}
+            </span>
           </>
         )
         return (

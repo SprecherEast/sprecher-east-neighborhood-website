@@ -62,7 +62,8 @@ export function useCamera(input: CameraInput) {
       if (!v.nodes.some((n) => n.id === what.id)) return
       // the part with its direct neighbours, or alone when it has none on screen
       const around = f && f.nodes.has(what.id) ? f.nodes : new Set([what.id])
-      g.fit(ms, free, (n) => around.has(n.id), true)
+      // a part is framed close up; a picked hub with what it opened, at the overview's zoom
+      g.fit(ms, free, (n) => around.has(n.id), what.id.startsWith('p'))
     },
     [graph, ms],
   )

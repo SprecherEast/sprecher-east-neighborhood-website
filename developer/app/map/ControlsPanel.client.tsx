@@ -51,6 +51,7 @@ export function ControlsPanel({ m, legendInPanel }: { m: MapState; legendInPanel
       container={m.root}
       onClose={() => m.setLeftOpen(false)}
       autoReduce={crowded}
+      reduceKey={m.selectedId ?? ''}
       startReduced={!m.desktop}
       reserveBottom={m.desktop ? FOOTER_ROOM : undefined}
       className={m.desktop ? undefined : 'max-h-[62%]'}

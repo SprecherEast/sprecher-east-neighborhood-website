@@ -1,7 +1,7 @@
 'use client'
 
 import { Crosshair, GitBranch, Minimize2, Route as RouteIcon, SquareCode } from 'lucide-react'
-import React, { useMemo } from 'react'
+import React, { useEffect, useMemo, useRef } from 'react'
 
 import { Badge } from '@/platform/ui/Badge'
 import { Button } from '@/platform/ui/Button'
@@ -46,6 +46,12 @@ function useShown(m: MapState) {
  */
 export function DetailsSheet({ m, legend }: { m: MapState; legend: boolean }) {
   const shown = useShown(m)
+  // a new pick starts at the top of the details, not where the last one was scrolled to
+  const top = useRef<HTMLDivElement>(null)
+  const pickedId = m.selectedId
+  useEffect(() => {
+    top.current?.closest('.overflow-y-auto')?.scrollTo?.({ top: 0 })
+  }, [pickedId])
   if (!shown) return null
   const { model, selected, picked } = m
   const repo = model.graph.repository
@@ -89,7 +95,7 @@ export function DetailsSheet({ m, legend }: { m: MapState; legend: boolean }) {
       reserveBottom="2.75rem"
       className={m.desktop ? undefined : 'bottom-10 max-h-[46%]'}
     >
-      <div className="flex flex-col gap-5 px-4 pt-3 pb-4">
+      <div ref={top} className="flex flex-col gap-5 px-4 pt-3 pb-4">
         <header className="flex flex-col gap-2.5">
           <ul className="flex flex-wrap gap-1.5">
             {shown.d.chips.map((text, i) => (

@@ -8,7 +8,7 @@ import { Field } from '@/platform/ui/Field.client'
 
 import { Breadcrumb } from './Breadcrumb'
 import { BREADCRUMB_FLOATS } from './panelFrame'
-import { kindOf } from './kinds'
+import { kindOf, typeTag } from './kinds'
 import { KeyHint } from './KeyHint'
 import { KindSwatch } from './Swatches'
 import type { MapState } from './useMapState'
@@ -16,24 +16,6 @@ import { COARSE_TARGET } from './touch'
 
 /** The most results listed; the list scrolls past the first few. */
 const RESULT_LIMIT = 30
-
-/** The short tag on the right of a result: what kind of part it is, in a word. */
-const TAGS: Record<string, string> = {
-  collection: 'table',
-  global: 'table',
-  endpoint: 'endpoint',
-  screen: 'screen',
-  'shared-component': 'component',
-  'business-rule': 'rule',
-  'process-doc': 'process',
-  'ci-workflow': 'workflow',
-  'mcp-tool': 'AI tool',
-  'scheduled-task': 'task',
-  'platform-area': 'area',
-  'page-cluster': 'pages',
-  subagent: 'agent',
-}
-export const resultTag = (type: string) => TAGS[type] ?? type.replace(/-/g, ' ')
 
 /** A number with its word, in the singular for one. */
 const count = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
@@ -61,10 +43,8 @@ export function SearchBlock({ m }: { m: MapState }) {
         {[
           count(model.nodes.length, 'part'),
           count(m.clusters.list.length, 'area'),
-          count(
-            m.layerCounts.size ? [...m.layerCounts.values()].reduce((a, b) => a + b, 0) : 0,
-            'link',
-          ),
+          // relationships, not the folder tree: the same count as the root's details
+          count(model.edges.filter((e) => e.type !== 'contains').length, 'link'),
           count(
             model.nodes.filter((n) => n.type === 'collection' || n.type === 'global').length,
             'table',
@@ -144,7 +124,7 @@ export function SearchBlock({ m }: { m: MapState }) {
                   </span>
                 </span>
                 <span className="shrink-0 text-[0.6875rem] font-semibold tracking-wider text-muted-foreground uppercase">
-                  {resultTag(node.type)}
+                  {typeTag(node.type)}
                 </span>
               </li>
             )

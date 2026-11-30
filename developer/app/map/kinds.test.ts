@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { KINDS, kindByKey, kindOf } from './kinds'
+import { KINDS, kindByKey, kindOf, typeTag } from './kinds'
 
 describe('kinds', () => {
   it('gives every kind a colour no other kind has', () => {
@@ -22,5 +22,14 @@ describe('kinds', () => {
   it('calls a type it has never heard of "Other"', () => {
     expect(kindOf('brand-new').key).toBe('other')
     expect(kindByKey('nonsense').key).toBe('other')
+  })
+})
+
+describe('typeTag', () => {
+  it('calls a node type by one word, the same in search and in the details', () => {
+    expect(typeTag('collection')).toBe('table')
+    expect(typeTag('global')).toBe('table')
+    expect(typeTag('shared-component')).toBe('component')
+    expect(typeTag('process-doc')).toBe('process')
   })
 })

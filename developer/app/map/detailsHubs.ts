@@ -51,7 +51,8 @@ const topParts = (
 /** The root: the map's size, its domains and the most connected parts. */
 export function rootDetails(model: MapModel, clusters: Clusters, tree: Hierarchy): HubDetails {
   const count = (types: string[]) => model.nodes.filter((n) => types.includes(n.type)).length
-  const all = model.nodes.map((_, i) => i)
+  const areas = new Set(tree.areaPart.values())
+  const all = model.nodes.map((_, i) => i).filter((i) => !areas.has(i))
   return {
     chips: ['Knowledge map'],
     title: tree.rootLabel,

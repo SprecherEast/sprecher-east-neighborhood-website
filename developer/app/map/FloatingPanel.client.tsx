@@ -27,6 +27,8 @@ export type FloatingPanelProps = {
   container: React.RefObject<HTMLElement | null>
   /** True when something else needs the room: a phone's controls sheet shrinks to its title bar while details show */
   autoReduce?: boolean
+  /** While `autoReduce` holds, a change of this key reduces the panel again (each new pick on a phone) */
+  reduceKey?: string
   /** Starts reduced to its title bar, where open it would hide too much of the map; read once, on arrival */
   startReduced?: boolean
   /** Shown under the title bar even when the panel is reduced: what is needed at once, like the search */
@@ -73,9 +75,10 @@ export function FloatingPanel(props: FloatingPanelProps) {
     if (props.startReduced) setReduced(true)
   }, [props.startReduced])
 
+  // reduced when something else needs the room, and again each time what needs it changes (a new pick)
   useEffect(() => {
     if (props.autoReduce) setReduced(true)
-  }, [props.autoReduce])
+  }, [props.autoReduce, props.reduceKey])
 
   // A window made smaller keeps the panel in reach
   useEffect(() => {

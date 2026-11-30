@@ -75,6 +75,8 @@ function branchOf(model: MapModel, node: number, key: string): string {
 
 function labelOf(model: MapModel, key: string): string {
   if (key === OTHER_CLUSTER) return 'Other parts'
+  // the site's own node is the map's root: the area of parts that hang straight off it is the site-wide one
+  if (key.startsWith('site:')) return 'Site-wide'
   const own = model.index.get(key)
   return areaName(own === undefined ? key.replace(/^[a-z-]+:/, '') : model.nodes[own].name)
 }

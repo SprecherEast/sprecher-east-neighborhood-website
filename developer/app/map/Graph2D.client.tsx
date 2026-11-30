@@ -26,7 +26,7 @@ type Methods = ForceGraphMethods<ViewNode, ViewLink>
 
 /** How close the camera comes to a part in focus, to the whole map, and how far out it may go. */
 const FOCUS_ZOOM = 2.6
-const OVERVIEW_ZOOM = 1.8
+const OVERVIEW_ZOOM = 1.3
 const MIN_ZOOM = 0.15
 const EMPTY = { nodes: [], links: [] }
 

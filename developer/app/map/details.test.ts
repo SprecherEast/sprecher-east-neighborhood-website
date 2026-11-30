@@ -109,6 +109,8 @@ describe('the hubs’ details', () => {
     expect(d.stats.find((s) => s.label === 'tables')?.value).toBe(3)
     expect(d.hubs.items.map((h) => h.name)).toEqual(['Site features', 'Libraries and jobs'])
     expect(d.parts.items[0].count).toBeGreaterThan(0)
+    // the areas' own parts are the areas, listed with their domains, not among the parts
+    expect(d.parts.items.map((p) => p.name)).not.toContain('Events')
   })
 
   it('gives a domain its areas and the other domains it is joined to', () => {

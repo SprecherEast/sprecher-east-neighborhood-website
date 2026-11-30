@@ -35,6 +35,16 @@ describe('buildClusters', () => {
     expect(buildClusters(buildModel(graph)).byKey.get('module:news')?.label).toBe('SEO')
   })
 
+  it('calls the area of the site’s own parts "Site-wide", so it is never named like the root', () => {
+    const graph = {
+      ...FIXTURE_GRAPH,
+      nodes: FIXTURE_GRAPH.nodes.map((n) =>
+        n.id === 'screen:/lonely' ? { ...n, module: 'site:s' } : n,
+      ),
+    }
+    expect(buildClusters(buildModel(graph)).byKey.get('site:s')?.label).toBe('Site-wide')
+  })
+
   it('keeps an acronym in capitals and a name already written with capitals as it is', () => {
     expect(areaName('seo')).toBe('SEO')
     expect(areaName('ui helpers')).toBe('UI helpers')

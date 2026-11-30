@@ -1,6 +1,6 @@
 import type { Clusters } from './clusters'
 import type { Hierarchy } from './domains'
-import { kindOf } from './kinds'
+import { kindOf, typeTag } from './kinds'
 import { fieldTarget } from './links'
 import type { MapModel } from './model'
 import { revealKind } from './reveal'
@@ -177,7 +177,7 @@ export function partDetails(
   ].filter((s) => s.value > 0)
   return {
     chips: [
-      node.type.replace(/-/g, ' '),
+      typeTag(node.type),
       tree.domains.find((d) => d.key === tree.domainOf.get(cluster))?.label ?? '',
     ].filter(Boolean),
     title: node.name,

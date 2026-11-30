@@ -68,3 +68,21 @@ export function kindByKey(key: string): Kind {
 export function kindColour(kind: Kind, palette: Palette): string {
   return kind.token === 'muted-foreground' ? palette.muted : palette.tokens[kind.token]
 }
+
+/** What a node type is called in a word, the same in the search results and the details' chip. */
+const TAGS: Record<string, string> = {
+  collection: 'table',
+  global: 'table',
+  endpoint: 'endpoint',
+  screen: 'screen',
+  'shared-component': 'component',
+  'business-rule': 'rule',
+  'process-doc': 'process',
+  'ci-workflow': 'workflow',
+  'mcp-tool': 'AI tool',
+  'scheduled-task': 'task',
+  'platform-area': 'area',
+  'page-cluster': 'pages',
+  subagent: 'agent',
+}
+export const typeTag = (type: string) => TAGS[type] ?? type.replace(/-/g, ' ')
