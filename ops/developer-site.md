@@ -158,3 +158,5 @@ gate's `developer` output, `plan-preview.sh`). The build sets `DEVELOPER_BASE_PA
 links and assets start with that folder (`developer/next.config.mjs`), and the preview comment links the system map at
 `/developer-preview/map/index.html`. It is the preview app's own static files: no second server, no extra certificate.
 The published developer site sets no base path.
+
+The release is made from `git archive`, so it has no `.git`. The map's scan lists files with git, so `ops/build-release.sh` writes `.release-files` (the committed files of the commit being built) into the release before the developer pages are built and removes it after; the scanner reads that list when there is no `.git` (`scripts/knowledge-structure/cli.mjs`, #1463). The production deploy and a preview build take the same path.
