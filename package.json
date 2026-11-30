@@ -118,6 +118,9 @@
     },
     "@storybook/react-vite": {
       "@joshwooding/vite-plugin-react-docgen-typescript": "^0.9.1"
+    },
+    "three-render-objects": {
+      "@tweenjs/tween.js": "^25.0.0"
     }
   },
   "devDependencies": {

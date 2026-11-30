@@ -21,7 +21,8 @@ const unit = (a: Point) => {
  * (`direction`, from what it looks at toward the camera): the nodes are measured across, up and in depth as the
  * camera sees them, it looks at their middle, and it stands just far enough that they fill at most `share` of the
  * view across and up (less than 1 keeps room for names and covered edges), for a vertical field of view `fovDeg`
- * and `aspect` (width over height). Null with nothing to show.
+ * and `aspect` (width over height). `shift` moves them off the middle of the view, up or down, to the middle of the
+ * room no sheet or bar covers: a share of half the view's height, positive downward. Null with nothing to show.
  */
 export function cameraFor(
   nodes: readonly { x?: number; y?: number; z?: number; radius: number }[],
@@ -29,6 +30,7 @@ export function cameraFor(
   fovDeg: number,
   aspect: number,
   share: { across: number; up: number },
+  shift = 0,
 ): { position: Point; lookAt: Point } | null {
   const placed = nodes.filter((n) => n.x !== undefined && n.y !== undefined)
   if (placed.length === 0) return null
@@ -46,7 +48,7 @@ export function cameraFor(
     })
   }
   const mid = [0, 1, 2].map((i) => (lo[i] + hi[i]) / 2)
-  const lookAt = add(add(add({ x: 0, y: 0, z: 0 }, across, mid[0]), up, mid[1]), back, mid[2])
+  const middle = add(add(add({ x: 0, y: 0, z: 0 }, across, mid[0]), up, mid[1]), back, mid[2])
   const tanUp = Math.tan((fovDeg * Math.PI) / 360)
   const halfAcross = (hi[0] - lo[0]) / 2
   const halfUp = (hi[1] - lo[1]) / 2
@@ -55,5 +57,7 @@ export function cameraFor(
   const distance =
     Math.max(halfAcross / (tanUp * aspect * share.across), halfUp / (tanUp * share.up)) +
     halfDepth * 0.35
+  // raising the camera and what it looks at together shows the nodes lower on screen, and the reverse
+  const lookAt = add(middle, up, shift * distance * tanUp)
   return { position: add(lookAt, back, distance), lookAt }
 }

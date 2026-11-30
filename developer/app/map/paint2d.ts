@@ -1,12 +1,6 @@
+import type { Rect } from './fitView'
 import type { Focus } from './focus'
 import { kindByKey, kindColour } from './kinds'
-import {
-  labelPriority,
-  labelRequired,
-  labelSpots,
-  placeLabels,
-  type LabelCandidate,
-} from './labelPlan'
 import { mixColours, withAlpha, type Palette } from './palette'
 import type { ViewNode } from './view'
 
@@ -17,6 +11,8 @@ export type Look = {
   areas: readonly string[]
   focus: Focus | null
   selected: string | null
+  /** The part of the drawing nothing floats over now, in CSS pixels from its top left: names stay inside it */
+  room?: () => Rect
 }
 
 /** A faded node keeps a tenth of its strength, so the shape of the map stays readable behind a focus. */
@@ -52,9 +48,12 @@ const circle = (ctx: CanvasRenderingContext2D, x: number, y: number, r: number) 
   ctx.arc(x, y, r, 0, Math.PI * 2)
 }
 
+/** A faded node is a dot no wider than this on screen, in CSS pixels, so a large area leaves no pale disc. */
+export const FADED_DOT_PX = 3.5
+
 /**
  * Draws one node: a soft glow, a glossy sphere lit from the upper left, and the marks of a cluster or a selection.
- * A faded one is a flat tint of its colour, so nothing grey is left behind a focus.
+ * A faded one is a small dot of its colour, so the shape of the map stays without blotches behind a focus.
  */
 export function drawNode(ctx: CanvasRenderingContext2D, node: ViewNode, k: number, look: Look) {
   const { palette, focus, selected } = look
@@ -63,8 +62,8 @@ export function drawNode(ctx: CanvasRenderingContext2D, node: ViewNode, k: numbe
   const r = node.radius
   const colour = nodeColour(node, look)
   if (focus && !focus.nodes.has(node.id)) {
-    ctx.fillStyle = withAlpha(colour, FADED)
-    circle(ctx, x, y, r)
+    ctx.fillStyle = withAlpha(colour, FADED * 2.5)
+    circle(ctx, x, y, Math.min(r, FADED_DOT_PX / k))
     ctx.fill()
     return
   }
@@ -102,7 +101,7 @@ export function drawNode(ctx: CanvasRenderingContext2D, node: ViewNode, k: numbe
 }
 
 /** The size of a name on screen, in CSS pixels, whatever the zoom. */
-export const FONT_PX = { cluster: 13, part: 11.5 }
+export const FONT_PX = { cluster: 13, part: 11.5, group: 11 }
 
 /** The text of a node's name: a cluster says how many parts it holds. */
 export const labelText = (node: ViewNode) =>
@@ -120,78 +119,6 @@ export function labelWidthPx(node: ViewNode, palette: Palette): number {
   if (!measurer) return labelText(node).length * size * 0.6 + size
   measurer.font = fontOf(node, size, palette)
   return measurer.measureText(labelText(node)).width + size
-}
-
-/**
- * Every name that matters, on a pill beside its node: below, above, right or left, else a little further out with
- * a leader line; never over another name or a lit node, and every required name shown (`labelPlan.ts`).
- */
-export function drawLabels(
-  ctx: CanvasRenderingContext2D,
-  nodes: readonly ViewNode[],
-  k: number,
-  look: Look,
-) {
-  const { palette, focus, selected } = look
-  const candidates: (LabelCandidate & { node: ViewNode; size: number })[] = []
-  const opened = nodes.some((n) => n.part >= 0)
-  const boxes: { id: string; x: number; y: number; w: number; h: number }[] = []
-  for (const node of nodes) {
-    if (node.x === undefined || node.y === undefined) continue
-    const r = node.radius
-    // faded nodes never keep a name away
-    if (!focus || focus.nodes.has(node.id))
-      boxes.push({ id: node.id, x: node.x - r, y: node.y - r, w: r * 2, h: r * 2 })
-    const priority = labelPriority(node, focus, selected, k)
-    if (priority === null) continue
-    const size = (node.part < 0 ? FONT_PX.cluster : FONT_PX.part) / k
-    ctx.font = fontOf(node, size, palette)
-    const w = ctx.measureText(labelText(node)).width + size
-    candidates.push({
-      id: node.id,
-      priority,
-      required: labelRequired(node, focus, selected, opened),
-      spots: labelSpots(node.x, node.y, r, w, size * 1.7, 3 / k),
-      node,
-      size,
-    })
-  }
-  // what is on screen, in graph units: the canvas through the inverse of the graph's transform
-  const t = ctx.getTransform()
-  const screen = {
-    x: -t.e / t.a,
-    y: -t.f / t.d,
-    w: ctx.canvas.width / t.a,
-    h: ctx.canvas.height / t.d,
-  }
-  const placed = placeLabels(candidates, boxes, screen)
-  ctx.textAlign = 'center'
-  ctx.textBaseline = 'middle'
-  for (const c of candidates) {
-    const spot = placed.get(c.id)
-    if (!spot) continue
-    const { node, size } = c
-    const x = node.x ?? 0
-    const y = node.y ?? 0
-    const cx = spot.x + spot.w / 2
-    const cy = spot.y + spot.h / 2
-    if (spot.leader) {
-      const angle = Math.atan2(cy - y, cx - x)
-      ctx.strokeStyle = withAlpha(palette.muted, 0.7)
-      ctx.lineWidth = 1 / k
-      ctx.beginPath()
-      ctx.moveTo(x + Math.cos(angle) * node.radius, y + Math.sin(angle) * node.radius)
-      ctx.lineTo(cx, cy)
-      ctx.stroke()
-    }
-    ctx.fillStyle = withAlpha(palette.card, 0.86)
-    ctx.beginPath()
-    ctx.roundRect(spot.x, spot.y, spot.w, spot.h, spot.h / 2)
-    ctx.fill()
-    ctx.font = fontOf(node, size, palette)
-    ctx.fillStyle = palette.foreground
-    ctx.fillText(labelText(node), cx, cy)
-  }
 }
 
 /**

@@ -69,7 +69,7 @@ describe('the system map page', () => {
     expect(screen.getByText(/2 areas shown/)).toBeTruthy()
     await user.click(screen.getByRole('button', { name: 'Show all' }))
     await user.click(screen.getByRole('button', { name: 'Show only News' }))
-    expect(screen.getByText(/1 areas shown/)).toBeTruthy()
+    expect(screen.getByText(/1 area shown of/)).toBeTruthy()
     expect(screen.getByRole('switch', { name: /Events/ }).getAttribute('aria-checked')).toBe(
       'false',
     )
@@ -166,6 +166,20 @@ describe('the system map page', () => {
       .closest('section') as HTMLElement
     expect(within(lines).getByText('Data model')).toBeTruthy()
     expect(within(lines).queryByText('Code dependencies')).toBeNull()
+  })
+
+  it('keeps the legend in view inside the details where it cannot dock along the bottom, as on a phone', async () => {
+    vi.stubGlobal('matchMedia', () => ({
+      matches: false,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }))
+    show()
+    await search(userEvent.setup(), 'venue')
+    const details = screen.getByRole('region', { name: 'Details' })
+    const legend = within(details).getByRole('group', { name: 'Legend' })
+    expect(within(legend).getByText('Content types')).toBeTruthy()
+    expect(within(legend).getByText('Data model')).toBeTruthy()
   })
 
   it('opens the help with every shortcut on the question mark key', async () => {

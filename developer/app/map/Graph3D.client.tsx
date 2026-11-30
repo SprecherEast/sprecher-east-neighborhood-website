@@ -22,8 +22,8 @@ import type { ViewLink, ViewNode } from './view'
 
 type Methods = ForceGraphMethods<ViewNode, ViewLink>
 
-/** Room kept around what the camera frames, in CSS pixels, with room for the names. */
-const FIT_PADDING = 56
+/** Room kept around what the camera frames, in CSS pixels, with room for the names: less on a narrow screen. */
+const fitPadding = (width: number) => Math.min(56, Math.max(20, width * 0.05))
 const EMPTY = { nodes: [], links: [] }
 
 /**
@@ -53,10 +53,13 @@ export default function Graph3D(props: GraphProps) {
     cancelAnimationFrame(frame.current)
     frame.current = requestAnimationFrame(() => {
       const camera = fg.current?.camera() as PerspectiveCamera | undefined
-      const { data: d, width, height } = latest.current
-      if (camera) declutter3d(d.nodes, camera, width, height)
+      const { data: d, width, height, look: l } = latest.current
+      if (camera) declutter3d(d.nodes, camera, width, height, l.room?.())
     })
   }, [])
+  // names are placed again once a camera flight lands; a pending one is dropped when the map goes away
+  const landing = useRef(0)
+  useEffect(() => () => window.clearTimeout(landing.current), [])
   useEffect(() => {
     const controls = fg.current?.controls() as EventDispatcher<{ change: object }> | undefined
     controls?.addEventListener('change', declutter)
@@ -96,8 +99,7 @@ export default function Graph3D(props: GraphProps) {
         const camera = g?.camera() as PerspectiveCamera | undefined
         const { data: d, width, height } = latest.current
         if (!g || !camera) return
-        // the covered top and bottom are kept clear on both sides, and a margin all round for the names
-        const covered = Math.max(free.y, height - free.y - free.h)
+        // the nodes fill the room nothing covers, with a margin all round for the names, and sit in its middle
         const target = (g.controls() as { target?: Vector3 }).target ?? new Vector3()
         const view = cameraFor(
           only ? d.nodes.filter(only) : d.nodes,
@@ -105,13 +107,15 @@ export default function Graph3D(props: GraphProps) {
           camera.fov,
           width / Math.max(1, height),
           {
-            across: Math.max(0.3, 1 - (2 * FIT_PADDING) / width),
-            up: Math.max(0.3, 1 - (2 * (FIT_PADDING + covered)) / height),
+            across: Math.max(0.3, 1 - (2 * fitPadding(width)) / width),
+            up: Math.max(0.2, (free.h - 2 * fitPadding(width)) / height),
           },
+          (free.y + free.h / 2 - height / 2) / (height / 2),
         )
         if (view) g.cameraPosition(view.position, view.lookAt, ms)
         // the camera's flight does not tell the controls: names are placed again once it lands
-        window.setTimeout(declutter, ms + 50)
+        window.clearTimeout(landing.current)
+        landing.current = window.setTimeout(declutter, ms + 50)
       },
       zoomBy: (factor, ms) => {
         const camera = fg.current?.camera()

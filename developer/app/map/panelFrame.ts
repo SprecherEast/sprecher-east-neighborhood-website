@@ -46,7 +46,7 @@ export function reservedSides(width: number, left: number, right: number) {
 }
 
 /** The legend docks along the bottom only where it gets at least this much width; otherwise it sits in the controls */
-export const DOCK_MIN_WIDTH = 560
+export const DOCK_MIN_WIDTH = 520
 
 /** Below this width the controls fold to their title bar while the details are open, so the map keeps its room */
 export const CROWDED_WIDTH = 1200

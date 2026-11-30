@@ -154,7 +154,16 @@ export function MapView(props: MapViewProps) {
     return () => window.clearTimeout(t)
   }, [drawing])
   const look = useMemo(
-    () => (palette ? { palette, areas, focus, selected: props.selectedId } : null),
+    () =>
+      palette
+        ? {
+            palette,
+            areas,
+            focus,
+            selected: props.selectedId,
+            room: () => freeRoomNow(box.current),
+          }
+        : null,
     [palette, areas, focus, props.selectedId],
   )
   const graphProps: GraphProps | null = look

@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest'
 
-import { labelPriority, labelRequired, labelSpots, PART_LABEL_ZOOM, placeLabels } from './labelPlan'
+import {
+  inset,
+  LABEL_EDGE,
+  labelPriority,
+  labelRequired,
+  labelSpots,
+  PART_LABEL_ZOOM,
+  placeLabels,
+} from './labelPlan'
 import type { ViewNode } from './view'
 
 const node = (id: string, part: number, size = 1): ViewNode => ({
@@ -23,6 +31,12 @@ describe('labelPriority', () => {
     const cluster = labelPriority(node('c:x', -1, 9), null, null, 1) ?? 0
     expect(selected).toBeGreaterThan(cluster)
     expect(cluster).toBeGreaterThan(neighbour)
+  })
+
+  it('names the hub of a group in an open area at any zoom, below the areas', () => {
+    const hub = labelPriority({ ...node('h', 4), hub: true }, null, null, 1) ?? 0
+    expect(hub).toBeGreaterThan(0)
+    expect(labelPriority(node('c:x', -1, 1), null, null, 1) ?? 0).toBeGreaterThan(hub)
   })
 
   it('never names a faded node, and names the parts of an open cluster only close up', () => {
@@ -96,6 +110,23 @@ describe('placeLabels', () => {
     expect(other.has('a')).toBe(false)
   })
 
+  it('lets a group’s name lie over nodes, but never over another name', () => {
+    const at = box(0, 0)
+    const over = placeLabels(
+      [{ id: 'g', priority: 1, required: false, overNodes: true, spots: spots(at) }],
+      [{ id: 'b', ...at }],
+    )
+    expect(over.has('g')).toBe(true)
+    const names = placeLabels(
+      [
+        { id: 'a', priority: 2, required: false, spots: spots(at) },
+        { id: 'g', priority: 1, required: false, overNodes: true, spots: spots(at) },
+      ],
+      [],
+    )
+    expect(names.has('g')).toBe(false)
+  })
+
   it('keeps a name on screen, moving it to a spot inside the edges', () => {
     const placed = placeLabels(
       [{ id: 'a', priority: 1, required: true, spots: spots(box(-8, 0), box(2, 0)) }],
@@ -111,5 +142,38 @@ describe('placeLabels', () => {
       [{ id: 'b', ...box(0, 0) }],
     )
     expect(placed.get('a')).toMatchObject({ x: 6 })
+  })
+
+  it('keeps a name on the side it had while that side stays free, so names do not jump between frames', () => {
+    const memory = new Map<string, number>()
+    const free = [{ id: 'a', priority: 1, required: false, spots: spots(box(0, 0), box(0, 20)) }]
+    // the first side is taken in one frame, so the name moves to the second
+    placeLabels(free, [{ id: 'b', ...box(0, 0) }], undefined, memory)
+    expect(memory.get('a')).toBe(1)
+    // the next frame the first side is free again: the name stays where it was
+    expect(placeLabels(free, [], undefined, memory).get('a')).toMatchObject({ y: 20 })
+  })
+
+  it('still brings a name back beside its node once a side there is free, rather than keeping a leader line', () => {
+    const memory = new Map([['a', 1]])
+    const near = { ...box(0, 0), leader: false }
+    const far = { ...box(0, 40), leader: true }
+    const placed = placeLabels(
+      [{ id: 'a', priority: 1, required: false, spots: [near, far] }],
+      [],
+      undefined,
+      memory,
+    )
+    expect(placed.get('a')).toMatchObject({ y: 0 })
+    expect(memory.get('a')).toBe(0)
+  })
+
+  it('keeps names a margin inside the edges of the screen', () => {
+    const placed = placeLabels(
+      [{ id: 'a', priority: 1, required: true, spots: spots(box(0, 95), box(0, 40)) }],
+      [],
+      inset({ x: 0, y: 0, w: 100, h: 100 }, LABEL_EDGE),
+    )
+    expect(placed.get('a')).toMatchObject({ y: 40 })
   })
 })

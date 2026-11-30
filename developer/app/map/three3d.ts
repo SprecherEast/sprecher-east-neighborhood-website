@@ -14,6 +14,9 @@ import { FADED, labelText, nodeColour, type Look } from './paint2d'
 import { mixColours, withAlpha, type Palette } from './palette'
 import type { ViewNode } from './view'
 
+/** The largest a faded node is drawn in 3D, in the graph's units. */
+export const FADED_RADIUS = 3
+
 const geometries = new Map<number, SphereGeometry>()
 const glowTextures = new Map<string, Texture>()
 
@@ -49,8 +52,9 @@ function glow(light: string): Texture {
 export type Parts = { body: MeshPhongMaterial; halo: Sprite; label?: Sprite; aspect: number }
 
 /**
- * A name on a pill, as a sprite that always faces the camera, keeps one size on screen whatever the distance
- * (`sizeAttenuation` off, sized by `declutter3d.ts`) and is drawn over the spheres, never hidden behind one.
+ * A name on a pill, as a sprite at its node's middle that always faces the camera, keeps one size on screen
+ * whatever the distance (`sizeAttenuation` off) and is never hidden behind a sphere; `declutter3d.ts` sizes it and
+ * moves it beside its sphere through its centre point.
  */
 function labelSprite(text: string, palette: Palette, strong: boolean) {
   const px = 44
@@ -81,7 +85,6 @@ function labelSprite(text: string, palette: Palette, strong: boolean) {
     }),
   )
   sprite.renderOrder = 10
-  sprite.center.set(0.5, 1.15)
   sprite.visible = false
   return { sprite, aspect: w / h }
 }
@@ -120,7 +123,7 @@ export type WithObject = ViewNode & { __threeObj?: Group }
 
 /**
  * Brings one node's 3D object up to date with the focus and the selection, without making it again: a faded node
- * keeps a tenth of its strength and loses its glow, the selected one glows brighter, and a node that should be
+ * keeps a tenth of its strength, shrinks and loses its glow, the selected one glows brighter, and a node that should be
  * named gets its name (made once, then shown or hidden by `declutter3d`).
  */
 export function restyleNode(node: ViewNode, object: Group, look: Look, crowded: boolean) {
@@ -128,12 +131,13 @@ export function restyleNode(node: ViewNode, object: Group, look: Look, crowded: 
   if (!parts) return
   const lit = !look.focus || look.focus.nodes.has(node.id)
   parts.body.opacity = lit ? 1 : FADED
+  // a faded node shrinks to a small sphere, so a large area leaves no pale ball behind the focus
+  object.children[0]?.scale.setScalar(lit ? 1 : Math.min(1, FADED_RADIUS / node.radius))
   parts.body.emissiveIntensity = node.id === look.selected ? 0.45 : 0.12
   parts.halo.visible = lit && (node.part < 0 || look.focus !== null)
   const named = labelPriority(node, look.focus, look.selected, 1)
   if (named !== null && !parts.label) {
     const made = labelSprite(labelText(node), look.palette, node.part < 0)
-    made.sprite.position.set(0, -(node.radius + 2), 0)
     object.add(made.sprite)
     parts.label = made.sprite
     parts.aspect = made.aspect

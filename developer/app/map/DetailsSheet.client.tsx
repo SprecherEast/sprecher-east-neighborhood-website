@@ -12,6 +12,7 @@ import type { DetailsContentProps } from './detailsShared'
 import { humanise } from './detailsShared'
 import { FloatingPanel } from './FloatingPanel.client'
 import { kindOf } from './kinds'
+import { Legends } from './Legends.client'
 import { connections } from './links'
 import { DETAILS_WIDTH, PANEL_GAP } from './panelFrame'
 import { KindSwatch } from './Swatches'
@@ -75,8 +76,11 @@ export function DetailsContent(props: DetailsContentProps) {
   )
 }
 
-/** The details panel: floating, draggable and resizable on a wide screen, a bottom sheet on a phone. */
-export function DetailsSheet({ m }: { m: MapState }) {
+/**
+ * The details panel: floating, draggable and resizable on a wide screen, a bottom sheet on a phone. Where the legend
+ * cannot dock along the bottom (`legend`), a short one stays in view at its foot, naming what is around the part.
+ */
+export function DetailsSheet({ m, legend }: { m: MapState; legend: boolean }) {
   const { model, selected, clusters } = m
   const key = clusters.clusterOf[selected]
   const area = clusters.byKey.get(key)?.label ?? ''
@@ -112,6 +116,11 @@ export function DetailsSheet({ m }: { m: MapState }) {
         }}
         onTrace={m.startTrace}
       />
+      {legend ? (
+        <div className="sticky bottom-0 border-t border-border/50 bg-card px-4 py-2">
+          <Legends model={model} styles={m.styles} vocabulary={m.vocabulary} layout="compact" />
+        </div>
+      ) : null}
     </FloatingPanel>
   )
 }

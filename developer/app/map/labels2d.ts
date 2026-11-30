@@ -1,0 +1,148 @@
+import { groupsOf, type GroupInfo } from './groups'
+import {
+  inset,
+  LABEL_EDGE,
+  labelPriority,
+  labelRequired,
+  labelSpots,
+  placeLabels,
+  type LabelCandidate,
+  type Spot,
+} from './labelPlan'
+import { FONT_PX, labelText, type Look } from './paint2d'
+import { withAlpha, type Palette } from './palette'
+import type { ViewNode } from './view'
+
+/** The side each name took in the last frame, so it keeps it while it stays free (`placeLabels`). */
+const sides = new Map<string, number>()
+
+/** A group's name outranks the areas around an open one, which give way to it. */
+const GROUP_PRIORITY = 7_000
+
+type Pill = {
+  text: string
+  font: string
+  size: number
+  spot: Spot
+  from?: { x: number; y: number; r: number }
+}
+
+const nodeFont = (node: ViewNode, size: number, palette: Palette) =>
+  `${node.part < 0 ? 600 : 500} ${size}px ${palette.font}`
+const groupFont = (size: number, palette: Palette) => `650 ${size}px ${palette.font}`
+const groupText = (g: GroupInfo) => `${g.text.toUpperCase()}  ${g.size}`
+
+/**
+ * The places tried for a group's name, `w` wide and `h` tall: above the group, below it, then further out, then
+ * across its middle.
+ */
+function groupSpots(g: GroupInfo, w: number, h: number, gap: number): Spot[] {
+  const at = (y: number) => ({ x: g.x - w / 2, y, w, h, leader: false })
+  const top = g.y - g.reach - gap - h
+  const bottom = g.y + g.reach + gap
+  return [at(top), at(bottom), at(top - h), at(bottom + h), at(g.y - h / 2)]
+}
+
+/**
+ * Every name that matters, on a pill beside its node: below, above, right or left, else a little further out with
+ * a leader line; never over another name or a lit node, every required name shown, and each keeps its side while
+ * it stays free (`labelPlan.ts`). In an open area with nothing in focus, each group is named over it, in capitals
+ * with its size, after its hub or its kind (`groups.ts`), the largest first where there is room, so a large area
+ * reads as a few named groups.
+ */
+export function drawLabels(
+  ctx: CanvasRenderingContext2D,
+  nodes: readonly ViewNode[],
+  k: number,
+  look: Look,
+) {
+  const { palette, focus, selected } = look
+  const candidates: (LabelCandidate & { make: (spot: Spot) => Pill })[] = []
+  const opened = nodes.some((n) => n.part >= 0)
+  const groups = focus ? [] : groupsOf(nodes)
+  const named = new Set(groups.map((g) => `${g.cluster}|${g.key}`))
+  const boxes: { id: string; x: number; y: number; w: number; h: number }[] = []
+  for (const node of nodes) {
+    if (node.x === undefined || node.y === undefined) continue
+    const r = node.radius
+    // faded nodes never keep a name away
+    if (!focus || focus.nodes.has(node.id))
+      boxes.push({ id: node.id, x: node.x - r, y: node.y - r, w: r * 2, h: r * 2 })
+    const priority = labelPriority(node, focus, selected, k)
+    // a hub's name is its group's, drawn over the group
+    if (priority === null || (node.hub && named.has(`${node.cluster}|${node.group}`))) continue
+    const size = (node.part < 0 ? FONT_PX.cluster : FONT_PX.part) / k
+    const font = nodeFont(node, size, palette)
+    ctx.font = font
+    const text = labelText(node)
+    const w = ctx.measureText(text).width + size
+    const from = { x: node.x, y: node.y, r }
+    candidates.push({
+      id: node.id,
+      priority,
+      required: labelRequired(node, focus, selected, opened),
+      spots: labelSpots(node.x, node.y, r, w, size * 1.7, 3 / k),
+      make: (spot) => ({ text, font, size, spot, from }),
+    })
+  }
+  for (const g of groups) {
+    const size = FONT_PX.group / k
+    const font = groupFont(size, palette)
+    ctx.font = font
+    const text = groupText(g)
+    const w = ctx.measureText(text).width + size * 1.4
+    candidates.push({
+      id: `group:${g.cluster}|${g.key}`,
+      priority: GROUP_PRIORITY + g.size,
+      // the largest groups are named first; one with no free room waits until the reader zooms in
+      required: false,
+      overNodes: true,
+      spots: groupSpots(g, w, size * 1.8, 4 / k),
+      make: (spot) => ({ text, font, size, spot }),
+    })
+  }
+  // where names may go, in graph units: the room nothing floats over (else the whole canvas), a margin in
+  const t = ctx.getTransform()
+  const ratio = ctx.canvas.width / Math.max(1, ctx.canvas.clientWidth || ctx.canvas.width)
+  const css = look.room?.() ?? {
+    x: 0,
+    y: 0,
+    w: ctx.canvas.width / ratio,
+    h: ctx.canvas.height / ratio,
+  }
+  const room = {
+    x: (css.x * ratio - t.e) / t.a,
+    y: (css.y * ratio - t.f) / t.d,
+    w: (css.w * ratio) / t.a,
+    h: (css.h * ratio) / t.d,
+  }
+  const placed = placeLabels(candidates, boxes, inset(room, LABEL_EDGE / k), sides)
+  for (const c of candidates) {
+    const spot = placed.get(c.id)
+    if (spot) drawPill(ctx, c.make(spot), k, palette)
+  }
+}
+
+function drawPill(ctx: CanvasRenderingContext2D, pill: Pill, k: number, palette: Palette) {
+  const { spot, from } = pill
+  const cx = spot.x + spot.w / 2
+  const cy = spot.y + spot.h / 2
+  if (spot.leader && from) {
+    const angle = Math.atan2(cy - from.y, cx - from.x)
+    ctx.strokeStyle = withAlpha(palette.muted, 0.7)
+    ctx.lineWidth = 1 / k
+    ctx.beginPath()
+    ctx.moveTo(from.x + Math.cos(angle) * from.r, from.y + Math.sin(angle) * from.r)
+    ctx.lineTo(cx, cy)
+    ctx.stroke()
+  }
+  ctx.fillStyle = withAlpha(palette.card, 0.86)
+  ctx.beginPath()
+  ctx.roundRect(spot.x, spot.y, spot.w, spot.h, spot.h / 2)
+  ctx.fill()
+  ctx.font = pill.font
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.fillStyle = palette.foreground
+  ctx.fillText(pill.text, cx, cy)
+}

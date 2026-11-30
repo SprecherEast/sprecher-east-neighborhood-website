@@ -105,8 +105,8 @@ export function useCamera(input: CameraInput) {
     const closedAll = open.size === 0 && before.current.size > 0
     before.current = open
     if (latest.current.focus && selectedId) return
-    if (added.length > 0) ask({ kind: 'cluster', key: added[added.length - 1] }, SPREAD_MS)
-    else if (closedAll) ask({ kind: 'all' }, SPREAD_MS)
+    // an opened area is framed with the areas around it, so none of them is left cut by an edge
+    if (added.length > 0 || closedAll) ask({ kind: 'all' }, SPREAD_MS)
   }, [open, selectedId, ask])
 
   /** The layout came to rest: make the last move again, exactly, unless the reader has taken over. */

@@ -9,22 +9,32 @@ export function cappedRatio(device: number | undefined): number {
 
 /**
  * Caps the pixel ratio the 2D graph library reads (`window.devicePixelRatio`, which it offers no setting for) while
- * the map is on screen. The property is replaceable by the CSSOM View standard; deleting the page's own value
- * restores the browser's. Returns the undo.
+ * the map is on screen, following the screen's own value as it changes (a window moved to another screen). The
+ * browser's own property is saved and put back exactly by the undo: in Chromium it is an accessor on the window
+ * itself, which deleting would lose for the rest of the visit. Returns the undo.
  */
 export function capWindowPixelRatio(win: Window): () => void {
-  const device = win.devicePixelRatio
-  if (cappedRatio(device) === device) return () => undefined
+  const own = Object.getOwnPropertyDescriptor(win, 'devicePixelRatio')
+  const device = (): number | undefined =>
+    own
+      ? own.get
+        ? (own.get.call(win) as number)
+        : (own.value as number)
+      : (Reflect.get(Object.getPrototypeOf(win) as object, 'devicePixelRatio', win) as number)
+  if (own && !own.configurable) return () => undefined
+  if (cappedRatio(device()) === device()) return () => undefined
   try {
     Object.defineProperty(win, 'devicePixelRatio', {
       configurable: true,
-      get: () => cappedRatio(device),
+      enumerable: own?.enumerable ?? true,
+      get: () => cappedRatio(device()),
     })
   } catch {
     // a browser that will not let it be replaced draws at its own ratio
     return () => undefined
   }
   return () => {
-    delete (win as { devicePixelRatio?: number }).devicePixelRatio
+    if (own) Object.defineProperty(win, 'devicePixelRatio', own)
+    else delete (win as { devicePixelRatio?: number }).devicePixelRatio
   }
 }

@@ -1,5 +1,6 @@
 import { forceCollide, forceX, forceY, forceZ } from 'd3-force-3d'
 
+import { packGroups } from './groups'
 import type { ViewLink, ViewNode } from './view'
 
 /** The part of a react-force-graph instance (2D or 3D) the forces are set on. */
@@ -35,24 +36,88 @@ function pullToward(node: Moving, c: Centre | undefined, pull: number) {
   if (node.vz !== undefined) node.vz += (c.z / c.n - (node.z ?? 0)) * pull
 }
 
+/** How far a group of parts reaches per square root of its size, and the room kept between two groups. */
+export const GROUP_SPREAD = 13
+export const GROUP_GAP = 34
+
+/** Where each group of each open area settles, from the middle of its area (`packGroups`), by `area|group`. */
+function groupPlaces(nodes: readonly Moving[]) {
+  const sizes = new Map<string, Map<string, number>>()
+  for (const node of nodes) {
+    if (node.part < 0) continue
+    const area = sizes.get(node.cluster) ?? new Map<string, number>()
+    sizes.set(node.cluster, area)
+    area.set(node.group, (area.get(node.group) ?? 0) + 1)
+  }
+  const out = new Map<string, { x: number; y: number }>()
+  for (const [cluster, groups] of sizes) {
+    const keys = [...groups.keys()]
+    const at = packGroups(
+      keys.map((key) => GROUP_SPREAD * Math.sqrt(groups.get(key) ?? 1)),
+      GROUP_GAP,
+    )
+    keys.forEach((key, i) => out.set(`${cluster}|${key}`, at[i]))
+  }
+  return out
+}
+
+/** Room kept between an open area's farthest part and a closed area beside it. */
+const KEEP_OUT_MARGIN = 24
+
+/** Moves every closed cluster that sits inside an open area (of two parts or more) out toward its edge. */
+function keepOut(nodes: readonly Moving[], areas: Map<string, Centre>, alpha: number) {
+  const reach = new Map<string, number>()
+  for (const node of nodes) {
+    const c = areas.get(node.cluster)
+    if (node.part < 0 || !c || c.n < 2 || node.x === undefined) continue
+    const d = Math.hypot(node.x - c.x / c.n, (node.y ?? 0) - c.y / c.n) + node.radius
+    reach.set(node.cluster, Math.max(reach.get(node.cluster) ?? 0, d))
+  }
+  for (const node of nodes) {
+    if (node.part >= 0 || node.x === undefined) continue
+    for (const [key, r] of reach) {
+      const c = areas.get(key) as Centre
+      const dx = node.x - c.x / c.n
+      const dy = (node.y ?? 0) - c.y / c.n
+      const d = Math.hypot(dx, dy) || 1
+      const room = r + node.radius + KEEP_OUT_MARGIN
+      if (d >= room) continue
+      node.vx = (node.vx ?? 0) + (dx / d) * (room - d) * alpha * 0.5
+      node.vy = (node.vy ?? 0) + (dy / d) * (room - d) * alpha * 0.5
+    }
+  }
+}
+
 /**
- * Pulls the parts of each open cluster toward the middle of that cluster, and harder toward the middle of their
- * branch in it, so an opened area stays together and a large one forms a few readable groups instead of mixing
- * into its neighbours. Closed clusters are single nodes and are left alone.
+ * Holds each open cluster together and sets its groups apart: every part is pulled toward its group's own place
+ * around the middle of its area (`packGroups`, worked out when the nodes change), and gently toward the middle of
+ * its group, so a large area forms a few groups with clear room between them instead of one mixed field. A closed
+ * cluster that strays into an open one is moved out of it (`keepOut`).
  */
 export function clusterForce(strength = 0.12) {
   let nodes: Moving[] = []
+  let places = new Map<string, { x: number; y: number }>()
   const force = (alpha: number) => {
     const areas = centres(nodes, (n) => n.cluster)
     const branches = centres(nodes, (n) => `${n.cluster}|${n.group}`)
     for (const node of nodes) {
       if (node.part < 0) continue
-      pullToward(node, areas.get(node.cluster), strength * alpha)
-      pullToward(node, branches.get(`${node.cluster}|${node.group}`), strength * 2.4 * alpha)
+      const key = `${node.cluster}|${node.group}`
+      const area = areas.get(node.cluster)
+      const place = places.get(key)
+      if (area && place && area.n > 1)
+        pullToward(
+          node,
+          { x: area.x + place.x * area.n, y: area.y + place.y * area.n, z: area.z, n: area.n },
+          strength * 4 * alpha,
+        )
+      pullToward(node, branches.get(key), strength * 2 * alpha)
     }
+    keepOut(nodes, areas, alpha)
   }
   force.initialize = (all: Moving[]) => {
     nodes = all
+    places = groupPlaces(all)
   }
   return force
 }
@@ -76,7 +141,12 @@ const radiusOf = (end: ViewLink['source']) => (typeof end === 'string' ? 8 : end
  */
 export function configureForces(host: ForceHost, dimensions: 2 | 3, aspect = 1) {
   const charge = host.d3Force('charge') as ChargeForce | undefined
-  charge?.strength((node) => -120 - node.radius * node.radius * 3).distanceMax(380)
+  // the parts of an open area push apart gently, so their groups, not the push, give the area its shape
+  charge
+    ?.strength((node) =>
+      node.part >= 0 ? -30 - node.radius * node.radius : -120 - node.radius * node.radius * 3,
+    )
+    .distanceMax(380)
   const link = host.d3Force('link') as LinkForce | undefined
   link
     ?.distance((l) => radiusOf(l.source) + radiusOf(l.target) + 40)
@@ -97,7 +167,11 @@ export function configureForces(host: ForceHost, dimensions: 2 | 3, aspect = 1) 
     ).iterations(2),
   )
   host.d3Force('cluster', clusterForce())
-  const shape = Math.min(2.5, Math.max(0.4, aspect))
+  // a flat layout takes the screen's shape; a 3D one, which the reader turns, only a little of it
+  const shape =
+    dimensions === 3
+      ? Math.min(1.3, Math.max(0.8, Math.sqrt(aspect)))
+      : Math.min(2.5, Math.max(0.4, aspect))
   const stretch = shape ** 1.5
   host.d3Force('x', forceX<ViewNode>(0).strength(0.1 * stretch))
   host.d3Force('y', forceY<ViewNode>(0).strength(0.1 / stretch))

@@ -115,7 +115,7 @@ export function SystemMap({ graph, builtAt, rebuildCommand }: SystemMapProps) {
         />
       ) : null}
 
-      {node && m.detailsOpen && rootWidth > 0 ? <DetailsSheet m={m} /> : null}
+      {node && m.detailsOpen && rootWidth > 0 ? <DetailsSheet m={m} legend={!docked} /> : null}
 
       {m.status ? (
         <p

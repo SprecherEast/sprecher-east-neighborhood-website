@@ -56,17 +56,19 @@ export function buildClusters(model: MapModel): Clusters {
 }
 
 /**
- * The branch of the area's tree `node` sits on: the child of the area's own node on the way up. A part that is
- * itself such a child, or sits outside the tree, joins the others of its kind instead, so an area of many loose
- * parts (a hundred components, say) still forms a few groups.
+ * The branch of the area's tree `node` sits on: the child of the area's own node on the way up, which heads the
+ * group (its hub). A part that is such a child with nothing under it, or sits outside the tree, joins the others
+ * of its kind instead, so an area of many loose parts (a hundred components, say) still forms a few groups.
  */
 function branchOf(model: MapModel, node: number, key: string): string {
   const area = model.index.get(key)
   if (node === area) return key
   const byKind = `${key}|kind:${kindOf(model.nodes[node].type).key}`
   if (area === undefined) return byKind
-  for (let at = model.parent[node]; at >= 0; at = model.parent[at]) {
-    if (model.parent[at] === area) return model.nodes[at].id
+  for (let at = node; at >= 0; at = model.parent[at]) {
+    // a branch that holds parts heads its own group; a loose part joins the others of its kind
+    if (model.parent[at] === area)
+      return at !== node || model.children[node].length > 0 ? model.nodes[at].id : byKind
   }
   return byKind
 }
@@ -74,7 +76,20 @@ function branchOf(model: MapModel, node: number, key: string): string {
 function labelOf(model: MapModel, key: string): string {
   if (key === OTHER_CLUSTER) return 'Other parts'
   const own = model.index.get(key)
-  const name = own === undefined ? key.replace(/^[a-z-]+:/, '') : model.nodes[own].name
-  // the scanner names a few areas after their folder, in lower case: they read as names beside the others
-  return name.charAt(0).toUpperCase() + name.slice(1)
+  return areaName(own === undefined ? key.replace(/^[a-z-]+:/, '') : model.nodes[own].name)
+}
+
+/** Words that are read letter by letter, and so are written in capitals in a name. */
+const ACRONYMS = new Set(['ai', 'api', 'ci', 'cms', 'css', 'html', 'mcp', 'seo', 'ui', 'url'])
+
+/**
+ * An area's name as a name: the scanner names a few areas after their folder, in lower case, so those get a
+ * capital first letter and their acronyms in capitals; a name already written with capitals is kept as it is.
+ */
+export function areaName(name: string): string {
+  if (name !== name.toLowerCase()) return name
+  const words = name.split(' ').map((w) => (ACRONYMS.has(w) ? w.toUpperCase() : w))
+  const first = words[0] ?? ''
+  words[0] = first.charAt(0).toUpperCase() + first.slice(1)
+  return words.join(' ')
 }

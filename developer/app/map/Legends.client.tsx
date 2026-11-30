@@ -19,8 +19,11 @@ export type LegendsProps = {
   styles: Styles
   /** What is in scope now (the focus, the open areas, or the overview): the legend names only these */
   vocabulary: Vocabulary
-  /** Side by side, for the dock along the bottom; stacked in the narrow controls panel */
-  layout: 'row' | 'stacked'
+  /**
+   * Side by side, for the dock along the bottom; stacked in the narrow controls panel; one short list with no
+   * headings, kept in view at the foot of the details where the legend cannot dock
+   */
+  layout: 'row' | 'stacked' | 'compact'
 }
 
 const SCOPE_NOTE: Record<Vocabulary['scope'], string> = {
@@ -33,6 +36,26 @@ const SCOPE_NOTE: Record<Vocabulary['scope'], string> = {
 export function Legends({ model, styles, vocabulary, layout }: LegendsProps) {
   const layers = model.graph.layers.filter((layer) => vocabulary.layers.has(layer.key))
   const kinds = KINDS.filter((kind) => vocabulary.kinds.has(kind.key))
+  if (layout === 'compact')
+    return (
+      <ul role="group" aria-label="Legend" className="flex flex-wrap gap-x-4 gap-y-1">
+        {kinds.map((kind) => (
+          <li key={kind.key} className={CHIP}>
+            <KindSwatch token={kind.token} />
+            <span className="truncate">{kind.label}</span>
+          </li>
+        ))}
+        {layers.map((layer) => (
+          <li key={layer.key} className={CHIP} title={layer.what}>
+            <StripeSwatch
+              dash={styles.layers[layer.key].dash}
+              token={styles.layers[layer.key].token}
+            />
+            <span className="truncate">{layer.label}</span>
+          </li>
+        ))}
+      </ul>
+    )
   return (
     <div className="flex flex-col gap-3">
       <div className={cn('flex gap-x-8 gap-y-4', layout === 'row' ? 'flex-row' : 'flex-col')}>

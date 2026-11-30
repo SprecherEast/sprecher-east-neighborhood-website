@@ -6,7 +6,8 @@ export const PART_LABEL_ZOOM = 2.4
 
 /**
  * How much a node's name matters, or null when it is not named: the selected part most, then the closed clusters
- * (largest first), then the neighbours of the part in focus, then, close up, the parts of an open cluster. Faded
+ * (largest first), then the hubs that head the groups of an open cluster, then the neighbours of the part in
+ * focus, then, close up, the other parts of an open cluster. Faded
  * nodes are never named, so names never pile up behind a focus.
  */
 export function labelPriority(
@@ -19,6 +20,8 @@ export function labelPriority(
   if (focus && !focus.nodes.has(node.id)) return null
   if (node.part < 0) return 5_000 + node.size
   if (focus) return 1_000 + node.radius
+  // a group's hub names its group
+  if (node.hub) return 3_000 + node.radius
   return zoom >= PART_LABEL_ZOOM ? 100 + node.radius : null
 }
 
@@ -62,11 +65,29 @@ export function labelSpots(
   return [...ring(gap, false), ...ring(gap + h * 1.6, true), ...ring(gap + h * 3.2, true)]
 }
 
-export type LabelCandidate = { id: string; priority: number; required: boolean; spots: Spot[] }
+export type LabelCandidate = {
+  id: string
+  priority: number
+  required: boolean
+  spots: Spot[]
+  /** A name that may lie over nodes (a group's, over its own parts), though never over another name */
+  overNodes?: boolean
+}
 
 const overlapArea = (a: Box, b: Box) =>
   Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) *
   Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y))
+
+/** Room kept between a name and the edge of the drawing, in CSS pixels, so a name never touches a sheet or a bar. */
+export const LABEL_EDGE = 8
+
+/** `box` shrunk by `d` on every side. */
+export const inset = (box: Box, d: number): Box => ({
+  x: box.x + d,
+  y: box.y + d,
+  w: Math.max(0, box.w - 2 * d),
+  h: Math.max(0, box.h - 2 * d),
+})
 
 /** How much of `box` lies outside `bounds`. */
 const outside = (box: Box, bounds: Box | undefined) =>
@@ -75,32 +96,42 @@ const outside = (box: Box, bounds: Box | undefined) =>
 /**
  * Where each name goes: the most important first, at the first of its spots that covers no name already placed,
  * no other node and stays on screen (`bounds`). A required name with no free spot takes the one that covers
- * least; an optional one is left out rather than drawn over another.
+ * least; an optional one is left out rather than drawn over another. With a `memory` (the spot each name took
+ * last time), a name keeps its side while that side stays free, unless it had a leader line and a spot beside its
+ * node is free now, so names do not jump between frames.
  */
 export function placeLabels(
   candidates: readonly LabelCandidate[],
   nodes: readonly (Box & { id: string })[],
   bounds?: Box,
+  memory?: Map<string, number>,
 ): Map<string, Spot> {
   const placed: Box[] = []
   const out = new Map<string, Spot>()
   for (const c of [...candidates].sort((a, b) => b.priority - a.priority)) {
-    let best: Spot | null = null
+    const cost = (spot: Spot) =>
+      outside(spot, bounds) * 40 +
+      placed.reduce((sum, box) => sum + overlapArea(box, spot), 0) +
+      (c.overNodes
+        ? 0
+        : nodes.reduce((sum, n) => sum + (n.id === c.id ? 0 : overlapArea(n, spot)), 0))
+    let best = -1
     let least = Infinity
-    for (const spot of c.spots) {
-      const covered =
-        outside(spot, bounds) * 4 +
-        placed.reduce((sum, box) => sum + overlapArea(box, spot), 0) +
-        nodes.reduce((sum, n) => sum + (n.id === c.id ? 0 : overlapArea(n, spot)), 0)
-      if (covered < least) {
-        least = covered
-        best = spot
-      }
-      if (covered === 0) break
+    for (let i = 0; i < c.spots.length && least > 0; i++) {
+      const covered = cost(c.spots[i])
+      if (covered < least) [least, best] = [covered, i]
     }
-    if (!best || (least > 0 && !c.required)) continue
-    placed.push(best)
-    out.set(c.id, best)
+    const last = memory?.get(c.id)
+    const kept = last === undefined ? undefined : c.spots[last]
+    if (kept && least === 0 && (!kept.leader || c.spots[best].leader) && cost(kept) === 0)
+      best = last as number
+    if (best < 0 || (least > 0 && !c.required)) {
+      memory?.delete(c.id)
+      continue
+    }
+    memory?.set(c.id, best)
+    placed.push(c.spots[best])
+    out.set(c.id, c.spots[best])
   }
   return out
 }

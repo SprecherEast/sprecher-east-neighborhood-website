@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { clusterForce, configureForces } from './forces'
+import { clusterForce, configureForces, GROUP_GAP, GROUP_SPREAD } from './forces'
 import type { ViewNode } from './view'
 
 const node = (id: string, cluster: string, part: number, x: number, y: number, group = cluster) =>
@@ -33,22 +33,50 @@ describe('clusterForce', () => {
     expect(b.vx).toBeLessThan(0)
   })
 
-  it('pulls the parts of one branch together harder than toward the whole area', () => {
-    const a = node('a', 'k', 1, -10, 0, 'g1')
-    const b = node('b', 'k', 2, -8, 0, 'g1')
-    const c = node('c', 'k', 3, 30, 0, 'g2')
-    const d = node('d', 'k', 4, 32, 0, 'g2')
-    const force = clusterForce(0.5)
-    force.initialize([a, b, c, d])
-    force(1)
-    // a is pulled toward b (its branch) a little, and toward the area's middle (11) a little more
-    expect(a.vx).toBeGreaterThan(0)
-    expect(Math.abs(c.vx)).toBeGreaterThan(0)
+  it('sets the groups of an open area apart, so they read as groups rather than one mixed field', () => {
+    // two groups of four, starting mixed together
+    const parts = Array.from({ length: 8 }, (_, i) =>
+      node(`n${i}`, 'k', i, i * 2, i % 3, i % 2 ? 'g1' : 'g2'),
+    )
+    const force = clusterForce()
+    force.initialize(parts)
+    for (let step = 0; step < 300; step++) {
+      force(1)
+      for (const p of parts) {
+        p.x = (p.x ?? 0) + p.vx
+        p.y = (p.y ?? 0) + p.vy
+        p.vx *= 0.6
+        p.vy *= 0.6
+      }
+    }
+    const middle = (g: string) => {
+      const ps = parts.filter((p) => p.group === g)
+      return {
+        x: ps.reduce((s, p) => s + (p.x ?? 0), 0) / ps.length,
+        y: ps.reduce((s, p) => s + (p.y ?? 0), 0) / ps.length,
+      }
+    }
+    const [a, b] = [middle('g1'), middle('g2')]
+    expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(2 * GROUP_SPREAD * 2 + GROUP_GAP - 1)
   })
 
-  it('leaves closed clusters and a lone part where they are', () => {
+  it('moves a closed area out of an open one, so the groups keep their room', () => {
+    const parts = [node('a', 'k', 1, -40, 0), node('b', 'k', 2, 40, 0)]
+    const inside = node('c:j', 'j', -1, 10, 0)
+    const force = clusterForce()
+    force.initialize([...parts, inside])
+    force(1)
+    expect(inside.vx).toBeGreaterThan(0)
+    const outside = node('c:m', 'm', -1, 400, 0)
+    force.initialize([...parts, outside])
+    force(1)
+    expect(outside.vx).toBe(0)
+  })
+
+  it('leaves a closed cluster outside every open one, and a lone part, where they are', () => {
     const closed = node('c', 'k', -1, 50, 50)
     const lone = node('d', 'j', 3, -50, 0)
+    // a lone part is an open area of one: nothing is kept out of it
     const force = clusterForce(0.5)
     force.initialize([closed, lone])
     force(1)
@@ -95,5 +123,26 @@ describe('configureForces', () => {
     )
     const pull = (axis: string) => forces.get(axis)?.strength()({}) ?? 0
     expect(pull('x')).toBeGreaterThan(pull('y'))
+  })
+
+  it('shapes the 3D layout to the screen only a little, since the reader turns it', () => {
+    const ratio = (dimensions: 2 | 3) => {
+      const forces = new Map<string, { strength: () => (node: object) => number }>()
+      configureForces(
+        {
+          d3Force: (name: string, ...force: unknown[]) => {
+            if (force.length > 0)
+              forces.set(name, force[0] as { strength: () => (node: object) => number })
+            return undefined
+          },
+        },
+        dimensions,
+        2,
+      )
+      const pull = (axis: string) => forces.get(axis)?.strength()({}) ?? 0
+      return pull('x') / pull('y')
+    }
+    expect(ratio(3)).toBeGreaterThan(1)
+    expect(ratio(3)).toBeLessThan(ratio(2))
   })
 })

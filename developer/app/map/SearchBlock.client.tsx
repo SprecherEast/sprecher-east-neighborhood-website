@@ -19,6 +19,9 @@ import { COARSE_TARGET } from './touch'
 /** Results shown as the reader types: enough to choose from without scrolling a phone's sheet. */
 const RESULT_LIMIT = 8
 
+/** A number with its word, in the singular for one. */
+const count = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
+
 /**
  * What the controls always show, even reduced: the counts, the search with its results as the reader types (Enter
  * picks the first), and on a phone where the reader is. Picking a result opens its area and flies to it.
@@ -34,8 +37,9 @@ export function SearchBlock({ m }: { m: MapState }) {
   return (
     <div className="flex flex-col gap-3">
       <p className="text-xs text-muted-foreground tabular-nums" aria-live="polite">
-        {areas} areas{parts > 0 ? ` and ${parts} parts` : ''} shown of {model.nodes.length} parts ·{' '}
-        {m.shown.links.length} lines
+        {count(areas, 'area')}
+        {parts > 0 ? ` and ${count(parts, 'part')}` : ''} shown of {model.nodes.length} parts ·{' '}
+        {count(m.shown.links.length, 'line')}
       </p>
       <div className="relative">
         <Field label="Find a part" hideLabel>

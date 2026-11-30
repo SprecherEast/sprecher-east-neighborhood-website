@@ -24,6 +24,17 @@ describe('cameraFor', () => {
     expect(55 / (d * Math.tan((40 * Math.PI) / 360))).toBeLessThanOrEqual(0.9)
   })
 
+  it('puts the nodes in the middle of the free room when a sheet covers one edge', () => {
+    // the free room's middle is half way down the lower half of the view
+    const view = cameraFor(nodes, { x: 0, y: 0, z: 1 }, 40, 1, { across: 0.9, up: 0.5 }, 0.5)
+    const at = view?.position ?? { x: 0, y: 0, z: 1 }
+    const look = view?.lookAt ?? { x: 0, y: 0, z: 0 }
+    // the camera still looks straight ahead, raised, so the nodes' middle (the origin) shows below the centre
+    expect(look.y).toBeCloseTo(at.y)
+    const tan = Math.tan((40 * Math.PI) / 360)
+    expect((0 - at.y) / (at.z * tan)).toBeCloseTo(-0.5)
+  })
+
   it('gives up with nothing to show', () => {
     expect(cameraFor([], { x: 0, y: 0, z: 1 }, 40, 1, { across: 1, up: 1 })).toBeNull()
   })

@@ -12,6 +12,8 @@ export type ViewNode = {
   group: string
   label: string
   kind: string
+  /** A part that heads its group in an open area (the branch the others hang from), so the group is named after it */
+  hub?: boolean
   /** The colour of the area it belongs to: a closed cluster is drawn in it, an open one's parts sit on a ground of it */
   tone: number
   /** Parts a closed cluster holds; 1 for a part */
@@ -92,6 +94,7 @@ export function buildView(model: MapModel, clusters: Clusters, input: ViewInput)
         part,
         cluster: cluster.key,
         group: clusters.groupOf[part],
+        hub: clusters.groupOf[part] === node.id && node.id !== cluster.key ? true : undefined,
         label: node.name,
         kind: kindOf(node.type).key,
         tone: cluster.tone,

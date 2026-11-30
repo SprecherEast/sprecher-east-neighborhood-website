@@ -24,6 +24,23 @@ const lines = (links: ReturnType<typeof buildView>['links']) =>
   links.map((l) => `${endId(l.source)}>${endId(l.target)}:${l.layer}:${l.count}`).sort()
 
 describe('buildView', () => {
+  it('marks the part that heads a group in an open area as its hub, never the area’s own part', () => {
+    const graph = {
+      ...FIXTURE_GRAPH,
+      edges: FIXTURE_GRAPH.edges.map((e) =>
+        e.to === 'collection:venues' ? { ...e, from: 'collection:events' } : e,
+      ),
+    }
+    const m = buildModel(graph)
+    const view = buildView(m, buildClusters(m), {
+      open: new Set(['module:events']),
+      hidden: none,
+      layersOn: all,
+    })
+    const hubs = view.nodes.filter((n) => n.hub).map((n) => n.label)
+    expect(hubs).toEqual(['events'])
+  })
+
   it('opens on one node per cluster, sized by how many parts it holds', () => {
     const view = buildView(model, clusters, { open: none, hidden: none, layersOn: all })
     expect(ids(view.nodes)).toEqual(
