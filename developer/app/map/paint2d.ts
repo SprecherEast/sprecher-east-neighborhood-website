@@ -63,13 +63,19 @@ export function drawNode(ctx: CanvasRenderingContext2D, node: ViewNode, k: numbe
   ctx.fill()
   const hub = node.level !== 'part'
   const core = root ? r : hub ? r * 0.62 : r
-  const body = ctx.createRadialGradient(x - core * 0.25, y - core * 0.3, core * 0.05, x, y, core)
-  body.addColorStop(0, mixColours(colour, palette.highlight, 0.85))
-  body.addColorStop(0.55, mixColours(colour, palette.highlight, 0.25))
-  body.addColorStop(1, colour)
+  // lit from the upper left, so each body reads as a sphere rather than a flat disc
+  const body = ctx.createRadialGradient(x - core * 0.3, y - core * 0.35, core * 0.05, x, y, core)
+  for (const [at, c] of sphereStops(node, look)) body.addColorStop(at, c)
   ctx.fillStyle = body
   circle(ctx, x, y, core)
   ctx.fill()
+  if (root) {
+    // a thin rim of light round the root's edge, the way light wraps a glass sphere
+    ctx.strokeStyle = withAlpha(palette.highlight, 0.55)
+    ctx.lineWidth = Math.max(1 / k, r * 0.06)
+    circle(ctx, x, y, r - ctx.lineWidth / 2)
+    ctx.stroke()
+  }
   if (hub && (!root || node.collapsed)) {
     ctx.strokeStyle = withAlpha(mixColours(colour, palette.highlight, 0.3), 0.95)
     ctx.lineWidth = Math.max(1.2 / k, r * 0.12)
@@ -91,6 +97,30 @@ export function drawNode(ctx: CanvasRenderingContext2D, node: ViewNode, k: numbe
     circle(ctx, x, y, r + 3.5 / k)
     ctx.stroke()
   }
+}
+
+/**
+ * The colour stops of a node's body, from the lit point to its edge: the root a sphere of the theme's light falling
+ * to a deep rim in its accent; every other node from a whitened centre to its own colour.
+ */
+export function sphereStops(
+  node: ViewNode,
+  look: Pick<Look, 'palette' | 'areas'>,
+): [number, string][] {
+  const { palette } = look
+  if (node.level === 'root')
+    return [
+      [0, palette.highlight],
+      [0.35, mixColours(palette.highlight, palette.primary, 0.3)],
+      [0.8, mixColours(palette.primary, palette.highlight, 0.15)],
+      [1, mixColours(palette.primary, palette.background, 0.35)],
+    ]
+  const colour = nodeColour(node, look)
+  return [
+    [0, mixColours(colour, palette.highlight, 0.85)],
+    [0.55, mixColours(colour, palette.highlight, 0.25)],
+    [1, colour],
+  ]
 }
 
 /** The count a collapsed node holds, on a small disc at its upper right. */
