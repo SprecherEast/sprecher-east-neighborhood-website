@@ -1,7 +1,7 @@
 type Point = { x: number; y: number; z: number }
 
-/** The least the 3D camera shows across, in graph units: about a node and its nearest ring of neighbours. */
-export const MIN_SPAN_3D = 180
+/** The least the 3D camera shows across, in graph units: about what the flat view shows at its closest framing. */
+export const MIN_SPAN_3D = 360
 
 const add = (a: Point, b: Point, s = 1) => ({
   x: a.x + b.x * s,
