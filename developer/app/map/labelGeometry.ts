@@ -124,3 +124,49 @@ export function spokeBoxes(
       out.push({ x: Math.cos(t) * d - h / 2, y: Math.sin(t) * d - h / 2, w: h, h })
   return out
 }
+
+/** A straight line drawn on the map, from (`x1`, `y1`) to (`x2`, `y2`), in graph units. */
+export type Segment = { x1: number; y1: number; x2: number; y2: number }
+
+/** Whether the line `s` runs through the box `b` (clipped against its sides, Liang–Barsky). */
+function crosses(s: Segment, b: Box): boolean {
+  const dx = s.x2 - s.x1
+  const dy = s.y2 - s.y1
+  let lo = 0
+  let hi = 1
+  const edges: [number, number][] = [
+    [-dx, s.x1 - b.x],
+    [dx, b.x + b.w - s.x1],
+    [-dy, s.y1 - b.y],
+    [dy, b.y + b.h - s.y1],
+  ]
+  for (const [p, q] of edges) {
+    if (p === 0) {
+      if (q < 0) return false
+      continue
+    }
+    const t = q / p
+    if (p < 0) lo = Math.max(lo, t)
+    else hi = Math.min(hi, t)
+    if (lo > hi) return false
+  }
+  return true
+}
+
+/**
+ * The places of `spots` no line in `lines` runs through, in their order: the root's name stays off the drill-down
+ * lines to its domains. Where every place is crossed, all are kept, since the root is always named.
+ */
+export function clearOfLines<T extends Box>(spots: readonly T[], lines: readonly Segment[]): T[] {
+  const clear = spots.filter((spot) => !lines.some((line) => crosses(line, spot)))
+  return clear.length > 0 ? clear : [...spots]
+}
+
+/** The lines from the root to each domain drawn around it. */
+export function rootSegments(nodes: readonly ViewNode[]): Segment[] {
+  const root = nodes.find((n) => n.level === 'root')
+  if (root?.x === undefined || root.y === undefined) return []
+  return nodes
+    .filter((n) => n.level === 'module' && n.x !== undefined && n.y !== undefined)
+    .map((n) => ({ x1: root.x ?? 0, y1: root.y ?? 0, x2: n.x ?? 0, y2: n.y ?? 0 }))
+}
