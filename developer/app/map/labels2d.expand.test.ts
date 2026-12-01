@@ -66,8 +66,8 @@ describe('domain names on Expand all', () => {
     for (const name of ['Libraries and jobs', 'Site features']) {
       const p = at[name]
       if (!p) continue
-      // in screen pixels: the name's middle keeps the root's radius and two names' height from the root's middle
-      expect(Math.hypot(p.x, p.y) * k, name).toBeGreaterThan(18 * k + 2 * 14 * 1.7)
+      // in screen pixels: the name’s middle keeps the root’s radius and a name’s height from the root’s middle
+      expect(Math.hypot(p.x, p.y) * k, name).toBeGreaterThan(18 * k + 14 * 1.7)
     }
   })
 })

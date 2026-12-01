@@ -106,9 +106,9 @@ export function drawLabels(
       boxes.push({ id: node.id, x: node.x - r, y: node.y - r, w: r * 2, h: r * 2 })
       // a count badge drawn at its upper right keeps names off it too
       if (badges.has(node.id)) boxes.push({ id: node.id, ...badgeBox(node, k) })
-      // on Expand all the root keeps a clear zone two names high around it, so no domain name reads as its title
+      // on Expand all the root keeps a clear zone a name high around it, so no domain name reads as its title
       if (crowded && node.level === 'root') {
-        const zone = r + (2 * fontPx(node) * 1.7) / k
+        const zone = r + (fontPx(node) * 1.7) / k
         boxes.push({ id: node.id, x: node.x - zone, y: node.y - zone, w: zone * 2, h: zone * 2 })
       }
     }
