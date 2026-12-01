@@ -99,5 +99,7 @@ export function useFraming({
           },
     [desktop, sides.left, sides.right, leftOpen, sheets, details],
   )
-  return { insets, docked, dockLeft, dockRight }
+  // a phone's opened controls sheet floats over the drawing, so folding it changes the room but not the drawing's size
+  const roomKey = desktop ? '' : `controls-${reduced ? 'reduced' : 'open'}`
+  return { insets, docked, dockLeft, dockRight, roomKey }
 }

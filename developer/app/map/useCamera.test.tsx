@@ -1,35 +1,76 @@
 // @vitest-environment jsdom
 import { act, renderHook } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { GraphHandle } from './graphTypes'
 import { useCamera } from './useCamera'
+import type { ViewNode } from './view'
 
-describe('useCamera', () => {
-  it('frames again into the room a resize leaves, even after the reader has panned, and wakes the drawing', () => {
-    vi.useFakeTimers()
-    const fit = vi.fn()
-    const graph = { current: { fit } as unknown as GraphHandle }
-    const wake = vi.fn()
-    const { result } = renderHook(() =>
+const PART = { id: 'p1', level: 'part', x: 10, y: 10, radius: 4 } as unknown as ViewNode
+
+/** The camera over one part, with the part on screen at `at` and a free room of 400 × 800 from the top left. */
+function setUp(selectedId: string | null, at = { x: 100, y: 100 }) {
+  const fit = vi.fn()
+  const graph = { current: { fit, toScreen: () => at } as unknown as GraphHandle }
+  const wake = vi.fn()
+  const hook = renderHook(
+    ({ roomKey }) =>
       useCamera({
         graph,
-        view: { nodes: [], links: [] },
-        selectedId: null,
+        view: { nodes: [PART], links: [] },
+        selectedId,
         focus: null,
         drill: 'd',
+        roomKey,
         motion: false,
         wake,
         freeRoom: () => ({ x: 0, y: 0, w: 400, h: 800 }),
       }),
-    )
-    act(() => vi.runAllTimers())
-    fit.mockClear()
-    wake.mockClear()
-    act(() => result.current.onReaderMove())
+    { initialProps: { roomKey: 'open' } },
+  )
+  act(() => vi.runAllTimers())
+  fit.mockClear()
+  wake.mockClear()
+  return { fit, wake, ...hook }
+}
+
+describe('useCamera', () => {
+  beforeEach(() => vi.useFakeTimers())
+  afterEach(() => vi.useRealTimers())
+
+  it('frames again into the room a resize leaves, and wakes the drawing', () => {
+    const { fit, wake, result } = setUp(null)
     act(() => result.current.onResize())
     expect(fit).toHaveBeenCalledTimes(1)
     expect(wake).toHaveBeenCalled()
-    vi.useRealTimers()
+  })
+
+  it('wakes the drawing and frames again when the room changes with no resize (a phone sheet folded)', () => {
+    const { fit, wake, rerender } = setUp('p1')
+    rerender({ roomKey: 'reduced' })
+    expect(wake).toHaveBeenCalled()
+    expect(fit).toHaveBeenCalledTimes(1)
+  })
+
+  it("keeps the reader's view on a resize while the part in focus stays in the free room", () => {
+    const { fit, wake, result } = setUp('p1', { x: 200, y: 300 })
+    act(() => result.current.onReaderMove())
+    act(() => result.current.onResize())
+    expect(wake).toHaveBeenCalled()
+    expect(fit).not.toHaveBeenCalled()
+  })
+
+  it('frames the part again after a pan when the resize would leave it hidden', () => {
+    const { fit, result } = setUp('p1', { x: 520, y: 300 })
+    act(() => result.current.onReaderMove())
+    act(() => result.current.onResize())
+    expect(fit).toHaveBeenCalledTimes(1)
+  })
+
+  it('makes no move when the layout settles after the reader zoomed', () => {
+    const { fit, result } = setUp('p1')
+    act(() => result.current.onReaderMove())
+    act(() => result.current.onSettled())
+    expect(fit).not.toHaveBeenCalled()
   })
 })

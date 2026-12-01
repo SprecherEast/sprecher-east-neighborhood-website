@@ -26,8 +26,6 @@ export type Layout = 'organic' | 'mind'
 export const EDITOR_KEY = 'sprecher-east-map-editor-folder'
 export type Dimension = '2d' | '3d'
 
-/** The theme's chart colours the areas' colours are spread from. */
-
 /** Everything the page remembers and does: what is shown, what is in focus, and the actions on both. */
 export function useMapState(graph: MapGraph) {
   const model = useMemo(() => buildModel(graph), [graph])

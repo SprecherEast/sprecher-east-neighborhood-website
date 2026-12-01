@@ -131,6 +131,7 @@ export default function Graph3D(props: GraphProps) {
         fg.current?.d3ReheatSimulation()
       },
       viewport: () => null,
+      toScreen: () => null,
       centerAt: () => undefined,
     }
     return () => {

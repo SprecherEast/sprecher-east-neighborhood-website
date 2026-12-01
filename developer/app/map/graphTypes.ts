@@ -21,6 +21,8 @@ export type GraphHandle = {
   unpinAll: () => void
   /** The part of the graph on screen, in graph units; null where it cannot be told (3D) */
   viewport: () => Rect | null
+  /** Where a graph point is on the drawing, in CSS pixels from its top left; null where it cannot be told (3D) */
+  toScreen: (x: number, y: number) => { x: number; y: number } | null
   /** Puts a graph point in the middle of the drawing */
   centerAt: (x: number, y: number, ms: number) => void
 }

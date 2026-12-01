@@ -38,7 +38,7 @@ export function SystemMap({ graph, builtAt, rebuildCommand }: SystemMapProps) {
   useMapKeyboard(m)
   const { model, selected, root, rootWidth } = m
 
-  const { insets, docked, dockLeft, dockRight } = useFraming({
+  const { insets, docked, dockLeft, dockRight, roomKey } = useFraming({
     desktop: m.desktop,
     wide: m.wide,
     leftOpen: m.leftOpen,
@@ -87,6 +87,7 @@ export function SystemMap({ graph, builtAt, rebuildCommand }: SystemMapProps) {
         motion={!m.reducedMotion}
         keepDropped={m.keepDropped}
         insets={insets}
+        roomKey={roomKey}
         onNodeClick={m.pickNode}
         onBackgroundClick={() => m.select(-1)}
         onHover={m.setHovered}

@@ -12,6 +12,7 @@ import { HoverGate } from './hoverGate'
 import { Minimap } from './Minimap.client'
 import type { Palette } from './palette'
 import type { Styles } from './style'
+import { useReaderMoves } from './useReaderMoves'
 import { useCamera } from './useCamera'
 import { useIdle } from './useIdle'
 import { useWatchers } from './useWatchers'
@@ -55,6 +56,8 @@ export type MapViewProps = {
   keepDropped: boolean
   /** The room the panels keep at each edge: the map is drawn in what is left */
   insets: Insets
+  /** Changes with the room the panels leave, even when the drawing keeps its size (`useFraming`) */
+  roomKey: string
   onNodeClick: (node: ViewNode) => void
   onBackgroundClick: () => void
   onHover: (id: string | null) => void
@@ -116,10 +119,12 @@ export function MapView(props: MapViewProps) {
     selectedId: props.selectedId,
     focus,
     drill: props.drill,
+    roomKey: props.roomKey,
     motion,
     wake: idle.wake,
     freeRoom: () => freeRoomNow(box.current),
   })
+  useReaderMoves(box, camera.onReaderMove)
   const { wake, onMoving } = idle
   useEffect(() => {
     onMoving()
@@ -224,11 +229,7 @@ export function MapView(props: MapViewProps) {
       style={insets}
       className="map-drawing absolute touch-none"
       onPointerMove={(e) => gate.current.pointer(e.pointerType, e.clientX, e.clientY)}
-      onWheel={camera.onReaderMove}
-      onPointerDown={(e) => {
-        gate.current.pointer(e.pointerType, e.clientX, e.clientY)
-        camera.onReaderMove()
-      }}
+      onPointerDown={(e) => gate.current.pointer(e.pointerType, e.clientX, e.clientY)}
     >
       {graphProps && drawing ? (
         props.dimension === '3d' ? (
