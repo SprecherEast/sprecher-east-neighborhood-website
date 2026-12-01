@@ -161,7 +161,7 @@ function SampleSegmented({
   size,
 }: {
   options: string[]
-  size?: 'default' | 'comfortable'
+  size?: React.ComponentProps<typeof SegmentedControl>['size']
 }) {
   const [selected, setSelected] = useState(options.length - 1)
   return (
