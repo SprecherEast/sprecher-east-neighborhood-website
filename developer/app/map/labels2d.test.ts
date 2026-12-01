@@ -87,4 +87,62 @@ describe('drawLabels', () => {
     expect(texts).toContain('Inside')
     expect(texts).not.toContain('Outside')
   })
+
+  it('lets a name along a spoke give way when it would run past the edge or onto a neighbour’s', () => {
+    const texts: string[] = []
+    const ctx = {
+      canvas: { width: 400, height: 400, clientWidth: 400 },
+      getTransform: () => ({ a: 1, d: 1, e: 200, f: 200 }),
+      measureText: (t: string) => ({ width: t.length * 6 }),
+      fillText: (t: string) => texts.push(t),
+      beginPath() {},
+      moveTo() {},
+      lineTo() {},
+      stroke() {},
+      save() {},
+      restore() {},
+      translate() {},
+      rotate() {},
+    } as unknown as CanvasRenderingContext2D
+    const area = (id: string, label: string, x: number, y: number, size: number) =>
+      ({
+        id,
+        label,
+        level: 'cluster',
+        part: -1,
+        cluster: id,
+        module: 'm',
+        group: id,
+        kind: 'area',
+        tone: 0,
+        size,
+        collapsed: false,
+        radius: 5,
+        x,
+        y,
+      }) as ViewNode
+    const look = {
+      palette: { font: 'P', muted: '#999999', foreground: '#ffffff', background: '#000000' },
+      areas: ['#336699'],
+      focus: null,
+      selected: null,
+      radial: true,
+      room: () => ({ x: 0, y: 0, w: 400, h: 400 }),
+    } as unknown as Look
+    drawLabels(
+      ctx,
+      [
+        area('c:a', 'Roomy', 0, -60, 9),
+        // a long name that would run past the top edge
+        area('c:b', 'A name much too long to fit before the edge', 60, -150, 8),
+        // a smaller area on almost the same spoke as the first
+        area('c:c', 'Crowded', 1, -62, 2),
+      ],
+      1,
+      look,
+    )
+    expect(texts).toContain('Roomy')
+    expect(texts).not.toContain('A name much too long to fit before the edge')
+    expect(texts).not.toContain('Crowded')
+  })
 })

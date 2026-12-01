@@ -7,6 +7,9 @@ export type Rect = { x: number; y: number; w: number; h: number }
  */
 export type FitNode = { x?: number; y?: number; radius: number; labelPx: number; radial?: boolean }
 
+/** The most of the free width kept at each side for a name along a spoke; a longer one gives way (`fitSpokes`). */
+export const SPOKE_SHARE = 0.22
+
 /** Room kept around what is framed, in CSS pixels. */
 export const FIT_MARGIN = 20
 /** The height of a name pill and its gap, in CSS pixels (`FONT_PX` × 1.7 plus the gap). */
@@ -35,7 +38,7 @@ export function fitView(
     for (const n of placed) {
       const at = (axis === 'x' ? (n.x ?? 0) : (n.y ?? 0)) * k
       const name = n.radial
-        ? n.labelPx
+        ? Math.min(n.labelPx, free.w * SPOKE_SHARE)
         : axis === 'x'
           ? n.labelPx / 2
           : n.labelPx > 0

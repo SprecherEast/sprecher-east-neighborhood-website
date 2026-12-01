@@ -13,7 +13,7 @@ import {
 import { FONT_PX, fontOf, fontPx, labelText, type Look } from './paint2d'
 import { withAlpha, type Palette } from './palette'
 import type { ViewNode } from './view'
-import { awayFrom, parents, radialLabel } from './labelGeometry'
+import { awayFrom, fitSpokes, parents, type Spoke } from './labelGeometry'
 
 /** The side each name took in the last frame, so it keeps it while it stays free (`placeLabels`). */
 const sides = new Map<string, number>()
@@ -87,7 +87,7 @@ export function drawLabels(
   // the mind map sets its parts on rings, not in groups
   const lit = focus ? nodes.filter((n) => focus.nodes.has(n.id)) : nodes
   const groups = (focus && selected?.startsWith('p')) || look.radial ? [] : groupsOf(lit)
-  const spokes: { node: ViewNode; text: string; font: string }[] = []
+  const spokes: Spoke[] = []
   const named = new Set(groups.map((g) => `${g.cluster}|${g.key}`))
   const boxes: { id: string; x: number; y: number; w: number; h: number }[] = []
   const parentOf = parents(nodes)
@@ -119,7 +119,7 @@ export function drawLabels(
     const text = labelText(node)
     // in the mind map the areas' and parts' names run outward along their spokes, where they never meet
     if (look.radial && (node.level === 'cluster' || node.level === 'part')) {
-      spokes.push({ node, text, font })
+      spokes.push({ node, text, font, priority, w: ctx.measureText(text).width, h: size * 1.3 })
       continue
     }
     const w = ctx.measureText(text).width + size
@@ -147,14 +147,13 @@ export function drawLabels(
       make: (spot) => ({ text, font, size, spot, quiet: true }),
     })
   }
-  const placed = placeLabels(candidates, boxes, inset(room, LABEL_SIDE / k, LABEL_EDGE / k), sides)
+  const bounds = inset(room, LABEL_SIDE / k, LABEL_EDGE / k)
+  const placed = placeLabels(candidates, boxes, bounds, sides)
   for (const c of candidates) {
     const spot = placed.get(c.id)
     if (spot) drawPill(ctx, c.make(spot), k, palette)
   }
-  for (const { node, text, font } of spokes) {
-    // clear of a collapsed area's count badge, at its upper right
-    const at = radialLabel(node, (node.collapsed ? 16 : 4) / k)
+  for (const { node, text, font, at } of fitSpokes(spokes, bounds, k)) {
     ctx.save()
     ctx.translate(at.x, at.y)
     ctx.rotate(at.angle)

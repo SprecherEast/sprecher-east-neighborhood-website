@@ -1,3 +1,4 @@
+import type { Box } from './labelPlan'
 import type { ViewNode } from './view'
 
 /** Each node's parent in the drill-down as drawn: a domain's is the root, an area's its domain, a part's its area. */
@@ -42,4 +43,46 @@ export function radialLabel(
     angle: left ? t - Math.PI * Math.sign(t || 1) : t,
     align: left ? 'right' : 'left',
   }
+}
+
+/** A name to run along its node's spoke: its text, font, importance and size in graph units. */
+export type Spoke = {
+  node: ViewNode
+  text: string
+  font: string
+  priority: number
+  w: number
+  h: number
+}
+
+const inside = (b: Box, x: number, y: number) =>
+  x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h
+
+/**
+ * The spoke names that fit, the most important first: each must start and end inside `bounds`, and keep a name's
+ * height from every name already set along a nearby spoke whose span it shares; the rest give way until the reader
+ * zooms in.
+ */
+export function fitSpokes(spokes: readonly Spoke[], bounds: Box, k: number) {
+  const kept: (Spoke & {
+    at: ReturnType<typeof radialLabel>
+    t: number
+    from: number
+    to: number
+  })[] = []
+  for (const spoke of [...spokes].sort((a, b) => b.priority - a.priority)) {
+    // clear of a collapsed area's count badge, at its upper right
+    const at = radialLabel(spoke.node, (spoke.node.collapsed ? 16 : 4) / k)
+    const t = Math.atan2(spoke.node.y ?? 0, spoke.node.x ?? 0)
+    const from = Math.hypot(at.x, at.y)
+    const to = from + spoke.w
+    if (!inside(bounds, at.x, at.y) || !inside(bounds, Math.cos(t) * to, Math.sin(t) * to)) continue
+    const meets = kept.some((o) => {
+      const apart =
+        Math.abs(Math.atan2(Math.sin(t - o.t), Math.cos(t - o.t))) * Math.min(from, o.from)
+      return apart < (spoke.h + o.h) / 2 && from < o.to && o.from < to
+    })
+    if (!meets) kept.push({ ...spoke, at, t, from, to })
+  }
+  return kept
 }

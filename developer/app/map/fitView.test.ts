@@ -96,4 +96,13 @@ describe('fitView with names set along their spokes', () => {
     const spoke = fitView([node(0, -100, true), node(0, 100, true)], free, 400, 400, limits)
     expect(spoke?.k ?? 0).toBeLessThan(flat?.k ?? 0)
   })
+
+  it('keeps at most about a fifth of the room for a name along a spoke, so the rings still fit a phone', () => {
+    const free = { x: 0, y: 0, w: 390, h: 600 }
+    const limits = { minZoom: 0.01, maxZoom: 8 }
+    const at = (x: number) => ({ x, y: 0, radius: 4, labelPx: 300, radial: true })
+    const fit = fitView([at(-1000), at(1000)], free, 390, 600, limits)
+    // the two nodes and a fifth of the width at each side fit inside the room
+    expect((fit?.k ?? 0) * 2000).toBeGreaterThan(390 - 2 * FIT_MARGIN - 2 * 0.22 * 390 - 10)
+  })
 })
