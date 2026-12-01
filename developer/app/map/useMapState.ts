@@ -7,7 +7,6 @@ import { defaultLayers } from './mapState'
 import type { MapViewHandle } from './MapView.client'
 import { buildModel } from './model'
 import { routeFocus } from './routeFocus'
-import { spreadColours } from './oklab'
 import { searchNodes } from './search'
 import { buildStyles } from './style'
 import type { MapGraph } from './types'
@@ -18,6 +17,8 @@ import { forcedParts } from './reveal'
 import { useDrill } from './useDrill'
 import { buildView, viewIdOf, type ViewNode } from './view'
 import { useSingleKeys } from './useSingleKeys'
+import { useDomainColours } from './useDomainColours'
+import { useStatus } from './useStatus'
 
 /** How the map is laid out: by the forces alone, or as a mind map in rings around the root. */
 export type Layout = 'organic' | 'mind'
@@ -26,7 +27,6 @@ export const EDITOR_KEY = 'sprecher-east-map-editor-folder'
 export type Dimension = '2d' | '3d'
 
 /** The theme's chart colours the areas' colours are spread from. */
-const AREA_BASES = ['chart-1', 'chart-2', 'chart-3', 'chart-4', 'chart-5', 'chart-6'] as const
 
 /** Everything the page remembers and does: what is shown, what is in focus, and the actions on both. */
 export function useMapState(graph: MapGraph) {
@@ -56,7 +56,7 @@ export function useMapState(graph: MapGraph) {
   const [detailsOpen, setDetailsOpen] = useState(true)
   const [helpOpen, setHelpOpen] = useState(false)
   const [ready, setReady] = useState(false)
-  const [status, setStatus] = useState('')
+  const [status, say] = useStatus()
   const [editorFolder, setEditorFolder] = useState('')
   const [rootWidth, setRootWidth] = useState(0)
 
@@ -67,27 +67,11 @@ export function useMapState(graph: MapGraph) {
   const wide = useMediaQuery(WIDE_QUERY)
   const reducedMotion = useMediaQuery(REDUCED_MOTION_QUERY)
   const palette = usePalette(root)
-  // the domains' colours, as distinct as the theme allows (`spreadColours`), from its own chart colours
-  const areaColours = useMemo(
-    () =>
-      palette
-        ? spreadColours(
-            AREA_BASES.map((t) => palette.tokens[t]),
-            tree.domains.length,
-            palette.background,
-          )
-        : [],
-    [palette, tree],
-  )
+  const areaColours = useDomainColours(palette, tree)
 
   useEffect(() => {
     setEditorFolder(window.localStorage.getItem(EDITOR_KEY) ?? '')
     setRootWidth(root.current?.getBoundingClientRect().width ?? 1280)
-  }, [])
-
-  const say = useCallback((text: string) => {
-    setStatus(text)
-    window.setTimeout(() => setStatus((now) => (now === text ? '' : now)), 4000)
   }, [])
 
   const results = useMemo(() => searchNodes(model, query), [model, query])
