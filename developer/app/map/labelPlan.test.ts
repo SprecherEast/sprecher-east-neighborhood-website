@@ -57,9 +57,11 @@ describe('labelRequired', () => {
     expect(labelRequired(node('c:x', -1), null, null)).toBe(false)
     expect(labelRequired(node('a', 1), focus, 'a')).toBe(true)
     expect(labelRequired(node('b', 2), focus, 'p7')).toBe(true)
-    // around a picked area of many parts, the parts' names give way; around a picked domain its areas are named
+    // around a picked hub (the root, a domain, an area) the names of what it holds give way where there is no clear
+    // place, so two of them are never forced against each other
     expect(labelRequired(node('b', 2), focus, 'c:x')).toBe(false)
-    expect(labelRequired({ ...node('b', -1), level: 'cluster' }, focus, 'm:x')).toBe(true)
+    expect(labelRequired({ ...node('b', -1), level: 'cluster' }, focus, 'm:x')).toBe(false)
+    expect(labelRequired({ ...node('b', -1), level: 'module' }, focus, 'root')).toBe(false)
     expect(labelRequired(node('p', 3), null, null)).toBe(false)
   })
 

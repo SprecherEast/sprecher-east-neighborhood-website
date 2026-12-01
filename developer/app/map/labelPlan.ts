@@ -24,16 +24,14 @@ export function labelPriority(
 
 /**
  * A name that must be shown even with no free room: the selected node, a lit neighbour of a selected part and the
- * root. A domain's name, like an area's, gives way where it has no clear place, so it is never forced against another. An area's name is never forced over another: it gives way where there is no free spot, until
+ * root (unless something else is in focus). A domain's name, like an area's, gives way where it has no clear place, so it is never forced against another. An area's name is never forced over another: it gives way where there is no free spot, until
  * the reader zooms in.
  */
 export function labelRequired(node: ViewNode, focus: Focus | null, selected: string | null) {
   if (node.id === selected) return true
-  // around a selected part every lit neighbour is named; around a picked hub its lit hubs are, its parts give way
-  if (focus)
-    return (
-      focus.nodes.has(node.id) && ((selected?.startsWith('p') ?? false) || node.level !== 'part')
-    )
+  // around a selected part every lit neighbour is named; around a picked hub what it holds gives way where there is
+  // no clear place, so two of those names are never forced against each other
+  if (focus) return focus.nodes.has(node.id) && (selected?.startsWith('p') ?? false)
   // a domain's name, like an area's, gives way where it has no clear place (the domain chips name every domain)
   return node.level === 'root'
 }
