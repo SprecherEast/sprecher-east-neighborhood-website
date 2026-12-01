@@ -118,10 +118,15 @@ export function useCamera(input: CameraInput) {
     refined.current = true
   }, [run])
 
-  /** The drawing changed size (a panel opened or closed): the same move again, unless the reader has taken over. */
+  /**
+   * The drawing changed size (a panel opened, closed or folded): it is woken, since a resized canvas is blank until
+   * drawn again, and the same move is made again into the room it has now, even after the reader panned, since the
+   * view they set may now be under a panel or off the drawing.
+   */
   const onResize = useCallback(() => {
-    if (!readerMoved.current) run(intent.current)
-  }, [run])
+    wake()
+    run(intent.current)
+  }, [run, wake])
 
   /** The reader panned or zoomed: the camera is theirs until the next selection. */
   const onReaderMove = useCallback(() => {
