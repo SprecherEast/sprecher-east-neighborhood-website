@@ -43,14 +43,14 @@ describe('OKLab', () => {
 describe.each([
   ['light', /:root,\s*\n?\[data-theme='light'\]/],
   ['dark', /\[data-theme='dark'\]/],
-])('the area colours in the %s theme', (_name, selector) => {
+])('the domain colours in the %s theme', (_name, selector) => {
   const theme = tokens(selector)
   const bases = ['chart-1', 'chart-2', 'chart-3', 'chart-4', 'chart-5', 'chart-6'].map(
     (t) => theme[t],
   )
-  const colours = spreadColours(bases, 26, theme.background)
+  const colours = spreadColours(bases, 8, theme.background)
 
-  it('gives 26 areas colours that all look different from each other', () => {
+  it('gives up to eight domains colours that all look different from each other', () => {
     let least = Infinity
     for (let i = 0; i < colours.length; i++)
       for (let j = i + 1; j < colours.length; j++)
@@ -64,5 +64,35 @@ describe.each([
 
   it('starts from the theme’s own first colour, so a theme change carries over', () => {
     expect(oklabDistance(colours[0], bases[0])).toBeLessThan(0.01)
+  })
+})
+
+describe('the domain colours across the two modes', () => {
+  const light = tokens(/:root,\s*\n?\[data-theme='light'\]/)
+  const dark = { ...light, ...tokens(/\[data-theme='dark'\]/) }
+  const spread = (theme: Record<string, string>) =>
+    spreadColours(
+      ['chart-1', 'chart-2', 'chart-3', 'chart-4', 'chart-5', 'chart-6'].map((t) => theme[t]),
+      4,
+      theme['map-surface'],
+    )
+  const hue = (hex: string) => {
+    const [, a, b] = hexToOklab(hex)
+    return Math.atan2(b, a)
+  }
+
+  it('keeps each domain’s hue when the mode changes, so a domain keeps its colour', () => {
+    const [l, d] = [spread(light), spread(dark)]
+    l.forEach((colour, i) => {
+      const apart = Math.abs(
+        Math.atan2(Math.sin(hue(colour) - hue(d[i])), Math.cos(hue(colour) - hue(d[i]))),
+      )
+      expect(apart, `domain ${i}`).toBeLessThan((12 * Math.PI) / 180)
+    })
+  })
+
+  it('keeps every domain colour at 3:1 or better on the map surface in both modes', () => {
+    for (const theme of [light, dark])
+      expect(spread(theme).filter((c) => contrast(c, theme['map-surface']) < 3)).toEqual([])
   })
 })

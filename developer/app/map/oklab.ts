@@ -65,11 +65,11 @@ export function contrastRatio(a: string, b: string): number {
 }
 
 /**
- * `count` colours that look as different from each other as possible, for the areas: candidates all around the
- * hue circle at the theme's own colourfulness (the mean of `bases`) and at three lightnesses stepping away from
- * the page (`background`), keeping only those at 3:1 or better against it; then, starting from the first base,
- * each next colour is the candidate farthest from every one already chosen. The first colours are the most
- * distinct, so the largest areas get them. Same input, same output.
+ * `count` colours that look as different from each other as possible, for the domains: hues spaced evenly round
+ * the circle from the theme's first colour (`bases[0]`, kept as it is), at the theme's own colourfulness (the mean
+ * of `bases`), every third one a step lighter or darker so many colours still differ, each moved away from the page
+ * (`background`) only as far as it needs to reach 3:1. The hues depend only on the first colour's hue and the count,
+ * so a domain keeps its colour when the mode changes, only lighter or darker. Same input, same output.
  */
 export function spreadColours(
   bases: readonly string[],
@@ -80,20 +80,17 @@ export function spreadColours(
   const l = lch.reduce((sum, p) => sum + p.l, 0) / lch.length
   const c = lch.reduce((sum, p) => sum + p.c, 0) / lch.length
   const away = toLch(background).l < 0.5 ? 1 : -1
-  const candidates: string[] = []
-  for (const step of [0, 0.09, 0.18])
-    for (let i = 0; i < 72; i++)
-      candidates.push(fromLch({ l: l + away * step, c, h: (i / 72) * Math.PI * 2 }))
-  const usable = candidates.filter((hex) => contrastRatio(hex, background) >= 3)
-  const chosen = [oklabToHex(hexToOklab(bases[0]))]
-  const nearest = usable.map((hex) => oklabDistance(hex, chosen[0]))
-  while (chosen.length < Math.min(count, usable.length)) {
-    let far = 0
-    nearest.forEach((d, i) => {
-      if (d > nearest[far]) far = i
-    })
-    chosen.push(usable[far])
-    usable.forEach((hex, i) => (nearest[i] = Math.min(nearest[i], oklabDistance(hex, usable[far]))))
-  }
-  return Array.from({ length: count }, (_, i) => chosen[i % chosen.length])
+  const first = oklabToHex(hexToOklab(bases[0]))
+  const h0 = lch[0].h
+  return Array.from({ length: count }, (_, i) => {
+    if (i === 0 && contrastRatio(first, background) >= 3) return first
+    const h = h0 + (i / count) * Math.PI * 2
+    const row = (i % 3) * 0.09
+    // the least move away from the page that reaches 3:1
+    for (let step = 0; step <= 0.5; step += 0.03) {
+      const hex = fromLch({ l: l + away * (row + step), c, h })
+      if (contrastRatio(hex, background) >= 3) return hex
+    }
+    return fromLch({ l: l + away * 0.5, c, h })
+  })
 }
