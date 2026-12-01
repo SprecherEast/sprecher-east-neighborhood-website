@@ -98,6 +98,35 @@ describe('the settled layout', () => {
     for (const gap of gaps) expect(gap).toBeGreaterThan(Math.PI / 4)
   })
 
+  it('keeps each domain’s areas around their own domain on Expand all, never among another’s', () => {
+    const { nodes } = settle('organic')
+    const domains = nodes.filter((n) => n.level === 'module')
+    const angle = (n: ViewNode) => Math.atan2(n.y ?? 0, n.x ?? 0)
+    const gap = (a: number, b: number) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)))
+    for (const area of nodes.filter((n) => n.level === 'cluster')) {
+      const own = domains.find((d) => d.module === area.module) as ViewNode
+      // in its own domain's share of the circle (a quarter each here), nearer its domain than any other's angle
+      expect(gap(angle(area), angle(own)), area.id).toBeLessThan(Math.PI / 4)
+      for (const other of domains.filter((d) => d !== own))
+        expect(gap(angle(area), angle(own)), area.id).toBeLessThan(gap(angle(area), angle(other)))
+    }
+  })
+
+  it('gives every area room for its count badge on Expand all, so no two badges meet', () => {
+    const { nodes } = settle('organic')
+    const areas = nodes.filter((n) => n.level === 'cluster')
+    for (let a = 0; a < areas.length; a++)
+      for (let b = a + 1; b < areas.length; b++) {
+        const d = Math.hypot(
+          (areas[a].x ?? 0) - (areas[b].x ?? 0),
+          (areas[a].y ?? 0) - (areas[b].y ?? 0),
+        )
+        expect(d, `${areas[a].id} ${areas[b].id}`).toBeGreaterThan(
+          areas[a].radius + areas[b].radius + 24,
+        )
+      }
+  })
+
   it('puts every level on its own ring in the mind map', () => {
     const { nodes, r } = settle('mind')
     const ring = (level: Level) => nodes.filter((n) => n.level === level).map(r)

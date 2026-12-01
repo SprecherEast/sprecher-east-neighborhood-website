@@ -95,6 +95,22 @@ describe('labelSpots', () => {
     expect(spots.slice(8).every((s) => s.leader)).toBe(true)
   })
 
+  it('tries first the side facing away from the node’s parent, so a name never lies across the line to it', () => {
+    const centre = (s: { x: number; y: number; w: number; h: number }) => [
+      s.x + s.w / 2,
+      s.y + s.h / 2,
+    ]
+    // away to the right: the right side first, the left (toward the parent) last of the four sides
+    const right = labelSpots(0, 0, 10, 20, 6, 2, 0)
+    expect(centre(right[0])[0]).toBeGreaterThan(10)
+    expect(centre(right[3])[0]).toBeLessThan(-10)
+    // away upward (the canvas y grows down): above first
+    const up = labelSpots(0, 0, 10, 20, 6, 2, -Math.PI / 2)
+    expect(centre(up[0])[1]).toBeLessThan(-10)
+    // the same spots, only in another order
+    expect(right).toHaveLength(labelSpots(0, 0, 10, 20, 6, 2).length)
+  })
+
   it('keeps every spot close to its node: a leader line is never longer than three names are tall', () => {
     const h = 20
     for (const s of labelSpots(0, 0, 10, 60, h, 3)) {

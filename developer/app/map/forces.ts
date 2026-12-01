@@ -74,6 +74,13 @@ export function configureForces(
       if (hub(l.source) || hub(l.target)) return weight * 0.02
       // in the mind map only parts pull on each other: the rings hold the domains and the areas
       if (layout === 'mind' && (l.source.part < 0 || l.target.part < 0)) return weight * 0.02
+      // areas of different domains barely pull: each stays in its own domain's share of the circle
+      if (
+        l.source.level === 'cluster' &&
+        l.target.level === 'cluster' &&
+        l.source.module !== l.target.module
+      )
+        return weight * 0.03
       // inside an open area the tree pulls gently, so its groups, not one hub, give it its shape
       if (l.source.cluster === l.target.cluster)
         return l.layer === 'structure' ? weight * 0.12 : weight

@@ -5,6 +5,9 @@ type Moving = ViewNode & { vx?: number; vy?: number }
 /** How far out each level sits from the root: the domains, the areas, the parts. */
 export const RINGS = { module: 190, cluster: 400, part: 620 } as const
 
+/** How far out the second row of a large domain's areas sits in the organic layout, so neighbours never meet. */
+const ORGANIC_ROW = 110
+
 /** The layout's shape: organic (a star of domains, the rest free) or a mind map (every level on its ring). */
 export type Layout = 'organic' | 'mind'
 
@@ -13,7 +16,8 @@ type Target = { x: number; y: number; pull: number }
 /**
  * Where each node is drawn toward: the root at the middle; the domains evenly around it, a balanced star; in the
  * mind map every area on the next ring inside its domain's share of the circle, and every part on the outer ring
- * inside its area's share. In the organic layout an area only leans toward its domain's side, and parts are left
+ * inside its area's share. In the organic layout each area holds its own place in its domain's share (a large
+ * domain's in two staggered rows), and parts are left
  * to the other forces.
  */
 export function orbitTargets(nodes: readonly ViewNode[], layout: Layout): Map<string, Target> {
@@ -34,7 +38,9 @@ export function orbitTargets(nodes: readonly ViewNode[], layout: Layout): Map<st
       (areaCount * 110) / (2 * Math.PI),
       ...domains.map((d) => {
         const own = nodes.filter((n) => n.level === 'cluster' && n.module === d.module).length
-        return mind ? (own * 95) / (((Math.PI * 2) / Math.max(1, domains.length)) * 0.85) : 0
+        const width = ((Math.PI * 2) / Math.max(1, domains.length)) * 0.85
+        // the mind map sets every area on one ring; the organic layout in two rows, a row's areas a name apart
+        return mind ? (own * 95) / width : (Math.ceil(own / 2) * 100) / width
       }),
     ),
     part: Math.max(RINGS.part, (partCount * 46) / (2 * Math.PI)),
@@ -48,10 +54,9 @@ export function orbitTargets(nodes: readonly ViewNode[], layout: Layout): Map<st
     const width = share * 0.85
     areas.forEach((area, j) => {
       const a = angle - width / 2 + (width * (j + 0.5)) / areas.length
-      out.set(area.id, {
-        ...at(mind ? a : angle + (a - angle) * 0.6, ring.cluster),
-        pull: mind ? 0.3 : 0.1,
-      })
+      // organic: each area holds its own place in its domain's share, a large domain's in two staggered rows
+      const row = !mind && areas.length > 6 && j % 2 === 1 ? ORGANIC_ROW : 0
+      out.set(area.id, { ...at(a, ring.cluster + row), pull: mind ? 0.3 : 0.2 })
       if (!mind) return
       const parts = nodes.filter((n) => n.level === 'part' && n.cluster === area.cluster)
       const sub = width / Math.max(1, areas.length)

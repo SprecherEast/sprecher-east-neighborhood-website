@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { drawLabels, groupSpots, radialLabel } from './labels2d'
+import { radialLabel } from './labelGeometry'
+import { drawLabels, groupSpots } from './labels2d'
 import type { Look } from './paint2d'
 import type { ViewNode } from './view'
 

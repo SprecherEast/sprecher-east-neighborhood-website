@@ -45,7 +45,8 @@ export type Spot = Box & { leader: boolean }
 /**
  * The places tried, in order, for a name `w` wide and `h` tall beside a node of radius `r` at (`x`, `y`): below,
  * above, right, left, then the four corners beside it, then the four sides a little further out, twice, with a
- * short leader line.
+ * short leader line. Given `away` (an angle pointing away from the node's parent), each group of places starts with
+ * the one facing that way.
  */
 export function labelSpots(
   x: number,
@@ -54,21 +55,29 @@ export function labelSpots(
   w: number,
   h: number,
   gap: number,
+  away?: number,
 ): Spot[] {
-  const ring = (d: number, leader: boolean): Spot[] => [
-    { x: x - w / 2, y: y + r + d, w, h, leader },
-    { x: x - w / 2, y: y - r - d - h, w, h, leader },
-    { x: x + r + d, y: y - h / 2, w, h, leader },
-    { x: x - r - d - w, y: y - h / 2, w, h, leader },
-  ]
+  // with a direction away from the node's parent, the sides and corners facing it come first, so a name never lies
+  // across the line to the parent; with none, below comes first
+  const facing = (dx: number, dy: number) =>
+    away === undefined ? 0 : -(Math.cos(away) * dx + Math.sin(away) * dy)
+  const order = <T extends { dx: number; dy: number }>(list: T[]) =>
+    away === undefined ? list : [...list].sort((a, b) => facing(a.dx, a.dy) - facing(b.dx, b.dy))
+  const ring = (d: number, leader: boolean): Spot[] =>
+    order([
+      { dx: 0, dy: 1, x: x - w / 2, y: y + r + d },
+      { dx: 0, dy: -1, x: x - w / 2, y: y - r - d - h },
+      { dx: 1, dy: 0, x: x + r + d, y: y - h / 2 },
+      { dx: -1, dy: 0, x: x - r - d - w, y: y - h / 2 },
+    ]).map((s) => ({ x: s.x, y: s.y, w, h, leader }))
   // the corners: the name's near corner just off the node's, below right, below left, above right, above left
   const lean = r * 0.7 + gap
-  const corners: Spot[] = [
-    { x: x + lean, y: y + lean, w, h, leader: false },
-    { x: x - lean - w, y: y + lean, w, h, leader: false },
-    { x: x + lean, y: y - lean - h, w, h, leader: false },
-    { x: x - lean - w, y: y - lean - h, w, h, leader: false },
-  ]
+  const corners: Spot[] = order([
+    { dx: 1, dy: 1, x: x + lean, y: y + lean },
+    { dx: -1, dy: 1, x: x - lean - w, y: y + lean },
+    { dx: 1, dy: -1, x: x + lean, y: y - lean - h },
+    { dx: -1, dy: -1, x: x - lean - w, y: y - lean - h },
+  ]).map((s) => ({ x: s.x, y: s.y, w, h, leader: false }))
   return [
     ...ring(gap, false),
     ...corners,

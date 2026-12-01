@@ -13,6 +13,7 @@ import {
 import { FONT_PX, fontOf, fontPx, labelText, type Look } from './paint2d'
 import { withAlpha, type Palette } from './palette'
 import type { ViewNode } from './view'
+import { awayFrom, parents, radialLabel } from './labelGeometry'
 
 /** The side each name took in the last frame, so it keeps it while it stays free (`placeLabels`). */
 const sides = new Map<string, number>()
@@ -89,6 +90,7 @@ export function drawLabels(
   const spokes: { node: ViewNode; text: string; font: string }[] = []
   const named = new Set(groups.map((g) => `${g.cluster}|${g.key}`))
   const boxes: { id: string; x: number; y: number; w: number; h: number }[] = []
+  const parentOf = parents(nodes)
   for (const node of nodes) {
     if (node.x === undefined || node.y === undefined) continue
     const r = node.radius
@@ -126,7 +128,7 @@ export function drawLabels(
       id: node.id,
       priority,
       required: labelRequired(node, focus, selected),
-      spots: labelSpots(node.x, node.y, r, w, size * 1.7, 3 / k),
+      spots: labelSpots(node.x, node.y, r, w, size * 1.7, 3 / k, awayFrom(node, parentOf(node))),
       make: (spot) => ({ text, font, size, spot, from }),
     })
   }
@@ -158,27 +160,6 @@ export function drawLabels(
     ctx.rotate(at.angle)
     drawText(ctx, text, font, 0, 0, palette.foreground, palette, at.align)
     ctx.restore()
-  }
-}
-
-/**
- * Where a name runs along its node's spoke from the root (at the middle): from just outside the node, `gap` off,
- * outward; on the left half turned the other way up and aligned to its end, so it never reads upside down.
- */
-export function radialLabel(
-  node: { x?: number; y?: number; radius: number },
-  gap: number,
-): { x: number; y: number; angle: number; align: 'left' | 'right' } {
-  const x = node.x ?? 0
-  const y = node.y ?? 0
-  const t = Math.atan2(y, x)
-  const d = node.radius + gap
-  const left = Math.cos(t) < -1e-9
-  return {
-    x: x + Math.cos(t) * d,
-    y: y + Math.sin(t) * d,
-    angle: left ? t - Math.PI * Math.sign(t || 1) : t,
-    align: left ? 'right' : 'left',
   }
 }
 
