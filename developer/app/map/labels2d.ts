@@ -128,7 +128,17 @@ export function drawLabels(
       id: node.id,
       priority,
       required: labelRequired(node, focus, selected, crowded),
-      spots: labelSpots(node.x, node.y, r, w, size * 1.7, 3 / k, awayFrom(node, parentOf(node))),
+      spots: labelSpots(
+        node.x,
+        node.y,
+        r,
+        w,
+        size * 1.7,
+        3 / k,
+        awayFrom(node, parentOf(node)),
+        // a domain whose areas fan out beyond it is named on the root's side, clear of the fan
+        crowded && node.level === 'module' ? 'flank' : 'away',
+      ),
       make: (spot) => ({ text, font, size, spot, from }),
     })
   }

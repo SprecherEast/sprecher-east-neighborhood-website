@@ -1,99 +1,7 @@
-import { forceCenter, forceLink, forceManyBody, forceSimulation } from 'd3-force-3d'
 import { describe, expect, it } from 'vitest'
 
-import { configureForces, type ForceHost } from './forces'
-import { RINGS } from './orbits'
-import type { Level, ViewLink, ViewNode } from './view'
-
-/** A drill-down like the real one opened all the way to the areas: four domains, one with most of the areas. */
-function graph() {
-  const n = (id: string, level: Level, module = '', cluster = '', radius = 8): ViewNode => ({
-    id,
-    level,
-    part: -1,
-    cluster,
-    module,
-    group: id,
-    label: id,
-    kind: 'area',
-    tone: 0,
-    size: 9,
-    collapsed: true,
-    radius,
-  })
-  const nodes: ViewNode[] = [n('root', 'root', '', '', 18)]
-  const links: ViewLink[] = []
-  const sizes: Record<string, number> = { site: 10, platform: 13, work: 1, tools: 2 }
-  for (const [d, count] of Object.entries(sizes)) {
-    nodes.push(n(`m:${d}`, 'module', d, '', 13))
-    links.push({
-      key: `root|m:${d}`,
-      source: 'root',
-      target: `m:${d}`,
-      layer: 'structure',
-      count: 1,
-      tree: true,
-    })
-    for (let i = 0; i < count; i++) {
-      nodes.push(n(`c:${d}${i}`, 'cluster', d, `${d}${i}`, 6 + (i % 5) * 4))
-      links.push({
-        key: `m|${d}${i}`,
-        source: `m:${d}`,
-        target: `c:${d}${i}`,
-        layer: 'structure',
-        count: 1,
-        tree: true,
-      })
-    }
-  }
-  // relationships between areas of different domains, as heavy as the real map's (nearly a thousand between the
-  // site's modules and the platform), which pull them toward each other
-  for (let i = 0; i < 10; i++)
-    for (let j = 0; j < 13; j++)
-      links.push({
-        key: `x${i}|${j}`,
-        source: `c:site${i}`,
-        target: `c:platform${j}`,
-        layer: 'code',
-        count: 8,
-      })
-  // and within a domain, which pull its areas together
-  for (let i = 1; i < 13; i++)
-    links.push({
-      key: `w${i}`,
-      source: `c:platform0`,
-      target: `c:platform${i}`,
-      layer: 'code',
-      count: 20,
-    })
-  return { nodes, links }
-}
-
-function settle(layout: 'organic' | 'mind', made = graph()) {
-  const { nodes, links } = made
-  nodes.forEach((node, i) => Object.assign(node, { x: Math.cos(i) * 50, y: Math.sin(i) * 50 }))
-  const sim = forceSimulation(nodes, 2).velocityDecay(0.32).stop()
-  sim.force('charge', forceManyBody())
-  // what the graph library sets up itself, which the map's forces must undo where it disturbs them
-  sim.force('center', forceCenter())
-  sim.force(
-    'link',
-    (forceLink(links) as { id: (fn: (n: ViewNode) => string) => unknown }).id((d) => d.id),
-  )
-  const host: ForceHost = {
-    d3Force: (name, ...force) => {
-      if (force.length > 0) {
-        sim.force(name, force[0] ?? null)
-        return undefined
-      }
-      return (sim as unknown as { force(name: string): unknown }).force(name)
-    },
-  }
-  configureForces(host, 2, 1, layout)
-  sim.tick(300)
-  const r = (node: ViewNode) => Math.hypot(node.x ?? 0, node.y ?? 0)
-  return { nodes, r }
-}
+import { graph, settle } from './layoutSim.testkit'
+import type { Level, ViewNode } from './view'
 
 describe('the settled layout', () => {
   it('holds the root at the middle with the domains a balanced star around it', () => {
@@ -108,41 +16,6 @@ describe('the settled layout', () => {
       i === 0 ? a + 2 * Math.PI - angles[angles.length - 1] : a - angles[i - 1],
     )
     for (const gap of gaps) expect(gap).toBeGreaterThan(Math.PI / 4)
-  })
-
-  it('keeps each domain’s areas around their own domain on Expand all, never among another’s', () => {
-    const { nodes } = settle('organic')
-    const domains = nodes.filter((n) => n.level === 'module')
-    const angle = (n: ViewNode) => Math.atan2(n.y ?? 0, n.x ?? 0)
-    const gap = (a: number, b: number) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)))
-    for (const area of nodes.filter((n) => n.level === 'cluster')) {
-      const own = domains.find((d) => d.module === area.module) as ViewNode
-      // in its own domain's share of the circle (a quarter each here), nearer its domain than any other's angle
-      expect(gap(angle(area), angle(own)), area.id).toBeLessThan(Math.PI / 4)
-      for (const other of domains.filter((d) => d !== own))
-        expect(gap(angle(area), angle(own)), area.id).toBeLessThan(gap(angle(area), angle(other)))
-    }
-  })
-
-  it('sets the areas out on their own ring on Expand all, not drawn in toward their domain', () => {
-    const { nodes, r } = settle('organic')
-    for (const area of nodes.filter((n) => n.level === 'cluster'))
-      expect(r(area), area.id).toBeGreaterThan(RINGS.cluster * 0.9)
-  })
-
-  it('gives every area room for its count badge on Expand all, so no two badges meet', () => {
-    const { nodes } = settle('organic')
-    const areas = nodes.filter((n) => n.level === 'cluster')
-    for (let a = 0; a < areas.length; a++)
-      for (let b = a + 1; b < areas.length; b++) {
-        const d = Math.hypot(
-          (areas[a].x ?? 0) - (areas[b].x ?? 0),
-          (areas[a].y ?? 0) - (areas[b].y ?? 0),
-        )
-        expect(d, `${areas[a].id} ${areas[b].id}`).toBeGreaterThan(
-          areas[a].radius + areas[b].radius + 24,
-        )
-      }
   })
 
   it('puts every level on its own ring in the mind map', () => {

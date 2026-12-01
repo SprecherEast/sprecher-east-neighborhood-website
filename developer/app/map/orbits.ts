@@ -1,3 +1,4 @@
+import { GROUP_GAP, GROUP_SPREAD } from './clusterForce'
 import type { ViewNode } from './view'
 
 type Moving = ViewNode & { vx?: number; vy?: number }
@@ -24,33 +25,41 @@ export function orbitTargets(nodes: readonly ViewNode[], layout: Layout): Map<st
   const domains = nodes.filter((n) => n.level === 'module')
   const at = (angle: number, r: number) => ({ x: Math.cos(angle) * r, y: Math.sin(angle) * r })
   for (const n of nodes) if (n.level === 'root') out.set(n.id, { x: 0, y: 0, pull: 0.3 })
-  const share = (Math.PI * 2) / Math.max(1, domains.length)
-  const width = share * 0.85
   const areasOf = (d: ViewNode) =>
     nodes.filter((n) => n.level === 'cluster' && n.module === d.module)
-  // each area takes room on its ring by its size, its count badge included, so neighbours never meet
-  const room = (area: ViewNode) => 2 * area.radius + AREA_GAP
+  // each area takes room on its ring by its size, its count badge included, so neighbours never meet; an open area
+  // as wide as the fan of groups it opens (`clusterForce`)
+  const shownParts = (area: ViewNode) =>
+    nodes.filter((n) => n.level === 'part' && n.cluster === area.cluster).length
+  const room = (area: ViewNode) =>
+    area.collapsed
+      ? 2 * area.radius + AREA_GAP
+      : 2 * (area.radius + GROUP_GAP + GROUP_SPREAD * Math.sqrt(shownParts(area))) + AREA_GAP
+  const shares = domainShares(domains.map((d) => areasOf(d).length))
   const partCount = nodes.filter((n) => n.level === 'part').length
   const ring: { module: number; cluster: number; part: number } = {
     module: RINGS.module,
     // the fullest domain's areas must fit side by side in its share of the circle
     cluster: Math.max(
       RINGS.cluster,
-      ...domains.map((d) => areasOf(d).reduce((sum, a) => sum + room(a), 0) / width),
+      ...domains.map(
+        (d, i) => areasOf(d).reduce((sum, a) => sum + room(a), 0) / (shares[i].width * 0.85),
+      ),
     ),
     part: Math.max(RINGS.part, (partCount * 46) / (2 * Math.PI)),
   }
   ring.module = mind ? Math.max(RINGS.module, ring.cluster * 0.45) : RINGS.module
   ring.part = Math.max(ring.part, ring.cluster + 220)
   domains.forEach((domain, i) => {
-    const angle = -Math.PI / 2 + i * share
+    const angle = shares[i].angle
     out.set(domain.id, { ...at(angle, ring.module), pull: 0.3 })
     const areas = areasOf(domain)
     const total = areas.reduce((sum, a) => sum + room(a), 0)
-    // the areas centred on their domain's angle, each in an arc as wide as its room
-    let from = angle - total / ring.cluster / 2
+    // the areas centred on their domain's angle, each in an arc as wide as its room, spread over the domain's share
+    const spread = Math.max(1, (shares[i].width * 0.85 * ring.cluster) / Math.max(1, total))
+    let from = angle - (total * spread) / ring.cluster / 2
     areas.forEach((area) => {
-      const arc = room(area) / ring.cluster
+      const arc = (room(area) * spread) / ring.cluster
       const a = from + arc / 2
       from += arc
       out.set(area.id, { ...at(a, ring.cluster), pull: 0.3 })
@@ -63,6 +72,30 @@ export function orbitTargets(nodes: readonly ViewNode[], layout: Layout): Map<st
     })
   })
   return out
+}
+
+/** The least share of the circle a domain takes on Expand all, so a domain of one area still has room. */
+const MIN_SHARE = 0.3 * Math.PI
+
+/**
+ * Each domain's share of the circle and the angle at its middle, the first at the top and the rest clockwise: equal
+ * while at most one domain shows its areas, so the star of domains stays balanced; once two or more do (Expand
+ * all), in proportion to how many areas each shows, with a floor, so the areas fill the whole circle.
+ */
+export function domainShares(areaCounts: readonly number[]): { angle: number; width: number }[] {
+  const n = Math.max(1, areaCounts.length)
+  const open = areaCounts.filter((c) => c > 0).length
+  const total = areaCounts.reduce((sum, c) => sum + c, 0)
+  const widths =
+    open < 2
+      ? areaCounts.map(() => (Math.PI * 2) / n)
+      : areaCounts.map((c) => MIN_SHARE + ((Math.PI * 2 - n * MIN_SHARE) * c) / total)
+  let from = -Math.PI / 2 - (widths[0] ?? 0) / 2
+  return widths.map((width) => {
+    const angle = from + width / 2
+    from += width
+    return { angle, width }
+  })
 }
 
 /**

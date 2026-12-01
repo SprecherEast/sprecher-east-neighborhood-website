@@ -51,8 +51,9 @@ export type Spot = Box & { leader: boolean }
 /**
  * The places tried, in order, for a name `w` wide and `h` tall beside a node of radius `r` at (`x`, `y`): below,
  * above, right, left, then the four corners beside it, then the four sides a little further out, twice, with a
- * short leader line. Given `away` (an angle pointing away from the node's parent), each group of places starts with
- * the one facing that way.
+ * short leader line. Given `away` (an angle pointing away from the node's parent), the side facing straight at the
+ * parent is left out and each group starts with the one facing away; with `prefer` 'flank', the corners on the
+ * parent's side come first.
  */
 export function labelSpots(
   x: number,
@@ -62,13 +63,23 @@ export function labelSpots(
   h: number,
   gap: number,
   away?: number,
+  prefer: 'away' | 'flank' = 'away',
 ): Spot[] {
-  // with a direction away from the node's parent, the sides and corners facing it come first, so a name never lies
-  // across the line to the parent; with none, below comes first
-  const facing = (dx: number, dy: number) =>
-    away === undefined ? 0 : -(Math.cos(away) * dx + Math.sin(away) * dy)
+  // with a direction away from the node's parent: the side facing straight at the parent is never offered (the name
+  // would lie across the line to it); the rest start with those facing away, or, for a hub whose fan of lines runs
+  // outward ('flank'), with the corners on the parent's side, clear of both the line in and the fan out
+  const toward = (dx: number, dy: number) =>
+    away === undefined ? 0 : -(Math.cos(away) * dx + Math.sin(away) * dy) / Math.hypot(dx, dy)
+  const rank = (dx: number, dy: number) => {
+    const t = toward(dx, dy)
+    return prefer === 'flank' && dx !== 0 && dy !== 0 ? Math.abs(t - 0.7) - 2 : t
+  }
   const order = <T extends { dx: number; dy: number }>(list: T[]) =>
-    away === undefined ? list : [...list].sort((a, b) => facing(a.dx, a.dy) - facing(b.dx, b.dy))
+    away === undefined
+      ? list
+      : list
+          .filter((s) => toward(s.dx, s.dy) < 0.9)
+          .sort((a, b) => rank(a.dx, a.dy) - rank(b.dx, b.dy))
   const ring = (d: number, leader: boolean): Spot[] =>
     order([
       { dx: 0, dy: 1, x: x - w / 2, y: y + r + d },
@@ -84,6 +95,13 @@ export function labelSpots(
     { dx: 1, dy: -1, x: x + lean, y: y - lean - h },
     { dx: -1, dy: -1, x: x - lean - w, y: y - lean - h },
   ]).map((s) => ({ x: s.x, y: s.y, w, h, leader: false }))
+  if (prefer === 'flank')
+    return [
+      ...corners,
+      ...ring(gap, false),
+      ...ring(gap + h * 1.2, true),
+      ...ring(gap + h * 2.4, true),
+    ]
   return [
     ...ring(gap, false),
     ...corners,

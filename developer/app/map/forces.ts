@@ -19,6 +19,18 @@ type ChargeForce = {
   distanceMax(d: number): ChargeForce
 }
 
+/** Two domains or more show their areas (Expand all), worked out once per node list. */
+const expandedOf = new WeakMap<readonly ViewNode[], boolean>()
+function expanded(all: readonly ViewNode[] | undefined): boolean {
+  if (!all) return false
+  let known = expandedOf.get(all)
+  if (known === undefined) {
+    known = all.filter((n) => n.level === 'module' && !n.collapsed).length >= 2
+    expandedOf.set(all, known)
+  }
+  return known
+}
+
 const radiusOf = (end: ViewLink['source']) => (typeof end === 'string' ? 8 : end.radius)
 
 /** How far a node sits from the one it was opened from: a part just outside its area's ring, an area further. */
@@ -90,10 +102,11 @@ export function configureForces(
   host.d3Force(
     'collide',
     // an area keeps room for its name beside it, so names find a free place on the overview
-    forceCollide<ViewNode>((node) =>
-      // in the mind map the rings give the room; a hub keeps only a little around it there
+    forceCollide<ViewNode>((node, _i, all) =>
+      // in the mind map, and on Expand all (names along the spokes), the rings give the room; a hub keeps only a
+      // little around it there
       node.part < 0
-        ? node.radius + (layout === 'mind' ? 10 : 14 + node.label.length * 2.6)
+        ? node.radius + (layout === 'mind' || expanded(all) ? 10 : 14 + node.label.length * 2.6)
         : node.radius + 8,
     ).iterations(2),
   )
