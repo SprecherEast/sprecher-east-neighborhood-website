@@ -169,7 +169,8 @@ export default function Graph3D(props: GraphProps) {
       linkDirectionalParticleSpeed={PARTICLE_SPEED}
       linkDirectionalParticleWidth={2.2}
       linkDirectionalParticleColor={(link) => particleColour(link, lookInput)}
-      linkDirectionalArrowLength={(link) => linkArrow(link, lookInput)}
+      // in 3D the length is in scene units: a small cone, the size it has always been
+      linkDirectionalArrowLength={(link) => (linkArrow(link, lookInput) > 0 ? 6 : 0)}
       linkDirectionalArrowRelPos={0.62}
       warmupTicks={motion ? WARMUP_TICKS : WARMUP_TICKS + COOLDOWN_TICKS}
       cooldownTicks={motion ? COOLDOWN_TICKS : 0}

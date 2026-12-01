@@ -5,6 +5,7 @@ import ForceGraph2D, { type ForceGraphMethods } from 'react-force-graph-2d'
 
 import { configureForces, type ForceHost } from './forces'
 import { COOLDOWN_TICKS, WARMUP_TICKS, type GraphProps } from './graphTypes'
+import { drawArrowhead } from './arrows2d'
 import { drawFlowingLink } from './flow2d'
 import {
   linkArrow,
@@ -154,9 +155,18 @@ export default function Graph2D(props: GraphProps) {
       linkWidth={(link) => linkWidth(link, look.focus)}
       linkLineDash={(link) => dashPattern(styles.layers[link.layer]?.dash ?? 'solid')}
       // a lit dashed line flows toward its target while the reader is active (`linkFlows`)
-      linkCanvasObjectMode={(link) => (linkFlows(link, lookInput) ? 'replace' : undefined)}
+      // an arrowhead is drawn after its line, sized on screen (`drawArrowhead`)
+      linkCanvasObjectMode={(link) =>
+        linkFlows(link, lookInput)
+          ? 'replace'
+          : linkArrow(link, lookInput) > 0
+            ? 'after'
+            : undefined
+      }
       linkCanvasObject={(link, ctx, k) =>
-        drawFlowingLink(ctx, link, k, lookInput, performance.now())
+        linkFlows(link, lookInput)
+          ? drawFlowingLink(ctx, link, k, lookInput, performance.now())
+          : drawArrowhead(ctx, link, k, lookInput)
       }
       // frames keep coming while dashes flow; the idling pauses the drawing once the reader is still
       autoPauseRedraw={!flowing}
@@ -166,9 +176,6 @@ export default function Graph2D(props: GraphProps) {
       linkDirectionalParticleSpeed={PARTICLE_SPEED}
       linkDirectionalParticleWidth={(link) => Math.min(4, 2 + link.count * 0.2)}
       linkDirectionalParticleColor={(link) => particleColour(link, lookInput)}
-      linkDirectionalArrowLength={(link) => linkArrow(link, lookInput)}
-      linkDirectionalArrowRelPos={0.62}
-      linkDirectionalArrowColor={(link) => linkColour(link, lookInput)}
       warmupTicks={motion ? WARMUP_TICKS : WARMUP_TICKS + COOLDOWN_TICKS}
       cooldownTicks={motion ? COOLDOWN_TICKS : 0}
       d3VelocityDecay={0.32}

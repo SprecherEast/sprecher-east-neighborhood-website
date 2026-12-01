@@ -87,12 +87,14 @@ const opens = (link: ViewLink) =>
   link.tree === true && typeof link.source !== 'string' && link.source.level !== 'cluster'
 
 /**
- * An arrowhead shows the direction: always on a drill-down line that opens a domain or an area, from the hub toward
- * what it opens; on a lit relationship only while nothing moves on it (reduced motion, or at rest).
+ * The length of a line's arrowhead in CSS pixels, or 0 for none: always on a drill-down line that opens a domain or
+ * an area, from the hub toward what it opens; on a lit relationship only while nothing moves on it (reduced motion,
+ * or at rest). Drawn by `drawArrowhead`, the same size on screen at any zoom.
  */
 export function linkArrow(link: ViewLink, input: LinkLookInput): number {
-  if (opens(link)) return 6
-  return isLit(link, input.focus) && !input.particles ? 5 : 0
+  const shown = opens(link) || (isLit(link, input.focus) && !input.particles)
+  // in CSS pixels: at least 12, and four times the line, so the head is always clearly wider than its line
+  return shown ? Math.max(12, linkWidth(link, input.focus) * 4) : 0
 }
 
 /**
