@@ -2,6 +2,7 @@ import { forceCenter, forceLink, forceManyBody, forceSimulation } from 'd3-force
 import { describe, expect, it } from 'vitest'
 
 import { configureForces, type ForceHost } from './forces'
+import { RINGS } from './orbits'
 import type { Level, ViewLink, ViewNode } from './view'
 
 /** A drill-down like the real one opened all the way to the areas: four domains, one with most of the areas. */
@@ -110,6 +111,12 @@ describe('the settled layout', () => {
       for (const other of domains.filter((d) => d !== own))
         expect(gap(angle(area), angle(own)), area.id).toBeLessThan(gap(angle(area), angle(other)))
     }
+  })
+
+  it('sets the areas out on their own ring on Expand all, not drawn in toward their domain', () => {
+    const { nodes, r } = settle('organic')
+    for (const area of nodes.filter((n) => n.level === 'cluster'))
+      expect(r(area), area.id).toBeGreaterThan(RINGS.cluster * 0.9)
   })
 
   it('gives every area room for its count badge on Expand all, so no two badges meet', () => {
