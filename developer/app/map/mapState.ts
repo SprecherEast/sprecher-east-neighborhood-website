@@ -45,10 +45,12 @@ export function drillKey(d: {
   ].join('|')
 }
 
-/**
- * What folds the controls panel again while the details need the room (`FloatingPanel`'s `reduceKey`): each new
- * pick, and each table or endpoint switch, so what a switch reveals is framed in the room the panel gives back.
- */
-export function controlsFoldKey(selectedId: string | null, reveal: Reveal): string {
-  return `${selectedId ?? ''}|${reveal.tables}|${reveal.endpoints}`
+/** What folds the controls at once while they need to give the map room: each pick, each Expand all or Collapse. */
+export function controlsFoldKey(selectedId: string | null, drillAll: number): string {
+  return `${selectedId ?? ''}|${drillAll}`
+}
+
+/** The table and endpoint switches, which fold the controls once the reader leaves them (`usePanelFold`). */
+export function switchesKey(reveal: Reveal): string {
+  return `${reveal.tables}|${reveal.endpoints}`
 }

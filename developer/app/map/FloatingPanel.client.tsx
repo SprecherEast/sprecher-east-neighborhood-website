@@ -8,6 +8,7 @@ import { Button } from '@/platform/ui/Button'
 
 import { GLASS_SURFACE as GLASS } from '@/platform/ui/glassSurface'
 import { clampFrame, MAX_PANEL_WIDTH, MIN_PANEL_WIDTH, type PanelFrame } from './panelFrame'
+import { usePanelFold } from './usePanelFold'
 import { DESKTOP_QUERY, useMediaQuery } from './useMediaQuery'
 import { COARSE_ICON } from './touch'
 
@@ -27,8 +28,12 @@ export type FloatingPanelProps = {
   container: React.RefObject<HTMLElement | null>
   /** True when something else needs the room: a phone's controls sheet shrinks to its title bar while details show */
   autoReduce?: boolean
-  /** While `autoReduce` holds, a change of this key reduces the panel again (a new pick, a layer switch) */
-  reduceKey?: string
+  /** The panel folds (`usePanelFold`) when the keys below change: it needs the room (a crowded screen) */
+  foldable?: boolean
+  /** A change folds the panel at once, moving the focus to its expand button if it was inside (a pick) */
+  foldKey?: string
+  /** A change folds the panel once the reader leaves it (a switch turned inside it) */
+  foldOnLeaveKey?: string
   /** Starts reduced to its title bar, where open it would hide too much of the map; read once, on arrival */
   startReduced?: boolean
   /** Shown under the title bar even when the panel is reduced: what is needed at once, like the search */
@@ -75,10 +80,17 @@ export function FloatingPanel(props: FloatingPanelProps) {
     if (props.startReduced) setReduced(true)
   }, [props.startReduced])
 
-  // reduced when something else needs the room, and again each time what needs it changes (a new pick)
+  // reduced when something else needs the room, and folded again as what needs it changes (`usePanelFold`)
   useEffect(() => {
     if (props.autoReduce) setReduced(true)
-  }, [props.autoReduce, props.reduceKey])
+  }, [props.autoReduce])
+  const section = useRef<HTMLElement>(null)
+  const expandButton = useRef<HTMLButtonElement>(null)
+  usePanelFold(section, expandButton, () => setReduced(true), {
+    foldable: props.foldable ?? false,
+    foldKey: props.foldKey,
+    foldOnLeaveKey: props.foldOnLeaveKey,
+  })
 
   // A window made smaller keeps the panel in reach
   useEffect(() => {
@@ -135,6 +147,7 @@ export function FloatingPanel(props: FloatingPanelProps) {
 
   return (
     <section
+      ref={section}
       aria-label={label}
       data-sheet={floating ? undefined : sheet}
       data-map-overlay
@@ -180,6 +193,7 @@ export function FloatingPanel(props: FloatingPanelProps) {
           <GripHorizontal aria-hidden="true" className="size-4 shrink-0 text-muted-foreground/70" />
         ) : null}
         <Button
+          ref={expandButton}
           variant="ghost"
           size="icon-sm"
           className={COARSE_ICON}

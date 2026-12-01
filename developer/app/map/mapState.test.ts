@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { FIXTURE_GRAPH } from './fixture'
-import { controlsFoldKey, defaultLayers, drillKey } from './mapState'
+import { controlsFoldKey, defaultLayers, drillKey, switchesKey } from './mapState'
 import { buildModel } from './model'
 
 const model = buildModel(FIXTURE_GRAPH)
@@ -37,12 +37,18 @@ describe('drillKey', () => {
 })
 
 describe('controlsFoldKey', () => {
-  it('changes with each pick and each table or endpoint switch, so a crowded screen folds the controls to frame what they reveal', () => {
+  it('changes with each pick and each Expand all or Collapse, which fold the controls at once', () => {
+    const before = controlsFoldKey('p1', 0)
+    expect(controlsFoldKey('p2', 0)).not.toBe(before)
+    expect(controlsFoldKey('p1', 1)).not.toBe(before)
+    expect(controlsFoldKey('p1', 0)).toBe(before)
+  })
+})
+
+describe('switchesKey', () => {
+  it('changes with each table or endpoint switch, which fold the controls once the reader leaves them', () => {
     const off = { endpoints: 'off', tables: 'off' } as const
-    const before = controlsFoldKey('p1', off)
-    expect(controlsFoldKey('p2', off)).not.toBe(before)
-    expect(controlsFoldKey('p1', { endpoints: 'off', tables: 'all' })).not.toBe(before)
-    expect(controlsFoldKey('p1', { endpoints: 'busy', tables: 'off' })).not.toBe(before)
-    expect(controlsFoldKey('p1', off)).toBe(before)
+    expect(switchesKey({ endpoints: 'off', tables: 'all' })).not.toBe(switchesKey(off))
+    expect(switchesKey({ endpoints: 'busy', tables: 'off' })).not.toBe(switchesKey(off))
   })
 })

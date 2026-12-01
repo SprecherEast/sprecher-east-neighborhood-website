@@ -41,10 +41,14 @@ export function useDrill(clusters: Clusters, tree: Hierarchy) {
     [tree],
   )
 
+  // how many times Expand all or Collapse was asked for, so the controls fold on each (`controlsFoldKey`)
+  const [drillAll, setDrillAll] = useState(0)
+
   /** Opens everything down to the areas: the root and every domain. */
   const expandAll = useCallback(() => {
     setRootOpen(true)
     setModulesOpen(new Set(tree.domains.map((d) => d.key)))
+    setDrillAll((n) => n + 1)
   }, [tree])
 
   /** Back to the root with its domains, every domain and area closed. */
@@ -52,6 +56,7 @@ export function useDrill(clusters: Clusters, tree: Hierarchy) {
     setRootOpen(true)
     setModulesOpen(empty())
     setOpen(empty())
+    setDrillAll((n) => n + 1)
   }, [])
 
   /** Opens the way down to a part, and switches its area on, so it is drawn. */
@@ -110,6 +115,7 @@ export function useDrill(clusters: Clusters, tree: Hierarchy) {
       toggleNode,
       expandAll,
       collapseAll,
+      drillAll,
       showPart,
       soloModule,
       toggleModule,
@@ -123,6 +129,7 @@ export function useDrill(clusters: Clusters, tree: Hierarchy) {
       toggleNode,
       expandAll,
       collapseAll,
+      drillAll,
       showPart,
       soloModule,
       toggleModule,

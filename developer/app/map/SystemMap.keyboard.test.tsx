@@ -148,4 +148,24 @@ describe('the details panel', () => {
     await user.click(screen.getByRole('button', { name: /Expand all/ }))
     expect(screen.queryByRole('region', { name: 'Details' })).toBeNull()
   })
+
+  it('keeps the focus on a layer switch the reader turns, on a crowded screen too (WCAG 2.4.3)', async () => {
+    show()
+    const user = userEvent.setup()
+    await user.type(screen.getByRole('combobox', { name: /Find a part/ }), 'events')
+    await user.keyboard('{Enter}')
+    const expand = screen.queryByRole('button', { name: 'Expand Map controls' })
+    if (expand) await user.click(expand)
+    const tables = screen.getByRole('switch', { name: /Database tables/ })
+    tables.focus()
+    await user.keyboard(' ')
+    expect(tables.getAttribute('aria-checked')).toBe('true')
+    expect(document.activeElement).toBe(tables)
+    expect(screen.getByRole('button', { name: 'Reduce Map controls' })).toBeTruthy()
+    // the next switch is still there for the next key
+    await user.tab()
+    expect(
+      (document.activeElement as HTMLElement).closest('[aria-label="Map controls"]'),
+    ).toBeTruthy()
+  })
 })
