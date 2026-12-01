@@ -61,3 +61,11 @@ export function actionFor(event: {
   }
   return byLetter[letter] ?? null
 }
+
+/**
+ * Whether a key press is a single printable character with no modifier: the shortcuts a reader can turn off (WCAG
+ * 2.1.4), since a speech-input user or a stray key may set them off. Escape and the arrows are not.
+ */
+export function singleCharacter(event: Parameters<typeof actionFor>[0]): boolean {
+  return event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey
+}

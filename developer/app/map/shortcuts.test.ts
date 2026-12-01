@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { actionFor, SHORTCUTS } from './shortcuts'
+import { actionFor, SHORTCUTS, singleCharacter } from './shortcuts'
 
 const press = (
   key: string,
@@ -39,5 +39,22 @@ describe('actionFor', () => {
 
   it('lists a shortcut for every action the handler has', () => {
     expect(SHORTCUTS.length).toBeGreaterThanOrEqual(12)
+  })
+})
+
+describe('single-character keys (WCAG 2.1.4)', () => {
+  const key1 = (key: string) => ({
+    key,
+    shiftKey: false,
+    ctrlKey: false,
+    metaKey: false,
+    altKey: false,
+  })
+
+  it('knows which shortcuts are a single character, so the reader can turn them off', () => {
+    for (const key of ['/', '?', 'e', 'c', 'f', 'u', 'z', 'l', 'd', 't', '+', '-'])
+      expect(singleCharacter(key1(key)), key).toBe(true)
+    for (const key of ['Escape', 'ArrowLeft', 'Enter'])
+      expect(singleCharacter(key1(key)), key).toBe(false)
   })
 })

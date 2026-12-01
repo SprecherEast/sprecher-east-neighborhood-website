@@ -36,6 +36,10 @@ export function HelpBody() {
           Search to find any part: the arrow keys move through the results and Enter picks one.
         </li>
         <li>To trace a path, select a part, press T, then pick another part.</li>
+        <li>
+          Single-key shortcuts can be turned off under View, if they get in the way of speech input
+          or another tool.
+        </li>
       </ul>
       <table className="w-full text-left">
         <caption className="sr-only">Keyboard shortcuts</caption>

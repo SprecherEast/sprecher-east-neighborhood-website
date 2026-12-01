@@ -17,6 +17,7 @@ import { useTrace } from './useTrace'
 import { forcedParts } from './reveal'
 import { useDrill } from './useDrill'
 import { buildView, viewIdOf, type ViewNode } from './view'
+import { useSingleKeys } from './useSingleKeys'
 
 /** How the map is laid out: by the forces alone, or as a mind map in rings around the root. */
 export type Layout = 'organic' | 'mind'
@@ -49,6 +50,7 @@ export function useMapState(graph: MapGraph) {
   const [hovered, setHovered] = useState<string | null>(null)
   const [pinnedCount, setPinnedCount] = useState(0)
   const [keepDropped, setKeepDropped] = useState(false)
+  const [singleKeys, setSingleKeys] = useSingleKeys()
   const [query, setQuery] = useState('')
   const [leftOpen, setLeftOpen] = useState(true)
   const [detailsOpen, setDetailsOpen] = useState(true)
@@ -206,6 +208,8 @@ export function useMapState(graph: MapGraph) {
     setPinnedCount,
     keepDropped,
     setKeepDropped,
+    singleKeys,
+    setSingleKeys,
     query,
     setQuery,
     leftOpen,

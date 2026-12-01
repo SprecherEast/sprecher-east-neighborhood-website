@@ -120,4 +120,19 @@ describe('the details panel', () => {
     await pick()
     expect(screen.getByRole('button', { name: 'Reduce Details' })).toBeTruthy()
   })
+
+  it('lets the reader turn the single-key shortcuts off, and remembers it (WCAG 2.1.4)', async () => {
+    window.localStorage.clear()
+    show()
+    const toggle = screen.getByRole('switch', { name: /Single-key shortcuts/ })
+    expect(toggle.getAttribute('aria-checked')).toBe('true')
+    await userEvent.setup().click(toggle)
+    expect(window.localStorage.getItem('sprecher-east-map-single-keys')).toBe('off')
+    fireEvent.keyDown(window, { key: '?', shiftKey: true })
+    expect(screen.queryByRole('dialog')).toBeNull()
+    fireEvent.keyDown(window, { key: '/' })
+    expect(document.activeElement).not.toBe(screen.getByRole('combobox', { name: /Find a part/ }))
+    // Escape and the arrows are not single characters, and keep working
+    fireEvent.keyDown(window, { key: 'Escape' })
+  })
 })

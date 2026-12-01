@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 
 import { controlOwnsKey } from './keyTarget'
-import { actionFor } from './shortcuts'
+import { actionFor, singleCharacter } from './shortcuts'
 import type { MapState } from './useMapState'
 
 const PAN_STEP = 80
@@ -12,7 +12,10 @@ const ARROWS: Record<string, [number, number]> = {
   ArrowDown: [0, 1],
 }
 
-/** The keyboard shortcuts (`shortcuts.ts`) and the arrow keys, for the whole page except while typing or in a dialog. */
+/**
+ * The keyboard shortcuts (`shortcuts.ts`) and the arrow keys, for the whole page except while typing or in a dialog;
+ * the single-key ones only while the reader has them on (`useSingleKeys`).
+ */
 export function useMapKeyboard(m: MapState) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -32,6 +35,8 @@ export function useMapKeyboard(m: MapState) {
         m.view.current?.panBy(-arrow[0] * PAN_STEP, -arrow[1] * PAN_STEP)
         return
       }
+      // the reader may turn the single-key shortcuts off (WCAG 2.1.4)
+      if (!m.singleKeys && singleCharacter(e)) return
       const action = actionFor(e)
       if (!action) return
       e.preventDefault()

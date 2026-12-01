@@ -15,7 +15,10 @@ const toolbarButton = {
   className: cn('justify-start', COARSE_TARGET),
 } as const
 
-/** The view buttons, each with its key: expand all, collapse, fit view, unpin all, full screen and the help. */
+/**
+ * The view buttons, each with its key: expand all, collapse, fit view, unpin all, full screen and the help; and the
+ * switches to keep dropped parts in place and to turn the single-key shortcuts off.
+ */
 export function ViewSection(props: LeftPanelProps) {
   const buttons = [
     { label: 'Expand all', keys: 'E', onClick: props.onExpandAll },
@@ -43,6 +46,12 @@ export function ViewSection(props: LeftPanelProps) {
         checked={props.m.keepDropped}
         onCheckedChange={props.m.setKeepDropped}
         label="Keep parts where I drop them"
+      />
+      <Switch
+        className={cn('mt-1 min-h-9 w-full', COARSE_TARGET)}
+        checked={props.m.singleKeys}
+        onCheckedChange={props.m.setSingleKeys}
+        label="Single-key shortcuts"
       />
     </section>
   )

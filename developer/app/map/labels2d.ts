@@ -153,7 +153,7 @@ export function drawLabels(
     const spot = placed.get(c.id)
     if (spot) drawPill(ctx, c.make(spot), k, palette)
   }
-  for (const { node, text, font, at } of fitSpokes(spokes, bounds, k)) {
+  for (const { text, font, at } of fitSpokes(spokes, bounds, k)) {
     ctx.save()
     ctx.translate(at.x, at.y)
     ctx.rotate(at.angle)
