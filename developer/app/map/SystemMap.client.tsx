@@ -23,6 +23,7 @@ import { useFraming } from './useFraming'
 import { useMapKeyboard } from './useMapKeyboard'
 import { useMapState } from './useMapState'
 import { COARSE_TARGET } from './touch'
+import { drillKey } from './mapState'
 
 export type SystemMapProps = {
   graph: MapGraph
@@ -81,7 +82,7 @@ export function SystemMap({ graph, builtAt, rebuildCommand }: SystemMapProps) {
         styles={m.styles}
         focus={m.focus}
         selectedId={m.selectedId}
-        drill={`${m.drill.rootOpen}|${[...m.drill.modulesOpen]}|${[...m.open]}|${[...m.hidden]}`}
+        drill={drillKey({ ...m.drill, open: m.open, hidden: m.hidden })}
         motion={!m.reducedMotion}
         keepDropped={m.keepDropped}
         insets={insets}
