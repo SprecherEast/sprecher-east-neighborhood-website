@@ -4,7 +4,7 @@ import { framedNodes } from './framing'
 import type { ViewNode } from './view'
 
 const n = (id: string, level: ViewNode['level'], cluster = '', collapsed = false) =>
-  ({ id, level, cluster, collapsed, part: level === 'part' ? 1 : -1 }) as ViewNode
+  ({ id, level, cluster, module: 'site', collapsed, part: level === 'part' ? 1 : -1 }) as ViewNode
 
 describe('framedNodes', () => {
   const nodes = [
@@ -20,9 +20,9 @@ describe('framedNodes', () => {
     links: new Set<string>(),
   }
 
-  it('frames an open area with its own parts alone, close up, so its parts have room to read', () => {
+  it('frames an open area with its own parts and its domain, close up, so its parts have room and the domain its name', () => {
     const f = framedNodes(nodes, focus, 'c:contact')
-    expect([...f.ids].sort()).toEqual(['c:contact', 'p1', 'p2'])
+    expect([...f.ids].sort()).toEqual(['c:contact', 'm:site', 'p1', 'p2'])
     expect(f.close).toBe(true)
   })
 

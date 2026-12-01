@@ -42,15 +42,15 @@ describe('reservedSides', () => {
 })
 
 describe('controlsReach', () => {
-  const base = { desktop: true, open: true, folded: false, reduced: false }
+  const base = { desktop: true, open: true, reduced: false }
 
-  it('keeps the controls’ side of the map only while the panel stands open beside it', () => {
+  it('keeps the controls’ side of the map whenever the panel stands open beside it, folded for the details or not', () => {
+    // a reader who opens the panel again while the details show gets the side back, so nothing slides under it
     expect(controlsReach(base)).toBe(CONTROLS_REACH)
   })
 
-  it('gives the side back to the map when the panel is closed, folded or reduced to its title bar, or on a phone', () => {
+  it('gives the side back to the map when the panel is closed or reduced to its title bar, or on a phone', () => {
     expect(controlsReach({ ...base, open: false })).toBe(0)
-    expect(controlsReach({ ...base, folded: true })).toBe(0)
     // reduced, it floats over the top like a bar, which the camera already keeps clear of
     expect(controlsReach({ ...base, reduced: true })).toBe(0)
     expect(controlsReach({ ...base, desktop: false })).toBe(0)

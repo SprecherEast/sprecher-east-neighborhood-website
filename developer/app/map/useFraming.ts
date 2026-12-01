@@ -3,7 +3,6 @@ import { useEffect, useMemo, useState, type RefObject } from 'react'
 import type { Insets } from './MapView.client'
 import {
   controlsReach,
-  CROWDED_WIDTH,
   DETAILS_REACH,
   DOCK_MIN_WIDTH,
   FOOTER_HEIGHT,
@@ -76,12 +75,12 @@ export function useFraming({
   root,
 }: FramingInput) {
   const details = detailsOpen && selected !== null
-  // below CROWDED_WIDTH the controls fold to their title bar while the details are open (ControlsPanel)
-  const controlsFolded = desktop && details && rootWidth < CROWDED_WIDTH
+  // the panel's own reduced state decides: below CROWDED_WIDTH it folds itself while the details are open
+  // (ControlsPanel), and a reader may open it again
   const reduced = useControlsReduced(root, `${leftOpen}|${details}|${selected}`)
   const sides = reservedSides(
     rootWidth,
-    controlsReach({ desktop, open: leftOpen, folded: controlsFolded, reduced }),
+    controlsReach({ desktop, open: leftOpen, reduced }),
     wide && details ? DETAILS_REACH : 0,
   )
   const sheets = useSheetRoom(root, !desktop, `${leftOpen}|${details}|${selected}`)
