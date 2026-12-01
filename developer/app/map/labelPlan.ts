@@ -127,9 +127,10 @@ const outside = (box: Box, bounds: Box | undefined) =>
 /**
  * Where each name goes: the most important first, at the first of its spots that covers no name already placed,
  * no other node and stays on screen (`bounds`). A required name with no free spot takes the one that covers
- * least; an optional one is left out rather than drawn over another. With a `memory` (the spot each name took
- * last time), a name keeps its side while that side stays free and its first side stays taken, unless it had a
- * leader line and a spot beside its node is free now, so names do not jump between frames.
+ * least; an optional one is left out rather than drawn over another, and never takes a spot with a leader line.
+ * With a `memory` (the spot each name took last time), a name keeps its side while that side stays free and its
+ * first side stays taken, unless it had a leader line and a spot beside its node is free now, so names do not jump
+ * between frames.
  */
 export function placeLabels(
   candidates: readonly LabelCandidate[],
@@ -152,6 +153,8 @@ export function placeLabels(
     let best = -1
     let least = Infinity
     for (let i = 0; i < c.spots.length && least > 0; i++) {
+      // only a name that must show may stand out on a leader line; any other sits beside its node or waits
+      if (c.spots[i].leader && !c.required) continue
       const covered = covers(c.spots[i])
       if (covered < least) [least, best] = [covered, i]
     }

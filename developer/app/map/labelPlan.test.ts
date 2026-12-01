@@ -169,6 +169,20 @@ describe('placeLabels', () => {
     expect(placed.get('a')).toMatchObject({ x: 2 })
   })
 
+  it('sets an optional name only right beside its node, never out on a leader line', () => {
+    const near = { ...box(0, 0), leader: false }
+    const far = { ...box(0, 40), leader: true }
+    const blocked = [{ id: 'b', ...box(0, 0) }]
+    expect(
+      placeLabels([{ id: 'a', priority: 1, required: false, spots: [near, far] }], blocked).has(
+        'a',
+      ),
+    ).toBe(false)
+    expect(
+      placeLabels([{ id: 'a', priority: 1, required: true, spots: [near, far] }], blocked).get('a'),
+    ).toMatchObject({ y: 40 })
+  })
+
   it('always shows a required name, where it covers least', () => {
     const placed = placeLabels(
       [{ id: 'a', priority: 1, required: true, spots: spots(box(0, 0), box(6, 0)) }],
