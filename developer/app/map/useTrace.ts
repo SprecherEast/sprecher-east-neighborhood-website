@@ -5,7 +5,7 @@ import { shortestPath, type Route } from './path'
 
 /**
  * Path tracing: from the selected part, the next part picked ends the route, which is found, announced and
- * revealed (each part on it shown on its own).
+ * revealed: each stop opens its area, and the view draws every stop while the route stands (`forcedParts`).
  */
 export function useTrace(
   model: MapModel,

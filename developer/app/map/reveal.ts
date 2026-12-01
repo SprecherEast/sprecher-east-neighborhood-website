@@ -40,3 +40,19 @@ export function aroundSelection(model: MapModel, part: number, reveal: Reveal): 
   }
   return out
 }
+
+/**
+ * The parts drawn whatever their area and switches: the selected part, the tables and endpoints around it that the
+ * switches reveal, and every stop of a traced route while it stands.
+ */
+export function forcedParts(
+  model: MapModel,
+  selected: number,
+  reveal: Reveal,
+  route: { nodes: readonly number[] } | null,
+): Set<number> {
+  const out = aroundSelection(model, selected, reveal)
+  if (selected >= 0) out.add(selected)
+  for (const stop of route?.nodes ?? []) out.add(stop)
+  return out
+}

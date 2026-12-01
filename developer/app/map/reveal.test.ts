@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { FIXTURE_GRAPH, indexIn } from './fixture'
 import { buildModel } from './model'
-import { aroundSelection, revealable, revealKind } from './reveal'
+import { aroundSelection, forcedParts, revealable, revealKind } from './reveal'
 
 const model = buildModel(FIXTURE_GRAPH)
 const at = (id: string) => indexIn(model, id)
@@ -27,5 +27,27 @@ describe('reveal', () => {
     const around = aroundSelection(model, at('screen:/events'), { endpoints: 'off', tables: 'all' })
     expect([...around]).toEqual([at('collection:events')])
     expect(aroundSelection(model, -1, { endpoints: 'all', tables: 'all' }).size).toBe(0)
+  })
+})
+
+describe('forcedParts', () => {
+  const model = buildModel(FIXTURE_GRAPH)
+  const at = (id: string) => indexIn(model, id)
+  const off = { endpoints: 'off', tables: 'off' } as const
+
+  it('keeps every stop of a traced route drawn while the route stands, whatever the switches', () => {
+    // posts → events → /events: two tables and a page, with the table switch off
+    const route = {
+      nodes: [at('collection:posts'), at('collection:events'), at('screen:/events')],
+      edges: [],
+    }
+    const forced = forcedParts(model, at('screen:/events'), off, route)
+    for (const stop of route.nodes) expect(forced.has(stop)).toBe(true)
+  })
+
+  it('draws the selection and what it reveals, and nothing more once the route is cleared', () => {
+    const forced = forcedParts(model, at('screen:/events'), off, null)
+    expect([...forced]).toEqual([at('screen:/events')])
+    expect(forcedParts(model, -1, off, null).size).toBe(0)
   })
 })

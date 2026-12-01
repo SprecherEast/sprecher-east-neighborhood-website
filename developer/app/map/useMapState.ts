@@ -14,7 +14,7 @@ import type { MapGraph } from './types'
 import { DESKTOP_QUERY, REDUCED_MOTION_QUERY, WIDE_QUERY, useMediaQuery } from './useMediaQuery'
 import { usePalette } from './usePalette'
 import { useTrace } from './useTrace'
-import { aroundSelection } from './reveal'
+import { forcedParts } from './reveal'
 import { useDrill } from './useDrill'
 import { buildView, viewIdOf, type ViewNode } from './view'
 
@@ -90,11 +90,18 @@ export function useMapState(graph: MapGraph) {
 
   const results = useMemo(() => searchNodes(model, query), [model, query])
   const { rootOpen, modulesOpen, open, hidden, reveal, showPart } = drill
-  const extra = useMemo(() => {
-    const around = aroundSelection(model, selected, reveal)
-    if (selected >= 0) around.add(selected)
-    return around
-  }, [model, selected, reveal])
+  // functional updates, so several parts revealed at once (a traced path) all stay revealed
+  const show = useCallback(
+    (part: number) => showPart(clusters.clusterOf[part]),
+    [clusters, showPart],
+  )
+  const trace = useTrace(model, say, show)
+
+  // the selection, what it reveals and a traced route's stops are drawn whatever their switches
+  const extra = useMemo(
+    () => forcedParts(model, selected, reveal, trace.route),
+    [model, selected, reveal, trace.route],
+  )
   const shown = useMemo(
     () =>
       buildView(model, clusters, tree, {
@@ -108,13 +115,6 @@ export function useMapState(graph: MapGraph) {
       }),
     [model, clusters, tree, rootOpen, modulesOpen, open, hidden, layersOn, reveal, extra],
   )
-
-  // functional updates, so several parts revealed at once (a traced path) all stay revealed
-  const show = useCallback(
-    (part: number) => showPart(clusters.clusterOf[part]),
-    [clusters, showPart],
-  )
-  const trace = useTrace(model, say, show)
 
   const select = useCallback(
     (part: number) => {
