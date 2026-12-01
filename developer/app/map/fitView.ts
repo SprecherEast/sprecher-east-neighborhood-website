@@ -8,7 +8,7 @@ export type Rect = { x: number; y: number; w: number; h: number }
 export type FitNode = { x?: number; y?: number; radius: number; labelPx: number; radial?: boolean }
 
 /** The most of the free room's shorter side kept at each side for a name along a spoke; a longer one gives way (`fitSpokes`). */
-export const SPOKE_SHARE = 0.22
+export const SPOKE_SHARE = 0.16
 
 /** Room kept around what is framed, in CSS pixels. */
 export const FIT_MARGIN = 20

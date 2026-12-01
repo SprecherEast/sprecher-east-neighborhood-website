@@ -132,7 +132,7 @@ export function drawLabels(
     candidates.push({
       id: node.id,
       priority,
-      required: labelRequired(node, focus, selected, crowded),
+      required: labelRequired(node, focus, selected),
       spots: labelSpots(
         node.x,
         node.y,

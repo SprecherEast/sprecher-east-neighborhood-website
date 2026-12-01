@@ -80,7 +80,7 @@ export default function Graph2D(props: GraphProps) {
             radius: n.radius,
             // room for every forced name and every area's, so none is cut by an edge
             labelPx:
-              labelRequired(n, l.focus, l.selected) || n.level === 'cluster'
+              labelRequired(n, l.focus, l.selected) || n.level === 'cluster' || n.level === 'module'
                 ? labelWidthPx(n, l.palette)
                 : 0,
             radial: spokeNamed(n, d.nodes, l.radial === true, l.narrow === true),

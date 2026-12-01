@@ -63,12 +63,12 @@ describe('labelRequired', () => {
     expect(labelRequired(node('p', 3), null, null)).toBe(false)
   })
 
-  it('lets a domain’s name give way once two domains or more are open, where there is no room for every name', () => {
+  it('lets a domain’s name give way where it has no clear place, never forcing it against another name', () => {
     const domain = { ...node('m:x', -1), level: 'module' } as ViewNode
-    expect(labelRequired(domain, null, null)).toBe(true)
-    expect(labelRequired(domain, null, null, true)).toBe(false)
-    // the selected domain is always named
-    expect(labelRequired(domain, null, 'm:x', true)).toBe(true)
+    expect(labelRequired(domain, null, null)).toBe(false)
+    // the selected domain and the root are always named
+    expect(labelRequired(domain, null, 'm:x')).toBe(true)
+    expect(labelRequired({ ...node('root', -1), level: 'root' } as ViewNode, null, null)).toBe(true)
   })
 
   it('lets the other areas’ names give way while an area is open or a part is in focus', () => {
