@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { radialLabel } from './labelGeometry'
+import { radialLabel, spokeNamed } from './labelGeometry'
 import { drawLabels, groupSpots } from './labels2d'
 import type { Look } from './paint2d'
 import type { ViewNode } from './view'
@@ -144,5 +144,37 @@ describe('drawLabels', () => {
     expect(texts).toContain('Roomy')
     expect(texts).not.toContain('A name much too long to fit before the edge')
     expect(texts).not.toContain('Crowded')
+  })
+})
+
+describe('spokeNamed', () => {
+  const n = (id: string, level: ViewNode['level'], collapsed = true) =>
+    ({ id, level, collapsed }) as ViewNode
+  const oneDomain = [
+    n('root', 'root', false),
+    n('m:a', 'module', false),
+    n('m:b', 'module'),
+    n('c:x', 'cluster'),
+  ]
+  const expanded = [
+    n('root', 'root', false),
+    n('m:a', 'module', false),
+    n('m:b', 'module', false),
+    n('c:x', 'cluster'),
+  ]
+
+  it('runs the areas’ names along their spokes once two domains or more are open (Expand all), where they never meet', () => {
+    expect(spokeNamed(n('c:x', 'cluster'), expanded, false)).toBe(true)
+    expect(spokeNamed(n('m:a', 'module'), expanded, false)).toBe(false)
+  })
+
+  it('keeps the names beside their nodes, upright, with one domain open', () => {
+    expect(spokeNamed(n('c:x', 'cluster'), oneDomain, false)).toBe(false)
+  })
+
+  it('runs the areas’ and the parts’ names along their spokes in the mind map', () => {
+    expect(spokeNamed(n('c:x', 'cluster'), oneDomain, true)).toBe(true)
+    expect(spokeNamed(n('p1', 'part'), oneDomain, true)).toBe(true)
+    expect(spokeNamed(n('p1', 'part'), expanded, false)).toBe(false)
   })
 })

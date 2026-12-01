@@ -46,14 +46,25 @@ function graph() {
       })
     }
   }
-  // relationships between areas of different domains, which pull them toward each other
-  for (let i = 0; i < 20; i++)
+  // relationships between areas of different domains, as heavy as the real map's (nearly a thousand between the
+  // site's modules and the platform), which pull them toward each other
+  for (let i = 0; i < 10; i++)
+    for (let j = 0; j < 13; j++)
+      links.push({
+        key: `x${i}|${j}`,
+        source: `c:site${i}`,
+        target: `c:platform${j}`,
+        layer: 'code',
+        count: 8,
+      })
+  // and within a domain, which pull its areas together
+  for (let i = 1; i < 13; i++)
     links.push({
-      key: `x${i}`,
-      source: `c:site${i % 10}`,
-      target: `c:platform${i % 13}`,
+      key: `w${i}`,
+      source: `c:platform0`,
+      target: `c:platform${i}`,
       layer: 'code',
-      count: 6,
+      count: 20,
     })
   return { nodes, links }
 }

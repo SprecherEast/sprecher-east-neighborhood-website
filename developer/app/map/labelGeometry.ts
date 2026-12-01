@@ -86,3 +86,14 @@ export function fitSpokes(spokes: readonly Spoke[], bounds: Box, k: number) {
   }
   return kept
 }
+
+/**
+ * Whether a node's name runs along its spoke from the root rather than beside it: in the mind map every area's and
+ * part's; in the organic layout an area's once two domains or more are open (Expand all), where the areas stand
+ * close on their ring and upright names would meet.
+ */
+export function spokeNamed(node: ViewNode, all: readonly ViewNode[], mind: boolean): boolean {
+  if (node.level === 'part') return mind
+  if (node.level !== 'cluster') return false
+  return mind || all.filter((n) => n.level === 'module' && !n.collapsed).length >= 2
+}

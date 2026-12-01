@@ -15,6 +15,7 @@ import {
   type LinkLookInput,
 } from './linkLook'
 import { fitView } from './fitView'
+import { spokeNamed } from './labelGeometry'
 import { labelRequired } from './labelPlan'
 import { drawLabels } from './labels2d'
 import { drawGrounds, drawNode, labelWidthPx } from './paint2d'
@@ -79,7 +80,7 @@ export default function Graph2D(props: GraphProps) {
               labelRequired(n, l.focus, l.selected) || n.level === 'cluster'
                 ? labelWidthPx(n, l.palette)
                 : 0,
-            radial: l.radial && (n.level === 'cluster' || n.level === 'part'),
+            radial: spokeNamed(n, d.nodes, l.radial === true),
           })),
           free,
           width,

@@ -13,7 +13,7 @@ import {
 import { FONT_PX, fontOf, fontPx, labelText, type Look } from './paint2d'
 import { withAlpha, type Palette } from './palette'
 import type { ViewNode } from './view'
-import { awayFrom, fitSpokes, parents, type Spoke } from './labelGeometry'
+import { awayFrom, fitSpokes, parents, spokeNamed, type Spoke } from './labelGeometry'
 
 /** The side each name took in the last frame, so it keeps it while it stays free (`placeLabels`). */
 const sides = new Map<string, number>()
@@ -117,8 +117,8 @@ export function drawLabels(
     const font = fontOf(node, size, palette)
     ctx.font = font
     const text = labelText(node)
-    // in the mind map the areas' and parts' names run outward along their spokes, where they never meet
-    if (look.radial && (node.level === 'cluster' || node.level === 'part')) {
+    // along its spoke in the mind map and, for an area, on Expand all, where upright names would meet
+    if (spokeNamed(node, nodes, look.radial === true)) {
       spokes.push({ node, text, font, priority, w: ctx.measureText(text).width, h: size * 1.3 })
       continue
     }
