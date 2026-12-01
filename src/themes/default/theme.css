@@ -163,10 +163,10 @@
   /* Dark chrome on any page (admin bar, code blocks) */
   --inverse: #000000;
   --inverse-foreground: #ffffff;
-  /* The system map: a deep green surface glowing a saturated green at its middle, under green glass */
-  --map-surface: #03130d;
-  --map-glow: #0c6a45;
-  --map-panel: #0b2a1e;
+  /* The system map: a near-black green surface with a dim green glow at its middle, so nodes and lines stand out */
+  --map-surface: #020c08;
+  --map-glow: #073a26;
+  --map-panel: #0a2219;
   --map-accent: #2a7656;
   --map-accent-strong: #8fd8b2;
 }

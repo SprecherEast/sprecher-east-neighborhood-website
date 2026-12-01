@@ -111,12 +111,12 @@ export const THEME_TOKENS = {
   'map-surface': {
     modes: 'both',
     meaning:
-      "The system map's canvas at its edges: a deep green in dark mode, a light mint in light mode",
+      "The system map's canvas at its edges: a near-black green in dark mode, a light mint in light mode",
   },
   'map-glow': {
     modes: 'both',
     meaning:
-      "What the system map's canvas glows with at its middle: a saturated green in dark mode, near-white mint in light",
+      "What the system map's canvas glows with at its middle: a dim green in dark mode, near-white mint in light",
   },
   'map-panel': {
     modes: 'both',

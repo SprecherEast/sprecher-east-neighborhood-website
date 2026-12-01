@@ -95,7 +95,13 @@ describe.each([
         const [r, g, b] = rgb(theme['map-glow'])
         expect(g).toBeGreaterThan(r * 2)
         expect(g).toBeGreaterThan(b * 1.3)
-        expect(luminance(theme['map-surface'])).toBeLessThan(0.02)
+        expect(luminance(theme['map-surface'])).toBeLessThan(0.006)
+        // the glow stays dim enough that nodes and lines stand out against it
+        expect(luminance(theme['map-glow'])).toBeLessThan(0.05)
+        const weak = [...NODE_TOKENS, ...KINDS.map((kind) => kind.token)].filter(
+          (token) => contrast(theme[token], theme['map-glow']) < 3,
+        )
+        expect(weak).toEqual([])
       } else {
         expect(luminance(theme['map-surface'])).toBeGreaterThan(0.6)
         expect(luminance(theme['map-glow'])).toBeGreaterThan(luminance(theme['map-surface']))
