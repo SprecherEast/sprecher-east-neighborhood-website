@@ -13,7 +13,7 @@ export type Kind = { key: string; label: string; token: KindToken }
 export const KINDS: readonly Kind[] = [
   { key: 'area', label: 'Areas and groups', token: 'chart-2' },
   { key: 'ui', label: 'Screens and components', token: 'chart-1' },
-  { key: 'data', label: 'Content types', token: 'chart-5' },
+  { key: 'data', label: 'Tables and blocks', token: 'chart-5' },
   { key: 'api', label: 'Endpoints and jobs', token: 'chart-6' },
   { key: 'library', label: 'Libraries', token: 'chart-3' },
   { key: 'agent', label: 'Agents and skills', token: 'chart-4' },

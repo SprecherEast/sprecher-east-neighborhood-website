@@ -125,7 +125,7 @@ describe('the hubs’ details', () => {
   it('gives an area its parts by how connected they are, and what they have in common', () => {
     const d = areaDetails(model, clusters, tree, 'module:events')
     expect(d.parts.items.map((p) => p.name)).not.toContain('Events')
-    expect(d.common[0]).toMatch(/^2 parts: content types|^\d parts?:/)
+    expect(d.common[0]).toMatch(/^2 parts: tables and blocks|^\d parts?:/)
   })
 })
 

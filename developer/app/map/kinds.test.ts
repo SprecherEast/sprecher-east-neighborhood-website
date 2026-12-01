@@ -33,3 +33,11 @@ describe('typeTag', () => {
     expect(typeTag('process-doc')).toBe('process')
   })
 })
+
+describe('the vocabulary', () => {
+  it('names the kind of tables and blocks as the search tags and the layer switch do, never content types', () => {
+    const data = KINDS.find((k) => k.key === 'data')
+    expect(data?.label).toBe('Tables and blocks')
+    expect(typeTag('collection')).toBe('table')
+  })
+})

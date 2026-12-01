@@ -199,7 +199,7 @@ describe('the system map page', () => {
     const legend = screen
       .getByRole('heading', { name: 'Kinds of part' })
       .closest('section') as HTMLElement
-    expect(within(legend).getByText('Content types')).toBeTruthy()
+    expect(within(legend).getByText('Tables and blocks')).toBeTruthy()
     expect(within(legend).queryByText('Screens and components')).toBeNull()
     const lines = screen
       .getByRole('heading', { name: 'Line stripes' })
@@ -218,7 +218,7 @@ describe('the system map page', () => {
     await search(userEvent.setup(), 'venue')
     const details = screen.getByRole('region', { name: 'Details' })
     const legend = within(details).getByRole('group', { name: 'Legend' })
-    expect(within(legend).getByText('Content types')).toBeTruthy()
+    expect(within(legend).getByText('Tables and blocks')).toBeTruthy()
     expect(within(legend).getByText('More inside')).toBeTruthy()
     // the foot that holds it never turns the wrapping list back into a sideways scroller
     expect(legend.parentElement?.className).not.toMatch(/overflow-x|flex-nowrap|nowrap/)
