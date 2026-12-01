@@ -130,6 +130,31 @@ describe('placeLabels', () => {
     ).toMatchObject({ y: 40 })
   })
 
+  it('keeps a clear gap, a name’s height, between two names on the same line, so they never read as one', () => {
+    // a second name 4 units to the right of the first, on the same line: too close, so it takes its next spot
+    const first = { x: 0, y: 0, w: 60, h: 10, leader: false }
+    const close = { x: 64, y: 0, w: 60, h: 10, leader: false }
+    const below = { x: 64, y: 30, w: 60, h: 10, leader: false }
+    const placed = placeLabels(
+      [
+        { id: 'a', priority: 2, required: true, spots: [first] },
+        { id: 'b', priority: 1, required: false, spots: [close, below] },
+      ],
+      [],
+    )
+    expect(placed.get('b')).toMatchObject({ y: 30 })
+    // a name's height apart is clear enough
+    const apart = { x: 71, y: 0, w: 60, h: 10, leader: false }
+    const ok = placeLabels(
+      [
+        { id: 'a', priority: 2, required: true, spots: [first] },
+        { id: 'b', priority: 1, required: false, spots: [apart] },
+      ],
+      [],
+    )
+    expect(ok.get('b')).toMatchObject({ x: 71 })
+  })
+
   it('always shows a required name, where it covers least', () => {
     const placed = placeLabels(
       [{ id: 'a', priority: 1, required: true, spots: spots(box(0, 0), box(6, 0)) }],

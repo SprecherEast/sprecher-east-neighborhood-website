@@ -161,7 +161,12 @@ export function placeLabels(
   for (const c of [...candidates].sort((a, b) => b.priority - a.priority)) {
     const cost = (spot: Spot) =>
       outside(spot, bounds) * 40 +
-      placed.reduce((sum, box) => sum + overlapArea(box, spot), 0) +
+      // a name's height clear at either end of another name on its line, so two names never read as one
+      placed.reduce(
+        (sum, box) =>
+          sum + overlapArea({ x: box.x - spot.h, y: box.y, w: box.w + spot.h * 2, h: box.h }, spot),
+        0,
+      ) +
       nodes.reduce((sum, n) => sum + (n.id === c.id ? 0 : overlapArea(n, spot)), 0)
     // a cover within rounding (fractional graph units leave about 1e-9) is no cover
     const covers = (spot: Spot) => {
