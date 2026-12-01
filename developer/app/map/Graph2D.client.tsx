@@ -5,8 +5,10 @@ import ForceGraph2D, { type ForceGraphMethods } from 'react-force-graph-2d'
 
 import { configureForces, type ForceHost } from './forces'
 import { COOLDOWN_TICKS, WARMUP_TICKS, type GraphProps } from './graphTypes'
+import { drawFlowingLink } from './flow2d'
 import {
   linkArrow,
+  linkFlows,
   linkColour,
   linkParticles,
   linkWidth,
@@ -125,6 +127,7 @@ export default function Graph2D(props: GraphProps) {
     particles,
     areas: look.areas,
   }
+  const flowing = data.links.some((link) => linkFlows(link, lookInput))
   if (!capped) return null
   return (
     <ForceGraph2D<ViewNode, ViewLink>
@@ -150,6 +153,13 @@ export default function Graph2D(props: GraphProps) {
       linkColor={(link) => linkColour(link, lookInput)}
       linkWidth={(link) => linkWidth(link, look.focus)}
       linkLineDash={(link) => dashPattern(styles.layers[link.layer]?.dash ?? 'solid')}
+      // a lit dashed line flows toward its target while the reader is active (`linkFlows`)
+      linkCanvasObjectMode={(link) => (linkFlows(link, lookInput) ? 'replace' : undefined)}
+      linkCanvasObject={(link, ctx, k) =>
+        drawFlowingLink(ctx, link, k, lookInput, performance.now())
+      }
+      // frames keep coming while dashes flow; the idling pauses the drawing once the reader is still
+      autoPauseRedraw={!flowing}
       // the drill-down's own lines run straight, the relationships curve
       linkCurvature={(link) => (link.tree ? 0 : 0.2)}
       linkDirectionalParticles={(link) => linkParticles(link, lookInput)}

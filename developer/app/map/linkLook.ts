@@ -12,6 +12,8 @@ export type LinkLookInput = {
   particles: boolean
   /** The domains' colours, by `ViewNode.tone`: a line of the drill-down takes the colour of what it opens */
   areas?: readonly string[]
+  /** The view draws each layer's stripe (2D); false in 3D, where every line is solid and light shows the way */
+  stripes?: boolean
 }
 
 /** Particles cross a line in about four seconds at sixty frames a second: calm enough to follow. */
@@ -53,14 +55,43 @@ export function linkWidth(link: ViewLink, focus: Focus | null): number {
   return isLit(link, focus) ? base * 1.9 : base
 }
 
-/** Light travels only along the lit lines, from the part that depends to what it depends on. */
+/** A dashed or dotted line (its layer's stripe), whose dashes can flow. */
+const striped = (link: ViewLink, input: LinkLookInput) =>
+  input.stripes !== false && (input.styles.layers[link.layer]?.dash ?? 'solid') !== 'solid'
+
+/**
+ * A lit dashed or dotted line flows: its dashes move steadily toward its target while motion is allowed and the
+ * reader is active (`particles`). A two-way relationship is two lines, one each way, curving apart, so it flows
+ * both ways at once.
+ */
+export function linkFlows(link: ViewLink, input: LinkLookInput): boolean {
+  return input.particles && isLit(link, input.focus) && striped(link, input)
+}
+
+/** Dashes flow this many CSS pixels a second: calm enough to follow. */
+const FLOW_PX_PER_S = 18
+
+/** The canvas dash offset at `now` (ms) and zoom `k`: falling, so the dashes move from the source to the target. */
+export function dashOffset(now: number, k: number): number {
+  return -((now / 1000) * FLOW_PX_PER_S) / k
+}
+
+/** Light travels only along the lit solid lines, from the part that depends to what it depends on. */
 export function linkParticles(link: ViewLink, input: LinkLookInput): number {
-  if (!input.particles || !isLit(link, input.focus)) return 0
+  if (!input.particles || !isLit(link, input.focus) || striped(link, input)) return 0
   return Math.min(4, 2 + Math.floor(Math.log2(link.count)))
 }
 
-/** An arrowhead shows the direction on a lit line only while no light travels on it (reduced motion, or at rest). */
+/** A line of the drill-down from the root or a domain: it opens what it points at. */
+const opens = (link: ViewLink) =>
+  link.tree === true && typeof link.source !== 'string' && link.source.level !== 'cluster'
+
+/**
+ * An arrowhead shows the direction: always on a drill-down line that opens a domain or an area, from the hub toward
+ * what it opens; on a lit relationship only while nothing moves on it (reduced motion, or at rest).
+ */
 export function linkArrow(link: ViewLink, input: LinkLookInput): number {
+  if (opens(link)) return 6
   return isLit(link, input.focus) && !input.particles ? 5 : 0
 }
 

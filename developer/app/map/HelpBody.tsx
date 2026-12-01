@@ -14,7 +14,7 @@ export function HelpBody() {
         <li>
           Click anything to see its details: what it is, its size, what it uses and what uses it,
           its tables, endpoints and fields, what to watch out for and its issues. Only what it
-          touches stays lit, and light runs along the lines toward what it uses.
+          touches stays lit; light or moving dashes run along the lines toward what it uses.
         </li>
         <li>
           Turn on Database tables or API endpoints to show those parts too; around a selected part
