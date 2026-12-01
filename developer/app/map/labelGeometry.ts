@@ -170,3 +170,14 @@ export function rootSegments(nodes: readonly ViewNode[]): Segment[] {
     .filter((n) => n.level === 'module' && n.x !== undefined && n.y !== undefined)
     .map((n) => ({ x1: root.x ?? 0, y1: root.y ?? 0, x2: n.x ?? 0, y2: n.y ?? 0 }))
 }
+
+/**
+ * Whether upright names, each centred under its node (`w` wide, `h` tall, below a node of radius `r`), would meet:
+ * on a narrow drawing the areas' names then run along their spokes instead; while they all fit, they stay level.
+ */
+export function uprightMeet(
+  names: readonly { x: number; y: number; r: number; w: number; h: number }[],
+): boolean {
+  const boxes = names.map((n) => ({ x: n.x - n.w / 2, y: n.y + n.r, w: n.w, h: n.h }))
+  return boxes.some((a, i) => boxes.slice(i + 1).some((b) => overlaps(a, b)))
+}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { fitSpokes, radialLabel, spokeNamed, spokeBoxes } from './labelGeometry'
+import { fitSpokes, radialLabel, spokeNamed, spokeBoxes, uprightMeet } from './labelGeometry'
 import { drawLabels, groupSpots } from './labels2d'
 import type { Look } from './paint2d'
 import type { ViewNode } from './view'
@@ -210,5 +210,15 @@ describe('fitSpokes with other names about', () => {
       boxes.some((b) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h)
     expect(covers(135, 0)).toBe(true)
     expect(covers(135, 40)).toBe(false)
+  })
+})
+
+describe('uprightMeet', () => {
+  const name = (x: number, y: number) => ({ x, y, r: 6, w: 70, h: 20 })
+  it('tells when upright names under close nodes would overlap', () => {
+    expect(uprightMeet([name(0, 0), name(50, 10)])).toBe(true)
+  })
+  it('keeps names level while each has room under its node', () => {
+    expect(uprightMeet([name(0, 0), name(90, 0), name(0, 60)])).toBe(false)
   })
 })

@@ -18,6 +18,7 @@ import {
   awayFrom,
   clearOfLines,
   rootSegments,
+  uprightMeet,
   fitSpokes,
   parents,
   spokeBoxes,
@@ -97,6 +98,8 @@ export function drawLabels(
   // the count badges that do not meet each other at this zoom, drawn before the names (`badges.ts`)
   // the drill-down lines from the root to its domains, which the root's name keeps off
   const rootLines = rootSegments(nodes)
+  // on a narrow drawing the areas' names run along their spokes, but only where upright ones would meet
+  const narrow = look.narrow === true && uprightMeet(areaNames(ctx, nodes, k, palette))
   const badges = keptBadges(focus ? nodes.filter((n) => focus.nodes.has(n.id)) : nodes, k)
   for (const node of nodes)
     if (badges.has(node.id)) drawBadge(ctx, node, k, nodeColour(node, look), palette)
@@ -125,7 +128,7 @@ export function drawLabels(
     ctx.font = font
     const text = labelText(node)
     // along its spoke in the mind map and, for an area, on Expand all, where upright names would meet
-    if (spokeNamed(node, nodes, look.radial === true, look.narrow === true)) {
+    if (spokeNamed(node, nodes, look.radial === true, narrow)) {
       spokes.push({ node, text, font, priority, w: ctx.measureText(text).width, h: size * 1.3 })
       continue
     }
@@ -194,4 +197,21 @@ export function drawLabels(
     drawText(ctx, text, font, 0, 0, palette.foreground, palette, at.align)
     ctx.restore()
   }
+}
+
+/** Each drawn area's upright name, centred under it, as `uprightMeet` measures it. */
+function areaNames(
+  ctx: CanvasRenderingContext2D,
+  nodes: readonly ViewNode[],
+  k: number,
+  palette: Palette,
+) {
+  return nodes
+    .filter((n) => n.level === 'cluster' && n.x !== undefined && n.y !== undefined)
+    .map((n) => {
+      const size = fontPx(n) / k
+      ctx.font = fontOf(n, size, palette)
+      const w = ctx.measureText(labelText(n)).width + size
+      return { x: n.x ?? 0, y: n.y ?? 0, r: n.radius, w, h: size * 1.7 }
+    })
 }
