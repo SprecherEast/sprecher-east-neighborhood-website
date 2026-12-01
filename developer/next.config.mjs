@@ -12,6 +12,9 @@ import { fileURLToPath } from 'node:url'
  */
 const config = {
   output: 'export',
+  // A pull request preview serves the pages from a folder of its own app's public/ (ops/developer-site.md), so
+  // their address and their assets start with that folder; the published developer site sets none
+  basePath: process.env.DEVELOPER_BASE_PATH ?? '',
   trailingSlash: true,
   // The image optimizer is a server feature: a static export serves the file as it is
   images: { unoptimized: true },

@@ -172,7 +172,7 @@ point_link_at "$CURRENT" "releases/$name"
 # --- 6. What a visitor gets. ---
 developer_problem() { # prints the first thing wrong, or nothing
   local status headers robots path
-  local pages=(/ /showcase/)
+  local pages=(/ /showcase/ /map/)
   [ ! -d "$CURRENT/storybook" ] || pages+=(/storybook/index.html)
   for path in "${pages[@]}"; do
     status=$(origin_curl "$ORIGIN" "$path" -o /dev/null -w '%{http_code}' || true)

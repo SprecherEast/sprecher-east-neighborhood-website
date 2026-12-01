@@ -1,0 +1,42 @@
+import type { Clusters } from './clusters'
+import type { Hierarchy } from './domains'
+import type { MapModel } from './model'
+import { clusterId, moduleId, partId, ROOT_ID, type ViewInput, type ViewLink } from './view'
+
+/**
+ * The relationships between what is drawn: each end is carried up to the nearest node drawn (the part, else its
+ * area, else its domain, else the root), and those between the same two nodes on one layer become one line whose
+ * `count` adds them up. A line inside one node is dropped; the folder tree between parts is kept only inside an
+ * open area, since the drill-down draws the rest of the tree itself.
+ */
+export function viewLinks(
+  model: MapModel,
+  clusters: Clusters,
+  tree: Hierarchy,
+  input: ViewInput,
+  drawn: ReadonlySet<string>,
+): ViewLink[] {
+  const endOf = (part: number) => {
+    const key = clusters.clusterOf[part]
+    if (input.hidden.has(key)) return null
+    const own = partId(part)
+    if (drawn.has(own)) return own
+    if (tree.areaPart.get(key) === part && drawn.has(clusterId(key))) return clusterId(key)
+    if (drawn.has(clusterId(key))) return clusterId(key)
+    const domain = tree.domainOf.get(key) ?? ''
+    return drawn.has(moduleId(domain)) ? moduleId(domain) : ROOT_ID
+  }
+  const merged = new Map<string, ViewLink>()
+  for (const edge of model.edges) {
+    if (!input.layersOn.has(edge.layer)) continue
+    const from = endOf(edge.from)
+    const to = endOf(edge.to)
+    if (from === null || to === null || from === to) continue
+    if (edge.layer === 'structure' && !(from.startsWith('p') && to.startsWith('p'))) continue
+    const key = `${from}|${to}|${edge.layer}`
+    const known = merged.get(key)
+    if (known) known.count += edge.count
+    else merged.set(key, { key, source: from, target: to, layer: edge.layer, count: edge.count })
+  }
+  return [...merged.values()]
+}

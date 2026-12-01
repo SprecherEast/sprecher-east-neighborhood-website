@@ -1,0 +1,142 @@
+import { describe, expect, it } from 'vitest'
+
+import { buildClusters } from './clusters'
+import { partDetails } from './details'
+import { areaDetails, domainDetails, rootDetails } from './detailsHubs'
+import { buildHierarchy } from './domains'
+import { fieldKind, kindCounts } from './fieldKinds'
+import { FIXTURE_GRAPH, indexIn } from './fixture'
+import { buildModel } from './model'
+import type { MapGraph } from './types'
+
+const graph: MapGraph = {
+  ...FIXTURE_GRAPH,
+  nodes: [
+    ...FIXTURE_GRAPH.nodes.map((n) =>
+      n.id === 'screen:/events'
+        ? {
+            ...n,
+            summary: 'The calendar.',
+            aliases: ['calendar page'],
+            watchOuts: ['Times are local.'],
+            facts: [
+              { label: 'Address', value: '/events' },
+              { label: 'Issues', value: '#12, #40' },
+            ],
+          }
+        : n,
+    ),
+    {
+      ...FIXTURE_GRAPH.nodes[7],
+      id: 'endpoint:rest:/api/events',
+      type: 'endpoint',
+      name: '/api/events',
+      module: 'module:events',
+      facts: [
+        { label: 'Address', value: '/api/events' },
+        { label: 'Methods', value: 'GET, POST' },
+      ],
+    },
+  ],
+  edges: [
+    ...FIXTURE_GRAPH.edges,
+    {
+      from: 'endpoint:rest:/api/events',
+      to: 'collection:events',
+      type: 'exposes',
+      layer: 'code',
+      count: 1,
+      via: [],
+    },
+    {
+      from: 'module:events',
+      to: 'endpoint:rest:/api/events',
+      type: 'contains',
+      layer: 'structure',
+      count: 1,
+      via: [],
+    },
+  ],
+}
+const model = buildModel(graph)
+const clusters = buildClusters(model)
+const tree = buildHierarchy(model, clusters)
+const at = (id: string) => indexIn(model, id)
+
+describe('partDetails', () => {
+  it('gives a screen its route, its area, its tables, its watch-outs and its issues, and nothing empty', () => {
+    const d = partDetails(model, clusters, tree, at('screen:/events'))
+    expect(d.chips).toEqual(['screen', 'Site features'])
+    expect(d.glance.find((g) => g.label === 'Route')).toMatchObject({
+      value: '/events',
+      mono: true,
+    })
+    expect(d.glance.find((g) => g.label === 'Area')).toMatchObject({
+      value: 'Events',
+      part: at('module:events'),
+    })
+    expect(d.tables.map((t) => t.name)).toEqual(['events'])
+    expect(d.stats.map((s) => s.label)).toEqual(['tables', 'watch-outs'])
+    expect(d.stats[1].warn).toBe(true)
+    expect(d.issues).toEqual([12, 40])
+    expect(d.aliases).toEqual(['calendar page'])
+    expect(d.lists).toEqual([])
+    expect(d.fields).toEqual([])
+  })
+
+  it('gives a table its columns with their kinds, and the parts that point at it through a field', () => {
+    const d = partDetails(model, clusters, tree, at('collection:events'))
+    expect(d.fields.map((f) => [f.name, f.kind, f.target])).toEqual([
+      ['venue', 'link', at('collection:venues')],
+    ])
+    expect(d.referencedBy.map((r) => r.name)).toEqual(['posts'])
+    expect(d.lists.find((l) => l.key === 'shares')).toBeUndefined()
+  })
+
+  it('gives an endpoint its verbs and, for a REST one, the documents of its table as its payload', () => {
+    const d = partDetails(model, clusters, tree, at('endpoint:rest:/api/events'))
+    expect(d.verbs).toEqual(['GET', 'POST'])
+    expect(d.payload).toEqual([
+      { where: 'document', fields: [expect.objectContaining({ name: 'venue' })] },
+    ])
+    expect(d.fields).toEqual([])
+  })
+})
+
+describe('the hubs’ details', () => {
+  it('gives the root its size, its domains and its most connected parts', () => {
+    const d = rootDetails(model, clusters, tree)
+    expect(d.stats.find((s) => s.label === 'tables')?.value).toBe(3)
+    expect(d.hubs.items.map((h) => h.name)).toEqual(['Site features', 'Libraries and jobs'])
+    expect(d.parts.items[0].count).toBeGreaterThan(0)
+    // the areas' own parts are the areas, listed with their domains, not among the parts
+    expect(d.parts.items.map((p) => p.name)).not.toContain('Events')
+  })
+
+  it('gives a domain its areas and the other domains it is joined to', () => {
+    const d = domainDetails(model, clusters, tree, 'site')
+    expect(d.hubs.items.map((h) => h.id)).toEqual(['c:module:events', 'c:module:news'])
+    expect(d.stats).toEqual([
+      { label: 'areas', value: 2 },
+      { label: 'parts', value: 7 },
+    ])
+  })
+
+  it('gives an area its parts by how connected they are, and what they have in common', () => {
+    const d = areaDetails(model, clusters, tree, 'module:events')
+    expect(d.parts.items.map((p) => p.name)).not.toContain('Events')
+    expect(d.common[0]).toMatch(/^2 parts: tables and blocks|^\d parts?:/)
+  })
+})
+
+describe('field kinds', () => {
+  it('sorts the field types into the kinds a reader names, and counts them', () => {
+    expect(
+      ['text', 'richText', 'checkbox', 'relationship', 'blocks', 'json'].map(fieldKind),
+    ).toEqual(['text', 'text', 'yes-no', 'link', 'list', 'other'])
+    expect(kindCounts([{ kind: 'text' }, { kind: 'text' }, { kind: 'date' }])).toEqual([
+      expect.objectContaining({ key: 'text', count: 2 }),
+      expect.objectContaining({ key: 'date', count: 1 }),
+    ])
+  })
+})

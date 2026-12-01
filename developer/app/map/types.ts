@@ -1,0 +1,46 @@
+/** The graph file the scanner writes (scripts/knowledge-map/graph.mjs), as the map reads it. */
+export type MapField = {
+  name: string
+  type: string
+  required: boolean
+  detail: string
+  notes: string[]
+}
+
+export type MapNode = {
+  id: string
+  type: string
+  name: string
+  summary: string
+  /** The repository-relative file or folder that opens it */
+  path: string
+  /** The module or area the node belongs to; empty for the roots */
+  module: string
+  aliases: string[]
+  fields: MapField[]
+  facts: { label: string; value: string }[]
+  watchOuts: string[]
+  links: string[]
+}
+
+export type MapEdge = {
+  from: string
+  to: string
+  type: string
+  layer: string
+  count: number
+  via: string[]
+}
+
+export type MapLayer = { key: string; label: string; what: string }
+
+export type MapGraph = {
+  version: number
+  repository: { owner: string; name: string }
+  layers: MapLayer[]
+  nodeTypes: Record<string, { group: string; what: string }>
+  edgeTypes: Record<string, { what: string; layers: string[] }>
+  nodes: MapNode[]
+  edges: MapEdge[]
+  gaps: { kind: string; node: string; message: string }[]
+}

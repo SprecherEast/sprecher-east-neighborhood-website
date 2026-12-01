@@ -1,0 +1,138 @@
+import { useCallback, useMemo, useState } from 'react'
+
+import type { Clusters } from './clusters'
+import type { Hierarchy } from './domains'
+import { REVEAL_NONE, type Reveal } from './reveal'
+import type { ViewNode } from './view'
+
+const empty = () => new Set<string>()
+const toggled = (set: ReadonlySet<string>, key: string) => {
+  const next = new Set(set)
+  if (!next.delete(key)) next.add(key)
+  return next
+}
+
+/**
+ * How far the map is opened, and the actions on it: the root, the domains and the areas that show what they hold,
+ * the areas switched off, and whether the endpoints and tables are drawn. Opens on the root alone.
+ */
+export function useDrill(clusters: Clusters, tree: Hierarchy) {
+  const [rootOpen, setRootOpen] = useState(false)
+  const [modulesOpen, setModulesOpen] = useState<ReadonlySet<string>>(empty)
+  const [open, setOpen] = useState<ReadonlySet<string>>(empty)
+  const [hidden, setHidden] = useState<ReadonlySet<string>>(empty)
+  const [reveal, setReveal] = useState<Reveal>(REVEAL_NONE)
+
+  /** Opens a collapsed node, or closes an open one (with everything opened inside it). */
+  const toggleNode = useCallback(
+    (node: Pick<ViewNode, 'level' | 'module' | 'cluster'>) => {
+      if (node.level === 'root') {
+        setRootOpen((was) => !was)
+        return
+      }
+      if (node.level === 'module') {
+        setModulesOpen((was) => toggled(was, node.module))
+        const inside = new Set(tree.domains.find((d) => d.key === node.module)?.clusters ?? [])
+        setOpen((was) => new Set([...was].filter((k) => !inside.has(k))))
+        return
+      }
+      if (node.level === 'cluster') setOpen((was) => toggled(was, node.cluster))
+    },
+    [tree],
+  )
+
+  // how many times Expand all or Collapse was asked for, so the controls fold on each (`controlsFoldKey`)
+  const [drillAll, setDrillAll] = useState(0)
+
+  /** Opens everything down to the areas: the root and every domain. */
+  const expandAll = useCallback(() => {
+    setRootOpen(true)
+    setModulesOpen(new Set(tree.domains.map((d) => d.key)))
+    setDrillAll((n) => n + 1)
+  }, [tree])
+
+  /** Back to the root with its domains, every domain and area closed. */
+  const collapseAll = useCallback(() => {
+    setRootOpen(true)
+    setModulesOpen(empty())
+    setOpen(empty())
+    setDrillAll((n) => n + 1)
+  }, [])
+
+  /** Opens the way down to a part, and switches its area on, so it is drawn. */
+  const showPart = useCallback(
+    (cluster: string) => {
+      setRootOpen(true)
+      const domain = tree.domainOf.get(cluster) ?? ''
+      setModulesOpen((was) => (was.has(domain) ? was : new Set([...was, domain])))
+      setOpen((was) => (was.has(cluster) ? was : new Set([...was, cluster])))
+      setHidden((was) => (was.has(cluster) ? new Set([...was].filter((k) => k !== cluster)) : was))
+    },
+    [tree],
+  )
+
+  /** Shows one domain alone (its areas on, the others off), or every domain again when it is already alone. */
+  const soloModule = useCallback(
+    (key: string) => {
+      const own = new Set(tree.domains.find((d) => d.key === key)?.clusters ?? [])
+      const others = clusters.list.map((c) => c.key).filter((k) => !own.has(k))
+      setHidden((was) =>
+        others.every((k) => was.has(k)) && [...own].every((k) => !was.has(k))
+          ? empty()
+          : new Set(others),
+      )
+    },
+    [clusters, tree],
+  )
+
+  /** Switches one domain's areas off, or on again. */
+  const toggleModule = useCallback(
+    (key: string) => {
+      const own = tree.domains.find((d) => d.key === key)?.clusters ?? []
+      setHidden((was) => {
+        const off = own.every((k) => was.has(k))
+        const next = new Set(was)
+        for (const k of own) {
+          if (off) next.delete(k)
+          else next.add(k)
+        }
+        return next
+      })
+    },
+    [tree],
+  )
+
+  return useMemo(
+    () => ({
+      rootOpen,
+      modulesOpen,
+      open,
+      setOpen,
+      hidden,
+      setHidden,
+      reveal,
+      setReveal,
+      toggleNode,
+      expandAll,
+      collapseAll,
+      drillAll,
+      showPart,
+      soloModule,
+      toggleModule,
+    }),
+    [
+      rootOpen,
+      modulesOpen,
+      open,
+      hidden,
+      reveal,
+      toggleNode,
+      expandAll,
+      collapseAll,
+      drillAll,
+      showPart,
+      soloModule,
+      toggleModule,
+    ],
+  )
+}

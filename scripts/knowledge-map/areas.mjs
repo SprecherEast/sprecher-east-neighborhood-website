@@ -60,6 +60,12 @@ function featureAreas(notes) {
     })
 }
 
+/** The issues a note cites, as one fact, or none. */
+const issueFacts = (note) =>
+  note?.issues?.length
+    ? [{ label: 'Issues', value: note.issues.map((n) => `#${n}`).join(', ') }]
+    : []
+
 function areaNode(area, note, top) {
   return makeNode({
     id: area.id,
@@ -69,7 +75,7 @@ function areaNode(area, note, top) {
     path: note ? note.path : area.folder,
     module: top,
     aliases: note?.aliases ?? [],
-    facts: [{ label: 'Folder', value: area.folder }],
+    facts: [{ label: 'Folder', value: area.folder }, ...issueFacts(note)],
     watchOuts: note?.watchOuts ?? [],
   })
 }
@@ -155,6 +161,7 @@ export function buildAreas({ files, notes, mapEntries }) {
         aliases: note.aliases,
         facts: [
           { label: 'Sections', value: note.sections.join(', ') },
+          ...issueFacts(note),
           ...(entry ? [{ label: 'Describes', value: entry.paths.join(', ') }] : []),
         ],
       }),

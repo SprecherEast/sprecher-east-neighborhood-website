@@ -49,6 +49,12 @@
   --chart-ramp-6: #8c9096;
   --chart-ramp-7: #c3c6ca;
   --chart-ramp-edge: rgb(35 32 29 / 0.16);
+  /* The system map (#1463): a light mint surface with a luminous middle, glass panels and the brand green */
+  --map-surface: #e6f1ea;
+  --map-glow: #f6fbf8;
+  --map-panel: #f3f9f5;
+  --map-accent: #42755e;
+  --map-accent-strong: #2c5a45;
   --radius: 0.625rem;
   --type-fine: 0.625rem;
   --type-list-row: 1.08em;
@@ -157,4 +163,10 @@
   /* Dark chrome on any page (admin bar, code blocks) */
   --inverse: #000000;
   --inverse-foreground: #ffffff;
+  /* The system map: a near-black green surface with a dim green glow at its middle, so nodes and lines stand out */
+  --map-surface: #020c08;
+  --map-glow: #073a26;
+  --map-panel: #0a2219;
+  --map-accent: #2a7656;
+  --map-accent-strong: #8fd8b2;
 }

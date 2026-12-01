@@ -56,14 +56,14 @@ fi
 
 # The one list of what may sit at the top: the pages Next.js exports (a page is a folder with an
 # `index.html`, and `index.txt` and `__next.*.txt` are what its client-side navigation reads), its assets in
-# `_next/`, and the Storybook showcase. A new top-level page is added here, on purpose.
+# `_next/`, and the Storybook showcase (the system map, #1463, is the `map` page). A new top-level page is added here, on purpose.
 while IFS= read -r -d '' entry; do
   case "${entry#./}" in
-    index.html | 404.html | index.txt | __next.*.txt | _next | _not-found | 404 | showcase | storybook) ;;
+    index.html | 404.html | index.txt | __next.*.txt | _next | _not-found | 404 | showcase | map | storybook) ;;
     *) fail "unexpected entry at the top: ${entry#./}" ;;
   esac
 done < <(find . -mindepth 1 -maxdepth 1 -print0)
-for needed in index.html 404.html showcase/index.html; do
+for needed in index.html 404.html showcase/index.html map/index.html; do
   [ -f "$needed" ] || fail "$needed is missing"
 done
 [ -d _next/static ] || fail "_next/static is missing"
