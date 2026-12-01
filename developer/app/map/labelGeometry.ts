@@ -59,11 +59,16 @@ const inside = (b: Box, x: number, y: number) =>
   x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h
 
 /**
- * The spoke names that fit, the most important first: each must start and end inside `bounds`, and keep a name's
- * height from every name already set along a nearby spoke whose span it shares; the rest give way until the reader
- * zooms in.
+ * The spoke names that fit, the most important first: each must start and end inside `bounds`, cross no name
+ * already placed (`taken`), and keep a name's height from every name already set along a nearby spoke whose span it
+ * shares; the rest give way until the reader zooms in.
  */
-export function fitSpokes(spokes: readonly Spoke[], bounds: Box, k: number) {
+export function fitSpokes(
+  spokes: readonly Spoke[],
+  bounds: Box,
+  k: number,
+  taken: readonly Box[] = [],
+) {
   const kept: (Spoke & {
     at: ReturnType<typeof radialLabel>
     t: number
@@ -77,12 +82,15 @@ export function fitSpokes(spokes: readonly Spoke[], bounds: Box, k: number) {
     const from = Math.hypot(at.x, at.y)
     const to = from + spoke.w
     if (!inside(bounds, at.x, at.y) || !inside(bounds, Math.cos(t) * to, Math.sin(t) * to)) continue
-    const meets = kept.some((o) => {
+    // nor across a name already placed
+    const along = spokeBoxes([{ ...spoke, t, from, to }])
+    if (along.some((a) => taken.some((b) => overlaps(a, b)))) continue
+    const crowds = kept.some((o) => {
       const apart =
         Math.abs(Math.atan2(Math.sin(t - o.t), Math.cos(t - o.t))) * Math.min(from, o.from)
       return apart < (spoke.h + o.h) / 2 && from < o.to && o.from < to
     })
-    if (!meets) kept.push({ ...spoke, at, t, from, to })
+    if (!crowds) kept.push({ ...spoke, at, t, from, to })
   }
   return kept
 }
@@ -96,4 +104,18 @@ export function spokeNamed(node: ViewNode, all: readonly ViewNode[], mind: boole
   if (node.level === 'part') return mind
   if (node.level !== 'cluster') return false
   return mind || all.filter((n) => n.level === 'module' && !n.collapsed).length >= 2
+}
+
+const overlaps = (a: Box, b: Box) =>
+  a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
+
+/** The squares, a name's height wide, that the spoke names `kept` cover along their spokes, for later names to avoid. */
+export function spokeBoxes(
+  kept: readonly { t: number; from: number; to: number; h: number }[],
+): Box[] {
+  const out: Box[] = []
+  for (const { t, from, to, h } of kept)
+    for (let d = from + h / 2; d < to + h / 2; d += h)
+      out.push({ x: Math.cos(t) * d - h / 2, y: Math.sin(t) * d - h / 2, w: h, h })
+  return out
 }

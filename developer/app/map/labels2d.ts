@@ -13,7 +13,7 @@ import {
 import { FONT_PX, fontOf, fontPx, labelText, nodeColour, type Look } from './paint2d'
 import { withAlpha, type Palette } from './palette'
 import type { ViewNode } from './view'
-import { awayFrom, fitSpokes, parents, spokeNamed, type Spoke } from './labelGeometry'
+import { awayFrom, fitSpokes, parents, spokeBoxes, spokeNamed, type Spoke } from './labelGeometry'
 import { badgeBox, drawBadge, keptBadges } from './badges'
 
 /** The side each name took in the last frame, so it keeps it while it stays free (`placeLabels`). */
@@ -92,6 +92,8 @@ export function drawLabels(
   const named = new Set(groups.map((g) => `${g.cluster}|${g.key}`))
   const boxes: { id: string; x: number; y: number; w: number; h: number }[] = []
   const parentOf = parents(nodes)
+  // two domains or more open (Expand all): the domains' names give way where there is no room, like the areas'
+  const crowded = nodes.filter((n) => n.level === 'module' && !n.collapsed).length >= 2
   // the count badges that do not meet each other at this zoom, drawn before the names (`badges.ts`)
   const badges = keptBadges(focus ? nodes.filter((n) => focus.nodes.has(n.id)) : nodes, k)
   for (const node of nodes)
@@ -125,7 +127,7 @@ export function drawLabels(
     candidates.push({
       id: node.id,
       priority,
-      required: labelRequired(node, focus, selected),
+      required: labelRequired(node, focus, selected, crowded),
       spots: labelSpots(node.x, node.y, r, w, size * 1.7, 3 / k, awayFrom(node, parentOf(node))),
       make: (spot) => ({ text, font, size, spot, from }),
     })
@@ -146,12 +148,26 @@ export function drawLabels(
     })
   }
   const bounds = inset(room, LABEL_SIDE / k, LABEL_EDGE / k)
-  const placed = placeLabels(candidates, boxes, bounds, sides)
+  // in turn: the names that must show, then the names along spokes clear of them, then the rest clear of both
+  const forced = placeLabels(
+    candidates.filter((c) => c.required),
+    boxes,
+    bounds,
+    sides,
+  )
+  const kept = fitSpokes(spokes, bounds, k, [...forced.values()])
+  const avoid = [...forced.values(), ...spokeBoxes(kept)].map((b) => ({ ...b, id: '' }))
+  const rest = placeLabels(
+    candidates.filter((c) => !c.required),
+    [...boxes, ...avoid],
+    bounds,
+    sides,
+  )
   for (const c of candidates) {
-    const spot = placed.get(c.id)
+    const spot = forced.get(c.id) ?? rest.get(c.id)
     if (spot) drawPill(ctx, c.make(spot), k, palette)
   }
-  for (const { text, font, at } of fitSpokes(spokes, bounds, k)) {
+  for (const { text, font, at } of kept) {
     ctx.save()
     ctx.translate(at.x, at.y)
     ctx.rotate(at.angle)

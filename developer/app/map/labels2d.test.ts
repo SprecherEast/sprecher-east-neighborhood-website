@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { radialLabel, spokeNamed } from './labelGeometry'
+import { fitSpokes, radialLabel, spokeNamed, spokeBoxes } from './labelGeometry'
 import { drawLabels, groupSpots } from './labels2d'
 import type { Look } from './paint2d'
 import type { ViewNode } from './view'
@@ -176,5 +176,33 @@ describe('spokeNamed', () => {
     expect(spokeNamed(n('c:x', 'cluster'), oneDomain, true)).toBe(true)
     expect(spokeNamed(n('p1', 'part'), oneDomain, true)).toBe(true)
     expect(spokeNamed(n('p1', 'part'), expanded, false)).toBe(false)
+  })
+})
+
+describe('fitSpokes with other names about', () => {
+  const spoke = (id: string, x: number, y: number) => ({
+    node: { id, x, y, radius: 4, collapsed: false } as ViewNode,
+    text: id,
+    font: '10px P',
+    priority: 5_000,
+    w: 60,
+    h: 12,
+  })
+  const bounds = { x: -500, y: -500, w: 1000, h: 1000 }
+
+  it('leaves out a spoke name that would cross a name already placed', () => {
+    // a name placed just outside the node on the spoke to the right
+    const placed = [{ x: 120, y: -8, w: 30, h: 16 }]
+    expect(fitSpokes([spoke('a', 100, 0)], bounds, 1, placed)).toHaveLength(0)
+    expect(fitSpokes([spoke('a', 100, 0)], bounds, 1, [])).toHaveLength(1)
+  })
+
+  it('gives the boxes a kept spoke name covers, so later names keep off it', () => {
+    const kept = fitSpokes([spoke('a', 100, 0)], bounds, 1, [])
+    const boxes = spokeBoxes(kept)
+    const covers = (x: number, y: number) =>
+      boxes.some((b) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h)
+    expect(covers(135, 0)).toBe(true)
+    expect(covers(135, 40)).toBe(false)
   })
 })

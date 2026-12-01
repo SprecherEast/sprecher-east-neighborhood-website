@@ -24,17 +24,23 @@ export function labelPriority(
 
 /**
  * A name that must be shown even with no free room: the selected node, a lit neighbour of a selected part, the root
- * and the domains. An area's name is never forced over another: it gives way where there is no free spot, until
+ * and, unless two domains or more are open (`crowded`), the domains. An area's name is never forced over another: it gives way where there is no free spot, until
  * the reader zooms in.
  */
-export function labelRequired(node: ViewNode, focus: Focus | null, selected: string | null) {
+export function labelRequired(
+  node: ViewNode,
+  focus: Focus | null,
+  selected: string | null,
+  crowded = false,
+) {
   if (node.id === selected) return true
   // around a selected part every lit neighbour is named; around a picked hub its lit hubs are, its parts give way
   if (focus)
     return (
       focus.nodes.has(node.id) && ((selected?.startsWith('p') ?? false) || node.level !== 'part')
     )
-  return node.level === 'root' || node.level === 'module'
+  // once two domains or more are open (`crowded`), a domain's name gives way where there is no room, like an area's
+  return node.level === 'root' || (node.level === 'module' && !crowded)
 }
 
 export type Box = { x: number; y: number; w: number; h: number }
