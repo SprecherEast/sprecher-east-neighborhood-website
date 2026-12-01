@@ -7,7 +7,7 @@ export type Rect = { x: number; y: number; w: number; h: number }
  */
 export type FitNode = { x?: number; y?: number; radius: number; labelPx: number; radial?: boolean }
 
-/** The most of the free width kept at each side for a name along a spoke; a longer one gives way (`fitSpokes`). */
+/** The most of the free room's shorter side kept at each side for a name along a spoke; a longer one gives way (`fitSpokes`). */
 export const SPOKE_SHARE = 0.22
 
 /** Room kept around what is framed, in CSS pixels. */
@@ -38,7 +38,7 @@ export function fitView(
     for (const n of placed) {
       const at = (axis === 'x' ? (n.x ?? 0) : (n.y ?? 0)) * k
       const name = n.radial
-        ? Math.min(n.labelPx, free.w * SPOKE_SHARE)
+        ? Math.min(n.labelPx, Math.min(free.w, free.h) * SPOKE_SHARE)
         : axis === 'x'
           ? n.labelPx / 2
           : n.labelPx > 0
@@ -75,23 +75,40 @@ export function fitView(
 }
 
 /**
- * The room left free by what floats over the drawing (`overlays`, each a screen rectangle): a short overlay in the
- * top half keeps the space above its bottom edge, one in the bottom half the space below its top edge. Overlays
- * taller than nearly half the drawing and not across most of its width are side panels, which the drawing is
- * already sized around; a sheet across the width (the details on a phone) counts however tall it is.
+ * The room left free by what floats over the drawing (`overlays`, each a screen rectangle): the largest rectangle
+ * that avoids every overlay, each kept clear from whichever side (above, below, left or right of it) leaves the
+ * most room, so a panel in a corner costs a band beside it or under it, whichever is smaller. A tall overlay at one
+ * side is a side panel, which the drawing is already sized around; a sheet across nearly the whole width (the
+ * details on a phone) counts however tall it is. The result is relative to the drawing's top left.
  */
 export function freeRoom(drawing: Rect, overlays: readonly Rect[]): Rect {
-  let top = 0
-  let bottom = 0
-  for (const o of overlays) {
-    const across =
-      Math.min(o.x + o.w, drawing.x + drawing.w) - Math.max(o.x, drawing.x) > 0 &&
-      Math.min(o.y + o.h, drawing.y + drawing.h) - Math.max(o.y, drawing.y) > 0
-    // a tall panel at one side is a side panel; a sheet across nearly the whole width covers the map, however tall
-    const side = o.h > drawing.h * 0.45 && o.w < drawing.w * 0.75
-    if (!across || side) continue
-    if (o.y + o.h / 2 < drawing.y + drawing.h / 2) top = Math.max(top, o.y + o.h - drawing.y)
-    else bottom = Math.max(bottom, drawing.y + drawing.h - o.y)
+  const over = overlays
+    .filter((o) => {
+      const across =
+        Math.min(o.x + o.w, drawing.x + drawing.w) - Math.max(o.x, drawing.x) > 0 &&
+        Math.min(o.y + o.h, drawing.y + drawing.h) - Math.max(o.y, drawing.y) > 0
+      const side = o.h > drawing.h * 0.45 && o.w < drawing.w * 0.75
+      return across && !side
+    })
+    .map((o) => ({ x: o.x - drawing.x, y: o.y - drawing.y, w: o.w, h: o.h }))
+  let best: Rect = { x: 0, y: 0, w: drawing.w, h: drawing.h }
+  let most = -1
+  // every way of keeping clear of each overlay (four sides each; there are only a few overlays)
+  const visit = (i: number, r: { x0: number; y0: number; x1: number; y1: number }) => {
+    if (r.x1 <= r.x0 || r.y1 <= r.y0) return
+    if (i === over.length) {
+      const area = (r.x1 - r.x0) * (r.y1 - r.y0)
+      if (area > most) [most, best] = [area, { x: r.x0, y: r.y0, w: r.x1 - r.x0, h: r.y1 - r.y0 }]
+      return
+    }
+    const o = over[i]
+    // an overlay already outside the room costs nothing
+    if (o.x >= r.x1 || o.x + o.w <= r.x0 || o.y >= r.y1 || o.y + o.h <= r.y0) return visit(i + 1, r)
+    visit(i + 1, { ...r, y0: Math.max(r.y0, o.y + o.h) })
+    visit(i + 1, { ...r, y1: Math.min(r.y1, o.y) })
+    visit(i + 1, { ...r, x0: Math.max(r.x0, o.x + o.w) })
+    visit(i + 1, { ...r, x1: Math.min(r.x1, o.x) })
   }
-  return { x: 0, y: top, w: drawing.w, h: Math.max(0, drawing.h - top - bottom) }
+  visit(0, { x0: 0, y0: 0, x1: drawing.w, y1: drawing.h })
+  return most < 0 ? { x: 0, y: 0, w: drawing.w, h: 0 } : best
 }

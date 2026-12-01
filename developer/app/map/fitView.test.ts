@@ -71,6 +71,16 @@ describe('freeRoom', () => {
     expect(free).toEqual({ x: 0, y: 0, w: 600, h: 800 })
   })
 
+  it('keeps the largest free room around panels in the corners, beside them where that gives more than below', () => {
+    // a reduced controls panel at the top left, the overview at the bottom right, the folded legend at the bottom left
+    const free = freeRoom({ x: 0, y: 0, w: 1024, h: 736 }, [
+      { x: 12, y: 12, w: 344, h: 222 },
+      { x: 798, y: 530, w: 214, h: 163 },
+      { x: 12, y: 670, w: 122, h: 54 },
+    ])
+    expect(free).toEqual({ x: 356, y: 0, w: 668, h: 530 })
+  })
+
   it('keeps the room above a sheet across the whole width, even a tall one, as the details are on a phone', () => {
     const phone = { x: 0, y: 0, w: 390, h: 760 }
     const free = freeRoom(phone, [
@@ -95,6 +105,16 @@ describe('fitView with names set along their spokes', () => {
     const flat = fitView([node(0, -100, false), node(0, 100, false)], free, 400, 400, limits)
     const spoke = fitView([node(0, -100, true), node(0, 100, true)], free, 400, 400, limits)
     expect(spoke?.k ?? 0).toBeLessThan(flat?.k ?? 0)
+  })
+
+  it('always finds a zoom that fits names along spokes, even in a short room', () => {
+    const free = { x: 0, y: 0, w: 1000, h: 300 }
+    const node = (x: number, y: number) => ({ x, y, radius: 4, labelPx: 150, radial: true })
+    const fit = fitView([node(0, -500), node(0, 500)], free, 1000, 300, {
+      minZoom: 0.01,
+      maxZoom: 8,
+    })
+    expect(fit?.k ?? 0).toBeGreaterThan(0.1)
   })
 
   it('keeps at most about a fifth of the room for a name along a spoke, so the rings still fit a phone', () => {
