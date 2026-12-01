@@ -1,5 +1,5 @@
 import fs from 'node:fs'
-import { issuesIn, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 import { bulletsOf, issuesIn, linkedPaths, readNote, resolveToken } from './notes.mjs'
 
