@@ -7,7 +7,7 @@ import type { Focus } from './focus'
 import type { GraphHandle, GraphProps } from './graphTypes'
 import { HoverCard } from './HoverCard'
 import type { MapModel } from './model'
-import { freeRoom, type Rect } from './fitView'
+import { freeRoomNow } from './roomNow'
 import { HoverGate } from './hoverGate'
 import { Minimap } from './Minimap.client'
 import type { Palette } from './palette'
@@ -65,17 +65,6 @@ export type MapViewProps = {
   onPinnedCount: (count: number) => void
   onReady: () => void
   ref: React.Ref<MapViewHandle>
-}
-
-/** The part of the drawing nothing floats over now: the bars, the legend, the breadcrumb (`data-map-overlay`). */
-function freeRoomNow(el: HTMLElement | null): Rect {
-  if (!el) return { x: 0, y: 0, w: 0, h: 0 }
-  const r = el.getBoundingClientRect()
-  const overlays = [...document.querySelectorAll('[data-map-overlay]')].map((o) => {
-    const b = o.getBoundingClientRect()
-    return { x: b.left, y: b.top, w: b.width, h: b.height }
-  })
-  return freeRoom({ x: r.left, y: r.top, w: r.width, h: r.height }, overlays)
 }
 
 /** The drawing surface: the 2D or 3D graph sized to the room the panels leave, its camera, its idling and its tooltip. */

@@ -95,11 +95,11 @@ export function drawLabels(
   const parentOf = parents(nodes)
   // two domains or more open (Expand all): the domains' names give way where there is no room, like the areas'
   const crowded = nodes.filter((n) => n.level === 'module' && !n.collapsed).length >= 2
-  // the count badges that do not meet each other at this zoom, drawn before the names (`badges.ts`)
   // the drill-down lines from the root to its domains, which the root's name keeps off
   const rootLines = rootSegments(nodes)
   // on a narrow drawing the areas' names run along their spokes, but only where upright ones would meet
   const narrow = look.narrow === true && uprightMeet(areaNames(ctx, nodes, k, palette))
+  // the count badges that do not meet each other at this zoom, drawn before the names (`badges.ts`)
   const badges = keptBadges(focus ? nodes.filter((n) => focus.nodes.has(n.id)) : nodes, k)
   for (const node of nodes)
     if (badges.has(node.id)) drawBadge(ctx, node, k, nodeColour(node, look), palette)
@@ -127,7 +127,7 @@ export function drawLabels(
     const font = fontOf(node, size, palette)
     ctx.font = font
     const text = labelText(node)
-    // along its spoke in the mind map and, for an area, on Expand all, where upright names would meet
+    // along its spoke in the mind map and, for an area, on Expand all or a crowded narrow drawing
     if (spokeNamed(node, nodes, look.radial === true, narrow)) {
       spokes.push({ node, text, font, priority, w: ctx.measureText(text).width, h: size * 1.3 })
       continue
