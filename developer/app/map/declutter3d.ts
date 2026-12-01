@@ -42,10 +42,10 @@ function onScreen(
 
 /**
  * Places every 3D name beside its sphere, the same height on screen as in 2D: below, above, right or left of it,
- * off the other spheres where it can, never over another name, inside the room nothing floats over (`room`), the
- * most important first (`placeLabels`); a name keeps its side while that side stays free. A name with no room off
- * the spheres may lie over one, though never over another name; one with no room at all is hidden, except the
- * selected part's, and so is one behind the camera. A long name slides along its side to stay inside the room. Run whenever the camera or the layout moves.
+ * or at one of its corners, off the other spheres, never over another name, inside the room nothing floats over
+ * (`room`), the most important first (`placeLabels`); a name keeps its side while that side stays free. A name with
+ * no room off the spheres is hidden until the reader turns or zooms, except the selected part's, which may lie over
+ * a sphere though never over another name; one behind the camera is hidden too. A long name slides along its side to stay inside the room. Run whenever the camera or the layout moves.
  */
 export function declutter3d(
   nodes: readonly ViewNode[],
@@ -97,12 +97,14 @@ export function declutter3d(
       priority: priority + (label.userData.required ? 100_000 : 0),
       // the selected node's name takes its place first, so the others make room around it
       required: priority >= SELECTED,
-      spots: labelSpots(seen.x, seen.y, seen.r, w, h, 3).slice(0, 4).map(slide),
+      // the four sides and the four corners beside it (a sprite has no leader line)
+      spots: labelSpots(seen.x, seen.y, seen.r, w, h, 3).slice(0, 8).map(slide),
     })
   }
   const clear = placeLabels(candidates, spheres, bounds, sides.clear)
   const taken = [...clear].map(([id, spot]) => ({ id: `name:${id}`, ...spot }))
-  const rest = candidates.filter((c) => !clear.has(c.id))
+  // only the selected name may lie over a sphere; any other with no clear place waits until the reader turns or zooms
+  const rest = candidates.filter((c) => !clear.has(c.id) && c.required)
   const over = placeLabels(rest, taken, bounds, sides.over)
   for (const [id, { parts, at, w, h }] of sprites) {
     const spot: Spot | undefined = clear.get(id) ?? over.get(id)
