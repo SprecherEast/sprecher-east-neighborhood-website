@@ -81,10 +81,11 @@ export function drawNode(ctx: CanvasRenderingContext2D, node: ViewNode, k: numbe
     ctx.stroke()
   }
   if (hub && (!root || node.collapsed)) {
-    ctx.strokeStyle = withAlpha(mixColours(colour, palette.highlight, 0.3), 0.95)
+    ctx.strokeStyle = ringColour(node, look)
     ctx.lineWidth = Math.max(1.2 / k, r * 0.12)
     if (node.collapsed) ctx.setLineDash([3 / k, 2.5 / k])
-    circle(ctx, x, y, r)
+    // the root's ring stands just outside its sphere; the other hubs' rings round their smaller core
+    circle(ctx, x, y, root ? r + 3 / k : r)
     ctx.stroke()
     ctx.setLineDash([])
   }
@@ -104,6 +105,20 @@ export function drawNode(ctx: CanvasRenderingContext2D, node: ViewNode, k: numbe
 }
 
 /**
+ * The colour of a hub's ring (dashed while it holds more): the root's in the map's accent, the others in their own
+ * colour, lifted toward the light in dark mode and deepened toward the text in light mode, so the ring reads at
+ * 3:1 or better on the surface either way.
+ */
+export function ringColour(node: ViewNode, look: Pick<Look, 'palette' | 'areas'>): string {
+  const { palette } = look
+  if (node.level === 'root') return palette.primary
+  const colour = nodeColour(node, look)
+  return palette.dark
+    ? mixColours(colour, palette.highlight, 0.3)
+    : mixColours(colour, palette.foreground, 0.25)
+}
+
+/**
  * The colour stops of a node's body, from the lit point to its edge: the root a sphere of the theme's light falling
  * to a deep rim in its accent; every other node from a whitened centre to its own colour.
  */
@@ -112,13 +127,21 @@ export function sphereStops(
   look: Pick<Look, 'palette' | 'areas'>,
 ): [number, string][] {
   const { palette } = look
+  // in dark mode the accent is a light green, so the rim falls further toward the surface to keep the shading
   if (node.level === 'root')
-    return [
-      [0, palette.highlight],
-      [0.35, mixColours(palette.highlight, palette.primary, 0.3)],
-      [0.8, mixColours(palette.primary, palette.highlight, 0.15)],
-      [1, mixColours(palette.primary, palette.background, 0.35)],
-    ]
+    return palette.dark
+      ? [
+          [0, palette.highlight],
+          [0.3, mixColours(palette.highlight, palette.primary, 0.45)],
+          [0.7, mixColours(palette.primary, palette.background, 0.3)],
+          [1, mixColours(palette.primary, palette.background, 0.65)],
+        ]
+      : [
+          [0, palette.highlight],
+          [0.35, mixColours(palette.highlight, palette.primary, 0.3)],
+          [0.8, mixColours(palette.primary, palette.highlight, 0.15)],
+          [1, mixColours(palette.primary, palette.background, 0.35)],
+        ]
   const colour = nodeColour(node, look)
   return [
     [0, mixColours(colour, palette.highlight, 0.85)],

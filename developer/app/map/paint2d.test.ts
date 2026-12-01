@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { drawNode, FADED_DOT_PX, sphereStops, type Look } from './paint2d'
+import { drawNode, FADED_DOT_PX, ringColour, sphereStops, type Look } from './paint2d'
 import type { Palette } from './palette'
 import type { ViewNode } from './view'
 
@@ -100,5 +100,58 @@ describe('sphereStops', () => {
     const stops = sphereStops(area, { palette: dark, areas: ['#336699'] })
     expect(stops[stops.length - 1][1]).toBe('#336699')
     expect(lum(stops[0][1])).toBeGreaterThan(lum('#336699'))
+  })
+})
+
+describe('the root in each mode', () => {
+  const channel = (c: number) => {
+    const v = c / 255
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
+  }
+  const lum = (hex: string) => {
+    const n = parseInt(hex.slice(1, 7), 16)
+    return (
+      0.2126 * channel((n >> 16) & 255) +
+      0.7152 * channel((n >> 8) & 255) +
+      0.0722 * channel(n & 255)
+    )
+  }
+  const contrast = (a: string, b: string) => {
+    const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x)
+    return (hi + 0.05) / (lo + 0.05)
+  }
+  // the map's own colours inside its root: light mint and deep green
+  const light = {
+    ...palette,
+    dark: false,
+    background: '#e6f1ea',
+    highlight: '#f3f9f5',
+    primary: '#2c5a45',
+    foreground: '#1a1a1a',
+  } as Palette
+  const dark = {
+    ...palette,
+    dark: true,
+    background: '#03130d',
+    highlight: '#e8e6e3',
+    primary: '#8fd8b2',
+    foreground: '#e8e6e3',
+  } as Palette
+  const root: ViewNode = { ...area, id: 'root', level: 'root', radius: 18 }
+
+  it('draws its “more inside” ring at 3:1 or better on the surface in both modes (WCAG 1.4.11)', () => {
+    for (const p of [light, dark]) {
+      const ring = ringColour(root, { palette: p, areas: ['#14805a'] })
+      expect(contrast(ring, p.background), String(p.dark)).toBeGreaterThanOrEqual(3)
+    }
+    const domain: ViewNode = { ...area, level: 'module' }
+    expect(
+      contrast(ringColour(domain, { palette: light, areas: ['#14805a'] }), light.background),
+    ).toBeGreaterThanOrEqual(3)
+  })
+
+  it('shades it as a lit sphere in dark mode too, from its light to a deep rim', () => {
+    const stops = sphereStops(root, { palette: dark, areas: ['#336699'] })
+    expect(lum(stops[0][1]) - lum(stops[stops.length - 1][1])).toBeGreaterThan(0.6)
   })
 })
