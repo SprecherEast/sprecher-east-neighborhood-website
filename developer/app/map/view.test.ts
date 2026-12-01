@@ -187,3 +187,20 @@ describe('a part named like its area', () => {
     expect(labels.filter((l) => l === 'Events')).toHaveLength(1)
   })
 })
+
+describe('parts drawn whatever their switches (the selection, what it reveals, a traced route)', () => {
+  it('draws such a part even when its domain is closed, but never when its area is switched off', () => {
+    const lonely = at('screen:/lonely')
+    const shown = view({ rootOpen: true, modulesOpen: new Set(['site']), extra: new Set([lonely]) })
+    expect(ids(shown.nodes)).toContain(partId(lonely))
+    // its area is drawn as the way to it, closed
+    expect(ids(shown.nodes)).toContain(clusterId('other'))
+    const hidden = view({
+      rootOpen: true,
+      modulesOpen: new Set(['site']),
+      hidden: new Set(['other']),
+      extra: new Set([lonely]),
+    })
+    expect(ids(hidden.nodes)).not.toContain(partId(lonely))
+  })
+})

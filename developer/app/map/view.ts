@@ -159,7 +159,12 @@ export function buildView(
       ),
     )
     join(ROOT_ID, mid)
-    for (const key of open ? areas : []) {
+    // a closed domain still draws the areas that hold a part drawn whatever its switches (the selection, what it
+    // reveals, a traced route), as the way to that part
+    const drawnAreas = open
+      ? areas
+      : areas.filter((k) => clusters.byKey.get(k)?.members.some((part) => extra.has(part)))
+    for (const key of drawnAreas) {
       const cluster = clusters.byKey.get(key)
       if (!cluster) continue
       const cid = clusterId(key)
