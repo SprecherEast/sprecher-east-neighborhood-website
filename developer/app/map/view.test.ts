@@ -148,3 +148,42 @@ describe('buildView, the drill-down', () => {
     expect(v.nodes.filter((n) => n.hub).map((n) => n.label)).toEqual(['events'])
   })
 })
+
+describe('a part named like its area', () => {
+  it('carries its kind after its name, so it is never mistaken for the area', () => {
+    const note = {
+      ...FIXTURE_GRAPH.nodes[1],
+      id: 'note:events',
+      type: 'note',
+      name: 'Events',
+      module: 'module:events',
+      aliases: [],
+    }
+    const graph = {
+      ...FIXTURE_GRAPH,
+      nodes: [...FIXTURE_GRAPH.nodes, note],
+      edges: [
+        ...FIXTURE_GRAPH.edges,
+        {
+          from: 'module:events',
+          to: 'note:events',
+          type: 'contains',
+          layer: 'structure',
+          count: 1,
+          via: [],
+        },
+      ],
+    }
+    const m = buildModel(graph)
+    const c = buildClusters(m)
+    const view = buildView(m, c, buildHierarchy(m, c), {
+      ...base,
+      rootOpen: true,
+      modulesOpen: new Set(['site']),
+      open: new Set(['module:events']),
+    })
+    const labels = view.nodes.map((n) => n.label)
+    expect(labels).toContain('Events (note)')
+    expect(labels.filter((l) => l === 'Events')).toHaveLength(1)
+  })
+})

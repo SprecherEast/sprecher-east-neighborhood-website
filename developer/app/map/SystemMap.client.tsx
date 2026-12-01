@@ -67,6 +67,7 @@ export function SystemMap({ graph, builtAt, rebuildCommand }: SystemMapProps) {
         style={
           {
             '--glow-x': `calc(${insets.left}px + (100% - ${insets.left + insets.right}px) / 2)`,
+            '--glow-y': `calc(${insets.top}px + (100% - ${insets.top + insets.bottom}px) / 2)`,
           } as React.CSSProperties
         }
         className="map-backdrop pointer-events-none absolute inset-0"

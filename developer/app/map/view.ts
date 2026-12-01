@@ -1,6 +1,6 @@
 import type { Clusters } from './clusters'
 import type { Hierarchy } from './domains'
-import { kindOf } from './kinds'
+import { kindOf, typeTag } from './kinds'
 import type { MapModel } from './model'
 import { revealable, type Reveal } from './reveal'
 import { viewLinks } from './viewLinks'
@@ -192,7 +192,8 @@ export function buildView(
           part,
           key,
           domain.key,
-          n.name,
+          // a part named like its area carries its kind, so it is never mistaken for the area itself
+          n.name === cluster.label ? `${n.name} (${typeTag(n.type)})` : n.name,
           kindOf(n.type).key,
           domain.tone,
           1,

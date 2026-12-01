@@ -3,6 +3,12 @@ import { describe, expect, it } from 'vitest'
 import { miniFrame, miniToGraph, viewRect, type MiniFrame } from './minimap'
 
 describe('miniFrame', () => {
+  it('puts a map of one node, the root alone, in the middle of the overview', () => {
+    const f = miniFrame([{ x: 0, y: 0 }], 200, 128) as MiniFrame
+    expect(f.ox).toBeCloseTo(100)
+    expect(f.oy).toBeCloseTo(64)
+  })
+
   it('fits every node inside the minimap, centred', () => {
     const f = miniFrame(
       [

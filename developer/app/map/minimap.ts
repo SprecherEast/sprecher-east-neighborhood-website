@@ -1,3 +1,6 @@
+/** How much room, in graph units, a map of one node gets along an axis, so it sits in the middle of the overview. */
+const MIN_SPAN = 400
+
 /** How the graph maps into the minimap: a scale and an offset, and where the nodes lie, in CSS pixels. */
 export type MiniFrame = {
   scale: number
@@ -25,8 +28,15 @@ export function miniFrame(
   }
   for (const p of points) if (p.x !== undefined && p.y !== undefined) take(p.x, p.y)
   if (lo.x === Infinity) return null
-  const spanX = Math.max(1, hi.x - lo.x)
-  const spanY = Math.max(1, hi.y - lo.y)
+  // a map of one node (or of nodes in one line) is given room along that axis, around its middle
+  for (const axis of ['x', 'y'] as const)
+    if (hi[axis] - lo[axis] < 1) {
+      const mid = (lo[axis] + hi[axis]) / 2
+      lo = { ...lo, [axis]: mid - MIN_SPAN / 2 }
+      hi = { ...hi, [axis]: mid + MIN_SPAN / 2 }
+    }
+  const spanX = hi.x - lo.x
+  const spanY = hi.y - lo.y
   const scale = Math.min((w - 2 * pad) / spanX, (h - 2 * pad) / spanY)
   const ox = (w - spanX * scale) / 2 - lo.x * scale
   const oy = (h - spanY * scale) / 2 - lo.y * scale

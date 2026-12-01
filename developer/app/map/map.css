@@ -39,8 +39,8 @@
 }
 
 /*
- * The canvas behind the graph: the glow at the middle of the drawing (`--glow-x`, between the
- * panels), falling to the map surface at the edges, with a
+ * The canvas behind the graph: the glow at the middle of the drawing (`--glow-x`, `--glow-y`: between the
+ * panels and the sheets), falling to the map surface at the edges, with a
  * faint grid of dots so a pan or a zoom has something to move against.
  */
 .map-backdrop {
@@ -52,7 +52,7 @@
       )
       0 0 / 28px 28px,
     radial-gradient(
-      ellipse 70% 75% at var(--glow-x, 50%) 50%,
+      ellipse 70% 75% at var(--glow-x, 50%) var(--glow-y, 50%),
       var(--map-glow),
       color-mix(in oklab, var(--map-glow) 45%, var(--map-surface)) 50%,
       var(--map-surface) 100%

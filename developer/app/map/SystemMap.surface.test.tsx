@@ -13,11 +13,12 @@ describe('the map’s surface', () => {
     expect(root.className).not.toMatch(/color-scheme:dark/)
   })
 
-  it('centres the glow on the drawing between the panels, not on the whole page', () => {
+  it('centres the glow on the drawing between the panels and the sheets, not on the whole page', () => {
     const { container } = show()
     const backdrop = container.querySelector('[data-map-backdrop]') as HTMLElement
-    expect(backdrop.style.getPropertyValue('--glow-x')).toMatch(
-      /^calc\(\d+px \+ \(100% - \d+px\) \/ 2\)$/,
-    )
+    for (const axis of ['--glow-x', '--glow-y'])
+      expect(backdrop.style.getPropertyValue(axis), axis).toMatch(
+        /^calc\(\d+px \+ \(100% - \d+px\) \/ 2\)$/,
+      )
   })
 })
