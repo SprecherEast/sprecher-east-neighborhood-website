@@ -7,7 +7,8 @@ import { cn } from '@/platform/lib/cn'
 import { Button } from '@/platform/ui/Button'
 
 import { GLASS_SURFACE as GLASS } from '@/platform/ui/glassSurface'
-import { clampFrame, MAX_PANEL_WIDTH, MIN_PANEL_WIDTH, type PanelFrame } from './panelFrame'
+import { MAX_PANEL_WIDTH, MIN_PANEL_WIDTH, type PanelFrame } from './panelFrame'
+import { usePanelFrame } from './usePanelFrame'
 import { usePanelFold } from './usePanelFold'
 import { DESKTOP_QUERY, useMediaQuery } from './useMediaQuery'
 import { COARSE_ICON } from './touch'
@@ -44,19 +45,6 @@ export type FloatingPanelProps = {
   children: React.ReactNode
 }
 
-const STEP = 24
-
-/** The map's size and place on the page, which a panel stays inside. */
-function boundsOf(container: React.RefObject<HTMLElement | null>) {
-  const rect = container.current?.getBoundingClientRect()
-  return {
-    width: rect?.width ?? 1280,
-    height: rect?.height ?? 800,
-    left: rect?.left ?? 0,
-    top: rect?.top ?? 0,
-  }
-}
-
 /**
  * A panel over the map that can be dragged by its title bar, resized by its inner edge (by pointer or by the arrow
  * keys on the handle), reduced to its title bar and closed. On a phone it is a sheet along the top or the bottom
@@ -67,11 +55,8 @@ export function FloatingPanel(props: FloatingPanelProps) {
   const { title, label, initial, resizeFrom, sheet, onClose, container, className, children } =
     props
   const floating = useMediaQuery(DESKTOP_QUERY)
-  const [frame, setFrame] = useState<PanelFrame>(initial)
   const [reduced, setReduced] = useState(false)
   const arrived = useRef(false)
-  const drag = useRef<{ dx: number; dy: number } | null>(null)
-  const size = useRef<{ startX: number; width: number; x: number } | null>(null)
 
   // Once, on arrival: a panel that would cover too much starts out of the way (the media query is known by then)
   useEffect(() => {
@@ -92,58 +77,7 @@ export function FloatingPanel(props: FloatingPanelProps) {
     foldOnLeaveKey: props.foldOnLeaveKey,
   })
 
-  // A window made smaller keeps the panel in reach
-  useEffect(() => {
-    if (!floating) return
-    const keep = () => setFrame((f) => clampFrame(f, boundsOf(container)))
-    window.addEventListener('resize', keep)
-    keep()
-    return () => window.removeEventListener('resize', keep)
-  }, [floating, container])
-
-  const startDrag = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!floating || (e.target as HTMLElement).closest('button')) return
-    e.currentTarget.setPointerCapture(e.pointerId)
-    const b = boundsOf(container)
-    drag.current = { dx: e.clientX - b.left - frame.x, dy: e.clientY - b.top - frame.y }
-  }
-  const moveDrag = (e: React.PointerEvent<HTMLDivElement>) => {
-    const start = drag.current
-    if (!start) return
-    const b = boundsOf(container)
-    setFrame((f) =>
-      clampFrame({ ...f, x: e.clientX - b.left - start.dx, y: e.clientY - b.top - start.dy }, b),
-    )
-  }
-
-  const startResize = (e: React.PointerEvent<HTMLDivElement>) => {
-    e.currentTarget.setPointerCapture(e.pointerId)
-    size.current = { startX: e.clientX, width: frame.width, x: frame.x }
-  }
-  const moveResize = (e: React.PointerEvent<HTMLDivElement>) => {
-    const start = size.current
-    if (!start) return
-    const delta = e.clientX - start.startX
-    const b = boundsOf(container)
-    setFrame(
-      resizeFrom === 'right'
-        ? clampFrame({ ...frame, width: start.width + delta }, b)
-        : clampFrame({ ...frame, width: start.width - delta, x: start.x + delta }, b),
-    )
-  }
-  const keyResize = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    const toward = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
-    if (toward === 0) return
-    e.preventDefault()
-    const grow = (resizeFrom === 'right' ? 1 : -1) * toward
-    const b = boundsOf(container)
-    setFrame((f) =>
-      clampFrame(
-        { ...f, width: f.width + grow * STEP, x: resizeFrom === 'right' ? f.x : f.x - grow * STEP },
-        b,
-      ),
-    )
-  }
+  const { frame, bar, grip } = usePanelFrame({ initial, floating, container, resizeFrom })
 
   return (
     <section
@@ -177,10 +111,7 @@ export function FloatingPanel(props: FloatingPanelProps) {
       )}
     >
       <div
-        onPointerDown={startDrag}
-        onPointerMove={moveDrag}
-        onPointerUp={() => (drag.current = null)}
-        onPointerCancel={() => (drag.current = null)}
+        {...bar}
         className={cn(
           'flex shrink-0 items-center gap-2 py-2 pr-2 pl-4',
           floating && 'cursor-grab touch-none active:cursor-grabbing',
@@ -235,11 +166,7 @@ export function FloatingPanel(props: FloatingPanelProps) {
           aria-valuemax={MAX_PANEL_WIDTH}
           aria-valuenow={frame.width}
           tabIndex={0}
-          onPointerDown={startResize}
-          onPointerMove={moveResize}
-          onPointerUp={() => (size.current = null)}
-          onPointerCancel={() => (size.current = null)}
-          onKeyDown={keyResize}
+          {...grip}
           className={cn(
             'absolute inset-y-0 flex w-2 cursor-col-resize touch-none items-center justify-center bg-transparent text-muted-foreground hover:bg-primary/30 focus-visible:bg-primary/40 focus-visible:outline-2 focus-visible:outline-ring',
             // a finger gets a 44 px grip at the bottom corner instead of a thin edge
