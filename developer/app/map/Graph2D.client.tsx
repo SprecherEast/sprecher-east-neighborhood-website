@@ -80,7 +80,7 @@ export default function Graph2D(props: GraphProps) {
               labelRequired(n, l.focus, l.selected) || n.level === 'cluster'
                 ? labelWidthPx(n, l.palette)
                 : 0,
-            radial: spokeNamed(n, d.nodes, l.radial === true),
+            radial: spokeNamed(n, d.nodes, l.radial === true, l.narrow === true),
           })),
           free,
           width,

@@ -172,6 +172,12 @@ describe('spokeNamed', () => {
     expect(spokeNamed(n('c:x', 'cluster'), oneDomain, false)).toBe(false)
   })
 
+  it('runs the areas’ names along their spokes on a narrow screen, where a fan of upright names would cross its lines', () => {
+    expect(spokeNamed(n('c:x', 'cluster'), oneDomain, false, true)).toBe(true)
+    expect(spokeNamed(n('m:a', 'module'), oneDomain, false, true)).toBe(false)
+    expect(spokeNamed(n('p1', 'part'), oneDomain, false, true)).toBe(false)
+  })
+
   it('runs the areas’ and the parts’ names along their spokes in the mind map', () => {
     expect(spokeNamed(n('c:x', 'cluster'), oneDomain, true)).toBe(true)
     expect(spokeNamed(n('p1', 'part'), oneDomain, true)).toBe(true)

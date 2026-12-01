@@ -97,13 +97,18 @@ export function fitSpokes(
 
 /**
  * Whether a node's name runs along its spoke from the root rather than beside it: in the mind map every area's and
- * part's; in the organic layout an area's once two domains or more are open (Expand all), where the areas stand
- * close on their ring and upright names would meet.
+ * part's; in the organic layout an area's once two domains or more are open (Expand all), or on a narrow screen
+ * (`narrow`), where the areas stand close on their ring and upright names would meet or cross the lines.
  */
-export function spokeNamed(node: ViewNode, all: readonly ViewNode[], mind: boolean): boolean {
+export function spokeNamed(
+  node: ViewNode,
+  all: readonly ViewNode[],
+  mind: boolean,
+  narrow = false,
+): boolean {
   if (node.level === 'part') return mind
   if (node.level !== 'cluster') return false
-  return mind || all.filter((n) => n.level === 'module' && !n.collapsed).length >= 2
+  return mind || narrow || all.filter((n) => n.level === 'module' && !n.collapsed).length >= 2
 }
 
 const overlaps = (a: Box, b: Box) =>

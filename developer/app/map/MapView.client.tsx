@@ -24,6 +24,9 @@ import type { View, ViewNode } from './view'
 const Graph2D = dynamic(() => import('./Graph2D.client'), { ssr: false })
 const Graph3D = dynamic(() => import('./Graph3D.client'), { ssr: false })
 
+/** Below this drawing width, in CSS pixels, the areas' names run along their spokes (`spokeNamed`). */
+const NARROW_PX = 600
+
 export type MapViewHandle = {
   fit: () => void
   /** Frames one node (a view node id) with its neighbours */
@@ -172,9 +175,10 @@ export function MapView(props: MapViewProps) {
             selected: props.selectedId,
             room: () => freeRoomNow(box.current),
             radial: props.layout === 'mind',
+            narrow: size.width > 0 && size.width < NARROW_PX,
           }
         : null,
-    [palette, areas, focus, props.selectedId, props.layout],
+    [palette, areas, focus, props.selectedId, props.layout, size.width],
   )
   const graphProps: GraphProps | null = look
     ? {

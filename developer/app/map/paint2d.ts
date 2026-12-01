@@ -15,6 +15,8 @@ export type Look = {
   room?: () => Rect
   /** The mind map: the names of the areas and parts run outward along their spokes */
   radial?: boolean
+  /** A narrow drawing (a phone): the areas' names run along their spokes too */
+  narrow?: boolean
 }
 
 /** A faded node keeps a tenth of its strength, so the shape of the map stays readable behind a focus. */

@@ -118,7 +118,7 @@ export function drawLabels(
     ctx.font = font
     const text = labelText(node)
     // along its spoke in the mind map and, for an area, on Expand all, where upright names would meet
-    if (spokeNamed(node, nodes, look.radial === true)) {
+    if (spokeNamed(node, nodes, look.radial === true, look.narrow === true)) {
       spokes.push({ node, text, font, priority, w: ctx.measureText(text).width, h: size * 1.3 })
       continue
     }
