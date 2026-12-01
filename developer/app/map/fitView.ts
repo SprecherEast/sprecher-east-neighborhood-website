@@ -15,6 +15,12 @@ export const FIT_MARGIN = 20
 /** The height of a name pill and its gap, in CSS pixels (`FONT_PX` × 1.7 plus the gap). */
 export const LABEL_ROOM = 28
 
+/** The least room worth framing in, each way: a node's margin and a name's height on either side. */
+export const MIN_ROOM = 2 * (FIT_MARGIN + LABEL_ROOM)
+
+/** Whether `free` leaves enough room to frame anything in; a sliver at an edge (a sheet over the rest) does not. */
+export const canFrame = (free: Rect) => free.w >= MIN_ROOM && free.h >= MIN_ROOM
+
 /**
  * The zoom and the centre that show every node of `nodes`, with its size and its name, inside `free`: the part of
  * the drawing (`width` × `height`) no panel, bar or legend covers. Each name is centred under or beside its node,

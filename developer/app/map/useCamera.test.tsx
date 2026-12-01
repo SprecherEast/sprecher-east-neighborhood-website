@@ -9,7 +9,11 @@ import type { ViewNode } from './view'
 const PART = { id: 'p1', level: 'part', x: 10, y: 10, radius: 4 } as unknown as ViewNode
 
 /** The camera over one part, with the part on screen at `at` and a free room of 400 × 800 from the top left. */
-function setUp(selectedId: string | null, at = { x: 100, y: 100 }) {
+function setUp(
+  selectedId: string | null,
+  at = { x: 100, y: 100 },
+  room = { current: { x: 0, y: 0, w: 400, h: 800 } },
+) {
   const fit = vi.fn()
   const graph = { current: { fit, toScreen: () => at } as unknown as GraphHandle }
   const wake = vi.fn()
@@ -24,7 +28,7 @@ function setUp(selectedId: string | null, at = { x: 100, y: 100 }) {
         roomKey,
         motion: false,
         wake,
-        freeRoom: () => ({ x: 0, y: 0, w: 400, h: 800 }),
+        freeRoom: () => room.current,
       }),
     { initialProps: { roomKey: 'open' } },
   )
@@ -71,6 +75,22 @@ describe('useCamera', () => {
     const { fit, result } = setUp('p1')
     act(() => result.current.onReaderMove())
     act(() => result.current.onSettled())
+    expect(fit).not.toHaveBeenCalled()
+  })
+
+  it("makes no move while nothing is left free (a phone's controls opened over its details), so the reader's view survives", () => {
+    const room = { current: { x: 0, y: 0, w: 400, h: 800 } }
+    const { fit, wake, result, rerender } = setUp('p1', { x: 200, y: 300 }, room)
+    act(() => result.current.onReaderMove())
+    // the controls open: only a thin strip at the edge stays uncovered
+    room.current = { x: 392, y: 0, w: 8, h: 340 }
+    rerender({ roomKey: 'controls-open' })
+    act(() => result.current.onSettled())
+    expect(wake).toHaveBeenCalled()
+    expect(fit).not.toHaveBeenCalled()
+    // they fold again: the part is still in the room, so the view stays the reader's
+    room.current = { x: 0, y: 0, w: 400, h: 800 }
+    rerender({ roomKey: 'controls-reduced' })
     expect(fit).not.toHaveBeenCalled()
   })
 })

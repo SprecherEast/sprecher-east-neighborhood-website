@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { FIT_MARGIN, fitView, freeRoom, LABEL_ROOM, SPOKE_SHARE } from './fitView'
+import { canFrame, FIT_MARGIN, fitView, freeRoom, LABEL_ROOM, SPOKE_SHARE } from './fitView'
 
 const limits = { minZoom: 0.1, maxZoom: 4 }
 const square = [
@@ -124,5 +124,13 @@ describe('fitView with names set along their spokes', () => {
     const fit = fitView([at(-1000), at(1000)], free, 390, 600, limits)
     // the two nodes and a fifth of the width at each side fit inside the room
     expect((fit?.k ?? 0) * 2000).toBeGreaterThan(390 - 2 * FIT_MARGIN - 2 * SPOKE_SHARE * 390 - 10)
+  })
+})
+
+describe('canFrame', () => {
+  it('frames in a room with space for a node and its name each way, never in a sliver at an edge', () => {
+    expect(canFrame({ x: 0, y: 0, w: 390, h: 300 })).toBe(true)
+    expect(canFrame({ x: 382, y: 0, w: 8, h: 342 })).toBe(false)
+    expect(canFrame({ x: 0, y: 0, w: 390, h: 40 })).toBe(false)
   })
 })
