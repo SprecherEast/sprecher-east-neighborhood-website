@@ -39,7 +39,7 @@ export const FADED_DOT_PX = 3.5
 /**
  * Draws one node as a bright dot of light: a wide soft glow, a core that whitens toward its middle, and the marks
  * of its level. The root, a domain and an area are rings round their core, dashed while collapsed, with a badge
- * counting what they hold; a part with watch-outs carries a small warning dot; the selected node a ring of light.
+ * counting what they hold (drawn with the names, so badges never meet, `badges.ts`); a part with watch-outs carries a small warning dot; the selected node a ring of light.
  * A faded one is a small dim dot, so the shape of the map stays without blotches behind a focus.
  */
 export function drawNode(ctx: CanvasRenderingContext2D, node: ViewNode, k: number, look: Look) {
@@ -89,8 +89,6 @@ export function drawNode(ctx: CanvasRenderingContext2D, node: ViewNode, k: numbe
     ctx.stroke()
     ctx.setLineDash([])
   }
-  if (node.collapsed && node.size > 0 && node.level !== 'root')
-    drawBadge(ctx, node, k, colour, palette)
   if (node.warns) {
     ctx.fillStyle = palette.warning
     circle(ctx, x + r * 0.75, y - r * 0.75, Math.max(r * 0.35, 1.8 / k))
@@ -148,33 +146,6 @@ export function sphereStops(
     [0.55, mixColours(colour, palette.highlight, 0.25)],
     [1, colour],
   ]
-}
-
-/** The count a collapsed node holds, on a small disc at its upper right. */
-function drawBadge(
-  ctx: CanvasRenderingContext2D,
-  node: ViewNode,
-  k: number,
-  colour: string,
-  palette: Palette,
-) {
-  const text = String(node.size)
-  const size = 8.5 / k
-  const rx = Math.max(size * 0.95, (text.length * size * 0.62 + size * 0.7) / 2)
-  const cx = (node.x ?? 0) + node.radius * 0.8
-  const cy = (node.y ?? 0) - node.radius * 0.8
-  ctx.fillStyle = palette.background
-  ctx.strokeStyle = colour
-  ctx.lineWidth = 1 / k
-  ctx.beginPath()
-  ctx.roundRect(cx - rx, cy - size * 0.95, rx * 2, size * 1.9, size * 0.95)
-  ctx.fill()
-  ctx.stroke()
-  ctx.fillStyle = palette.foreground
-  ctx.font = `700 ${size}px ${palette.font}`
-  ctx.textAlign = 'center'
-  ctx.textBaseline = 'middle'
-  ctx.fillText(text, cx, cy + size * 0.05)
 }
 
 /** The size of a name on screen, in CSS pixels, whatever the zoom. */

@@ -10,10 +10,11 @@ import {
   type LabelCandidate,
   type Spot,
 } from './labelPlan'
-import { FONT_PX, fontOf, fontPx, labelText, type Look } from './paint2d'
+import { FONT_PX, fontOf, fontPx, labelText, nodeColour, type Look } from './paint2d'
 import { withAlpha, type Palette } from './palette'
 import type { ViewNode } from './view'
 import { awayFrom, fitSpokes, parents, spokeNamed, type Spoke } from './labelGeometry'
+import { badgeBox, drawBadge, keptBadges } from './badges'
 
 /** The side each name took in the last frame, so it keeps it while it stays free (`placeLabels`). */
 const sides = new Map<string, number>()
@@ -91,21 +92,18 @@ export function drawLabels(
   const named = new Set(groups.map((g) => `${g.cluster}|${g.key}`))
   const boxes: { id: string; x: number; y: number; w: number; h: number }[] = []
   const parentOf = parents(nodes)
+  // the count badges that do not meet each other at this zoom, drawn before the names (`badges.ts`)
+  const badges = keptBadges(focus ? nodes.filter((n) => focus.nodes.has(n.id)) : nodes, k)
+  for (const node of nodes)
+    if (badges.has(node.id)) drawBadge(ctx, node, k, nodeColour(node, look), palette)
   for (const node of nodes) {
     if (node.x === undefined || node.y === undefined) continue
     const r = node.radius
     // faded nodes never keep a name away
     if (!focus || focus.nodes.has(node.id)) {
       boxes.push({ id: node.id, x: node.x - r, y: node.y - r, w: r * 2, h: r * 2 })
-      // a collapsed node's count badge at its upper right keeps names off it too
-      if (node.collapsed && node.level !== 'root')
-        boxes.push({
-          id: node.id,
-          x: node.x + r * 0.8 - 9 / k,
-          y: node.y - r * 0.8 - 8 / k,
-          w: 18 / k,
-          h: 16 / k,
-        })
+      // a count badge drawn at its upper right keeps names off it too
+      if (badges.has(node.id)) boxes.push({ id: node.id, ...badgeBox(node, k) })
     }
     // a node off the room on screen is not named: its name could only be cut by the edge
     const onScreen =
