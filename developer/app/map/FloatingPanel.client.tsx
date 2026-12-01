@@ -27,7 +27,7 @@ export type FloatingPanelProps = {
   container: React.RefObject<HTMLElement | null>
   /** True when something else needs the room: a phone's controls sheet shrinks to its title bar while details show */
   autoReduce?: boolean
-  /** While `autoReduce` holds, a change of this key reduces the panel again (each new pick on a phone) */
+  /** While `autoReduce` holds, a change of this key reduces the panel again (a new pick, a layer switch) */
   reduceKey?: string
   /** Starts reduced to its title bar, where open it would hide too much of the map; read once, on arrival */
   startReduced?: boolean

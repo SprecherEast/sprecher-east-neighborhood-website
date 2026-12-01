@@ -4,6 +4,7 @@ import React from 'react'
 
 import { FloatingPanel } from './FloatingPanel.client'
 import { LeftPanel, type LeftPanelProps } from './LeftPanel.client'
+import { controlsFoldKey } from './mapState'
 import { MapTitle } from './MapTitle'
 import { CONTROLS_WIDTH, CROWDED_WIDTH, FOOTER_ROOM, PANEL_GAP } from './panelFrame'
 import { SearchBlock } from './SearchBlock.client'
@@ -52,7 +53,7 @@ export function ControlsPanel({ m, legendInPanel }: { m: MapState; legendInPanel
       container={m.root}
       onClose={() => m.setLeftOpen(false)}
       autoReduce={crowded}
-      reduceKey={m.selectedId ?? ''}
+      reduceKey={controlsFoldKey(m.selectedId, m.drill.reveal)}
       startReduced={!m.desktop}
       reserveBottom={m.desktop ? FOOTER_ROOM : undefined}
       className={m.desktop ? undefined : 'max-h-[62%]'}

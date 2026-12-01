@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { FIXTURE_GRAPH } from './fixture'
-import { defaultLayers, drillKey } from './mapState'
+import { controlsFoldKey, defaultLayers, drillKey } from './mapState'
 import { buildModel } from './model'
 
 const model = buildModel(FIXTURE_GRAPH)
@@ -33,5 +33,16 @@ describe('drillKey', () => {
     expect(drillKey({ ...base })).toBe(before)
     expect(drillKey({ ...base, open: new Set() })).not.toBe(before)
     expect(drillKey({ ...base, hidden: new Set(['module:news']) })).not.toBe(before)
+  })
+})
+
+describe('controlsFoldKey', () => {
+  it('changes with each pick and each table or endpoint switch, so a crowded screen folds the controls to frame what they reveal', () => {
+    const off = { endpoints: 'off', tables: 'off' } as const
+    const before = controlsFoldKey('p1', off)
+    expect(controlsFoldKey('p2', off)).not.toBe(before)
+    expect(controlsFoldKey('p1', { endpoints: 'off', tables: 'all' })).not.toBe(before)
+    expect(controlsFoldKey('p1', { endpoints: 'busy', tables: 'off' })).not.toBe(before)
+    expect(controlsFoldKey('p1', off)).toBe(before)
   })
 })
