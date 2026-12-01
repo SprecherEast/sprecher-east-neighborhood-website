@@ -50,7 +50,7 @@ export function useMapKeyboard(m: MapState) {
           }
         },
         fit: () => m.view.current?.fit(),
-        expand: m.drill.expandAll,
+        expand: m.expandAll,
         collapse: m.closeAll,
         dimension: () => m.setDimension((d) => (d === '2d' ? '3d' : '2d')),
         trace: m.startTrace,

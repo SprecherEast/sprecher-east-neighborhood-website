@@ -135,4 +135,17 @@ describe('the details panel', () => {
     // Escape and the arrows are not single characters, and keep working
     fireEvent.keyDown(window, { key: 'Escape' })
   })
+
+  it('drops the focus on Expand all, so everything it opens is lit and named, not faded behind the pick', async () => {
+    show()
+    const user = userEvent.setup()
+    await user.type(screen.getByRole('combobox', { name: /Find a part/ }), 'venue')
+    await user.keyboard('{Enter}')
+    expect(screen.getByRole('region', { name: 'Details' })).toBeTruthy()
+    ;(document.activeElement as HTMLElement).blur()
+    fireEvent.keyDown(window, { key: 'e' })
+    expect(screen.queryByRole('region', { name: 'Details' })).toBeNull()
+    await user.click(screen.getByRole('button', { name: /Expand all/ }))
+    expect(screen.queryByRole('region', { name: 'Details' })).toBeNull()
+  })
 })

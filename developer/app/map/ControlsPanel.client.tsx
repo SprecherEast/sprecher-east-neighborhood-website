@@ -24,7 +24,7 @@ export function ControlsPanel({ m, legendInPanel }: { m: MapState; legendInPanel
     m,
     onToggleLayer: (key, on) => m.setLayersOn((prev) => toggled(prev, key, on)),
     onFit: () => view.current?.fit(),
-    onExpandAll: m.drill.expandAll,
+    onExpandAll: m.expandAll,
     onCollapseAll: m.closeAll,
     onUnpinAll: () => view.current?.unpinAll(),
     onEditorFolder: (folder) => {

@@ -143,11 +143,18 @@ export function useMapState(graph: MapGraph) {
     [select, drill],
   )
 
-  const closeAll = useCallback(() => {
-    drill.collapseAll()
-    setSelected(-1)
-    setPicked(null)
-  }, [drill])
+  // Collapse, or Expand all, drops the pick: Expand all shows everything lit and named, which a pick would fade
+  const drillAll = useCallback(
+    (open: boolean) => {
+      if (open) drill.expandAll()
+      else drill.collapseAll()
+      setSelected(-1)
+      setPicked(null)
+    },
+    [drill],
+  )
+  const closeAll = useCallback(() => drillAll(false), [drillAll])
+  const expandAll = useCallback(() => drillAll(true), [drillAll])
 
   // an area's own part is the area on the map
   const selectedId = selected >= 0 ? viewIdOf(clusters, tree, selected) : picked
@@ -198,6 +205,7 @@ export function useMapState(graph: MapGraph) {
     hidden,
     open,
     closeAll,
+    expandAll,
     selected,
     selectedId,
     setHovered,
