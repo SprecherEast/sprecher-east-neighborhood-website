@@ -6,10 +6,6 @@ const collectionPrefixMap: Partial<Record<CollectionSlug, string>> = {
   pages: '',
 }
 
-/** The site path of a published item: its collection's prefix and its slug, encoded for any character. */
-export const publicPath = (collection: keyof typeof collectionPrefixMap, slug: string): string =>
-  `${collectionPrefixMap[collection]}/${encodeURIComponent(slug)}`
-
 type Props = {
   collection: keyof typeof collectionPrefixMap
   /** Missing when the document has no slug yet; then there is no preview */
@@ -29,7 +25,7 @@ export const generatePreviewPath = ({ collection, slug }: Props) => {
   const encodedParams = new URLSearchParams({
     slug: encodedSlug,
     collection,
-    path: publicPath(collection, slug),
+    path: `${collectionPrefixMap[collection]}/${encodedSlug}`,
     previewSecret: process.env.PREVIEW_SECRET || '',
   })
 

@@ -2,7 +2,7 @@ import { APIError, type PayloadRequest } from 'payload'
 import { z } from 'zod'
 
 import { getServerSideURL } from '@/platform/lib/getURL'
-import { publicPath } from '@/platform/payload/generatePreviewPath'
+import { documentHref } from '@/platform/payload/documentHref'
 
 import {
   appendDecision,
@@ -115,7 +115,7 @@ export async function publishItem(req: PayloadRequest, args: Input) {
     status: 'published' as const,
     collection: args.collection,
     id: args.id,
-    url: slug ? `${getServerSideURL()}${publicPath(args.collection, slug)}` : null,
+    url: slug ? `${getServerSideURL()}${documentHref(args.collection, slug)}` : null,
   }
 }
 
