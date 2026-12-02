@@ -107,11 +107,21 @@ describe('each condition taken away gives a draft, never an error', () => {
     )
   })
 
-  it('with a link off its source’s site', async () => {
+  it('from a police-report link labelled as another source', async () => {
     await h.expectDraft(
-      h.item({ sourceUrl: 'https://example.com/looks-official' }),
-      'its link is not on its source’s site',
+      h.item({
+        externalId: `city-news:${h.unique()}`,
+        sourceUrl: 'https://www.cityofmadison.com/police/incident-reports/2026-11-19/x',
+      }),
+      'its source is always held for a person',
     )
+  })
+
+  it.each([
+    ['off its source’s site', 'https://example.com/looks-official'],
+    ['in another source’s part of the same site', 'https://www.cityofmadison.com/news/2026/x'],
+  ])('with a link %s', async (_, sourceUrl) => {
+    await h.expectDraft(h.item({ sourceUrl }), 'its link is not where its source publishes')
   })
 
   it.each([

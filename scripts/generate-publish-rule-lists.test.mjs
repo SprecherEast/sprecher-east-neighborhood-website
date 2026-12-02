@@ -13,27 +13,67 @@ describe('the publish rule lists', () => {
     expect(readFileSync(TARGET, 'utf8')).toBe(await renderPublishRuleFile())
   })
 
-  it('keep the always-held sources and the official ones apart, each with its sites', () => {
-    const lists = publishRuleLists(
-      { version: 2, meaning: 'm', sources: ['police'] },
+  const registry = {
+    sources: [
       {
-        sources: [
-          {
-            id: 'city',
-            reliability: 'official',
-            canonicalUrl: 'https://www.cityofmadison.com/news',
-            feedUrl: 'https://www.cityofmadison.com/feed',
-            example: { url: 'https://maps.cityofmadison.com/x' },
-          },
-          { id: 'paper', reliability: 'established-media', canonicalUrl: 'https://paper.com/' },
-          { id: 'odd', reliability: 'official', canonicalUrl: 'not a link' },
+        id: 'city',
+        reliability: 'official',
+        canonicalUrl: 'https://www.cityofmadison.com/News?category=1',
+        feedUrl: 'https://www.cityofmadison.com/news/feed',
+        example: { url: 'https://maps.cityofmadison.com/x/y' },
+      },
+      {
+        id: 'police',
+        reliability: 'official',
+        canonicalUrl: 'https://www.cityofmadison.com/police/incident-reports',
+        feedUrl: 'https://www.cityofmadison.com/feed/incident-reports',
+      },
+      { id: 'paper', reliability: 'established-media', canonicalUrl: 'https://paper.com/' },
+      { id: 'odd', reliability: 'official', canonicalUrl: 'not a link' },
+    ],
+  }
+
+  it('gives each source its locations: the host and the first part of each address’s path', () => {
+    const lists = publishRuleLists(
+      { version: 2, meaning: 'm', sources: ['police', 'paper'] },
+      registry,
+    )
+    expect(lists.safety).toEqual({ version: 2, meaning: 'm', sources: ['paper', 'police'] })
+    expect(lists.held).toEqual([
+      { id: 'paper', locations: [{ host: 'paper.com', path: '/' }] },
+      {
+        id: 'police',
+        locations: [
+          { host: 'cityofmadison.com', path: '/feed' },
+          { host: 'cityofmadison.com', path: '/police' },
         ],
       },
-    )
-    expect(lists.safety).toEqual({ version: 2, meaning: 'm', sources: ['police'] })
-    expect(lists.trusted).toEqual([
-      { id: 'city', sites: ['cityofmadison.com', 'maps.cityofmadison.com'] },
-      { id: 'odd', sites: [] },
     ])
+    expect(lists.trusted).toEqual([
+      {
+        id: 'city',
+        locations: [
+          { host: 'cityofmadison.com', path: '/news' },
+          { host: 'maps.cityofmadison.com', path: '/x' },
+        ],
+      },
+      { id: 'odd', locations: [] },
+      {
+        id: 'police',
+        locations: [
+          { host: 'cityofmadison.com', path: '/feed' },
+          { host: 'cityofmadison.com', path: '/police' },
+        ],
+      },
+    ])
+  })
+
+  it('refuses an always-held source it cannot locate, so none is left without its locations', () => {
+    expect(() =>
+      publishRuleLists({ version: 1, meaning: 'm', sources: ['unknown'] }, registry),
+    ).toThrow(/unknown/)
+    expect(() =>
+      publishRuleLists({ version: 1, meaning: 'm', sources: ['odd'] }, registry),
+    ).toThrow(/odd/)
   })
 })

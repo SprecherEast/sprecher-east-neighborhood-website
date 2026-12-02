@@ -1,4 +1,9 @@
-import { SAFETY_DEFINITION, TRUSTED_SOURCES } from './publishRule.generated'
+import {
+  ALWAYS_HELD_SOURCES,
+  SAFETY_DEFINITION,
+  type SourceLocation,
+  TRUSTED_SOURCES,
+} from './publishRule.generated'
 import { REVIEW_FLAGS, SUGGESTION_CAPS } from './suggestion'
 
 /**
@@ -115,7 +120,7 @@ export const HOLD = {
   source: 'its source name or link is missing',
   alwaysHeld: 'its source is always held for a person',
   untrusted: 'its source is not an official source in the registry',
-  offSite: 'its link is not on its source’s site',
+  offSite: 'its link is not where its source publishes',
   unreadable: 'the judgment is missing or unreadable',
   definition: 'the judgment was not made against the current safety definition',
   notRoutine: 'the judgment is not routine',
@@ -134,26 +139,61 @@ const sourceIdOf = (externalId: unknown): string | null => {
   return colon > 0 ? externalId.slice(0, colon) : null
 }
 
-const siteOf = (url: unknown): string | null => {
+/** A link as the rule compares it with a source's locations. */
+type Link = SourceLocation & { plain: boolean }
+
+/** A dot segment, a backslash or an encoding left after one decoding. */
+const AMBIGUOUS_PATH = /%|\\|\/\.\.?(\/|$)/
+
+/**
+ * Where a link points: its host without `www.` and its path, decoded and lowercase, or null when it
+ * is not a web address. It is `plain` when it names no port and its decoded path has no dot
+ * segment, backslash or encoding left. A link that is not could lead somewhere else once the site
+ * reads it, so it is never within a trusted source's location, and its path is resolved again so
+ * an always-held location can't hide behind an encoded slash.
+ */
+function linkOf(url: unknown): Link | null {
   if (typeof url !== 'string') return null
   try {
-    const { protocol, hostname } = new URL(url)
+    const { protocol, hostname, port, pathname } = new URL(url)
     if (protocol !== 'https:' && protocol !== 'http:') return null
-    return hostname.replace(/^www\./, '').toLowerCase()
+    const decoded = decodeURIComponent(pathname)
+    const plain = port === '' && !AMBIGUOUS_PATH.test(decoded)
+    const path = plain
+      ? decoded
+      : new URL(decoded.replaceAll('\\', '/'), 'https://x.invalid').pathname
+    return { host: hostname.replace(/^www\./, '').toLowerCase(), path: path.toLowerCase(), plain }
   } catch {
     return null
   }
 }
 
+/** Under an always-held location: any path that starts with it, so near misses are held too. */
+const startsAt = (link: Link, place: SourceLocation) =>
+  link.host === place.host && link.path.startsWith(place.path)
+
+/** Within a trusted source's location: that path itself or a path below it. */
+const isWithin = (link: Link, place: SourceLocation) =>
+  link.plain &&
+  link.host === place.host &&
+  (place.path === '/' || link.path === place.path || link.path.startsWith(`${place.path}/`))
+
+/**
+ * The source conditions. An always-held source is held by its id, and every link at one of its
+ * locations is held whatever source the item names, since sources share hosts (the police reports
+ * sit on the City's site). A trusted source's link must be within that source's own locations.
+ */
 function sourceHolds(facts: PublishFacts): string[] {
-  if (!isText(facts.sourceName, SUGGESTION_CAPS.sourceName) || siteOf(facts.sourceUrl) === null)
-    return [HOLD.source]
+  const link = linkOf(facts.sourceUrl)
+  if (!isText(facts.sourceName, SUGGESTION_CAPS.sourceName) || link === null) return [HOLD.source]
   const id = sourceIdOf(facts.externalId)
-  if (id === null || (SAFETY_DEFINITION.sources as readonly string[]).includes(id))
-    return [HOLD.alwaysHeld]
+  const held = ALWAYS_HELD_SOURCES.some(
+    (source) => source.id === id || source.locations.some((place) => startsAt(link, place)),
+  )
+  if (id === null || held) return [HOLD.alwaysHeld]
   const trusted = TRUSTED_SOURCES.find((source) => source.id === id)
   if (!trusted) return [HOLD.untrusted]
-  return trusted.sites.includes(siteOf(facts.sourceUrl) ?? '') ? [] : [HOLD.offSite]
+  return trusted.locations.some((place) => isWithin(link, place)) ? [] : [HOLD.offSite]
 }
 
 function judgmentHolds(value: unknown): string[] {

@@ -10,98 +10,96 @@ export const SAFETY_DEFINITION = {
   sources: ['channel3000', 'madison-police-incident-reports', 'nws-api', 'spectrum-madison-local'],
 } as const
 
-/** The official sources of `intelligence/sources.yaml`, each with the sites its links may be on. */
-export const TRUSTED_SOURCES: readonly { id: string; sites: readonly string[] }[] = [
-  {
-    id: 'alder-weekly-roundups',
-    sites: ['cityofmadison.com'],
-  },
-  {
-    id: 'city-news',
-    sites: ['cityofmadison.com'],
-  },
-  {
-    id: 'city-public-info-meetings',
-    sites: ['cityofmadison.com'],
-  },
+/** Where a source's items are: a host, and the first part of the path (`/` for the whole site). */
+export type SourceLocation = { host: string; path: string }
+
+/** The always-held sources' locations: a link there is held, whatever source the item names. */
+export const ALWAYS_HELD_SOURCES: readonly { id: string; locations: readonly SourceLocation[] }[] =
+  [
+    { id: 'channel3000', locations: [{ host: 'channel3000.com', path: '/rss' }] },
+    {
+      id: 'madison-police-incident-reports',
+      locations: [
+        { host: 'cityofmadison.com', path: '/feed' },
+        { host: 'cityofmadison.com', path: '/police' },
+      ],
+    },
+    { id: 'nws-api', locations: [{ host: 'weather.gov', path: '/documentation' }] },
+    {
+      id: 'spectrum-madison-local',
+      locations: [
+        { host: 'spectrumlocalnews.com', path: '/services' },
+        { host: 'spectrumnews1.com', path: '/wi' },
+      ],
+    },
+  ]
+
+/** The official sources of `intelligence/sources.yaml`, each with the locations its links may be on. */
+export const TRUSTED_SOURCES: readonly { id: string; locations: readonly SourceLocation[] }[] = [
+  { id: 'alder-weekly-roundups', locations: [{ host: 'cityofmadison.com', path: '/council' }] },
+  { id: 'city-news', locations: [{ host: 'cityofmadison.com', path: '/news' }] },
+  { id: 'city-public-info-meetings', locations: [{ host: 'cityofmadison.com', path: '/events' }] },
   {
     id: 'city-streets-holiday-collection',
-    sites: ['cityofmadison.com'],
+    locations: [{ host: 'cityofmadison.com', path: '/streets' }],
   },
   {
     id: 'city-traffic-engineering-news',
-    sites: ['cityofmadison.com'],
+    locations: [{ host: 'cityofmadison.com', path: '/news' }],
   },
   {
     id: 'dane-county-press',
-    sites: ['danecounty.gov'],
+    locations: [
+      { host: 'danecounty.gov', path: '/press' },
+      { host: 'danecounty.gov', path: '/pressdetail' },
+    ],
   },
-  {
-    id: 'district16-blog',
-    sites: ['cityofmadison.com'],
-  },
-  {
-    id: 'door-creek-park-ice',
-    sites: ['cityofmadison.com'],
-  },
-  {
-    id: 'door-creek-park-ski',
-    sites: ['cityofmadison.com'],
-  },
-  {
-    id: 'henry-vilas-zoo-lights',
-    sites: ['henryvilaszoo.gov'],
-  },
+  { id: 'district16-blog', locations: [{ host: 'cityofmadison.com', path: '/council' }] },
+  { id: 'door-creek-park-ice', locations: [{ host: 'cityofmadison.com', path: '/parks' }] },
+  { id: 'door-creek-park-ski', locations: [{ host: 'cityofmadison.com', path: '/parks' }] },
+  { id: 'henry-vilas-zoo-lights', locations: [{ host: 'henryvilaszoo.gov', path: '/home' }] },
   {
     id: 'legistar-events',
-    sites: ['madison.legistar.com', 'webapi.legistar.com'],
+    locations: [
+      { host: 'madison.legistar.com', path: '/calendar.aspx' },
+      { host: 'madison.legistar.com', path: '/meetingdetail.aspx' },
+      { host: 'webapi.legistar.com', path: '/v1' },
+    ],
   },
   {
     id: 'legistar-matters',
-    sites: ['madison.legistar.com', 'webapi.legistar.com'],
+    locations: [
+      { host: 'madison.legistar.com', path: '/legislation.aspx' },
+      { host: 'webapi.legistar.com', path: '/v1' },
+    ],
   },
-  {
-    id: 'madison-parks-events',
-    sites: ['cityofmadison.com'],
-  },
+  { id: 'madison-parks-events', locations: [{ host: 'cityofmadison.com', path: '/parks' }] },
   {
     id: 'madison-police-incident-reports',
-    sites: ['cityofmadison.com'],
+    locations: [
+      { host: 'cityofmadison.com', path: '/feed' },
+      { host: 'cityofmadison.com', path: '/police' },
+    ],
   },
   {
     id: 'madison-road-closures-layer',
-    sites: ['maps.cityofmadison.com'],
+    locations: [{ host: 'maps.cityofmadison.com', path: '/arcgis' }],
   },
-  {
-    id: 'metro-developer-feeds',
-    sites: ['cityofmadison.com'],
-  },
-  {
-    id: 'metro-public-hearing-update',
-    sites: ['cityofmadison.com'],
-  },
-  {
-    id: 'mmsd-boundary-review',
-    sites: ['madison.k12.wi.us'],
-  },
+  { id: 'metro-developer-feeds', locations: [{ host: 'cityofmadison.com', path: '/metro' }] },
+  { id: 'metro-public-hearing-update', locations: [{ host: 'cityofmadison.com', path: '/metro' }] },
+  { id: 'mmsd-boundary-review', locations: [{ host: 'madison.k12.wi.us', path: '/about' }] },
   {
     id: 'mpl-pinney-events',
-    sites: ['madisonpubliclibrary.org'],
+    locations: [
+      { host: 'madisonpubliclibrary.org', path: '/events' },
+      { host: 'madisonpubliclibrary.org', path: '/spaces' },
+    ],
   },
-  {
-    id: 'mpo-events',
-    sites: ['cityofmadison.com'],
-  },
-  {
-    id: 'nws-api',
-    sites: ['weather.gov'],
-  },
-  {
-    id: 'wisconsin-511-events-api',
-    sites: ['511wi.gov'],
-  },
+  { id: 'mpo-events', locations: [{ host: 'cityofmadison.com', path: '/mpo' }] },
+  { id: 'nws-api', locations: [{ host: 'weather.gov', path: '/documentation' }] },
+  { id: 'wisconsin-511-events-api', locations: [{ host: '511wi.gov', path: '/developers' }] },
   {
     id: 'wisdot-i39-90-94',
-    sites: ['i399094project.wisconsindot.gov'],
+    locations: [{ host: 'i399094project.wisconsindot.gov', path: '/news-and-meetings' }],
   },
 ]
