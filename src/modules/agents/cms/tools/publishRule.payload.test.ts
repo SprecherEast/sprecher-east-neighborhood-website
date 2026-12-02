@@ -1,3 +1,5 @@
+import { revalidatePath } from 'next/cache'
+import type { TextFieldSingleValidation } from 'payload'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { NO_REVALIDATE, paragraph } from '@/platform/payload/testing/inMemoryPayload'
@@ -17,7 +19,8 @@ vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }
  * item from an official source, from a client with the publish scope, with the site-wide switch on
  * and its category listed, is published; take any one condition away and the same call stores a
  * draft, with no error and the reason recorded; switching off or revoking the scope stops it at
- * once. Injection attempts and existing content: `publishRuleInjection.payload.test.ts`.
+ * once; a publish attempt that fails for any reason leaves one held draft. Injection attempts and
+ * existing content: `publishRuleInjection.payload.test.ts`.
  */
 
 let h: PublishRuleHarness
@@ -183,5 +186,62 @@ describe('stopping it', () => {
         ...as,
       }),
     ).rejects.toThrow()
+  })
+})
+
+describe('when the publish attempt fails, the item is still one held draft', () => {
+  /**
+   * Makes the posts' title check refuse, or throw, on a publish only: it stands in for a check only
+   * a publish runs, such as the title length an editor's publish checks (#633).
+   */
+  function failOnPublish(how: 'refuse' | 'throw') {
+    const field = h.payload.collections.posts.config.fields.find(
+      (f) => 'name' in f && f.name === 'title',
+    ) as unknown as { validate: TextFieldSingleValidation }
+    const check = field.validate
+    return vi.spyOn(field, 'validate').mockImplementation((value, options) => {
+      const publishing = (options.data as { _status?: string })._status === 'published'
+      if (!publishing) return check(value, options)
+      if (how === 'throw') throw new Error('The check could not run.')
+      return 'Refused on publish.'
+    })
+  }
+
+  /** Submits an otherwise publishable post and checks it is the one held draft with `reason`. */
+  async function expectOneDraft(reason: string) {
+    const args = h.item()
+    await h.expectDraft(args, reason)
+    const rows = await h.payload.count({
+      collection: 'posts',
+      where: { externalId: { equals: args.externalId } },
+      overrideAccess: true,
+    })
+    expect(rows.totalDocs).toBe(1)
+  }
+
+  it('keeps a draft when a check only a publish runs refuses it', async () => {
+    const spy = failOnPublish('refuse')
+    try {
+      await expectOneDraft('it did not pass the checks a publish runs')
+      expect(spy).toHaveBeenCalled()
+    } finally {
+      spy.mockRestore()
+    }
+  })
+
+  it('keeps a draft when the publish attempt throws before the item is stored', async () => {
+    const spy = failOnPublish('throw')
+    try {
+      await expectOneDraft('the publish attempt failed')
+    } finally {
+      spy.mockRestore()
+    }
+  })
+
+  it('holds the stored item, without a second one, when the attempt fails after storing it', async () => {
+    vi.mocked(revalidatePath).mockImplementationOnce(() => {
+      throw new Error('The pages could not be refreshed.')
+    })
+    await expectOneDraft('the publish attempt failed')
   })
 })

@@ -1,23 +1,9 @@
 import { convertMarkdownToLexical, editorConfigFactory } from '@payloadcms/richtext-lexical'
-import {
-  APIError,
-  type PayloadRequest,
-  type RequiredDataFromCollectionSlug,
-  type RichTextField,
-  ValidationError,
-  type Where,
-} from 'payload'
+import { APIError, type PayloadRequest, type RichTextField, type Where } from 'payload'
 
 import { SITE_TIMEZONE } from '@/platform/lib/timezone'
-import { issuePublishTicket, spendPublishTicket } from '@/platform/payload/publishTicket'
 import { collectTagRefusals, unreadTags } from '@/platform/richtext/editorial/editorialTag'
 
-import {
-  decidePublish,
-  describeDecision,
-  HOLD,
-  type PublishDecision,
-} from '../../domain/publishRule'
 import {
   type CategoryNode,
   MAX_CATEGORY_DEPTH,
@@ -25,8 +11,7 @@ import {
   toEventSchedule,
   toSuggestionSlug,
 } from '../../domain/suggestion'
-import { readPublishRuleSettings } from '../publishRuleSettings'
-import { scopesOfRequest } from '../scopes'
+import { createSuggestion, isUniqueRefusal } from './createSuggestion'
 import { findOwnRun, toToolAnswer } from './runs'
 import { submitSuggestionInput, submitSuggestionShape, type SubmitSuggestionInput } from './schemas'
 
@@ -173,73 +158,15 @@ async function findDuplicate(req: PayloadRequest, input: SubmitSuggestionInput) 
   return docs[0]?.id ?? null
 }
 
-const isUniqueRefusal = (error: unknown) =>
-  error instanceof ValidationError &&
-  error.data.errors.some((e) => e.path === 'externalId' || e.path === 'contentHash')
-
-/**
- * What the publish rule decides for this item (#1502), from facts the server holds: the request's
- * scopes, the site-wide switch and its categories, the source, and the caller's judgment.
- */
-async function decide(req: PayloadRequest, input: SubmitSuggestionInput): Promise<PublishDecision> {
-  const settings = await readPublishRuleSettings(req)
-  return decidePublish({
-    scopes: scopesOfRequest(req),
-    switchOn: settings.switchOn,
-    // A stored item answered `duplicate` before this, and this tool only ever creates
-    isNew: true,
-    collection: input.collection,
-    categories: input.categories,
-    allowedCategories: settings.categories,
-    sourceName: input.sourceName,
-    sourceUrl: input.sourceUrl,
-    externalId: input.externalId,
-    judgment: input.judgment,
-  })
-}
-
-/** Creates the item with a ticket carrying the decision; the ticket is spent when it is done. */
-async function createWith(
-  req: PayloadRequest,
-  input: SubmitSuggestionInput,
-  data: Record<string, unknown>,
-  decision: PublishDecision,
-) {
-  const context = issuePublishTicket({
-    collection: input.collection,
-    externalId: input.externalId,
-    publish: decision.publish,
-    decision: describeDecision(decision),
-  })
-  const common = {
-    collection: input.collection,
-    depth: 0,
-    overrideAccess: false,
-    user: req.user,
-    context,
-  } as const
-  try {
-    return decision.publish
-      ? await req.payload.create({
-          ...common,
-          // Built and checked by `toData`; a publish runs the collection's full validation too
-          data: { ...data, _status: 'published' } as RequiredDataFromCollectionSlug<'events'>,
-        })
-      : await req.payload.create({ ...common, data, draft: true })
-  } finally {
-    spendPublishTicket(context)
-  }
-}
-
 /**
  * Stores the item as the agent (its own access applies), with its source. The publish rule
  * decides whether it is published at once; otherwise, and whenever anything is in doubt, it is an
  * unpublished draft with status `suggested`, held by `holdSuggestions` whatever the agent sends.
  * Either way the answer has the same shape and no reason, so a draft is never an error to retry
- * in other words; the reason is recorded on the item for staff. A publish that fails the checks
- * an editor's publish runs is stored as a draft instead. The same source ID or fingerprint
- * answers `duplicate` with the stored item's id. The run's counts are the agent's own to keep in
- * its run log, so this tool doesn't touch them.
+ * in other words; the reason is recorded on the item for staff. A publish attempt that fails, for
+ * any reason, leaves the held draft instead (`createSuggestion.ts`). The same source ID or
+ * fingerprint answers `duplicate` with the stored item's id. The run's counts are the agent's own
+ * to keep in its run log, so this tool doesn't touch them.
  */
 export async function submitSuggestion(
   req: PayloadRequest,
@@ -249,19 +176,9 @@ export async function submitSuggestion(
   const existing = await findDuplicate(req, input)
   if (existing !== null) return { status: 'duplicate', id: existing }
   const data = await toData(req, input)
-  const decision = await decide(req, input)
   try {
-    try {
-      const doc = await createWith(req, input, data, decision)
-      // What was stored, not what was hoped for: the hook has the last word
-      return { status: 'created', id: doc.id, published: doc._status === 'published' }
-    } catch (error) {
-      if (!decision.publish || !(error instanceof ValidationError) || isUniqueRefusal(error))
-        throw error
-      const held = { publish: false, reasons: [HOLD.checks] }
-      const doc = await createWith(req, input, data, held)
-      return { status: 'created', id: doc.id, published: false }
-    }
+    const created = await createSuggestion(req, input, data, () => findDuplicate(req, input))
+    return { status: 'created', ...created }
   } catch (error) {
     // Another call stored the same item between the check and the create
     const raced = isUniqueRefusal(error) ? await findDuplicate(req, input) : null

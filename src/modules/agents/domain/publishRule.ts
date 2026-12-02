@@ -128,6 +128,7 @@ export const HOLD = {
   topic: 'it is marked as a sensitive topic',
   flag: 'it carries a review flag',
   checks: 'it did not pass the checks a publish runs',
+  failed: 'the publish attempt failed',
 } as const
 
 const PUBLISHABLE = ['events', 'posts']
