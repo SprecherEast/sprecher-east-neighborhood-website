@@ -8,6 +8,7 @@ import {
   appendDecision,
   canPublish,
   canTakeBack,
+  endsWithDecision,
   type ItemState,
   NOT_PUBLISHABLE,
   NOT_SAVED,
@@ -25,7 +26,8 @@ import { toToolAnswer } from './runs'
  * still waiting in the review queue and never published qualifies, named by id and exact title,
  * and only what this tool published, unchanged since, can be taken back. Neither tool creates,
  * edits or deletes anything: publishing makes the item's latest draft live, as Publish in Admin
- * does. The item is read and then saved; a staff decision in the moment between is not seen.
+ * does. The item is read and saved back to back on the server; the database runs without
+ * transactions, so a staff save landing in the same instant is not seen.
  */
 
 const shape = {
@@ -42,22 +44,33 @@ const input = z.object(shape).strict()
 type Input = z.infer<typeof input>
 
 /**
- * The item as the rules need it: its live row's status and its latest draft, read with access
- * bypassed, since agents can't read drafts and nothing read here goes back to the caller.
+ * The item as the rules need it: its live row's status, its latest draft and the version saved
+ * before that, read with access bypassed, since agents can't read drafts and nothing read here
+ * goes back to the caller.
  */
 async function readItem(req: PayloadRequest, { collection, id }: Input) {
   const read = (draft: boolean) =>
     req.payload
       .findByID({ collection, id, draft, depth: 0, overrideAccess: true, disableErrors: true })
       .catch(() => null)
-  const [live, latest] = await Promise.all([read(false), read(true)])
+  const versions = req.payload
+    .findVersions({
+      collection,
+      where: { parent: { equals: id } },
+      sort: '-updatedAt',
+      limit: 2,
+      depth: 0,
+      overrideAccess: true,
+    })
+    .catch(() => null)
+  const [live, latest, saves] = await Promise.all([read(false), read(true), versions])
   if (!live || !latest) return null
   const state: ItemState = {
     liveStatus: live._status,
     moderationStatus: latest.moderationStatus,
     title: latest.title,
     publishDecision: latest.publishDecision,
-    updatedAt: latest.updatedAt,
+    previousDecision: saves?.docs[1]?.version.publishDecision ?? null,
   }
   return { state, slug: typeof latest.slug === 'string' ? latest.slug : null }
 }
@@ -78,16 +91,31 @@ const refuse = (message: string) => new APIError(message, 400, null, true)
  * Writes the change as the server, not as the agent: an agent's own update is refused by
  * collection access and by `holdSuggestions`, which is what keeps every other path closed. No
  * `req` is passed, so the hook sees no user and lets this one server write through; the rules
- * above have already decided it.
+ * above have already decided it. Answers the item's slug once saved.
+ *
+ * A step after saving (refreshing the site's pages) can fail once the row is already written, as
+ * the database keeps no transactions. So a failed save is read back: when the item's record ends
+ * with this very decision, the change went through and is answered as done.
  */
 async function writeAsServer(
   req: PayloadRequest,
-  { collection, id }: Input,
-  data: Record<string, unknown>,
-) {
+  args: Input,
+  data: Record<string, unknown> & { publishDecision: string },
+  decision: string,
+): Promise<string | null> {
+  const { collection, id } = args
   try {
-    return await req.payload.update({ collection, id, data, depth: 0, overrideAccess: true })
+    const doc = await req.payload.update({ collection, id, data, depth: 0, overrideAccess: true })
+    return typeof doc.slug === 'string' ? doc.slug : null
   } catch (error) {
+    const after = await readItem(req, args)
+    if (after && endsWithDecision(after.state.publishDecision, decision)) {
+      req.payload.logger.warn(
+        { err: error },
+        `Saved on request, a step after saving failed: ${collection} ${id}`,
+      )
+      return after.slug
+    }
     // The site's own checks refused the save; the reason is for staff, not the caller
     req.payload.logger.warn({ err: error }, `Not saved on request: ${collection} ${id}`)
     throw refuse(NOT_SAVED)
@@ -99,18 +127,16 @@ export async function publishItem(req: PayloadRequest, args: Input) {
   const item = await readItem(req, args)
   if (!item || !canPublish(item.state, args.title)) throw refuse(NOT_PUBLISHABLE)
   const agentId = req.user?.id ?? 'unknown'
-  const doc = await writeAsServer(req, args, {
+  const decision = onRequestDecision(agentId, new Date())
+  const data = {
     _status: 'published',
     moderationStatus: 'approved',
-    publishDecision: appendDecision(
-      item.state.publishDecision,
-      onRequestDecision(agentId, new Date()),
-    ),
-  })
+    publishDecision: appendDecision(item.state.publishDecision, decision),
+  }
+  const slug = (await writeAsServer(req, args, data, decision)) ?? item.slug
   req.payload.logger.info(
     `Published on request: ${args.collection} ${args.id} by agent account ${agentId}`,
   )
-  const slug = typeof doc.slug === 'string' ? doc.slug : item.slug
   return {
     status: 'published' as const,
     collection: args.collection,
@@ -124,14 +150,13 @@ export async function unpublishItem(req: PayloadRequest, args: Input) {
   const item = await readItem(req, args)
   if (!item || !canTakeBack(item.state, args.title)) throw refuse(NOT_TAKEN_BACK)
   const agentId = req.user?.id ?? 'unknown'
-  await writeAsServer(req, args, {
+  const decision = takenBackDecision(agentId, new Date())
+  const data = {
     _status: 'draft',
     moderationStatus: 'suggested',
-    publishDecision: appendDecision(
-      item.state.publishDecision,
-      takenBackDecision(agentId, new Date()),
-    ),
-  })
+    publishDecision: appendDecision(item.state.publishDecision, decision),
+  }
+  await writeAsServer(req, args, data, decision)
   req.payload.logger.info(
     `Taken back on request: ${args.collection} ${args.id} by agent account ${agentId}`,
   )

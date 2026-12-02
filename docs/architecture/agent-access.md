@@ -45,16 +45,19 @@ cannot hear the chat, so the tools are kept to the narrowest thing that serves t
   account and the time (what the publish rule recorded stays above it), logs it, and answers
   `{"status":"published","collection","id","url"}`. It never creates, edits or deletes anything.
 - **`unpublishItem`** takes back only an item whose newest decision is a publish on request and
-  that nobody has saved since (staff editing or publishing it again ends that), to the held
-  `suggested` draft, and records that; the item can then be published again.
+  that nobody has saved since, to the held `suggested` draft, and records that; the item can then
+  be published again. Every save adds a version that carries the record forward, so any save
+  after the publish (staff editing, an autosave, publishing it again), however soon, ends that.
 - **An item that doesn't match has one answer** and nothing changes, so a reply never says whether
   an id exists. An item that matches but that the site's own checks won't save gets a second
-  answer that sends staff to Admin, with the reason in the log. A malformed argument is refused
-  before any of this.
+  answer that sends staff to Admin, with the reason in the log. A step after saving that fails
+  (refreshing the pages) doesn't undo the save, so the tool reads the item back and answers the
+  change as done when its record ends with this decision. A malformed argument is refused before
+  any of this.
 - **The write is the server's:** an agent's own update is still refused by collection access and
   `holdSuggestions`, which keeps every other path closed; the tool writes once its rules have
-  decided, with no user on the write. It reads the item and then saves it, so a staff decision in
-  the moment between is not seen.
+  decided, with no user on the write. It reads the item and saves it back to back; the database
+  keeps no transactions, so a staff save in that same instant is not seen.
 - **Who has them, mechanically:** an OAuth credential with the `publish` scope, checked before the
   tool runs and again inside it. An API key never gets them, whatever its scopes, because no person
   is behind its calls: they are not offered to it and a call to them is a `403`. Local Scout and

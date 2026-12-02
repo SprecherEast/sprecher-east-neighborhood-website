@@ -3,16 +3,12 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { NO_REVALIDATE, paragraph } from '@/platform/payload/testing/inMemoryPayload'
 
-import { OAUTH_CLIENTS } from '../../domain/oauth/constants'
 import { NOT_PUBLISHABLE, NOT_TAKEN_BACK, ON_REQUEST_PREFIX } from '../../domain/publishOnRequest'
-import type { Scope } from '../../domain/scopes'
-import { registerClient, signIn } from '../../testing/oauthFlow'
 import {
-  bootPublishRule,
-  PUBLISHER,
-  type PublishRuleHarness,
-  SUGGESTER,
-} from '../../testing/publishRuleHarness'
+  bootPublishOnRequest,
+  type PublishOnRequestHarness,
+} from '../../testing/publishOnRequestHarness'
+import { PUBLISHER, SUGGESTER } from '../../testing/publishRuleHarness'
 
 // A published item refreshes the site's pages, which needs Next.js; here it only records the call
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }))
@@ -22,65 +18,25 @@ vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }
  * the owner's Claude connection (OAuth, with the publish scope) publishes a held suggestion named
  * by id and exact title, and can take back only what it published; every other item, title or
  * credential is refused and nothing changes. An API key never gets these tools, whatever its
- * scopes. The publish rule's switch stays off throughout, as on the site.
+ * scopes. The publish rule's switch stays off throughout, as on the site. Saves that land around
+ * the tool's own are in `publishItem.saves.payload.test.ts`.
  */
 
-let h: PublishRuleHarness
-let clientRecordId: number
-/** The owner's Claude connection: an OAuth access token signed in with every scope. */
-let OWNER: string
+let h: PublishOnRequestHarness
 
 beforeAll(async () => {
-  h = await bootPublishRule()
-  const clientId = await registerClient(h.payload, h.admin, h.agent, {
-    scopes: ['read', 'suggest', 'publish'],
-  })
-  OWNER = (await signIn(h.payload, h.admin, clientId, 'read suggest publish')).body.access_token
-  const { docs } = await h.payload.find({
-    collection: OAUTH_CLIENTS,
-    where: { clientId: { equals: clientId } },
-    overrideAccess: true,
-  })
-  const record = docs[0]
-  if (!record) throw new Error('The client was not registered')
-  clientRecordId = record.id
+  h = await bootPublishOnRequest()
 }, 60_000)
-
-/** What the client's record allows; a token never gets more than its record (`grantFor`). */
-const setClientScopes = (scopes: Scope[]) =>
-  h.payload.update({
-    collection: OAUTH_CLIENTS,
-    id: clientRecordId,
-    data: { scopes },
-    user: h.admin,
-    overrideAccess: false,
-  })
 
 beforeEach(async () => {
   await h.setSwitch(false)
-  await setClientScopes(['read', 'suggest', 'publish'])
+  await h.setClientScopes(['read', 'suggest', 'publish'])
   vi.mocked(revalidatePath).mockClear()
 })
 
-/** A suggestion held as a draft, as the agent stores it. */
-async function heldDraft(extra: Record<string, unknown> = {}) {
-  const args = h.item(extra)
-  const answer = await h.answerOf(args)
-  expect(answer).toMatchObject({ status: 'created', published: false })
-  return { id: answer.id, title: String(args.title), collection: String(args.collection) }
-}
-
-const call = (
-  name: 'publishItem' | 'unpublishItem',
-  args: Record<string, unknown>,
-  credential = OWNER,
-) => h.mcp.tool(name, args, credential)
-
-const answerOf = async (name: 'publishItem' | 'unpublishItem', args: Record<string, unknown>) => {
-  const result = await call(name, args)
-  if (result.isError) throw new Error(`The call failed: ${result.text}`)
-  return JSON.parse(result.text) as Record<string, unknown>
-}
+const heldDraft: PublishOnRequestHarness['heldDraft'] = (extra) => h.heldDraft(extra)
+const call: PublishOnRequestHarness['call'] = (...args) => h.call(...args)
+const answerOf: PublishOnRequestHarness['answerOf'] = (name, args) => h.answerOf(name, args)
 
 describe('publishItem', () => {
   it('publishes the named held draft and answers its live link', async () => {
@@ -183,9 +139,13 @@ describe('publishItem', () => {
 
   it('stops on the next call once the scope is taken away', async () => {
     const item = await heldDraft()
-    expect((await h.mcp.tools(OWNER)).tools).toContain('publishItem')
-    await setClientScopes(['read', 'suggest'])
-    const refused = await h.mcp.call('tools/call', { name: 'publishItem', arguments: item }, OWNER)
+    expect((await h.mcp.tools(h.owner)).tools).toContain('publishItem')
+    await h.setClientScopes(['read', 'suggest'])
+    const refused = await h.mcp.call(
+      'tools/call',
+      { name: 'publishItem', arguments: item },
+      h.owner,
+    )
     expect(refused.status).toBe(403)
     expect(refused.headers.get('WWW-Authenticate')).toContain('scope="publish"')
     expect(await h.isPublished('posts', item.id)).toBe(false)
@@ -241,27 +201,6 @@ describe('unpublishItem', () => {
     })
     expect(result.text).toContain(NOT_TAKEN_BACK)
     expect(await h.isPublished('posts', staff.id)).toBe(true)
-  })
-
-  it('refuses an item staff published again after this tool did', async () => {
-    const item = await heldDraft()
-    await answerOf('publishItem', item)
-    // Later than the window in which the record still describes the live version
-    vi.useFakeTimers({ now: Date.now() + 60_000, toFake: ['Date'] })
-    try {
-      await h.payload.update({
-        collection: 'posts',
-        id: item.id,
-        data: { _status: 'published' },
-        user: h.admin,
-        overrideAccess: false,
-        context: NO_REVALIDATE,
-      })
-    } finally {
-      vi.useRealTimers()
-    }
-    expect((await call('unpublishItem', item)).text).toContain(NOT_TAKEN_BACK)
-    expect(await h.isPublished('posts', item.id)).toBe(true)
   })
 
   it('refuses a held draft and a wrong title', async () => {

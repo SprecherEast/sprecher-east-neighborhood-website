@@ -28,23 +28,24 @@ export const appendDecision = (previous: unknown, decision: string): string =>
 const lastDecision = (record: unknown): string =>
   typeof record === 'string' ? (record.trimEnd().split('\n').at(-1) ?? '') : ''
 
-/**
- * How long after a publish on request its record still describes the live version. The tool
- * writes the record and the publish in one save, a moment apart; a later save (staff editing or
- * publishing it again) moves the item's save time past this, and it is no longer this tool's to
- * take back.
- */
-export const TAKE_BACK_WINDOW_MS = 30_000
+/** Whether an item's record ends with this decision: the save that wrote it went through. */
+export const endsWithDecision = (record: unknown, decision: string): boolean =>
+  lastDecision(record) === decision
 
-/** What the tool reads about an item: its live row's status, and its latest draft. */
+/** What the tool reads about an item: its live row's status, its latest draft, and the version before. */
 export type ItemState = {
   /** `_status` of the collection row: `published` while a version is live. */
   liveStatus: unknown
-  /** The latest draft's review status, title, decision record and save time. */
+  /** The latest draft's review status, title and decision record. */
   moderationStatus: unknown
   title: unknown
   publishDecision: unknown
-  updatedAt: unknown
+  /**
+   * The decision record of the version saved just before the latest. Every save of an item adds
+   * a version and carries its record forward, so the save that wrote a decision is the only one
+   * whose previous version does not end with it.
+   */
+  previousDecision: unknown
 }
 
 /** One answer for every refusal, so the reply never says whether an id exists or what it holds. */
@@ -73,22 +74,16 @@ export function canPublish(item: ItemState | null, title: string): boolean {
   )
 }
 
-/** The time recorded in a decision on request, or null when it holds none. */
-const recordedTime = (decision: string): number | null => {
-  const at = /, (\S+)\)\.$/.exec(decision)?.[1]
-  const time = at ? Date.parse(at) : Number.NaN
-  return Number.isNaN(time) ? null : time
-}
-
 /**
  * Whether the named item may be taken back: it is live, its newest decision is a publish on
- * request, and nothing has been saved on it since (staff editing or publishing it again).
+ * request, and that publish is its latest save. Any save since (staff editing it, an autosave,
+ * publishing it again) adds a newer version that carries the same record, and it is no longer
+ * this tool's to take back.
  */
 export function canTakeBack(item: ItemState | null, title: string): boolean {
   if (!item || !sameTitle(item.title, title) || item.liveStatus !== 'published') return false
   const decision = lastDecision(item.publishDecision)
-  if (!decision.startsWith(ON_REQUEST_PREFIX)) return false
-  const publishedAt = recordedTime(decision)
-  const savedAt = typeof item.updatedAt === 'string' ? Date.parse(item.updatedAt) : Number.NaN
-  return publishedAt !== null && savedAt - publishedAt <= TAKE_BACK_WINDOW_MS
+  return (
+    decision.startsWith(ON_REQUEST_PREFIX) && !endsWithDecision(item.previousDecision, decision)
+  )
 }

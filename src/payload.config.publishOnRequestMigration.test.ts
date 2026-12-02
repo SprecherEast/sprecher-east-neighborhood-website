@@ -141,4 +141,11 @@ describe('rolling the migration back and applying it again', () => {
     expect(await scopesOf('oauth_clients_scopes', claude)).toEqual(['read', 'suggest', 'publish'])
     expect(await tokenScope('claude')).toBe('read suggest publish')
   })
+
+  it('takes publish back from a Claude client switched off since the grant', async () => {
+    await database.query(`UPDATE oauth_clients SET enabled = 0 WHERE id = ${claude}`)
+    await database.run(down)
+    expect(await scopesOf('oauth_clients_scopes', claude)).toEqual(['read', 'suggest'])
+    expect(await tokenScope('claude')).toBe('read suggest')
+  })
 })

@@ -2,14 +2,15 @@ import { MigrateUpArgs, MigrateDownArgs, sql } from '@payloadcms/db-sqlite'
 
 type Db = MigrateUpArgs['db']
 
+/** Clients with a redirect address on claude.ai or claude.com. */
+const WITH_CLAUDE_REDIRECT = sql`SELECT \`_parent_id\` FROM \`oauth_clients_redirect_uris\`
+  WHERE \`uri\` LIKE 'https://claude.ai/%' OR \`uri\` LIKE 'https://claude.com/%'`
+
 /**
  * The OAuth clients registered for Claude: switched on, with a redirect address on claude.ai or
  * claude.com. Local Scout and any other API key are not OAuth clients, so they are never here.
  */
-const CLAUDE_CLIENTS = sql`SELECT \`id\` FROM \`oauth_clients\` WHERE \`enabled\` = 1 AND \`id\` IN (
-  SELECT \`_parent_id\` FROM \`oauth_clients_redirect_uris\`
-  WHERE \`uri\` LIKE 'https://claude.ai/%' OR \`uri\` LIKE 'https://claude.com/%'
-)`
+const CLAUDE_CLIENTS = sql`SELECT \`id\` FROM \`oauth_clients\` WHERE \`enabled\` = 1 AND \`id\` IN (${WITH_CLAUDE_REDIRECT})`
 
 /**
  * Publishing on the owner's word (#1659). The owner approved this change in place of signing in
@@ -33,13 +34,18 @@ export async function grantPublishToClaude(db: Db): Promise<void> {
       AND (' ' || \`scope\` || ' ') NOT LIKE '% publish %';`)
 }
 
-/** Takes the scope back from the same clients and their tokens. */
+/**
+ * Takes the scope back from every client with a Claude redirect and from its tokens, switched on
+ * or not, so a client switched off since the grant is not missed. Nothing records which grants
+ * this migration added, so a `publish` an admin ticked by hand on a Claude client is taken too;
+ * after a rollback an admin ticks it again where it is still wanted.
+ */
 export async function revokePublishFromClaude(db: Db): Promise<void> {
   await db.run(sql`DELETE FROM \`oauth_clients_scopes\`
-    WHERE \`value\` = 'publish' AND \`parent_id\` IN (${CLAUDE_CLIENTS});`)
+    WHERE \`value\` = 'publish' AND \`parent_id\` IN (${WITH_CLAUDE_REDIRECT});`)
   await db.run(sql`UPDATE \`oauth_tokens\`
     SET \`scope\` = TRIM(REPLACE(' ' || COALESCE(\`scope\`, '') || ' ', ' publish ', ' '))
-    WHERE \`client_id\` IN (${CLAUDE_CLIENTS});`)
+    WHERE \`client_id\` IN (${WITH_CLAUDE_REDIRECT});`)
 }
 
 export async function up({ db }: MigrateUpArgs): Promise<void> {

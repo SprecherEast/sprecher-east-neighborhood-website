@@ -4,10 +4,10 @@ import {
   appendDecision,
   canPublish,
   canTakeBack,
+  endsWithDecision,
   type ItemState,
   ON_REQUEST_PREFIX,
   onRequestDecision,
-  TAKE_BACK_WINDOW_MS,
   takenBackDecision,
 } from './publishOnRequest'
 
@@ -18,17 +18,17 @@ const held: ItemState = {
   moderationStatus: 'suggested',
   title: 'Holiday trash pickup',
   publishDecision: null,
-  updatedAt: '2026-12-01T20:00:00.000Z',
+  previousDecision: null,
 }
 const at = new Date('2026-12-02T08:00:00.000Z')
+const before = 'Kept as a draft: the switch is off.'
 const live: ItemState = {
   ...held,
   liveStatus: 'published',
   moderationStatus: 'approved',
-  publishDecision: appendDecision('Kept as a draft: the switch is off.', onRequestDecision(7, at)),
-  updatedAt: '2026-12-02T08:00:00.040Z',
+  publishDecision: appendDecision(before, onRequestDecision(7, at)),
+  previousDecision: before,
 }
-const later = (ms: number) => new Date(at.getTime() + ms).toISOString()
 
 describe('canPublish', () => {
   it('accepts a held suggestion named by its exact title, spaces at the ends aside', () => {
@@ -53,15 +53,13 @@ describe('canPublish', () => {
 describe('canTakeBack', () => {
   it('accepts a live item this tool published, whatever was recorded before', () => {
     expect(canTakeBack(live, 'Holiday trash pickup')).toBe(true)
-    expect(
-      canTakeBack({ ...live, updatedAt: later(TAKE_BACK_WINDOW_MS) }, 'Holiday trash pickup'),
-    ).toBe(true)
+    expect(canTakeBack({ ...live, previousDecision: null }, 'Holiday trash pickup')).toBe(true)
   })
 
   it('refuses one saved again since, as when staff edit or publish it again', () => {
-    expect(
-      canTakeBack({ ...live, updatedAt: later(TAKE_BACK_WINDOW_MS + 1) }, 'Holiday trash pickup'),
-    ).toBe(false)
+    // A later save carries the record forward, so the version before it already ends with it
+    const savedAgain = { ...live, previousDecision: live.publishDecision }
+    expect(canTakeBack(savedAgain, 'Holiday trash pickup')).toBe(false)
   })
 
   it.each([
@@ -80,7 +78,6 @@ describe('canTakeBack', () => {
       'an item whose newest decision is not a publish on request',
       { ...live, publishDecision: appendDecision(live.publishDecision, takenBackDecision(7, at)) },
     ],
-    ['an item with no save time', { ...live, updatedAt: null }],
   ])('refuses %s', (_, item) => {
     expect(canTakeBack(item as ItemState | null, 'Holiday trash pickup')).toBe(false)
   })
@@ -91,6 +88,12 @@ describe('canTakeBack', () => {
 })
 
 describe('the recorded decision', () => {
+  it('tells whether a record ends with a decision', () => {
+    expect(endsWithDecision(live.publishDecision, onRequestDecision(7, at))).toBe(true)
+    expect(endsWithDecision(before, onRequestDecision(7, at))).toBe(false)
+    expect(endsWithDecision(null, onRequestDecision(7, at))).toBe(false)
+  })
+
   it('names the agent account and the time', () => {
     expect(onRequestDecision(7, at)).toBe(
       `${ON_REQUEST_PREFIX} (agent account 7, 2026-12-02T08:00:00.000Z).`,
