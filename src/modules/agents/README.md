@@ -62,7 +62,7 @@ never change existing content, and publish only a new routine item through the p
 
 ## Decisions
 
-[0008](../../../docs/architecture/decisions/0008-compose-modules-at-the-app-level.md), [0019](../../../docs/architecture/decisions/0019-knowledge-layer.md); [0023](../../../docs/architecture/decisions/0023-mcp-oauth-sign-in.md); [0024](../../../docs/architecture/decisions/0024-agent-publish-rule.md); issues #336, #363, #633, #1499, #1501, #1502, #1659.
+[0008](../../../docs/architecture/decisions/0008-compose-modules-at-the-app-level.md), [0019](../../../docs/architecture/decisions/0019-knowledge-layer.md); [0023](../../../docs/architecture/decisions/0023-mcp-oauth-sign-in.md); [0024](../../../docs/architecture/decisions/0024-agent-publish-rule.md); [0025](../../../docs/architecture/decisions/0025-publish-on-owners-word.md); issues #336, #363, #633, #1499, #1501, #1502, #1659.
 
 ## Known gaps
 
