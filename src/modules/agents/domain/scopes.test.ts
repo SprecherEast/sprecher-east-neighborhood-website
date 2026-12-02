@@ -11,7 +11,6 @@ import {
   requiredScope,
   scopeList,
   scopesOf,
-  RESERVED_SCOPES,
   SCOPES,
   toolCallNames,
 } from './scopes'
@@ -60,8 +59,16 @@ describe('narrowAccess', () => {
     expect(access['payload-mcp-tool']).toEqual({ submitSuggestion: false, reportItem: true })
   })
 
+  it('publish offers no tool and no collection box of its own (#1502)', () => {
+    const access = narrowAccess(CEILING, ['publish'])
+    expect(Object.values(access).flatMap((value) => Object.values(value))).not.toContain(true)
+    expect(narrowAccess(CEILING, ['suggest', 'publish'])).toEqual(
+      narrowAccess(CEILING, ['suggest']),
+    )
+  })
+
   it('never lets any scope create, change or delete events, posts or categories', () => {
-    for (const scopes of [[...SCOPES], [...RESERVED_SCOPES], ['read'], ['suggest']] as string[][]) {
+    for (const scopes of [[...SCOPES], ['publish'], ['read'], ['suggest']] as string[][]) {
       const access = narrowAccess(CEILING, scopes)
       for (const key of ['events', 'posts', 'categories'] as const) {
         expect(access[key]).toMatchObject({ create: false, update: false, delete: false })
@@ -69,8 +76,8 @@ describe('narrowAccess', () => {
     }
   })
 
-  it('ignores a scope it does not know, and the reserved publish name grants nothing', () => {
-    for (const unknown of ['mcp', 'admin', 'publish', '']) {
+  it('ignores a scope it does not know', () => {
+    for (const unknown of ['mcp', 'admin', 'Publish', '']) {
       const access = narrowAccess(CEILING, [unknown])
       expect(Object.values(access).flatMap((value) => Object.values(value))).not.toContain(true)
     }
@@ -125,9 +132,10 @@ describe('parseRequestedScopes', () => {
     }
   })
 
-  it('accepts the reserved publish name, so a later rule can use it, but it is never granted', () => {
-    expect(parseRequestedScopes('read publish')).toEqual({ ok: true, scopes: ['read', 'publish'] })
+  it('reads publish like any scope, granted only when the client record holds it', () => {
+    expect(parseRequestedScopes('publish read')).toEqual({ ok: true, scopes: ['read', 'publish'] })
     expect(grantFor(['read', 'publish'], ['read', 'suggest'])).toEqual(['read'])
+    expect(grantFor(['read', 'publish'], ['read', 'publish'])).toEqual(['read', 'publish'])
   })
 })
 
@@ -139,7 +147,7 @@ describe('grantFor', () => {
   })
 
   it('ignores record values that are not scopes', () => {
-    expect(grantFor(['read'], ['read', 'mcp', 'publish'])).toEqual(['read'])
+    expect(grantFor(['read'], ['read', 'mcp', 'admin'])).toEqual(['read'])
   })
 })
 
@@ -152,7 +160,8 @@ describe('recordAllows', () => {
 
   it('refuses an empty request and a name that is not a scope', () => {
     expect(recordAllows([], ['read'])).toBe(false)
-    expect(recordAllows(['read', 'publish'], ['read', 'publish'])).toBe(false)
+    expect(recordAllows(['read', 'mcp'], ['read', 'mcp'])).toBe(false)
+    expect(recordAllows(['read', 'publish'], ['read'])).toBe(false)
   })
 })
 
@@ -173,7 +182,8 @@ describe('effectiveScopes', () => {
   })
 
   it('never produces a name that is not a scope', () => {
-    expect(effectiveScopes(['mcp', 'publish'], ['mcp', 'publish'])).toEqual([])
+    expect(effectiveScopes(['mcp', 'admin'], ['mcp', 'admin'])).toEqual([])
+    expect(effectiveScopes(['read'], ['read', 'publish'])).toEqual(['read'])
   })
 })
 

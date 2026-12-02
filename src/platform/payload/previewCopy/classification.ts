@@ -96,7 +96,7 @@ export const PREVIEW_COPY: Readonly<Record<string, PreviewCopyEntry>> = {
     {
       // `authors` points at accounts, which are never copied; the review queue's own fields are
       // internal bookkeeping (and `externalId` and `contentHash` are unique keys)
-      clear: ['authors', 'moderationStatus', 'externalId', 'contentHash'],
+      clear: ['authors', 'moderationStatus', 'externalId', 'contentHash', 'publishDecision'],
     },
   ),
   events: copied(
@@ -128,7 +128,7 @@ export const PREVIEW_COPY: Readonly<Record<string, PreviewCopyEntry>> = {
       'sourceUrl',
       'audience',
     ],
-    { clear: ['moderationStatus', 'externalId', 'contentHash'] },
+    { clear: ['moderationStatus', 'externalId', 'contentHash', 'publishDecision'] },
   ),
   categories: copied(
     'The shared category tree posts and events point at.',
@@ -196,6 +196,9 @@ export const PREVIEW_COPY: Readonly<Record<string, PreviewCopyEntry>> = {
   'payload-locked-documents': excluded('Who is editing what: account references.'),
   'agent-runs': excluded('Run history of the AI agents.'),
   'agent-review-items': excluded('What agents asked editors to review.'),
+  'publish-rule-settings': excluded(
+    'Whether AI agents may publish directly: a preview must never publish on its own.',
+  ),
 
   // Not published content, or built by the preview itself
   redirects: excluded(

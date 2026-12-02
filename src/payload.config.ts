@@ -28,6 +28,7 @@ import {
   mcpOptions,
   OAuthClients,
   OAuthTokens,
+  PublishRuleSettings,
 } from '@/modules/agents/cms'
 import {
   contactRetentionTask,
@@ -219,7 +220,7 @@ export default buildConfig({
     OAuthTokens,
   ],
   cors: [getServerSideURL()].filter(Boolean),
-  globals: [Header, Footer],
+  globals: [Header, Footer, PublishRuleSettings],
   folders: {
     // Media folders are staff-only: Payload's default would let any signed-in account create,
     // rename or delete them through the API (#140).

@@ -90,32 +90,43 @@ export async function createSchemaDatabase(): Promise<TestDatabase> {
 }
 
 /**
- * Runs `work` on a database that is behind the config: a migration that adds a collection comes
- * after the one under test, so the edit-lock query Payload makes on every update names a column
- * the database does not have yet. The missing `<collection>_id` columns of the edit-lock table
- * are added as plain columns for the work and dropped again, leaving the table as the migrations
- * made it.
+ * Runs `work` on a database that is behind the config: a migration after the one under test adds
+ * columns the config already names (a field on a collection, or the edit-lock table's
+ * `<collection>_id` column for a new collection), so Payload's queries name columns the database
+ * does not have yet. Every column the config has and an existing table lacks is added as a plain
+ * column for the work and dropped again, leaving the tables as the migrations made them.
  */
 export async function withLaterColumns<T>(
   database: TestDatabase,
   work: () => Promise<T>,
 ): Promise<T> {
-  const have = (
-    await database.query<{ name: string }>(
-      `SELECT name FROM pragma_table_info('payload_locked_documents_rels')`,
-    )
-  ).map((column) => column.name)
-  const missing = database.payload.config.collections
-    .map((collection) => `${collection.slug.replaceAll('-', '_')}_id`)
-    .filter((column) => !have.includes(column))
-  for (const column of missing) {
-    await database.query(`ALTER TABLE payload_locked_documents_rels ADD "${column}" integer`)
+  const rawTables = (
+    database.payload.db as unknown as {
+      rawTables: Record<string, { name: string; columns: Record<string, { name: string }> }>
+    }
+  ).rawTables
+  const existing = new Set(
+    (
+      await database.query<{ name: string }>(`SELECT name FROM sqlite_master WHERE type = 'table'`)
+    ).map((table) => table.name),
+  )
+  const added: [string, string][] = []
+  for (const table of Object.values(rawTables).filter((t) => existing.has(t.name))) {
+    const have = (
+      await database.query<{ name: string }>(`SELECT name FROM pragma_table_info('${table.name}')`)
+    ).map((column) => column.name)
+    for (const { name } of Object.values(table.columns)) {
+      if (!have.includes(name)) added.push([table.name, name])
+    }
+  }
+  for (const [table, column] of added) {
+    await database.query(`ALTER TABLE "${table}" ADD "${column}"`)
   }
   try {
     return await work()
   } finally {
-    for (const column of missing) {
-      await database.query(`ALTER TABLE payload_locked_documents_rels DROP COLUMN "${column}"`)
+    for (const [table, column] of added) {
+      await database.query(`ALTER TABLE "${table}" DROP COLUMN "${column}"`)
     }
   }
 }

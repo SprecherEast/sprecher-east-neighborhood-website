@@ -70,8 +70,8 @@ export async function registerClient(
       name: over.name ?? 'Claude',
       agent: agent.id,
       enabled: over.enabled ?? true,
-      // Every scope unless a test narrows it, so the flow tests see what a key has
-      scopes: over.scopes ?? [...SCOPES],
+      // What a key has unless a test names others; publish (#1502) only where a test asks for it
+      scopes: over.scopes ?? ['read', 'suggest'],
       expiresAt: over.expiresAt,
       redirectUris: (over.redirectUris ?? [REDIRECT]).map((uri) => ({ uri })),
     },
