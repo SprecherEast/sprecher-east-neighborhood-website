@@ -18,7 +18,7 @@ import {
   toHeldSuggestion,
 } from '../lib/reviewQueue'
 import { readPublishTicket } from './publishTicket'
-import { hasAdminOrEditor, isAdminOrEditorFieldAccess } from './roles'
+import { hasAdminOrEditor, isAdminOrEditorFieldAccess, serverOnlyFieldAccess } from './roles'
 
 /**
  * The review queue on events and posts (#123): where a suggestion came from, who it's for, and
@@ -87,11 +87,12 @@ export const REVIEW_QUEUE_FIELDS: Field[] = [
     admin: SIDEBAR,
   },
   {
-    // Set by `holdSuggestions` from the publish rule's ticket (#1502), never from what is sent
+    // Set by `holdSuggestions` from the publish rule's ticket (#1502), never from what is sent:
+    // no API write reaches it, staff's included, and field access is checked before the hook runs
     name: 'publishDecision',
     type: 'textarea',
     label: 'Publish rule',
-    access: { read: isAdminOrEditorFieldAccess },
+    access: { ...serverOnlyFieldAccess, read: isAdminOrEditorFieldAccess },
     hooks: { beforeDuplicate: [notCopied] },
     admin: {
       ...SIDEBAR,

@@ -1,5 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { NO_REVALIDATE, paragraph } from '@/platform/payload/testing/inMemoryPayload'
+
 import {
   bootPublishRule,
   type PublishRuleHarness,
@@ -62,6 +64,28 @@ describe('when every condition holds', () => {
     expect(asAgent.publishDecision).toBeUndefined()
     const asPublic = await h.payload.findByID({ collection: 'posts', id, overrideAccess: false })
     expect(asPublic.publishDecision).toBeUndefined()
+  })
+
+  it('lets no one write the decision, staff included: only the rule sets it', async () => {
+    const { id } = await h.answerOf(h.item())
+    const asStaff = { user: h.admin, overrideAccess: false, context: NO_REVALIDATE } as const
+    const forged = 'Published by the publish rule: changed by hand.'
+    await h.payload.update({
+      collection: 'posts',
+      id,
+      data: { publishDecision: forged },
+      ...asStaff,
+    })
+    expect((await h.stored('posts', id)).publishDecision).toBe(
+      'Published by the publish rule: every condition held.',
+    )
+    const own = await h.payload.create({
+      collection: 'posts',
+      data: { title: 'Staff post', content: paragraph('Text.'), publishDecision: forged },
+      draft: true,
+      ...asStaff,
+    })
+    expect((await h.stored('posts', own.id)).publishDecision ?? null).toBeNull()
   })
 })
 
