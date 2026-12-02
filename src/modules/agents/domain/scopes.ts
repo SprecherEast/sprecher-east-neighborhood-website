@@ -5,20 +5,20 @@
  * address's options offer, and the agent account's collection access decides the rest.
  */
 
-/** The scopes an admin can give a client. `suggest` includes the client's own run log, because both of its tools attach to a run. */
-export const SCOPES = ['read', 'suggest'] as const
-export type Scope = (typeof SCOPES)[number]
-
 /**
- * Named for the gated publish rule of #1502 and granting nothing here: it cannot be given to a
- * client, and no mapping below produces a write to events, posts or categories.
+ * The scopes an admin can give a client. `suggest` includes the client's own run log, because both
+ * of its tools attach to a run. `publish` (#1502) offers no tool and no collection write of its
+ * own: it only lets `submitSuggestion` publish a new item when the publish rule allows it
+ * (`domain/publishRule.ts`), so it does nothing without `suggest`.
  */
-export const RESERVED_SCOPES = ['publish'] as const
+export const SCOPES = ['read', 'suggest', 'publish'] as const
+export type Scope = (typeof SCOPES)[number]
 
 /** What each scope lets an AI agent do, in the words an admin reads in Admin and on the approval page. */
 export const SCOPE_LABELS: Record<Scope, string> = {
   read: 'Read published events, posts and categories',
   suggest: 'Suggest drafts and items for us to review, and keep its own run log',
+  publish: 'Publish a new routine event or post directly, when the publish rule allows it',
 }
 
 /** The set a client gets when it asks for none, and the default of a new client's record. */
@@ -40,6 +40,8 @@ const GRANTS: Record<
     collections: { agentRuns: ['find', 'create', 'update'] },
     tools: ['submitSuggestion', 'reportItem'],
   },
+  // Nothing to offer: the publish rule reads this scope inside submitSuggestion
+  publish: { collections: {}, tools: [] },
 }
 
 const COLLECTIONS = [...new Set(Object.values(GRANTS).flatMap((g) => Object.keys(g.collections)))]
@@ -51,10 +53,7 @@ const collectionToolName = (op: Op, key: string) =>
   `${op}${key.charAt(0).toUpperCase()}${key.slice(1)}`
 
 const isScope = (value: string): value is Scope => (SCOPES as readonly string[]).includes(value)
-const isKnown = (value: string) =>
-  isScope(value) || (RESERVED_SCOPES as readonly string[]).includes(value)
-const inOrder = (values: readonly string[]) =>
-  [...SCOPES, ...RESERVED_SCOPES].filter((s) => values.includes(s))
+const inOrder = (values: readonly string[]) => SCOPES.filter((s) => values.includes(s))
 
 /** The access boxes as the plugin reads them: a collection's operations, and the custom tools. */
 export type Access = Record<string, Record<string, boolean>>
@@ -117,7 +116,7 @@ export function parseRequestedScopes(
 ): { ok: true; scopes: string[] } | { ok: false } {
   const asked = scopeList(raw)
   if (asked.length === 0) return { ok: true, scopes: [...MINIMAL_SCOPES] }
-  return asked.every(isKnown) ? { ok: true, scopes: inOrder(asked) } : { ok: false }
+  return asked.every(isScope) ? { ok: true, scopes: inOrder(asked) } : { ok: false }
 }
 
 /** The names in a space-separated scope value (RFC 6749 section 3.3), as stored and as sent. */

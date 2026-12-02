@@ -78,11 +78,18 @@ describe('what the admin is asked to approve', () => {
     if (begun.kind === 'redirect') expect(errorOf(begun.url)).toBe('invalid_scope')
   })
 
-  it('never includes publish, which nothing grants: asked with read, only read is shown', async () => {
+  it('drops publish when the client record does not hold it: asked with read, only read is shown', async () => {
     const id = await registerClient(payload, admin, agent, { scopes: ['read', 'suggest'] })
     expect((await consentOf(id, 'read publish')).request.scope).toBe('read')
     const begun = await begin(authorizeParams(id, challenge, { scope: 'publish' }), viewerOf(admin))
     expect(begun.kind).toBe('redirect')
+  })
+
+  it('grants publish only to a client an admin gave it (#1502)', async () => {
+    const id = await registerClient(payload, admin, agent, {
+      scopes: ['read', 'suggest', 'publish'],
+    })
+    expect((await consentOf(id, 'read suggest publish')).request.scope).toBe('read suggest publish')
   })
 })
 
@@ -236,7 +243,7 @@ describe('registering a client', () => {
           name: 'Odd',
           agent: agent.id,
           redirectUris: [{ uri: REDIRECT }],
-          scopes: ['publish' as never],
+          scopes: ['admin' as never],
         },
         user: admin,
         overrideAccess: false,

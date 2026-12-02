@@ -45,8 +45,8 @@ const scopesOf = async (table: string, parent: number) =>
   ).map((row) => row.value)
 
 describe('on a database built by the real migrations', () => {
-  it('is the last migration, so this test covers what ships', () => {
-    expect(migrations.at(-1)?.name).toBe(MIGRATION)
+  it('is a migration that ships', () => {
+    expect(migrations.map((migration) => migration.name)).toContain(MIGRATION)
   })
 
   it('keeps a key that existed before: both scopes, no expiry', async () => {

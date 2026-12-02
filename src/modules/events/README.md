@@ -35,7 +35,7 @@ The neighborhood calendar: the `events` collection, its listings and pages, and 
 - **A save refreshes the right pages:** a published event's save, an unpublish or a delete refreshes its page, `/events`, every category and list page, `/` and all CMS pages and expires the `events` and `events-sitemap` tags; a draft refreshes nothing (`cms/revalidateEvent.ts`).
 - **Events can be scheduled to publish or unpublish** (`schedulePublish` in `src/platform/payload/contentCollection.ts`), run by Payload's jobs inside the app; event pages re-render every 10 minutes (`revalidate = 600`, decision 0011).
 - **"Load more" asks for what follows the last item** by cursor, not page number; its action accepts only a known scope, a valid cursor and an existing category slug (`data/queries.ts`, `actions.ts`, decision 0014).
-- **Events created by agents or non-staff are `suggested` drafts** with a source name and an http(s) link; staff publishing approves them; agents cannot update or publish (`cms/events.ts`, `src/platform/payload/reviewQueue.ts`).
+- **Events created by agents or non-staff are `suggested` drafts** with a source name and an http(s) link; staff publishing approves them; agents cannot update, and publish only a new event the publish rule allows (#1502, decision 0024: `submitSuggestion` with the rule's ticket, recorded as `approved`) (`cms/events.ts`, `src/platform/payload/reviewQueue.ts`).
 - **The event page** has a plain title band and category, a metadata bar (`eventByline`: date with time, place with format), the whole `heroImage` as the first thing in the article column, and emits schema.org `Event` data (`ui/eventHeader.tsx`, `ui/eventJsonLd.ts`, #1002, #1013); Admin has Live Preview and a preview link from the draft.
 
 ## Shared pieces it uses

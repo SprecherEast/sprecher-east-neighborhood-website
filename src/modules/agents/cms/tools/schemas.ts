@@ -14,6 +14,7 @@ import {
   SUGGESTION_CAPS as CAPS,
   SUGGESTION_COLLECTIONS,
 } from '../../domain/suggestion'
+import { JUDGMENT_HELP } from '../../domain/publishRule'
 
 /**
  * The arguments of the agents' two MCP tools (#336), as `intelligence/schemas/suggestion.schema.json`
@@ -61,6 +62,9 @@ export const submitSuggestionShape = {
     .max(AUDIENCES.length)
     .refine(unique, 'Each audience once'),
   runId,
+  // Any value is let through: the publish rule reads it and treats anything unreadable as a draft,
+  // so a malformed judgment is never an error that invites a retry in other words (#1502)
+  judgment: z.unknown().optional().describe(JUDGMENT_HELP),
 }
 
 const evidence = z.object({

@@ -35,6 +35,7 @@ import * as migration_20261120_170903_social_link_requests from './20261120_1709
 import * as migration_20261126_203500_foreign_key_delete_rules from './20261126_203500_foreign_key_delete_rules'
 import * as migration_20261127_130000_mcp_oauth_sign_in from './20261127_130000_mcp_oauth_sign_in'
 import * as migration_20261128_023421_client_scopes from './20261128_023421_client_scopes'
+import * as migration_20261202_012042_publish_rule from './20261202_012042_publish_rule'
 
 export const migrations = [
   {
@@ -221,5 +222,10 @@ export const migrations = [
     up: migration_20261128_023421_client_scopes.up,
     down: migration_20261128_023421_client_scopes.down,
     name: '20261128_023421_client_scopes',
+  },
+  {
+    up: migration_20261202_012042_publish_rule.up,
+    down: migration_20261202_012042_publish_rule.down,
+    name: '20261202_012042_publish_rule',
   },
 ]

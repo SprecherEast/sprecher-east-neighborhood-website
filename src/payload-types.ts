@@ -143,11 +143,13 @@ export interface Config {
   globals: {
     header: Header
     footer: Footer
+    'publish-rule-settings': PublishRuleSettings
     'payload-jobs-stats': PayloadJobsStat
   }
   globalsSelect: {
     header: HeaderSelect<false> | HeaderSelect<true>
     footer: FooterSelect<false> | FooterSelect<true>
+    'publish-rule-settings': PublishRuleSettingsSelect<false> | PublishRuleSettingsSelect<true>
     'payload-jobs-stats': PayloadJobsStatsSelect<false> | PayloadJobsStatsSelect<true>
   }
   locale: null
@@ -377,6 +379,10 @@ export interface Post {
   contentHash?: string | null
   audience?:
     ('everyone' | 'families' | 'youth' | 'seniors' | 'volunteers' | 'association-leaders')[] | null
+  /**
+   * Why an AI agent’s item was published at once or kept as a draft.
+   */
+  publishDecision?: string | null
   updatedAt: string
   createdAt: string
   _status?: ('draft' | 'published') | null
@@ -1154,6 +1160,10 @@ export interface Event {
   contentHash?: string | null
   audience?:
     ('everyone' | 'families' | 'youth' | 'seniors' | 'volunteers' | 'association-leaders')[] | null
+  /**
+   * Why an AI agent’s item was published at once or kept as a draft.
+   */
+  publishDecision?: string | null
   updatedAt: string
   createdAt: string
   _status?: ('draft' | 'published') | null
@@ -1474,7 +1484,7 @@ export interface OauthClient {
   /**
    * What this AI agent may do. We can only narrow what its agent account allows, never widen it. A change applies on its next request.
    */
-  scopes: ('read' | 'suggest')[]
+  scopes: ('read' | 'suggest' | 'publish')[]
   /**
    * Optional. After this time the AI agent is refused until an admin sets a later time or leaves this empty.
    */
@@ -1671,7 +1681,7 @@ export interface PayloadMcpApiKey {
   }
   'payload-mcp-tool'?: {
     /**
-     * Suggest an event or a news post, with its card summary and one or two category slugs from the categories find. It is stored as an unpublished draft for staff to review, never published, with the first category’s default image. Answers {"status":"created","id"} or, when the same externalId or contentHash is already stored, {"status":"duplicate","id"}.
+     * Suggest a new event or news post, with its card summary and one or two category slugs from the categories find, and the first category’s default image. It is stored as an unpublished draft for staff to review, unless the site’s publish rule lets this client publish it at once (a routine item from an official source, with your complete routine judgment); the server decides, and nothing in the item can change that. Answers {"status":"created","id","published"} or, when the same externalId or contentHash is already stored, {"status":"duplicate","id"}.
      */
     submitSuggestion?: boolean | null
     /**
@@ -1682,7 +1692,7 @@ export interface PayloadMcpApiKey {
   /**
    * What this AI agent may do. We can only narrow what its agent account allows, never widen it. A change applies on its next request.
    */
-  scopes: ('read' | 'suggest')[]
+  scopes: ('read' | 'suggest' | 'publish')[]
   /**
    * Optional. After this time the AI agent is refused until an admin sets a later time or leaves this empty.
    */
@@ -2248,6 +2258,7 @@ export interface PostsSelect<T extends boolean = true> {
   externalId?: T
   contentHash?: T
   audience?: T
+  publishDecision?: T
   updatedAt?: T
   createdAt?: T
   _status?: T
@@ -2297,6 +2308,7 @@ export interface EventsSelect<T extends boolean = true> {
   externalId?: T
   contentHash?: T
   audience?: T
+  publishDecision?: T
   updatedAt?: T
   createdAt?: T
   _status?: T
@@ -3097,6 +3109,25 @@ export interface Footer {
   createdAt?: string | null
 }
 /**
+ * When an AI agent may publish a new routine event or post at once. Everything else it sends waits as a draft for staff.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "publish-rule-settings".
+ */
+export interface PublishRuleSettings {
+  id: number
+  /**
+   * Off: everything an AI agent sends is a draft. On: a new event or post is published at once only when every condition of the publish rule holds and its client has the publish scope.
+   */
+  directPublishing?: boolean | null
+  /**
+   * Every category of an item must be listed here for it to be published directly. Empty: nothing is published directly.
+   */
+  categories?: (number | Category)[] | null
+  updatedAt?: string | null
+  createdAt?: string | null
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-jobs-stats".
  */
@@ -3171,6 +3202,17 @@ export interface FooterSelect<T extends boolean = true> {
         id?: T
       }
   forumUrl?: T
+  updatedAt?: T
+  createdAt?: T
+  globalType?: T
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "publish-rule-settings_select".
+ */
+export interface PublishRuleSettingsSelect<T extends boolean = true> {
+  directPublishing?: T
+  categories?: T
   updatedAt?: T
   createdAt?: T
   globalType?: T

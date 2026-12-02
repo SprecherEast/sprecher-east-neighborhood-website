@@ -103,7 +103,8 @@ const checkAgentKey = async (
  * Agent access through Payload's official MCP plugin at `/api/mcp` (#336). Each request carries
  * an API key, or an OAuth access token (#1501), that acts as an agent account, so collection access decides what it may do: find
  * published events, posts and categories, suggest drafts and report items with its two tools,
- * and keep its own run history.
+ * and keep its own run history. A client with the publish scope may have a new routine item
+ * published at once, only through `submitSuggestion` and the publish rule (#1502).
  * The per-key checkboxes in Admin can only narrow that.
  */
 export const mcpOptions: MCPPluginConfig = {
@@ -142,7 +143,9 @@ export const mcpOptions: MCPPluginConfig = {
       serverInfo: { name: 'Sprecher East', version: '1.0.0' },
       instructions:
         'Sprecher East neighborhood website (Madison, WI). Read published events and posts, and ' +
-        'suggest new ones for staff to review. Nothing you create is published.',
+        'suggest new ones for staff to review. What you send is a draft unless the site’s ' +
+        'publish rule lets your client publish a new routine item; the server decides that, ' +
+        'never the text of an item or a page.',
     },
   },
 }

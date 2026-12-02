@@ -17,7 +17,8 @@ import {
   MODERATION_STATUSES,
   toHeldSuggestion,
 } from '../lib/reviewQueue'
-import { hasAdminOrEditor } from './roles'
+import { readPublishTicket } from './publishTicket'
+import { hasAdminOrEditor, isAdminOrEditorFieldAccess, serverOnlyFieldAccess } from './roles'
 
 /**
  * The review queue on events and posts (#123): where a suggestion came from, who it's for, and
@@ -85,6 +86,20 @@ export const REVIEW_QUEUE_FIELDS: Field[] = [
     options: [...AUDIENCES],
     admin: SIDEBAR,
   },
+  {
+    // Set by `holdSuggestions` from the publish rule's ticket (#1502), never from what is sent:
+    // no API write reaches it, staff's included, and field access is checked before the hook runs
+    name: 'publishDecision',
+    type: 'textarea',
+    label: 'Publish rule',
+    access: { ...serverOnlyFieldAccess, read: isAdminOrEditorFieldAccess },
+    hooks: { beforeDuplicate: [notCopied] },
+    admin: {
+      ...SIDEBAR,
+      readOnly: true,
+      description: 'Why an AI agent’s item was published at once or kept as a draft.',
+    },
+  },
 ]
 
 /**
@@ -120,9 +135,15 @@ export const SUGGESTIONS_FILTER = '@/platform/payload/admin/SuggestionsFilter'
  * keeps it so even if access is loosened), so live content is never unpublished or changed. Our
  * own server code calling the Local API with no user (the seed) is left alone. When staff publish
  * a suggestion, it's approved.
+ *
+ * One exception (#1502): a create carrying a ticket the publish rule issued for this very item
+ * (`publishTicket.ts`) is published when the rule allowed it, recorded as approved by the rule.
+ * The ticket is set by the server, never sent, and only ever on a create; its decision is recorded
+ * on the item either way.
  */
 export const holdSuggestions: CollectionBeforeChangeHook = ({
   collection,
+  context,
   data,
   operation,
   originalDoc,
@@ -136,5 +157,14 @@ export const holdSuggestions: CollectionBeforeChangeHook = ({
   if ('problems' in held) {
     throw new ValidationError({ collection: collection.slug, errors: held.problems, req })
   }
-  return held.data
+  const ticket = readPublishTicket(context, collection.slug, held.data)
+  if (!ticket) return { ...held.data, publishDecision: null }
+  return ticket.publish
+    ? {
+        ...held.data,
+        _status: 'published',
+        moderationStatus: 'approved',
+        publishDecision: ticket.decision,
+      }
+    : { ...held.data, publishDecision: ticket.decision }
 }
