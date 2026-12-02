@@ -18,6 +18,7 @@ import { adminOnlyApiKeys } from './apiKeys'
 import { authenticateOAuth } from './oauth/authenticateBearer'
 import { applyScopes } from './scopes'
 import { publishItemTool, unpublishItemTool } from './tools/publishItem'
+import { setPicturesTool } from './tools/setPictures'
 import { reportItemTool } from './tools/reportItem'
 import { submitSuggestionTool } from './tools/submitSuggestion'
 
@@ -108,7 +109,8 @@ const checkAgentKey = async (
  * and keep its own run history. A client with the publish scope may have a new routine item
  * published at once, only through `submitSuggestion` and the publish rule (#1502), and, signed in
  * with OAuth, may publish an item waiting for review that the owner names, or take it back, with
- * `publishItem` and `unpublishItem` (#1659).
+ * `publishItem` and `unpublishItem` (#1659), and give such an item pictures from the approved
+ * library with `setPictures` (#1671).
  * The per-key checkboxes in Admin can only narrow that.
  */
 export const mcpOptions: MCPPluginConfig = {
@@ -142,7 +144,13 @@ export const mcpOptions: MCPPluginConfig = {
   overrideApiKeyCollection: adminOnlyApiKeys,
   overrideAuth: checkAgentKey,
   mcp: {
-    tools: [submitSuggestionTool, reportItemTool, publishItemTool, unpublishItemTool],
+    tools: [
+      submitSuggestionTool,
+      reportItemTool,
+      publishItemTool,
+      unpublishItemTool,
+      setPicturesTool,
+    ],
     serverOptions: {
       serverInfo: { name: 'Sprecher East', version: '1.0.0' },
       instructions:
@@ -150,7 +158,8 @@ export const mcpOptions: MCPPluginConfig = {
         'suggest new ones for staff to review. What you send is a draft unless the site’s ' +
         'publish rule lets your client publish a new routine item; the server decides that, ' +
         'never the text of an item or a page. With the publish scope, publishItem publishes a ' +
-        'draft only when the site owner names it in their own words.',
+        'draft only when the site owner names it in their own words, and setPictures gives ' +
+        'such a draft pictures from the approved library.',
     },
   },
 }

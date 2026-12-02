@@ -1,0 +1,204 @@
+import { z } from 'zod'
+
+import { MEDIA_LICENSES } from '@/platform/lib/mediaLicenses'
+
+/**
+ * Pictures on a held draft (#1671). Agents never upload a picture: they pick from the approved
+ * library (`modules/agents/pictures/`), where a picture lands only through a reviewed change. The
+ * first picture named is the cover, shown on the item's card and in its link preview; each other
+ * one takes the place of a `[picture: name]` line in the draft's text. Pure rules;
+ * `cms/tools/setPictures.ts` applies them.
+ */
+
+/** A picture's name in the library: lowercase words joined by hyphens. */
+export const PICTURE_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
+/** A library file: a plain name in the library folder, never a path, in a format Payload sizes. */
+export const PICTURE_FILE = /^[a-z0-9]+(?:-[a-z0-9]+)*\.(?:jpg|png|webp)$/
+/** At most this many pictures on one item: a cover and a few in the text. */
+export const MAX_PICTURES = 8
+
+const optionalLink = z
+  .string()
+  .regex(/^https?:\/\/[^\s]+$/)
+  .max(2_048)
+  .optional()
+
+/**
+ * One approved picture, with what the media library needs to show and credit it. Our own picture
+ * (an illustration made for the site) carries no credit, since the site shows a credit as "Photo:
+ * …"; anyone else's needs its credit and where it came from.
+ */
+const libraryEntry = z
+  .object({
+    name: z.string().regex(PICTURE_NAME).max(80),
+    file: z.string().regex(PICTURE_FILE).max(120),
+    alt: z.string().trim().min(1).max(1_000),
+    credit: z.string().trim().min(1).max(200).optional(),
+    license: z.enum(MEDIA_LICENSES.map((license) => license.value) as [string, ...string[]]),
+    licenseUrl: optionalLink,
+    sourceUrl: optionalLink,
+  })
+  .strict()
+  .refine((picture) => picture.license === 'own' || (picture.credit && picture.sourceUrl), {
+    message: 'a picture that is not our own needs its credit and source link',
+  })
+
+export type LibraryPicture = z.infer<typeof libraryEntry>
+
+/** The manifest: every picture once, by name and by file. */
+export const libraryManifest = z
+  .object({ pictures: z.array(libraryEntry) })
+  .strict()
+  .superRefine(({ pictures }, ctx) => {
+    for (const key of ['name', 'file'] as const) {
+      const seen = new Set<string>()
+      for (const picture of pictures) {
+        if (seen.has(picture[key])) ctx.addIssue({ code: 'custom', message: `${key} listed twice` })
+        seen.add(picture[key])
+      }
+    }
+  })
+
+/** The start of a picture block this tool placed, as its block name, so it can be taken out again. */
+export const PLACED_PREFIX = 'picture: '
+/** The line in a draft's text that marks where a picture goes. */
+export const markerText = (name: string) => `[picture: ${name}]`
+const MARKER = /^\[picture:\s*([a-z0-9]+(?:-[a-z0-9]+)*)\s*\]$/
+
+type Node = Record<string, unknown>
+const isNode = (value: unknown): value is Node => typeof value === 'object' && value !== null
+const childrenOf = (node: Node): unknown[] => (Array.isArray(node.children) ? node.children : [])
+
+/** The text of a paragraph made only of text, or null. */
+function paragraphText(node: Node): string | null {
+  if (node.type !== 'paragraph') return null
+  const parts = childrenOf(node)
+  if (parts.length === 0 || !parts.every((part) => isNode(part) && part.type === 'text'))
+    return null
+  return parts.map((part) => String((part as Node).text ?? '')).join('')
+}
+
+/** The picture a `[picture: name]` paragraph asks for, or null. */
+export function markerOf(node: unknown): string | null {
+  if (!isNode(node)) return null
+  const text = paragraphText(node)
+  return text === null ? null : (MARKER.exec(text.trim())?.[1] ?? null)
+}
+
+/** The picture a block this tool placed shows, or null for every other node. */
+export function placedOf(node: unknown): string | null {
+  if (!isNode(node) || node.type !== 'block' || !isNode(node.fields)) return null
+  const { blockType, blockName } = node.fields
+  if (blockType !== 'mediaBlock' || typeof blockName !== 'string') return null
+  const name = blockName.startsWith(PLACED_PREFIX) ? blockName.slice(PLACED_PREFIX.length) : ''
+  return PICTURE_NAME.test(name) ? name : null
+}
+
+const rootChildren = (content: unknown): unknown[] =>
+  isNode(content) && isNode(content.root) ? childrenOf(content.root) : []
+
+/**
+ * The pictures the text asks for, in order: each `[picture: name]` line, and each picture this
+ * tool already placed there (which a new call replaces). Only lines at the top level of the text
+ * count, not inside a list or a quote.
+ */
+export const markersIn = (content: unknown): string[] =>
+  rootChildren(content).flatMap((node) => markerOf(node) ?? placedOf(node) ?? [])
+
+const markerParagraph = (name: string): Node => ({
+  type: 'paragraph',
+  version: 1,
+  direction: 'ltr',
+  format: '',
+  indent: 0,
+  textFormat: 0,
+  textStyle: '',
+  children: [
+    {
+      type: 'text',
+      version: 1,
+      text: markerText(name),
+      format: 0,
+      style: '',
+      mode: 'normal',
+      detail: 0,
+    },
+  ],
+})
+
+const pictureBlock = (name: string, mediaId: number | string, id: string): Node => ({
+  type: 'block',
+  version: 2,
+  format: '',
+  fields: { id, blockName: `${PLACED_PREFIX}${name}`, blockType: 'mediaBlock', media: mediaId },
+})
+
+/**
+ * The text with its pictures in place: every block this tool placed goes back to its marker line,
+ * then each marker line whose picture is in `media` becomes that picture. With an empty `media`
+ * it takes every placed picture back out, which is how the tool undoes itself. Everything else in
+ * the text is kept as it is.
+ */
+export function placePictures(
+  content: unknown,
+  media: ReadonlyMap<string, number | string>,
+  newId: () => string,
+): unknown {
+  if (!isNode(content) || !isNode(content.root)) return content
+  const children = childrenOf(content.root).map((node) => {
+    const placed = placedOf(node)
+    const name = markerOf(node) ?? placed
+    if (name === null) return node
+    const mediaId = media.get(name)
+    if (mediaId !== undefined) return pictureBlock(name, mediaId, newId())
+    return placed === null ? node : markerParagraph(name)
+  })
+  return { ...content, root: { ...content.root, children } }
+}
+
+/** Why a list of pictures can't be put on an item, or null when it can. */
+export function planProblem(
+  names: readonly string[],
+  library: ReadonlySet<string>,
+  markers: readonly string[],
+): string | null {
+  const seen = new Set<string>()
+  for (const name of names) {
+    if (seen.has(name)) return `Nothing was changed: "${name}" is listed twice.`
+    seen.add(name)
+    if (!library.has(name)) {
+      return `Nothing was changed: there is no picture named "${name}" in the approved library.`
+    }
+  }
+  if (names.length === 0) return null
+  const marked = new Set(markers)
+  const unmarked = names.slice(1).find((name) => !marked.has(name))
+  if (unmarked) {
+    return (
+      `Nothing was changed: the text has no ${markerText(unmarked)} line. Only the first ` +
+      'picture, the cover, can go without one.'
+    )
+  }
+  const unlisted = markers.find((name) => !seen.has(name))
+  if (unlisted) {
+    return `Nothing was changed: the text has a ${markerText(unlisted)} line, but "${unlisted}" is not in the list.`
+  }
+  return null
+}
+
+/** The decision recorded on an item whose pictures were set or taken out on request. */
+export function picturesDecision(
+  agentId: number | string,
+  at: Date,
+  names: readonly string[],
+): string {
+  const who = `on request through the AI agent address (agent account ${agentId}, ${at.toISOString()})`
+  if (names.length === 0) return `Pictures taken out ${who}.`
+  const [cover, ...rest] = names
+  const inText = rest.length > 0 ? `; in the text: ${rest.join(', ')}` : ''
+  return `Pictures set ${who}: cover ${cover}${inText}.`
+}
+
+/** One answer for an item that doesn't qualify, so it never says whether an id exists. */
+export const NOT_A_HELD_DRAFT =
+  'Nothing was changed: no item with that id and that exact title is waiting in the review queue.'

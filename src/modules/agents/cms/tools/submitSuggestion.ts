@@ -75,6 +75,20 @@ async function findCategoryNodes(
   }))
 }
 
+/** Loads the parents of the categories found, a level at a time, until every chain ends. */
+async function withParents(req: PayloadRequest, byId: Map<number, CategoryNode>) {
+  // The rule stops at its depth, so this does too
+  for (let level = 0; level < MAX_CATEGORY_DEPTH; level++) {
+    const missing = [...byId.values()]
+      .map((node) => node.parentId)
+      .filter((id): id is number => id !== null && !byId.has(id))
+    if (missing.length === 0) break
+    for (const node of await findCategoryNodes(req, { id: { in: missing } }))
+      byId.set(node.id, node)
+  }
+  return byId
+}
+
 /**
  * The chosen categories' ids, in the agent's order, and the image the suggestion gets (#363): the
  * first category's default image, or its parent's. An unknown slug is refused, never created.
@@ -86,18 +100,20 @@ async function resolveCategories(req: PayloadRequest, slugs: readonly string[]) 
   if (unknown.length > 0) {
     throw new APIError(`Unknown category: ${unknown.join(', ')}.`, 400, null, true)
   }
-  const byId = new Map<number, CategoryNode>(found.map((node) => [node.id, node]))
-  // Load the parents, a level at a time, until every chain ends (the rule stops at its depth)
-  for (let level = 0; level < MAX_CATEGORY_DEPTH; level++) {
-    const missing = [...byId.values()]
-      .map((node) => node.parentId)
-      .filter((id): id is number => id !== null && !byId.has(id))
-    if (missing.length === 0) break
-    for (const node of await findCategoryNodes(req, { id: { in: missing } }))
-      byId.set(node.id, node)
-  }
+  const byId = await withParents(req, new Map(found.map((node) => [node.id, node])))
   const ids = slugs.flatMap((slug) => bySlug.get(slug)?.id ?? [])
   return { ids, imageId: pickDefaultImage(ids, byId) }
+}
+
+/**
+ * The image a suggestion filed under these categories gets, by their ids: what `setPictures`
+ * (#1671) puts back as the cover when it takes its pictures out.
+ */
+export async function categoryImage(req: PayloadRequest, ids: readonly number[]) {
+  if (ids.length === 0) return null
+  const found = await findCategoryNodes(req, { id: { in: [...ids] } })
+  const byId = await withParents(req, new Map(found.map((node) => [node.id, node])))
+  return pickDefaultImage(ids, byId)
 }
 
 /**

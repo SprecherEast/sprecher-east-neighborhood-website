@@ -37,6 +37,7 @@ import * as migration_20261127_130000_mcp_oauth_sign_in from './20261127_130000_
 import * as migration_20261128_023421_client_scopes from './20261128_023421_client_scopes'
 import * as migration_20261202_012042_publish_rule from './20261202_012042_publish_rule'
 import * as migration_20261202_075615_publish_on_request from './20261202_075615_publish_on_request'
+import * as migration_20261202_234124_set_pictures from './20261202_234124_set_pictures'
 
 export const migrations = [
   {
@@ -233,5 +234,10 @@ export const migrations = [
     up: migration_20261202_075615_publish_on_request.up,
     down: migration_20261202_075615_publish_on_request.down,
     name: '20261202_075615_publish_on_request',
+  },
+  {
+    up: migration_20261202_234124_set_pictures.up,
+    down: migration_20261202_234124_set_pictures.down,
+    name: '20261202_234124_set_pictures',
   },
 ]

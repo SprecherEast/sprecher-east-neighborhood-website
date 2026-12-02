@@ -15,6 +15,7 @@ from .youth import scene_youth
 from .library import scene_thanksgiving_library
 from .unloading import scene_dropoff_unload
 from .garden import scene_youth_garden
+from .holidays import scene_holiday_curb
 
 SCENES = {
     "school": scene_school,
@@ -33,4 +34,5 @@ SCENES = {
     "thanksgiving_library": scene_thanksgiving_library,
     "dropoff_unload": scene_dropoff_unload,
     "youth_garden": scene_youth_garden,
+    "holiday_curb": scene_holiday_curb,
 }
