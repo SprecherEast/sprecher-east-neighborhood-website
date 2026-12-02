@@ -54,7 +54,8 @@ cannot hear the chat, so the tools are kept to the narrowest thing that serves t
   an id exists. An item that matches but that the site's own checks won't save gets a second
   answer that sends staff to Admin, with the reason in the log. A step after saving that fails
   (refreshing the pages) doesn't undo the save, so the tool reads the item back and answers the
-  change as done when its record ends with this decision. A malformed argument is refused before
+  change as done when its record ends with this decision; a take-back's answer then adds a `note`
+  that the site's pages or search may still show the item until they next refresh. A malformed argument is refused before
   any of this.
 - **The write is the server's:** an agent's own update is still refused by collection access and
   `holdSuggestions`, which keeps every other path closed; the tool writes once its rules have

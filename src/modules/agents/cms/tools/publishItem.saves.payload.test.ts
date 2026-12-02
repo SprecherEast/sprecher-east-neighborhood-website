@@ -3,7 +3,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { NO_REVALIDATE, paragraph } from '@/platform/payload/testing/inMemoryPayload'
 
-import { NOT_TAKEN_BACK } from '../../domain/publishOnRequest'
+import { NOT_TAKEN_BACK, NOT_YET_REFRESHED } from '../../domain/publishOnRequest'
 import {
   bootPublishOnRequest,
   type PublishOnRequestHarness,
@@ -87,7 +87,10 @@ describe('a step after saving that fails', () => {
     const item = await heldDraft()
     await answerOf('publishItem', item)
     failOnce()
-    expect(await answerOf('unpublishItem', item)).toMatchObject({ status: 'unpublished' })
+    expect(await answerOf('unpublishItem', item)).toMatchObject({
+      status: 'unpublished',
+      note: NOT_YET_REFRESHED,
+    })
     expect(await h.isPublished('posts', item.id)).toBe(false)
   })
 })

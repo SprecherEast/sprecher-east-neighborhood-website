@@ -29,7 +29,7 @@ can ask for, so the tool has to be the narrowest thing that serves his request.
 ## Decision
 
 1. **Two tools under `publish`, for OAuth only.** `publishItem` publishes one item still waiting in
-   the review queue (`suggested`, nothing of it ever live), named by collection, id and exact title.
+   the review queue (`suggested`, with nothing of it live), named by collection, id and exact title.
    `unpublishItem` takes back only an item `publishItem` published. Neither creates, edits or
    deletes anything; staff content, approved, rejected and live items are refused, and an item that
    doesn't match gets one answer, so a reply never says whether an id exists.

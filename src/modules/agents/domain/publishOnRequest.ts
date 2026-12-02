@@ -2,7 +2,7 @@
  * Publishing on the owner's word (#1659): the owner names an item in chat and his AI tool
  * publishes it through the agent address. The server can't hear the chat, so these rules keep
  * the tool to the narrowest thing that can serve that request: one item still waiting in the
- * review queue, never published, named by its id and its exact title; and taking back only what
+ * review queue with nothing of it live, named by its id and its exact title; and taking back only what
  * the tool itself published. Pure rules; `cms/tools/publishItem.ts` applies them.
  */
 
@@ -62,6 +62,13 @@ export const NOT_TAKEN_BACK =
 /** The answer when the named item qualified but the site would not save the change (its own checks failed). */
 export const NOT_SAVED =
   'Nothing was changed: the site would not save this item as it stands. Staff can see why in Admin.'
+
+/**
+ * Added to a take-back's answer when the item was saved but refreshing the site afterwards failed:
+ * the change stands, and the site catches up on its next refresh.
+ */
+export const NOT_YET_REFRESHED =
+  'Taken back, but the site’s pages or search may still show the item until they next refresh.'
 
 const sameTitle = (stored: unknown, named: string) =>
   typeof stored === 'string' && stored.trim() === named.trim()

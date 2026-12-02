@@ -13,6 +13,7 @@ import {
   NOT_PUBLISHABLE,
   NOT_SAVED,
   NOT_TAKEN_BACK,
+  NOT_YET_REFRESHED,
   onRequestDecision,
   takenBackDecision,
 } from '../../domain/publishOnRequest'
@@ -23,7 +24,7 @@ import { toToolAnswer } from './runs'
 /**
  * The two tools that publish on the owner's word (#1659). The owner names an item in chat; his
  * AI tool, signed in with OAuth and holding the `publish` scope, publishes it here. Only an item
- * still waiting in the review queue and never published qualifies, named by id and exact title,
+ * still waiting in the review queue with nothing of it live qualifies, named by id and exact title,
  * and only what this tool published, unchanged since, can be taken back. Neither tool creates,
  * edits or deletes anything: publishing makes the item's latest draft live, as Publish in Admin
  * does. The item is read and saved back to back on the server; the database runs without
@@ -100,18 +101,19 @@ const refuse = (message: string) => new APIError(message, 400, null, true)
  *
  * A step after saving (refreshing the site's pages) can fail once the row is already written, as
  * the database keeps no transactions. So a failed save is read back: when the item's record ends
- * with this very decision, the change went through and is answered as done.
+ * with this very decision, the change went through and is answered as done, marked as not
+ * refreshed.
  */
 async function writeAsServer(
   req: PayloadRequest,
   args: Input,
   data: Record<string, unknown> & { publishDecision: string },
   decision: string,
-): Promise<string | null> {
+): Promise<{ slug: string | null; refreshed: boolean }> {
   const { collection, id } = args
   try {
     const doc = await req.payload.update({ collection, id, data, depth: 0, overrideAccess: true })
-    return typeof doc.slug === 'string' ? doc.slug : null
+    return { slug: typeof doc.slug === 'string' ? doc.slug : null, refreshed: true }
   } catch (error) {
     const after = await readItem(req, args)
     if (after && endsWithDecision(after.state.publishDecision, decision)) {
@@ -119,7 +121,7 @@ async function writeAsServer(
         { err: error },
         `Saved on request, a step after saving failed: ${collection} ${id}`,
       )
-      return after.slug
+      return { slug: after.slug, refreshed: false }
     }
     // The site's own checks refused the save; the reason is for staff, not the caller
     req.payload.logger.warn({ err: error }, `Not saved on request: ${collection} ${id}`)
@@ -138,7 +140,7 @@ export async function publishItem(req: PayloadRequest, args: Input) {
     moderationStatus: 'approved',
     publishDecision: appendDecision(item.state.publishDecision, decision),
   }
-  const slug = (await writeAsServer(req, args, data, decision)) ?? item.slug
+  const slug = (await writeAsServer(req, args, data, decision)).slug ?? item.slug
   req.payload.logger.info(
     `Published on request: ${args.collection} ${args.id} by agent account ${agentId}`,
   )
@@ -161,11 +163,16 @@ export async function unpublishItem(req: PayloadRequest, args: Input) {
     moderationStatus: 'suggested',
     publishDecision: appendDecision(item.state.publishDecision, decision),
   }
-  await writeAsServer(req, args, data, decision)
+  const { refreshed } = await writeAsServer(req, args, data, decision)
   req.payload.logger.info(
     `Taken back on request: ${args.collection} ${args.id} by agent account ${agentId}`,
   )
-  return { status: 'unpublished' as const, collection: args.collection, id: args.id }
+  return {
+    status: 'unpublished' as const,
+    collection: args.collection,
+    id: args.id,
+    ...(refreshed ? {} : { note: NOT_YET_REFRESHED }),
+  }
 }
 
 export const publishItemTool = {
@@ -187,7 +194,8 @@ export const unpublishItemTool = {
   description:
     'Take back an item that publishItem published, when the site owner asks in their own words: ' +
     'it goes back to the review queue as a draft. Named by collection, id and exact title. ' +
-    'Answers {"status":"unpublished","collection","id"}; it never touches anything else.',
+    'Answers {"status":"unpublished","collection","id"}, with a "note" when the site has not ' +
+    'refreshed yet; it never touches anything else.',
   parameters: shape,
   handler: async (args: Record<string, unknown>, req: PayloadRequest) =>
     toToolAnswer(await unpublishItem(req, input.parse(args))),
