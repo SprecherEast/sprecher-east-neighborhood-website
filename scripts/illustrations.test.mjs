@@ -896,7 +896,7 @@ print(json.dumps(out))`,
 from scripts.illustrations import parts
 from scripts.illustrations.scenes import SCENES
 out = {}
-for name in ('thanksgiving_library', 'dropoff_unload', 'youth_garden'):
+for name in ('thanksgiving_library', 'dropoff_unload', 'youth_garden', 'history'):
     parts.PANELS.clear()
     SCENES[name]()
     out[name] = [[p['title'], p['bullets']] for p in parts.PANELS]
@@ -921,10 +921,23 @@ print(json.dumps(out))`,
           ['Up to $3,000', 'Apply by Dec. 18', 'Youth plan and lead', 'Awards in March'],
         ],
       ]
+      const history = [
+        [
+          ['Key dates'],
+          [
+            '1998: City plan',
+            '2006: Town-City plan',
+            'Dec. 2015: step 1',
+            'Dec. 2020: step 2',
+            'Oct. 31, 2027: end',
+          ],
+        ],
+      ]
       expect(JSON.parse(r.stdout)).toEqual({
         thanksgiving_library: thanks,
         dropoff_unload: drop,
         youth_garden: youth,
+        history,
       })
     })
 
@@ -938,8 +951,58 @@ print(json.dumps([new, b.build(new)[1]]))`,
       )
       expect(r.stderr).toBe('')
       const [names, problems] = JSON.parse(r.stdout)
-      expect(names).toHaveLength(3)
+      expect(names).toHaveLength(4)
       expect(problems).toEqual([])
+    })
+
+    it('draws the history picture as two equal blocks and three identical pieces, with none of the banned parts', () => {
+      const r = run(
+        `import json, re
+from scripts.illustrations import parts
+from scripts.illustrations.scenes import SCENES
+parts.PLACED.clear(); parts.TEXTS.clear(); parts.PANELS.clear()
+svg = SCENES['history']()
+blocks = [q for q in parts.PLACED if q['kind'] == 'block']
+pieces = [q for q in parts.PLACED if q['kind'] == 'piece']
+size = lambda q: [round(q['box'][2] - q['box'][0], 1), round(q['box'][3] - q['box'][1], 1)]
+mid = lambda q: round((q['box'][1] + q['box'][3]) / 2, 1)
+inside = lambda p, b: p['box'][0] >= b['box'][0] and p['box'][2] <= b['box'][2]
+town, city = blocks[0], blocks[1]
+ys = [q['box'][i] for q in parts.PLACED for i in (1, 3)]
+xs = sorted(q['box'][0] for q in pieces)
+gaps = [round(xs[i + 1] - xs[i], 1) for i in range(len(xs) - 1)]
+scene = svg[:svg.index('<rect x="' + str(parts.PANEL_X) + '"')]
+print(json.dumps({
+  'kinds': sorted({q['kind'] for q in parts.PLACED}),
+  'nBlocks': len(blocks), 'nPieces': len(pieces),
+  'blockSizes': [size(q) for q in blocks], 'tops': [q['box'][1] for q in blocks], 'bottoms': [q['box'][3] for q in blocks],
+  'pieceSizes': [size(q) for q in pieces], 'pieceMids': sorted({mid(q) for q in pieces}), 'gaps': gaps,
+  'townPieces': sum(inside(p, town) for p in pieces), 'cityPieces': sum(inside(p, city) for p in pieces),
+  'texts': [t['text'] for t in parts.TEXTS],
+  'margin': [min(ys), max(ys), parts.H],
+  'banned': [t for t in ('<line', '<polygon', 'stroke-dasharray', 'marker', '<circle') if t in scene],
+  'sceneDigits': bool(re.search(r'\\d', ''.join(re.findall(r'>([^<]*)</text>', scene)))),
+  'pathCount': scene.count('<path'),
+}))`,
+      )
+      expect(r.stderr).toBe('')
+      const o = JSON.parse(r.stdout)
+      expect(o.kinds).toEqual(['block', 'piece'])
+      expect([o.nBlocks, o.nPieces]).toEqual([2, 3])
+      expect(o.blockSizes[0]).toEqual(o.blockSizes[1])
+      expect(o.tops[0]).toBe(o.tops[1])
+      expect(o.bottoms[0]).toBe(o.bottoms[1])
+      expect(new Set(o.pieceSizes.map(String)).size).toBe(1)
+      expect(o.pieceMids).toHaveLength(1)
+      expect(new Set(o.gaps).size).toBe(1)
+      expect([o.cityPieces, o.townPieces]).toEqual([2, 1])
+      expect(o.texts).toEqual(['Town of', 'Blooming Grove', 'City of', 'Madison'])
+      // nothing within 8 percent of the top or bottom, so the link preview's crop keeps it
+      expect(o.margin[0]).toBeGreaterThanOrEqual(0.08 * o.margin[2])
+      expect(o.margin[1]).toBeLessThanOrEqual(0.92 * o.margin[2])
+      expect(o.banned).toEqual([])
+      expect(o.sceneDigits).toBe(false)
+      expect(o.pathCount).toBe(0)
     })
 
     it('audits the earlier pictures against the rules on request, and fails the ones that break them', () => {
