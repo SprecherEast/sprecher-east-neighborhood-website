@@ -48,6 +48,8 @@ cannot hear the chat, so the tools are kept to the narrowest thing that serves t
   that nobody has saved since, to the held `suggested` draft, and records that; the item can then
   be published again. Every save adds a version that carries the record forward, so any save
   after the publish (staff editing, an autosave, publishing it again), however soon, ends that.
+  When the item's version history can't be read, or holds no version before the latest, a save
+  since can't be ruled out, so it refuses and nothing changes.
 - **An item that doesn't match has one answer** and nothing changes, so a reply never says whether
   an id exists. An item that matches but that the site's own checks won't save gets a second
   answer that sends staff to Admin, with the reason in the log. A step after saving that fails

@@ -16,7 +16,8 @@ vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }
  * Publishing on the owner's word (#1659) when other saves land around the tool's own, over real
  * MCP requests to Payload on in-memory SQLite: a staff save right after a publish on request ends
  * the tool's right to take it back, and a step after saving that fails (refreshing the pages)
- * still answers a change that was saved, since the database keeps no transactions.
+ * still answers a change that was saved, since the database keeps no transactions; and a version
+ * history that can't be read refuses the take-back, since a staff save since can't be ruled out.
  */
 
 let h: PublishOnRequestHarness
@@ -89,4 +90,38 @@ describe('a step after saving that fails', () => {
     expect(await answerOf('unpublishItem', item)).toMatchObject({ status: 'unpublished' })
     expect(await h.isPublished('posts', item.id)).toBe(false)
   })
+})
+
+describe('a version history that cannot be read', () => {
+  type FindVersions = typeof h.payload.findVersions
+  // Each one leaves the version before the latest unknown
+  const unreadable: [string, (read: FindVersions) => FindVersions][] = [
+    ['the read fails', () => () => Promise.reject(new Error('The versions could not be read.'))],
+    [
+      'it holds only the latest version',
+      (read) => async (args) => {
+        const found = await read(args)
+        return { ...found, docs: found.docs.slice(0, 1) }
+      },
+    ],
+  ]
+
+  it.each(unreadable)(
+    'refuses the take-back when %s, and leaves the item live',
+    async (_, fake) => {
+      const item = await heldDraft()
+      await answerOf('publishItem', item)
+      const read = h.payload.findVersions.bind(h.payload) as FindVersions
+      const findVersions = vi
+        .spyOn(h.payload, 'findVersions')
+        .mockImplementationOnce(fake(read) as FindVersions)
+      try {
+        expect((await call('unpublishItem', item)).text).toContain(NOT_TAKEN_BACK)
+        expect(findVersions).toHaveBeenCalled()
+      } finally {
+        findVersions.mockRestore()
+      }
+      expect(await h.isPublished('posts', item.id)).toBe(true)
+    },
+  )
 })

@@ -46,7 +46,8 @@ type Input = z.infer<typeof input>
 /**
  * The item as the rules need it: its live row's status, its latest draft and the version saved
  * before that, read with access bypassed, since agents can't read drafts and nothing read here
- * goes back to the caller.
+ * goes back to the caller. A version history that can't be read leaves the version before
+ * unknown, which refuses a take-back; publishing doesn't use it.
  */
 async function readItem(req: PayloadRequest, { collection, id }: Input) {
   const read = (draft: boolean) =>
@@ -62,7 +63,10 @@ async function readItem(req: PayloadRequest, { collection, id }: Input) {
       depth: 0,
       overrideAccess: true,
     })
-    .catch(() => null)
+    .catch((error: unknown) => {
+      req.payload.logger.warn({ err: error }, `Version history not read: ${collection} ${id}`)
+      return null
+    })
   const [live, latest, saves] = await Promise.all([read(false), read(true), versions])
   if (!live || !latest) return null
   const state: ItemState = {
@@ -71,6 +75,7 @@ async function readItem(req: PayloadRequest, { collection, id }: Input) {
     title: latest.title,
     publishDecision: latest.publishDecision,
     previousDecision: saves?.docs[1]?.version.publishDecision ?? null,
+    previousVersionKnown: (saves?.docs.length ?? 0) >= 2,
   }
   return { state, slug: typeof latest.slug === 'string' ? latest.slug : null }
 }

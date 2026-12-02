@@ -19,6 +19,7 @@ const held: ItemState = {
   title: 'Holiday trash pickup',
   publishDecision: null,
   previousDecision: null,
+  previousVersionKnown: true,
 }
 const at = new Date('2026-12-02T08:00:00.000Z')
 const before = 'Kept as a draft: the switch is off.'
@@ -54,6 +55,12 @@ describe('canTakeBack', () => {
   it('accepts a live item this tool published, whatever was recorded before', () => {
     expect(canTakeBack(live, 'Holiday trash pickup')).toBe(true)
     expect(canTakeBack({ ...live, previousDecision: null }, 'Holiday trash pickup')).toBe(true)
+  })
+
+  it('refuses when the version before the latest could not be read, so a save since cannot be ruled out', () => {
+    expect(canTakeBack({ ...live, previousVersionKnown: false }, 'Holiday trash pickup')).toBe(
+      false,
+    )
   })
 
   it('refuses one saved again since, as when staff edit or publish it again', () => {

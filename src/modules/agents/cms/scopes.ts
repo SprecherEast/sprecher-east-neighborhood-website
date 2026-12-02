@@ -14,9 +14,10 @@ import {
 } from '../domain/scopes'
 
 /**
- * The scopes each MCP request's credential holds, set here once the credential is checked and read
- * by the publish rule (#1502). Keyed by the request object itself, which the plugin hands on to
- * the tools, so nothing a caller sends can set or widen it, and it ends with the request.
+ * The scopes each MCP request's credential holds and how it signed in, set here once the
+ * credential is checked and read by the publish rule (#1502) and by the tools that publish on the
+ * owner's word (#1659). Keyed by the request object itself, which the plugin hands on to the
+ * tools, so nothing a caller sends can set or widen it, and it ends with the request.
  */
 const held = new WeakMap<PayloadRequest, { scopes: readonly Scope[]; credential: Credential }>()
 
