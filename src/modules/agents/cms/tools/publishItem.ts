@@ -2,27 +2,30 @@ import { APIError, type PayloadRequest } from 'payload'
 import { z } from 'zod'
 
 import { getServerSideURL } from '@/platform/lib/getURL'
+import { publicPath } from '@/platform/payload/generatePreviewPath'
 
 import {
+  appendDecision,
   canPublish,
   canTakeBack,
   type ItemState,
-  itemPath,
   NOT_PUBLISHABLE,
+  NOT_SAVED,
   NOT_TAKEN_BACK,
   onRequestDecision,
   takenBackDecision,
 } from '../../domain/publishOnRequest'
 import { SUGGESTION_CAPS, SUGGESTION_COLLECTIONS } from '../../domain/suggestion'
-import { scopesOfRequest } from '../scopes'
+import { credentialOfRequest, notAllowed, scopesOfRequest } from '../scopes'
 import { toToolAnswer } from './runs'
 
 /**
  * The two tools that publish on the owner's word (#1659). The owner names an item in chat; his
- * AI tool, holding the `publish` scope, publishes it here. Only an item still waiting in the
- * review queue and never published qualifies, named by id and exact title, and only what this
- * tool published can be taken back. Neither tool creates, edits or deletes anything: publishing
- * makes the item's latest draft live, as Publish in Admin does.
+ * AI tool, signed in with OAuth and holding the `publish` scope, publishes it here. Only an item
+ * still waiting in the review queue and never published qualifies, named by id and exact title,
+ * and only what this tool published, unchanged since, can be taken back. Neither tool creates,
+ * edits or deletes anything: publishing makes the item's latest draft live, as Publish in Admin
+ * does. The item is read and then saved; a staff decision in the moment between is not seen.
  */
 
 const shape = {
@@ -54,14 +57,18 @@ async function readItem(req: PayloadRequest, { collection, id }: Input) {
     moderationStatus: latest.moderationStatus,
     title: latest.title,
     publishDecision: latest.publishDecision,
+    updatedAt: latest.updatedAt,
   }
   return { state, slug: typeof latest.slug === 'string' ? latest.slug : null }
 }
 
-/** The scope is checked before any tool runs (`cms/scopes.ts`); checked again here, so this tool never runs without it. */
-function requirePublishScope(req: PayloadRequest) {
-  if (!scopesOfRequest(req).includes('publish')) {
-    throw new APIError('This AI agent is not allowed to do that.', 403, null, true)
+/**
+ * Checked before any tool runs (`cms/scopes.ts`) and again here, so this tool never runs without
+ * them: the `publish` scope, and an OAuth credential, since an API key has no person behind it.
+ */
+function requireOwnersConnection(req: PayloadRequest) {
+  if (!scopesOfRequest(req).includes('publish') || credentialOfRequest(req) !== 'oauth') {
+    throw notAllowed()
   }
 }
 
@@ -73,21 +80,32 @@ const refuse = (message: string) => new APIError(message, 400, null, true)
  * `req` is passed, so the hook sees no user and lets this one server write through; the rules
  * above have already decided it.
  */
-const writeAsServer = (
+async function writeAsServer(
   req: PayloadRequest,
   { collection, id }: Input,
   data: Record<string, unknown>,
-) => req.payload.update({ collection, id, data, depth: 0, overrideAccess: true })
+) {
+  try {
+    return await req.payload.update({ collection, id, data, depth: 0, overrideAccess: true })
+  } catch (error) {
+    // The site's own checks refused the save; the reason is for staff, not the caller
+    req.payload.logger.warn({ err: error }, `Not saved on request: ${collection} ${id}`)
+    throw refuse(NOT_SAVED)
+  }
+}
 
 export async function publishItem(req: PayloadRequest, args: Input) {
-  requirePublishScope(req)
+  requireOwnersConnection(req)
   const item = await readItem(req, args)
   if (!item || !canPublish(item.state, args.title)) throw refuse(NOT_PUBLISHABLE)
   const agentId = req.user?.id ?? 'unknown'
   const doc = await writeAsServer(req, args, {
     _status: 'published',
     moderationStatus: 'approved',
-    publishDecision: onRequestDecision(agentId, new Date()),
+    publishDecision: appendDecision(
+      item.state.publishDecision,
+      onRequestDecision(agentId, new Date()),
+    ),
   })
   req.payload.logger.info(
     `Published on request: ${args.collection} ${args.id} by agent account ${agentId}`,
@@ -97,19 +115,22 @@ export async function publishItem(req: PayloadRequest, args: Input) {
     status: 'published' as const,
     collection: args.collection,
     id: args.id,
-    url: slug ? `${getServerSideURL()}${itemPath(args.collection, slug)}` : null,
+    url: slug ? `${getServerSideURL()}${publicPath(args.collection, slug)}` : null,
   }
 }
 
 export async function unpublishItem(req: PayloadRequest, args: Input) {
-  requirePublishScope(req)
+  requireOwnersConnection(req)
   const item = await readItem(req, args)
   if (!item || !canTakeBack(item.state, args.title)) throw refuse(NOT_TAKEN_BACK)
   const agentId = req.user?.id ?? 'unknown'
   await writeAsServer(req, args, {
     _status: 'draft',
     moderationStatus: 'suggested',
-    publishDecision: takenBackDecision(agentId, new Date()),
+    publishDecision: appendDecision(
+      item.state.publishDecision,
+      takenBackDecision(agentId, new Date()),
+    ),
   })
   req.payload.logger.info(
     `Taken back on request: ${args.collection} ${args.id} by agent account ${agentId}`,

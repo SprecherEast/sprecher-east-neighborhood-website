@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  callsRefusedTool,
   effectiveScopes,
   firstMissingScope,
   grantFor,
@@ -74,8 +75,8 @@ describe('narrowAccess', () => {
     expect(access['payload-mcp-tool']).toEqual({ ...NO_TOOLS, reportItem: true })
   })
 
-  it('publish offers its two tools on the owner’s word and no collection box (#1502, #1659)', () => {
-    const access = narrowAccess(CEILING, ['publish'])
+  it('publish offers an OAuth client its two tools on the owner’s word and no collection box (#1502, #1659)', () => {
+    const access = narrowAccess(CEILING, ['publish'], 'oauth')
     expect(access['payload-mcp-tool']).toEqual({
       ...NO_TOOLS,
       publishItem: true,
@@ -83,6 +84,24 @@ describe('narrowAccess', () => {
     })
     const { 'payload-mcp-tool': _tools, ...collections } = access
     expect(Object.values(collections).flatMap((value) => Object.values(value))).not.toContain(true)
+  })
+
+  it('never offers an API key the tools on the owner’s word, whatever its scopes (#1659)', () => {
+    expect(narrowAccess(CEILING, [...SCOPES], 'key')['payload-mcp-tool']).toMatchObject({
+      publishItem: false,
+      unpublishItem: false,
+      submitSuggestion: true,
+    })
+    expect(narrowAccess(CEILING, [...SCOPES])['payload-mcp-tool']).toMatchObject({
+      publishItem: false,
+    })
+  })
+
+  it('refuses an API key’s call to them outright, and nothing else (#1659)', () => {
+    expect(callsRefusedTool(['publishItem'], 'key')).toBe(true)
+    expect(callsRefusedTool(['findPosts', 'unpublishItem'], 'key')).toBe(true)
+    expect(callsRefusedTool(['submitSuggestion'], 'key')).toBe(false)
+    expect(callsRefusedTool(['publishItem'], 'oauth')).toBe(false)
   })
 
   it('never lets any scope create, change or delete events, posts or categories', () => {

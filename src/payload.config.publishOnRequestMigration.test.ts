@@ -43,7 +43,12 @@ async function client(name: string, uri: string, enabled: number) {
   return { id, agent }
 }
 
-async function token(name: string, owner: { id: number; agent: number }, scope: string | null) {
+async function token(
+  name: string,
+  owner: { id: number; agent: number },
+  scope: string | null,
+  extra: Record<string, string> = {},
+) {
   tokens[name] = await insertRawRow(database, 'oauth_tokens', {
     kind: 'access',
     token_hash: `hash-${name}`,
@@ -53,6 +58,7 @@ async function token(name: string, owner: { id: number; agent: number }, scope: 
     resource: 'https://example.com/api/mcp',
     expires_at: '2027-01-01T00:00:00.000Z',
     ...(scope === null ? {} : { scope }),
+    ...extra,
   })
 }
 
@@ -66,6 +72,9 @@ beforeAll(async () => {
   off = offClient.id
   await token('claude', claudeClient, 'read suggest')
   await token('claudeEmpty', claudeClient, null)
+  await token('claudeRevoked', claudeClient, 'read suggest', {
+    revoked_at: '2026-12-01T00:00:00.000Z',
+  })
   await token('other', otherClient, 'read suggest')
   await token('off', offClient, 'read suggest')
   keyId = await insertRawRow(database, 'payload_mcp_api_keys', {
@@ -95,10 +104,12 @@ describe('on a database built by the real migrations', () => {
     expect(migrations.at(-1)?.name).toBe(MIGRATION)
   })
 
-  it('gives the Claude client and the tokens it holds publish', async () => {
+  it('gives the Claude client and the live tokens it holds publish', async () => {
     expect(await scopesOf('oauth_clients_scopes', claude)).toEqual(['read', 'suggest', 'publish'])
     expect(await tokenScope('claude')).toBe('read suggest publish')
-    expect(await tokenScope('claudeEmpty')).toBe('publish')
+    // A token that held no scope never had a power to widen
+    expect(await tokenScope('claudeEmpty')).toBeNull()
+    expect(await tokenScope('claudeRevoked')).toBe('read suggest')
   })
 
   it('leaves another client, a switched-off client, their tokens and the key as they were', async () => {
@@ -109,7 +120,7 @@ describe('on a database built by the real migrations', () => {
     expect(await scopesOf('payload_mcp_api_keys_scopes', keyId)).toEqual(['read', 'suggest'])
   })
 
-  it('adds the key tool boxes, ticked by default', async () => {
+  it('adds the key tool boxes the plugin names, which keys are never offered', async () => {
     const [key] = await database.query(
       `SELECT payload_mcp_tool_publish_item AS p, payload_mcp_tool_unpublish_item AS u FROM payload_mcp_api_keys WHERE id = ${keyId}`,
     )

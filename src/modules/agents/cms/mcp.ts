@@ -87,13 +87,14 @@ const checkAgentKey = async (
   if (ip && !connections.tryTake(ip, MCP_LIMITS.perConnection, now)) throw tooMany()
   try {
     const token = bearerToken(req)
+    const credential = token !== null && tokenKindOf(token) === 'access' ? 'oauth' : 'key'
     const { settings, scopes } =
-      token !== null && tokenKindOf(token) === 'access'
+      credential === 'oauth' && token !== null
         ? await authenticateOAuth(req, token, mcpResource(getServerSideURL()), mcpOptions)
         : await authenticateKey(defaultSettings, new Date(now))
     if (!hasAgent(settings.user)) throw new UnauthorizedError()
     if (!requests.tryTake(String(settings.id), MCP_LIMITS.perKey, now)) throw tooMany()
-    return await applyScopes(req, settings, scopes)
+    return await applyScopes(req, settings, scopes, credential)
   } catch (error) {
     if (error instanceof UnauthorizedError) challenge(req)
     throw error
@@ -105,9 +106,9 @@ const checkAgentKey = async (
  * an API key, or an OAuth access token (#1501), that acts as an agent account, so collection access decides what it may do: find
  * published events, posts and categories, suggest drafts and report items with its two tools,
  * and keep its own run history. A client with the publish scope may have a new routine item
- * published at once, only through `submitSuggestion` and the publish rule (#1502), and may publish
- * an item waiting for review that the owner names, or take it back, with `publishItem` and
- * `unpublishItem` (#1659).
+ * published at once, only through `submitSuggestion` and the publish rule (#1502), and, signed in
+ * with OAuth, may publish an item waiting for review that the owner names, or take it back, with
+ * `publishItem` and `unpublishItem` (#1659).
  * The per-key checkboxes in Admin can only narrow that.
  */
 export const mcpOptions: MCPPluginConfig = {

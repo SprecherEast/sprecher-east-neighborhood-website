@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  appendDecision,
   canPublish,
   canTakeBack,
   type ItemState,
-  itemPath,
   ON_REQUEST_PREFIX,
   onRequestDecision,
+  TAKE_BACK_WINDOW_MS,
   takenBackDecision,
 } from './publishOnRequest'
 
@@ -17,14 +18,17 @@ const held: ItemState = {
   moderationStatus: 'suggested',
   title: 'Holiday trash pickup',
   publishDecision: null,
+  updatedAt: '2026-12-01T20:00:00.000Z',
 }
 const at = new Date('2026-12-02T08:00:00.000Z')
 const live: ItemState = {
   ...held,
   liveStatus: 'published',
   moderationStatus: 'approved',
-  publishDecision: onRequestDecision(7, at),
+  publishDecision: appendDecision('Kept as a draft: the switch is off.', onRequestDecision(7, at)),
+  updatedAt: '2026-12-02T08:00:00.040Z',
 }
+const later = (ms: number) => new Date(at.getTime() + ms).toISOString()
 
 describe('canPublish', () => {
   it('accepts a held suggestion named by its exact title, spaces at the ends aside', () => {
@@ -47,8 +51,17 @@ describe('canPublish', () => {
 })
 
 describe('canTakeBack', () => {
-  it('accepts a live item this tool published', () => {
+  it('accepts a live item this tool published, whatever was recorded before', () => {
     expect(canTakeBack(live, 'Holiday trash pickup')).toBe(true)
+    expect(
+      canTakeBack({ ...live, updatedAt: later(TAKE_BACK_WINDOW_MS) }, 'Holiday trash pickup'),
+    ).toBe(true)
+  })
+
+  it('refuses one saved again since, as when staff edit or publish it again', () => {
+    expect(
+      canTakeBack({ ...live, updatedAt: later(TAKE_BACK_WINDOW_MS + 1) }, 'Holiday trash pickup'),
+    ).toBe(false)
   })
 
   it.each([
@@ -63,6 +76,11 @@ describe('canTakeBack', () => {
       'an item taken back',
       { ...live, liveStatus: 'draft', publishDecision: takenBackDecision(7, at) },
     ],
+    [
+      'an item whose newest decision is not a publish on request',
+      { ...live, publishDecision: appendDecision(live.publishDecision, takenBackDecision(7, at)) },
+    ],
+    ['an item with no save time', { ...live, updatedAt: null }],
   ])('refuses %s', (_, item) => {
     expect(canTakeBack(item as ItemState | null, 'Holiday trash pickup')).toBe(false)
   })
@@ -72,15 +90,16 @@ describe('canTakeBack', () => {
   })
 })
 
-describe('the recorded decision and the link', () => {
+describe('the recorded decision', () => {
   it('names the agent account and the time', () => {
     expect(onRequestDecision(7, at)).toBe(
       `${ON_REQUEST_PREFIX} (agent account 7, 2026-12-02T08:00:00.000Z).`,
     )
   })
 
-  it('builds the site path with the slug encoded', () => {
-    expect(itemPath('posts', 'holiday-trash')).toBe('/posts/holiday-trash')
-    expect(itemPath('events', 'a b')).toBe('/events/a%20b')
+  it('keeps what was recorded before, one decision per line', () => {
+    expect(appendDecision(null, 'B')).toBe('B')
+    expect(appendDecision('  ', 'B')).toBe('B')
+    expect(appendDecision('A\n', 'B')).toBe('A\nB')
   })
 })

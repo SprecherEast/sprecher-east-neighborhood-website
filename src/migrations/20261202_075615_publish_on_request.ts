@@ -15,7 +15,9 @@ const CLAUDE_CLIENTS = sql`SELECT \`id\` FROM \`oauth_clients\` WHERE \`enabled\
  * Publishing on the owner's word (#1659). The owner approved this change in place of signing in
  * to give Claude the `publish` scope (2026-12-02), so it gives that scope once: to the Claude
  * client's record and to the tokens it already holds, which would otherwise need a new sign-in to
- * carry it. Nothing else changes; an admin can untick it at any time and it stops on the next call.
+ * carry it. A token that holds no scope, or was revoked, is left as it is: it never had a power to
+ * widen. The two key boxes the plugin adds for the new tools stay inert on keys, which are never
+ * offered those tools. An admin can untick the scope at any time and it stops on the next call.
  */
 export async function grantPublishToClaude(db: Db): Promise<void> {
   await db.run(sql`INSERT INTO \`oauth_clients_scopes\` (\`order\`, \`parent_id\`, \`value\`)
@@ -26,7 +28,9 @@ export async function grantPublishToClaude(db: Db): Promise<void> {
   await db.run(sql`UPDATE \`oauth_tokens\`
     SET \`scope\` = TRIM(COALESCE(\`scope\`, '') || ' publish')
     WHERE \`client_id\` IN (${CLAUDE_CLIENTS})
-      AND (' ' || COALESCE(\`scope\`, '') || ' ') NOT LIKE '% publish %';`)
+      AND \`revoked_at\` IS NULL
+      AND TRIM(COALESCE(\`scope\`, '')) <> ''
+      AND (' ' || \`scope\` || ' ') NOT LIKE '% publish %';`)
 }
 
 /** Takes the scope back from the same clients and their tokens. */

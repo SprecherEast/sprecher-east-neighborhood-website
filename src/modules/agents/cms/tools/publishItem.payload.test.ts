@@ -1,8 +1,12 @@
+import { revalidatePath } from 'next/cache'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { NO_REVALIDATE, paragraph } from '@/platform/payload/testing/inMemoryPayload'
 
+import { OAUTH_CLIENTS } from '../../domain/oauth/constants'
 import { NOT_PUBLISHABLE, NOT_TAKEN_BACK, ON_REQUEST_PREFIX } from '../../domain/publishOnRequest'
+import type { Scope } from '../../domain/scopes'
+import { registerClient, signIn } from '../../testing/oauthFlow'
 import {
   bootPublishRule,
   PUBLISHER,
@@ -10,25 +14,52 @@ import {
   SUGGESTER,
 } from '../../testing/publishRuleHarness'
 
-// A published item refreshes the site's pages, which needs Next.js; here it is a no-op
+// A published item refreshes the site's pages, which needs Next.js; here it only records the call
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }))
 
 /**
  * Publishing on the owner's word (#1659) over real MCP requests to Payload on in-memory SQLite:
- * a client with the publish scope publishes a held suggestion named by id and exact title, and
- * can take back only what it published; every other item, title or credential is refused with
- * one answer and nothing changes. The publish rule's switch stays off throughout, as on the site.
+ * the owner's Claude connection (OAuth, with the publish scope) publishes a held suggestion named
+ * by id and exact title, and can take back only what it published; every other item, title or
+ * credential is refused and nothing changes. An API key never gets these tools, whatever its
+ * scopes. The publish rule's switch stays off throughout, as on the site.
  */
 
 let h: PublishRuleHarness
+let clientRecordId: number
+/** The owner's Claude connection: an OAuth access token signed in with every scope. */
+let OWNER: string
 
 beforeAll(async () => {
   h = await bootPublishRule()
+  const clientId = await registerClient(h.payload, h.admin, h.agent, {
+    scopes: ['read', 'suggest', 'publish'],
+  })
+  OWNER = (await signIn(h.payload, h.admin, clientId, 'read suggest publish')).body.access_token
+  const { docs } = await h.payload.find({
+    collection: OAUTH_CLIENTS,
+    where: { clientId: { equals: clientId } },
+    overrideAccess: true,
+  })
+  const record = docs[0]
+  if (!record) throw new Error('The client was not registered')
+  clientRecordId = record.id
 }, 60_000)
+
+/** What the client's record allows; a token never gets more than its record (`grantFor`). */
+const setClientScopes = (scopes: Scope[]) =>
+  h.payload.update({
+    collection: OAUTH_CLIENTS,
+    id: clientRecordId,
+    data: { scopes },
+    user: h.admin,
+    overrideAccess: false,
+  })
 
 beforeEach(async () => {
   await h.setSwitch(false)
-  await h.setScopes(['read', 'suggest', 'publish'])
+  await setClientScopes(['read', 'suggest', 'publish'])
+  vi.mocked(revalidatePath).mockClear()
 })
 
 /** A suggestion held as a draft, as the agent stores it. */
@@ -42,8 +73,8 @@ async function heldDraft(extra: Record<string, unknown> = {}) {
 const call = (
   name: 'publishItem' | 'unpublishItem',
   args: Record<string, unknown>,
-  key = PUBLISHER,
-) => h.mcp.tool(name, args, key)
+  credential = OWNER,
+) => h.mcp.tool(name, args, credential)
 
 const answerOf = async (name: 'publishItem' | 'unpublishItem', args: Record<string, unknown>) => {
   const result = await call(name, args)
@@ -59,8 +90,12 @@ describe('publishItem', () => {
     expect(String(answer.url)).toMatch(/\/posts\/holiday-trash-pickup-moves-a-day-/)
     const doc = await h.stored('posts', item.id)
     expect(doc).toMatchObject({ _status: 'published', moderationStatus: 'approved' })
-    expect(doc.publishDecision).toMatch(new RegExp(`^${ON_REQUEST_PREFIX}`))
+    // What the publish rule recorded stays, with this publish after it, naming the agent account
+    const lines = String(doc.publishDecision).split('\n')
+    expect(lines).toHaveLength(2)
+    expect(lines[1]).toContain(`${ON_REQUEST_PREFIX} (agent account ${h.agent.id},`)
     expect(await h.isPublished('posts', item.id)).toBe(true)
+    expect(revalidatePath).toHaveBeenCalledWith(String(answer.url).replace(/^https?:\/\/[^/]+/, ''))
   })
 
   it('publishes an event too', async () => {
@@ -135,28 +170,24 @@ describe('publishItem', () => {
     expect(await h.isPublished('posts', staff.id)).toBe(false)
   })
 
-  it('is neither offered nor run for a credential without the publish scope', async () => {
+  it.each([
+    ['an API key with the publish scope', PUBLISHER],
+    ['an API key without it', SUGGESTER],
+  ])('is neither offered nor run for %s', async (_, key) => {
     const item = await heldDraft()
-    expect((await h.mcp.tools(SUGGESTER)).tools).not.toContain('publishItem')
-    const refused = await h.mcp.call(
-      'tools/call',
-      { name: 'publishItem', arguments: item },
-      SUGGESTER,
-    )
+    expect((await h.mcp.tools(key)).tools).not.toContain('publishItem')
+    const refused = await h.mcp.call('tools/call', { name: 'publishItem', arguments: item }, key)
     expect(refused.status).toBe(403)
-    expect(refused.headers.get('WWW-Authenticate')).toContain('scope="publish"')
     expect(await h.isPublished('posts', item.id)).toBe(false)
   })
 
   it('stops on the next call once the scope is taken away', async () => {
     const item = await heldDraft()
-    await h.setScopes(['read', 'suggest'])
-    const refused = await h.mcp.call(
-      'tools/call',
-      { name: 'publishItem', arguments: item },
-      PUBLISHER,
-    )
+    expect((await h.mcp.tools(OWNER)).tools).toContain('publishItem')
+    await setClientScopes(['read', 'suggest'])
+    const refused = await h.mcp.call('tools/call', { name: 'publishItem', arguments: item }, OWNER)
     expect(refused.status).toBe(403)
+    expect(refused.headers.get('WWW-Authenticate')).toContain('scope="publish"')
     expect(await h.isPublished('posts', item.id)).toBe(false)
   })
 
@@ -210,6 +241,27 @@ describe('unpublishItem', () => {
     })
     expect(result.text).toContain(NOT_TAKEN_BACK)
     expect(await h.isPublished('posts', staff.id)).toBe(true)
+  })
+
+  it('refuses an item staff published again after this tool did', async () => {
+    const item = await heldDraft()
+    await answerOf('publishItem', item)
+    // Later than the window in which the record still describes the live version
+    vi.useFakeTimers({ now: Date.now() + 60_000, toFake: ['Date'] })
+    try {
+      await h.payload.update({
+        collection: 'posts',
+        id: item.id,
+        data: { _status: 'published' },
+        user: h.admin,
+        overrideAccess: false,
+        context: NO_REVALIDATE,
+      })
+    } finally {
+      vi.useRealTimers()
+    }
+    expect((await call('unpublishItem', item)).text).toContain(NOT_TAKEN_BACK)
+    expect(await h.isPublished('posts', item.id)).toBe(true)
   })
 
   it('refuses a held draft and a wrong title', async () => {

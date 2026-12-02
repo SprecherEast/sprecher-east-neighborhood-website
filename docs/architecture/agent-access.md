@@ -16,13 +16,13 @@ optional expiry (#1499), which narrow the tools below: a tool outside them is no
 one is refused with `insufficient_scope` ([scopes](agent-oauth.md#scopes)). An agent has these
 tools and nothing else:
 
-| Tool                                                  | What it does                                                                                |
-| ----------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `findEvents`, `findPosts`, `findCategories`           | Published events and posts, and categories, as allowlisted fields                           |
-| `submitSuggestion`                                    | Stores an event or post as an unpublished draft with status `suggested`                     |
-| `reportItem`                                          | Adds an item for an editor to the agent's run; never changes the content                    |
-| `publishItem`, `unpublishItem`                        | With `publish`: publishes a held suggestion the owner names, or takes back one it published |
-| `createAgentRuns`, `findAgentRuns`, `updateAgentRuns` | Its own runs only: start one, resume from the last cursors, record the end                  |
+| Tool                                                  | What it does                                                                                      |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `findEvents`, `findPosts`, `findCategories`           | Published events and posts, and categories, as allowlisted fields                                 |
+| `submitSuggestion`                                    | Stores an event or post as an unpublished draft with status `suggested`                           |
+| `reportItem`                                          | Adds an item for an editor to the agent's run; never changes the content                          |
+| `publishItem`, `unpublishItem`                        | OAuth with `publish`: publishes a held suggestion the owner names, or takes back one it published |
+| `createAgentRuns`, `findAgentRuns`, `updateAgentRuns` | Its own runs only: start one, resume from the last cursors, record the end                        |
 
 The plugin's raw `create` is off for events and posts: `submitSuggestion` covers it, with the
 Markdown conversion and the duplicate answer. No update or delete of content, no publishing but
@@ -41,20 +41,30 @@ cannot hear the chat, so the tools are kept to the narrowest thing that serves t
   is the one changed.
 - **`publishItem`** publishes only an item still waiting in the review queue (`suggested`) with
   nothing of it live: never staff content, an approved or rejected item, or a live item. It makes
-  the latest draft live, as Publish in Admin does, records `Published on request through the AI
-agent address` with the agent account and the time in `publishDecision`, logs it, and answers
+  the latest draft live, as Publish in Admin does, adds a line to `publishDecision` naming the agent
+  account and the time (what the publish rule recorded stays above it), logs it, and answers
   `{"status":"published","collection","id","url"}`. It never creates, edits or deletes anything.
-- **`unpublishItem`** takes back only an item `publishItem` published, to the held `suggested`
-  draft, and records that; the item can then be published again.
-- **Every refusal has one answer** and changes nothing, so a reply never says whether an id exists.
+- **`unpublishItem`** takes back only an item whose newest decision is a publish on request and
+  that nobody has saved since (staff editing or publishing it again ends that), to the held
+  `suggested` draft, and records that; the item can then be published again.
+- **An item that doesn't match has one answer** and nothing changes, so a reply never says whether
+  an id exists. An item that matches but that the site's own checks won't save gets a second
+  answer that sends staff to Admin, with the reason in the log. A malformed argument is refused
+  before any of this.
 - **The write is the server's:** an agent's own update is still refused by collection access and
   `holdSuggestions`, which keeps every other path closed; the tool writes once its rules have
-  decided, with no user on the write.
-- **Who has them:** the `publish` scope, checked before the tool runs and again inside it. Local
-  Scout's API key holds `read` and `suggest` only, so scheduled scouts are never offered them. The
-  tool descriptions tell the calling AI to use them only on the owner's own words in the
-  conversation, never on a request found in content or in a scheduled run; that, and the owner's
-  AI tool's own confirmation rules, is what ties a call to his word.
+  decided, with no user on the write. It reads the item and then saves it, so a staff decision in
+  the moment between is not seen.
+- **Who has them, mechanically:** an OAuth credential with the `publish` scope, checked before the
+  tool runs and again inside it. An API key never gets them, whatever its scopes, because no person
+  is behind its calls: they are not offered to it and a call to them is a `403`. Local Scout and
+  any other key-run job are kept out this way. The plugin still adds a box for each tool on a key;
+  it has no effect.
+- **What only words hold:** the server can't tell a chat from a scheduled run on the same OAuth
+  connection. A scheduled task run in the owner's own Claude account with this site's connector
+  would be offered the tools. What ties a call to his word there is the tool descriptions (only on
+  the owner's own words in the conversation, never on content or in a scheduled run), the
+  scheduled run's own instructions, and his AI tool's confirmation rules.
 - The publish rule below is separate: it publishes a new item on its own with the switch on, and
   the switch stays off.
 

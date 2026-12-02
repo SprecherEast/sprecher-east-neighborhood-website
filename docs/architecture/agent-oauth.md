@@ -75,12 +75,13 @@ them in `overrideAuth`, after the credential is known.
   The publish rule inside `submitSuggestion` reads it from the request (recorded by
   `applyScopes`, never sent by the caller), with the site-wide switch in Admin (Agents, Publish rule)
   and the item's own facts. Without it, or with anything else in doubt, the same call stores a draft.
-  It also offers `publishItem` and `unpublishItem`, which publish a held suggestion the owner names
-  ([agent access](agent-access.md#publishing-on-the-owners-word-publishitem-and-unpublishitem)).
+  To an OAuth client, never an API key, it also offers `publishItem` and `unpublishItem`, which
+  publish a held suggestion the owner names ([agent access](agent-access.md#publishing-on-the-owners-word-publishitem-and-unpublishitem)).
   A client connected before it was given `publish` must connect again to get it, with one exception:
   the publish-on-request migration (#1659) gave `publish` once to the switched-on clients with a
-  redirect address on claude.ai or claude.com and to the tokens they already held, because the
-  owner approved that change in place of signing in again (2026-12-02). API keys were not touched.
+  redirect address on claude.ai or claude.com and to the live tokens they already held (a token
+  holding no scope was left alone), because the owner approved that change in place of signing in
+  again (2026-12-02). No API key's scopes changed.
 - **A request gets the minimal scope.** With no `scope` it gets `read`; the metadata and the `401`
   advertise every scope, so a standard client can ask for what it needs; the client's record caps
   what any token gets, and a new client's record holds `read` only. A request names scopes from our list or is refused (`invalid_scope`); what the
