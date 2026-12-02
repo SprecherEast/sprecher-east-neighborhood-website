@@ -143,26 +143,29 @@ const sourceIdOf = (externalId: unknown): string | null => {
 /** A link as the rule compares it with a source's locations. */
 type Link = SourceLocation & { plain: boolean }
 
-/** A dot segment, a backslash or an encoding left after one decoding. */
-const AMBIGUOUS_PATH = /%|\\|\/\.\.?(\/|$)/
+/**
+ * A dot segment, a backslash, a `;` (a server may drop what follows it, so `..;` climbs a level)
+ * or an encoding left after one decoding.
+ */
+const AMBIGUOUS_PATH = /[%;\\]|\/\.\.?(\/|$)/
 
 /**
  * Where a link points: its host without `www.` and its path, decoded and lowercase, or null when it
- * is not a web address. It is `plain` when it names no port and its decoded path has no dot
- * segment, backslash or encoding left. A link that is not could lead somewhere else once the site
- * reads it, so it is never within a trusted source's location, and its path is resolved again so
- * an always-held location can't hide behind an encoded slash.
+ * is not a web address. It is `plain` when it is `https:` with no user name, password or port and
+ * its decoded path has nothing `AMBIGUOUS_PATH` finds. A link that is not could lead somewhere else
+ * once the site reads it, so it is never within a trusted source's location, and its path is
+ * resolved again, without what follows each `;`, so an always-held location can't hide behind it.
  */
 function linkOf(url: unknown): Link | null {
   if (typeof url !== 'string') return null
   try {
-    const { protocol, hostname, port, pathname } = new URL(url)
+    const { protocol, username, password, hostname, port, pathname } = new URL(url)
     if (protocol !== 'https:' && protocol !== 'http:') return null
     const decoded = decodeURIComponent(pathname)
-    const plain = port === '' && !AMBIGUOUS_PATH.test(decoded)
-    const path = plain
-      ? decoded
-      : new URL(decoded.replaceAll('\\', '/'), 'https://x.invalid').pathname
+    const bare = protocol === 'https:' && username === '' && password === '' && port === ''
+    const plain = bare && !AMBIGUOUS_PATH.test(decoded)
+    const resolved = decoded.replaceAll('\\', '/').replace(/;[^/]*/g, '')
+    const path = plain ? decoded : new URL(resolved, 'https://x.invalid').pathname
     return { host: hostname.replace(/^www\./, '').toLowerCase(), path: path.toLowerCase(), plain }
   } catch {
     return null

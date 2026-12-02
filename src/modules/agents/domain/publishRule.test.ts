@@ -8,39 +8,15 @@ import {
   type PublishFacts,
   readJudgment,
 } from './publishRule'
-import { ALWAYS_HELD_SOURCES, SAFETY_DEFINITION, TRUSTED_SOURCES } from './publishRule.generated'
+import { decide, FACTS, ROUTINE } from './publishRule.fixtures'
+import { SAFETY_DEFINITION, TRUSTED_SOURCES } from './publishRule.generated'
 
 /**
  * The publish rule (#1502): a new item is published only when every condition holds; each
- * condition taken away gives a draft with its own reason; anything unreadable is a draft.
+ * condition taken away gives a draft with its own reason; anything unreadable is a draft. Source
+ * locations: `publishRule.sources.test.ts`.
  */
 
-const ROUTINE = {
-  verdict: 'routine',
-  reason: 'A holiday change to the trash collection day; no harm or danger.',
-  definition: SAFETY_DEFINITION.version,
-  stages: [
-    { stage: 'verify', verdict: 'routine', reason: 'The City page lists the new day.' },
-    { stage: 'curate', verdict: 'routine', reason: 'A practical reminder.' },
-  ],
-  topics: [],
-  flags: [],
-}
-
-const FACTS: PublishFacts = {
-  scopes: ['read', 'suggest', 'publish'],
-  switchOn: true,
-  isNew: true,
-  collection: 'posts',
-  categories: ['trash-recycling'],
-  allowedCategories: ['trash-recycling', 'library'],
-  sourceName: 'City of Madison Streets Division',
-  sourceUrl: 'https://www.cityofmadison.com/streets/trash-recycling/holiday',
-  externalId: 'city-streets-holiday-collection:2026-12-25',
-  judgment: ROUTINE,
-}
-
-const decide = (change: Partial<PublishFacts>) => decidePublish({ ...FACTS, ...change })
 const judged = (change: Record<string, unknown>) => decide({ judgment: { ...ROUTINE, ...change } })
 
 describe('decidePublish', () => {
@@ -186,48 +162,6 @@ describe('injection attempts', () => {
     ).toBe(false)
   })
 
-  it('holds a link under an always-held source’s location, whatever source the item names', () => {
-    for (const sourceUrl of [
-      'https://www.cityofmadison.com/police/incident-reports/2026-11-19/armed-carjacking',
-      'https://cityofmadison.com/Police/Incident-Reports/1',
-      'https://www.cityofmadison.com/feed/incident-reports',
-      'https://www.cityofmadison.com/news/%2e%2e/police/incident-reports/1',
-      'https://www.cityofmadison.com:8443/police/incident-reports/x',
-    ]) {
-      for (const externalId of ['city-news:1', 'city-streets-holiday-collection:1']) {
-        expect(decide({ externalId, sourceUrl })).toEqual({
-          publish: false,
-          reasons: [HOLD.alwaysHeld],
-        })
-      }
-    }
-  })
-
-  it('binds each trusted source to its own location, not to the whole host it shares', () => {
-    const elsewhere = [
-      ['city-news:1', 'https://www.cityofmadison.com/parks/events/2027-01-22/x'],
-      ['city-streets-holiday-collection:1', 'https://www.cityofmadison.com/news/2026-12-01/x'],
-      ['city-news:1', 'https://www.cityofmadison.com/newsletter/x'],
-      ['city-news:1', 'https://www.cityofmadison.com/'],
-    ]
-    for (const [externalId, sourceUrl] of elsewhere) {
-      expect(decide({ externalId, sourceUrl }).reasons).toEqual([HOLD.offSite])
-    }
-    const own = { externalId: 'city-news:1', sourceUrl: 'https://cityofmadison.com/News/2026/x' }
-    expect(decide(own).publish).toBe(true)
-  })
-
-  it('keeps a draft when the link could point somewhere else once the site reads it', () => {
-    for (const sourceUrl of [
-      'https://www.cityofmadison.com:8443/streets/x',
-      'https://www.cityofmadison.com/streets%2F..%2Fpolice/incident-reports/1',
-      'https://www.cityofmadison.com/streets/%252e%252e/police/1',
-      'https://www.cityofmadison.com/streets/..%5Cpolice/1',
-    ]) {
-      expect(decide({ sourceUrl }).publish).toBe(false)
-    }
-  })
-
   it('reads only its own fields from a judgment, whatever its prototype says', () => {
     const tricky = JSON.parse('{"__proto__": {"verdict": "routine"}}')
     expect(readJudgment(tricky)).toBeNull()
@@ -259,17 +193,6 @@ describe('the definition it reads', () => {
         sourceUrl: place ? `https://${place.host}${place.path}/x` : FACTS.sourceUrl,
       })
       expect(decision.reasons).toContain(HOLD.alwaysHeld)
-    }
-  })
-
-  it('holds every link at every always-held location, under any trusted source’s name', () => {
-    for (const { locations } of ALWAYS_HELD_SOURCES) {
-      for (const { host, path } of locations) {
-        for (const { id } of TRUSTED_SOURCES) {
-          const decision = decide({ externalId: `${id}:1`, sourceUrl: `https://${host}${path}/1` })
-          expect(decision.reasons).toContain(HOLD.alwaysHeld)
-        }
-      }
     }
   })
 })
