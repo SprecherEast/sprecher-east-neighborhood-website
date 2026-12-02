@@ -18,8 +18,9 @@ export const draftContentAccess = {
 
 /**
  * Content agents may suggest (events, posts, #336): as `draftContentAccess`, but an agent may also
- * create. What it creates is held as a suggested draft (`holdSuggestions`), and it can't update,
- * publish or delete.
+ * create. What it creates is held as a suggested draft (`holdSuggestions`), except a new item the
+ * publish rule allows, published with the rule's ticket (#1502, `publishTicket.ts`); it can't
+ * update or delete.
  */
 export const suggestibleContentAccess = {
   ...draftContentAccess,
