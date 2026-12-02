@@ -11,7 +11,7 @@ import {
   toEventSchedule,
   toSuggestionSlug,
 } from '../../domain/suggestion'
-import { createSuggestion, isUniqueRefusal } from './createSuggestion'
+import { createSuggestion, findStoredId, isUniqueRefusal } from './createSuggestion'
 import { findOwnRun, toToolAnswer } from './runs'
 import { submitSuggestionInput, submitSuggestionShape, type SubmitSuggestionInput } from './schemas'
 
@@ -137,26 +137,14 @@ async function toData(
   }
 }
 
-/**
- * The item already stored with this source ID or fingerprint, if any. Read with access bypassed:
- * suggestions are drafts the agent can't read, and only the id goes back to it.
- */
-async function findDuplicate(req: PayloadRequest, input: SubmitSuggestionInput) {
-  const { docs } = await req.payload.find({
-    collection: input.collection,
-    where: {
-      or: [
-        { externalId: { equals: input.externalId } },
-        { contentHash: { equals: input.contentHash } },
-      ],
-    },
-    limit: 1,
-    depth: 0,
-    select: {},
-    overrideAccess: true,
+/** The item already stored with this source ID or fingerprint, if any. */
+const findDuplicate = (req: PayloadRequest, input: SubmitSuggestionInput) =>
+  findStoredId(req, input, {
+    or: [
+      { externalId: { equals: input.externalId } },
+      { contentHash: { equals: input.contentHash } },
+    ],
   })
-  return docs[0]?.id ?? null
-}
 
 /**
  * Stores the item as the agent (its own access applies), with its source. The publish rule
@@ -177,7 +165,7 @@ export async function submitSuggestion(
   if (existing !== null) return { status: 'duplicate', id: existing }
   const data = await toData(req, input)
   try {
-    const created = await createSuggestion(req, input, data, () => findDuplicate(req, input))
+    const created = await createSuggestion(req, input, data)
     return { status: 'created', ...created }
   } catch (error) {
     // Another call stored the same item between the check and the create

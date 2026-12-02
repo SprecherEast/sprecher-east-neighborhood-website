@@ -1,4 +1,9 @@
-import { type PayloadRequest, type RequiredDataFromCollectionSlug, ValidationError } from 'payload'
+import {
+  type PayloadRequest,
+  type RequiredDataFromCollectionSlug,
+  ValidationError,
+  type Where,
+} from 'payload'
 
 import { issuePublishTicket, spendPublishTicket } from '@/platform/payload/publishTicket'
 
@@ -99,17 +104,44 @@ async function holdStored(
 }
 
 /**
+ * The id of the item stored in this item's collection that `where` matches, if any. Read with
+ * access bypassed: suggestions are drafts the agent can't read, and only the id is used.
+ */
+export async function findStoredId(
+  req: PayloadRequest,
+  input: SubmitSuggestionInput,
+  where: Where,
+) {
+  const { docs } = await req.payload.find({
+    collection: input.collection,
+    where,
+    limit: 1,
+    depth: 0,
+    select: {},
+    overrideAccess: true,
+  })
+  return docs[0]?.id ?? null
+}
+
+/**
+ * The item a failed publish attempt may have stored, by this item's own source ID only: an item
+ * that merely shares the fingerprint is another one, never set back.
+ */
+const findStored = (req: PayloadRequest, input: SubmitSuggestionInput) =>
+  findStoredId(req, input, { externalId: { equals: input.externalId } })
+
+/**
  * Stores the item as the publish rule decides (#1502). A publish attempt that fails for any reason
  * but the same item being stored already falls back to the held draft, with the reason recorded
  * and the answer any draft gets, so a failed publish is not an error to retry in other words. A
- * failed attempt may have stored the item anyway (`findStored` looks): that item is held, never
- * stored twice.
+ * failed attempt may have stored the item anyway: then that item is set back to the held draft,
+ * never stored twice. If setting it back fails too, the agent gets an error, and a retry answers
+ * `duplicate`, since the item is stored.
  */
 export async function createSuggestion(
   req: PayloadRequest,
   input: SubmitSuggestionInput,
   data: Record<string, unknown>,
-  findStored: () => Promise<number | null>,
 ): Promise<Created> {
   const decision = await decide(req, input)
   try {
@@ -123,7 +155,7 @@ export async function createSuggestion(
     // The error's name only: its message can carry the item's own text
     const cause = error instanceof Error ? error.name : 'unknown'
     req.payload.logger.warn(`Publish rule: ${input.externalId} kept as a draft after ${cause}`)
-    const stored = await findStored()
+    const stored = await findStored(req, input)
     if (stored !== null) return holdStored(req, input, stored, held)
     const doc = await createWith(req, input, data, held)
     return { id: doc.id, published: false }

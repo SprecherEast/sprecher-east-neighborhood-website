@@ -194,14 +194,18 @@ describe('when the publish attempt fails, the item is still one held draft', () 
    * Makes the posts' title check refuse, or throw, on a publish only: it stands in for a check only
    * a publish runs, such as the title length an editor's publish checks (#633).
    */
-  function failOnPublish(how: 'refuse' | 'throw') {
+  function failOnPublish(how: 'refuse' | 'throw', first?: () => Promise<unknown>) {
     const field = h.payload.collections.posts.config.fields.find(
       (f) => 'name' in f && f.name === 'title',
     ) as unknown as { validate: TextFieldSingleValidation }
     const check = field.validate
-    return vi.spyOn(field, 'validate').mockImplementation((value, options) => {
+    let before = first
+    return vi.spyOn(field, 'validate').mockImplementation(async (value, options) => {
       const publishing = (options.data as { _status?: string })._status === 'published'
       if (!publishing) return check(value, options)
+      const run = before
+      before = undefined
+      await run?.()
       if (how === 'throw') throw new Error('The check could not run.')
       return 'Refused on publish.'
     })
@@ -233,6 +237,28 @@ describe('when the publish attempt fails, the item is still one held draft', () 
     const spy = failOnPublish('throw')
     try {
       await expectOneDraft('the publish attempt failed')
+    } finally {
+      spy.mockRestore()
+    }
+  })
+
+  it('never sets back another item that only shares the fingerprint', async () => {
+    const args = h.item()
+    let other = 0
+    const spy = failOnPublish('throw', async () => {
+      const data = {
+        title: 'Another item',
+        content: paragraph('Text.'),
+        contentHash: args.contentHash,
+      }
+      const as = { overrideAccess: true, context: NO_REVALIDATE } as const
+      other = (await h.payload.create({ collection: 'posts', data, draft: true, ...as })).id
+    })
+    try {
+      expect(await h.answerOf(args)).toEqual({ status: 'duplicate', id: other })
+      const untouched = await h.stored('posts', other)
+      expect(untouched.moderationStatus ?? null).toBeNull()
+      expect(untouched.publishDecision ?? null).toBeNull()
     } finally {
       spy.mockRestore()
     }
