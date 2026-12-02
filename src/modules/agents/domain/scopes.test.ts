@@ -21,7 +21,18 @@ const CEILING = {
   posts: { find: true, create: true, update: true, delete: true },
   categories: { find: true, create: true, update: true, delete: true },
   agentRuns: { find: true, create: true, update: true, delete: true },
-  'payload-mcp-tool': { submitSuggestion: true, reportItem: true },
+  'payload-mcp-tool': {
+    submitSuggestion: true,
+    reportItem: true,
+    publishItem: true,
+    unpublishItem: true,
+  },
+}
+const NO_TOOLS = {
+  submitSuggestion: false,
+  reportItem: false,
+  publishItem: false,
+  unpublishItem: false,
 }
 const NOW = new Date('2026-11-27T12:00:00Z')
 
@@ -32,12 +43,16 @@ describe('narrowAccess', () => {
     expect(access.posts).toMatchObject({ find: true, create: false })
     expect(access.categories).toMatchObject({ find: true, create: false })
     expect(access.agentRuns).toEqual({ find: false, create: false, update: false, delete: false })
-    expect(access['payload-mcp-tool']).toEqual({ submitSuggestion: false, reportItem: false })
+    expect(access['payload-mcp-tool']).toEqual(NO_TOOLS)
   })
 
   it('suggest gives the two tools and the run log they attach to, and reads nothing else', () => {
     const access = narrowAccess(CEILING, ['suggest'])
-    expect(access['payload-mcp-tool']).toEqual({ submitSuggestion: true, reportItem: true })
+    expect(access['payload-mcp-tool']).toEqual({
+      ...NO_TOOLS,
+      submitSuggestion: true,
+      reportItem: true,
+    })
     expect(access.agentRuns).toEqual({ find: true, create: true, update: true, delete: false })
     expect(access.events).toMatchObject({ find: false })
   })
@@ -56,15 +71,18 @@ describe('narrowAccess', () => {
     }
     const access = narrowAccess(ceiling, [...SCOPES])
     expect(access.events).toMatchObject({ find: false })
-    expect(access['payload-mcp-tool']).toEqual({ submitSuggestion: false, reportItem: true })
+    expect(access['payload-mcp-tool']).toEqual({ ...NO_TOOLS, reportItem: true })
   })
 
-  it('publish offers no tool and no collection box of its own (#1502)', () => {
+  it('publish offers its two tools on the owner’s word and no collection box (#1502, #1659)', () => {
     const access = narrowAccess(CEILING, ['publish'])
-    expect(Object.values(access).flatMap((value) => Object.values(value))).not.toContain(true)
-    expect(narrowAccess(CEILING, ['suggest', 'publish'])).toEqual(
-      narrowAccess(CEILING, ['suggest']),
-    )
+    expect(access['payload-mcp-tool']).toEqual({
+      ...NO_TOOLS,
+      publishItem: true,
+      unpublishItem: true,
+    })
+    const { 'payload-mcp-tool': _tools, ...collections } = access
+    expect(Object.values(collections).flatMap((value) => Object.values(value))).not.toContain(true)
   })
 
   it('never lets any scope create, change or delete events, posts or categories', () => {
@@ -97,6 +115,8 @@ describe('requiredScope and firstMissingScope', () => {
     expect(requiredScope('findCategories')).toBe('read')
     expect(requiredScope('submitSuggestion')).toBe('suggest')
     expect(requiredScope('createAgentRuns')).toBe('suggest')
+    expect(requiredScope('publishItem')).toBe('publish')
+    expect(requiredScope('unpublishItem')).toBe('publish')
   })
 
   it('knows no scope for an unknown tool or a content write the site never offers', () => {

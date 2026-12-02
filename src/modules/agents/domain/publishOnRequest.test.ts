@@ -1,0 +1,86 @@
+import { describe, expect, it } from 'vitest'
+
+import {
+  canPublish,
+  canTakeBack,
+  type ItemState,
+  itemPath,
+  ON_REQUEST_PREFIX,
+  onRequestDecision,
+  takenBackDecision,
+} from './publishOnRequest'
+
+/** Publishing on the owner's word (#1659): which named items qualify. */
+
+const held: ItemState = {
+  liveStatus: 'draft',
+  moderationStatus: 'suggested',
+  title: 'Holiday trash pickup',
+  publishDecision: null,
+}
+const at = new Date('2026-12-02T08:00:00.000Z')
+const live: ItemState = {
+  ...held,
+  liveStatus: 'published',
+  moderationStatus: 'approved',
+  publishDecision: onRequestDecision(7, at),
+}
+
+describe('canPublish', () => {
+  it('accepts a held suggestion named by its exact title, spaces at the ends aside', () => {
+    expect(canPublish(held, 'Holiday trash pickup')).toBe(true)
+    expect(canPublish(held, '  Holiday trash pickup ')).toBe(true)
+  })
+
+  it.each([
+    ['a missing item', null, 'Holiday trash pickup'],
+    ['another title', held, 'Holiday trash pickup!'],
+    ['another case', held, 'holiday trash pickup'],
+    ['staff content', { ...held, moderationStatus: null }, 'Holiday trash pickup'],
+    ['an approved item', { ...held, moderationStatus: 'approved' }, 'Holiday trash pickup'],
+    ['a rejected item', { ...held, moderationStatus: 'rejected' }, 'Holiday trash pickup'],
+    ['a live item', { ...held, liveStatus: 'published' }, 'Holiday trash pickup'],
+    ['a title that is not text', { ...held, title: 42 }, '42'],
+  ])('refuses %s', (_, item, title) => {
+    expect(canPublish(item as ItemState | null, title)).toBe(false)
+  })
+})
+
+describe('canTakeBack', () => {
+  it('accepts a live item this tool published', () => {
+    expect(canTakeBack(live, 'Holiday trash pickup')).toBe(true)
+  })
+
+  it.each([
+    ['a missing item', null],
+    ['an item staff published', { ...live, publishDecision: null }],
+    [
+      'an item the publish rule published',
+      { ...live, publishDecision: 'Published by the publish rule: every condition held.' },
+    ],
+    ['an item not live', { ...live, liveStatus: 'draft' }],
+    [
+      'an item taken back',
+      { ...live, liveStatus: 'draft', publishDecision: takenBackDecision(7, at) },
+    ],
+  ])('refuses %s', (_, item) => {
+    expect(canTakeBack(item as ItemState | null, 'Holiday trash pickup')).toBe(false)
+  })
+
+  it('refuses another title', () => {
+    expect(canTakeBack(live, 'Other')).toBe(false)
+  })
+})
+
+describe('the recorded decision and the link', () => {
+  it('names the agent account and the time', () => {
+    expect(onRequestDecision(7, at)).toBe(
+      `${ON_REQUEST_PREFIX} (agent account 7, 2026-12-02T08:00:00.000Z).`,
+    )
+  })
+
+  it('builds the site path with the slug encoded', () => {
+    expect(itemPath('posts', 'holiday-trash')).toBe('/posts/holiday-trash')
+    expect(itemPath('events', 'a b')).toBe('/events/a%20b')
+  })
+})
