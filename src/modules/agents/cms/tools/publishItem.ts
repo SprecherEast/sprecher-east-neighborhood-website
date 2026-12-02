@@ -71,6 +71,7 @@ async function readItem(req: PayloadRequest, { collection, id }: Input) {
     title: latest.title,
     publishDecision: latest.publishDecision,
     previousDecision: saves?.docs[1]?.version.publishDecision ?? null,
+    historyRead: saves !== null,
   }
   return { state, slug: typeof latest.slug === 'string' ? latest.slug : null }
 }

@@ -46,6 +46,8 @@ export type ItemState = {
    * whose previous version does not end with it.
    */
   previousDecision: unknown
+  /** Whether the item's version history was read; without it, nothing shows a later save. */
+  historyRead: boolean
 }
 
 /** One answer for every refusal, so the reply never says whether an id exists or what it holds. */
@@ -76,12 +78,13 @@ export function canPublish(item: ItemState | null, title: string): boolean {
 
 /**
  * Whether the named item may be taken back: it is live, its newest decision is a publish on
- * request, and that publish is its latest save. Any save since (staff editing it, an autosave,
- * publishing it again) adds a newer version that carries the same record, and it is no longer
- * this tool's to take back.
+ * request, and its version history, which must have been read, shows that publish is its latest
+ * save. Any save since (staff editing it, an autosave, publishing it again) adds a newer version
+ * that carries the same record, and it is no longer this tool's to take back.
  */
 export function canTakeBack(item: ItemState | null, title: string): boolean {
   if (!item || !sameTitle(item.title, title) || item.liveStatus !== 'published') return false
+  if (!item.historyRead) return false
   const decision = lastDecision(item.publishDecision)
   return (
     decision.startsWith(ON_REQUEST_PREFIX) && !endsWithDecision(item.previousDecision, decision)

@@ -19,6 +19,7 @@ const held: ItemState = {
   title: 'Holiday trash pickup',
   publishDecision: null,
   previousDecision: null,
+  historyRead: true,
 }
 const at = new Date('2026-12-02T08:00:00.000Z')
 const before = 'Kept as a draft: the switch is off.'
@@ -70,6 +71,7 @@ describe('canTakeBack', () => {
       { ...live, publishDecision: 'Published by the publish rule: every condition held.' },
     ],
     ['an item not live', { ...live, liveStatus: 'draft' }],
+    ['an item whose version history could not be read', { ...live, historyRead: false }],
     [
       'an item taken back',
       { ...live, liveStatus: 'draft', publishDecision: takenBackDecision(7, at) },

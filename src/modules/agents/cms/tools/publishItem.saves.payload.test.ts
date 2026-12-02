@@ -16,7 +16,8 @@ vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }
  * Publishing on the owner's word (#1659) when other saves land around the tool's own, over real
  * MCP requests to Payload on in-memory SQLite: a staff save right after a publish on request ends
  * the tool's right to take it back, and a step after saving that fails (refreshing the pages)
- * still answers a change that was saved, since the database keeps no transactions.
+ * still answers a change that was saved, since the database keeps no transactions. Without the
+ * item's version history, nothing is taken back.
  */
 
 let h: PublishOnRequestHarness
@@ -65,6 +66,20 @@ describe('a staff save right after a publish on request', () => {
       context: NO_REVALIDATE,
     })
     expect((await call('unpublishItem', item)).text).toContain(NOT_TAKEN_BACK)
+    expect(await h.isPublished('posts', item.id)).toBe(true)
+  })
+})
+
+describe('version history that cannot be read', () => {
+  it('refuses to take an item back, since a later save could not be ruled out', async () => {
+    const item = await heldDraft()
+    await answerOf('publishItem', item)
+    const spy = vi.spyOn(h.payload, 'findVersions').mockRejectedValueOnce(new Error('Read failed.'))
+    try {
+      expect((await call('unpublishItem', item)).text).toContain(NOT_TAKEN_BACK)
+    } finally {
+      spy.mockRestore()
+    }
     expect(await h.isPublished('posts', item.id)).toBe(true)
   })
 })
