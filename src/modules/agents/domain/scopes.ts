@@ -7,9 +7,10 @@
 
 /**
  * The scopes an admin can give a client. `suggest` includes the client's own run log, because both
- * of its tools attach to a run. `publish` (#1502) offers no tool and no collection write of its
- * own: it only lets `submitSuggestion` publish a new item when the publish rule allows it
- * (`domain/publishRule.ts`), so it does nothing without `suggest`.
+ * of its tools attach to a run. `publish` does two things: it lets `submitSuggestion` publish a new
+ * item when the publish rule allows it (#1502, `domain/publishRule.ts`), and to an OAuth client it
+ * offers the two tools that publish an item waiting for review, or take it back, on the owner's
+ * word (#1659, `domain/publishOnRequest.ts`). It offers no collection write.
  */
 export const SCOPES = ['read', 'suggest', 'publish'] as const
 export type Scope = (typeof SCOPES)[number]
@@ -18,8 +19,24 @@ export type Scope = (typeof SCOPES)[number]
 export const SCOPE_LABELS: Record<Scope, string> = {
   read: 'Read published events, posts and categories',
   suggest: 'Suggest drafts and items for us to review, and keep its own run log',
-  publish: 'Publish a new routine event or post directly, when the publish rule allows it',
+  publish: 'Publish what the owner names, and new routine items the publish rule allows',
 }
+
+/**
+ * How a credential signed in: OAuth, where a person signs in and approves the connection, or an
+ * API key, which runs unattended with no one to ask (Local Scout's scheduled runs).
+ */
+export type Credential = 'oauth' | 'key'
+
+/**
+ * The tools that act on the owner's word (#1659). They are offered only to an OAuth credential,
+ * whatever scopes an API key holds, because a key has no person behind each call.
+ */
+export const OAUTH_ONLY_TOOLS: readonly string[] = ['publishItem', 'unpublishItem']
+
+/** Whether a call names a tool this credential is never offered, so it is refused outright. */
+export const callsRefusedTool = (toolNames: readonly string[], credential: Credential): boolean =>
+  credential === 'key' && toolNames.some((name) => OAUTH_ONLY_TOOLS.includes(name))
 
 /** The set a client gets when it asks for none, and the default of a new client's record. */
 export const MINIMAL_SCOPES: readonly Scope[] = ['read']
@@ -40,8 +57,8 @@ const GRANTS: Record<
     collections: { agentRuns: ['find', 'create', 'update'] },
     tools: ['submitSuggestion', 'reportItem'],
   },
-  // Nothing to offer: the publish rule reads this scope inside submitSuggestion
-  publish: { collections: {}, tools: [] },
+  // The publish rule also reads this scope inside submitSuggestion
+  publish: { collections: {}, tools: ['publishItem', 'unpublishItem'] },
 }
 
 const COLLECTIONS = [...new Set(Object.values(GRANTS).flatMap((g) => Object.keys(g.collections)))]
@@ -64,9 +81,13 @@ const ticked = (box: unknown, name: string): boolean =>
 /**
  * What a client may do: every box the ceiling ticks that one of the scopes grants, and nothing
  * else, with each box written out so no leftover setting decides anything. A scope this file does
- * not know grants nothing.
+ * not know grants nothing, and an API key never gets the tools that act on the owner's word.
  */
-export function narrowAccess(ceiling: Record<string, unknown>, scopes: readonly string[]): Access {
+export function narrowAccess(
+  ceiling: Record<string, unknown>,
+  scopes: readonly string[],
+  credential: Credential = 'key',
+): Access {
   const held = SCOPES.filter((scope) => scopes.includes(scope))
   const access: Access = {}
   for (const key of COLLECTIONS) {
@@ -80,7 +101,9 @@ export function narrowAccess(ceiling: Record<string, unknown>, scopes: readonly 
   access[TOOL_ACCESS_KEY] = Object.fromEntries(
     TOOLS.map((tool) => [
       tool,
-      ticked(ceiling[TOOL_ACCESS_KEY], tool) && held.some((s) => GRANTS[s].tools.includes(tool)),
+      ticked(ceiling[TOOL_ACCESS_KEY], tool) &&
+        held.some((s) => GRANTS[s].tools.includes(tool)) &&
+        !callsRefusedTool([tool], credential),
     ]),
   )
   return access

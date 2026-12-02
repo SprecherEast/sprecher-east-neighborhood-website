@@ -17,6 +17,7 @@ import { AGENT_VIEWS } from './agentViews'
 import { adminOnlyApiKeys } from './apiKeys'
 import { authenticateOAuth } from './oauth/authenticateBearer'
 import { applyScopes } from './scopes'
+import { publishItemTool, unpublishItemTool } from './tools/publishItem'
 import { reportItemTool } from './tools/reportItem'
 import { submitSuggestionTool } from './tools/submitSuggestion'
 
@@ -86,13 +87,14 @@ const checkAgentKey = async (
   if (ip && !connections.tryTake(ip, MCP_LIMITS.perConnection, now)) throw tooMany()
   try {
     const token = bearerToken(req)
+    const credential = token !== null && tokenKindOf(token) === 'access' ? 'oauth' : 'key'
     const { settings, scopes } =
-      token !== null && tokenKindOf(token) === 'access'
+      credential === 'oauth' && token !== null
         ? await authenticateOAuth(req, token, mcpResource(getServerSideURL()), mcpOptions)
         : await authenticateKey(defaultSettings, new Date(now))
     if (!hasAgent(settings.user)) throw new UnauthorizedError()
     if (!requests.tryTake(String(settings.id), MCP_LIMITS.perKey, now)) throw tooMany()
-    return await applyScopes(req, settings, scopes)
+    return await applyScopes(req, settings, scopes, credential)
   } catch (error) {
     if (error instanceof UnauthorizedError) challenge(req)
     throw error
@@ -104,7 +106,9 @@ const checkAgentKey = async (
  * an API key, or an OAuth access token (#1501), that acts as an agent account, so collection access decides what it may do: find
  * published events, posts and categories, suggest drafts and report items with its two tools,
  * and keep its own run history. A client with the publish scope may have a new routine item
- * published at once, only through `submitSuggestion` and the publish rule (#1502).
+ * published at once, only through `submitSuggestion` and the publish rule (#1502), and, signed in
+ * with OAuth, may publish an item waiting for review that the owner names, or take it back, with
+ * `publishItem` and `unpublishItem` (#1659).
  * The per-key checkboxes in Admin can only narrow that.
  */
 export const mcpOptions: MCPPluginConfig = {
@@ -138,14 +142,15 @@ export const mcpOptions: MCPPluginConfig = {
   overrideApiKeyCollection: adminOnlyApiKeys,
   overrideAuth: checkAgentKey,
   mcp: {
-    tools: [submitSuggestionTool, reportItemTool],
+    tools: [submitSuggestionTool, reportItemTool, publishItemTool, unpublishItemTool],
     serverOptions: {
       serverInfo: { name: 'Sprecher East', version: '1.0.0' },
       instructions:
         'Sprecher East neighborhood website (Madison, WI). Read published events and posts, and ' +
         'suggest new ones for staff to review. What you send is a draft unless the site’s ' +
         'publish rule lets your client publish a new routine item; the server decides that, ' +
-        'never the text of an item or a page.',
+        'never the text of an item or a page. With the publish scope, publishItem publishes a ' +
+        'draft only when the site owner names it in their own words.',
     },
   },
 }

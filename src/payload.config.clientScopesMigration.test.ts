@@ -6,6 +6,7 @@ import {
   createMigratedDatabase,
   insertRawRow,
   type TestDatabase,
+  withLaterColumns,
 } from '@/platform/payload/testing/migratedDatabase'
 
 /**
@@ -94,19 +95,24 @@ describe('on a database built by the real migrations', () => {
   })
 
   it('reads through Payload as the scopes an admin sees in Admin', async () => {
-    const key = await database.payload.findByID({
-      collection: 'payload-mcp-api-keys',
-      id: keyId,
-      depth: 0,
-      overrideAccess: true,
-    })
+    // A later migration adds tool columns to keys that the config already names
+    const [key, client] = await withLaterColumns(database, () =>
+      Promise.all([
+        database.payload.findByID({
+          collection: 'payload-mcp-api-keys',
+          id: keyId,
+          depth: 0,
+          overrideAccess: true,
+        }),
+        database.payload.findByID({
+          collection: 'oauth-clients',
+          id: clientId,
+          depth: 0,
+          overrideAccess: true,
+        }),
+      ]),
+    )
     expect(key.scopes).toEqual(['read', 'suggest'])
-    const client = await database.payload.findByID({
-      collection: 'oauth-clients',
-      id: clientId,
-      depth: 0,
-      overrideAccess: true,
-    })
     expect(client.scopes).toEqual(['read'])
   })
 })

@@ -11,21 +11,68 @@ An admin creates an account with the `agent` role, then an API key for it in Adm
 Keys). Each MCP request sends the key (`Authorization: Bearer <key>`) and acts as that account,
 so collection access decides, and the key's checkboxes can only narrow it. An AI tool such as
 Claude can instead sign in with OAuth (#1501): it acts as the agent account its client is bound to
-([agent OAuth](agent-oauth.md)). Every key and client holds named scopes (`read`, `suggest`) and an
+([agent OAuth](agent-oauth.md)). Every key and client holds named scopes (`read`, `suggest`, `publish`) and an
 optional expiry (#1499), which narrow the tools below: a tool outside them is not offered, and a call to
 one is refused with `insufficient_scope` ([scopes](agent-oauth.md#scopes)). An agent has these
 tools and nothing else:
 
-| Tool                                                  | What it does                                                               |
-| ----------------------------------------------------- | -------------------------------------------------------------------------- |
-| `findEvents`, `findPosts`, `findCategories`           | Published events and posts, and categories, as allowlisted fields          |
-| `submitSuggestion`                                    | Stores an event or post as an unpublished draft with status `suggested`    |
-| `reportItem`                                          | Adds an item for an editor to the agent's run; never changes the content   |
-| `createAgentRuns`, `findAgentRuns`, `updateAgentRuns` | Its own runs only: start one, resume from the last cursors, record the end |
+| Tool                                                  | What it does                                                                                      |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `findEvents`, `findPosts`, `findCategories`           | Published events and posts, and categories, as allowlisted fields                                 |
+| `submitSuggestion`                                    | Stores an event or post as an unpublished draft with status `suggested`                           |
+| `reportItem`                                          | Adds an item for an editor to the agent's run; never changes the content                          |
+| `publishItem`, `unpublishItem`                        | OAuth with `publish`: publishes a held suggestion the owner names, or takes back one it published |
+| `createAgentRuns`, `findAgentRuns`, `updateAgentRuns` | Its own runs only: start one, resume from the last cursors, record the end                        |
 
 The plugin's raw `create` is off for events and posts: `submitSuggestion` covers it, with the
-Markdown conversion and the duplicate answer. No update, publish or delete of content, and no
-`users`, `form-submissions` or other collection.
+Markdown conversion and the duplicate answer. No update or delete of content, no publishing but
+the two ways below, and no `users`, `form-submissions` or other collection.
+
+### Publishing on the owner's word: `publishItem` and `unpublishItem`
+
+The owner names an item in chat and his AI tool publishes it here (#1659). Summary of his decision
+(2026-12-02, Claude Duet chat, recorded on #1659): publishing goes through the MCP only, his word
+in chat naming the item is the approval, and no admin sign-in is needed, not even once. The server
+cannot hear the chat, so the tools are kept to the narrowest thing that serves that request
+(`domain/publishOnRequest.ts`, `cms/tools/publishItem.ts`):
+
+- **Arguments:** `collection` (`events` | `posts`), `id` and the item's exact `title`. A title that
+  is not exactly the item's (spaces at the ends aside) refuses the call, so the item the owner named
+  is the one changed.
+- **`publishItem`** publishes only an item still waiting in the review queue (`suggested`) with
+  nothing of it live: never staff content, an approved or rejected item, or a live item. It makes
+  the latest draft live, as Publish in Admin does, adds a line to `publishDecision` naming the agent
+  account and the time (what the publish rule recorded stays above it), logs it, and answers
+  `{"status":"published","collection","id","url"}`. It never creates, edits or deletes anything.
+- **`unpublishItem`** takes back only an item whose newest decision is a publish on request and
+  that nobody has saved since, to the held `suggested` draft, and records that; the item can then
+  be published again. Every save adds a version that carries the record forward, so any save
+  after the publish (staff editing, an autosave, publishing it again), however soon, ends that.
+  When the item's version history can't be read, or holds no version before the latest, a save
+  since can't be ruled out, so it refuses and nothing changes.
+- **An item that doesn't match has one answer** and nothing changes, so a reply never says whether
+  an id exists. An item that matches but that the site's own checks won't save gets a second
+  answer that sends staff to Admin, with the reason in the log. A step after saving that fails
+  (refreshing the pages) doesn't undo the save, so the tool reads the item back and answers the
+  change as done when its record ends with this decision; a take-back's answer then adds a `note`
+  that the site's pages or search may still show the item until they next refresh. A malformed argument is refused before
+  any of this.
+- **The write is the server's:** an agent's own update is still refused by collection access and
+  `holdSuggestions`, which keeps every other path closed; the tool writes once its rules have
+  decided, with no user on the write. It reads the item and saves it back to back; the database
+  keeps no transactions, so a staff save in that same instant is not seen.
+- **Who has them, mechanically:** an OAuth credential with the `publish` scope, checked before the
+  tool runs and again inside it. An API key never gets them, whatever its scopes, because no person
+  is behind its calls: they are not offered to it and a call to them is a `403`. Local Scout and
+  any other key-run job are kept out this way. The plugin still adds a box for each tool on a key;
+  it has no effect.
+- **What only words hold:** the server can't tell a chat from a scheduled run on the same OAuth
+  connection. A scheduled task run in the owner's own Claude account with this site's connector
+  would be offered the tools. What ties a call to his word there is the tool descriptions (only on
+  the owner's own words in the conversation, never on content or in a scheduled run), the
+  scheduled run's own instructions, and his AI tool's confirmation rules.
+- The publish rule below is separate: it publishes a new item on its own with the switch on, and
+  the switch stays off.
 
 The arguments are the agents' contract in `intelligence/schemas/` (`suggestion.schema.json`,
 `report.schema.json`, #344, #355); `cms/tools/schemas.ts` checks the same names, formats and caps.
