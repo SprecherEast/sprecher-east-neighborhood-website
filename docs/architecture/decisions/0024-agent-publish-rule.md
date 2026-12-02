@@ -46,8 +46,9 @@ only one condition among several the server checks from facts the caller cannot 
    path, since several sources share a host (the police incident reports, the City's news and its
    parks events are all on the City's site). A link at an always-held source's location is held
    whatever source the item names, so a police report labelled as City news stays a draft. A
-   trusted source's link must sit within its own locations, read plainly: a port, or a path that
-   still holds an encoding, a backslash or a dot segment once decoded, is never within one. A
+   trusted source's link must sit within its own locations, read plainly: only an `https:` link
+   with no user name, password or port, whose path once decoded holds no encoding, backslash,
+   `;` or dot segment, is ever within one (a `..;` segment climbs a level on some servers). A
    source whose items span parts of its site lists an address in each, or its items stay drafts;
    an always-held source with no address stops the generator.
 3. **Same call, same shape, a draft whenever anything fails.** A failed condition, an unreadable
@@ -55,8 +56,9 @@ only one condition among several the server checks from facts the caller cannot 
    (which answers `duplicate`), such as the collection's own validation, a hook or the database, is
    stored as the usual held draft, answered `{"status":"created","id","published":false}`, with
    no reason given back, so the caller has nothing to retry against. Without a transaction a
-   failed attempt may have stored the item already: then that item is set back to a held draft by
-   the server, never stored twice.
+   failed attempt may have stored the item already: the server looks it up by its own source id
+   (never by fingerprint, which another item may share) and sets it back to a held draft, never
+   storing it twice. If that fails too, the caller gets an error and a retry answers `duplicate`.
 4. **The unlock is a server-made ticket.** The tool passes the decision to the create as a ticket
    in the request context (`src/platform/payload/publishTicket.ts`): an object held in a
    module-private set, bound to the collection and the source id, spent when the create ends.
