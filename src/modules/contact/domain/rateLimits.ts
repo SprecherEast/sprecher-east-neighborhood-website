@@ -22,10 +22,9 @@ export const RATE_LIMITS = {
   trackedConnections: 2000,
   /**
    * Form emails to one address (the confirmation request or the thank-you) per address window,
-   * however often the form is sent with it, so a form can't be used to flood someone (#1663). The
-   * same count and window as the confirmation link's own per-address limit (#183), and below the
-   * five verification emails per user an hour that Amazon Cognito allows. Above it, the email is
-   * skipped, the submission is still stored and the visitor sees the same answer.
+   * however often the form is sent with it, so a form can't be used to flood someone. Above it,
+   * the email is skipped, the submission is still stored and the visitor sees the same answer.
+   * Why this count and window, with sources: #1663.
    */
   emailsPerAddress: 3,
   addressWindowMs: DAY,

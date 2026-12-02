@@ -1,6 +1,6 @@
 import { APIError, type CollectionBeforeChangeHook, type PayloadRequest } from 'payload'
 
-import { parseClientIp, SlidingWindowCounter } from '@/platform/lib'
+import { parseClientIp, parseEmailAddress, SlidingWindowCounter } from '@/platform/lib'
 import { sha256Hex } from '@/platform/lib/sha256'
 import { hasAdminOrEditor } from '@/platform/payload/roles'
 
@@ -61,18 +61,33 @@ export const capFormEmails = <T>(emails: T[], logger: { warn: (msg: string) => v
 }
 
 /**
+ * The per-address count's key: the address as the site stores it, without a `+tag` in its local
+ * part, so the aliases of one inbox share a count (dropping a tag only merges counts, so it never
+ * lets more mail through), then hashed, so the address itself is never kept.
+ * #1667 moves this key into the shared platform layer and applies it to the confirmation-link
+ * limit.
+ */
+const addressKey = (address: string): string => {
+  const base = parseEmailAddress(address) ?? address
+  const at = base.lastIndexOf('@')
+  if (at < 0) return sha256Hex(base)
+  const local = base.slice(0, at).split('+')[0] ?? ''
+  return sha256Hex(`${local}${base.slice(at)}`)
+}
+
+/**
  * Counts one form email (the confirmation request or the thank-you) to `address` and answers
  * true, or answers false when the address already had its share in the window (#1663). The
- * caller then skips only that email: the submission is kept and the visitor's answer is the same.
- * Keeps a SHA-256 of the trimmed, lower-cased address, never the address, and logs one line per
- * address and window, without it.
+ * caller then skips only that email, which still goes to the address as typed when allowed: the
+ * submission is kept and the visitor's answer is the same. Logs one line per address and window,
+ * without the address.
  */
 export const takeEmailToAddress = (
   address: string,
   req: Pick<PayloadRequest, 'payload'>,
 ): boolean => {
   const now = Date.now()
-  const key = sha256Hex(address.trim().toLowerCase())
+  const key = addressKey(address)
   if (emailsToAddress.tryTake(key, RATE_LIMITS.emailsPerAddress, now)) return true
   if (addressLimitLogged.tryTake(key, 1, now)) {
     req.payload.logger.warn(

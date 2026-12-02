@@ -88,4 +88,20 @@ describe('acknowledgeConfirmedSender (#274)', () => {
     } as unknown as AfterArgs)
     expect(sent.at(-1)).toMatchObject({ to: 'ben@example.com' })
   })
+
+  it('thanks an alias at the address as typed, counting it with its inbox (#1663)', async () => {
+    const hook = await load()
+    const { sent, req } = fakeSubmissions()
+    const send = (senderEmail: string, id: number) =>
+      hook({
+        data: { senderEmail, emailConfirmed: true },
+        doc: { id },
+        operation: 'create',
+        req,
+      } as unknown as AfterArgs)
+    await send('ana+news@example.com', 1)
+    expect(sent[0]).toMatchObject({ to: 'ana+news@example.com' })
+    for (let id = 2; id <= RATE_LIMITS.emailsPerAddress + 1; id++) await send('ana@example.com', id)
+    expect(sent).toHaveLength(RATE_LIMITS.emailsPerAddress)
+  })
 })

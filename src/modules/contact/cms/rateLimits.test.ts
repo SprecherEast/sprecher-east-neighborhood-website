@@ -183,6 +183,21 @@ describe('takeEmailToAddress (#1663)', () => {
     expect(warn).toHaveBeenCalledTimes(2)
   })
 
+  it('counts the plus-addressed aliases of one inbox together', async () => {
+    const guards = await loadGuards()
+    expect(take(guards, 'name+1@example.com', 1)).toBe(1)
+    expect(take(guards, 'Name+2@Example.com', 1)).toBe(1)
+    expect(take(guards, 'name@example.com', emailsPerAddress)).toBe(emailsPerAddress - 2)
+    expect(take(guards, 'name+3@example.com', 1)).toBe(0)
+  })
+
+  it('leaves a plus in the domain part alone', async () => {
+    const guards = await loadGuards()
+    take(guards, 'ana@ex+ample.com', emailsPerAddress)
+    expect(take(guards, 'ana@example.com', 1)).toBe(1)
+    expect(take(guards, 'ana@ex+ample.com', 1)).toBe(0)
+  })
+
   it('keeps only a hash of the trimmed, lower-cased address', async () => {
     const guards = await loadGuards()
     // The fresh copy of the counter class the reloaded limits use
@@ -199,9 +214,14 @@ describe('takeEmailToAddress (#1663)', () => {
       })
     }
     take(guards, ' Ana@Example.com ', emailsPerAddress + 1)
+    take(guards, 'ana+news@example.com', 1)
+    take(guards, 'ben@ex+ample.com', 1)
     vi.restoreAllMocks()
     expect(keys.length).toBeGreaterThan(0)
-    expect(new Set(keys)).toEqual(new Set([sha256Hex('ana@example.com')]))
+    // An address with no tag is hashed as stored; a tag is dropped; a plus in the domain stays
+    expect(new Set(keys)).toEqual(
+      new Set([sha256Hex('ana@example.com'), sha256Hex('ben@ex+ample.com')]),
+    )
   })
 })
 
