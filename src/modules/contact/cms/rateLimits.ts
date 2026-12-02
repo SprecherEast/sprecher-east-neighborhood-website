@@ -1,6 +1,7 @@
-import { APIError, type CollectionBeforeChangeHook } from 'payload'
+import { APIError, type CollectionBeforeChangeHook, type PayloadRequest } from 'payload'
 
-import { parseClientIp, SlidingWindowCounter } from '@/platform/lib'
+import { parseClientIp, parseEmailAddress, SlidingWindowCounter } from '@/platform/lib'
+import { sha256Hex } from '@/platform/lib/sha256'
 import { hasAdminOrEditor } from '@/platform/payload/roles'
 
 import { RATE_LIMITS } from '../domain/rateLimits'
@@ -10,6 +11,15 @@ const submissions = new SlidingWindowCounter(RATE_LIMITS.windowMs, RATE_LIMITS.t
 const formEmails = new SlidingWindowCounter(RATE_LIMITS.windowMs)
 const SITE_WIDE = 'site'
 let capLoggedAt = 0
+// Keyed by a hash of the address, never the address itself
+const emailsToAddress = new SlidingWindowCounter(
+  RATE_LIMITS.addressWindowMs,
+  RATE_LIMITS.trackedAddresses,
+)
+const addressLimitLogged = new SlidingWindowCounter(
+  RATE_LIMITS.addressWindowMs,
+  RATE_LIMITS.trackedAddresses,
+)
 
 /**
  * A hook that gives anonymous visitors a few submissions per hour per connection (client IP),
@@ -48,4 +58,41 @@ export const capFormEmails = <T>(emails: T[], logger: { warn: (msg: string) => v
   const allowed = emails.slice(0, room)
   formEmails.record(SITE_WIDE, now, allowed.length)
   return allowed
+}
+
+/**
+ * The per-address count's key: the address as the site stores it, without a `+tag` in its local
+ * part, so the aliases of one inbox share a count (dropping a tag only merges counts, so it never
+ * lets more mail through), then hashed, so the address itself is never kept.
+ * #1667 moves this key into the shared platform layer and applies it to the confirmation-link
+ * limit.
+ */
+const addressKey = (address: string): string => {
+  const base = parseEmailAddress(address) ?? address
+  const at = base.lastIndexOf('@')
+  if (at < 0) return sha256Hex(base)
+  const local = base.slice(0, at).split('+')[0] ?? ''
+  return sha256Hex(`${local}${base.slice(at)}`)
+}
+
+/**
+ * Counts one form email (the confirmation request or the thank-you) to `address` and answers
+ * true, or answers false when the address already had its share in the window (#1663). The
+ * caller then skips only that email, which still goes to the address as typed when allowed: the
+ * submission is kept and the visitor's answer is the same. Logs one line per address and window,
+ * without the address.
+ */
+export const takeEmailToAddress = (
+  address: string,
+  req: Pick<PayloadRequest, 'payload'>,
+): boolean => {
+  const now = Date.now()
+  const key = addressKey(address)
+  if (emailsToAddress.tryTake(key, RATE_LIMITS.emailsPerAddress, now)) return true
+  if (addressLimitLogged.tryTake(key, 1, now)) {
+    req.payload.logger.warn(
+      'Form emails to one address hit its limit; the email was skipped and the submission is still stored',
+    )
+  }
+  return false
 }

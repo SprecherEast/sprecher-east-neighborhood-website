@@ -5,6 +5,7 @@ import { isAdminFieldAccess, serverOnlyFieldAccess } from '@/platform/payload/ro
 
 import { FORM_SUBMISSIONS, findSenderEmail, type SubmittedRow } from '../domain/senderEmail'
 import { holdEmails, releaseHeldEmails, takeHeldEmails } from './heldEmails'
+import { takeEmailToAddress } from './rateLimits'
 
 /**
  * Set by the server only, from the submission and the email confirmation (#183). Only admins
@@ -83,7 +84,9 @@ export const recordSenderEmail =
  * A hook that asks the sender of a new submission to confirm their address, unless it already
  * is. Runs after the form builder's email step, which left the message's emails in the context
  * instead of sending them: it stores them on the submission first, for the confirmation to send
- * (#287). Never throws, so the submission is kept.
+ * (#287). The request counts toward the per-address limit (#1663): past it only the request is
+ * skipped, the emails are still held, and an earlier link releases them. Never throws, so the
+ * submission is kept.
  * Reads `data` (what `recordSenderEmail` set), not `doc`: a visitor's `doc` has been read with
  * their access, which hides both fields.
  */
@@ -99,7 +102,9 @@ export const requestSenderConfirmation =
           ),
         )
       }
-      await confirmer.request(data.senderEmail, req)
+      if (takeEmailToAddress(data.senderEmail, req)) {
+        await confirmer.request(data.senderEmail, req)
+      }
     }
     return doc
   }
