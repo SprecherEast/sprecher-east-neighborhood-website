@@ -1,7 +1,11 @@
-import { APIError } from 'payload'
+import { APIError, type CollectionAfterChangeHook } from 'payload'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { User } from '@/payload-types'
+import { sha256Hex } from '@/platform/lib/sha256'
+
+import { RATE_LIMITS } from '../domain/rateLimits'
+import { fakeSubmissions } from '../testing/fakeSubmissions'
 
 /** The limits keep per-process counters, so every test loads a fresh copy. */
 async function loadGuards() {
@@ -110,5 +114,153 @@ describe('capFormEmails', () => {
       { warn },
     )
     expect(guards.capFormEmails(['owner', 'copy'], { warn })).toEqual(['owner'])
+  })
+})
+
+describe('takeEmailToAddress (#1663)', () => {
+  const { emailsPerAddress, addressWindowMs } = RATE_LIMITS
+
+  /** Asks for `times` emails to `address`, and answers how many were allowed. */
+  const take = (guards: Guards, address: string, times: number, warn = vi.fn()) => {
+    const req = { payload: { logger: { warn } } } as unknown as Parameters<
+      Guards['takeEmailToAddress']
+    >[1]
+    let allowed = 0
+    for (let i = 0; i < times; i++) if (guards.takeEmailToAddress(address, req)) allowed++
+    return allowed
+  }
+
+  it('lets the allowed number of emails go to one address in the window, then skips the rest', async () => {
+    const guards = await loadGuards()
+    expect(take(guards, 'ana@example.com', emailsPerAddress + 5)).toBe(emailsPerAddress)
+  })
+
+  it('counts the same address however it is typed', async () => {
+    const guards = await loadGuards()
+    take(guards, 'ana@example.com', emailsPerAddress)
+    expect(take(guards, '  Ana@Example.COM ', 1)).toBe(0)
+  })
+
+  it('counts each address separately', async () => {
+    const guards = await loadGuards()
+    take(guards, 'ana@example.com', emailsPerAddress)
+    expect(take(guards, 'ben@example.com', 1)).toBe(1)
+  })
+
+  it('still skips just before the window ends, and allows again once it has', async () => {
+    const guards = await loadGuards()
+    const start = Date.now()
+    take(guards, 'ana@example.com', emailsPerAddress)
+    vi.setSystemTime(start + addressWindowMs - 1)
+    expect(take(guards, 'ana@example.com', 1)).toBe(0)
+    vi.setSystemTime(start + addressWindowMs)
+    expect(take(guards, 'ana@example.com', emailsPerAddress + 1)).toBe(emailsPerAddress)
+  })
+
+  it('slides: an email frees its place one window after it was sent', async () => {
+    const guards = await loadGuards()
+    const start = Date.now()
+    take(guards, 'ana@example.com', 1)
+    vi.setSystemTime(start + addressWindowMs / 2)
+    take(guards, 'ana@example.com', emailsPerAddress - 1)
+    vi.setSystemTime(start + addressWindowMs)
+    expect(take(guards, 'ana@example.com', 2)).toBe(1)
+  })
+
+  it('logs one line per address and window, without the address', async () => {
+    const guards = await loadGuards()
+    const warn = vi.fn()
+    const start = Date.now()
+    take(guards, 'ana@example.com', emailsPerAddress + 5, warn)
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      'Form emails to one address hit its limit; the email was skipped and the submission is still stored',
+    )
+    vi.setSystemTime(start + addressWindowMs - 1)
+    take(guards, 'ana@example.com', 1, warn)
+    expect(warn).toHaveBeenCalledOnce()
+    vi.setSystemTime(start + addressWindowMs)
+    take(guards, 'ana@example.com', emailsPerAddress + 1, warn)
+    expect(warn).toHaveBeenCalledTimes(2)
+  })
+
+  it('keeps only a hash of the trimmed, lower-cased address', async () => {
+    const guards = await loadGuards()
+    // The fresh copy of the counter class the reloaded limits use
+    const { SlidingWindowCounter } = await import('@/platform/lib')
+    const keys: string[] = []
+    for (const method of ['room', 'record', 'tryTake'] as const) {
+      const original = SlidingWindowCounter.prototype[method] as (...a: unknown[]) => unknown
+      vi.spyOn(SlidingWindowCounter.prototype, method).mockImplementation(function (
+        this: unknown,
+        ...args: unknown[]
+      ) {
+        keys.push(String(args[0]))
+        return original.apply(this, args)
+      })
+    }
+    take(guards, ' Ana@Example.com ', emailsPerAddress + 1)
+    vi.restoreAllMocks()
+    expect(keys.length).toBeGreaterThan(0)
+    expect(new Set(keys)).toEqual(new Set([sha256Hex('ana@example.com')]))
+  })
+})
+
+describe('the per-address limit in the hooks that email the sender (#1663)', () => {
+  type AfterArgs = Parameters<CollectionAfterChangeHook>[0]
+  const heldEmail = { to: 'info@example.org', subject: 'Website message', html: '<p>Hi</p>' }
+
+  /** Fresh copies of both hooks, sharing one fresh count, and a confirmer that records requests. */
+  async function loadHooks() {
+    vi.resetModules()
+    vi.stubEnv('NEXT_PUBLIC_SERVER_URL', 'https://sprechereast.com')
+    const confirmer = { isConfirmed: vi.fn(async () => false), request: vi.fn(async () => {}) }
+    const { requestSenderConfirmation } = await import('./senderEmail')
+    const { acknowledgeConfirmedSender } = await import('./acknowledgeSender')
+    return {
+      confirmer,
+      requestConfirmation: requestSenderConfirmation(confirmer),
+      acknowledgeConfirmedSender,
+    }
+  }
+
+  it('asks one address at most the allowed number of times, and still holds every message’s emails', async () => {
+    const { confirmer, requestConfirmation } = await loadHooks()
+    const total = RATE_LIMITS.emailsPerAddress + 2
+    const { docs, payload, req } = fakeSubmissions(
+      Array.from({ length: total }, (_, i) => ({ id: i + 1, heldEmails: null })),
+    )
+    const answers: Array<[unknown, unknown]> = []
+    for (const doc of docs) {
+      req.context.heldFormEmails = [heldEmail]
+      const data = { senderEmail: 'ana@example.com', emailConfirmed: false }
+      answers.push([
+        await requestConfirmation({ data, doc, operation: 'create', req } as unknown as AfterArgs),
+        doc,
+      ])
+    }
+    expect(confirmer.request).toHaveBeenCalledTimes(RATE_LIMITS.emailsPerAddress)
+    // Same answer and same stored message whether or not the email was skipped
+    for (const [answer, doc] of answers) expect(answer).toBe(doc)
+    expect(docs.map((doc) => doc.heldEmails)).toEqual(Array(total).fill([heldEmail]))
+    expect(payload.logger.warn).toHaveBeenCalledOnce()
+    expect(JSON.stringify(payload.logger.warn.mock.calls)).not.toContain('ana@example.com')
+  })
+
+  it('counts the confirmation request and the thank-you together', async () => {
+    const { confirmer, requestConfirmation, acknowledgeConfirmedSender } = await loadHooks()
+    const { sent, req } = fakeSubmissions()
+    const send = (hook: CollectionAfterChangeHook, id: number, emailConfirmed: boolean) =>
+      hook({
+        data: { senderEmail: 'ana@example.com', emailConfirmed },
+        doc: { id },
+        operation: 'create',
+        req,
+      } as unknown as AfterArgs)
+    for (let id = 1; id < RATE_LIMITS.emailsPerAddress; id++)
+      await send(requestConfirmation, id, false)
+    await send(acknowledgeConfirmedSender, 10, true)
+    await send(acknowledgeConfirmedSender, 11, true)
+    expect(confirmer.request.mock.calls.length + sent.length).toBe(RATE_LIMITS.emailsPerAddress)
+    expect(sent).toHaveLength(1)
   })
 })

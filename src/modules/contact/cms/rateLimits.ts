@@ -1,6 +1,7 @@
-import { APIError, type CollectionBeforeChangeHook } from 'payload'
+import { APIError, type CollectionBeforeChangeHook, type PayloadRequest } from 'payload'
 
 import { parseClientIp, SlidingWindowCounter } from '@/platform/lib'
+import { sha256Hex } from '@/platform/lib/sha256'
 import { hasAdminOrEditor } from '@/platform/payload/roles'
 
 import { RATE_LIMITS } from '../domain/rateLimits'
@@ -10,6 +11,15 @@ const submissions = new SlidingWindowCounter(RATE_LIMITS.windowMs, RATE_LIMITS.t
 const formEmails = new SlidingWindowCounter(RATE_LIMITS.windowMs)
 const SITE_WIDE = 'site'
 let capLoggedAt = 0
+// Keyed by a hash of the address, never the address itself
+const emailsToAddress = new SlidingWindowCounter(
+  RATE_LIMITS.addressWindowMs,
+  RATE_LIMITS.trackedAddresses,
+)
+const addressLimitLogged = new SlidingWindowCounter(
+  RATE_LIMITS.addressWindowMs,
+  RATE_LIMITS.trackedAddresses,
+)
 
 /**
  * A hook that gives anonymous visitors a few submissions per hour per connection (client IP),
@@ -48,4 +58,26 @@ export const capFormEmails = <T>(emails: T[], logger: { warn: (msg: string) => v
   const allowed = emails.slice(0, room)
   formEmails.record(SITE_WIDE, now, allowed.length)
   return allowed
+}
+
+/**
+ * Counts one form email (the confirmation request or the thank-you) to `address` and answers
+ * true, or answers false when the address already had its share in the window (#1663). The
+ * caller then skips only that email: the submission is kept and the visitor's answer is the same.
+ * Keeps a SHA-256 of the trimmed, lower-cased address, never the address, and logs one line per
+ * address and window, without it.
+ */
+export const takeEmailToAddress = (
+  address: string,
+  req: Pick<PayloadRequest, 'payload'>,
+): boolean => {
+  const now = Date.now()
+  const key = sha256Hex(address.trim().toLowerCase())
+  if (emailsToAddress.tryTake(key, RATE_LIMITS.emailsPerAddress, now)) return true
+  if (addressLimitLogged.tryTake(key, 1, now)) {
+    req.payload.logger.warn(
+      'Form emails to one address hit its limit; the email was skipped and the submission is still stored',
+    )
+  }
+  return false
 }

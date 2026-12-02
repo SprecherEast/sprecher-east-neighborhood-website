@@ -1,6 +1,7 @@
 import type { CollectionAfterChangeHook } from 'payload'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { RATE_LIMITS } from '../domain/rateLimits'
 import { fakeSubmissions } from '../testing/fakeSubmissions'
 
 type AfterArgs = Parameters<CollectionAfterChangeHook>[0]
@@ -59,5 +60,32 @@ describe('acknowledgeConfirmedSender (#274)', () => {
     expect(payload.logger.error).toHaveBeenCalledWith(
       'Acknowledgment of form submission 7 could not be sent (Error)',
     )
+  })
+
+  it('thanks one address at most the per-address number of times, answering the same past it (#1663)', async () => {
+    const hook = await load()
+    const { sent, payload, req } = fakeSubmissions()
+    const answers: Array<[unknown, { id: number }]> = []
+    for (let id = 1; id <= RATE_LIMITS.emailsPerAddress + 2; id++) {
+      const doc = { id }
+      const data = { senderEmail: 'ana@example.com', emailConfirmed: true }
+      answers.push([
+        await hook({ data, doc, operation: 'create', req } as unknown as AfterArgs),
+        doc,
+      ])
+    }
+    expect(sent).toHaveLength(RATE_LIMITS.emailsPerAddress)
+    for (const [answer, doc] of answers) expect(answer).toBe(doc)
+    expect(payload.logger.warn).toHaveBeenCalledOnce()
+    expect(JSON.stringify(payload.logger.warn.mock.calls)).not.toContain('ana@example.com')
+
+    // Another neighbor is not affected
+    await hook({
+      data: { senderEmail: 'ben@example.com', emailConfirmed: true },
+      doc: { id: 99 },
+      operation: 'create',
+      req,
+    } as unknown as AfterArgs)
+    expect(sent.at(-1)).toMatchObject({ to: 'ben@example.com' })
   })
 })
