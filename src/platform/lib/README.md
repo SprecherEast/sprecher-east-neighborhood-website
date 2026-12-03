@@ -24,6 +24,7 @@ The pure, framework-free helpers every module and the UI kit use (`src/platform/
 - **`isFromAnotherSite`** says a request began on another site (`Sec-Fetch-Site: cross-site`); the OAuth approval (`getViewer`) and the start of Connect Google ignore the session on such a request, whatever Payload's own check accepts (`fetchMetadata.ts`, #1597; `fetchMetadata.test.ts`).
 - **`SlidingWindowCounter`** counts requests in memory, which is one process, and forgets its least recently used key past `maxKeys`; the key is the first `x-forwarded-for` entry, else `x-real-ip` (`slidingWindow.ts`, `clientIp.ts`, #118).
 - **`relationId`** is the id of a relationship value, whether Payload gave the populated document or only its id, and `null` when there is none (`relationId.ts`, #1501; the older inline copies in other modules are tracked for switching over).
+- **`lexicalNodes.ts`** builds Lexical nodes as the editor stores them (paragraph, text, heading, link, block, root): one copy for the seed, the agents' picture rules and the in-memory test helper (#1671).
 - **`humanCheck.ts`** is the shape of the robot check that sign-up and the contact form share (decision 0003); the verifier is in [services](../service/README.md).
 - **Banners** remember a visitor's closed ones in the browser only, with no personal data, and expire by moment, not calendar day (`dismissedBanners.ts`, `bannerExpiry.ts`, #814).
 
