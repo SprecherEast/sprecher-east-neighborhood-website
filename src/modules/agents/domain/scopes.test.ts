@@ -27,6 +27,7 @@ const CEILING = {
     reportItem: true,
     publishItem: true,
     unpublishItem: true,
+    setPictures: true,
   },
 }
 const NO_TOOLS = {
@@ -34,6 +35,7 @@ const NO_TOOLS = {
   reportItem: false,
   publishItem: false,
   unpublishItem: false,
+  setPictures: false,
 }
 const NOW = new Date('2026-11-27T12:00:00Z')
 
@@ -75,12 +77,13 @@ describe('narrowAccess', () => {
     expect(access['payload-mcp-tool']).toEqual({ ...NO_TOOLS, reportItem: true })
   })
 
-  it('publish offers an OAuth client its two tools on the owner’s word and no collection box (#1502, #1659)', () => {
+  it('publish offers an OAuth client its tools on the owner’s word and no collection box (#1502, #1659, #1671)', () => {
     const access = narrowAccess(CEILING, ['publish'], 'oauth')
     expect(access['payload-mcp-tool']).toEqual({
       ...NO_TOOLS,
       publishItem: true,
       unpublishItem: true,
+      setPictures: true,
     })
     const { 'payload-mcp-tool': _tools, ...collections } = access
     expect(Object.values(collections).flatMap((value) => Object.values(value))).not.toContain(true)
@@ -90,6 +93,7 @@ describe('narrowAccess', () => {
     expect(narrowAccess(CEILING, [...SCOPES], 'key')['payload-mcp-tool']).toMatchObject({
       publishItem: false,
       unpublishItem: false,
+      setPictures: false,
       submitSuggestion: true,
     })
     expect(narrowAccess(CEILING, [...SCOPES])['payload-mcp-tool']).toMatchObject({
@@ -100,6 +104,7 @@ describe('narrowAccess', () => {
   it('refuses an API key’s call to them outright, and nothing else (#1659)', () => {
     expect(callsRefusedTool(['publishItem'], 'key')).toBe(true)
     expect(callsRefusedTool(['findPosts', 'unpublishItem'], 'key')).toBe(true)
+    expect(callsRefusedTool(['setPictures'], 'key')).toBe(true)
     expect(callsRefusedTool(['submitSuggestion'], 'key')).toBe(false)
     expect(callsRefusedTool(['publishItem'], 'oauth')).toBe(false)
   })

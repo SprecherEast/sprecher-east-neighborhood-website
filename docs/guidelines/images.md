@@ -11,6 +11,13 @@ voice, confirmed in text, recorded on #1000): plain scenes were not enough. An i
 informative and engaging before anyone opens the item, so rules 5 to 9 add facts, real detail and a
 text panel to the checks above.
 
+**Where an agent's pictures come from.** Summary of the owner's decision (2026-12-02, Claude Duet
+chat, recorded on #1671), which replaces "media upload not yet" from November (#552, #1488): an
+agent never uploads a picture or fetches one from a link. It picks from the approved library in
+`src/modules/agents/pictures/`, and a picture joins that library only through a reviewed pull
+request, so it passes the checks below before any agent can use it
+([agent access](../architecture/agent-access.md#pictures-on-the-owners-word-setpictures)).
+
 1. **Keep clear what the layout draws over the image.** Find the component that overlays it (a date
    badge, a title, a gradient) and leave that area empty; put text where the overlay isn't. Read the
    component for the position, don't assume. Only the event card overlays a date badge, in the

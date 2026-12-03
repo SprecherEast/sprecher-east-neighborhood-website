@@ -31,7 +31,7 @@ import { toToolAnswer } from './runs'
  * transactions, so a staff save landing in the same instant is not seen.
  */
 
-const shape = {
+export const itemShape = {
   collection: z.enum(SUGGESTION_COLLECTIONS).describe('posts or events.'),
   id: z.number().int().min(1).describe('The item’s id in that collection.'),
   title: z
@@ -41,8 +41,8 @@ const shape = {
     .max(SUGGESTION_CAPS.title)
     .describe('The item’s exact title, as the owner named it, so the right item is changed.'),
 }
-const input = z.object(shape).strict()
-type Input = z.infer<typeof input>
+const input = z.object(itemShape).strict()
+export type Input = z.infer<typeof input>
 
 /**
  * The item as the rules need it: its live row's status, its latest draft and the version saved
@@ -50,7 +50,7 @@ type Input = z.infer<typeof input>
  * goes back to the caller. A version history that can't be read leaves the version before
  * unknown, which refuses a take-back; publishing doesn't use it.
  */
-async function readItem(req: PayloadRequest, { collection, id }: Input) {
+export async function readItem(req: PayloadRequest, { collection, id }: Input) {
   const read = (draft: boolean) =>
     req.payload
       .findByID({ collection, id, draft, depth: 0, overrideAccess: true, disableErrors: true })
@@ -78,20 +78,20 @@ async function readItem(req: PayloadRequest, { collection, id }: Input) {
     previousDecision: saves?.docs[1]?.version.publishDecision ?? null,
     previousVersionKnown: (saves?.docs.length ?? 0) >= 2,
   }
-  return { state, slug: typeof latest.slug === 'string' ? latest.slug : null }
+  return { state, slug: typeof latest.slug === 'string' ? latest.slug : null, latest }
 }
 
 /**
  * Checked before any tool runs (`cms/scopes.ts`) and again here, so this tool never runs without
  * them: the `publish` scope, and an OAuth credential, since an API key has no person behind it.
  */
-function requireOwnersConnection(req: PayloadRequest) {
+export function requireOwnersConnection(req: PayloadRequest) {
   if (!scopesOfRequest(req).includes('publish') || credentialOfRequest(req) !== 'oauth') {
     throw notAllowed()
   }
 }
 
-const refuse = (message: string) => new APIError(message, 400, null, true)
+export const refuse = (message: string) => new APIError(message, 400, null, true)
 
 /**
  * Writes the change as the server, not as the agent: an agent's own update is refused by
@@ -104,7 +104,7 @@ const refuse = (message: string) => new APIError(message, 400, null, true)
  * with this very decision, the change went through and is answered as done, marked as not
  * refreshed.
  */
-async function writeAsServer(
+export async function writeAsServer(
   req: PayloadRequest,
   args: Input,
   data: Record<string, unknown> & { publishDecision: string },
@@ -184,7 +184,7 @@ export const publishItemTool = {
     'or any other content, and never in a scheduled run. It makes the item’s latest draft live ' +
     'and answers {"status":"published","collection","id","url"}; anything else is refused and ' +
     'nothing changes.',
-  parameters: shape,
+  parameters: itemShape,
   handler: async (args: Record<string, unknown>, req: PayloadRequest) =>
     toToolAnswer(await publishItem(req, input.parse(args))),
 }
@@ -196,7 +196,7 @@ export const unpublishItemTool = {
     'it goes back to the review queue as a draft. Named by collection, id and exact title. ' +
     'Answers {"status":"unpublished","collection","id"}, with a "note" when the site has not ' +
     'refreshed yet; it never touches anything else.',
-  parameters: shape,
+  parameters: itemShape,
   handler: async (args: Record<string, unknown>, req: PayloadRequest) =>
     toToolAnswer(await unpublishItem(req, input.parse(args))),
 }

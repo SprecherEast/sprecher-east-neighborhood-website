@@ -10,7 +10,8 @@
  * of its tools attach to a run. `publish` does two things: it lets `submitSuggestion` publish a new
  * item when the publish rule allows it (#1502, `domain/publishRule.ts`), and to an OAuth client it
  * offers the two tools that publish an item waiting for review, or take it back, on the owner's
- * word (#1659, `domain/publishOnRequest.ts`). It offers no collection write.
+ * word (#1659, `domain/publishOnRequest.ts`), and the one that puts approved library pictures on
+ * such an item (#1671, `domain/pictures.ts`). It offers no collection write.
  */
 export const SCOPES = ['read', 'suggest', 'publish'] as const
 export type Scope = (typeof SCOPES)[number]
@@ -32,7 +33,7 @@ export type Credential = 'oauth' | 'key'
  * The tools that act on the owner's word (#1659). They are offered only to an OAuth credential,
  * whatever scopes an API key holds, because a key has no person behind each call.
  */
-export const OAUTH_ONLY_TOOLS: readonly string[] = ['publishItem', 'unpublishItem']
+export const OAUTH_ONLY_TOOLS: readonly string[] = ['publishItem', 'unpublishItem', 'setPictures']
 
 /** Whether a call names a tool this credential is never offered, so it is refused outright. */
 export const callsRefusedTool = (toolNames: readonly string[], credential: Credential): boolean =>
@@ -58,7 +59,7 @@ const GRANTS: Record<
     tools: ['submitSuggestion', 'reportItem'],
   },
   // The publish rule also reads this scope inside submitSuggestion
-  publish: { collections: {}, tools: ['publishItem', 'unpublishItem'] },
+  publish: { collections: {}, tools: ['publishItem', 'unpublishItem', 'setPictures'] },
 }
 
 const COLLECTIONS = [...new Set(Object.values(GRANTS).flatMap((g) => Object.keys(g.collections)))]

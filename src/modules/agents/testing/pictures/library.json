@@ -1,0 +1,19 @@
+{
+  "pictures": [
+    {
+      "name": "cover-a",
+      "file": "cover-a.png",
+      "alt": "A red test picture.",
+      "license": "own"
+    },
+    {
+      "name": "inline-b",
+      "file": "inline-b.png",
+      "alt": "A blue test picture.",
+      "credit": "Jane Doe",
+      "license": "cc-by",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Example.png"
+    }
+  ]
+}

@@ -22,6 +22,7 @@ tools and nothing else:
 | `submitSuggestion`                                    | Stores an event or post as an unpublished draft with status `suggested`                           |
 | `reportItem`                                          | Adds an item for an editor to the agent's run; never changes the content                          |
 | `publishItem`, `unpublishItem`                        | OAuth with `publish`: publishes a held suggestion the owner names, or takes back one it published |
+| `setPictures`                                         | OAuth with `publish`: puts approved library pictures on a held suggestion the owner names         |
 | `createAgentRuns`, `findAgentRuns`, `updateAgentRuns` | Its own runs only: start one, resume from the last cursors, record the end                        |
 
 The plugin's raw `create` is off for events and posts: `submitSuggestion` covers it, with the
@@ -74,6 +75,49 @@ cannot hear the chat, so the tools are kept to the narrowest thing that serves t
 - The publish rule below is separate: it publishes a new item on its own with the switch on, and
   the switch stays off.
 
+### Pictures on the owner's word: `setPictures`
+
+The owner's Claude connection gives a held suggestion its pictures before he publishes it (#1671).
+Summary of his decision (2026-12-02, Claude Duet chat, recorded on #1671): several pictures per
+item, plugged in the same way as `publishItem`, logged and undoable, never for scouts or API keys,
+and no uploads from outside or pictures fetched from links. It replaces the November rule "media
+upload not yet" (#552, #1488) with one principle: **agents never upload; they pick from pictures
+already approved through a reviewed change** (`domain/pictures.ts`, `cms/tools/setPictures.ts`,
+`cms/tools/pictureLibrary.ts`).
+
+- **The approved library** is the folder `src/modules/agents/pictures/`: the picture files and
+  `library.json`, which gives each its name, alt text and license (our own, or anyone else's with
+  its credit and source link). A picture joins it only through a reviewed pull request, which is
+  the approval; `cms/tools/pictureLibrary.test.ts` fails a file that isn't listed or an entry
+  without its file. The server reads it from the release, which holds the repository whole.
+- **Arguments:** `collection`, `id` and exact `title`, as `publishItem`, and `pictures`, a list of
+  library names (at most eight). The same items qualify as for `publishItem`: a suggestion waiting
+  in the review queue with nothing of it live; anything else gets one answer.
+- **Where each goes:** the first picture is the cover: the item's `heroImage` and its
+  `meta.image` (posts and events both build their link preview from it), so the card and the
+  link preview show it. Each other picture takes the place of a
+  line `[picture: name]` at the top level of the draft's text, as a picture block; a cover the
+  text also names shows there too. A picture after the first with no such line, a line naming a
+  picture not in the list, an unknown name or a name listed twice refuses the call and nothing
+  changes.
+- **Media:** a library file becomes a media item the first time it is used, written by the server
+  with its alt text and license, and is reused after (found by a file name made of the picture's
+  name and the start of the file's hash, so a changed picture becomes a new item). Media is public
+  once made, which is fine for a picture already in the public repository.
+- **Undo:** each call replaces what the last one placed (the blocks it placed carry their picture's
+  name). An empty list takes every placed picture back out, restores the `[picture: name]` lines,
+  and gives the cover back to the category's default image (`categoryImage`, as `submitSuggestion`
+  chose it), not to a cover staff may have picked on the suggestion meanwhile; that one stays in
+  the item's versions.
+- **Logged:** each call adds a line to `publishDecision` naming the agent account, the time, the
+  cover and the pictures in the text, and a line to the log. The line never reads as a publish, so
+  it never makes an item one `unpublishItem` could take back.
+- **Who has it:** the same as `publishItem`: an OAuth credential with `publish`, checked before
+  the tool runs and inside it; an API key is never offered it, so Local Scout and every key-run job
+  are kept out mechanically. As for `publishItem`, the server can't tell a chat from a scheduled
+  run on the same OAuth connection; there the tool description (only on the owner's own words,
+  never in a scheduled run) and the run's own instructions hold. The write is the server's, as above.
+
 The arguments are the agents' contract in `intelligence/schemas/` (`suggestion.schema.json`,
 `report.schema.json`, #344, #355); `cms/tools/schemas.ts` checks the same names, formats and caps.
 `cms/tools/schemas.contract.test.ts` gives samples (the submit evals' items among them) to both
@@ -109,7 +153,8 @@ a category. The draft gets the first category's `defaultImage`, or the nearest o
 then the same for the second category (`pickDefaultImage`), as `heroImage` and, for a post,
 `meta.image`; with none, cards show the placeholder until an editor picks one. Images on the
 source's pages only reach the editor as links in a `reportItem` with the `image-candidate` flag;
-the agent never uploads media. It runs as the agent (`overrideAccess: false`), and
+the agent never uploads media. Only the owner's connection can change the picture, and only to one
+from the approved library (`setPictures`, above). It runs as the agent (`overrideAccess: false`), and
 `holdSuggestions` keeps it a draft. It answers `{"status":"created","id"}`, or
 `{"status":"duplicate","id"}` when an item with the same `externalId` or `contentHash` is stored.
 The run's counts are the agent's to keep in its run log; the tool doesn't change them.

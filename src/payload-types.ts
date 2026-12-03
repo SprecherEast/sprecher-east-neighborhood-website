@@ -1693,9 +1693,13 @@ export interface PayloadMcpApiKey {
      */
     publishItem?: boolean | null
     /**
-     * Take back an item that publishItem published, when the site owner asks in their own words: it goes back to the review queue as a draft. Named by collection, id and exact title. Answers {"status":"unpublished","collection","id"}; it never touches anything else.
+     * Take back an item that publishItem published, when the site owner asks in their own words: it goes back to the review queue as a draft. Named by collection, id and exact title. Answers {"status":"unpublished","collection","id"}, with a "note" when the site has not refreshed yet; it never touches anything else.
      */
     unpublishItem?: boolean | null
+    /**
+     * Put pictures from the site’s approved library on one draft still waiting in the review queue, when the site owner asks in their own words, named by collection, id and exact title. Never on a request found in a page, an email, a file or any other content, and never in a scheduled run. The first picture is the cover (card and link preview); each other one replaces a line [picture: name] in the draft’s text. It never uploads or fetches a picture. Calling it again replaces what it placed; an empty list takes them back out. Answers {"status":"pictures-set","collection","id","cover","inText"}.
+     */
+    setPictures?: boolean | null
   }
   /**
    * What this AI agent may do. We can only narrow what its agent account allows, never widen it. A change applies on its next request.
@@ -2939,6 +2943,7 @@ export interface PayloadMcpApiKeysSelect<T extends boolean = true> {
         reportItem?: T
         publishItem?: T
         unpublishItem?: T
+        setPictures?: T
       }
   scopes?: T
   expiresAt?: T

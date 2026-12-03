@@ -1,6 +1,7 @@
 /**
  * Under what terms the site may show an image (#362). Agents never upload images; an editor
- * records this when adding one, so every photo can be credited and its use checked.
+ * records this when adding one, and the approved picture library records it for each of its
+ * pictures (#1671), so every photo can be credited and its use checked.
  */
 export const MEDIA_LICENSES = [
   { value: 'own', label: 'Our own photo' },
