@@ -93,8 +93,9 @@ already approved through a reviewed change** (`domain/pictures.ts`, `cms/tools/s
 - **Arguments:** `collection`, `id` and exact `title`, as `publishItem`, and `pictures`, a list of
   library names (at most eight). The same items qualify as for `publishItem`: a suggestion waiting
   in the review queue with nothing of it live; anything else gets one answer.
-- **Where each goes:** the first picture is the cover: the item's `heroImage`, and a post's
-  `meta.image`, so the card and the link preview show it. Each other picture takes the place of a
+- **Where each goes:** the first picture is the cover: the item's `heroImage` and its
+  `meta.image` (posts and events both build their link preview from it), so the card and the
+  link preview show it. Each other picture takes the place of a
   line `[picture: name]` at the top level of the draft's text, as a picture block; a cover the
   text also names shows there too. A picture after the first with no such line, a line naming a
   picture not in the list, an unknown name or a name listed twice refuses the call and nothing
@@ -106,12 +107,16 @@ already approved through a reviewed change** (`domain/pictures.ts`, `cms/tools/s
 - **Undo:** each call replaces what the last one placed (the blocks it placed carry their picture's
   name). An empty list takes every placed picture back out, restores the `[picture: name]` lines,
   and gives the cover back to the category's default image (`categoryImage`, as `submitSuggestion`
-  chose it).
+  chose it), not to a cover staff may have picked on the suggestion meanwhile; that one stays in
+  the item's versions.
 - **Logged:** each call adds a line to `publishDecision` naming the agent account, the time, the
   cover and the pictures in the text, and a line to the log. The line never reads as a publish, so
   it never makes an item one `unpublishItem` could take back.
 - **Who has it:** the same as `publishItem`: an OAuth credential with `publish`, checked before
-  the tool runs and inside it; an API key is never offered it. The write is the server's, as above.
+  the tool runs and inside it; an API key is never offered it, so Local Scout and every key-run job
+  are kept out mechanically. As for `publishItem`, the server can't tell a chat from a scheduled
+  run on the same OAuth connection; there the tool description (only on the owner's own words,
+  never in a scheduled run) and the run's own instructions hold. The write is the server's, as above.
 
 The arguments are the agents' contract in `intelligence/schemas/` (`suggestion.schema.json`,
 `report.schema.json`, #344, #355); `cms/tools/schemas.ts` checks the same names, formats and caps.

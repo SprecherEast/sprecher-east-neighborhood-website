@@ -1,6 +1,6 @@
 """Christmas and New Year's weeks: trash and recycling pickup moves around the City's four holidays
 (Dec. 24 and 25, Dec. 31 and Jan. 1), from the City Streets Division's holiday schedule page. Close
-in at a house dressed for the holidays, a neighbor wheels the recycling cart out through the snow
+in at a house dressed for the holidays, a neighbor sets the recycling cart out in the snow
 to stand beside the trash cart; the panel carries the facts.
 """
 import math
@@ -107,7 +107,7 @@ def scene_holiday_curb():
         cart_m(trash_x, gy, ppm, "#2b3556", "#1f2a44")
         + cart_m(rec_x, gy + 12, ppm, BLUE, "#3b7aa5", True)
         + person(px, gy + 20, s, shirt=RED, pants="#2b3556", skin=SKIN_DARK, hat="beanie", cap="#2f7a3f", flip=True, arm="reach"),
-        "a neighbor wheels the recycling cart to the curb", 3)
+        "a neighbor sets the recycling cart out by the curb", 3)
     b += snow_cap(trash_x, top_t, 1.1 * ppm * 120 / 222)
     b += flakes(2, 22, (40, 60, 900, 520))
     b += panel(*PANEL)

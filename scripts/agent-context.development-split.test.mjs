@@ -402,6 +402,10 @@ const ENTRY_ONLY = [
   [/^src\/modules\/[^/]+\/index\.ts$/, 'module barrels: exports only'],
   [/^src\/modules\/[^/]+\/testing\//, 'test fakes and harnesses'],
   [/^src\/platform\/seo\//, 'metadata helpers: the Next.js guideline governs them'],
+  [
+    /^src\/modules\/agents\/pictures\//,
+    'the approved picture library: pictures and their manifest, which images.md governs, read by hand',
+  ],
 ]
 
 describe('every file the whole guideline loaded for still loads the parts that govern it', () => {

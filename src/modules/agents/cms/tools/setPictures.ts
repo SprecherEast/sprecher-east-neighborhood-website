@@ -29,7 +29,7 @@ import { categoryImage } from './submitSuggestion'
 /**
  * Puts approved pictures on a held draft, on the owner's word (#1671). Agents never upload: every
  * picture comes from the library a reviewed change keeps in this repository. The first picture is
- * the cover (the item's hero image, and a post's link-preview image), and each other one takes the
+ * the cover (the item's hero image and its link-preview image), and each other one takes the
  * place of a `[picture: name]` line in the draft's text. Only the owner's Claude connection gets
  * it (OAuth and `publish`, as `publishItem`), only on an item still waiting in the review queue,
  * and each call replaces what the last one placed: an empty list takes every picture back out.
@@ -90,7 +90,8 @@ export async function setPictures(req: PayloadRequest, args: PicturesInput) {
     _status: 'draft',
     heroImage: coverId,
     content: placePictures(latest.content, inText, () => randomBytes(12).toString('hex')),
-    ...(args.collection === 'posts' ? { meta: { ...objectOf(latest.meta), image: coverId } } : {}),
+    // Posts and events both build their link preview from the SEO tab's image
+    meta: { ...objectOf(latest.meta), image: coverId },
     publishDecision: appendDecision(read.state.publishDecision, decision),
   }
   await writeAsServer(req, item, data, decision)

@@ -216,7 +216,7 @@ describe('setPictures', () => {
     expect((await stored(staff.id)).heroImage ?? null).toBeNull()
   })
 
-  it('puts a cover on an event too, with no link-preview field of a post', async () => {
+  it('puts the cover on an event’s card and link preview too, and takes it back out', async () => {
     const item = await h.heldDraft({
       collection: 'events',
       startsAt: '2026-12-26T07:00:00-06:00',
@@ -225,8 +225,13 @@ describe('setPictures', () => {
     })
     await h.answerOf('setPictures', { ...item, pictures: ['cover-a'] })
     const [cover] = await mediaNamed('cover-a')
-    const doc = await h.stored('events', item.id)
+    const doc = (await h.stored('events', item.id)) as unknown as Doc
     expect(doc.heroImage).toBe(cover?.id)
+    expect(doc.meta?.image).toBe(cover?.id)
+    await h.answerOf('setPictures', { ...item, pictures: [] })
+    const undone = (await h.stored('events', item.id)) as unknown as Doc
+    expect(undone.heroImage ?? null).toBe(undone.meta?.image ?? null)
+    expect(undone.heroImage).not.toBe(cover?.id)
   })
 
   it.each([

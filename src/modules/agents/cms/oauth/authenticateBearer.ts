@@ -19,8 +19,9 @@ const ALL = { find: true, create: true, update: true, delete: true }
 /**
  * What an OAuth token may reach: everything the plugin's options offer an agent. That is what an
  * API key with every box ticked reaches, plus `publishItem` and `unpublishItem`, which publish on
- * the owner's word (#1659) and which `cms/scopes.ts` offers under `publish` to an OAuth credential
- * only, never to a key. The client's scopes narrow this ceiling (#1499), and the agent account's
+ * the owner's word (#1659), and `setPictures`, which puts library pictures on a held suggestion
+ * (#1671); `cms/scopes.ts` offers all three under `publish` to an OAuth credential only, never to
+ * a key. The client's scopes narrow this ceiling (#1499), and the agent account's
  * collection access still decides what each tool can do.
  */
 export function accessFromOptions(options: MCPPluginConfig): Record<string, unknown> {

@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { MEDIA_LICENSES } from '@/platform/lib/mediaLicenses'
+import { block, p } from '@/platform/lib/lexicalNodes'
 
 /**
  * Pictures on a held draft (#1671). Agents never upload a picture: they pick from the approved
@@ -105,33 +106,10 @@ const rootChildren = (content: unknown): unknown[] =>
 export const markersIn = (content: unknown): string[] =>
   rootChildren(content).flatMap((node) => markerOf(node) ?? placedOf(node) ?? [])
 
-const markerParagraph = (name: string): Node => ({
-  type: 'paragraph',
-  version: 1,
-  direction: 'ltr',
-  format: '',
-  indent: 0,
-  textFormat: 0,
-  textStyle: '',
-  children: [
-    {
-      type: 'text',
-      version: 1,
-      text: markerText(name),
-      format: 0,
-      style: '',
-      mode: 'normal',
-      detail: 0,
-    },
-  ],
-})
+const markerParagraph = (name: string): Node => p(markerText(name))
 
-const pictureBlock = (name: string, mediaId: number | string, id: string): Node => ({
-  type: 'block',
-  version: 2,
-  format: '',
-  fields: { id, blockName: `${PLACED_PREFIX}${name}`, blockType: 'mediaBlock', media: mediaId },
-})
+const pictureBlock = (name: string, mediaId: number | string, id: string): Node =>
+  block(id, { blockName: `${PLACED_PREFIX}${name}`, blockType: 'mediaBlock', media: mediaId })
 
 /**
  * The text with its pictures in place: every block this tool placed goes back to its marker line,

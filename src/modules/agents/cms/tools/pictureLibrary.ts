@@ -28,8 +28,10 @@ export async function readLibrary(): Promise<LibraryPicture[]> {
 /**
  * The media item that shows this picture, made from the library file the first time it is used
  * and found again after. Its file name carries the picture's name and the start of the file's
- * hash, so a picture changed in the library becomes a new media item, and a media item an editor
- * uploaded is never taken for one. Written as the server: agents can't create media themselves.
+ * hash, so a picture changed in the library becomes a new media item. A media item counts as the
+ * picture only when its file is also the same size; the name alone is public, so an editor could
+ * upload or replace a file under it, and then the server makes a fresh item. Written as the
+ * server: agents can't create media themselves.
  */
 export async function mediaFor(req: PayloadRequest, picture: LibraryPicture) {
   // The manifest allows only a plain file name, so this stays inside the library folder
@@ -47,7 +49,12 @@ export async function mediaFor(req: PayloadRequest, picture: LibraryPicture) {
     depth: 0,
     overrideAccess: true,
   })
-  const found = docs.find((doc) => typeof doc.filename === 'string' && same.test(doc.filename))
+  const found = docs.find(
+    (doc) =>
+      typeof doc.filename === 'string' &&
+      same.test(doc.filename) &&
+      doc.filesize === data.byteLength,
+  )
   if (found) return found.id
   const created = await req.payload.create({
     collection: 'media',
