@@ -27,15 +27,12 @@ describe('the system map page, opened and clicked', () => {
     expect(names).not.toContain('/events')
   })
 
-  it('opens an area on a double-click and closes it on another, with the way shown in the breadcrumb', async () => {
+  it('opens a closed area on a click and selects it, with the way shown in the breadcrumb', async () => {
     show()
     const user = userEvent.setup()
-    // a click only shows the details: nothing opens
     await user.click(node('Events'))
-    expect(drawn().queryByRole('button', { name: '/events', hidden: true })).toBeNull()
-    expect(within(details()).getByRole('heading', { name: 'Events' })).toBeTruthy()
-    await user.dblClick(node('Events'))
     expect(node('/events')).toBeTruthy()
+    expect(within(details()).getByRole('heading', { name: 'Events' })).toBeTruthy()
     expect(within(section('Parts')).getByRole('button', { name: /\/events/ })).toBeTruthy()
     const crumbs = screen.getByRole('navigation', { name: 'Where you are on the map' })
     expect(
@@ -43,11 +40,35 @@ describe('the system map page, opened and clicked', () => {
         .getAllByRole('button')
         .map((b) => b.textContent),
     ).toEqual(['Sprecher East', 'Site features', 'Events'])
+  })
+
+  it('only selects an area that is already open on a click, and closes it on a double-click', async () => {
+    show()
+    const user = userEvent.setup()
+    await user.click(node('Events'))
+    await user.click(node('Events'))
+    expect(node('/events')).toBeTruthy()
     await user.dblClick(node('Events'))
     expect(drawn().queryByRole('button', { name: '/events', hidden: true })).toBeNull()
   })
 
-  it('closes a domain on a double-click, taking its areas with it', async () => {
+  it('leaves a closed area open after a double-click on it: its first click opened it', async () => {
+    show()
+    const user = userEvent.setup()
+    await user.dblClick(node('Events'))
+    expect(node('/events')).toBeTruthy()
+  })
+
+  it('selects a part on a click and leaves its area open', async () => {
+    show()
+    const user = userEvent.setup()
+    await user.click(node('Events'))
+    await user.click(node('/events'))
+    expect(node('/events')).toBeTruthy()
+    expect(within(details()).getByRole('heading', { name: '/events' })).toBeTruthy()
+  })
+
+  it('closes an open domain on a double-click, taking its areas with it, and opens it on another', async () => {
     show()
     const user = userEvent.setup()
     await user.dblClick(node('Site features'))

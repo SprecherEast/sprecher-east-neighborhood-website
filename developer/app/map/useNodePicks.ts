@@ -1,0 +1,68 @@
+import { useCallback, useRef } from 'react'
+
+import type { ViewNode } from './view'
+
+type Pickable = Pick<ViewNode, 'id' | 'level' | 'part' | 'module' | 'cluster'>
+
+type Actions = {
+  select: (part: number) => void
+  toggleNode: (node: Pickable) => void
+  setSelected: (part: number) => void
+  setPicked: (id: string | null) => void
+  setDetailsOpen: (open: boolean) => void
+}
+
+/** What a click and a double-click on a node do: which of them opens or closes a group, and what shows its details. */
+export function useNodePicks({
+  select,
+  toggleNode,
+  setSelected,
+  setPicked,
+  setDetailsOpen,
+}: Actions) {
+  // the group a click has just opened: the second click of a double-click on it must not close it again
+  const justOpened = useRef<string | null>(null)
+
+  const show = useCallback(
+    (node: Pickable) => {
+      setSelected(-1)
+      setPicked(node.id)
+      setDetailsOpen(true)
+    },
+    [setSelected, setPicked, setDetailsOpen],
+  )
+
+  /**
+   * A click on a node shows its details; a closed group (a domain or an area) also opens, and a part, an open group
+   * or the centre only select.
+   */
+  const pickNode = useCallback(
+    (node: Pickable & { collapsed?: boolean }) => {
+      justOpened.current = null
+      if (node.part >= 0) return select(node.part)
+      if (node.collapsed && node.level !== 'root') {
+        toggleNode(node)
+        justOpened.current = node.id
+      }
+      show(node)
+    },
+    [select, toggleNode, show],
+  )
+
+  /**
+   * A double-click on a node, or a link to open it: an open group closes and a closed one opens (unless the click
+   * before it just opened it); the centre and a part only show their details, and the map zooms to them.
+   */
+  const openNode = useCallback(
+    (node: Pickable) => {
+      const opened = justOpened.current === node.id
+      justOpened.current = null
+      if (node.part >= 0) return select(node.part)
+      if (node.level !== 'root' && !opened) toggleNode(node)
+      show(node)
+    },
+    [select, toggleNode, show],
+  )
+
+  return { pickNode, openNode }
+}

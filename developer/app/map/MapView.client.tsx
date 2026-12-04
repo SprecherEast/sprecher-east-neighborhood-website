@@ -72,7 +72,7 @@ export type MapViewProps = {
   /** Changes with the room the panels leave, even when the drawing keeps its size (`useFraming`) */
   roomKey: string
   onNodeClick: (node: ViewNode) => void
-  /** A node clicked twice: a group opens or closes; the camera zooms to a part */
+  /** A node clicked twice: a group opens or closes; the camera zooms to a part or the centre */
   onNodeDoubleClick: (node: ViewNode) => void
   onBackgroundClick: () => void
   onHover: (id: string | null) => void
@@ -220,9 +220,9 @@ export function MapView(props: MapViewProps) {
           setHover(null)
           props.onHover(null)
           if (!clicks.current.click(node.id, Date.now())) return props.onNodeClick(node)
-          // a double-click: a group opens or closes, a part is zoomed to
+          // a double-click: a group opens or closes; a part or the centre is zoomed to
           props.onNodeDoubleClick(node)
-          if (node.part >= 0) camera.center(node.id)
+          if (node.part >= 0 || node.level === 'root') camera.center(node.id)
         },
         onBackgroundClick: () => {
           gate.current.clicked()

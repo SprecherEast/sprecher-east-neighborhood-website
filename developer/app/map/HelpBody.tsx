@@ -6,11 +6,11 @@ export function HelpBody() {
     <div className="flex flex-col gap-4 px-5 py-4 text-sm text-foreground">
       <ul className="list-disc space-y-1 pl-5">
         <li>
-          The map opens on the whole site with every domain and its areas around it. Click a node to
-          see its details; double-click a domain or an area to open it and show its parts, and
-          double-click it again to close it; double-click a part to zoom to it. The breadcrumb at
-          the top shows where you are. A dashed ring and a count mean there is more inside; an open
-          area spreads its groups around it, each named.
+          The map opens on the whole site with every domain and its areas around it. Click a closed
+          domain or area to open it and see its details; click an open one to see its details, and
+          double-click it to close it. Double-click a part or the centre to zoom to it. The
+          breadcrumb at the top shows where you are. A dashed ring and a count mean there is more
+          inside; an open area spreads its groups around it, each named.
         </li>
         <li>
           Click anything to see its details: what it is, its size, what it uses and what uses it,

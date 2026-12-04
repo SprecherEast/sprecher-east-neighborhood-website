@@ -20,7 +20,7 @@ export function hoverHints(model: MapModel, node: ViewNode): string[] {
   if (node.part < 0)
     return [
       `${counted(node.size, WHAT_IS_INSIDE[node.level])} inside`,
-      'Double-click to open or close',
+      'Click to open, double-click to close',
     ]
   const links = connections(model, node.part)
   const mapNode = model.nodes[node.part]

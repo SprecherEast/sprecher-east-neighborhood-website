@@ -15,7 +15,8 @@ import { usePalette } from './usePalette'
 import { useTrace } from './useTrace'
 import { forcedParts } from './reveal'
 import { useDrill } from './useDrill'
-import { buildView, viewIdOf, type ViewNode } from './view'
+import { useNodePicks } from './useNodePicks'
+import { buildView, viewIdOf } from './view'
 import { useSingleKeys } from './useSingleKeys'
 import { useDomainColours } from './useDomainColours'
 import { useStatus } from './useStatus'
@@ -116,26 +117,13 @@ export function useMapState(graph: MapGraph) {
     [show, trace],
   )
 
-  /** A click on a node: a part is selected; the root, a domain or an area shows its details, and opens no further. */
-  const pickNode = useCallback(
-    (node: Pick<ViewNode, 'id' | 'level' | 'part' | 'module' | 'cluster'>) => {
-      if (node.part >= 0) return select(node.part)
-      setSelected(-1)
-      setPicked(node.id)
-      setDetailsOpen(true)
-    },
-    [select],
-  )
-
-  /** A double-click on a node, or a link to open it: the root, a domain or an area opens or closes, and shows its details. */
-  const openNode = useCallback(
-    (node: Pick<ViewNode, 'id' | 'level' | 'part' | 'module' | 'cluster'>) => {
-      if (node.part >= 0) return select(node.part)
-      drill.toggleNode(node)
-      pickNode(node)
-    },
-    [select, drill, pickNode],
-  )
+  const { pickNode, openNode } = useNodePicks({
+    select,
+    toggleNode: drill.toggleNode,
+    setSelected,
+    setPicked,
+    setDetailsOpen,
+  })
 
   /** A click on empty space: nothing is selected or picked, and the hover is gone. */
   const clearSelection = useCallback(() => {

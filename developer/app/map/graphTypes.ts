@@ -61,7 +61,7 @@ export type GraphProps = {
   onViewChange?: () => void
   /** The layout took a step, so the camera can follow what it frames while it settles */
   onTick?: () => void
-  /** A node was clicked twice: a group opens or closes, a part is zoomed to */
+  /** A node was clicked twice: a group opens or closes, a part or the centre is zoomed to */
   onNodeDoubleClick?: (node: ViewNode) => void
   /** Empty space was clicked twice: the whole map is fitted */
   onBackgroundDoubleClick?: () => void
