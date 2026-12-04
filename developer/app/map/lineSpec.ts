@@ -50,8 +50,12 @@ export const treeWidth = (from: Level) => (from === 'root' ? 3.2 : from === 'mod
 export const baseWidthOf = (type: LineType) => (type === 'data' ? 0.9 : 1.1)
 
 /** The width of a relationship line, growing with the log of how many relationships it stands for. */
-export const lineWidthOf = (type: LineType, count: number) =>
-  baseWidthOf(type) + Math.log2(count + 1) * 0.9
+export const lineWidthOf = (type: LineType, count: number, layer = '') =>
+  layerBaseWidth(layer, type) + Math.log2(count + 1) * 0.9
+
+/** The width a layer's line starts from: structure, whether a line of the drill-down or one between parts, is the thickest kind. */
+export const layerBaseWidth = (layer: string, type: LineType) =>
+  layer === 'structure' ? treeWidth('module') : baseWidthOf(type)
 
 /** How much a swatch magnifies the map's widths, the same for every layer, so a swatch reads as the line does. */
 export const SWATCH_SCALE = 1.25
@@ -62,7 +66,7 @@ export const SWATCH_SCALE = 1.25
  * draws from the same numbers (`treeWidth`, `baseWidthOf`, `DASHES`), so a swatch cannot differ from its line.
  */
 export const swatchLine = (layer: string, type: LineType) => ({
-  width: (layer === 'structure' ? treeWidth('module') : baseWidthOf(type)) * SWATCH_SCALE,
+  width: layerBaseWidth(layer, type) * SWATCH_SCALE,
   dash: DASHES[type],
 })
 

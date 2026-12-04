@@ -20,8 +20,7 @@ const node = (id: string, x: number, level: ViewNode['level'] = 'part'): ViewNod
   ({ id, x, y: 0, level, radius: 8, tone: 0, kind: 'ui', part: 1, collapsed: false }) as ViewNode
 
 /** The width the map strokes a layer's line at when it stands for no more than the base: count 0, zoom 1. */
-function mapWidth(layer: string) {
-  const tree = layer === 'structure'
+function mapWidth(layer: string, tree = layer === 'structure') {
   const link: ViewLink = {
     key: `a|b|${layer}`,
     source: node('a', 0, tree ? 'module' : 'part'),
@@ -60,6 +59,13 @@ describe('the swatch line, the one definition the map and every swatch read', ()
       const { type } = styles.layers[layer]
       expect(swatchLine(layer, type).width / SWATCH_SCALE, layer).toBeCloseTo(mapWidth(layer) ?? -1)
     }
+  })
+
+  it('is also the width of a structure line between parts, which the map draws without the drill-down flag', () => {
+    const { type } = styles.layers.structure
+    expect(mapWidth('structure', false)).toBeCloseTo(
+      swatchLine('structure', type).width / SWATCH_SCALE,
+    )
   })
 
   it('draws structure thicker than the other kinds and data thinner', () => {
