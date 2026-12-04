@@ -29,10 +29,10 @@ describe('the map’s surface', () => {
     expect(backdrop.style.getPropertyValue('--glow-y')).toContain('* 0.35')
   })
 
-  it('keeps the legend bar 16 px up, headed by a 10 px uppercase "Legend", and the overview 16 px in', () => {
+  it('keeps the legend bar 16 px above the footer, headed by a 10 px uppercase "Legend", and the overview 16 px in', () => {
     const { container } = show()
     const bar = container.querySelector('aside[aria-label="Legend"]') as HTMLElement
-    expect(bar.className).toContain('bottom-4')
+    expect(bar.className).toContain('bottom-12')
     const heading = bar.querySelector('span') as HTMLElement
     expect(heading.textContent).toBe('Legend')
     expect(heading.className).toContain('text-[10px]')

@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 const css = fs.readFileSync(path.resolve(__dirname, 'map.css'), 'utf8')
 
 describe('the glass of the map’s panels, to the agreed spec', () => {
-  const rule = css.slice(css.indexOf('.map-root [data-map-overlay]'))
+  const rule = css.slice(css.indexOf('.map-root [data-map-overlay]:not([data-map-bare])'))
 
   it('is the panel colour at 0.82, blurred 16 px and saturated 140%, with a hairline and radius 16', () => {
     expect(rule).toContain('82%')

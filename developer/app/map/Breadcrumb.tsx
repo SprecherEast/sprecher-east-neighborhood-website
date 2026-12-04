@@ -3,7 +3,6 @@ import React from 'react'
 
 import { cn } from '@/platform/lib/cn'
 import { Button } from '@/platform/ui/Button'
-import { GLASS_SURFACE as GLASS } from '@/platform/ui/glassSurface'
 
 import type { MapState } from './useMapState'
 import { COARSE_TARGET } from './touch'
@@ -52,6 +51,7 @@ export function Breadcrumb({ m, placement }: { m: MapState; placement: 'floating
   return (
     <nav
       data-map-overlay={placement === 'floating' ? '' : undefined}
+      data-map-bare={placement === 'floating' ? '' : undefined}
       aria-label="Where you are on the map"
       className={cn(
         placement === 'floating' &&
@@ -59,11 +59,12 @@ export function Breadcrumb({ m, placement }: { m: MapState; placement: 'floating
       )}
     >
       <ol
+        data-map-overlay={placement === 'floating' ? '' : undefined}
         className={cn(
           'pointer-events-auto flex min-w-0 items-center gap-x-0.5 text-[12.5px]',
           // floating, one line that never wraps; inline in the phone's controls, steps wrap onto a second line
           placement === 'floating'
-            ? cn('flex-nowrap overflow-hidden rounded-full px-3.5 py-[7px]', GLASS)
+            ? 'flex-nowrap overflow-hidden rounded-full px-3.5 py-[7px]'
             : 'flex-wrap',
         )}
       >
