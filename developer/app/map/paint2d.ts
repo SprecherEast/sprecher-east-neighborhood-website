@@ -78,10 +78,15 @@ export function drawNode(
   const lit = frame.lit ?? (focus && !focus.nodes.has(node.id) ? 0 : 1)
   if (lit < 1) {
     // what a faded node leaves behind: a small dim dot, under the node while it fades in or out
+    if (lit < 0.02 && pulses(node, look)) drawPulse(ctx, x, y, r, palette, frame)
     ctx.fillStyle = withAlpha(colour, fadedLevel(focus) * 2)
     circle(ctx, x, y, Math.min(r, FADED_DOT_PX / k))
     ctx.fill()
-    if (lit < 0.02) return
+    if (lit < 0.02) {
+      // the selected and the hovered part keep their ring whatever the focus is
+      if (marked(node, look)) drawRing(ctx, x, y, r, k, palette, frame)
+      return
+    }
     ctx.globalAlpha = lit
   }
   const root = node.level === 'root'
@@ -131,9 +136,12 @@ export function drawNode(
     circle(ctx, x, y, r + 3.5 / k)
     ctx.stroke()
   }
-  if (node.id === selected || node.id === look.hovered) drawRing(ctx, x, y, r, k, palette, frame)
   if (lit < 1) ctx.globalAlpha = 1
+  if (marked(node, look)) drawRing(ctx, x, y, r, k, palette, frame)
 }
+
+/** The selected and the hovered part wear a turning ring. */
+const marked = (node: ViewNode, look: Look) => node.id === look.selected || node.id === look.hovered
 
 /** The centre, the domains, the selected part and the parts of a traced path breathe with a soft glow. */
 const pulses = (node: ViewNode, look: Look) =>

@@ -82,6 +82,7 @@ export function SystemMap({ graph, builtAt, rebuildCommand }: SystemMapProps) {
         layout={m.layout}
         styles={m.styles}
         focus={m.focus}
+        framing={m.framing}
         selectedId={m.selectedId}
         hoveredId={m.hoveredShown}
         drill={drillKey({ ...m.drill, open: m.open, hidden: m.hidden })}

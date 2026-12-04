@@ -107,6 +107,30 @@ describe('drawNode in focus', () => {
     expect(selected.arcs).toHaveLength(plain.arcs.length + 3)
   })
 
+  it('keeps the ring and the pulse of the selected part while another part is hovered and it is outside the focus', () => {
+    const outside = { nodes: new Set(['p9']), links: new Set<string>() }
+    const faded = recorder()
+    drawNode(faded, part, 1, look({ focus: outside, selected: 'p1', hovered: 'p9' }))
+    const plain = recorder()
+    drawNode(plain, part, 1, look({ focus: outside }))
+    // the dot, plus the pulse and the turning ring
+    expect(plain.arcs).toHaveLength(1)
+    expect(faded.arcs).toHaveLength(3)
+    expect(faded.arcs.at(-1)).toBeGreaterThan(part.radius + 6)
+    // a hovered part that is outside the focus keeps its ring too
+    const hovered = recorder()
+    drawNode(hovered, part, 1, look({ focus: outside, hovered: 'p1' }))
+    expect(hovered.arcs).toHaveLength(2)
+  })
+
+  it('leaves an unfocused part visible as a dim dot, not gone', () => {
+    const alphas: string[] = []
+    const ctx = recorder()
+    Object.defineProperty(ctx, 'fillStyle', { set: (v: string) => alphas.push(v), get: () => '' })
+    drawNode(ctx, part, 1, look({ focus: { nodes: new Set(['p9']), links: new Set<string>() } }))
+    expect(alphas[0]).toMatch(/, 0\.3\)$/)
+  })
+
   it('draws the ring and the pulse the same with reduced motion: only the motion stops', () => {
     const still = recorder()
     drawNode(still, part, 1, look({ hovered: 'p1', selected: 'p1' }), { now: 5000, animate: false })

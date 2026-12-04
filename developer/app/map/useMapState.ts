@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { buildClusters } from './clusters'
-import { legendVocabulary, resolveFocus } from './focus'
+import { framingFocus, legendVocabulary, resolveFocus } from './focus'
 import { buildHierarchy } from './domains'
 import { defaultLayers } from './mapState'
 import type { MapViewHandle } from './MapView.client'
@@ -144,6 +144,15 @@ export function useMapState(graph: MapGraph) {
   const selectedId = selected >= 0 ? viewIdOf(clusters, tree, selected) : picked
   // the hover (on the map or on a name in a panel) wins over the selection; a traced path replaces both
   const drawn = useMemo(() => new Set(shown.nodes.map((n) => n.id)), [shown])
+  const traceFocus = useMemo(
+    () => (trace.route ? routeFocus(clusters, shown.links, trace.route, drawn) : null),
+    [trace.route, clusters, shown.links, drawn],
+  )
+  // what the camera frames follows the selection alone: a hover lights things, it never moves the camera
+  const framing = useMemo(
+    () => framingFocus({ links: shown.links, selected: selectedId, trace: traceFocus }),
+    [shown.links, selectedId, traceFocus],
+  )
   const hoveredShown = hovered !== null && drawn.has(hovered) ? hovered : null
   const focus = useMemo(
     () =>
@@ -152,9 +161,9 @@ export function useMapState(graph: MapGraph) {
         drawn,
         hovered,
         selected: selectedId,
-        trace: trace.route ? routeFocus(clusters, shown.links, trace.route, drawn) : null,
+        trace: traceFocus,
       }),
-    [trace.route, clusters, shown, drawn, selectedId, hovered],
+    [shown, drawn, selectedId, hovered, traceFocus],
   )
   // a name in a panel lights its part on the map, as hovering it there would (a part that is not drawn does nothing)
   const hoverPart = useCallback(
@@ -206,6 +215,7 @@ export function useMapState(graph: MapGraph) {
     hoveredShown,
     hoverPart,
     focus,
+    framing,
     route: trace.route,
     startTrace: () => trace.start(selected),
     pinnedCount,

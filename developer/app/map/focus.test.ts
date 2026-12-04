@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { buildClusters } from './clusters'
 import { buildHierarchy } from './domains'
 import { FIXTURE_GRAPH, indexIn } from './fixture'
-import { focusOf, legendVocabulary, resolveFocus } from './focus'
+import { focusOf, framingFocus, legendVocabulary, resolveFocus } from './focus'
 import { buildModel } from './model'
 import { routeFocus } from './routeFocus'
 import { shortestPath } from './path'
@@ -115,5 +115,23 @@ describe('resolveFocus', () => {
     const focus = resolveFocus({ ...base, selected: events, hovered: venues, trace })
     expect(focus).toBe(trace)
     expect(focus?.traced).toBe(true)
+  })
+})
+
+describe('framingFocus', () => {
+  const events = partId(at('screen:/events'))
+  const base = { links: openEvents.links, selected: events, trace: null }
+
+  it('is the selected part and its direct neighbours, without the ancestors that are lit above it', () => {
+    const framed = framingFocus(base)
+    expect(framed?.nodes.has('root')).toBe(false)
+    expect(framed?.nodes.has(partId(at('collection:events')))).toBe(true)
+    expect(resolveFocus({ ...base, drawn: new Set(), hovered: null })?.nodes.has('root')).toBe(true)
+  })
+
+  it('is nothing without a selection, and a traced path while one shows', () => {
+    expect(framingFocus({ ...base, selected: null })).toBeNull()
+    const trace = { nodes: new Set(['a']), links: new Set<string>(), traced: true }
+    expect(framingFocus({ ...base, trace })).toBe(trace)
   })
 })

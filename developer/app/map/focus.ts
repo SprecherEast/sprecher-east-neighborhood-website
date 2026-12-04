@@ -24,9 +24,13 @@ function ancestorsOf(links: readonly ViewLink[], id: string): string[] {
  * One hop only: the node, what it links to and what links to it, its drawn ancestors, and the lines touching it.
  * Null when nothing is in focus.
  */
-export function focusOf(links: readonly ViewLink[], id: string | null): Focus | null {
+export function focusOf(
+  links: readonly ViewLink[],
+  id: string | null,
+  { ancestors = true }: { ancestors?: boolean } = {},
+): Focus | null {
   if (id === null) return null
-  const nodes = new Set([id, ...ancestorsOf(links, id)])
+  const nodes = new Set(ancestors ? [id, ...ancestorsOf(links, id)] : [id])
   const lit = new Set<string>()
   for (const link of links) {
     const from = endId(link.source)
@@ -61,6 +65,18 @@ export function resolveFocus({ links, drawn, hovered, selected, trace }: FocusIn
   if (trace) return trace
   const hover = hovered !== null && drawn.has(hovered) ? hovered : null
   return focusOf(links, hover ?? selected)
+}
+
+/**
+ * What the camera frames: the selected part and its direct neighbours (or a traced path), kept apart from what is lit
+ * so that a hover, or the ancestors lit above a part, never move the camera or widen its close-up.
+ */
+export function framingFocus({
+  links,
+  selected,
+  trace,
+}: Pick<FocusInput, 'links' | 'selected' | 'trace'>): Focus | null {
+  return trace ?? focusOf(links, selected, { ancestors: false })
 }
 
 /** The details list at most this many neighbours each way at first; the rest wait behind "+N more". */
