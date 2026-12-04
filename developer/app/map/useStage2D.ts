@@ -36,6 +36,12 @@ export function useStage2D(
   const flyIn = (view: Eye) => {
     const g = fg.current
     if (!g) return
+    // reduced motion, even when found after the opening was asked for: the fitted view at once, no flight
+    if (!motion) {
+      g.centerAt(view.x, view.y, 0)
+      g.zoom(view.k, 0)
+      return
+    }
     const from = { ...g.centerAt(), k: Math.max(minZoom, view.k * FAR_SHARE) }
     const start = performance.now()
     grown.current?.entrance.restart(nodes(), start)

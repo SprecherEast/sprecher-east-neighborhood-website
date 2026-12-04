@@ -160,19 +160,21 @@ export function MapView(props: MapViewProps) {
 
   const onPinnedCount = useRef(props.onPinnedCount)
   onPinnedCount.current = props.onPinnedCount
+  const { fitAll, center, zoomBy, panBy } = camera
   useImperativeHandle(
     ref,
     () => ({
-      fit: camera.fitAll,
-      center: camera.center,
-      zoomBy: (f) => graph.current?.zoomBy(f, motion ? 300 : 0),
-      panBy: (dx, dy) => graph.current?.panBy(dx, dy, motion ? 200 : 0),
+      fit: fitAll,
+      center,
+      // a key or button pan or zoom is the reader's move: following stops
+      zoomBy: (f) => zoomBy(f, motion ? 300 : 0),
+      panBy: (dx, dy) => panBy(dx, dy, motion ? 200 : 0),
       unpinAll: () => {
         graph.current?.unpinAll()
         onPinnedCount.current(0)
       },
     }),
-    [camera.fitAll, camera.center, motion],
+    [fitAll, center, zoomBy, panBy, motion],
   )
 
   // the "Mapping…" note goes once the first layout has spread and been framed

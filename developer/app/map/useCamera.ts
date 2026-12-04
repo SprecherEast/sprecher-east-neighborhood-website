@@ -38,18 +38,29 @@ type CameraInput = {
   freeRoom: () => Rect
 }
 
-type Now = RefObject<{ view: View; focus: Focus | null; freeRoom: () => Rect }>
+type Now = RefObject<{
+  view: View
+  focus: Focus | null
+  freeRoom: () => Rect
+  selectedId: string | null
+  motion: boolean
+}>
 
 /** Makes the move `what` asks for into the free room, over `ms`. */
-function frame(graph: RefObject<GraphHandle | null>, latest: Now, what: Intent, ms: number) {
+function frame(
+  graph: RefObject<GraphHandle | null>,
+  latest: Now,
+  what: Intent,
+  ms: number,
+  flies = false,
+) {
   const g = graph.current
   if (!g) return
   const { view: v, focus: f, freeRoom } = latest.current
   const free = freeRoom()
   // nothing is left free (a phone's controls opened over its details): no move, so the reader's view survives
   if (!canFrame(free)) return
-  if (what.kind === 'all')
-    return what.entrance ? g.fit(ms, free, undefined, false, true) : g.fit(ms, free)
+  if (what.kind === 'all') return flies ? g.fit(ms, free, undefined, false, true) : g.fit(ms, free)
   if (!v.nodes.some((n) => n.id === what.id)) return
   // an open area with its parts, a part with its neighbours, a hub with what it is joined to (`framing.ts`)
   const { ids, close } = framedNodes(v.nodes, f, what.id)
@@ -92,18 +103,24 @@ export function useCamera(input: CameraInput) {
       pending.clear()
     }
   }, [])
-  const latest = useRef({ view, focus, freeRoom: input.freeRoom })
-  latest.current = { view, focus, freeRoom: input.freeRoom }
-  const ms = motion ? MOVE_MS : 0
+  const latest = useRef({ view, focus, freeRoom: input.freeRoom, selectedId, motion })
+  latest.current = { view, focus, freeRoom: input.freeRoom, selectedId, motion }
 
-  // the opening flies in over its own time; with reduced motion nothing flies
+  // when the move now running ends, and how many asked-for moves have not run yet: the part in focus is followed
+  // only once both are over
+  const movingUntil = useRef(0)
+  const pending = useRef(0)
+  // the motion is read when a move runs, not when it was asked for: reduced motion may be found in between
   const run = useCallback(
-    (what: Intent) =>
-      frame(graph, latest, what, what.kind === 'all' && what.entrance ? FLY_MS : ms),
-    [graph, ms],
+    (what: Intent) => {
+      const moves = latest.current.motion
+      const flies = moves && what.kind === 'all' && what.entrance === true
+      const ms = flies ? FLY_MS : moves ? MOVE_MS : 0
+      movingUntil.current = Date.now() + ms
+      frame(graph, latest, what, ms, flies)
+    },
+    [graph],
   )
-  // when the last move was asked for, and when the part in focus was last followed
-  const askedAt = useRef(0)
   const followedAt = useRef(0)
 
   const ask = useCallback(
@@ -111,7 +128,7 @@ export function useCamera(input: CameraInput) {
       intent.current = what
       readerMoved.current = false
       refined.current = false
-      askedAt.current = Date.now()
+      pending.current += 1
       wake()
       // the graph may still be loading (it is fetched on demand): try again shortly until it is there
       const later = (fn: () => void, ms: number) => {
@@ -129,10 +146,11 @@ export function useCamera(input: CameraInput) {
         const ready =
           what.kind === 'all' && what.opening ? graph.current?.ready?.() !== false : true
         if ((graph.current && ready) || left === 0) {
+          pending.current = Math.max(0, pending.current - 1)
           run(what)
           if (what.kind === 'all' && what.opening && intent.current === what) {
             // the layout was settled before the first frame: a fly-in is exact, and nothing is left to refine
-            refined.current = what.entrance === true
+            refined.current = what.entrance === true && latest.current.motion
             intent.current = { kind: 'all' }
           }
         } else later(() => attempt(left - 1), poll)
@@ -193,17 +211,38 @@ export function useCamera(input: CameraInput) {
    */
   const onTick = useCallback(() => {
     const what = intent.current
-    if (what.kind !== 'focus' || readerMoved.current) return
+    // only a part that is still selected is followed, and only once every move asked for has run and finished
+    if (what.kind !== 'focus' || readerMoved.current || what.id !== latest.current.selectedId)
+      return
     const now = Date.now()
-    if (now - askedAt.current < ms + FOLLOW_MS || now - followedAt.current < FOLLOW_MS) return
+    if (pending.current > 0 || now < movingUntil.current + FOLLOW_MS) return
+    if (now - followedAt.current < FOLLOW_MS) return
     followedAt.current = now
     frame(graph, latest, what, 0)
-  }, [graph, ms])
+  }, [graph])
 
   /** The reader panned or zoomed: the camera is theirs until the next selection. */
   const onReaderMove = useCallback(() => {
     readerMoved.current = true
   }, [])
+
+  /** A pan or zoom by key or button is the reader's move too: following stops and a flight in progress ends. */
+  const panBy = useCallback(
+    (dx: number, dy: number, ms: number) => {
+      onReaderMove()
+      graph.current?.stop?.()
+      graph.current?.panBy(dx, dy, ms)
+    },
+    [graph, onReaderMove],
+  )
+  const zoomBy = useCallback(
+    (factor: number, ms: number) => {
+      onReaderMove()
+      graph.current?.stop?.()
+      graph.current?.zoomBy(factor, ms)
+    },
+    [graph, onReaderMove],
+  )
 
   return useMemo(
     () => ({
@@ -211,12 +250,14 @@ export function useCamera(input: CameraInput) {
       onTick,
       onResize,
       onReaderMove,
+      panBy,
+      zoomBy,
       fitAll: () => ask({ kind: 'all' }, 0),
       center: (id: string) => ask({ kind: 'focus', id }, 0),
       /** After the view changes between 2D and 3D: the part in focus, else the whole map, once the new view has spread */
       reframe: () =>
         ask(intent.current.kind === 'focus' ? intent.current : { kind: 'all' }, SWITCH_MS),
     }),
-    [onSettled, onTick, onResize, onReaderMove, ask],
+    [onSettled, onTick, onResize, onReaderMove, panBy, zoomBy, ask],
   )
 }
