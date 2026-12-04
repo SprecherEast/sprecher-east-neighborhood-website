@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { act, renderHook } from '@testing-library/react'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { GraphHandle } from './graphTypes'
@@ -90,5 +91,37 @@ describe('opening a group with nothing selected in it', () => {
     rerender({ v: view, drill: 'b' })
     act(() => vi.advanceTimersByTime(800))
     expect(fitOpened).not.toHaveBeenCalled()
+  })
+
+  it('still flies the opening in when the graph arrives late, after a slow load, and under strict mode', () => {
+    const fit = vi.fn()
+    const handle = {
+      fit,
+      toScreen: () => ({ x: 1, y: 1 }),
+      ready: () => true,
+    } as unknown as GraphHandle
+    const graph: { current: GraphHandle | null } = { current: null }
+    renderHook(
+      () =>
+        useCamera({
+          graph,
+          view: closed,
+          selectedId: null,
+          focus: null,
+          drill: 'a',
+          roomKey: 'r',
+          motion: true,
+          wake: () => undefined,
+          freeRoom: () => free,
+        }),
+      { wrapper: React.StrictMode },
+    )
+    // ten seconds with no graph yet: the opening keeps waiting for it
+    act(() => vi.advanceTimersByTime(10_000))
+    expect(fit).not.toHaveBeenCalled()
+    graph.current = handle
+    act(() => vi.advanceTimersByTime(200))
+    expect(fit).toHaveBeenCalledTimes(1)
+    expect(fit).toHaveBeenCalledWith(1600, free, undefined, false, true)
   })
 })

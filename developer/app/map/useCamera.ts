@@ -135,6 +135,8 @@ export function useCamera(input: CameraInput) {
   )
   const followedAt = useRef(0)
 
+  /** The opening's fly-in or fit has run. */
+  const opened = useRef(false)
   const ask = useCallback(
     (what: Intent, delay: number) => {
       intent.current = what
@@ -152,7 +154,8 @@ export function useCamera(input: CameraInput) {
       }
       // the opening looks again sooner, as it only waits for the first draw
       const opening = what.kind === 'all' && what.opening === true
-      const [poll, tries] = opening ? [40, 75] : [150, 20]
+      // (a slow load, or a phone, may take well past three seconds to bring the graph: it is waited for, not given up on)
+      const [poll, tries] = opening ? [40, 750] : [150, 20]
       const attempt = (left: number) => {
         // the opening waits for the layout to be drawn, or its fly-in would be lost
         const ready =
@@ -160,6 +163,7 @@ export function useCamera(input: CameraInput) {
         if ((graph.current && ready) || left === 0) {
           pending.current = Math.max(0, pending.current - 1)
           run(what)
+          if (what.kind === 'all' && what.opening) opened.current = true
           if (what.kind === 'all' && what.opening && intent.current === what) {
             // the opening is fitted once, after its first ticks, and flown to: never fitted again at rest
             refined.current = what.entrance === true && latest.current.motion
@@ -179,10 +183,9 @@ export function useCamera(input: CameraInput) {
 
   // the first layout was settled before it was drawn, so the camera frames it as soon as it is drawn: with motion
   // by flying in from far out, with reduced motion at once
-  const opened = useRef(false)
   useEffect(() => {
+    // asked again until it has run: strict mode runs the effect twice and clears the first run's timers on the way
     if (opened.current) return
-    opened.current = true
     ask(motion ? { kind: 'all', opening: true, entrance: true } : { kind: 'all', opening: true }, 0)
   }, [ask, motion])
 

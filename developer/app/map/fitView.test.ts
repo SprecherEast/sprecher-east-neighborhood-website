@@ -72,6 +72,32 @@ describe('freeRoom', () => {
   })
 })
 
+describe('the opening fit shows every part on screen', () => {
+  // the extents of the real opening view (centre, domains, areas), and the free room at two screen sizes
+  const parts = [
+    { x: -823, y: -212, radius: 13 },
+    { x: 447, y: 300, radius: 22 },
+    { x: 100, y: 1149, radius: 13 },
+    { x: -200, y: 700, radius: 30 },
+    { x: 0, y: 0, radius: 30 },
+  ]
+  it.each([
+    ['1440 wide', { x: 0, y: 58, w: 1072, h: 603.5 }, 1072, 868],
+    ['390 wide', { x: 0, y: 200, w: 390, h: 560 }, 390, 760],
+  ])('at %s', (_name, free, width, height) => {
+    const view = fitView(parts, free, width, height, { minZoom: 0.08, maxZoom: 1 })
+    expect(view).not.toBeNull()
+    const { k, x, y } = view as { k: number; x: number; y: number }
+    for (const p of parts) {
+      const [sx, sy] = [(p.x - x) * k + width / 2, (p.y - y) * k + height / 2]
+      expect(sx - p.radius * k).toBeGreaterThanOrEqual(free.x)
+      expect(sx + p.radius * k).toBeLessThanOrEqual(free.x + free.w)
+      expect(sy - p.radius * k).toBeGreaterThanOrEqual(free.y)
+      expect(sy + p.radius * k).toBeLessThanOrEqual(free.y + free.h)
+    }
+  })
+})
+
 describe('canFrame', () => {
   it('frames in a room with space for a node and its name each way, never in a sliver at an edge', () => {
     expect(canFrame({ x: 0, y: 0, w: 390, h: 300 })).toBe(true)
