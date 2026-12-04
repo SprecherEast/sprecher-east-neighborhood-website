@@ -96,6 +96,7 @@ export function LeftPanel(props: LeftPanelProps) {
                 }
               />
               <StripeSwatch
+                layer={layer.key}
                 type={m.styles.layers[layer.key].type}
                 token={m.styles.layers[layer.key].token}
               />

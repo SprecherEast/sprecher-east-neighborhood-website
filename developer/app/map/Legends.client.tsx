@@ -9,6 +9,7 @@ import type { Vocabulary } from './focus'
 import { KINDS } from './kinds'
 import type { MapModel } from './model'
 import type { Styles } from './style'
+import { THICKNESS_SAMPLES } from './lineSpec'
 import { KindSwatch, StripeSwatch } from './Swatches'
 
 const CHIP = 'flex min-w-0 items-center gap-1.5 text-xs text-foreground'
@@ -68,6 +69,27 @@ function GlyphItems() {
   )
 }
 
+/** The note that a line widens with the links it stands for, with a thin sample and a thick one. */
+function ThicknessItem() {
+  const bar = (width: number) => (
+    <span
+      aria-hidden="true"
+      data-thickness=""
+      style={{ height: `${width}px` }}
+      className="block w-4 rounded-full bg-foreground/80"
+    />
+  )
+  return (
+    <li className={cn(CHIP, 'gap-1.5')}>
+      <span aria-hidden="true" className="flex flex-col items-center gap-0.5">
+        {bar(THICKNESS_SAMPLES.thin)}
+        {bar(THICKNESS_SAMPLES.thick)}
+      </span>
+      Thicker line: more links
+    </li>
+  )
+}
+
 type Chips = Pick<LegendsProps, 'model' | 'styles' | 'vocabulary'> & { counts: boolean }
 
 /** One item per kind of part in scope, with its colour, and its count when `counts`. */
@@ -87,7 +109,11 @@ function LayerItems({ model, styles, vocabulary, counts }: Chips) {
     .filter((layer) => vocabulary.layers.has(layer.key))
     .map((layer) => (
       <li key={layer.key} className={CHIP} title={layer.what}>
-        <StripeSwatch type={styles.layers[layer.key].type} token={styles.layers[layer.key].token} />
+        <StripeSwatch
+          layer={layer.key}
+          type={styles.layers[layer.key].type}
+          token={styles.layers[layer.key].token}
+        />
         <span className="truncate">{layer.label}</span>
         {counts ? <span className={COUNT}>{vocabulary.layers.get(layer.key)}</span> : null}
       </li>
@@ -103,6 +129,7 @@ export function Legends({ model, styles, vocabulary, layout }: LegendsProps) {
       <div role="group" aria-label="Legend">
         <ul className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[11.5px] whitespace-nowrap">
           <GlyphItems />
+          <ThicknessItem />
         </ul>
       </div>
     )
@@ -124,6 +151,7 @@ export function Legends({ model, styles, vocabulary, layout }: LegendsProps) {
             </Text>
             <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1.5">
               <LayerItems {...chips} counts />
+              <ThicknessItem />
             </ul>
           </section>
         ) : null}

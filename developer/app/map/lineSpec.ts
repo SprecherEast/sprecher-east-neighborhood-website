@@ -46,9 +46,31 @@ export const treeAlpha = (from: Level) => (from === 'root' ? 0.5 : 0.32)
 /** A tree line's width: widest from the centre, then from a domain, then below. */
 export const treeWidth = (from: Level) => (from === 'root' ? 3.2 : from === 'module' ? 2.1 : 1.3)
 
+/** The width a relationship line starts from, before it grows with its link count: data is the thinnest. */
+export const baseWidthOf = (type: LineType) => (type === 'data' ? 0.9 : 1.1)
+
 /** The width of a relationship line, growing with the log of how many relationships it stands for. */
 export const lineWidthOf = (type: LineType, count: number) =>
-  (type === 'data' ? 0.9 : 1.1) + Math.log2(count + 1) * 0.9
+  baseWidthOf(type) + Math.log2(count + 1) * 0.9
+
+/** How much a swatch magnifies the map's widths, the same for every layer, so a swatch reads as the line does. */
+export const SWATCH_SCALE = 1.25
+
+/**
+ * A layer's line as every swatch draws it, and the one definition of its width and dashes: structure is the
+ * drill-down's own line (a domain's, the thickest kind), the others start from their type's base width. The map
+ * draws from the same numbers (`treeWidth`, `baseWidthOf`, `DASHES`), so a swatch cannot differ from its line.
+ */
+export const swatchLine = (layer: string, type: LineType) => ({
+  width: (layer === 'structure' ? treeWidth('module') : baseWidthOf(type)) * SWATCH_SCALE,
+  dash: DASHES[type],
+})
+
+/** The thin and the thick sample in the legend: a line of one link and of twelve, at the swatch's scale. */
+export const THICKNESS_SAMPLES = {
+  thin: lineWidthOf('other', 1) * SWATCH_SCALE,
+  thick: lineWidthOf('other', 12) * SWATCH_SCALE,
+}
 
 const ALPHA: Partial<Record<LineType, number>> = {
   mention: 0.28,

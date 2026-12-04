@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { FIXTURE_GRAPH } from './fixture'
 import type { Vocabulary } from './focus'
 import { Legends } from './Legends.client'
+import { THICKNESS_SAMPLES } from './lineSpec'
 import { buildModel } from './model'
 import { buildStyles } from './style'
 
@@ -35,12 +36,29 @@ describe('the compact legend', () => {
       expect(item.innerHTML).not.toMatch(/truncate/)
   })
 
-  it('has the five marks of the agreed spec, no more, in this order', () => {
+  it('has the five marks of the agreed spec, then the line that says a thicker line is more links', () => {
     const list = compact(['ui', 'data', 'api'])
     expect(
       within(list)
         .getAllByRole('listitem')
         .map((li) => li.textContent?.replace('→', '')),
-    ).toEqual(['Cluster', 'Screen', 'Collapsed', 'Has watch-outs', 'Opens'])
+    ).toEqual([
+      'Cluster',
+      'Screen',
+      'Collapsed',
+      'Has watch-outs',
+      'Opens',
+      'Thicker line: more links',
+    ])
+  })
+
+  it('shows a thin and a thick sample of the line beside that note, the widths the line spec gives', () => {
+    const list = compact([])
+    const item = within(list).getByText('Thicker line: more links').closest('li') as HTMLElement
+    const bars = [...item.querySelectorAll('span[data-thickness]')] as HTMLElement[]
+    expect(bars.map((b) => b.style.height)).toEqual([
+      `${THICKNESS_SAMPLES.thin}px`,
+      `${THICKNESS_SAMPLES.thick}px`,
+    ])
   })
 })
