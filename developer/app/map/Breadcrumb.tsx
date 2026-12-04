@@ -7,6 +7,7 @@ import { GLASS_SURFACE as GLASS } from '@/platform/ui/glassSurface'
 
 import type { MapState } from './useMapState'
 import { COARSE_TARGET } from './touch'
+import { partLabel } from './kinds'
 import { clusterId, moduleId, ROOT_ID } from './view'
 
 const STEP = cn('h-auto min-h-8 shrink-0 px-2 py-1 text-xs whitespace-nowrap', COARSE_TARGET)
@@ -35,7 +36,10 @@ export function crumbs(
   if (cluster) steps.push({ id: clusterId(cluster.key), label: cluster.label })
   // an area's own part is the area, already the last step
   if (m.selected >= 0 && m.tree.areaPart.get(area) !== m.selected)
-    steps.push({ id: `p${m.selected}`, label: m.model.nodes[m.selected].name })
+    steps.push({
+      id: `p${m.selected}`,
+      label: partLabel(m.model.nodes[m.selected], cluster?.label ?? ''),
+    })
   return steps
 }
 

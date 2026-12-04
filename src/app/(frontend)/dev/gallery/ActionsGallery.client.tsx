@@ -148,12 +148,21 @@ export function ActionsGallery() {
           <SampleSegmented options={['2026', '2027']} />
           <SampleSegmented options={['Day', 'Week', 'Month']} />
         </GalleryVariant>
+        <GalleryVariant label="comfortable: 44 px options below the desktop width">
+          <SampleSegmented options={['Organic', 'Mind map']} size="comfortable" />
+        </GalleryVariant>
       </GalleryEntry>
     </>
   )
 }
 
-function SampleSegmented({ options }: { options: string[] }) {
+function SampleSegmented({
+  options,
+  size,
+}: {
+  options: string[]
+  size?: React.ComponentProps<typeof SegmentedControl>['size']
+}) {
   const [selected, setSelected] = useState(options.length - 1)
   return (
     <SegmentedControl
@@ -161,6 +170,7 @@ function SampleSegmented({ options }: { options: string[] }) {
       options={options.map((label) => ({ key: label, label }))}
       selected={selected}
       onSelect={setSelected}
+      size={size}
     />
   )
 }

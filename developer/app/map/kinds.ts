@@ -86,3 +86,8 @@ const TAGS: Record<string, string> = {
   subagent: 'agent',
 }
 export const typeTag = (type: string) => TAGS[type] ?? type.replace(/-/g, ' ')
+
+/** A part's name, with its kind when it is named like its area (`area`), so it is never mistaken for the area itself. */
+export function partLabel(part: { name: string; type: string }, area: string): string {
+  return part.name === area ? `${part.name} (${typeTag(part.type)})` : part.name
+}

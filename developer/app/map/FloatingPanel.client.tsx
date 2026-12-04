@@ -132,7 +132,12 @@ export function FloatingPanel(props: FloatingPanelProps) {
           aria-expanded={!reduced}
           onClick={() => setReduced((r) => !r)}
         >
-          {reduced ? <ChevronDown aria-hidden="true" /> : <ChevronUp aria-hidden="true" />}
+          {/* the chevron points the way the panel will move: a bottom sheet grows up and folds down */}
+          {reduced === (!floating && sheet === 'bottom') ? (
+            <ChevronUp aria-hidden="true" />
+          ) : (
+            <ChevronDown aria-hidden="true" />
+          )}
         </Button>
         <Button
           variant="ghost"

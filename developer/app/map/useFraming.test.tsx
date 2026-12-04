@@ -55,3 +55,36 @@ describe('useFraming on a phone', () => {
     expect(result.current.insets.top).toBe(before.insets.top)
   })
 })
+
+describe('useFraming on a wide screen', () => {
+  afterEach(() => {
+    document.body.innerHTML = ''
+  })
+
+  it('gives the drawing the room the details leave when they are reduced to their title bar', async () => {
+    const root = document.createElement('div')
+    const details = document.createElement('section')
+    details.setAttribute('aria-label', 'Details')
+    details.dataset.reduced = 'false'
+    root.append(details)
+    document.body.append(root)
+    const { result } = renderHook(() =>
+      useFraming({
+        desktop: true,
+        wide: true,
+        leftOpen: true,
+        detailsOpen: true,
+        selected: 'p1',
+        rootWidth: 1440,
+        root: { current: root },
+      }),
+    )
+    const open = result.current.insets.right
+    expect(open).toBeGreaterThan(0)
+    await act(async () => {
+      details.dataset.reduced = 'true'
+      await Promise.resolve()
+    })
+    expect(result.current.insets.right).toBe(0)
+  })
+})

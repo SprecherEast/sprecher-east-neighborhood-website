@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, type RefObject } from 'react'
 
 import type { Focus } from './focus'
-import type { Rect } from './fitView'
+import { canFrame, type Rect } from './fitView'
 import { framedNodes } from './framing'
 import type { GraphHandle } from './graphTypes'
 import { useOnChange } from './useOnChange'
@@ -40,6 +40,8 @@ function frame(graph: RefObject<GraphHandle | null>, latest: Now, what: Intent, 
   if (!g) return
   const { view: v, focus: f, freeRoom } = latest.current
   const free = freeRoom()
+  // nothing is left free (a phone's controls opened over its details): no move, so the reader's view survives
+  if (!canFrame(free)) return
   if (what.kind === 'all') return g.fit(ms, free)
   if (!v.nodes.some((n) => n.id === what.id)) return
   // an open area with its parts, a part with its neighbours, a hub with what it is joined to (`framing.ts`)

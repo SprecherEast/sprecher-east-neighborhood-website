@@ -48,11 +48,11 @@ function useSheetRoom(root: RefObject<HTMLDivElement | null>, phone: boolean, la
   return room
 }
 
-/** Whether the controls panel is reduced to its title bar now (its `data-reduced`), watched as it changes. */
-function useControlsReduced(root: RefObject<HTMLDivElement | null>, layout: string) {
+/** Whether the panel named `label` is reduced to its title bar now (its `data-reduced`), watched as it changes. */
+function usePanelReduced(root: RefObject<HTMLDivElement | null>, label: string, layout: string) {
   const [reduced, setReduced] = useState(false)
   useEffect(() => {
-    const panel = root.current?.querySelector<HTMLElement>('[aria-label="Map controls"]')
+    const panel = root.current?.querySelector<HTMLElement>(`[aria-label="${label}"]`)
     if (!panel) return
     const read = () => setReduced(panel.dataset.reduced === 'true')
     const watcher = new MutationObserver(read)
@@ -60,7 +60,7 @@ function useControlsReduced(root: RefObject<HTMLDivElement | null>, layout: stri
     read()
     return () => watcher.disconnect()
     // `layout` changes when a panel opens or closes, so a new panel is watched
-  }, [root, layout])
+  }, [root, label, layout])
   return reduced
 }
 
@@ -77,13 +77,16 @@ export function useFraming({
   const details = detailsOpen && selected !== null
   // the panel's own reduced state decides: below CROWDED_WIDTH it folds itself while the details are open
   // (ControlsPanel), and a reader may open it again
-  const reduced = useControlsReduced(root, `${leftOpen}|${details}|${selected}`)
+  const layout = `${leftOpen}|${details}|${selected}`
+  const reduced = usePanelReduced(root, 'Map controls', layout)
+  // reduced to its title bar, the details float over the top like a bar, which the camera keeps clear of
+  const detailsReduced = usePanelReduced(root, 'Details', layout)
   const sides = reservedSides(
     rootWidth,
     controlsReach({ desktop, open: leftOpen, reduced }),
-    wide && details ? DETAILS_REACH : 0,
+    wide && details && !detailsReduced ? DETAILS_REACH : 0,
   )
-  const sheets = useSheetRoom(root, !desktop, `${leftOpen}|${details}|${selected}`)
+  const sheets = useSheetRoom(root, !desktop, layout)
   const dockLeft = sides.left || PANEL_GAP
   const dockRight = sides.right || PANEL_GAP
   const docked = wide && rootWidth - dockLeft - dockRight >= DOCK_MIN_WIDTH
