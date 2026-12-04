@@ -1,13 +1,13 @@
 import { useEffect, useRef, type RefObject } from 'react'
 import type { ForceGraphMethods } from 'react-force-graph-2d'
 
-import { Entrance, flyAt, FLY_MS, type Eye } from './entrance'
+import { easeInOutCubic, Entrance, flyAt, FLY_MS, type Eye } from './entrance'
 import type { ViewLink, ViewNode } from './view'
 
 type Methods = ForceGraphMethods<ViewNode, ViewLink>
 
 /** How far out the opening starts, as a share of the fitted zoom. */
-const FAR_SHARE = 0.2
+const FAR_SHARE = 0.35
 
 /**
  * What moves in the flat map besides the layout: the parts growing in (the opening ring by ring, an area opened
@@ -58,6 +58,44 @@ export function useStage2D(
     flight.current = window.requestAnimationFrame(step)
   }
 
+  /**
+   * Moves the camera to `target` over `ms`, easing in and out, aiming at where the target is each frame (it may move
+   * as the layout does). With reduced motion, or no time, it is there at once.
+   */
+  const move = (target: () => Eye, ms: number) => {
+    const g = fg.current
+    if (!g) return
+    stop()
+    const at = () => ({ ...g.centerAt(), k: g.zoom() })
+    const set = (eye: Eye) => {
+      g.centerAt(eye.x, eye.y, 0)
+      g.zoom(eye.k, 0)
+    }
+    if (!motion || ms <= 0) return set(target())
+    const from = at()
+    const start = performance.now()
+    const step = (now: number) => {
+      const goal = target()
+      const e = easeInOutCubic((now - start) / ms)
+      set({
+        k: from.k + (goal.k - from.k) * e,
+        x: from.x + (goal.x - from.x) * e,
+        y: from.y + (goal.y - from.y) * e,
+      })
+      flight.current = now - start < ms ? window.requestAnimationFrame(step) : null
+    }
+    flight.current = window.requestAnimationFrame(step)
+  }
+
+  /** Moves the camera `share` of the way to `target` (following a part while the layout settles). */
+  const follow = (target: Eye, share: number) => {
+    const g = fg.current
+    if (!g) return
+    const [at, k] = [g.centerAt(), g.zoom()]
+    g.centerAt(at.x + (target.x - at.x) * share, at.y + (target.y - at.y) * share, 0)
+    g.zoom(k + (target.k - k) * share, 0)
+  }
+
   /** Called on each frame: notes the first one with places to draw, and the parts that are new. */
   const frame = (shown: readonly ViewNode[], now: number) => {
     if (!openedRef.current && settledRef.current && shown.some((n) => n.x !== undefined))
@@ -78,6 +116,8 @@ export function useStage2D(
     markSettled,
     frame,
     flyIn,
+    move,
+    follow,
     stop,
   }
 }

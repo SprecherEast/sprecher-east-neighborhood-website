@@ -20,6 +20,7 @@ import { Minimap } from './Minimap.client'
 import type { Palette } from './palette'
 import type { Styles } from './style'
 import { useReaderMoves } from './useReaderMoves'
+import { useWheelZoom } from './useWheelZoom'
 import { useCamera } from './useCamera'
 import { useIdle } from './useIdle'
 import { useWatchers } from './useWatchers'
@@ -113,7 +114,7 @@ export function MapView(props: MapViewProps) {
   // positions carry over from what was drawn before, so the map changes in place instead of starting again
   const drawn = useRef(new Map<string, ViewNode>())
   const data = useMemo(() => {
-    carryPositions(drawn.current, view.nodes)
+    carryPositions(drawn.current, view.nodes, view.links)
     drawn.current = new Map(view.nodes.map((n) => [n.id, n]))
     return view
   }, [view])
@@ -132,6 +133,7 @@ export function MapView(props: MapViewProps) {
   })
   const { onReaderMove } = camera
   // the reader's own pan or zoom ends the camera's flight, and its following of the part in focus
+  useWheelZoom(box, graph)
   useReaderMoves(
     box,
     useCallback(() => {
@@ -222,7 +224,7 @@ export function MapView(props: MapViewProps) {
           if (!clicks.current.click(node.id, Date.now())) return props.onNodeClick(node)
           // a double-click: a group opens or closes; a part or the centre is zoomed to
           props.onNodeDoubleClick(node)
-          if (node.part >= 0 || node.level === 'root') camera.center(node.id)
+          if (node.part >= 0 || node.level === 'root') camera.zoomTo(node.id)
         },
         onBackgroundClick: () => {
           gate.current.clicked()

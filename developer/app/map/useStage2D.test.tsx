@@ -27,7 +27,7 @@ describe('useStage2D flyIn', () => {
     const { result } = renderHook(() => useStage2D(ref, () => [], true, 0.06))
     result.current.flyIn({ k: 1.2, x: 5, y: 6 })
     expect(raf).toHaveBeenCalled()
-    expect(g.zoom).toHaveBeenCalledWith(expect.closeTo(0.24), 0)
+    expect(g.zoom).toHaveBeenCalledWith(expect.closeTo(0.42), 0)
     raf.mockRestore()
   })
 })

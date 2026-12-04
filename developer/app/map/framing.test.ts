@@ -1,72 +1,54 @@
 import { describe, expect, it } from 'vitest'
 
 import { framedNodes, NEAREST_FRAMED } from './framing'
-import type { ViewNode } from './view'
+import type { ViewLink, ViewNode } from './view'
 
-const n = (id: string, level: ViewNode['level'], cluster = '', collapsed = false) =>
-  ({ id, level, cluster, module: 'site', collapsed, part: level === 'part' ? 1 : -1 }) as ViewNode
+const n = (id: string, x = 0): ViewNode => ({ id, x, y: 0 }) as ViewNode
+const tree = (source: string, target: string): ViewLink =>
+  ({
+    key: `${source}|${target}`,
+    source,
+    target,
+    layer: 'structure',
+    count: 1,
+    tree: true,
+  }) as ViewLink
+const line = (source: string, target: string): ViewLink =>
+  ({ key: `${source}|${target}|code`, source, target, layer: 'code', count: 1 }) as ViewLink
 
 describe('framedNodes', () => {
-  const nodes = [
-    n('root', 'root'),
-    n('m:site', 'module'),
-    n('c:contact', 'cluster', 'contact'),
-    n('p1', 'part', 'contact'),
-    n('p2', 'part', 'contact'),
-    n('c:news', 'cluster', 'news', true),
+  const nodes = [n('m:site'), n('c:contact'), n('p1'), n('p2'), n('p3'), n('p4')]
+  const links = [
+    tree('m:site', 'c:contact'),
+    tree('c:contact', 'p1'),
+    tree('c:contact', 'p2'),
+    line('p1', 'p3'),
+    line('p4', 'c:contact'),
   ]
-  const focus = {
-    nodes: new Set(['c:contact', 'p1', 'p2', 'm:site', 'c:news']),
-    links: new Set<string>(),
-  }
 
-  it('frames an open area with its own parts and its domain, close up, so its parts have room and the domain its name', () => {
-    const f = framedNodes(nodes, focus, 'c:contact')
-    expect([...f.ids].sort()).toEqual(['c:contact', 'm:site', 'p1', 'p2'])
-    expect(f.close).toBe(true)
+  it('frames the node, its tree children and its neighbours along its other lines, not its parent', () => {
+    expect([...framedNodes(nodes, links, 'c:contact')].sort()).toEqual([
+      'c:contact',
+      'p1',
+      'p2',
+      'p4',
+    ])
+    expect([...framedNodes(nodes, links, 'p1')].sort()).toEqual(['p1', 'p3'])
   })
 
-  it('frames a part with its direct neighbours, close up', () => {
-    const f = framedNodes(nodes, { nodes: new Set(['p1', 'p2']), links: new Set() }, 'p1')
-    expect([...f.ids].sort()).toEqual(['p1', 'p2'])
-    expect(f.close).toBe(true)
-  })
-
-  it('frames a closed hub with what it is joined to, at the overview zoom', () => {
-    const f = framedNodes(
-      nodes,
-      { nodes: new Set(['m:site', 'c:news']), links: new Set() },
-      'm:site',
-    )
-    expect([...f.ids].sort()).toEqual(['c:news', 'm:site'])
-    expect(f.close).toBe(false)
-  })
-
-  it('frames a node alone when nothing around it is lit', () => {
-    expect([...framedNodes(nodes, null, 'p2').ids]).toEqual(['p2'])
-  })
-
-  it('frames the whole map when the root is picked, so Expand all with the root picked shows everything', () => {
-    const f = framedNodes(nodes, { nodes: new Set(['root', 'm:site']), links: new Set() }, 'root')
-    expect(f.ids.size).toBe(nodes.length)
-    expect(f.close).toBe(false)
+  it('frames a node with no lines alone, and leaves out what is not drawn', () => {
+    expect([...framedNodes(nodes, [], 'p2')]).toEqual(['p2'])
+    expect([...framedNodes(nodes, [line('p2', 'gone')], 'p2')]).toEqual(['p2'])
   })
 })
 
 describe('framedNodes with many neighbours', () => {
-  it('frames the part with only its nearest couple of dozen neighbours', () => {
-    const many = Array.from({ length: 60 }, (_, i) => ({
-      ...n(`q${i}`, 'part', 'big'),
-      x: 100 + i * 10,
-      y: 0,
-    }))
-    const hub = { ...n('p0', 'part', 'big'), x: 100, y: 0 }
-    const all = [hub, ...many]
-    const lit = { nodes: new Set(all.map((x) => x.id)), links: new Set<string>() }
-    const f = framedNodes(all, lit, 'p0')
-    expect(f.ids.size).toBe(NEAREST_FRAMED + 1)
-    expect(f.ids.has('p0')).toBe(true)
-    expect(f.ids.has('q0')).toBe(true)
-    expect(f.ids.has('q59')).toBe(false)
+  it('keeps the 24 nearest', () => {
+    const all = [n('p0', 0), ...Array.from({ length: 40 }, (_, i) => n(`q${i}`, i + 1))]
+    const links = all.slice(1).map((o) => line('p0', o.id))
+    const ids = framedNodes(all, links, 'p0')
+    expect(ids.size).toBe(NEAREST_FRAMED + 1)
+    expect(ids.has('q23')).toBe(true)
+    expect(ids.has('q24')).toBe(false)
   })
 })

@@ -5,7 +5,8 @@ import { Vector3, type EventDispatcher, type PerspectiveCamera } from 'three'
 import ForceGraph3D, { type ForceGraphMethods } from 'react-force-graph-3d'
 
 import { configureForces, type ForceHost } from './forces'
-import { COOLDOWN_TICKS, WARMUP_TICKS, type GraphProps } from './graphTypes'
+import { PHYSICS, REST_TICKS, type GraphProps } from './graphTypes'
+import { OPENING_TICKS } from './spec'
 import {
   linkArrow,
   linkColour,
@@ -40,12 +41,7 @@ export default function Graph3D(props: GraphProps) {
   useEffect(() => {
     const instance = fg.current
     if (!instance) return
-    configureForces(
-      instance as unknown as ForceHost,
-      3,
-      props.height / Math.max(1, props.width),
-      props.layout,
-    )
+    configureForces(instance as unknown as ForceHost, props.layout)
     instance.renderer().setPixelRatio(cappedRatio(window.devicePixelRatio))
     setArmed(true)
     // the layout's shape is set once, from the first size
@@ -173,9 +169,11 @@ export default function Graph3D(props: GraphProps) {
       // in 3D the length is in scene units: a small cone, the size it has always been
       linkDirectionalArrowLength={(link) => (linkArrow(link, lookInput) > 0 ? 6 : 0)}
       linkDirectionalArrowRelPos={0.62}
-      warmupTicks={motion ? WARMUP_TICKS : WARMUP_TICKS + COOLDOWN_TICKS}
-      cooldownTicks={motion ? COOLDOWN_TICKS : 0}
-      d3VelocityDecay={0.32}
+      warmupTicks={motion ? OPENING_TICKS : OPENING_TICKS + REST_TICKS}
+      cooldownTicks={motion ? REST_TICKS + 60 : 0}
+      d3VelocityDecay={PHYSICS.velocityDecay}
+      d3AlphaDecay={PHYSICS.alphaDecay}
+      d3AlphaMin={PHYSICS.alphaMin}
       onEngineTick={declutter}
       onEngineStop={() => {
         declutter()

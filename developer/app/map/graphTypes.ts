@@ -19,8 +19,14 @@ export type GraphHandle = {
     /** The opening: fly in from far out to the fitted view, easing out, instead of a plain move */
     entrance?: boolean,
   ) => void
+  /** Frames a part and its frame set by the formula of the agreed spec, flying (or, with `follow`, a tenth of the way) */
+  frame?: (id: string, ids: ReadonlySet<string>, free: Rect, ms: number, follow?: boolean) => void
+  /** Zooms to a node at `max(k, 1.4)` */
+  zoomTo?: (id: string, ms: number) => void
   /** Whether the layout has been drawn and has places to frame (the drawing may still be loading) */
   ready?: () => boolean
+  /** Zooms by `factor` around the point (`x`, `y`) of the drawing, within the zoom range (the flat map only) */
+  zoomAt?: (factor: number, x: number, y: number) => void
   zoomBy: (factor: number, ms: number) => void
   panBy: (dx: number, dy: number, ms: number) => void
   /** Stops drawing while nothing moves, and starts again */
@@ -70,9 +76,7 @@ export type GraphProps = {
   graphRef: RefObject<GraphHandle | null>
 }
 
-/** Frames the layout runs before it is frozen: enough to settle, and then the map costs nothing. */
-export const COOLDOWN_TICKS = 220
-/** Frames run before the first one is shown, so the map opens nearly settled instead of exploding outward. */
-export const WARMUP_TICKS = 80
-/** Frames run before the opening is drawn, so it appears settled and nothing moves once it is shown. */
-export const OPENING_TICKS = WARMUP_TICKS + COOLDOWN_TICKS
+/** Ticks that bring the layout from the opening's alpha to rest (alpha 0.25 falls under its floor in this many). */
+export const REST_TICKS = 343
+/** The layout's physics, as the agreed spec has it: the library's own alpha and speed loss are set to match. */
+export const PHYSICS = { velocityDecay: 0.42, alphaDecay: 0.012, alphaMin: 0.0005 } as const

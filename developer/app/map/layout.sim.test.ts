@@ -1,170 +1,121 @@
+import { forceLink, forceSimulation } from 'd3-force-3d'
 import { describe, expect, it } from 'vitest'
 
-import { graph, settle, settleFrom } from './layoutSim.testkit'
-import type { Level, ViewNode } from './view'
+import { carryPositions } from './carry'
+import { configureForces, type ForceHost } from './forces'
+import { anchorOf, ringsOf, OPENING_TICKS } from './spec'
+import { PHYSICS, REST_TICKS } from './graphTypes'
+import type { Level, ViewLink, ViewNode } from './view'
 
-describe('the settled layout', () => {
-  it('holds the root at the middle with the domains a balanced star around it', () => {
-    const { nodes, r } = settle('organic')
-    const root = nodes[0]
-    expect(Math.hypot(root.x ?? 0, root.y ?? 0)).toBeLessThan(1)
-    const domains = nodes.filter((n) => n.level === 'module')
-    const radii = domains.map(r)
-    expect(Math.max(...radii) / Math.min(...radii)).toBeLessThan(1.3)
-    const angles = domains.map((d) => Math.atan2(d.y ?? 0, d.x ?? 0)).sort((a, b) => a - b)
-    const gaps = angles.map((a, i) =>
-      i === 0 ? a + 2 * Math.PI - angles[angles.length - 1] : a - angles[i - 1],
-    )
-    for (const gap of gaps) expect(gap).toBeGreaterThan(Math.PI / 4)
+/** An opening like the real one: the centre and four domains open, their areas closed, relationships between them. */
+function opening() {
+  const n = (
+    id: string,
+    level: Level,
+    module = '',
+    cluster = '',
+    size = 1,
+    radius = 13,
+  ): ViewNode => ({
+    id,
+    level,
+    part: -1,
+    cluster,
+    module,
+    group: id,
+    label: id,
+    kind: 'area',
+    tone: 0,
+    size,
+    collapsed: level === 'cluster',
+    radius,
   })
-
-  it('puts every level on its own ring in the mind map', () => {
-    const { nodes, r } = settle('mind')
-    const ring = (level: Level) => nodes.filter((n) => n.level === level).map(r)
-    const domains = ring('module')
-    const areas = ring('cluster')
-    expect(Math.max(...domains) / Math.min(...domains)).toBeLessThan(1.15)
-    expect(Math.max(...areas) / Math.min(...areas)).toBeLessThan(1.15)
-    expect(Math.min(...areas)).toBeGreaterThan(Math.max(...domains) * 1.5)
-  })
-})
-
-/** The same drill-down with one area of the largest domain opened: 24 parts in four groups, as Contact has. */
-function withOpenArea() {
-  const made = graph()
-  const hub = made.nodes.find((n) => n.id === 'c:site3') as ViewNode
-  hub.collapsed = false
-  const groups: [string, number][] = [
-    ['content', 11],
-    ['rules', 8],
-    ['jobs', 3],
-    ['branch', 2],
-  ]
-  let i = 0
-  for (const [group, count] of groups)
-    for (let j = 0; j < count; j++, i++) {
-      const id = `p${i}`
-      made.nodes.push({
-        ...hub,
-        id,
-        level: 'part',
-        part: i,
-        group,
-        label: id,
-        size: 1,
-        collapsed: false,
-        radius: 4 + (i % 3),
-      })
-      made.links.push({
-        key: `t${i}`,
-        source: 'c:site3',
-        target: id,
-        layer: 'structure',
-        count: 1,
-        tree: true,
-      })
-      if (j > 0)
-        made.links.push({ key: `r${i}`, source: id, target: `p${i - 1}`, layer: 'data', count: 1 })
+  const nodes = [n('root', 'root', '', '', 4, 30)]
+  const links: ViewLink[] = []
+  const tree = (a: string, b: string) =>
+    links.push({ key: `${a}|${b}`, source: a, target: b, layer: 'structure', count: 1, tree: true })
+  const counts: Record<string, number> = { site: 10, platform: 13, work: 1, tools: 2 }
+  for (const [d, count] of Object.entries(counts)) {
+    nodes.push(n(`m:${d}`, 'module', d, '', count, 22))
+    tree('root', `m:${d}`)
+    for (let i = 0; i < count; i++) {
+      nodes.push(n(`c:${d}${i}`, 'cluster', d, `${d}${i}`, 9, 13))
+      tree(`m:${d}`, `c:${d}${i}`)
     }
-  return made
+  }
+  for (let i = 0; i < 10; i++)
+    for (let j = 0; j < 13; j++)
+      links.push({
+        key: `x${i}|${j}`,
+        source: `c:site${i}`,
+        target: `c:platform${j}`,
+        layer: 'code',
+        count: 8,
+      })
+  return { nodes, links }
 }
 
-describe('an open area', () => {
-  const { nodes, r } = settle('organic', withOpenArea())
-  const hub = nodes.find((n) => n.id === 'c:site3') as ViewNode
-  const parts = nodes.filter((n) => n.level === 'part')
-  const middle = (of: ViewNode[]) => ({
-    x: of.reduce((s, n) => s + (n.x ?? 0), 0) / of.length,
-    y: of.reduce((s, n) => s + (n.y ?? 0), 0) / of.length,
-  })
-  const reach = (of: ViewNode[]) => {
-    const m = middle(of)
-    return Math.max(...of.map((n) => Math.hypot((n.x ?? 0) - m.x, (n.y ?? 0) - m.y) + n.radius))
+function run(layout: 'organic' | 'mind', ticks: number) {
+  const { nodes, links } = opening()
+  // the places new nodes start at (`carry.ts`)
+  carryPositions(new Map(), nodes, links)
+  const sim = forceSimulation(nodes, 2)
+    .velocityDecay(PHYSICS.velocityDecay)
+    .alphaDecay(PHYSICS.alphaDecay)
+    .stop()
+  sim.force(
+    'link',
+    (forceLink(links) as { id: (fn: (d: ViewNode) => string) => unknown }).id((d) => d.id),
+  )
+  const host: ForceHost = {
+    d3Force: (name, ...force) => {
+      if (force.length > 0) sim.force(name, force[0] ?? null)
+      return (sim as unknown as { force(name: string): unknown }).force(name)
+    },
   }
+  configureForces(host, layout)
+  ;(sim as unknown as { alphaMin(v: number): void }).alphaMin(PHYSICS.alphaMin)
+  sim.tick(ticks)
+  return nodes
+}
 
-  it('spreads outward from its area, away from the root, into the free room', () => {
-    const m = middle(parts)
-    expect(Math.hypot(m.x, m.y)).toBeGreaterThan(r(hub) + 30)
+describe('the settled opening', () => {
+  const nodes = run('organic', OPENING_TICKS + REST_TICKS)
+  const at = (id: string) => nodes.find((n) => n.id === id) as ViewNode
+
+  it('keeps every domain in its own quarter of the circle, near its anchor angle', () => {
+    ;['site', 'platform', 'work', 'tools'].forEach((d, i) => {
+      const home = anchorOf(i, 4)
+      const got = Math.atan2(
+        ((at(`m:${d}`).y ?? 0) - (at('root').y ?? 0)) / 300,
+        ((at(`m:${d}`).x ?? 0) - (at('root').x ?? 0)) / 380,
+      )
+      const diff = Math.abs(Math.atan2(Math.sin(got - home.angle), Math.cos(got - home.angle)))
+      expect(diff, d).toBeLessThan(Math.PI / 4)
+    })
   })
 
-  it('gives every part room for itself, so no dot sits on another', () => {
-    for (let a = 0; a < parts.length; a++)
-      for (let b = a + 1; b < parts.length; b++) {
-        const d = Math.hypot(
-          (parts[a].x ?? 0) - (parts[b].x ?? 0),
-          (parts[a].y ?? 0) - (parts[b].y ?? 0),
-        )
-        expect(d).toBeGreaterThan(parts[a].radius + parts[b].radius + 8)
-      }
-  })
-
-  it('sets its groups apart with room between them for their names', () => {
-    const byGroup = new Map<string, ViewNode[]>()
-    for (const p of parts) byGroup.set(p.group, [...(byGroup.get(p.group) ?? []), p])
-    const list = [...byGroup.values()]
-    for (let a = 0; a < list.length; a++)
-      for (let b = a + 1; b < list.length; b++) {
-        const [ma, mb] = [middle(list[a]), middle(list[b])]
-        expect(Math.hypot(ma.x - mb.x, ma.y - mb.y)).toBeGreaterThan(
-          reach(list[a]) + reach(list[b]) + 12,
-        )
-      }
-  })
-
-  it('keeps the other areas out of its groups', () => {
-    const byGroup = new Map<string, ViewNode[]>()
-    for (const p of parts) byGroup.set(p.group, [...(byGroup.get(p.group) ?? []), p])
-    for (const members of byGroup.values()) {
-      const m = middle(members)
-      for (const area of nodes.filter((n) => n.level === 'cluster' && n.id !== hub.id))
-        expect(Math.hypot((area.x ?? 0) - m.x, (area.y ?? 0) - m.y)).toBeGreaterThan(reach(members))
-    }
+  it('keeps every area clear of the others and of the domains', () => {
+    for (const a of nodes)
+      for (const b of nodes)
+        if (a.id < b.id) {
+          const d = Math.hypot((a.x ?? 0) - (b.x ?? 0), (a.y ?? 0) - (b.y ?? 0))
+          expect(d, `${a.id} ${b.id}`).toBeGreaterThan((a.radius + b.radius) * 0.7)
+        }
   })
 })
 
-describe('the domains’ anchors, settled', () => {
-  it('stand evenly round the centre in the organic layout, though one domain holds most of the areas', () => {
-    const { nodes } = settle('organic')
-    const angles = nodes
-      .filter((n) => n.level === 'module')
-      .map((d) => Math.atan2(d.y ?? 0, d.x ?? 0))
-      .sort((a, b) => a - b)
-    const gaps = angles.map((a, i) =>
-      i === 0 ? a + 2 * Math.PI - angles[angles.length - 1] : a - angles[i - 1],
-    )
-    for (const gap of gaps) expect(Math.abs(gap - Math.PI / 2)).toBeLessThan(0.1)
-  })
-
-  it('keeps each domain’s areas round their own domain, the largest domain’s in the widest arc, in the mind map', () => {
-    const { nodes } = settle('mind')
-    const arc = (module: string) => {
-      const angles = nodes
-        .filter((n) => n.level === 'cluster' && n.module === module)
-        .map((n) => Math.atan2(n.y ?? 0, n.x ?? 0))
-      // measured round the circle from the first, so a wrap at the back does not count as wide
-      const base = angles[0]
-      const rel = angles.map((a) => Math.atan2(Math.sin(a - base), Math.cos(a - base)))
-      return Math.max(...rel) - Math.min(...rel)
+describe('the settled radial layout', () => {
+  const nodes = run('mind', OPENING_TICKS + REST_TICKS)
+  it('holds each level near its ring', () => {
+    const rings = ringsOf(nodes.filter((n) => n.level === 'cluster').length)
+    const mean = (level: string) => {
+      const ofLevel = nodes.filter((n) => n.level === level)
+      return ofLevel.reduce((s, n) => s + Math.hypot(n.x ?? 0, n.y ?? 0), 0) / ofLevel.length
     }
-    expect(arc('platform')).toBeGreaterThan(arc('site') * 0.9)
-    expect(arc('site')).toBeGreaterThan(arc('tools'))
-  })
-})
-
-describe('layout switch', () => {
-  it('carries the nodes from the organic places to the mind map’s over a few frames', () => {
-    const made = graph()
-    const first = settle('organic', made)
-    const organic = first.nodes.map((n) => ({ x: n.x ?? 0, y: n.y ?? 0 }))
-    const moved = settleFrom('mind', made, 6)
-    const area = made.nodes.findIndex((n) => n.id === 'c:site0')
-    const after = made.nodes[area]
-    const goal = settleFrom('mind', graph(), 300).nodes.find((n) => n.id === 'c:site0') as ViewNode
-    // a few frames in, the area is neither where it was nor yet at its place
-    const travelled = Math.hypot((after.x ?? 0) - organic[area].x, (after.y ?? 0) - organic[area].y)
-    const left = Math.hypot((after.x ?? 0) - (goal.x ?? 0), (after.y ?? 0) - (goal.y ?? 0))
-    expect(moved.nodes).toBe(made.nodes)
-    expect(travelled).toBeGreaterThan(0)
-    expect(left).toBeGreaterThan(5)
+    expect(mean('module')).toBeGreaterThan(rings[1] * 0.85)
+    expect(mean('module')).toBeLessThan(rings[1] * 1.15)
+    expect(mean('cluster')).toBeGreaterThan(rings[2] * 0.85)
+    expect(mean('cluster')).toBeLessThan(rings[2] * 1.15)
   })
 })

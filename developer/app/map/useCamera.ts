@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, type RefObject } from 'react'
 
 import { FLY_MS } from './entrance'
+import { FRAME_MS, REFRAME_MS } from './frameSelection'
 import type { Focus } from './focus'
 import { canFrame, type Rect } from './fitView'
 import { framedNodes } from './framing'
@@ -12,14 +13,16 @@ import type { View } from './view'
 type Intent =
   | { kind: 'focus'; id: string }
   // the first framing waits for the layout to be drawn; with motion it flies in from far out (`entrance`)
-  | { kind: 'all'; opening?: true; entrance?: true }
+  | { kind: 'all'; opening?: true; entrance?: true; ms?: number }
 
 /** How long a camera move takes; with reduced motion it jumps. */
-const MOVE_MS = 700
+const MOVE_MS = 750
 /** Time for an opened cluster's parts to spread before the camera frames them. */
 const SPREAD_MS = 450
+/** A double-click's zoom or fit takes this long, in ms. */
+const DOUBLE_CLICK_FIT_MS = 850
 /** The least between two steps of following the part in focus while the layout settles. */
-const FOLLOW_MS = 80
+const FOLLOW_MS = 0
 /** Time for the other view (3D is fetched on demand) to load and spread before the camera frames it. */
 const SWITCH_MS = 1200
 
@@ -53,18 +56,21 @@ function frame(
   what: Intent,
   ms: number,
   flies = false,
+  follow = false,
 ) {
   const g = graph.current
   if (!g) return
-  const { view: v, focus: f, freeRoom } = latest.current
+  const { view: v, freeRoom } = latest.current
   const free = freeRoom()
   // nothing is left free (a phone's controls opened over its details): no move, so the reader's view survives
   if (!canFrame(free)) return
   if (what.kind === 'all') return flies ? g.fit(ms, free, undefined, false, true) : g.fit(ms, free)
   if (!v.nodes.some((n) => n.id === what.id)) return
-  // an open area with its parts, a part with its neighbours, a hub with what it is joined to (`framing.ts`)
-  const { ids, close } = framedNodes(v.nodes, f, what.id)
-  g.fit(ms, free, (n) => ids.has(n.id), close)
+  // the part with its tree children and its neighbours, the 24 nearest (`framing.ts`, `frameSelection.ts`); where the
+  // drawing cannot frame by the formula (3D), the part and those are fitted
+  const ids = framedNodes(v.nodes, v.links, what.id)
+  if (g.frame) return g.frame(what.id, ids, free, ms === 0 ? 0 : FRAME_MS, follow)
+  g.fit(ms, free, (n) => ids.has(n.id), true)
 }
 
 /**
@@ -115,7 +121,7 @@ export function useCamera(input: CameraInput) {
     (what: Intent) => {
       const moves = latest.current.motion
       const flies = moves && what.kind === 'all' && what.entrance === true
-      const ms = flies ? FLY_MS : moves ? MOVE_MS : 0
+      const ms = flies ? FLY_MS : moves ? (what.kind === 'all' && what.ms ? what.ms : MOVE_MS) : 0
       movingUntil.current = Date.now() + ms
       frame(graph, latest, what, ms, flies)
     },
@@ -149,13 +155,17 @@ export function useCamera(input: CameraInput) {
           pending.current = Math.max(0, pending.current - 1)
           run(what)
           if (what.kind === 'all' && what.opening && intent.current === what) {
-            // the layout was settled before the first frame: a fly-in is exact, and nothing is left to refine
-            refined.current = what.entrance === true && latest.current.motion
+            // the layout runs on from alpha 0.25 after the first frame, so the whole map is fitted once more at rest
             intent.current = { kind: 'all' }
           }
         } else later(() => attempt(left - 1), poll)
       }
       later(() => attempt(tries), delay)
+      // a selection is framed once more later, unless the reader has moved the view since
+      if (what.kind === 'focus')
+        later(() => {
+          if (!readerMoved.current && intent.current === what) run(what)
+        }, delay + REFRAME_MS)
     },
     [graph, run, wake],
   )
@@ -218,7 +228,7 @@ export function useCamera(input: CameraInput) {
     if (pending.current > 0 || now < movingUntil.current + FOLLOW_MS) return
     if (now - followedAt.current < FOLLOW_MS) return
     followedAt.current = now
-    frame(graph, latest, what, 0)
+    frame(graph, latest, what, 0, false, true)
   }, [graph])
 
   /** The reader panned or zoomed: the camera is theirs until the next selection. */
@@ -252,12 +262,16 @@ export function useCamera(input: CameraInput) {
       onReaderMove,
       panBy,
       zoomBy,
-      fitAll: () => ask({ kind: 'all' }, 0),
+      /** A double-click on empty space: everything fitted over 850 ms */
+      fitAll: () => ask({ kind: 'all', ms: DOUBLE_CLICK_FIT_MS }, 0),
+      /** A double-click on a part or the centre: zoomed to at `max(k, 1.4)` over 850 ms */
+      zoomTo: (id: string) =>
+        graph.current?.zoomTo?.(id, latest.current.motion ? DOUBLE_CLICK_FIT_MS : 0),
       center: (id: string) => ask({ kind: 'focus', id }, 0),
       /** After the view changes between 2D and 3D: the part in focus, else the whole map, once the new view has spread */
       reframe: () =>
         ask(intent.current.kind === 'focus' ? intent.current : { kind: 'all' }, SWITCH_MS),
     }),
-    [onSettled, onTick, onResize, onReaderMove, panBy, zoomBy, ask],
+    [onSettled, onTick, onResize, onReaderMove, panBy, zoomBy, ask, graph],
   )
 }

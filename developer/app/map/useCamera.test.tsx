@@ -121,10 +121,10 @@ describe('useCamera, the opening and the following', () => {
     return { fit, ...view }
   }
 
-  it('flies the whole map in from far out over a second and a half when it first draws', () => {
+  it('flies the whole map in from far out over 1600 ms when it first draws', () => {
     const { fit } = hook(true, null)
     act(() => vi.advanceTimersByTime(100))
-    expect(fit).toHaveBeenCalledWith(1500, free, undefined, false, true)
+    expect(fit).toHaveBeenCalledWith(1600, free, undefined, false, true)
   })
 
   it('waits for the layout to be ready before the fly-in, so it is not lost', () => {
@@ -134,7 +134,7 @@ describe('useCamera, the opening and the following', () => {
     expect(fit).not.toHaveBeenCalled()
     ready = true
     act(() => vi.advanceTimersByTime(300))
-    expect(fit).toHaveBeenCalledWith(1500, free, undefined, false, true)
+    expect(fit).toHaveBeenCalledWith(1600, free, undefined, false, true)
   })
 
   it('makes no fly-in with reduced motion: the map is framed at once', () => {
@@ -241,11 +241,11 @@ describe('useCamera, review fixes', () => {
     // the one call is the drill change's own move (700 ms), never a follow (0 ms)
     expect(fit.mock.calls.filter((c) => c[0] === 0)).toHaveLength(0)
     act(() => vi.advanceTimersByTime(300))
+    act(() => vi.advanceTimersByTime(3000))
     fit.mockClear()
-    act(() => vi.advanceTimersByTime(800))
     act(() => result.current.onTick())
-    expect(fit).toHaveBeenCalledTimes(1)
-    expect(fit.mock.calls[0][0]).toBe(0)
+    // the follow (0 ms); the selection's own second framing, 1300 ms after the first, is a flight
+    expect(fit.mock.calls.filter((c) => c[0] === 0)).toHaveLength(1)
   })
 
   it('stops following a part once it is no longer selected', () => {

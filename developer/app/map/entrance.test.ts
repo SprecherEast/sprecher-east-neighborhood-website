@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest'
 import {
   Entrance,
   easeOutBack,
-  easeOutCubic,
+  easeInOutCubic,
+  OPENING_DELAY_MS,
+  LATER_JITTER_MS,
   flyAt,
   FLY_MS,
   GROW_MS,
@@ -23,10 +25,12 @@ describe('the easings', () => {
     expect(peak).toBeLessThan(1.15)
   })
 
-  it('ease out cubic rises fast and settles', () => {
-    expect(easeOutCubic(0)).toBe(0)
-    expect(easeOutCubic(1)).toBe(1)
-    expect(easeOutCubic(0.5)).toBeGreaterThan(0.8)
+  it('matches the agreed spec: the overshoot formula and the cubic in-out of every camera move', () => {
+    for (const t of [0, 0.25, 0.5, 0.9, 1])
+      expect(easeOutBack(t)).toBeCloseTo(1 + 2.5 * (t - 1) ** 3 + 1.5 * (t - 1) ** 2, 12)
+    expect(easeInOutCubic(0.25)).toBeCloseTo(4 * 0.25 ** 3)
+    expect(easeInOutCubic(0.75)).toBeCloseTo(1 - (-1.5 + 2) ** 3 / 2)
+    expect(easeInOutCubic(0.5)).toBeCloseTo(0.5)
   })
 })
 
@@ -38,24 +42,27 @@ describe('Entrance', () => {
     node('p1', 'part'),
   ]
 
-  it('grows the parts ring by ring, the centre first, each from nothing to full size', () => {
+  it('starts each part at 150 ms plus 220 ms a ring deeper, and grows it over 520 ms', () => {
     const e = new Entrance(true, none)
     e.observe(tree, 0)
-    expect(e.scale('root', 0)).toBeCloseTo(0)
-    // a quarter of the way into the centre's growth, the next ring has not begun
-    expect(e.scale('root', GROW_MS / 4)).toBeGreaterThan(0.3)
-    expect(e.scale('m:a', GROW_MS / 4)).toBe(0)
-    expect(e.scale('m:a', STAGGER_MS)).toBeCloseTo(0)
-    expect(e.scale('c:x', 2 * STAGGER_MS)).toBeCloseTo(0)
-    expect(e.scale('p1', 3 * STAGGER_MS - 1)).toBe(0)
-    for (const n of tree) expect(e.scale(n.id, 3 * STAGGER_MS + GROW_MS)).toBe(1)
+    expect(GROW_MS).toBe(520)
+    expect([OPENING_DELAY_MS, STAGGER_MS]).toEqual([150, 220])
+    const start = (depth: number) => OPENING_DELAY_MS + depth * STAGGER_MS
+    tree.forEach((n, depth) => {
+      expect(e.scale(n.id, start(depth) - 1)).toBe(0)
+      expect(e.scale(n.id, start(depth) + GROW_MS / 2)).toBeCloseTo(easeOutBack(0.5))
+      expect(e.scale(n.id, start(depth) + GROW_MS)).toBe(1)
+    })
   })
 
-  it('staggers a little by chance, never so far as to change the order of the rings', () => {
-    const e = new Entrance(true, () => 0.999)
+  it('puts a part off by up to 160 ms by chance in the opening, 90 ms when opened later', () => {
+    const e = new Entrance(true, () => 1)
     e.observe(tree, 0)
-    expect(e.scale('root', JITTER_MS * 0.999 + GROW_MS)).toBe(1)
-    expect(JITTER_MS).toBeLessThan(STAGGER_MS)
+    expect(JITTER_MS).toBe(160)
+    expect(e.scale('root', OPENING_DELAY_MS + JITTER_MS - 1)).toBe(0)
+    e.observe([...tree, node('p2', 'part')], 5000)
+    expect(LATER_JITTER_MS).toBe(90)
+    expect(e.scale('p2', 5000 + LATER_JITTER_MS - 1)).toBe(0)
   })
 
   it('grows a part opened later from its parent at once, with no ring delay', () => {
@@ -82,8 +89,8 @@ describe('Entrance', () => {
     e.observe(tree, 0)
     e.restart(tree, 1000)
     expect(e.scale('root', 1000)).toBeCloseTo(0)
-    expect(e.scale('c:x', 1000 + STAGGER_MS)).toBe(0)
-    expect(e.scale('c:x', 1000 + 2 * STAGGER_MS + GROW_MS)).toBe(1)
+    expect(e.scale('c:x', 1000 + OPENING_DELAY_MS + STAGGER_MS)).toBe(0)
+    expect(e.scale('c:x', 1000 + OPENING_DELAY_MS + 2 * STAGGER_MS + GROW_MS)).toBe(1)
   })
 
   it('does not walk the same list again: what it holds has been seen', () => {
@@ -109,7 +116,7 @@ describe('Entrance', () => {
     const e = new Entrance(true, none)
     e.observe(tree, 0)
     expect(e.growing(10)).toBe(true)
-    expect(e.growing(3 * STAGGER_MS + GROW_MS + 1)).toBe(false)
+    expect(e.growing(OPENING_DELAY_MS + 3 * STAGGER_MS + GROW_MS + 1)).toBe(false)
   })
 })
 
@@ -123,9 +130,9 @@ describe('flyAt', () => {
     expect(end.k).toBeCloseTo(to.k)
     expect(end.x).toBeCloseTo(to.x)
     expect(end.y).toBeCloseTo(to.y)
-    // the zoom runs ahead of a straight line: most of the move is made early
-    expect(Math.log(flyAt(from, to, FLY_MS / 2).k / from.k)).toBeGreaterThan(
-      0.8 * Math.log(to.k / from.k),
+    // cubic in-out: slow at the start, so a quarter of the time moves well under a quarter of the way
+    expect(Math.log(flyAt(from, to, FLY_MS / 4).k / from.k)).toBeLessThan(
+      0.1 * Math.log(to.k / from.k),
     )
   })
 
@@ -133,7 +140,7 @@ describe('flyAt', () => {
     expect(flyAt(from, to, FLY_MS * 3).k).toBeCloseTo(to.k)
   })
 
-  it('takes about a second and a half', () => {
-    expect(FLY_MS).toBe(1500)
+  it('takes 1600 ms', () => {
+    expect(FLY_MS).toBe(1600)
   })
 })

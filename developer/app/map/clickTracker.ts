@@ -1,5 +1,5 @@
 /** The longest between two clicks that make a double-click, in ms. */
-export const DOUBLE_CLICK_MS = 350
+export const DOUBLE_CLICK_MS = 330
 
 /**
  * Tells a double-click from two single clicks: the graph library reports clicks only, so a second click on the same

@@ -1,18 +1,24 @@
 import type { Level } from './view'
 
 /** How long one part takes to grow from nothing to full size, in ms. */
-export const GROW_MS = 500
+export const GROW_MS = 520
 /** How long the camera takes to fly in from far out to the fitted view, in ms. */
-export const FLY_MS = 1500
+export const FLY_MS = 1600
+/** The first drawing's parts begin this long after it starts, plus `STAGGER_MS` a ring deeper. */
+export const OPENING_DELAY_MS = 150
 /** The delay between one ring of the first drawing and the next, in ms: the centre, the domains, the areas. */
 export const STAGGER_MS = 220
-/** The most a part's own start is put off by chance, in ms; less than a ring, so the rings keep their order. */
-export const JITTER_MS = 140
+/** The most a part's own start is put off by chance in the first drawing, and when it opens later, in ms. */
+export const JITTER_MS = 160
+export const LATER_JITTER_MS = 90
 
-/** Slow at the end, fast at the start. */
-export const easeOutCubic = (t: number) => 1 - (1 - Math.min(1, Math.max(0, t))) ** 3
+/** Slow at both ends, fast in the middle: every camera move eases like this. */
+export const easeInOutCubic = (t: number) => {
+  const x = Math.min(1, Math.max(0, t))
+  return x < 0.5 ? 4 * x ** 3 : 1 - (-2 * x + 2) ** 3 / 2
+}
 
-const BACK = 1.70158
+const BACK = 1.5
 /** Rises past 1 a little and settles back to it (ease-out-back). */
 export function easeOutBack(t: number): number {
   const x = Math.min(1, Math.max(0, t)) - 1
@@ -22,9 +28,9 @@ export function easeOutBack(t: number): number {
 /** Where the camera is: a zoom, and the graph point at the middle of the drawing. */
 export type Eye = { k: number; x: number; y: number }
 
-/** The camera `t` ms into the fly-in from `from` to `to`: the zoom changes by a constant factor, easing out. */
+/** The camera `t` ms into the fly-in from `from` to `to`: the zoom changes by a constant factor, easing in and out. */
 export function flyAt(from: Eye, to: Eye, t: number): Eye {
-  const e = easeOutCubic(t / FLY_MS)
+  const e = easeInOutCubic(t / FLY_MS)
   return {
     k: from.k * (to.k / from.k) ** e,
     x: from.x + (to.x - from.x) * e,
@@ -65,7 +71,9 @@ export class Entrance {
     const first = this.born.size === 0
     for (const node of nodes) {
       if (this.born.has(node.id)) continue
-      const start = now + (first ? RING[node.level] * STAGGER_MS : 0) + this.random() * JITTER_MS
+      const start = first
+        ? now + OPENING_DELAY_MS + RING[node.level] * STAGGER_MS + this.random() * JITTER_MS
+        : now + this.random() * LATER_JITTER_MS
       this.born.set(node.id, start)
       this.last = Math.max(this.last, start + GROW_MS)
     }
