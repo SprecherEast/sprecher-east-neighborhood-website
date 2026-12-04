@@ -198,7 +198,8 @@ export default function Graph2D(props: GraphProps) {
       // a right-click pins a part where it is, or lets a pinned one go
       onNodeRightClick={(node, event) => {
         event.preventDefault()
-        togglePin(node)
+        const pinned = togglePin(node)
+        latest.current.onPinToggle?.(node, pinned)
         clock.current.reheat(DRAG_ALPHA)
         fg.current?.d3ReheatSimulation()
         latest.current.onDrop(node, true)

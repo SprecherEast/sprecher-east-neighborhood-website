@@ -22,6 +22,8 @@ export type GraphHandle = {
   /** Frames a part and its frame set by the formula of the agreed spec, flying (or, with `follow`, a tenth of the way) */
   frame?: (id: string, ids: ReadonlySet<string>, free: Rect, ms: number, follow?: boolean) => void
   /** Zooms to a node at `max(k, 1.4)` */
+  /** Fits `ids` over `ms`, zooming in no further than `max(k, 1.1)` where `k` is the zoom now */
+  fitOpened?: (ids: ReadonlySet<string>, free: Rect, ms: number) => void
   zoomTo?: (id: string, ms: number) => void
   /** Whether the layout has been drawn and has places to frame (the drawing may still be loading) */
   ready?: () => boolean
@@ -71,6 +73,8 @@ export type GraphProps = {
   onNodeDoubleClick?: (node: ViewNode) => void
   /** Empty space was clicked twice: the whole map is fitted */
   onBackgroundDoubleClick?: () => void
+  /** A part was pinned or unpinned by a right-click */
+  onPinToggle?: (node: ViewNode, pinned: boolean) => void
   /** A node was dropped; `pinned` says whether it stays there */
   onDrop: (node: ViewNode, pinned: boolean) => void
   graphRef: RefObject<GraphHandle | null>

@@ -1,0 +1,82 @@
+// @vitest-environment jsdom
+import { act, renderHook } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import type { GraphHandle } from './graphTypes'
+import { useCamera } from './useCamera'
+import type { View, ViewNode } from './view'
+
+const node = (id: string, level: ViewNode['level'], extra: Partial<ViewNode> = {}) =>
+  ({
+    id,
+    level,
+    cluster: 'k',
+    module: 'site',
+    part: level === 'part' ? 1 : -1,
+    x: 0,
+    y: 0,
+    radius: 5,
+    ...extra,
+  }) as ViewNode
+
+const free = { x: 0, y: 0, w: 400, h: 800 }
+const closed: View = {
+  nodes: [node('root', 'root'), node('m:site', 'module'), node('c:k', 'cluster')],
+  links: [],
+}
+const opened: View = { nodes: [...closed.nodes, node('p1', 'part'), node('p2', 'part')], links: [] }
+
+function setUp(screen: (x: number, y: number) => { x: number; y: number }, ready = true) {
+  const fit = vi.fn()
+  const fitOpened = vi.fn()
+  const graph = {
+    current: { fit, fitOpened, toScreen: screen, ready: () => ready } as unknown as GraphHandle,
+  }
+  const view = renderHook(
+    ({ v, drill }: { v: View; drill: string }) =>
+      useCamera({
+        graph,
+        view: v,
+        selectedId: null,
+        focus: null,
+        drill,
+        roomKey: 'r',
+        motion: true,
+        wake: () => undefined,
+        freeRoom: () => free,
+      }),
+    { initialProps: { v: closed, drill: 'a' } },
+  )
+  act(() => vi.advanceTimersByTime(5000))
+  fit.mockClear()
+  return { fit, fitOpened, ...view }
+}
+
+describe('opening a group with nothing selected in it', () => {
+  beforeEach(() => vi.useFakeTimers())
+  afterEach(() => vi.useRealTimers())
+
+  it('waits 650 ms, then fits the group and its children over 800 ms when a child is within 30 px of the edge', () => {
+    const { fitOpened, rerender } = setUp(() => ({ x: 200, y: 700 }))
+    // every point is 100 px from the bottom edge (800): on screen, so nothing is cut
+    rerender({ v: opened, drill: 'b' })
+    act(() => vi.advanceTimersByTime(700))
+    expect(fitOpened).not.toHaveBeenCalled()
+    const edge = setUp(() => ({ x: 200, y: 790 }))
+    edge.rerender({ v: opened, drill: 'b' })
+    act(() => vi.advanceTimersByTime(649))
+    expect(edge.fitOpened).not.toHaveBeenCalled()
+    act(() => vi.advanceTimersByTime(2))
+    expect(edge.fitOpened).toHaveBeenCalledTimes(1)
+    const [ids, room, ms] = edge.fitOpened.mock.calls[0]
+    expect([...ids].sort()).toEqual(['c:k', 'p1', 'p2'])
+    expect(room).toEqual(free)
+    expect(ms).toBe(800)
+  })
+
+  it('does not fit again for the same opening when the layout comes to rest', () => {
+    const { fit, result } = setUp(() => ({ x: 200, y: 300 }))
+    act(() => result.current.onSettled())
+    expect(fit).not.toHaveBeenCalled()
+  })
+})

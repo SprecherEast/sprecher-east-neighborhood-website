@@ -20,6 +20,7 @@ import { Minimap } from './Minimap.client'
 import type { Palette } from './palette'
 import type { Styles } from './style'
 import { useReaderMoves } from './useReaderMoves'
+import { usePinToast } from './PinToast.client'
 import { useWheelZoom } from './useWheelZoom'
 import { useCamera } from './useCamera'
 import { useIdle } from './useIdle'
@@ -119,6 +120,7 @@ export function MapView(props: MapViewProps) {
     return view
   }, [view])
 
+  const pinToast = usePinToast()
   const idle = useIdle(graph, box, motion)
   const camera = useCamera({
     graph,
@@ -240,6 +242,7 @@ export function MapView(props: MapViewProps) {
           idle.onSettled()
           camera.onSettled()
         },
+        onPinToggle: (node, pinned) => pinToast.announce(node.label, pinned),
         onDrop: () => {
           props.onPinnedCount(pinnedCount(data.nodes))
           // the pin dot is drawn on the next frame
@@ -250,32 +253,35 @@ export function MapView(props: MapViewProps) {
     : null
 
   return (
-    <div
-      ref={box}
-      aria-hidden="true"
-      style={insets}
-      className="map-drawing absolute touch-none"
-      onPointerMove={(e) => gate.current.pointer(e.pointerType, e.clientX, e.clientY)}
-      onPointerDown={(e) => gate.current.pointer(e.pointerType, e.clientX, e.clientY)}
-      // the library reports no hover once the pointer leaves the drawing for a panel: the hover goes with it
-      onPointerLeave={() => {
-        setHover(null)
-        props.onHover(null)
-      }}
-    >
-      {graphProps && drawing ? (
-        props.dimension === '3d' ? (
-          <Graph3D {...graphProps} />
-        ) : (
-          <Graph2D {...graphProps} />
-        )
-      ) : null}
-      {look && props.dimension === '2d' ? (
-        <Minimap graph={graph} view={data} look={look} subscribe={subscribe} />
-      ) : null}
-      {hover && hover.node.id !== props.selectedId ? (
-        <HoverCard model={props.model} node={hover.node} x={hover.x} y={hover.y} />
-      ) : null}
-    </div>
+    <>
+      <div
+        ref={box}
+        aria-hidden="true"
+        style={insets}
+        className="map-drawing absolute touch-none"
+        onPointerMove={(e) => gate.current.pointer(e.pointerType, e.clientX, e.clientY)}
+        onPointerDown={(e) => gate.current.pointer(e.pointerType, e.clientX, e.clientY)}
+        // the library reports no hover once the pointer leaves the drawing for a panel: the hover goes with it
+        onPointerLeave={() => {
+          setHover(null)
+          props.onHover(null)
+        }}
+      >
+        {graphProps && drawing ? (
+          props.dimension === '3d' ? (
+            <Graph3D {...graphProps} />
+          ) : (
+            <Graph2D {...graphProps} />
+          )
+        ) : null}
+        {look && props.dimension === '2d' ? (
+          <Minimap graph={graph} view={data} look={look} subscribe={subscribe} />
+        ) : null}
+        {hover && hover.node.id !== props.selectedId ? (
+          <HoverCard model={props.model} node={hover.node} x={hover.x} y={hover.y} />
+        ) : null}
+      </div>
+      {pinToast.toast}
+    </>
   )
 }

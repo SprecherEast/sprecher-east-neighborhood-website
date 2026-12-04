@@ -4,6 +4,7 @@ import { FLY_MS } from './entrance'
 import { FRAME_MS, REFRAME_MS } from './frameSelection'
 import type { Focus } from './focus'
 import { canFrame, type Rect } from './fitView'
+import { parentId } from './carry'
 import { framedNodes } from './framing'
 import type { GraphHandle } from './graphTypes'
 import { useOnChange } from './useOnChange'
@@ -19,6 +20,10 @@ type Intent =
 const MOVE_MS = 750
 /** Time for an opened cluster's parts to spread before the camera frames them. */
 const SPREAD_MS = 450
+/** After a group opens: the wait before looking, how near the free room's edge a child counts as cut, the fit's time. */
+const OPENED_WAIT_MS = 650
+const OPENED_EDGE = 30
+const OPENED_FIT_MS = 800
 /** A double-click's zoom or fit takes this long, in ms. */
 const DOUBLE_CLICK_FIT_MS = 850
 /** The least between two steps of following the part in focus while the layout settles. */
@@ -155,7 +160,8 @@ export function useCamera(input: CameraInput) {
           pending.current = Math.max(0, pending.current - 1)
           run(what)
           if (what.kind === 'all' && what.opening && intent.current === what) {
-            // the layout runs on from alpha 0.25 after the first frame, so the whole map is fitted once more at rest
+            // the opening is fitted once, after its first ticks, and flown to: never fitted again at rest
+            refined.current = what.entrance === true && latest.current.motion
             intent.current = { kind: 'all' }
           }
         } else later(() => attempt(left - 1), poll)
@@ -183,17 +189,40 @@ export function useCamera(input: CameraInput) {
     if (selectedId) ask({ kind: 'focus', id: selectedId }, 80)
   }, [selectedId, ask])
 
-  // whatever opens or closes (a click, Expand all, Collapse) is framed once it has spread: the picked node with
-  // what it opened, else everything drawn, so nothing is left cut by an edge
+  // a group opened with nothing selected in it: after a pause, if a child is off screen (its centre within 30 px of the
+  // free room's edge), the group and its children are fitted over 800 ms, closer than the zoom now only down to 1.1;
+  // what closes, or opens with a selection, is framed as the selection or the whole map once it has spread
   const before = useRef(drill)
+  const seen = useRef(new Set(view.nodes.map((n) => n.id)))
   useEffect(() => {
+    const was = seen.current
+    seen.current = new Set(view.nodes.map((n) => n.id))
     if (before.current === drill) return
     before.current = drill
-    ask(
-      latest.current.focus && selectedId ? { kind: 'focus', id: selectedId } : { kind: 'all' },
-      SPREAD_MS,
-    )
-  }, [drill, selectedId, ask])
+    const added = view.nodes.filter((n) => !was.has(n.id))
+    if (latest.current.focus && selectedId) return ask({ kind: 'focus', id: selectedId }, SPREAD_MS)
+    if (added.length === 0) return ask({ kind: 'all' }, SPREAD_MS)
+    const group = new Set(added.flatMap((n) => [n.id, parentId(n) ?? n.id]))
+    const t = window.setTimeout(() => {
+      timers.current.delete(t)
+      const g = graph.current
+      const free = latest.current.freeRoom()
+      if (!g?.fitOpened || !canFrame(free)) return
+      const off = latest.current.view.nodes.some((n) => {
+        if (!group.has(n.id) || n.id === parentId(n)) return false
+        const at = g.toScreen(n.x ?? 0, n.y ?? 0)
+        return (
+          !at ||
+          at.x < free.x + OPENED_EDGE ||
+          at.x > free.x + free.w - OPENED_EDGE ||
+          at.y < free.y + OPENED_EDGE ||
+          at.y > free.y + free.h - OPENED_EDGE
+        )
+      })
+      if (off) g.fitOpened(group, free, latest.current.motion ? OPENED_FIT_MS : 0)
+    }, OPENED_WAIT_MS)
+    timers.current.add(t)
+  }, [drill, selectedId, ask, view.nodes, graph])
 
   /** The layout came to rest: make the last move again, exactly, unless the reader has taken over. */
   const onSettled = useCallback(() => {

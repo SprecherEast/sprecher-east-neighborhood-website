@@ -18,6 +18,7 @@ const FIT_ZOOM = 1.4
 const OPENING_ZOOM = 1
 const DOUBLE_CLICK_ZOOM = 1.4
 const FOLLOW_SHARE = 0.1
+const OPENED_ZOOM = 1.1
 
 /** What the page asks of the flat map's camera: fits, frames, zooms and pans, made with `stage`'s flights. */
 export function cameraHandle(
@@ -57,6 +58,21 @@ export function cameraHandle(
       const at = (n: ViewNode) => g.graph2ScreenCoords(n.x ?? 0, n.y ?? 0)
       if (ms > 0 && framedAlready(at(node), others.map(at), free, k0, target.k)) return
       now.move(aim, ms)
+    },
+    fitOpened: (ids, free, ms) => {
+      const { data: d, width, height } = latest.current
+      const g = fg.current
+      const view = fitView(
+        d.nodes.filter((n) => ids.has(n.id)).map((n) => ({ x: n.x, y: n.y, radius: n.radius })),
+        free,
+        width,
+        height,
+        // no closer than the zoom now, or 1.1 where that is further out
+        { minZoom: MIN_ZOOM, maxZoom: Math.max(g?.zoom() ?? 1, OPENED_ZOOM) },
+      )
+      if (!view) return
+      stageNow.current.stop()
+      stageNow.current.move(() => view, ms)
     },
     zoomTo: (id, ms) => {
       const g = fg.current
