@@ -1,3 +1,4 @@
+import { layerType } from './layerTypes'
 import type { ViewLink, ViewNode } from './view'
 
 /**
@@ -60,20 +61,12 @@ export const hasChildren = (node: Pick<ViewNode, 'level'>) => node.level !== 'pa
 
 /** The kind of a line, from its layer, for its length and strength. */
 export type LinkType = 'data' | 'flow' | 'uses' | 'applies' | 'other'
-const TYPES: Record<string, LinkType> = {
-  data: 'data',
-  ui: 'flow',
-  api: 'flow',
-  mcp: 'flow',
-  jobs: 'flow',
-  code: 'uses',
-  libraries: 'uses',
-  ci: 'uses',
-  rules: 'applies',
-  skills: 'applies',
-  agents: 'applies',
+const KNOWN: ReadonlySet<string> = new Set<LinkType>(['data', 'flow', 'uses', 'applies', 'other'])
+/** A layer's line type (`layerTypes.ts`, the one mapping), the types that have no length or strength here being "other". */
+export const linkType = (layer: string): LinkType => {
+  const type = layerType(layer)
+  return KNOWN.has(type) ? (type as LinkType) : 'other'
 }
-export const linkType = (layer: string): LinkType => TYPES[layer] ?? 'other'
 
 const LENGTH: Record<LinkType, number> = {
   data: 70,

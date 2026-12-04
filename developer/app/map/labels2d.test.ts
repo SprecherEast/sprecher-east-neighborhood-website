@@ -42,6 +42,14 @@ describe('drawLabels, to the agreed spec', () => {
     expect(ctx.ops.some((o) => o.name === 'rotate')).toBe(false)
   })
 
+  it('draws every name with no letter spacing, whatever the canvas had been given', () => {
+    const ctx = recorder() as CanvasRenderingContext2D & { letterSpacing: string }
+    ctx.letterSpacing = '4px'
+    drawLabels(ctx, [node('Cache', 'part', 40), node('Queue', 'part', 400)], 2, look(), input)
+    expect(ctx.letterSpacing).toBe('0px')
+    expect(ctx.fontKerning).toBe('normal')
+  })
+
   it('sets size and weight by kind, in world units', () => {
     const ctx = recorder()
     drawLabels(

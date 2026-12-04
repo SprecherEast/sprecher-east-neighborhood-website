@@ -1,3 +1,4 @@
+import { layerType } from './layerTypes'
 import type { LineType } from './lineSpec'
 
 export type { LineType }
@@ -35,19 +36,19 @@ const TYPES: LineType[] = ['other', 'uses', 'mention', 'applies', 'reference', '
  * what kind of link it is by colour alone. The ones about how the team works reuse hues with another stripe.
  */
 const KNOWN_LAYERS: Record<string, LayerStyle> = {
-  structure: { token: 'chart-1', type: 'other' },
-  docs: { token: 'chart-warm-6', type: 'mention' },
-  code: { token: 'chart-2', type: 'uses' },
-  ui: { token: 'chart-6', type: 'uses' },
-  data: { token: 'chart-5', type: 'data' },
-  api: { token: 'chart-3', type: 'flow' },
-  mcp: { token: 'info', type: 'uses' },
-  jobs: { token: 'chart-warm-1', type: 'flow' },
-  libraries: { token: 'chart-4', type: 'uses' },
-  ci: { token: 'done', type: 'reference' },
-  skills: { token: 'chart-4', type: 'reference' },
-  agents: { token: 'chart-6', type: 'shares' },
-  rules: { token: 'chart-2', type: 'applies' },
+  structure: { token: 'chart-1', type: layerType('structure') },
+  docs: { token: 'chart-warm-6', type: layerType('docs') },
+  code: { token: 'chart-2', type: layerType('code') },
+  ui: { token: 'chart-6', type: layerType('ui') },
+  data: { token: 'chart-5', type: layerType('data') },
+  api: { token: 'chart-3', type: layerType('api') },
+  mcp: { token: 'info', type: layerType('mcp') },
+  jobs: { token: 'chart-warm-1', type: layerType('jobs') },
+  libraries: { token: 'chart-4', type: layerType('libraries') },
+  ci: { token: 'done', type: layerType('ci') },
+  skills: { token: 'chart-4', type: layerType('skills') },
+  agents: { token: 'chart-6', type: layerType('agents') },
+  rules: { token: 'chart-2', type: layerType('rules') },
 }
 
 /**

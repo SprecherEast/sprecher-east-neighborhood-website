@@ -62,6 +62,9 @@ export function drawLabels(
   })
   ctx.textAlign = 'center'
   ctx.textBaseline = 'top'
+  // a canvas can take tracking from the page: names are drawn plain, so letters sit as the font spaces them
+  ctx.letterSpacing = '0px'
+  ctx.fontKerning = 'normal'
   ctx.lineJoin = 'round'
   for (const node of order) {
     const standing = {
@@ -74,6 +77,7 @@ export function drawLabels(
     if (opacity <= 0) continue
     const size = labelSizeWorld(node, k)
     ctx.font = `${labelWeight(node)} ${size}px ${palette.font}`
+    ctx.letterSpacing = '0px'
     const text = labelText(node.label, standing.selected || standing.hovered)
     const box = labelBox(node, { width: ctx.measureText(text).width, size, k })
     if (!alwaysDrawn(node, look) && placed.some((other) => boxOverlaps(box, other))) continue
