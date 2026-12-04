@@ -27,12 +27,19 @@ export function ModulesSection({ m }: LeftPanelProps) {
                 variant={on ? 'secondary' : 'ghost'}
                 size="sm"
                 aria-pressed={on}
-                className={cn('rounded-full', COARSE_TARGET, !on && 'line-through opacity-[0.38]')}
+                className={cn(
+                  'rounded-full',
+                  COARSE_TARGET,
+                  !on && 'text-muted-foreground line-through',
+                )}
                 iconStart={
                   <span
                     aria-hidden="true"
                     style={{ background: areaColours[domain.tone] ?? 'var(--muted-foreground)' }}
-                    className="inline-block size-2 shrink-0 rounded-full"
+                    className={cn(
+                      'inline-block size-2 shrink-0 rounded-full',
+                      !on && 'opacity-[0.38]',
+                    )}
                   />
                 }
                 onClick={(e) =>

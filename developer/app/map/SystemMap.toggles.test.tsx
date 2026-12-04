@@ -42,7 +42,7 @@ describe('the map’s toggles', () => {
 })
 
 describe('the domain chips', () => {
-  it('are pills with an 8 px dot, and a hidden domain is dimmed with a line through it', async () => {
+  it('are pills with an 8 px dot, and a hidden domain has a line through its name and a dimmed dot', async () => {
     const { default: userEvent } = await import('@testing-library/user-event')
     show()
     const chips = screen.getAllByRole('button', { pressed: true })
@@ -51,8 +51,11 @@ describe('the domain chips', () => {
     expect(chip.className).toContain('rounded-full')
     expect(chip.className).not.toContain('line-through')
     await userEvent.click(chip)
-    expect(
-      screen.getByRole('button', { name: chip.textContent ?? '', pressed: false }).className,
-    ).toMatch(/line-through.*opacity-\[0\.38\]|opacity-\[0\.38\].*line-through/)
+    const hidden = screen.getByRole('button', { name: chip.textContent ?? '', pressed: false })
+    expect(hidden.className).toContain('line-through')
+    expect(hidden.className).toContain('text-muted-foreground')
+    // the name stays at full strength (4.5:1 text); only the decorative dot fades
+    expect(hidden.className).not.toMatch(/(^| )opacity-/)
+    expect(hidden.querySelector('span.size-2')?.className).toContain('opacity-[0.38]')
   })
 })

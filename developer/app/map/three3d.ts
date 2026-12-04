@@ -91,9 +91,14 @@ function labelSprite(text: string, palette: Palette, strong: boolean) {
   return { sprite, aspect: w / h }
 }
 
+/** The colour of a node in 3D: the centre keeps its highlight colour; the flat map draws it in the primary green. */
+export function colour3d(node: ViewNode, look: Pick<Look, 'palette' | 'areas'>): string {
+  return node.level === 'root' ? look.palette.highlight : nodeColour(node, look)
+}
+
 /** A node in 3D: a glossy sphere in its colour, lit by the scene, with a soft glow; restyled in place by `restyle3d`. */
 export function nodeObject(node: ViewNode, look: Pick<Look, 'palette' | 'areas'>): Group {
-  const colour = nodeColour(node, look)
+  const colour = colour3d(node, look)
   const group = new Group()
   const body = new MeshPhongMaterial({
     color: colour,

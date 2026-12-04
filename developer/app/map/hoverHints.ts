@@ -45,19 +45,23 @@ export function hoverKind(node: ViewNode, domain: string): string {
 /** The widest the card gets, in CSS pixels. */
 export const CARD_MAX_WIDTH = 320
 
+/** The room kept between the card and the window's edge, in CSS pixels. */
+export const CARD_MARGIN = 8
+
 /**
  * Where the card sits for a pointer at (`x`, `y`) in a window of `view`: 18 px to the right of the pointer, or
  * flipped to its left where it would run off the edge, its top 14 px below the pointer and at least 140 px above the
- * bottom.
+ * bottom. It is at most 320 px wide and the window less its margins, and always inside them.
  */
 export function cardPlacement(
   { x, y }: { x: number; y: number },
   view: { width: number; height: number },
-): { left: number; top: number } | { right: number; top: number } {
+): { left: number; top: number; width: number } {
+  const width = Math.min(CARD_MAX_WIDTH, view.width - 2 * CARD_MARGIN)
   const top = Math.min(y + 14, view.height - 140)
-  return x + 18 + CARD_MAX_WIDTH > view.width
-    ? { right: view.width - x + 18, top }
-    : { left: x + 18, top }
+  const wanted = x + 18 + width > view.width - CARD_MARGIN ? x - 18 - width : x + 18
+  const left = Math.min(Math.max(wanted, CARD_MARGIN), view.width - CARD_MARGIN - width)
+  return { left, top, width }
 }
 
 /** The name of the domain a node belongs to, among the nodes drawn. */

@@ -67,11 +67,11 @@ describe('cardPlacement', () => {
   const view = { width: 1000, height: 800 }
 
   it('sits 18 px right of the pointer, its top 14 px below it', () => {
-    expect(cardPlacement({ x: 100, y: 100 }, view)).toEqual({ left: 118, top: 114 })
+    expect(cardPlacement({ x: 100, y: 100 }, view)).toMatchObject({ left: 118, top: 114 })
   })
 
   it('flips to the left of the pointer where it would run off the right edge', () => {
-    expect(cardPlacement({ x: 900, y: 100 }, view)).toEqual({ right: 118, top: 114 })
+    expect(cardPlacement({ x: 900, y: 100 }, view)).toMatchObject({ left: 562, top: 114 })
   })
 
   it('keeps its top at least 140 px above the bottom', () => {
@@ -80,5 +80,28 @@ describe('cardPlacement', () => {
 
   it('is at most 320 px wide', () => {
     expect(CARD_MAX_WIDTH).toBe(320)
+    expect(cardPlacement({ x: 100, y: 100 }, view).width).toBe(320)
+  })
+
+  describe('in a phone window 390 px wide', () => {
+    const phone = { width: 390, height: 800 }
+
+    it('is as wide as the window less a margin of 8 px each side', () => {
+      expect(cardPlacement({ x: 100, y: 100 }, phone).width).toBe(320)
+      expect(cardPlacement({ x: 100, y: 100 }, { width: 300, height: 800 }).width).toBe(284)
+    })
+
+    it('stays inside the window wherever the pointer is', () => {
+      for (const x of [0, 10, 195, 300, 380, 390]) {
+        const { left, width } = cardPlacement({ x, y: 100 }, phone)
+        expect(left, `x ${x}`).toBeGreaterThanOrEqual(8)
+        expect(left + width, `x ${x}`).toBeLessThanOrEqual(382)
+      }
+    })
+
+    it('sits to the right of a pointer that leaves room there, and to its left when only that fits', () => {
+      expect(cardPlacement({ x: 20, y: 100 }, phone).left).toBe(38)
+      expect(cardPlacement({ x: 380, y: 100 }, phone).left).toBe(42)
+    })
   })
 })

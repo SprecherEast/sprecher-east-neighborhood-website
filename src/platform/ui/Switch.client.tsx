@@ -76,7 +76,7 @@ export function SwitchControl({
             ? 'size-3 bg-muted-foreground data-[state=checked]:translate-x-3 rtl:data-[state=checked]:-translate-x-3'
             : 'size-5 bg-muted-foreground data-[state=checked]:translate-x-5',
           colour
-            ? 'data-[state=checked]:bg-on-image'
+            ? 'data-[state=checked]:bg-on-image data-[state=checked]:ring-1 data-[state=checked]:ring-scrim/45'
             : 'data-[state=checked]:bg-primary-foreground',
         )}
       />

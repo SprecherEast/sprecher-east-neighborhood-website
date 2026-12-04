@@ -30,7 +30,7 @@ export function HoverCard({
       role="presentation"
       style={cardPlacement({ x, y }, { width: window.innerWidth, height: window.innerHeight })}
       className={cn(
-        'pointer-events-none fixed z-40 w-max max-w-80 rounded-xl px-3.5 py-2.5 motion-safe:animate-[map-tooltip-in_150ms_ease-out]',
+        'pointer-events-none fixed z-40 rounded-xl px-3.5 py-2.5 motion-safe:animate-[map-tooltip-in_150ms_ease-out]',
         GLASS,
       )}
     >

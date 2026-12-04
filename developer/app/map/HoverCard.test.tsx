@@ -35,7 +35,7 @@ describe('the hover card', () => {
     expect(container.textContent).toMatch(/\d+ links?/)
     const card = container.firstElementChild as HTMLElement
     expect(card.style.left).toBe('118px')
-    expect(card.className).toContain('max-w-80')
+    expect(card.style.width).toBe('320px')
     expect(card.className).toContain('map-tooltip-in_150ms')
   })
 
@@ -45,7 +45,6 @@ describe('the hover card', () => {
       <HoverCard model={model} node={part} nodes={[]} x={window.innerWidth - 20} y={50} />,
     )
     const card = container.firstElementChild as HTMLElement
-    expect(card.style.left).toBe('')
-    expect(card.style.right).toBe('38px')
+    expect(card.style.left).toBe(`${window.innerWidth - 38 - 320}px`)
   })
 })

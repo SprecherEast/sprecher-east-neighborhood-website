@@ -80,7 +80,7 @@ export function dashFor(type: LineType, k: number): number[] {
 
 /**
  * Where the dashes march: only on hot lines (the agreed spec) or on every dashed line (how the map drew them before;
- * the owner decides which stays). The one switch.
+ * the owner chose `hot` as the default, on the issue). The one switch.
  */
 export const DASH_MARCH: 'hot' | 'every' = 'hot'
 

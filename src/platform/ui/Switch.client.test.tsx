@@ -202,6 +202,15 @@ describe('Switch, compact and in a colour', () => {
     )
   })
 
+  it('outlines its thumb on a coloured track, so the thumb shows against a light colour', () => {
+    render(<Switch label="Uses" size="compact" colour="#ffb27a" defaultChecked />)
+    const thumb = screen.getByRole('switch').firstElementChild as HTMLElement
+
+    expect(thumb.className).toContain('data-[state=checked]:ring-1')
+    expect(thumb.className).toContain('data-[state=checked]:ring-scrim/45')
+    expect(thumb.className).toContain('size-3')
+  })
+
   it('has no accessibility violations, compact and coloured, on and off', async () => {
     const { container } = render(
       <>
