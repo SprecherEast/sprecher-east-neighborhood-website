@@ -19,17 +19,21 @@ type Target = { x: number; y: number; pull: number }
 /** The least share of an area's weight, against the mean of its domain's, so a lone leaf still has an arc to stand in. */
 const LEAST_AREA_WEIGHT = 0.3
 
-/** How far a domain's areas reach round it: it grows with how many it holds. */
-export const clusterReach = (areas: number) => 90 + 46 * Math.sqrt(Math.max(1, areas))
+/** How far a domain's areas rest from it, in graph units: a line of the drill-down from the domain to each. */
+export const clusterReach = (areas: number) => 150 + 4 * Math.min(areas, 20)
 
-/** Room kept between the groups of two neighbouring domains, in graph units. */
-const GROUP_AIR = 90
+/** The room one area takes across its spoke, for its badge and the lane its name runs in, in graph units. */
+const LANE = 72
+/** How far every second area of a domain sits further out, so a group reads as a loose garland, not a row. */
+const STAGGER = 60
+/** How far beyond its domain the areas' arc stands, in graph units. */
+const ARC_OUT = 170
 
 /**
- * The organic layout's places: the root at the middle, the domains evenly round it on an anchor circle far enough
- * out that the groups of areas round neighbouring domains have air between them and the root's name and a domain's
- * never touch, and for each domain's areas only a soft bias point on the outer side of it. The areas are settled
- * by the forces (their lines to the domain, collision by size) round that point.
+ * The organic layout's places: the root at the middle and the domains evenly round it on an anchor circle, far out
+ * enough that the fan of areas beyond each domain, a lane to every name that runs outward along its spoke, fits
+ * the domain's share of the circle. For each area a soft bias point in that fan; the forces (collision, the lines
+ * to the domain, the relationships between areas) settle each area round its point.
  */
 function organicTargets(
   domains: readonly ViewNode[],
@@ -38,27 +42,32 @@ function organicTargets(
   tall: number,
 ) {
   const n = domains.length
-  const reach = domains.map((d) => clusterReach(areasOf(d).length))
-  // the anchor circle: out of the way of the root, and wide enough that neighbouring groups do not meet
-  let radius = Math.max(RINGS.module, ...reach.map((r) => r + RINGS.module))
-  if (n > 1)
-    reach.forEach((r, i) => {
-      const next = reach[(i + 1) % n]
-      radius = Math.max(radius, (r + next + GROUP_AIR) / (2 * Math.sin(Math.PI / n)))
-    })
+  const counts = domains.map((d) => areasOf(d).length)
+  // the anchor circle: out of the way of the root, and wide enough that the fullest fan fits its share
+  const sector = ((2 * Math.PI) / n) * 0.7
+  const radius = Math.max(
+    RINGS.module,
+    ...counts.map((c) => (c * LANE) / Math.max(0.4, sector) - ARC_OUT),
+  )
   domains.forEach((domain, i) => {
     const angle = -Math.PI / 2 + (i * 2 * Math.PI) / n
     // a tall screen stretches the anchor circle up and down, so the map fills it
-    const at = (r: number) => ({ x: Math.cos(angle) * r, y: Math.sin(angle) * r * tall })
-    out.set(domain.id, { ...at(radius), pull: 0.3 })
-    // the areas gather on the outer side of their domain
-    for (const area of areasOf(domain))
-      out.set(area.id, { ...at(radius + reach[i] * 0.55), pull: AREA_PULL })
+    const at = (a: number, r: number) => ({ x: Math.cos(a) * r, y: Math.sin(a) * r * tall })
+    out.set(domain.id, { ...at(angle, radius), pull: 0.3 })
+    const areas = areasOf(domain)
+    const step = LANE / (radius + ARC_OUT)
+    areas.forEach((area, k) => {
+      const a = angle + (k - (areas.length - 1) / 2) * step
+      out.set(area.id, { ...at(a, radius + ARC_OUT + (k % 2) * STAGGER), pull: AREA_PULL })
+    })
   })
 }
 
-/** How hard an area is drawn to the bias point on its domain's outer side, as the layout cools. */
-const AREA_PULL = 0.06
+/** Nearer the middle than this, an area has not been placed yet, in graph units. */
+const UNPLACED = 150
+
+/** How hard an area is drawn to its bias point, as the layout cools. */
+const AREA_PULL = 0.15
 
 /**
  * Where each node is drawn toward: the root at the middle; the domains evenly around it; in the organic layout the
@@ -256,6 +265,14 @@ export function orbitForce(
             .map((n) => [n.id, { x: n.x as number, y: n.y as number }])
         : [],
     )
+    // a new organic area still bunched at the middle starts on its bias point, so areas heading out from one spot
+    // never cross each other on the way and end up in each other's lanes
+    if (layout === 'organic' && glide === 0)
+      for (const node of all) {
+        const t = node.level === 'cluster' ? targets.get(node.id) : undefined
+        if (t && Math.hypot(node.x ?? 0, node.y ?? 0) < UNPLACED)
+          Object.assign(node, { x: t.x, y: t.y })
+      }
     // the root is held at the middle (the areas' push would carry it off); a reader's drag still moves it
     for (const node of all)
       if (node.level === 'root' && (node.fx === undefined || node.fx === null)) {

@@ -170,11 +170,11 @@ describe('configureForces', () => {
     }
     configureForces({ d3Force: (name: string) => (name === 'link' ? link : undefined) }, 2)
     const domain = (id: string) => ({ ...node(id, '', -1, 0, 0), level: 'module' })
-    const area = (id: string) => ({ ...node(id, id, -1, 0, 0), level: 'cluster' })
+    const part = (id: string) => ({ ...node(id, 'c', 0, 0, 0), level: 'part' })
     const pull = strength as unknown as (l: unknown) => number
     const between = pull({ source: domain('a'), target: domain('b'), count: 8, layer: 'code' })
-    const areas = pull({ source: area('a'), target: area('b'), count: 8, layer: 'code' })
-    expect(between).toBeLessThan(areas / 5)
+    const parts = pull({ source: part('a'), target: part('b'), count: 8, layer: 'code' })
+    expect(between).toBeLessThan(parts / 5)
   })
 })
 

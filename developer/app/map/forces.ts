@@ -1,6 +1,7 @@
 import { forceCollide, forceX, forceY, forceZ } from 'd3-force-3d'
 
 import { clusterForce, inOpenArea } from './clusterForce'
+import { nameRoom } from './nameRoom'
 import { clusterReach, orbitForce, type Layout } from './orbits'
 import type { ViewLink, ViewNode } from './view'
 
@@ -99,7 +100,7 @@ export function configureForces(
           l.source.level === 'cluster'
           ? 0.02
           : l.source.level === 'module'
-            ? 0.5
+            ? 0.05
             : 0
     // a relationship between domains (or the root) barely pulls: the orbits keep the star balanced
     const hub = (n: ViewNode) => n.level === 'root' || n.level === 'module'
@@ -112,7 +113,10 @@ export function configureForces(
       l.target.level === 'cluster' &&
       l.source.module !== l.target.module
     )
-      return weight * 0.006
+      return weight * 0.0008
+    // areas of one domain hold their places in its fan: a relationship between them pulls only a little
+    if (l.source.level === 'cluster' && l.target.level === 'cluster' && layout === 'organic')
+      return weight * 0.03
     // inside an open area the tree pulls gently, so its groups, not one hub, give it its shape
     if (l.source.cluster === l.target.cluster)
       return l.layer === 'structure' ? weight * 0.12 : weight
@@ -126,11 +130,13 @@ export function configureForces(
       // in the mind map, and on Expand all (names along the spokes), the rings give the room; a hub keeps only a
       // little around it there
       node.part < 0
-        ? node.radius + (layout === 'mind' ? 10 : expanded(all) ? 48 : 14 + node.label.length * 2.6)
+        ? node.radius + (layout === 'mind' ? 10 : expanded(all) ? 35 : 14 + node.label.length * 2.6)
         : node.radius + 8,
     ).iterations(2),
   )
   host.d3Force('cluster', layout === 'mind' ? null : clusterForce())
+  // on Expand all the names run along the spokes: each area gets a lane for its own
+  host.d3Force('lanes', layout === 'organic' ? nameRoom() : null)
   // a flat layout takes the screen's shape; a 3D one, which the reader turns, only a little of it
   const shape =
     dimensions === 3

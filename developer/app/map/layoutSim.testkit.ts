@@ -24,7 +24,7 @@ export function graph() {
   const links: ViewLink[] = []
   const sizes: Record<string, number> = { site: 10, platform: 13, work: 1, tools: 2 }
   for (const [d, count] of Object.entries(sizes)) {
-    nodes.push({ ...n(`m:${d}`, 'module', d, '', 13), size: count })
+    nodes.push({ ...n(`m:${d}`, 'module', d, '', 13), size: count, collapsed: false })
     links.push({
       key: `root|m:${d}`,
       source: 'root',
@@ -34,7 +34,11 @@ export function graph() {
       tree: true,
     })
     for (let i = 0; i < count; i++) {
-      nodes.push(n(`c:${d}${i}`, 'cluster', d, `${d}${i}`, 6 + (i % 5) * 4))
+      nodes.push({
+        ...n(`c:${d}${i}`, 'cluster', d, `${d}${i}`, 6 + (i % 5) * 4),
+        // a name as long as a real area's, so the names the tests lay out take real room
+        label: `Area ${d} ${i}`,
+      })
       links.push({
         key: `m|${d}${i}`,
         source: `m:${d}`,

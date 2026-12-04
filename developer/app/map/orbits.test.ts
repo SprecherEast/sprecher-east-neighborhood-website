@@ -19,7 +19,7 @@ describe('orbitTargets', () => {
     expect(Math.max(...radii) - Math.min(...radii)).toBeLessThan(1e-6)
     for (const id of ['m:a', 'm:b', 'm:c']) {
       const p = t.get(id) as { x: number; y: number }
-      expect(Math.hypot(p.x, p.y)).toBeGreaterThanOrEqual(RINGS.module)
+      expect(Math.hypot(p.x, p.y)).toBeGreaterThanOrEqual(RINGS.module - 1e-6)
     }
   })
 
