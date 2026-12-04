@@ -127,7 +127,8 @@ export function useCamera(input: CameraInput) {
       const moves = latest.current.motion
       const flies = moves && what.kind === 'all' && what.entrance === true
       const ms = flies ? FLY_MS : moves ? (what.kind === 'all' && what.ms ? what.ms : MOVE_MS) : 0
-      movingUntil.current = Date.now() + ms
+      // a selection's flight takes its own time, not a plain move's
+      movingUntil.current = Date.now() + (what.kind === 'focus' && ms > 0 ? FRAME_MS : ms)
       frame(graph, latest, what, ms, flies)
     },
     [graph],
@@ -202,6 +203,7 @@ export function useCamera(input: CameraInput) {
     const added = view.nodes.filter((n) => !was.has(n.id))
     if (latest.current.focus && selectedId) return ask({ kind: 'focus', id: selectedId }, SPREAD_MS)
     if (added.length === 0) return ask({ kind: 'all' }, SPREAD_MS)
+    const addedIds = new Set(added.map((n) => n.id))
     const group = new Set(added.flatMap((n) => [n.id, parentId(n) ?? n.id]))
     const t = window.setTimeout(() => {
       timers.current.delete(t)
@@ -209,7 +211,8 @@ export function useCamera(input: CameraInput) {
       const free = latest.current.freeRoom()
       if (!g?.fitOpened || !canFrame(free)) return
       const off = latest.current.view.nodes.some((n) => {
-        if (!group.has(n.id) || n.id === parentId(n)) return false
+        // only the newly shown children are looked at, never the group they opened from
+        if (!addedIds.has(n.id)) return false
         const at = g.toScreen(n.x ?? 0, n.y ?? 0)
         return (
           !at ||

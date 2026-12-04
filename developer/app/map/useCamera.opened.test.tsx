@@ -79,4 +79,16 @@ describe('opening a group with nothing selected in it', () => {
     act(() => result.current.onSettled())
     expect(fit).not.toHaveBeenCalled()
   })
+
+  it('looks only at the newly shown children: the group near the edge does not count', () => {
+    const view: View = {
+      nodes: [...closed.nodes, node('p1', 'part', { x: 100 }), node('p2', 'part', { x: 100 })],
+      links: [],
+    }
+    // the group (at x 0) is 5 px from the edge, its children (at x 100) well inside
+    const { fitOpened, rerender } = setUp((x) => (x === 0 ? { x: 5, y: 5 } : { x: 200, y: 400 }))
+    rerender({ v: view, drill: 'b' })
+    act(() => vi.advanceTimersByTime(800))
+    expect(fitOpened).not.toHaveBeenCalled()
+  })
 })

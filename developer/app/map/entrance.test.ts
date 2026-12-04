@@ -131,9 +131,15 @@ describe('flyAt', () => {
     expect(end.x).toBeCloseTo(to.x)
     expect(end.y).toBeCloseTo(to.y)
     // cubic in-out: slow at the start, so a quarter of the time moves well under a quarter of the way
-    expect(Math.log(flyAt(from, to, FLY_MS / 4).k / from.k)).toBeLessThan(
-      0.1 * Math.log(to.k / from.k),
-    )
+    expect((flyAt(from, to, FLY_MS / 4).k - from.k) / (to.k - from.k)).toBeLessThan(0.1)
+  })
+
+  it('moves the zoom in a straight line, with the same ease as the centre', () => {
+    const half = flyAt(from, to, FLY_MS / 2)
+    expect(half.k).toBeCloseTo((from.k + to.k) / 2)
+    expect(half.x).toBeCloseTo(50)
+    const early = flyAt(from, to, FLY_MS / 4)
+    expect((early.k - from.k) / (to.k - from.k)).toBeCloseTo(early.x / 100)
   })
 
   it('never goes past the end', () => {

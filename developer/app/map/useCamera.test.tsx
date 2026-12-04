@@ -238,13 +238,11 @@ describe('useCamera, review fixes', () => {
     act(() => result.current.onTick())
     act(() => vi.advanceTimersByTime(600))
     act(() => result.current.onTick())
-    // the one call is the drill change's own move (700 ms), never a follow (0 ms)
     expect(fit.mock.calls.filter((c) => c[0] === 0)).toHaveLength(0)
     act(() => vi.advanceTimersByTime(300))
     act(() => vi.advanceTimersByTime(3000))
     fit.mockClear()
     act(() => result.current.onTick())
-    // the follow (0 ms); the selection's own second framing, 1300 ms after the first, is a flight
     expect(fit.mock.calls.filter((c) => c[0] === 0)).toHaveLength(1)
   })
 

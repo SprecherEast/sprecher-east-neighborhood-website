@@ -199,6 +199,8 @@ export default function Graph2D(props: GraphProps) {
       onNodeRightClick={(node, event) => {
         event.preventDefault()
         const pinned = togglePin(node)
+        // the centre has no pin: no pin, no notice, no restart
+        if (pinned === null) return
         latest.current.onPinToggle?.(node, pinned)
         clock.current.reheat(DRAG_ALPHA)
         fg.current?.d3ReheatSimulation()

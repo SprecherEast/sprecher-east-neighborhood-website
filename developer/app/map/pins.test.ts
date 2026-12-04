@@ -42,6 +42,13 @@ describe('pins', () => {
     expect(isPinned(c)).toBe(false)
   })
 
+  it('leaves the centre alone: no pin, so nothing to toggle', () => {
+    const root = n('root', 'root', '', '', 3, 4)
+    expect(togglePin(root)).toBeNull()
+    expect(togglePin(root)).toBeNull()
+    expect(root.fx).toBeUndefined()
+  })
+
   it('counts a null pin, which the graph library writes, as not pinned', () => {
     const list = nodes()
     ;(list[0] as { fx?: number | null }).fx = null

@@ -28,11 +28,11 @@ export function easeOutBack(t: number): number {
 /** Where the camera is: a zoom, and the graph point at the middle of the drawing. */
 export type Eye = { k: number; x: number; y: number }
 
-/** The camera `t` ms into the fly-in from `from` to `to`: the zoom changes by a constant factor, easing in and out. */
+/** The camera `t` ms into the fly-in from `from` to `to`: the zoom moves in a straight line, easing in and out, like every other flight. */
 export function flyAt(from: Eye, to: Eye, t: number): Eye {
   const e = easeInOutCubic(t / FLY_MS)
   return {
-    k: from.k * (to.k / from.k) ** e,
+    k: from.k + (to.k - from.k) * e,
     x: from.x + (to.x - from.x) * e,
     y: from.y + (to.y - from.y) * e,
   }
