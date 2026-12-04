@@ -8,6 +8,7 @@ import { Text } from '@/platform/ui/Text'
 import type { Glance, Item, Stat } from './details'
 import type { HubItem } from './detailsHubs'
 import { kindByKey } from './kinds'
+import { partHover, type HoverPart } from './partHover'
 import { KindSwatch, SphereSwatch } from './Swatches'
 import { CHIP_TARGET, COARSE_TARGET } from './touch'
 
@@ -130,10 +131,13 @@ const ROW = cn(
 export function ItemList({
   items,
   onSelect,
+  onHover,
   limit = 12,
 }: {
   items: Item[]
   onSelect: (part: number) => void
+  /** Lights the part under the pointer on the map */
+  onHover?: HoverPart
   limit?: number
 }) {
   const [all, setAll] = React.useState(false)
@@ -141,7 +145,7 @@ export function ItemList({
   return (
     <ul className="-mx-2 flex flex-col">
       {shown.map((item) => (
-        <li key={`${item.part}|${item.side}`}>
+        <li key={`${item.part}|${item.side}`} {...partHover(onHover, item.part)}>
           <Button variant="ghost" size="sm" className={ROW} onClick={() => onSelect(item.part)}>
             <KindSwatch token={kindByKey(item.kind).token} className="size-2.5" />
             <span className="min-w-0 flex-1 truncate font-medium text-foreground">{item.name}</span>
@@ -193,16 +197,19 @@ export function HubList({
 export function PartChips({
   items,
   onSelect,
+  onHover,
   mono,
 }: {
   items: Item[]
   onSelect: (part: number) => void
+  /** Lights the part under the pointer on the map */
+  onHover?: HoverPart
   mono?: boolean
 }) {
   return (
     <ul className="flex flex-wrap gap-1.5">
       {items.map((item) => (
-        <li key={item.part}>
+        <li key={item.part} {...partHover(onHover, item.part)}>
           <Badge
             variant="outline"
             size="xs"

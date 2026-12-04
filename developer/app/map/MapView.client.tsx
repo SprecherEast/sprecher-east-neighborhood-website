@@ -49,7 +49,11 @@ export type MapViewProps = {
   layout: 'organic' | 'mind'
   styles: Styles
   focus: Focus | null
+  /** What the camera frames: the selection and its neighbours, whatever is hovered */
+  framing: Focus | null
   selectedId: string | null
+  /** The node under the pointer on the map or in a panel list, when it is drawn */
+  hoveredId: string | null
   /** How far the map is opened, as one key (`useCamera`) */
   drill: string
   motion: boolean
@@ -69,7 +73,7 @@ export type MapViewProps = {
 
 /** The drawing surface: the 2D or 3D graph sized to the room the panels leave, its camera, its idling and its tooltip. */
 export function MapView(props: MapViewProps) {
-  const { view, focus, motion, insets, ref } = props
+  const { view, focus, framing, motion, insets, ref } = props
   const box = useRef<HTMLDivElement>(null)
   const graph = useRef<GraphHandle | null>(null)
   const { palette, areas } = props
@@ -106,7 +110,7 @@ export function MapView(props: MapViewProps) {
     graph,
     view: data,
     selectedId: props.selectedId,
-    focus,
+    focus: framing,
     drill: props.drill,
     roomKey: props.roomKey,
     motion,
@@ -167,12 +171,13 @@ export function MapView(props: MapViewProps) {
             areas,
             focus,
             selected: props.selectedId,
+            hovered: props.hoveredId,
             room: () => freeRoomNow(box.current),
             radial: props.layout === 'mind',
             narrow: size.width > 0 && size.width < NARROW_PX,
           }
         : null,
-    [palette, areas, focus, props.selectedId, props.layout, size.width],
+    [palette, areas, focus, props.selectedId, props.hoveredId, props.layout, size.width],
   )
   const graphProps: GraphProps | null = look
     ? {
@@ -219,6 +224,11 @@ export function MapView(props: MapViewProps) {
       className="map-drawing absolute touch-none"
       onPointerMove={(e) => gate.current.pointer(e.pointerType, e.clientX, e.clientY)}
       onPointerDown={(e) => gate.current.pointer(e.pointerType, e.clientX, e.clientY)}
+      // the library reports no hover once the pointer leaves the drawing for a panel: the hover goes with it
+      onPointerLeave={() => {
+        setHover(null)
+        props.onHover(null)
+      }}
     >
       {graphProps && drawing ? (
         props.dimension === '3d' ? (

@@ -7,16 +7,9 @@ import { configureForces, type ForceHost } from './forces'
 import { COOLDOWN_TICKS, WARMUP_TICKS, type GraphProps } from './graphTypes'
 import { drawArrowhead } from './arrows2d'
 import { drawFlowingLink } from './flow2d'
-import {
-  linkArrow,
-  linkFlows,
-  linkColour,
-  linkParticles,
-  linkWidth,
-  PARTICLE_SPEED,
-  particleColour,
-  type LinkLookInput,
-} from './linkLook'
+import { linkArrow, linkFlows, linkColour, linkWidth, type LinkLookInput } from './linkLook'
+import { Fade } from './fade'
+import { drawFocusDots } from './focusDots2d'
 import { fitView } from './fitView'
 import { spokeNamed } from './labelGeometry'
 import { labelRequired } from './labelPlan'
@@ -41,6 +34,8 @@ export default function Graph2D(props: GraphProps) {
   const fg = useRef<Methods | undefined>(undefined)
   const latest = useRef(props)
   latest.current = props
+  // how lit each node is, easing toward the focus a few frames at a time
+  const fade = useRef(new Fade())
 
   // the graph library reads the screen's pixel ratio itself when it makes its canvas: capped at two first, and
   // the graph is made only after, so it never mixes the two ratios
@@ -129,7 +124,6 @@ export default function Graph2D(props: GraphProps) {
     particles,
     areas: look.areas,
   }
-  const flowing = data.links.some((link) => linkFlows(link, lookInput))
   if (!capped) return null
   return (
     <ForceGraph2D<ViewNode, ViewLink>
@@ -141,7 +135,13 @@ export default function Graph2D(props: GraphProps) {
       nodeId="id"
       nodeLabel={() => ''}
       nodeVal={(node) => node.radius}
-      nodeCanvasObject={(node, ctx, k) => drawNode(ctx, node, k, look)}
+      nodeCanvasObject={(node, ctx, k) =>
+        drawNode(ctx, node, k, look, {
+          now: performance.now(),
+          animate: particles,
+          lit: fade.current.strength(node.id),
+        })
+      }
       nodePointerAreaPaint={(node, colour, ctx) => {
         // at least a 22 px radius on screen, so a finger finds even a small part (44 px across)
         const k = fg.current?.zoom() ?? 1
@@ -150,8 +150,20 @@ export default function Graph2D(props: GraphProps) {
         ctx.arc(node.x ?? 0, node.y ?? 0, Math.max(node.radius + 2, 22 / k), 0, Math.PI * 2)
         ctx.fill()
       }}
-      onRenderFramePre={(ctx) => drawGrounds(ctx, data.nodes, look)}
-      onRenderFramePost={(ctx, k) => drawLabels(ctx, data.nodes, k, look)}
+      onRenderFramePre={(ctx) => {
+        fade.current.step(
+          performance.now(),
+          data.nodes.map((n) => n.id),
+          look.focus,
+          motion,
+        )
+        drawGrounds(ctx, data.nodes, look)
+      }}
+      onRenderFramePost={(ctx, k) => {
+        drawLabels(ctx, data.nodes, k, look)
+        // the dots run on top of the nodes and names, along the lit lines, leaving the flowing dashes as they are
+        drawFocusDots(ctx, data.links, k, lookInput, performance.now())
+      }}
       linkColor={(link) => linkColour(link, lookInput)}
       linkWidth={(link) => linkWidth(link, look.focus)}
       linkLineDash={(link) => dashPattern(styles.layers[link.layer]?.dash ?? 'solid')}
@@ -169,14 +181,11 @@ export default function Graph2D(props: GraphProps) {
           ? drawFlowingLink(ctx, link, k, lookInput, performance.now())
           : drawArrowhead(ctx, link, k, lookInput)
       }
-      // frames keep coming while dashes flow; the idling pauses the drawing once the reader is still
-      autoPauseRedraw={!flowing}
+      // frames keep coming while anything moves (dashes, dots, rings, the pulse); the idling pauses the drawing once
+      // the reader is still
+      autoPauseRedraw={!particles}
       // the drill-down's own lines run straight, the relationships curve
       linkCurvature={(link) => (link.tree ? 0 : 0.2)}
-      linkDirectionalParticles={(link) => linkParticles(link, lookInput)}
-      linkDirectionalParticleSpeed={PARTICLE_SPEED}
-      linkDirectionalParticleWidth={(link) => Math.min(4, 2 + link.count * 0.2)}
-      linkDirectionalParticleColor={(link) => particleColour(link, lookInput)}
       warmupTicks={motion ? WARMUP_TICKS : WARMUP_TICKS + COOLDOWN_TICKS}
       cooldownTicks={motion ? COOLDOWN_TICKS : 0}
       d3VelocityDecay={0.32}

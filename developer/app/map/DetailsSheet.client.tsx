@@ -62,6 +62,7 @@ export function DetailsSheet({ m, legend }: { m: MapState; legend: boolean }) {
   const checkout = file ? editorUrl(m.editorFolder, file) : null
   const actions: BodyActions = {
     onSelect: m.select,
+    onHoverPart: m.hoverPart,
     onOpen: (target) => {
       const key = target.slice(2)
       const level = target.startsWith('m:') ? 'module' : 'cluster'

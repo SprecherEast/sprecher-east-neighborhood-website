@@ -23,5 +23,5 @@ export function routeFocus(
       .filter((link) => nodes.has(endId(link.source)) && nodes.has(endId(link.target)))
       .map((link) => link.key),
   )
-  return { nodes, links: lit }
+  return { nodes, links: lit, traced: true }
 }

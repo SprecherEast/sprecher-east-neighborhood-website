@@ -16,10 +16,13 @@ import {
 import type { PartDetails } from './details'
 import type { HubDetails } from './detailsHubs'
 import { FieldCards } from './FieldCards'
+import type { HoverPart } from './partHover'
 import { COARSE_TARGET } from './touch'
 
 export type BodyActions = {
   onSelect: (part: number) => void
+  /** Lights a part on the map while its name is pointed at (`null` clears it) */
+  onHoverPart: HoverPart
   onOpen: (id: string) => void
   /** The page of an issue */
   issueUrl: (n: number) => string
@@ -108,7 +111,7 @@ export function PartBody({ d, a }: { d: PartDetails; a: BodyActions }) {
       ))}
       {d.lists.map((list) => (
         <Section key={list.key} title={list.title} count={list.items.length}>
-          <ItemList items={list.items} onSelect={a.onSelect} />
+          <ItemList items={list.items} onSelect={a.onSelect} onHover={a.onHoverPart} />
         </Section>
       ))}
       {d.aliases.length > 0 ? (
@@ -126,12 +129,12 @@ export function PartBody({ d, a }: { d: PartDetails; a: BodyActions }) {
       ) : null}
       {d.tables.length > 0 ? (
         <Section id="tables" title="Database tables" count={d.tables.length}>
-          <PartChips items={d.tables} onSelect={a.onSelect} />
+          <PartChips items={d.tables} onSelect={a.onSelect} onHover={a.onHoverPart} />
         </Section>
       ) : null}
       {d.endpoints.length > 0 ? (
         <Section id="endpoints" title="Endpoints" count={d.endpoints.length}>
-          <PartChips items={d.endpoints} onSelect={a.onSelect} mono />
+          <PartChips items={d.endpoints} onSelect={a.onSelect} onHover={a.onHoverPart} mono />
         </Section>
       ) : null}
       {d.fields.length > 0 ? (
@@ -141,7 +144,7 @@ export function PartBody({ d, a }: { d: PartDetails; a: BodyActions }) {
       ) : null}
       {d.referencedBy.length > 0 ? (
         <Section title="Referenced by" count={d.referencedBy.length}>
-          <ItemList items={d.referencedBy} onSelect={a.onSelect} />
+          <ItemList items={d.referencedBy} onSelect={a.onSelect} onHover={a.onHoverPart} />
         </Section>
       ) : null}
       {d.watchOuts.length > 0 ? <WatchOutSection items={d.watchOuts} /> : null}
@@ -187,7 +190,7 @@ export function HubBody({ d, a }: { d: HubDetails; a: BodyActions }) {
       ) : null}
       {d.parts.items.length > 0 ? (
         <Section title={d.parts.title} count={d.parts.items.length}>
-          <ItemList items={d.parts.items} onSelect={a.onSelect} />
+          <ItemList items={d.parts.items} onSelect={a.onSelect} onHover={a.onHoverPart} />
         </Section>
       ) : null}
       {d.watchOuts.length > 0 ? <WatchOutSection items={d.watchOuts} /> : null}

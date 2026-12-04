@@ -3,8 +3,10 @@ import { describe, expect, it } from 'vitest'
 import { buildClusters } from './clusters'
 import { buildHierarchy } from './domains'
 import { FIXTURE_GRAPH, indexIn } from './fixture'
-import { focusOf, legendVocabulary } from './focus'
+import { focusOf, framingFocus, legendVocabulary, resolveFocus } from './focus'
 import { buildModel } from './model'
+import { routeFocus } from './routeFocus'
+import { shortestPath } from './path'
 import { buildView, clusterId, partId } from './view'
 
 const model = buildModel(FIXTURE_GRAPH)
@@ -24,18 +26,25 @@ const viewOf = (open: ReadonlySet<string>, layersOn: ReadonlySet<string>) =>
 const openEvents = viewOf(new Set(['module:events']), layersOn)
 
 describe('focusOf', () => {
-  it('lights only the part, its direct neighbours and the lines to them', () => {
+  it('lights the part, its direct neighbours, its ancestors and the lines touching it', () => {
     const focus = focusOf(openEvents.links, partId(at('screen:/events')))
-    expect([...(focus?.nodes ?? [])].sort()).toEqual(
-      [
-        partId(at('screen:/events')),
-        partId(at('collection:events')),
-        clusterId('module:events'),
-      ].sort(),
-    )
+    const nodes = focus?.nodes ?? new Set<string>()
+    expect(nodes.has(partId(at('screen:/events')))).toBe(true)
+    expect(nodes.has(partId(at('collection:events')))).toBe(true)
+    expect(nodes.has(clusterId('module:events'))).toBe(true)
     expect(focus?.links.size).toBe(2)
     // venues is two hops away, through events: it stays faded
-    expect(focus?.nodes.has(partId(at('collection:venues')))).toBe(false)
+    expect(nodes.has(partId(at('collection:venues')))).toBe(false)
+  })
+
+  it('lights the drawn ancestors all the way up to the root', () => {
+    const focus = focusOf(openEvents.links, partId(at('screen:/events')))
+    const area = openEvents.nodes.find((n) => n.id === clusterId('module:events'))
+    expect(area?.module).toBeTruthy()
+    expect(focus?.nodes.has(`m:${area?.module}`)).toBe(true)
+    expect(focus?.nodes.has('root')).toBe(true)
+    // an ancestor is lit, its line is not: only the lines touching the part itself are
+    expect(focus?.links.size).toBe(2)
   })
 
   it('is nothing when nothing is in focus', () => {
@@ -66,5 +75,63 @@ describe('legendVocabulary', () => {
     expect(o.scope).toBe('overview')
     expect(o.kinds.size).toBeGreaterThan(0)
     expect(overview.nodes.some((n) => n.id === clusterId('module:news'))).toBe(true)
+  })
+})
+
+describe('resolveFocus', () => {
+  const links = openEvents.links
+  const drawn = new Set(openEvents.nodes.map((n) => n.id))
+  const events = partId(at('screen:/events'))
+  const venues = partId(at('collection:venues'))
+  const base = { links, drawn, hovered: null, selected: null, trace: null }
+
+  it('is nothing when nothing is hovered, selected or traced', () => {
+    expect(resolveFocus(base)).toBeNull()
+  })
+
+  it('lights the selection when nothing is hovered', () => {
+    expect(resolveFocus({ ...base, selected: events })?.nodes.has(events)).toBe(true)
+  })
+
+  it('lets the hover win over the selection, and returns to it when the pointer leaves', () => {
+    const hovering = resolveFocus({ ...base, selected: events, hovered: venues })
+    expect(hovering?.nodes.has(venues)).toBe(true)
+    expect(hovering?.nodes.has(events)).toBe(false)
+    const left = resolveFocus({ ...base, selected: events, hovered: null })
+    expect(left?.nodes.has(events)).toBe(true)
+  })
+
+  it('ignores a hover on a part that is not drawn', () => {
+    const hidden = partId(at('collection:events')) + '-not-drawn'
+    const focus = resolveFocus({ ...base, selected: events, hovered: hidden })
+    expect(focus?.nodes.has(events)).toBe(true)
+    expect(resolveFocus({ ...base, hovered: hidden })).toBeNull()
+  })
+
+  it('lets a traced path replace the hover and the selection while it is shown', () => {
+    const route = shortestPath(model, at('screen:/events'), at('collection:venues'))
+    if (!route) throw new Error('the fixture has a path from /events to venues')
+    const trace = routeFocus(clusters, links, route, drawn)
+    const focus = resolveFocus({ ...base, selected: events, hovered: venues, trace })
+    expect(focus).toBe(trace)
+    expect(focus?.traced).toBe(true)
+  })
+})
+
+describe('framingFocus', () => {
+  const events = partId(at('screen:/events'))
+  const base = { links: openEvents.links, selected: events, trace: null }
+
+  it('is the selected part and its direct neighbours, without the ancestors that are lit above it', () => {
+    const framed = framingFocus(base)
+    expect(framed?.nodes.has('root')).toBe(false)
+    expect(framed?.nodes.has(partId(at('collection:events')))).toBe(true)
+    expect(resolveFocus({ ...base, drawn: new Set(), hovered: null })?.nodes.has('root')).toBe(true)
+  })
+
+  it('is nothing without a selection, and a traced path while one shows', () => {
+    expect(framingFocus({ ...base, selected: null })).toBeNull()
+    const trace = { nodes: new Set(['a']), links: new Set<string>(), traced: true }
+    expect(framingFocus({ ...base, trace })).toBe(trace)
   })
 })

@@ -10,6 +10,7 @@ import { Breadcrumb } from './Breadcrumb'
 import { BREADCRUMB_FLOATS } from './panelFrame'
 import { kindOf, typeTag } from './kinds'
 import { KeyHint } from './KeyHint'
+import { partHover } from './partHover'
 import { KindSwatch } from './Swatches'
 import type { MapState } from './useMapState'
 import { COARSE_TARGET } from './touch'
@@ -31,6 +32,9 @@ export function SearchBlock({ m }: { m: MapState }) {
   // the highlighted result: the first as the reader types, moved by the arrow keys
   const [active, setActive] = useState(0)
   useEffect(() => setActive(0), [query])
+  // the result under the pointer goes with the list: no pointer-leave comes for it
+  const { hoverPart } = m
+  useEffect(() => () => hoverPart(null), [query, hoverPart])
   const pick = (part: number) => {
     m.select(part)
     m.setQuery('')
@@ -112,6 +116,7 @@ export function SearchBlock({ m }: { m: MapState }) {
                 )}
                 onMouseEnter={() => setActive(i)}
                 onClick={() => pick(result.node)}
+                {...partHover(m.hoverPart, result.node)}
               >
                 <KindSwatch token={kindOf(node.type).token} className="size-2.5" />
                 <span className="flex min-w-0 flex-1 flex-col">
