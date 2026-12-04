@@ -52,31 +52,6 @@ describe('the system map page', () => {
     ).toEqual(['Site features', 'Libraries and jobs'])
   })
 
-  it('drills down from the root to the domains, an area and its parts, with the way shown in the breadcrumb', async () => {
-    show()
-    const user = userEvent.setup()
-    expect(
-      drawn()
-        .getAllByRole('button', { hidden: true })
-        .map((b) => b.textContent),
-    ).toEqual(['Sprecher East'])
-    await user.click(node('Sprecher East'))
-    expect(node('Site features')).toBeTruthy()
-    expect(within(section('Domains')).getByRole('button', { name: /Site features/ })).toBeTruthy()
-    await user.click(node('Site features'))
-    expect(node('Events')).toBeTruthy()
-    expect(within(section('Areas')).getAllByRole('button')).toHaveLength(2)
-    await user.click(node('Events'))
-    expect(node('/events')).toBeTruthy()
-    expect(within(section('Parts')).getByRole('button', { name: /\/events/ })).toBeTruthy()
-    const crumbs = screen.getByRole('navigation', { name: 'Where you are on the map' })
-    expect(
-      within(crumbs)
-        .getAllByRole('button')
-        .map((b) => b.textContent),
-    ).toEqual(['Sprecher East', 'Site features', 'Events'])
-  })
-
   it('expands every domain at once, and collapses back to the domains', async () => {
     show()
     const user = userEvent.setup()
@@ -230,7 +205,7 @@ describe('the system map page', () => {
     const dialog = await screen.findByRole('dialog')
     expect(within(dialog).getByText(/Fit view/)).toBeTruthy()
     // it describes the map as it is: the root first, the details in sections, solo on a domain chip
-    expect(within(dialog).getByText(/opens on one node/)).toBeTruthy()
+    expect(within(dialog).getByText(/opens on the whole site/)).toBeTruthy()
     expect(within(dialog).getByText(/Shift-click a domain chip/)).toBeTruthy()
     expect(within(dialog).queryByText(/tabs|“Only”|opens on the areas/)).toBeNull()
   })

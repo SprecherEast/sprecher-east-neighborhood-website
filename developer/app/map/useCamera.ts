@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, type RefObject } from 'react'
 
+import { FLY_MS } from './entrance'
 import type { Focus } from './focus'
 import { canFrame, type Rect } from './fitView'
 import { framedNodes } from './framing'
@@ -8,12 +9,17 @@ import { useOnChange } from './useOnChange'
 import type { View } from './view'
 
 /** What the camera was last asked to show: a node with its neighbours, or everything. */
-type Intent = { kind: 'focus'; id: string } | { kind: 'all' }
+type Intent =
+  | { kind: 'focus'; id: string }
+  // the first framing waits for the layout to be drawn; with motion it flies in from far out (`entrance`)
+  | { kind: 'all'; opening?: true; entrance?: true }
 
 /** How long a camera move takes; with reduced motion it jumps. */
 const MOVE_MS = 700
 /** Time for an opened cluster's parts to spread before the camera frames them. */
 const SPREAD_MS = 450
+/** The least between two steps of following the part in focus while the layout settles. */
+const FOLLOW_MS = 80
 /** Time for the other view (3D is fetched on demand) to load and spread before the camera frames it. */
 const SWITCH_MS = 1200
 
@@ -42,7 +48,8 @@ function frame(graph: RefObject<GraphHandle | null>, latest: Now, what: Intent, 
   const free = freeRoom()
   // nothing is left free (a phone's controls opened over its details): no move, so the reader's view survives
   if (!canFrame(free)) return
-  if (what.kind === 'all') return g.fit(ms, free)
+  if (what.kind === 'all')
+    return what.entrance ? g.fit(ms, free, undefined, false, true) : g.fit(ms, free)
   if (!v.nodes.some((n) => n.id === what.id)) return
   // an open area with its parts, a part with its neighbours, a hub with what it is joined to (`framing.ts`)
   const { ids, close } = framedNodes(v.nodes, f, what.id)
@@ -89,13 +96,22 @@ export function useCamera(input: CameraInput) {
   latest.current = { view, focus, freeRoom: input.freeRoom }
   const ms = motion ? MOVE_MS : 0
 
-  const run = useCallback((what: Intent) => frame(graph, latest, what, ms), [graph, ms])
+  // the opening flies in over its own time; with reduced motion nothing flies
+  const run = useCallback(
+    (what: Intent) =>
+      frame(graph, latest, what, what.kind === 'all' && what.entrance ? FLY_MS : ms),
+    [graph, ms],
+  )
+  // when the last move was asked for, and when the part in focus was last followed
+  const askedAt = useRef(0)
+  const followedAt = useRef(0)
 
   const ask = useCallback(
     (what: Intent, delay: number) => {
       intent.current = what
       readerMoved.current = false
       refined.current = false
+      askedAt.current = Date.now()
       wake()
       // the graph may still be loading (it is fetched on demand): try again shortly until it is there
       const later = (fn: () => void, ms: number) => {
@@ -105,19 +121,35 @@ export function useCamera(input: CameraInput) {
         }, ms)
         timers.current.add(t)
       }
+      // the opening looks again sooner, as it only waits for the first draw
+      const opening = what.kind === 'all' && what.opening === true
+      const [poll, tries] = opening ? [40, 75] : [150, 20]
       const attempt = (left: number) => {
-        if (graph.current || left === 0) run(what)
-        else later(() => attempt(left - 1), 150)
+        // the opening waits for the layout to be drawn, or its fly-in would be lost
+        const ready =
+          what.kind === 'all' && what.opening ? graph.current?.ready?.() !== false : true
+        if ((graph.current && ready) || left === 0) {
+          run(what)
+          if (what.kind === 'all' && what.opening && intent.current === what) {
+            // the layout was settled before the first frame: a fly-in is exact, and nothing is left to refine
+            refined.current = what.entrance === true
+            intent.current = { kind: 'all' }
+          }
+        } else later(() => attempt(left - 1), poll)
       }
-      later(() => attempt(20), delay)
+      later(() => attempt(tries), delay)
     },
     [graph, run, wake],
   )
 
-  // the first layout is framed as soon as it has spread, and again when it settles
+  // the first layout was settled before it was drawn, so the camera frames it as soon as it is drawn: with motion
+  // by flying in from far out, with reduced motion at once
+  const opened = useRef(false)
   useEffect(() => {
-    ask({ kind: 'all' }, SPREAD_MS)
-  }, [ask])
+    if (opened.current) return
+    opened.current = true
+    ask(motion ? { kind: 'all', opening: true, entrance: true } : { kind: 'all', opening: true }, 0)
+  }, [ask, motion])
 
   useEffect(() => {
     if (selectedId) ask({ kind: 'focus', id: selectedId }, 80)
@@ -155,6 +187,19 @@ export function useCamera(input: CameraInput) {
   // the room changed with no resize (a phone's controls sheet folded over the drawing): the same as a resize
   useOnChange(roomKey, onResize)
 
+  /**
+   * The layout took a step: the part in focus is framed again, at once, so the view follows it while the layout
+   * settles. The reader's own pan or zoom ends it, and a move still flying is let finish first.
+   */
+  const onTick = useCallback(() => {
+    const what = intent.current
+    if (what.kind !== 'focus' || readerMoved.current) return
+    const now = Date.now()
+    if (now - askedAt.current < ms + FOLLOW_MS || now - followedAt.current < FOLLOW_MS) return
+    followedAt.current = now
+    frame(graph, latest, what, 0)
+  }, [graph, ms])
+
   /** The reader panned or zoomed: the camera is theirs until the next selection. */
   const onReaderMove = useCallback(() => {
     readerMoved.current = true
@@ -163,6 +208,7 @@ export function useCamera(input: CameraInput) {
   return useMemo(
     () => ({
       onSettled,
+      onTick,
       onResize,
       onReaderMove,
       fitAll: () => ask({ kind: 'all' }, 0),
@@ -171,6 +217,6 @@ export function useCamera(input: CameraInput) {
       reframe: () =>
         ask(intent.current.kind === 'focus' ? intent.current : { kind: 'all' }, SWITCH_MS),
     }),
-    [onSettled, onResize, onReaderMove, ask],
+    [onSettled, onTick, onResize, onReaderMove, ask],
   )
 }

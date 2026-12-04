@@ -94,3 +94,79 @@ describe('useCamera', () => {
     expect(fit).not.toHaveBeenCalled()
   })
 })
+
+describe('useCamera, the opening and the following', () => {
+  beforeEach(() => vi.useFakeTimers())
+  afterEach(() => vi.useRealTimers())
+
+  const free = { x: 0, y: 0, w: 400, h: 800 }
+  function hook(motion: boolean, selectedId: string | null, ready = () => true) {
+    const fit = vi.fn()
+    const graph = {
+      current: { fit, toScreen: () => ({ x: 100, y: 100 }), ready } as unknown as GraphHandle,
+    }
+    const view = renderHook(() =>
+      useCamera({
+        graph,
+        view: { nodes: [PART], links: [] },
+        selectedId,
+        focus: null,
+        drill: 'd',
+        roomKey: 'r',
+        motion,
+        wake: () => undefined,
+        freeRoom: () => free,
+      }),
+    )
+    return { fit, ...view }
+  }
+
+  it('flies the whole map in from far out over a second and a half when it first draws', () => {
+    const { fit } = hook(true, null)
+    act(() => vi.advanceTimersByTime(100))
+    expect(fit).toHaveBeenCalledWith(1500, free, undefined, false, true)
+  })
+
+  it('waits for the layout to be ready before the fly-in, so it is not lost', () => {
+    let ready = false
+    const { fit } = hook(true, null, () => ready)
+    act(() => vi.advanceTimersByTime(300))
+    expect(fit).not.toHaveBeenCalled()
+    ready = true
+    act(() => vi.advanceTimersByTime(300))
+    expect(fit).toHaveBeenCalledWith(1500, free, undefined, false, true)
+  })
+
+  it('makes no fly-in with reduced motion: the map is framed at once', () => {
+    const { fit } = hook(false, null)
+    act(() => vi.runAllTimers())
+    expect(fit).toHaveBeenCalled()
+    for (const call of fit.mock.calls) {
+      expect(call[0]).toBe(0)
+      expect(call[4]).toBeUndefined()
+    }
+  })
+
+  it('follows the selected part while the layout settles, until the reader moves the view', () => {
+    const { fit, result } = hook(true, 'p1')
+    act(() => vi.advanceTimersByTime(5000))
+    fit.mockClear()
+    act(() => vi.advanceTimersByTime(1000))
+    act(() => result.current.onTick())
+    expect(fit).toHaveBeenCalledTimes(1)
+    expect(fit.mock.calls[0][0]).toBe(0)
+    act(() => result.current.onReaderMove())
+    act(() => vi.advanceTimersByTime(1000))
+    act(() => result.current.onTick())
+    expect(fit).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not follow the whole map, which the reader has no part picked for', () => {
+    const { fit, result } = hook(true, null)
+    act(() => vi.advanceTimersByTime(5000))
+    fit.mockClear()
+    act(() => vi.advanceTimersByTime(1000))
+    act(() => result.current.onTick())
+    expect(fit).not.toHaveBeenCalled()
+  })
+})

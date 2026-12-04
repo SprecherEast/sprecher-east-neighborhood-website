@@ -1,7 +1,14 @@
 'use client'
 
 import dynamic from 'next/dynamic'
-import React, { useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
+import React, {
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 
 import type { Focus } from './focus'
 import type { GraphHandle, GraphProps } from './graphTypes'
@@ -18,6 +25,8 @@ import { useIdle } from './useIdle'
 import { useWatchers } from './useWatchers'
 import type { Dimension } from './useMapState'
 import { carryPositions } from './carry'
+import { ClickTracker } from './clickTracker'
+import { pinnedCount } from './pins'
 import type { View, ViewNode } from './view'
 
 // The graph needs the browser (a canvas, the window), so it is drawn on the client only; the 3D one, with
@@ -63,6 +72,8 @@ export type MapViewProps = {
   /** Changes with the room the panels leave, even when the drawing keeps its size (`useFraming`) */
   roomKey: string
   onNodeClick: (node: ViewNode) => void
+  /** A node clicked twice: a group opens or closes; the camera zooms to a part */
+  onNodeDoubleClick: (node: ViewNode) => void
   onBackgroundClick: () => void
   onHover: (id: string | null) => void
   /** How many nodes are pinned where they were dropped */
@@ -83,6 +94,8 @@ export function MapView(props: MapViewProps) {
   const { subscribe, notify } = useWatchers()
   // only a mouse hovers, and not until it moves after a click (`hoverGate.ts`)
   const gate = useRef(new HoverGate())
+  // the graph library reports single clicks only: two close together make a double-click
+  const clicks = useRef(new ClickTracker())
 
   useEffect(() => {
     const el = box.current
@@ -117,7 +130,15 @@ export function MapView(props: MapViewProps) {
     wake: idle.wake,
     freeRoom: () => freeRoomNow(box.current),
   })
-  useReaderMoves(box, camera.onReaderMove)
+  const { onReaderMove } = camera
+  // the reader's own pan or zoom ends the camera's flight, and its following of the part in focus
+  useReaderMoves(
+    box,
+    useCallback(() => {
+      onReaderMove()
+      graph.current?.stop?.()
+    }, [onReaderMove]),
+  )
   const { wake, onMoving } = idle
   useEffect(() => {
     onMoving()
@@ -191,14 +212,19 @@ export function MapView(props: MapViewProps) {
         keepDropped: props.keepDropped,
         layout: props.layout,
         onViewChange: notify,
+        onTick: camera.onTick,
         onNodeClick: (node) => {
           gate.current.clicked()
           setHover(null)
           props.onHover(null)
-          props.onNodeClick(node)
+          if (!clicks.current.click(node.id, Date.now())) return props.onNodeClick(node)
+          // a double-click: a group opens or closes, a part is zoomed to
+          props.onNodeDoubleClick(node)
+          if (node.part >= 0) camera.center(node.id)
         },
         onBackgroundClick: () => {
           gate.current.clicked()
+          if (clicks.current.click(null, Date.now())) return camera.fitAll()
           props.onBackgroundClick()
         },
         onHover: (node) => {
@@ -210,8 +236,11 @@ export function MapView(props: MapViewProps) {
           idle.onSettled()
           camera.onSettled()
         },
-        onDrop: () =>
-          props.onPinnedCount(data.nodes.filter((n) => n.fx !== undefined && n.fx !== null).length),
+        onDrop: () => {
+          props.onPinnedCount(pinnedCount(data.nodes))
+          // the pin dot is drawn on the next frame
+          wake()
+        },
         graphRef: graph,
       }
     : null

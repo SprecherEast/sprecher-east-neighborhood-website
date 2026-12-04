@@ -1,0 +1,95 @@
+import type { Level } from './view'
+
+/** How long one part takes to grow from nothing to full size, in ms. */
+export const GROW_MS = 500
+/** How long the camera takes to fly in from far out to the fitted view, in ms. */
+export const FLY_MS = 1500
+/** The delay between one ring of the first drawing and the next, in ms: the centre, the domains, the areas. */
+export const STAGGER_MS = 220
+/** The most a part's own start is put off by chance, in ms; less than a ring, so the rings keep their order. */
+export const JITTER_MS = 140
+
+/** Slow at the end, fast at the start. */
+export const easeOutCubic = (t: number) => 1 - (1 - Math.min(1, Math.max(0, t))) ** 3
+
+const BACK = 1.70158
+/** Rises past 1 a little and settles back to it (ease-out-back). */
+export function easeOutBack(t: number): number {
+  const x = Math.min(1, Math.max(0, t)) - 1
+  return 1 + (BACK + 1) * x ** 3 + BACK * x ** 2
+}
+
+/** Where the camera is: a zoom, and the graph point at the middle of the drawing. */
+export type Eye = { k: number; x: number; y: number }
+
+/** The camera `t` ms into the fly-in from `from` to `to`: the zoom changes by a constant factor, easing out. */
+export function flyAt(from: Eye, to: Eye, t: number): Eye {
+  const e = easeOutCubic(t / FLY_MS)
+  return {
+    k: from.k * (to.k / from.k) ** e,
+    x: from.x + (to.x - from.x) * e,
+    y: from.y + (to.y - from.y) * e,
+  }
+}
+
+const RING: Record<Level, number> = { root: 0, module: 1, cluster: 2, part: 3 }
+
+/**
+ * When each part of the map grows in. The first drawing grows ring by ring, the centre first, each part from
+ * nothing to full size with a slight overshoot, a little off the ring's own beat by chance; a part that appears later
+ * (an area opened) grows at once from where it starts, beside its parent. With reduced motion (`motion` false) every
+ * part is full size from the start.
+ */
+export class Entrance {
+  private born = new Map<string, number>()
+  private last = 0
+  /** The list last looked at: the same list again has nothing new in it, so it is not walked every frame. */
+  private seen: readonly unknown[] | null = null
+
+  constructor(
+    private readonly motion: boolean,
+    private readonly random: () => number = Math.random,
+  ) {}
+
+  /**
+   * Notes the parts drawn now; those not seen before are given their start, and one that went away and comes back
+   * (an area closed, then opened) is new again.
+   */
+  observe(nodes: readonly { id: string; level: Level }[], now: number) {
+    if (!this.motion || nodes === this.seen) return
+    this.seen = nodes
+    if (this.born.size > 0) {
+      const present = new Set(nodes.map((n) => n.id))
+      for (const id of this.born.keys()) if (!present.has(id)) this.born.delete(id)
+    }
+    const first = this.born.size === 0
+    for (const node of nodes) {
+      if (this.born.has(node.id)) continue
+      const start = now + (first ? RING[node.level] * STAGGER_MS : 0) + this.random() * JITTER_MS
+      this.born.set(node.id, start)
+      this.last = Math.max(this.last, start + GROW_MS)
+    }
+  }
+
+  /** Begins the first drawing's growth again from `now` (the camera starts its fly-in then). */
+  restart(nodes: readonly { id: string; level: Level }[], now: number) {
+    this.born.clear()
+    this.last = 0
+    this.seen = null
+    this.observe(nodes, now)
+  }
+
+  /** How big a part is drawn, 0 before it starts, a little over 1 at its peak, 1 once grown. */
+  scale(id: string, now: number): number {
+    if (!this.motion) return 1
+    const start = this.born.get(id)
+    if (start === undefined) return 1
+    if (now < start) return 0
+    return now >= start + GROW_MS ? 1 : easeOutBack((now - start) / GROW_MS)
+  }
+
+  /** Whether any part is yet to finish growing. */
+  growing(now: number): boolean {
+    return this.motion && now < this.last
+  }
+}

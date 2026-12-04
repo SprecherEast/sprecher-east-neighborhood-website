@@ -1,6 +1,7 @@
 import { forceCenter, forceLink, forceManyBody, forceSimulation } from 'd3-force-3d'
 
 import { configureForces, type ForceHost } from './forces'
+import { GLIDE_TICKS } from './orbits'
 import type { Level, ViewLink, ViewNode } from './view'
 
 /** A drill-down like the real one opened all the way to the areas: four domains, one with most of the areas. */
@@ -67,9 +68,9 @@ export function graph() {
   return { nodes, links }
 }
 
-export function settle(layout: 'organic' | 'mind', made = graph()) {
+/** Runs the layout's forces over `made` for `ticks` steps, from the positions the nodes have now. */
+function run(layout: 'organic' | 'mind', made: ReturnType<typeof graph>, ticks: number, glide = 0) {
   const { nodes, links } = made
-  nodes.forEach((node, i) => Object.assign(node, { x: Math.cos(i) * 50, y: Math.sin(i) * 50 }))
   const sim = forceSimulation(nodes, 2).velocityDecay(0.32).stop()
   sim.force('charge', forceManyBody())
   // what the graph library sets up itself, which the map's forces must undo where it disturbs them
@@ -87,8 +88,18 @@ export function settle(layout: 'organic' | 'mind', made = graph()) {
       return (sim as unknown as { force(name: string): unknown }).force(name)
     },
   }
-  configureForces(host, 2, 1, layout)
-  sim.tick(300)
+  configureForces(host, 2, 1, layout, { glide })
+  sim.tick(ticks)
   const r = (node: ViewNode) => Math.hypot(node.x ?? 0, node.y ?? 0)
   return { nodes, r }
+}
+
+export function settle(layout: 'organic' | 'mind', made = graph()) {
+  made.nodes.forEach((node, i) => Object.assign(node, { x: Math.cos(i) * 50, y: Math.sin(i) * 50 }))
+  return run(layout, made, 300)
+}
+
+/** The layout switched to `layout` with the nodes where they are: `ticks` steps of the glide to the new places. */
+export function settleFrom(layout: 'organic' | 'mind', made = graph(), ticks = 300) {
+  return run(layout, made, ticks, GLIDE_TICKS)
 }

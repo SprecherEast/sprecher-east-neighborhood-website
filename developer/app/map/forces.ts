@@ -40,6 +40,25 @@ function treeDistance(l: ViewLink): number {
   return radiusOf(l.source) + radiusOf(l.target) + 120
 }
 
+/** A loose cross-link between nodes of different areas rests this much longer than the nodes' own sizes. */
+const CROSS_SLACK = 150
+/** A relationship inside one area rests this much longer than the nodes' own sizes. */
+const WITHIN_SLACK = 40
+
+/**
+ * How long a line rests, by its kind: a line of the drill-down short (a part just outside its area, an area outside
+ * its domain), a relationship inside one area a little longer than the dots are wide, and a loose cross-link between
+ * areas longest, shortening a little as it stands for more relationships.
+ */
+export function restingLength(l: ViewLink): number {
+  if (l.tree) return treeDistance(l)
+  const base = radiusOf(l.source) + radiusOf(l.target)
+  const [a, b] = [l.source, l.target]
+  if (typeof a !== 'string' && typeof b !== 'string' && a.cluster === b.cluster && a.part >= 0)
+    return base + WITHIN_SLACK
+  return base + CROSS_SLACK - Math.min(60, 12 * Math.log2(Math.max(1, l.count)))
+}
+
 /**
  * The layout's forces: nodes push apart in proportion to their size and never overlap; a line pulls harder the
  * more relationships it stands for, so areas that depend on each other a lot settle side by side; the parts of an
@@ -53,6 +72,7 @@ export function configureForces(
   dimensions: 2 | 3,
   aspect = 1,
   layout: Layout = 'organic',
+  { glide = 0 }: { glide?: number } = {},
 ) {
   const charge = host.d3Force('charge') as ChargeForce | undefined
   // the parts of an open area push apart gently, so their groups, not the push, give the area its shape
@@ -65,40 +85,38 @@ export function configureForces(
     )
     .distanceMax(380)
   const link = host.d3Force('link') as LinkForce | undefined
-  link
-    ?.distance((l) => (l.tree ? treeDistance(l) : radiusOf(l.source) + radiusOf(l.target) + 40))
-    .strength((l) => {
-      const weight = Math.min(1, 0.12 + 0.1 * Math.log2(1 + l.count))
-      if (typeof l.source === 'string' || typeof l.target === 'string') return weight
-      // the drill-down holds what a node opened close around it (the orbits place the root and the domains)
-      // (in the mind map the rings place every level, so the tree's lines do not pull)
-      if (l.tree)
-        return layout === 'mind'
-          ? 0
-          : // an open area's bloom places its parts, so the line to each barely pulls
-            l.source.level === 'cluster'
-            ? 0.02
-            : l.source.level === 'module'
-              ? 0.15
-              : 0
-      // a relationship between domains (or the root) barely pulls: the orbits keep the star balanced
-      const hub = (n: ViewNode) => n.level === 'root' || n.level === 'module'
-      if (hub(l.source) || hub(l.target)) return weight * 0.02
-      // in the mind map only parts pull on each other: the rings hold the domains and the areas
-      if (layout === 'mind' && (l.source.part < 0 || l.target.part < 0)) return weight * 0.02
-      // areas of different domains barely pull: each stays in its own domain's share of the circle
-      if (
-        l.source.level === 'cluster' &&
-        l.target.level === 'cluster' &&
-        l.source.module !== l.target.module
-      )
-        return weight * 0.03
-      // inside an open area the tree pulls gently, so its groups, not one hub, give it its shape
-      if (l.source.cluster === l.target.cluster)
-        return l.layer === 'structure' ? weight * 0.12 : weight
-      // a line from a part out of its open area pulls only a little, so the area keeps its shape
-      return l.source.part >= 0 || l.target.part >= 0 ? weight * 0.08 : weight * 0.3
-    })
+  link?.distance(restingLength).strength((l) => {
+    const weight = Math.min(1, 0.12 + 0.1 * Math.log2(1 + l.count))
+    if (typeof l.source === 'string' || typeof l.target === 'string') return weight
+    // the drill-down holds what a node opened close around it (the orbits place the root and the domains)
+    // (in the mind map the rings place every level, so the tree's lines do not pull)
+    if (l.tree)
+      return layout === 'mind'
+        ? 0
+        : // an open area's bloom places its parts, so the line to each barely pulls
+          l.source.level === 'cluster'
+          ? 0.02
+          : l.source.level === 'module'
+            ? 0.15
+            : 0
+    // a relationship between domains (or the root) barely pulls: the orbits keep the star balanced
+    const hub = (n: ViewNode) => n.level === 'root' || n.level === 'module'
+    if (hub(l.source) || hub(l.target)) return weight * 0.02
+    // in the mind map only parts pull on each other: the rings hold the domains and the areas
+    if (layout === 'mind' && (l.source.part < 0 || l.target.part < 0)) return weight * 0.02
+    // areas of different domains barely pull: each stays in its own domain's share of the circle
+    if (
+      l.source.level === 'cluster' &&
+      l.target.level === 'cluster' &&
+      l.source.module !== l.target.module
+    )
+      return weight * 0.03
+    // inside an open area the tree pulls gently, so its groups, not one hub, give it its shape
+    if (l.source.cluster === l.target.cluster)
+      return l.layer === 'structure' ? weight * 0.12 : weight
+    // a line from a part out of its open area pulls only a little, so the area keeps its shape
+    return l.source.part >= 0 || l.target.part >= 0 ? weight * 0.08 : weight * 0.3
+  })
   host.d3Force(
     'collide',
     // an area keeps room for its name beside it, so names find a free place on the overview
@@ -118,7 +136,7 @@ export function configureForces(
       : Math.min(2.5, Math.max(0.4, aspect))
   const stretch = shape ** 1.5
   // the root in the middle, the domains a balanced star around it; in the mind map every level on its ring
-  host.d3Force('orbit', orbitForce(layout))
+  host.d3Force('orbit', orbitForce(layout, { glide }))
   // the library's own centring force would shift every node to balance a lopsided map, off its place
   host.d3Force('center', null)
   // only the loose parts (outside an open area, which its bloom places) are pulled gently to the middle

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { graph, settle } from './layoutSim.testkit'
+import { graph, settle, settleFrom } from './layoutSim.testkit'
 import type { Level, ViewNode } from './view'
 
 describe('the settled layout', () => {
@@ -119,5 +119,52 @@ describe('an open area', () => {
       for (const area of nodes.filter((n) => n.level === 'cluster' && n.id !== hub.id))
         expect(Math.hypot((area.x ?? 0) - m.x, (area.y ?? 0) - m.y)).toBeGreaterThan(reach(members))
     }
+  })
+})
+
+describe('the domains’ anchors, settled', () => {
+  it('stand evenly round the centre in the organic layout, though one domain holds most of the areas', () => {
+    const { nodes } = settle('organic')
+    const angles = nodes
+      .filter((n) => n.level === 'module')
+      .map((d) => Math.atan2(d.y ?? 0, d.x ?? 0))
+      .sort((a, b) => a - b)
+    const gaps = angles.map((a, i) =>
+      i === 0 ? a + 2 * Math.PI - angles[angles.length - 1] : a - angles[i - 1],
+    )
+    for (const gap of gaps) expect(Math.abs(gap - Math.PI / 2)).toBeLessThan(0.1)
+  })
+
+  it('keeps each domain’s areas round their own domain, the largest domain’s in the widest arc, in the mind map', () => {
+    const { nodes } = settle('mind')
+    const arc = (module: string) => {
+      const angles = nodes
+        .filter((n) => n.level === 'cluster' && n.module === module)
+        .map((n) => Math.atan2(n.y ?? 0, n.x ?? 0))
+      // measured round the circle from the first, so a wrap at the back does not count as wide
+      const base = angles[0]
+      const rel = angles.map((a) => Math.atan2(Math.sin(a - base), Math.cos(a - base)))
+      return Math.max(...rel) - Math.min(...rel)
+    }
+    expect(arc('platform')).toBeGreaterThan(arc('site') * 0.9)
+    expect(arc('site')).toBeGreaterThan(arc('tools'))
+  })
+})
+
+describe('layout switch', () => {
+  it('carries the nodes from the organic places to the mind map’s over a few frames', () => {
+    const made = graph()
+    const first = settle('organic', made)
+    const organic = first.nodes.map((n) => ({ x: n.x ?? 0, y: n.y ?? 0 }))
+    const moved = settleFrom('mind', made, 6)
+    const area = made.nodes.findIndex((n) => n.id === 'c:site0')
+    const after = made.nodes[area]
+    const goal = settleFrom('mind', graph(), 300).nodes.find((n) => n.id === 'c:site0') as ViewNode
+    // a few frames in, the area is neither where it was nor yet at its place
+    const travelled = Math.hypot((after.x ?? 0) - organic[area].x, (after.y ?? 0) - organic[area].y)
+    const left = Math.hypot((after.x ?? 0) - (goal.x ?? 0), (after.y ?? 0) - (goal.y ?? 0))
+    expect(moved.nodes).toBe(made.nodes)
+    expect(travelled).toBeGreaterThan(0)
+    expect(left).toBeGreaterThan(5)
   })
 })

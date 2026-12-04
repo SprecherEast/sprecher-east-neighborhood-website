@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { framedNodes } from './framing'
+import { framedNodes, NEAREST_FRAMED } from './framing'
 import type { ViewNode } from './view'
 
 const n = (id: string, level: ViewNode['level'], cluster = '', collapsed = false) =>
@@ -50,5 +50,23 @@ describe('framedNodes', () => {
     const f = framedNodes(nodes, { nodes: new Set(['root', 'm:site']), links: new Set() }, 'root')
     expect(f.ids.size).toBe(nodes.length)
     expect(f.close).toBe(false)
+  })
+})
+
+describe('framedNodes with many neighbours', () => {
+  it('frames the part with only its nearest couple of dozen neighbours', () => {
+    const many = Array.from({ length: 60 }, (_, i) => ({
+      ...n(`q${i}`, 'part', 'big'),
+      x: 100 + i * 10,
+      y: 0,
+    }))
+    const hub = { ...n('p0', 'part', 'big'), x: 100, y: 0 }
+    const all = [hub, ...many]
+    const lit = { nodes: new Set(all.map((x) => x.id)), links: new Set<string>() }
+    const f = framedNodes(all, lit, 'p0')
+    expect(f.ids.size).toBe(NEAREST_FRAMED + 1)
+    expect(f.ids.has('p0')).toBe(true)
+    expect(f.ids.has('q0')).toBe(true)
+    expect(f.ids.has('q59')).toBe(false)
   })
 })

@@ -4,7 +4,10 @@ import React, { useEffect, useRef, useState } from 'react'
 import ForceGraph2D, { type ForceGraphMethods } from 'react-force-graph-2d'
 
 import { configureForces, type ForceHost } from './forces'
-import { COOLDOWN_TICKS, WARMUP_TICKS, type GraphProps } from './graphTypes'
+import { COOLDOWN_TICKS, OPENING_TICKS, WARMUP_TICKS, type GraphProps } from './graphTypes'
+import { GLIDE_TICKS } from './orbits'
+import { togglePin } from './pins'
+import { useStage2D } from './useStage2D'
 import { drawArrowhead } from './arrows2d'
 import { drawFlowingLink } from './flow2d'
 import { linkArrow, linkFlows, linkColour, linkWidth, type LinkLookInput } from './linkLook'
@@ -36,6 +39,11 @@ export default function Graph2D(props: GraphProps) {
   latest.current = props
   // how lit each node is, easing toward the focus a few frames at a time
   const fade = useRef(new Fade())
+  // the parts growing in, the camera's fly-in (`useStage2D`)
+  const stage = useStage2D(fg, () => latest.current.data.nodes, motion, MIN_ZOOM)
+  const { entrance } = stage
+  const stageNow = useRef(stage)
+  stageNow.current = stage
 
   // the graph library reads the screen's pixel ratio itself when it makes its canvas: capped at two first, and
   // the graph is made only after, so it never mixes the two ratios
@@ -55,6 +63,8 @@ export default function Graph2D(props: GraphProps) {
       2,
       props.height / Math.max(1, props.width),
       props.layout,
+      // a switch of layout carries the nodes to their new places; the first layout is made in place
+      { glide: armed && latest.current.motion ? GLIDE_TICKS : 0 },
     )
     if (armed) fg.current.d3ReheatSimulation()
     setArmed(true)
@@ -65,7 +75,7 @@ export default function Graph2D(props: GraphProps) {
 
   useEffect(() => {
     graphRef.current = {
-      fit: (ms, free, only, close) => {
+      fit: (ms, free, only, close, flyIn) => {
         const { data: d, look: l, width, height } = latest.current
         const nodes = only ? d.nodes.filter(only) : d.nodes
         const view = fitView(
@@ -86,11 +96,19 @@ export default function Graph2D(props: GraphProps) {
           { minZoom: MIN_ZOOM, maxZoom: close ? FOCUS_ZOOM : OVERVIEW_ZOOM },
         )
         if (!view) return
+        stageNow.current.stop()
+        if (flyIn && ms > 0) return stageNow.current.flyIn(view)
         fg.current?.centerAt(view.x, view.y, ms)
         fg.current?.zoom(view.k, ms)
       },
-      zoomBy: (factor, ms) => fg.current?.zoom(fg.current.zoom() * factor, ms),
+      ready: stageNow.current.opened,
+      stop: stageNow.current.stop,
+      zoomBy: (factor, ms) => {
+        stageNow.current.stop()
+        fg.current?.zoom(fg.current.zoom() * factor, ms)
+      },
       panBy: (dx, dy, ms) => {
+        stageNow.current.stop()
         const at = fg.current?.centerAt()
         const k = fg.current?.zoom() ?? 1
         if (at) fg.current?.centerAt(at.x - dx / k, at.y - dy / k, ms)
@@ -135,13 +153,25 @@ export default function Graph2D(props: GraphProps) {
       nodeId="id"
       nodeLabel={() => ''}
       nodeVal={(node) => node.radius}
-      nodeCanvasObject={(node, ctx, k) =>
+      nodeCanvasObject={(node, ctx, k) => {
+        const now = performance.now()
         drawNode(ctx, node, k, look, {
-          now: performance.now(),
+          now,
           animate: particles,
           lit: fade.current.strength(node.id),
+          grow: entrance.scale(node.id, now),
         })
-      }
+      }}
+      // a line shows once both its ends have begun to grow
+      linkVisibility={(link) => {
+        const now = performance.now()
+        const [a, b] = [link.source, link.target]
+        return (
+          typeof a === 'string' ||
+          typeof b === 'string' ||
+          (entrance.scale(a.id, now) > 0 && entrance.scale(b.id, now) > 0)
+        )
+      }}
       nodePointerAreaPaint={(node, colour, ctx) => {
         // at least a 22 px radius on screen, so a finger finds even a small part (44 px across)
         const k = fg.current?.zoom() ?? 1
@@ -151,6 +181,8 @@ export default function Graph2D(props: GraphProps) {
         ctx.fill()
       }}
       onRenderFramePre={(ctx) => {
+        // the first frame with places to draw: the layout was settled before it, and the opening can fly in
+        stage.frame(data.nodes, performance.now())
         fade.current.step(
           performance.now(),
           data.nodes.map((n) => n.id),
@@ -160,7 +192,12 @@ export default function Graph2D(props: GraphProps) {
         drawGrounds(ctx, data.nodes, look)
       }}
       onRenderFramePost={(ctx, k) => {
-        drawLabels(ctx, data.nodes, k, look)
+        // a name appears once its part has grown
+        const now = performance.now()
+        const named = entrance.growing(now)
+          ? data.nodes.filter((n) => entrance.scale(n.id, now) >= 1)
+          : data.nodes
+        drawLabels(ctx, named, k, look)
         // the dots run on top of the nodes and names, along the lit lines, leaving the flowing dashes as they are
         drawFocusDots(ctx, data.links, k, lookInput, performance.now())
       }}
@@ -186,8 +223,9 @@ export default function Graph2D(props: GraphProps) {
       autoPauseRedraw={!particles}
       // the drill-down's own lines run straight, the relationships curve
       linkCurvature={(link) => (link.tree ? 0 : 0.2)}
-      warmupTicks={motion ? WARMUP_TICKS : WARMUP_TICKS + COOLDOWN_TICKS}
-      cooldownTicks={motion ? COOLDOWN_TICKS : 0}
+      // the opening settles before its first frame; a later change runs on in view
+      warmupTicks={stage.opened() && motion ? WARMUP_TICKS : OPENING_TICKS}
+      cooldownTicks={stage.opened() && motion ? COOLDOWN_TICKS : 0}
       d3VelocityDecay={0.32}
       minZoom={MIN_ZOOM}
       maxZoom={8}
@@ -195,9 +233,19 @@ export default function Graph2D(props: GraphProps) {
         latest.current.onSettled()
         latest.current.onViewChange?.()
       }}
-      onEngineTick={() => latest.current.onViewChange?.()}
+      onEngineTick={() => {
+        latest.current.onViewChange?.()
+        latest.current.onTick?.()
+      }}
       onZoom={() => latest.current.onViewChange?.()}
       onNodeClick={(node) => latest.current.onNodeClick(node)}
+      // a right-click pins a part where it is, or lets a pinned one go
+      onNodeRightClick={(node, event) => {
+        event.preventDefault()
+        togglePin(node)
+        fg.current?.d3ReheatSimulation()
+        latest.current.onDrop(node, true)
+      }}
       onNodeHover={(node) => latest.current.onHover(node)}
       onBackgroundClick={() => latest.current.onBackgroundClick()}
       onNodeDragEnd={(node) => {

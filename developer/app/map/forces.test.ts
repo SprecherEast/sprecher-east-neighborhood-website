@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { clusterForce, GROUP_GAP, GROUP_SPREAD } from './clusterForce'
-import { configureForces } from './forces'
+import { configureForces, restingLength } from './forces'
 import type { ViewNode } from './view'
 
 const node = (id: string, cluster: string, part: number, x: number, y: number, group = cluster) =>
@@ -175,5 +175,38 @@ describe('configureForces', () => {
     const between = pull({ source: domain('a'), target: domain('b'), count: 8, layer: 'code' })
     const areas = pull({ source: area('a'), target: area('b'), count: 8, layer: 'code' })
     expect(between).toBeLessThan(areas / 5)
+  })
+})
+
+describe('restingLength', () => {
+  const area = (id: string, cluster: string, radius = 10) =>
+    ({ id, level: 'cluster', cluster, module: 'm', part: -1, radius, size: 9 }) as ViewNode
+  const part = (id: string, cluster: string) =>
+    ({ id, level: 'part', cluster, module: 'm', part: 1, radius: 4, size: 1 }) as ViewNode
+  const link = (source: ViewNode, target: ViewNode, tree = false) => ({
+    key: `${source.id}|${target.id}`,
+    source,
+    target,
+    layer: tree ? 'structure' : 'code',
+    count: 1,
+    tree,
+  })
+
+  it('gives the lines of the drill-down a short length and a loose cross-link a longer one', () => {
+    const a = area('c:a', 'a')
+    const b = area('c:b', 'b')
+    const tree = restingLength(link(a, part('p1', 'a'), true))
+    const within = restingLength(link(part('p1', 'a'), part('p2', 'a')))
+    const across = restingLength(link(a, b))
+    expect(tree).toBeLessThan(across)
+    expect(within).toBeLessThan(across)
+  })
+
+  it('lengthens a cross-link that stands for more relationships no more than a loose one', () => {
+    const a = area('c:a', 'a')
+    const b = area('c:b', 'b')
+    const loose = { ...link(a, b), count: 1 }
+    const heavy = { ...link(a, b), count: 40 }
+    expect(restingLength(heavy)).toBeLessThanOrEqual(restingLength(loose))
   })
 })

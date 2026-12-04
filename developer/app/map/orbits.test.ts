@@ -1,33 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { orbitForce, orbitTargets, RINGS } from './orbits'
-import type { Level, ViewNode } from './view'
-
-const n = (id: string, level: Level, module = '', cluster = ''): ViewNode => ({
-  id,
-  level,
-  part: level === 'part' ? 1 : -1,
-  cluster,
-  module,
-  group: id,
-  label: id,
-  kind: 'area',
-  tone: 0,
-  size: 1,
-  collapsed: false,
-  radius: 6,
-})
-const nodes = [
-  n('root', 'root'),
-  n('m:a', 'module', 'a'),
-  n('m:b', 'module', 'b'),
-  n('m:c', 'module', 'c'),
-  n('c:x', 'cluster', 'a', 'x'),
-  n('c:y', 'cluster', 'a', 'y'),
-  n('p1', 'part', 'a', 'x'),
-  n('p2', 'part', 'a', 'x'),
-]
-const angleOf = (t: { x: number; y: number }) => Math.atan2(t.y, t.x)
+import { domainShares, orbitForce, orbitTargets, RINGS } from './orbits'
+import { angleOf, nodes } from './orbits.testkit'
 
 describe('orbitTargets', () => {
   it('centres the root and spreads the domains evenly around it, a balanced star', () => {
@@ -53,10 +27,12 @@ describe('orbitTargets', () => {
     expect(r('c:x')).toBeCloseTo(RINGS.cluster)
     expect(r('p1')).toBeGreaterThanOrEqual(RINGS.part)
     const domain = angleOf(t.get('m:a') as { x: number; y: number })
-    for (const id of ['c:x', 'c:y'])
-      expect(Math.abs(angleOf(t.get(id) as { x: number; y: number }) - domain)).toBeLessThan(
-        Math.PI / 3,
-      )
+    // inside its domain's share of the circle, round the domain
+    const width = domainShares([3, 0, 0], 'mind')[0].width
+    for (const id of ['c:x', 'c:y']) {
+      const diff = angleOf(t.get(id) as { x: number; y: number }) - domain
+      expect(Math.abs(Math.atan2(Math.sin(diff), Math.cos(diff)))).toBeLessThan(width / 2)
+    }
   })
 
   it('leaves the parts to the other forces in the organic layout', () => {

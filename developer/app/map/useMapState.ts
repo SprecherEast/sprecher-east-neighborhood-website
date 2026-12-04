@@ -47,7 +47,8 @@ export function useMapState(graph: MapGraph) {
   const [picked, setPicked] = useState<string | null>(null)
   const [hovered, setHovered] = useState<string | null>(null)
   const [pinnedCount, setPinnedCount] = useState(0)
-  const [keepDropped, setKeepDropped] = useState(false)
+  // a dragged part stays where it is dropped, unless the reader turns that off
+  const [keepDropped, setKeepDropped] = useState(true)
   const [singleKeys, setSingleKeys] = useSingleKeys()
   const [query, setQuery] = useState('')
   const [leftOpen, setLeftOpen] = useState(true)
@@ -115,17 +116,32 @@ export function useMapState(graph: MapGraph) {
     [show, trace],
   )
 
-  /** A click on a node: a part is selected; the root, a domain or an area opens or closes and shows its details. */
+  /** A click on a node: a part is selected; the root, a domain or an area shows its details, and opens no further. */
   const pickNode = useCallback(
     (node: Pick<ViewNode, 'id' | 'level' | 'part' | 'module' | 'cluster'>) => {
       if (node.part >= 0) return select(node.part)
-      drill.toggleNode(node)
       setSelected(-1)
       setPicked(node.id)
       setDetailsOpen(true)
     },
-    [select, drill],
+    [select],
   )
+
+  /** A double-click on a node, or a link to open it: the root, a domain or an area opens or closes, and shows its details. */
+  const openNode = useCallback(
+    (node: Pick<ViewNode, 'id' | 'level' | 'part' | 'module' | 'cluster'>) => {
+      if (node.part >= 0) return select(node.part)
+      drill.toggleNode(node)
+      pickNode(node)
+    },
+    [select, drill, pickNode],
+  )
+
+  /** A click on empty space: nothing is selected or picked, and the hover is gone. */
+  const clearSelection = useCallback(() => {
+    select(-1)
+    setPicked(null)
+  }, [select])
 
   // Collapse, or Expand all, drops the pick: Expand all shows everything lit and named, which a pick would fade
   const drillAll = useCallback(
@@ -199,6 +215,8 @@ export function useMapState(graph: MapGraph) {
     picked,
     setPicked,
     pickNode,
+    openNode,
+    clearSelection,
     styles,
     layerCounts,
     dimension,

@@ -18,6 +18,7 @@ describe('Expand all, settled', () => {
         domains.map(
           (d) => nodes.filter((n) => n.level === 'cluster' && n.module === d.module).length,
         ),
+        'organic',
       )
       // shares do not overlap, so inside its own it is in no other domain's
       expect(gap(angle(area), shares[i].angle), area.id).toBeLessThan(shares[i].width / 2)
@@ -34,7 +35,8 @@ describe('Expand all, settled', () => {
     const gaps = angles.map((a, i) =>
       i === 0 ? a + 2 * Math.PI - angles[angles.length - 1] : a - angles[i - 1],
     )
-    expect(Math.max(...gaps) / Math.PI).toBeLessThan(0.3)
+    // the domains stand evenly, so a domain of one area leaves some air beside it, never half the circle
+    expect(Math.max(...gaps) / Math.PI).toBeLessThan(0.45)
   })
 
   it('sets the areas out on their own ring on Expand all, not drawn in toward their domain', () => {

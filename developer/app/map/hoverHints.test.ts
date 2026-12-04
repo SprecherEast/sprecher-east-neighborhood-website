@@ -28,7 +28,7 @@ describe('hoverHints', () => {
   it('tells a group how many are inside and how to open and close it', () => {
     const hints = hoverHints(model, node(clusterId('module:events')))
     expect(hints[0]).toMatch(/^\d+ parts? inside$/)
-    expect(hints).toContain('Click to open, double-click to close')
+    expect(hints).toContain('Double-click to open or close')
     expect(hoverHints(model, node('root'))[0]).toMatch(/domains? inside$/)
   })
 
@@ -37,6 +37,6 @@ describe('hoverHints', () => {
     expect(hints.some((h) => /^\d+ links?$/.test(h))).toBe(true)
     expect(hints.some((h) => /^\d+ users?$/.test(h))).toBe(true)
     expect(hints.every((h) => !h.startsWith('0 '))).toBe(true)
-    expect(hints).not.toContain('Click to open, double-click to close')
+    expect(hints).not.toContain('Double-click to open or close')
   })
 })
