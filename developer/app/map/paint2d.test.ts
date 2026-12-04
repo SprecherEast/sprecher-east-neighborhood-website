@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest'
 
-import { drawNode, FADED_DOT_PX, ringColour, sphereStops, type Look } from './paint2d'
+import {
+  drawNode,
+  fadedLevel,
+  FADED,
+  FADED_DOT_PX,
+  FOCUS_FADED,
+  ringColour,
+  sphereStops,
+  type Look,
+} from './paint2d'
 import type { Palette } from './palette'
 import type { ViewNode } from './view'
 
@@ -28,6 +37,8 @@ const palette = {
   foreground: '#111111',
   highlight: '#ffffff',
   muted: '#666666',
+  glow: '#22aa66',
+  primary: '#22aa66',
   card: '#ffffff',
   font: 'sans-serif',
   tokens: {},
@@ -69,6 +80,53 @@ describe('drawNode', () => {
     const ctx = recorder()
     drawNode(ctx, area, 1, { palette, areas: ['#336699'], focus: null, selected: null })
     expect(Math.max(...ctx.arcs)).toBeGreaterThanOrEqual(area.radius)
+  })
+})
+
+describe('drawNode in focus', () => {
+  const look = (over: Partial<Look> = {}): Look => ({
+    palette,
+    areas: ['#336699'],
+    focus: null,
+    selected: null,
+    ...over,
+  })
+  const part: ViewNode = { ...area, id: 'p1', part: 1, level: 'part', collapsed: false, radius: 6 }
+
+  it('draws a turning ring round the hovered part and the selected one, and none round the others', () => {
+    const plain = recorder()
+    drawNode(plain, part, 1, look())
+    const hovered = recorder()
+    drawNode(hovered, part, 1, look({ hovered: 'p1' }))
+    const selected = recorder()
+    drawNode(selected, part, 1, look({ selected: 'p1' }))
+    // the turning ring stands a few pixels outside the circle
+    expect(hovered.arcs).toHaveLength(plain.arcs.length + 1)
+    expect(hovered.arcs.at(-1)).toBeGreaterThan(part.radius + 6)
+    // the selected part also has its solid ring and its pulse
+    expect(selected.arcs).toHaveLength(plain.arcs.length + 3)
+  })
+
+  it('draws the ring and the pulse the same with reduced motion: only the motion stops', () => {
+    const still = recorder()
+    drawNode(still, part, 1, look({ hovered: 'p1', selected: 'p1' }), { now: 5000, animate: false })
+    const moving = recorder()
+    drawNode(moving, part, 1, look({ hovered: 'p1', selected: 'p1' }), { now: 5000, animate: true })
+    expect(still.arcs).toEqual(moving.arcs)
+  })
+
+  it('draws a node part-way through its fade as the small dot under the node', () => {
+    const ctx = recorder()
+    drawNode(ctx, area, 1, look(), { now: 0, animate: true, lit: 0.5 })
+    expect(ctx.arcs[0]).toBeLessThanOrEqual(FADED_DOT_PX)
+    expect(ctx.arcs.length).toBeGreaterThan(1)
+  })
+
+  it('fades a hover or selection focus to about 15%, and a traced path further, to about 10%', () => {
+    expect(fadedLevel({})).toBe(FOCUS_FADED)
+    expect(fadedLevel({ traced: true })).toBe(FADED)
+    expect(FOCUS_FADED).toBeCloseTo(0.15)
+    expect(FADED).toBeCloseTo(0.1)
   })
 })
 

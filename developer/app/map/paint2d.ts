@@ -1,5 +1,6 @@
 import type { Rect } from './fitView'
 import type { Focus } from './focus'
+import { pulseAt, ringDashOffset } from './focusMotion'
 import { kindByKey, kindColour } from './kinds'
 import { mixColours, withAlpha, type Palette } from './palette'
 import type { ViewNode } from './view'
@@ -11,6 +12,8 @@ export type Look = {
   areas: readonly string[]
   focus: Focus | null
   selected: string | null
+  /** The node under the pointer, on the map or in a panel list: it wears a turning ring like the selected one */
+  hovered?: string | null
   /** The part of the drawing nothing floats over now, in CSS pixels from its top left: names stay inside it */
   room?: () => Rect
   /** The mind map: the names of the areas and parts run outward along their spokes */
@@ -19,8 +22,24 @@ export type Look = {
   narrow?: boolean
 }
 
-/** A faded node keeps a tenth of its strength, so the shape of the map stays readable behind a focus. */
+/** A node outside a traced path keeps a tenth of its strength, so the shape of the map stays readable behind it. */
 export const FADED = 0.1
+
+/** A node outside a hover or selection focus keeps about a seventh more: the context stays a little clearer. */
+export const FOCUS_FADED = 0.15
+
+/** How much of its strength a faded node keeps, by what faded it. */
+export const fadedLevel = (focus: Pick<Focus, 'traced'> | null) =>
+  focus?.traced ? FADED : FOCUS_FADED
+
+/**
+ * What changes from one frame to the next: the time, whether the ring and the glow move (motion allowed and the
+ * reader active), and how lit the node is (0 faded, 1 lit; the focus's own answer when not given, `Fade`).
+ */
+export type Frame = { now: number; animate: boolean; lit?: number }
+
+/** The gap, in CSS pixels, between a part's circle and its turning ring. */
+const RING_GAP_PX = 7
 
 /** The colour a node glows in: the root in the theme's light, an endpoint or a table in its kind's, the rest in its domain's. */
 export function nodeColour(node: ViewNode, look: Pick<Look, 'palette' | 'areas'>): string {
@@ -44,17 +63,26 @@ export const FADED_DOT_PX = 3.5
  * counting what they hold (drawn with the names, so badges never meet, `badges.ts`); a part with watch-outs carries a small warning dot; the selected node a ring of light.
  * A faded one is a small dim dot, so the shape of the map stays without blotches behind a focus.
  */
-export function drawNode(ctx: CanvasRenderingContext2D, node: ViewNode, k: number, look: Look) {
+export function drawNode(
+  ctx: CanvasRenderingContext2D,
+  node: ViewNode,
+  k: number,
+  look: Look,
+  frame: Frame = { now: 0, animate: false },
+) {
   const { palette, focus, selected } = look
   const x = node.x ?? 0
   const y = node.y ?? 0
   const r = node.radius
   const colour = nodeColour(node, look)
-  if (focus && !focus.nodes.has(node.id)) {
-    ctx.fillStyle = withAlpha(colour, FADED * 3)
+  const lit = frame.lit ?? (focus && !focus.nodes.has(node.id) ? 0 : 1)
+  if (lit < 1) {
+    // what a faded node leaves behind: a small dim dot, under the node while it fades in or out
+    ctx.fillStyle = withAlpha(colour, fadedLevel(focus) * 2)
     circle(ctx, x, y, Math.min(r, FADED_DOT_PX / k))
     ctx.fill()
-    return
+    if (lit < 0.02) return
+    ctx.globalAlpha = lit
   }
   const root = node.level === 'root'
   // the root is a sphere of light with a wide halo; every other node a dot with a softer glow
@@ -67,6 +95,7 @@ export function drawNode(ctx: CanvasRenderingContext2D, node: ViewNode, k: numbe
   ctx.fillStyle = glow
   circle(ctx, x, y, reach)
   ctx.fill()
+  if (pulses(node, look)) drawPulse(ctx, x, y, r, palette, frame)
   const hub = node.level !== 'part'
   const core = root ? r : hub ? r * 0.62 : r
   // lit from the upper left, so each body reads as a sphere rather than a flat disc
@@ -102,6 +131,54 @@ export function drawNode(ctx: CanvasRenderingContext2D, node: ViewNode, k: numbe
     circle(ctx, x, y, r + 3.5 / k)
     ctx.stroke()
   }
+  if (node.id === selected || node.id === look.hovered) drawRing(ctx, x, y, r, k, palette, frame)
+  if (lit < 1) ctx.globalAlpha = 1
+}
+
+/** The centre, the domains, the selected part and the parts of a traced path breathe with a soft glow. */
+const pulses = (node: ViewNode, look: Look) =>
+  node.level === 'root' ||
+  node.level === 'module' ||
+  node.id === look.selected ||
+  (look.focus?.traced === true && look.focus.nodes.has(node.id))
+
+/** The soft glow in the map's own colour, at a low strength, rising and falling slowly (still with reduced motion). */
+function drawPulse(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  r: number,
+  palette: Palette,
+  frame: Frame,
+) {
+  const reach = r * 3.8
+  const strength = (0.1 + 0.16 * pulseAt(frame.now, frame.animate)) * (palette.dark ? 1 : 0.6)
+  const halo = ctx.createRadialGradient(x, y, r * 0.6, x, y, reach)
+  halo.addColorStop(0, withAlpha(palette.glow, strength))
+  halo.addColorStop(1, withAlpha(palette.glow, 0))
+  ctx.fillStyle = halo
+  circle(ctx, x, y, reach)
+  ctx.fill()
+}
+
+/** A thin dashed ring a few pixels outside the circle, its dashes sliding slowly round it (still with reduced motion). */
+function drawRing(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  r: number,
+  k: number,
+  palette: Palette,
+  frame: Frame,
+) {
+  ctx.strokeStyle = palette.foreground
+  ctx.lineWidth = 1.1 / k
+  ctx.setLineDash([5 / k, 4 / k])
+  ctx.lineDashOffset = ringDashOffset(frame.now, k, frame.animate)
+  circle(ctx, x, y, r + RING_GAP_PX / k)
+  ctx.stroke()
+  ctx.setLineDash([])
+  ctx.lineDashOffset = 0
 }
 
 /**

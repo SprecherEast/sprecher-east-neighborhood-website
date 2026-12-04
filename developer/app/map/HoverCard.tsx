@@ -2,7 +2,7 @@ import { cn } from '@/platform/lib/cn'
 import { GLASS_SURFACE as GLASS } from '@/platform/ui/glassSurface'
 
 import { kindByKey } from './kinds'
-import { connections } from './links'
+import { hoverHints } from './hoverHints'
 import type { MapModel } from './model'
 import type { ViewNode } from './view'
 
@@ -18,7 +18,7 @@ export function HoverCard({
   x: number
   y: number
 }) {
-  const links = node.part >= 0 ? connections(model, node.part) : null
+  const hints = hoverHints(model, node)
   const summary = node.part >= 0 ? model.nodes[node.part].summary : ''
   return (
     <div
@@ -36,20 +36,11 @@ export function HoverCard({
       {summary ? (
         <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{summary}</p>
       ) : null}
-      <p className="mt-2 flex gap-3 text-xs tabular-nums">
-        {links ? (
-          <>
-            <span>
-              <span aria-hidden="true">→ </span>uses {links.uses.length}
-            </span>
-            <span>
-              <span aria-hidden="true">← </span>used by {links.usedBy.length}
-            </span>
-          </>
-        ) : (
-          <span>{node.size} parts inside. Click to open.</span>
-        )}
-      </p>
+      <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-0.5 text-xs tabular-nums">
+        {hints.map((hint) => (
+          <li key={hint}>{hint}</li>
+        ))}
+      </ul>
     </div>
   )
 }

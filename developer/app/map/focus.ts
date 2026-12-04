@@ -1,12 +1,32 @@
 import { endId, type ViewLink, type ViewNode } from './view'
 
-/** What stays lit around the node in focus: it, its direct neighbours on screen, and the lines to them. */
-export type Focus = { nodes: ReadonlySet<string>; links: ReadonlySet<string> }
+/**
+ * What stays lit around the node in focus: it, its direct neighbours on screen, its ancestors up the drill-down,
+ * and the lines touching it. `traced` marks a traced path, which fades what it leaves out further.
+ */
+export type Focus = {
+  nodes: ReadonlySet<string>
+  links: ReadonlySet<string>
+  traced?: boolean
+}
 
-/** One hop only: the node, what it links to and what links to it, and those lines. Null when nothing is in focus. */
+/** The drawn nodes above `id` in the drill-down (its area, domain and the root), found by walking the tree lines up. */
+function ancestorsOf(links: readonly ViewLink[], id: string): string[] {
+  const parentOf = new Map<string, string>()
+  for (const link of links) if (link.tree) parentOf.set(endId(link.target), endId(link.source))
+  const up: string[] = []
+  for (let at = parentOf.get(id); at !== undefined && !up.includes(at); at = parentOf.get(at))
+    up.push(at)
+  return up
+}
+
+/**
+ * One hop only: the node, what it links to and what links to it, its drawn ancestors, and the lines touching it.
+ * Null when nothing is in focus.
+ */
 export function focusOf(links: readonly ViewLink[], id: string | null): Focus | null {
   if (id === null) return null
-  const nodes = new Set([id])
+  const nodes = new Set([id, ...ancestorsOf(links, id)])
   const lit = new Set<string>()
   for (const link of links) {
     const from = endId(link.source)
@@ -17,6 +37,30 @@ export function focusOf(links: readonly ViewLink[], id: string | null): Focus | 
     lit.add(link.key)
   }
   return { nodes, links: lit }
+}
+
+export type FocusInput = {
+  /** The lines on screen */
+  links: readonly ViewLink[]
+  /** The ids of the nodes on screen: a hover on anything else is ignored */
+  drawn: ReadonlySet<string>
+  /** The node under the pointer, on the map or in a panel list */
+  hovered: string | null
+  /** The node picked for its details */
+  selected: string | null
+  /** The focus of a traced path while one is shown (`routeFocus`) */
+  trace: Focus | null
+}
+
+/**
+ * What is lit now. A traced path replaces everything else while it is shown; otherwise the hovered node wins over
+ * the selected one (and the focus goes back to the selection when the pointer leaves), and a hover on a node that
+ * is not drawn does nothing.
+ */
+export function resolveFocus({ links, drawn, hovered, selected, trace }: FocusInput): Focus | null {
+  if (trace) return trace
+  const hover = hovered !== null && drawn.has(hovered) ? hovered : null
+  return focusOf(links, hover ?? selected)
 }
 
 /** The details list at most this many neighbours each way at first; the rest wait behind "+N more". */

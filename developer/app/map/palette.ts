@@ -9,6 +9,8 @@ export type Palette = {
   card: string
   /** The light the spheres are lit with: the page's light surface or text colour, never a literal white */
   highlight: string
+  /** The map's own glow colour (`--map-glow`), for the soft pulse; the accent where the theme sets none */
+  glow: string
   primary: string
   warning: string
   dark: boolean
@@ -65,6 +67,7 @@ export function resolvePalette(
   const foreground = colour('--foreground')
   const card = colour('--card')
   const dark = isDark(background)
+  const glow = read('--map-glow').trim()
   return {
     background,
     foreground,
@@ -72,6 +75,7 @@ export function resolvePalette(
     border: colour('--border'),
     card,
     highlight: dark ? foreground : card,
+    glow: glow ? normalize(glow) : colour('--primary'),
     primary: colour('--primary'),
     warning: colour('--warning'),
     dark,
