@@ -212,7 +212,7 @@ describe('the nightly sweep', () => {
   it('does nothing, and does not fail, while the environment lacks a connection value: it uses the shared gate', () => {
     const gate = job.steps.find((s) => s.uses === './.github/actions/preview-ssh')
     expect(gate.id).toBe('ssh')
-    const run = job.steps.find((s) => s.run?.startsWith('bash '))
+    const run = job.steps.find((s) => s.run === 'bash .github/scripts/preview-sweep.sh')
     expect(run.if).toBe("steps.ssh.outputs.ready == 'true'")
   })
 

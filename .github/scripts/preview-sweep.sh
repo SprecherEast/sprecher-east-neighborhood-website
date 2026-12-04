@@ -82,11 +82,20 @@ read_inventory() { # sets `inventory`
     echo "::warning title=Preview sweep::the server did not answer (attempt $try of $tries); trying again in ${waits[try - 1]} seconds"
     sleep "${waits[try - 1]}"
   done
-  # ssh prints the address it resolved: masked like the host name, which the log already hides
-  local name address
+  # The last try is verbose, and its transcript is shown only when it fails too. ssh prints the address it
+  # resolved: masked like the host name, which the log already hides.
+  local name address transcript
   name=$(ssh -G vps 2>/dev/null | awk '$1 == "hostname" { print $2 }') || true
-  for address in $(getent ahosts "$name" 2>/dev/null | awk '{ print $1 }' | sort -u); do echo "::add-mask::$address"; done
-  inventory=$(preview_list -v) && return 0
+  if [ -n "$name" ]; then
+    for address in $(getent ahosts "$name" 2>/dev/null | awk '{ print $1 }' | sort -u); do echo "::add-mask::$address"; done
+  fi
+  transcript=$(mktemp)
+  if inventory=$(preview_list -v 2>"$transcript"); then
+    rm -f "$transcript"
+    return 0
+  fi
+  cat "$transcript" >&2
+  rm -f "$transcript"
   address=$(curl -fsS --max-time 10 https://api.ipify.org 2>/dev/null) || address=""
   [[ "$address" =~ ^[0-9a-fA-F:.]{2,45}$ ]] || address=unknown
   echo "::error title=Preview sweep::the server did not answer (attempt $tries of $tries); this runner's public address: $address"

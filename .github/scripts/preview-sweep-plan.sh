@@ -6,11 +6,14 @@
 #
 # It looks when any of these holds (the first that does is the reason given):
 #   - the run was started by hand;
-#   - it is the weekly full check (PREVIEW_SWEEP_FULL_WEEKDAY, 1 to 7, Monday to Sunday, in UTC): it catches what
-#     GitHub can't show, such as a `preview` label taken off an open pull request or a stray left by hand;
 #   - there is no earlier successful sweep, or the last one started more than 36 hours ago (a night failed);
-#   - a pull request carrying `preview` closed since an hour before the last successful sweep started (the hour
-#     covers the search index's delay), so a removal that failed or was cancelled when it closed is caught;
+#   - it is the weekly full check: no successful sweep has started since 00:00 UTC of the latest
+#     PREVIEW_SWEEP_FULL_WEEKDAY (1 to 7, Monday to Sunday), so a missed or failed run that day is made up the next
+#     night. It catches what GitHub can't show, such as a `preview` label taken off an open pull request or a stray
+#     left by hand;
+#   - a pull request carrying `preview` closed since three hours before the last successful sweep started (the
+#     margin covers the search index's delay and a late deploy that put a closed pull request live again, see
+#     ops/previews.md), so a removal that failed, was cancelled or was undone is caught;
 #   - an open pull request carrying `preview` is older than PREVIEW_IDLE_DAYS (ops/environment.sh), so its
 #     preview could be idle (a preview can't be idle longer than its pull request is old).
 # Any answer it can't read means look, never skip: the sweep itself stops before removing anything it can't check.
@@ -35,7 +38,7 @@ full_weekday="${PREVIEW_SWEEP_FULL_WEEKDAY:-7}"
 decide() { # <true|false> <why, plain text>
   echo "look=$1" >>"$GITHUB_OUTPUT"
   local said
-  if [ "$1" = true ]; then said="The sweep looked at the server: $2."; else said="The sweep did not connect to the server: $2."; fi
+  if [ "$1" = true ]; then said="The server needed a look: $2."; else said="The sweep did not connect to the server: $2."; fi
   echo "::notice title=Preview sweep::$said"
   if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then # when it looks, the sweep's own summary follows under its heading
     if [ "$1" = true ]; then printf '%s\n\n' "$said"; else printf '### Pull request previews swept\n\n%s\n' "$said"; fi \
@@ -52,15 +55,17 @@ count() { # <search qualifiers>
 }
 
 [ "${GITHUB_EVENT_NAME:-}" != workflow_dispatch ] || decide true "started by hand"
-[ "$(date -u -d "@$now" +%u)" != "$full_weekday" ] || decide true "the weekly full check"
 
 last=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/preview-sweep.yml/runs?status=success&per_page=1" \
   --jq '.workflow_runs[0].run_started_at // empty') || decide true "GitHub could not be read"
 [ -n "$last" ] || decide true "no earlier successful sweep"
 last_epoch=$(date -u -d "$last" +%s 2>/dev/null) || decide true "GitHub could not be read"
 [ $((now - last_epoch)) -le $((36 * 3600)) ] || decide true "a night’s sweep did not succeed"
+today=$((now - now % 86400))
+week_start=$((today - ($(date -u -d "@$now" +%u) - full_weekday + 7) % 7 * 86400)) # 00:00 UTC of the latest full day
+[ "$last_epoch" -ge "$week_start" ] || decide true "the weekly full check"
 
-closed=$(count "is:closed label:preview closed:>=$(iso $((last_epoch - 3600)))") ||
+closed=$(count "is:closed label:preview closed:>=$(iso $((last_epoch - 3 * 3600)))") ||
   decide true "GitHub could not be read"
 [ "$closed" -eq 0 ] || decide true "a preview pull request closed since the last successful sweep"
 idle=$(count "is:open label:preview created:<=$(iso $((now - PREVIEW_IDLE_DAYS * 86400)))") ||

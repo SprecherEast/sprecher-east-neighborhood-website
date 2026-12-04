@@ -23,10 +23,15 @@ function writeSsh() {
   fs.writeFileSync(
     p('bin/ssh'),
     `#!/usr/bin/env bash
+# \`ssh -G vps\` prints the settings, among them the host name it would connect to
+if [ "$1" = -G ]; then echo "hostname stub.example"; exit 0; fi
 request="\${@: -1}"
 action=\${request%% *}
 echo "ssh $request" >> "$STUB_LOG"
-if [[ " $* " == *" -v "* ]]; then echo "ssh verbose" >> "$STUB_LOG"; fi
+if [[ " $* " == *" -v "* ]]; then
+  echo "ssh verbose" >> "$STUB_LOG"
+  echo "debug1: Connecting to stub.example [198.51.100.7] port 22." >&2
+fi
 if [ "$action" = upload ]; then wc -c >> "$STUB_LOG"; fi
 # the first STUB_LIST_FAILS_FIRST list calls get no answer, as when the server can't be reached
 if [ "$action" = list ] && [ "$(grep -c '^ssh list' "$STUB_LOG")" -le "\${STUB_LIST_FAILS_FIRST:-0}" ]; then
@@ -328,7 +333,7 @@ describe('preview-deploy.sh', () => {
       .filter((line) => !line.trimStart().startsWith('#'))
       .join('\n')
     expect(text).not.toMatch(/deploy-release\.sh/)
-    const words = [...text.matchAll(/ssh (?:-o \S+ )*vps "?(\w+)/g)].map((m) => m[1])
+    const words = [...text.matchAll(/ssh (?:"\$@" )?(?:-o \S+ )*vps "?(\w+)/g)].map((m) => m[1])
     expect(new Set(words)).toEqual(new Set(['list', 'upload', 'deploy']))
   })
 })
@@ -419,9 +424,20 @@ printf '%s' "\${STUB_ADDRESS-203.0.113.9}"
 `,
       { mode: 0o755 },
     )
+  /** `getent` that resolves the server's host name to two addresses. */
+  const writeGetent = () =>
+    fs.writeFileSync(
+      p('bin/getent'),
+      `#!/usr/bin/env bash
+[ "$*" = "ahosts stub.example" ] || exit 2
+printf '198.51.100.7    STREAM stub.example\\n198.51.100.7    DGRAM\\n2001:db8::7     STREAM\\n'
+`,
+      { mode: 0o755 },
+    )
   const sweep = (env = {}) => {
     writeGh()
     writeCurl()
+    writeGetent()
     const summary = p('summary')
     fs.writeFileSync(summary, '')
     const r = run('preview-sweep.sh', {
@@ -556,6 +572,18 @@ printf '%s' "\${STUB_ADDRESS-203.0.113.9}"
     expect(r.out).toContain('the server did not answer (attempt 1 of 3)')
     expect(r.out).toContain('the server did not answer (attempt 2 of 3)')
     expect(r.asked).toContain('ssh teardown 3')
+    // the third try was verbose and answered: its transcript stays out of the public log
+    expect(r.out).not.toContain('debug1')
+  })
+
+  it('masks the server’s addresses before the verbose try, whose transcript is shown when it fails', () => {
+    const r = sweep({ STUB_LIST: line(3), STUB_LIST_FAILS_FIRST: '9', STUB_OPEN: '' })
+    const lines = r.out.split('\n')
+    const masks = lines.filter((l) => l.startsWith('::add-mask::'))
+    expect(masks.sort()).toEqual(['::add-mask::198.51.100.7', '::add-mask::2001:db8::7'])
+    const shown = lines.findIndex((l) => l.startsWith('debug1'))
+    expect(shown).toBeGreaterThan(-1)
+    expect(lines.findIndex((l) => l.startsWith('::add-mask::'))).toBeLessThan(shown)
   })
 
   it('asks verbosely the last time, and names the runner’s public address when the server never answers', () => {
@@ -642,11 +670,11 @@ esac
     expect(r.summary).toContain('did not connect to the server')
   })
 
-  it('asks GitHub only: the closed ones since an hour before the last successful sweep, and the open ones past the idle limit', () => {
+  it('asks GitHub only: the closed ones since three hours before the last successful sweep, and the open ones past the idle limit', () => {
     const r = plan()
     const closed = r.asked.find((l) => l.includes('is:closed'))
     expect(closed).toContain(
-      'repo:Org/site is:pr is:closed label:preview closed:>=2026-12-02T08:00:00+00:00',
+      'repo:Org/site is:pr is:closed label:preview closed:>=2026-12-02T06:00:00+00:00',
     )
     const open = r.asked.find((l) => l.includes('is:open'))
     expect(open).toContain(
@@ -657,7 +685,16 @@ esac
 
   it.each([
     ['started by hand', { GITHUB_EVENT_NAME: 'workflow_dispatch' }],
-    ['the weekly full check', { NOW_EPOCH: String(NOW + 3 * 86400) }],
+    // Sunday's first run, the night after Saturday's
+    [
+      'the weekly full check',
+      { NOW_EPOCH: String(NOW + 3 * 86400), STUB_LAST_SUCCESS: '2026-12-05T08:00:00Z' },
+    ],
+    // Sunday's run failed or never came: Monday makes it up, though the last success is under 36 hours old
+    [
+      'the weekly full check',
+      { NOW_EPOCH: String(NOW + 4 * 86400), STUB_LAST_SUCCESS: '2026-12-05T22:00:00Z' },
+    ],
     ['no earlier successful sweep', { STUB_LAST_SUCCESS: '' }],
     ['a night’s sweep did not succeed', { STUB_LAST_SUCCESS: hoursAgo(40) }],
     ['a preview pull request closed', { STUB_CLOSED: '1' }],
@@ -670,6 +707,15 @@ esac
     expect(r.code, r.out).toBe(0)
     expect(r.look).toBe('true')
     expect(r.summary).toContain(reason)
+  })
+
+  it('does not look again for the weekly check once a sweep succeeded since 00:00 UTC Sunday', () => {
+    const r = plan({
+      NOW_EPOCH: String(NOW + 4 * 86400),
+      STUB_LAST_SUCCESS: '2026-12-06T07:20:00Z',
+    })
+    expect(r.code, r.out).toBe(0)
+    expect(r.look).toBe('false')
   })
 
   it('looks on a run by hand without asking GitHub anything', () => {
