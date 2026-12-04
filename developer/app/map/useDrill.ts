@@ -14,11 +14,14 @@ const toggled = (set: ReadonlySet<string>, key: string) => {
 
 /**
  * How far the map is opened, and the actions on it: the root, the domains and the areas that show what they hold,
- * the areas switched off, and whether the endpoints and tables are drawn. Opens on the root alone.
+ * the areas switched off, and whether the endpoints and tables are drawn. Opens with the root and every domain open,
+ * so the domains and their areas show at once, the areas closed.
  */
 export function useDrill(clusters: Clusters, tree: Hierarchy) {
-  const [rootOpen, setRootOpen] = useState(false)
-  const [modulesOpen, setModulesOpen] = useState<ReadonlySet<string>>(empty)
+  const [rootOpen, setRootOpen] = useState(true)
+  const [modulesOpen, setModulesOpen] = useState<ReadonlySet<string>>(
+    () => new Set(tree.domains.map((d) => d.key)),
+  )
   const [open, setOpen] = useState<ReadonlySet<string>>(empty)
   const [hidden, setHidden] = useState<ReadonlySet<string>>(empty)
   const [reveal, setReveal] = useState<Reveal>(REVEAL_NONE)

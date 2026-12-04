@@ -1,7 +1,14 @@
 'use client'
 
 import dynamic from 'next/dynamic'
-import React, { useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
+import React, {
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 
 import type { Focus } from './focus'
 import type { GraphHandle, GraphProps } from './graphTypes'
@@ -13,11 +20,15 @@ import { Minimap } from './Minimap.client'
 import type { Palette } from './palette'
 import type { Styles } from './style'
 import { useReaderMoves } from './useReaderMoves'
+import { usePinToast } from './PinToast.client'
+import { useWheelZoom } from './useWheelZoom'
 import { useCamera } from './useCamera'
 import { useIdle } from './useIdle'
 import { useWatchers } from './useWatchers'
 import type { Dimension } from './useMapState'
 import { carryPositions } from './carry'
+import { ClickTracker } from './clickTracker'
+import { pinnedCount } from './pins'
 import type { View, ViewNode } from './view'
 
 // The graph needs the browser (a canvas, the window), so it is drawn on the client only; the 3D one, with
@@ -63,6 +74,8 @@ export type MapViewProps = {
   /** Changes with the room the panels leave, even when the drawing keeps its size (`useFraming`) */
   roomKey: string
   onNodeClick: (node: ViewNode) => void
+  /** A node clicked twice: a group opens or closes; the camera zooms to a part or the centre */
+  onNodeDoubleClick: (node: ViewNode) => void
   onBackgroundClick: () => void
   onHover: (id: string | null) => void
   /** How many nodes are pinned where they were dropped */
@@ -83,6 +96,8 @@ export function MapView(props: MapViewProps) {
   const { subscribe, notify } = useWatchers()
   // only a mouse hovers, and not until it moves after a click (`hoverGate.ts`)
   const gate = useRef(new HoverGate())
+  // the graph library reports single clicks only: two close together make a double-click
+  const clicks = useRef(new ClickTracker())
 
   useEffect(() => {
     const el = box.current
@@ -100,11 +115,12 @@ export function MapView(props: MapViewProps) {
   // positions carry over from what was drawn before, so the map changes in place instead of starting again
   const drawn = useRef(new Map<string, ViewNode>())
   const data = useMemo(() => {
-    carryPositions(drawn.current, view.nodes)
+    carryPositions(drawn.current, view.nodes, view.links)
     drawn.current = new Map(view.nodes.map((n) => [n.id, n]))
     return view
   }, [view])
 
+  const pinToast = usePinToast()
   const idle = useIdle(graph, box, motion)
   const camera = useCamera({
     graph,
@@ -117,7 +133,16 @@ export function MapView(props: MapViewProps) {
     wake: idle.wake,
     freeRoom: () => freeRoomNow(box.current),
   })
-  useReaderMoves(box, camera.onReaderMove)
+  const { onReaderMove } = camera
+  // the reader's own pan or zoom ends the camera's flight, and its following of the part in focus
+  useWheelZoom(box, graph)
+  useReaderMoves(
+    box,
+    useCallback(() => {
+      onReaderMove()
+      graph.current?.stop?.()
+    }, [onReaderMove]),
+  )
   const { wake, onMoving } = idle
   useEffect(() => {
     onMoving()
@@ -139,19 +164,21 @@ export function MapView(props: MapViewProps) {
 
   const onPinnedCount = useRef(props.onPinnedCount)
   onPinnedCount.current = props.onPinnedCount
+  const { fitAll, center, zoomBy, panBy } = camera
   useImperativeHandle(
     ref,
     () => ({
-      fit: camera.fitAll,
-      center: camera.center,
-      zoomBy: (f) => graph.current?.zoomBy(f, motion ? 300 : 0),
-      panBy: (dx, dy) => graph.current?.panBy(dx, dy, motion ? 200 : 0),
+      fit: fitAll,
+      center,
+      // a key or button pan or zoom is the reader's move: following stops
+      zoomBy: (f) => zoomBy(f, motion ? 300 : 0),
+      panBy: (dx, dy) => panBy(dx, dy, motion ? 200 : 0),
       unpinAll: () => {
         graph.current?.unpinAll()
         onPinnedCount.current(0)
       },
     }),
-    [camera.fitAll, camera.center, motion],
+    [fitAll, center, zoomBy, panBy, motion],
   )
 
   // the "Mapping…" note goes once the first layout has spread and been framed
@@ -191,14 +218,19 @@ export function MapView(props: MapViewProps) {
         keepDropped: props.keepDropped,
         layout: props.layout,
         onViewChange: notify,
+        onTick: camera.onTick,
         onNodeClick: (node) => {
           gate.current.clicked()
           setHover(null)
           props.onHover(null)
-          props.onNodeClick(node)
+          if (!clicks.current.click(node.id, Date.now())) return props.onNodeClick(node)
+          // a double-click: a group opens or closes; a part or the centre is zoomed to
+          props.onNodeDoubleClick(node)
+          if (node.part >= 0 || node.level === 'root') camera.zoomTo(node.id)
         },
         onBackgroundClick: () => {
           gate.current.clicked()
+          if (clicks.current.click(null, Date.now())) return camera.fitAll()
           props.onBackgroundClick()
         },
         onHover: (node) => {
@@ -210,39 +242,46 @@ export function MapView(props: MapViewProps) {
           idle.onSettled()
           camera.onSettled()
         },
-        onDrop: () =>
-          props.onPinnedCount(data.nodes.filter((n) => n.fx !== undefined && n.fx !== null).length),
+        onPinToggle: (node, pinned) => pinToast.announce(node.label, pinned),
+        onDrop: () => {
+          props.onPinnedCount(pinnedCount(data.nodes))
+          // the pin dot is drawn on the next frame
+          wake()
+        },
         graphRef: graph,
       }
     : null
 
   return (
-    <div
-      ref={box}
-      aria-hidden="true"
-      style={insets}
-      className="map-drawing absolute touch-none"
-      onPointerMove={(e) => gate.current.pointer(e.pointerType, e.clientX, e.clientY)}
-      onPointerDown={(e) => gate.current.pointer(e.pointerType, e.clientX, e.clientY)}
-      // the library reports no hover once the pointer leaves the drawing for a panel: the hover goes with it
-      onPointerLeave={() => {
-        setHover(null)
-        props.onHover(null)
-      }}
-    >
-      {graphProps && drawing ? (
-        props.dimension === '3d' ? (
-          <Graph3D {...graphProps} />
-        ) : (
-          <Graph2D {...graphProps} />
-        )
-      ) : null}
-      {look && props.dimension === '2d' ? (
-        <Minimap graph={graph} view={data} look={look} subscribe={subscribe} />
-      ) : null}
-      {hover && hover.node.id !== props.selectedId ? (
-        <HoverCard model={props.model} node={hover.node} x={hover.x} y={hover.y} />
-      ) : null}
-    </div>
+    <>
+      <div
+        ref={box}
+        aria-hidden="true"
+        style={insets}
+        className="map-drawing absolute touch-none"
+        onPointerMove={(e) => gate.current.pointer(e.pointerType, e.clientX, e.clientY)}
+        onPointerDown={(e) => gate.current.pointer(e.pointerType, e.clientX, e.clientY)}
+        // the library reports no hover once the pointer leaves the drawing for a panel: the hover goes with it
+        onPointerLeave={() => {
+          setHover(null)
+          props.onHover(null)
+        }}
+      >
+        {graphProps && drawing ? (
+          props.dimension === '3d' ? (
+            <Graph3D {...graphProps} />
+          ) : (
+            <Graph2D {...graphProps} />
+          )
+        ) : null}
+        {look && props.dimension === '2d' ? (
+          <Minimap graph={graph} view={data} look={look} subscribe={subscribe} />
+        ) : null}
+        {hover && hover.node.id !== props.selectedId ? (
+          <HoverCard model={props.model} node={hover.node} x={hover.x} y={hover.y} />
+        ) : null}
+      </div>
+      {pinToast.toast}
+    </>
   )
 }

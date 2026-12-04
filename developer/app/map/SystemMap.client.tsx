@@ -91,7 +91,8 @@ export function SystemMap({ graph, builtAt, rebuildCommand }: SystemMapProps) {
         insets={insets}
         roomKey={roomKey}
         onNodeClick={m.pickNode}
-        onBackgroundClick={() => m.select(-1)}
+        onNodeDoubleClick={m.openNode}
+        onBackgroundClick={m.clearSelection}
         onHover={m.setHovered}
         onPinnedCount={m.setPinnedCount}
         onReady={() => m.setReady(true)}

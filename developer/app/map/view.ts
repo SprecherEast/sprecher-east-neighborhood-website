@@ -87,15 +87,16 @@ export function viewIdOf(clusters: Clusters, tree: Hierarchy, part: number): str
 /** The end id of a link, before or after the graph library swaps ids for the node objects. */
 export const endId = (end: string | ViewNode) => (typeof end === 'string' ? end : end.id)
 
-/** A collapsed area grows with the square root of what it holds; a part with how many links it has, a little. */
-export function clusterRadius(size: number): number {
-  return 6 + 1.6 * Math.sqrt(size)
+/** The size of each kind of node, from the agreed spec: the centre, a domain and an area a size each. */
+const ROOT_RADIUS = 30
+const MODULE_RADIUS = 22
+const CLUSTER_RADIUS = 13
+/** A part grows a little with how many links it has: a screen or anything else, a note, a table or endpoint. */
+export function partRadius(degree: number, kind = 'ui'): number {
+  if (kind === 'doc') return 8
+  if (kind === 'data' || kind === 'api') return 4.5 + Math.min(5, Math.sqrt(degree) * 0.9)
+  return 6.5 + Math.min(6, Math.sqrt(degree) * 1.25)
 }
-export function partRadius(degree: number): number {
-  return Math.min(8, 3.5 + 0.8 * Math.sqrt(degree))
-}
-const ROOT_RADIUS = 18
-const MODULE_RADIUS = 13
 
 /**
  * What the map shows, as a drill-down: the root alone, or with its domains; each open domain with its areas; each
@@ -182,7 +183,7 @@ export function buildView(
           domain.tone,
           size,
           !expanded,
-          clusterRadius(size),
+          CLUSTER_RADIUS,
         ),
       )
       join(mid, cid)
@@ -202,7 +203,7 @@ export function buildView(
           domain.tone,
           1,
           false,
-          partRadius(model.incident[part].length),
+          partRadius(model.incident[part].length, kindOf(n.type).key),
         )
         p.group = clusters.groupOf[part]
         if (p.group === n.id) p.hub = true

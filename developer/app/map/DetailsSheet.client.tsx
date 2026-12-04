@@ -66,7 +66,7 @@ export function DetailsSheet({ m, legend }: { m: MapState; legend: boolean }) {
     onOpen: (target) => {
       const key = target.slice(2)
       const level = target.startsWith('m:') ? 'module' : 'cluster'
-      m.pickNode({
+      m.revealNode({
         id: target,
         level,
         part: -1,

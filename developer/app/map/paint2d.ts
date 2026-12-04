@@ -2,6 +2,7 @@ import type { Rect } from './fitView'
 import type { Focus } from './focus'
 import { pulseAt, ringDashOffset } from './focusMotion'
 import { kindByKey, kindColour } from './kinds'
+import { isPinned } from './pins'
 import { mixColours, withAlpha, type Palette } from './palette'
 import type { ViewNode } from './view'
 
@@ -34,9 +35,16 @@ export const fadedLevel = (focus: Pick<Focus, 'traced'> | null) =>
 
 /**
  * What changes from one frame to the next: the time, whether the ring and the glow move (motion allowed and the
- * reader active), and how lit the node is (0 faded, 1 lit; the focus's own answer when not given, `Fade`).
+ * reader active), how lit the node is (0 faded, 1 lit; the focus's own answer when not given, `Fade`) and how far it
+ * has grown in.
  */
-export type Frame = { now: number; animate: boolean; lit?: number }
+export type Frame = {
+  now: number
+  animate: boolean
+  lit?: number
+  /** How far the node has grown in, 0 before it starts to a little over 1 at its peak, 1 once grown (`Entrance`) */
+  grow?: number
+}
 
 /** The gap, in CSS pixels, between a part's circle and its turning ring. */
 const RING_GAP_PX = 7
@@ -69,6 +77,27 @@ export function drawNode(
   k: number,
   look: Look,
   frame: Frame = { now: 0, animate: false },
+) {
+  const grow = frame.grow ?? 1
+  if (grow <= 0) return
+  if (grow === 1) return paintNode(ctx, node, k, look, frame)
+  // growing in: drawn at a share of its size about its middle
+  const x = node.x ?? 0
+  const y = node.y ?? 0
+  ctx.save()
+  ctx.translate(x, y)
+  ctx.scale(grow, grow)
+  ctx.translate(-x, -y)
+  paintNode(ctx, node, k, look, frame)
+  ctx.restore()
+}
+
+function paintNode(
+  ctx: CanvasRenderingContext2D,
+  node: ViewNode,
+  k: number,
+  look: Look,
+  frame: Frame,
 ) {
   const { palette, focus, selected } = look
   const x = node.x ?? 0
@@ -135,6 +164,12 @@ export function drawNode(
     ctx.lineWidth = 1.6 / k
     circle(ctx, x, y, r + 3.5 / k)
     ctx.stroke()
+  }
+  if (isPinned(node)) {
+    // a small dot under a pinned node, outside its glow ring
+    ctx.fillStyle = palette.foreground
+    circle(ctx, x, y + r + 4 / k, 2.2 / k)
+    ctx.fill()
   }
   if (lit < 1) ctx.globalAlpha = 1
   if (marked(node, look)) drawRing(ctx, x, y, r, k, palette, frame)

@@ -1,54 +1,35 @@
 import { describe, expect, it } from 'vitest'
 
-import { canFrame, FIT_MARGIN, fitView, freeRoom, LABEL_ROOM, SPOKE_SHARE } from './fitView'
+import { canFrame, fitView, freeRoom } from './fitView'
 
 const limits = { minZoom: 0.1, maxZoom: 4 }
 const square = [
-  { x: -100, y: -100, radius: 10, labelPx: 0 },
-  { x: 100, y: 100, radius: 10, labelPx: 0 },
+  { x: -100, y: -100, radius: 10 },
+  { x: 100, y: 100, radius: 10 },
 ]
 
 describe('fitView', () => {
-  it('shows every node, with its size and room for its name, inside the free room', () => {
-    const free = { x: 0, y: 0, w: 800, h: 600 }
+  const free = { x: 0, y: 0, w: 800, h: 600 }
+
+  it('fits the bounding box with radii and 20 below, in the free room less 120 across and 140 down', () => {
     const fit = fitView(square, free, 800, 600, limits)
-    expect(fit).not.toBeNull()
-    const k = fit?.k ?? 0
-    expect(220 * k).toBeLessThanOrEqual(600 - 2 * FIT_MARGIN + 0.001)
-    expect(220 * k).toBeGreaterThan(600 - 2 * FIT_MARGIN - 1)
+    // the box is 220 wide and 240 tall (20 more below): the height limits it
+    expect(fit?.k).toBeCloseTo(Math.min((800 - 120) / 220, (600 - 140) / 240))
     expect(fit?.x).toBeCloseTo(0, 5)
-    expect(fit?.y).toBeCloseTo(0, 5)
-  })
-
-  it('keeps room for the names below the nodes that have one', () => {
-    const named = square.map((n) => ({ ...n, labelPx: 40 }))
-    const k = fitView(named, { x: 0, y: 0, w: 800, h: 600 }, 800, 600, limits)?.k ?? 0
-    expect(220 * k + 2 * LABEL_ROOM).toBeLessThanOrEqual(600 - 2 * FIT_MARGIN + 0.001)
-  })
-
-  it('keeps half of each name free beside its node, not the widest one at every edge', () => {
-    const free = { x: 0, y: 0, w: 400, h: 2000 }
-    const one = [
-      { x: -100, y: 0, radius: 10, labelPx: 20 },
-      { x: 100, y: 0, radius: 10, labelPx: 200 },
-    ]
-    const k = fitView(one, free, 400, 2000, limits)?.k ?? 0
-    expect(200 * k + 10 * k * 2 + 10 + 100).toBeLessThanOrEqual(400 - 2 * FIT_MARGIN + 0.001)
-    expect(200 * k + 10 * k * 2 + 10 + 100).toBeGreaterThan(400 - 2 * FIT_MARGIN - 1)
+    expect(fit?.y).toBeCloseTo(10, 5)
   })
 
   it('centres the nodes in the free room, not under a bar that covers the top', () => {
-    const free = { x: 0, y: 100, w: 800, h: 500 }
-    const fit = fitView(square, free, 800, 600, limits)
+    const fit = fitView(square, { x: 0, y: 100, w: 800, h: 500 }, 800, 600, limits)
     const k = fit?.k ?? 1
-    // the graph point at the drawing's middle sits above the nodes' middle, by half the bar, so they move down
-    expect(fit?.y).toBeCloseTo(-50 / k, 5)
+    expect(fit?.y).toBeCloseTo(10 - 50 / k, 5)
   })
 
   it('stays within the zoom limits, and gives up with nothing to frame', () => {
-    const one = [{ x: 0, y: 0, radius: 1, labelPx: 0 }]
-    expect(fitView(one, { x: 0, y: 0, w: 800, h: 600 }, 800, 600, limits)?.k).toBe(4)
-    expect(fitView([], { x: 0, y: 0, w: 800, h: 600 }, 800, 600, limits)).toBeNull()
+    expect(fitView(square, free, 800, 600, { minZoom: 3, maxZoom: 4 })?.k).toBe(3)
+    expect(fitView([{ x: 0, y: 0, radius: 1 }], free, 800, 600, limits)?.k).toBe(4)
+    expect(fitView([], free, 800, 600, limits)).toBeNull()
+    expect(fitView(square, { x: 0, y: 0, w: 0, h: 0 }, 800, 600, limits)).toBeNull()
   })
 })
 
@@ -91,39 +72,29 @@ describe('freeRoom', () => {
   })
 })
 
-describe('fitView with names set along their spokes', () => {
-  it('keeps room for the whole name on every side of a node whose name runs outward', () => {
-    const free = { x: 0, y: 0, w: 400, h: 400 }
-    const limits = { minZoom: 0.1, maxZoom: 8 }
-    const node = (x: number, y: number, radial: boolean) => ({
-      x,
-      y,
-      radius: 4,
-      labelPx: 120,
-      radial,
-    })
-    const flat = fitView([node(0, -100, false), node(0, 100, false)], free, 400, 400, limits)
-    const spoke = fitView([node(0, -100, true), node(0, 100, true)], free, 400, 400, limits)
-    expect(spoke?.k ?? 0).toBeLessThan(flat?.k ?? 0)
-  })
-
-  it('always finds a zoom that fits names along spokes, even in a short room', () => {
-    const free = { x: 0, y: 0, w: 1000, h: 300 }
-    const node = (x: number, y: number) => ({ x, y, radius: 4, labelPx: 150, radial: true })
-    const fit = fitView([node(0, -500), node(0, 500)], free, 1000, 300, {
-      minZoom: 0.01,
-      maxZoom: 8,
-    })
-    expect(fit?.k ?? 0).toBeGreaterThan(0.1)
-  })
-
-  it('keeps at most about a fifth of the room for a name along a spoke, so the rings still fit a phone', () => {
-    const free = { x: 0, y: 0, w: 390, h: 600 }
-    const limits = { minZoom: 0.01, maxZoom: 8 }
-    const at = (x: number) => ({ x, y: 0, radius: 4, labelPx: 300, radial: true })
-    const fit = fitView([at(-1000), at(1000)], free, 390, 600, limits)
-    // the two nodes and a fifth of the width at each side fit inside the room
-    expect((fit?.k ?? 0) * 2000).toBeGreaterThan(390 - 2 * FIT_MARGIN - 2 * SPOKE_SHARE * 390 - 10)
+describe('the opening fit shows every part on screen', () => {
+  // the extents of the real opening view (centre, domains, areas), and the free room at two screen sizes
+  const parts = [
+    { x: -823, y: -212, radius: 13 },
+    { x: 447, y: 300, radius: 22 },
+    { x: 100, y: 1149, radius: 13 },
+    { x: -200, y: 700, radius: 30 },
+    { x: 0, y: 0, radius: 30 },
+  ]
+  it.each([
+    ['1440 wide', { x: 0, y: 58, w: 1072, h: 603.5 }, 1072, 868],
+    ['390 wide', { x: 0, y: 200, w: 390, h: 560 }, 390, 760],
+  ])('at %s', (_name, free, width, height) => {
+    const view = fitView(parts, free, width, height, { minZoom: 0.08, maxZoom: 1 })
+    expect(view).not.toBeNull()
+    const { k, x, y } = view as { k: number; x: number; y: number }
+    for (const p of parts) {
+      const [sx, sy] = [(p.x - x) * k + width / 2, (p.y - y) * k + height / 2]
+      expect(sx - p.radius * k).toBeGreaterThanOrEqual(free.x)
+      expect(sx + p.radius * k).toBeLessThanOrEqual(free.x + free.w)
+      expect(sy - p.radius * k).toBeGreaterThanOrEqual(free.y)
+      expect(sy + p.radius * k).toBeLessThanOrEqual(free.y + free.h)
+    }
   })
 })
 
