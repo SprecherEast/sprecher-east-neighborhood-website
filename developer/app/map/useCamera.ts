@@ -107,11 +107,17 @@ export function useCamera(input: CameraInput) {
   const refined = useRef(false)
   // pending moves are dropped when the map goes away
   const timers = useRef(new Set<number>())
+  // how many asked-for moves have not run yet, and whether the opening is being waited for
+  const pending = useRef(0)
+  const chain = useRef(false)
   useEffect(() => {
-    const pending = timers.current
+    const waiting = timers.current
     return () => {
-      for (const t of pending) window.clearTimeout(t)
-      pending.clear()
+      for (const t of waiting) window.clearTimeout(t)
+      waiting.clear()
+      // the dropped moves never run (strict mode drops them and sets up again): none is left counted or waited for
+      pending.current = 0
+      chain.current = false
     }
   }, [])
   const latest = useRef({ view, focus, freeRoom: input.freeRoom, selectedId, motion })
@@ -120,7 +126,6 @@ export function useCamera(input: CameraInput) {
   // when the move now running ends, and how many asked-for moves have not run yet: the part in focus is followed
   // only once both are over
   const movingUntil = useRef(0)
-  const pending = useRef(0)
   // the motion is read when a move runs, not when it was asked for: reduced motion may be found in between
   const run = useCallback(
     (what: Intent) => {
@@ -163,7 +168,10 @@ export function useCamera(input: CameraInput) {
         if ((graph.current && ready) || left === 0) {
           pending.current = Math.max(0, pending.current - 1)
           run(what)
-          if (what.kind === 'all' && what.opening) opened.current = true
+          if (what.kind === 'all' && what.opening) {
+            opened.current = true
+            chain.current = false
+          }
           if (what.kind === 'all' && what.opening && intent.current === what) {
             // the opening is fitted once, after its first ticks, and flown to: never fitted again at rest
             refined.current = what.entrance === true && latest.current.motion
@@ -185,7 +193,8 @@ export function useCamera(input: CameraInput) {
   // by flying in from far out, with reduced motion at once
   useEffect(() => {
     // asked again until it has run: strict mode runs the effect twice and clears the first run's timers on the way
-    if (opened.current) return
+    if (opened.current || chain.current) return
+    chain.current = true
     ask(motion ? { kind: 'all', opening: true, entrance: true } : { kind: 'all', opening: true }, 0)
   }, [ask, motion])
 

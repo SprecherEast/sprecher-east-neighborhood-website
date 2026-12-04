@@ -124,4 +124,57 @@ describe('opening a group with nothing selected in it', () => {
     expect(fit).toHaveBeenCalledTimes(1)
     expect(fit).toHaveBeenCalledWith(1600, free, undefined, false, true)
   })
+
+  const setup = (strict: boolean) => {
+    const fit = vi.fn()
+    const handle = {
+      fit,
+      toScreen: () => ({ x: 1, y: 1 }),
+      ready: () => true,
+    } as unknown as GraphHandle
+    const graph: { current: GraphHandle | null } = { current: null }
+    const hook = renderHook(
+      () =>
+        useCamera({
+          graph,
+          view: closed,
+          selectedId: null,
+          focus: null,
+          drill: 'a',
+          roomKey: 'r',
+          motion: true,
+          wake: () => undefined,
+          freeRoom: () => free,
+        }),
+      strict ? { wrapper: React.StrictMode } : undefined,
+    )
+    return { fit, handle, graph, hook }
+  }
+
+  it('gives up once after 31 s with no graph: one chain only, nothing left waiting, no fit later', () => {
+    const { fit, handle, graph } = setup(true)
+    act(() => vi.advanceTimersByTime(31_000))
+    expect(vi.getTimerCount()).toBe(0)
+    graph.current = handle
+    act(() => vi.advanceTimersByTime(5_000))
+    expect(fit).not.toHaveBeenCalled()
+  })
+
+  it('makes no call when the map goes away while the opening is waiting', () => {
+    const { fit, handle, graph, hook } = setup(false)
+    act(() => vi.advanceTimersByTime(2_000))
+    hook.unmount()
+    graph.current = handle
+    act(() => vi.advanceTimersByTime(40_000))
+    expect(fit).not.toHaveBeenCalled()
+  })
+
+  it('does not start a second opening while one is waiting', () => {
+    const { fit, handle, graph, hook } = setup(false)
+    act(() => vi.advanceTimersByTime(1_000))
+    hook.rerender()
+    graph.current = handle
+    act(() => vi.advanceTimersByTime(500))
+    expect(fit).toHaveBeenCalledTimes(1)
+  })
 })
