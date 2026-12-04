@@ -161,6 +161,68 @@ describe('Switch', () => {
   })
 })
 
+describe('Switch, compact and in a colour', () => {
+  it('keeps the default size and look when neither is given', () => {
+    render(<Switch label="Dark mode" />)
+    const control = screen.getByRole('switch')
+
+    expect(control.className).toContain('h-6 w-11')
+    expect(control.getAttribute('style')).toBeNull()
+  })
+
+  it('is a 28 x 16 px track with a 12 px thumb 2 px in, sliding 12 px, when compact', () => {
+    render(<Switch label="Tables" size="compact" />)
+    const control = screen.getByRole('switch')
+    const thumb = control.firstElementChild as HTMLElement
+
+    expect(control.className).toContain('h-4 w-7')
+    expect(control.className).toContain('p-0.5')
+    expect(control.className).toContain('duration-200')
+    expect(thumb.className).toContain('size-3')
+    expect(thumb.className).toContain('data-[state=checked]:translate-x-3')
+  })
+
+  it('shows a faint track and a pale thumb when off, and a dimmed switch when disabled, when compact', () => {
+    render(<Switch label="Tables" size="compact" disabled />)
+    const control = screen.getByRole('switch')
+
+    expect(control.className).toContain('bg-foreground/12')
+    expect((control.firstElementChild as HTMLElement).className).toContain('bg-muted-foreground')
+    expect(control.className).toContain('disabled:opacity-[0.38]')
+  })
+
+  it('takes the colour it is given as its on track, with a white thumb', () => {
+    render(<Switch label="Uses" size="compact" colour="#2b6cc4" />)
+    const control = screen.getByRole('switch')
+
+    expect(control.style.getPropertyValue('--switch-on')).toBe('#2b6cc4')
+    expect(control.className).toContain('data-[state=checked]:bg-(--switch-on)')
+    expect((control.firstElementChild as HTMLElement).className).toContain(
+      'data-[state=checked]:bg-on-image',
+    )
+  })
+
+  it('outlines its thumb on a coloured track, so the thumb shows against a light colour', () => {
+    render(<Switch label="Uses" size="compact" colour="#ffb27a" defaultChecked />)
+    const thumb = screen.getByRole('switch').firstElementChild as HTMLElement
+
+    expect(thumb.className).toContain('data-[state=checked]:ring-1')
+    expect(thumb.className).toContain('data-[state=checked]:ring-scrim/45')
+    expect(thumb.className).toContain('size-3')
+  })
+
+  it('has no accessibility violations, compact and coloured, on and off', async () => {
+    const { container } = render(
+      <>
+        <Switch label="Uses" size="compact" colour="#2b6cc4" defaultChecked />
+        <Switch label="Data" size="compact" colour="#8f6a00" />
+      </>,
+    )
+
+    await expectAccessible(container)
+  })
+})
+
 describe('Field.Switch', () => {
   it('lays out inline and turns on from the field label', async () => {
     const onCheckedChange = vi.fn()

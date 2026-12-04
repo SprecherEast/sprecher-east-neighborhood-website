@@ -3,7 +3,10 @@ import { mixColours, withAlpha, type Palette } from './palette'
 import type { Styles } from './style'
 import type { ViewLink } from './view'
 
-/** How lines look at a moment: lit around the focus, quiet at rest, nearly gone behind a focus. */
+/**
+ * How lines look in the depth view (3D) at a moment: lit around the focus, quiet at rest, nearly gone behind a focus.
+ * The flat map draws its own lines to the agreed spec (`lineSpec.ts`, `flow2d.ts`).
+ */
 export type LinkLookInput = {
   palette: Palette
   styles: Styles
@@ -12,8 +15,6 @@ export type LinkLookInput = {
   particles: boolean
   /** The domains' colours, by `ViewNode.tone`: a line of the drill-down takes the colour of what it opens */
   areas?: readonly string[]
-  /** The view draws each layer's stripe (2D); false in 3D, where every line is solid and light shows the way */
-  stripes?: boolean
 }
 
 /** Particles cross a line in about four seconds at sixty frames a second: calm enough to follow. */
@@ -55,30 +56,9 @@ export function linkWidth(link: ViewLink, focus: Focus | null): number {
   return isLit(link, focus) ? base * 1.9 : base
 }
 
-/** A dashed or dotted line (its layer's stripe), whose dashes can flow. */
-const striped = (link: ViewLink, input: LinkLookInput) =>
-  input.stripes !== false && (input.styles.layers[link.layer]?.dash ?? 'solid') !== 'solid'
-
-/**
- * A lit dashed or dotted line flows: its dashes move steadily toward its target while motion is allowed and the
- * reader is active (`particles`). A two-way relationship is two lines, one each way, curving apart, so it flows
- * both ways at once.
- */
-export function linkFlows(link: ViewLink, input: LinkLookInput): boolean {
-  return input.particles && isLit(link, input.focus) && striped(link, input)
-}
-
-/** Dashes flow this many CSS pixels a second: calm enough to follow. */
-const FLOW_PX_PER_S = 18
-
-/** The canvas dash offset at `now` (ms) and zoom `k`: falling, so the dashes move from the source to the target. */
-export function dashOffset(now: number, k: number): number {
-  return -((now / 1000) * FLOW_PX_PER_S) / k
-}
-
-/** Light travels only along the lit solid lines, from the part that depends to what it depends on. */
+/** Light travels along every lit line, from the part that depends to what it depends on. */
 export function linkParticles(link: ViewLink, input: LinkLookInput): number {
-  if (!input.particles || !isLit(link, input.focus) || striped(link, input)) return 0
+  if (!input.particles || !isLit(link, input.focus)) return 0
   return Math.min(4, 2 + Math.floor(Math.log2(link.count)))
 }
 

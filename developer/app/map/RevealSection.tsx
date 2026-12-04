@@ -3,9 +3,9 @@ import React from 'react'
 import { cn } from '@/platform/lib/cn'
 import { Switch } from '@/platform/ui/Switch.client'
 
-import { kindByKey, kindColour } from './kinds'
+import { kindByKey } from './kinds'
 import { BUSY_LINKS, type Reveal, type Show } from './reveal'
-import { SphereSwatch } from './Swatches'
+import { SphereSwatch, tokenColour } from './Swatches'
 import { COARSE_TARGET } from './touch'
 import type { MapState } from './useMapState'
 
@@ -43,14 +43,14 @@ export function RevealSection({ m }: { m: MapState }) {
     <ul className="mt-3 flex flex-col gap-0.5 border-t border-border/50 pt-3">
       {ROWS.map((row) => {
         const count = m.model.nodes.filter((n) => row.type.includes(n.type)).length
-        const colour = m.palette
-          ? kindColour(kindByKey(row.kind), m.palette)
-          : 'var(--muted-foreground)'
+        const colour = tokenColour(kindByKey(row.kind).token)
         return (
           <li key={row.key} className="flex flex-col">
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-[9px]">
               <Switch
-                className={cn('min-h-9 min-w-0 flex-1', COARSE_TARGET)}
+                size="compact"
+                colour={colour}
+                className={cn('min-w-0 flex-1 py-1', COARSE_TARGET)}
                 checked={reveal[row.key] !== 'off'}
                 onCheckedChange={(on) => set(row.key, on ? 'all' : 'off')}
                 label={
@@ -60,10 +60,12 @@ export function RevealSection({ m }: { m: MapState }) {
                   </span>
                 }
               />
-              <SphereSwatch colour={colour} className="mr-2.5 size-3" />
+              <SphereSwatch colour={colour} className="size-3" />
             </div>
             <Switch
-              className={cn('min-h-9 pl-6', COARSE_TARGET)}
+              size="compact"
+              colour={colour}
+              className={cn('py-1 pl-4', COARSE_TARGET)}
               checked={reveal[row.key] === 'busy'}
               disabled={reveal[row.key] === 'off'}
               onCheckedChange={(on) => set(row.key, on ? 'busy' : 'all')}

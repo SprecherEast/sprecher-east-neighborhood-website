@@ -6,6 +6,7 @@ import {
   DETAILS_REACH,
   DOCK_MIN_WIDTH,
   FOOTER_HEIGHT,
+  LEGEND_MIN_PAGE_WIDTH,
   PANEL_GAP,
   reservedSides,
 } from './panelFrame'
@@ -89,7 +90,8 @@ export function useFraming({
   const sheets = useSheetRoom(root, !desktop, layout)
   const dockLeft = sides.left || PANEL_GAP
   const dockRight = sides.right || PANEL_GAP
-  const docked = wide && rootWidth - dockLeft - dockRight >= DOCK_MIN_WIDTH
+  const docked =
+    wide && rootWidth >= LEGEND_MIN_PAGE_WIDTH && rootWidth - dockLeft - dockRight >= DOCK_MIN_WIDTH
   const insets: Insets = useMemo(
     () =>
       desktop

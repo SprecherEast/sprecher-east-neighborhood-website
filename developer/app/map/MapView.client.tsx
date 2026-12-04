@@ -36,9 +36,6 @@ import type { View, ViewNode } from './view'
 const Graph2D = dynamic(() => import('./Graph2D.client'), { ssr: false })
 const Graph3D = dynamic(() => import('./Graph3D.client'), { ssr: false })
 
-/** Below this drawing width, in CSS pixels, the areas' names run along their spokes (`spokeNamed`). */
-const NARROW_PX = 600
-
 export type MapViewHandle = {
   fit: () => void
   /** Frames one node (a view node id) with its neighbours */
@@ -68,6 +65,8 @@ export type MapViewProps = {
   /** How far the map is opened, as one key (`useCamera`) */
   drill: string
   motion: boolean
+  /** Whether the overview shows (`overviewShown`) */
+  overview: boolean
   keepDropped: boolean
   /** The room the panels keep at each edge: the map is drawn in what is left */
   insets: Insets
@@ -201,10 +200,9 @@ export function MapView(props: MapViewProps) {
             hovered: props.hoveredId,
             room: () => freeRoomNow(box.current),
             radial: props.layout === 'mind',
-            narrow: size.width > 0 && size.width < NARROW_PX,
           }
         : null,
-    [palette, areas, focus, props.selectedId, props.hoveredId, props.layout, size.width],
+    [palette, areas, focus, props.selectedId, props.hoveredId, props.layout],
   )
   const graphProps: GraphProps | null = look
     ? {
@@ -274,11 +272,11 @@ export function MapView(props: MapViewProps) {
             <Graph2D {...graphProps} />
           )
         ) : null}
-        {look && props.dimension === '2d' ? (
-          <Minimap graph={graph} view={data} look={look} subscribe={subscribe} />
+        {look && props.overview ? (
+          <Minimap graph={graph} view={data} look={look} subscribe={subscribe} width={size.width} />
         ) : null}
         {hover && hover.node.id !== props.selectedId ? (
-          <HoverCard model={props.model} node={hover.node} x={hover.x} y={hover.y} />
+          <HoverCard model={props.model} nodes={data.nodes} {...hover} />
         ) : null}
       </div>
       {pinToast.toast}

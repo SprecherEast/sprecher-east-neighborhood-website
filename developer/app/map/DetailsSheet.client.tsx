@@ -20,7 +20,7 @@ import { ROOT_ID } from './view'
 const chip = {
   variant: 'secondary',
   size: 'sm',
-  className: `rounded-full ${COARSE_TARGET}`,
+  className: `rounded-full px-[9px] py-[5px] text-xs ${COARSE_TARGET}`,
 } as const
 
 /** What the panel shows: the selected part, else the picked root, domain or area. */
@@ -81,7 +81,11 @@ export function DetailsSheet({ m, legend }: { m: MapState; legend: boolean }) {
     <FloatingPanel
       key="details"
       // a long name wraps onto a second line instead of being cut off mid-word
-      title={<span className="line-clamp-2 min-w-0 break-words">{shown.d.title}</span>}
+      title={
+        <span className="line-clamp-2 min-w-0 text-[19px] leading-tight font-[650] break-words">
+          {shown.d.title}
+        </span>
+      }
       label="Details"
       initial={{
         x: Math.max(PANEL_GAP, m.rootWidth - DETAILS_WIDTH - PANEL_GAP),
@@ -94,9 +98,9 @@ export function DetailsSheet({ m, legend }: { m: MapState; legend: boolean }) {
       startReduced={m.desktop && !m.wide}
       onClose={() => m.setDetailsOpen(false)}
       reserveBottom="2.75rem"
-      className={m.desktop ? undefined : 'bottom-10 max-h-[46%]'}
+      className={m.desktop ? 'map-details-in' : 'bottom-10 max-h-[46%]'}
     >
-      <div ref={top} className="flex flex-col gap-5 px-4 pt-3 pb-4">
+      <div ref={top} className="flex flex-col gap-5 px-[18px] pt-3 pb-[18px]">
         <header className="flex flex-col gap-2.5">
           <ul className="flex flex-wrap gap-1.5">
             {shown.d.chips.map((text, i) => (
@@ -104,7 +108,7 @@ export function DetailsSheet({ m, legend }: { m: MapState; legend: boolean }) {
                 <Badge
                   variant={i === 0 ? 'official' : 'outline'}
                   size="xs"
-                  className="tracking-wider uppercase"
+                  className="text-[10.5px] tracking-wider uppercase"
                 >
                   {text}
                 </Badge>

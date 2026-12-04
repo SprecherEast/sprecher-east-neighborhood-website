@@ -1,3 +1,42 @@
+/** The overview, to the agreed spec: its size (smaller on a phone), the room round the map and how it is drawn. */
+export const MINIMAP = {
+  size: { w: 220, h: 150 },
+  phone: { w: 150, h: 100 },
+  /** Room kept round the map, in graph units */
+  pad: 80,
+  treeAlpha: 0.25,
+  treeWidth: 1,
+  /** A dot's strength as a share of its node's, its smallest radius and its radius as a share of the node's, scaled */
+  dotAlpha: 0.9,
+  dotMin: 1.2,
+  dotScale: 1.2,
+  /** The rectangle for the part on screen: its fill as a share of the accent, and its stroke */
+  viewFill: 0.08,
+  viewStroke: { alpha: 0.75, width: 1.2 },
+  /** The overview is redrawn at most this often, in ms: every other frame */
+  everyMs: 33,
+}
+
+/** Below this drawing width, in CSS pixels, the overview is the phone's smaller one. */
+export const PHONE_PX = 768
+
+/** Whether the overview shows: in the flat view only, and on a phone not while the details are open. */
+export const overviewShown = ({
+  dimension,
+  desktop,
+  detailsOpen,
+}: {
+  dimension: '2d' | '3d'
+  desktop: boolean
+  detailsOpen: boolean
+}) => dimension === '2d' && (desktop || !detailsOpen)
+
+export const minimapSize = (phone: boolean) => (phone ? MINIMAP.phone : MINIMAP.size)
+
+/** A dot's radius in the overview, in CSS pixels, for a node of radius `r` at the overview's scale. */
+export const dotRadius = (r: number, scale: number) =>
+  Math.max(MINIMAP.dotMin, r * scale * MINIMAP.dotScale)
+
 /** How much room, in graph units, a map of one node gets along an axis, so it sits in the middle of the overview. */
 const MIN_SPAN = 400
 
@@ -11,14 +50,15 @@ export type MiniFrame = {
 }
 
 /**
- * How the whole graph fits the minimap: the box around the nodes alone, scaled to fit inside `w` × `h` less `pad`,
- * centred. The part on screen is left out, so moving the view never moves the frame under the pointer.
+ * How the whole graph fits the minimap: the box around the nodes alone, with `pad` graph units round it, scaled to
+ * fit inside `w` x `h`, centred. The part on screen is left out, so moving the view never moves the frame under the
+ * pointer.
  */
 export function miniFrame(
   points: readonly { x?: number; y?: number }[],
   w: number,
   h: number,
-  pad = 8,
+  pad = MINIMAP.pad,
 ): MiniFrame | null {
   let lo = { x: Infinity, y: Infinity }
   let hi = { x: -Infinity, y: -Infinity }
@@ -35,11 +75,11 @@ export function miniFrame(
       lo = { ...lo, [axis]: mid - MIN_SPAN / 2 }
       hi = { ...hi, [axis]: mid + MIN_SPAN / 2 }
     }
-  const spanX = hi.x - lo.x
-  const spanY = hi.y - lo.y
-  const scale = Math.min((w - 2 * pad) / spanX, (h - 2 * pad) / spanY)
-  const ox = (w - spanX * scale) / 2 - lo.x * scale
-  const oy = (h - spanY * scale) / 2 - lo.y * scale
+  const spanX = hi.x - lo.x + 2 * pad
+  const spanY = hi.y - lo.y + 2 * pad
+  const scale = Math.min(w / spanX, h / spanY)
+  const ox = (w - (hi.x - lo.x) * scale) / 2 - lo.x * scale
+  const oy = (h - (hi.y - lo.y) * scale) / 2 - lo.y * scale
   return {
     scale,
     ox,
@@ -60,22 +100,14 @@ export function miniToGraph(frame: MiniFrame, x: number, y: number) {
 
 type Box = { x: number; y: number; w: number; h: number }
 
-/**
- * The rectangle of the part on screen (`port`, in graph units) in the minimap `w` × `h`, kept inside it; null while
- * every node is on screen, where a rectangle wider than the overview would show only as two stray lines.
- */
+/** The rectangle of the part on screen (`port`, in graph units) in the minimap `w` x `h`, kept inside it. */
 export function viewRect(frame: MiniFrame, port: Box, w: number, h: number): Box | null {
   const x0 = port.x * frame.scale + frame.ox
   const y0 = port.y * frame.scale + frame.oy
-  const x1 = x0 + port.w * frame.scale
-  const y1 = y0 + port.h * frame.scale
-  const n = frame.nodes
-  if (x0 <= n.x0 && y0 <= n.y0 && x1 >= n.x1 && y1 >= n.y1) return null
-  const edge = 1
-  const x = Math.max(edge, x0)
-  const y = Math.max(edge, y0)
-  const right = Math.min(w - edge, x1)
-  const bottom = Math.min(h - edge, y1)
+  const x = Math.max(0, x0)
+  const y = Math.max(0, y0)
+  const right = Math.min(w, x0 + port.w * frame.scale)
+  const bottom = Math.min(h, y0 + port.h * frame.scale)
   if (right <= x || bottom <= y) return null
   return { x, y, w: right - x, h: bottom - y }
 }

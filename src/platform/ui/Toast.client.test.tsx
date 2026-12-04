@@ -213,6 +213,28 @@ describe('Toast', () => {
     })
   })
 
+  describe('the floor placement', () => {
+    it('sits at the bottom centre, 26 px up, with a snug 10 by 16 px notice', () => {
+      render(<Toast message="Saved" placement="floor" onDismiss={() => {}} />)
+      const viewport = screen.getByRole('list')
+      expect(viewport.className).toContain('fixed')
+      expect(viewport.className).toContain('bottom-[26px]')
+      expect(viewport.className).toContain('left-1/2')
+      expect(toast().firstElementChild?.className).toContain('px-4 py-2.5')
+      expect(toast().firstElementChild?.className).toContain('text-[12.5px]')
+    })
+
+    it('rises 20 px into place with its opacity over 0.35 s, and never moves for a reader who asked for less', () => {
+      render(<Toast message="Saved" placement="floor" onDismiss={() => {}} />)
+      const className = toast().className
+      expect(className).toContain('starting:translate-y-5')
+      expect(className).toContain('starting:opacity-0')
+      expect(className).toContain('duration-350')
+      expect(className).toContain('motion-reduce:transition-none')
+      expect(className).not.toContain('toast-motion')
+    })
+  })
+
   describe('motion', () => {
     it('is closed while it is not visible', () => {
       render(<Toast message="Saved" onDismiss={() => {}} visible={false} />)

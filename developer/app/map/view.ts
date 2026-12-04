@@ -22,6 +22,8 @@ export type ViewNode = {
   group: string
   label: string
   kind: string
+  /** The scanner's type of a part ('' for the root, a domain and an area), which gives its shape (`nodeSpec.ts`) */
+  type?: string
   /** A part that heads its group in an open area (the branch the others hang from), so the group is named after it */
   hub?: boolean
   /** The colour it is drawn in: its domain's, by `tone` */
@@ -30,6 +32,8 @@ export type ViewNode = {
   size: number
   /** A collapsed node, drawn with a dashed ring and a count badge */
   collapsed: boolean
+  /** A workflow step: its number, and whether it needs the reader's input (drawn in its node, `nodeSpec.ts`) */
+  step?: { number: number; needsInput: boolean }
   /** A part with watch-outs written about it */
   warns?: boolean
   radius: number
@@ -52,6 +56,8 @@ export type ViewLink = {
   count: number
   /** A line of the drill-down itself (root to domain, domain to area, area to part) */
   tree?: boolean
+  /** The relationship runs both ways between the two ends: the line is one, with an arrowhead each way */
+  twoWay?: boolean
 }
 
 export type View = { nodes: ViewNode[]; links: ViewLink[] }
@@ -205,6 +211,7 @@ export function buildView(
           false,
           partRadius(model.incident[part].length, kindOf(n.type).key),
         )
+        p.type = n.type
         p.group = clusters.groupOf[part]
         if (p.group === n.id) p.hub = true
         if (n.watchOuts.length > 0) p.warns = true

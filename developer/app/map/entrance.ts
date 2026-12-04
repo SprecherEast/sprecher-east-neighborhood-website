@@ -87,13 +87,18 @@ export class Entrance {
     this.observe(nodes, now)
   }
 
-  /** How big a part is drawn, 0 before it starts, a little over 1 at its peak, 1 once grown. */
-  scale(id: string, now: number): number {
+  /** How far a part has appeared, from 0 to 1, in a straight line over `GROW_MS`: its opacity and its lines follow it. */
+  appearance(id: string, now: number): number {
     if (!this.motion) return 1
     const start = this.born.get(id)
     if (start === undefined) return 1
-    if (now < start) return 0
-    return now >= start + GROW_MS ? 1 : easeOutBack((now - start) / GROW_MS)
+    return Math.min(1, Math.max(0, (now - start) / GROW_MS))
+  }
+
+  /** How big a part is drawn, 0 before it starts, a little over 1 at its peak, 1 once grown. */
+  scale(id: string, now: number): number {
+    const ap = this.appearance(id, now)
+    return ap <= 0 ? 0 : easeOutBack(ap)
   }
 
   /** Whether any part is yet to finish growing. */

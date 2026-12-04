@@ -10,6 +10,7 @@ export const SHORTCUTS: readonly Shortcut[] = [
   { keys: 'D', does: 'Switch between the flat (2D) and the depth (3D) view' },
   { keys: 'T', does: 'Trace a path: from the selected part to the next one you pick' },
   { keys: 'U', does: 'Unpin every part you moved' },
+  { keys: 'H', does: 'Hide or show the controls' },
   { keys: 'Z', does: 'Full screen' },
   { keys: '+  and  −', does: 'Zoom in and out' },
   { keys: 'Arrow keys', does: 'Pan the view' },
@@ -33,6 +34,7 @@ export type ShortcutAction =
   | 'zoom-out'
   | 'escape'
   | 'help'
+  | 'panel'
 
 export function actionFor(event: {
   key: string
@@ -58,6 +60,7 @@ export function actionFor(event: {
     d: 'dimension',
     t: 'trace',
     u: 'unpin',
+    h: 'panel',
   }
   return byLetter[letter] ?? null
 }

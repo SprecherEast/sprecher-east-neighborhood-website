@@ -3,6 +3,10 @@ import { describe, expect, it } from 'vitest'
 import {
   clampFrame,
   CONTROLS_REACH,
+  CONTROLS_WIDTH,
+  DETAILS_WIDTH,
+  PANEL_GAP,
+  LEGEND_MIN_PAGE_WIDTH,
   controlsReach,
   MAX_PANEL_WIDTH,
   MIN_PANEL_WIDTH,
@@ -27,6 +31,18 @@ describe('clampFrame', () => {
     const gone = clampFrame({ x: -5000, y: -50, width: 300 }, box)
     expect(gone.x + gone.width).toBeGreaterThan(0)
     expect(gone.y).toBe(0)
+  })
+})
+
+describe('the page chrome, to the agreed spec', () => {
+  it('keeps panels 16 px in from the edges, the left column 330 wide and the details panel 400', () => {
+    expect(PANEL_GAP).toBe(16)
+    expect(CONTROLS_WIDTH).toBe(330)
+    expect(DETAILS_WIDTH).toBe(400)
+  })
+
+  it('hides the legend bar below a page 1100 px wide', () => {
+    expect(LEGEND_MIN_PAGE_WIDTH).toBe(1100)
   })
 })
 

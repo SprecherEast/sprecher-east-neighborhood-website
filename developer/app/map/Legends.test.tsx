@@ -35,23 +35,12 @@ describe('the compact legend', () => {
       expect(item.innerHTML).not.toMatch(/truncate/)
   })
 
-  it('explains the marks a node carries, in a few words each', () => {
-    const list = compact([])
+  it('has the five marks of the agreed spec, no more, in this order', () => {
+    const list = compact(['ui', 'data', 'api'])
     expect(
       within(list)
         .getAllByRole('listitem')
         .map((li) => li.textContent?.replace('→', '')),
-    ).toEqual(['Area', 'Part', 'More inside', 'Has watch-outs', 'Uses'])
-  })
-
-  it('names only the kinds drawn in a colour of their own, tables and endpoints, when they are in scope', () => {
-    // every other part takes its domain's colour on the map, so a colour per kind would not match the dots
-    const list = compact(['ui', 'data', 'api', 'rule'])
-    expect(within(list).getByText('Tables and blocks')).toBeTruthy()
-    expect(within(list).getByText('Endpoints and jobs')).toBeTruthy()
-    expect(within(list).queryByText('Screens and components')).toBeNull()
-    expect(within(list).queryByText('Rules and checks')).toBeNull()
-    cleanup()
-    expect(within(compact(['ui'])).queryByText('Tables and blocks')).toBeNull()
+    ).toEqual(['Cluster', 'Screen', 'Collapsed', 'Has watch-outs', 'Opens'])
   })
 })

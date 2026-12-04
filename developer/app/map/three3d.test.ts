@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { Look } from './paint2d'
 import type { Palette } from './palette'
-import { FADED_RADIUS, restyleNode } from './three3d'
+import { colour3d, FADED_RADIUS, restyleNode } from './three3d'
 import type { ViewNode } from './view'
 
 const area: ViewNode = {
@@ -59,5 +59,18 @@ describe('restyleNode', () => {
     // the focus is cleared: lit again
     restyleNode({ ...area, part: 3 }, object, look(null))
     expect(object.children[0].scale.x).toBe(1)
+  })
+})
+
+describe('colour3d', () => {
+  const palette = { primary: '#22aa66', highlight: '#ffcc00' } as Palette
+  const colours = { palette, areas: ['#336699'] }
+
+  it('keeps the centre in the highlight colour, as before; the flat map draws it in the primary green', () => {
+    expect(colour3d({ ...area, level: 'root' }, colours)).toBe('#ffcc00')
+  })
+
+  it('draws every other node as the flat map does', () => {
+    expect(colour3d(area, colours)).toBe('#336699')
   })
 })

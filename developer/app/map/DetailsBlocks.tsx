@@ -9,8 +9,8 @@ import type { Glance, Item, Stat } from './details'
 import type { HubItem } from './detailsHubs'
 import { kindByKey } from './kinds'
 import { partHover, type HoverPart } from './partHover'
-import { KindSwatch, SphereSwatch } from './Swatches'
-import { CHIP_TARGET, COARSE_TARGET } from './touch'
+import { GlowDot, tokenColour } from './Swatches'
+import { CHIP_TARGET, COARSE_TARGET, HEADING } from './touch'
 
 /** A section of the details: a small capitals heading with its count, and an anchor the stat tiles jump to. */
 export function Section({
@@ -26,7 +26,7 @@ export function Section({
 }) {
   return (
     <section id={id ? `details-${id}` : undefined} aria-label={title} className="scroll-mt-4">
-      <Text variant="label" as="h3">
+      <Text variant="label" as="h3" className={HEADING}>
         {title}
         {count !== undefined ? (
           <span className="ml-1.5 text-muted-foreground tabular-nums">{count}</span>
@@ -77,23 +77,23 @@ export function GlanceRows({
 /** The stat tiles: a number and its word; a click jumps to the section it counts; a warning count is tinted. */
 export function StatTiles({ stats }: { stats: Stat[] }) {
   return (
-    <ul className="grid grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] gap-2">
+    <ul className="grid grid-cols-4 gap-2">
       {stats.map((stat) => {
         const look = cn(
-          'flex h-auto w-full flex-col items-center gap-0 rounded-xl border px-2 py-2 text-center',
+          'flex h-auto w-full flex-col items-center gap-0 rounded-[10px] border p-2 text-center',
           stat.warn ? 'border-warning/50 bg-warning/10' : 'border-border/70 bg-muted/40',
         )
         const body = (
           <>
             <span
               className={cn(
-                'text-xl font-semibold tabular-nums',
+                'text-[17px] font-bold tabular-nums',
                 stat.warn ? 'text-warning-strong' : 'text-foreground',
               )}
             >
               {stat.value}
             </span>
-            <span className="text-xs text-muted-foreground">
+            <span className="text-[10.5px] text-muted-foreground">
               {stat.value === 1 ? stat.label.replace(/s$/, '') : stat.label}
             </span>
           </>
@@ -123,7 +123,7 @@ export function StatTiles({ stats }: { stats: Stat[] }) {
 }
 
 const ROW = cn(
-  'h-auto min-h-8 w-full justify-start gap-2 px-2 py-1 text-left font-normal',
+  'h-auto min-h-8 w-full justify-start gap-2 rounded-lg px-2 py-[5px] text-left font-normal hover:bg-primary/10',
   COARSE_TARGET,
 )
 
@@ -147,9 +147,9 @@ export function ItemList({
       {shown.map((item) => (
         <li key={`${item.part}|${item.side}`} {...partHover(onHover, item.part)}>
           <Button variant="ghost" size="sm" className={ROW} onClick={() => onSelect(item.part)}>
-            <KindSwatch token={kindByKey(item.kind).token} className="size-2.5" />
+            <GlowDot colour={tokenColour(kindByKey(item.kind).token)} />
             <span className="min-w-0 flex-1 truncate font-medium text-foreground">{item.name}</span>
-            <span className="max-w-[45%] shrink-0 truncate text-xs text-muted-foreground">
+            <span className="max-w-[45%] shrink-0 truncate text-[11px] text-muted-foreground">
               {item.count !== undefined
                 ? `${item.count} link${item.count === 1 ? '' : 's'}`
                 : item.side}
@@ -183,9 +183,9 @@ export function HubList({
       {items.map((item) => (
         <li key={item.id}>
           <Button variant="ghost" size="sm" className={ROW} onClick={() => onOpen(item.id)}>
-            <SphereSwatch colour={colours[item.tone] ?? 'var(--primary)'} className="size-2.5" />
+            <GlowDot colour={colours[item.tone] ?? 'var(--primary)'} />
             <span className="min-w-0 flex-1 truncate font-medium text-foreground">{item.name}</span>
-            <span className="shrink-0 text-xs text-muted-foreground">{item.side}</span>
+            <span className="shrink-0 text-[11px] text-muted-foreground">{item.side}</span>
           </Button>
         </li>
       ))}

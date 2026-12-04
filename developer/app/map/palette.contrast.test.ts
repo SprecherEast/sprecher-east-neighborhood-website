@@ -120,4 +120,26 @@ describe.each([
     const weak = drawn.filter((token) => contrast(theme[token], theme['map-surface']) < 3)
     expect(weak).toEqual([])
   })
+
+  it('shows every toggle track, which is the colour of what it stands for, against the panel at 3:1 or better (WCAG 1.4.11)', () => {
+    const tracks = [...NODE_TOKENS, ...KINDS.map((kind) => kind.token)]
+    const weak = tracks.filter((token) => contrast(theme[token], theme['map-panel']) < 3)
+    expect(weak).toEqual([])
+  })
+
+  it('shows the switch thumb against every toggle track at 3:1 or better, through its outline', () => {
+    // the outline is the scrim colour at 45%, over the track (`Switch`, on a coloured track)
+    const outline = (track: string) =>
+      '#' +
+      rgb(track)
+        .map((c) =>
+          Math.round(c * 0.55)
+            .toString(16)
+            .padStart(2, '0'),
+        )
+        .join('')
+    const tracks = [...NODE_TOKENS, ...KINDS.map((kind) => kind.token)]
+    const weak = tracks.filter((token) => contrast(theme['on-image'], outline(theme[token])) < 3)
+    expect(weak).toEqual([])
+  })
 })

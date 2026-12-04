@@ -150,3 +150,15 @@ describe('flyAt', () => {
     expect(FLY_MS).toBe(1600)
   })
 })
+
+describe('Entrance.appearance', () => {
+  it('rises in a straight line from 0 to 1 over the growth time, and is 1 without motion', () => {
+    const entrance = new Entrance(true, () => 0)
+    entrance.observe([{ id: 'a', level: 'root' }], 0)
+    expect(entrance.appearance('a', OPENING_DELAY_MS - 1)).toBe(0)
+    expect(entrance.appearance('a', OPENING_DELAY_MS + GROW_MS / 2)).toBeCloseTo(0.5)
+    expect(entrance.appearance('a', OPENING_DELAY_MS + GROW_MS * 3)).toBe(1)
+    expect(entrance.appearance('gone', 0)).toBe(1)
+    expect(new Entrance(false).appearance('a', 0)).toBe(1)
+  })
+})

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { buildStyles, dashPattern, NODE_TOKENS } from './style'
+import { buildStyles, NODE_TOKENS } from './style'
 
 const layers = [
   'structure',
@@ -22,7 +22,7 @@ describe('buildStyles', () => {
   const styles = buildStyles(layers)
 
   it('gives every relationship layer a colour and line style no other layer has', () => {
-    const looks = layers.map((l) => `${styles.layers[l].token}/${styles.layers[l].dash}`)
+    const looks = layers.map((l) => `${styles.layers[l].token}/${styles.layers[l].type}`)
     expect(new Set(looks).size).toBe(layers.length)
   })
 
@@ -32,7 +32,7 @@ describe('buildStyles', () => {
   })
 
   it('draws structure as the plain line', () => {
-    expect(styles.layers.structure.dash).toBe('solid')
+    expect(styles.layers.structure.type).toBe('other')
   })
 
   it('gives the layers switched on as the map opens hues of their own', () => {
@@ -54,19 +54,11 @@ describe('buildStyles', () => {
 
   it('still styles a layer it has never heard of, with a look no other layer has', () => {
     const more = buildStyles([...layers, 'brand-new'])
-    const looks = Object.values(more.layers).map((l) => `${l.token}/${l.dash}`)
+    const looks = Object.values(more.layers).map((l) => `${l.token}/${l.type}`)
     expect(new Set(looks).size).toBe(layers.length + 1)
   })
 
   it('is the same every time, whatever order the layers arrive in', () => {
     expect(buildStyles([...layers].reverse())).toEqual(styles)
-  })
-})
-
-describe('dashPattern', () => {
-  it('turns a stripe into a canvas dash, and a solid line into none', () => {
-    expect(dashPattern('solid')).toBeNull()
-    expect(dashPattern('long')).toEqual([6, 4])
-    expect(dashPattern('dots')?.length).toBe(2)
   })
 })

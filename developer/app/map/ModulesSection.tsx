@@ -5,15 +5,14 @@ import { Button } from '@/platform/ui/Button'
 import { Text } from '@/platform/ui/Text'
 
 import type { LeftPanelProps } from './LeftPanel.client'
-import { SphereSwatch } from './Swatches'
-import { COARSE_TARGET } from './touch'
+import { COARSE_TARGET, HEADING } from './touch'
 
 /** A chip for each domain: a click switches it off or on, Shift-click shows it alone (again: every domain). */
 export function ModulesSection({ m }: LeftPanelProps) {
   const { tree, hidden, areaColours, drill } = m
   return (
     <section aria-labelledby="map-modules">
-      <Text variant="label" as="h3" id="map-modules">
+      <Text variant="label" as="h3" className={HEADING} id="map-modules">
         Domains{' '}
         <span className="font-normal tracking-normal normal-case">
           · Shift-click to show one alone
@@ -28,11 +27,19 @@ export function ModulesSection({ m }: LeftPanelProps) {
                 variant={on ? 'secondary' : 'ghost'}
                 size="sm"
                 aria-pressed={on}
-                className={cn('rounded-full', COARSE_TARGET, !on && 'text-muted-foreground')}
+                className={cn(
+                  'rounded-full',
+                  COARSE_TARGET,
+                  !on && 'text-muted-foreground line-through',
+                )}
                 iconStart={
-                  <SphereSwatch
-                    colour={areaColours[domain.tone] ?? 'var(--muted-foreground)'}
-                    className="size-3"
+                  <span
+                    aria-hidden="true"
+                    style={{ background: areaColours[domain.tone] ?? 'var(--muted-foreground)' }}
+                    className={cn(
+                      'inline-block size-2 shrink-0 rounded-full',
+                      !on && 'opacity-[0.38]',
+                    )}
                   />
                 }
                 onClick={(e) =>

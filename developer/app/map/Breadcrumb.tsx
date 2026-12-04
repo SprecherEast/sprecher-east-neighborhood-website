@@ -3,14 +3,13 @@ import React from 'react'
 
 import { cn } from '@/platform/lib/cn'
 import { Button } from '@/platform/ui/Button'
-import { GLASS_SURFACE as GLASS } from '@/platform/ui/glassSurface'
 
 import type { MapState } from './useMapState'
 import { COARSE_TARGET } from './touch'
 import { partLabel } from './kinds'
 import { clusterId, moduleId, ROOT_ID } from './view'
 
-const STEP = cn('h-auto min-h-8 shrink-0 px-2 py-1 text-xs whitespace-nowrap', COARSE_TARGET)
+const STEP = cn('h-auto min-h-8 shrink-0 px-2 py-1 text-[12.5px] whitespace-nowrap', COARSE_TARGET)
 
 type Step = { id: string; label: string }
 
@@ -52,18 +51,20 @@ export function Breadcrumb({ m, placement }: { m: MapState; placement: 'floating
   return (
     <nav
       data-map-overlay={placement === 'floating' ? '' : undefined}
+      data-map-bare={placement === 'floating' ? '' : undefined}
       aria-label="Where you are on the map"
       className={cn(
         placement === 'floating' &&
-          'pointer-events-none absolute top-3 left-1/2 z-20 flex max-w-[calc(100%-50rem)] -translate-x-1/2 justify-center',
+          'pointer-events-none absolute top-4 left-1/2 z-20 flex max-w-[calc(100%-50rem)] -translate-x-1/2 justify-center',
       )}
     >
       <ol
+        data-map-overlay={placement === 'floating' ? '' : undefined}
         className={cn(
-          'pointer-events-auto flex min-w-0 items-center gap-x-0.5 text-xs',
+          'pointer-events-auto flex min-w-0 items-center gap-x-0.5 text-[12.5px]',
           // floating, one line that never wraps; inline in the phone's controls, steps wrap onto a second line
           placement === 'floating'
-            ? cn('flex-nowrap overflow-hidden rounded-full px-2 py-1', GLASS)
+            ? 'flex-nowrap overflow-hidden rounded-full px-3.5 py-[7px]'
             : 'flex-wrap',
         )}
       >
@@ -78,13 +79,17 @@ export function Breadcrumb({ m, placement }: { m: MapState; placement: 'floating
               {i > 0 ? (
                 <ChevronRight
                   aria-hidden="true"
-                  className="size-3.5 shrink-0 text-muted-foreground"
+                  className="size-3.5 shrink-0 text-muted-foreground/50"
                 />
               ) : null}
               <Button
                 variant="ghost"
                 size="sm"
-                className={cn(STEP, 'min-w-0 truncate', last && 'font-semibold')}
+                className={cn(
+                  STEP,
+                  'min-w-0 truncate',
+                  last ? 'font-bold text-foreground' : 'text-muted-foreground',
+                )}
                 onClick={() => {
                   if (step.id.startsWith('p')) return
                   m.select(-1)

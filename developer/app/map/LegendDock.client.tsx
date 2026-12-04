@@ -32,16 +32,12 @@ export function LegendDock({ left, right, ...legend }: LegendDockProps) {
       data-map-overlay
       aria-label="Legend"
       style={{ left, maxWidth: `calc(100% - ${left + right}px)` }}
-      className={cn(
-        'absolute bottom-11 z-20 rounded-2xl',
-        GLASS,
-        open ? 'px-4 pt-2 pb-3' : 'px-2 py-1',
-      )}
+      className={cn('absolute bottom-12 z-20', GLASS, open ? 'px-4 pt-2 pb-3' : 'px-2 py-1')}
     >
       <div className="flex items-center justify-between gap-2">
-        {open ? null : (
-          <span className="pl-2 text-xs font-medium text-muted-foreground">Legend</span>
-        )}
+        <span className="pl-2 text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
+          Legend
+        </span>
         <Button
           variant="ghost"
           size="icon-sm"

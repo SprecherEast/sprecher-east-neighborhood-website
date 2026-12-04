@@ -9,7 +9,7 @@ import {
   type LabelCandidate,
   type Spot,
 } from './labelPlan'
-import { fontPx } from './paint2d'
+import { fontPx } from './names3d'
 import type { Parts, WithObject } from './three3d'
 import type { ViewNode } from './view'
 

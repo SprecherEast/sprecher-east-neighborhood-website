@@ -47,7 +47,7 @@ export function InteractiveGallery() {
 
       <GalleryEntry
         name="Toast"
-        description="Four tones, three endings (fade, close, accept), at the bottom of the screen or over a panel's top edge; held in a frame here."
+        description="Four tones, three endings (fade, close, accept), at the bottom of the screen, floating at the bottom centre (rising into place), or over a panel's top edge; held in a frame here."
       >
         <GalleryVariant label="neutral, with an action, on the screen" className="block">
           <SampleToast
@@ -64,6 +64,9 @@ export function InteractiveGallery() {
           {TONES.map((tone) => (
             <SampleToast key={tone} tone={tone} ending="close" message={`A ${tone} notice.`} />
           ))}
+        </GalleryVariant>
+        <GalleryVariant label="floating at the bottom centre, rises into place" className="block">
+          <SampleToast placement="floor" message="Pinned Accounts" />
         </GalleryVariant>
         <GalleryVariant label="over a panel, fades after 5 seconds" className="block">
           <SampleToast

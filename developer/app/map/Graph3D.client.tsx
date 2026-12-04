@@ -141,8 +141,6 @@ export default function Graph3D(props: GraphProps) {
     focus: look.focus,
     particles,
     areas: look.areas,
-    // three.js draws every line solid, so light, not flowing dashes, shows the way
-    stripes: false,
   }
   const lit = (link: ViewLink) => look.focus?.links.has(link.key) ?? false
   return (
