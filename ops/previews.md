@@ -364,6 +364,18 @@ the snapshot (2026-11-11, recorded on #1077).
   number, so it reads that number's line again just before each removal and applies its rule afresh: a preview
   deployed meanwhile is left alone (the window that remains is a whole upload and deploy of a preview whose `current` link is still the old one, which can still be torn down in the middle; a later change could make `teardown` take the upload's lock, see #1405). Every
   line of the list is checked before the first removal, and the summary is written even when the sweep stops.
+- **The sweep connects only when something may need cleaning** (#1676; the owner's decision of 2026-12-04, after a
+  night's run failed on a 30-second connection timeout while the server was healthy). Removal on close does the
+  work, so most nights nothing can be left: a first step (`.github/scripts/preview-sweep-plan.sh`) asks GitHub,
+  with the job's read token and never the key, and the job connects only when the run was started by hand, on the
+  weekly full check (Sunday, UTC), when the last successful sweep is missing or more than 36 hours old, when a
+  pull request carrying `preview` closed since an hour before that sweep started, or when an open one is older
+  than `PREVIEW_IDLE_DAYS` (a preview can't be idle longer than its pull request is old). A GitHub answer it can't
+  read means it connects. Otherwise the job ends green and the summary says why. The weekly check catches what
+  GitHub can't show: the `preview` label taken off an open pull request, or a stray left by hand. When it connects,
+  the first read of the list is tried three times (pauses of 30 and 90 seconds); the last try runs ssh verbose
+  and, when it fails, the log names the runner's public address (from api.ipify.org) so the server's logs can be
+  matched to it, with the server's resolved addresses masked. The re-reads before each removal are tried once.
 - **After a reboot** (decided, #1076; carried from #1345): previews are **not** started again, so production starts
   alone on a small machine. PM2's startup and resurrect would bring every preview back at once and, with Caddy's
   blocks still in place, spend the memory the cap is meant to protect right when production is starting. The

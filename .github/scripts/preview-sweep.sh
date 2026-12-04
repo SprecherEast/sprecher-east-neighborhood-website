@@ -19,7 +19,9 @@
 # wrapper, which makes nothing of a number but a path component. The summary names numbers, reasons and counts.
 #
 # Environment: GH_TOKEN (read access to pull requests), GITHUB_REPOSITORY, GITHUB_STEP_SUMMARY, optionally
-# OPS_DIR (main's ops folder). A removal that fails fails the step after every other one was tried.
+# OPS_DIR (main's ops folder) and PREVIEW_SWEEP_PAUSES (seconds between tries of the first read, default "30 90").
+# Whether it runs at all on a given night is preview-sweep-plan.sh's decision (#1676). A removal that fails fails
+# the step after every other one was tried.
 set -euo pipefail
 
 : "${GITHUB_REPOSITORY:?}" "${GITHUB_STEP_SUMMARY:?}"
@@ -65,7 +67,33 @@ stop() { # <why>
   exit 1
 }
 
-inventory=$(preview_list) || stop "the server did not list its previews"
+# The first read of the list is tried again after each pause in PREVIEW_SWEEP_PAUSES (seconds; #1676), as a brief
+# network blip or a short block of the runner's address otherwise fails the night. The last try runs ssh verbose,
+# and when it fails too the log names the runner's public address, so the server's own logs can be matched to it.
+# The re-reads before each removal are tried once: a failure there only leaves that preview for another night.
+pauses="${PREVIEW_SWEEP_PAUSES-30 90}"
+[[ "$pauses" =~ ^([0-9]+( |$))*$ ]] || stop "PREVIEW_SWEEP_PAUSES is not a list of whole seconds"
+read_inventory() { # sets `inventory`
+  local -a waits
+  read -ra waits <<<"$pauses"
+  local tries=$((${#waits[@]} + 1)) try
+  for ((try = 1; try < tries; try++)); do
+    inventory=$(preview_list) && return 0
+    echo "::warning title=Preview sweep::the server did not answer (attempt $try of $tries); trying again in ${waits[try - 1]} seconds"
+    sleep "${waits[try - 1]}"
+  done
+  # ssh prints the address it resolved: masked like the host name, which the log already hides
+  local name address
+  name=$(ssh -G vps 2>/dev/null | awk '$1 == "hostname" { print $2 }') || true
+  for address in $(getent ahosts "$name" 2>/dev/null | awk '{ print $1 }' | sort -u); do echo "::add-mask::$address"; done
+  inventory=$(preview_list -v) && return 0
+  address=$(curl -fsS --max-time 10 https://api.ipify.org 2>/dev/null) || address=""
+  [[ "$address" =~ ^[0-9a-fA-F:.]{2,45}$ ]] || address=unknown
+  echo "::error title=Preview sweep::the server did not answer (attempt $tries of $tries); this runner's public address: $address"
+  return 1
+}
+
+read_inventory || stop "the server did not list its previews"
 list_is_valid "$inventory" || stop "the server's list has a line this sweep does not know"
 open_prs=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls?state=open&per_page=100" --jq '.[].number') ||
   stop "the open pull requests could not be listed"

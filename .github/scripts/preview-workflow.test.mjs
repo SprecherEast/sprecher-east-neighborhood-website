@@ -189,12 +189,24 @@ describe('the nightly sweep', () => {
     expect(job.uses).toBeUndefined()
   })
 
-  it('checks out the default branch’s scripts and runs the sweep script only', () => {
+  it('checks out the default branch’s scripts and runs the plan, then the sweep, and nothing else', () => {
     const checkout = job.steps.find((s) => String(s.uses ?? '').startsWith('actions/checkout@'))
     expect(checkout.with.ref).toBe('${{ github.event.repository.default_branch }}')
     expect(checkout.with['persist-credentials']).toBe(false)
     const runs = job.steps.map((s) => s.run).filter((run) => run?.startsWith('bash '))
-    expect(runs).toEqual(['bash .github/scripts/preview-sweep.sh'])
+    expect(runs).toEqual([
+      'bash .github/scripts/preview-sweep-plan.sh',
+      'bash .github/scripts/preview-sweep.sh',
+    ])
+  })
+
+  it('asks GitHub before the key is set up, and sets it up only when the plan says to look (#1676)', () => {
+    const index = (pred) => job.steps.findIndex(pred)
+    const plan = job.steps[index((s) => s.id === 'plan')]
+    const gate = index((s) => s.uses === './.github/actions/preview-ssh')
+    expect(index((s) => s.id === 'plan')).toBeLessThan(gate)
+    expect(plan.env).toEqual({ GH_TOKEN: '${{ github.token }}' })
+    expect(job.steps[gate].if).toBe("steps.plan.outputs.look == 'true'")
   })
 
   it('does nothing, and does not fail, while the environment lacks a connection value: it uses the shared gate', () => {
@@ -204,9 +216,9 @@ describe('the nightly sweep', () => {
     expect(run.if).toBe("steps.ssh.outputs.ready == 'true'")
   })
 
-  it('can read pull requests and write nothing', () => {
+  it('can read pull requests and its own runs, and write nothing', () => {
     expect(sweep.permissions).toEqual({ contents: 'read' })
-    expect(job.permissions).toEqual({ contents: 'read', 'pull-requests': 'read' })
+    expect(job.permissions).toEqual({ contents: 'read', 'pull-requests': 'read', actions: 'read' })
   })
 
   it('is one at a time and never cancelled in the middle of its ssh calls', () => {

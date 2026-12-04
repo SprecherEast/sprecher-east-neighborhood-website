@@ -26,7 +26,13 @@ function writeSsh() {
 request="\${@: -1}"
 action=\${request%% *}
 echo "ssh $request" >> "$STUB_LOG"
+if [[ " $* " == *" -v "* ]]; then echo "ssh verbose" >> "$STUB_LOG"; fi
 if [ "$action" = upload ]; then wc -c >> "$STUB_LOG"; fi
+# the first STUB_LIST_FAILS_FIRST list calls get no answer, as when the server can't be reached
+if [ "$action" = list ] && [ "$(grep -c '^ssh list' "$STUB_LOG")" -le "\${STUB_LIST_FAILS_FIRST:-0}" ]; then
+  echo "ssh: connect to host stub port 22: Connection timed out" >&2
+  exit 255
+fi
 case "$action" in
   facts) echo "$STUB_FACTS" ;;
   list)
@@ -403,13 +409,25 @@ printf '%s' "$STUB_OPEN"
 `,
       { mode: 0o755 },
     )
+  /** `curl` that answers the runner's public address, and logs where it was asked. */
+  const writeCurl = () =>
+    fs.writeFileSync(
+      p('bin/curl'),
+      `#!/usr/bin/env bash
+echo "curl \${@: -1}" >> "$STUB_LOG"
+printf '%s' "\${STUB_ADDRESS-203.0.113.9}"
+`,
+      { mode: 0o755 },
+    )
   const sweep = (env = {}) => {
     writeGh()
+    writeCurl()
     const summary = p('summary')
     fs.writeFileSync(summary, '')
     const r = run('preview-sweep.sh', {
       GITHUB_REPOSITORY: 'Org/site',
       GITHUB_STEP_SUMMARY: summary,
+      PREVIEW_SWEEP_PAUSES: '0 0',
       STUB_OPEN: '',
       STUB_LIST: '',
       ...env,
@@ -531,9 +549,131 @@ printf '%s' "$STUB_OPEN"
     expect(r.summary).toContain('failed 2')
   })
 
+  it('tries the server again after a missed answer, and sweeps when it answers', () => {
+    const r = sweep({ STUB_LIST: line(3), STUB_LIST_FAILS_FIRST: '2', STUB_OPEN: '' })
+    expect(r.code, r.out).toBe(0)
+    expect(r.asked.filter((l) => l === 'ssh list').length).toBeGreaterThanOrEqual(3)
+    expect(r.out).toContain('the server did not answer (attempt 1 of 3)')
+    expect(r.out).toContain('the server did not answer (attempt 2 of 3)')
+    expect(r.asked).toContain('ssh teardown 3')
+  })
+
+  it('asks verbosely the last time, and names the runner’s public address when the server never answers', () => {
+    const r = sweep({ STUB_LIST: line(3), STUB_LIST_FAILS_FIRST: '9', STUB_OPEN: '' })
+    expect(r.code).toBe(1)
+    const lists = r.asked.filter((l) => l === 'ssh list')
+    expect(lists).toHaveLength(3)
+    expect(r.asked.filter((l) => l === 'ssh verbose')).toHaveLength(1)
+    expect(r.asked.indexOf('ssh verbose')).toBe(r.asked.lastIndexOf('ssh list') + 1)
+    expect(r.asked).toContain('curl https://api.ipify.org')
+    expect(r.out).toContain('203.0.113.9')
+    expect(r.asked.some((l) => l.includes('teardown'))).toBe(false)
+    expect(r.summary).toContain('the server did not list its previews')
+  })
+
+  it('still fails plainly when even the runner’s address can’t be read', () => {
+    const r = sweep({ STUB_LIST: line(3), STUB_LIST_FAILS_FIRST: '9', STUB_ADDRESS: '' })
+    expect(r.code).toBe(1)
+    expect(r.out).toContain('public address: unknown')
+  })
+
+  it('refuses pauses that are not whole numbers of seconds', () => {
+    const r = sweep({ STUB_LIST: line(3), PREVIEW_SWEEP_PAUSES: '5 x' })
+    expect(r.code).toBe(1)
+    expect(r.asked).toEqual([])
+  })
+
   it('does nothing, and says so, when the server holds no preview', () => {
     const r = sweep({ STUB_OPEN: '7\n' })
     expect(r.code).toBe(0)
     expect(r.summary).toContain('Removed 0, kept 0, failed 0, left alone 0.')
+  })
+})
+
+describe('preview-sweep-plan.sh (#1676)', () => {
+  // Thursday 2026-12-03 09:00 UTC; the weekly full check is on Sunday
+  const NOW = Date.parse('2026-12-03T09:00:00Z') / 1000
+  const hoursAgo = (h) => new Date((NOW - h * 3600) * 1000).toISOString().replace('.000', '')
+  /** `gh` that answers the last successful sweep and the two searches, and logs what it was asked. */
+  const writeGh = () =>
+    fs.writeFileSync(
+      p('bin/gh'),
+      `#!/usr/bin/env bash
+echo "gh $*" >> "$STUB_LOG"
+case "$*" in
+  *actions/workflows/preview-sweep.yml/runs*)
+    [ -z "\${STUB_RUNS_FAIL-}" ] || exit 1
+    printf '%s' "$STUB_LAST_SUCCESS" ;;
+  *is:closed*)
+    [ -z "\${STUB_SEARCH_FAIL-}" ] || exit 1
+    printf '%s' "\${STUB_CLOSED:-0}" ;;
+  *is:open*)
+    [ -z "\${STUB_SEARCH_FAIL-}" ] || exit 1
+    printf '%s' "\${STUB_OPEN_OLD:-0}" ;;
+  *) exit 1 ;;
+esac
+`,
+      { mode: 0o755 },
+    )
+  const plan = (env = {}) => {
+    writeGh()
+    const summary = p('summary')
+    fs.writeFileSync(summary, '')
+    const r = run('preview-sweep-plan.sh', {
+      GITHUB_REPOSITORY: 'Org/site',
+      GITHUB_STEP_SUMMARY: summary,
+      GITHUB_EVENT_NAME: 'schedule',
+      NOW_EPOCH: String(NOW),
+      STUB_LAST_SUCCESS: hoursAgo(24),
+      ...env,
+    })
+    return {
+      ...r,
+      summary: fs.readFileSync(summary, 'utf8'),
+      asked: r.log.split('\n').filter(Boolean),
+      look: /^look=(true|false)$/m.exec(r.written)?.[1],
+    }
+  }
+
+  it('does not look at the server when no preview pull request closed or went idle, and says why', () => {
+    const r = plan()
+    expect(r.code, r.out).toBe(0)
+    expect(r.look).toBe('false')
+    expect(r.summary).toContain('did not connect to the server')
+  })
+
+  it('asks GitHub only: the closed ones since an hour before the last successful sweep, and the open ones past the idle limit', () => {
+    const r = plan()
+    const closed = r.asked.find((l) => l.includes('is:closed'))
+    expect(closed).toContain(
+      'repo:Org/site is:pr is:closed label:preview closed:>=2026-12-02T08:00:00+00:00',
+    )
+    const open = r.asked.find((l) => l.includes('is:open'))
+    expect(open).toContain(
+      'repo:Org/site is:pr is:open label:preview created:<=2026-11-26T09:00:00+00:00',
+    )
+    expect(r.asked.every((l) => l.startsWith('gh '))).toBe(true)
+  })
+
+  it.each([
+    ['started by hand', { GITHUB_EVENT_NAME: 'workflow_dispatch' }],
+    ['the weekly full check', { NOW_EPOCH: String(NOW + 3 * 86400) }],
+    ['no earlier successful sweep', { STUB_LAST_SUCCESS: '' }],
+    ['a night’s sweep did not succeed', { STUB_LAST_SUCCESS: hoursAgo(40) }],
+    ['a preview pull request closed', { STUB_CLOSED: '1' }],
+    ['an open preview pull request is older than', { STUB_OPEN_OLD: '2' }],
+    ['GitHub could not be read', { STUB_RUNS_FAIL: '1' }],
+    ['GitHub could not be read', { STUB_SEARCH_FAIL: '1' }],
+    ['GitHub could not be read', { STUB_CLOSED: 'many' }],
+  ])('looks when %s', (reason, env) => {
+    const r = plan(env)
+    expect(r.code, r.out).toBe(0)
+    expect(r.look).toBe('true')
+    expect(r.summary).toContain(reason)
+  })
+
+  it('looks on a run by hand without asking GitHub anything', () => {
+    const r = plan({ GITHUB_EVENT_NAME: 'workflow_dispatch' })
+    expect(r.asked).toEqual([])
   })
 })
