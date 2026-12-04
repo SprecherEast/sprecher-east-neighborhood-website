@@ -68,6 +68,16 @@ describe('the swatch line, the one definition the map and every swatch read', ()
     )
   })
 
+  it('keeps the map’s ratios at a size the eye can tell apart: data over 1 px, structure about 3.5 px', () => {
+    const width = (layer: string) => swatchLine(layer, styles.layers[layer].type).width
+    expect(width('data')).toBeGreaterThanOrEqual(1)
+    expect(width('structure')).toBeGreaterThan(3.3)
+    expect(width('structure')).toBeLessThan(3.7)
+    // the ratios are the map's own: structure 2.1 and a plain relationship 1.1, data 0.9
+    expect(width('structure') / width('code')).toBeCloseTo(2.1 / 1.1)
+    expect(width('code') / width('data')).toBeCloseTo(1.1 / 0.9)
+  })
+
   it('draws structure thicker than the other kinds and data thinner', () => {
     const width = (layer: string) => swatchLine(layer, styles.layers[layer].type).width
     for (const layer of layers.filter((l) => l !== 'structure'))
@@ -85,7 +95,8 @@ describe('the swatch line, the one definition the map and every swatch read', ()
   })
 
   it('has a thin and a thick sample for the legend, the thick one wider, both from the same widths', () => {
-    expect(THICKNESS_SAMPLES.thick).toBeGreaterThan(THICKNESS_SAMPLES.thin)
+    expect(THICKNESS_SAMPLES.thick).toBeGreaterThan(THICKNESS_SAMPLES.thin * 2.5)
+    expect(THICKNESS_SAMPLES.thin).toBeGreaterThanOrEqual(1)
   })
 })
 
