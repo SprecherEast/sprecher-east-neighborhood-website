@@ -12,6 +12,18 @@ export function KindSwatch({ token, className }: { token: KindToken; className?:
   return <SphereSwatch colour={tokenColour(token)} className={className} />
 }
 
+/** A flat dot of `colour` with a soft glow of its own colour around it (a row in the details and the search). */
+export function GlowDot({ colour, className }: { colour: string; className?: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      data-glow-dot=""
+      style={{ background: colour, boxShadow: `0 0 8px ${colour}` }}
+      className={cn('inline-block size-2 shrink-0 rounded-full', className)}
+    />
+  )
+}
+
 /** A small glossy sphere in `colour` (a theme colour, or one worked out from the theme, like an area's). */
 export function SphereSwatch({ colour, className }: { colour: string; className?: string }) {
   return (

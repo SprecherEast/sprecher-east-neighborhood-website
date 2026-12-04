@@ -195,8 +195,8 @@ describe('the system map page', () => {
     await search(userEvent.setup(), 'venue')
     const details = screen.getByRole('region', { name: 'Details' })
     const legend = within(details).getByRole('group', { name: 'Legend' })
-    expect(within(legend).getByText('Tables and blocks')).toBeTruthy()
-    expect(within(legend).getByText('More inside')).toBeTruthy()
+    expect(within(legend).getByText('Collapsed')).toBeTruthy()
+    expect(within(legend).getByText('Opens')).toBeTruthy()
     // the foot that holds it never turns the wrapping list back into a sideways scroller
     expect(legend.parentElement?.className).not.toMatch(/overflow-x|flex-nowrap|nowrap/)
   })

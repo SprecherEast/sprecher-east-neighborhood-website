@@ -65,6 +65,8 @@ export type MapViewProps = {
   /** How far the map is opened, as one key (`useCamera`) */
   drill: string
   motion: boolean
+  /** Whether the overview shows (`overviewShown`) */
+  overview: boolean
   keepDropped: boolean
   /** The room the panels keep at each edge: the map is drawn in what is left */
   insets: Insets
@@ -270,7 +272,7 @@ export function MapView(props: MapViewProps) {
             <Graph2D {...graphProps} />
           )
         ) : null}
-        {look && props.dimension === '2d' ? (
+        {look && props.overview ? (
           <Minimap graph={graph} view={data} look={look} subscribe={subscribe} width={size.width} />
         ) : null}
         {hover && hover.node.id !== props.selectedId ? (

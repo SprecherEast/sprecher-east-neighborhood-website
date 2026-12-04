@@ -48,6 +48,7 @@ describe('drawLabels, to the agreed spec', () => {
     drawLabels(ctx, [node('Cache', 'part', 40), node('Queue', 'part', 400)], 2, look(), input)
     expect(ctx.letterSpacing).toBe('0px')
     expect(ctx.fontKerning).toBe('normal')
+    expect(ctx.textRendering).toBe('geometricPrecision')
   })
 
   it('sets size and weight by kind, in world units', () => {

@@ -113,7 +113,7 @@ export function FloatingPanel(props: FloatingPanelProps) {
       <div
         {...bar}
         className={cn(
-          'flex shrink-0 items-center gap-2 py-2 pr-2 pl-4',
+          'flex shrink-0 items-center gap-2 pt-4 pr-3 pb-2.5 pl-[18px]',
           floating && 'cursor-grab touch-none active:cursor-grabbing',
         )}
       >
@@ -127,7 +127,7 @@ export function FloatingPanel(props: FloatingPanelProps) {
           ref={expandButton}
           variant="ghost"
           size="icon-sm"
-          className={COARSE_ICON}
+          className={cn(COARSE_ICON, 'size-7 rounded-lg bg-foreground/6')}
           aria-label={reduced ? `Expand ${label}` : `Reduce ${label}`}
           aria-expanded={!reduced}
           onClick={() => setReduced((r) => !r)}
@@ -142,7 +142,7 @@ export function FloatingPanel(props: FloatingPanelProps) {
         <Button
           variant="ghost"
           size="icon-sm"
-          className={COARSE_ICON}
+          className={cn(COARSE_ICON, 'size-7 rounded-lg bg-foreground/6')}
           aria-label={`Close ${label}`}
           onClick={onClose}
         >

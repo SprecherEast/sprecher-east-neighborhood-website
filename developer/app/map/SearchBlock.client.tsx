@@ -11,7 +11,7 @@ import { BREADCRUMB_FLOATS } from './panelFrame'
 import { kindOf, typeTag } from './kinds'
 import { KeyHint } from './KeyHint'
 import { partHover } from './partHover'
-import { KindSwatch } from './Swatches'
+import { GlowDot, tokenColour } from './Swatches'
 import type { MapState } from './useMapState'
 import { COARSE_TARGET } from './touch'
 
@@ -43,7 +43,7 @@ export function SearchBlock({ m }: { m: MapState }) {
   const open = query.trim() !== '' && listed.length > 0
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-xs text-muted-foreground tabular-nums">
+      <p className="text-[11.5px] text-muted-foreground tabular-nums">
         {[
           count(model.nodes.length, 'part'),
           count(m.clusters.list.length, 'area'),
@@ -110,15 +110,15 @@ export function SearchBlock({ m }: { m: MapState }) {
                 role="option"
                 aria-selected={i === active}
                 className={cn(
-                  'flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-1.5',
+                  'flex cursor-pointer items-center gap-[9px] rounded-[9px] px-[9px] py-[7px]',
                   COARSE_TARGET,
-                  i === active ? 'bg-primary/20' : 'hover:bg-muted/60',
+                  i === active ? 'bg-primary/12' : 'hover:bg-primary/12',
                 )}
                 onMouseEnter={() => setActive(i)}
                 onClick={() => pick(result.node)}
                 {...partHover(m.hoverPart, result.node)}
               >
-                <KindSwatch token={kindOf(node.type).token} className="size-2.5" />
+                <GlowDot colour={tokenColour(kindOf(node.type).token)} className="size-[9px]" />
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="truncate text-sm font-semibold text-foreground">
                     {node.name}
@@ -128,7 +128,7 @@ export function SearchBlock({ m }: { m: MapState }) {
                     {m.clusters.byKey.get(m.clusters.clusterOf[result.node])?.label}
                   </span>
                 </span>
-                <span className="shrink-0 text-[0.6875rem] font-semibold tracking-wider text-muted-foreground uppercase">
+                <span className="shrink-0 text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
                   {typeTag(node.type)}
                 </span>
               </li>

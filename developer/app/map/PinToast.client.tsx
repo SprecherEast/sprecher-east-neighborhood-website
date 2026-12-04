@@ -26,6 +26,7 @@ export function usePinToast() {
       key={shown.key}
       message={shown.text}
       ending="fade"
+      placement="floor"
       durationMs={PIN_TOAST_MS}
       dismissLabel="Dismiss"
       onDismiss={() => setShown(null)}

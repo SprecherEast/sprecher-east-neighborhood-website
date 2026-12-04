@@ -65,6 +65,8 @@ export function drawLabels(
   // a canvas can take tracking from the page: names are drawn plain, so letters sit as the font spaces them
   ctx.letterSpacing = '0px'
   ctx.fontKerning = 'normal'
+  // glyphs are placed by their true widths, not rounded to whole pixels, so small names keep an even rhythm
+  ctx.textRendering = 'geometricPrecision'
   ctx.lineJoin = 'round'
   for (const node of order) {
     const standing = {

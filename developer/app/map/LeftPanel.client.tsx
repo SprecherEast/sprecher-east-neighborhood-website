@@ -15,7 +15,7 @@ import { StripeSwatch, tokenColour } from './Swatches'
 import { RevealSection } from './RevealSection'
 import type { Dimension, Layout, MapState } from './useMapState'
 import { ViewSection } from './ViewSection'
-import { COARSE_TARGET } from './touch'
+import { COARSE_TARGET, HEADING } from './touch'
 
 const DIMENSIONS: readonly { key: Dimension; label: string }[] = [
   { key: '2d', label: 'Flat (2D)' },
@@ -26,7 +26,7 @@ const LAYOUTS: readonly { key: Layout; label: string }[] = [
   { key: 'mind', label: 'Mind map' },
 ]
 const SEGMENTS =
-  'mt-2 w-full pointer-coarse:h-[calc(2.75rem+2px)] lg:pointer-coarse:h-[calc(2.75rem+2px)]'
+  'map-segmented mt-2 w-full pointer-coarse:h-[calc(2.75rem+2px)] lg:pointer-coarse:h-[calc(2.75rem+2px)]'
 
 export type LeftPanelProps = {
   m: MapState
@@ -50,9 +50,9 @@ export function LeftPanel(props: LeftPanelProps) {
   const layers = m.model.graph.layers.filter((layer) => m.styles.layers[layer.key])
 
   return (
-    <div className="flex flex-col gap-6 px-4 pt-3 pb-4">
+    <div className="flex flex-col gap-3 px-3.5 py-3">
       <section aria-labelledby="map-layout">
-        <Text variant="label" as="h3" id="map-layout">
+        <Text variant="label" as="h3" className={HEADING} id="map-layout">
           Layout
         </Text>
         <SegmentedControl
@@ -74,7 +74,7 @@ export function LeftPanel(props: LeftPanelProps) {
       </section>
 
       <section aria-labelledby="map-layers">
-        <Text variant="label" as="h3" id="map-layers">
+        <Text variant="label" as="h3" className={HEADING} id="map-layers">
           Relationships
         </Text>
         <ul className="mt-2 flex flex-col gap-0.5">

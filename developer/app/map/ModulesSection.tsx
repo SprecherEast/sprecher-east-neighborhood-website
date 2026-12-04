@@ -5,14 +5,14 @@ import { Button } from '@/platform/ui/Button'
 import { Text } from '@/platform/ui/Text'
 
 import type { LeftPanelProps } from './LeftPanel.client'
-import { COARSE_TARGET } from './touch'
+import { COARSE_TARGET, HEADING } from './touch'
 
 /** A chip for each domain: a click switches it off or on, Shift-click shows it alone (again: every domain). */
 export function ModulesSection({ m }: LeftPanelProps) {
   const { tree, hidden, areaColours, drill } = m
   return (
     <section aria-labelledby="map-modules">
-      <Text variant="label" as="h3" id="map-modules">
+      <Text variant="label" as="h3" className={HEADING} id="map-modules">
         Domains{' '}
         <span className="font-normal tracking-normal normal-case">
           · Shift-click to show one alone

@@ -20,6 +20,17 @@ export const MINIMAP = {
 /** Below this drawing width, in CSS pixels, the overview is the phone's smaller one. */
 export const PHONE_PX = 768
 
+/** Whether the overview shows: in the flat view only, and on a phone not while the details are open. */
+export const overviewShown = ({
+  dimension,
+  desktop,
+  detailsOpen,
+}: {
+  dimension: '2d' | '3d'
+  desktop: boolean
+  detailsOpen: boolean
+}) => dimension === '2d' && (desktop || !detailsOpen)
+
 export const minimapSize = (phone: boolean) => (phone ? MINIMAP.phone : MINIMAP.size)
 
 /** A dot's radius in the overview, in CSS pixels, for a node of radius `r` at the overview's scale. */

@@ -46,14 +46,16 @@ export type ToastProps = {
   /**
    * Where it sits: `screen` at the bottom of the screen; `above` directly above the nearest
    * positioned (`relative`) container, touching its top edge; `panel` inside that container, a
-   * little in from its top edge and smaller, so it reads as a note on the panel.
+   * little in from its top edge and smaller, so it reads as a note on the panel; `floor` at the
+   * bottom centre of the screen, 26 px up, a snug notice that rises 20 px into place.
    */
-  placement?: 'screen' | 'above' | 'panel'
+  placement?: 'screen' | 'above' | 'panel' | 'floor'
 }
 
 const PLACEMENT_CLASSES = {
   above: 'absolute inset-x-0 bottom-full z-10 mb-2',
   panel: 'absolute inset-x-3 top-3 z-10',
+  floor: 'fixed bottom-[26px] left-1/2 z-50 w-max max-w-[calc(100%-2rem)] -translate-x-1/2',
   screen: 'fixed z-50 inset-x-4 bottom-6 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2',
 } as const
 
@@ -83,7 +85,8 @@ export function Toast({
   const reason = useRef<ToastCloseReason>('fade')
   const Icon = tone ? ALERT_ICONS[tone] : null
   const mustAccept = ending === 'accept'
-  const panel = placement !== 'screen'
+  const panel = placement === 'above' || placement === 'panel'
+  const floor = placement === 'floor'
   // Inside a panel it is smaller, so it sits as a note on it rather than a banner across it
   const compact = placement === 'panel'
 
@@ -110,16 +113,26 @@ export function Toast({
           if (mustAccept) event.preventDefault()
           else reason.current = 'close'
         }}
-        className="toast-motion list-none overflow-hidden rounded-xl bg-background shadow-lg"
+        className={cn(
+          'list-none overflow-hidden rounded-xl bg-background shadow-lg',
+          // the floor notice rises into place; the others slide with the theme's motion
+          floor
+            ? 'transition-[opacity,translate] duration-350 ease-out motion-reduce:transition-none starting:translate-y-5 starting:opacity-0'
+            : 'toast-motion',
+        )}
       >
         <div
           className={cn(
             'flex rounded-xl border',
-            compact ? 'gap-2 px-3 py-2' : 'gap-3 px-4 py-3',
+            compact
+              ? 'gap-2 px-3 py-2'
+              : floor
+                ? 'gap-3 px-4 py-2.5 text-[12.5px]'
+                : 'gap-3 px-4 py-3',
             // The neutral look is the one the update notice has always had; a tone is the Alert's
             tone
               ? cn(ALERT_TONE_CLASSES[tone], 'items-start')
-              : 'items-center border-border bg-background text-foreground sm:px-5',
+              : cn('items-center border-border bg-background text-foreground', !floor && 'sm:px-5'),
           )}
         >
           {(icon || Icon) && (
@@ -136,7 +149,12 @@ export function Toast({
               {icon ?? (Icon && <Icon />)}
             </span>
           )}
-          <div className={cn('min-w-0 flex-1', compact ? 'text-xs sm:text-sm' : 'text-sm')}>
+          <div
+            className={cn(
+              'min-w-0 flex-1',
+              compact ? 'text-xs sm:text-sm' : floor ? 'text-[12.5px]' : 'text-sm',
+            )}
+          >
             {title && (
               <ToastPrimitive.Title className="font-semibold">{title}</ToastPrimitive.Title>
             )}

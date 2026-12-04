@@ -8,6 +8,7 @@ import {
   minimapSize,
   viewRect,
   type MiniFrame,
+  overviewShown,
 } from './minimap'
 
 describe('the agreed overview', () => {
@@ -121,5 +122,14 @@ describe('viewRect', () => {
 
   it('draws nothing for a view off the map altogether', () => {
     expect(viewRect(frame, { x: 9000, y: 0, w: 10, h: 10 }, 200, 128)).toBeNull()
+  })
+})
+
+describe('overviewShown', () => {
+  it('shows in the flat view, and on a phone not while the details are open', () => {
+    expect(overviewShown({ dimension: '2d', desktop: true, detailsOpen: true })).toBe(true)
+    expect(overviewShown({ dimension: '2d', desktop: false, detailsOpen: false })).toBe(true)
+    expect(overviewShown({ dimension: '2d', desktop: false, detailsOpen: true })).toBe(false)
+    expect(overviewShown({ dimension: '3d', desktop: true, detailsOpen: false })).toBe(false)
   })
 })

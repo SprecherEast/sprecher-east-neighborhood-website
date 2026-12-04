@@ -17,6 +17,7 @@ import { connections } from './links'
 import { MapFooter } from './MapFooter'
 import { MapView } from './MapView.client'
 import { MINIMAP_REACH } from './Minimap.client'
+import { overviewShown } from './minimap'
 import { BREADCRUMB_FLOATS } from './panelFrame'
 import type { MapGraph } from './types'
 import { useFraming } from './useFraming'
@@ -87,6 +88,11 @@ export function SystemMap({ graph, builtAt, rebuildCommand }: SystemMapProps) {
         hoveredId={m.hoveredShown}
         drill={drillKey({ ...m.drill, open: m.open, hidden: m.hidden })}
         motion={!m.reducedMotion}
+        overview={overviewShown({
+          dimension: m.dimension,
+          desktop: m.desktop,
+          detailsOpen: Boolean((node || m.picked) && m.detailsOpen),
+        })}
         keepDropped={m.keepDropped}
         insets={insets}
         roomKey={roomKey}

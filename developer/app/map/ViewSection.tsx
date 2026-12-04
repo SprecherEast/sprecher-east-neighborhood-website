@@ -7,7 +7,7 @@ import { Text } from '@/platform/ui/Text'
 
 import { KeyHint } from './KeyHint'
 import type { LeftPanelProps } from './LeftPanel.client'
-import { COARSE_TARGET } from './touch'
+import { COARSE_TARGET, HEADING } from './touch'
 
 const toolbarButton = {
   variant: 'secondary',
@@ -30,7 +30,7 @@ export function ViewSection(props: LeftPanelProps) {
   ]
   return (
     <section aria-labelledby="map-actions">
-      <Text variant="label" as="h3" id="map-actions">
+      <Text variant="label" as="h3" className={HEADING} id="map-actions">
         View
       </Text>
       <div className="mt-2 grid grid-cols-2 gap-2">

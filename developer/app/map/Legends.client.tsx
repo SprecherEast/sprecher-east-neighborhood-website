@@ -41,18 +41,18 @@ function GlyphItems() {
     <>
       <li className={CHIP}>
         <span aria-hidden="true" className={ring} />
-        Area
+        Cluster
       </li>
       <li className={CHIP}>
         <span
           aria-hidden="true"
           className="inline-block size-2.5 shrink-0 rounded-full bg-foreground/80"
         />
-        Part
+        Screen
       </li>
       <li className={CHIP}>
         <span aria-hidden="true" className={cn(ring, 'border-dashed')} />
-        More inside
+        Collapsed
       </li>
       <li className={CHIP}>
         <span aria-hidden="true" className="inline-block size-2 shrink-0 rounded-full bg-warning" />
@@ -62,7 +62,7 @@ function GlyphItems() {
         <span aria-hidden="true" className="text-foreground/80">
           →
         </span>
-        Uses
+        Opens
       </li>
     </>
   )
@@ -70,14 +70,9 @@ function GlyphItems() {
 
 type Chips = Pick<LegendsProps, 'model' | 'styles' | 'vocabulary'> & { counts: boolean }
 
-/** The kinds drawn on the map in a colour of their own: every other part takes its domain's colour. */
-const OWN_COLOUR = new Set(['data', 'api'])
-
-/** One item per kind of part in scope (of `only` when given), with its colour, and its count when `counts`. */
-function KindItems({ vocabulary, counts, only }: Chips & { only?: ReadonlySet<string> }) {
-  return KINDS.filter(
-    (kind) => vocabulary.kinds.has(kind.key) && (!only || only.has(kind.key)),
-  ).map((kind) => (
+/** One item per kind of part in scope, with its colour, and its count when `counts`. */
+function KindItems({ vocabulary, counts }: Chips) {
+  return KINDS.filter((kind) => vocabulary.kinds.has(kind.key)).map((kind) => (
     <li key={kind.key} className={CHIP}>
       <KindSwatch token={kind.token} />
       <span>{kind.label}</span>
@@ -108,7 +103,6 @@ export function Legends({ model, styles, vocabulary, layout }: LegendsProps) {
       <div role="group" aria-label="Legend">
         <ul className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[11.5px] whitespace-nowrap">
           <GlyphItems />
-          <KindItems {...chips} counts={false} only={OWN_COLOUR} />
         </ul>
       </div>
     )
