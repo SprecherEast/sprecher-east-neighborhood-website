@@ -2,7 +2,7 @@
 
 import { cn } from '@/platform/lib/cn'
 import * as SwitchPrimitive from '@radix-ui/react-switch'
-import type { ComponentProps, ReactNode } from 'react'
+import type { ComponentProps, CSSProperties, ReactNode } from 'react'
 
 import { TOUCH_TARGET } from './touchTarget'
 
@@ -29,6 +29,13 @@ export type SwitchControlProps = Omit<
   name?: string
   /** What a form receives when the switch is on (`on` when left out) */
   value?: string
+  /** `compact` is a 28 x 16 px track for a dense panel; its tap area is still 44 px. `default` otherwise */
+  size?: 'default' | 'compact'
+  /**
+   * The colour of the track while on (any CSS colour), for a switch that stands for a colour drawn elsewhere, such as
+   * a line on a chart; the thumb is then white. Without it the track is the theme's fill.
+   */
+  colour?: string
 }
 
 /**
@@ -37,17 +44,42 @@ export type SwitchControlProps = Omit<
  * "off". The track is 44 x 24 px; `TOUCH_TARGET` makes the tap area 44 px tall (WCAG 2.5.8). The thumb
  * slides the other way in a right-to-left page, and neither moves under reduced motion.
  */
-export function SwitchControl({ className, ...rest }: SwitchControlProps) {
+export function SwitchControl({
+  className,
+  size = 'default',
+  colour,
+  style,
+  ...rest
+}: SwitchControlProps) {
+  const compact = size === 'compact'
   return (
     <SwitchPrimitive.Root
       {...rest}
+      style={colour ? ({ ...style, '--switch-on': colour } as CSSProperties) : style}
       className={cn(
         TOUCH_TARGET,
-        'inline-flex h-6 w-11 shrink-0 items-center rounded-full border border-input bg-muted p-px transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-60 aria-invalid:border-destructive-strong data-[state=checked]:border-primary-fill data-[state=checked]:bg-primary-fill motion-reduce:transition-none',
+        'inline-flex shrink-0 items-center rounded-full transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed motion-reduce:transition-none',
+        compact
+          ? 'h-4 w-7 bg-foreground/12 p-0.5 disabled:opacity-[0.38]'
+          : 'h-6 w-11 border border-input bg-muted p-px disabled:opacity-60 aria-invalid:border-destructive-strong',
+        colour
+          ? 'data-[state=checked]:bg-(--switch-on)'
+          : 'data-[state=checked]:border-primary-fill data-[state=checked]:bg-primary-fill',
+        colour && !compact && 'data-[state=checked]:border-(--switch-on)',
         className,
       )}
     >
-      <SwitchPrimitive.Thumb className="pointer-events-none block size-5 rounded-full bg-muted-foreground shadow-sm transition-transform duration-200 data-[state=checked]:translate-x-5 data-[state=checked]:bg-primary-foreground motion-reduce:transition-none rtl:data-[state=checked]:-translate-x-5" />
+      <SwitchPrimitive.Thumb
+        className={cn(
+          'pointer-events-none block rounded-full shadow-sm transition-transform duration-200 motion-reduce:transition-none rtl:data-[state=checked]:-translate-x-5',
+          compact
+            ? 'size-3 bg-muted-foreground data-[state=checked]:translate-x-3 rtl:data-[state=checked]:-translate-x-3'
+            : 'size-5 bg-muted-foreground data-[state=checked]:translate-x-5',
+          colour
+            ? 'data-[state=checked]:bg-on-image'
+            : 'data-[state=checked]:bg-primary-foreground',
+        )}
+      />
     </SwitchPrimitive.Root>
   )
 }

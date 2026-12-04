@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import ForceGraph2D, { type ForceGraphMethods } from 'react-force-graph-2d'
 
 import { cameraHandle, MIN_ZOOM } from './graph2dHandle'
@@ -11,15 +11,13 @@ import { DRAG_ALPHA, DROP_ALPHA, OPENING_TICKS } from './spec'
 import { AlphaClock } from './specForce'
 import { togglePin } from './pins'
 import { useStage2D } from './useStage2D'
-import { drawArrowhead } from './arrows2d'
-import { drawFlowingLink } from './flow2d'
-import { linkArrow, linkFlows, linkColour, linkWidth, type LinkLookInput } from './linkLook'
+import { drawLine, type LineInput } from './flow2d'
 import { Fade } from './fade'
-import { drawFocusDots } from './focusDots2d'
-import { drawLabels } from './labels2d'
-import { drawGrounds, drawNode } from './paint2d'
+import { drawGrid, worldOf } from './gridSpec'
+import { degreeOf, drawLabels } from './labels2d'
+import { drawRank } from './nodeSpec'
+import { drawNode } from './paint2d'
 import { capWindowPixelRatio } from './pixelRatio'
-import { dashPattern } from './style'
 import type { ViewLink, ViewNode } from './view'
 
 type Methods = ForceGraphMethods<ViewNode, ViewLink>
@@ -75,13 +73,16 @@ export default function Graph2D(props: GraphProps) {
     }
   }, [graphRef])
 
-  const lookInput: LinkLookInput = {
-    palette: look.palette,
+  // how many lines touch each node, which ranks its name
+  const degree = useMemo(() => degreeOf(data.links), [data.links])
+  const lineInput = (): LineInput => ({
+    look,
     styles,
-    focus: look.focus,
-    particles,
-    areas: look.areas,
-  }
+    animate: particles,
+    dim: (id) => fade.current.strength(id),
+    ap: (id) => entrance.appearance(id, performance.now()),
+    nodeCount: data.nodes.length,
+  })
   if (!capped) return null
   return (
     <ForceGraph2D<ViewNode, ViewLink>
@@ -93,17 +94,8 @@ export default function Graph2D(props: GraphProps) {
       nodeId="id"
       nodeLabel={() => ''}
       nodeVal={(node) => node.radius}
-      nodeCanvasObject={(node, ctx, k) => {
-        // nothing is drawn until the layout has settled, so no part shows stacked or on its way
-        if (!stage.settled()) return
-        const now = performance.now()
-        drawNode(ctx, node, k, look, {
-          now,
-          animate: particles,
-          lit: fade.current.strength(node.id),
-          grow: entrance.scale(node.id, now),
-        })
-      }}
+      // the nodes are drawn together after the lines, in the agreed order (`onRenderFramePost`)
+      nodeCanvasObject={() => undefined}
       // a line shows once both its ends have begun to grow
       linkVisibility={(link) => {
         if (!stage.settled()) return false
@@ -125,51 +117,42 @@ export default function Graph2D(props: GraphProps) {
         ctx.arc(node.x ?? 0, node.y ?? 0, node.radius + slop() / k, 0, Math.PI * 2)
         ctx.fill()
       }}
-      onRenderFramePre={(ctx) => {
+      onRenderFramePre={(ctx, k) => {
         // the first frame with places to draw: the layout was settled before it, and the opening can fly in
         stage.frame(data.nodes, performance.now())
         if (!stage.settled()) return
         fade.current.step(
-          performance.now(),
           data.nodes.map((n) => n.id),
           look.focus,
           motion,
         )
-        drawGrounds(ctx, data.nodes, look)
+        drawGrid(ctx, k, worldOf(ctx), look.palette)
       }}
       onRenderFramePost={(ctx, k) => {
         if (!stage.settled()) return
-        // a name appears once its part has grown
         const now = performance.now()
-        const named = entrance.growing(now)
-          ? data.nodes.filter((n) => entrance.scale(n.id, now) >= 1)
-          : data.nodes
-        drawLabels(ctx, named, k, look)
-        // the dots run on top of the nodes and names, along the lit lines, leaving the flowing dashes as they are
-        drawFocusDots(ctx, data.links, k, lookInput, performance.now())
+        const ap = (id: string) => entrance.appearance(id, now)
+        // tables and endpoints first, then parts, areas, domains and the centre
+        for (const node of [...data.nodes].sort((x, y) => drawRank(x) - drawRank(y)))
+          drawNode(ctx, node, k, look, {
+            now,
+            animate: particles,
+            dim: fade.current.strength(node.id),
+            ap: ap(node.id),
+            grow: entrance.scale(node.id, now),
+          })
+        drawLabels(ctx, data.nodes, k, look, {
+          dim: (id) => fade.current.strength(id),
+          ap,
+          degree,
+        })
       }}
-      linkColor={(link) => linkColour(link, lookInput)}
-      linkWidth={(link) => linkWidth(link, look.focus)}
-      linkLineDash={(link) => dashPattern(styles.layers[link.layer]?.dash ?? 'solid')}
-      // a lit dashed line flows toward its target while the reader is active (`linkFlows`)
-      // an arrowhead is drawn after its line, sized on screen (`drawArrowhead`)
-      linkCanvasObjectMode={(link) =>
-        linkFlows(link, lookInput)
-          ? 'replace'
-          : linkArrow(link, lookInput) > 0
-            ? 'after'
-            : undefined
-      }
-      linkCanvasObject={(link, ctx, k) =>
-        linkFlows(link, lookInput)
-          ? drawFlowingLink(ctx, link, k, lookInput, performance.now())
-          : drawArrowhead(ctx, link, k, lookInput)
-      }
+      // every line is drawn to the agreed spec, curved by its own bend (`drawLine`)
+      linkCanvasObjectMode={() => 'replace'}
+      linkCanvasObject={(link, ctx, k) => drawLine(ctx, link, k, lineInput(), performance.now())}
       // frames keep coming while anything moves (dashes, dots, rings, the pulse); the idling pauses the drawing once
       // the reader is still
       autoPauseRedraw={!particles}
-      // the drill-down's own lines run straight, the relationships curve
-      linkCurvature={(link) => (link.tree ? 0 : 0.2)}
       // the opening settles before its first frame; a later change runs on in view
       // the opening runs `OPENING_TICKS` before the first draw; with reduced motion, on to rest
       warmupTicks={

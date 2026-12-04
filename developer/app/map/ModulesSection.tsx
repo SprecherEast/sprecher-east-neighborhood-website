@@ -5,7 +5,6 @@ import { Button } from '@/platform/ui/Button'
 import { Text } from '@/platform/ui/Text'
 
 import type { LeftPanelProps } from './LeftPanel.client'
-import { SphereSwatch } from './Swatches'
 import { COARSE_TARGET } from './touch'
 
 /** A chip for each domain: a click switches it off or on, Shift-click shows it alone (again: every domain). */
@@ -28,11 +27,12 @@ export function ModulesSection({ m }: LeftPanelProps) {
                 variant={on ? 'secondary' : 'ghost'}
                 size="sm"
                 aria-pressed={on}
-                className={cn('rounded-full', COARSE_TARGET, !on && 'text-muted-foreground')}
+                className={cn('rounded-full', COARSE_TARGET, !on && 'line-through opacity-[0.38]')}
                 iconStart={
-                  <SphereSwatch
-                    colour={areaColours[domain.tone] ?? 'var(--muted-foreground)'}
-                    className="size-3"
+                  <span
+                    aria-hidden="true"
+                    style={{ background: areaColours[domain.tone] ?? 'var(--muted-foreground)' }}
+                    className="inline-block size-2 shrink-0 rounded-full"
                   />
                 }
                 onClick={(e) =>

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 
-import { clearOfLines } from './labelGeometry'
 import { labelSpots } from './labelPlan'
 
 describe('labelSpots', () => {
@@ -77,19 +76,5 @@ describe('labelSpots', () => {
       const gapY = Math.max(0, Math.abs(s.y + s.h / 2) - s.h / 2 - 10)
       expect(Math.max(gapX, gapY)).toBeLessThanOrEqual(3 * h)
     }
-  })
-})
-
-describe('clearOfLines', () => {
-  const spots = labelSpots(0, 0, 10, 80, 20, 3)
-  it('drops the places a line from the node runs through, keeping the order of the rest', () => {
-    // a line straight down from the node, as to a domain below the root
-    const kept = clearOfLines(spots, [{ x1: 0, y1: 0, x2: 0, y2: 200 }])
-    expect(kept[0]).toMatchObject({ y: -10 - 3 - 20 }) // above
-    expect(kept.some((s) => s.x < 0 && s.x + s.w > 0 && s.y > 0)).toBe(false)
-  })
-  it('keeps every place when each one is crossed, rather than lose the name', () => {
-    const only = [{ x: -40, y: 13, w: 80, h: 20, leader: false }]
-    expect(clearOfLines(only, [{ x1: 0, y1: 0, x2: 0, y2: 200 }])).toEqual(only)
   })
 })

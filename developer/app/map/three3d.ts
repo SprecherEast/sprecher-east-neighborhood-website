@@ -10,7 +10,9 @@ import {
 } from 'three'
 
 import { labelPriority, labelRequired } from './labelPlan'
-import { FADED, labelText, nodeColour, type Look } from './paint2d'
+import { FADED } from './fade'
+import { labelText } from './names3d'
+import { nodeColour, type Look } from './paint2d'
 import { mixColours, withAlpha, type Palette } from './palette'
 import type { ViewNode } from './view'
 

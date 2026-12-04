@@ -1,4 +1,6 @@
-export type Dash = 'solid' | 'long' | 'dots'
+import type { LineType } from './lineSpec'
+
+export type { LineType }
 
 /**
  * The theme tokens the map draws with (src/platform/theme/tokens.ts), read at run time so light, dark and
@@ -21,10 +23,11 @@ export const NODE_TOKENS = [
 ] as const
 export type StyleToken = (typeof NODE_TOKENS)[number]
 
-export type LayerStyle = { token: StyleToken; dash: Dash }
+/** A layer's colour, and the kind of line it draws (`lineSpec.ts`: its dashes, strength and arrowheads). */
+export type LayerStyle = { token: StyleToken; type: LineType }
 export type Styles = { layers: Record<string, LayerStyle> }
 
-const DASHES: Dash[] = ['solid', 'long', 'dots']
+const TYPES: LineType[] = ['other', 'uses', 'mention', 'applies', 'reference', 'shares']
 
 /**
  * The layers the scanner writes today, each in a hue of its own among those switched on when the map opens
@@ -32,19 +35,19 @@ const DASHES: Dash[] = ['solid', 'long', 'dots']
  * what kind of link it is by colour alone. The ones about how the team works reuse hues with another stripe.
  */
 const KNOWN_LAYERS: Record<string, LayerStyle> = {
-  structure: { token: 'chart-1', dash: 'solid' },
-  docs: { token: 'chart-warm-6', dash: 'dots' },
-  code: { token: 'chart-2', dash: 'solid' },
-  ui: { token: 'chart-6', dash: 'solid' },
-  data: { token: 'chart-5', dash: 'long' },
-  api: { token: 'chart-3', dash: 'long' },
-  mcp: { token: 'info', dash: 'dots' },
-  jobs: { token: 'chart-warm-1', dash: 'dots' },
-  libraries: { token: 'chart-4', dash: 'long' },
-  ci: { token: 'done', dash: 'dots' },
-  skills: { token: 'chart-4', dash: 'dots' },
-  agents: { token: 'chart-6', dash: 'long' },
-  rules: { token: 'chart-2', dash: 'dots' },
+  structure: { token: 'chart-1', type: 'other' },
+  docs: { token: 'chart-warm-6', type: 'mention' },
+  code: { token: 'chart-2', type: 'uses' },
+  ui: { token: 'chart-6', type: 'uses' },
+  data: { token: 'chart-5', type: 'data' },
+  api: { token: 'chart-3', type: 'flow' },
+  mcp: { token: 'info', type: 'uses' },
+  jobs: { token: 'chart-warm-1', type: 'flow' },
+  libraries: { token: 'chart-4', type: 'uses' },
+  ci: { token: 'done', type: 'reference' },
+  skills: { token: 'chart-4', type: 'reference' },
+  agents: { token: 'chart-6', type: 'shares' },
+  rules: { token: 'chart-2', type: 'applies' },
 }
 
 /**
@@ -57,26 +60,19 @@ export function buildStyles(layers: readonly string[]): Styles {
   const usedLooks = new Set(
     layers
       .filter((l) => KNOWN_LAYERS[l])
-      .map((l) => `${KNOWN_LAYERS[l].token}/${KNOWN_LAYERS[l].dash}`),
+      .map((l) => `${KNOWN_LAYERS[l].token}/${KNOWN_LAYERS[l].type}`),
   )
   ;[...layers].sort().forEach((layer, i) => {
     if (KNOWN_LAYERS[layer]) {
       out[layer] = KNOWN_LAYERS[layer]
       return
     }
-    const dash = DASHES[i % DASHES.length]
+    const type = TYPES[i % TYPES.length]
     let slot = i
-    while (usedLooks.has(`${NODE_TOKENS[slot % NODE_TOKENS.length]}/${dash}`)) slot++
+    while (usedLooks.has(`${NODE_TOKENS[slot % NODE_TOKENS.length]}/${type}`)) slot++
     const token = NODE_TOKENS[slot % NODE_TOKENS.length]
-    usedLooks.add(`${token}/${dash}`)
-    out[layer] = { token, dash }
+    usedLooks.add(`${token}/${type}`)
+    out[layer] = { token, type }
   })
   return { layers: out }
-}
-
-/** The canvas line dash for a stripe, in screen pixels; null for a solid line. */
-export function dashPattern(dash: Dash): number[] | null {
-  if (dash === 'long') return [6, 4]
-  if (dash === 'dots') return [1.5, 3]
-  return null
 }

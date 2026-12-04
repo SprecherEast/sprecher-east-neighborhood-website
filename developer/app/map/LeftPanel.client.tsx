@@ -11,7 +11,7 @@ import { Text } from '@/platform/ui/Text'
 
 import { Legends } from './Legends.client'
 import { ModulesSection } from './ModulesSection'
-import { StripeSwatch } from './Swatches'
+import { StripeSwatch, tokenColour } from './Swatches'
 import { RevealSection } from './RevealSection'
 import type { Dimension, Layout, MapState } from './useMapState'
 import { ViewSection } from './ViewSection'
@@ -79,9 +79,11 @@ export function LeftPanel(props: LeftPanelProps) {
         </Text>
         <ul className="mt-2 flex flex-col gap-0.5">
           {layers.map((layer) => (
-            <li key={layer.key} title={layer.what} className="flex items-center gap-3">
+            <li key={layer.key} title={layer.what} className="flex items-center gap-[9px]">
               <Switch
-                className={cn('min-h-9 min-w-0 flex-1', COARSE_TARGET)}
+                size="compact"
+                colour={tokenColour(m.styles.layers[layer.key].token)}
+                className={cn('min-w-0 flex-1 py-1', COARSE_TARGET)}
                 checked={m.layersOn.has(layer.key)}
                 onCheckedChange={(on) => props.onToggleLayer(layer.key, on)}
                 label={
@@ -94,9 +96,8 @@ export function LeftPanel(props: LeftPanelProps) {
                 }
               />
               <StripeSwatch
-                dash={m.styles.layers[layer.key].dash}
+                type={m.styles.layers[layer.key].type}
                 token={m.styles.layers[layer.key].token}
-                className="w-8"
               />
             </li>
           ))}

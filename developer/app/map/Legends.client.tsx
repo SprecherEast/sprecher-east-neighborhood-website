@@ -92,7 +92,7 @@ function LayerItems({ model, styles, vocabulary, counts }: Chips) {
     .filter((layer) => vocabulary.layers.has(layer.key))
     .map((layer) => (
       <li key={layer.key} className={CHIP} title={layer.what}>
-        <StripeSwatch dash={styles.layers[layer.key].dash} token={styles.layers[layer.key].token} />
+        <StripeSwatch type={styles.layers[layer.key].type} token={styles.layers[layer.key].token} />
         <span className="truncate">{layer.label}</span>
         {counts ? <span className={COUNT}>{vocabulary.layers.get(layer.key)}</span> : null}
       </li>
