@@ -75,14 +75,8 @@ export default function Graph2D(props: GraphProps) {
 
   // how many lines touch each node, which ranks its name
   const degree = useMemo(() => degreeOf(data.links), [data.links])
-  const lineInput = (): LineInput => ({
-    look,
-    styles,
-    animate: particles,
-    dim: (id) => fade.current.strength(id),
-    ap: (id) => entrance.appearance(id, performance.now()),
-    nodeCount: data.nodes.length,
-  })
+  // what every line needs, made once a frame (`onRenderFramePre`), not once a line
+  const lineInput = useRef<{ input: LineInput; now: number } | null>(null)
   if (!capped) return null
   return (
     <ForceGraph2D<ViewNode, ViewLink>
@@ -126,6 +120,18 @@ export default function Graph2D(props: GraphProps) {
           look.focus,
           motion,
         )
+        const now = performance.now()
+        lineInput.current = {
+          now,
+          input: {
+            look,
+            styles,
+            animate: particles,
+            dim: (id) => fade.current.strength(id),
+            ap: (id) => entrance.appearance(id, now),
+            nodeCount: data.nodes.length,
+          },
+        }
         drawGrid(ctx, k, worldOf(ctx), look.palette)
       }}
       onRenderFramePost={(ctx, k) => {
@@ -149,7 +155,10 @@ export default function Graph2D(props: GraphProps) {
       }}
       // every line is drawn to the agreed spec, curved by its own bend (`drawLine`)
       linkCanvasObjectMode={() => 'replace'}
-      linkCanvasObject={(link, ctx, k) => drawLine(ctx, link, k, lineInput(), performance.now())}
+      linkCanvasObject={(link, ctx, k) => {
+        const frame = lineInput.current
+        if (frame) drawLine(ctx, link, k, frame.input, frame.now)
+      }}
       // frames keep coming while anything moves (dashes, dots, rings, the pulse); the idling pauses the drawing once
       // the reader is still
       autoPauseRedraw={!particles}

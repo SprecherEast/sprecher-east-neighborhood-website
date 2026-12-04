@@ -129,12 +129,12 @@ export function drawNode(
   }
 
   if (hub) {
-    const look2 = HUB[node.level as 'module' | 'cluster']
-    ctx.fillStyle = withAlpha(colour, look2.fill)
+    const spec = HUB[node.level as 'module' | 'cluster']
+    ctx.fillStyle = withAlpha(colour, spec.fill)
     circle(ctx, x, y, r)
     ctx.fill()
     ctx.strokeStyle = colour
-    ctx.lineWidth = look2.stroke
+    ctx.lineWidth = spec.stroke
     ctx.setLineDash(node.collapsed ? HUB.dash : [])
     circle(ctx, x, y, r)
     ctx.stroke()
