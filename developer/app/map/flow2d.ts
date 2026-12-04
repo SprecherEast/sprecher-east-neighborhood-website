@@ -1,6 +1,7 @@
 import {
   angleAt,
   ARROW_AT,
+  ARROW_BACK_AT,
   arrowSize,
   bendOf,
   controlPoint,
@@ -103,8 +104,11 @@ export function drawLine(
   ctx.setLineDash([])
   ctx.lineDashOffset = 0
 
-  if (type === 'flow' && !link.tree && !traced)
-    arrow(ctx, from, c, to, width, k, withAlpha(colour, drawn))
+  if (type === 'flow' && !link.tree && !traced) {
+    arrow(ctx, { from, c, to }, ARROW_AT, false, [width, k], withAlpha(colour, drawn))
+    if (link.twoWay)
+      arrow(ctx, { from, c, to }, ARROW_BACK_AT, true, [width, k], withAlpha(colour, drawn))
+  }
   if (input.animate && (hot || traced))
     particles(ctx, { from, c, to }, k, now, {
       colour: traced ? mixColours(colour, palette.highlight, 0.6) : colour,
@@ -119,18 +123,17 @@ type Curve = {
   to: { x: number; y: number }
 }
 
-/** The arrowhead of a way to follow: a triangle at `ARROW_AT` along the line, pointing toward its target. */
+/** An arrowhead of a way to follow: a triangle at `t` along the line, pointing toward its target, or back if `back`. */
 function arrow(
   ctx: CanvasRenderingContext2D,
-  from: Curve['from'],
-  c: Curve['c'],
-  to: Curve['to'],
-  width: number,
-  k: number,
+  { from, c, to }: Curve,
+  t: number,
+  back: boolean,
+  [width, k]: [number, number],
   fill: string,
 ) {
-  const at = pointAt(from, c, to, ARROW_AT)
-  const angle = angleAt(from, c, to, ARROW_AT)
+  const at = pointAt(from, c, to, t)
+  const angle = angleAt(from, c, to, t) + (back ? Math.PI : 0)
   const size = arrowSize(width, k)
   ctx.fillStyle = fill
   ctx.beginPath()

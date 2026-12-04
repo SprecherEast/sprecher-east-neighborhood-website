@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   ARROW_AT,
+  ARROW_BACK_AT,
   arrowSize,
   bendOf,
   controlPoint,
@@ -134,6 +135,7 @@ describe('the agreed line spec: sizes on screen', () => {
 
   it('has arrowheads at 0.58 with size (5 + w) / sqrt(max(k, 0.35))', () => {
     expect(ARROW_AT).toBe(0.58)
+    expect(ARROW_BACK_AT).toBe(0.42)
     expect(arrowSize(3, 1)).toBe(8)
     expect(arrowSize(3, 0.1)).toBeCloseTo(8 / Math.sqrt(0.35))
   })

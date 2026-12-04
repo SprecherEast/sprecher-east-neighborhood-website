@@ -35,7 +35,14 @@ describe('the hover card', () => {
     expect(container.textContent).toMatch(/\d+ links?/)
     const card = container.firstElementChild as HTMLElement
     expect(card.style.left).toBe('118px')
-    expect(card.style.width).toBe('320px')
+    expect(card.style.maxWidth).toBe('320px')
+    expect(card.className).toContain('w-max')
+    const kind = screen.getByText('table · Site features')
+    expect(kind.className).toContain('uppercase')
+    expect(kind.className).toContain('tracking-[0.7px]')
+    expect(kind.className).toContain('text-muted-foreground')
+    expect(screen.getByText(part.label).className).toContain('text-[13px]')
+    expect(container.querySelector('p.tabular-nums')?.className).toContain('text-[11px]')
     expect(card.className).toContain('map-tooltip-in_150ms')
   })
 
@@ -45,6 +52,7 @@ describe('the hover card', () => {
       <HoverCard model={model} node={part} nodes={[]} x={window.innerWidth - 20} y={50} />,
     )
     const card = container.firstElementChild as HTMLElement
-    expect(card.style.left).toBe(`${window.innerWidth - 38 - 320}px`)
+    expect(card.style.left).toBe('')
+    expect(card.style.right).toBe('38px')
   })
 })

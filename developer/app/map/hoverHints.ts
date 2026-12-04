@@ -56,12 +56,12 @@ export const CARD_MARGIN = 8
 export function cardPlacement(
   { x, y }: { x: number; y: number },
   view: { width: number; height: number },
-): { left: number; top: number; width: number } {
-  const width = Math.min(CARD_MAX_WIDTH, view.width - 2 * CARD_MARGIN)
+): ({ left: number } | { right: number }) & { top: number; maxWidth: number } {
+  const maxWidth = Math.min(CARD_MAX_WIDTH, view.width - 2 * CARD_MARGIN)
   const top = Math.min(y + 14, view.height - 140)
-  const wanted = x + 18 + width > view.width - CARD_MARGIN ? x - 18 - width : x + 18
-  const left = Math.min(Math.max(wanted, CARD_MARGIN), view.width - CARD_MARGIN - width)
-  return { left, top, width }
+  if (x + 18 + maxWidth <= view.width - CARD_MARGIN) return { left: x + 18, top, maxWidth }
+  if (x - 18 - maxWidth >= CARD_MARGIN) return { right: view.width - x + 18, top, maxWidth }
+  return { left: CARD_MARGIN, top, maxWidth }
 }
 
 /** The name of the domain a node belongs to, among the nodes drawn. */

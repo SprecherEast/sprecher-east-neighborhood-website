@@ -56,6 +56,8 @@ export type ViewLink = {
   count: number
   /** A line of the drill-down itself (root to domain, domain to area, area to part) */
   tree?: boolean
+  /** The relationship runs both ways between the two ends: the line is one, with an arrowhead each way */
+  twoWay?: boolean
 }
 
 export type View = { nodes: ViewNode[]; links: ViewLink[] }

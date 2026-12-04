@@ -6,7 +6,7 @@ import { clusterId, moduleId, partId, ROOT_ID, type ViewInput, type ViewLink } f
 /**
  * The relationships between what is drawn: each end is carried up to the nearest node drawn (the part, else its
  * area, else its domain, else the root), and those between the same two nodes on one layer become one line whose
- * `count` adds them up. A line inside one node is dropped; the folder tree between parts is kept only inside an
+ * `count` adds them up; a pair that runs both ways is one line, marked `twoWay`. A line inside one node is dropped; the folder tree between parts is kept only inside an
  * open area, since the drill-down draws the rest of the tree itself.
  */
 export function viewLinks(
@@ -34,9 +34,12 @@ export function viewLinks(
     if (from === null || to === null || from === to) continue
     if (edge.layer === 'structure' && !(from.startsWith('p') && to.startsWith('p'))) continue
     const key = `${from}|${to}|${edge.layer}`
-    const known = merged.get(key)
-    if (known) known.count += edge.count
-    else merged.set(key, { key, source: from, target: to, layer: edge.layer, count: edge.count })
+    // one that runs the other way too is the same line, marked two-way
+    const known = merged.get(key) ?? merged.get(`${to}|${from}|${edge.layer}`)
+    if (known) {
+      known.count += edge.count
+      if (known.key !== key) known.twoWay = true
+    } else merged.set(key, { key, source: from, target: to, layer: edge.layer, count: edge.count })
   }
   return [...merged.values()]
 }

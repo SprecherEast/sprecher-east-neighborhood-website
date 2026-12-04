@@ -127,6 +127,8 @@ export const screenWidth = (w: number, k: number) => w / Math.sqrt(Math.max(k, 0
 
 /** Where along a line its arrowhead sits (a way to follow only). */
 export const ARROW_AT = 0.58
+/** Where the second head sits on a line that runs both ways: it points back toward the start. */
+export const ARROW_BACK_AT = 0.42
 /** The arrowhead's size at zoom `k` for a line of width `w`. */
 export const arrowSize = (w: number, k: number) => (5 + w) / Math.sqrt(Math.max(k, 0.35))
 

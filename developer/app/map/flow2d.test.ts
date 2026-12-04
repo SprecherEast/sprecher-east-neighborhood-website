@@ -124,6 +124,24 @@ describe('drawLine, to the agreed spec', () => {
     expect(Math.hypot(x - px, y - py)).toBeCloseTo(5 + w)
   })
 
+  it('draws a second head at 0.42, pointing back, on a line that runs both ways', () => {
+    const ctx = recorder()
+    drawLine(ctx, link('api', { twoWay: true }), 1, input(), 0)
+    expect(ctx.ops.filter((o) => o.name === 'closePath')).toHaveLength(2)
+    const [x, y] = ctx.ops.filter((o) => o.name === 'moveTo')[2].args as number[]
+    const w = 1.1 + 0.9
+    const u = 0.58
+    const t = 0.42
+    const px = 2 * u * t * 50 + t * t * 100
+    const py = 2 * u * t * 16
+    // one arrow length from the point at 0.42, against the line's direction: back toward the start
+    expect(Math.hypot(x - px, y - py)).toBeCloseTo(5 + w)
+    expect(x).toBeLessThan(px)
+    const one = recorder()
+    drawLine(one, link('api'), 1, input(), 0)
+    expect(one.ops.filter((o) => o.name === 'closePath')).toHaveLength(1)
+  })
+
   it('is calmer (x 0.4) in a crowd or the mind map with nothing in focus, but never a line of the drill-down', () => {
     const calm = recorder()
     drawLine(calm, link('code'), 1, input({ nodeCount: 121 }), 0)

@@ -30,14 +30,18 @@ export function HoverCard({
       role="presentation"
       style={cardPlacement({ x, y }, { width: window.innerWidth, height: window.innerHeight })}
       className={cn(
-        'pointer-events-none fixed z-40 rounded-xl px-3.5 py-2.5 motion-safe:animate-[map-tooltip-in_150ms_ease-out]',
+        'pointer-events-none fixed z-40 w-max rounded-xl px-3.5 py-2.5 motion-safe:animate-[map-tooltip-in_150ms_ease-out]',
         GLASS,
       )}
     >
-      <Text variant="label">{hoverKind(node, domainOf(nodes, node))}</Text>
-      <p className="text-[0.8125rem] font-bold break-words">{node.label}</p>
+      <Text variant="label" className="text-[11px] tracking-[0.7px]">
+        {hoverKind(node, domainOf(nodes, node))}
+      </Text>
+      <p className="text-[13px] font-bold break-words">{node.label}</p>
       {summary ? <p className="mt-1 text-xs text-muted-foreground">{summary}</p> : null}
-      <p className="mt-2 text-xs tabular-nums">{hoverHints(model, node).join(' · ')}</p>
+      <p className="mt-2 text-[11px] text-muted-foreground tabular-nums">
+        {hoverHints(model, node).join(' · ')}
+      </p>
     </div>
   )
 }
