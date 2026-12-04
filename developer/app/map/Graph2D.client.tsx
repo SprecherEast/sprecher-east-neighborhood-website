@@ -14,7 +14,7 @@ import { useStage2D } from './useStage2D'
 import { drawLine, type LineInput } from './flow2d'
 import { Fade } from './fade'
 import { drawGrid, worldOf } from './gridSpec'
-import { degreeOf, drawLabels } from './labels2d'
+import { degreeOf, drawLabels, parentsOf } from './labels2d'
 import { drawRank } from './nodeSpec'
 import { drawNode } from './paint2d'
 import { capWindowPixelRatio } from './pixelRatio'
@@ -75,6 +75,8 @@ export default function Graph2D(props: GraphProps) {
 
   // how many lines touch each node, which ranks its name
   const degree = useMemo(() => degreeOf(data.links), [data.links])
+  // where each node's parent in the drill-down is, for setting a name along its line
+  const parentOf = useMemo(() => parentsOf(data.nodes, data.links), [data.nodes, data.links])
   // what every line needs, made once a frame (`onRenderFramePre`), not once a line
   const lineInput = useRef<{ input: LineInput; now: number } | null>(null)
   if (!capped) return null
@@ -151,6 +153,7 @@ export default function Graph2D(props: GraphProps) {
           dim: (id) => fade.current.strength(id),
           ap,
           degree,
+          parentOf,
         })
       }}
       // every line is drawn to the agreed spec, curved by its own bend (`drawLine`)

@@ -32,10 +32,6 @@ export const labelSizeWorld = (n: Named, k: number) => (labelBasePx(n) * labelZo
 export const labelWeight = (n: Named) =>
   n.level === 'root' || n.level === 'module' ? 700 : n.level === 'cluster' ? 600 : 500
 
-/** The top of a name: just under its node. */
-export const labelTop = (n: Pick<ViewNode, 'y' | 'radius'>, k: number) =>
-  (n.y ?? 0) + n.radius + 5 / k
-
 /** A name longer than `over` characters is cut to `keep` and an ellipsis, unless it is the selected or hovered part's. */
 export const CUT_AT = { over: 38, keep: 36 }
 export const labelText = (label: string, whole: boolean) =>
@@ -86,20 +82,6 @@ export function labelOrder<T extends ViewNode>(nodes: readonly T[], input: Order
         : labelRank(n) - Math.min(0.9, input.degree(n.id) / 40)
   return [...nodes].sort((a, b) => weight(a) - weight(b))
 }
-
-export type Box = { x: number; y: number; w: number; h: number }
-
-/** The box a name takes, in world units: its text and 3 / k of padding wide, 1.2 of its size tall, under its node. */
-export function labelBox(
-  n: Pick<ViewNode, 'x' | 'y' | 'radius'>,
-  { width, size, k }: { width: number; size: number; k: number },
-): Box {
-  const w = width + 3 / k
-  return { x: (n.x ?? 0) - w / 2, y: labelTop(n, k), w, h: size * 1.2 }
-}
-
-export const boxOverlaps = (a: Box, b: Box) =>
-  a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
 
 /** The halo under a name, in the page's background: a round stroke `width / k` wide. */
 export const HALO = { width: 3.5, alpha: 0.9 }

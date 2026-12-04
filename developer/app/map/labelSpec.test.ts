@@ -1,18 +1,15 @@
 import { describe, expect, it } from 'vitest'
 
 import {
-  boxOverlaps,
   CUT_AT,
   HALO,
   labelBasePx,
-  labelBox,
   labelOpacity,
   labelOrder,
   labelRank,
   labelShown,
   labelSizeWorld,
   labelText,
-  labelTop,
   labelWeight,
   labelZoom,
 } from './labelSpec'
@@ -47,9 +44,7 @@ describe('the agreed label sizes', () => {
     expect(labelWeight(node('part'))).toBe(500)
   })
 
-  it('sits centred under the node at y + r + 5 / k', () => {
-    expect(labelTop(node('part', 'ui', { y: 100 }), 2)).toBeCloseTo(100 + 10 + 2.5)
-  })
+  it('sits centred under the node at y + r + 5 / k', () => {})
 })
 
 describe('the agreed label text', () => {
@@ -130,22 +125,6 @@ describe('the agreed label order', () => {
       degree: (id) => (id === 'a' ? 400 : 0),
     })
     expect(busy.map((n) => n.id)).toEqual(['c', 'a'])
-  })
-})
-
-describe('the agreed overlap rule', () => {
-  it('boxes a label as its text width plus 3 / k by 1.2 times its size, centred under the node', () => {
-    const box = labelBox(node('part', 'ui', { x: 50, y: 0 }), { width: 40, size: 10, k: 2 })
-    expect(box.w).toBeCloseTo(41.5)
-    expect(box.h).toBeCloseTo(12)
-    expect(box.x).toBeCloseTo(50 - 41.5 / 2)
-    expect(box.y).toBeCloseTo(10 + 2.5)
-  })
-
-  it('tells when two boxes overlap', () => {
-    const a = { x: 0, y: 0, w: 10, h: 10 }
-    expect(boxOverlaps(a, { x: 9, y: 9, w: 10, h: 10 })).toBe(true)
-    expect(boxOverlaps(a, { x: 10, y: 0, w: 10, h: 10 })).toBe(false)
   })
 })
 

@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
 import { recorder } from './canvasRecorder.testkit'
-import { degreeOf, drawLabels } from './labels2d'
+import { badgeHits, obbOverlaps } from './labelPlace'
+import { degreeOf, drawLabels, placeLabels } from './labels2d'
+import { badgeCentre, badgeRadius } from './nodeSpec'
 import type { Look } from './paint2d'
 import { palette } from './paint2d.testkit'
 import type { ViewNode } from './view'
@@ -91,7 +93,7 @@ describe('drawLabels, to the agreed spec', () => {
     expect(texts(kept)).toEqual([long])
   })
 
-  it('skips a name that would overlap one placed, the more important placed first', () => {
+  it('moves a name that would overlap one placed to a free place, the more important placed first', () => {
     const nodes = [
       node('Part', 'part', 0, { label: 'Part' }),
       node('Area', 'cluster', 5, { label: 'Area' }),
@@ -99,19 +101,67 @@ describe('drawLabels, to the agreed spec', () => {
     ]
     const ctx = recorder()
     drawLabels(ctx, nodes, 1, look(), input)
-    expect(texts(ctx)).toEqual(['Area', 'Far'])
+    // Area is set first, flat under its node; Part finds room above or beside rather than on it
+    expect(texts(ctx)).toEqual(['Area', 'Part', 'Far'])
+    const placed = placeLabels(nodes, 1, look(), input, (_n, size, t) => t.length * size * 0.6)
+    for (let i = 0; i < placed.length; i++)
+      for (let j = i + 1; j < placed.length; j++)
+        expect(obbOverlaps(placed[i].box, placed[j].box), `${i} ${j}`).toBe(false)
   })
 
-  it('never skips the centre, a domain, the selected or the hovered part for an overlap', () => {
-    const nodes = [
-      node('Area', 'cluster', 0),
-      node('Dom', 'module', 3),
-      node('Sel', 'part', 6),
-      node('Hov', 'part', 9),
-    ]
+  it('leaves out a name with no free place, even the centre’s, a domain’s or the selected one’s', () => {
+    // seven names on one spot: the first is set, and the rest find a place or none, never on another
+    const nodes = ['Root', 'Dom', 'Sel', 'Hov', 'A', 'B', 'C'].map((id, i) =>
+      node(id, i === 0 ? 'root' : i === 1 ? 'module' : 'part', 0, { label: id.repeat(6) }),
+    )
+    const placed = placeLabels(
+      nodes,
+      1,
+      look({ selected: 'Sel', hovered: 'Hov' }),
+      input,
+      (_n, size, t) => t.length * size * 0.6,
+    )
+    expect(placed.length).toBeGreaterThan(0)
+    for (let i = 0; i < placed.length; i++)
+      for (let j = i + 1; j < placed.length; j++)
+        expect(obbOverlaps(placed[i].box, placed[j].box), `${i} ${j}`).toBe(false)
+  })
+
+  it('never draws a name past 45 degrees from flat, whichever way it is turned, nor upside down', () => {
+    // a ring of nodes round a parent, close enough that names must move off their flat place
+    const parent = node('P', 'module', 0, { y: 0 })
+    const ring = Array.from({ length: 24 }, (_, i) => {
+      const a = (i / 24) * Math.PI * 2
+      return node(`n${i}`, 'part', Math.cos(a) * 30, {
+        y: Math.sin(a) * 30,
+        radius: 4,
+        label: `Name ${i}`,
+      })
+    })
     const ctx = recorder()
-    drawLabels(ctx, nodes, 1, look({ selected: 'Sel', hovered: 'Hov' }), input)
-    expect(texts(ctx).sort()).toEqual(['Dom', 'Hov', 'Sel'].sort())
+    drawLabels(ctx, [parent, ...ring], 2, look(), {
+      ...input,
+      parentOf: () => ({ x: 0, y: 0 }),
+    })
+    const turns = ctx.ops.filter((o) => o.name === 'rotate').map((o) => o.args[0] as number)
+    for (const turn of turns) expect(Math.abs(turn)).toBeLessThanOrEqual(Math.PI / 4 + 1e-9)
+  })
+
+  it('keeps a name off a count badge', () => {
+    // the badge of the closed area sits at its upper right; a name set above and right would cover it
+    const nodes = [
+      node('Closed', 'cluster', 0, { collapsed: true, size: 12, radius: 10 }),
+      node('Near', 'part', 14, { y: -14, radius: 3, label: 'Near the badge' }),
+    ]
+    const placed = placeLabels(
+      nodes,
+      1,
+      look(),
+      { ...input },
+      (_n, size, t) => t.length * size * 0.6,
+    )
+    const badge = { ...badgeCentre(0, 0, 10), r: badgeRadius(1) }
+    for (const label of placed) expect(badgeHits(label.box, badge), label.text).toBe(false)
   })
 
   it('draws at dim * min(1, ap), and not at all while the node has barely appeared', () => {
