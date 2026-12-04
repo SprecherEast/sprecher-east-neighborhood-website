@@ -16,6 +16,12 @@ const details = () => screen.getByRole('region', { name: 'Details' })
 const section = (name: string) => within(details()).getByRole('region', { name })
 
 describe('the system map page, opened and clicked', () => {
+  it('slides the details in, on a screen wide enough to float them', async () => {
+    show()
+    await userEvent.setup().click(node('Events'))
+    expect(details().className).toContain('map-details-in')
+  })
+
   it('opens with the centre and every domain open: the domains and their areas show at once, the areas closed', () => {
     show()
     const names = drawn()

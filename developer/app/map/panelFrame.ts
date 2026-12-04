@@ -24,10 +24,10 @@ export function clampFrame(
 }
 
 /** Space between a panel and the map's edge, in pixels */
-export const PANEL_GAP = 12
+export const PANEL_GAP = 16
 /** The controls panel's width when it opens, and the details panel's */
-export const CONTROLS_WIDTH = 344
-export const DETAILS_WIDTH = 416
+export const CONTROLS_WIDTH = 330
+export const DETAILS_WIDTH = 400
 /** How far in from the left the controls reach, and from the right the details, with the gap beside each */
 export const CONTROLS_REACH = PANEL_GAP * 2 + CONTROLS_WIDTH
 export const DETAILS_REACH = PANEL_GAP * 2 + DETAILS_WIDTH
@@ -72,3 +72,6 @@ export const FOOTER_ROOM = '2.75rem'
 
 /** From this width the breadcrumb floats along the top between the panels; narrower, it sits in the controls */
 export const BREADCRUMB_FLOATS = 1280
+
+/** The legend bar shows only on a page at least this wide */
+export const LEGEND_MIN_PAGE_WIDTH = 1100

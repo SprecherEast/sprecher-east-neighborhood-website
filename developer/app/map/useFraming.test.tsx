@@ -88,3 +88,23 @@ describe('useFraming on a wide screen', () => {
     expect(result.current.insets.right).toBe(0)
   })
 })
+
+describe('the legend bar', () => {
+  const dock = (rootWidth: number) =>
+    renderHook(() =>
+      useFraming({
+        desktop: true,
+        wide: true,
+        leftOpen: true,
+        detailsOpen: false,
+        selected: null,
+        rootWidth,
+        root: { current: document.createElement('div') },
+      }),
+    ).result.current
+
+  it('docks along the bottom on a page 1100 px wide or more, and is hidden below that', () => {
+    expect(dock(1100).docked).toBe(true)
+    expect(dock(1099).docked).toBe(false)
+  })
+})

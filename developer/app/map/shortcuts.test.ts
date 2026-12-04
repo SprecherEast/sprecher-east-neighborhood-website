@@ -19,6 +19,7 @@ describe('actionFor', () => {
     expect(press('d')).toBe('dimension')
     expect(press('t')).toBe('trace')
     expect(press('u')).toBe('unpin')
+    expect(press('h')).toBe('panel')
     expect(press('+')).toBe('zoom-in')
     expect(press('-')).toBe('zoom-out')
     expect(press('Escape')).toBe('escape')

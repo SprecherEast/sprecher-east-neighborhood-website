@@ -23,7 +23,7 @@ import type { View } from './view'
 import { endId } from './view'
 
 /** How far in from the drawing's right edge the overview reaches, with its padding and gap (for the legend). */
-export const MINIMAP_REACH = MINIMAP.size.w + 12 + 12 + 12
+export const MINIMAP_REACH = MINIMAP.size.w + 16 + 16 + 12
 
 /**
  * The overview at the bottom right (smaller on a phone): the lines of the drill-down faintly, every node a dot in its
@@ -130,11 +130,8 @@ export function Minimap({
   }
 
   return (
-    <div
-      data-map-overlay
-      className={cn('absolute right-3 bottom-11 z-20 rounded-xl p-1.5', GLASS_SURFACE)}
-    >
-      <p className="px-1 pb-1 text-[0.6875rem] font-semibold tracking-wider text-muted-foreground uppercase">
+    <div data-map-overlay className={cn('absolute right-4 bottom-4 z-20 p-1.5', GLASS_SURFACE)}>
+      <p className="px-1 pb-1 text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
         Overview
       </p>
       <canvas

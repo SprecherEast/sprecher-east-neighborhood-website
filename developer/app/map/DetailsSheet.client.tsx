@@ -94,7 +94,7 @@ export function DetailsSheet({ m, legend }: { m: MapState; legend: boolean }) {
       startReduced={m.desktop && !m.wide}
       onClose={() => m.setDetailsOpen(false)}
       reserveBottom="2.75rem"
-      className={m.desktop ? undefined : 'bottom-10 max-h-[46%]'}
+      className={m.desktop ? 'map-details-in' : 'bottom-10 max-h-[46%]'}
     >
       <div ref={top} className="flex flex-col gap-5 px-4 pt-3 pb-4">
         <header className="flex flex-col gap-2.5">

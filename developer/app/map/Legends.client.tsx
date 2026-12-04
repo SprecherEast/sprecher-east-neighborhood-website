@@ -106,7 +106,7 @@ export function Legends({ model, styles, vocabulary, layout }: LegendsProps) {
   if (layout === 'compact')
     return (
       <div role="group" aria-label="Legend">
-        <ul className="flex flex-wrap items-center gap-x-4 gap-y-1 whitespace-nowrap">
+        <ul className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[11.5px] whitespace-nowrap">
           <GlyphItems />
           <KindItems {...chips} counts={false} only={OWN_COLOUR} />
         </ul>

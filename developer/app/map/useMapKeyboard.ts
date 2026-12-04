@@ -61,6 +61,7 @@ export function useMapKeyboard(m: MapState) {
         'zoom-out': () => m.view.current?.zoomBy(1 / 1.3),
         escape: m.clearAll,
         help: () => m.setHelpOpen(true),
+        panel: () => m.setLeftOpen((open) => !open),
       }
       run[action]()
     }
