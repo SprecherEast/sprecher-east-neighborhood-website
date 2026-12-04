@@ -622,22 +622,29 @@ describe('preview-sweep-plan.sh (#1676)', () => {
   // Thursday 2026-12-03 09:00 UTC; the weekly full check is on Sunday
   const NOW = Date.parse('2026-12-03T09:00:00Z') / 1000
   const hoursAgo = (h) => new Date((NOW - h * 3600) * 1000).toISOString().replace('.000', '')
-  /** `gh` that answers the last successful sweep and the two searches, and logs what it was asked. */
+  /**
+   * `gh` that answers the last successful sweep and the two searches as GitHub would, applies the script's own
+   * `--jq` to that answer, and logs what it was asked.
+   */
   const writeGh = () =>
     fs.writeFileSync(
       p('bin/gh'),
       `#!/usr/bin/env bash
 echo "gh $*" >> "$STUB_LOG"
+filter=.
+for ((i = 1; i < $#; i++)); do [ "\${!i}" != --jq ] || { j=$((i + 1)); filter="\${!j}"; }; done
+answer() { printf '%s' "$1" | jq -r "$filter"; }
+search() { # <count>
+  [ -z "\${STUB_SEARCH_FAIL-}" ] || exit 1
+  answer "{\\"total_count\\": $1, \\"incomplete_results\\": \${STUB_INCOMPLETE:-false}}"
+}
 case "$*" in
   *actions/workflows/preview-sweep.yml/runs*)
     [ -z "\${STUB_RUNS_FAIL-}" ] || exit 1
-    printf '%s' "$STUB_LAST_SUCCESS" ;;
-  *is:closed*)
-    [ -z "\${STUB_SEARCH_FAIL-}" ] || exit 1
-    printf '%s' "\${STUB_CLOSED:-0}" ;;
-  *is:open*)
-    [ -z "\${STUB_SEARCH_FAIL-}" ] || exit 1
-    printf '%s' "\${STUB_OPEN_OLD:-0}" ;;
+    if [ -n "$STUB_LAST_SUCCESS" ]; then answer "{\\"workflow_runs\\": [{\\"run_started_at\\": \\"$STUB_LAST_SUCCESS\\"}]}"
+    else answer '{"workflow_runs": []}'; fi ;;
+  *is:closed*) search "\${STUB_CLOSED:-0}" ;;
+  *is:open*) search "\${STUB_OPEN_OLD:-0}" ;;
   *) exit 1 ;;
 esac
 `,
@@ -681,6 +688,8 @@ esac
       'repo:Org/site is:pr is:open label:preview created:<=2026-11-26T09:00:00+00:00',
     )
     expect(r.asked.every((l) => l.startsWith('gh '))).toBe(true)
+    // the last successful sweep is main's: a run on another branch uses that branch's copy of the workflow
+    expect(r.asked.find((l) => l.includes('/runs'))).toContain('runs?branch=main&status=success')
   })
 
   it.each([
@@ -701,7 +710,9 @@ esac
     ['an open preview pull request is older than', { STUB_OPEN_OLD: '2' }],
     ['GitHub could not be read', { STUB_RUNS_FAIL: '1' }],
     ['GitHub could not be read', { STUB_SEARCH_FAIL: '1' }],
-    ['GitHub could not be read', { STUB_CLOSED: 'many' }],
+    ['GitHub could not be read', { STUB_CLOSED: '"many"' }],
+    // a search that ran out of time answers with a partial count, here zero
+    ['GitHub could not be read', { STUB_INCOMPLETE: 'true' }],
   ])('looks when %s', (reason, env) => {
     const r = plan(env)
     expect(r.code, r.out).toBe(0)

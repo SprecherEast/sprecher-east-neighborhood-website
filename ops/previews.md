@@ -368,11 +368,13 @@ the snapshot (2026-11-11, recorded on #1077).
   night's run failed on a 30-second connection timeout while the server was healthy). Removal on close does the
   work, so most nights nothing can be left: a first step (`.github/scripts/preview-sweep-plan.sh`) asks GitHub,
   with the job's read token and never the key, and the job connects only when the run was started by hand, when
-  the last successful sweep is missing or more than 36 hours old, on the weekly full check (no successful sweep
+  the last successful sweep on `main` is missing or more than 36 hours old (a run by hand on another branch uses
+  that branch's copy of the workflow, so it doesn't count), on the weekly full check (no successful sweep
   since 00:00 UTC Sunday, so a missed or failed Sunday is made up the next night), when a pull request carrying
   `preview` closed since three hours before that sweep started (the margin covers the search index's delay and the
   late deploy above that can put a closed one live again), or when an open one is older than `PREVIEW_IDLE_DAYS`
-  (a preview can't be idle longer than its pull request is old). A GitHub answer it can't read means it connects.
+  (a preview can't be idle longer than its pull request is old). A GitHub answer it can't read means it connects,
+  and so does a search that ran out of time (`incomplete_results`), whose count can be a partial zero.
   Otherwise the job ends green and the summary says why. The weekly check catches what GitHub can't show: the
   `preview` label taken off an open pull request, or a stray left by hand. For this the job's token also reads
   the repository's workflow runs (`actions: read`). When it connects, the first read of the list is tried three

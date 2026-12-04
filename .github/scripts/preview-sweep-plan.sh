@@ -47,16 +47,19 @@ decide() { # <true|false> <why, plain text>
   exit 0
 }
 iso() { date -u -d "@$1" +%Y-%m-%dT%H:%M:%S+00:00; } # the search's own date form
-# How many pull requests match a search; fails unless GitHub answers with a number.
+# How many pull requests match a search; fails unless GitHub answers with a complete count. A search that ran out
+# of time answers with `incomplete_results` and a partial count, even zero, so that answer counts as unreadable.
 count() { # <search qualifiers>
   local n
-  n=$(gh api -X GET search/issues -f q="repo:$GITHUB_REPOSITORY is:pr $1" -f per_page=1 --jq .total_count) &&
+  n=$(gh api -X GET search/issues -f q="repo:$GITHUB_REPOSITORY is:pr $1" -f per_page=1 \
+    --jq 'if .incomplete_results then "incomplete" else .total_count end') &&
     [[ "$n" =~ ^[0-9]+$ ]] && printf '%s' "$n"
 }
 
 [ "${GITHUB_EVENT_NAME:-}" != workflow_dispatch ] || decide true "started by hand"
 
-last=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/preview-sweep.yml/runs?status=success&per_page=1" \
+# main's runs only: a run by hand on another branch uses that branch's copy of the workflow
+last=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/preview-sweep.yml/runs?branch=main&status=success&per_page=1" \
   --jq '.workflow_runs[0].run_started_at // empty') || decide true "GitHub could not be read"
 [ -n "$last" ] || decide true "no earlier successful sweep"
 last_epoch=$(date -u -d "$last" +%s 2>/dev/null) || decide true "GitHub could not be read"
