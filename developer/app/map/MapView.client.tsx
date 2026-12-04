@@ -271,10 +271,16 @@ export function MapView(props: MapViewProps) {
           )
         ) : null}
         {look && props.dimension === '2d' ? (
-          <Minimap graph={graph} view={data} look={look} subscribe={subscribe} />
+          <Minimap graph={graph} view={data} look={look} subscribe={subscribe} width={size.width} />
         ) : null}
         {hover && hover.node.id !== props.selectedId ? (
-          <HoverCard model={props.model} node={hover.node} x={hover.x} y={hover.y} />
+          <HoverCard
+            model={props.model}
+            node={hover.node}
+            nodes={data.nodes}
+            x={hover.x}
+            y={hover.y}
+          />
         ) : null}
       </div>
       {pinToast.toast}

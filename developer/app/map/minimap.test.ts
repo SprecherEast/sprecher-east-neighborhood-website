@@ -1,6 +1,42 @@
 import { describe, expect, it } from 'vitest'
 
-import { miniFrame, miniToGraph, viewRect, type MiniFrame } from './minimap'
+import {
+  dotRadius,
+  MINIMAP,
+  miniFrame,
+  miniToGraph,
+  minimapSize,
+  viewRect,
+  type MiniFrame,
+} from './minimap'
+
+describe('the agreed overview', () => {
+  it('is 220 x 150, and 150 x 100 on a phone', () => {
+    expect(minimapSize(false)).toEqual({ w: 220, h: 150 })
+    expect(minimapSize(true)).toEqual({ w: 150, h: 100 })
+  })
+
+  it('draws tree lines at alpha 0.25, 1 wide, and dots at 0.9 of their node’s strength', () => {
+    expect(MINIMAP.treeAlpha).toBe(0.25)
+    expect(MINIMAP.treeWidth).toBe(1)
+    expect(MINIMAP.dotAlpha).toBe(0.9)
+  })
+
+  it('has dots of radius max(1.2, r * scale * 1.2)', () => {
+    expect(dotRadius(1, 0.1)).toBe(1.2)
+    expect(dotRadius(30, 0.5)).toBeCloseTo(18)
+  })
+
+  it('draws the part on screen with a fill of 0.08 of the accent and a 1.2 wide stroke at 0.75', () => {
+    expect(MINIMAP.viewFill).toBe(0.08)
+    expect(MINIMAP.viewStroke).toEqual({ alpha: 0.75, width: 1.2 })
+  })
+
+  it('redraws every other frame', () => {
+    expect(MINIMAP.everyMs).toBeGreaterThanOrEqual(32)
+    expect(MINIMAP.everyMs).toBeLessThanOrEqual(34)
+  })
+})
 
 describe('miniFrame', () => {
   it('puts a map of one node, the root alone, in the middle of the overview', () => {
@@ -9,20 +45,20 @@ describe('miniFrame', () => {
     expect(f.oy).toBeCloseTo(64)
   })
 
-  it('fits every node inside the minimap, centred', () => {
+  it('keeps 80 graph units round the map, scaled to fit, centred', () => {
     const f = miniFrame(
       [
         { x: -100, y: 0 },
         { x: 100, y: 50 },
       ],
-      220,
-      120,
-      10,
-    )
-    expect(f).not.toBeNull()
-    const frame = f as NonNullable<typeof f>
-    expect(frame.scale).toBeCloseTo(1)
-    expect(-100 * frame.scale + frame.ox + (100 * frame.scale + frame.ox)).toBeCloseTo(220)
+      360,
+      210,
+    ) as MiniFrame
+    // 200 + 2 * 80 wide, 50 + 2 * 80 tall: the width decides
+    expect(f.scale).toBeCloseTo(1)
+    expect(-100 * f.scale + f.ox).toBeCloseTo(80)
+    expect(100 * f.scale + f.ox).toBeCloseTo(280)
+    expect(f.nodes.y0 + (210 - f.nodes.y1)).toBeCloseTo(210 - 50)
   })
 
   it('keeps one frame while the view moves, so a drag of several steps lands where the pointer is', () => {
@@ -30,13 +66,11 @@ describe('miniFrame', () => {
       { x: 0, y: 0 },
       { x: 400, y: 200 },
     ]
-    const frame = miniFrame(nodes, 200, 120, 8) as NonNullable<ReturnType<typeof miniFrame>>
-    // the pointer moves by ten pixels five times: each step moves the view by the same graph distance
+    const frame = miniFrame(nodes, 200, 120) as MiniFrame
     const centres = [0, 1, 2, 3, 4, 5].map((i) => miniToGraph(frame, 50 + i * 10, 60))
     const steps = centres.slice(1).map((c, i) => c.x - centres[i].x)
     for (const step of steps) expect(step).toBeCloseTo(steps[0])
-    // and the frame does not depend on where the view is
-    expect(miniFrame(nodes, 200, 120, 8)).toEqual(frame)
+    expect(miniFrame(nodes, 200, 120)).toEqual(frame)
   })
 
   it('turns a click on the minimap back into a point of the graph', () => {
@@ -47,9 +81,10 @@ describe('miniFrame', () => {
       ],
       120,
       120,
-      10,
     )
-    expect(f && miniToGraph(f, 60, 60)).toEqual({ x: 50, y: 50 })
+    const p = miniToGraph(f as MiniFrame, 60, 60)
+    expect(p.x).toBeCloseTo(50)
+    expect(p.y).toBeCloseTo(50)
   })
 
   it('draws nothing before the nodes have places', () => {
@@ -67,22 +102,24 @@ describe('viewRect', () => {
     128,
   ) as MiniFrame
 
-  it('draws no rectangle while every node is on screen, so it never shows as two stray lines', () => {
-    expect(viewRect(frame, { x: -400, y: -100, w: 900, h: 300 }, 200, 128)).toBeNull()
+  it('draws the part on screen, kept inside the overview, even when it holds the whole map', () => {
+    const r = viewRect(frame, { x: -400, y: -100, w: 900, h: 300 }, 200, 128)
+    expect(r).toEqual({ x: 0, y: 0, w: 200, h: 128 })
   })
 
-  it('draws the part on screen, kept inside the overview', () => {
+  it('keeps a part that runs off one side inside the overview', () => {
     const r = viewRect(frame, { x: 50, y: -100, w: 900, h: 300 }, 200, 128)
-    expect(r).not.toBeNull()
-    const { x, y, w, h } = r as { x: number; y: number; w: number; h: number }
+    const { x, w } = r as { x: number; w: number }
     expect(x).toBeGreaterThan(8)
-    expect(x + w).toBeLessThanOrEqual(200)
-    expect(y).toBeGreaterThanOrEqual(0)
-    expect(y + h).toBeLessThanOrEqual(128)
+    expect(x + w).toBe(200)
   })
 
   it('draws a small view as it is', () => {
     const r = viewRect(frame, { x: 10, y: 10, w: 20, h: 10 }, 200, 128)
     expect(r?.w).toBeCloseTo(20 * frame.scale)
+  })
+
+  it('draws nothing for a view off the map altogether', () => {
+    expect(viewRect(frame, { x: 9000, y: 0, w: 10, h: 10 }, 200, 128)).toBeNull()
   })
 })

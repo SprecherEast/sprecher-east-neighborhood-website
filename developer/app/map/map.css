@@ -40,23 +40,16 @@
 
 /*
  * The canvas behind the graph: the glow at the middle of the drawing (`--glow-x`, `--glow-y`: between the
- * panels and the sheets), falling to the map surface at the edges, with a
- * faint grid of dots so a pan or a zoom has something to move against.
+ * panels and the sheets), falling to the map surface at the edges. The grid of dots a pan or a zoom moves
+ * against is drawn on the graph's own canvas (`gridSpec.ts`), in graph units.
  */
 .map-backdrop {
-  background:
-    radial-gradient(
-        circle,
-        color-mix(in oklab, var(--map-accent-strong) 18%, transparent) 1px,
-        transparent 1.2px
-      )
-      0 0 / 28px 28px,
-    radial-gradient(
-      ellipse 70% 75% at var(--glow-x, 50%) var(--glow-y, 50%),
-      var(--map-glow),
-      color-mix(in oklab, var(--map-glow) 45%, var(--map-surface)) 50%,
-      var(--map-surface) 100%
-    );
+  background: radial-gradient(
+    ellipse 70% 75% at var(--glow-x, 50%) var(--glow-y, 50%),
+    var(--map-glow),
+    color-mix(in oklab, var(--map-glow) 45%, var(--map-surface)) 50%,
+    var(--map-surface) 100%
+  );
 }
 
 /* The graph fades out at its sides (the mask reads only the alpha), so a glow near a panel ends softly instead of at
