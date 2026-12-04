@@ -85,4 +85,20 @@ describe('the system map page, opened and clicked', () => {
     await user.click(drawn().getByRole('button', { name: 'Empty space', hidden: true }))
     expect(node('Events').closest('li')?.getAttribute('data-lit')).toBe('false')
   })
+
+  it('opens a closed group from a link in the details, and never closes an open one', async () => {
+    // the clicks are a second apart, so none is taken for a double-click
+    let clock = 0
+    vi.spyOn(Date, 'now').mockImplementation(() => (clock += 1000))
+    show()
+    const user = userEvent.setup()
+    await user.click(node('Site features'))
+    const link = () => within(details()).getAllByRole('button', { name: /Events/ })[0]
+    await user.click(link())
+    expect(node('/events')).toBeTruthy()
+    // the same link again, from the details: it only selects
+    await user.click(node('Site features'))
+    await user.click(link())
+    expect(node('/events')).toBeTruthy()
+  })
 })

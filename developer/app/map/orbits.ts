@@ -19,21 +19,69 @@ type Target = { x: number; y: number; pull: number }
 /** The least share of an area's weight, against the mean of its domain's, so a lone leaf still has an arc to stand in. */
 const LEAST_AREA_WEIGHT = 0.3
 
+/** How far a domain's areas reach round it: it grows with how many it holds. */
+export const clusterReach = (areas: number) => 90 + 46 * Math.sqrt(Math.max(1, areas))
+
+/** Room kept between the groups of two neighbouring domains, in graph units. */
+const GROUP_AIR = 90
+
 /**
- * Where each node is drawn toward: the root at the middle; the domains evenly around it, a balanced star; every
- * area on the next ring, centred on its domain's angle, each in an arc as wide as it and its badge need; in the mind
- * map every part on the outer ring inside its area's arc. In the organic layout parts are left to the other forces.
- * In the mind map each domain's share of the circle, and each area's of its domain's, is in proportion to the leaf
- * parts it holds (`domainShares`), so a busy branch gets more room and no two branches cross.
+ * The organic layout's places: the root at the middle, the domains evenly round it on an anchor circle far enough
+ * out that the groups of areas round neighbouring domains have air between them and the root's name and a domain's
+ * never touch, and for each domain's areas only a soft bias point on the outer side of it. The areas are settled
+ * by the forces (their lines to the domain, collision by size) round that point.
  */
-export function orbitTargets(nodes: readonly ViewNode[], layout: Layout): Map<string, Target> {
+function organicTargets(
+  domains: readonly ViewNode[],
+  areasOf: (d: ViewNode) => ViewNode[],
+  out: Map<string, Target>,
+  tall: number,
+) {
+  const n = domains.length
+  const reach = domains.map((d) => clusterReach(areasOf(d).length))
+  // the anchor circle: out of the way of the root, and wide enough that neighbouring groups do not meet
+  let radius = Math.max(RINGS.module, ...reach.map((r) => r + RINGS.module))
+  if (n > 1)
+    reach.forEach((r, i) => {
+      const next = reach[(i + 1) % n]
+      radius = Math.max(radius, (r + next + GROUP_AIR) / (2 * Math.sin(Math.PI / n)))
+    })
+  domains.forEach((domain, i) => {
+    const angle = -Math.PI / 2 + (i * 2 * Math.PI) / n
+    // a tall screen stretches the anchor circle up and down, so the map fills it
+    const at = (r: number) => ({ x: Math.cos(angle) * r, y: Math.sin(angle) * r * tall })
+    out.set(domain.id, { ...at(radius), pull: 0.3 })
+    // the areas gather on the outer side of their domain
+    for (const area of areasOf(domain))
+      out.set(area.id, { ...at(radius + reach[i] * 0.55), pull: AREA_PULL })
+  })
+}
+
+/** How hard an area is drawn to the bias point on its domain's outer side, as the layout cools. */
+const AREA_PULL = 0.06
+
+/**
+ * Where each node is drawn toward: the root at the middle; the domains evenly around it; in the organic layout the
+ * areas are left to the forces round their domain (`organicTargets`); in the mind map every area on its ring, in an
+ * arc as wide as its share of its domain's, and every part on the outer ring inside its area's arc. Each domain's
+ * share of the circle, and each area's of its domain's, is in proportion to the leaf parts it holds
+ * (`domainShares`), so a busy branch gets more room and no two branches cross.
+ */
+export function orbitTargets(
+  nodes: readonly ViewNode[],
+  layout: Layout,
+  { tall = 1 }: { tall?: number } = {},
+): Map<string, Target> {
   const out = new Map<string, Target>()
-  const mind = layout === 'mind'
   const domains = nodes.filter((n) => n.level === 'module')
   const at = (angle: number, r: number) => ({ x: Math.cos(angle) * r, y: Math.sin(angle) * r })
   for (const n of nodes) if (n.level === 'root') out.set(n.id, { x: 0, y: 0, pull: 0.3 })
   const areasOf = (d: ViewNode) =>
     nodes.filter((n) => n.level === 'cluster' && n.module === d.module)
+  if (layout === 'organic') {
+    organicTargets(domains, areasOf, out, tall)
+    return out
+  }
   const partsOf = new Map<string, ViewNode[]>()
   for (const n of nodes)
     if (n.level === 'part') partsOf.set(n.cluster, [...(partsOf.get(n.cluster) ?? []), n])
@@ -53,59 +101,38 @@ export function orbitTargets(nodes: readonly ViewNode[], layout: Layout): Map<st
   }
   const areaLists = domains.map(areasOf)
   const shares = domainShares(
-    areaLists.map((areas) => (mind ? areas.reduce((sum, a) => sum + leaves(a), 0) : areas.length)),
+    areaLists.map((areas) => areas.reduce((sum, a) => sum + leaves(a), 0)),
     layout,
   )
   const partCount = nodes.filter((n) => n.level === 'part').length
   const FILL = 0.85
-  // an area's arc, in radians of its domain's share
+  // an area's arc, in radians
   const arcs = areaLists.map((areas, i) => {
     const w = weights(areas)
     const total = w.reduce((sum, x) => sum + x, 0)
-    return mind
-      ? w.map((x) => (x / total) * shares[i].width * FILL)
-      : // organic: as wide as its room, spread over the share by the ring's radius below
-        areas.map((a) => room(a))
+    return w.map((x) => (x / total) * shares[i].width * FILL)
   })
-  // the fullest domain's areas must fit side by side in its share of the circle
-  const needed = mind
-    ? Math.max(
-        0,
-        ...areaLists.flatMap((areas, i) =>
-          areas.map((a, k) => room(a) / Math.max(1e-3, arcs[i][k])),
-        ),
-      )
-    : Math.max(
-        0,
-        ...areaLists.map(
-          (areas, i) => areas.reduce((sum, a) => sum + room(a), 0) / (shares[i].width * FILL),
-        ),
-      )
-  const ring: { module: number; cluster: number; part: number } = {
-    module: RINGS.module,
-    cluster: Math.max(RINGS.cluster, needed),
-    part: Math.max(RINGS.part, (partCount * 46) / (2 * Math.PI)),
+  // the fullest area must fit its arc
+  const needed = Math.max(
+    0,
+    ...areaLists.flatMap((areas, i) => areas.map((a, k) => room(a) / Math.max(1e-3, arcs[i][k]))),
+  )
+  const cluster = Math.max(RINGS.cluster, needed)
+  const ring = {
+    module: Math.max(RINGS.module, cluster * 0.45),
+    cluster,
+    part: Math.max(RINGS.part, (partCount * 46) / (2 * Math.PI), cluster + 220),
   }
-  ring.module = mind ? Math.max(RINGS.module, ring.cluster * 0.45) : RINGS.module
-  ring.part = Math.max(ring.part, ring.cluster + 220)
   domains.forEach((domain, i) => {
     const angle = shares[i].angle
     out.set(domain.id, { ...at(angle, ring.module), pull: 0.3 })
-    const areas = areaLists[i]
     const total = arcs[i].reduce((sum, x) => sum + x, 0)
-    // organic: the areas' arcs (their room) are spread over the share; the mind map's are already in radians
-    const spread = mind
-      ? 1
-      : Math.max(1, (shares[i].width * FILL * ring.cluster) / Math.max(1, total))
-    const arcOf = (k: number) => (mind ? arcs[i][k] : (arcs[i][k] * spread) / ring.cluster)
-    const span = mind ? total : (total * spread) / ring.cluster
-    let from = angle - span / 2
-    areas.forEach((area, k) => {
-      const arc = arcOf(k)
+    let from = angle - total / 2
+    areaLists[i].forEach((area, k) => {
+      const arc = arcs[i][k]
       const a = from + arc / 2
       from += arc
       out.set(area.id, { ...at(a, ring.cluster), pull: 0.3 })
-      if (!mind) return
       const parts = partsOf.get(area.cluster) ?? []
       parts.forEach((part, j) => {
         const p = a - arc / 2 + (arc * (j + 0.5)) / parts.length
@@ -154,7 +181,10 @@ const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 
  * root, the domains and the areas held firmly (and in the mind map the parts too), the rest pulled as the layout
  * cools. The pulls stay at 0.3 or under: a stronger spring overshoots and the layout ends off its places.
  */
-export function orbitForce(layout: Layout, { glide = 0 }: { glide?: number } = {}) {
+export function orbitForce(
+  layout: Layout,
+  { glide = 0, tall = 1 }: { glide?: number; tall?: number } = {},
+) {
   let nodes: Moving[] = []
   let targets = new Map<string, Target>()
   // a switch of layout carries the nodes from where they are to their places over `glide` steps
@@ -199,22 +229,25 @@ export function orbitForce(layout: Layout, { glide = 0 }: { glide?: number } = {
       }
       // a pinned node (fx set; the library writes null when it is not) stays where it is
       if (!t || node.x === undefined || (node.fx !== undefined && node.fx !== null)) continue
-      // the mind map holds every node on its ring; the organic layout holds the root, the domains and the areas on
-      // their places, and lets the parts settle by the other forces
-      if (layout === 'mind' || node.level !== 'part') {
+      // the mind map holds every node on its ring; the organic layout holds the root and the domains on their anchors,
+      // and lets the areas and the parts settle by the other forces round them
+      if (layout === 'mind' || (node.level !== 'part' && node.level !== 'cluster')) {
         // held firmly on its place: most of its other motion is damped away
         node.vx = (node.vx ?? 0) * 0.2 + (t.x - node.x) * t.pull
         node.vy = (node.vy ?? 0) * 0.2 + (t.y - (node.y ?? 0)) * t.pull
         continue
       }
-      node.vx = (node.vx ?? 0) + (t.x - node.x) * t.pull * alpha
-      node.vy = (node.vy ?? 0) + (t.y - (node.y ?? 0)) * t.pull * alpha
+      // an organic area is drawn to its bias point at a steady strength, so the cross-links cannot carry its group
+      // off its domain's outer side; a part is drawn as the layout cools
+      const strength = node.level === 'cluster' ? t.pull : t.pull * alpha
+      node.vx = (node.vx ?? 0) + (t.x - node.x) * strength
+      node.vy = (node.vy ?? 0) + (t.y - (node.y ?? 0)) * strength
     }
   }
   force.initialize = (all: Moving[]) => {
     nodes = all
     byId = new Map(all.map((n) => [n.id, n]))
-    targets = orbitTargets(all, layout)
+    targets = orbitTargets(all, layout, { tall })
     step = 0
     from = new Map(
       glide > 0

@@ -10,6 +10,8 @@ type Actions = {
   setSelected: (part: number) => void
   setPicked: (id: string | null) => void
   setDetailsOpen: (open: boolean) => void
+  /** Whether a domain or an area is open now */
+  isOpen: (node: Pickable) => boolean
 }
 
 /** What a click and a double-click on a node do: which of them opens or closes a group, and what shows its details. */
@@ -19,6 +21,7 @@ export function useNodePicks({
   setSelected,
   setPicked,
   setDetailsOpen,
+  isOpen,
 }: Actions) {
   // the group a click has just opened: the second click of a double-click on it must not close it again
   const justOpened = useRef<string | null>(null)
@@ -64,5 +67,16 @@ export function useNodePicks({
     [select, toggleNode, show],
   )
 
-  return { pickNode, openNode }
+  /** A link to a group in a panel: opens it when it is closed, and otherwise only shows its details; never closes. */
+  const revealNode = useCallback(
+    (node: Pickable) => {
+      justOpened.current = null
+      if (node.part >= 0) return select(node.part)
+      if (node.level !== 'root' && !isOpen(node)) toggleNode(node)
+      show(node)
+    },
+    [select, toggleNode, show, isOpen],
+  )
+
+  return { pickNode, openNode, revealNode }
 }

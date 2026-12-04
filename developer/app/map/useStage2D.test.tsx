@@ -31,3 +31,24 @@ describe('useStage2D flyIn', () => {
     raf.mockRestore()
   })
 })
+
+describe('useStage2D settling', () => {
+  const ref = { current: undefined }
+  const placed = { id: 'a', level: 'root', x: 1, y: 2 } as never
+
+  it('is not ready, and draws nothing, until the layout has settled', () => {
+    const { result } = renderHook(() => useStage2D(ref, () => [placed], false, 0.06))
+    result.current.frame([placed], 0)
+    expect(result.current.settled()).toBe(false)
+    expect(result.current.opened()).toBe(false)
+  })
+
+  it('is ready once the layout has settled and there are places to draw, with or without motion', () => {
+    for (const motion of [true, false]) {
+      const { result } = renderHook(() => useStage2D(ref, () => [placed], motion, 0.06))
+      result.current.markSettled()
+      expect(result.current.settled()).toBe(true)
+      expect(result.current.opened()).toBe(true)
+    }
+  })
+})

@@ -24,7 +24,7 @@ export function graph() {
   const links: ViewLink[] = []
   const sizes: Record<string, number> = { site: 10, platform: 13, work: 1, tools: 2 }
   for (const [d, count] of Object.entries(sizes)) {
-    nodes.push(n(`m:${d}`, 'module', d, '', 13))
+    nodes.push({ ...n(`m:${d}`, 'module', d, '', 13), size: count })
     links.push({
       key: `root|m:${d}`,
       source: 'root',

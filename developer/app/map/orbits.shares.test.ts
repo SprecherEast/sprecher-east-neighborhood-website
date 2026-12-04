@@ -164,8 +164,12 @@ describe('orbitForce with a pinned hub', () => {
           x.x = x.fx
           x.y = x.fy ?? 0
         } else {
-          x.x = (x.x ?? 0) + (x.vx ?? 0)
-          x.y = (x.y ?? 0) + ((x as { vy?: number }).vy ?? 0)
+          const v = x as { vx?: number; vy?: number }
+          x.x = (x.x ?? 0) + (v.vx ?? 0)
+          x.y = (x.y ?? 0) + (v.vy ?? 0)
+          // the library's velocity decay
+          v.vx = (v.vx ?? 0) * 0.3
+          v.vy = (v.vy ?? 0) * 0.3
         }
       }
     }
@@ -211,3 +215,13 @@ describe('orbitForce with a pinned hub', () => {
 
 const target0 = (list: ViewNode[], id: string, layout: 'organic' | 'mind' = 'organic') =>
   orbitTargets(list, layout).get(id) as { x: number; y: number }
+
+describe('organic anchors on a tall screen', () => {
+  it('stand further apart up and down than across, keeping their even order', () => {
+    const wide = orbitTargets(uneven(), 'organic')
+    const tall = orbitTargets(uneven(), 'organic', { tall: 1.5 })
+    const [w, t] = [at(wide, 'm:a'), at(tall, 'm:a')]
+    expect(Math.abs(t.y)).toBeGreaterThan(Math.abs(w.y) * 1.4)
+    expect(t.x).toBeCloseTo(w.x)
+  })
+})

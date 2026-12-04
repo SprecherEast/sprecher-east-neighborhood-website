@@ -154,6 +154,8 @@ export default function Graph2D(props: GraphProps) {
       nodeLabel={() => ''}
       nodeVal={(node) => node.radius}
       nodeCanvasObject={(node, ctx, k) => {
+        // nothing is drawn until the layout has settled, so no part shows stacked or on its way
+        if (!stage.settled()) return
         const now = performance.now()
         drawNode(ctx, node, k, look, {
           now,
@@ -164,6 +166,7 @@ export default function Graph2D(props: GraphProps) {
       }}
       // a line shows once both its ends have begun to grow
       linkVisibility={(link) => {
+        if (!stage.settled()) return false
         const now = performance.now()
         const [a, b] = [link.source, link.target]
         return (
@@ -183,6 +186,7 @@ export default function Graph2D(props: GraphProps) {
       onRenderFramePre={(ctx) => {
         // the first frame with places to draw: the layout was settled before it, and the opening can fly in
         stage.frame(data.nodes, performance.now())
+        if (!stage.settled()) return
         fade.current.step(
           performance.now(),
           data.nodes.map((n) => n.id),
@@ -192,6 +196,7 @@ export default function Graph2D(props: GraphProps) {
         drawGrounds(ctx, data.nodes, look)
       }}
       onRenderFramePost={(ctx, k) => {
+        if (!stage.settled()) return
         // a name appears once its part has grown
         const now = performance.now()
         const named = entrance.growing(now)
@@ -230,6 +235,7 @@ export default function Graph2D(props: GraphProps) {
       minZoom={MIN_ZOOM}
       maxZoom={8}
       onEngineStop={() => {
+        stage.markSettled()
         latest.current.onSettled()
         latest.current.onViewChange?.()
       }}

@@ -12,9 +12,14 @@ describe('orbitTargets', () => {
       (a, i) => (((angles[(i + 1) % 3] - a) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI),
     )
     for (const gap of gaps) expect(gap).toBeCloseTo((2 * Math.PI) / 3)
+    const radii = ['m:a', 'm:b', 'm:c'].map((id) => {
+      const p = t.get(id) as { x: number; y: number }
+      return Math.hypot(p.x, p.y)
+    })
+    expect(Math.max(...radii) - Math.min(...radii)).toBeLessThan(1e-6)
     for (const id of ['m:a', 'm:b', 'm:c']) {
       const p = t.get(id) as { x: number; y: number }
-      expect(Math.hypot(p.x, p.y)).toBeCloseTo(RINGS.module)
+      expect(Math.hypot(p.x, p.y)).toBeGreaterThanOrEqual(RINGS.module)
     }
   })
 

@@ -117,12 +117,14 @@ export function useMapState(graph: MapGraph) {
     [show, trace],
   )
 
-  const { pickNode, openNode } = useNodePicks({
+  const { pickNode, openNode, revealNode } = useNodePicks({
     select,
     toggleNode: drill.toggleNode,
     setSelected,
     setPicked,
     setDetailsOpen,
+    isOpen: (node) =>
+      node.level === 'module' ? modulesOpen.has(node.module) : open.has(node.cluster),
   })
 
   /** A click on empty space: nothing is selected or picked, and the hover is gone. */
@@ -204,6 +206,7 @@ export function useMapState(graph: MapGraph) {
     setPicked,
     pickNode,
     openNode,
+    revealNode,
     clearSelection,
     styles,
     layerCounts,

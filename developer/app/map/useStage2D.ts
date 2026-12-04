@@ -24,6 +24,8 @@ export function useStage2D(
   const entrance = grown.current.entrance
   /** The layout has been drawn once: the first drawing settles before its first frame */
   const openedRef = useRef(false)
+  /** The layout has come to rest at least once: until then nothing is drawn, so no part shows stacked or moving */
+  const settledRef = useRef(false)
   const flight = useRef<number | null>(null)
 
   const stop = () => {
@@ -58,9 +60,24 @@ export function useStage2D(
 
   /** Called on each frame: notes the first one with places to draw, and the parts that are new. */
   const frame = (shown: readonly ViewNode[], now: number) => {
-    if (!openedRef.current && shown.some((n) => n.x !== undefined)) openedRef.current = true
+    if (!openedRef.current && settledRef.current && shown.some((n) => n.x !== undefined))
+      openedRef.current = true
     entrance.observe(shown, now)
   }
 
-  return { entrance, opened: () => openedRef.current, frame, flyIn, stop }
+  /** The layout came to rest: the settled places are in and the map can be drawn. */
+  const markSettled = () => {
+    settledRef.current = true
+    if (nodes().some((n) => n.x !== undefined)) openedRef.current = true
+  }
+
+  return {
+    entrance,
+    opened: () => openedRef.current,
+    settled: () => settledRef.current,
+    markSettled,
+    frame,
+    flyIn,
+    stop,
+  }
 }

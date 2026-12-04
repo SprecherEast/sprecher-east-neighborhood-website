@@ -1,7 +1,7 @@
 import { forceCollide, forceX, forceY, forceZ } from 'd3-force-3d'
 
 import { clusterForce, inOpenArea } from './clusterForce'
-import { orbitForce, type Layout } from './orbits'
+import { clusterReach, orbitForce, type Layout } from './orbits'
 import type { ViewLink, ViewNode } from './view'
 
 /** The part of a react-force-graph instance (2D or 3D) the forces are set on. */
@@ -37,6 +37,8 @@ const radiusOf = (end: ViewLink['source']) => (typeof end === 'string' ? 8 : end
 function treeDistance(l: ViewLink): number {
   const from = typeof l.source === 'string' ? null : l.source
   if (from?.level === 'cluster') return radiusOf(l.source) + 46 + Math.sqrt(from.size) * 6
+  // an area rests at its domain's reach, which grows with how many areas the domain holds
+  if (from?.level === 'module') return clusterReach(from.size)
   return radiusOf(l.source) + radiusOf(l.target) + 120
 }
 
@@ -97,7 +99,7 @@ export function configureForces(
           l.source.level === 'cluster'
           ? 0.02
           : l.source.level === 'module'
-            ? 0.15
+            ? 0.5
             : 0
     // a relationship between domains (or the root) barely pulls: the orbits keep the star balanced
     const hub = (n: ViewNode) => n.level === 'root' || n.level === 'module'
@@ -110,7 +112,7 @@ export function configureForces(
       l.target.level === 'cluster' &&
       l.source.module !== l.target.module
     )
-      return weight * 0.03
+      return weight * 0.006
     // inside an open area the tree pulls gently, so its groups, not one hub, give it its shape
     if (l.source.cluster === l.target.cluster)
       return l.layer === 'structure' ? weight * 0.12 : weight
@@ -124,7 +126,7 @@ export function configureForces(
       // in the mind map, and on Expand all (names along the spokes), the rings give the room; a hub keeps only a
       // little around it there
       node.part < 0
-        ? node.radius + (layout === 'mind' || expanded(all) ? 10 : 14 + node.label.length * 2.6)
+        ? node.radius + (layout === 'mind' ? 10 : expanded(all) ? 48 : 14 + node.label.length * 2.6)
         : node.radius + 8,
     ).iterations(2),
   )
@@ -136,7 +138,11 @@ export function configureForces(
       : Math.min(2.5, Math.max(0.4, aspect))
   const stretch = shape ** 1.5
   // the root in the middle, the domains a balanced star around it; in the mind map every level on its ring
-  host.d3Force('orbit', orbitForce(layout, { glide }))
+  // a tall screen (a phone) stretches the organic anchors up and down
+  host.d3Force(
+    'orbit',
+    orbitForce(layout, { glide, tall: Math.min(1.6, Math.max(1, Math.sqrt(aspect))) }),
+  )
   // the library's own centring force would shift every node to balance a lopsided map, off its place
   host.d3Force('center', null)
   // only the loose parts (outside an open area, which its bloom places) are pulled gently to the middle
