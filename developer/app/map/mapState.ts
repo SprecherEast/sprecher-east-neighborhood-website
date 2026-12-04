@@ -2,21 +2,11 @@ import type { MapModel } from './model'
 import type { Reveal } from './reveal'
 
 /**
- * The layers on when the map opens: how the parts are built and fit together. The ones about how the team works
- * (rules, skills, agents) wait behind their switches: they mention nearly everything.
+ * The layers on when the map opens: how the parts are built and fit together. The ones that mention nearly everything
+ * (notes and decisions, rules, skills, agents) and the data model and API lines wait behind their switches, as the
+ * agreed spec has it.
  */
-export const DEFAULT_LAYERS = [
-  'structure',
-  'docs',
-  'code',
-  'ui',
-  'data',
-  'api',
-  'mcp',
-  'jobs',
-  'libraries',
-  'ci',
-] as const
+export const DEFAULT_LAYERS = ['structure', 'code', 'ui', 'mcp', 'jobs', 'libraries', 'ci'] as const
 
 export function defaultLayers(model: MapModel): Set<string> {
   const known = new Set(model.graph.layers.map((layer) => layer.key))

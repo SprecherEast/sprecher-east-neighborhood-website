@@ -170,6 +170,8 @@ describe('the system map page', () => {
   it('keeps the legend folded on the overview and explains only what is around the part in focus', async () => {
     show()
     expect(screen.queryByRole('heading', { name: 'Kinds of part' })).toBeNull()
+    // the data model's lines start off, so the stripe is explained once its switch is on
+    await userEvent.click(screen.getByRole('switch', { name: /Data model/ }))
     await search(userEvent.setup(), 'venue')
     const legend = screen
       .getByRole('heading', { name: 'Kinds of part' })
