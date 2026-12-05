@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import { forceLink, forceSimulation } from 'd3-force-3d'
 import { carryPositions } from './carry'
 import { buildClusters } from './clusters'
-import { buildHierarchy } from './domains'
+import { buildHierarchy, domainsToAreas } from './domains'
 import { configureForces, type ForceHost } from './forces'
 import { PHYSICS, REST_TICKS } from './graphTypes'
 import { defaultLayers } from './mapState'
@@ -28,7 +28,7 @@ function openingView(): View {
     const tree = buildHierarchy(model, clusters)
     const view = buildView(model, clusters, tree, {
       rootOpen: true,
-      modulesOpen: new Set(tree.domains.map((d) => d.key)),
+      modulesOpen: domainsToAreas(tree),
       open: new Set(),
       hidden: new Set(),
       layersOn: defaultLayers(model),
@@ -48,6 +48,7 @@ function openingView(): View {
         size,
         collapsed,
         radius,
+        parent,
       }) => ({
         id,
         level,
@@ -61,6 +62,7 @@ function openingView(): View {
         size,
         collapsed,
         radius,
+        ...(parent ? { parent } : {}),
       }),
     )
     const links = view.links.map(({ key, source, target, layer, count, tree: t }) => ({

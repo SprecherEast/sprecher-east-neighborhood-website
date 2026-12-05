@@ -7,6 +7,7 @@ import { cn } from '@/platform/lib/cn'
 import { Field } from '@/platform/ui/Field.client'
 
 import { Breadcrumb } from './Breadcrumb'
+import { placeOf } from './details'
 import { BREADCRUMB_FLOATS } from './panelFrame'
 import { kindOf, typeTag } from './kinds'
 import { KeyHint } from './KeyHint'
@@ -125,7 +126,7 @@ export function SearchBlock({ m }: { m: MapState }) {
                   </span>
                   {/* where it is, so two parts with the same name are told apart */}
                   <span className="truncate text-xs text-muted-foreground">
-                    {m.clusters.byKey.get(m.clusters.clusterOf[result.node])?.label}
+                    {placeOf(m.clusters, result.node)}
                   </span>
                 </span>
                 <span className="shrink-0 text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">

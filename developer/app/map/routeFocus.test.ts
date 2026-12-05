@@ -28,7 +28,13 @@ describe('routeFocus', () => {
     const view = viewOf(open, new Set(['structure', 'data', 'code']))
     const route = shortestPath(model, at('screen:/events'), at('collection:venues'))
     if (!route) throw new Error('the fixture has a path from /events to venues')
-    const focus = routeFocus(clusters, view.links, route, new Set(view.nodes.map((n) => n.id)))
+    const focus = routeFocus(
+      clusters,
+      tree,
+      view.links,
+      route,
+      new Set(view.nodes.map((n) => n.id)),
+    )
     expect(focus.nodes.has(partId(at('collection:venues')))).toBe(true)
     expect(focus.links.size).toBeGreaterThanOrEqual(route.edges.length)
   })

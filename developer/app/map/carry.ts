@@ -1,9 +1,12 @@
 import { anchorOf, DOMAIN_SPAWN } from './spec'
 import { clusterId, moduleId, ROOT_ID, type ViewNode } from './view'
 
-/** The node a node was opened from: an area's part from the area, an area from its domain, a domain from the root. */
+/**
+ * The node a node was opened from: an area's part from the area (or from the domain, where the map folds the area
+ * away), an area from its domain, a domain from the root.
+ */
 export function parentId(node: ViewNode): string | null {
-  if (node.level === 'part') return clusterId(node.cluster)
+  if (node.level === 'part') return node.parent ?? clusterId(node.cluster)
   if (node.level === 'cluster') return moduleId(node.module)
   if (node.level === 'module') return ROOT_ID
   return null

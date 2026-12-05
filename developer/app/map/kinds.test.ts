@@ -32,6 +32,11 @@ describe('typeTag', () => {
     expect(typeTag('shared-component')).toBe('component')
     expect(typeTag('process-doc')).toBe('process')
   })
+
+  it('tags the site and the architecture groups as what the map draws them as', () => {
+    expect(typeTag('site')).toBe('site')
+    expect(typeTag('architecture-group')).toBe('domain')
+  })
 })
 
 describe('the vocabulary', () => {

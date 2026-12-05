@@ -57,7 +57,8 @@ describe('the system map page', () => {
     const user = userEvent.setup()
     await user.click(screen.getByRole('button', { name: /^Expand all/ }))
     expect(node('Events')).toBeTruthy()
-    expect(node('Site-wide')).toBeTruthy()
+    // App shell holds one area, which it is folded onto: it stays closed, like the areas
+    expect(drawn().queryByRole('button', { name: '/lonely', hidden: true })).toBeNull()
     await user.click(screen.getByRole('button', { name: /^Collapse/ }))
     expect(drawn().queryByRole('button', { name: 'Events', hidden: true })).toBeNull()
     expect(node('Business areas')).toBeTruthy()

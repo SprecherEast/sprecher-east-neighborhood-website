@@ -1,4 +1,4 @@
-import type { Clusters } from './clusters'
+import { OTHER_CLUSTER, type Clusters } from './clusters'
 import type { Hierarchy } from './domains'
 import { kindOf, typeTag } from './kinds'
 import { fieldTarget } from './links'
@@ -54,8 +54,13 @@ const SHORT_FACT = 48
 const SKIP_FACTS = new Set(['Issues', 'Methods', 'Answers'])
 
 /** The area a part belongs to, by name. */
+/** Whether a path names a folder (a layer's, a folder area's): its last segment has no extension. */
+export const isFolder = (path: string) => !/[^/]\.[^/.]+$/.test(path)
+
 export function placeOf(clusters: Clusters, part: number): string {
-  return clusters.byKey.get(clusters.clusterOf[part])?.label ?? ''
+  const key = clusters.clusterOf[part]
+  // the site and the group nodes are the map's root and domains, in no area
+  return key === OTHER_CLUSTER ? '' : (clusters.byKey.get(key)?.label ?? '')
 }
 
 const itemOf = (model: MapModel, clusters: Clusters, part: number, count?: number): Item => ({
@@ -144,7 +149,7 @@ export function partDetails(
   const glance: Glance[] = [
     ...(fact('Address') ? [{ label: 'Route', value: fact('Address'), mono: true }] : []),
     { label: 'ID', value: node.id, mono: true },
-    ...(clusters.byKey.has(cluster)
+    ...(clusters.byKey.has(cluster) && cluster !== OTHER_CLUSTER
       ? [
           {
             label: 'Area',
@@ -153,7 +158,7 @@ export function partDetails(
           },
         ]
       : []),
-    { label: 'File', value: node.path, mono: true },
+    { label: isFolder(node.path) ? 'Folder' : 'File', value: node.path, mono: true },
     ...node.facts
       .filter(
         (f) =>

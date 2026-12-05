@@ -1,5 +1,5 @@
 import type { Clusters } from './clusters'
-import type { Hierarchy } from './domains'
+import { partsOf, type Hierarchy } from './domains'
 import { issuesOf, placeOf, sentence, type Item, type Stat } from './details'
 import { KINDS, kindOf } from './kinds'
 import type { MapModel } from './model'
@@ -34,10 +34,12 @@ const topParts = (
   clusters: Clusters,
   parts: readonly number[],
   limit: number,
+  /** Keep the parts with no links too, for a list of what is drawn rather than of the busiest */
+  all = false,
 ): Item[] =>
   [...parts]
     .map((p) => ({ p, n: degree(model, p) }))
-    .filter((x) => x.n > 0)
+    .filter((x) => all || x.n > 0)
     .sort((a, b) => b.n - a.n || model.nodes[a.p].name.localeCompare(model.nodes[b.p].name))
     .slice(0, limit)
     .map(({ p, n }) => ({
@@ -70,7 +72,10 @@ export function rootDetails(model: MapModel, clusters: Clusters, tree: Hierarchy
         id: `m:${d.key}`,
         name: d.label,
         tone: d.tone,
-        side: plural(d.clusters.length, 'area'),
+        // a domain folded onto its one area holds that area's parts
+        side: tree.folded.has(d.clusters[0] ?? '')
+          ? plural(partsOf(clusters, tree, d.clusters[0]).length, 'part')
+          : plural(d.clusters.length, 'area'),
       })),
     },
     parts: { title: 'Most connected parts', items: topParts(model, clusters, all, 10) },
@@ -81,7 +86,10 @@ export function rootDetails(model: MapModel, clusters: Clusters, tree: Hierarchy
   }
 }
 
-/** A domain: its summary and size, its areas, and the other domains it is joined to. */
+/**
+ * A domain: its summary and size, its areas, and the other domains it is joined to. What the map folds into the
+ * domain (`Hierarchy.folded`, `lifted`) is listed as it is drawn: as parts, not as areas.
+ */
 export function domainDetails(
   model: MapModel,
   clusters: Clusters,
@@ -90,6 +98,11 @@ export function domainDetails(
 ): HubDetails {
   const domain = tree.domains.find((d) => d.key === key)
   const areas = domain?.clusters ?? []
+  const drawnAreas = areas.filter((k) => !tree.folded.has(k) && !tree.lifted.has(k))
+  const ownParts = areas.flatMap((k) => {
+    const lone = tree.lifted.get(k)
+    return tree.folded.has(k) ? partsOf(clusters, tree, k) : lone === undefined ? [] : [lone]
+  })
   const parts = areas.reduce((sum, k) => sum + (clusters.byKey.get(k)?.members.length ?? 0), 0)
   const joins = new Map<string, number>()
   for (const edge of model.edges) {
@@ -105,19 +118,22 @@ export function domainDetails(
     title: domain?.label ?? key,
     summary: domain?.summary ?? '',
     stats: [
-      { label: 'areas', value: areas.length },
+      ...(drawnAreas.length > 0 ? [{ label: 'areas', value: drawnAreas.length }] : []),
       { label: 'parts', value: parts },
     ],
     hubs: {
       title: 'Areas',
-      items: areas.map((k) => ({
+      items: drawnAreas.map((k) => ({
         id: `c:${k}`,
         name: clusters.byKey.get(k)?.label ?? k,
         tone: domain?.tone ?? 0,
         side: plural(clusters.byKey.get(k)?.members.length ?? 0, 'part'),
       })),
     },
-    parts: { title: '', items: [] },
+    parts: {
+      title: ownParts.length > 0 ? 'Parts' : '',
+      items: topParts(model, clusters, ownParts, 40, true),
+    },
     links: [...joins]
       .sort((a, b) => b[1] - a[1])
       .map(([k, n]) => {

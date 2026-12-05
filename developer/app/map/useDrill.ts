@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from 'react'
 
 import type { Clusters } from './clusters'
-import type { Hierarchy } from './domains'
+import { domainsToAreas, type Hierarchy } from './domains'
 import { REVEAL_NONE, type Reveal } from './reveal'
 import type { ViewNode } from './view'
 
@@ -15,13 +15,11 @@ const toggled = (set: ReadonlySet<string>, key: string) => {
 /**
  * How far the map is opened, and the actions on it: the root, the domains and the areas that show what they hold,
  * the areas switched off, and whether the endpoints and tables are drawn. Opens with the root and every domain open,
- * so the domains and their areas show at once, the areas closed.
+ * so the domains and their areas show at once, the areas closed (a domain folded onto its one area stays closed too).
  */
 export function useDrill(clusters: Clusters, tree: Hierarchy) {
   const [rootOpen, setRootOpen] = useState(true)
-  const [modulesOpen, setModulesOpen] = useState<ReadonlySet<string>>(
-    () => new Set(tree.domains.map((d) => d.key)),
-  )
+  const [modulesOpen, setModulesOpen] = useState<ReadonlySet<string>>(() => domainsToAreas(tree))
   const [open, setOpen] = useState<ReadonlySet<string>>(empty)
   const [hidden, setHidden] = useState<ReadonlySet<string>>(empty)
   const [reveal, setReveal] = useState<Reveal>(REVEAL_NONE)
@@ -47,10 +45,10 @@ export function useDrill(clusters: Clusters, tree: Hierarchy) {
   // how many times Expand all or Collapse was asked for, so the controls fold on each (`controlsFoldKey`)
   const [drillAll, setDrillAll] = useState(0)
 
-  /** Opens everything down to the areas: the root and every domain. */
+  /** Opens everything down to the areas: the root and every domain but one folded onto its one area. */
   const expandAll = useCallback(() => {
     setRootOpen(true)
-    setModulesOpen(new Set(tree.domains.map((d) => d.key)))
+    setModulesOpen(domainsToAreas(tree))
     setDrillAll((n) => n + 1)
   }, [tree])
 

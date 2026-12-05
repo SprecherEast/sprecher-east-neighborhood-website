@@ -26,6 +26,13 @@ export type Hierarchy = {
   groupPart: Map<number, string>
   /** The site's own node, drawn as the root; -1 where the graph has none */
   rootPart: number
+  /**
+   * A level with one child is folded into its parent, as a mind map does: the graph keeps it, the map does not draw
+   * it. `folded` holds each area that is its domain's only one, whose parts the domain shows itself; `lifted` each
+   * other area with a single part, which is drawn in the area's place, straight under its domain.
+   */
+  folded: ReadonlySet<string>
+  lifted: ReadonlyMap<string, number>
 }
 
 /** The type of the graph's group nodes (scripts/knowledge-map/groups.mjs). */
@@ -68,6 +75,7 @@ export function buildHierarchy(model: MapModel, clusters: Clusters): Hierarchy {
     const own = model.index.get(`${GROUP_NODE_TYPE}:${d.key}`)
     if (own !== undefined) groupPart.set(own, d.key)
   }
+  const { folded, lifted } = foldSingles(domains, clusters, areaPart)
   const root = model.nodes.find((n) => n.type === 'site')
   return {
     rootLabel: root?.name ?? model.graph.repository.name,
@@ -77,5 +85,44 @@ export function buildHierarchy(model: MapModel, clusters: Clusters): Hierarchy {
     areaPart,
     groupPart,
     rootPart: root ? (model.index.get(root.id) ?? -1) : -1,
+    folded,
+    lifted,
   }
+}
+
+/**
+ * The domains open down to their areas (at the opening, and after Expand all): every domain but one folded onto its
+ * only area, which stays closed like the other areas, since opening it shows that area's parts.
+ */
+export const domainsToAreas = (tree: Pick<Hierarchy, 'domains' | 'folded'>) =>
+  new Set(
+    tree.domains.filter((d) => !d.clusters.every((k) => tree.folded.has(k))).map((d) => d.key),
+  )
+
+/** The parts an area shows when it is opened: all but its own node, which is the area itself. */
+export const partsOf = (
+  clusters: Clusters,
+  tree: { areaPart: ReadonlyMap<string, number> },
+  key: string,
+) => (clusters.byKey.get(key)?.members ?? []).filter((p) => tree.areaPart.get(key) !== p)
+
+/** The areas and parts the map folds away, each being the one child of what holds it (`Hierarchy.folded`, `lifted`). */
+function foldSingles(
+  domains: readonly Domain[],
+  clusters: Clusters,
+  areaPart: ReadonlyMap<string, number>,
+) {
+  const folded = new Set<string>()
+  const lifted = new Map<string, number>()
+  for (const d of domains) {
+    if (d.clusters.length === 1) {
+      folded.add(d.clusters[0])
+      continue
+    }
+    for (const key of d.clusters) {
+      const parts = partsOf(clusters, { areaPart }, key)
+      if (parts.length === 1) lifted.set(key, parts[0])
+    }
+  }
+  return { folded, lifted }
 }

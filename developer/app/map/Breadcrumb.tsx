@@ -32,7 +32,9 @@ export function crumbs(
   const domain = m.tree.domains.find((d) => d.key === domainKey)
   if (domain) steps.push({ id: moduleId(domain.key), label: domain.label })
   const cluster = m.clusters.byKey.get(area)
-  if (cluster) steps.push({ id: clusterId(cluster.key), label: cluster.label })
+  // an area the map folds away has no node of its own to step to
+  if (cluster && !m.tree.folded.has(area) && !m.tree.lifted.has(area))
+    steps.push({ id: clusterId(cluster.key), label: cluster.label })
   // an area's own part is the area, already the last step
   if (m.selected >= 0 && m.tree.areaPart.get(area) !== m.selected)
     steps.push({

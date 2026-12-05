@@ -210,8 +210,13 @@ describe('parts drawn whatever their switches (the selection, what it reveals, a
       extra: new Set([lonely]),
     })
     expect(ids(shown.nodes)).toContain(partId(lonely))
-    // its area is drawn as the way to it, closed
-    expect(ids(shown.nodes)).toContain(clusterId('site:s'))
+    // its area is folded into App shell: the part hangs from the domain, the way to it
+    expect(ids(shown.nodes)).not.toContain(clusterId('site:s'))
+    expect(shown.nodes.find((n) => n.id === partId(lonely))?.parent).toBe(moduleId('shell'))
+    const events = at('collection:events')
+    const closed = view({ rootOpen: true, modulesOpen: new Set(), extra: new Set([events]) })
+    // an area that is drawn is the way to its part, closed
+    expect(closed.nodes.find((n) => n.id === clusterId('module:events'))?.collapsed).toBe(true)
     const hidden = view({
       rootOpen: true,
       modulesOpen: new Set(['business']),

@@ -120,10 +120,31 @@ function branchOf(model: MapModel, node: number, key: string, area: number | und
   return byKind
 }
 
+/**
+ * Areas the map names apart from their note, where the note's name is a group's (decision 0026's vocabulary keeps
+ * "Platform services" for the group; `src/platform/service/` is the one service helper of decision 0016).
+ */
+const AREA_NAMES: Record<string, string> = { 'platform-area:service': 'Service helper' }
+
+/** The two halves of the site-wide area, by group, named by what each holds: the shell's pages and files, the services' API endpoints. */
+const SITE_WIDE: Record<string, string> = {
+  shell: 'Site-wide routes',
+  services: 'Site-wide API endpoints',
+}
+
 function labelOf(model: MapModel, key: string): string {
   if (key === OTHER_CLUSTER || key.startsWith(`${OTHER_CLUSTER}:`)) return 'Other parts'
+  const [area, group] = key.split('|')
   // the site's own node is the map's root: the area of parts that hang straight off it is the site-wide one
-  if (key.startsWith('site:')) return 'Site-wide'
+  const site = area.startsWith('site:')
+  if (group !== undefined) {
+    if (site && SITE_WIDE[group]) return SITE_WIDE[group]
+    // any other area split in two is told apart by its domain
+    const domain = model.nodes[model.index.get(`architecture-group:${group}`) ?? -1]?.name ?? group
+    return `${labelOf(model, area)} in ${domain}`
+  }
+  if (site) return 'Site-wide'
+  if (AREA_NAMES[key]) return AREA_NAMES[key]
   const own = model.index.get(key)
   return areaName(own === undefined ? key.replace(/^[a-z-]+:/, '') : model.nodes[own].name)
 }

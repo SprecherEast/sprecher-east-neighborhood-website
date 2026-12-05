@@ -29,10 +29,11 @@ describe('buildModel', () => {
 
   it('lists the modules that have nodes, named by the module node, with counts', () => {
     expect(model.modules).toEqual([
-      { key: 'group:decisions', label: 'Decision records', count: 2 },
+      { key: 'group:decisions', label: 'Decision records', count: 3 },
       { key: 'module:events', label: 'Events', count: 4 },
-      { key: 'module:news', label: 'News', count: 2 },
-      { key: 'site:s', label: 'Sprecher East', count: 1 },
+      { key: 'group:guidelines', label: 'Guidelines', count: 3 },
+      { key: 'module:news', label: 'News', count: 3 },
+      { key: 'site:s', label: 'Sprecher East', count: 2 },
     ])
   })
 

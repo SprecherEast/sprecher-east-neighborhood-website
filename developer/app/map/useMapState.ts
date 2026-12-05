@@ -157,7 +157,7 @@ export function useMapState(graph: MapGraph) {
   // the hover (on the map or on a name in a panel) wins over the selection; a traced path replaces both
   const drawn = useMemo(() => new Set(shown.nodes.map((n) => n.id)), [shown])
   const traceFocus = useMemo(
-    () => (trace.route ? routeFocus(clusters, shown.links, trace.route, drawn) : null),
+    () => (trace.route ? routeFocus(clusters, tree, shown.links, trace.route, drawn) : null),
     [trace.route, clusters, shown.links, drawn],
   )
   // what the camera frames follows the selection alone: a hover lights things, it never moves the camera

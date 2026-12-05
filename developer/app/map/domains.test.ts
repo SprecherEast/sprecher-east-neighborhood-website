@@ -58,7 +58,7 @@ describe('buildHierarchy', () => {
     expect(tree.domains.map((d) => [d.key, d.clusters.length])).toEqual([
       ['business', 2],
       ['shell', 1],
-      ['governance', 1],
+      ['governance', 2],
     ])
   })
 

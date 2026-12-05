@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { buildClusters } from './clusters'
-import { partDetails } from './details'
+import { isFolder, partDetails, placeOf } from './details'
 import { areaDetails, domainDetails, rootDetails } from './detailsHubs'
 import { buildHierarchy } from './domains'
 import { fieldKind, kindCounts } from './fieldKinds'
@@ -64,6 +64,26 @@ const clusters = buildClusters(model)
 const tree = buildHierarchy(model, clusters)
 const at = (id: string) => indexIn(model, id)
 
+describe('where a part is, and what opens it', () => {
+  it('puts the site and the group nodes in no area, and every other part in its own', () => {
+    expect(placeOf(clusters, at('site:s'))).toBe('')
+    expect(placeOf(clusters, at('architecture-group:business'))).toBe('')
+    expect(placeOf(clusters, at('screen:/events'))).toBe('Events')
+    expect(
+      partDetails(model, clusters, tree, at('architecture-group:business')).glance.map(
+        (g) => g.label,
+      ),
+    ).not.toContain('Area')
+  })
+
+  it('calls a path with no extension a folder, and one with an extension a file', () => {
+    expect(isFolder('src/modules/events/domain')).toBe(true)
+    expect(isFolder('.github/workflows')).toBe(true)
+    expect(isFolder('package.json')).toBe(false)
+    expect(isFolder('docs/knowledge/scheduled-tasks.md')).toBe(false)
+  })
+})
+
 describe('partDetails', () => {
   it('gives a screen its route, its area, its tables, its watch-outs and its issues, and nothing empty', () => {
     const d = partDetails(model, clusters, tree, at('screen:/events'))
@@ -107,7 +127,7 @@ describe('partDetails', () => {
 describe('the hubs’ details', () => {
   it('gives the root its size, its domains and its most connected parts', () => {
     const d = rootDetails(model, clusters, tree)
-    expect(d.stats.find((s) => s.label === 'tables')?.value).toBe(3)
+    expect(d.stats.find((s) => s.label === 'tables')?.value).toBe(4)
     expect(d.hubs.items.map((h) => h.name)).toEqual(['Business areas', 'App shell', 'Governance'])
     expect(d.parts.items[0].count).toBeGreaterThan(0)
     // the areas' own parts are the areas, listed with their domains, not among the parts
@@ -119,8 +139,18 @@ describe('the hubs’ details', () => {
     expect(d.hubs.items.map((h) => h.id)).toEqual(['c:module:events', 'c:module:news'])
     expect(d.stats).toEqual([
       { label: 'areas', value: 2 },
-      { label: 'parts', value: 7 },
+      { label: 'parts', value: 8 },
     ])
+  })
+
+  it('lists what a domain folded onto its one area holds as parts, as the map draws it', () => {
+    const d = domainDetails(model, clusters, tree, 'shell')
+    expect(d.hubs.items).toEqual([])
+    expect(d.stats).toEqual([{ label: 'parts', value: 2 }])
+    expect(d.parts.items.map((p) => p.name).sort()).toEqual(['/about', '/lonely'])
+    expect(
+      rootDetails(model, clusters, tree).hubs.items.find((h) => h.id === 'm:shell')?.side,
+    ).toBe('2 parts')
   })
 
   it('gives an area its parts by how connected they are, and what they have in common', () => {

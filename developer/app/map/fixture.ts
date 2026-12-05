@@ -6,12 +6,14 @@ const GROUP_OF_AREA: Record<string, string> = {
   'module:news': 'business',
   'group:decisions': 'governance',
   'site:s': 'shell',
+  'group:guidelines': 'governance',
 }
 
 /**
  * A small graph in the scanner's shape (scripts/knowledge-map/graph.mjs) for the map's tests: a site,
  * three architecture groups (listed in the scanner's order, by id, not the model's), two modules with children,
- * the site-wide screen, a governance area of documents, and relationships on three layers.
+ * the site-wide screens (the App shell's one area, which the map folds into it), two governance areas of documents,
+ * and relationships on three layers.
  */
 export const FIXTURE_GRAPH: MapGraph = {
   version: 2,
@@ -26,6 +28,7 @@ export const FIXTURE_GRAPH: MapGraph = {
     'architecture-group': { group: 'product', what: 'A group of the architecture.' },
     group: { group: 'how-we-work', what: 'A folder of documents.' },
     decision: { group: 'how-we-work', what: 'A decision record.' },
+    guideline: { group: 'how-we-work', what: 'A guideline.' },
     module: { group: 'product', what: 'A module.' },
     collection: { group: 'product', what: 'A content type.' },
     screen: { group: 'product', what: 'A page.' },
@@ -56,6 +59,13 @@ export const FIXTURE_GRAPH: MapGraph = {
     group('shell', 'App shell', 'Routes and the composition roots.', 1),
     node('group:decisions', 'group', 'Decision records', 'group:decisions'),
     node('decision:0001', 'decision', 'First decision', 'group:decisions'),
+    // added last, so the parts above keep their places: no level of the drill-down has a single child
+    node('decision:0002', 'decision', 'Second decision', 'group:decisions'),
+    node('collection:authors', 'collection', 'authors', 'module:news'),
+    node('screen:/about', 'screen', '/about', 'site:s'),
+    node('group:guidelines', 'group', 'Guidelines', 'group:guidelines'),
+    node('guideline:a', 'guideline', 'Writing', 'group:guidelines'),
+    node('guideline:b', 'guideline', 'Testing', 'group:guidelines'),
   ],
   edges: [
     edge('site:s', 'architecture-group:business', 'contains', 'structure'),
@@ -70,6 +80,12 @@ export const FIXTURE_GRAPH: MapGraph = {
     edge('module:events', 'screen:/events', 'contains', 'structure'),
     edge('module:news', 'collection:posts', 'contains', 'structure'),
     edge('architecture-group:shell', 'screen:/lonely', 'contains', 'structure'),
+    edge('group:decisions', 'decision:0002', 'contains', 'structure'),
+    edge('module:news', 'collection:authors', 'contains', 'structure'),
+    edge('architecture-group:shell', 'screen:/about', 'contains', 'structure'),
+    edge('architecture-group:governance', 'group:guidelines', 'contains', 'structure'),
+    edge('group:guidelines', 'guideline:a', 'contains', 'structure'),
+    edge('group:guidelines', 'guideline:b', 'contains', 'structure'),
     edge('collection:events', 'collection:venues', 'references', 'data'),
     edge('collection:posts', 'collection:events', 'references', 'data'),
     edge('screen:/events', 'collection:events', 'uses', 'code'),

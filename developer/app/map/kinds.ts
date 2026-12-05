@@ -84,6 +84,9 @@ const TAGS: Record<string, string> = {
   'platform-area': 'area',
   'page-cluster': 'pages',
   subagent: 'agent',
+  // the site and the architecture groups are drawn as the map's root and its domains
+  site: 'site',
+  'architecture-group': 'domain',
 }
 export const typeTag = (type: string) => TAGS[type] ?? type.replace(/-/g, ' ')
 

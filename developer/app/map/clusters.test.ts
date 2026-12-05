@@ -24,7 +24,9 @@ describe('buildClusters', () => {
   it('keeps the parts a group holds outside any area together, in that group, instead of leaving them loose', () => {
     const graph = {
       ...FIXTURE_GRAPH,
-      nodes: FIXTURE_GRAPH.nodes.map((n) => (n.id === 'screen:/lonely' ? { ...n, module: '' } : n)),
+      nodes: FIXTURE_GRAPH.nodes.map((n) =>
+        n.id === 'screen:/lonely' || n.id === 'screen:/about' ? { ...n, module: '' } : n,
+      ),
     }
     const c = buildClusters(buildModel(graph))
     const key = c.clusterOf[indexIn(buildModel(graph), 'screen:/lonely')]
@@ -51,6 +53,58 @@ describe('buildClusters', () => {
     expect(c.clusterOf[indexIn(m, 'collection:events')]).toBe('module:events|business')
     expect(c.byKey.get('module:events|shell')?.group).toBe('shell')
     expect(c.byKey.get('module:events|business')?.group).toBe('business')
+  })
+
+  it('names each half of a split area apart: the site-wide parts by what each half holds, any other by its domain', () => {
+    const graph = {
+      ...FIXTURE_GRAPH,
+      nodes: [
+        ...FIXTURE_GRAPH.nodes.map((n) =>
+          n.id === 'screen:/lonely' ? { ...n, module: 'site:s' } : n,
+        ),
+        {
+          ...FIXTURE_GRAPH.nodes[0],
+          id: 'endpoint:x',
+          type: 'endpoint',
+          name: 'x',
+          module: 'site:s',
+          group: 'services',
+        },
+        {
+          ...FIXTURE_GRAPH.nodes[0],
+          id: 'screen:/odd',
+          type: 'screen',
+          name: '/odd',
+          module: 'module:events',
+          group: 'shell',
+        },
+      ],
+    }
+    const c = buildClusters(buildModel(graph))
+    expect(c.byKey.get('site:s|shell')?.label).toBe('Site-wide routes')
+    expect(c.byKey.get('site:s|services')?.label).toBe('Site-wide API endpoints')
+    expect(c.byKey.get('module:events|shell')?.label).toBe('Events in App shell')
+    expect(c.byKey.get('module:events|business')?.label).toBe('Events in Business areas')
+  })
+
+  it('gives the service helper the name decision 0016 gives it, never its group’s name "Platform services"', () => {
+    const graph = {
+      ...FIXTURE_GRAPH,
+      nodes: [
+        ...FIXTURE_GRAPH.nodes,
+        {
+          ...FIXTURE_GRAPH.nodes[0],
+          id: 'platform-area:service',
+          type: 'platform-area',
+          name: 'Platform services',
+          module: 'platform-area:service',
+          group: 'services',
+        },
+      ],
+    }
+    expect(buildClusters(buildModel(graph)).byKey.get('platform-area:service')?.label).toBe(
+      'Service helper',
+    )
   })
 
   it('names a cluster after its area node, lists the largest first, and gives each its own colour', () => {
