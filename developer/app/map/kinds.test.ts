@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { KINDS, kindByKey, kindOf, typeTag } from './kinds'
+import { KINDS, kindByKey, kindOf, partLabel, typeTag } from './kinds'
 
 describe('kinds', () => {
   it('gives every kind a colour no other kind has', () => {
@@ -36,6 +36,17 @@ describe('typeTag', () => {
   it('tags the site and the architecture groups as what the map draws them as', () => {
     expect(typeTag('site')).toBe('site')
     expect(typeTag('architecture-group')).toBe('domain')
+  })
+})
+
+describe('partLabel', () => {
+  it('adds the kind to a part named like its area or its domain, and to no other', () => {
+    const note = { name: 'App shell', type: 'note' }
+    expect(partLabel(note, 'Routes and layouts', 'App shell')).toBe('App shell (note)')
+    expect(partLabel(note, 'App shell')).toBe('App shell (note)')
+    expect(partLabel({ name: 'Seed', type: 'note' }, 'Routes and layouts', 'App shell')).toBe(
+      'Seed',
+    )
   })
 })
 

@@ -122,9 +122,14 @@ function branchOf(model: MapModel, node: number, key: string, area: number | und
 
 /**
  * Areas the map names apart from their note, where the note's name is a group's (decision 0026's vocabulary keeps
- * "Platform services" for the group; `src/platform/service/` is the one service helper of decision 0016).
+ * "Platform services" and "App shell" for the groups; `src/platform/service/` is the one service helper of decision
+ * 0016, `src/app/` the shell's routes and layouts).
  */
-const AREA_NAMES: Record<string, string> = { 'platform-area:service': 'Service helper' }
+const AREA_NAMES: Record<string, string> = {
+  'platform-area:service': 'Service helper',
+  // the app shell's own routes and layouts (decision 0026, 1.6); the group keeps the name "App shell"
+  'feature:app': 'Routes and layouts',
+}
 
 /** The two halves of the site-wide area, by group, named by what each holds: the shell's pages and files, the services' API endpoints. */
 const SITE_WIDE: Record<string, string> = {

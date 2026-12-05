@@ -87,7 +87,7 @@ describe('buildClusters', () => {
     expect(c.byKey.get('module:events|business')?.label).toBe('Events in Business areas')
   })
 
-  it('gives the service helper the name decision 0016 gives it, never its group’s name "Platform services"', () => {
+  it('names the service helper and the shell’s routes by what they are, never by their group’s name', () => {
     const graph = {
       ...FIXTURE_GRAPH,
       nodes: [
@@ -104,6 +104,23 @@ describe('buildClusters', () => {
     }
     expect(buildClusters(buildModel(graph)).byKey.get('platform-area:service')?.label).toBe(
       'Service helper',
+    )
+    const app = {
+      ...FIXTURE_GRAPH,
+      nodes: [
+        ...FIXTURE_GRAPH.nodes,
+        {
+          ...FIXTURE_GRAPH.nodes[0],
+          id: 'feature:app',
+          type: 'feature',
+          name: 'App shell',
+          module: 'feature:app',
+          group: 'shell',
+        },
+      ],
+    }
+    expect(buildClusters(buildModel(app)).byKey.get('feature:app')?.label).toBe(
+      'Routes and layouts',
     )
   })
 

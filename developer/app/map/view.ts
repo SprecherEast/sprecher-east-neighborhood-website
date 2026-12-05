@@ -259,7 +259,7 @@ function partNode(
     part,
     key,
     domain.key,
-    partLabel(n, areaLabel),
+    partLabel(n, areaLabel, domain.label),
     kind,
     domain.tone,
     1,
