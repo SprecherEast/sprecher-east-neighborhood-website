@@ -12,6 +12,7 @@ const ownerOf = (file) => {
 const files = [
   'src/modules/events/index.ts',
   'src/modules/events/server.ts',
+  'src/modules/events/cms/events.ts',
   'src/modules/events/domain/rule.ts',
   'src/modules/events/domain/rule.test.ts',
   'src/modules/events/ui/Card.tsx',
@@ -26,6 +27,7 @@ describe('buildLayers', () => {
 
   it('makes a layer node for each layer of each business area that has source, and no empty one', () => {
     expect(nodes.map((n) => n.id)).toEqual([
+      'layer:events/cms',
       'layer:events/domain',
       'layer:events/entry',
       'layer:events/ui',
@@ -65,6 +67,9 @@ describe('buildLayers', () => {
     expect(layerIdOf('src/modules/events/index.ts')).toBe('layer:events/entry')
     expect(layerIdOf('src/modules/events/server.ts')).toBe('layer:events/entry')
     expect(layerIdOf('src/platform/lib/getURL.ts')).toBeNull()
+    // a layer that holds only tests has no node, so no file is placed in it
+    expect(layerIdOf('src/modules/news/data/only.test.ts')).toBeNull()
+    expect(layerIdOf('src/modules/news/data/')).toBeNull()
     expect(layerIdOf('src/payload.config.ts')).toBeNull()
   })
 })
@@ -85,6 +90,7 @@ describe('placeInLayers', () => {
           node('note:n', 'note', 'src/modules/events/README.md'),
           node('screen:s', 'screen', 'src/app/(frontend)/events/page.tsx'),
           node('collection:orphan', 'collection', 'src/modules/events/cms'),
+          node('business-rule:t', 'business-rule', 'src/modules/news/data/only.test.ts'),
         ],
         [
           'collection:events',
@@ -93,7 +99,9 @@ describe('placeInLayers', () => {
           'note:n',
           'screen:s',
           'collection:orphan',
-        ].map((id) => contains('module:events', id)),
+        ]
+          .map((id) => contains('module:events', id))
+          .concat(contains('module:news', 'business-rule:t')),
       ),
       layers,
     ]
@@ -110,6 +118,8 @@ describe('placeInLayers', () => {
     expect(parentOf['note:n']).toBe('module:events')
     expect(parentOf['screen:s']).toBe('module:events')
     expect(parentOf['layer:events/domain']).toBe('module:events')
+    // its file is in a layer that holds only tests: no layer node, so the part stays with its area
+    expect(parentOf['business-rule:t']).toBe('module:news')
   })
 
   it('keeps one parent for every part', () => {

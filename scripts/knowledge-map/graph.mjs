@@ -17,7 +17,14 @@ export const GRAPH_VERSION = 2
  * it (`NODE-BURST`).
  */
 export const MAX_DIRECT_PARTS = 50
-export const CAPPED_TYPES = ['architecture-group', 'group', 'module', 'platform-area', 'feature']
+export const CAPPED_TYPES = [
+  'architecture-group',
+  'group',
+  'module',
+  'platform-area',
+  'feature',
+  'layer',
+]
 
 /**
  * The container over the cap today, frozen at its count: it may shrink but never grow, and any other

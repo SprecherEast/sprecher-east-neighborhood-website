@@ -74,6 +74,9 @@ function statements(file, text) {
           ts.isNamedExports(node.exportClause) &&
           isTypeNames(node.exportClause.elements))
       add(node.moduleSpecifier, typeOnly)
+    } else if (ts.isImportTypeNode(node)) {
+      // `import('x').T` and `typeof import('x')` in a type position
+      if (ts.isLiteralTypeNode(node.argument)) add(node.argument.literal, true)
     } else if (ts.isImportEqualsDeclaration(node)) {
       if (ts.isExternalModuleReference(node.moduleReference))
         add(node.moduleReference.expression, node.isTypeOnly)

@@ -16,7 +16,7 @@ const keyOf = (layer) => (layer.endsWith('/') ? layer.slice(0, -1) : ENTRY)
 
 /** `{ nodes, edges, layerIdOf }`: `layerIdOf(file)` is the id of the layer node holding a file, or null. */
 export function buildLayers({ files, ownerOf }) {
-  const layerIdOf = (file) => {
+  const layerOfFile = (file) => {
     const top = ownerOf(file)?.top
     const layer = classify(file).layer
     if (!top?.startsWith(MODULE_PREFIX) || !layer) return null
@@ -24,8 +24,13 @@ export function buildLayers({ files, ownerOf }) {
   }
   const held = new Map()
   for (const file of files.filter(isSourceFile)) {
-    const id = layerIdOf(file)
+    const id = layerOfFile(file)
     if (id) held.set(id, [...(held.get(id) ?? []), file])
+  }
+  // only a layer that holds source has a node: a file of a test-only layer is in none
+  const layerIdOf = (file) => {
+    const id = layerOfFile(file)
+    return id && held.has(id) ? id : null
   }
   const nodes = []
   const edges = []

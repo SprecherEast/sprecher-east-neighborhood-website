@@ -109,6 +109,22 @@ describe('readSourceImports', () => {
     })
   })
 
+  it('reads an inline import type as a type-only import', () => {
+    const entries = readSourceImports({
+      files: ['src/a.ts', 'src/b.ts'],
+      read: () =>
+        [
+          "type A = import('payload').Field",
+          "type B = typeof import('./b')",
+          "const c = import('zod')",
+        ].join('\n'),
+    })
+    const imports = entries[0].imports
+    expect(find(imports, 'payload')).toMatchObject({ package: 'payload', typeOnly: true })
+    expect(find(imports, './b')).toMatchObject({ resolved: 'src/b.ts', typeOnly: true })
+    expect(find(imports, 'zod').typeOnly).toBe(false)
+  })
+
   it('ignores an import inside a comment or a string', () => {
     const entries = readSourceImports({
       files: ['src/a.ts'],
