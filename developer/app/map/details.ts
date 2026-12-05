@@ -1,4 +1,4 @@
-import type { Clusters } from './clusters'
+import { OTHER_CLUSTER, type Clusters } from './clusters'
 import type { Hierarchy } from './domains'
 import { kindOf, typeTag } from './kinds'
 import { fieldTarget } from './links'
@@ -51,11 +51,28 @@ const DATA = new Set(['data', 'api', 'jobs', 'mcp'])
 const PAYLOAD_PARTS = ['request', 'query', 'form', 'response']
 /** A fact longer than this many characters is a detail, shown under "More facts" rather than at a glance */
 const SHORT_FACT = 48
+/** The scanner's facts that are a path, shown in code type like the part's own file or folder. */
+const PATH_FACTS = new Set(['Folder'])
+
 const SKIP_FACTS = new Set(['Issues', 'Methods', 'Answers'])
 
-/** The area a part belongs to, by name. */
+/**
+ * A part's chips: its kind, then its group, unless the group only repeats the kind (a business area in Business
+ * areas), so the two never read as one word twice.
+ */
+export function chipsOf(kind: string, group: string): string[] {
+  const same = (a: string) => a.toLowerCase().replace(/s$/, '')
+  return [kind, group].filter((c, i) => c !== '' && (i === 0 || same(c) !== same(kind)))
+}
+
+/** Whether a path names a folder (a layer's, a folder area's): its last segment has no extension. */
+export const isFolder = (path: string) => !/[^/]\.[^/.]+$/.test(path)
+
+/** The area a part belongs to, by name: none for the site and the group nodes. */
 export function placeOf(clusters: Clusters, part: number): string {
-  return clusters.byKey.get(clusters.clusterOf[part])?.label ?? ''
+  const key = clusters.clusterOf[part]
+  // the site and the group nodes are the map's root and domains, in no area
+  return key === OTHER_CLUSTER ? '' : (clusters.byKey.get(key)?.label ?? '')
 }
 
 const itemOf = (model: MapModel, clusters: Clusters, part: number, count?: number): Item => ({
@@ -144,7 +161,7 @@ export function partDetails(
   const glance: Glance[] = [
     ...(fact('Address') ? [{ label: 'Route', value: fact('Address'), mono: true }] : []),
     { label: 'ID', value: node.id, mono: true },
-    ...(clusters.byKey.has(cluster)
+    ...(clusters.byKey.has(cluster) && cluster !== OTHER_CLUSTER
       ? [
           {
             label: 'Area',
@@ -153,7 +170,7 @@ export function partDetails(
           },
         ]
       : []),
-    { label: 'File', value: node.path, mono: true },
+    { label: isFolder(node.path) ? 'Folder' : 'File', value: node.path, mono: true },
     ...node.facts
       .filter(
         (f) =>
@@ -162,7 +179,11 @@ export function partDetails(
           f.value &&
           f.value.length <= SHORT_FACT,
       )
-      .map((f) => ({ label: f.label, value: f.value })),
+      .map((f) => ({
+        label: f.label,
+        value: f.value,
+        ...(PATH_FACTS.has(f.label) ? { mono: true } : {}),
+      })),
   ]
   // the long facts (access rules, hooks) wait behind a summary at the end
   const more = node.facts
@@ -176,10 +197,10 @@ export function partDetails(
     { label: 'watch-outs', value: node.watchOuts.length, section: 'watch-outs', warn: true },
   ].filter((s) => s.value > 0)
   return {
-    chips: [
+    chips: chipsOf(
       typeTag(node.type),
       tree.domains.find((d) => d.key === tree.domainOf.get(cluster))?.label ?? '',
-    ].filter(Boolean),
+    ),
     title: node.name,
     summary: sentence(node.summary),
     glance,

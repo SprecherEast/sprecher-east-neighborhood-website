@@ -15,7 +15,7 @@ describe('buildModel', () => {
   it('reads the tree from the contains relationships', () => {
     expect(model.parent[at('site:s')]).toBe(-1)
     expect(model.parent[at('collection:events')]).toBe(at('module:events'))
-    expect(model.depth[at('collection:events')]).toBe(2)
+    expect(model.depth[at('collection:events')]).toBe(3)
     expect(model.children[at('module:events')].sort()).toEqual(
       [at('collection:events'), at('collection:venues'), at('screen:/events')].sort(),
     )
@@ -29,8 +29,11 @@ describe('buildModel', () => {
 
   it('lists the modules that have nodes, named by the module node, with counts', () => {
     expect(model.modules).toEqual([
+      { key: 'group:decisions', label: 'Decision records', count: 3 },
       { key: 'module:events', label: 'Events', count: 4 },
-      { key: 'module:news', label: 'News', count: 2 },
+      { key: 'group:guidelines', label: 'Guidelines', count: 3 },
+      { key: 'module:news', label: 'News', count: 3 },
+      { key: 'site:s', label: 'Sprecher East', count: 2 },
     ])
   })
 

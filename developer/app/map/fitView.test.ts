@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { canFrame, fitView, freeRoom } from './fitView'
+import { labelZoom } from './labelSpec'
 
 const limits = { minZoom: 0.1, maxZoom: 4 }
 const square = [
@@ -17,6 +18,36 @@ describe('fitView', () => {
     expect(fit?.k).toBeCloseTo(Math.min((800 - 120) / 220, (600 - 140) / 240))
     expect(fit?.x).toBeCloseTo(0, 5)
     expect(fit?.y).toBeCloseTo(10, 5)
+  })
+
+  it('keeps every name that always shows inside the room, measured and scaled with the zoom as names are', () => {
+    const phone = { x: 0, y: 200, w: 320, h: 400 }
+    const named = square.map((n) => ({ ...n, label: { w: 260, h: 18 } }))
+    const fit = fitView(named, phone, 320, 700, limits)
+    const { k, x, y } = fit as { k: number; x: number; y: number }
+    expect(k).toBeLessThan(fitView(square, phone, 320, 700, limits)?.k ?? 0)
+    for (const n of named) {
+      const [sx, sy] = [(n.x - x) * k + 160, (n.y - y) * k + 350]
+      const [w, h] = [n.label.w * labelZoom(k), n.label.h * labelZoom(k)]
+      expect(sx - w / 2).toBeGreaterThanOrEqual(phone.x)
+      expect(sx + w / 2).toBeLessThanOrEqual(phone.x + phone.w)
+      expect(sy - n.radius * k - 5 - h).toBeGreaterThanOrEqual(phone.y)
+      expect(sy + n.radius * k + 5 + h).toBeLessThanOrEqual(phone.y + phone.h)
+    }
+  })
+
+  it('centres the nodes with their names, so a long name on one side is not pushed off the screen', () => {
+    const named = [square[0], { ...square[1], x: 300, label: { w: 400, h: 18 } }]
+    const fit = fitView(named, free, 800, 600, { minZoom: 0.1, maxZoom: 1 })
+    const k = fit?.k ?? 1
+    // the right node's name reaches 200 past it: the middle moves right of the nodes' own middle
+    expect(fit?.x ?? 0).toBeGreaterThan(100)
+    expect((300 - (fit?.x ?? 0)) * k + 400 + 200 * labelZoom(k)).toBeLessThanOrEqual(800)
+  })
+
+  it('gives the names the least zoom when even that cannot hold them', () => {
+    const wide = [{ x: 0, y: 0, radius: 10, label: { w: 900, h: 18 } }]
+    expect(fitView(wide, { x: 0, y: 0, w: 320, h: 600 }, 320, 600, limits)?.k).toBe(limits.minZoom)
   })
 
   it('centres the nodes in the free room, not under a bar that covers the top', () => {

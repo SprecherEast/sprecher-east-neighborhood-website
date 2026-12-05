@@ -42,7 +42,7 @@ export const LAYERS = [
   {
     key: 'structure',
     label: 'Structure',
-    what: 'What contains what: the site, its modules, groups and parts.',
+    what: 'What contains what: the site, its groups, areas and parts.',
   },
   {
     key: 'docs',
@@ -52,7 +52,7 @@ export const LAYERS = [
   {
     key: 'code',
     label: 'Code dependencies',
-    what: 'Which module or screen builds on which shared area, or another part.',
+    what: 'Which business area or screen builds on which shared area, or another part.',
   },
   {
     key: 'ui',

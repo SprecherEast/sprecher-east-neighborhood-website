@@ -3,15 +3,16 @@ import fs from 'node:fs'
 import { forceLink, forceSimulation } from 'd3-force-3d'
 import { carryPositions } from './carry'
 import { buildClusters } from './clusters'
-import { buildHierarchy } from './domains'
+import { areaDetails, domainDetails } from './detailsHubs'
+import { buildHierarchy, domainsToAreas } from './domains'
 import { configureForces, type ForceHost } from './forces'
 import { PHYSICS, REST_TICKS } from './graphTypes'
 import { defaultLayers } from './mapState'
 import { buildModel } from './model'
 import { readGraphFile } from './readGraphFile'
-import { REVEAL_NONE } from './reveal'
+import { REVEAL_NONE, type Reveal } from './reveal'
 import { OPENING_TICKS } from './spec'
-import { buildView, type View, type ViewNode } from './view'
+import { buildView, endId, type View, type ViewNode } from './view'
 
 const FIXTURE = 'developer/app/map/openingView.fixture.json'
 
@@ -28,7 +29,7 @@ function openingView(): View {
     const tree = buildHierarchy(model, clusters)
     const view = buildView(model, clusters, tree, {
       rootOpen: true,
-      modulesOpen: new Set(tree.domains.map((d) => d.key)),
+      modulesOpen: domainsToAreas(tree),
       open: new Set(),
       hidden: new Set(),
       layersOn: defaultLayers(model),
@@ -48,6 +49,7 @@ function openingView(): View {
         size,
         collapsed,
         radius,
+        parent,
       }) => ({
         id,
         level,
@@ -61,6 +63,7 @@ function openingView(): View {
         size,
         collapsed,
         radius,
+        ...(parent ? { parent } : {}),
       }),
     )
     const links = view.links.map(({ key, source, target, layer, count, tree: t }) => ({
@@ -71,16 +74,92 @@ function openingView(): View {
       count,
       tree: t,
     }))
-    fs.writeFileSync(FIXTURE, JSON.stringify({ nodes, links }, null, 1) + '\n')
+    const opened = openedChildren(model, clusters, tree)
+    const groups = Object.fromEntries(
+      tree.domains.map((d) => {
+        const details = domainDetails(model, clusters, tree, d.key)
+        return [
+          d.key,
+          {
+            parts: details.stats.find((s) => s.label === 'parts')?.value ?? 0,
+            listed: details.parts.items.length,
+            links: details.links.map((l) => l.name),
+          },
+        ]
+      }),
+    )
+    const areas = Object.fromEntries(
+      clusters.list
+        .filter((c) => tree.domainOf.has(c.key))
+        .map((c) => [
+          c.key,
+          areaDetails(model, clusters, tree, c.key).stats.find((s) => s.label === 'parts')?.value ??
+            0,
+        ]),
+    )
+    fs.writeFileSync(
+      FIXTURE,
+      JSON.stringify({ nodes, links, opened, groups, areas }, null, 1) + '\n',
+    )
   }
   return JSON.parse(fs.readFileSync(FIXTURE, 'utf8')) as View
 }
 
-/** The real map's opening view, with its layout settled as it settles on the page, the same every run. */
-export function settledOpening(): View & { nodes: ViewNode[] } {
+/** What each container shows when the map is opened all the way: every domain and area, tables and endpoints off and on. */
+type Opened = Record<'none' | 'all', Record<string, number>>
+
+/** How many children each drawn container has with the whole map opened (`Opened`), by `<id> <name>`. */
+function openedChildren(
+  model: ReturnType<typeof buildModel>,
+  clusters: ReturnType<typeof buildClusters>,
+  tree: ReturnType<typeof buildHierarchy>,
+): Opened {
+  const count = (reveal: Reveal) => {
+    const view = buildView(model, clusters, tree, {
+      rootOpen: true,
+      modulesOpen: new Set(tree.domains.map((d) => d.key)),
+      open: new Set(clusters.list.map((c) => c.key)),
+      hidden: new Set(),
+      layersOn: defaultLayers(model),
+      reveal,
+    })
+    const label = new Map(view.nodes.map((n) => [n.id, `${n.id} ${n.label}`]))
+    const children: Record<string, number> = {}
+    for (const link of view.links.filter((l) => l.tree)) {
+      const from = label.get(endId(link.source)) ?? endId(link.source)
+      children[from] = (children[from] ?? 0) + 1
+    }
+    return children
+  }
+  return { none: count(REVEAL_NONE), all: count({ endpoints: 'all', tables: 'all' }) }
+}
+
+/** What each group's details say: the parts on its Size tile, the parts it lists, and its link rows' names. */
+type GroupFacts = Record<string, { parts: number; listed: number; links: string[] }>
+
+/** The real map's containers opened all the way, and each group's details, from the snapshot (`openedChildren`). */
+export function openedContainers(): Opened & {
+  groups: GroupFacts
+  /** The parts on each area's Size tile, by key */
+  areas: Record<string, number>
+} {
+  openingView()
+  const data = JSON.parse(fs.readFileSync(FIXTURE, 'utf8')) as {
+    opened: Opened
+    groups: GroupFacts
+    areas: Record<string, number>
+  }
+  return { ...data.opened, groups: data.groups, areas: data.areas }
+}
+
+/**
+ * The real map's opening view, with its layout settled as it settles on the page. A given `seed` settles the same
+ * layout every run; the page rolls its own dice, so a test of what must hold on every load tries several seeds.
+ */
+export function settledOpening(start = 999): View & { nodes: ViewNode[] } {
   const { nodes, links } = openingView()
   // a fixed sequence of dice, so the same layout settles every run
-  let seed = 999
+  let seed = start
   const dice = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646
   carryPositions(new Map(), nodes, links, dice)
   const sim = forceSimulation(nodes, 2)

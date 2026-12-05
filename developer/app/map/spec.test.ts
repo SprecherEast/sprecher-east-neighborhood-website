@@ -14,7 +14,8 @@ import {
   VELOCITY_KEEP,
 } from './spec'
 import { AlphaClock, specForce } from './specForce'
-import { partRadius, type Level, type ViewLink, type ViewNode } from './view'
+import type { Level, ViewLink, ViewNode } from './view'
+import { partRadius } from './viewNode'
 
 const node = (id: string, level: Level, extra: Partial<ViewNode> = {}): ViewNode => ({
   id,

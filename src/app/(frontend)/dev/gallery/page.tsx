@@ -26,6 +26,7 @@ import { InteractiveGallery } from './InteractiveGallery.client'
 import { isGalleryEnabled } from './isGalleryEnabled'
 import { DismissAndZoomGallery } from './DismissAndZoomGallery'
 import { NavMenuGallery } from './NavMenuGallery'
+import { PopoverMenuGallery } from './PopoverMenuGallery.client'
 import { RelatedLinksGallery } from './RelatedLinksGallery'
 import { LayoutGallery } from './LayoutGallery'
 import { RichTextGallery } from './RichTextGallery'
@@ -83,6 +84,7 @@ export default function GalleryPage() {
         <HeatMapGallery />
         <PeriodNavGallery />
         <NavMenuGallery />
+        <PopoverMenuGallery />
         <RelatedLinksGallery />
         <TabsGallery />
         <HeadersGallery />

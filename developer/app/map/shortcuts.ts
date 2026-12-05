@@ -4,8 +4,8 @@ export type Shortcut = { keys: string; does: string }
 export const SHORTCUTS: readonly Shortcut[] = [
   { keys: '/', does: 'Find a part (jumps to the search box)' },
   { keys: 'F', does: 'Fit view: everything drawn, in the window' },
-  { keys: 'E', does: 'Expand all: every domain with its areas' },
-  { keys: 'C', does: 'Collapse: back to the domains' },
+  { keys: 'E', does: 'Expand all: every group with its areas' },
+  { keys: 'C', does: 'Collapse: back to the groups' },
   { keys: 'L', does: 'Switch the layout between organic and mind map' },
   { keys: 'D', does: 'Switch between the flat (2D) and the depth (3D) view' },
   { keys: 'T', does: 'Trace a path: from the selected part to the next one you pick' },

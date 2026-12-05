@@ -17,7 +17,7 @@ const tree = buildHierarchy(model, clusters)
 const viewOf = (open: ReadonlySet<string>, layersOn: ReadonlySet<string>) =>
   buildView(model, clusters, tree, {
     rootOpen: true,
-    modulesOpen: new Set(['site', 'tools']),
+    modulesOpen: new Set(['business', 'shell']),
     open,
     hidden: new Set(),
     layersOn,
@@ -111,7 +111,7 @@ describe('resolveFocus', () => {
   it('lets a traced path replace the hover and the selection while it is shown', () => {
     const route = shortestPath(model, at('screen:/events'), at('collection:venues'))
     if (!route) throw new Error('the fixture has a path from /events to venues')
-    const trace = routeFocus(clusters, links, route, drawn)
+    const trace = routeFocus(clusters, tree, links, route, drawn)
     const focus = resolveFocus({ ...base, selected: events, hovered: venues, trace })
     expect(focus).toBe(trace)
     expect(focus?.traced).toBe(true)

@@ -1,9 +1,13 @@
+import { labelZoom } from './labelSpec'
+
 /** A rectangle on screen, in CSS pixels from the top left of the drawing. */
 export type Rect = { x: number; y: number; w: number; h: number }
 
-/** A node as the fit sees it: where it is and how big. */
-export type FitNode = { x?: number; y?: number; radius: number }
-
+/**
+ * A node as the fit sees it: where it is and how big, and for a node whose name always shows (the centre, a domain)
+ * that name's measured box on screen at zoom 1, in CSS pixels, which the fit keeps inside the room too.
+ */
+export type FitNode = { x?: number; y?: number; radius: number; label?: { w: number; h: number } }
 /** Room kept around what is framed, in CSS pixels. */
 export const FIT_MARGIN = 20
 /** The height of a name pill and its gap, in CSS pixels. */
@@ -19,12 +23,40 @@ export const canFrame = (free: Rect) => free.w >= MIN_ROOM && free.h >= MIN_ROOM
 const FIT_ROOM = { x: 120, y: 140 } as const
 /** The fitted box reaches this far below its lowest part, for the name under it. */
 const BELOW = 20
+/** The gap between a node and its name, in CSS pixels (`placements` in `labelPlace.ts`). */
+const NAME_GAP = 5
+
+/** How far a node and its name reach from the node's centre on screen at zoom `k`, each way, in CSS pixels. */
+function reach(n: FitNode, k: number) {
+  const r = n.radius * k
+  if (!n.label) return { left: r, right: r, up: r, down: r + BELOW * k }
+  const [w, h] = [n.label.w * labelZoom(k), n.label.h * labelZoom(k)]
+  // a name sits centred under its node or over it, wherever the placing finds room
+  const side = Math.max(r, w / 2)
+  const tall = r + NAME_GAP + h
+  return { left: side, right: side, up: tall, down: tall }
+}
+
+/** The box round every node and name on screen at zoom `k`, relative to the graph's origin, in CSS pixels. */
+function screenBox(nodes: readonly FitNode[], k: number) {
+  const box = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity }
+  for (const n of nodes) {
+    const [x, y, e] = [(n.x ?? 0) * k, (n.y ?? 0) * k, reach(n, k)]
+    box.x0 = Math.min(box.x0, x - e.left)
+    box.x1 = Math.max(box.x1, x + e.right)
+    box.y0 = Math.min(box.y0, y - e.up)
+    box.y1 = Math.max(box.y1, y + e.down)
+  }
+  return box
+}
 
 /**
  * The zoom and the centre that show every node of `nodes` inside `free`: the part of the drawing (`width` by
- * `height`) no panel, bar or legend covers. The box is the nodes' bounding box with their radii (and 20 more below),
- * and the zoom is the smaller of the free room less 120 across the box's width and less 140 down its height, held
- * between the limits; the box goes to the middle of the free room.
+ * `height`) no panel, bar or legend covers. Two rules hold at once, and the zoom is the closest that keeps both,
+ * held between the limits. The nodes' bounding box with their radii (and 20 more below) fits the free room less 120
+ * across and 140 down, as before; and every name that always shows (`FitNode.label`, measured, scaled with the zoom
+ * as names are) fits inside the free room less a margin, centred under or over its node, so on a phone the names
+ * of the first ring stay on screen. The box of nodes and names goes to the middle of the free room.
  */
 export function fitView(
   nodes: readonly FitNode[],
@@ -44,14 +76,33 @@ export function fitView(
     hi.y = Math.max(hi.y, (n.y ?? 0) + n.radius + BELOW)
   }
   const [w, h] = [hi.x - lo.x, hi.y - lo.y]
-  const fit = Math.min(
-    (free.w - FIT_ROOM.x) / Math.max(w, 1e-6),
-    (free.h - FIT_ROOM.y) / Math.max(h, 1e-6),
+  // the room kept beside the nodes, for the names that come and go with the zoom, is never more than a quarter of
+  // the room: on a phone the names that always show are measured instead (`fits`)
+  const byNodes = Math.min(
+    (free.w - Math.min(FIT_ROOM.x, free.w / 4)) / Math.max(w, 1e-6),
+    (free.h - Math.min(FIT_ROOM.y, free.h / 4)) / Math.max(h, 1e-6),
   )
-  const k = Math.min(limits.maxZoom, Math.max(limits.minZoom, fit))
+  const fits = (k: number) => {
+    const box = screenBox(placed, k)
+    return box.x1 - box.x0 <= free.w - 2 * FIT_MARGIN && box.y1 - box.y0 <= free.h - 2 * FIT_MARGIN
+  }
+  let k = Math.min(limits.maxZoom, Math.max(limits.minZoom, byNodes))
+  // the names' box grows with the zoom: the closest zoom that keeps it inside, found by halving
+  if (!fits(k)) {
+    let [bad, good] = [k, limits.minZoom]
+    if (fits(good)) {
+      for (let i = 0; i < 30; i++) {
+        const mid = (bad + good) / 2
+        if (fits(mid)) good = mid
+        else bad = mid
+      }
+    }
+    k = good
+  }
+  const box = screenBox(placed, k)
   const shiftX = free.x + free.w / 2 - width / 2
   const shiftY = free.y + free.h / 2 - height / 2
-  return { k, x: (lo.x + hi.x) / 2 - shiftX / k, y: (lo.y + hi.y) / 2 - shiftY / k }
+  return { k, x: (box.x0 + box.x1) / 2 / k - shiftX / k, y: (box.y0 + box.y1) / 2 / k - shiftY / k }
 }
 
 /**

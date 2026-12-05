@@ -1,27 +1,17 @@
 import {
   labelBasePx,
   HALO,
-  labelOpacity,
-  labelOrder,
-  labelShown,
-  labelSizeWorld,
   labelText,
   labelWeight,
+  stackedLines,
+  onPlate,
+  PLATE,
+  LEADER,
 } from './labelSpec'
-import { badgeHits, obbOverlaps, placements, type Oriented } from './labelPlace'
-import { badgeCentre, badgeRadius } from './nodeSpec'
+import { placeLabels, type LabelInput, type PlacedLabel } from './labelPlacing'
 import { nodeColour, type Look } from './paint2d'
 import { mixColours, withAlpha, type Palette } from './palette'
 import { endId, type ViewLink, type ViewNode } from './view'
-
-/** What the names need from the moment: how strong and how grown each node is, and how many lines touch it. */
-export type LabelInput = {
-  dim: (id: string) => number
-  ap: (id: string) => number
-  degree: (id: string) => number
-  /** Where a node's parent is, so a name can be set along the line from it */
-  parentOf?: (id: string) => { x?: number; y?: number } | undefined
-}
 
 /** The colour of a name: the text colour for the centre, the domains and parts; tinted by its own colour for an area or a table. */
 function labelFill(node: ViewNode, look: Look): string {
@@ -30,56 +20,6 @@ function labelFill(node: ViewNode, look: Look): string {
   if (node.level === 'part' && (node.kind === 'data' || node.kind === 'api'))
     return mixColours(nodeColour(node, look), palette.foreground, 0.3)
   return palette.foreground
-}
-
-/** One name set on the map: its text, the box it fills (turned if it is tilted) and how strong it is drawn. */
-export type PlacedLabel = { node: ViewNode; text: string; box: Oriented; opacity: number }
-
-/**
- * Where each name goes, in order of importance (`labelOrder`): shown by its zoom rules (`labelShown`), flat under
- * its node when that is free, else the first of its other places (`placements`: along its line from its parent, or
- * tilted by up to 45 degrees, above, beside) that crosses no name already set and no count badge. A name with no
- * free place is left out, the centre's and the domains' too: no name ever sits on another or on a badge.
- */
-export function placeLabels(
-  nodes: readonly ViewNode[],
-  k: number,
-  look: Look,
-  input: LabelInput,
-  measure: (node: ViewNode, size: number, text: string) => number,
-): PlacedLabel[] {
-  const { focus, selected, hovered } = look
-  const drawn = nodes.filter((n) => n.x !== undefined && n.y !== undefined)
-  const order = labelOrder(drawn, {
-    selected,
-    hovered: hovered ?? null,
-    focus: focus?.nodes ?? null,
-    degree: input.degree,
-  })
-  const badges = drawn
-    .filter((n) => n.collapsed && n.level !== 'part')
-    .map((n) => ({ ...badgeCentre(n.x ?? 0, n.y ?? 0, n.radius), r: badgeRadius(k) }))
-  const placed: PlacedLabel[] = []
-  for (const node of order) {
-    const standing = {
-      selected: node.id === selected,
-      hovered: node.id === hovered,
-      inFocus: focus?.nodes.has(node.id) ?? false,
-    }
-    if (!labelShown(node, k, standing)) continue
-    const opacity = labelOpacity(input.dim(node.id), input.ap(node.id))
-    if (opacity <= 0) continue
-    const size = labelSizeWorld(node, k)
-    const text = labelText(node.label, standing.selected || standing.hovered)
-    const [w, h] = [measure(node, size, text) + 3 / k, size * 1.2]
-    const box = placements(node, { w, h, k }, input.parentOf?.(node.id)).find(
-      (spot) =>
-        !placed.some((other) => obbOverlaps(spot, other.box)) &&
-        !badges.some((badge) => badgeHits(spot, badge)),
-    )
-    if (box) placed.push({ node, text, box, opacity })
-  }
-  return placed
 }
 
 /**
@@ -111,7 +51,7 @@ export function drawLabels(
     return ctx.measureText(text).width
   })
   for (const label of placed) {
-    font(label.node, label.box.h / 1.2)
+    font(label.node, label.box.h / label.lines.length / 1.2)
     paint(ctx, label, k, labelFill(label.node, look), palette)
   }
   ctx.globalAlpha = 1
@@ -119,27 +59,58 @@ export function drawLabels(
 
 function paint(
   ctx: CanvasRenderingContext2D,
-  { text, box, opacity }: PlacedLabel,
+  { node, lines, box, opacity, leader }: PlacedLabel,
   k: number,
   fill: string,
   palette: Palette,
 ) {
   ctx.globalAlpha = opacity
+  if (leader) {
+    // a name set away from its node: a hairline in the name's colour leads from the node's edge to it
+    ctx.save()
+    ctx.globalAlpha = opacity * LEADER.alpha
+    ctx.strokeStyle = fill
+    ctx.lineWidth = LEADER.width / k
+    ctx.beginPath()
+    ctx.moveTo(leader.x0, leader.y0)
+    ctx.lineTo(leader.x1, leader.y1)
+    ctx.stroke()
+    ctx.restore()
+  }
+  if (onPlate(node)) {
+    // an open hub's name sits in its own fan of lines: a plate in the page's colour keeps it readable
+    const [px, py] = [PLATE.pad.x / k, PLATE.pad.y / k]
+    ctx.save()
+    ctx.translate(box.cx, box.cy)
+    ctx.rotate(box.angle)
+    ctx.fillStyle = withAlpha(palette.background, PLATE.alpha)
+    ctx.beginPath()
+    ctx.roundRect(
+      -box.w / 2 - px,
+      -box.h / 2 - py,
+      box.w + 2 * px,
+      box.h + 2 * py,
+      PLATE.radius / k,
+    )
+    ctx.fill()
+    ctx.restore()
+  }
   ctx.lineWidth = HALO.width / k
   ctx.strokeStyle = withAlpha(palette.background, HALO.alpha)
   ctx.fillStyle = fill
-  const top = box.cy - box.h / 2
-  if (box.angle === 0) {
-    ctx.strokeText(text, box.cx, top)
-    ctx.fillText(text, box.cx, top)
-    return
-  }
+  // each line centred, one under the other
+  const step = box.h / lines.length
+  const write = (x: number, top: number) =>
+    lines.forEach((line, i) => {
+      ctx.strokeText(line, x, top + i * step)
+      ctx.fillText(line, x, top + i * step)
+    })
+  if (box.angle === 0) return write(box.cx, box.cy - box.h / 2)
   // a tilted name is turned about its own centre
   ctx.save()
   ctx.translate(box.cx, box.cy)
   ctx.rotate(box.angle)
-  ctx.strokeText(text, 0, -box.h / 2)
-  ctx.fillText(text, 0, -box.h / 2)
+  write(0, -box.h / 2)
   ctx.restore()
 }
 
@@ -171,12 +142,31 @@ export function degreeOf(links: readonly ViewLink[]): (id: string) => number {
 
 let measurer: CanvasRenderingContext2D | null = null
 
-/** How wide a node's name is on screen at zoom 1, in CSS pixels, so the camera can keep room for it. */
-export function labelWidthPx(node: ViewNode, palette: Palette): number {
-  measurer ??= document.createElement('canvas').getContext('2d')
+/**
+ * The box of a node's name on screen at zoom 1, in CSS pixels, so the camera can keep room for it: stacked where the
+ * name may be (`stackedLines`), the narrowest it can be drawn, with its size again as room. `measure` gives a
+ * line's width at the name's size.
+ */
+export function nameBox(
+  node: ViewNode,
+  measure: (line: string, size: number) => number,
+): { w: number; h: number } {
   const size = labelBasePx(node)
   const text = labelText(node.label, false)
-  if (!measurer) return text.length * size * 0.6 + size
-  measurer.font = `${labelWeight(node)} ${size}px ${palette.font}`
-  return measurer.measureText(text).width + size
+  const lines = stackedLines(node, text) ?? [text]
+  return {
+    w: Math.max(...lines.map((line) => measure(line, size))) + size,
+    h: size * 1.2 * lines.length,
+  }
+}
+
+/** `nameBox`, measured in the map's font on a canvas of its own. */
+export function labelBoxPx(node: ViewNode, palette: Palette): { w: number; h: number } {
+  measurer ??= document.createElement('canvas').getContext('2d')
+  const ctx = measurer
+  return nameBox(node, (line, size) => {
+    if (!ctx) return line.length * size * 0.6
+    ctx.font = `${labelWeight(node)} ${size}px ${palette.font}`
+    return ctx.measureText(line).width
+  })
 }

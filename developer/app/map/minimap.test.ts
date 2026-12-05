@@ -10,11 +10,18 @@ import {
   type MiniFrame,
   overviewShown,
 } from './minimap'
+import { DESKTOP_QUERY, PHONE_PX } from './useMediaQuery'
 
 describe('the agreed overview', () => {
   it('is 220 x 150, and 150 x 100 on a phone', () => {
     expect(minimapSize(false)).toEqual({ w: 220, h: 150 })
     expect(minimapSize(true)).toEqual({ w: 150, h: 100 })
+  })
+
+  it('takes the map’s one phone threshold, the theme’s md breakpoint the panels float from', () => {
+    expect(PHONE_PX).toBe(768)
+    expect(DESKTOP_QUERY).toBe(`(min-width: ${PHONE_PX / 16}rem)`)
+    expect(DESKTOP_QUERY).toBe('(min-width: 48rem)')
   })
 
   it('draws tree lines at alpha 0.25, 1 wide, and dots at 0.9 of their node’s strength', () => {

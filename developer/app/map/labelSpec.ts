@@ -37,6 +37,24 @@ export const CUT_AT = { over: 38, keep: 36 }
 export const labelText = (label: string, whole: boolean) =>
   !whole && label.length > CUT_AT.over ? `${label.slice(0, CUT_AT.keep)}…` : label
 
+/** A domain's name longer than this many characters may be stacked on two lines where one line has no room; the centre's at any length. */
+export const STACK_OVER = 16
+
+/**
+ * The two lines a long name of a domain, or the centre's name, is stacked on (a map's usual answer to a long name in
+ * a tight place; the centre's stays level, so stacking is its one way to narrow): broken at the space that leaves the
+ * two lines most even. `key` stacks a long name of another node the same way (a child of the open group, which must
+ * show like a group's). Null for a short name, one with no space, or any other node's.
+ */
+export function stackedLines(n: Named, label: string, key = false): [string, string] | null {
+  if (n.level !== 'root' && ((n.level !== 'module' && !key) || label.length <= STACK_OVER))
+    return null
+  let best = -1
+  for (let i = label.indexOf(' '); i >= 0; i = label.indexOf(' ', i + 1))
+    if (best < 0 || Math.abs(label.length - 2 * i) < Math.abs(label.length - 2 * best)) best = i
+  return best < 0 ? null : [label.slice(0, best), label.slice(best + 1)]
+}
+
 export type Standing = { selected: boolean; hovered: boolean; inFocus: boolean }
 
 /** Whether a name is shown at zoom `k`. */
@@ -72,16 +90,46 @@ export type OrderInput = {
   degree: (id: string) => number
 }
 
-/** The nodes in the order their names are placed: the selected or hovered, then focus, then by rank and how busy. */
+/**
+ * Where the centre's name comes in the order: after the domains', which are what a reader opens the map to find
+ * (the centre is named in the panel's title too), and before every area's.
+ */
+const CENTRE_AFTER_DOMAINS = 0.99
+
+/**
+ * The nodes in the order their names are placed: the selected or hovered, then focus, then by rank and how busy;
+ * the domains among themselves by the length of their names, the longest (the hardest to place) first, and the
+ * centre after them.
+ */
 export function labelOrder<T extends ViewNode>(nodes: readonly T[], input: OrderInput): T[] {
   const weight = (n: T) =>
     n.id === input.selected || n.id === input.hovered
       ? -Infinity
       : input.focus?.has(n.id)
         ? -2
-        : labelRank(n) - Math.min(0.9, input.degree(n.id) / 40)
+        : n.level === 'root'
+          ? CENTRE_AFTER_DOMAINS
+          : n.level === 'module'
+            ? labelRank(n) - Math.min(0.9, n.label.length / 40)
+            : labelRank(n) - Math.min(0.9, input.degree(n.id) / 40)
   return [...nodes].sort((a, b) => weight(a) - weight(b))
 }
+
+/**
+ * The plate under the name of an open group or area, which sits in the fan of lines it opened: a rounded box in the
+ * page's background, `pad` CSS pixels round the text, so the name reads over its own lines.
+ */
+export const PLATE = { alpha: 0.85, pad: { x: 5, y: 2 }, radius: 6 }
+
+/**
+ * Whether a name stands on a plate: the centre's, a group's or an area's while it is open, and a folder's inside an
+ * open area (the part that heads a branch, with its own lines round it).
+ */
+export const onPlate = (n: Pick<ViewNode, 'level' | 'collapsed' | 'hub'>) =>
+  n.level === 'part' ? n.hub === true : !n.collapsed
+
+/** The leader line from a node to a name set away from it: `width / k` wide, in the name's colour at `alpha`. */
+export const LEADER = { width: 1, alpha: 0.55 }
 
 /** The halo under a name, in the page's background: a round stroke `width / k` wide. */
 export const HALO = { width: 3.5, alpha: 0.9 }

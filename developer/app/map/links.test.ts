@@ -55,7 +55,10 @@ describe('connections', () => {
     expect(c.children).toEqual([])
   })
   it('lists the children of a node', () => {
-    expect(connections(model, at('module:news')).children).toEqual([at('collection:posts')])
+    expect(connections(model, at('module:news')).children).toEqual([
+      at('collection:posts'),
+      at('collection:authors'),
+    ])
   })
 })
 

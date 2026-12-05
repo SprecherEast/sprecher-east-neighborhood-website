@@ -102,3 +102,14 @@ describe('shortestPath', () => {
     })
   })
 })
+
+describe('searchNodes, leaving nodes out', () => {
+  it('leaves out the nodes `skip` names, however well they match', () => {
+    const model = buildModel(FIXTURE_GRAPH)
+    const events = model.index.get('module:events') ?? -1
+    expect(searchNodes(model, 'Events').map((r) => r.node)).toContain(events)
+    expect(searchNodes(model, 'Events', 50, (i) => i === events).map((r) => r.node)).not.toContain(
+      events,
+    )
+  })
+})

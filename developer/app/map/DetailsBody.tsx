@@ -175,7 +175,7 @@ export function HubBody({ d, a }: { d: HubDetails; a: BodyActions }) {
         </Section>
       ) : null}
       {d.links.length > 0 ? (
-        <Section title="Links to other domains">
+        <Section title="Links to other groups">
           <HubList items={d.links} colours={a.colours} onOpen={a.onOpen} />
         </Section>
       ) : null}

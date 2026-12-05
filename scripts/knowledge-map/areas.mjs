@@ -110,7 +110,7 @@ export function buildAreas({ files, notes, mapEntries }) {
       type: 'site',
       name: 'Sprecher East',
       summary:
-        'The Sprecher East neighborhood website: its modules, shared code and how the work is done.',
+        'The Sprecher East neighborhood website: its business areas, shared code and how the work is done.',
       path: SITE_PATH,
     }),
   ]

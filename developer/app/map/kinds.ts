@@ -84,10 +84,19 @@ const TAGS: Record<string, string> = {
   'platform-area': 'area',
   'page-cluster': 'pages',
   subagent: 'agent',
+  // the site and the architecture groups are drawn as the map's root and its first ring
+  site: 'site',
+  'architecture-group': 'group',
+  // a folder of documents (the scanner's `group` type), and a module, by decision 0026's vocabulary
+  group: 'folder',
+  module: 'business area',
 }
 export const typeTag = (type: string) => TAGS[type] ?? type.replace(/-/g, ' ')
 
-/** A part's name, with its kind when it is named like its area (`area`), so it is never mistaken for the area itself. */
-export function partLabel(part: { name: string; type: string }, area: string): string {
-  return part.name === area ? `${part.name} (${typeTag(part.type)})` : part.name
+/**
+ * A part's name, with its kind when it is named like what holds it (its area, its domain: `holders`), so it is never
+ * mistaken for that node itself.
+ */
+export function partLabel(part: { name: string; type: string }, ...holders: string[]): string {
+  return holders.includes(part.name) ? `${part.name} (${typeTag(part.type)})` : part.name
 }

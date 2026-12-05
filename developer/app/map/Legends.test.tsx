@@ -43,7 +43,7 @@ describe('the compact legend', () => {
         .getAllByRole('listitem')
         .map((li) => li.textContent?.replace('→', '')),
     ).toEqual([
-      'Cluster',
+      'Group or area',
       'Screen',
       'Collapsed',
       'Has watch-outs',

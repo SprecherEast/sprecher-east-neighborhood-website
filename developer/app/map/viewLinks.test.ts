@@ -8,7 +8,7 @@ import { buildView, endId, partId, type ViewInput } from './view'
 
 const input: ViewInput = {
   rootOpen: true,
-  modulesOpen: new Set(['site']),
+  modulesOpen: new Set(['business']),
   open: new Set(['module:events']),
   hidden: new Set(),
   layersOn: new Set(['structure', 'data', 'code']),

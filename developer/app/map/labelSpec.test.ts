@@ -12,6 +12,10 @@ import {
   labelText,
   labelWeight,
   labelZoom,
+  onPlate,
+  PLATE,
+  STACK_OVER,
+  stackedLines,
 } from './labelSpec'
 import type { ViewNode } from './view'
 
@@ -55,6 +59,27 @@ describe('the agreed label text', () => {
     expect(labelText('x'.repeat(38), false)).toBe('x'.repeat(38))
     expect(labelText(long, false)).toBe(`${'x'.repeat(36)}…`)
     expect(labelText(long, true)).toBe(long)
+  })
+
+  it('stacks a long name of the centre or a domain on two balanced lines, broken at a space, and no other', () => {
+    expect(STACK_OVER).toBe(16)
+    expect(stackedLines(node('module'), 'External systems and libraries')).toEqual([
+      'External systems',
+      'and libraries',
+    ])
+    expect(stackedLines(node('module'), 'Platform services')).toEqual(['Platform', 'services'])
+    expect(stackedLines(node('module'), 'Business areas')).toBeNull()
+    expect(stackedLines(node('root'), 'Sprecher East')).toEqual(['Sprecher', 'East'])
+    expect(stackedLines(node('module'), 'x'.repeat(20))).toBeNull()
+    expect(stackedLines(node('cluster'), 'Site-wide API endpoints')).toBeNull()
+  })
+
+  it('stacks a long name of a child of the open group the same way, since it must show', () => {
+    expect(stackedLines(node('part'), 'Claude Code setup notes', true)).toEqual([
+      'Claude Code',
+      'setup notes',
+    ])
+    expect(stackedLines(node('cluster'), 'Guidelines', true)).toBeNull()
   })
 })
 
@@ -100,6 +125,18 @@ describe('the agreed label order', () => {
     expect(labelRank(node('part', 'api'))).toBe(5)
   })
 
+  it('places the domains’ names longest first, then the centre’s, then the areas’, whatever their lines', () => {
+    const short = node('module', 'area', { id: 's', label: 'Delivery' })
+    const long = node('module', 'area', { id: 'l', label: 'External systems and libraries' })
+    const order = labelOrder([node('cluster', 'area', { id: 'c' }), short, long, node('root')], {
+      selected: null,
+      hovered: null,
+      focus: null,
+      degree: (id) => (id === 's' ? 400 : 0),
+    })
+    expect(order.map((n) => n.id)).toEqual(['l', 's', 'root-ui', 'c'])
+  })
+
   it('puts the selected or hovered first, then focus parts (-2), then rank less min(0.9, degree / 40)', () => {
     const a = node('part', 'ui', { id: 'a' })
     const b = node('part', 'ui', { id: 'b' })
@@ -125,6 +162,17 @@ describe('the agreed label order', () => {
       degree: (id) => (id === 'a' ? 400 : 0),
     })
     expect(busy.map((n) => n.id)).toEqual(['c', 'a'])
+  })
+})
+
+describe('the plate under an open hub’s name', () => {
+  it('stands under the centre’s, a group’s or an area’s name while it is open, and under no part’s', () => {
+    expect(PLATE).toEqual({ alpha: 0.85, pad: { x: 5, y: 2 }, radius: 6 })
+    expect(onPlate(node('cluster', 'area', { collapsed: false }))).toBe(true)
+    expect(onPlate(node('cluster', 'area', { collapsed: true }))).toBe(false)
+    expect(onPlate(node('module', 'area', { collapsed: false }))).toBe(true)
+    expect(onPlate(node('part', 'ui', { collapsed: false }))).toBe(false)
+    expect(onPlate(node('part', 'doc', { collapsed: false, hub: true }))).toBe(true)
   })
 })
 
