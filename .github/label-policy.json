@@ -41,6 +41,7 @@
     "scope-creep": "Work found while doing another issue; it got its own issue, linked to the original",
     "proposed-close": "An agent thinks the issue is obsolete or a duplicate; waits for the owner to confirm",
     "shared-component": "Watch out: changes shared code many pages use; check every page that uses it",
+    "watch out": "The owner's name for shared-component: a change to shared code many pages use",
     "preview": "Builds a pull request preview, a temporary copy of the site; added once the owner said yes"
   }
 }

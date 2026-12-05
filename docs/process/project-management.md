@@ -41,11 +41,7 @@ Rules:
 
 The allowed labels are in [`.github/label-policy.json`](../../.github/label-policy.json):
 
-- **Two kinds of area.** Most areas name the kind of work (frontend, cms, ci, tooling and the
-  rest). The others name a business area of the [architecture model](../architecture/decisions/0026-architecture-model.md)
-  (events, news, ai agent access, site pages, directory, contact forms, roadmap, accounts, email
-  verification), each set by the labeler from the area's folder under `src/modules/`. An issue can
-  carry both kinds; a test fails if an area of the model has no label or rule.
+- **Two kinds of area:** most name the kind of work; nine name a [business area](../architecture/decisions/0026-architecture-model.md#13-the-nine-business-areas-bounded-contexts), set from its `src/modules/` folder.
 - **Required on every issue:** exactly one type, at least one area, and one priority. The
   `PR Policy` check enforces this for the issue a pull request closes
   ([the gate](issue-and-pr-checks.md#the-pull-request-gate)).
@@ -71,7 +67,6 @@ The allowed labels are in [`.github/label-policy.json`](../../.github/label-poli
     set out in the [agent operating model](agent-operating-model.md#4-how-an-issue-moves).)
   - `shared-component`: a "watch out" flag on a PR that changes shared code many pages use (the
     labeler sets it from the changed paths); its reviewer checks every page that uses the code.
-    The `watch out` label is the owner's name for the same flag and stays alongside it.
   - `preview`: builds a pull request preview at `pr-<number>.dev.sprechereast.com`, from a weekly
     certificate budget production shares. The AI agent that made a visual change asks the owner and
     adds it once he says yes. Never on a fork or Dependabot pull request.
