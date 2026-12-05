@@ -28,7 +28,7 @@ The `Switch` (a setting that takes effect at once) and `Field.Switch` (a choice 
 
 ## Boundaries
 
-- It imports only from `src/platform/` and no module (decision 0008); the kit-wide rules are in the [UI kit](../README.md).
+- It imports only from `src/platform/` and no business area (decision 0008); the kit-wide rules are in the [UI kit](../README.md).
 
 ## Decisions
 

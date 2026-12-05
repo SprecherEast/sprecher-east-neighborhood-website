@@ -24,7 +24,7 @@ The surfaces that put text over a photo. Props, variants and where each is used:
 
 ## Shared pieces it uses
 
-- `IMAGE_QUALITIES.backdrop` and `BAND_PHOTO_ALPHA`, `BAND_SCRIM_ALPHA` and `GLASS_SCRIM_ALPHA` from the [theme](../../theme/README.md) contract.
+- `IMAGE_QUALITIES.backdrop` and `BAND_PHOTO_ALPHA`, `BAND_SCRIM_ALPHA` and `GLASS_SCRIM_ALPHA` from the [Theme](../../theme/README.md) contract.
 
 ## Rules and the tests that protect them
 
@@ -33,7 +33,7 @@ The surfaces that put text over a photo. Props, variants and where each is used:
 
 ## Boundaries
 
-- It imports only from `src/platform/` and no module (decision 0008); the kit-wide rules are in the [UI kit](../README.md).
+- It imports only from `src/platform/` and no business area (decision 0008); the kit-wide rules are in the [UI kit](../README.md).
 
 ## Decisions
 

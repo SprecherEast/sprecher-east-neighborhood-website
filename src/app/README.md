@@ -1,21 +1,21 @@
 ---
-name: 'Site shell'
+name: 'App shell'
 type: feature
 summary: 'layout, sitemap, proxy (bounded paging), headers, Payload config.'
 aliases: ['app shell', 'composition root', 'payload config', 'proxy']
 relationships: []
 ---
 
-# Site shell
+# App shell
 
-The files that put the business areas together. The root layout, home page, error and not-found pages and the version and preview routes under `src/app/(frontend)/`; `sitemap.ts`, `robots.ts` and `global-error.tsx` under `src/app/`; the proxy (`src/proxy.ts`); and the Payload config (`src/payload.config.ts`), where every collection, global, plugin and job is listed. Modules never import each other, so this is the one place they meet (decision 0008). Each page's own note is its module's; the list of screens is the [screens reference](../../docs/reference/routes.md) (build it with `npm run docs:generate`), the addresses the [endpoints reference](../../docs/reference/endpoints.md).
+The files that put the business areas together. The root layout, home page, error and not-found pages and the version and preview routes under `src/app/(frontend)/`; `sitemap.ts`, `robots.ts` and `global-error.tsx` under `src/app/`; the proxy (`src/proxy.ts`); and the Payload config (`src/payload.config.ts`), where every collection, global, plugin and job is listed. Business areas never import each other, so this is the one place they meet (decision 0008). Each page's own note is its business area's; the list of screens is the [screens reference](../../docs/reference/routes.md) (build it with `npm run docs:generate`), the addresses the [endpoints reference](../../docs/reference/endpoints.md).
 
 ## How the pieces link
 
 - **The config** lists the collections of [Events](../modules/events/README.md), [News](../modules/news/README.md), [Directory](../modules/directory/README.md), [Accounts](../modules/accounts/README.md), [Email verification](../modules/verification/README.md), [AI agent access](../modules/agents/README.md), [Site pages](../modules/site/README.md) and `media`, the globals (header and footer from Site pages, the publish rule's settings from AI agent access), the plugins (SEO, redirects, nested docs, search, form builder, MCP), the SQLite adapter, the email adapter, the jobs and their access (the hourly retention tasks of Contact forms, Email verification, Accounts and the AI agent access run log, #1698), and the GraphQL rule that refuses the account verify mutation (`src/payload.config.ts`). It then restricts edit locks and job stats ([Payload adapter kit](../platform/payload/README.md)).
-- **The layout** joins the header and footer, the account slots, the theme (`InitTheme`, `Providers`, `ThemeDecoration`), the visit counter and `VersionCheck` ([theme](../platform/theme/README.md), [platform services](../platform/service/README.md), [UI kit](../platform/ui/README.md)); the page-builder's block registry is `[slug]/pageBlocks.tsx` ([site](../modules/site/README.md)).
+- **The layout** joins the header and footer, the account slots, the theme (`InitTheme`, `Providers`, `ThemeDecoration`), the visit counter and `VersionCheck` ([Theme](../platform/theme/README.md), [Platform services](../platform/service/README.md), [UI kit](../platform/ui/README.md)); the page-builder's block registry is `[slug]/pageBlocks.tsx` ([Site pages](../modules/site/README.md)).
 - **The sitemap** reads each business area's slug list under its own cache tag and leaves out account pages (`sitemap.ts`).
-- **Response headers** come from `next.config.js`: the `/api/` ones are in the [Payload routes note](<(payload)/README.md>), the pages that refuse framing in the [Accounts](../modules/accounts/README.md).
+- **Response headers** come from `next.config.js`: the `/api/` ones are in the [Payload routes](<(payload)/README.md>), the pages that refuse framing in [Accounts](../modules/accounts/README.md).
 - **Libraries doing real work:** Next.js (routing, caching, metadata) and Payload.
 
 ## Behaviors and events
@@ -40,7 +40,9 @@ The files that put the business areas together. The root layout, home page, erro
 
 ## Boundaries
 
-- This is the only layer that may import several business areas; the lint rules (`eslint.boundaries.config.mjs`) keep business areas from importing each other and pages from reaching into a business area's inside.
+- **May rely on:** every business area through its entry files, the [Shared kernel](../platform/lib/README.md), the [UI kit](../platform/ui/README.md) and the Theme, and [Platform services](../platform/service/README.md). Payload only in `payload.config.ts` and in the preview and seed routes, the two exceptions lint allows. The model is [0026](../../docs/architecture/decisions/0026-architecture-model.md) (§1.2; rules G2 and G5 in §2.1).
+- **Must not rely on:** an area's inner folders (G2) or any other Payload code (G5), both enforced by lint (`eslint.boundaries.config.mjs`); nor the [Payload adapter kit](../platform/payload/README.md) (G10, planned: nothing enforces it yet).
+- **To remove** (planned, 0026 §3.1, items by number): the preview route's Payload queries and generated types, which go through Site pages and News (28); the imports of the adapter kit's `documentHref`, `roles`, `isSeedEnabled` and `adminRoutes`, in the sitemap, the page for any address, the preview and seed routes and the proxy, whose pure parts move to the kernel (29).
 
 ## Decisions
 
