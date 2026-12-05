@@ -1,11 +1,12 @@
 import fs from 'node:fs'
 import path from 'node:path'
 
-import { READABLE_VERSIONS, asVersionOne } from './graphVersions'
 import { plainGraph } from './plain'
 import type { MapGraph } from './types'
 
 /** Where the scanner writes the graph (`npm run knowledge:map`); never committed, so every build makes it first. */
+/** The version of the scanner's graph the map reads (scripts/knowledge-map/graph.mjs): 2, with the eight group nodes. */
+export const GRAPH_VERSION = 2
 export const GRAPH_PATH = 'docs/knowledge/graph.json'
 const REQUIRED = [
   'repository',
@@ -39,10 +40,10 @@ export function readGraphFile(root: string): MapGraph {
         `${GRAPH_PATH} has no \`${key}\`: it is not the scanner's graph. Run \`npm run knowledge:map\`.`,
       )
   }
-  if (!READABLE_VERSIONS.includes(data.version as number)) {
+  if (data.version !== GRAPH_VERSION) {
     throw new Error(
-      `${GRAPH_PATH} is version ${String(data.version)}; the map reads versions ${READABLE_VERSIONS.join(' and ')}.`,
+      `${GRAPH_PATH} is version ${String(data.version)}; the map reads version ${GRAPH_VERSION}. Run \`npm run knowledge:map\` to write it again.`,
     )
   }
-  return plainGraph(asVersionOne(data as unknown as MapGraph))
+  return plainGraph(data as unknown as MapGraph)
 }

@@ -18,7 +18,7 @@ Notes load when the work reads, writes or edits their files ([0019](../architect
 - [Article pages](../../src/platform/ui/article-pages/README.md): post and event page header, meta bar, featured image, breadcrumbs, related links.
 - [Badges](../../src/platform/ui/badges/README.md): badge sizes, press behavior, certainty and cancelled marks.
 - [Cards and layout](../../src/platform/ui/cards-layout/README.md): cards, sections, text styles, empty state and plain layout parts.
-- [Dialogs and menus](../../src/platform/ui/dialogs/README.md): dialog, route dialog and header menu.
+- [Dialogs and menus](../../src/platform/ui/dialogs/README.md): dialog, route dialog, popover menu and header menu.
 - [Disclosure](../../src/platform/ui/disclosure/README.md): the open-and-close box, its looks and its scrolling.
 - [Form fields](../../src/platform/ui/form-fields/README.md): fields, form, money input, shared control box.
 - [Maps, figures and zoom](../../src/platform/ui/maps-figures-zoom/README.md): pictures, captions, credits, enlarge dialog and the map embed.

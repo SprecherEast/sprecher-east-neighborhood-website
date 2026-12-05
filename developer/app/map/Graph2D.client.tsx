@@ -14,6 +14,8 @@ import { useStage2D } from './useStage2D'
 import { drawLine, type LineInput } from './flow2d'
 import { Fade } from './fade'
 import { drawGrid, worldOf } from './gridSpec'
+import type { Rect } from './fitView'
+import type { Bounds } from './labelPlace'
 import { degreeOf, drawLabels, parentsOf } from './labels2d'
 import { drawRank } from './nodeSpec'
 import { drawNode } from './paint2d'
@@ -25,6 +27,14 @@ type Methods = ForceGraphMethods<ViewNode, ViewLink>
 const EMPTY = { nodes: [], links: [] }
 /** How far past a part's edge the pointer still finds it, in CSS pixels: a mouse 5, a finger 14. */
 const slop = () => (window.matchMedia?.('(pointer: coarse)').matches ? 14 : 5)
+
+/** The free room on screen (`Look.room`) in graph units, for the names to stay inside; none before the graph is made. */
+function worldRoom(g: Methods | undefined, room: Rect | undefined): Bounds | undefined {
+  if (!g || !room || room.w <= 0 || room.h <= 0) return undefined
+  const a = g.screen2GraphCoords(room.x, room.y)
+  const b = g.screen2GraphCoords(room.x + room.w, room.y + room.h)
+  return { x0: a.x, y0: a.y, x1: b.x, y1: b.y }
+}
 
 /** The flat map, drawn by react-force-graph-2d on one canvas: glossy spheres, quiet curved lines, names that never pile up. */
 export default function Graph2D(props: GraphProps) {
@@ -153,6 +163,7 @@ export default function Graph2D(props: GraphProps) {
           ap,
           degree,
           parentOf,
+          room: worldRoom(fg.current, look.room?.()),
         })
       }}
       // every line is drawn to the agreed spec, curved by its own bend (`drawLine`)

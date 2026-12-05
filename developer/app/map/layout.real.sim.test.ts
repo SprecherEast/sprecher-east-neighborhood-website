@@ -20,12 +20,13 @@ describe('the real map, settled as it opens (default layers)', () => {
     )
   })
 
-  it('spreads the domains round the centre, no two closer than 40 degrees', () => {
+  it('spreads the domains round the centre, no two closer than 60% of an even spacing', () => {
+    const least = (0.6 * 360) / domains.length
     for (let i = 0; i < domains.length; i++)
       for (let j = i + 1; j < domains.length; j++)
         expect(
           apart(angle(domains[i]), angle(domains[j])),
           `${domains[i].label} ${domains[j].label}`,
-        ).toBeGreaterThan(40)
+        ).toBeGreaterThan(least)
   })
 })

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { crumbs } from './Breadcrumb'
+import { BREADCRUMB_MAX_WIDTH, crumbs } from './Breadcrumb'
+import { CONTROLS_REACH, DETAILS_REACH, PANEL_GAP } from './panelFrame'
 import { buildClusters } from './clusters'
 import { buildHierarchy } from './domains'
 import { FIXTURE_GRAPH, indexIn } from './fixture'
@@ -36,5 +37,16 @@ describe('crumbs', () => {
       open: new Set<string>(),
     })
     expect(steps.map((s) => s.label).slice(-2)).toEqual(['Events', 'Events (note)'])
+  })
+})
+
+describe('the floating breadcrumb', () => {
+  it('is never wider than the page less the wider side panel’s reach on each side', () => {
+    expect(BREADCRUMB_MAX_WIDTH).toBe(
+      `calc(100% - ${2 * Math.max(CONTROLS_REACH, DETAILS_REACH)}px)`,
+    )
+    // at 1280, centred, it ends before the details panel begins
+    const width = 1280 - 2 * Math.max(CONTROLS_REACH, DETAILS_REACH)
+    expect(640 + width / 2).toBeLessThanOrEqual(1280 - DETAILS_REACH + PANEL_GAP)
   })
 })

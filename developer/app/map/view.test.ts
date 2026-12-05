@@ -9,6 +9,7 @@ import {
   buildView,
   clusterId,
   endId,
+  hubIdOf,
   moduleId,
   partId,
   ROOT_ID,
@@ -43,6 +44,16 @@ const tree_ = (links: ReturnType<typeof buildView>['links']) =>
     .map((l) => `${endId(l.source)}>${endId(l.target)}`)
     .sort()
 
+describe('viewIdOf, for the site and the groups', () => {
+  it('draws the site as the root and a group as its domain, so picking or pointing at either lights that node', () => {
+    expect(viewIdOf(clusters, tree, at('site:s'))).toBe(ROOT_ID)
+    expect(viewIdOf(clusters, tree, at('architecture-group:governance'))).toBe(
+      moduleId('governance'),
+    )
+    expect(hubIdOf(tree, at('module:events'))).toBeUndefined()
+  })
+})
+
 describe('viewIdOf', () => {
   it('stands an area’s own part for the area node, so picking it lights and frames the area', () => {
     expect(viewIdOf(clusters, tree, at('module:events'))).toBe(clusterId('module:events'))
@@ -57,7 +68,7 @@ describe('buildView, the drill-down', () => {
     expect(v.nodes[0]).toMatchObject({
       level: 'root',
       collapsed: true,
-      size: 2,
+      size: 3,
       label: 'Sprecher East',
     })
     expect(v.links).toEqual([])
@@ -65,25 +76,27 @@ describe('buildView, the drill-down', () => {
 
   it('shows the domains around the open root, each joined to it', () => {
     const v = view({ rootOpen: true })
-    expect(ids(v.nodes)).toEqual([ROOT_ID, moduleId('site'), moduleId('tools')].sort())
-    expect(tree_(v.links)).toEqual(['root>m:site', 'root>m:tools'])
-    expect(v.nodes.find((n) => n.id === moduleId('site'))).toMatchObject({
+    expect(ids(v.nodes)).toEqual(
+      [ROOT_ID, moduleId('business'), moduleId('shell'), moduleId('governance')].sort(),
+    )
+    expect(tree_(v.links)).toEqual(['root>m:business', 'root>m:governance', 'root>m:shell'])
+    expect(v.nodes.find((n) => n.id === moduleId('business'))).toMatchObject({
       collapsed: true,
       size: 2,
     })
   })
 
   it('shows the areas of an open domain, and carries relationships to the nearest node drawn', () => {
-    const v = view({ rootOpen: true, modulesOpen: new Set(['site']) })
+    const v = view({ rootOpen: true, modulesOpen: new Set(['business']) })
     expect(ids(v.nodes)).toContain(clusterId('module:events'))
-    expect(tree_(v.links)).toContain('m:site>c:module:news')
+    expect(tree_(v.links)).toContain('m:business>c:module:news')
     expect(lines(v.links)).toEqual(['c:module:news>c:module:events:data:1'])
   })
 
   it('shows an open area part by part around it, without its own node, and endpoints or tables only when switched on', () => {
     const open = {
       rootOpen: true,
-      modulesOpen: new Set(['site']),
+      modulesOpen: new Set(['business']),
       open: new Set(['module:events']),
     }
     const hidden = view(open)
@@ -111,7 +124,7 @@ describe('buildView, the drill-down', () => {
   it('draws the endpoints and tables around the selected part even when their area is closed', () => {
     const v = view({
       rootOpen: true,
-      modulesOpen: new Set(['site']),
+      modulesOpen: new Set(['business']),
       reveal: { endpoints: 'off', tables: 'all' },
       extra: new Set([at('collection:events')]),
     })
@@ -121,7 +134,7 @@ describe('buildView, the drill-down', () => {
   it('leaves out the areas and layers switched off', () => {
     const v = view({
       rootOpen: true,
-      modulesOpen: new Set(['site']),
+      modulesOpen: new Set(['business']),
       hidden: new Set(['module:news']),
       layersOn: new Set(['code']),
     })
@@ -141,7 +154,7 @@ describe('buildView, the drill-down', () => {
     const v = buildView(m, c, buildHierarchy(m, c), {
       ...base,
       rootOpen: true,
-      modulesOpen: new Set(['site']),
+      modulesOpen: new Set(['business']),
       open: new Set(['module:events']),
       reveal: { endpoints: 'off', tables: 'all' },
     })
@@ -179,7 +192,7 @@ describe('a part named like its area', () => {
     const view = buildView(m, c, buildHierarchy(m, c), {
       ...base,
       rootOpen: true,
-      modulesOpen: new Set(['site']),
+      modulesOpen: new Set(['business']),
       open: new Set(['module:events']),
     })
     const labels = view.nodes.map((n) => n.label)
@@ -191,14 +204,23 @@ describe('a part named like its area', () => {
 describe('parts drawn whatever their switches (the selection, what it reveals, a traced route)', () => {
   it('draws such a part even when its domain is closed, but never when its area is switched off', () => {
     const lonely = at('screen:/lonely')
-    const shown = view({ rootOpen: true, modulesOpen: new Set(['site']), extra: new Set([lonely]) })
+    const shown = view({
+      rootOpen: true,
+      modulesOpen: new Set(['business']),
+      extra: new Set([lonely]),
+    })
     expect(ids(shown.nodes)).toContain(partId(lonely))
-    // its area is drawn as the way to it, closed
-    expect(ids(shown.nodes)).toContain(clusterId('other'))
+    // its area is folded into App shell: the part hangs from the domain, the way to it
+    expect(ids(shown.nodes)).not.toContain(clusterId('site:s'))
+    expect(shown.nodes.find((n) => n.id === partId(lonely))?.parent).toBe(moduleId('shell'))
+    const events = at('collection:events')
+    const closed = view({ rootOpen: true, modulesOpen: new Set(), extra: new Set([events]) })
+    // an area that is drawn is the way to its part, closed
+    expect(closed.nodes.find((n) => n.id === clusterId('module:events'))?.collapsed).toBe(true)
     const hidden = view({
       rootOpen: true,
-      modulesOpen: new Set(['site']),
-      hidden: new Set(['other']),
+      modulesOpen: new Set(['business']),
+      hidden: new Set(['site:s']),
       extra: new Set([lonely]),
     })
     expect(ids(hidden.nodes)).not.toContain(partId(lonely))

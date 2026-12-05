@@ -4,7 +4,7 @@ import type { MapModel } from './model'
 import type { ViewNode } from './view'
 
 const WHAT_IS_INSIDE: Record<ViewNode['level'], string> = {
-  root: 'domain',
+  root: 'group',
   module: 'area',
   cluster: 'part',
   part: 'part',
@@ -37,7 +37,7 @@ export const hoverSummary = (summary: string) =>
 /** The card's first line: what it is and the domain it belongs to. */
 export function hoverKind(node: ViewNode, domain: string): string {
   if (node.level === 'root') return 'Centre'
-  if (node.level === 'module') return 'Domain'
+  if (node.level === 'module') return 'Group'
   const kind = node.level === 'cluster' ? 'Area' : typeTag(node.type ?? node.kind)
   return domain ? `${kind} · ${domain}` : kind
 }

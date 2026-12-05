@@ -74,6 +74,13 @@ describe('placeInGroups', () => {
     }
   })
 
+  it('gives each group node its rank in the model, so a reader draws them in the model’s order', () => {
+    GROUPS.forEach((g, rank) =>
+      expect(nodes.find((n) => n.id === groupNodeId(g.key)).rank).toBe(rank),
+    )
+    expect(nodes.find((n) => n.id === 'module:events')).not.toHaveProperty('rank')
+  })
+
   it('moves a part hung off the site under its group, by classify, or the group it names itself', () => {
     expect(has(groupNodeId('business'), 'module:events')).toBe(true)
     expect(has(groupNodeId('design'), 'platform-area:ui')).toBe(true)

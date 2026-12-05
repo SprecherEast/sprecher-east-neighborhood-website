@@ -28,7 +28,7 @@ describe('the system map page, opened and clicked', () => {
       .getAllByRole('button', { hidden: true })
       .map((b) => b.textContent)
     expect(names).toContain('Sprecher East')
-    expect(names).toContain('Site features')
+    expect(names).toContain('Business areas')
     expect(names).toContain('Events')
     expect(names).not.toContain('/events')
   })
@@ -45,7 +45,7 @@ describe('the system map page, opened and clicked', () => {
       within(crumbs)
         .getAllByRole('button')
         .map((b) => b.textContent),
-    ).toEqual(['Sprecher East', 'Site features', 'Events'])
+    ).toEqual(['Sprecher East', 'Business areas', 'Events'])
   })
 
   it('only selects an area that is already open on a click, and closes it on a double-click', async () => {
@@ -77,9 +77,9 @@ describe('the system map page, opened and clicked', () => {
   it('closes an open domain on a double-click, taking its areas with it, and opens it on another', async () => {
     show()
     const user = userEvent.setup()
-    await user.dblClick(node('Site features'))
+    await user.dblClick(node('Business areas'))
     expect(drawn().queryByRole('button', { name: 'Events', hidden: true })).toBeNull()
-    await user.dblClick(node('Site features'))
+    await user.dblClick(node('Business areas'))
     expect(node('Events')).toBeTruthy()
   })
 
@@ -98,12 +98,12 @@ describe('the system map page, opened and clicked', () => {
     vi.spyOn(Date, 'now').mockImplementation(() => (clock += 1000))
     show()
     const user = userEvent.setup()
-    await user.click(node('Site features'))
+    await user.click(node('Business areas'))
     const link = () => within(details()).getAllByRole('button', { name: /Events/ })[0]
     await user.click(link())
     expect(node('/events')).toBeTruthy()
     // the same link again, from the details: it only selects
-    await user.click(node('Site features'))
+    await user.click(node('Business areas'))
     await user.click(link())
     expect(node('/events')).toBeTruthy()
   })

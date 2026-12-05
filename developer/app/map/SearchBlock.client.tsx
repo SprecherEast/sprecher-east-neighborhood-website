@@ -7,6 +7,7 @@ import { cn } from '@/platform/lib/cn'
 import { Field } from '@/platform/ui/Field.client'
 
 import { Breadcrumb } from './Breadcrumb'
+import { placeOf } from './details'
 import { BREADCRUMB_FLOATS } from './panelFrame'
 import { kindOf, typeTag } from './kinds'
 import { KeyHint } from './KeyHint'
@@ -14,6 +15,15 @@ import { partHover } from './partHover'
 import { GlowDot, tokenColour } from './Swatches'
 import type { MapState } from './useMapState'
 import { COARSE_TARGET } from './touch'
+
+/** A result's dot: a group in its own colour, as the map draws it; any other part in its kind's. */
+function resultColour(m: MapState, part: number): string {
+  const domain = m.tree.groupPart.get(part)
+  const tone = m.tree.domains.find((d) => d.key === domain)?.tone
+  return tone === undefined
+    ? tokenColour(kindOf(m.model.nodes[part].type).token)
+    : (m.areaColours[tone] ?? tokenColour(kindOf(m.model.nodes[part].type).token))
+}
 
 /** The most results listed; the list scrolls past the first few. */
 const RESULT_LIMIT = 30
@@ -118,14 +128,14 @@ export function SearchBlock({ m }: { m: MapState }) {
                 onClick={() => pick(result.node)}
                 {...partHover(m.hoverPart, result.node)}
               >
-                <GlowDot colour={tokenColour(kindOf(node.type).token)} className="size-[9px]" />
+                <GlowDot colour={resultColour(m, result.node)} className="size-[9px]" />
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="truncate text-sm font-semibold text-foreground">
                     {node.name}
                   </span>
                   {/* where it is, so two parts with the same name are told apart */}
                   <span className="truncate text-xs text-muted-foreground">
-                    {m.clusters.byKey.get(m.clusters.clusterOf[result.node])?.label}
+                    {placeOf(m.clusters, result.node)}
                   </span>
                 </span>
                 <span className="shrink-0 text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">

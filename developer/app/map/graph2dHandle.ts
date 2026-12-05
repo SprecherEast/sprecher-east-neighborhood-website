@@ -1,7 +1,8 @@
 import type { MutableRefObject, RefObject } from 'react'
 import type { ForceGraphMethods } from 'react-force-graph-2d'
 
-import { fitView } from './fitView'
+import { fitView, type FitNode } from './fitView'
+import { labelBoxPx } from './labels2d'
 import { frameTarget, framedAlready } from './frameSelection'
 import type { GraphHandle, GraphProps } from './graphTypes'
 import type { AlphaClock } from './specForce'
@@ -20,6 +21,15 @@ const DOUBLE_CLICK_ZOOM = 1.4
 const FOLLOW_SHARE = 0.1
 const OPENED_ZOOM = 1.1
 
+/**
+ * A node as the fit sees it, with the box of its name where that always shows (the centre, a domain); `box` measures
+ * it (`labelBoxPx` on the page).
+ */
+export function fitNode(n: ViewNode, box: (n: ViewNode) => { w: number; h: number }): FitNode {
+  const node = { x: n.x, y: n.y, radius: n.radius }
+  return n.level === 'root' || n.level === 'module' ? { ...node, label: box(n) } : node
+}
+
 /** What the page asks of the flat map's camera: fits, frames, zooms and pans, made with `stage`'s flights. */
 export function cameraHandle(
   fg: RefObject<Methods | undefined>,
@@ -32,7 +42,7 @@ export function cameraHandle(
       const { data: d, width, height } = latest.current
       const nodes = only ? d.nodes.filter(only) : d.nodes
       const view = fitView(
-        nodes.map((n) => ({ x: n.x, y: n.y, radius: n.radius })),
+        nodes.map((n) => fitNode(n, (x) => labelBoxPx(x, latest.current.look.palette))),
         free,
         width,
         height,
@@ -63,7 +73,9 @@ export function cameraHandle(
       const { data: d, width, height } = latest.current
       const g = fg.current
       const view = fitView(
-        d.nodes.filter((n) => ids.has(n.id)).map((n) => ({ x: n.x, y: n.y, radius: n.radius })),
+        d.nodes
+          .filter((n) => ids.has(n.id))
+          .map((n) => fitNode(n, (x) => labelBoxPx(x, latest.current.look.palette))),
         free,
         width,
         height,

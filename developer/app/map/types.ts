@@ -16,11 +16,15 @@ export type MapNode = {
   path: string
   /** The module or area the node belongs to; empty for the roots */
   module: string
+  /** The key of the architecture group the node belongs to (decision 0026, 1.2); empty only for the site and the groups */
+  group: string
   aliases: string[]
   fields: MapField[]
   facts: { label: string; value: string }[]
   watchOuts: string[]
   links: string[]
+  /** A group node's place in the architecture model (decision 0026, 1.2), which the map draws the groups in; only group nodes have one */
+  rank?: number
 }
 
 export type MapEdge = {

@@ -1,11 +1,12 @@
 import { OTHER_CLUSTER, type Clusters } from './clusters'
 import type { MapModel } from './model'
 
-/** One of the few top domains the areas fall into: the first ring around the map's root. */
+/** One of the architecture groups, as a domain: the first ring around the map's root. */
 export type Domain = {
+  /** The group's key (`architecture-group:<key>` in the graph) */
   key: string
   label: string
-  /** What the domain holds, in a sentence, for its details */
+  /** What the group is for, in a sentence, for its details */
   summary: string
   /** Its areas, largest first */
   clusters: string[]
@@ -21,72 +22,60 @@ export type Hierarchy = {
   domainOf: Map<string, string>
   /** The part each area is named after (its own node), drawn as the area itself rather than as one of its parts */
   areaPart: Map<string, number>
+  /** The domain each group node of the graph stands for: such a part is drawn as its domain, not as a part */
+  groupPart: Map<number, string>
+  /** The site's own node, drawn as the root; -1 where the graph has none */
+  rootPart: number
+  /**
+   * A level with one child is folded into its parent, as a mind map does: the graph keeps it, the map does not draw
+   * it. `folded` holds each area that is its domain's only one, whose parts the domain shows itself; `lifted` each
+   * other area with a single part, which is drawn in the area's place, straight under its domain.
+   */
+  folded: ReadonlySet<string>
+  lifted: ReadonlyMap<string, number>
 }
+
+/** The type of the graph's group nodes (scripts/knowledge-map/groups.mjs). */
+export const GROUP_NODE_TYPE = 'architecture-group'
+
+/** A group node's place in the drawing: its rank in the model, as the scanner writes it; one with none comes last. */
+const rank = (node: MapModel['nodes'][number]) => node.rank ?? Number.MAX_SAFE_INTEGER
 
 /**
- * The domains, in the order they are drawn, and which areas each takes, by the kind of folder the scanner made
- * the area from (its id's prefix): the site's modules, the platform's shared areas and the application's own
- * features, how the team works, and the libraries and jobs the rest builds on.
+ * The root, the domains with their areas, and the part that is each area's own node. The domains are the graph's
+ * group nodes, each with its own name and purpose; an area belongs to the domain of its group (`Cluster.group`).
  */
-const DOMAINS = [
-  {
-    key: 'site',
-    label: 'Site features',
-    summary: 'What neighbors use: the pages and modules of the site.',
-    takes: ['module', 'site'],
-  },
-  {
-    key: 'platform',
-    label: 'Platform',
-    summary:
-      'The shared pieces every feature builds on: the UI kit, the content system, the theme.',
-    takes: ['platform-area', 'feature'],
-  },
-  {
-    key: 'work',
-    label: 'Team and AI agents',
-    summary: 'The rules, guides, skills and checks the team and its AI agents follow.',
-    takes: ['group:how-we-work'],
-  },
-  {
-    key: 'tools',
-    label: 'Libraries and jobs',
-    summary: 'The open-source libraries, scheduled tasks and other parts the rest relies on.',
-    takes: [],
-  },
-] as const
-
-const LAST = DOMAINS.length - 1
-
-function domainIndex(clusterKey: string): number {
-  const prefix = clusterKey.split(':')[0]
-  const at = DOMAINS.findIndex((d) =>
-    (d.takes as readonly string[]).some((t) => t === clusterKey || t === prefix),
-  )
-  return clusterKey === OTHER_CLUSTER || at < 0 ? LAST : at
-}
-
-/** The root, the domains with their areas, and the part that is each area's own node. */
 export function buildHierarchy(model: MapModel, clusters: Clusters): Hierarchy {
+  const groups = model.nodes
+    .filter((n) => n.type === GROUP_NODE_TYPE)
+    .sort((a, b) => rank(a) - rank(b)) // stable: the graph's order within a rank
+  const lists = new Map<string, string[]>(groups.map((g) => [g.group, []]))
   const domainOf = new Map<string, string>()
-  const lists: string[][] = DOMAINS.map(() => [])
   for (const cluster of clusters.list) {
-    const at = domainIndex(cluster.key)
-    lists[at].push(cluster.key)
-    domainOf.set(cluster.key, DOMAINS[at].key)
+    if (cluster.key === OTHER_CLUSTER) continue
+    lists.get(cluster.group)?.push(cluster.key)
+    if (lists.has(cluster.group)) domainOf.set(cluster.key, cluster.group)
   }
-  const domains = DOMAINS.map((d, i) => ({
-    key: d.key,
-    label: d.label,
-    summary: d.summary,
-    clusters: lists[i],
-    tone: i,
-  })).filter((d) => d.clusters.length > 0)
+  const domains = groups
+    .map((g) => ({
+      key: g.group,
+      label: g.name,
+      summary: g.summary,
+      clusters: lists.get(g.group) ?? [],
+    }))
+    .filter((d) => d.clusters.length > 0)
+    .map((d, tone) => ({ ...d, tone }))
   const areaPart = new Map<string, number>()
   for (const cluster of clusters.list) {
     const own = model.index.get(cluster.key)
-    if (own !== undefined) areaPart.set(cluster.key, own)
+    if (own !== undefined && cluster.members.includes(own)) areaPart.set(cluster.key, own)
   }
+  const groupPart = new Map<number, string>()
+  for (const d of domains) {
+    const own = model.index.get(`${GROUP_NODE_TYPE}:${d.key}`)
+    if (own !== undefined) groupPart.set(own, d.key)
+  }
+  const { folded, lifted } = foldSingles(domains, clusters, areaPart)
   const root = model.nodes.find((n) => n.type === 'site')
   return {
     rootLabel: root?.name ?? model.graph.repository.name,
@@ -94,5 +83,56 @@ export function buildHierarchy(model: MapModel, clusters: Clusters): Hierarchy {
     domains,
     domainOf,
     areaPart,
+    groupPart,
+    rootPart: root ? (model.index.get(root.id) ?? -1) : -1,
+    folded,
+    lifted,
   }
+}
+
+/**
+ * The domains open down to their areas (at the opening, and after Expand all): every domain but one folded onto its
+ * only area, which stays closed like the other areas, since opening it shows that area's parts.
+ */
+export const domainsToAreas = (tree: Pick<Hierarchy, 'domains' | 'folded'>) =>
+  new Set(
+    tree.domains.filter((d) => !d.clusters.every((k) => tree.folded.has(k))).map((d) => d.key),
+  )
+
+/** Whether a part is the own node of an area the map folds away (`folded`, `lifted`), so it is never drawn as itself. */
+export function foldedAway(
+  clusters: Clusters,
+  tree: Pick<Hierarchy, 'areaPart' | 'folded' | 'lifted'>,
+  part: number,
+): boolean {
+  const key = clusters.clusterOf[part]
+  return tree.areaPart.get(key) === part && (tree.folded.has(key) || tree.lifted.has(key))
+}
+
+/** The parts an area shows when it is opened: all but its own node, which is the area itself. */
+export const partsOf = (
+  clusters: Clusters,
+  tree: { areaPart: ReadonlyMap<string, number> },
+  key: string,
+) => (clusters.byKey.get(key)?.members ?? []).filter((p) => tree.areaPart.get(key) !== p)
+
+/** The areas and parts the map folds away, each being the one child of what holds it (`Hierarchy.folded`, `lifted`). */
+function foldSingles(
+  domains: readonly Domain[],
+  clusters: Clusters,
+  areaPart: ReadonlyMap<string, number>,
+) {
+  const folded = new Set<string>()
+  const lifted = new Map<string, number>()
+  for (const d of domains) {
+    if (d.clusters.length === 1) {
+      folded.add(d.clusters[0])
+      continue
+    }
+    for (const key of d.clusters) {
+      const parts = partsOf(clusters, { areaPart }, key)
+      if (parts.length === 1) lifted.set(key, parts[0])
+    }
+  }
+  return { folded, lifted }
 }

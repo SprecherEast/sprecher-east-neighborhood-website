@@ -34,7 +34,7 @@ const SCOPE_NOTE: Record<Vocabulary['scope'], string> = {
   overview: 'Each circle is an area, in its own colour. Click one to open it.',
 }
 
-/** The marks every node may carry: a ring for an area or a domain, a dot for a part, the dashed ring of one that
+/** The marks every node may carry: a ring for a group or an area, a dot for a part, the dashed ring of one that
  * opens, the warning dot, and the arrow of a direction. */
 function GlyphItems() {
   const ring = 'inline-block size-3 shrink-0 rounded-full border-2 border-foreground/80'
@@ -42,7 +42,7 @@ function GlyphItems() {
     <>
       <li className={CHIP}>
         <span aria-hidden="true" className={ring} />
-        Cluster
+        Group or area
       </li>
       <li className={CHIP}>
         <span

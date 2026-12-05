@@ -14,10 +14,10 @@ const clusters = buildClusters(model)
 const tree = buildHierarchy(model, clusters)
 
 describe('useDrill at the opening', () => {
-  it('opens with the centre and every domain open, and every area closed', () => {
+  it('opens with the centre and every domain open but one folded onto its one area, and every area closed', () => {
     const { result } = renderHook(() => useDrill(clusters, tree))
     expect(result.current.rootOpen).toBe(true)
-    expect([...result.current.modulesOpen].sort()).toEqual(tree.domains.map((d) => d.key).sort())
+    expect([...result.current.modulesOpen].sort()).toEqual(['business', 'governance'])
     expect(result.current.open.size).toBe(0)
     expect(result.current.hidden.size).toBe(0)
   })

@@ -1,12 +1,12 @@
 'use client'
 
-import * as Popover from '@radix-ui/react-popover'
 import { ChevronDown } from 'lucide-react'
 import React from 'react'
 
 import { cn } from '@/platform/lib/cn'
 
 import { Disclosure } from './Disclosure'
+import { PopoverMenu, PopoverMenuItem } from './dialogs/PopoverMenu.client'
 import { Link, linkVariants } from './Link'
 
 export type NavMenuItem = {
@@ -56,7 +56,7 @@ function NavMenuLink({
 
 /**
  * A menu item of the header that opens to more links when pressed, never on hover (#1237). It adds
- * no behavior of its own: the wide bar's panel is Radix's popover (it closes on Escape, a press
+ * no behavior of its own: the wide bar's panel is the kit's `PopoverMenu`, Radix's popover (it closes on Escape, a press
  * outside, and a followed link) and the mobile menu's accordion is the kit's `Disclosure`, whose
  * links are plain links like every other link of that menu.
  */
@@ -82,38 +82,30 @@ function NavMenuDropdown({ label, items, onNavigate }: Omit<NavMenuProps, 'layou
   const containsCurrent = items.some(({ current }) => current)
 
   return (
-    <Popover.Root>
-      <Popover.Trigger
-        data-current={containsCurrent}
-        className={cn(
-          linkVariants({ variant: 'nav', size: 'sm' }),
-          'cursor-pointer data-[current=true]:text-primary-strong compact:px-2',
-        )}
-      >
-        {label}
-        <ChevronDown
-          aria-hidden="true"
-          className="transition-transform duration-200 [[aria-expanded=true]>&]:rotate-180"
-        />
-      </Popover.Trigger>
-      <Popover.Portal>
-        <Popover.Content
-          aria-label={label}
-          align="start"
-          sideOffset={8}
-          className="z-50 min-w-60 nav-menu-slide rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-lg"
+    <PopoverMenu
+      label={label}
+      trigger={
+        <button
+          type="button"
+          data-current={containsCurrent}
+          className={cn(
+            linkVariants({ variant: 'nav', size: 'sm' }),
+            'cursor-pointer data-[current=true]:text-primary-strong compact:px-2',
+          )}
         >
-          <ul>
-            {items.map((item) => (
-              <li key={`${item.href}|${item.label}`}>
-                <Popover.Close asChild>
-                  <NavMenuLink item={item} onNavigate={onNavigate} />
-                </Popover.Close>
-              </li>
-            ))}
-          </ul>
-        </Popover.Content>
-      </Popover.Portal>
-    </Popover.Root>
+          {label}
+          <ChevronDown
+            aria-hidden="true"
+            className="transition-transform duration-200 [[aria-expanded=true]>&]:rotate-180"
+          />
+        </button>
+      }
+    >
+      {items.map((item) => (
+        <PopoverMenuItem key={`${item.href}|${item.label}`}>
+          <NavMenuLink item={item} onNavigate={onNavigate} />
+        </PopoverMenuItem>
+      ))}
+    </PopoverMenu>
   )
 }

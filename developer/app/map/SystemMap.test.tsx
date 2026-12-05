@@ -43,13 +43,13 @@ describe('the system map page', () => {
     ).toHaveLength(2)
     expect(within(layers).getAllByRole('switch')).toHaveLength(FIXTURE_GRAPH.layers.length + 4)
     const domains = screen
-      .getByRole('heading', { name: /Domains/ })
+      .getByRole('heading', { name: /Groups/ })
       .closest('section') as HTMLElement
     expect(
       within(domains)
         .getAllByRole('button')
         .map((b) => b.textContent),
-    ).toEqual(['Site features', 'Libraries and jobs'])
+    ).toEqual(['Business areas', 'App shell', 'Governance'])
   })
 
   it('expands every domain at once, and collapses back to the domains', async () => {
@@ -57,25 +57,26 @@ describe('the system map page', () => {
     const user = userEvent.setup()
     await user.click(screen.getByRole('button', { name: /^Expand all/ }))
     expect(node('Events')).toBeTruthy()
-    expect(node('Other parts')).toBeTruthy()
+    // App shell holds one area, which it is folded onto: it stays closed, like the areas
+    expect(drawn().queryByRole('button', { name: '/lonely', hidden: true })).toBeNull()
     await user.click(screen.getByRole('button', { name: /^Collapse/ }))
     expect(drawn().queryByRole('button', { name: 'Events', hidden: true })).toBeNull()
-    expect(node('Site features')).toBeTruthy()
+    expect(node('Business areas')).toBeTruthy()
   })
 
   it('switches a domain off with its chip, and shows one domain alone with Shift-click', async () => {
     show()
     const user = userEvent.setup()
     await user.click(screen.getByRole('button', { name: /^Expand all/ }))
-    const chip = screen.getByRole('button', { name: 'Libraries and jobs' })
+    const chip = screen.getByRole('button', { name: 'App shell' })
     await user.click(chip)
     expect(chip.getAttribute('aria-pressed')).toBe('false')
-    expect(drawn().queryByRole('button', { name: 'Other parts', hidden: true })).toBeNull()
+    expect(drawn().queryByRole('button', { name: 'Site-wide', hidden: true })).toBeNull()
     await user.click(chip)
     await user.keyboard('{Shift>}')
-    await user.click(screen.getByRole('button', { name: 'Site features' }))
+    await user.click(screen.getByRole('button', { name: 'Business areas' }))
     await user.keyboard('{/Shift}')
-    expect(drawn().queryByRole('button', { name: 'Libraries and jobs', hidden: true })).toBeNull()
+    expect(drawn().queryByRole('button', { name: 'App shell', hidden: true })).toBeNull()
   })
 
   it('finds a table by search: it is drawn, and its details show what is known, with no empty section', async () => {
@@ -96,14 +97,16 @@ describe('the system map page', () => {
     const options = within(screen.getByRole('listbox', { name: 'Search results' })).getAllByRole(
       'option',
     )
-    await user.click(options.find((o) => /module/i.test(o.textContent ?? '')) as HTMLElement)
+    await user.click(
+      options.find((o) => /business area$/i.test(o.textContent ?? '')) as HTMLElement,
+    )
     expect(node('Events')).toBeTruthy()
     const crumbs = screen.getByRole('navigation', { name: 'Where you are on the map' })
     expect(
       within(crumbs)
         .getAllByRole('button')
         .map((b) => b.textContent),
-    ).toEqual(['Sprecher East', 'Site features', 'Events'])
+    ).toEqual(['Sprecher East', 'Business areas', 'Events'])
   })
 
   it('shows a table’s columns with their kinds, and the parts that point at it', async () => {
@@ -208,7 +211,7 @@ describe('the system map page', () => {
     expect(within(dialog).getByText(/Fit view/)).toBeTruthy()
     // it describes the map as it is: the root first, the details in sections, solo on a domain chip
     expect(within(dialog).getByText(/opens on the whole site/)).toBeTruthy()
-    expect(within(dialog).getByText(/Shift-click a domain chip/)).toBeTruthy()
+    expect(within(dialog).getByText(/Shift-click a group chip/)).toBeTruthy()
     expect(within(dialog).queryByText(/tabs|“Only”|opens on the areas/)).toBeNull()
   })
 

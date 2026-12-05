@@ -4,6 +4,26 @@ import type { MapModel } from './model'
 import { clusterId, moduleId, partId, ROOT_ID, type ViewInput, type ViewLink } from './view'
 
 /**
+ * The node drawn nearest a part: the part, else its area, else the one part its area is drawn as, else its domain,
+ * else the root.
+ */
+export function nearestDrawn(
+  clusters: Clusters,
+  tree: Hierarchy,
+  drawn: ReadonlySet<string>,
+  part: number,
+): string {
+  const key = clusters.clusterOf[part]
+  if (drawn.has(partId(part))) return partId(part)
+  if (drawn.has(clusterId(key))) return clusterId(key)
+  // an area drawn as its one part stands there for its own node
+  const lone = tree.lifted.get(key)
+  if (lone !== undefined && drawn.has(partId(lone))) return partId(lone)
+  const domain = tree.domainOf.get(key) ?? ''
+  return drawn.has(moduleId(domain)) ? moduleId(domain) : ROOT_ID
+}
+
+/**
  * The relationships between what is drawn: each end is carried up to the nearest node drawn (the part, else its
  * area, else its domain, else the root), and those between the same two nodes on one layer become one line whose
  * `count` adds them up; a pair that runs both ways is one line, marked `twoWay`. A line inside one node is dropped; the folder tree between parts is kept only inside an
@@ -16,16 +36,8 @@ export function viewLinks(
   input: ViewInput,
   drawn: ReadonlySet<string>,
 ): ViewLink[] {
-  const endOf = (part: number) => {
-    const key = clusters.clusterOf[part]
-    if (input.hidden.has(key)) return null
-    const own = partId(part)
-    if (drawn.has(own)) return own
-    if (tree.areaPart.get(key) === part && drawn.has(clusterId(key))) return clusterId(key)
-    if (drawn.has(clusterId(key))) return clusterId(key)
-    const domain = tree.domainOf.get(key) ?? ''
-    return drawn.has(moduleId(domain)) ? moduleId(domain) : ROOT_ID
-  }
+  const endOf = (part: number) =>
+    input.hidden.has(clusters.clusterOf[part]) ? null : nearestDrawn(clusters, tree, drawn, part)
   const merged = new Map<string, ViewLink>()
   for (const edge of model.edges) {
     if (!input.layersOn.has(edge.layer)) continue

@@ -58,8 +58,8 @@
   mask-image: linear-gradient(
     to right,
     transparent,
-    var(--foreground) 28px,
-    var(--foreground) calc(100% - 28px),
+    var(--foreground) var(--map-side-fade),
+    var(--foreground) calc(100% - var(--map-side-fade)),
     transparent
   );
 }

@@ -21,16 +21,21 @@ export function hexToOklab(hex: string): Oklab {
   ]
 }
 
-/** OKLab to `#rrggbb`, clipped to what a screen shows. */
-export function oklabToHex([L, A, B]: Oklab): string {
+/** The linear red, green and blue of an OKLab colour; outside 0 to 1 where a screen cannot show it. */
+function linearRgb([L, A, B]: Oklab): number[] {
   const l = (L + 0.3963377774 * A + 0.2158037573 * B) ** 3
   const m = (L - 0.1055613458 * A - 0.0638541728 * B) ** 3
   const s = (L - 0.0894841775 * A - 1.291485548 * B) ** 3
-  const rgb = [
+  return [
     4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
     -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
     -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
   ]
+}
+
+/** OKLab to `#rrggbb`, clipped to what a screen shows. */
+export function oklabToHex(colour: Oklab): string {
+  const rgb = linearRgb(colour)
   return `#${rgb
     .map((c) =>
       Math.round(Math.min(1, Math.max(0, toGamma(c))) * 255)
@@ -51,7 +56,24 @@ const toLch = (hex: string): Lch => {
   const [l, a, b] = hexToOklab(hex)
   return { l, c: Math.hypot(a, b), h: Math.atan2(b, a) }
 }
-const fromLch = ({ l, c, h }: Lch) => oklabToHex([l, c * Math.cos(h), c * Math.sin(h)])
+const inGamut = (colour: Oklab) => linearRgb(colour).every((c) => c >= -1e-4 && c <= 1 + 1e-4)
+
+/**
+ * The colour of a lightness, chroma and hue as a hex colour. One a screen cannot show loses chroma until it can
+ * (gamut mapping as CSS Color 4 does), keeping its lightness and its hue: clipping each channel instead would
+ * turn the hue, and a domain would change colour between the light and the dark mode.
+ */
+const fromLch = ({ l, c, h }: Lch) => {
+  const at = (chroma: number): Oklab => [l, chroma * Math.cos(h), chroma * Math.sin(h)]
+  if (inGamut(at(c))) return oklabToHex(at(c))
+  let [lo, hi] = [0, c]
+  for (let i = 0; i < 24; i++) {
+    const mid = (lo + hi) / 2
+    if (inGamut(at(mid))) lo = mid
+    else hi = mid
+  }
+  return oklabToHex(at(lo))
+}
 
 /** The WCAG contrast ratio between two colours. */
 export function contrastRatio(a: string, b: string): number {

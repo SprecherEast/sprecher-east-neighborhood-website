@@ -39,10 +39,16 @@ export const GRAVITY = 0.0012
 /** How far from its anchor's direction, at most, a domain first appears (`spawn.ts`). */
 export const DOMAIN_SPAWN = 120
 
+/** The domains the centre's reach and the ellipse were drawn for: with more, both grow so each keeps its room. */
+export const ANCHOR_DOMAINS = 4
+export const roomFor = (domains: number) => Math.max(1, domains / ANCHOR_DOMAINS)
+
 /** Where domain `i` of `n` is anchored: evenly round the ellipse, the first at the top. */
 export function anchorOf(i: number, n: number): { x: number; y: number; angle: number } {
   const angle = -Math.PI / 2 + (i * 2 * Math.PI) / Math.max(1, n)
-  return { x: Math.cos(angle) * ANCHOR.x, y: Math.sin(angle) * ANCHOR.y, angle }
+  // the ellipse's length grows with the domains, so its half axes do too, never below the agreed size
+  const grow = roomFor(n)
+  return { x: Math.cos(angle) * ANCHOR.x * grow, y: Math.sin(angle) * ANCHOR.y * grow, angle }
 }
 
 /** Whether a kind of part is a table or an endpoint (small, free in the mind map). */
@@ -90,7 +96,7 @@ const node = (end: End) => (typeof end === 'string' ? undefined : end)
 export function restingLength(link: ViewLink): number {
   if (link.tree) {
     const [from, to] = [node(link.source), node(link.target)]
-    if (from?.level === 'root') return 250
+    if (from?.level === 'root') return 250 * roomFor(from.size)
     if (from?.level === 'module' && to) return 190 + Math.sqrt(to.size) * 9
     return 58 + Math.sqrt(from?.size ?? 0) * 7
   }

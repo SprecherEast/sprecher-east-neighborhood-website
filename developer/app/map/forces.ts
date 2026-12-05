@@ -16,12 +16,14 @@ type LinkForce = {
 /**
  * Sets the layout's forces: the agreed spec's one tick (`specForce`) in place of the graph library's own. The
  * library keeps its line force only to hold the lines (it pulls with no strength), and applies the move; its
- * charge, centring and collision are removed. `clock` is the layout's alpha (`AlphaClock`).
+ * charge, centring and collision are removed. `clock` is the layout's alpha (`AlphaClock`); `random` is the dice
+ * for parts on one spot (`specForce`).
  */
 export function configureForces(
   host: ForceHost,
   layout: Layout = 'organic',
   clock = new AlphaClock(),
+  random?: () => number,
 ) {
   const link = host.d3Force('link') as LinkForce | undefined
   link?.strength(() => 0)
@@ -29,7 +31,7 @@ export function configureForces(
     host.d3Force(name, null)
   host.d3Force(
     'spec',
-    specForce(layout, () => link?.links() ?? [], clock),
+    specForce(layout, () => link?.links() ?? [], clock, random),
   )
   return clock
 }
