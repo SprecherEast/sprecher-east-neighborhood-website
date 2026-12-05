@@ -24,7 +24,7 @@ The neighborhood calendar: the `events` collection, its listings and pages, and 
 
 ## How the pieces link
 
-- **[News](../news/README.md)** owns the `categories` tree events use and the search index both feed (`src/payload.config.ts`, `searchPlugin`); the post page shows the events sidebar.
+- **[News](../news/README.md)** configures the `categories` tree events use (the collection sits in News's folder today and belongs to the shared content base, record 1.7) and owns the search index both feed (`src/payload.config.ts`, `searchPlugin`); the post page shows the events sidebar.
 - **[Site pages](../site/README.md):** the "this week" block sits in a page, and an event save refreshes every CMS page; the proxy sends `/events?category=x` to the category page and 404s malformed slugs (`src/proxy.ts`, decision 0015).
 - **[AI agent access](../agents/README.md)** are the usual source of suggested events: the review-queue fields come from [Payload adapter kit](../../platform/payload/README.md) (`cms/events.ts` via `holdSuggestions`).
 - **Rich text:** an event's text uses the [Rich-text adapter](../../platform/richtext/README.md) blocks (banner, figure and the editorial blocks) and its width rule; the title band photo is the shared `backdrop` group (`src/platform/payload/bandBackdrop.ts`, #1024).
@@ -58,7 +58,7 @@ The neighborhood calendar: the `events` collection, its listings and pages, and 
 ## Boundaries
 
 - Entry files: `index.ts` (types and pure rules, safe for the proxy and clients), `server.ts` (server-only use cases and components), `cms.ts` (collection and block, never server-only). Layers: `domain/`, `use-cases/`, `data/`, `cms/`, `ui/`; no other business area is imported (`eslint.boundaries.config.mjs`).
-- **May rely on:** its own layers; the shared kernel, the design system and platform services through their entry points; another business area only through the app shell, never by import. The model is in [0026](../../../docs/architecture/decisions/0026-architecture-model.md) (the area, §1.3; the layers, §1.4).
+- **May rely on:** its own layers; the shared kernel, the design system and platform services; another business area only through the app shell, never by import. The model is in [0026](../../../docs/architecture/decisions/0026-architecture-model.md) (the area, §1.3; the layers, §1.4 and §2.2).
 - **Must not rely on:** another business area's code, Payload outside `data/` and `cms/`, or Next.js and React in the core (domain rules and use cases). Which of these lint enforces today is marked in [0026](../../../docs/architecture/decisions/0026-architecture-model.md) §2 (E enforced, P partly, N new); the rest is planned.
 - **To remove** (planned, [0026](../../../docs/architecture/decisions/0026-architecture-model.md) §3.1, items by number): Kernel content types in domain files (item 5); Next.js draft mode (8) and React `cache` (9) in use cases; use cases reaching their own `data/` (12) and the entry file reaching raw `data/` (14); `next/cache` in the save hook (20); the `categories` relation fields (21) and `data/categories.ts` (22), planned to use the shared categorized trait (1.7); AI agent access writing suggestions straight into `events` (23), planned to be replaced by a suggestion-intake contract Events publishes.
 

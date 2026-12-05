@@ -58,7 +58,7 @@ plus a `team-members` collection no page reads yet. Fields, access and hooks:
 
 - Entry files: `index.ts` (types, category lists and section rules, safe for clients), `server.ts` (server-only reads and components), `cms.ts` (the three collections, never server-only).
 - Layers: `domain/` (rules), `data/` (Payload queries), `cms/`, `ui/`. There are no use cases: the reads have no logic of their own. It imports no other business area; lint enforces it (`eslint.boundaries.config.mjs`).
-- **May rely on:** its own layers; the shared kernel, the design system and platform services through their entry points; another business area only through the app shell, never by import. The model is in [0026](../../../docs/architecture/decisions/0026-architecture-model.md) (the area, §1.3; the layers, §1.4).
+- **May rely on:** its own layers; the shared kernel, the design system and platform services; another business area only through the app shell, never by import. The model is in [0026](../../../docs/architecture/decisions/0026-architecture-model.md) (the area, §1.3; the layers, §1.4 and §2.2).
 - **Must not rely on:** another business area's code, Payload outside `data/` and `cms/`, or Next.js and React in the core (domain rules and use cases). Which of these lint enforces today is marked in [0026](../../../docs/architecture/decisions/0026-architecture-model.md) §2 (E enforced, P partly, N new); the rest is planned.
 - **To remove** (planned, [0026](../../../docs/architecture/decisions/0026-architecture-model.md) §3.1, items by number): Kernel content types in domain files (item 5); Payload vocabulary in `types.ts` (6); entry files reaching raw `data/` (14); `next/cache` in the cache-refresh hook (20). Storage ports for Directory are planned.
 
