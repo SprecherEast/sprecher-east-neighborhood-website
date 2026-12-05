@@ -8,7 +8,7 @@ relationships: []
 
 # Accounts
 
-How a neighbor signs up, confirms the account, signs in (email and password, Google or a passkey), connects Google, adds and removes passkeys, and resets or changes a password. It is the site's largest security surface and is not the admin panel. In the CMS: the `users` collection (an agent account is a user too), `passkeys`, `passkey-challenges` and `social-link-requests`, all written by server code only; nothing here is an editor's content. Fields, access and hooks: the [users content type](../../../docs/reference/content-types/users.md) (build it with `npm run docs:generate`) and its neighbours in the [content types](../../../docs/reference/content-types/README.md). Read next: the rules for sign-in, sessions and resets in [security: access control and sign-in](../../../docs/guidelines/security-access.md), and the confirmation links in the [verification note](../verification/README.md).
+How a neighbor signs up, confirms the account, signs in (email and password, Google or a passkey), connects Google, adds and removes passkeys, and resets or changes a password. It is the site's largest security surface and is not the admin panel. In the CMS: the `users` collection (an agent account is a user too), `passkeys`, `passkey-challenges` and `social-link-requests`, all written by server code only; nothing here is an editor's content. Fields, access and hooks: the [users content type](../../../docs/reference/content-types/users.md) (build it with `npm run docs:generate`) and its neighbours in the [content types](../../../docs/reference/content-types/README.md). Read next: the rules for sign-in, sessions and resets in [security: access control and sign-in](../../../docs/guidelines/security-access.md), and the confirmation links in the [Email verification note](../verification/README.md).
 
 ## Screens
 
@@ -16,8 +16,8 @@ Six account pages (sign-up, log in, verify, forgot and reset password, `/account
 
 ## How the pieces link
 
-- **Verification** ([note](../verification/README.md)): sign-up uses Payload's own verify, not the contact confirmer; verification's retention task keeps an address while an account uses it (`cms/keepAccountEmails.ts`).
-- **Agents** ([note](../agents/README.md)): an agent account owns an MCP key and can never sign in with a password (`cms/noPasswordSignInForAgents.ts`); `SIGN_IN_PATH` is exported so the agents module's approval page can send an admin to log in (#1501), with `?next=` to come back: `/login` returns a visitor, after a password or passkey log in, or a signed-in one at once, only to a path on the allow list the page passes (`safeReturnPath`, `domain/returnPath.ts`), never to another address or page; Google sign-in still lands on the account page.
+- **Email verification** ([note](../verification/README.md)): sign-up uses Payload's own verify, not the Contact forms confirmer; the Email verification retention task keeps an address while an account uses it (`cms/keepAccountEmails.ts`).
+- **AI agent access** ([note](../agents/README.md)): an agent account owns an MCP key and can never sign in with a password (`cms/noPasswordSignInForAgents.ts`); `SIGN_IN_PATH` is exported so the AI agent access approval page can send an admin to log in (#1501), with `?next=` to come back: `/login` returns a visitor, after a password or passkey log in, or a signed-in one at once, only to a path on the allow list the page passes (`safeReturnPath`, `domain/returnPath.ts`), never to another address or page; Google sign-in still lands on the account page.
 - **Libraries doing the real work:** `openid-client` for Google (only `data/oauthProviders.ts`), `@simplewebauthn/server` for passkeys (only `data/webauthn.ts`), both pinned exactly; Payload's auth for sessions, lockout and password hashing.
 - **Flags in request context** that no HTTP caller can set, so a field guard can tell server code from a request: `CURRENT_PASSWORD_CONFIRMED` (`domain/passwordConfirmation.ts`), `NEW_EMAIL_CONFIRMED` (`domain/emailChange.ts`), `SIGN_UP_CONTEXT` (`domain/signUpContext.ts`), `SOCIAL_SIGN_IN_CONTEXT` (`domain/socialSignIn.ts`).
 - **Server-only fields** on a user (`serverOnlyFieldAccess`): the resend counters, `verificationSetsPassword`, `verifiedTokenHash`, `googleSub`, `passkeyUserHandle`. `role` reaches the browser only as `CurrentUser.role` and the header's `staff` flag (`data/mappers.ts`).
@@ -25,7 +25,7 @@ Six account pages (sign-up, log in, verify, forgot and reset password, `/account
 
 ## Behaviors and events
 
-- **Sign-up** makes a guest who cannot sign in until the emailed link is pressed as Confirm on `/verify-account`, after the robot check, so a mail scanner verifies nothing. The link has no expiry (Payload's own verify; the 24 hours of the [verification note](../verification/README.md) are for contact and address links only) and a resend replaces it (`use-cases/signUpResident.ts`, `use-cases/verifyAccountFromLink.ts`).
+- **Sign-up** makes a guest who cannot sign in until the emailed link is pressed as Confirm on `/verify-account`, after the robot check, so a mail scanner verifies nothing. The link has no expiry (Payload's own verify; the 24 hours of the [Email verification note](../verification/README.md) are for Contact forms and address links only) and a resend replaces it (`use-cases/signUpResident.ts`, `use-cases/verifyAccountFromLink.ts`).
 - **Quick ways in first** on `/login`: passkey, then Google, then the email form; either button appears only when its switch is on (`ui/SignInMethods.tsx`, `ui/signInButton.ts`). Google needs `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`; passkeys need `PASSKEYS_ENABLED=true` (`data/passkeySettings.ts`).
 - **Google flow:** `/auth/google` keeps `state`, `nonce` and PKCE in a signed ten-minute cookie; the callback applies `decideSocialSignIn` (`domain/socialSignIn.ts`). Failures go to `/login?social=<code>` with a fixed message (`use-cases/socialSignIn.ts`). Sessions last Payload's two hours.
 - **Connecting Google** to a password account (decision 0020): at sign-in the callback parks Google's id and email in `social-link-requests` (purged hourly, `cms/socialLinkRetention.ts`) and `/auth/google/connect` asks for the password once; from `/account` it needs a recent sign-in (`use-cases/connectGoogle.ts`, `domain/googleLink.ts`). A start of that connect from a link on another site reads no session and goes to `/account` (`isFromAnotherSite`, #1597); the finish reads the session on Google's return, a cross-site visit, which Payload accepts from 3.94 (before, it answered "sign in again"), bound to the flow cookie and the session's own account. A note with the time goes to the account's address. No disconnect yet.
@@ -39,7 +39,7 @@ Six account pages (sign-up, log in, verify, forgot and reset password, `/account
 ## Shared pieces it uses
 
 - `SlidingWindowCounter`, `HumanVerifier`, `ROLES` from `src/platform/lib`; `TurnstileVerifier` (`src/platform/turnstile`); role checks and `serverOnlyFieldAccess` (`src/platform/payload/roles.ts`); `runAction`, `runUseCase` (`src/platform/service`); `NOT_INDEXED` (`src/platform/seo`); the UI kit's `Form`, `Button` and `Field`.
-- Where it meets other modules (decision 0008): pages in `src/app/`, the collection, `noVerifyMutation` and the retention task in `src/payload.config.ts`, redirects in `src/proxy.ts`.
+- Where it meets other business areas (decision 0008): pages in `src/app/`, the collection, `noVerifyMutation` and the retention task in `src/payload.config.ts`, redirects in `src/proxy.ts`.
 
 ## Rules and the tests that protect them
 
@@ -66,8 +66,11 @@ Six account pages (sign-up, log in, verify, forgot and reset password, `/account
 
 ## Boundaries
 
-- Entry files: `index.ts` (types, paths, safe for the proxy), `server.ts` (use cases, forms, `requireUser`), `cms.ts` (collection, never server-only), `actions.ts` (server actions). Layers: `domain/`, `use-cases/`, `data/`, `cms/`, `ui/`; no other module is imported (`eslint.boundaries.config.mjs`).
+- Entry files: `index.ts` (types, paths, safe for the proxy), `server.ts` (use cases, forms, `requireUser`), `cms.ts` (collection, never server-only), `actions.ts` (server actions). Layers: `domain/`, `use-cases/`, `data/`, `cms/`, `ui/`; no other business area is imported (`eslint.boundaries.config.mjs`).
 - The account always comes from the session, never from a form or a caller.
+- **May rely on:** its own layers; the shared kernel, the design system and platform services; another business area only through the app shell, never by import. The model is in [0026](../../../docs/architecture/decisions/0026-architecture-model.md) (the area, §1.3; the layers, §1.4 and §2.2).
+- **Must not rely on:** another business area's code, Payload outside `data/` and `cms/`, or Next.js and React in the core (domain rules and use cases). Which of these lint enforces today is marked in [0026](../../../docs/architecture/decisions/0026-architecture-model.md) §2 (E enforced, P partly, N new); the rest is planned.
+- **To remove** (planned, [0026](../../../docs/architecture/decisions/0026-architecture-model.md) §3.1, items by number): Payload vocabulary in a domain file (item 6); `node:crypto` in `domain/signedValue.ts` (7), to be allowed or moved behind a small hashing port; Next.js `after`, `redirect` and `notFound` in use cases (8) and the adapter kit's role check (11); use cases reaching their own `data/` (12) and entry files reaching raw `data/` (14); the adapter kit's admin address in `AccountMenu` (17); Payload request code in 8 `cms/` files, hooks, retention tasks, a keeper and a shared helper (18); Next.js and React in the session and cookie code (19).
 
 ## Decisions
 

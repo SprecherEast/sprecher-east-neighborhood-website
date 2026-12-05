@@ -8,7 +8,7 @@ relationships: []
 
 # News
 
-News posts and everything around them: the `posts` collection, the `categories` tree shared with events, the search index, the "top issues" block and the archive block's posts. Not events or the page builder. Fields, access and hooks: [posts](../../../docs/reference/content-types/posts.md) (build it with `npm run docs:generate`), [categories](../../../docs/reference/content-types/categories.md), [search](../../../docs/reference/content-types/search.md); routes (`/posts`, its numbered pages, `/posts/[slug]`, `/search`): [routes](../../../docs/reference/routes.md).
+News posts and everything around them: the `posts` collection, the `categories` tree (configured here today; it belongs to the shared content base, record 1.7), the search index, the "top issues" block and the archive block's posts. Not events or the page builder. Fields, access and hooks: [posts](../../../docs/reference/content-types/posts.md) (build it with `npm run docs:generate`), [categories](../../../docs/reference/content-types/categories.md), [search](../../../docs/reference/content-types/search.md); routes (`/posts`, its numbered pages, `/posts/[slug]`, `/search`): [routes](../../../docs/reference/routes.md).
 
 ## Screens
 
@@ -16,12 +16,12 @@ Listing, post page, search page and the blocks' components are in the generated 
 
 ## How the pieces link
 
-- **In the CMS:** `posts` (drafts, scheduled publish, review-queue fields, `backdrop`), the `categories` tree shared with events, the `search` index and the "top issues" and archive blocks. **Libraries doing real work:** Payload's search and nested-docs plugins; Lexical for the text ([rich text](../../platform/richtext/README.md)).
+- **In the CMS:** `posts` (drafts, scheduled publish, review-queue fields, `backdrop`), the `categories` tree (configured here today; shared content base, record 1.7), the `search` index and the "top issues" and archive blocks. **Libraries doing real work:** Payload's search and nested-docs plugins; Lexical for the text ([Rich-text adapter](../../platform/richtext/README.md)).
 - `authors` (users, private) becomes `populatedAuthors` (names only) on every read, copied past access control and left out when an author is missing (`cms/populateAuthors.ts`); the byline joins them "Ana, Ben and Cy" (`domain/authors.ts`).
 - A card's summary is the post's search-engine description, its picture the share image, both from `meta` (`domain/types.ts`, `data/mappers.ts`).
 - `sourceName` and `sourceUrl` become the card's plain-text source and the page's link. The link is kept only when absolute http(s); a link without a name is named by its host; with neither there is no source (`data/mappers.ts`, #483).
 - A search entry copies the title (falling back from the search-engine title), slug, description, image, categories (with titles), the source, and an event's `cancelled` (`cms/searchFields.ts`, `cms/searchSync.ts`). The plugin indexes posts and events, chosen in `src/payload.config.ts`.
-- Categories form a tree: the nested-docs plugin adds `parent` and `breadcrumbs` (`src/payload.config.ts`). Events use the same tree (`src/modules/events/cms/events.ts`). `defaultImage` is the image an agent's suggestion gets, from the nearest category up the parents (`cms/categories.ts`; rule in `src/modules/agents/domain/suggestion.ts`).
+- Categories form a tree (the collection is configured in News's folder today; it belongs to the shared content base, record 1.7): the nested-docs plugin adds `parent` and `breadcrumbs` (`src/payload.config.ts`). Events use the same tree (`src/modules/events/cms/events.ts`). `defaultImage` is the image an agent's suggestion gets, from the nearest category up the parents (`cms/categories.ts`; rule in `src/modules/agents/domain/suggestion.ts`).
 
 ## Behaviors and events
 
@@ -37,8 +37,8 @@ Listing, post page, search page and the blocks' components are in the generated 
 
 - Collection helpers from `src/platform/payload/`: `contentCollection`, `draftContentAccess`, `reviewQueue`, `seoTab`, `keyset`, `published`, `documentHref`, `resolveLink`.
 - UI kit from `src/platform/ui/` (`Card`, `LoadMore.client`, `Field`, `Section`, `Text`, `DateTime`).
-- Where it meets other modules (decision 0008): `src/payload.config.ts` (search and nested-docs setup, which names events), the block registry in `src/app/(frontend)/[slug]/pageBlocks.tsx` (archive and "top issues"), and the posts page, which joins the events sidebar.
-- Related notes: [events](../events/README.md) (shares `categories` and the search index, and supplies the sidebar), [agents](../agents/README.md) (suggest posts and use a category's `defaultImage`), [site pages](../site/README.md) (draw the archive and "top issues" blocks), [rich text](../../platform/richtext/README.md) (a post's content, blocks and width rule), [shared Payload code](../../platform/payload/README.md) (review queue, keyset paging).
+- Where it meets other business areas (decision 0008): `src/payload.config.ts` (search and nested-docs setup, which names events), the block registry in `src/app/(frontend)/[slug]/pageBlocks.tsx` (archive and "top issues"), and the posts page, which joins the events sidebar.
+- Related notes: [events](../events/README.md) (shares `categories` and the search index, and supplies the sidebar), [AI agent access](../agents/README.md) (suggest posts and use a category's `defaultImage`), [site pages](../site/README.md) (draw the archive and "top issues" blocks), [Rich-text adapter](../../platform/richtext/README.md) (a post's content, blocks and width rule), [Payload adapter kit](../../platform/payload/README.md) (review queue, keyset paging).
 
 ## Rules and the tests that protect them
 
@@ -48,13 +48,16 @@ Listing, post page, search page and the blocks' components are in the generated 
 - **A search entry copies** the title (falling back from the search-engine title), slug, description, image, categories with titles, the source and an event's `cancelled`; an entry without a slug is dropped from results (`cms/searchFields.ts`, `cms/searchSync.ts`, `data/mappers.ts`; `cms/searchSync.test.ts`, `data/mappers.test.ts`).
 - **"You may also like" never lists the post itself:** `relatedPosts` cannot name it and the block leaves out the post and its related posts (`cms/posts.ts`, `domain/related.ts`; `domain/related.test.ts`).
 - **"Top issues" shows one to five items,** title up to 80 and summary up to 200 characters, most important first with the day it was last reviewed; an item with no title, or whose link the visitor cannot read or is unsafe (not http(s) or a path on this site), is left out, and with none left nothing is drawn (`domain/topIssues.ts`, `data/mappers.ts`, `ui/TopIssuesBlock.tsx`; `data/mappers.topIssues.test.ts`, `ui/TopIssuesBlock.test.tsx`).
-- **Categories form one tree shared with events:** the nested-docs plugin adds `parent` and `breadcrumbs`; `defaultImage` is the image an agent's suggestion gets, from the nearest category up the parents (`cms/categories.ts`, `src/modules/agents/domain/suggestion.ts`).
+- **Categories form one tree shared by events and news:** the nested-docs plugin adds `parent` and `breadcrumbs`; `defaultImage` is the image an agent's suggestion gets, from the nearest category up the parents (`cms/categories.ts`, `src/modules/agents/domain/suggestion.ts`).
 - **Text keeps the reading width** unless the post holds a row-of-cards block (the four listed in the [rich text note](../../platform/richtext/README.md)) (`articleColumnClass` in `src/platform/richtext/articleColumn.ts`, #774). Refreshing names only routes that exist (`cms/revalidatePost.test.ts`); suggestions are held (`src/payload.config.reviewQueue.test.ts`); posts sit on the shared categories (`src/payload.config.sharedCategoriesMigration.test.ts`); cards and header: `ui/PostCard.test.tsx`, `ui/postHeader.test.tsx`, `ui/SearchBox.client.test.tsx`, `ui/postJsonLd.test.ts`.
 
 ## Boundaries
 
 - Entry files: `index.ts` (types and pure rules, safe for the proxy and clients), `server.ts` (use cases and components), `cms.ts` (collections, block, search options).
-- Layers: `domain/`, `use-cases/`, `data/`, `cms/`, `ui/`. It imports no other module; it names no other module's collection except through `src/payload.config.ts` (`eslint.boundaries.config.mjs`).
+- Layers: `domain/`, `use-cases/`, `data/`, `cms/`, `ui/`. It imports no other business area; naming another business area's collection (`users`) is on the to-remove line below, and the lint rule for it is new, not enforced yet (§2.3, rules D2 and D3).
+- **May rely on:** its own layers; the shared kernel, the design system and platform services; another business area only through the app shell, never by import. The model is in [0026](../../../docs/architecture/decisions/0026-architecture-model.md) (the area, §1.3; the layers, §1.4 and §2.2).
+- **Must not rely on:** another business area's code, Payload outside `data/` and `cms/`, or Next.js and React in the core (domain rules and use cases). Which of these lint enforces today is marked in [0026](../../../docs/architecture/decisions/0026-architecture-model.md) §2 (E enforced, P partly, N new); the rest is planned.
+- **To remove** (planned, [0026](../../../docs/architecture/decisions/0026-architecture-model.md) §3.1, items by number): Kernel content types in domain files (item 5); Next.js draft mode (8) and React `cache` (9) in `getPostBySlug`; use cases reaching their own `data/` (12) and entry files reaching raw `data/` (14); Payload request code in 2 hooks (18); `next/cache` in the save hook (20); the `categories` and `users` relation fields (21) and `populateAuthors` reading `users` (22); AI agent access writing suggestions straight into `posts` (23), planned to be replaced by a suggestion-intake contract News publishes.
 
 ## Decisions
 

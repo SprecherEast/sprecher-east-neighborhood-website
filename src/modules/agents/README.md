@@ -1,12 +1,12 @@
 ---
-name: 'Agents'
+name: 'AI agent access'
 type: module
 summary: 'MCP access, drafts, runs.'
 aliases: ['MCP', 'neighborhood agents']
 relationships: []
 ---
 
-# Agents
+# AI agent access
 
 How the neighborhood agents reach the site: one MCP address, a key an admin issues or an AI tool an
 admin allowed in with OAuth, read access to published content, suggestions that arrive as drafts for staff, and a history of each run. Agents
@@ -21,7 +21,7 @@ never change existing content, and publish only a new routine item through the p
 ## How the pieces link
 
 - **In the CMS:** two collections, `agent-runs` and `agent-review-items`, the publish rule's admin-only global (`publish-rule-settings`: the switch and its categories), and the MCP API keys of Payload's MCP plugin (`@payloadcms/plugin-mcp`, the library doing the real work); not in the CMS: the allowlists, the limits and the two tools. The tools, endpoint and jobs are generated: [MCP tools](../../../docs/reference/mcp-tools.md), [endpoints](../../../docs/reference/endpoints.md).
-- **The Markdown body** of a suggestion becomes the collection's own rich text through the editorial converters ([rich text](../../platform/richtext/README.md), `src/platform/richtext/editorial/*Markdown.ts`); categories are [news](../news/README.md)' tree and the review queue is [Shared Payload code](../../platform/payload/README.md).
+- **The Markdown body** of a suggestion becomes the collection's own rich text through the editorial converters ([Rich-text adapter](../../platform/richtext/README.md), `src/platform/richtext/editorial/*Markdown.ts`); categories belong to the shared content base (record 1.7; the collection is configured in News's folder today) and the review queue is in the [Payload adapter kit](../../platform/payload/README.md).
 
 ## Behaviors and events
 
@@ -33,7 +33,7 @@ never change existing content, and publish only a new routine item through the p
 ## Shared pieces it uses
 
 - `src/platform/payload/`: `roles`, `reviewQueue` (unique ids, `holdSuggestions`), and `src/platform/richtext/editorial/` for chart and fact-tab tags.
-- Where it meets other modules (decision 0008): `src/payload.config.ts` adds the plugin and both collections; [accounts](../accounts/README.md) refuses agent sign-in; [events](../events/README.md) and [news](../news/README.md) posts apply the review queue and are what `submitSuggestion` writes; news owns `categories`; the queue, roles and rich-text tags are in the [shared Payload note](../../platform/payload/README.md) and the [rich-text note](../../platform/richtext/README.md).
+- Where it meets other business areas (decision 0008): `src/payload.config.ts` adds the plugin and both collections; [accounts](../accounts/README.md) refuses agent sign-in; [events](../events/README.md) and [news](../news/README.md) posts apply the review queue and are what `submitSuggestion` writes; the `categories` collection is configured in News's folder today and belongs to the shared content base (1.7); the queue, roles and rich-text tags are in the [Payload adapter kit](../../platform/payload/README.md) and the [Rich-text adapter](../../platform/richtext/README.md).
 
 ## Rules and the tests that protect them
 
@@ -62,7 +62,10 @@ never change existing content, and publish only a new routine item through the p
 
 ## Boundaries
 
-- Entry files: `cms.ts` (collections and plugin options, never server-only), `index.ts` (discovery documents), `server.ts` and `actions.ts` (the approval page and token address). Layers: `domain/`, `use-cases/`, `data/`, `cms/`, `ui/`. It imports no other module (`eslint.boundaries.config.mjs`); `src/app/(frontend)/oauth/approve/page.tsx` and `src/app/(frontend)/login/page.tsx` compose it with accounts.
+- Entry files: `cms.ts` (collections and plugin options, never server-only), `index.ts` (discovery documents), `server.ts` and `actions.ts` (the approval page and token address). Layers: `domain/`, `use-cases/`, `data/`, `cms/`, `ui/`. It imports no other business area (`eslint.boundaries.config.mjs`); `src/app/(frontend)/oauth/approve/page.tsx` and `src/app/(frontend)/login/page.tsx` compose it with accounts.
+- **May rely on:** its own layers; the shared kernel, the design system and platform services; another business area only through the app shell, never by import. The model is in [0026](../../../docs/architecture/decisions/0026-architecture-model.md) (the area, §1.3; the layers, §1.4 and §2.2).
+- **Must not rely on:** another business area's code, Payload outside `data/` and `cms/`, or Next.js and React in the core (domain rules and use cases). Which of these lint enforces today is marked in [0026](../../../docs/architecture/decisions/0026-architecture-model.md) §2 (E enforced, P partly, N new); the rest is planned.
+- **To remove** (planned, [0026](../../../docs/architecture/decisions/0026-architecture-model.md) §3.1, items by number): Payload vocabulary in domain files (item 6); `node:crypto` in `domain/oauth/consent.ts` and `secrets.ts` (7), to be allowed or moved behind a small hashing port; use cases reaching their own `data/` (12) and entry files reaching raw `data/` (14); the OAuth server library in a use case (13); Payload request code in hooks, endpoints and tools (18); Next.js in the viewer lookup (19); relation fields to `users` and `categories` (21); direct writes to `posts` and `events` from `cms/tools` (`createSuggestion`, `publishItem`) (23), planned to go through each area's suggestion-intake contract; its reads of `categories` are a separate part of item 23, planned to use the shared categorized trait (1.7).
 
 ## Decisions
 

@@ -24,7 +24,7 @@ The public plan page: milestones (missions), then epics (projects), then issues,
 - **One read, three views.** `getPlan`, `getMission` and `getPlanIssue` all read the same plan from `data/github.ts` (GitHub's REST API; `GITHUB_READ_TOKEN`, read-only, lifts the 60 reads an hour of an unauthenticated call). The pure rules in `domain/` turn it into what each screen shows.
 - **The dialog and the page share `IssueDetail`;** the dialog is an intercepting route (`src/app/(frontend)/roadmap/@modal`), so a direct visit, a refresh or a shared link shows the issue's own page. Both get their title and "do not index" rule from `planIssueMetadata`.
 - **Libraries doing real work:** `markdown-to-jsx` draws the issue text (`ui/IssueMarkdown.tsx`); GitHub supplies the data.
-- **Charts and maps** are the shared kit's `AreaChart`, `HeatMap` and `PeriodNav` ([charts note](../../platform/ui/chart/README.md)); this module only prepares their numbers (`domain/series.ts`, `domain/stats.ts`, `domain/mapWindow.ts`).
+- **Charts and maps** are the shared kit's `AreaChart`, `HeatMap` and `PeriodNav` ([charts note](../../platform/ui/chart/README.md)); this business area only prepares their numbers (`domain/series.ts`, `domain/stats.ts`, `domain/mapWindow.ts`).
 
 ## Behaviors and events
 
@@ -37,7 +37,7 @@ The public plan page: milestones (missions), then epics (projects), then issues,
 ## Shared pieces it uses
 
 - Kit: `Card`, `Disclosure`, `ProgressBar`, `Badge`, `EmptyState`, `Button`, `Link`, `Text`, `AreaChart`, `HeatMap`, `PeriodNav`; `formatDateTime` and the site timezone from `src/platform/lib`; `notIndexed` from `src/platform/seo`.
-- Where it meets other modules: none. The routes in `src/app/(frontend)/roadmap/` compose it.
+- Where it meets other business areas: none. The routes in `src/app/(frontend)/roadmap/` compose it.
 
 ## Rules and the tests that protect them
 
@@ -52,11 +52,14 @@ The public plan page: milestones (missions), then epics (projects), then issues,
 
 ## Boundaries
 
-- Entry files: `index.ts` (types and pure rules, safe for clients and scripts) and `server.ts` (reads and components). Layers: `domain/`, `use-cases/`, `data/`, `ui/`; it imports no other module (`eslint.boundaries.config.mjs`).
+- Entry files: `index.ts` (types and pure rules, safe for clients and scripts) and `server.ts` (reads and components). Layers: `domain/`, `use-cases/`, `data/`, `ui/`; it imports no other business area (`eslint.boundaries.config.mjs`).
+- **May rely on:** its own layers; the shared kernel, the design system and platform services; another business area only through the app shell, never by import. The model is in [0026](../../../docs/architecture/decisions/0026-architecture-model.md) (the area, §1.3; the layers, §1.4 and §2.2).
+- **Must not rely on:** another business area's code, Payload outside `data/` and `cms/`, or Next.js and React in the core (domain rules and use cases). Which of these lint enforces today is marked in [0026](../../../docs/architecture/decisions/0026-architecture-model.md) §2 (E enforced, P partly, N new); the rest is planned.
+- **To remove** (planned, [0026](../../../docs/architecture/decisions/0026-architecture-model.md) §3.1, items by number): Next.js in use cases (item 8) and React `cache` (9); the SEO service in `planIssueMetadata` (11); a use case reaching its own `data/` (12), planned to become a plan-source port.
 
 ## Decisions
 
-[0008](../../../docs/architecture/decisions/0008-compose-modules-at-the-app-level.md) (the app composes modules); the page's design history is on issues #946, #1082, #1125, #1189, #1192, #1193, #1204, #1218.
+[0008](../../../docs/architecture/decisions/0008-compose-modules-at-the-app-level.md) (the app composes business areas); the page's design history is on issues #946, #1082, #1125, #1189, #1192, #1193, #1204, #1218.
 
 ## Known gaps
 

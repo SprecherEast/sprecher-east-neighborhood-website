@@ -6,9 +6,9 @@ aliases: ['pages', 'page builder', 'hero']
 relationships: []
 ---
 
-# Site: pages and the page builder
+# Site pages
 
-How CMS pages are drawn: the hero, each page-builder block, and what a save refreshes. In the CMS: the `pages` collection (drafts, scheduled publish, a `backdrop` photo and an optional hero) and its blocks; the `header`, `footer` and redirects have their own note, [navigation](navigation/README.md). Not in the CMS: the block drawing, the hero geometry and the choice of which module's block fills a slot. Fields, access and hooks: [pages content type](../../../docs/reference/content-types/pages.md) (build it with `npm run docs:generate`); the routes `/` and `/[slug]`: [screens](../../../docs/reference/routes.md); the kit pieces: [sections](../../../docs/reference/components/sections.md).
+How CMS pages are drawn: the hero, each page-builder block, and what a save refreshes. In the CMS: the `pages` collection (drafts, scheduled publish, a `backdrop` photo and an optional hero) and its blocks; the `header`, `footer` and redirects have their own note, [navigation](navigation/README.md). Not in the CMS: the block drawing, the hero geometry and the choice of which business area's block fills a slot. Fields, access and hooks: [pages content type](../../../docs/reference/content-types/pages.md) (build it with `npm run docs:generate`); the routes `/` and `/[slug]`: [screens](../../../docs/reference/routes.md); the kit pieces: [sections](../../../docs/reference/components/sections.md).
 
 ## Screens
 
@@ -18,10 +18,10 @@ How CMS pages are drawn: the hero, each page-builder block, and what a save refr
 
 ## How the pieces link
 
-- **Blocks:** the pages collection holds the site's own blocks (content, call to action, section, map, archive) and takes other modules' (form from [contact](../contact/README.md), "this week" from [events](../events/README.md), "top issues" and the archive's posts from [news](../news/README.md)) from `src/payload.config.ts`; `src/app/(frontend)/[slug]/pageBlocks.tsx` draws those, so site imports no module (0008; `cms/pages.ts`, `ui/RenderBlocks.tsx`).
-- **Mappers:** the site's own blocks reach `ui/` as plain props, other modules' as stored (0013, `data/mappers.ts`). A block type the mapper or `RenderBlocks` does not know draws nothing, and a new type without a case fails `tsc`.
+- **Blocks:** the pages collection holds the site's own blocks (content, call to action, section, map, archive) and takes other business areas' (form from [Contact forms](../contact/README.md), "this week" from [events](../events/README.md), "top issues" and the archive's posts from [news](../news/README.md)) from `src/payload.config.ts`; `src/app/(frontend)/[slug]/pageBlocks.tsx` draws those, so Site pages imports no business area (0008; `cms/pages.ts`, `ui/RenderBlocks.tsx`).
+- **Mappers:** the site's own blocks reach `ui/` as plain props, other business areas' as stored (0013, `data/mappers.ts`). A block type the mapper or `RenderBlocks` does not know draws nothing, and a new type without a case fails `tsc`.
 - **The archive block** stores `populateBy`, `categories`, `limit` and `selectedDocs`; the mapper passes them as `postQuery` and news loads the posts (`src/modules/news/use-cases/findArchivePosts.ts`).
-- **Libraries doing real work:** Payload's own pages collection with its SEO and redirects plugins (see the [shared Payload note](../../platform/payload/README.md)); the rich text is [Lexical](../../platform/richtext/README.md).
+- **Libraries doing real work:** Payload's own pages collection with its SEO and redirects plugins (see the [Payload adapter kit](../../platform/payload/README.md)); the rich text is Lexical, in the [Rich-text adapter](../../platform/richtext/README.md).
 - **Other notes:** [directory](../directory/README.md) (a page save never refreshes `/faq`, so a renamed page shows there within 10 minutes), [UI kit](../../platform/ui/README.md).
 
 ## Behaviors and events
@@ -37,7 +37,7 @@ How CMS pages are drawn: the hero, each page-builder block, and what a save refr
 
 - Collection helpers from `src/platform/payload/`: `draftVersions`, `previewAdmin`, `titleField`, `draftContentAccess`, `seoTab`, `imagesOnly`, `link`, `headingsEditor`.
 - Kit and rich text: `Section`, `Card`, `CardGrid`, `Button`, `LinkButton`, `Media`, `Text`, `MapEmbed`, `GlassPanel`, `PageBackdrop`, `RichText`, `splitHeadingFromBody`.
-- Where it meets other modules (0008): `src/payload.config.ts` and `pageBlocks.tsx`.
+- Where it meets other business areas (0008): `src/payload.config.ts` and `pageBlocks.tsx`.
 
 ## Rules and the tests that protect them
 
@@ -53,7 +53,10 @@ How CMS pages are drawn: the hero, each page-builder block, and what a save refr
 
 ## Boundaries
 
-- Entry files: `index.ts` (types and pure rules), `server.ts` (use cases and components pages render), `cms.ts` (collection and blocks, never server-only). Layers: `domain/`, `use-cases/`, `data/`, `cms/`, `ui/`; no other module is imported (`eslint.boundaries.config.mjs`).
+- Entry files: `index.ts` (types and pure rules), `server.ts` (use cases and components pages render), `cms.ts` (collection and blocks, never server-only). Layers: `domain/`, `use-cases/`, `data/`, `cms/`, `ui/`; no other business area is imported (`eslint.boundaries.config.mjs`).
+- **May rely on:** its own layers; the shared kernel, the design system and platform services; another business area only through the app shell, never by import. The model is in [0026](../../../docs/architecture/decisions/0026-architecture-model.md) (the area, §1.3; the layers, §1.4 and §2.2).
+- **Must not rely on:** another business area's code, Payload outside `data/` and `cms/`, or Next.js and React in the core (domain rules and use cases). Which of these lint enforces today is marked in [0026](../../../docs/architecture/decisions/0026-architecture-model.md) §2 (E enforced, P partly, N new); the rest is planned.
+- **To remove** (planned, [0026](../../../docs/architecture/decisions/0026-architecture-model.md) §3.1, items by number): Kernel content types in domain files (item 5); Next.js draft mode (8) and React `cache` (9) in `getPageBySlug`, which returns the stored page shape (10); the adapter kit (`imageRef`, `documentHref`) in use cases (11); use cases reaching their own `data/` (12) and the entry file reaching raw `data/` (14); `SiteHeader` and `SiteFooter` reaching `data/` (15); Next.js and React in 3 `data/` files (19); `next/cache` in the save hook (20); the archive block's `categories` and `selectedDocs` (to `posts`) relations (21).
 
 ## Decisions
 
