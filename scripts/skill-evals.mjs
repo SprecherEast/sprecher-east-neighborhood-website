@@ -129,7 +129,7 @@ export function evalProblems(root) {
     if (!hasEvals) {
       if (!baseline.includes(name)) {
         problems.push(
-          `${SKILLS_DIR}/${name} has no ${EVALS_FILE}: add evals (docs/guidelines/writing-rules.md#evals)`,
+          `${SKILLS_DIR}/${name} has no ${EVALS_FILE}: add evals (docs/guidelines/writing-rules.md#skills)`,
         )
       }
       continue
