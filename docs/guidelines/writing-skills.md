@@ -77,4 +77,7 @@ committed with the change it tested, so the cost of each skill is visible over t
 the reason, and its evals run on each, as the
 [model selection](../process/agent-runs.md#model-selection) of the agent runs page says; this file
 adds no rule of its own. The check accepts only aliases (`haiku`, `sonnet`, `opus`), never a
-version, so the list does not go stale when a model does.
+version, so the list does not go stale when a model does. It also reads `.claude/agents/`: an agent's
+model is a tier of every skill its file and role guide name, and of the skills its own skill names
+in turn, and the reviewer also runs on the strongest tier. A skill that leaves such a tier out
+fails the check.

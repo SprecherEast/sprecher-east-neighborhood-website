@@ -56,6 +56,63 @@ describe('every skill has a model chosen for its runs', () => {
   })
 })
 
+describe('the models follow who runs each skill', () => {
+  /** A scratch repository with agents, a role guide and skills that name each other. */
+  function withAgents(entries) {
+    const root = scratch({ skills: entries })
+    const write = (file, text) => {
+      fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true })
+      fs.writeFileSync(path.join(root, file), text)
+    }
+    write('.claude/agents/boss.md', '---\nname: boss\nmodel: opus\n---\nFollow the `lead` skill.')
+    write(
+      '.claude/agents/helper.md',
+      '---\nname: helper\nmodel: sonnet\n---\nRead docs/roles/helper.md.',
+    )
+    write('docs/roles/helper.md', 'Run [`ship`](../../.agents/skills/ship/SKILL.md).')
+    write('.agents/skills/lead/SKILL.md', 'Then [`track`](../track/SKILL.md) the work.')
+    write('.agents/skills/track/SKILL.md', 'See [`deep`](../deep/SKILL.md).')
+    return root
+  }
+  const names = ['lead', 'track', 'ship', 'deep']
+  const on = (models) => ({ models, reason: 'x' })
+
+  it('passes when each skill lists the model of every agent that runs it', () => {
+    const root = withAgents({
+      lead: on(['opus']),
+      track: on(['opus']),
+      ship: on(['sonnet']),
+      deep: on(['sonnet']),
+    })
+    expect(modelProblems(root, names)).toEqual([])
+  })
+
+  it('fails a skill an agent on another model reaches through its own skill', () => {
+    const root = withAgents({
+      lead: on(['opus']),
+      track: on(['sonnet']),
+      ship: on(['sonnet']),
+      deep: on(['sonnet']),
+    })
+    expect(modelProblems(root, names).join()).toMatch(/track is also run on opus \(by boss/)
+  })
+
+  it('fails a skill a role guide sends an agent to, and adds the stronger tier of the reviewer', () => {
+    const root = withAgents({
+      lead: on(['opus']),
+      track: on(['opus']),
+      ship: on(['opus']),
+      deep: on(['sonnet']),
+    })
+    expect(modelProblems(root, names).join()).toMatch(/ship is also run on sonnet \(by helper/)
+  })
+
+  it('holds for the real agents and skills', () => {
+    const skills = fs.readdirSync(path.join(repo, '.agents/skills'))
+    expect(modelProblems(repo, skills)).toEqual([])
+  })
+})
+
 describe('the run log', () => {
   const good = {
     at: '2026-12-05T09:00:00Z',
@@ -86,6 +143,10 @@ describe('the run log', () => {
     expect(
       runLogProblems(JSON.stringify({ ...task, benchmark_tokens_complete: 'yes' })),
     ).toHaveLength(1)
+  })
+
+  it('fails a task line that carries tokens, which record never writes', () => {
+    expect(runLogProblems(JSON.stringify({ ...task, tokens: 100 })).join()).toMatch(/no tokens/)
   })
 
   it('accepts well-formed lines and an empty log', () => {

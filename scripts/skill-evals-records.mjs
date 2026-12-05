@@ -6,7 +6,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 
-import { MODELS_FILE, RUNS_FILE } from './skill-evals-run.mjs'
+import { MODELS_FILE, RUNS_FILE, SKILLS_DIR } from './skill-evals-run.mjs'
 
 export const MODELS = ['haiku', 'sonnet', 'opus']
 export const RUN_KINDS = ['trigger', 'task']
@@ -24,6 +24,59 @@ function readObject(file, label, shape, problems) {
   }
   problems.push(`${label} must hold ${shape}`)
   return undefined
+}
+
+const AGENTS_DIR = '.claude/agents'
+
+/**
+ * The review of sign-in, access, migrations, the deploy, server scripts and the process itself runs
+ * on the strongest tier (the "Skill evals" and review rows of docs/process/agent-runs.md), though
+ * the reviewer agent file names the standard one. This is the one place the check learns of it.
+ */
+export const STRONGER_TIER_AGENTS = { 'qa-reviewer': 'opus' }
+
+const readText = (file) => (fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '')
+
+/** The skills a text names: a path (skills/name/), a code span (`name`) or "the name skill". */
+const skillsNamed = (text, names) =>
+  names.filter((name) =>
+    new RegExp(`(?:skills/|\`)${name}(?:/|[\`#])|\\b${name} skill\\b`).test(text),
+  )
+
+/**
+ * The models each skill is known to run on, read from the agent files: an agent's own `model:` is
+ * the tier for the skills its file and its role guide name, and for the skills those skills hand
+ * it to in the skill its file names (the skill that is its job, such as `pr-review`).
+ */
+export function runnersOf(root, names) {
+  const dir = path.join(root, AGENTS_DIR)
+  const runners = new Map()
+  if (!fs.existsSync(dir)) return runners
+  for (const file of fs.readdirSync(dir).filter((f) => f.endsWith('.md'))) {
+    const agent = readText(path.join(dir, file))
+    const front = agent.split('---')[1] ?? ''
+    const name = /^name:\s*(\S+)/m.exec(front)?.[1]
+    const model = /^model:\s*(\S+)/m.exec(front)?.[1]
+    if (!name || !model) continue
+    const guide = /docs\/roles\/[\w-]+\.md/.exec(agent)?.[0]
+    const named = skillsNamed(agent, names)
+    const direct = new Set([
+      ...named,
+      ...skillsNamed(readText(path.join(root, guide ?? '-')), names),
+    ])
+    for (const skill of named) {
+      const text = readText(path.join(root, SKILLS_DIR, skill, 'SKILL.md'))
+      for (const other of skillsNamed(text, names)) direct.add(other)
+    }
+    for (const skill of direct) {
+      const models = runners.get(skill) ?? new Map()
+      for (const tier of [model, STRONGER_TIER_AGENTS[name]].filter(Boolean)) {
+        models.set(tier, [...(models.get(tier) ?? []), name])
+      }
+      runners.set(skill, models)
+    }
+  }
+  return runners
 }
 
 /** Every skill names each model alias that runs it here, which its evals run on, with the reason. */
@@ -57,6 +110,17 @@ export function modelProblems(root, names) {
       problems.push(`${MODELS_FILE}: ${name} needs a reason for its model`)
     }
   }
+  for (const [skill, tiers] of runnersOf(root, names)) {
+    const listed = entries[skill]?.models
+    if (!Array.isArray(listed)) continue
+    for (const [tier, agents] of tiers) {
+      if (!listed.includes(tier)) {
+        problems.push(
+          `${MODELS_FILE}: ${skill} is also run on ${tier} (by ${[...new Set(agents)].join(', ')}, from ${AGENTS_DIR}): add ${tier}`,
+        )
+      }
+    }
+  }
   return problems
 }
 
@@ -82,6 +146,10 @@ export function runLogProblems(text) {
       [!isText(run?.model), 'model must name the model it ran on'],
       [run?.kind === 'trigger' && !isCount(run?.tokens), 'tokens must be a count of new tokens'],
       [run?.tokens !== undefined && !isCount(run.tokens), 'tokens must be a count of new tokens'],
+      [
+        run?.kind === 'task' && run?.tokens !== undefined,
+        'a task line has no tokens: its figure is benchmark_tokens',
+      ],
       [
         run?.kind === 'task' &&
           (!isCount(run?.benchmark_tokens) || typeof run?.benchmark_tokens_complete !== 'boolean'),
