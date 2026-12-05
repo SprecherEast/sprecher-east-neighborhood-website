@@ -24,4 +24,13 @@ describe('clearOfFade', () => {
     expect(sideFadePx(390)).toBe(0)
     expect(clearOfFade({ x: 0, y: 0, w: 390, h: 50 }, 390)).toEqual({ x: 0, y: 0, w: 390, h: 50 })
   })
+
+  it('fades a narrow drawing between the panels of a wide page, judged by the page, not the drawing', () => {
+    expect(clearOfFade({ x: 0, y: 0, w: 486, h: 50 }, 486, 1280)).toEqual({
+      x: 28,
+      y: 0,
+      w: 430,
+      h: 50,
+    })
+  })
 })

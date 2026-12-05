@@ -14,7 +14,7 @@ import type { Focus } from './focus'
 import type { GraphHandle, GraphProps } from './graphTypes'
 import { HoverCard } from './HoverCard'
 import type { MapModel } from './model'
-import { freeRoomNow, sideFadePx } from './roomNow'
+import { freeRoomNow, sideFadeStyle } from './roomNow'
 import { HoverGate } from './hoverGate'
 import { Minimap } from './Minimap.client'
 import type { Palette } from './palette'
@@ -255,7 +255,7 @@ export function MapView(props: MapViewProps) {
       <div
         ref={box}
         aria-hidden="true"
-        style={{ ...insets, ['--map-side-fade' as string]: `${sideFadePx(size.width)}px` }}
+        style={{ ...insets, ...sideFadeStyle(box.current, size.width) }}
         className="map-drawing absolute touch-none"
         onPointerMove={(e) => gate.current.pointer(e.pointerType, e.clientX, e.clientY)}
         onPointerDown={(e) => gate.current.pointer(e.pointerType, e.clientX, e.clientY)}
