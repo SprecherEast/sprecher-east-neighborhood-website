@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
+import { readWith } from './fixture.mjs'
 import { compilerOptionsOf, isSourceFile, readSourceImports } from './sourceImports.mjs'
 
-const TSCONFIG =
-  '{"compilerOptions":{"baseUrl":".","moduleResolution":"bundler","module":"esnext","resolveJsonModule":true,"paths":{"@payload-config":["./src/payload.config.ts"],"react":["./node_modules/@types/react"],"@/*":["./src/*"]}}}'
 const files = [
   'src/modules/events/index.ts',
   'src/modules/events/domain/rule.ts',
@@ -38,8 +37,7 @@ const texts = {
     "const lazy = () => import('@/platform/lib/getURL')",
   ].join('\n'),
 }
-const readWith = (text) => (file) => (file === 'tsconfig.json' ? TSCONFIG : text)
-const read = (file) => (file === 'tsconfig.json' ? TSCONFIG : (texts[file] ?? ''))
+const read = readWith(texts)
 const byFile = (file) =>
   readSourceImports({ files, read }).find((entry) => entry.file === file)?.imports ?? []
 const find = (imports, specifier) => imports.find((i) => i.specifier === specifier)
@@ -178,5 +176,11 @@ describe('readSourceImports', () => {
       /tsconfig\.json is not in the repository/,
     )
     expect(() => compilerOptionsOf('{ nope')).toThrow(/tsconfig\.json/)
+  })
+
+  it('stops with a clear message when the tsconfig extends another file', () => {
+    expect(() => compilerOptionsOf('{"extends":"./base.json","compilerOptions":{}}')).toThrow(
+      /extends/,
+    )
   })
 })

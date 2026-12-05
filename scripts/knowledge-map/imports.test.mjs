@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { buildImports } from './imports.mjs'
 import { buildLayers } from './layers.mjs'
+import { readWith } from './fixture.mjs'
 import { readSourceImports } from './sourceImports.mjs'
 
 const ownerOf = (file) => {
@@ -37,8 +38,6 @@ const texts = {
   'src/platform/theme/testing/fontFaces.ts':
     "import { f } from 'font-tool'\nimport { n } from '@/modules/news/server'",
 }
-const TSCONFIG =
-  '{"compilerOptions":{"baseUrl":".","moduleResolution":"bundler","module":"esnext","resolveJsonModule":true,"paths":{"@payload-config":["./src/payload.config.ts"],"react":["./node_modules/@types/react"],"@/*":["./src/*"]}}}'
 const files = [
   ...Object.keys(texts),
   'src/modules/news/index.ts',
@@ -46,7 +45,7 @@ const files = [
   'src/platform/lib/types.ts',
   'src/platform/ui/Z.tsx',
 ]
-const read = (file) => (file === 'tsconfig.json' ? TSCONFIG : (texts[file] ?? ''))
+const read = readWith(texts)
 const dependencies = {
   zod: '^4.1.0',
   '@payloadcms/db-sqlite': '3.91.0',

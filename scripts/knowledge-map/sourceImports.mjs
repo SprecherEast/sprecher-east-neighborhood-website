@@ -1,5 +1,5 @@
 /**
- * The imports of every source file, read with the TypeScript compiler (#1706, decision 0026 3.3 step 1):
+ * The imports of every source file, read with the TypeScript compiler (#1706, decision 0026 3.3 steps 1 and 2: classify the files, then read the imports with the compiler):
  * each module specifier resolved the way the build resolves it (relative paths and the aliases of the
  * project's own `tsconfig.json`, with extensions and index files), and flagged value or type-only. Tests,
  * stories and `testing/` folders are left out. Pure: the files, and a way to read them (`tsconfig.json`
@@ -26,6 +26,10 @@ export function compilerOptionsOf(text) {
   const { config, error } = ts.parseConfigFileTextToJson(TSCONFIG, text)
   if (error)
     throw new Error(`${TSCONFIG}: ${ts.flattenDiagnosticMessageText(error.messageText, ' ')}`)
+  if (config.extends !== undefined)
+    throw new Error(
+      `${TSCONFIG}: "extends" is not read by the scan; put the options in the file itself`,
+    )
   const { options, errors } = ts.convertCompilerOptionsFromJson(
     config.compilerOptions ?? {},
     ROOT,
