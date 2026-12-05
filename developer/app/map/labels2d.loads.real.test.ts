@@ -8,6 +8,7 @@ import { placeLabels } from './labelPlacing'
 import { parentsOf } from './labels2d'
 import {
   expectClear,
+  expectOwned,
   look,
   measure,
   PHONES,
@@ -45,6 +46,7 @@ describe.each(PHONES)('the opening on a phone, %s, on every load', (_name, drawi
       )
       expect(groupsOf(placed.map((p) => p.node))).toEqual(groupsOf(opening.nodes))
       expectClear(placed, room, view.k)
+      expectOwned(placed, opening.nodes, view.k)
     },
   )
 })

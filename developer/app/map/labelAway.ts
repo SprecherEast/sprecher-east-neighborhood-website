@@ -67,6 +67,16 @@ type AwayInput = {
 }
 
 /**
+ * The nodes a name set away must still stand nearer its own node than: the centre and the groups for the centre's or
+ * a group's name; for any other (an open group's child), every area's node too, as an area's name by its node keeps.
+ */
+export const rivalsOf = (
+  node: ViewNode,
+  hubs: readonly ViewNode[],
+  owners: readonly ViewNode[],
+): readonly ViewNode[] => (node.level === 'root' || node.level === 'module' ? hubs : owners)
+
+/**
  * How far past a node's edge a leader line keeps: `clearance` from the centre and a group, whose lines it could be
  * read as joining, half of it from an area's smaller node.
  */
@@ -124,3 +134,34 @@ export function scoreOf(list: readonly PlacedLabel[], keys: number): [number, nu
 
 export const better = (a: [number, number, number], b: [number, number, number]) =>
   a[0] !== b[0] ? a[0] < b[0] : a[1] !== b[1] ? a[1] < b[1] : a[2] < b[2]
+
+/**
+ * The best of a few tries at placing every name (`place`, in `order`): after each try, the names that must show
+ * (`keys`) that it left out or set away with a leader line go first in the next, the earliest first, `retries` times
+ * at most; the try with the best score (`scoreOf`) is kept.
+ */
+export function bestTry(
+  place: (inOrder: readonly ViewNode[]) => PlacedLabel[],
+  order: readonly ViewNode[],
+  keys: readonly ViewNode[],
+  retries: number,
+): PlacedLabel[] {
+  const score = (list: PlacedLabel[]) => {
+    const named = new Set(list.map((l) => l.node.id))
+    return scoreOf(list, keys.filter((n) => !named.has(n.id)).length)
+  }
+  let best = place(order)
+  let bestScore = score(best)
+  let last = best
+  const first: ViewNode[] = []
+  for (let round = 0; round < retries; round++) {
+    const clean = new Set(last.filter((l) => !l.leader).map((l) => l.node.id))
+    const left = keys.filter((n) => !clean.has(n.id) && !first.includes(n))
+    if (left.length === 0) break
+    first.push(...left)
+    last = place([...first, ...order.filter((n) => !first.includes(n))])
+    const now = score(last)
+    if (better(now, bestScore)) [best, bestScore] = [last, now]
+  }
+  return best
+}

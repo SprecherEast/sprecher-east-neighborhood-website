@@ -2,8 +2,17 @@ import { expect } from 'vitest'
 
 import { fitView, freeRoom, type Rect } from './fitView'
 import { fitNode, MIN_ZOOM } from './graph2dHandle'
-import { insideRoom, leaderCrosses, obbOverlaps, type Oriented } from './labelPlace'
-import { EDGE_MARGIN, NAME_GAP, type PlacedLabel } from './labelPlacing'
+import {
+  distanceToBox,
+  insideRoom,
+  leaderCrosses,
+  leaderDistance,
+  leadersCross,
+  obbOverlaps,
+  type Oriented,
+} from './labelPlace'
+import { EDGE_MARGIN, HUB_CLEARANCE, NAME_GAP, type PlacedLabel } from './labelPlacing'
+import { badgeCentre, badgeRadius } from './nodeSpec'
 import { nameBox } from './labels2d'
 import { palette } from './paint2d.testkit'
 import { clearOfFade } from './roomNow'
@@ -95,4 +104,44 @@ export function expectClear(placed: PlacedLabel[], room: ReturnType<typeof world
       if (a.leader)
         expect(leaderCrosses(a.leader, b.box), `${a.text}'s line over ${b.text}`).toBe(false)
     }
+}
+
+/** How far a name's box is from a node's edge, in world units. */
+const edge = (l: PlacedLabel, n: ViewNode) =>
+  Math.max(0, distanceToBox(l.box, n.x ?? 0, n.y ?? 0) - n.radius)
+
+/**
+ * Every group's name, led to or not, stands nearer its own node than the centre or any other group's; every leader
+ * line keeps `HUB_CLEARANCE` from the centre and the other groups, clears every other count badge and crosses no
+ * other leader line.
+ */
+export function expectOwned(placed: PlacedLabel[], nodes: readonly ViewNode[], k: number) {
+  const hubs = nodes.filter((n) => n.level === 'root' || n.level === 'module')
+  const badges = nodes
+    .filter((n) => n.collapsed && n.level === 'module')
+    .map((n) => ({ id: n.id, ...badgeCentre(n.x ?? 0, n.y ?? 0, n.radius), r: badgeRadius(k) }))
+  for (const label of placed.filter((p) => p.node.level === 'module')) {
+    const others = hubs.filter((h) => h !== label.node)
+    for (const hub of others)
+      expect(edge(label, hub), `${label.text} by ${hub.label}`).toBeGreaterThan(
+        edge(label, label.node),
+      )
+    const line = label.leader
+    if (!line) continue
+    for (const hub of others)
+      expect(
+        leaderDistance(line, hub.x ?? 0, hub.y ?? 0),
+        `${label.text}'s line by ${hub.label}`,
+      ).toBeGreaterThan(hub.radius + HUB_CLEARANCE / k)
+    for (const badge of badges.filter((b) => b.id !== label.node.id))
+      expect(
+        leaderDistance(line, badge.x, badge.y),
+        `${label.text}'s line by a badge`,
+      ).toBeGreaterThan(badge.r)
+    for (const other of placed)
+      if (other !== label && other.leader)
+        expect(leadersCross(line, other.leader), `${label.text}'s and ${other.text}'s lines`).toBe(
+          false,
+        )
+  }
 }

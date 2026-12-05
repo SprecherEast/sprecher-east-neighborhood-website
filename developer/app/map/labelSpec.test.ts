@@ -15,6 +15,7 @@ import {
   onPlate,
   PLATE,
   STACK_OVER,
+  LEADER,
   stackedLines,
 } from './labelSpec'
 import type { ViewNode } from './view'
@@ -72,6 +73,10 @@ describe('the agreed label text', () => {
     expect(stackedLines(node('root'), 'Sprecher East')).toEqual(['Sprecher', 'East'])
     expect(stackedLines(node('module'), 'x'.repeat(20))).toBeNull()
     expect(stackedLines(node('cluster'), 'Site-wide API endpoints')).toBeNull()
+  })
+
+  it('draws a leader line 0.75 px wide at 0.35, fainter than any line of the map, so it never reads as a relationship', () => {
+    expect(LEADER).toEqual({ width: 0.75, alpha: 0.35 })
   })
 
   it('stacks a long name of a child of the open group the same way, since it must show', () => {

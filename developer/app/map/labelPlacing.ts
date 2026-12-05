@@ -16,7 +16,7 @@ import {
   type Leader,
   type Oriented,
 } from './labelPlace'
-import { better, edgeGap, nearestOwn, scoreOf, standAway } from './labelAway'
+import { bestTry, edgeGap, nearestOwn, rivalsOf, standAway } from './labelAway'
 import { badgeCentre, badgeRadius } from './nodeSpec'
 import type { Look } from './paint2d'
 import type { ViewNode } from './view'
@@ -216,7 +216,7 @@ export function placeLabels(
         k,
         inner,
         free: (spot) => free(node, spot, size),
-        rivals: isHub(node) ? hubs : owners,
+        rivals: rivalsOf(node, hubs, owners),
         owners,
         badges: isHub(node) ? hubBadges : badges,
         placed,
@@ -235,22 +235,5 @@ export function placeLabels(
   const keyNodes = order.filter(
     (n) => mustShow(n) && (!room || nodeInRoom(n, room)) && input.ap(n.id) >= 0.3,
   )
-  const score = (list: PlacedLabel[]) => {
-    const named = new Set(list.map((l) => l.node.id))
-    return scoreOf(list, keyNodes.filter((n) => !named.has(n.id)).length)
-  }
-  let best = placeAll(order)
-  let bestScore = score(best)
-  let last = best
-  const first: ViewNode[] = []
-  for (let round = 0; round < HUB_RETRIES; round++) {
-    const clean = new Set(last.filter((l) => !l.leader).map((l) => l.node.id))
-    const left = keyNodes.filter((n) => !clean.has(n.id) && !first.includes(n))
-    if (left.length === 0) break
-    first.push(...left)
-    last = placeAll([...first, ...order.filter((n) => !first.includes(n))])
-    const now = score(last)
-    if (better(now, bestScore)) [best, bestScore] = [last, now]
-  }
-  return best
+  return bestTry(placeAll, order, keyNodes, HUB_RETRIES)
 }
