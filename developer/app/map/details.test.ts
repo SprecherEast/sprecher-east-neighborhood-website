@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { buildClusters } from './clusters'
 import { isFolder, partDetails, placeOf } from './details'
 import { areaDetails, domainDetails, rootDetails } from './detailsHubs'
-import { buildHierarchy } from './domains'
+import { buildHierarchy, partsOf } from './domains'
 import { fieldKind, kindCounts } from './fieldKinds'
 import { FIXTURE_GRAPH, indexIn } from './fixture'
 import { buildModel } from './model'
@@ -134,13 +134,46 @@ describe('the hubs’ details', () => {
     expect(d.parts.items.map((p) => p.name)).not.toContain('Events')
   })
 
-  it('gives a domain its areas and the other domains it is joined to', () => {
+  it('gives a group its areas and the other groups it is joined to, counting the parts its areas show', () => {
     const d = domainDetails(model, clusters, tree, 'business')
     expect(d.hubs.items.map((h) => h.id)).toEqual(['c:module:events', 'c:module:news'])
+    // each area's parts, not its own node: what opening it draws
+    const shown = ['module:events', 'module:news'].map((k) => partsOf(clusters, tree, k).length)
     expect(d.stats).toEqual([
       { label: 'areas', value: 2 },
-      { label: 'parts', value: 8 },
+      { label: 'parts', value: shown[0] + shown[1] },
     ])
+    expect(d.hubs.items.map((h) => h.side)).toEqual(shown.map((n) => `${n} parts`))
+  })
+
+  it('names every group it is joined to, leaving out a line to the site or a group node', () => {
+    const joined = {
+      ...graph,
+      edges: [
+        ...graph.edges,
+        {
+          from: 'screen:/lonely',
+          to: 'collection:events',
+          type: 'uses',
+          layer: 'code',
+          count: 1,
+          via: [],
+        },
+        { from: 'screen:/events', to: 'site:s', type: 'uses', layer: 'code', count: 1, via: [] },
+      ],
+    }
+    const m = buildModel(joined)
+    const c = buildClusters(m)
+    const links = domainDetails(m, c, buildHierarchy(m, c), 'business').links
+    expect(links.map((l) => l.name)).toEqual(['App shell'])
+    for (const row of links) expect(row.name).not.toBe('')
+  })
+
+  it('lists every part of an area, linked or not, and counts the same parts on its tile', () => {
+    const d = areaDetails(model, clusters, tree, 'module:events')
+    const count = partsOf(clusters, tree, 'module:events').length
+    expect(d.parts.items).toHaveLength(count)
+    expect(d.stats.find((s) => s.label === 'parts')?.value).toBe(count)
   })
 
   it('lists what a domain folded onto its one area holds as parts, as the map draws it', () => {

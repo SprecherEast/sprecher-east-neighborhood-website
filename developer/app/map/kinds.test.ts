@@ -33,9 +33,12 @@ describe('typeTag', () => {
     expect(typeTag('process-doc')).toBe('process')
   })
 
-  it('tags the site and the architecture groups as what the map draws them as', () => {
+  it('tags the site, the architecture groups, the folders and the modules in decision 0026’s words', () => {
     expect(typeTag('site')).toBe('site')
-    expect(typeTag('architecture-group')).toBe('domain')
+    expect(typeTag('architecture-group')).toBe('group')
+    // decision 0026's vocabulary: a folder of documents is a folder, a module a business area
+    expect(typeTag('group')).toBe('folder')
+    expect(typeTag('module')).toBe('business area')
   })
 })
 

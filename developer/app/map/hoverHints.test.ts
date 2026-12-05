@@ -32,7 +32,7 @@ describe('hoverHints', () => {
     expect(closed[1]).toBe('click to open')
     const open = hoverHints(model, { ...node(clusterId('module:events')), collapsed: false })
     expect(open[1]).toBe('double-click to collapse')
-    expect(hoverHints(model, node('root'))[0]).toMatch(/domains? inside$/)
+    expect(hoverHints(model, node('root'))[0]).toMatch(/groups? inside$/)
   })
 
   it('counts a part’s links, fields and watch-outs, and only what it has', () => {

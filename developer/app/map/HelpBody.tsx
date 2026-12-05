@@ -6,11 +6,11 @@ export function HelpBody() {
     <div className="flex flex-col gap-4 px-5 py-4 text-sm text-foreground">
       <ul className="list-disc space-y-1 pl-5">
         <li>
-          The map opens on the whole site with every domain and its areas around it. Click a closed
-          domain or area to open it and see its details; click an open one to see its details, and
+          The map opens on the whole site with every group and its areas around it. Click a closed
+          group or area to open it and see its details; click an open one to see its details, and
           double-click it to close it. Double-click a part or the centre to zoom to it. The
           breadcrumb at the top shows where you are. A dashed ring and a count mean there is more
-          inside; an open area spreads its groups around it, each named.
+          inside; an open area spreads its parts around it in named branches.
         </li>
         <li>
           Click anything to see its details: what it is, its size, what it uses and what uses it,
@@ -34,8 +34,7 @@ export function HelpBody() {
           The map follows your device’s light or dark setting.
         </li>
         <li>
-          Click a domain chip to hide or show that domain; Shift-click a domain chip to show it
-          alone.
+          Click a group chip to hide or show that group; Shift-click a group chip to show it alone.
         </li>
         <li>
           Search to find any part: the arrow keys move through the results and Enter picks one.

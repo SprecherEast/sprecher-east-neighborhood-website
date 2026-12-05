@@ -43,7 +43,7 @@ describe('the system map page', () => {
     ).toHaveLength(2)
     expect(within(layers).getAllByRole('switch')).toHaveLength(FIXTURE_GRAPH.layers.length + 4)
     const domains = screen
-      .getByRole('heading', { name: /Domains/ })
+      .getByRole('heading', { name: /Groups/ })
       .closest('section') as HTMLElement
     expect(
       within(domains)
@@ -97,7 +97,9 @@ describe('the system map page', () => {
     const options = within(screen.getByRole('listbox', { name: 'Search results' })).getAllByRole(
       'option',
     )
-    await user.click(options.find((o) => /module/i.test(o.textContent ?? '')) as HTMLElement)
+    await user.click(
+      options.find((o) => /business area$/i.test(o.textContent ?? '')) as HTMLElement,
+    )
     expect(node('Events')).toBeTruthy()
     const crumbs = screen.getByRole('navigation', { name: 'Where you are on the map' })
     expect(
@@ -209,7 +211,7 @@ describe('the system map page', () => {
     expect(within(dialog).getByText(/Fit view/)).toBeTruthy()
     // it describes the map as it is: the root first, the details in sections, solo on a domain chip
     expect(within(dialog).getByText(/opens on the whole site/)).toBeTruthy()
-    expect(within(dialog).getByText(/Shift-click a domain chip/)).toBeTruthy()
+    expect(within(dialog).getByText(/Shift-click a group chip/)).toBeTruthy()
     expect(within(dialog).queryByText(/tabs|“Only”|opens on the areas/)).toBeNull()
   })
 

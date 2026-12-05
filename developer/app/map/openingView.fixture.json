@@ -1870,5 +1870,96 @@
       "c:group:scheduled-tasks Scheduled tasks": 5,
       "c:group:subagents AI agents": 4
     }
+  },
+  "groups": {
+    "business": {
+      "parts": 299,
+      "listed": 0,
+      "links": [
+        "External systems and libraries",
+        "Design system",
+        "Platform services",
+        "Shared kernel",
+        "App shell",
+        "Governance"
+      ]
+    },
+    "shell": {
+      "parts": 34,
+      "listed": 0,
+      "links": [
+        "Design system",
+        "External systems and libraries",
+        "Business areas",
+        "Platform services",
+        "Shared kernel",
+        "Governance",
+        "Delivery"
+      ]
+    },
+    "kernel": {
+      "parts": 13,
+      "listed": 13,
+      "links": [
+        "Business areas",
+        "Design system",
+        "Platform services",
+        "App shell",
+        "Governance",
+        "External systems and libraries"
+      ]
+    },
+    "design": {
+      "parts": 161,
+      "listed": 0,
+      "links": [
+        "Business areas",
+        "App shell",
+        "External systems and libraries",
+        "Platform services",
+        "Shared kernel",
+        "Governance"
+      ]
+    },
+    "services": {
+      "parts": 95,
+      "listed": 0,
+      "links": [
+        "Business areas",
+        "Design system",
+        "External systems and libraries",
+        "Shared kernel",
+        "App shell",
+        "Governance"
+      ]
+    },
+    "external": {
+      "parts": 44,
+      "listed": 44,
+      "links": [
+        "Business areas",
+        "Design system",
+        "App shell",
+        "Platform services",
+        "Shared kernel"
+      ]
+    },
+    "governance": {
+      "parts": 57,
+      "listed": 1,
+      "links": [
+        "Delivery",
+        "Business areas",
+        "Design system",
+        "Platform services",
+        "Shared kernel",
+        "App shell"
+      ]
+    },
+    "delivery": {
+      "parts": 107,
+      "listed": 0,
+      "links": ["Governance", "App shell"]
+    }
   }
 }

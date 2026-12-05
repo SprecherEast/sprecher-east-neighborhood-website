@@ -1,7 +1,7 @@
 import type { Clusters } from './clusters'
 import { partsOf, type Hierarchy } from './domains'
 import { issuesOf, placeOf, sentence, type Item, type Stat } from './details'
-import { KINDS, kindOf } from './kinds'
+import { KINDS, kindOf, partLabel } from './kinds'
 import type { MapModel } from './model'
 
 /** A row that opens a domain or an area (`id`, a view node id) rather than a part. */
@@ -29,22 +29,26 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 const degree = (model: MapModel, part: number) =>
   model.incident[part].filter((i) => model.edges[i].type !== 'contains').length
 
+/**
+ * Parts as list rows, the most connected first. Cut at `limit` and only those with links for a list of the busiest
+ * (the root's); every one of them, named as the map names it (`holders`: `partLabel`), for a list of what a group or
+ * an area holds, which the list shortens itself with "+N more".
+ */
 const topParts = (
   model: MapModel,
   clusters: Clusters,
   parts: readonly number[],
-  limit: number,
-  /** Keep the parts with no links too, for a list of what is drawn rather than of the busiest */
-  all = false,
+  busiest?: { limit: number },
+  holders: readonly string[] = [],
 ): Item[] =>
   [...parts]
     .map((p) => ({ p, n: degree(model, p) }))
-    .filter((x) => all || x.n > 0)
+    .filter((x) => !busiest || x.n > 0)
     .sort((a, b) => b.n - a.n || model.nodes[a.p].name.localeCompare(model.nodes[b.p].name))
-    .slice(0, limit)
+    .slice(0, busiest?.limit)
     .map(({ p, n }) => ({
       part: p,
-      name: model.nodes[p].name,
+      name: partLabel(model.nodes[p], ...holders),
       kind: kindOf(model.nodes[p].type).key,
       side: placeOf(clusters, p),
       count: n,
@@ -67,7 +71,7 @@ export function rootDetails(model: MapModel, clusters: Clusters, tree: Hierarchy
       { label: 'endpoints', value: count(['endpoint']) },
     ],
     hubs: {
-      title: 'Domains',
+      title: 'Groups',
       items: tree.domains.map((d) => ({
         id: `m:${d.key}`,
         name: d.label,
@@ -78,7 +82,7 @@ export function rootDetails(model: MapModel, clusters: Clusters, tree: Hierarchy
           : plural(d.clusters.length, 'area'),
       })),
     },
-    parts: { title: 'Most connected parts', items: topParts(model, clusters, all, 10) },
+    parts: { title: 'Most connected parts', items: topParts(model, clusters, all, { limit: 10 }) },
     links: [],
     common: [],
     watchOuts: [],
@@ -103,18 +107,20 @@ export function domainDetails(
     const lone = tree.lifted.get(k)
     return tree.folded.has(k) ? partsOf(clusters, tree, k) : lone === undefined ? [] : [lone]
   })
-  const parts = areas.reduce((sum, k) => sum + (clusters.byKey.get(k)?.members.length ?? 0), 0)
+  // the parts the map draws for the group, which every count here agrees with
+  const parts = areas.reduce((sum, k) => sum + partsOf(clusters, tree, k).length, 0)
   const joins = new Map<string, number>()
   for (const edge of model.edges) {
     if (edge.type === 'contains') continue
     const a = tree.domainOf.get(clusters.clusterOf[edge.from])
     const b = tree.domainOf.get(clusters.clusterOf[edge.to])
-    if (a === b || (a !== key && b !== key)) continue
-    const other = (a === key ? b : a) ?? ''
+    // a line to the site or a group node (in no group's area) joins no other group
+    if (a === undefined || b === undefined || a === b || (a !== key && b !== key)) continue
+    const other = a === key ? b : a
     joins.set(other, (joins.get(other) ?? 0) + edge.count)
   }
   return {
-    chips: ['Domain'],
+    chips: ['Group'],
     title: domain?.label ?? key,
     summary: domain?.summary ?? '',
     stats: [
@@ -127,12 +133,19 @@ export function domainDetails(
         id: `c:${k}`,
         name: clusters.byKey.get(k)?.label ?? k,
         tone: domain?.tone ?? 0,
-        side: plural(clusters.byKey.get(k)?.members.length ?? 0, 'part'),
+        side: plural(partsOf(clusters, tree, k).length, 'part'),
       })),
     },
     parts: {
       title: ownParts.length > 0 ? 'Parts' : '',
-      items: topParts(model, clusters, ownParts, 40, true),
+      items: ownParts
+        .flatMap((p) =>
+          topParts(model, clusters, [p], undefined, [
+            clusters.byKey.get(clusters.clusterOf[p])?.label ?? '',
+            domain?.label ?? '',
+          ]),
+        )
+        .sort((x, y) => (y.count ?? 0) - (x.count ?? 0) || x.name.localeCompare(y.name)),
     },
     links: [...joins]
       .sort((a, b) => b[1] - a[1])
@@ -154,7 +167,8 @@ export function areaDetails(
   key: string,
 ): HubDetails {
   const cluster = clusters.byKey.get(key)
-  const members = cluster?.members ?? []
+  // the parts the area shows when it is opened: every count here is of those
+  const members = partsOf(clusters, tree, key)
   const own = tree.areaPart.get(key)
   const node = own !== undefined ? model.nodes[own] : undefined
   const domain = tree.domains.find((d) => d.key === tree.domainOf.get(key))
@@ -179,12 +193,10 @@ export function areaDetails(
     hubs: { title: '', items: [] },
     parts: {
       title: 'Parts',
-      items: topParts(
-        model,
-        clusters,
-        members.filter((p) => p !== own),
-        40,
-      ),
+      items: topParts(model, clusters, members, undefined, [
+        cluster?.label ?? '',
+        domain?.label ?? '',
+      ]),
     },
     links: [],
     common: kinds.map(({ k, n }) => `${plural(n, 'part')}: ${k.label.toLowerCase()}`),

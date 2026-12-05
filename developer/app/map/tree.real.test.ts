@@ -39,4 +39,23 @@ describe('the real map’s drill-down', () => {
       expect(Object.entries(counts).filter(([, n]) => n === 1)).toEqual([])
     },
   )
+
+  it('counts the same parts on a group’s Size tile, in its list and on the map, and names every link row', () => {
+    const { all, groups } = openedContainers()
+    // what an area shows opened with tables and endpoints on, by its id
+    const shown = new Map(Object.entries(all).map(([id, n]) => [id.split(' ')[0], n]))
+    expect(Object.keys(groups)).toHaveLength(8)
+    for (const [key, facts] of Object.entries(groups)) {
+      for (const name of facts.links) expect(name, key).not.toBe('')
+      const group = nodes.find((n) => n.id === `m:${key}`)
+      const areas = nodes.filter((n) => n.level === 'cluster' && n.module === key)
+      const lifted = nodes.filter((n) => n.parent === `m:${key}`)
+      const drawn = group?.collapsed
+        ? group.size
+        : areas.reduce((sum, a) => sum + (shown.get(a.id) ?? 0), 0) + lifted.length
+      expect(facts.parts, key).toBe(drawn)
+      // the list holds the parts drawn straight under the group: all of a folded one's, a lifted area's one
+      expect(facts.listed, key).toBe(group?.collapsed ? facts.parts : lifted.length)
+    }
+  })
 })

@@ -3,6 +3,7 @@ import fs from 'node:fs'
 import { forceLink, forceSimulation } from 'd3-force-3d'
 import { carryPositions } from './carry'
 import { buildClusters } from './clusters'
+import { domainDetails } from './detailsHubs'
 import { buildHierarchy, domainsToAreas } from './domains'
 import { configureForces, type ForceHost } from './forces'
 import { PHYSICS, REST_TICKS } from './graphTypes'
@@ -74,7 +75,20 @@ function openingView(): View {
       tree: t,
     }))
     const opened = openedChildren(model, clusters, tree)
-    fs.writeFileSync(FIXTURE, JSON.stringify({ nodes, links, opened }, null, 1) + '\n')
+    const groups = Object.fromEntries(
+      tree.domains.map((d) => {
+        const details = domainDetails(model, clusters, tree, d.key)
+        return [
+          d.key,
+          {
+            parts: details.stats.find((s) => s.label === 'parts')?.value ?? 0,
+            listed: details.parts.items.length,
+            links: details.links.map((l) => l.name),
+          },
+        ]
+      }),
+    )
+    fs.writeFileSync(FIXTURE, JSON.stringify({ nodes, links, opened, groups }, null, 1) + '\n')
   }
   return JSON.parse(fs.readFileSync(FIXTURE, 'utf8')) as View
 }
@@ -108,10 +122,17 @@ function openedChildren(
   return { none: count(REVEAL_NONE), all: count({ endpoints: 'all', tables: 'all' }) }
 }
 
-/** The real map's containers opened all the way, from the snapshot (`openedChildren`). */
-export function openedContainers(): Opened {
+/** What each group's details say: the parts on its Size tile, the parts it lists, and its link rows' names. */
+type GroupFacts = Record<string, { parts: number; listed: number; links: string[] }>
+
+/** The real map's containers opened all the way, and each group's details, from the snapshot (`openedChildren`). */
+export function openedContainers(): Opened & { groups: GroupFacts } {
   openingView()
-  return (JSON.parse(fs.readFileSync(FIXTURE, 'utf8')) as { opened: Opened }).opened
+  const data = JSON.parse(fs.readFileSync(FIXTURE, 'utf8')) as {
+    opened: Opened
+    groups: GroupFacts
+  }
+  return { ...data.opened, groups: data.groups }
 }
 
 /** The real map's opening view, with its layout settled as it settles on the page, the same every run. */
