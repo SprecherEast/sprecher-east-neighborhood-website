@@ -113,6 +113,16 @@ export function labelOrder<T extends ViewNode>(nodes: readonly T[], input: Order
   return [...nodes].sort((a, b) => weight(a) - weight(b))
 }
 
+/**
+ * The plate under the name of an open group or area, which sits in the fan of lines it opened: a rounded box in the
+ * page's background, `pad` CSS pixels round the text, so the name reads over its own lines.
+ */
+export const PLATE = { alpha: 0.85, pad: { x: 5, y: 2 }, radius: 6 }
+
+/** Whether a name stands on a plate: the centre's, a group's or an area's while it is open. */
+export const onPlate = (n: Pick<ViewNode, 'level' | 'collapsed'>) =>
+  n.level !== 'part' && !n.collapsed
+
 /** The halo under a name, in the page's background: a round stroke `width / k` wide. */
 export const HALO = { width: 3.5, alpha: 0.9 }
 

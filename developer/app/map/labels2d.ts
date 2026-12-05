@@ -1,4 +1,12 @@
-import { labelBasePx, HALO, labelText, labelWeight, stackedLines } from './labelSpec'
+import {
+  labelBasePx,
+  HALO,
+  labelText,
+  labelWeight,
+  stackedLines,
+  onPlate,
+  PLATE,
+} from './labelSpec'
 import { placeLabels, type LabelInput, type PlacedLabel } from './labelPlacing'
 import { nodeColour, type Look } from './paint2d'
 import { mixColours, withAlpha, type Palette } from './palette'
@@ -50,12 +58,30 @@ export function drawLabels(
 
 function paint(
   ctx: CanvasRenderingContext2D,
-  { lines, box, opacity }: PlacedLabel,
+  { node, lines, box, opacity }: PlacedLabel,
   k: number,
   fill: string,
   palette: Palette,
 ) {
   ctx.globalAlpha = opacity
+  if (onPlate(node)) {
+    // an open hub's name sits in its own fan of lines: a plate in the page's colour keeps it readable
+    const [px, py] = [PLATE.pad.x / k, PLATE.pad.y / k]
+    ctx.save()
+    ctx.translate(box.cx, box.cy)
+    ctx.rotate(box.angle)
+    ctx.fillStyle = withAlpha(palette.background, PLATE.alpha)
+    ctx.beginPath()
+    ctx.roundRect(
+      -box.w / 2 - px,
+      -box.h / 2 - py,
+      box.w + 2 * px,
+      box.h + 2 * py,
+      PLATE.radius / k,
+    )
+    ctx.fill()
+    ctx.restore()
+  }
   ctx.lineWidth = HALO.width / k
   ctx.strokeStyle = withAlpha(palette.background, HALO.alpha)
   ctx.fillStyle = fill

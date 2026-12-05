@@ -54,6 +54,17 @@ describe('drawLabels, to the agreed spec', () => {
     expect(ctx.textRendering).toBe('geometricPrecision')
   })
 
+  it('sets an open area’s name on a plate in the page’s colour, drawn before its text, and a closed one’s on none', () => {
+    const open = recorder()
+    drawLabels(open, [node('Area', 'cluster', 0, { collapsed: false })], 1, look(), input)
+    const at = (name: string) => open.ops.findIndex((o) => o.name === name)
+    expect(at('roundRect')).toBeGreaterThanOrEqual(0)
+    expect(at('roundRect')).toBeLessThan(at('fillText'))
+    const closed = recorder()
+    drawLabels(closed, [node('Area', 'cluster', 0, { collapsed: true })], 1, look(), input)
+    expect(closed.ops.some((o) => o.name === 'roundRect')).toBe(false)
+  })
+
   it('sets size and weight by kind, in world units', () => {
     const ctx = recorder()
     drawLabels(

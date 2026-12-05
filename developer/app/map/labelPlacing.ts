@@ -86,7 +86,7 @@ export type PlacedLabel = {
 /**
  * The places a name may go, best first: on one line under its node or along its line, then stacked there, then on
  * one line anywhere else `placements` offers, then stacked there; so a name is stacked only where one line has no
- * room near its node.
+ * room near its node. A hub's name tries every level place before a tilted one.
  */
 function spotsFor(
   node: ViewNode,
@@ -103,7 +103,12 @@ function spotsFor(
   const lead = parent?.x !== undefined && parent.y !== undefined ? 2 : 1
   const pairs = (from: number, to?: number) =>
     lists.flatMap((l) => l.spots.slice(from, to).map((spot) => [l.v, spot] as const))
-  return [...pairs(0, lead), ...pairs(lead)]
+  const ranked = [...pairs(0, lead), ...pairs(lead)]
+  // the centre's and a group's name: every level place, one line or stacked, before any tilted one, so a long name
+  // stacks rather than run on a diagonal
+  return isHub(node)
+    ? [...ranked.filter(([, s]) => s.angle === 0), ...ranked.filter(([, s]) => s.angle !== 0)]
+    : ranked
 }
 
 /**

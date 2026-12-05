@@ -12,6 +12,8 @@ import {
   labelText,
   labelWeight,
   labelZoom,
+  onPlate,
+  PLATE,
   STACK_OVER,
   stackedLines,
 } from './labelSpec'
@@ -152,6 +154,16 @@ describe('the agreed label order', () => {
       degree: (id) => (id === 'a' ? 400 : 0),
     })
     expect(busy.map((n) => n.id)).toEqual(['c', 'a'])
+  })
+})
+
+describe('the plate under an open hub’s name', () => {
+  it('stands under the centre’s, a group’s or an area’s name while it is open, and under no part’s', () => {
+    expect(PLATE).toEqual({ alpha: 0.85, pad: { x: 5, y: 2 }, radius: 6 })
+    expect(onPlate(node('cluster', 'area', { collapsed: false }))).toBe(true)
+    expect(onPlate(node('cluster', 'area', { collapsed: true }))).toBe(false)
+    expect(onPlate(node('module', 'area', { collapsed: false }))).toBe(true)
+    expect(onPlate(node('part', 'ui', { collapsed: false }))).toBe(false)
   })
 })
 

@@ -56,6 +56,15 @@ const PATH_FACTS = new Set(['Folder'])
 
 const SKIP_FACTS = new Set(['Issues', 'Methods', 'Answers'])
 
+/**
+ * A part's chips: its kind, then its group, unless the group only repeats the kind (a business area in Business
+ * areas), so the two never read as one word twice.
+ */
+export function chipsOf(kind: string, group: string): string[] {
+  const same = (a: string) => a.toLowerCase().replace(/s$/, '')
+  return [kind, group].filter((c, i) => c !== '' && (i === 0 || same(c) !== same(kind)))
+}
+
 /** Whether a path names a folder (a layer's, a folder area's): its last segment has no extension. */
 export const isFolder = (path: string) => !/[^/]\.[^/.]+$/.test(path)
 
@@ -188,10 +197,10 @@ export function partDetails(
     { label: 'watch-outs', value: node.watchOuts.length, section: 'watch-outs', warn: true },
   ].filter((s) => s.value > 0)
   return {
-    chips: [
+    chips: chipsOf(
       typeTag(node.type),
       tree.domains.find((d) => d.key === tree.domainOf.get(cluster))?.label ?? '',
-    ].filter(Boolean),
+    ),
     title: node.name,
     summary: sentence(node.summary),
     glance,

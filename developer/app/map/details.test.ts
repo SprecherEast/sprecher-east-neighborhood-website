@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { buildClusters } from './clusters'
-import { isFolder, partDetails, placeOf } from './details'
+import { chipsOf, isFolder, partDetails, placeOf } from './details'
 import { areaDetails, domainDetails, rootDetails } from './detailsHubs'
 import { buildHierarchy, partsOf } from './domains'
 import { fieldKind, kindCounts } from './fieldKinds'
@@ -74,6 +74,12 @@ describe('where a part is, and what opens it', () => {
         (g) => g.label,
       ),
     ).not.toContain('Area')
+  })
+
+  it('drops the group chip when it only repeats the kind', () => {
+    expect(chipsOf('business area', 'Business areas')).toEqual(['business area'])
+    expect(chipsOf('screen', 'Business areas')).toEqual(['screen', 'Business areas'])
+    expect(chipsOf('layer', '')).toEqual(['layer'])
   })
 
   it('calls a path with no extension a folder, and one with an extension a file', () => {
