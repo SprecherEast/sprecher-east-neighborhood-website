@@ -80,7 +80,13 @@ export function runLogProblems(text) {
       [!RUN_KINDS.includes(run?.kind), `kind must be ${RUN_KINDS.join(' or ')}`],
       [!RUN_REASONS.includes(run?.why), `why must be ${RUN_REASONS.join(' or ')}`],
       [!isText(run?.model), 'model must name the model it ran on'],
-      [!isCount(run?.tokens), 'tokens must be a count'],
+      [run?.kind === 'trigger' && !isCount(run?.tokens), 'tokens must be a count of new tokens'],
+      [run?.tokens !== undefined && !isCount(run.tokens), 'tokens must be a count of new tokens'],
+      [
+        run?.kind === 'task' &&
+          (!isCount(run?.benchmark_tokens) || typeof run?.benchmark_tokens_complete !== 'boolean'),
+        'a task line needs benchmark_tokens and benchmark_tokens_complete',
+      ],
       [!isText(run?.skill_hash), 'skill_hash must hold the fingerprint of the files it ran on'],
       [
         !isCount(run?.total) || !isCount(run?.passed) || run.passed > run.total,

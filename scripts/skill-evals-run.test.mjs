@@ -5,10 +5,11 @@
  */
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
-import os from 'node:os'
 import path from 'node:path'
 
 import { describe, expect, it } from 'vitest'
+
+import { tempDir } from './skill-evals.testkit.mjs'
 
 import { reachedModel } from './skill-evals-commands.mjs'
 import {
@@ -23,6 +24,7 @@ import {
   runExitCode,
   skillCreatorRunCommand,
   skillHash,
+  timingTokens,
   triggerProject,
   usageFromStream,
 } from './skill-evals-run.mjs'
@@ -37,7 +39,7 @@ const deltaEvent = (output) =>
   })
 
 function scratchSkills(skills) {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'skill-evals-run-'))
+  const root = tempDir('skill-evals-run-')
   for (const [name, body] of Object.entries(skills)) {
     fs.mkdirSync(path.join(root, '.agents/skills', name, 'evals'), { recursive: true })
     fs.writeFileSync(path.join(root, '.agents/skills', name, 'SKILL.md'), body)
@@ -133,7 +135,7 @@ describe('a run that never reached a model', () => {
 
 describe('the claude shim', () => {
   it('replaces itself with the real claude and copies its output to the stream folder', () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'skill-evals-shim-'))
+    const dir = tempDir('skill-evals-shim-')
     const real = path.join(dir, 'real-claude')
     fs.writeFileSync(real, `#!/usr/bin/env bash\necho "{\\"args\\": \\"$*\\"}"\n`, { mode: 0o755 })
     const shim = path.join(dir, 'claude')
@@ -144,14 +146,14 @@ describe('the claude shim', () => {
       encoding: 'utf8',
       env: { ...process.env, SKILL_EVALS_REAL_CLAUDE: real, SKILL_EVALS_STREAM_DIR: streams },
     })
-    expect(out.trim()).toBe('{"args": "-p hi"}')
+    expect(out.trim()).toBe('{"args": "--setting-sources project -p hi"}')
     const copies = fs.readdirSync(streams)
     expect(copies).toHaveLength(1)
     expect(fs.readFileSync(path.join(streams, copies[0]), 'utf8').trim()).toBe(out.trim())
   })
 
   it('finds the real claude on the PATH, skipping folders without it', () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'skill-evals-path-'))
+    const dir = tempDir('skill-evals-path-')
     fs.mkdirSync(path.join(dir, 'a'))
     fs.mkdirSync(path.join(dir, 'b'))
     fs.writeFileSync(path.join(dir, 'b', 'claude'), '#!/bin/sh\n', { mode: 0o755 })
@@ -167,7 +169,7 @@ describe('the skill-creator trigger run', () => {
     fs.writeFileSync(path.join(root, 'AGENTS.md'), 'rules')
     fs.mkdirSync(path.join(root, '.claude/skills/b'), { recursive: true })
     fs.writeFileSync(path.join(root, '.claude/skills/b/SKILL.md'), 'pointer')
-    const project = triggerProject(root, 'a', fs.mkdtempSync(path.join(os.tmpdir(), 'proj-')))
+    const project = triggerProject(root, 'a', tempDir('proj-'))
     expect(fs.readFileSync(path.join(project, 'AGENTS.md'), 'utf8')).toBe('rules')
     expect(fs.existsSync(path.join(project, '.claude/skills/b/SKILL.md'))).toBe(true)
     expect(fs.existsSync(path.join(project, '.agents/skills/b/SKILL.md'))).toBe(true)
@@ -220,32 +222,60 @@ describe('the exit code of a run', () => {
 })
 
 describe('a task-eval benchmark becomes one log line', () => {
-  it('takes the model from the benchmark, adds every run token and counts the with-skill passes', () => {
-    const benchmark = {
-      metadata: { skill_name: 'wrapped', executor_model: 'claude-sonnet-x' },
-      runs: [
-        { configuration: 'with_skill', result: { passed: 5, total: 6, tokens: 3000 } },
-        { configuration: 'with_skill', result: { passed: 6, total: 6, tokens: 3200 } },
-        { configuration: 'without_skill', result: { passed: 2, total: 6, tokens: 2000 } },
-      ],
-    }
-    const line = lineFromBenchmark({ skill: 'wrapped', benchmark, why: 'change', hash: 'h' })
+  const benchmark = {
+    metadata: { skill_name: 'wrapped', executor_model: 'claude-sonnet-x' },
+    runs: [
+      { configuration: 'with_skill', result: { passed: 5, total: 6, tokens: 3000 } },
+      { configuration: 'with_skill', result: { passed: 6, total: 6, tokens: 3200 } },
+      { configuration: 'without_skill', result: { passed: 2, total: 6, tokens: 2000 } },
+    ],
+  }
+
+  it('records the timing.json totals as benchmark tokens, never as new tokens', () => {
+    const line = lineFromBenchmark({
+      skill: 'wrapped',
+      benchmark,
+      why: 'change',
+      hash: 'h',
+      timings: [3000, 3200, 2000],
+    })
     expect(line).toMatchObject({
       skill: 'wrapped',
       kind: 'task',
       why: 'change',
       model: 'claude-sonnet-x',
-      tokens: 8200,
+      benchmark_tokens: 8200,
+      benchmark_tokens_complete: true,
       passed: 11,
       total: 12,
       skill_hash: 'h',
     })
+    expect(line.tokens).toBeUndefined()
     expect(Number.isNaN(Date.parse(line.at))).toBe(false)
   })
 
+  it('says the figure is short when a run had no timing.json', () => {
+    const line = lineFromBenchmark({ skill: 'wrapped', benchmark, why: 'change', timings: [3000] })
+    expect(line).toMatchObject({ benchmark_tokens: 3000, benchmark_tokens_complete: false })
+  })
+
+  it('reads the total_tokens of every timing.json under the benchmark folder', () => {
+    const dir = tempDir('skill-evals-bench-')
+    fs.mkdirSync(path.join(dir, 'eval-1', 'run-1'), { recursive: true })
+    fs.mkdirSync(path.join(dir, 'eval-1', 'run-2'), { recursive: true })
+    fs.writeFileSync(path.join(dir, 'eval-1', 'run-1', 'timing.json'), '{"total_tokens": 40}')
+    fs.writeFileSync(
+      path.join(dir, 'eval-1', 'run-2', 'timing.json'),
+      '{"total_duration_seconds": 3}',
+    )
+    expect(timingTokens(dir)).toEqual([40])
+  })
+
   it('refuses a benchmark for another skill or without its model', () => {
-    const benchmark = { metadata: { skill_name: 'other', executor_model: 'm' }, runs: [] }
-    expect(() => lineFromBenchmark({ skill: 'wrapped', benchmark, why: 'change' })).toThrow(/other/)
+    const other = { metadata: { skill_name: 'other', executor_model: 'm' }, runs: [] }
+    expect(() => lineFromBenchmark({ skill: 'wrapped', benchmark: other, why: 'change' })).toThrow(
+      /other/,
+    )
     const noModel = { metadata: { skill_name: 'wrapped' }, runs: [] }
     expect(() =>
       lineFromBenchmark({ skill: 'wrapped', benchmark: noModel, why: 'change' }),
@@ -359,7 +389,7 @@ describe('the reason a run is recorded with', () => {
 describe('a whole trigger run, with a stub claude and a stub skill-creator', () => {
   /** A fake claude that prints one streamed message, or a signed-out synthetic one. */
   function stubs(signedIn) {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'skill-evals-stub-'))
+    const dir = tempDir('skill-evals-stub-')
     const model = signedIn ? 'claude-sonnet-x' : '<synthetic>'
     const tokens = signedIn ? 7 : 0
     const line = JSON.stringify({

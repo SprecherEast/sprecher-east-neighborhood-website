@@ -69,7 +69,7 @@ since=$(date -u -d '7 days ago' +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || date -u -v-7d
    whose current files lack a passing trigger run and a task run on record. When it lists any, file or update one
    issue for a worker to run and record them
    ([when evals run](../guidelines/writing-skills.md#when-evals-run)); this review edits no file.
-   From `scripts/skill-evals-runs.jsonl`, report the week's runs: skill, model and tokens. Then
+   From `scripts/skill-evals-runs.jsonl`, report the week's runs: skill, model, and new tokens for trigger runs or benchmark tokens for task runs, apart. Then
    count, for each skill, the merged pull request descriptions of the last four weeks that name it;
    a skill or process page with none, or one whose verdict in the
    [instruction audit](instruction-audit.md) no longer holds, is a finding, filed as an issue.

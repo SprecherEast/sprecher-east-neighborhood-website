@@ -55,20 +55,26 @@ Model-graded runs cost tokens, so each kind of check runs only where it pays for
 ## What each run records
 
 Each run adds one line to `scripts/skill-evals-runs.jsonl`: the time, the skill, the kind of run,
-why it ran, the model it actually ran on, its tokens, its passes out of its cases, and a
-fingerprint of the skill's files, which is how `due` knows the run still describes them. `tokens`
-counts new tokens (input, cache writes and output), as the
-[agent runs page](../process/agent-runs.md#token-use-per-run) does, and cache reads
-have their own field. A failed or empty run is recorded too, for its cost, and leaves the skill
-due; a run whose calls never reached a model (a signed-out `claude`) is not a run and records
-nothing. The line is committed with the
-change it tested, so the cost of each skill is visible over time.
+why it ran, the model it actually ran on, its token use, its passes out of its cases, and a
+fingerprint of the skill's files, which is how `due` knows the run still describes them.
+
+- **A trigger line** has `tokens`: new tokens (input, cache writes and output), counted as the
+  [agent runs page](../process/agent-runs.md#token-use-per-run) counts them, with cache reads in
+  their own field.
+- **A task line** has no `tokens`, because skill-creator does not report new tokens for the runs it
+  starts. It has `benchmark_tokens`, the total each subagent reported in its `timing.json`, and
+  `benchmark_tokens_complete`, false when some run had none, so the figure is short. The two are
+  not comparable: read them apart.
+
+A failed or empty run is recorded too, for its cost, and leaves the skill due; a run whose calls
+never reached a model (a signed-out `claude`) is not a run and records nothing. Trigger runs load
+the project's settings only, so the account's own skills and plugins stay out of them. The line is
+committed with the change it tested, so the cost of each skill is visible over time.
 
 ## Which models a run uses
 
-`scripts/skill-evals-models.json` names, for each skill, every model alias that runs it here, with
-the reason, and its evals run on each of them, since a skill is tested on every model that uses it.
-Which tier each kind of run uses is decided in one place, the
-[model selection](../process/agent-runs.md#model-selection) of the agent runs page; this file adds no rule of its own. The check accepts only
-aliases (`haiku`, `sonnet`, `opus`), never a version, so the list does not go stale when a model
-does.
+`scripts/skill-evals-models.json` lists, for each skill, every model alias that runs it here, with
+the reason, and its evals run on each, as the
+[model selection](../process/agent-runs.md#model-selection) of the agent runs page says; this file
+adds no rule of its own. The check accepts only aliases (`haiku`, `sonnet`, `opus`), never a
+version, so the list does not go stale when a model does.

@@ -71,11 +71,13 @@ describe('when evals run and what a run records', () => {
 
   it('records tokens and the model of each run, and names where models are chosen', () => {
     expect(text).toContain('scripts/skill-evals-runs.jsonl')
-    expect(text).toMatch(/the model it actually ran on, its tokens/)
+    expect(text).toMatch(/the model it actually ran on, its token use/)
     expect(text).toContain('scripts/skill-evals-models.json')
     expect(text).toContain('process/agent-runs.md#model-selection')
     expect(text).toMatch(/adds no rule of its own/)
-    expect(text).toMatch(/counts new tokens/)
+    expect(text).toMatch(/new tokens \(input, cache writes and output\)/)
+    expect(text).toContain('benchmark_tokens_complete')
+    expect(text).toMatch(/project's settings only/)
   })
 
   it('is within the limit, holds principles only, and its links resolve', () => {

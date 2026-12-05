@@ -23,10 +23,12 @@ export const MODELS_FILE = 'scripts/skill-evals-models.json'
 
 /**
  * Replaces itself with the real claude (`exec`, so `run_eval` still stops the real process) and
- * sends its output through `tee` into one file per call, named by its process id.
+ * sends its output through `tee` into one file per call, named by its process id. It loads the
+ * project's settings only (`--setting-sources project`), so the account's own skills and plugins
+ * stay out of the run and cannot take a prompt meant for the skill under test.
  */
 export const CLAUDE_SHIM = `#!/usr/bin/env bash
-exec "$SKILL_EVALS_REAL_CLAUDE" "$@" > >(tee -a "$SKILL_EVALS_STREAM_DIR/$$.jsonl")
+exec "$SKILL_EVALS_REAL_CLAUDE" --setting-sources project "$@" > >(tee -a "$SKILL_EVALS_STREAM_DIR/$$.jsonl")
 `
 
 /** The model name Claude Code gives a message it made itself, such as a sign-in error. */
@@ -257,10 +259,36 @@ export function dueSkills(root, names = undefined) {
 }
 
 /**
- * One log line from a skill-creator `benchmark.json`: every run's tokens (the totals its subagents
- * report), the with-skill passes, and the model the runs executed on.
+ * The `total_tokens` of every `timing.json` under a benchmark's folder: the figure each subagent
+ * reported, which skill-creator saves per run.
  */
-export function lineFromBenchmark({ skill, benchmark, why, hash }) {
+export function timingTokens(dir) {
+  const found = []
+  const walk = (at) => {
+    for (const entry of fs.readdirSync(at, { withFileTypes: true })) {
+      const file = path.join(at, entry.name)
+      if (entry.isDirectory()) walk(file)
+      else if (entry.name === 'timing.json') {
+        try {
+          const tokens = JSON.parse(fs.readFileSync(file, 'utf8')).total_tokens
+          if (Number.isInteger(tokens) && tokens >= 0) found.push(tokens)
+        } catch {
+          // a timing file that does not parse counts as missing
+        }
+      }
+    }
+  }
+  walk(dir)
+  return found
+}
+
+/**
+ * One log line from a skill-creator `benchmark.json`. Its per-run `tokens` may be a subagent total
+ * or, without a `timing.json`, a character count, and neither is new tokens, so the line has no
+ * `tokens`: `benchmark_tokens` adds up the `timing.json` totals, and `benchmark_tokens_complete`
+ * says whether every run had one.
+ */
+export function lineFromBenchmark({ skill, benchmark, why, hash, timings = [] }) {
   const meta = benchmark?.metadata ?? {}
   if (meta.skill_name !== skill) {
     throw new Error(`the benchmark is for "${meta.skill_name}", not ${skill}`)
@@ -276,7 +304,8 @@ export function lineFromBenchmark({ skill, benchmark, why, hash }) {
     kind: 'task',
     why,
     model: meta.executor_model,
-    tokens: sum(runs, 'tokens'),
+    benchmark_tokens: timings.reduce((total, tokens) => total + tokens, 0),
+    benchmark_tokens_complete: runs.length > 0 && timings.length >= runs.length,
     passed: sum(withSkill, 'passed'),
     total: sum(withSkill, 'total'),
     skill_hash: hash,

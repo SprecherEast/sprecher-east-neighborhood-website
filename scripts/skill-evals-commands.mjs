@@ -24,6 +24,7 @@ import {
   runExitCode,
   skillCreatorRunCommand,
   skillHash,
+  timingTokens,
   triggerProject,
   usageFromFolder,
 } from './skill-evals-run.mjs'
@@ -53,14 +54,18 @@ export function recordCommand(argv, root, out) {
     return 2
   }
   const benchmark = JSON.parse(fs.readFileSync(file, 'utf8'))
+  const timings = timingTokens(path.dirname(path.resolve(file)))
   const line = lineFromBenchmark({
     skill,
     benchmark,
     why: whyOf(argv),
     hash: skillHash(root, skill),
+    timings,
   })
   appendRun(root, line)
-  out(`Recorded in ${RUNS_FILE}: ${line.tokens} tokens on ${line.model}`)
+  out(
+    `Recorded in ${RUNS_FILE}: ${line.benchmark_tokens} benchmark tokens (skill-creator's subagent totals, not new tokens${line.benchmark_tokens_complete ? '' : '; some runs had no timing.json, so the figure is short'}) on ${line.model}`,
+  )
   return 0
 }
 
@@ -93,6 +98,12 @@ export function runCommand(argv, root, out) {
   let code = 0
   for (const model of models) {
     const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'skill-evals-'))
+    // Ctrl-C ends node before `finally`, so remove the scratch folder there too.
+    const interrupted = () => {
+      fs.rmSync(scratch, { recursive: true, force: true })
+      process.exit(130)
+    }
+    process.once('SIGINT', interrupted)
     try {
       const why = whyOf(argv)
       code = Math.max(
@@ -100,6 +111,7 @@ export function runCommand(argv, root, out) {
         triggerRun({ root, skill, model, creatorDir, realClaude, scratch, why, out }),
       )
     } finally {
+      process.removeListener('SIGINT', interrupted)
       fs.rmSync(scratch, { recursive: true, force: true })
     }
     if (code === 2) break

@@ -5,11 +5,12 @@
  */
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
-import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { describe, expect, it } from 'vitest'
+
+import { tempDir } from './skill-evals.testkit.mjs'
 
 import {
   BASELINE_FILE,
@@ -46,7 +47,7 @@ const goodModel = { models: ['sonnet'], reason: 'The worker runs it on Sonnet.' 
  * (pass `models` to write another model file).
  */
 function scratch(skills, baseline = [], models) {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'skill-evals-'))
+  const root = tempDir('skill-evals-')
   for (const [name, files] of Object.entries(skills)) {
     const dir = path.join(root, '.agents/skills', name)
     fs.mkdirSync(path.join(dir, 'evals'), { recursive: true })

@@ -3,11 +3,12 @@
  * for its runs, with the reason, and every line of the run log is well formed.
  */
 import fs from 'node:fs'
-import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { describe, expect, it } from 'vitest'
+
+import { tempDir } from './skill-evals.testkit.mjs'
 
 import { modelProblems, runLogProblems } from './skill-evals-records.mjs'
 import { MODELS_FILE, RUNS_FILE } from './skill-evals-run.mjs'
@@ -17,7 +18,7 @@ const goodModel = { models: ['sonnet'], reason: 'The worker runs it on Sonnet.' 
 
 /** A scratch repository holding only a model file. */
 function scratch(models) {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'skill-evals-records-'))
+  const root = tempDir('skill-evals-records-')
   fs.mkdirSync(path.join(root, path.dirname(MODELS_FILE)), { recursive: true })
   fs.writeFileSync(path.join(root, MODELS_FILE), JSON.stringify(models))
   return root
@@ -67,6 +68,25 @@ describe('the run log', () => {
     total: 10,
     skill_hash: 'abc',
   }
+
+  const task = {
+    ...good,
+    kind: 'task',
+    tokens: undefined,
+    benchmark_tokens: 8200,
+    benchmark_tokens_complete: false,
+  }
+
+  it('accepts a task line with benchmark tokens and no new-token figure', () => {
+    expect(runLogProblems(JSON.stringify(task))).toEqual([])
+  })
+
+  it('fails a task line without its benchmark figure or its completeness flag', () => {
+    expect(runLogProblems(JSON.stringify({ ...task, benchmark_tokens: undefined }))).toHaveLength(1)
+    expect(
+      runLogProblems(JSON.stringify({ ...task, benchmark_tokens_complete: 'yes' })),
+    ).toHaveLength(1)
+  })
 
   it('accepts well-formed lines and an empty log', () => {
     expect(runLogProblems([JSON.stringify(good), ''].join('\n'))).toEqual([])

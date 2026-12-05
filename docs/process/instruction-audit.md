@@ -39,13 +39,15 @@ start). Every kept skill has evals and a model chosen for its runs
 ## Agents (`.claude/agents/`)
 
 Each registers a role for Claude Code and points to its skill or role guide, which holds the text.
+Agents are counted by the name they are started with, in backticks for `worker`; `chief-of-staff`
+and `qa-reviewer` share that name with a skill or role guide, so their counts include those.
 
-| Agent               | For                                  | Loads                      | Used (count)   | Changed    | Verdict                                                                                  |
-| ------------------- | ------------------------------------ | -------------------------- | -------------- | ---------- | ---------------------------------------------------------------------------------------- |
-| `chief-of-staff`    | The session the owner talks to       | Default agent of a session | 2026-11-28 (2) | 2026-11-27 | Keep: it holds the chief's tool limits, which only an agent file can set                 |
-| `worker`            | One issue from claim to merge        | Started by the chief       | 2026-11-29 (5) | 2026-11-28 | Keep: every issue runs in one                                                            |
-| `qa-reviewer`       | The fresh reviewer of a pull request | Started per pull request   | 2026-11-24 (4) | 2026-12-05 | Keep: every pull request needs a fresh reviewer; its description now names only that job |
-| `outsider-reviewer` | The outside look                     | Started by the chief       | 2026-11-28 (1) | 2026-11-27 | Keep: its read-only tool limits need an agent file                                       |
+| Agent               | For                                  | Loads                      | Used (count)    | Changed    | Verdict                                                                                  |
+| ------------------- | ------------------------------------ | -------------------------- | --------------- | ---------- | ---------------------------------------------------------------------------------------- |
+| `chief-of-staff`    | The session the owner talks to       | Default agent of a session | 2026-11-29 (14) | 2026-11-27 | Keep: it holds the chief's tool limits, which only an agent file can set                 |
+| `worker`            | One issue from claim to merge        | Started by the chief       | 2026-11-24 (3)  | 2026-11-28 | Keep: every issue runs in one                                                            |
+| `qa-reviewer`       | The fresh reviewer of a pull request | Started per pull request   | 2026-11-24 (8)  | 2026-12-05 | Keep: every pull request needs a fresh reviewer; its description now names only that job |
+| `outsider-reviewer` | The outside look                     | Started by the chief       | 2026-11-28 (1)  | 2026-11-27 | Keep: its read-only tool limits need an agent file                                       |
 
 ## Role guides (`docs/roles/`)
 
