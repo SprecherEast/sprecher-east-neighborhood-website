@@ -12,6 +12,7 @@ import {
   drawnAlpha,
   hotAlpha,
   hotWidth,
+  isCalm,
   isHot,
   lineAlpha,
   lineWidthOf,
@@ -124,6 +125,25 @@ describe('the agreed line spec: hot and calm lines', () => {
     expect(drawnAlpha({ alpha: 0.5, dims: [1, 1], aps: [1, 0.5] })).toBeCloseTo(0.25)
     expect(drawnAlpha({ alpha: 0.5, dims: [1, 1], aps: [1, 0.01] })).toBe(0)
     expect(drawnAlpha({ alpha: 0.5, dims: [1, 1], aps: [1, 1], calm: true })).toBeCloseTo(0.2)
+  })
+})
+
+describe('the opening calm rule', () => {
+  const focus = { nodes: new Set<string>(), links: new Set<string>(), traced: false }
+
+  it('calms every line but the centre’s own, whatever the part count, while nothing is in focus', () => {
+    expect(isCalm({ tree: false, fromLevel: 'part', focus: null })).toBe(true)
+    expect(isCalm({ tree: false, fromLevel: 'module', focus: null })).toBe(true)
+    expect(isCalm({ tree: true, fromLevel: 'module', focus: null })).toBe(true)
+    expect(isCalm({ tree: true, fromLevel: 'cluster', focus: null })).toBe(true)
+    // the first level stands out: the lines from the centre to each domain
+    expect(isCalm({ tree: true, fromLevel: 'root', focus: null })).toBe(false)
+  })
+
+  it('calms nothing once a part is in focus, hovered or selected', () => {
+    for (const fromLevel of ['root', 'module', 'cluster', 'part'] as const)
+      for (const tree of [true, false])
+        expect(isCalm({ tree, fromLevel, focus }), `${fromLevel} ${tree}`).toBe(false)
   })
 })
 

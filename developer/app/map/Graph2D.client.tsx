@@ -131,7 +131,6 @@ export default function Graph2D(props: GraphProps) {
             animate: particles,
             dim: (id) => fade.current.strength(id),
             ap: (id) => entrance.appearance(id, now),
-            nodeCount: data.nodes.length,
           },
         }
         drawGrid(ctx, k, worldOf(ctx), look.palette)

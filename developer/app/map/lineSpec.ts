@@ -130,9 +130,23 @@ export const isHot = (key: string, focus: Pick<Focus, 'links' | 'traced'> | null
 export const hotAlpha = (alpha: number) => Math.min(1, alpha * 2.1)
 export const hotWidth = (width: number) => width * 1.5
 
-/** Non-tree lines are quieter (x 0.4) in a crowded map or the mind map, while nothing is in focus. */
+/** A calm line is drawn at x 0.4 of its strength. */
 export const CALM = 0.4
-export const CALM_ABOVE = 120
+
+/**
+ * Whether a line is calm: at the opening, with nothing in focus, only the first level stands out, the lines from the
+ * centre to each domain; every other line, the areas' lines and the relationships between them, starts calm, in both
+ * layouts and whatever the part count. A part in focus lights its own lines as it always did.
+ */
+export const isCalm = ({
+  tree,
+  fromLevel,
+  focus,
+}: {
+  tree?: boolean
+  fromLevel: Level
+  focus: unknown
+}) => !focus && !(tree && fromLevel === 'root')
 
 /**
  * The alpha a line is drawn with: its own, times the dimmer of its two ends and the less grown of them; nothing
