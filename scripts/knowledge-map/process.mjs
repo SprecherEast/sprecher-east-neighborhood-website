@@ -44,11 +44,11 @@ export const PROCESS_GROUPS = [
 
 const PATTERNS = [
   ['skill', /^\.agents\/skills\/[^/]+\/SKILL\.md$/],
-  ['subagent', /^\.claude\/agents\/[^/]+\.md$/],
-  ['role', /^docs\/roles\/(?!README\.md$)[^/]+\.md$/],
-  ['decision', /^docs\/architecture\/decisions\/(?!README\.md$)[^/]+\.md$/],
+  ['subagent', /^\.claude\/agents\/.+\.md$/],
+  ['role', /^docs\/roles\/(?!README\.md$).+\.md$/],
+  ['decision', /^docs\/architecture\/decisions\/(?!README\.md$).+\.md$/],
   ['guideline', /^docs\/guidelines\/(?!README\.md$).+\.md$/],
-  ['process-doc', /^docs\/process\/(?!README\.md$)[^/]+\.md$/],
+  ['process-doc', /^docs\/process\/(?!README\.md$).+\.md$/],
   ['rule', /^\.claude\/rules\/.+\.md$/],
 ]
 

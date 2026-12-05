@@ -20,6 +20,15 @@ describe('groupOfPath and groupOfFolder', () => {
     expect(groupOfFolder('.agents/skills')).toBe('delivery')
     expect(groupOfPath('data/.gitkeep')).toBe('')
   })
+
+  it('asks a folder as a folder first: a platform area with no note is not taken for a file of the platform index', () => {
+    expect(groupOfPath('src/platform/ui')).toBe('design')
+    expect(groupOfPath('src/platform/lib')).toBe('kernel')
+    expect(groupOfPath('src/platform/theme')).toBe('design')
+    expect(groupOfPath('src/platform/payload')).toBe('services')
+    expect(groupOfPath('src/modules/events')).toBe('business')
+    expect(groupOfPath('src/platform/index.ts')).toBe('services')
+  })
 })
 
 describe('placeInGroups', () => {

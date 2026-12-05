@@ -9,6 +9,13 @@ describe('classify', () => {
     ['.claude/agents/worker.md', 'subagent'],
     ['docs/roles/worker.md', 'role'],
     ['docs/roles/README.md', null],
+    ['docs/roles/reviews/qa.md', 'role'],
+    ['docs/roles/reviews/README.md', 'role'],
+    ['.claude/agents/team/worker.md', 'subagent'],
+    ['docs/process/weekly/retro.md', 'process-doc'],
+    ['docs/architecture/decisions/2026/0030-x.md', 'decision'],
+    ['docs/process/README.md', null],
+    ['docs/architecture/decisions/README.md', null],
     ['docs/architecture/decisions/0022-notes.md', 'decision'],
     ['docs/architecture/decisions/README.md', null],
     ['docs/guidelines/security.md', 'guideline'],
@@ -111,6 +118,29 @@ describe('buildProcess', () => {
     expect(group('group:decisions')).toBe('governance')
     expect(group('group:guidelines')).toBe('governance')
     expect(group('group:rules')).toBe('governance')
+  })
+
+  it.each([
+    ['role', 'roles', 'docs/roles', 'reviews'],
+    ['decision', 'decisions', 'docs/architecture/decisions', 'superseded'],
+    ['process-doc', 'process', 'docs/process', 'weekly'],
+    ['subagent', 'subagents', '.claude/agents', 'team'],
+  ])("keeps a %s in a subfolder, in an area nested in the kind's area", (type, key, root, sub) => {
+    const result = buildProcess({
+      docs: [{ path: `${root}/${sub}/a-doc.md`, text: '# A doc\n\nText.\n' }],
+      files: [],
+      siteId: 'site:sprecher-east',
+    })
+    const area = `group:${key}/${sub}`
+    expect(result.nodes.find((n) => n.id === area)).toMatchObject({ path: `${root}/${sub}` })
+    expect(
+      result.edges.some((e) => e.from === `group:${key}` && e.to === area && e.type === 'contains'),
+    ).toBe(true)
+    const doc = result.nodes.find((n) => n.type === type)
+    expect(doc).toBeDefined()
+    expect(
+      result.edges.some((e) => e.from === area && e.to === doc.id && e.type === 'contains'),
+    ).toBe(true)
   })
 
   it('makes an area of a subfolder that holds documents, nested in the area above it', () => {

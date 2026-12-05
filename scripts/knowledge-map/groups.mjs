@@ -12,13 +12,15 @@ export const GROUPS_RECORD = 'docs/architecture/decisions/0026-architecture-mode
 
 export const groupNodeId = (key) => nodeId('architecture-group', key)
 
-/** The group `classify` gives a file, or '' (a folder is `groupOfFolder`, so the path ends where a row expects). */
-export function groupOfPath(path) {
-  return classify(path).group ?? classify(`${path}/`).group ?? ''
-}
-
-/** The group of a folder: of what it holds. */
+/** The group of a folder: of what it holds (`classify` knows folders only as the path of a file inside). */
 export const groupOfFolder = (folder) => classify(`${folder}/`).group ?? ''
+
+/**
+ * The group of a file or a folder, or ''. Asked as a folder first, because a row such as the platform
+ * index matches only files and would take a folder's own path (`src/platform/ui`) for one; a file path
+ * matches no folder row, so it falls through to the file rules.
+ */
+export const groupOfPath = (path) => groupOfFolder(path) || (classify(path).group ?? '')
 
 /**
  * The parts with the eight group nodes added and every part placed: `{ nodes, edges }` of each part
