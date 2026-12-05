@@ -50,8 +50,8 @@ page's URL: [screens](../../../docs/reference/routes.md).
 
 - Entries: `index.ts` (types, pure rules), `server.ts` (page component, status use case), `cms.ts` (collection, service, retention task; never server-only). It imports no other business area; lint enforces it.
 - **May rely on:** its own layers; the shared kernel, the design system and platform services through their entry points; another business area only through the app shell, never by import. The model is in [0026](../../../docs/architecture/decisions/0026-architecture-model.md) (the area, §1.3; the layers, §1.4).
-- **Must not rely on:** another business area's code, Payload outside `data/` and `cms/`, or Next.js and React in the core (domain rules and use cases). Only the area-to-area and entry-file rules are enforced today; the rest is planned ([0026](../../../docs/architecture/decisions/0026-architecture-model.md), §2).
-- **To remove** (planned, [0026](../../../docs/architecture/decisions/0026-architecture-model.md) §3.1, items by number): Use cases reaching their own `data/` (item 12), planned to become a storage port; Payload request code in 7 hooks and endpoints (18), planned to become use cases. An email-sender port is planned.
+- **Must not rely on:** another business area's code, Payload outside `data/` and `cms/`, or Next.js and React in the core (domain rules and use cases). Which of these lint enforces today is marked in [0026](../../../docs/architecture/decisions/0026-architecture-model.md) §2 (E enforced, P partly, N new); the rest is planned.
+- **To remove** (planned, [0026](../../../docs/architecture/decisions/0026-architecture-model.md) §3.1, items by number): `node:crypto` in `domain/tokenFormat.ts` (item 7), to be allowed or moved behind a small hashing port; use cases reaching their own `data/` (12), planned to become a storage port; Payload request code in 7 hooks and endpoints (18), planned to become use cases. An email-sender port is planned.
 
 ## Decisions
 
