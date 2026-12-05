@@ -5,9 +5,63 @@
  * area, and the area-level lines are the sums of those; a line carries its count and whether every
  * import it stands for is type-only. Pure.
  */
+import { PURPOSE_TAXONOMY, UNSORTED_PURPOSE, packagePurpose } from '../architecture/model.mjs'
 import { makeEdge, makeNode, nodeId } from './graph.mjs'
 
 const LIBRARIES_ID = nodeId('group', 'libraries')
+const PURPOSES_FILE = 'scripts/architecture/purposes.mjs'
+
+/**
+ * The libraries, each in the cluster of its purpose (the architecture model's purposes, #1733): a cluster
+ * only for a purpose some library has, and an Unsorted one, reported as a gap, for a library with none.
+ */
+function libraryParts(used, dependencies) {
+  const nodes = []
+  const edges = []
+  const gaps = []
+  const clusters = new Map()
+  for (const name of [...used].sort()) {
+    const purpose = packagePurpose(name)
+    const clusterId = nodeId('group', `libraries/${purpose.key}`)
+    if (!clusters.has(clusterId)) {
+      clusters.set(clusterId, purpose)
+      edges.push(makeEdge({ from: LIBRARIES_ID, to: clusterId, type: 'contains' }))
+    }
+    const id = nodeId('library', name)
+    nodes.push(
+      makeNode({
+        id,
+        type: 'library',
+        name,
+        summary: '',
+        path: 'package.json',
+        module: LIBRARIES_ID,
+        facts: [{ label: 'Version', value: dependencies[name] }],
+      }),
+    )
+    edges.push(makeEdge({ from: clusterId, to: id, type: 'contains' }))
+    if (purpose === UNSORTED_PURPOSE)
+      gaps.push({
+        kind: 'library-unsorted',
+        node: id,
+        message: `${name} has no purpose: add it to one in ${PURPOSES_FILE}`,
+      })
+  }
+  const clusterNodes = [...clusters].map(([id, purpose]) =>
+    makeNode({
+      id,
+      type: 'group',
+      name: purpose.name,
+      summary:
+        purpose === UNSORTED_PURPOSE
+          ? `Libraries with no purpose yet: each is added to one in ${PURPOSES_FILE}.`
+          : `Libraries for one job, named by its tag in ${PURPOSE_TAXONOMY.name}: ${purpose.name}.`,
+      path: PURPOSES_FILE,
+      module: LIBRARIES_ID,
+    }),
+  )
+  return { nodes: [...clusterNodes, ...nodes], edges, gaps }
+}
 
 /** One kind of line, counting imports and how many of them are type-only. */
 function lineCounter() {
@@ -57,33 +111,22 @@ export function buildImports({ sources, dependencies, ownerOf, areaIds, siteId, 
     }
   }
 
+  const libraries = libraryParts(used, dependencies)
   const nodes = [
     makeNode({
       id: LIBRARIES_ID,
       type: 'group',
       name: 'Libraries',
-      summary: 'The outside packages the source imports.',
+      summary: `The outside packages the source imports, grouped by purpose (${PURPOSE_TAXONOMY.name}).`,
       path: 'package.json',
       group: 'external',
     }),
-    ...[...used].sort().map((name) =>
-      makeNode({
-        id: nodeId('library', name),
-        type: 'library',
-        name,
-        summary: '',
-        path: 'package.json',
-        module: LIBRARIES_ID,
-        facts: [{ label: 'Version', value: dependencies[name] }],
-      }),
-    ),
+    ...libraries.nodes,
   ]
   const edges = [
     makeEdge({ from: siteId, to: LIBRARIES_ID, type: 'contains' }),
-    ...[...used].map((name) =>
-      makeEdge({ from: LIBRARIES_ID, to: nodeId('library', name), type: 'contains' }),
-    ),
+    ...libraries.edges,
     ...lines.edges(),
   ]
-  return { nodes, edges, gaps: [] }
+  return { nodes, edges, gaps: libraries.gaps }
 }

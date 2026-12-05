@@ -173,6 +173,13 @@ describe('buildProcess', () => {
         .nodes.filter((n) => n.type === 'process-doc')
         .map((n) => n.id)
     for (const id of ids(before)) expect(ids(after)).toContain(id)
+    // the only document of its name first, then a second of the same name in another subfolder: the first
+    // keeps its id (keying by file name until a clash would rename it) and each has its own (keying by
+    // file name alone would give both one id)
+    const alone = ['docs/process/weekly/notes.md']
+    const joined = [...alone, 'docs/process/daily/notes.md']
+    expect(ids(joined)).toEqual(expect.arrayContaining(ids(alone)))
+    expect(new Set(ids(joined)).size).toBe(joined.length)
   })
 
   it('makes an area of a subfolder that holds documents, nested in the area above it', () => {

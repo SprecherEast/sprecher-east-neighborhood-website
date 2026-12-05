@@ -10,29 +10,12 @@ import { REPOSITORY, layerOf } from './vocabulary.mjs'
 export const GRAPH_VERSION = 2
 
 /**
- * The most direct parts any container (a group, a module, a shared area, a feature, a folder area) may
- * hold. Chosen from what the repository holds: apart from the one on the list below, the largest container
- * has 44 parts (the libraries) and the next 31 (the shared Payload code), so 50 leaves room to grow, yet a
- * node that passes it is a burst on a map, and the way out is a nested area, not a higher cap. The scan
- * fails above it (`NODE-BURST`).
+ * The most direct parts any node may hold, whatever its type (the site, which holds only the eight
+ * groups, aside). Chosen from what the repository holds: the largest container has 31 parts (the shared
+ * Payload code), so 50 leaves room to grow, yet a node that passes it is a burst on a map, and the way
+ * out is a nested area, not a higher cap or an exception. The scan fails above it (`NODE-BURST`).
  */
 export const MAX_DIRECT_PARTS = 50
-export const CAPPED_TYPES = [
-  'architecture-group',
-  'group',
-  'module',
-  'platform-area',
-  'feature',
-  'layer',
-]
-
-/**
- * The container over the cap today, frozen at its count: it may shrink but never grow, and any other
- * container over the cap fails. The list is to be emptied (#1733), not added to.
- */
-export const CEILINGS = {
-  'platform-area:ui': 98, // the UI kit: every shared component sits directly in it; split by component family
-}
 
 /** A node id from its type and a key that is stable across runs (a path, a slug, a name). */
 export const nodeId = (type, key) => `${type}:${key}`
@@ -180,8 +163,8 @@ function checkParents(nodes, edges, errors) {
 }
 
 /**
- * Every node but the site is in one of the eight groups and in the group of its parent, and no group
- * or other container holds more than `MAX_DIRECT_PARTS` direct parts (or its frozen ceiling).
+ * Every node but the site is in one of the eight groups and in the group of its parent, and holds no
+ * more than `MAX_DIRECT_PARTS` direct parts.
  */
 function checkGroups(nodes, edges, errors) {
   const keys = new Set(GROUPS.map((group) => group.key))
@@ -211,12 +194,11 @@ function checkGroups(nodes, edges, errors) {
       }
     }
     const parts = held.get(node.id) ?? 0
-    const limit = CEILINGS[node.id] ?? MAX_DIRECT_PARTS
-    if (CAPPED_TYPES.includes(node.type) && parts > limit) {
+    if (parts > MAX_DIRECT_PARTS) {
       errors.push({
         rule: 'NODE-BURST',
         node: node.id,
-        message: `holds ${parts} direct parts, more than ${limit}: nest it into areas`,
+        message: `holds ${parts} direct parts, more than ${MAX_DIRECT_PARTS}: nest it into areas`,
       })
     }
   }
@@ -243,7 +225,7 @@ function legend(vocab, nodes, edges) {
 /**
  * The graph from the parts `{ nodes, edges, gaps? }`, and the errors that must fail the run: a path
  * that does not exist, a duplicate id, a type outside the vocabulary, a node with no `contains` parent (or
- * two), a node outside the eight groups or in a different group from its parent, a container that
+ * two), a node outside the eight groups or in a different group from its parent, a node that
  * holds too many parts, a derived relationship whose end is not a node. A written relationship to a missing node is a gap instead.
  */
 export function assemble(parts, { exists, vocab }) {

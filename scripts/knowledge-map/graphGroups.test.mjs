@@ -1,7 +1,8 @@
 import fs from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
-import { CEILINGS, MAX_DIRECT_PARTS, assemble, makeEdge, makeNode } from './graph.mjs'
+import * as graph from './graph.mjs'
+import { MAX_DIRECT_PARTS, assemble, makeEdge, makeNode } from './graph.mjs'
 import { vocabulary } from './vocabulary.mjs'
 
 const vocab = vocabulary(JSON.parse(fs.readFileSync('docs/knowledge/note-schema.json', 'utf8')))
@@ -58,36 +59,42 @@ describe('assemble: the cap on direct parts', () => {
   }
   const burst = (parts) => run(parts).errors.filter((e) => e.rule === 'NODE-BURST')
 
-  it.each(['architecture-group', 'group', 'module', 'platform-area', 'feature', 'layer'])(
-    'fails a %s holding more than the cap, and not one holding exactly the cap',
-    (type) => {
-      const id = `${type}:x`
-      expect(
-        burst([{ nodes: [site], edges: [] }, holding(make(id, type), MAX_DIRECT_PARTS)]),
-      ).toEqual([])
-      expect(
-        burst([{ nodes: [site], edges: [] }, holding(make(id, type), MAX_DIRECT_PARTS + 1)]),
-      ).toEqual([
-        {
-          rule: 'NODE-BURST',
-          node: id,
-          message: `holds ${MAX_DIRECT_PARTS + 1} direct parts, more than ${MAX_DIRECT_PARTS}: nest it into areas`,
-        },
-      ])
-    },
-  )
-
-  it('does not cap a node that is not a container', () => {
+  it.each([
+    'architecture-group',
+    'group',
+    'module',
+    'platform-area',
+    'feature',
+    'layer',
+    'collection',
+    'page-cluster',
+    'ci-workflow',
+    'a-type-added-later',
+  ])('fails a %s holding more than the cap, and not one holding exactly the cap', (type) => {
+    const id = `${type}:x`
     expect(
-      burst([{ nodes: [site], edges: [] }, holding(make('collection:x', 'collection'), 60)]),
+      burst([{ nodes: [site], edges: [] }, holding(make(id, type), MAX_DIRECT_PARTS)]),
     ).toEqual([])
+    expect(
+      burst([{ nodes: [site], edges: [] }, holding(make(id, type), MAX_DIRECT_PARTS + 1)]),
+    ).toEqual([
+      {
+        rule: 'NODE-BURST',
+        node: id,
+        message: `holds ${MAX_DIRECT_PARTS + 1} direct parts, more than ${MAX_DIRECT_PARTS}: nest it into areas`,
+      },
+    ])
   })
 
-  it('lets a frozen container hold up to its ceiling, and fails it above', () => {
-    const [id, ceiling] = Object.entries(CEILINGS)[0]
-    const node = make(id, id.split(':')[0])
-    expect(ceiling).toBeGreaterThan(MAX_DIRECT_PARTS)
-    expect(burst([{ nodes: [site], edges: [] }, holding(node, ceiling)])).toEqual([])
-    expect(burst([{ nodes: [site], edges: [] }, holding(node, ceiling + 1)])).toHaveLength(1)
+  it('does not cap the site, which holds only the eight groups', () => {
+    const parts = Array.from({ length: MAX_DIRECT_PARTS + 1 }, (_, i) =>
+      make(`module:m${i}`, 'module'),
+    )
+    expect(burst([{ nodes: [site, ...parts], edges: parts.map((n) => contain(n.id)) }])).toEqual([])
+  })
+
+  it('has no list of exceptions: every node but the site meets the one cap', () => {
+    expect(graph.CEILINGS).toBeUndefined()
+    expect(graph.CAPPED_TYPES).toBeUndefined()
   })
 })
