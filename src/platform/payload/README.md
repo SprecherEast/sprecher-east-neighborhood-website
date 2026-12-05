@@ -1,23 +1,23 @@
 ---
-name: 'Shared Payload code'
+name: 'Payload adapter kit'
 type: platform-area
 summary: 'roles, drafts, queue, jobs, link, site-address helpers, keyset paging.'
-aliases: ['review queue', 'access policy']
+aliases: ['shared Payload code', 'review queue', 'access policy']
 relationships: []
 ---
 
-# Shared Payload code
+# Payload adapter kit
 
-The helpers every collection is built from (`src/platform/payload/`). The rules a module note states (staff see drafts, suggestions wait as drafts, publishes are scheduled) are defined here. In the CMS it supplies the `media` collection and the shared fields and access of the others; what each collection allows is on its page in the [content types](../../../docs/reference/content-types/README.md) (build it with `npm run docs:generate`). Pure helpers are in the [shared helpers note](../lib/README.md); email, the robot check, analytics, metadata and the service wrapper are in [platform services](../service/README.md); what a preview copies is in [Preview copy](previewCopy/README.md).
+The helpers every collection is built from (`src/platform/payload/`): the Payload adapter kit of the Platform services group in the [architecture model](../../../docs/architecture/decisions/0026-architecture-model.md) (§1.6), where Payload is allowed to live. The rules a business-area note states (staff see drafts, suggestions wait as drafts, publishes are scheduled) are defined here. In the CMS it supplies the `media` collection and the shared fields and access of the others; what each collection allows is on its page in the [content types](../../../docs/reference/content-types/README.md) (build it with `npm run docs:generate`). Pure helpers are in the [Shared kernel](../lib/README.md); email, the robot check, analytics, metadata and the service wrapper are in [Platform services](../service/README.md); what a preview copies is in [Preview copy](previewCopy/README.md).
 
 ## How the pieces link
 
 - **Review queue:** `REVIEW_QUEUE_FIELDS` (source name and link, audience, review status, `externalId`, `contentHash`, and the staff-only `publishDecision`, `agentRunId` and `sourceRunId`, which no API write reaches, staff's included) are spread into events and posts. `holdSuggestions` sets `suggested` and a draft on a non-staff create, except a create carrying the publish rule's ticket for that item, which it publishes as `approved` (#1502, `publishTicket.ts`; the ticket also records the AI agent run the item came from, #1698), and staff publishing sets `approved`; Admin's Duplicate clears the status and both ids and keeps source and audience (`reviewQueue.ts`, `src/platform/lib/reviewQueue.ts`, `admin/SuggestionsFilter.tsx`).
 - **Access:** `draftContentAccess` gives staff drafts and versions and everyone else published documents; `suggestibleContentAccess` (events, posts) also lets agents create, which `holdSuggestions` holds; `readVersions` is set because Payload's default lets any signed-in user read drafts (`draftContentAccess.ts`, #140). Role checks are in `roles.ts` over the list in `src/platform/lib/roles.ts`.
-- **Drafts and SEO:** `draftVersions` (pages, posts, events) turns on autosave and scheduled publishing; FAQ and resources have plain drafts. `previewAdmin` builds the preview address from the slug (`generatePreviewPath.ts`). `seoTab` is the one SEO tab of pages, posts and events, stored under `meta` and read by `generateMeta` ([services](../service/README.md)) (`contentCollection.ts`, `seoTab.ts`).
+- **Drafts and SEO:** `draftVersions` (pages, posts, events) turns on autosave and scheduled publishing; FAQ and resources have plain drafts. `previewAdmin` builds the preview address from the slug (`generatePreviewPath.ts`). `seoTab` is the one SEO tab of pages, posts and events, stored under `meta` and read by `generateMeta` ([Platform services](../service/README.md)) (`contentCollection.ts`, `seoTab.ts`).
 - **Addresses:** the link field stores a reference or a custom URL and a look; `resolveLink` is the one place it becomes an `href`, and `documentHref` the one place a document's address is written: pages at `/slug`, `home` at `/`, the rest under their collection (`link.ts`, `resolveLink.ts`, `documentHref.ts`).
 - **Paging:** `keysetSort` and `afterCursor` order a listing by one date with the id as tie-break; `src/platform/lib/cursor.ts` encodes that pair as the opaque "Load more" cursor of events and news (`keyset.ts`, decision 0014).
-- **Confirmer contract:** `emailConfirmer.ts` is what [verification](../../modules/verification/README.md) provides and [contact](../../modules/contact/README.md) uses; `src/payload.config.ts` hands them over (decision 0008).
+- **Confirmer contract:** `emailConfirmer.ts` is what [Email verification](../../modules/verification/README.md) provides and [Contact forms](../../modules/contact/README.md) uses; `src/payload.config.ts` hands them over (decision 0008).
 - **Title band photo:** `bandBackdropField` is the one `backdrop` group of posts and events (phone, tablet, desktop crops, pictures only) (`bandBackdrop.ts`, `src/platform/lib/bandBackdrop.ts`, #1024).
 - **Libraries doing real work:** Payload and its plugins (SEO, redirects, nested docs, form builder, search, MCP), `@payloadcms/db-sqlite` over libsql.
 
@@ -32,8 +32,8 @@ The helpers every collection is built from (`src/platform/payload/`). The rules 
 
 ## Shared pieces it uses
 
-- Payload's own types and plugins, the Nodemailer adapter and the site timezone; modules meet each other only through `src/payload.config.ts` and the pages in `src/app/` (decision 0008).
-- Module notes that rely on it: [events](../../modules/events/README.md) and [news](../../modules/news/README.md) (review queue, drafts, paging), [agents](../../modules/agents/README.md) (review queue, roles), [accounts](../../modules/accounts/README.md) (roles), [UI kit](../ui/README.md) (`AdminBar` reads `isStaffRole`).
+- Payload's own types and plugins, the Nodemailer adapter and the site timezone; business areas meet each other only through `src/payload.config.ts` and the pages in `src/app/` (decision 0008).
+- Business-area notes that rely on it: [Events](../../modules/events/README.md) and [News](../../modules/news/README.md) (review queue, drafts, paging), [AI agent access](../../modules/agents/README.md) (review queue, roles), [Accounts](../../modules/accounts/README.md) (roles), [UI kit](../ui/README.md) (`AdminBar` reads `isStaffRole`).
 
 ## Rules and the tests that protect them
 
@@ -51,7 +51,9 @@ The helpers every collection is built from (`src/platform/payload/`). The rules 
 
 ## Boundaries
 
-- `payload/` is for `data/`, `cms/`, `platform/` and `src/payload.config.ts` only. Nothing here imports a module (`eslint.boundaries.config.mjs`).
+- **May rely on:** Payload and its plugins, the generated types and the [Shared kernel](../lib/README.md); apart from one test helper (`testing/markdownConverters.ts`, which reads a rich-text type), it imports no other platform folder. The model is [0026](../../../docs/architecture/decisions/0026-architecture-model.md) (§1.2; rules G8 and G9 in §2.1).
+- **Must not rely on:** any business area or the app shell (lint enforces it, G3). Its intended callers are `data/`, `cms/`, other platform services and `payload.config.ts`; nothing enforces that yet (G10 and L10 in §2).
+- **To remove** (planned, 0026 §3.1, items by number): use cases importing role checks and link rules from it, whose pure parts move to the kernel (11); the Site pages footer screen (15) and the Accounts menu (17) importing it; the design system's admin bar and live-preview listener, which move in (24); the app shell importing `documentHref`, `roles` and `isSeedEnabled` (29); the link field's `pages` and `posts` references, an undeclared data link (21). Planned to arrive here: the stored shapes now in the kernel (3), the rich-text block schemas (26), and the storage adapter for the categorized trait and tags (3.2); the trait, the tags and the content base themselves belong to the Shared kernel (1.2, 1.7).
 
 ## Decisions
 

@@ -23,7 +23,7 @@ How the kit draws one whole as shares: the bill like a receipt, the slim strip a
 
 ## Shared pieces it uses
 
-- `billShare.ts` and the chart helpers in [shared helpers](../../../lib/README.md); the breakdown chart's colours ([charts](../README.md)).
+- `billShare.ts` and the chart helpers in [Shared kernel](../../../lib/README.md); the breakdown chart's colours ([charts](../README.md)).
 
 ## Rules and the tests that protect them
 

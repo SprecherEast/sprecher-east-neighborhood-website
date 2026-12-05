@@ -24,7 +24,7 @@ How the kit draws a picture, a floated figure, the enlarge dialog and the map. P
 
 ## Shared pieces it uses
 
-- `Dialog` ([dialogs and menus](../dialogs/README.md)); `toGoogleMapsEmbedUrl` and the focal-point helper in [shared helpers](../../lib/README.md); `EXPAND_ICON_BUTTON` in `layoutSizes.ts`.
+- `Dialog` ([dialogs and menus](../dialogs/README.md)); `toGoogleMapsEmbedUrl` and the focal-point helper in [Shared kernel](../../lib/README.md); `EXPAND_ICON_BUTTON` in `layoutSizes.ts`.
 
 ## Rules and the tests that protect them
 

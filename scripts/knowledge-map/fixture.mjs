@@ -86,6 +86,8 @@ const TEXTS = {
   'docs/project.md': '# Project\n',
   'AGENTS.md': '# Agents\n',
   'package.json': '{}',
+  'docs/architecture/decisions/0026-architecture-model.md': '# 0026: The architecture model\n',
+  'docs/guidelines/frontend-patterns/forms.md': '# Forms\n\nOne way to build a form.\n',
   'docs/architecture/decisions/0001-start.md':
     '# 0001: Start\n\n- **Date:** 2026-01-01\n- **Status:** Accepted\n\n## Context\n\nWhy.\n',
   '.agents/skills/wrapped/SKILL.md': SKILL,

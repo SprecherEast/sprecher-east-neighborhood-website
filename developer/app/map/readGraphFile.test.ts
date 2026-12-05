@@ -25,6 +25,11 @@ describe('readGraphFile', () => {
     expect(graph.nodes).toHaveLength(FIXTURE_GRAPH.nodes.length)
   })
 
+  it('reads a version 2 graph', () => {
+    const v2 = { ...FIXTURE_GRAPH, version: 2 }
+    expect(readGraphFile(repoWith(JSON.stringify(v2))).nodes.length).toBeGreaterThan(0)
+  })
+
   it('says to run the scanner when the file is not there', () => {
     expect(() => readGraphFile(repoWith())).toThrow(/npm run knowledge:map/)
   })

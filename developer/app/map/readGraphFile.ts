@@ -1,12 +1,12 @@
 import fs from 'node:fs'
 import path from 'node:path'
 
+import { READABLE_VERSIONS, asVersionOne } from './graphVersions'
 import { plainGraph } from './plain'
 import type { MapGraph } from './types'
 
 /** Where the scanner writes the graph (`npm run knowledge:map`); never committed, so every build makes it first. */
 export const GRAPH_PATH = 'docs/knowledge/graph.json'
-const KNOWN_VERSION = 1
 const REQUIRED = [
   'repository',
   'layers',
@@ -39,10 +39,10 @@ export function readGraphFile(root: string): MapGraph {
         `${GRAPH_PATH} has no \`${key}\`: it is not the scanner's graph. Run \`npm run knowledge:map\`.`,
       )
   }
-  if (data.version !== KNOWN_VERSION) {
+  if (!READABLE_VERSIONS.includes(data.version as number)) {
     throw new Error(
-      `${GRAPH_PATH} is version ${String(data.version)}; the map reads version ${KNOWN_VERSION}.`,
+      `${GRAPH_PATH} is version ${String(data.version)}; the map reads versions ${READABLE_VERSIONS.join(' and ')}.`,
     )
   }
-  return plainGraph(data as unknown as MapGraph)
+  return plainGraph(asVersionOne(data as unknown as MapGraph))
 }

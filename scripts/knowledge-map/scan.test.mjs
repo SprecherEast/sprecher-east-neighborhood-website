@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { GROUPS } from '../architecture/model.mjs'
 import { FILES, inputs } from './fixture.mjs'
 import { scanGraph } from './scan.mjs'
 
@@ -100,5 +101,48 @@ describe('scanGraph', () => {
       node: 'shared-component:Button',
       message: 'path "src/platform/ui/Button.tsx" does not exist',
     })
+  })
+
+  it('puts every node but the site in one of the eight groups, in the group of its parent', () => {
+    const parent = new Map(
+      graph.edges.filter((e) => e.type === 'contains').map((e) => [e.to, e.from]),
+    )
+    const byId = new Map(graph.nodes.map((n) => [n.id, n]))
+    for (const node of graph.nodes) {
+      if (node.type === 'site') continue
+      expect(
+        GROUPS.map((g) => g.key),
+        node.id,
+      ).toContain(node.group)
+      const holder = byId.get(parent.get(node.id))
+      if (holder.type !== 'site') expect(node.group, node.id).toBe(holder.group)
+    }
+  })
+
+  it('has one group node for each of the eight groups, held by the site, each holding its areas', () => {
+    const groups = graph.nodes.filter((n) => n.type === 'architecture-group')
+    expect(groups.map((n) => n.id).sort()).toEqual(
+      GROUPS.map((g) => `architecture-group:${g.key}`).sort(),
+    )
+    for (const node of groups) expect(edge('site:sprecher-east', node.id, 'contains')).toBeDefined()
+    expect(edge('site:sprecher-east', 'module:events', 'contains')).toBeUndefined()
+    expect(edge('architecture-group:business', 'module:events', 'contains')).toBeDefined()
+    expect(edge('architecture-group:design', 'platform-area:ui', 'contains')).toBeDefined()
+    expect(edge('architecture-group:services', 'platform-area:payload', 'contains')).toBeDefined()
+    expect(edge('architecture-group:external', 'group:libraries', 'contains')).toBeDefined()
+    expect(edge('architecture-group:governance', 'group:decisions', 'contains')).toBeDefined()
+    expect(edge('architecture-group:governance', 'group:guidelines', 'contains')).toBeDefined()
+    expect(edge('architecture-group:delivery', 'group:skills', 'contains')).toBeDefined()
+    expect(edge('architecture-group:delivery', 'group:roles', 'contains')).toBeDefined()
+    expect(edge('architecture-group:delivery', 'group:scheduled-tasks', 'contains')).toBeDefined()
+    expect(edge('group:guidelines', 'group:guidelines/frontend-patterns', 'contains')).toBeDefined()
+  })
+
+  it('keeps a job and a content type in the group of the area that holds it, and is at version 2', () => {
+    const group = (id) => graph.nodes.find((n) => n.id === id).group
+    expect(group('collection:events')).toBe('business')
+    expect(group('library:zod')).toBe('external')
+    expect(group('ci-workflow:lint')).toBe('delivery')
+    expect(graph.version).toBe(2)
   })
 })

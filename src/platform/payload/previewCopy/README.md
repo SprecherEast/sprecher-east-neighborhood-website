@@ -8,7 +8,7 @@ relationships: []
 
 # Preview copy
 
-What a pull request's preview copies from the published site, so a preview looks like the real site without any private data. `classification.ts` is the only place that says so (#1395, #1077); the export and the import read it and none repeats it. Not content an editor writes: the allowlist is code, reviewed like code. Read next: [shared Payload code](../README.md) for the helpers around it, and the [security rules for previews](../../../../docs/guidelines/security-previews.md) for what a preview may hold.
+What a pull request's preview copies from the published site, so a preview looks like the real site without any private data. `classification.ts` is the only place that says so (#1395, #1077); the export and the import read it and none repeats it. Not content an editor writes: the allowlist is code, reviewed like code. Read next: [Payload adapter kit](../README.md) for the helpers around it, and the [security rules for previews](../../../../docs/guidelines/security-previews.md) for what a preview may hold.
 
 ## How the pieces link
 
@@ -25,7 +25,7 @@ What a pull request's preview copies from the published site, so a preview looks
 
 ## Shared pieces it uses
 
-- Payload's Local API and the search plugin's reindex; the config and its field types (`schema.ts`, `editorBlocks.ts`); `ops/backup-db.mjs` for the snapshot. Part of [Shared Payload code](../README.md).
+- Payload's Local API and the search plugin's reindex; the config and its field types (`schema.ts`, `editorBlocks.ts`); `ops/backup-db.mjs` for the snapshot. Part of [Payload adapter kit](../README.md).
 
 ## Rules and the tests that protect them
 

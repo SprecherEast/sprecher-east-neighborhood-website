@@ -4,8 +4,10 @@ import boundaries from 'eslint-plugin-boundaries'
 
 import {
   ENTRY_FILE_NAMES,
+  GENERATED_TYPES_FILE,
   LAYER_FOLDER_NAMES,
-  PAYLOAD_PACKAGE_SOURCES,
+  PAYLOAD_SOURCES,
+  PLATFORM_SERVICES,
 } from './scripts/architecture/model.mjs'
 
 // The names come from the architecture model (decision 0026), so the lint and the map agree.
@@ -13,7 +15,7 @@ const names = (list) => (list.length === 1 ? list[0] : `{${list.join(',')}}`)
 // A module's entry files: the only files code outside the module may import (rule 2)
 const ENTRY_FILES = `${names(ENTRY_FILE_NAMES)}.ts`
 // A glob of some of the model's names; a name the model lacks fails loudly, not silently
-const pick = (all, wanted) => {
+export const pick = (all, wanted) => {
   const unknown = wanted.filter((name) => !all.includes(name))
   if (unknown.length > 0) throw new Error(`Not in the architecture model: ${unknown.join(', ')}`)
   return names(wanted)
@@ -22,10 +24,15 @@ const layers = (...folders) => `${pick(LAYER_FOLDER_NAMES, folders)}/**`
 const entries = (...files) => `${pick(ENTRY_FILE_NAMES, files)}.ts`
 
 // Runtime Payload: the framework, its packages and the config (rule 6). `import type` is fine.
-const PAYLOAD = [
-  { to: { module: { source: PAYLOAD_PACKAGE_SOURCES } }, dependency: { kind: 'value' } },
-  { dependency: { source: '@payload-config', kind: 'value' } },
+// The packages and the `@payload-config` alias are one list in the model, so the lint reads the
+// same definition of "Payload" as the map (the packages match as modules, the alias as a source).
+const payload = (kind) => [
+  { to: { module: { source: PAYLOAD_SOURCES } }, ...(kind && { dependency: { kind } }) },
+  { dependency: { source: PAYLOAD_SOURCES, ...(kind && { kind }) } },
 ]
+const PAYLOAD = payload('value')
+// Type-only imports count too (G8, L1)
+const PAYLOAD_AND_TYPES = payload()
 
 // Chart libraries (#639, decision 0018): only an adapter folder draws with one; everything else
 // draws through `Chart`, so a library can be swapped without touching a page.
@@ -93,6 +100,15 @@ const LAYER_LIMITS = [
   ],
 ]
 
+// The Payload services are named in the model; every other service may not import Payload (G8)
+const NOT_PAYLOAD_SERVICES = PLATFORM_SERVICES.filter((s) => !s.payload).map((s) => s.folder)
+// The generated Payload types file, however it is imported (alias or relative path)
+const GENERATED_TYPES = GENERATED_TYPES_FILE
+// The shared kernel is platform/lib/. `content.ts` is the one file allowed to break G6 until phase
+// two (it imports the generated types and Payload's editor type); it is named here on purpose.
+// A test may import what it checks against (a test of the email layout reads the theme).
+const KERNEL_FILES = ['lib/!(content|*.test).{ts,tsx}', 'lib/*/**/!(*.test).{ts,tsx}']
+
 const rule = (number) => `docs/architecture/README.md rule ${number}`
 
 export const boundariesConfig = {
@@ -109,7 +125,7 @@ export const boundariesConfig = {
     ],
     'boundaries/files': [
       // Root files (payload.config.ts, proxy.ts) belong to no element; this makes them checked
-      { pattern: 'src/*.ts', category: 'root' },
+      { pattern: 'src/*.{ts,js}', category: 'root' },
       { pattern: STILL_QUERYING_PAYLOAD, category: 'still-querying-payload' },
     ],
   },
@@ -181,15 +197,44 @@ export const boundariesConfig = {
           },
           {
             from: { element: { type: 'module', fileInternalPath: layers('domain') } },
-            disallow: {
-              to: {
-                module: {
-                  source: ['next', 'react', 'react-dom', ...PAYLOAD_PACKAGE_SOURCES],
-                },
+            // Payload by package and by alias (the alias resolves locally, so it is no module)
+            disallow: [
+              ...PAYLOAD_AND_TYPES,
+              { to: { module: { source: ['next', 'react', 'react-dom'] } } },
+            ],
+            message: `The domain imports no framework, not even its types (${rule(1)}, L1)`,
+          },
+          {
+            from: { element: { type: 'module', fileInternalPath: layers('domain') } },
+            disallow: { to: { file: { path: GENERATED_TYPES } } },
+            message: `No generated Payload types in domain/: map them in data/ (${rule(1)}, G9)`,
+          },
+          {
+            from: {
+              element: {
+                type: 'platform',
+                fileInternalPath: `{${NOT_PAYLOAD_SERVICES.join(',')}}/**`,
               },
-              dependency: { kind: 'value' },
             },
-            message: `The domain imports no framework (${rule(1)})`,
+            disallow: PAYLOAD_AND_TYPES,
+            message:
+              'Among platform services only payload/, richtext/ and email/ import Payload packages (G8)',
+          },
+          {
+            from: { element: { type: 'platform', fileInternalPath: KERNEL_FILES } },
+            disallow: { to: { element: { type: ['module', 'app', 'seed'] } } },
+            message: 'The shared kernel (platform/lib/) imports no area and not the app shell (G6)',
+          },
+          {
+            from: { element: { type: 'platform', fileInternalPath: KERNEL_FILES } },
+            disallow: { to: { element: { type: 'platform', fileInternalPath: '!lib/**' } } },
+            message: 'The shared kernel (platform/lib/) imports no other platform folder (G6)',
+          },
+          {
+            // Root files (payload.config.ts, proxy.ts, the generated types) belong to no element
+            from: { element: { type: 'platform', fileInternalPath: KERNEL_FILES } },
+            disallow: { to: { file: { categories: 'root' } } },
+            message: 'The shared kernel (platform/lib/) imports no root file under src/ (G6)',
           },
           {
             from: { element: { type: 'module', fileInternalPath: layers('domain') } },

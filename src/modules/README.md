@@ -15,4 +15,4 @@ the site.
   ([0008](../../docs/architecture/decisions/0008-compose-modules-at-the-app-level.md)).
 
 Lint fails when code breaks these rules (`eslint.boundaries.config.mjs`). The full map is in
-[`docs/architecture/`](../../docs/architecture/README.md#inside-a-module).
+[`docs/architecture/`](../../docs/architecture/README.md#inside-a-business-area).

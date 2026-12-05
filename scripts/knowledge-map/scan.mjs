@@ -10,6 +10,7 @@ import { buildAreas, SITE_ID } from './areas.mjs'
 import { buildComponents } from './components.mjs'
 import { buildContentTypes } from './contentTypes.mjs'
 import { assemble, nodeId } from './graph.mjs'
+import { placeInGroups } from './groups.mjs'
 import { buildImports } from './imports.mjs'
 import { buildJobs } from './jobs.mjs'
 import { readNote } from './notes.mjs'
@@ -129,19 +130,22 @@ export function scanGraph(inputs) {
     groupId: groupId('scheduled-tasks'),
   })
 
-  const parts = resolvePathTargets([
-    { nodes: [], edges: [], gaps: missingNotes },
-    areas,
-    contentTypes,
-    screens,
-    api,
-    tools,
-    jobs,
-    components,
-    imports,
-    process,
-    workflows,
-    scheduled,
-  ])
+  const parts = placeInGroups(
+    resolvePathTargets([
+      { nodes: [], edges: [], gaps: missingNotes },
+      areas,
+      contentTypes,
+      screens,
+      api,
+      tools,
+      jobs,
+      components,
+      imports,
+      process,
+      workflows,
+      scheduled,
+    ]),
+    SITE_ID,
+  )
   return assemble(parts, { exists: existsIn(files), vocab: vocabulary(schema) })
 }
