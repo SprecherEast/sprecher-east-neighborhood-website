@@ -2,6 +2,7 @@
  * Proof for the skill evals check (#1715): every skill under `.agents/skills/` carries evals in
  * the skill-creator formats, except the skills on a baseline that may only shrink.
  */
+import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -13,6 +14,8 @@ import {
   BASELINE_FILE,
   baselineGrowth,
   evalProblems,
+  main,
+  runExitCode,
   skillCreatorRunCommand,
   skillNames,
 } from './skill-evals.mjs'
@@ -169,5 +172,93 @@ describe("running a skill's evals", () => {
         '/r/.agents/skills/wrapped',
       ]),
     )
+  })
+})
+
+describe('a JSON root that is not an object or a list cannot pass the gate', () => {
+  it.each(['null', 'false', '0', '""'])('fails evals.json holding %s', (raw) => {
+    const root = scratch({ a: full('a') })
+    fs.writeFileSync(path.join(root, '.agents/skills/a/evals/evals.json'), raw)
+    expect(evalProblems(root).join()).toMatch(/evals\.json.*object/)
+  })
+
+  it.each(['null', 'false', '0', '""'])('fails trigger-evals.json holding %s', (raw) => {
+    const root = scratch({ a: full('a') })
+    fs.writeFileSync(path.join(root, '.agents/skills/a/evals/trigger-evals.json'), raw)
+    expect(evalProblems(root).join()).toMatch(/trigger-evals\.json.*list/)
+  })
+})
+
+describe('--against', () => {
+  const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8' })
+  const repoWith = (baseline) => {
+    const root = scratch({ a: full('a'), b: {} }, baseline)
+    git(root, 'init', '-q')
+    git(
+      root,
+      '-c',
+      'user.name=t',
+      '-c',
+      'user.email=t@t',
+      'commit',
+      '-q',
+      '--allow-empty',
+      '-m',
+      'empty',
+    )
+    return root
+  }
+  const silently = (fn) => {
+    const write = process.stdout.write
+    process.stdout.write = () => true
+    try {
+      return fn()
+    } finally {
+      process.stdout.write = write
+    }
+  }
+
+  it('fails loudly when the ref cannot be resolved', () => {
+    const root = repoWith(['b'])
+    expect(silently(() => main(['node', 'x', '--against', 'no-such-ref'], root))).toBe(1)
+  })
+
+  it('fails when --against has no ref after it', () => {
+    const root = repoWith(['b'])
+    expect(silently(() => main(['node', 'x', '--against'], root))).toBe(1)
+  })
+
+  it('keeps the bootstrap for a valid ref that predates the baseline file', () => {
+    const root = repoWith(['b'])
+    expect(silently(() => main(['node', 'x', '--against', 'HEAD'], root))).toBe(0)
+  })
+
+  it('fails a baseline that grew since a valid ref', () => {
+    const root = repoWith(['b'])
+    git(root, 'add', '-A')
+    git(root, '-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '-m', 'base')
+    fs.writeFileSync(path.join(root, BASELINE_FILE), JSON.stringify({ skills: [] }))
+    fs.mkdirSync(path.join(root, '.agents/skills/c'), { recursive: true })
+    fs.writeFileSync(path.join(root, '.agents/skills/c/SKILL.md'), '---\nname: c\n---\n')
+    fs.writeFileSync(path.join(root, BASELINE_FILE), JSON.stringify({ skills: ['b', 'c'] }))
+    expect(silently(() => main(['node', 'x', '--against', 'HEAD'], root))).toBe(1)
+  })
+})
+
+describe('the exit code of a run', () => {
+  const results = (failed) => JSON.stringify({ summary: { total: 4, passed: 4 - failed, failed } })
+
+  it('is 0 when the process succeeds and no case failed', () => {
+    expect(runExitCode({ status: 0, stdout: results(0) })).toBe(0)
+  })
+
+  it('is 1 when a case failed even though the process exited 0', () => {
+    expect(runExitCode({ status: 0, stdout: results(2) })).toBe(1)
+  })
+
+  it('is 1 when the process failed, or its output cannot be read', () => {
+    expect(runExitCode({ status: 3, stdout: results(0) })).toBe(1)
+    expect(runExitCode({ status: 0, stdout: 'not json' })).toBe(1)
+    expect(runExitCode({ status: null, stdout: '' })).toBe(1)
   })
 })

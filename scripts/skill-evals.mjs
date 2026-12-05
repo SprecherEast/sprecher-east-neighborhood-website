@@ -41,13 +41,26 @@ export function skillNames(root) {
     .sort()
 }
 
-function readJson(file, label, problems) {
+/** Parses `file`; a root that is not an object (or, for `list`, an array) is a problem. */
+function readJson(file, label, problems, kind) {
+  let value
   try {
-    return JSON.parse(fs.readFileSync(file, 'utf8'))
+    value = JSON.parse(fs.readFileSync(file, 'utf8'))
   } catch (error) {
     problems.push(`${label} is not valid JSON: ${error.message}`)
     return undefined
   }
+  const ok =
+    kind === 'list'
+      ? Array.isArray(value)
+      : value !== null && typeof value === 'object' && !Array.isArray(value)
+  if (!ok) {
+    problems.push(
+      `${label} must hold ${kind === 'list' ? 'a list of { query, should_trigger }' : 'an object with skill_name and evals'}`,
+    )
+    return undefined
+  }
+  return value
 }
 
 function evalsProblems(name, evals) {
@@ -132,6 +145,7 @@ export function evalProblems(root) {
       path.join(dir, EVALS_FILE),
       `${SKILLS_DIR}/${name}/${EVALS_FILE}`,
       problems,
+      'object',
     )
     if (evals) problems.push(...evalsProblems(name, evals))
     if (!fs.existsSync(path.join(dir, TRIGGERS_FILE))) {
@@ -144,6 +158,7 @@ export function evalProblems(root) {
       path.join(dir, TRIGGERS_FILE),
       `${SKILLS_DIR}/${name}/${TRIGGERS_FILE}`,
       problems,
+      'list',
     )
     if (triggers) problems.push(...triggerProblems(name, triggers))
   }
@@ -195,12 +210,35 @@ export function skillCreatorRunCommand({ creatorDir, root, skill }) {
   }
 }
 
+/**
+ * The baseline at `ref`: `{ error }` when the ref cannot be resolved (never skipped quietly),
+ * `{ skills: undefined }` when the ref predates the baseline file.
+ */
 function earlierBaseline(root, ref) {
-  const shown = spawnSync('git', ['show', `${ref}:${BASELINE_FILE}`], {
-    cwd: root,
-    encoding: 'utf8',
-  })
-  return shown.status === 0 ? (JSON.parse(shown.stdout).skills ?? []) : undefined
+  const git = (...args) => spawnSync('git', args, { cwd: root, encoding: 'utf8' })
+  if (
+    !ref ||
+    ref.startsWith('--') ||
+    git('rev-parse', '--verify', '--quiet', `${ref}^{commit}`).status !== 0
+  ) {
+    return {
+      error: `--against needs a git ref that resolves, but ${ref ? `"${ref}"` : 'none was given'} does not`,
+    }
+  }
+  const shown = git('show', `${ref}:${BASELINE_FILE}`)
+  return shown.status === 0
+    ? { skills: JSON.parse(shown.stdout).skills ?? [] }
+    : { skills: undefined }
+}
+
+/** The exit code of a skill-creator trigger run: it exits 0 even when cases failed, so read the summary. */
+export function runExitCode({ status, stdout }) {
+  if (status !== 0) return 1
+  try {
+    return JSON.parse(stdout).summary.failed === 0 ? 0 : 1
+  } catch {
+    return 1
+  }
 }
 
 export function main(argv, root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')) {
@@ -224,13 +262,20 @@ export function main(argv, root = path.join(path.dirname(fileURLToPath(import.me
     out(
       `Task evals (with and without the skill): ${path.join(SKILLS_DIR, skill, EVALS_FILE)}, run as the skill-creator SKILL.md describes`,
     )
-    return spawnSync('python3', args, { cwd, stdio: 'inherit' }).status ?? 1
+    const run = spawnSync('python3', args, {
+      cwd,
+      encoding: 'utf8',
+      stdio: ['inherit', 'pipe', 'inherit'],
+    })
+    out(run.stdout ?? '')
+    return runExitCode({ status: run.status, stdout: run.stdout ?? '' })
   }
   const problems = evalProblems(root)
   const againstAt = argv.indexOf('--against')
   if (againstAt !== -1) {
     const earlier = earlierBaseline(root, argv[againstAt + 1])
-    for (const name of earlier ? baselineGrowth(readBaseline(root), earlier) : []) {
+    if (earlier.error) problems.push(earlier.error)
+    for (const name of earlier.skills ? baselineGrowth(readBaseline(root), earlier.skills) : []) {
       problems.push(
         `${BASELINE_FILE} gained ${name}: the baseline may only shrink, so add evals instead`,
       )
