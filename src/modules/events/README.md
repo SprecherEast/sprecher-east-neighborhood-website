@@ -26,7 +26,7 @@ The neighborhood calendar: the `events` collection, its listings and pages, and 
 
 - **[News](../news/README.md)** configures the `categories` tree events use (the collection sits in News's folder today and belongs to the shared content base, record 1.7) and owns the search index both feed (`src/payload.config.ts`, `searchPlugin`); the post page shows the events sidebar.
 - **[Site pages](../site/README.md):** the "this week" block sits in a page, and an event save refreshes every CMS page; the proxy sends `/events?category=x` to the category page and 404s malformed slugs (`src/proxy.ts`, decision 0015).
-- **[AI agent access](../agents/README.md)** are the usual source of suggested events: the review-queue fields come from [Payload adapter kit](../../platform/payload/README.md) (`cms/events.ts` via `holdSuggestions`).
+- **[AI agent access](../agents/README.md)** is the usual source of suggested events: the review-queue fields come from the [Payload adapter kit](../../platform/payload/README.md) (`cms/events.ts` via `holdSuggestions`).
 - **Rich text:** an event's text uses the [Rich-text adapter](../../platform/richtext/README.md) blocks (banner, figure and the editorial blocks) and its width rule; the title band photo is the shared `backdrop` group (`src/platform/payload/bandBackdrop.ts`, #1024).
 - **Libraries doing real work:** Payload's search and jobs; schema.org `Event` data is made by `ui/eventJsonLd.ts`.
 
