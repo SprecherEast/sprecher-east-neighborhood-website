@@ -1,20 +1,18 @@
-import * as Popover from '@radix-ui/react-popover'
 import { ChevronRight, Ellipsis } from 'lucide-react'
 import React from 'react'
 
 import { cn } from '@/platform/lib/cn'
 import { Button } from '@/platform/ui/Button'
-import { GLASS_SURFACE } from '@/platform/ui/glassSurface'
+import { PopoverMenu, PopoverMenuItem } from '@/platform/ui/dialogs/PopoverMenu.client'
 
 import type { MapState } from './useMapState'
 import { COARSE_TARGET } from './touch'
 import { partLabel } from './kinds'
+import { crumbRows, useTight, type Step } from './crumbFold'
 import { CONTROLS_REACH, DETAILS_REACH } from './panelFrame'
 import { clusterId, moduleId, ROOT_ID } from './view'
 
 const STEP = cn('h-auto min-h-8 px-2 py-1 text-[12.5px] whitespace-nowrap', COARSE_TARGET)
-
-type Step = { id: string; label: string }
 
 /** The way down to what is selected (or last opened): the root, its domain, its area, the part. */
 export function crumbs(
@@ -50,31 +48,29 @@ export function crumbs(
 /** The floating breadcrumb's widest: the page less the reach of the wider side panel on each side (`panelFrame.ts`). */
 export const BREADCRUMB_MAX_WIDTH = `calc(100% - ${2 * Math.max(CONTROLS_REACH, DETAILS_REACH)}px)`
 
-/** The most steps the floating breadcrumb shows in full; past it the middle ones fold into one "…" menu. */
-export const MAX_SHOWN_STEPS = 3
-
-/**
- * The steps a breadcrumb shows and those it folds (the usual pattern for a long trail: Fluent UI's
- * `maxDisplayedItems`, Material's collapsed breadcrumbs): the first and the current step always shown in full,
- * the middle ones folded into one overflow menu once there are more than `max`.
- */
-export function foldCrumbs<T>(steps: readonly T[], max = MAX_SHOWN_STEPS) {
-  if (steps.length <= max || steps.length < 3)
-    return { first: steps.slice(0, -1), folded: [] as T[], last: steps.at(-1) }
-  return { first: steps.slice(0, 1), folded: steps.slice(1, -1), last: steps.at(-1) }
-}
-
 /**
  * Where the reader is: the root, the group, the area and the part in focus. A step shows that node's details and
- * frames the map. Floats along the top on a wide screen, where a long trail folds its middle steps into a "…" menu
- * (`foldCrumbs`), and sits in the controls on a phone, where its steps wrap.
+ * frames the map. Floats along the top on a wide screen, where a trail too long for its room folds its middle steps
+ * into a "…" menu (`crumbRows`, `useTight`), and sits in the controls on a phone, where its steps wrap. The rows are
+ * one keyed list, so a step keeps its button (and the focus) as the trail changes; a step picked from the menu takes
+ * the focus once it is shown.
  */
 export function Breadcrumb({ m, placement }: { m: MapState; placement: 'floating' | 'inline' }) {
   const steps = crumbs(m)
   const floating = placement === 'floating'
-  const { first, folded, last } = floating
-    ? foldCrumbs(steps)
-    : { first: steps.slice(0, -1), folded: [], last: steps.at(-1) }
+  const row = React.useRef<HTMLOListElement>(null)
+  const trail = steps.map((s) => s.id).join('>')
+  const tight = useTight(trail, steps.length, row, floating)
+  const rows = crumbRows(steps, tight)
+  // a step picked from the menu: focus goes to its button once it is drawn, not back to the "…" it came from
+  const focusNext = React.useRef<string | null>(null)
+  React.useEffect(() => {
+    const id = focusNext.current
+    if (!id) return
+    focusNext.current = null
+    const buttons = row.current?.querySelectorAll<HTMLElement>('[data-step]') ?? []
+    ;[...buttons].find((b) => b.dataset.step === id)?.focus()
+  }, [trail])
   const go = (step: Step) => {
     if (step.id.startsWith('p')) return
     m.select(-1)
@@ -82,21 +78,6 @@ export function Breadcrumb({ m, placement }: { m: MapState; placement: 'floating
     m.setDetailsOpen(true)
     m.view.current?.fit()
   }
-  const stepButton = (step: Step, current: boolean) => (
-    <Button
-      variant="ghost"
-      size="sm"
-      className={cn(
-        STEP,
-        // the kit's button keeps its width; only the current step may give way, and only when nothing else can
-        current ? 'min-w-0 shrink font-bold text-foreground' : 'shrink-0 text-muted-foreground',
-      )}
-      title={current ? step.label : undefined}
-      onClick={() => go(step)}
-    >
-      <span className={current ? 'min-w-0 truncate' : undefined}>{step.label}</span>
-    </Button>
-  )
   const separator = (
     <ChevronRight aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground/50" />
   )
@@ -113,6 +94,7 @@ export function Breadcrumb({ m, placement }: { m: MapState; placement: 'floating
       )}
     >
       <ol
+        ref={row}
         data-map-overlay={floating ? '' : undefined}
         className={cn(
           'pointer-events-auto flex min-w-0 items-center gap-x-0.5 text-[12.5px]',
@@ -120,34 +102,74 @@ export function Breadcrumb({ m, placement }: { m: MapState; placement: 'floating
           floating ? 'flex-nowrap rounded-full px-3.5 py-[7px]' : 'flex-wrap',
         )}
       >
-        {first.map((step, i) => (
-          <li key={step.id} className="flex shrink-0 items-center">
-            {i > 0 ? separator : null}
-            {stepButton(step, false)}
-          </li>
-        ))}
-        {folded.length > 0 ? (
-          <li className="flex shrink-0 items-center">
-            {separator}
-            <FoldedSteps steps={folded} onPick={go} />
-          </li>
-        ) : null}
-        {last ? (
-          <li className="flex min-w-0 items-center" aria-current="location">
-            {first.length > 0 ? separator : null}
-            {stepButton(last, true)}
-          </li>
-        ) : null}
+        {rows.map((r, i) => {
+          const current = i === rows.length - 1
+          return (
+            <li
+              key={r.kind === 'fold' ? 'fold' : r.step.id}
+              className={cn('flex items-center', current ? 'min-w-0' : 'shrink-0')}
+              aria-current={current ? 'location' : undefined}
+            >
+              {i > 0 ? separator : null}
+              {r.kind === 'fold' ? (
+                <FoldedSteps
+                  steps={r.steps}
+                  onPick={(step) => {
+                    focusNext.current = step.id
+                    go(step)
+                  }}
+                  onCloseFocus={(event) => {
+                    // the picked step takes the focus once it is drawn
+                    if (focusNext.current) event.preventDefault()
+                  }}
+                />
+              ) : (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  data-step={r.step.id}
+                  className={cn(
+                    STEP,
+                    // only the current step may give way, and only when even the folded trail has no room
+                    current
+                      ? 'min-w-0 shrink font-bold text-foreground'
+                      : 'shrink-0 text-muted-foreground',
+                  )}
+                  title={current ? r.step.label : undefined}
+                  onClick={() => go(r.step)}
+                >
+                  <span data-step-label="" className={current ? 'min-w-0 truncate' : undefined}>
+                    {r.step.label}
+                  </span>
+                </Button>
+              )}
+            </li>
+          )
+        })}
       </ol>
     </nav>
   )
 }
 
-/** The middle steps of a long trail behind one "…" button: a press opens them as a list, Escape or a pick closes it. */
-function FoldedSteps({ steps, onPick }: { steps: Step[]; onPick: (step: Step) => void }) {
+/** The middle steps of a long trail behind one "…" button, in the kit's popover list (`PopoverMenu`). */
+function FoldedSteps({
+  steps,
+  onPick,
+  onCloseFocus,
+}: {
+  steps: Step[]
+  onPick: (step: Step) => void
+  onCloseFocus: (event: Event) => void
+}) {
   return (
-    <Popover.Root>
-      <Popover.Trigger asChild>
+    <PopoverMenu
+      label="More steps"
+      surface="glass"
+      align="center"
+      // kept inside the map's root, so it takes the map's surface tokens
+      inPlace
+      onCloseFocus={onCloseFocus}
+      trigger={
         <Button
           variant="ghost"
           size="sm"
@@ -156,31 +178,20 @@ function FoldedSteps({ steps, onPick }: { steps: Step[]; onPick: (step: Step) =>
         >
           <Ellipsis aria-hidden="true" />
         </Button>
-      </Popover.Trigger>
-      {/* kept inside the map's root, not portalled, so it takes the map's surface tokens */}
-      <Popover.Content
-        aria-label="More steps"
-        align="center"
-        sideOffset={8}
-        className={cn('pointer-events-auto z-30 min-w-44 p-1.5', GLASS_SURFACE)}
-      >
-        <ul className="flex flex-col">
-          {steps.map((step) => (
-            <li key={step.id}>
-              <Popover.Close asChild>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className={cn(STEP, 'w-full justify-start text-foreground')}
-                  onClick={() => onPick(step)}
-                >
-                  {step.label}
-                </Button>
-              </Popover.Close>
-            </li>
-          ))}
-        </ul>
-      </Popover.Content>
-    </Popover.Root>
+      }
+    >
+      {steps.map((step) => (
+        <PopoverMenuItem key={step.id}>
+          <Button
+            variant="ghost"
+            size="sm"
+            className={cn(STEP, 'w-full justify-start text-foreground')}
+            onClick={() => onPick(step)}
+          >
+            {step.label}
+          </Button>
+        </PopoverMenuItem>
+      ))}
+    </PopoverMenu>
   )
 }

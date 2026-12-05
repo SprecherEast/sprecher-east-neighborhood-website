@@ -59,6 +59,13 @@ const withGap = (box: Oriented, size: number): Oriented => ({
   h: box.h + 2 * NAME_GAP.across * size,
 })
 
+/** The least room between a name and the edge of the free room (the screen, a panel), in CSS pixels. */
+export const EDGE_MARGIN = 4
+
+/** Whether a node's centre lies in the room. */
+const nodeInRoom = (n: ViewNode, room: Bounds) =>
+  (n.x ?? 0) >= room.x0 && (n.x ?? 0) <= room.x1 && (n.y ?? 0) >= room.y0 && (n.y ?? 0) <= room.y1
+
 /** How many places further out along its line a domain's name may stand, a name's height apart. */
 const FURTHER_OUT = 4
 
@@ -144,6 +151,16 @@ export function placeLabels(
   // the centre's and the domains' names outrank an area's count: they keep clear of the domains' badges only
   const hubBadges = drawn.filter((n) => n.collapsed && n.level === 'module').map(badgeOf)
   const hubs = drawn.filter(isHub)
+  // an area's name is read as its own: no other area's node and no hub nearer to it
+  const owners = drawn.filter((n) => isHub(n) || n.level === 'cluster')
+  // the room less a margin at its edges, so no name runs against the screen or a panel
+  const margin = EDGE_MARGIN / k
+  const inner = input.room && {
+    x0: input.room.x0 + margin,
+    y0: input.room.y0 + margin,
+    x1: input.room.x1 - margin,
+    y1: input.room.y1 - margin,
+  }
   const placeAll = (inOrder: readonly ViewNode[]) => {
     const placed: PlacedLabel[] = []
     for (const node of inOrder) {
@@ -153,6 +170,8 @@ export function placeLabels(
         inFocus: focus?.nodes.has(node.id) ?? false,
       }
       if (!labelShown(node, k, standing)) continue
+      // a node out of the room (under a panel, past the screen's edge) names nothing: a name there reads as another's
+      if (input.room && !nodeInRoom(node, input.room)) continue
       const opacity = labelOpacity(input.dim(node.id), input.ap(node.id))
       if (opacity <= 0) continue
       const size = labelSizeWorld(node, k)
@@ -167,12 +186,14 @@ export function placeLabels(
         ([, spot]) =>
           // the centre's name stays level: it is the one name a reader looks for at once
           (node.level !== 'root' || spot.angle === 0) &&
-          (!input.room || insideRoom(spot, input.room)) &&
+          (!inner || insideRoom(spot, inner)) &&
           !placed.some((other) => obbOverlaps(withGap(spot, size), other.box)) &&
           !(isHub(node) ? hubBadges : badges).some((badge) => badgeHits(spot, badge)) &&
           (isHub(node)
             ? nearestOwn(spot, node, hubs, HUB_CLEARANCE / k)
-            : hubs.every((hub) => edgeGap(spot, hub) >= HUB_CLEARANCE / k)),
+            : node.level === 'cluster'
+              ? nearestOwn(spot, node, owners, HUB_CLEARANCE / k)
+              : hubs.every((hub) => edgeGap(spot, hub) >= HUB_CLEARANCE / k)),
       )
       if (found) placed.push({ node, text, lines: found[0].lines, box: found[1], opacity })
     }
@@ -180,12 +201,7 @@ export function placeLabels(
   }
   // a domain on screen whose name the names placed before it left out goes first in the next try, a few times at most
   const room = input.room
-  const onScreen = (n: ViewNode) =>
-    !room ||
-    ((n.x ?? 0) >= room.x0 &&
-      (n.x ?? 0) <= room.x1 &&
-      (n.y ?? 0) >= room.y0 &&
-      (n.y ?? 0) <= room.y1)
+  const onScreen = (n: ViewNode) => !room || nodeInRoom(n, room)
   const domainsIn = (list: PlacedLabel[]) => list.filter((l) => l.node.level === 'module').length
   let best = placeAll(order)
   let last = best

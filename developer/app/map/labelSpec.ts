@@ -119,9 +119,12 @@ export function labelOrder<T extends ViewNode>(nodes: readonly T[], input: Order
  */
 export const PLATE = { alpha: 0.85, pad: { x: 5, y: 2 }, radius: 6 }
 
-/** Whether a name stands on a plate: the centre's, a group's or an area's while it is open. */
-export const onPlate = (n: Pick<ViewNode, 'level' | 'collapsed'>) =>
-  n.level !== 'part' && !n.collapsed
+/**
+ * Whether a name stands on a plate: the centre's, a group's or an area's while it is open, and a folder's inside an
+ * open area (the part that heads a branch, with its own lines round it).
+ */
+export const onPlate = (n: Pick<ViewNode, 'level' | 'collapsed' | 'hub'>) =>
+  n.level === 'part' ? n.hub === true : !n.collapsed
 
 /** The halo under a name, in the page's background: a round stroke `width / k` wide. */
 export const HALO = { width: 3.5, alpha: 0.9 }

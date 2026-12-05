@@ -54,6 +54,28 @@ describe('drawLabels, to the agreed spec', () => {
     expect(ctx.textRendering).toBe('geometricPrecision')
   })
 
+  it('sets an area’s name nearer its own node than another area’s, and names no node outside the room', () => {
+    // B sits just under A: A's name under its node would read as B's, so it goes elsewhere
+    const a = node('A', 'cluster', 0, { y: 0, collapsed: true, size: 3, label: 'Alpha area' })
+    const b = node('B', 'cluster', 0, { y: 42, collapsed: true, size: 3, label: 'Beta area' })
+    const placed = placeLabels([a, b], 2, look(), input, (_n, size, t) => t.length * size * 0.6)
+    const boxOf = (id: string) => placed.find((p) => p.node.id === id)?.box
+    const box = boxOf('A')
+    expect(box).toBeDefined()
+    const d = (n: ViewNode) => Math.hypot((box?.cx ?? 0) - (n.x ?? 0), (box?.cy ?? 0) - (n.y ?? 0))
+    expect(d(a)).toBeLessThan(d(b))
+    const room = { x0: -50, y0: -50, x1: 50, y1: 50 }
+    const far = node('Far', 'module', 400)
+    const inRoom = placeLabels(
+      [far, a],
+      2,
+      look(),
+      { ...input, room },
+      (_n, s, t) => t.length * s * 0.6,
+    )
+    expect(inRoom.map((p) => p.node.id)).not.toContain('Far')
+  })
+
   it('sets an open area’s name on a plate in the page’s colour, drawn before its text, and a closed one’s on none', () => {
     const open = recorder()
     drawLabels(open, [node('Area', 'cluster', 0, { collapsed: false })], 1, look(), input)

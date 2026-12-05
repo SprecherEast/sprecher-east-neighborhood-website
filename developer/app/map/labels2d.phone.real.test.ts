@@ -4,7 +4,7 @@ import { fitView, freeRoom, type Rect } from './fitView'
 import { fitNode } from './graph2dHandle'
 import { MIN_ZOOM } from './graph2dHandle'
 import { badgeHits, insideRoom, obbOverlaps, type Oriented } from './labelPlace'
-import { NAME_GAP, placeLabels } from './labelPlacing'
+import { EDGE_MARGIN, NAME_GAP, placeLabels } from './labelPlacing'
 import { nameBox, parentsOf } from './labels2d'
 import { settledOpening } from './openingSettled.testkit'
 import { palette } from './paint2d.testkit'
@@ -116,8 +116,27 @@ describe.each([
       }
   })
 
-  it('keeps every name inside the free room: under no panel and inside the screen', () => {
-    for (const label of placed) expect(insideRoom(label.box, room), label.text).toBe(true)
+  it('keeps every name inside the free room, a margin from its edges: under no panel and inside the screen', () => {
+    const m = EDGE_MARGIN / view.k
+    const inner = { x0: room.x0 + m, y0: room.y0 + m, x1: room.x1 - m, y1: room.y1 - m }
+    for (const label of placed) expect(insideRoom(label.box, inner), label.text).toBe(true)
+  })
+
+  it('names no node that lies outside the free room', () => {
+    for (const label of placed) {
+      const { x = 0, y = 0 } = label.node
+      expect(x >= room.x0 && x <= room.x1 && y >= room.y0 && y <= room.y1, label.text).toBe(true)
+    }
+  })
+
+  it('sets each area’s name nearer its own node than any other area’s or hub', () => {
+    const owners = nodes.filter((n) => n.level !== 'part')
+    for (const label of placed.filter((p) => p.node.level === 'cluster')) {
+      const nearest = [...owners].sort((x, y) => gap(label.box, x) - gap(label.box, y))[0]
+      expect(gap(label.box, nearest), label.text).toBeGreaterThanOrEqual(
+        gap(label.box, label.node) - 1e-6,
+      )
+    }
   })
 
   it('sets each domain’s name next to its own node, nearer to it than to the centre or any other domain', () => {

@@ -164,6 +164,7 @@ describe('the plate under an open hub’s name', () => {
     expect(onPlate(node('cluster', 'area', { collapsed: true }))).toBe(false)
     expect(onPlate(node('module', 'area', { collapsed: false }))).toBe(true)
     expect(onPlate(node('part', 'ui', { collapsed: false }))).toBe(false)
+    expect(onPlate(node('part', 'doc', { collapsed: false, hub: true }))).toBe(true)
   })
 })
 
