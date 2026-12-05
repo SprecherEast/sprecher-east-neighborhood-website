@@ -17,6 +17,11 @@ Posts and events share these sidebar fields (`REVIEW_QUEUE_FIELDS` in
 | `externalId`       | text, unique, indexed | The source's own ID                                                             |
 | `contentHash`      | text, unique, indexed | A fingerprint of the content, computed by whoever suggests it                   |
 | `audience`         | select, many          | `everyone`, `families`, `youth`, `seniors`, `volunteers`, `association-leaders` |
+| `agentRunId`       | text, indexed         | The AI agent run a suggestion came from; set by the server, staff read it       |
+
+`agentRunId` (#1698) comes from the same server-made ticket as the publish rule's decision, never
+from what is sent, so no API write reaches it. The run log keeps the run behind a published item
+for good and finds it by this id ([run history](agent-access.md#run-history-agent-runs)).
 
 Events also have `cancelled` (checkbox, default false). Showing it on the site is #122.
 

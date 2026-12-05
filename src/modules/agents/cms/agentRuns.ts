@@ -8,8 +8,16 @@ import type {
 
 import { hasAdmin, hasAgent, isAdmin } from '@/platform/payload/roles'
 
-import { FETCH_USED, RUN_IDENTITY, RUN_STATUSES, SOURCE_CHECK_STATUSES } from '../domain/runs'
+import {
+  FETCH_USED,
+  RUN_IDENTITY,
+  RUN_REPORT_MAX_LENGTH,
+  RUN_STATUSES,
+  SOURCE_CHECK_STATUSES,
+} from '../domain/runs'
+import { readsEveryRun } from '../domain/scopes'
 import { SUGGESTION_CAPS as CAPS } from '../domain/suggestion'
+import { scopesOfRequest } from './scopes'
 
 /**
  * The run history of the neighborhood agents (#336, #255): one document per run, with the fields
@@ -27,6 +35,18 @@ const adminOrOwnRuns: Access = ({ req: { user } }) => {
   if (hasAdmin(user)) return true
   if (user && hasAgent(user)) return { agent: { equals: user.id } }
   return false
+}
+
+/**
+ * Reading adds one case to that (#1698): an agent whose credential holds the `runs` scope reads
+ * every agent's runs, so a trusted client (the owner's own AI tool) can read a scheduled run's
+ * report from another session. The scope is recorded on the request by `applyScopes`, never sent
+ * by the caller, and writes still reach only the agent's own runs.
+ */
+const adminOwnOrEveryRun: Access = (args) => {
+  const { user } = args.req
+  if (user && hasAgent(user) && readsEveryRun(scopesOfRequest(args.req))) return true
+  return adminOrOwnRuns(args)
 }
 
 /**
@@ -67,7 +87,7 @@ export const AgentRuns: CollectionConfig = {
   slug: AGENT_RUNS,
   access: {
     create: isAdminOrAgent,
-    read: adminOrOwnRuns,
+    read: adminOwnOrEveryRun,
     update: adminOrOwnRuns,
     delete: isAdmin,
   },
@@ -128,6 +148,17 @@ export const AgentRuns: CollectionConfig = {
         count('outputTokens'),
         { name: 'usd', type: 'number', min: 0, admin: { description: 'In US dollars.' } },
       ],
+    },
+    {
+      // The run's full end-of-run report in Markdown, written by the run's own agent (#1698)
+      name: 'report',
+      type: 'textarea',
+      maxLength: RUN_REPORT_MAX_LENGTH,
+      admin: {
+        description:
+          'The run’s full report in Markdown, as its agent wrote it. Kept 90 days, or for good ' +
+          'when something it led to is published.',
+      },
     },
     {
       name: 'reviewItems',

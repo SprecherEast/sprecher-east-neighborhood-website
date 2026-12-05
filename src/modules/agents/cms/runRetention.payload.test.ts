@@ -1,0 +1,128 @@
+import { createLocalReq, type Payload } from 'payload'
+import { beforeAll, describe, expect, it } from 'vitest'
+
+import {
+  type Account,
+  bootPayload,
+  createAccount,
+  NO_REVALIDATE,
+} from '@/platform/payload/testing/inMemoryPayload'
+
+import { deleteExpiredRuns } from './runRetention'
+
+/**
+ * The run log's retention task (#1698) against real Payload on in-memory SQLite: it deletes runs
+ * stored over 90 days ago, with their review items, and keeps every run behind an item that is
+ * published when it runs, a suggestion it made or an item one of its reports pointed at, including
+ * one published after the run. The rule itself: `domain/runRetention.test.ts`.
+ */
+
+let payload: Payload
+let scout: Account
+
+const RUN = {
+  pipelineVersion: 1,
+  repoCommit: 'a'.repeat(40),
+  startedAt: '2026-08-01T22:00:00.000Z',
+  status: 'succeeded' as const,
+}
+const SOURCE_URL = 'https://www.cityofmadison.com/e/7'
+const DAY = 24 * 60 * 60 * 1000
+const NOW = Date.parse('2026-12-04T12:00:00.000Z')
+
+beforeAll(async () => {
+  payload = (await bootPayload()).payload
+  scout = await createAccount(payload, 'agent', 'scout')
+}, 60_000)
+
+describe('the retention task', () => {
+  const run = async (runId: string, ageDays: number) => {
+    const created = await payload.create({
+      collection: 'agent-runs',
+      data: { ...RUN, runId, agentName: runId },
+      user: scout,
+      overrideAccess: false,
+    })
+    await payload.db.updateOne({
+      collection: 'agent-runs',
+      id: created.id,
+      data: { createdAt: new Date(NOW - ageDays * DAY).toISOString() },
+    })
+    return created.id
+  }
+  const event = (title: string, published: boolean, agentRunId: string | null = null) =>
+    payload.create({
+      collection: 'events',
+      data: {
+        title,
+        slug: title.toLowerCase().replaceAll(' ', '-'),
+        date: '2026-08-01',
+        agentRunId,
+        _status: published ? 'published' : 'draft',
+      },
+      overrideAccess: true,
+      context: NO_REVALIDATE,
+    })
+  const report = (runDocId: number, targetId: number) =>
+    payload.create({
+      collection: 'agent-review-items',
+      data: {
+        run: runDocId,
+        kind: 'update',
+        targetCollection: 'events',
+        targetId,
+        summary: 'The time changed.',
+        sourceUrl: SOURCE_URL,
+      },
+      overrideAccess: true,
+    })
+  const exists = async (id: number) =>
+    (await payload.count({ collection: 'agent-runs', where: { id: { equals: id } } })).totalDocs ===
+    1
+
+  it('deletes old runs that led to nothing published, and keeps the rest', async () => {
+    const plain = await run('old-plain', 91)
+    const draftOnly = await run('old-draft', 120)
+    await event('Draft from old run', false, 'old-draft')
+    const behindPublished = await run('old-published', 200)
+    await event('Published from old run', true, 'old-published')
+    const reportedLive = await run('old-reported', 100)
+    const live = await event('Live event', true)
+    await report(reportedLive, live.id)
+    const reportedDraft = await run('old-reported-draft', 100)
+    const draft = await event('Draft event', false)
+    const goneItem = await report(reportedDraft, draft.id)
+    const young = await run('young', 30)
+
+    const req = await createLocalReq({}, payload)
+    expect(await deleteExpiredRuns(req, NOW)).toBe(3)
+
+    expect(await exists(plain)).toBe(false)
+    expect(await exists(draftOnly)).toBe(false)
+    expect(await exists(reportedDraft)).toBe(false)
+    expect(await exists(behindPublished)).toBe(true)
+    expect(await exists(reportedLive)).toBe(true)
+    expect(await exists(young)).toBe(true)
+    // A deleted run's review items go with it
+    const left = await payload.count({
+      collection: 'agent-review-items',
+      where: { id: { equals: goneItem.id } },
+    })
+    expect(left.totalDocs).toBe(0)
+  })
+
+  it('keeps a run whose item was published after the run', async () => {
+    const later = await run('old-later', 150)
+    const item = await event('Published later', false, 'old-later')
+    await payload.update({
+      collection: 'events',
+      id: item.id,
+      data: { _status: 'published' },
+      overrideAccess: true,
+      context: NO_REVALIDATE,
+    })
+    const req = await createLocalReq({}, payload)
+    await deleteExpiredRuns(req, NOW)
+    expect(await exists(later)).toBe(true)
+  })
+})

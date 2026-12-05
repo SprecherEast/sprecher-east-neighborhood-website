@@ -1,5 +1,6 @@
 // Payload entry: the agent collections (runs, review items, OAuth clients and tokens), the publish
-// rule's settings (#1502) and the MCP plugin options (#336, #1501), for
+// rule's settings (#1502), the MCP plugin options (#336, #1501) and the run log's retention task
+// (#1698), for
 // payload.config.ts. Nothing here may be server-only, because the Payload CLI (migrations, seed)
 // loads it outside Next.js.
 export { AgentReviewItems } from './cms/agentReviewItems'
@@ -8,3 +9,4 @@ export { mcpOptions } from './cms/mcp'
 export { OAuthClients } from './cms/oauth/oauthClients'
 export { OAuthTokens } from './cms/oauth/oauthTokens'
 export { PublishRuleSettings } from './cms/publishRuleSettings'
+export { runRetentionTask } from './cms/runRetention'

@@ -11,9 +11,12 @@
  * item when the publish rule allows it (#1502, `domain/publishRule.ts`), and to an OAuth client it
  * offers the two tools that publish an item waiting for review, or take it back, on the owner's
  * word (#1659, `domain/publishOnRequest.ts`), and the one that puts approved library pictures on
- * such an item (#1671, `domain/pictures.ts`). It offers no collection write.
+ * such an item (#1671, `domain/pictures.ts`). It offers no collection write. `runs` reads every
+ * agent's run log, reports included, and writes nothing (#1698): for a trusted client, such as
+ * the owner's own AI tool, to read what a scheduled run found from another session. Like
+ * `publish`, a new client's record never holds it until an admin ticks it.
  */
-export const SCOPES = ['read', 'suggest', 'publish'] as const
+export const SCOPES = ['read', 'suggest', 'publish', 'runs'] as const
 export type Scope = (typeof SCOPES)[number]
 
 /** What each scope lets an AI agent do, in the words an admin reads in Admin and on the approval page. */
@@ -21,6 +24,7 @@ export const SCOPE_LABELS: Record<Scope, string> = {
   read: 'Read published events, posts and categories',
   suggest: 'Suggest drafts and items for us to review, and keep its own run log',
   publish: 'Publish what the owner names, and new routine items the publish rule allows',
+  runs: 'Read every AI agent’s run log and reports, without changing them',
 }
 
 /**
@@ -60,6 +64,8 @@ const GRANTS: Record<
   },
   // The publish rule also reads this scope inside submitSuggestion
   publish: { collections: {}, tools: ['publishItem', 'unpublishItem', 'setPictures'] },
+  // Read only: collection access lets it read every agent's runs (`cms/agentRuns.ts`)
+  runs: { collections: { agentRuns: ['find'] }, tools: [] },
 }
 
 const COLLECTIONS = [...new Set(Object.values(GRANTS).flatMap((g) => Object.keys(g.collections)))]
@@ -110,17 +116,21 @@ export function narrowAccess(
   return access
 }
 
-/** The scope a tool belongs to, or null for a tool no scope offers. */
-export function requiredScope(toolName: string): Scope | null {
-  for (const scope of SCOPES) {
+/** Every scope that offers a tool, in order; none for a tool no scope offers. */
+export function scopesGranting(toolName: string): Scope[] {
+  return SCOPES.filter((scope) => {
     const { collections, tools } = GRANTS[scope]
-    if (tools.includes(toolName)) return scope
-    for (const [key, ops] of Object.entries(collections)) {
-      if (ops.some((op) => collectionToolName(op, key) === toolName)) return scope
-    }
-  }
-  return null
+    return (
+      tools.includes(toolName) ||
+      Object.entries(collections).some(([key, ops]) =>
+        ops.some((op) => collectionToolName(op, key) === toolName),
+      )
+    )
+  })
 }
+
+/** The first scope that offers a tool, or null for a tool no scope offers. */
+export const requiredScope = (toolName: string): Scope | null => scopesGranting(toolName)[0] ?? null
 
 /** The scope a call needs that the client lacks (the first one), or null when it may go ahead. */
 export function firstMissingScope(
@@ -128,8 +138,11 @@ export function firstMissingScope(
   held: readonly string[],
 ): Scope | null {
   for (const name of toolNames) {
-    const needed = requiredScope(name)
-    if (needed && !held.includes(needed)) return needed
+    // A tool two scopes offer (`findAgentRuns`) needs either one
+    const offeredBy = scopesGranting(name)
+    if (offeredBy.length > 0 && !offeredBy.some((scope) => held.includes(scope))) {
+      return offeredBy[0] ?? null
+    }
   }
   return null
 }
@@ -183,3 +196,6 @@ export function isExpired(expiresAt: Date | string | null | undefined, now: Date
   const time = new Date(expiresAt).getTime()
   return Number.isNaN(time) || time <= now.getTime()
 }
+
+/** Whether a credential with these scopes reads every agent's runs, not only its own (#1698). */
+export const readsEveryRun = (scopes: readonly string[]): boolean => scopes.includes('runs')

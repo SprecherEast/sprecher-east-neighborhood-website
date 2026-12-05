@@ -100,6 +100,22 @@ export const REVIEW_QUEUE_FIELDS: Field[] = [
       description: 'Why an AI agent’s item was published at once or kept as a draft.',
     },
   },
+  {
+    // Set by `holdSuggestions` from the same ticket (#1698), never from what is sent. The run
+    // log keeps the run behind a published item for good, and finds it by this id
+    name: 'agentRunId',
+    type: 'text',
+    label: 'AI agent run',
+    index: true,
+    access: { ...serverOnlyFieldAccess, read: isAdminOrEditorFieldAccess },
+    hooks: { beforeDuplicate: [notCopied] },
+    admin: {
+      ...SIDEBAR,
+      readOnly: true,
+      description:
+        'The AI agent run that suggested this item; its report is kept while it is live.',
+    },
+  },
 ]
 
 /**
@@ -138,8 +154,8 @@ export const SUGGESTIONS_FILTER = '@/platform/payload/admin/SuggestionsFilter'
  *
  * One exception (#1502): a create carrying a ticket the publish rule issued for this very item
  * (`publishTicket.ts`) is published when the rule allowed it, recorded as approved by the rule.
- * The ticket is set by the server, never sent, and only ever on a create; its decision is recorded
- * on the item either way.
+ * The ticket is set by the server, never sent, and only ever on a create; its decision, and the AI
+ * agent run the item came from (#1698), are recorded on the item either way.
  */
 export const holdSuggestions: CollectionBeforeChangeHook = ({
   collection,
@@ -158,13 +174,9 @@ export const holdSuggestions: CollectionBeforeChangeHook = ({
     throw new ValidationError({ collection: collection.slug, errors: held.problems, req })
   }
   const ticket = readPublishTicket(context, collection.slug, held.data)
-  if (!ticket) return { ...held.data, publishDecision: null }
+  if (!ticket) return { ...held.data, publishDecision: null, agentRunId: null }
+  const recorded = { publishDecision: ticket.decision, agentRunId: ticket.agentRunId ?? null }
   return ticket.publish
-    ? {
-        ...held.data,
-        _status: 'published',
-        moderationStatus: 'approved',
-        publishDecision: ticket.decision,
-      }
-    : { ...held.data, publishDecision: ticket.decision }
+    ? { ...held.data, _status: 'published', moderationStatus: 'approved', ...recorded }
+    : { ...held.data, ...recorded }
 }

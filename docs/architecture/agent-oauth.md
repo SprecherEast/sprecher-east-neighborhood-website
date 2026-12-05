@@ -67,6 +67,7 @@ them in `overrideAuth`, after the credential is known.
 | `read`    | `findEvents`, `findPosts`, `findCategories`                                                                                                                                                                                                                                        |
 | `suggest` | `submitSuggestion`, `reportItem` and its own run log (`findAgentRuns`, `createAgentRuns`, `updateAgentRuns`), which both tools attach to                                                                                                                                           |
 | `publish` | `publishItem` and `unpublishItem`, on the owner's word (#1659), and `setPictures`, which puts approved library pictures on a held suggestion (#1671); and with `suggest`, `submitSuggestion` may publish a new item at once when the publish rule allows it (#1502, decision 0024) |
+| `runs`    | `findAgentRuns` over every agent's runs and reports, read only (#1698)                                                                                                                                                                                                             |
 
 - **Narrow only.** The settings the plugin serves are rebuilt as the overlap of the scopes and the
   key's own boxes (or, for OAuth, the address's options). The agent account's collection access is still
@@ -83,6 +84,12 @@ them in `overrideAuth`, after the credential is known.
   redirect address on claude.ai or claude.com and to the live tokens they already held (a token
   holding no scope was left alone), because the owner approved that change in place of signing in
   again (2026-12-02). No API key's scopes changed.
+- **`runs` is off until an admin gives it** (#1698). It reads every agent's run log, reports
+  included, and writes nothing: no tool, no create or update, and run updates stay the agent's own
+  even with `suggest`. Collection access reads it from the request, like `publish`. The run
+  reports migration gave it once to the switched-on Claude clients and their live tokens, as the
+  publish grant did, so the owner's own AI tool reads a scheduled run's report from any session;
+  no other client and no API key changed.
 - **A request gets the minimal scope.** With no `scope` it gets `read`; the metadata and the `401`
   advertise every scope, so a standard client can ask for what it needs; the client's record caps
   what any token gets, and a new client's record holds `read` only. A request names scopes from our list or is refused (`invalid_scope`); what the

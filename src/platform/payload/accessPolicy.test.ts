@@ -272,6 +272,7 @@ describe('jobs', () => {
       .filter((task) => task.schedule?.some((schedule) => schedule.queue === 'retention'))
       .map((task) => task.slug)
     expect(scheduled.sort()).toEqual([
+      'deleteExpiredAgentRuns',
       'deleteExpiredContactMessages',
       'deleteExpiredEmailConfirmations',
       'deleteExpiredPasskeyChallenges',

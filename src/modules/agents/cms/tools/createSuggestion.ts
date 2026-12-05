@@ -57,6 +57,8 @@ async function createWith(
     externalId: input.externalId,
     publish: decision.publish,
     decision: describeDecision(decision),
+    // The caller's own run, checked by `submitSuggestion` before this (#1698)
+    agentRunId: input.runId,
   })
   const common = {
     collection: input.collection,

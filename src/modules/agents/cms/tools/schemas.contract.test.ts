@@ -6,7 +6,12 @@ import { describe, expect, it } from 'vitest'
 
 import { AUDIENCES, TITLE_MAX_LENGTH } from '@/platform/lib'
 
-import { FETCH_USED, RUN_STATUSES, SOURCE_CHECK_STATUSES } from '../../domain/runs'
+import {
+  FETCH_USED,
+  RUN_REPORT_MAX_LENGTH,
+  RUN_STATUSES,
+  SOURCE_CHECK_STATUSES,
+} from '../../domain/runs'
 import { REVIEW_FLAGS, REVIEW_ITEM_KINDS } from '../../domain/suggestion'
 import { AgentRuns } from '../agentRuns'
 import { reportItemInput, submitSuggestionInput } from './schemas'
@@ -44,6 +49,7 @@ const runSchema = schemas['agent-run.schema.json'] as unknown as {
   properties: Record<string, { items?: { properties: Record<string, { enum?: string[] }> } }> & {
     status: { enum: string[] }
     counts: { properties: Record<string, unknown> }
+    report: { maxLength: number }
   }
 }
 
@@ -213,6 +219,10 @@ describe('the lists of values', () => {
     expect(named(field('counts').fields).sort()).toEqual(
       Object.keys(runSchema.properties.counts.properties).sort(),
     )
+  })
+
+  it('cap a run’s report at the same length (#1698)', () => {
+    expect(runSchema.properties.report.maxLength).toBe(RUN_REPORT_MAX_LENGTH)
   })
 })
 

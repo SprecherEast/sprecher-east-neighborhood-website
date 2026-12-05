@@ -163,6 +163,7 @@ export interface Config {
       deleteExpiredEmailConfirmations: TaskDeleteExpiredEmailConfirmations
       deleteExpiredPasskeyChallenges: TaskDeleteExpiredPasskeyChallenges
       deleteExpiredSocialLinkRequests: TaskDeleteExpiredSocialLinkRequests
+      deleteExpiredAgentRuns: TaskDeleteExpiredAgentRuns
       schedulePublish: TaskSchedulePublish
       inline: {
         input: unknown
@@ -383,6 +384,10 @@ export interface Post {
    * Why an AI agent’s item was published at once or kept as a draft.
    */
   publishDecision?: string | null
+  /**
+   * The AI agent run that suggested this item; its report is kept while it is live.
+   */
+  agentRunId?: string | null
   updatedAt: string
   createdAt: string
   _status?: ('draft' | 'published') | null
@@ -1164,6 +1169,10 @@ export interface Event {
    * Why an AI agent’s item was published at once or kept as a draft.
    */
   publishDecision?: string | null
+  /**
+   * The AI agent run that suggested this item; its report is kept while it is live.
+   */
+  agentRunId?: string | null
   updatedAt: string
   createdAt: string
   _status?: ('draft' | 'published') | null
@@ -1398,6 +1407,10 @@ export interface AgentRun {
     usd?: number | null
   }
   /**
+   * The run’s full report in Markdown, as its agent wrote it. Kept 90 days, or for good when something it led to is published.
+   */
+  report?: string | null
+  /**
    * What the agent asked an editor to look at during this run.
    */
   reviewItems?: {
@@ -1484,7 +1497,7 @@ export interface OauthClient {
   /**
    * What this AI agent may do. We can only narrow what its agent account allows, never widen it. A change applies on its next request.
    */
-  scopes: ('read' | 'suggest' | 'publish')[]
+  scopes: ('read' | 'suggest' | 'publish' | 'runs')[]
   /**
    * Optional. After this time the AI agent is refused until an admin sets a later time or leaves this empty.
    */
@@ -1704,7 +1717,7 @@ export interface PayloadMcpApiKey {
   /**
    * What this AI agent may do. We can only narrow what its agent account allows, never widen it. A change applies on its next request.
    */
-  scopes: ('read' | 'suggest' | 'publish')[]
+  scopes: ('read' | 'suggest' | 'publish' | 'runs')[]
   /**
    * Optional. After this time the AI agent is refused until an admin sets a later time or leaves this empty.
    */
@@ -1792,6 +1805,7 @@ export interface PayloadJob {
           | 'deleteExpiredEmailConfirmations'
           | 'deleteExpiredPasskeyChallenges'
           | 'deleteExpiredSocialLinkRequests'
+          | 'deleteExpiredAgentRuns'
           | 'schedulePublish'
         taskID: string
         input?:
@@ -1832,6 +1846,7 @@ export interface PayloadJob {
         | 'deleteExpiredEmailConfirmations'
         | 'deleteExpiredPasskeyChallenges'
         | 'deleteExpiredSocialLinkRequests'
+        | 'deleteExpiredAgentRuns'
         | 'schedulePublish'
       )
     | null
@@ -2271,6 +2286,7 @@ export interface PostsSelect<T extends boolean = true> {
   contentHash?: T
   audience?: T
   publishDecision?: T
+  agentRunId?: T
   updatedAt?: T
   createdAt?: T
   _status?: T
@@ -2321,6 +2337,7 @@ export interface EventsSelect<T extends boolean = true> {
   contentHash?: T
   audience?: T
   publishDecision?: T
+  agentRunId?: T
   updatedAt?: T
   createdAt?: T
   _status?: T
@@ -2636,6 +2653,7 @@ export interface AgentRunsSelect<T extends boolean = true> {
         outputTokens?: T
         usd?: T
       }
+  report?: T
   reviewItems?: T
   updatedAt?: T
   createdAt?: T
@@ -3281,6 +3299,14 @@ export interface TaskDeleteExpiredPasskeyChallenges {
  * via the `definition` "TaskDeleteExpiredSocialLinkRequests".
  */
 export interface TaskDeleteExpiredSocialLinkRequests {
+  input?: unknown
+  output?: unknown
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskDeleteExpiredAgentRuns".
+ */
+export interface TaskDeleteExpiredAgentRuns {
   input?: unknown
   output?: unknown
 }
