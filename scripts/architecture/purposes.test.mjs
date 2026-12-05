@@ -44,9 +44,10 @@ describe('the purposes of the outside packages', () => {
 
   it('reads the purpose of an import by its package name, and is unsorted for an unknown one', () => {
     expect(packagePurpose('next/cache').key).toBe('fullstack')
-    expect(packagePurpose('@radix-ui/react-dialog').key).toBe('component')
+    expect(packagePurpose('@radix-ui/react-dialog').key).toBe('headless')
     expect(packagePurpose('@payloadcms/db-sqlite').key).toBe('sql')
     expect(packagePurpose('@payloadcms/ui/rsc').key).toBe('cms')
+    expect(packagePurpose('cross-env').key).toBe('config')
     expect(packagePurpose('left-pad')).toBe(UNSORTED_PURPOSE)
   })
 })

@@ -1,7 +1,6 @@
 import fs from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
-import * as graph from './graph.mjs'
 import { MAX_DIRECT_PARTS, assemble, makeEdge, makeNode } from './graph.mjs'
 import { vocabulary } from './vocabulary.mjs'
 
@@ -93,8 +92,14 @@ describe('assemble: the cap on direct parts', () => {
     expect(burst([{ nodes: [site, ...parts], edges: parts.map((n) => contain(n.id)) }])).toEqual([])
   })
 
-  it('has no list of exceptions: every node but the site meets the one cap', () => {
-    expect(graph.CEILINGS).toBeUndefined()
-    expect(graph.CAPPED_TYPES).toBeUndefined()
-  })
+  // the ids that once had an exception, and the busiest real containers: none may hold more than the cap
+  it.each(['platform-area:ui', 'module:accounts', 'module:agents', 'group:libraries'])(
+    'has no exception: %s fails above the cap like any other node',
+    (id) => {
+      const node = make(id, id.split(':')[0])
+      expect(
+        burst([{ nodes: [site], edges: [] }, holding(node, MAX_DIRECT_PARTS + 1)]),
+      ).toHaveLength(1)
+    },
+  )
 })
