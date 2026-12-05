@@ -89,8 +89,15 @@ export type OrderInput = {
 }
 
 /**
+ * Where the centre's name comes in the order: after the domains', which are what a reader opens the map to find
+ * (the centre is named in the panel's title too), and before every area's.
+ */
+const CENTRE_AFTER_DOMAINS = 0.99
+
+/**
  * The nodes in the order their names are placed: the selected or hovered, then focus, then by rank and how busy;
- * the domains among themselves by the length of their names, the longest (the hardest to place) first.
+ * the domains among themselves by the length of their names, the longest (the hardest to place) first, and the
+ * centre after them.
  */
 export function labelOrder<T extends ViewNode>(nodes: readonly T[], input: OrderInput): T[] {
   const weight = (n: T) =>
@@ -98,9 +105,11 @@ export function labelOrder<T extends ViewNode>(nodes: readonly T[], input: Order
       ? -Infinity
       : input.focus?.has(n.id)
         ? -2
-        : n.level === 'module'
-          ? labelRank(n) - Math.min(0.9, n.label.length / 40)
-          : labelRank(n) - Math.min(0.9, input.degree(n.id) / 40)
+        : n.level === 'root'
+          ? CENTRE_AFTER_DOMAINS
+          : n.level === 'module'
+            ? labelRank(n) - Math.min(0.9, n.label.length / 40)
+            : labelRank(n) - Math.min(0.9, input.degree(n.id) / 40)
   return [...nodes].sort((a, b) => weight(a) - weight(b))
 }
 

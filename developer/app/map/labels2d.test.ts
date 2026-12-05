@@ -63,8 +63,9 @@ describe('drawLabels, to the agreed spec', () => {
       look(),
       input,
     )
+    // the domain's name is placed first, then the centre's, then the area's
     const fonts = ctx.ops.filter((o) => o.name === 'fillText').map((o) => o.font)
-    expect(fonts).toEqual(['700 17px sans-serif', '700 15px sans-serif', '600 12.5px sans-serif'])
+    expect(fonts).toEqual(['700 15px sans-serif', '700 17px sans-serif', '600 12.5px sans-serif'])
   })
 
   it('shows only what the zoom rules allow', () => {

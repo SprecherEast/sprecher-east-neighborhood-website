@@ -55,7 +55,7 @@ const HUB_RETRIES = 3
 /** The centre and the domains: the nodes whose names always show. */
 const isHub = (n: ViewNode) => n.level === 'root' || n.level === 'module'
 
-/** How much nearer a name is to its own node than to the centre or any other domain, in CSS pixels, so it is read as its own node's. */
+/** How far any name keeps from the centre and the domains other than its own node, in CSS pixels. */
 export const HUB_CLEARANCE = 8
 
 /**
@@ -97,9 +97,11 @@ function spotsFor(
  * Where each name goes, in order of importance (`labelOrder`): shown by its zoom rules (`labelShown`), flat under
  * its node when that is free, else the first of its other places (`placements`: along its line from its parent, or
  * tilted by up to 45 degrees, above, beside) that crosses no name already set and no count badge, lies inside the
- * free room (`LabelInput.room`) and keeps `HUB_CLEARANCE` from the centre and every other domain. A name with no
- * such place is left out, the centre's and the domains' too: no name ever sits on another, on a badge, under a
- * panel, past the screen's edge or against another domain's node.
+ * free room (`LabelInput.room`) and keeps `HUB_CLEARANCE` from the centre and every other domain. The centre's and
+ * the domains' names may cover an area's count, may be stacked (`spotsFor`) or stand further out along their line,
+ * and must be nearer their own node than any other of them (`nearestOwn`). A name with no such place is left out,
+ * the centre's and the domains' too: no name ever sits on another, on a domain's badge, under a panel, past the
+ * screen's edge or against another domain's node.
  */
 export function placeLabels(
   nodes: readonly ViewNode[],
@@ -137,10 +139,8 @@ export function placeLabels(
       if (opacity <= 0) continue
       const size = labelSizeWorld(node, k)
       const text = labelText(node.label, standing.selected || standing.hovered)
-      const variants = [
-        [text],
-        ...[stackedLines(node, text) ?? []].filter((l) => l.length > 0),
-      ].map((lines) => ({
+      const stacked = stackedLines(node, text)
+      const variants = (stacked ? [[text], stacked] : [[text]]).map((lines) => ({
         lines,
         w: Math.max(...lines.map((line) => measure(node, size, line))) + 3 / k,
         h: size * 1.2 * lines.length,
@@ -158,17 +158,33 @@ export function placeLabels(
     }
     return placed
   }
-  // a domain's name left out by the names placed before it goes first in the next try, a few times at most
+  // a domain on screen whose name the names placed before it left out goes first in the next try, a few times at most
+  const room = input.room
+  const onScreen = (n: ViewNode) =>
+    !room ||
+    ((n.x ?? 0) >= room.x0 &&
+      (n.x ?? 0) <= room.x1 &&
+      (n.y ?? 0) >= room.y0 &&
+      (n.y ?? 0) <= room.y1)
+  const domainsIn = (list: PlacedLabel[]) => list.filter((l) => l.node.level === 'module').length
   let best = placeAll(order)
-  let tries = order
+  let last = best
+  const first: ViewNode[] = []
   for (let round = 0; round < HUB_RETRIES; round++) {
-    const named = new Set(best.map((l) => l.node.id))
-    const left = tries.filter((n) => n.level === 'module' && !named.has(n.id))
-    if (left.length === 0 || left.every((n) => input.ap(n.id) < 0.3)) break
-    tries = [...left, ...tries.filter((n) => !left.includes(n))]
-    const next = placeAll(tries)
-    const hubsIn = (list: PlacedLabel[]) => list.filter((l) => l.node.level === 'module').length
-    if (hubsIn(next) > hubsIn(best)) best = next
+    const named = new Set(last.map((l) => l.node.id))
+    const left = order.filter(
+      (n) =>
+        n.level === 'module' &&
+        !named.has(n.id) &&
+        !first.includes(n) &&
+        onScreen(n) &&
+        input.ap(n.id) >= 0.3,
+    )
+    if (left.length === 0) break
+    // the names left out so far go first, the earliest left out first
+    first.push(...left)
+    last = placeAll([...first, ...order.filter((n) => !first.includes(n))])
+    if (domainsIn(last) > domainsIn(best)) best = last
   }
   return best
 }

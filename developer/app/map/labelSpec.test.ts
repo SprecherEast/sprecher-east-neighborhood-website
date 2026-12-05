@@ -114,7 +114,7 @@ describe('the agreed label order', () => {
     expect(labelRank(node('part', 'api'))).toBe(5)
   })
 
-  it('places the domains’ names longest first, after the centre and before the areas, whatever their lines', () => {
+  it('places the domains’ names longest first, then the centre’s, then the areas’, whatever their lines', () => {
     const short = node('module', 'area', { id: 's', label: 'Delivery' })
     const long = node('module', 'area', { id: 'l', label: 'External systems and libraries' })
     const order = labelOrder([node('cluster', 'area', { id: 'c' }), short, long, node('root')], {
@@ -123,7 +123,7 @@ describe('the agreed label order', () => {
       focus: null,
       degree: (id) => (id === 's' ? 400 : 0),
     })
-    expect(order.map((n) => n.id)).toEqual(['root-ui', 'l', 's', 'c'])
+    expect(order.map((n) => n.id)).toEqual(['l', 's', 'root-ui', 'c'])
   })
 
   it('puts the selected or hovered first, then focus parts (-2), then rank less min(0.9, degree / 40)', () => {
