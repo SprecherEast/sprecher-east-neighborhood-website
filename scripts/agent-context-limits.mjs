@@ -9,6 +9,9 @@
 export const SOURCES = {
   memory: 'https://code.claude.com/docs/en/memory',
   skills: 'https://agentskills.io/specification',
+  skillsOverview: 'https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview',
+  skillsBestPractices:
+    'https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices',
   agentsMd: 'https://agents.md',
 }
 
