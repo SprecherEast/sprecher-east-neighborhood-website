@@ -15,3 +15,6 @@ export const rule = (id, title, status, from, to, kind, extra = {}) => ({
   replacement: null,
   ...extra,
 })
+
+/** The record's mark of a rule: E enforced, P partly enforced, N new. */
+export const markOf = (r) => (r.status === 'enforced' ? 'E' : r.partly ? 'P' : 'N')

@@ -223,3 +223,31 @@ describe('buildImports: layer lines', () => {
     expect(edge('layer:events/ui', 'layer:events/domain')).toBeDefined()
   })
 })
+
+describe('buildImports: the rules a line breaks (#1696)', () => {
+  // A stand-in for the findings: the domain file's import of the other area breaks "X1"
+  const rulesOf = (file, imported) =>
+    file === 'src/modules/events/domain/rule.ts' && imported.specifier === '@/modules/news/index'
+      ? ['X1']
+      : []
+  const marked = buildImports({
+    sources: readSourceImports({ files, read }),
+    dependencies,
+    ownerOf,
+    areaIds,
+    siteId: 'site:sprecher-east',
+    layerIdOf,
+    rulesOf,
+  }).edges.filter((e) => e.rules)
+
+  it('puts the rules and the file on the layer line and the area line the import adds to', () => {
+    expect(marked.map((e) => [e.from, e.to, e.rules, e.files])).toEqual([
+      ['module:events', 'module:news', ['X1'], ['src/modules/events/domain/rule.ts']],
+      ['layer:events/domain', 'layer:news/entry', ['X1'], ['src/modules/events/domain/rule.ts']],
+    ])
+  })
+
+  it('leaves every line plain when no rules are given', () => {
+    expect(edges.filter((e) => e.rules)).toEqual([])
+  })
+})

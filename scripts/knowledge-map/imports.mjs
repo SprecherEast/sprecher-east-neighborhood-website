@@ -63,20 +63,24 @@ function libraryParts(used, dependencies) {
   return { nodes: [...clusterNodes, ...nodes], edges, gaps }
 }
 
-/** One kind of line, counting imports and how many of them are type-only. */
+/** One kind of line, counting imports, how many of them are type-only, and the rules they break with their files. */
 function lineCounter() {
   const lines = new Map()
   return {
-    add(from, to, typeOnly) {
+    add(from, to, typeOnly, { rules, file }) {
       const key = `${from}\0${to}`
-      const line = lines.get(key) ?? { from, to, count: 0, types: 0 }
+      const line = lines.get(key) ?? { from, to, count: 0, types: 0, rules: [], files: [] }
       line.count += 1
       if (typeOnly) line.types += 1
+      if (rules.length > 0) {
+        line.rules.push(...rules)
+        line.files.push(file)
+      }
       lines.set(key, line)
     },
     edges: () =>
-      [...lines.values()].map(({ from, to, count, types }) =>
-        makeEdge({ from, to, type: 'uses', count, typeOnly: types === count }),
+      [...lines.values()].map(({ from, to, count, types, rules, files }) =>
+        makeEdge({ from, to, type: 'uses', count, typeOnly: types === count, rules, files }),
       ),
   }
 }
@@ -84,9 +88,18 @@ function lineCounter() {
 /**
  * `{ nodes, edges, gaps }`. `sources` are `{ file, imports }` from `readSourceImports`, `dependencies` the
  * runtime dependencies of package.json, `areaIds` the ids of the modules and shared areas, `layerIdOf(file)`
- * the layer node holding a file (or null).
+ * the layer node holding a file (or null), `rulesOf(file, import)` the dependency rules an import breaks
+ * (`lineRulesOf` in findings.mjs), which go on every line the import adds to.
  */
-export function buildImports({ sources, dependencies, ownerOf, areaIds, siteId, layerIdOf }) {
+export function buildImports({
+  sources,
+  dependencies,
+  ownerOf,
+  areaIds,
+  siteId,
+  layerIdOf,
+  rulesOf = () => [],
+}) {
   const lines = lineCounter()
   const used = new Set()
 
@@ -94,19 +107,24 @@ export function buildImports({ sources, dependencies, ownerOf, areaIds, siteId, 
     const from = ownerOf(file)?.top ?? siteId
     const fromLayer = layerIdOf(file)
     // the area-level line is the sum of the layer-level ones; a file outside every area has no area line
-    const line = (to, typeOnly, { layerTo = to, area = true } = {}) => {
-      if (area) lines.add(from, to, typeOnly)
-      if (fromLayer && layerTo && fromLayer !== layerTo) lines.add(fromLayer, layerTo, typeOnly)
+    const line = (to, typeOnly, broken, { layerTo = to, area = true } = {}) => {
+      if (area) lines.add(from, to, typeOnly, broken)
+      if (fromLayer && layerTo && fromLayer !== layerTo)
+        lines.add(fromLayer, layerTo, typeOnly, broken)
     }
-    for (const { resolved, package: name, typeOnly } of imports) {
+    for (const imported of imports) {
+      const { resolved, package: name, typeOnly } = imported
+      const broken = { rules: rulesOf(file, imported), file }
       if (resolved) {
         const target = ownerOf(resolved)?.top
         if (!target || !areaIds.includes(target)) continue
-        if (target === from) line(target, typeOnly, { layerTo: layerIdOf(resolved), area: false })
-        else if (from !== siteId) line(target, typeOnly, { layerTo: layerIdOf(resolved) ?? target })
+        if (target === from)
+          line(target, typeOnly, broken, { layerTo: layerIdOf(resolved), area: false })
+        else if (from !== siteId)
+          line(target, typeOnly, broken, { layerTo: layerIdOf(resolved) ?? target })
       } else if (name && Object.hasOwn(dependencies, name)) {
         used.add(name)
-        line(nodeId('library', name), typeOnly)
+        line(nodeId('library', name), typeOnly, broken)
       }
     }
   }

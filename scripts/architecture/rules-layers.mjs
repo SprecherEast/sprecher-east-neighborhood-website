@@ -123,7 +123,7 @@ export const LAYERS_RULES = [
     'L12',
     'server.ts binds and exports use cases and screens; it exports no raw data/ function',
     'new',
-    'server.ts',
+    'server.ts, actions.ts (record item 14)',
     'raw data/ functions',
     'import',
     {

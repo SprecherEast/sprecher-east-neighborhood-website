@@ -4,6 +4,7 @@
  * graph, whatever order they arrive in.
  */
 import { GROUPS } from '../architecture/model.mjs'
+import { joinRules, statusOf } from './lineStatus.mjs'
 import { REPOSITORY, layerOf } from './vocabulary.mjs'
 
 /** Version 2: every node has a `group` (one of the architecture model's eight) and sits under its group node. */
@@ -55,14 +56,28 @@ export function makeNode(given) {
 /**
  * A relationship. `written: true` marks one a person wrote in a note, whose target may be wrong.
  * `typeOnly` (an import line: every import it stands for is a type) is left out when not given.
+ * `rules` and `files` (the dependency rules it breaks, and the files that break them, #1696) only
+ * when given; the graph turns them into the line's status.
  */
-export function makeEdge({ from, to, type, count = 1, via = [], written = false, typeOnly }) {
+export function makeEdge({
+  from,
+  to,
+  type,
+  count = 1,
+  via = [],
+  written = false,
+  typeOnly,
+  rules,
+  files,
+}) {
   const edge = { from, to, type, count, via }
   if (typeOnly !== undefined) edge.typeOnly = typeOnly
+  if (rules?.length > 0) Object.assign(edge, joinRules({ rules, files }))
   return written ? { ...edge, written } : edge
 }
 
-const compare = (a, b) => (a < b ? -1 : a > b ? 1 : 0)
+/** Orders two strings (or numbers) ascending, for `sort`. */
+export const compare = (a, b) => (a < b ? -1 : a > b ? 1 : 0)
 const byKeys =
   (...keys) =>
   (a, b) => {
@@ -125,6 +140,7 @@ function checkedEdges(parts, nodes, vocab, errors, gaps) {
       if (edge.typeOnly !== undefined || seen.typeOnly !== undefined)
         seen.typeOnly = seen.typeOnly === true && edge.typeOnly === true
       seen.via = [...new Set([...seen.via, ...edge.via])].sort()
+      Object.assign(seen, joinRules(seen, edge))
     } else {
       merged.set(key, {
         from: edge.from,
@@ -138,10 +154,13 @@ function checkedEdges(parts, nodes, vocab, errors, gaps) {
         count: edge.count,
         ...(edge.typeOnly === undefined ? {} : { typeOnly: edge.typeOnly }),
         via: [...new Set(edge.via)].sort(),
+        ...joinRules(edge),
       })
     }
   }
-  return [...merged.values()].sort(byKeys('from', 'to', 'type'))
+  return [...merged.values()]
+    .map(({ rules, files, ...edge }) => ({ ...edge, ...statusOf({ rules, files }) }))
+    .sort(byKeys('from', 'to', 'type'))
 }
 
 /** Every node but the site has exactly one `contains` parent: a node with none, or two, is an error. */

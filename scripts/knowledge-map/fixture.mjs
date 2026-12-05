@@ -2,6 +2,7 @@
 import fs from 'node:fs'
 
 import { FACTS, ROUTES } from './fixtureFacts.mjs'
+import { readPayloadUses } from './payloadUses.mjs'
 
 export const SCHEMA = JSON.parse(fs.readFileSync('docs/knowledge/note-schema.json', 'utf8'))
 
@@ -100,7 +101,9 @@ const TEXTS = {
   'src/app/(payload)/api/[...slug]/route.ts': '',
   'src/app/(payload)/api/graphql/route.ts': '',
   'src/app/(payload)/admin/[[...segments]]/page.tsx': '',
-  'src/modules/agents/cms/mcp.ts': '',
+  // a Payload operation in a hook (L8) on another area's content type (D3)
+  'src/modules/agents/cms/mcp.ts':
+    "export const tool = ({ req }) => req.payload.find({ collection: 'events' })\n",
   'src/payload.config.ts': "import { sqliteAdapter } from '@payloadcms/db-sqlite'\n",
   'docs/project.md': '# Project\n',
   'AGENTS.md': '# Agents\n',
@@ -159,5 +162,6 @@ export const inputs = () => ({
   components: COMPONENTS,
   componentUsers: COMPONENT_USERS,
   routes: ROUTES,
+  payloadUses: readPayloadUses({ files: FILES, read }),
   packageJson: { dependencies: { zod: '^4.0.0', '@payloadcms/db-sqlite': '3.91.0' } },
 })
