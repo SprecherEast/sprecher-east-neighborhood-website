@@ -11,7 +11,12 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
 import { BUDGET_TOKENS, countTokens, loadedFor, run } from './agent-context.mjs'
-import { LIMITS, SOURCES, limitProblems } from './agent-context-limits.mjs'
+import {
+  LIMITS,
+  SOURCES,
+  limitProblems,
+  skillFrontmatterProblems,
+} from './agent-context-limits.mjs'
 import { parseLoadMap } from './agent-context-maps.mjs'
 import { GENERATED_DIR, buildRules, ruleName } from './agent-context-rules.mjs'
 
@@ -101,8 +106,10 @@ describe('the guideline follows itself', () => {
     expect(text).toMatch(/Record the measured numbers in the pull request/)
   })
 
-  it('links every source it cites', () => {
-    for (const url of Object.values(SOURCES)) expect(text, url).toContain(url)
+  it('links every source it cites, the skill sources through how we write skills', () => {
+    const skills = fs.readFileSync(path.join(root, 'docs/guidelines/writing-skills.md'), 'utf8')
+    for (const url of Object.values(SOURCES)) expect(`${text}${skills}`, url).toContain(url)
+    expect(text).toContain('writing-skills.md')
   })
 
   it('holds principles only: no issue numbers, no dates', () => {
@@ -118,29 +125,6 @@ describe('the guideline follows itself', () => {
     for (const [, target] of text.matchAll(/\]\((?!https?:|#)([^)#\s]+)/g)) {
       expect(fs.existsSync(path.join(root, path.dirname(GUIDELINE), target)), target).toBe(true)
     }
-  })
-})
-
-describe('the skills section (#1715)', () => {
-  const section = text.slice(
-    text.indexOf('## Skills'),
-    text.indexOf('## How to add or split a part'),
-  )
-
-  it('links the three official sources and holds only our additions', () => {
-    expect(section).not.toBe('')
-    for (const key of ['skills', 'skillsOverview', 'skillsBestPractices']) {
-      expect(section, key).toContain(SOURCES[key])
-    }
-  })
-
-  it('asks for reasons, allows a prohibition only for a hazard with its alternative, and wants evals', () => {
-    expect(section).toMatch(/reason/i)
-    expect(section).toMatch(/real hazard/)
-    expect(section).toMatch(/alternative/)
-    expect(section).toContain('evals/evals.json')
-    expect(section).toContain('evals/trigger-evals.json')
-    expect(section).toContain('npm run skill-evals')
   })
 })
 
@@ -200,5 +184,43 @@ describe('the checks enforce the published limits', () => {
     const result = run(root)
     expect(result.problems).toEqual([])
     expect(result.total).toBeLessThanOrEqual(BUDGET_TOKENS)
+  })
+})
+
+describe('skill front matter follows the Agent Skills specification (#1719)', () => {
+  const check = (dir, frontmatter) =>
+    skillFrontmatterProblems(new Map([[`.agents/skills/${dir}/SKILL.md`, frontmatter]]))
+  const ok = { name: 'pdf-processing', description: 'Extracts text. Use when handling PDFs.' }
+
+  it('passes a name that matches its folder and a description within the limit', () => {
+    expect(check('pdf-processing', ok)).toEqual([])
+    expect(check('pdf-processing', { ...ok, description: 'x'.repeat(1024) })).toEqual([])
+  })
+
+  it.each([
+    ['a name unlike its folder', 'other', ok],
+    ['an upper-case name', 'PDF', { ...ok, name: 'PDF' }],
+    ['a name with a doubled hyphen', 'pdf--x', { ...ok, name: 'pdf--x' }],
+    ['a name starting with a hyphen', '-pdf', { ...ok, name: '-pdf' }],
+    ['a name over 64 characters', 'a'.repeat(65), { ...ok, name: 'a'.repeat(65) }],
+    ['no description', 'pdf-processing', { name: 'pdf-processing' }],
+    [
+      'a description over 1024 characters',
+      'pdf-processing',
+      { ...ok, description: 'x'.repeat(1025) },
+    ],
+    [
+      'a compatibility over 500 characters',
+      'pdf-processing',
+      { ...ok, compatibility: 'x'.repeat(501) },
+    ],
+    ['an empty compatibility', 'pdf-processing', { ...ok, compatibility: '' }],
+    ['a compatibility that is not text', 'pdf-processing', { ...ok, compatibility: ['git'] }],
+    ['no front matter at all', 'pdf-processing', null],
+  ])('fails %s, naming the file and the specification', (_, dir, frontmatter) => {
+    const found = check(dir, frontmatter)
+    expect(found).toHaveLength(1)
+    expect(found[0]).toContain(`.agents/skills/${dir}/SKILL.md`)
+    expect(found[0]).toContain(SOURCES.skills)
   })
 })

@@ -1,22 +1,23 @@
 /**
- * Proof for the skill evals check (#1715): every skill under `.agents/skills/` carries evals in
- * the skill-creator formats, except the skills on a baseline that may only shrink.
+ * Proof for the skill evals check (#1715, #1716): every skill under `.agents/skills/` carries evals
+ * in the skill-creator formats, except the skills on a baseline that may only shrink, and has a
+ * model chosen for its runs with the reason; every line of the run log is well formed.
  */
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
-import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { describe, expect, it } from 'vitest'
 
+import { tempDir } from './skill-evals.testkit.mjs'
+
 import {
   BASELINE_FILE,
+  MODELS_FILE,
   baselineGrowth,
   evalProblems,
   main,
-  runExitCode,
-  skillCreatorRunCommand,
   skillNames,
 } from './skill-evals.mjs'
 
@@ -39,9 +40,14 @@ const goodTriggers = [
   { query: 'something that only sounds similar', should_trigger: false },
 ]
 
-/** A scratch repository with the given skills; `evals` is written as `evals/evals.json`. */
-function scratch(skills, baseline = []) {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'skill-evals-'))
+const goodModel = { models: ['sonnet'], reason: 'The worker runs it on Sonnet.' }
+
+/**
+ * A scratch repository with the given skills, each with files under `evals/` and a model entry
+ * (pass `models` to write another model file).
+ */
+function scratch(skills, baseline = [], models) {
+  const root = tempDir('skill-evals-')
   for (const [name, files] of Object.entries(skills)) {
     const dir = path.join(root, '.agents/skills', name)
     fs.mkdirSync(path.join(dir, 'evals'), { recursive: true })
@@ -55,6 +61,8 @@ function scratch(skills, baseline = []) {
   }
   fs.mkdirSync(path.join(root, path.dirname(BASELINE_FILE)), { recursive: true })
   fs.writeFileSync(path.join(root, BASELINE_FILE), JSON.stringify({ skills: baseline }))
+  const entries = Object.fromEntries(Object.keys(skills).map((name) => [name, goodModel]))
+  fs.writeFileSync(path.join(root, MODELS_FILE), JSON.stringify(models ?? { skills: entries }))
   return root
 }
 
@@ -154,27 +162,6 @@ describe('the real repository', () => {
   })
 })
 
-describe("running a skill's evals", () => {
-  it('builds the skill-creator trigger run for the skill', () => {
-    const { cwd, args } = skillCreatorRunCommand({
-      creatorDir: '/c/skill-creator',
-      root: '/r',
-      skill: 'wrapped',
-    })
-    expect(cwd).toBe('/c/skill-creator')
-    expect(args).toEqual(
-      expect.arrayContaining([
-        '-m',
-        'scripts.run_eval',
-        '--eval-set',
-        '/r/.agents/skills/wrapped/evals/trigger-evals.json',
-        '--skill-path',
-        '/r/.agents/skills/wrapped',
-      ]),
-    )
-  })
-})
-
 describe('a JSON root that is not an object or a list cannot pass the gate', () => {
   it.each(['null', 'false', '0', '""'])('fails evals.json holding %s', (raw) => {
     const root = scratch({ a: full('a') })
@@ -245,20 +232,30 @@ describe('--against', () => {
   })
 })
 
-describe('the exit code of a run', () => {
-  const results = (failed) => JSON.stringify({ summary: { total: 4, passed: 4 - failed, failed } })
-
-  it('is 0 when the process succeeds and no case failed', () => {
-    expect(runExitCode({ status: 0, stdout: results(0) })).toBe(0)
+describe('carry-overs from the review of the standard', () => {
+  it('reports a null entry in evals[] instead of throwing', () => {
+    const evals = goodEvals('a')
+    const files = { ...full('a'), 'evals.json': { ...evals, evals: [null, ...evals.evals] } }
+    expect(evalProblems(scratch({ a: files })).join()).toMatch(/eval 1: must be an object/)
   })
 
-  it('is 1 when a case failed even though the process exited 0', () => {
-    expect(runExitCode({ status: 0, stdout: results(2) })).toBe(1)
+  it.each(['null', '[]', '{"skills": "a"}', '{'])('reports a baseline holding %s', (raw) => {
+    const root = scratch({ a: full('a') })
+    fs.writeFileSync(path.join(root, BASELINE_FILE), raw)
+    expect(evalProblems(root).join()).toMatch(/skill-evals-baseline\.json/)
   })
 
-  it('is 1 when the process failed, or its output cannot be read', () => {
-    expect(runExitCode({ status: 3, stdout: results(0) })).toBe(1)
-    expect(runExitCode({ status: 0, stdout: 'not json' })).toBe(1)
-    expect(runExitCode({ status: null, stdout: '' })).toBe(1)
+  it('says plainly that --against was given no ref', () => {
+    const root = scratch({ a: full('a') })
+    const lines = []
+    const write = process.stdout.write
+    process.stdout.write = (line) => lines.push(line) && true
+    try {
+      main(['node', 'x', '--against'], root)
+    } finally {
+      process.stdout.write = write
+    }
+    expect(lines.join('')).toContain('--against needs a git ref after it')
+    expect(lines.join('')).not.toMatch(/none was given does not/)
   })
 })

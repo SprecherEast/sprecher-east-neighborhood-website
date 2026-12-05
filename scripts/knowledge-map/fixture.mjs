@@ -67,6 +67,25 @@ description: Post-merge wrap-up.
 See [AGENTS](../../../AGENTS.md).
 `
 
+/** The project's `tsconfig.json` as the scanner reads it: the aliases, the `react` type shim and the resolver options. */
+export const TSCONFIG = JSON.stringify({
+  compilerOptions: {
+    baseUrl: '.',
+    moduleResolution: 'bundler',
+    module: 'esnext',
+    resolveJsonModule: true,
+    paths: {
+      '@payload-config': ['./src/payload.config.ts'],
+      react: ['./node_modules/@types/react'],
+      '@/*': ['./src/*'],
+    },
+  },
+})
+
+/** A `read` over `texts` (a file to its text) that also serves the tsconfig; a file not listed reads as empty. */
+export const readWith = (texts) => (file) =>
+  file === 'tsconfig.json' ? TSCONFIG : typeof texts === 'string' ? texts : (texts[file] ?? '')
+
 const TEXTS = {
   'src/modules/events/README.md': EVENTS_NOTE,
   'src/platform/ui/README.md': UI_NOTE,
@@ -108,6 +127,7 @@ const TEXTS = {
   'ops/install-cron.sh': '',
   'intelligence/pipeline.yaml': '',
   '.github/dependabot.yml': '',
+  'tsconfig.json': TSCONFIG,
 }
 
 export const FILES = Object.keys(TEXTS).sort()

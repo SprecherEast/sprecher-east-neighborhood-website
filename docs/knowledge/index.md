@@ -39,7 +39,7 @@ Notes load when the work reads, writes or edits their files ([0019](../architect
 - [Rich-text adapter](../../src/platform/richtext/README.md): article text, blocks, Markdown tags.
 - [Whole tax bill](../../src/platform/richtext/editorial/README.md): tax-bill tab: counting, notes, notices, limits.
 - [News](../../src/modules/news/README.md): posts, bylines, search, categories, top issues.
-- [Site shell](../../src/app/README.md): layout, sitemap, proxy (bounded paging), headers, Payload config.
+- [App shell](../../src/app/README.md): layout, sitemap, proxy (bounded paging), headers, Payload config.
 - [System map](../../developer/app/map/README.md): interactive map of the application and how we work, on the developer site.
 - [Payload routes](<../../src/app/(payload)/README.md>): admin, REST, GraphQL, access, API headers.
 - [Component gallery](<../../src/app/(frontend)/dev/README.md>): dev-only page.

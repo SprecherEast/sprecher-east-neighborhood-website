@@ -1,0 +1,56 @@
+{
+  "skills": {
+    "change-workflow": {
+      "models": ["sonnet", "opus"],
+      "reason": "Workers and the standard reviewer follow it on the standard tier (Sonnet); the chief of staff files issues and the strongest-tier reviewers (Opus) follow its steps, so its evals run on both."
+    },
+    "chief-of-staff": {
+      "models": ["opus"],
+      "reason": "Only the chief of staff runs it, on the strongest tier (Opus), so its evals run there."
+    },
+    "make-illustration": {
+      "models": ["sonnet"],
+      "reason": "Main sessions carry out illustration work on the standard tier (Sonnet); no other tier runs it."
+    },
+    "outsider-review": {
+      "models": ["sonnet", "opus"],
+      "reason": "The outsider reviewer runs it on the standard tier (Sonnet), and the owner can run it in the chief of staff's session (Opus), so its evals run on both."
+    },
+    "pr-review": {
+      "models": ["sonnet", "opus"],
+      "reason": "Reviews run on the standard tier (Sonnet), and on the strongest (Opus) for sign-in, access, migrations, the deploy and security, so its evals run on both."
+    },
+    "project-tracking": {
+      "models": ["sonnet", "opus"],
+      "reason": "The chief of staff (Opus) uses it throughout grooming, claims and closing, and reviewers on both tiers are sent to it by pr-review, so its evals run on both."
+    },
+    "self-review": {
+      "models": ["sonnet"],
+      "reason": "Only the standard tier runs it here (workers, the reviewer and main sessions, on Sonnet), so its evals run there; no run uses the smallest tier."
+    },
+    "stacked-prs": {
+      "models": ["sonnet", "opus"],
+      "reason": "Every reviewer is sent to it by pr-review, on the standard tier (Sonnet) and the strongest (Opus), and workers build stacks on Sonnet, so its evals run on both."
+    },
+    "vercel-composition-patterns": {
+      "models": ["sonnet", "opus"],
+      "reason": "Workers and reviewers read it for React code: Sonnet for workers and standard reviews, Opus for the reviews that need the strongest tier, so its evals run on both."
+    },
+    "vercel-react-best-practices": {
+      "models": ["sonnet", "opus"],
+      "reason": "Workers and reviewers read it for React code: Sonnet for workers and standard reviews, Opus for the reviews that need the strongest tier, so its evals run on both."
+    },
+    "visual-design-review": {
+      "models": ["sonnet", "opus"],
+      "reason": "The reviewer role guide sends reviews of look changes to it, on the standard tier (Sonnet) and the strongest (Opus), and workers run it on Sonnet, so its evals run on both."
+    },
+    "wrapped": {
+      "models": ["sonnet"],
+      "reason": "Workers run it after their merges, on the standard tier (Sonnet)."
+    },
+    "write-code": {
+      "models": ["sonnet", "opus"],
+      "reason": "Workers write code with it on the standard tier (Sonnet), and reviewers check src/ changes against it on both tiers (Sonnet, and Opus for the paths that need the strongest), so its evals run on both."
+    }
+  }
+}

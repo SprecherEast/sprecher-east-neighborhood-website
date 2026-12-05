@@ -1,16 +1,3 @@
 {
-  "skills": [
-    "change-workflow",
-    "chief-of-staff",
-    "make-illustration",
-    "outsider-review",
-    "pr-review",
-    "project-tracking",
-    "self-review",
-    "stacked-prs",
-    "vercel-composition-patterns",
-    "vercel-react-best-practices",
-    "visual-design-review",
-    "write-code"
-  ]
+  "skills": []
 }

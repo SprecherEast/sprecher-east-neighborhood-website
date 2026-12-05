@@ -12,7 +12,7 @@ How the kit draws the roadmap's activity: the area chart, the heat map and the c
 
 ## How the pieces link
 
-- **Roadmap:** `AreaChart`, `HeatMap` and `PeriodNav` draw the plan's activity ([roadmap](../../../../modules/roadmap/README.md)).
+- **Roadmap:** `AreaChart`, `HeatMap` and `PeriodNav` draw the plan's activity ([Roadmap](../../../../modules/roadmap/README.md)).
 
 ## Behaviors and events
 
@@ -32,7 +32,7 @@ How the kit draws the roadmap's activity: the area chart, the heat map and the c
 
 ## Boundaries
 
-- It imports only from `src/platform/` and no module (decision 0008); chart libraries stay under the chart folder's `adapters/` ([charts](../README.md)).
+- It imports only from `src/platform/` and no business area (decision 0008); chart libraries stay under the chart folder's `adapters/` ([charts](../README.md)).
 
 ## Decisions
 

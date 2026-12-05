@@ -23,7 +23,7 @@ import { fileURLToPath } from 'node:url'
 import { Tiktoken } from 'js-tiktoken/lite'
 import o200kBase from 'js-tiktoken/ranks/o200k_base'
 
-import { limitProblems } from './agent-context-limits.mjs'
+import { limitProblems, skillFrontmatterProblems } from './agent-context-limits.mjs'
 import { globToRegExp, parseKnowledgeMap, parseLoadMap } from './agent-context-maps.mjs'
 import {
   buildRules,
@@ -143,6 +143,11 @@ export function run(root, { write = false, budgetTokens = BUDGET_TOKENS } = {}) 
       .map((file) => [file, readFile(root, file) ?? '']),
   )
   problems.push(...limitProblems({ rules: built, skills, startup: loaded, countTokens }))
+  problems.push(
+    ...skillFrontmatterProblems(
+      new Map([...skills].map(([file, text]) => [file, parseFrontmatter(text)])),
+    ),
+  )
   return { problems, loaded, total, lines }
 }
 

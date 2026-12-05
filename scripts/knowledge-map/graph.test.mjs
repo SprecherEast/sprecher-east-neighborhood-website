@@ -128,6 +128,26 @@ describe('assemble', () => {
     expect(reads[0]).toMatchObject({ count: 3, via: ['x', 'y'] })
   })
 
+  it('merges type-only flags as "all type-only", and a missing flag counts as not type-only', () => {
+    const typeOnlyOf = (...flags) => {
+      const { graph } = run([
+        placed('module:a', 'collection:z'),
+        {
+          nodes: [mod('a'), col('z')],
+          edges: flags.map((typeOnly) =>
+            makeEdge({ from: 'module:a', to: 'collection:z', type: 'reads', typeOnly }),
+          ),
+        },
+      ])
+      return graph.edges.find((e) => e.type === 'reads').typeOnly
+    }
+    expect(typeOnlyOf(true, true)).toBe(true)
+    expect(typeOnlyOf(true, false)).toBe(false)
+    expect(typeOnlyOf(undefined, true)).toBe(false)
+    expect(typeOnlyOf(true, undefined)).toBe(false)
+    expect(typeOnlyOf(undefined, undefined)).toBeUndefined()
+  })
+
   it('sorts and dedupes the reasons of an edge seen once', () => {
     const { graph } = run([
       placed('module:a', 'collection:z'),

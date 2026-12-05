@@ -1,6 +1,7 @@
 /**
- * The skill evals check and runner (#1715). Every skill under `.agents/skills/` carries evals in
- * the two formats the skill-creator tooling already reads, so no format is invented here:
+ * The skill evals check and command line (#1715, #1716). Every skill under `.agents/skills/`
+ * carries evals in the two formats the skill-creator tooling already reads, so no format is
+ * invented here:
  *
  * - `evals/evals.json`: realistic tasks, what good looks like (`expected_output`) and how it is
  *   checked (`expectations`), the skill-creator schema.
@@ -9,26 +10,30 @@
  *
  * Skills still without evals sit on a baseline (`scripts/skill-evals-baseline.json`) that may only
  * shrink: the check fails a skill missing from both, a baseline entry that has evals or no longer
- * exists, and (with `--against <ref>`) a baseline that grew since that ref.
+ * exists, and (with `--against <ref>`) a baseline that grew since that ref. It also fails a skill
+ * with no model chosen for its runs (`scripts/skill-evals-models.json`) and a malformed line in the
+ * run log. The model-graded runs are in `skill-evals-run.mjs` and
+ * `skill-evals-commands.mjs`.
  *
- *   node scripts/skill-evals.mjs                    check
+ *   node scripts/skill-evals.mjs                    check (every pull request, in CI)
  *   node scripts/skill-evals.mjs --against origin/main
- *   node scripts/skill-evals.mjs run <skill>        run a skill's trigger evals with skill-creator
+ *   node scripts/skill-evals.mjs due                skills changed since their last recorded run
+ *   node scripts/skill-evals.mjs run <skill> [--why change|weekly]
+ *   node scripts/skill-evals.mjs record <skill> <benchmark.json> [--why change|weekly]
  */
 import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
-import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { parseFrontmatter } from './frontmatter.mjs'
+import { dueCommand, recordCommand, runCommand } from './skill-evals-commands.mjs'
+import { isText, modelProblems, runLogProblems } from './skill-evals-records.mjs'
+import { MODELS_FILE, RUNS_FILE, SKILLS_DIR, TRIGGERS_FILE } from './skill-evals-run.mjs'
 
-export const SKILLS_DIR = '.agents/skills'
 export const BASELINE_FILE = 'scripts/skill-evals-baseline.json'
 export const EVALS_FILE = 'evals/evals.json'
-export const TRIGGERS_FILE = 'evals/trigger-evals.json'
-
-const isText = (value) => typeof value === 'string' && value.trim() !== ''
+export { MODELS_FILE, SKILLS_DIR, TRIGGERS_FILE }
 
 /** The names of the skills: each folder under `.agents/skills/` that holds a `SKILL.md`. */
 export function skillNames(root) {
@@ -75,6 +80,10 @@ function evalsProblems(name, evals) {
   const ids = new Set()
   for (const [index, item] of evals.evals.entries()) {
     const at = `${label}: eval ${index + 1}`
+    if (item === null || typeof item !== 'object' || Array.isArray(item)) {
+      problems.push(`${at}: must be an object with id, prompt, expected_output and expectations`)
+      continue
+    }
     if (!Number.isInteger(item.id) || ids.has(item.id))
       problems.push(`${at}: id must be a unique integer`)
     ids.add(item.id)
@@ -117,7 +126,8 @@ function triggerProblems(name, triggers) {
 export function evalProblems(root) {
   const problems = []
   const names = skillNames(root)
-  const baseline = readBaseline(root)
+  const baseline = readBaseline(root, problems)
+  problems.push(...modelProblems(root, names))
   for (const name of baseline) {
     if (!names.includes(name))
       problems.push(`${BASELINE_FILE} lists ${name}, which is not a skill: remove it`)
@@ -165,50 +175,32 @@ export function evalProblems(root) {
   return problems
 }
 
-function readBaseline(root) {
+/** The skill names a baseline file's text holds; anything else is a problem. */
+function parseBaseline(raw, label, problems) {
+  let value
+  try {
+    value = JSON.parse(raw)
+  } catch (error) {
+    problems.push(`${label} is not valid JSON: ${error.message}`)
+    return []
+  }
+  const skills = value !== null && typeof value === 'object' ? value.skills : undefined
+  if (Array.isArray(value) || !Array.isArray(skills) || !skills.every(isText)) {
+    problems.push(`${label} must hold an object whose skills is a list of skill names`)
+    return []
+  }
+  return skills
+}
+
+function readBaseline(root, problems = []) {
   const file = path.join(root, BASELINE_FILE)
   if (!fs.existsSync(file)) return []
-  return JSON.parse(fs.readFileSync(file, 'utf8')).skills ?? []
+  return parseBaseline(fs.readFileSync(file, 'utf8'), BASELINE_FILE, problems)
 }
 
 /** The names in `current` that are not in `earlier`: the baseline may only shrink. */
 export const baselineGrowth = (current, earlier) =>
   current.filter((name) => !earlier.includes(name))
-
-/** Where the skill-creator tooling is installed, or undefined. */
-export function findSkillCreator(env = process.env, home = os.homedir()) {
-  const candidates = [env.SKILL_CREATOR_DIR]
-  for (const base of [
-    path.join(home, '.claude/plugins/marketplaces'),
-    path.join(home, '.claude/skills/synced'),
-  ]) {
-    if (!fs.existsSync(base)) continue
-    for (const entry of fs.readdirSync(base)) {
-      candidates.push(
-        path.join(base, entry, 'skill-creator'),
-        path.join(base, entry, 'plugins/skill-creator/skills/skill-creator'),
-      )
-    }
-  }
-  return candidates.find((dir) => dir && fs.existsSync(path.join(dir, 'scripts/run_eval.py')))
-}
-
-/** The skill-creator command that runs one skill's trigger evals. */
-export function skillCreatorRunCommand({ creatorDir, root, skill }) {
-  const skillPath = path.join(root, SKILLS_DIR, skill)
-  return {
-    cwd: creatorDir,
-    args: [
-      '-m',
-      'scripts.run_eval',
-      '--eval-set',
-      path.join(skillPath, TRIGGERS_FILE),
-      '--skill-path',
-      skillPath,
-      '--verbose',
-    ],
-  }
-}
 
 /**
  * The baseline at `ref`: `{ error }` when the ref cannot be resolved (never skipped quietly),
@@ -222,54 +214,23 @@ function earlierBaseline(root, ref) {
     git('rev-parse', '--verify', '--quiet', `${ref}^{commit}`).status !== 0
   ) {
     return {
-      error: `--against needs a git ref that resolves, but ${ref ? `"${ref}"` : 'none was given'} does not`,
+      error:
+        !ref || ref.startsWith('--')
+          ? '--against needs a git ref after it'
+          : `--against needs a git ref that resolves, but "${ref}" does not`,
     }
   }
   const shown = git('show', `${ref}:${BASELINE_FILE}`)
-  return shown.status === 0
-    ? { skills: JSON.parse(shown.stdout).skills ?? [] }
-    : { skills: undefined }
-}
-
-/** The exit code of a skill-creator trigger run: it exits 0 even when cases failed, so read the summary. */
-export function runExitCode({ status, stdout }) {
-  if (status !== 0) return 1
-  try {
-    return JSON.parse(stdout).summary.failed === 0 ? 0 : 1
-  } catch {
-    return 1
-  }
+  if (shown.status !== 0) return { skills: undefined }
+  const problems = []
+  const skills = parseBaseline(shown.stdout, `${BASELINE_FILE} at ${ref}`, problems)
+  return problems.length ? { error: problems[0] } : { skills }
 }
 
 export function main(argv, root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')) {
   const out = (line) => process.stdout.write(`${line}\n`)
-  if (argv[2] === 'run') {
-    const skill = argv[3]
-    if (!skill || !skillNames(root).includes(skill)) {
-      out('Usage: node scripts/skill-evals.mjs run <skill>')
-      return 2
-    }
-    if (!fs.existsSync(path.join(root, SKILLS_DIR, skill, TRIGGERS_FILE))) {
-      out(`${skill} has no ${TRIGGERS_FILE} yet: add evals first`)
-      return 1
-    }
-    const creatorDir = findSkillCreator()
-    if (!creatorDir) {
-      out('The skill-creator tooling was not found: set SKILL_CREATOR_DIR to its folder')
-      return 2
-    }
-    const { cwd, args } = skillCreatorRunCommand({ creatorDir, root, skill })
-    out(
-      `Task evals (with and without the skill): ${path.join(SKILLS_DIR, skill, EVALS_FILE)}, run as the skill-creator SKILL.md describes`,
-    )
-    const run = spawnSync('python3', args, {
-      cwd,
-      encoding: 'utf8',
-      stdio: ['inherit', 'pipe', 'inherit'],
-    })
-    out(run.stdout ?? '')
-    return runExitCode({ status: run.status, stdout: run.stdout ?? '' })
-  }
+  const command = { run: runCommand, record: recordCommand, due: dueCommand }[argv[2]]
+  if (command) return command(argv, root, out)
   const problems = evalProblems(root)
   const againstAt = argv.indexOf('--against')
   if (againstAt !== -1) {
@@ -280,6 +241,9 @@ export function main(argv, root = path.join(path.dirname(fileURLToPath(import.me
         `${BASELINE_FILE} gained ${name}: the baseline may only shrink, so add evals instead`,
       )
     }
+  }
+  if (fs.existsSync(path.join(root, RUNS_FILE))) {
+    problems.push(...runLogProblems(fs.readFileSync(path.join(root, RUNS_FILE), 'utf8')))
   }
   if (problems.length === 0) {
     out(

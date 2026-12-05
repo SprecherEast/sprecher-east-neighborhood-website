@@ -24,6 +24,7 @@
     "knip": "knip",
     "duplication": "jscpd",
     "agent-context": "node scripts/agent-context.mjs",
+    "agent-usage": "node scripts/agent-usage.mjs",
     "skill-evals": "node scripts/skill-evals.mjs",
     "filing-checklist": "node .github/scripts/filing-checklist.mjs --write",
     "audit:prod": "node scripts/audit-prod.mjs",

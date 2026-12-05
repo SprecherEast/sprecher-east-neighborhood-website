@@ -40,11 +40,13 @@ jobs:
 
   # What agents load at session start stays under its token budget, and the load maps are sound
   # (#144, #737). The generated rules are build output, not committed (#1593): the check builds what
-  # it counts. Installs dependencies for the offline token counter.
+  # it counts. Installs dependencies for the offline token counter. It also runs the tests of the
+  # hooks and the agent setup on every pull request (#1719): the unit tests in CI skip a change
+  # that touches only `.claude/` or `.agents/`, which is where the hooks and agents live.
   agent-context:
     name: Agent context
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
 
     steps:
       - name: Checkout code
@@ -62,7 +64,12 @@ jobs:
       - name: Check the load maps and the session-start budget
         run: node scripts/agent-context.mjs
 
-  # Every skill carries evals; the list of skills without them may only shrink (#1715). Installs
+      - name: Test the hooks and the agent setup
+        run: npx vitest run .claude/hooks scripts/agent-setup.test.mjs scripts/agent-usage.test.mjs scripts/state-dir.test.mjs scripts/agent-context scripts/chief-of-staff-agent.test.mjs scripts/skill-evals scripts/planning-docs.test.mjs
+
+  # Every skill carries evals, a model chosen for its runs and a well-formed run log; the list of
+  # skills without evals may only shrink (#1715, #1716). Structural only: the model-graded runs
+  # cost tokens and happen when a skill changes and in the weekly review, never here. Installs
   # packages for the front-matter reader; it compares the baseline with the one on main.
   skill-evals:
     name: Skill evals
@@ -79,6 +86,7 @@ jobs:
         uses: actions/setup-node@v7
         with:
           node-version: 20
+          cache: npm
 
       - name: Install dependencies
         run: npm ci --ignore-scripts

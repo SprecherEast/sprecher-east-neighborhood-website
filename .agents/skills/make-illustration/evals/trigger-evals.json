@@ -1,0 +1,50 @@
+[
+  {
+    "query": "make an illustration for the post about the park cleanup",
+    "should_trigger": true
+  },
+  {
+    "query": "the event card for the farmers market needs a picture",
+    "should_trigger": true
+  },
+  {
+    "query": "redraw the crosswalk illustration, the cars are bigger than the houses",
+    "should_trigger": true
+  },
+  {
+    "query": "regenerate the image for the snow emergency post with the new hours in the panel",
+    "should_trigger": true
+  },
+  {
+    "query": "can you draw something for the library story time event",
+    "should_trigger": true
+  },
+  {
+    "query": "we need a header graphic for the new recycling explainer post",
+    "should_trigger": true
+  },
+  {
+    "query": "the hero photo on the home page is crooked, straighten it",
+    "should_trigger": false
+  },
+  {
+    "query": "add alt text to the images in the parks gallery",
+    "should_trigger": false
+  },
+  {
+    "query": "the event cards look misaligned on mobile, review the design",
+    "should_trigger": false
+  },
+  {
+    "query": "make a chart of how many events we had each month",
+    "should_trigger": false
+  },
+  {
+    "query": "upload the photos from my Downloads folder to the media library",
+    "should_trigger": false
+  },
+  {
+    "query": "write the text for the snow emergency post",
+    "should_trigger": false
+  }
+]

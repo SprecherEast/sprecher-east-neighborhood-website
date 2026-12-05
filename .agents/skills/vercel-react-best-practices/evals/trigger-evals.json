@@ -1,0 +1,50 @@
+[
+  {
+    "query": "the events page has a waterfall of awaits, make it faster",
+    "should_trigger": true
+  },
+  {
+    "query": "our client bundle is huge after adding lucide icons, how do we shrink it",
+    "should_trigger": true
+  },
+  {
+    "query": "this component re-renders on every keystroke, how do I fix it",
+    "should_trigger": true
+  },
+  {
+    "query": "review this Next.js server component for performance",
+    "should_trigger": true
+  },
+  {
+    "query": "should this data fetching move to the server or use SWR on the client?",
+    "should_trigger": true
+  },
+  {
+    "query": "the hydration flickers the theme on load, how do I avoid it",
+    "should_trigger": true
+  },
+  {
+    "query": "add a database index to the Payload events collection so the admin list loads faster",
+    "should_trigger": false
+  },
+  {
+    "query": "add a new collection to Payload for volunteer shifts",
+    "should_trigger": false
+  },
+  {
+    "query": "the CI build failed with a type error, fix it",
+    "should_trigger": false
+  },
+  {
+    "query": "design review of the events page at all widths",
+    "should_trigger": false
+  },
+  {
+    "query": "write unit tests for the date helpers",
+    "should_trigger": false
+  },
+  {
+    "query": "explain what React is to a new volunteer",
+    "should_trigger": false
+  }
+]

@@ -11,21 +11,27 @@ export const GRAPH_VERSION = 2
 
 /**
  * The most direct parts any container (a group, a module, a shared area, a feature, a folder area) may
- * hold. Chosen from what the repository holds: apart from the two on the list below, the largest container
- * has 46 parts (AI agent access) and the next 44 (the libraries), so 50 leaves room to grow, yet a node that
- * passes it is a burst on a map, and the way out is a nested area, not a higher cap. The scan fails above
- * it (`NODE-BURST`).
+ * hold. Chosen from what the repository holds: apart from the one on the list below, the largest container
+ * has 44 parts (the libraries) and the next 31 (the shared Payload code), so 50 leaves room to grow, yet a
+ * node that passes it is a burst on a map, and the way out is a nested area, not a higher cap. The scan
+ * fails above it (`NODE-BURST`).
  */
 export const MAX_DIRECT_PARTS = 50
-export const CAPPED_TYPES = ['architecture-group', 'group', 'module', 'platform-area', 'feature']
+export const CAPPED_TYPES = [
+  'architecture-group',
+  'group',
+  'module',
+  'platform-area',
+  'feature',
+  'layer',
+]
 
 /**
- * The containers over the cap today, each frozen at its count: it may shrink but never grow, and any other
+ * The container over the cap today, frozen at its count: it may shrink but never grow, and any other
  * container over the cap fails. The list is to be emptied (#1733), not added to.
  */
 export const CEILINGS = {
   'platform-area:ui': 98, // the UI kit: every shared component sits directly in it; split by component family
-  'module:accounts': 54, // sign-in, sign-up, resets, roles and passkeys sit together until it gets layer nodes
 }
 
 /** A node id from its type and a key that is stable across runs (a path, a slug, a name). */
@@ -60,9 +66,13 @@ export function makeNode(given) {
   }
 }
 
-/** A relationship. `written: true` marks one a person wrote in a note, whose target may be wrong. */
-export function makeEdge({ from, to, type, count = 1, via = [], written = false }) {
+/**
+ * A relationship. `written: true` marks one a person wrote in a note, whose target may be wrong.
+ * `typeOnly` (an import line: every import it stands for is a type) is left out when not given.
+ */
+export function makeEdge({ from, to, type, count = 1, via = [], written = false, typeOnly }) {
   const edge = { from, to, type, count, via }
+  if (typeOnly !== undefined) edge.typeOnly = typeOnly
   return written ? { ...edge, written } : edge
 }
 
@@ -125,6 +135,9 @@ function checkedEdges(parts, nodes, vocab, errors, gaps) {
     const seen = merged.get(key)
     if (seen) {
       seen.count += edge.count
+      // a line is type-only only when every line merged into it says so: a missing flag is "not type-only"
+      if (edge.typeOnly !== undefined || seen.typeOnly !== undefined)
+        seen.typeOnly = seen.typeOnly === true && edge.typeOnly === true
       seen.via = [...new Set([...seen.via, ...edge.via])].sort()
     } else {
       merged.set(key, {
@@ -137,6 +150,7 @@ function checkedEdges(parts, nodes, vocab, errors, gaps) {
           toType: nodes.get(edge.to).type,
         }),
         count: edge.count,
+        ...(edge.typeOnly === undefined ? {} : { typeOnly: edge.typeOnly }),
         via: [...new Set(edge.via)].sort(),
       })
     }

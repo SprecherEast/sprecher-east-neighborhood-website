@@ -22,19 +22,20 @@ Each kind has the cheapest home that still reaches the work that needs it.
 ## The limits
 
 A limit is either **published** by a source, **recommended** by a source, or **ours** with its
-reason. Nothing else is a limit. Only the character cap for rules that load on demand is a hard
-cut-off in its source; the line and token figures are guidance there, and a check here holds the
+reason. Nothing else is a limit. Only the character cap for rules that load on demand and the
+skill front matter rules are hard cut-offs in their sources; the line and token figures are guidance there, and a check here holds the
 files to them.
 
-| Limit                                        | Number                  | Kind and source                                                                                                                 |
-| -------------------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| A file loaded at the start of every session  | 200 lines               | Recommended: [memory documentation](https://code.claude.com/docs/en/memory). Imports do not reduce the cost, so the sum counts. |
-| A rule that loads on demand, per file        | 40,000 characters       | Published: the same page, for the smaller context window; read the current figure there. A longer file is cut off.              |
-| A skill's main file                          | 500 lines, 5,000 tokens | Recommended: [Agent Skills specification](https://agentskills.io/specification). Detail goes in reference files one level deep. |
-| Size of an entry file for tools in general   | none                    | Published: [agents.md](https://agents.md) sets none; the nearest file wins, so nest one per area.                               |
-| Everything loaded at session start, together | `BUDGET_TOKENS`         | Ours, in `scripts/agent-context.mjs`: it keeps what every task pays for small and leaves room for one index line per note.      |
-| A knowledge note                             | its schema              | Ours, in `docs/knowledge/note-schema.json`: a note is read whole, next to its code.                                             |
-| A generated reference page                   | its generator           | Ours, in `scripts/content-types/render.mjs`: a page is read by people and stays short.                                          |
+| Limit                                        | Number                                                                                                                                                                        | Kind and source                                                                                                                 |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| A file loaded at the start of every session  | 200 lines                                                                                                                                                                     | Recommended: [memory documentation](https://code.claude.com/docs/en/memory). Imports do not reduce the cost, so the sum counts. |
+| A rule that loads on demand, per file        | 40,000 characters                                                                                                                                                             | Published: the same page, for the smaller context window; read the current figure there. A longer file is cut off.              |
+| A skill's main file                          | 500 lines, 5,000 tokens                                                                                                                                                       | Recommended: [Agent Skills specification](https://agentskills.io/specification). Detail goes in reference files one level deep. |
+| A skill's front matter                       | `name` 1 to 64 characters of lower-case letters, digits and single hyphens, matching its folder; `description` 1 to 1,024 characters; `compatibility`, when present, 1 to 500 | Published: [Agent Skills specification](https://agentskills.io/specification).                                                  |
+| Size of an entry file for tools in general   | none                                                                                                                                                                          | Published: [agents.md](https://agents.md) sets none; the nearest file wins, so nest one per area.                               |
+| Everything loaded at session start, together | `BUDGET_TOKENS`                                                                                                                                                               | Ours, in `scripts/agent-context.mjs`: it keeps what every task pays for small and leaves room for one index line per note.      |
+| A knowledge note                             | its schema                                                                                                                                                                    | Ours, in `docs/knowledge/note-schema.json`: a note is read whole, next to its code.                                             |
+| A generated reference page                   | its generator                                                                                                                                                                 | Ours, in `scripts/content-types/render.mjs`: a page is read by people and stays short.                                          |
 
 The strictest figure applies everywhere: the 200-line figure comes from one tool's documentation,
 but every tool's entry file is held to it, so what one tool loads is never larger than the
@@ -60,32 +61,8 @@ table does not state.
 
 ## Skills
 
-A skill follows the published standard, and this file records only what we add to it. Read the
-sources before writing or changing one; they decide the format, the frontmatter, the description,
-the size and how detail is split into reference files:
-[Agent Skills overview](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview),
-[authoring best practices](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices)
-and the open [Agent Skills specification](https://agentskills.io/specification), which the other
-tools read too.
-
-Our additions:
-
-- **Positive guidance, with the reason.** Say what to do and why. A reason lets the agent decide
-  well in the case the step did not foresee; a bare command does not.
-- **A prohibition only for a real hazard** (data loss, a leaked secret, an irreversible or shared
-  change), and always with the alternative to do instead.
-- **Every skill has evals** in `evals/` next to its `SKILL.md`, in the formats the skill-creator
-  tooling reads, so no format is ours:
-  - `evals/evals.json`: a few realistic tasks as a user would phrase them, each with
-    `expected_output` (what good looks like) and `expectations` (checkable statements that say how
-    it is checked).
-  - `evals/trigger-evals.json`: prompts with `should_trigger`, including near-misses that share
-    words with the skill but need something else, so a skill that fires too eagerly fails.
-- **Run them when the skill changes:** `npm run skill-evals -- run <skill>` runs the trigger set
-  with the skill-creator tooling and points to the task evals for its with-and-without comparison.
-- **A check holds the line:** `npm run skill-evals` fails a skill with no evals or malformed ones.
-  Skills still without evals are listed in `scripts/skill-evals-baseline.json`, which may only
-  shrink: CI also fails a baseline that grew against `main`.
+A skill follows the published standard, with our additions, its evals and when they run in
+[how we write skills](writing-skills.md), which loads when the work touches a skill.
 
 ## How to add or split a part
 

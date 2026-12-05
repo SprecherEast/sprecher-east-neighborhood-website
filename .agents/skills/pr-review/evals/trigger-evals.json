@@ -1,0 +1,50 @@
+[
+  {
+    "query": "review PR 1712 before it merges",
+    "should_trigger": true
+  },
+  {
+    "query": "can you do the independent review on the newsletter PR, I'm the author of a different one",
+    "should_trigger": true
+  },
+  {
+    "query": "does the review from yesterday still count after the PR below it merged?",
+    "should_trigger": true
+  },
+  {
+    "query": "check this pull request for security issues and the guard rails",
+    "should_trigger": true
+  },
+  {
+    "query": "Copilot is out of credit, start a fresh reviewer for PR 1705",
+    "should_trigger": true
+  },
+  {
+    "query": "is this PR's Knowledge section ok? read it and the diff and tell me",
+    "should_trigger": true
+  },
+  {
+    "query": "review my own change before I open the PR",
+    "should_trigger": false
+  },
+  {
+    "query": "the merge is in, check the deploy and the site",
+    "should_trigger": false
+  },
+  {
+    "query": "open a pull request for my branch",
+    "should_trigger": false
+  },
+  {
+    "query": "do an outside look at the last ten merged PRs",
+    "should_trigger": false
+  },
+  {
+    "query": "code review this python snippet I pasted, it's not from the repo",
+    "should_trigger": false
+  },
+  {
+    "query": "design review the new header at all widths",
+    "should_trigger": false
+  }
+]

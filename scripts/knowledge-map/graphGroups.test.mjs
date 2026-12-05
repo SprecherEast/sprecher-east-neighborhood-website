@@ -58,7 +58,7 @@ describe('assemble: the cap on direct parts', () => {
   }
   const burst = (parts) => run(parts).errors.filter((e) => e.rule === 'NODE-BURST')
 
-  it.each(['architecture-group', 'group', 'module', 'platform-area', 'feature'])(
+  it.each(['architecture-group', 'group', 'module', 'platform-area', 'feature', 'layer'])(
     'fails a %s holding more than the cap, and not one holding exactly the cap',
     (type) => {
       const id = `${type}:x`

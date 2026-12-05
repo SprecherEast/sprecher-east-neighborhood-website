@@ -1,0 +1,39 @@
+{
+  "skill_name": "project-tracking",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "what's next?",
+      "expected_output": "The active milestones are read from GitHub in due order, their open issues listed, epics, needs-owner items, blocked issues and anything an open PR already closes are left out, and the rest is ordered by priority label and then by the epic's sub-issue order.",
+      "files": [],
+      "expectations": [
+        "It reads milestones and issues from GitHub with gh api, not from memory",
+        "It leaves out epics, needs owner items, issues with an open blocker and issues an open PR already closes",
+        "It orders by priority label, then by the epic's sub-issue order"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "file an issue: the parks map doesn't load on Safari",
+      "expected_output": "A paged search for duplicates runs first, the level is chosen with the decision tree, and the issue is created over REST with the form sections (Problem, Proposed fix, Existing work compared, Acceptance criteria, Files likely touched, Must not touch, Area, Priority), one type label, at least one area, one priority and a milestone.",
+      "files": [],
+      "expectations": [
+        "It searches every page of issues for duplicates before filing",
+        "The body has every form section including Existing work compared",
+        "It sets exactly one type, at least one area and one priority label, and a milestone",
+        "It passes the body as a file so the hook can read it"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "what got done this week? keep it short",
+      "expected_output": "The closed-issues query in the skill runs over the last seven days, keeps completed issues closed in the window, and the report lists what shipped by milestone, what is in progress, what is Ready next, what waits on the owner and milestone progress, readable in a minute.",
+      "files": [],
+      "expectations": [
+        "It filters by closed_at in the window and drops pull requests and not-completed closes",
+        "It reports shipped, in progress, Ready next, waiting on the owner and milestone progress",
+        "It stays short"
+      ]
+    }
+  ]
+}

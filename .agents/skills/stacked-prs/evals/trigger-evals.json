@@ -1,0 +1,50 @@
+[
+  {
+    "query": "this PR needs the schema change from PR 1701 which isn't merged yet, how do I open it",
+    "should_trigger": true
+  },
+  {
+    "query": "add a third PR on top of my existing stack for the events feature",
+    "should_trigger": true
+  },
+  {
+    "query": "I changed the bottom PR of the stack, update the ones above",
+    "should_trigger": true
+  },
+  {
+    "query": "put these three dependent PRs in a native stack so GitHub enforces the order",
+    "should_trigger": true
+  },
+  {
+    "query": "merge my stacked PRs, all layers are approved",
+    "should_trigger": true
+  },
+  {
+    "query": "two independent fixes, footer and header, should they be stacked?",
+    "should_trigger": true
+  },
+  {
+    "query": "open a PR for the footer fix, it doesn't depend on anything",
+    "should_trigger": false
+  },
+  {
+    "query": "review the top PR of the stack",
+    "should_trigger": false
+  },
+  {
+    "query": "what's the difference between git rebase and merge in general",
+    "should_trigger": false
+  },
+  {
+    "query": "the merge is done, check the deploy",
+    "should_trigger": false
+  },
+  {
+    "query": "split this big issue into sub-issues on the board",
+    "should_trigger": false
+  },
+  {
+    "query": "my PR has a merge conflict with main, resolve it",
+    "should_trigger": false
+  }
+]
