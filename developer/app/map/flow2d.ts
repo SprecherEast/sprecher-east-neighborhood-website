@@ -21,7 +21,7 @@ import {
   treeAlpha,
   treeWidth,
   TRACE,
-  CALM_ABOVE,
+  isCalm,
 } from './lineSpec'
 import { nodeColour, type Look } from './paint2d'
 import { mixColours, withAlpha } from './palette'
@@ -36,8 +36,6 @@ export type LineInput = {
   animate: boolean
   dim: (id: string) => number
   ap: (id: string) => number
-  /** How many nodes are drawn: a crowded map is calmer */
-  nodeCount: number
 }
 
 /** The colour of a relationship line: its layer's; a line of the drill-down takes the colour of what it opens. */
@@ -76,7 +74,7 @@ export function drawLine(
 
   let alpha = link.tree ? treeAlpha(a.level) : lineAlpha(type)
   if (hot) alpha = hotAlpha(alpha)
-  const calm = !link.tree && !focus && (input.nodeCount > CALM_ABOVE || input.look.radial === true)
+  const calm = isCalm({ tree: link.tree, fromLevel: a.level, focus })
   const drawn = traced
     ? Math.min(...aps) <= 0.01
       ? 0

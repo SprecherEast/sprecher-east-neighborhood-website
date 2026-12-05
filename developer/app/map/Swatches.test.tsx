@@ -53,7 +53,6 @@ function mapWidth(layer: string, tree = layer === 'structure') {
       animate: false,
       dim: () => 1,
       ap: () => 1,
-      nodeCount: 10,
     },
     0,
   )

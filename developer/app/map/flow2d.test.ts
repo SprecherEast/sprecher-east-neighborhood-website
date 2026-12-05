@@ -22,15 +22,20 @@ const link = (layer: string, over: Partial<ViewLink> = {}): ViewLink => ({
   count: 1,
   ...over,
 })
+// a part is in focus that touches none of the lines drawn: they are lit as in the middle of a visit
+const lit = {
+  nodes: new Set<string>(),
+  links: new Set<string>(),
+  traced: false,
+} as unknown as Look['focus']
 const input = (over: Partial<LineInput> & { focus?: Look['focus'] } = {}): LineInput => {
-  const { focus = null, ...rest } = over
+  const { focus = lit, ...rest } = over
   return {
     look: { palette: pal, areas: ['#112233'], focus, selected: null },
     styles,
     animate: true,
     dim: () => 1,
     ap: () => 1,
-    nodeCount: 10,
     ...rest,
   }
 }
@@ -142,14 +147,39 @@ describe('drawLine, to the agreed spec', () => {
     expect(one.ops.filter((o) => o.name === 'closePath')).toHaveLength(1)
   })
 
-  it('is calmer (x 0.4) in a crowd or the mind map with nothing in focus, but never a line of the drill-down', () => {
+  it('is calm (x 0.4) at the opening, with nothing in focus, whatever the part count, but not a line from the centre', () => {
     const calm = recorder()
-    drawLine(calm, link('code'), 1, input({ nodeCount: 121 }), 0)
+    drawLine(calm, link('code'), 1, input({ focus: null }), 0)
     expect(stroke(calm)[0].strokeStyle).toBe('rgba(51, 102, 153, 0.168)')
-    const tree = recorder()
-    const t = link('structure', { tree: true, source: node('r', 0, 'root') })
-    drawLine(tree, t, 1, input({ nodeCount: 500 }), 0)
-    expect(stroke(tree)[0].strokeStyle).toBe('rgba(17, 34, 51, 0.5)')
+    const area = recorder()
+    const a = link('structure', { tree: true, source: node('m', 0, 'module') })
+    drawLine(area, a, 1, input({ focus: null }), 0)
+    expect(stroke(area)[0].strokeStyle).toBe('rgba(17, 34, 51, 0.128)')
+    const centre = recorder()
+    drawLine(
+      centre,
+      link('structure', { tree: true, source: node('r', 0, 'root') }),
+      1,
+      input({ focus: null }),
+      0,
+    )
+    expect(stroke(centre)[0].strokeStyle).toBe('rgba(17, 34, 51, 0.5)')
+  })
+
+  it('lights a part’s own lines at full strength once it is in focus, as before', () => {
+    const l = link('code')
+    const lit = recorder()
+    drawLine(lit, l, 1, input({ focus: hot(l), animate: false }), 0)
+    expect(stroke(lit)[0].strokeStyle).toBe('rgba(51, 102, 153, 0.882)')
+    const other = recorder()
+    drawLine(
+      other,
+      link('code', { key: 'a|b|other' }),
+      1,
+      input({ focus: hot(l), animate: false }),
+      0,
+    )
+    expect(stroke(other)[0].strokeStyle).not.toBe('rgba(51, 102, 153, 0.168)')
   })
 
   it('draws a line of the drill-down in the colour of what it opens, bent 0.05, by level', () => {
