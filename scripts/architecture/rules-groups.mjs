@@ -1,6 +1,7 @@
 // Dependency rules between groups (record 2.1).
 
 import { rule } from './rule.mjs'
+import { GENERATED_TYPES_ALIAS } from './vocabulary.mjs'
 
 export const GROUPS_RULES = [
   rule(
@@ -53,6 +54,7 @@ export const GROUPS_RULES = [
     'anything but itself and zod',
     'import',
     {
+      partly: true,
       replacement:
         'Our own ImageRef and RichTextValue, our own slug helper; Payload-shaped helpers move to the Payload adapter kit, cn to the design system',
       items: [1, 2, 3, 4],
@@ -74,22 +76,17 @@ export const GROUPS_RULES = [
   rule(
     'G8',
     'Among platform services, only the Payload adapter kit, the rich-text adapter and the email adapter import Payload packages',
-    'new',
+    'enforced',
     'other platform services',
     'Payload packages',
     'import',
-    {
-      replacement:
-        'Keep Payload inside the three adapters; already true, so turned on as an error at once',
-      items: [],
-    },
   ),
   rule(
     'G9',
     'Generated Payload types appear only in data/, cms/, the Payload adapter kit, the rich-text adapter, payload.config.ts and the seed; type-only imports count',
     'new',
     'everything else',
-    '@/payload-types',
+    GENERATED_TYPES_ALIAS,
     'import',
     {
       replacement: 'Our own domain types and mappers in data/; the shell reads through the areas',

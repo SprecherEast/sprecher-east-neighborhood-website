@@ -232,7 +232,7 @@ the rules above map to them as follows.
 | 2 Entry files only          | G2 (E), G4 (E), L12 (N)                                                                          |
 | 3 No module imports another | G1 (E), G3 (E), D3 (N)                                                                           |
 | 4 Server-only stays out     | L7 (E), L8 (N)                                                                                   |
-| 6 Payload at the edges      | G5 (E, with 2 allowed routes: preview and seed), G6 (N), G7 (N), G8 (N), G9 (N), G10 (N), L2 (N) |
+| 6 Payload at the edges      | G5 (E, with 2 allowed routes: preview and seed), G6 (P), G7 (N), G8 (E), G9 (N), G10 (N), L2 (N) |
 | 8 DTOs out                  | L2 (N), D1 (E in effect: the scanner knows each owner, lint does not check it), D2 (N)           |
 
 Rules 5, 7 and 9 have no id yet. When each N rule becomes a lint error, and how existing breaks are
@@ -242,7 +242,13 @@ what breaks them today is section 3.
 How they are checked: [`eslint.boundaries.config.mjs`](../../eslint.boundaries.config.mjs)
 checks the imports in rules 1–3 and 6 and the `cms/` part of rule 4, as errors (#137). It also
 fails on a file under `src/` that belongs to no known part (`app/`, a module, `platform/`, the seed
-or a root file), so a new top-level folder can't appear unnoticed. For the rest of rule 4,
+or a root file), so a new top-level folder can't appear unnoticed. Four parts of the model's new
+rules had no breaks and are errors too: among platform services only `payload/`, `richtext/` and
+`email/` import Payload packages (G8); `domain/` imports no framework or Payload package even as a
+type, and no generated types (L1, G9 in `domain/`); and the kernel (`platform/lib/`) imports no
+area, no app shell, no other platform folder and no root file under `src/` (G6, with `content.ts` as the one exception until
+phase two; tests may import what they check). "Payload" is one list in the model
+(`PAYLOAD_SOURCES`), and the lint reads it. For the rest of rule 4,
 `server-only` fails the build when browser code imports server code, and CI's `payload migrate`
 fails when the CMS config reaches it. Review covers rules 5, 7 and 8; rule 9 comes with lint and
 the theme test (#146). Vitest aliases

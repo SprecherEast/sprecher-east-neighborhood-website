@@ -1,7 +1,8 @@
 // `classify(path)`: table 1.6 of decision record 0026 as one row per line, each path in one group.
 
-import { AREAS, LAYERS } from './vocabulary.mjs'
+import { AREAS, GENERATED_TYPES_FILE, LAYERS, PLATFORM_SERVICES } from './vocabulary.mjs'
 
+const serviceFolders = PLATFORM_SERVICES.map((s) => s.folder).join('|')
 const areaFolders = AREAS.map((area) => area.folder).join('|')
 
 // One row per classification row of record 1.6 (the `src/app` row is narrowed to files directly in
@@ -47,12 +48,16 @@ const ROWS = [
   {
     key: 'platform-services',
     group: 'services',
-    test: /^src\/platform\/(payload|richtext|email|turnstile|seo|analytics|service)\//,
+    test: new RegExp(`^src/platform/(${serviceFolders})/`),
     area: platformArea,
   },
   { key: 'platform-index', group: 'services', test: /^src\/platform\/[^/]+$/ },
   { key: 'payload-routes', group: 'services', test: /^src\/app\/\(payload\)\// },
-  { key: 'generated', group: 'services', test: /^src\/(migrations\/|payload-types\.ts$)/ },
+  {
+    key: 'generated',
+    group: 'services',
+    test: new RegExp(`^src/migrations/|^${GENERATED_TYPES_FILE.replace(/\./g, '\\.')}$`),
+  },
 
   {
     key: 'architecture-guidelines',

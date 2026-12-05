@@ -3,6 +3,7 @@
 // theme or dark mode can't change it. Use a token class instead: `text-on-image` and `bg-scrim`
 // on photos, `text-primary-foreground` on brand bands, `bg-inverse` for dark chrome
 // (src/platform/theme/tokens.ts lists them all).
+import { GENERATED_TYPES_FILE } from './scripts/architecture/model.mjs'
 
 const PALETTE =
   '\\b(bg|text|border(?:-[trblxyse])?|from|via|to|ring(?:-offset)?|fill|stroke|outline|decoration|divide|shadow|inset-shadow|drop-shadow|placeholder|caret|accent)-(white|black|slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)(-\\d+)?\\b'
@@ -19,7 +20,7 @@ export const themeTokensConfig = {
     'src/**/*.test.{ts,tsx}',
     '.storybook/**/*.test.{ts,tsx}',
     'developer/**/*.test.{ts,tsx}',
-    'src/payload-types.ts',
+    GENERATED_TYPES_FILE,
     'src/migrations/**',
     'src/app/(payload)/**',
   ],
