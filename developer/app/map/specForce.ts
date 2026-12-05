@@ -83,12 +83,14 @@ export class AlphaClock {
  * The layout's one force: every pair of parts pushes apart and keeps off each other, the lines pull, and the
  * centre, the domains' anchors (organic) or every part's ring place (mind map) pull; then each part keeps
  * `VELOCITY_KEEP` of its speed, capped (the graph library applies the move). Written out as one tick of the agreed
- * spec; `links` gives the lines the graph library holds.
+ * spec; `links` gives the lines the graph library holds. `random` gives the nudge for two parts on one spot
+ * (`repel`): the page's own dice by default, a seeded one for a layout that must settle the same every time.
  */
 export function specForce(
   layout: Layout,
   links: () => readonly ViewLink[],
   clock = new AlphaClock(),
+  random: () => number = Math.random,
 ) {
   let nodes: Moving[] = []
   let targets = new Map<string, { x: number; y: number }>()
@@ -98,7 +100,7 @@ export function specForce(
     if (nodes.length === 0) return
     const a = clock.read(alpha)
     if (a < ALPHA_MIN) return
-    repel(nodes, a * (layout === 'mind' ? RADIAL_REPULSION : 1))
+    repel(nodes, a * (layout === 'mind' ? RADIAL_REPULSION : 1), random)
     for (const l of links()) pull(l, layout, a)
     for (const n of nodes) {
       const [x, y] = [n.x ?? 0, n.y ?? 0]
@@ -139,8 +141,11 @@ export function specForce(
   return force
 }
 
-/** Every pair closer than `REACH` pushes apart (charge over distance squared) and keeps off the other's size. */
-function repel(nodes: Moving[], alpha: number) {
+/**
+ * Every pair closer than `REACH` pushes apart (charge over distance squared) and keeps off the other's size; two on
+ * one spot are nudged apart by `random`.
+ */
+function repel(nodes: Moving[], alpha: number, random: () => number) {
   for (let i = 0; i < nodes.length; i++) {
     const a = nodes[i]
     for (let j = i + 1; j < nodes.length; j++) {
@@ -150,8 +155,8 @@ function repel(nodes: Moving[], alpha: number) {
       let d2 = dx * dx + dy * dy
       if (d2 > REACH * REACH) continue
       if (d2 < 1) {
-        dx = Math.random() - 0.5
-        dy = Math.random() - 0.5
+        dx = random() - 0.5
+        dy = random() - 0.5
         d2 = 1
       }
       const k = (((chargeOf(a) + chargeOf(b)) / 2) * alpha) / d2

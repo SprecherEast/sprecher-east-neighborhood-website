@@ -154,7 +154,8 @@ export function openedContainers(): Opened & {
 
 /**
  * The real map's opening view, with its layout settled as it settles on the page. A given `seed` settles the same
- * layout every run; the page rolls its own dice, so a test of what must hold on every load tries several seeds.
+ * layout every run, the layout's own nudges included; the page rolls its own dice, so a test of what must hold on
+ * every load tries several seeds.
  */
 export function settledOpening(start = 999): View & { nodes: ViewNode[] } {
   const { nodes, links } = openingView()
@@ -176,7 +177,7 @@ export function settledOpening(start = 999): View & { nodes: ViewNode[] } {
       return (sim as unknown as { force(name: string): unknown }).force(name)
     },
   }
-  configureForces(host, 'organic')
+  configureForces(host, 'organic', undefined, dice)
   ;(sim as unknown as { alphaMin(v: number): void }).alphaMin(PHYSICS.alphaMin)
   sim.tick(OPENING_TICKS + REST_TICKS)
   return { nodes, links }

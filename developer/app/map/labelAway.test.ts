@@ -49,10 +49,11 @@ describe('standAway, the place of a name that must show when none by its node is
   })
 
   it('keeps its leader line clear of an area’s node by half the clearance', () => {
-    const area = node('C', 'cluster', 0, 28, 6)
+    // an area's node beside the short way down: without its clearance the line would graze it
+    const area = node('C', 'cluster', -10, 28, 6)
     const found = away({ owners: [a, area] })
     if (!found) throw new Error('a place is free')
-    expect(leaderDistance(found.leader, 0, 28)).toBeGreaterThan(6 + 4)
+    expect(leaderDistance(found.leader, -10, 28)).toBeGreaterThan(6 + 8 / 2)
   })
 
   it('keeps its leader line off another node’s count badge, but not its own', () => {
