@@ -1,6 +1,6 @@
 // `classify(path)`: table 1.6 of decision record 0026 as one row per line, each path in one group.
 
-import { AREAS, LAYERS, PLATFORM_SERVICES } from './vocabulary.mjs'
+import { AREAS, GENERATED_TYPES_FILE, LAYERS, PLATFORM_SERVICES } from './vocabulary.mjs'
 
 const serviceFolders = PLATFORM_SERVICES.map((s) => s.folder).join('|')
 const areaFolders = AREAS.map((area) => area.folder).join('|')
@@ -53,7 +53,11 @@ const ROWS = [
   },
   { key: 'platform-index', group: 'services', test: /^src\/platform\/[^/]+$/ },
   { key: 'payload-routes', group: 'services', test: /^src\/app\/\(payload\)\// },
-  { key: 'generated', group: 'services', test: /^src\/(migrations\/|payload-types\.ts$)/ },
+  {
+    key: 'generated',
+    group: 'services',
+    test: new RegExp(`^src/migrations/|^${GENERATED_TYPES_FILE.replace(/\./g, '\\.')}$`),
+  },
 
   {
     key: 'architecture-guidelines',

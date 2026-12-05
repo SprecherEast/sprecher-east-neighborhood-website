@@ -4,6 +4,7 @@ import boundaries from 'eslint-plugin-boundaries'
 
 import {
   ENTRY_FILE_NAMES,
+  GENERATED_TYPES_FILE,
   LAYER_FOLDER_NAMES,
   PAYLOAD_SOURCES,
   PLATFORM_SERVICES,
@@ -102,7 +103,7 @@ const LAYER_LIMITS = [
 // The Payload services are named in the model; every other service may not import Payload (G8)
 const NOT_PAYLOAD_SERVICES = PLATFORM_SERVICES.filter((s) => !s.payload).map((s) => s.folder)
 // The generated Payload types file, however it is imported (alias or relative path)
-const GENERATED_TYPES = 'src/payload-types.ts'
+const GENERATED_TYPES = GENERATED_TYPES_FILE
 // The shared kernel is platform/lib/. `content.ts` is the one file allowed to break G6 until phase
 // two (it imports the generated types and Payload's editor type); it is named here on purpose.
 // A test may import what it checks against (a test of the email layout reads the theme).
@@ -124,7 +125,7 @@ export const boundariesConfig = {
     ],
     'boundaries/files': [
       // Root files (payload.config.ts, proxy.ts) belong to no element; this makes them checked
-      { pattern: 'src/*.ts', category: 'root' },
+      { pattern: 'src/*.{ts,js}', category: 'root' },
       { pattern: STILL_QUERYING_PAYLOAD, category: 'still-querying-payload' },
     ],
   },

@@ -80,6 +80,10 @@ export const LAYER_FOLDER_NAMES = LAYERS.filter((l) => l.folder.endsWith('/')).m
   l.folder.slice(0, -1),
 )
 
+/** The generated Payload types: the file, and the alias code imports it by (rule G9). */
+export const GENERATED_TYPES_FILE = 'src/payload-types.ts'
+export const GENERATED_TYPES_ALIAS = '@/payload-types'
+
 /**
  * The platform services (record 1.2, group 'services'): folders of `src/platform/`. `payload` marks
  * the three adapters that may import Payload packages (rule G8).

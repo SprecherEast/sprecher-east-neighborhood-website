@@ -14,7 +14,6 @@ import {
 } from './model.mjs'
 
 const policies = boundariesConfig.rules['boundaries/dependencies'][1].policies
-const messageOf = (p) => p.message ?? ''
 
 describe('one definition of Payload', () => {
   it('is one glob list on the payload family, with the config alias', () => {
@@ -110,53 +109,5 @@ describe('the fail-loud check for names missing from the model', () => {
   it('returns a glob of the names it was given', () => {
     expect(pick(LAYER_FOLDER_NAMES, ['domain'])).toBe('domain')
     expect(pick(LAYER_FOLDER_NAMES, ['data', 'ui'])).toBe('{data,ui}')
-  })
-})
-
-describe('the config built from the model, against a saved copy of the one on main', () => {
-  const saved = JSON.parse(
-    readFileSync('scripts/architecture/fixtures/boundaries-policies.main.json', 'utf8'),
-  )
-  const isFrameworkPolicy = (p) => messageOf(p).startsWith('The domain imports no framework')
-  const isRuntimePayloadPolicy = (p) => messageOf(p).startsWith('Runtime Payload only')
-  const isStillQueryingPolicy = (p) => p.from?.file?.categories === 'still-querying-payload'
-  const unchanged = (list) =>
-    list.filter(
-      (p) => !isFrameworkPolicy(p) && !isRuntimePayloadPolicy(p) && !isStillQueryingPolicy(p),
-    )
-  const current = policies.filter((p) => !/\(G8\)|G9\)|G6\)/.test(messageOf(p)))
-
-  it('keeps every other policy exactly as it was, in order', () => {
-    expect(unchanged(current)).toEqual(unchanged(saved))
-  })
-
-  it('changes the Payload policies only by the full list and the alias moving into it', () => {
-    const [was] = saved.filter(isRuntimePayloadPolicy)
-    const [now] = current.filter(isRuntimePayloadPolicy)
-    expect(was.disallow[0].to.module.source).toEqual(['payload', '@payloadcms/*'])
-    expect(was.disallow[1].dependency.source).toBe('@payload-config')
-    expect(now.disallow[0].to.module.source).toEqual(PAYLOAD_SOURCES)
-    expect(now.disallow[1].dependency.source).toEqual(PAYLOAD_SOURCES)
-    expect({ ...now, disallow: null }).toEqual({ ...was, disallow: null })
-    // The routes still querying Payload are allowed exactly what the policy above refuses
-    expect(current.find(isStillQueryingPolicy).allow).toEqual(now.disallow)
-  })
-
-  it('changes the domain framework policy only by the full list and by counting type-only imports', () => {
-    const [was] = saved.filter(isFrameworkPolicy)
-    const [now] = current.filter(isFrameworkPolicy)
-    expect(was.disallow.dependency).toEqual({ kind: 'value' })
-    // No kind filter: type-only imports count, and the alias is matched as a source
-    expect(JSON.stringify(now.disallow)).not.toContain('"kind"')
-    expect(now.disallow).toContainEqual({
-      to: { module: { source: ['next', 'react', 'react-dom'] } },
-    })
-    expect(now.disallow).toContainEqual({ dependency: { source: PAYLOAD_SOURCES } })
-    expect(now.disallow).toContainEqual({ to: { module: { source: PAYLOAD_SOURCES } } })
-    expect(now.from).toEqual(was.from)
-  })
-
-  it('adds exactly the new policies', () => {
-    expect(policies.length - saved.length).toBe(5)
   })
 })

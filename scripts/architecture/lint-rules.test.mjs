@@ -78,6 +78,8 @@ describe('G6 (the part with no breaks): the kernel imports no other folder under
     "import config from '@payload-config'",
     "import type config from '@payload-config'",
     "import { p } from '@/proxy'",
+    "import { c } from '@/cssVariables'",
+    "import { a } from '@/app/(frontend)/layout'",
     "import type { Media } from '@/payload-types'",
   ]
   it.each(['src/platform/lib/example.ts', 'src/platform/lib/chart/example.ts'])(
