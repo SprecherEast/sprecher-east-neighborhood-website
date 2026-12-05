@@ -16,8 +16,8 @@ Six account pages (sign-up, log in, verify, forgot and reset password, `/account
 
 ## How the pieces link
 
-- **Verification** ([note](../verification/README.md)): sign-up uses Payload's own verify, not the contact confirmer; verification's retention task keeps an address while an account uses it (`cms/keepAccountEmails.ts`).
-- **Agents** ([note](../agents/README.md)): an agent account owns an MCP key and can never sign in with a password (`cms/noPasswordSignInForAgents.ts`); `SIGN_IN_PATH` is exported so the agents module's approval page can send an admin to log in (#1501), with `?next=` to come back: `/login` returns a visitor, after a password or passkey log in, or a signed-in one at once, only to a path on the allow list the page passes (`safeReturnPath`, `domain/returnPath.ts`), never to another address or page; Google sign-in still lands on the account page.
+- **Email verification** ([note](../verification/README.md)): sign-up uses Payload's own verify, not the contact confirmer; verification's retention task keeps an address while an account uses it (`cms/keepAccountEmails.ts`).
+- **AI agent access** ([note](../agents/README.md)): an agent account owns an MCP key and can never sign in with a password (`cms/noPasswordSignInForAgents.ts`); `SIGN_IN_PATH` is exported so the AI agent access approval page can send an admin to log in (#1501), with `?next=` to come back: `/login` returns a visitor, after a password or passkey log in, or a signed-in one at once, only to a path on the allow list the page passes (`safeReturnPath`, `domain/returnPath.ts`), never to another address or page; Google sign-in still lands on the account page.
 - **Libraries doing the real work:** `openid-client` for Google (only `data/oauthProviders.ts`), `@simplewebauthn/server` for passkeys (only `data/webauthn.ts`), both pinned exactly; Payload's auth for sessions, lockout and password hashing.
 - **Flags in request context** that no HTTP caller can set, so a field guard can tell server code from a request: `CURRENT_PASSWORD_CONFIRMED` (`domain/passwordConfirmation.ts`), `NEW_EMAIL_CONFIRMED` (`domain/emailChange.ts`), `SIGN_UP_CONTEXT` (`domain/signUpContext.ts`), `SOCIAL_SIGN_IN_CONTEXT` (`domain/socialSignIn.ts`).
 - **Server-only fields** on a user (`serverOnlyFieldAccess`): the resend counters, `verificationSetsPassword`, `verifiedTokenHash`, `googleSub`, `passkeyUserHandle`. `role` reaches the browser only as `CurrentUser.role` and the header's `staff` flag (`data/mappers.ts`).
@@ -39,7 +39,7 @@ Six account pages (sign-up, log in, verify, forgot and reset password, `/account
 ## Shared pieces it uses
 
 - `SlidingWindowCounter`, `HumanVerifier`, `ROLES` from `src/platform/lib`; `TurnstileVerifier` (`src/platform/turnstile`); role checks and `serverOnlyFieldAccess` (`src/platform/payload/roles.ts`); `runAction`, `runUseCase` (`src/platform/service`); `NOT_INDEXED` (`src/platform/seo`); the UI kit's `Form`, `Button` and `Field`.
-- Where it meets other modules (decision 0008): pages in `src/app/`, the collection, `noVerifyMutation` and the retention task in `src/payload.config.ts`, redirects in `src/proxy.ts`.
+- Where it meets other business areas (decision 0008): pages in `src/app/`, the collection, `noVerifyMutation` and the retention task in `src/payload.config.ts`, redirects in `src/proxy.ts`.
 
 ## Rules and the tests that protect them
 
@@ -66,8 +66,11 @@ Six account pages (sign-up, log in, verify, forgot and reset password, `/account
 
 ## Boundaries
 
-- Entry files: `index.ts` (types, paths, safe for the proxy), `server.ts` (use cases, forms, `requireUser`), `cms.ts` (collection, never server-only), `actions.ts` (server actions). Layers: `domain/`, `use-cases/`, `data/`, `cms/`, `ui/`; no other module is imported (`eslint.boundaries.config.mjs`).
+- Entry files: `index.ts` (types, paths, safe for the proxy), `server.ts` (use cases, forms, `requireUser`), `cms.ts` (collection, never server-only), `actions.ts` (server actions). Layers: `domain/`, `use-cases/`, `data/`, `cms/`, `ui/`; no other business area is imported (`eslint.boundaries.config.mjs`).
 - The account always comes from the session, never from a form or a caller.
+- **May rely on:** its own layers; the shared kernel, the design system and platform services through their entry points; another business area only through the app shell, never by import. The model is in [0026](../../../docs/architecture/decisions/0026-architecture-model.md) (the area, §1.3; the layers, §1.4).
+- **Must not rely on:** another business area's code, Payload outside `data/` and `cms/`, or Next.js and React in the core (domain rules and use cases). Only the area-to-area and entry-file rules are enforced today; the rest is planned ([0026](../../../docs/architecture/decisions/0026-architecture-model.md), §2).
+- **To remove** (planned, [0026](../../../docs/architecture/decisions/0026-architecture-model.md) §3.1, items by number): Payload vocabulary in a domain file (item 6); Next.js `after` in use cases (8) and the adapter kit's role check (11); use cases reaching their own `data/` (12) and entry files reaching raw `data/` (14); the adapter kit's admin address in `AccountMenu` (17); Payload request code in 10 hooks and endpoints (18); Next.js and React in the session and cookie code (19).
 
 ## Decisions
 

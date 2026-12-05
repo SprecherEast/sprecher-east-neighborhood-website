@@ -1,5 +1,5 @@
 ---
-name: 'Contact'
+name: 'Contact forms'
 type: module
 summary: 'form checks, held emails, retention.'
 aliases: ['forms', 'form submissions']
@@ -8,7 +8,7 @@ relationships: [{ 'type': 'depends-on', 'target': 'src/modules/verification/READ
 
 # Contact
 
-What happens when a neighbor sends a form on the site: the checks it passes, why its emails wait for the sender to confirm their address, who gets which email, and when messages are deleted. The forms and submissions are the form-builder plugin's; this module adds the hooks. The confirmation link itself belongs to the [verification module](../verification/README.md). Fields, access and hook names: [forms](../../../docs/reference/content-types/forms.md) (build it with `npm run docs:generate`) and [form submissions](../../../docs/reference/content-types/form-submissions.md).
+What happens when a neighbor sends a form on the site: the checks it passes, why its emails wait for the sender to confirm their address, who gets which email, and when messages are deleted. The forms and submissions are the form-builder plugin's; this business area adds the hooks. The confirmation link itself belongs to the [Email verification area](../verification/README.md). Fields, access and hook names: [forms](../../../docs/reference/content-types/forms.md) (build it with `npm run docs:generate`) and [form submissions](../../../docs/reference/content-types/form-submissions.md).
 
 ## Screens
 
@@ -18,8 +18,8 @@ What happens when a neighbor sends a form on the site: the checks it passes, why
 
 ## How the pieces link
 
-- **In the CMS:** the `forms` and `form-submissions` collections and the `formBlock` block (a page-builder block that points at a form); the form builder plugin (`@payloadcms/plugin-form-builder`) does the real work and this module adds the hooks. Not in the CMS: the limits and the confirm step.
-- **[Verification](../verification/README.md):** `src/payload.config.ts` hands this module the confirmer and takes out the `markSubmissionsConfirmed` listener (`onConfirmed`) and the `keepSendersWithMessages` keeper; both modules take their periods from `src/platform/lib/retention.ts`.
+- **In the CMS:** the `forms` and `form-submissions` collections and the `formBlock` block (a page-builder block that points at a form); the form builder plugin (`@payloadcms/plugin-form-builder`) does the real work and this business area adds the hooks. Not in the CMS: the limits and the confirm step.
+- **[Email verification](../verification/README.md):** `src/payload.config.ts` hands this business area the confirmer and takes out the `markSubmissionsConfirmed` listener (`onConfirmed`) and the `keepSendersWithMessages` keeper; both business areas take their periods from `src/platform/lib/retention.ts`.
 - `guardFormEmails` matches each formatted email to the form's own `emails` setting by position (`cms/guardFormEmails.ts`).
 - A form field's `width` of 50 or less shares a row from 640 px, otherwise it is full width (`ui/FormBuilderField.client.tsx`).
 
@@ -50,7 +50,10 @@ What happens when a neighbor sends a form on the site: the checks it passes, why
 
 ## Boundaries
 
-- Entry files: `cms.ts` (block, plugin options, listener, retention task and keeper, never server-only) and `server.ts` (`FormBlock`). It imports no other module; lint enforces it.
+- Entry files: `cms.ts` (block, plugin options, listener, retention task and keeper, never server-only) and `server.ts` (`FormBlock`). It imports no other business area; lint enforces it.
+- **May rely on:** its own layers; the shared kernel, the design system and platform services through their entry points; another business area only through the app shell, never by import. The model is in [0026](../../../docs/architecture/decisions/0026-architecture-model.md) (the area, §1.3; the layers, §1.4).
+- **Must not rely on:** another business area's code, Payload outside `data/` and `cms/`, or Next.js and React in the core (domain rules and use cases). Only the area-to-area and entry-file rules are enforced today; the rest is planned ([0026](../../../docs/architecture/decisions/0026-architecture-model.md), §2).
+- **To remove** (planned, [0026](../../../docs/architecture/decisions/0026-architecture-model.md) §3.1, items by number): The form-builder plugin and Lexical types in four screen files (item 16); Payload request code in hooks (18), planned to become use cases behind storage ports. Contact forms has no use cases or `data/` yet.
 
 ## Decisions
 

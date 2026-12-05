@@ -5,9 +5,9 @@ Notes load when the work reads, writes or edits their files ([0019](../architect
 ## Notes
 
 - [Events](../../src/modules/events/README.md): calendar, listings, this week, official meetings.
-- [Contact](../../src/modules/contact/README.md): form checks, held emails, retention.
-- [Agents](../../src/modules/agents/README.md): MCP access, drafts, runs.
-- [Verification](../../src/modules/verification/README.md): email confirmation links, retention.
+- [Contact forms](../../src/modules/contact/README.md): form checks, held emails, retention.
+- [AI agent access](../../src/modules/agents/README.md): MCP access, drafts, runs.
+- [Email verification](../../src/modules/verification/README.md): email confirmation links, retention.
 - [Directory](../../src/modules/directory/README.md): FAQ, resources, groups, portraits.
 - [Theme](../../src/platform/theme/README.md): tokens, light and dark, theme options.
 - [Roadmap](../../src/modules/roadmap/README.md): public plan page.

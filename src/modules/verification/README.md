@@ -1,5 +1,5 @@
 ---
-name: 'Verification'
+name: 'Email verification'
 type: module
 summary: 'email confirmation links, retention.'
 aliases: ['email confirmation']
@@ -9,7 +9,7 @@ relationships: []
 # Verification
 
 Checks that an email address belongs to whoever typed it, by a link sent to it. Contact asks for a
-confirmation; this module sends the link, follows it and keeps the result. It is not an
+confirmation; this business area sends the link, follows it and keeps the result. It is not an
 account system and holds no messages. Sign-up does not use it: an account is verified by Payload's own
 verify, in the [accounts note](../accounts/README.md). In the CMS: the `email-confirmations` collection, whose token hash and send counters only the server writes; the hourly retention job is in the [jobs reference](../../../docs/reference/jobs.md) (build it with `npm run docs:generate`). Fields, access and the confirm endpoint:
 [email-confirmations content type](../../../docs/reference/content-types/email-confirmations.md); the
@@ -18,10 +18,10 @@ page's URL: [screens](../../../docs/reference/routes.md).
 ## How the pieces link
 
 - A click finds its record again by the token's hash (`cms/token.ts`, `cms/store.ts`).
-- Other modules never import this one. They call the service shaped by `src/platform/payload/emailConfirmer.ts`; `src/payload.config.ts` hands it over, with the `onConfirmed` listeners ([contact](../contact/README.md)'s `markSubmissionsConfirmed`, which sends the held emails and marks messages confirmed) and the retention `keepers` (contact's `keepSendersWithMessages`, [accounts](../accounts/README.md)' `keepAccountEmails`), decision 0008. The contract and the shared retention and error helpers are in the [shared Payload note](../../platform/payload/README.md).
+- Other business areas never import this one. They call the service shaped by `src/platform/payload/emailConfirmer.ts`; `src/payload.config.ts` hands it over, with the `onConfirmed` listeners ([contact](../contact/README.md)'s `markSubmissionsConfirmed`, which sends the held emails and marks messages confirmed) and the retention `keepers` (contact's `keepSendersWithMessages`, [accounts](../accounts/README.md)' `keepAccountEmails`), decision 0008. The contract and the shared retention and error helpers are in the [shared Payload note](../../platform/payload/README.md).
 - Retention periods are in `src/platform/lib/retention.ts` (shared with contact); the link's lifetime is `CONFIRMATION_LINK_LIFETIME_MS` in `src/platform/lib/linkLifetimes.ts`, used by `domain/limits.ts` and by the email's wording (`domain/emails.ts`).
 - The per-address window (`sendCount`, `sendWindowStart`) and `tokenHash` are hidden and written only by the server (`cms/emailConfirmations.ts`, `domain/rules.ts`).
-- `/confirm-email` (`src/app/(frontend)/confirm-email/page.tsx`) joins this module's button with [accounts](../accounts/README.md)' `AccountOffer`, shown after confirming.
+- `/confirm-email` (`src/app/(frontend)/confirm-email/page.tsx`) joins this business area's button with [accounts](../accounts/README.md)' `AccountOffer`, shown after confirming.
 
 ## Behaviors and events
 
@@ -42,13 +42,16 @@ page's URL: [screens](../../../docs/reference/routes.md).
 - **Only the hash of a link's token is kept.** Tokens are 32 random bytes (43 characters), so a leaked database cannot be replayed (`cms/token.ts`; `cms/token.test.ts`).
 - **A link is sent only within three limits:** 5 an hour per connection, 3 a day per address, 30 an hour site-wide. Over any, nothing is sent, the person's answer is the same and the reason goes to the log. Counters are in memory (one process), and with no client IP only the site-wide one applies (`domain/limits.ts`, `domain/rules.ts`; `cms/requestConfirmation.test.ts`, `domain/rules.test.ts`).
 - **With the robot check on, nothing confirms without a passing one:** the Confirm click is refused with a 400 and a log line before the token is read; the check runs only while the verifier is enabled (`cms/confirmEndpoint.ts`; `cms/confirmEndpoint.test.ts`).
-- **A link is good for 24 hours,** this module's links only (the sign-up link of [accounts](../accounts/README.md) is Payload's own verify, with its own rule). Confirm clicks are limited to 20 an hour per connection, then a 429 (`cms/confirmEmail.ts`, `cms/confirmEndpoint.ts`; `cms/confirmEmail.test.ts`, `cms/confirmEndpoint.test.ts`).
+- **A link is good for 24 hours,** this business area's links only (the sign-up link of [accounts](../accounts/README.md) is Payload's own verify, with its own rule). Confirm clicks are limited to 20 an hour per connection, then a 429 (`cms/confirmEmail.ts`, `cms/confirmEndpoint.ts`; `cms/confirmEmail.test.ts`, `cms/confirmEndpoint.test.ts`).
 - **Retention keeps what is still needed:** an unconfirmed address goes 48 hours after its last link; a confirmed one 12 months after confirmation, unless a keeper (a kept message, an account) still needs it (`cms/retention.ts`; `cms/retention.test.ts`).
 - **Tests of the behaviors above:** asking and addresses `cms/requestConfirmation.test.ts`; opening the link `use-cases/getConfirmationLinkStatus.test.ts`, `ui/ConfirmEmail.client.test.tsx`; the service `cms/emailConfirmer.test.ts`, `cms/ownTransaction.test.ts`; email text and link `domain/emails.test.ts`; contact gets the confirmer and its listener `src/payload.config.confirmation.test.ts`.
 
 ## Boundaries
 
-- Entries: `index.ts` (types, pure rules), `server.ts` (page component, status use case), `cms.ts` (collection, service, retention task; never server-only). It imports no other module; lint enforces it.
+- Entries: `index.ts` (types, pure rules), `server.ts` (page component, status use case), `cms.ts` (collection, service, retention task; never server-only). It imports no other business area; lint enforces it.
+- **May rely on:** its own layers; the shared kernel, the design system and platform services through their entry points; another business area only through the app shell, never by import. The model is in [0026](../../../docs/architecture/decisions/0026-architecture-model.md) (the area, §1.3; the layers, §1.4).
+- **Must not rely on:** another business area's code, Payload outside `data/` and `cms/`, or Next.js and React in the core (domain rules and use cases). Only the area-to-area and entry-file rules are enforced today; the rest is planned ([0026](../../../docs/architecture/decisions/0026-architecture-model.md), §2).
+- **To remove** (planned, [0026](../../../docs/architecture/decisions/0026-architecture-model.md) §3.1, items by number): Use cases reaching their own `data/` (item 12), planned to become a storage port; Payload request code in 7 hooks and endpoints (18), planned to become use cases. An email-sender port is planned.
 
 ## Decisions
 
