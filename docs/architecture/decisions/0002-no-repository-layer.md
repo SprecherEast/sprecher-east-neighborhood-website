@@ -1,7 +1,7 @@
 # 0002: No repository layer over Payload
 
 - **Date:** 2026-10-19
-- **Status:** Accepted
+- **Status:** Superseded in part by [0026](0026-architecture-model.md): its accepted cost is replaced by storage ports; no generic `Repository<T>` still stands
 
 ## Context
 

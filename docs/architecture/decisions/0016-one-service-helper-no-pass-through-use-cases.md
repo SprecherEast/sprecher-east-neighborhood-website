@@ -1,7 +1,7 @@
 # 0016: One service helper; no use case for a plain read
 
 - **Date:** 2026-10-31
-- **Status:** Accepted
+- **Status:** Accepted; still stands under [0026](0026-architecture-model.md) (a plain read is the bound port method, with no pass-through use case)
 
 ## Context
 

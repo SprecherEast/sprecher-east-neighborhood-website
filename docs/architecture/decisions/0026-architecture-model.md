@@ -1,0 +1,586 @@
+# 0026: The architecture model: groups, layers, rules, and a core independent of Payload
+
+- **Date:** 2026-12-04
+- **Status:** Accepted. Supersedes decision 0002 in part (the accepted cost of no repository layer); 0016 stands.
+- **Issues and PRs:** [the decision-record issue](https://github.com/SprecherEast/sprecher-east-neighborhood-website/issues/1693) (the draft, the review it rests on and the owner's answers are on it).
+
+## Context
+
+The owner's goal (2026-12-04, voice call, summarized on the issue): the business core does not depend
+on Payload. The core sends and saves data through storage interfaces of our own; Payload, a plain
+database, another headless CMS or a remote service are adapters behind them. This replaces the
+cost decision 0002 accepted (no repository layer, so swapping Payload means rewriting `data/`). The
+reason is practice and showcase: clean architecture and domain-driven design at an enterprise
+standard, where each deliberate over-engineering choice records its reason. Microservices are not a
+goal.
+
+This record is phase one of that work: the model, the labels and the rules. Docs, the knowledge
+layer and its sync, and the map are relabelled to match. No code under `src/modules` or
+`src/platform` moves or changes behavior here.
+
+Every count below comes from a scan of the code on 2026-12-04: 869 source files under `src/` (tests,
+stories and generated files left out), read with the TypeScript compiler so relative imports and
+type-only imports are both seen.
+
+- **The core** is each business area's `domain/` and `use-cases/`, plus the shared kernel
+  (`src/platform/lib`). It should compile and pass its tests with no Payload, Next.js or React installed.
+- **Payload is an adapter.** It sits in each area's `data/` and `cms/`, in `src/platform/payload`,
+  and in `payload.config.ts`. Nothing else should know it exists.
+- **Today the lint rules all pass**, but they allow five things the goal forbids: type-only imports
+  of Payload, Next.js in use cases, use cases calling `data/` directly, business logic inside CMS
+  hooks, and one area reading another area's tables.
+- **The biggest hidden coupling is not an import.** 36 files in `cms/` folders run the
+  application's logic against Payload's request object. Email verification and Contact forms have
+  almost no use cases: their flows live in hooks.
+- **The UI kit and rich text do not depend on each other both ways.** The only edge from the UI kit
+  to rich text is one generated file; the real direction is that rich text builds on the UI kit.
+
+## Decision
+
+Sections 1 to 4 are the model. Section 3 is the inventory of what to remove and what to build.
+Section 5 outlines the later phases and states what the model does not promise. Section 6 records
+the owner's answers to the questions the draft left open. The section and item numbers are stable:
+other issues refer to them.
+
+## 1. The model
+
+### 1.1 Zoom levels (C4)
+
+C4 names four zoom levels. We keep the levels and say plainly what each one is here. C4 defines a
+component as related functionality behind a well-defined interface, and says components are not
+separately deployable. Our areas fit that because every area is reached only through its entry files.
+
+| Level | C4 name        | Here                                                                                  |
+| ----- | -------------- | ------------------------------------------------------------------------------------- |
+| 1     | System context | The Sprecher East website, the people who use it, and the outside systems it talks to |
+| 2     | Containers     | The things that run: listed below                                                     |
+| 3     | Components     | The eight groups, and inside "Business areas" the nine bounded contexts               |
+| 4     | Code           | The five layers inside an area, plus its entry files                                  |
+
+**Level 1: who and what is outside.** Neighbors (readers), residents with an account, editors and
+admins, AI agents (over MCP), and the developers. Outside systems: GitHub (the Roadmap reads it),
+Cloudflare Turnstile (robot check), the SMTP mail provider, Google sign-in, and the neighborhood
+forum (linked only).
+
+**Level 2: what runs.**
+
+| Container             | What it is                                                                                                       | Where in the repo                      |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
+| Web application       | One Next.js process with Payload inside: public site, admin, REST and GraphQL, the MCP endpoint, the job runners | `src/`                                 |
+| Database and uploads  | The SQLite file and the uploaded media on disk                                                                   | runtime only (`public/media`, `data/`) |
+| Reverse proxy         | Caddy: HTTPS, limits, previews                                                                                   | `ops/caddy*`                           |
+| Analytics             | Umami, self-hosted                                                                                               | `ops/install-umami*`                   |
+| Developer site        | Static pages: the system map and the showcase                                                                    | `developer/`                           |
+| Intelligence pipeline | Scheduled AI agent runs that suggest drafts through MCP                                                          | `intelligence/`                        |
+| CI and deploy         | GitHub Actions and the server scripts                                                                            | `.github/`, `ops/`                     |
+
+The web application stays one deployable unit (a modular monolith).
+
+### 1.2 The eight groups (level 3)
+
+| Key          | Group                          | One-line purpose                                                                                                           | May know Payload?                |
+| ------------ | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
+| `business`   | Business areas                 | What the site does for neighbors: nine bounded contexts                                                                    | Only in `data/` and `cms/`       |
+| `shell`      | App shell                      | Routes and the two composition roots, where areas are joined                                                               | Only `payload.config.ts`         |
+| `kernel`     | Shared kernel                  | Small pure types and helpers every area shares, including the shared content base (1.7)                                    | Never                            |
+| `design`     | Design system                  | The UI kit and the theme                                                                                                   | Never                            |
+| `services`   | Platform services              | Our adapters to the CMS and to outside services                                                                            | Yes: this is where Payload lives |
+| `external`   | External systems and libraries | What we do not own: Payload, Next.js, React, SQLite, npm packages, outside services                                        | n/a                              |
+| `governance` | Governance                     | What we have agreed: decision records, guidelines, agent rules                                                             | n/a                              |
+| `delivery`   | Delivery                       | Who does the work and how it ships: agent skills, AI agents, role guides, process documents, CI workflows, scheduled tasks | n/a                              |
+
+Governance and Delivery replace the single "How we work" group of the draft. The split follows one
+question: is it an agreement (Governance) or the machinery that does and ships the work (Delivery)?
+
+Inside Governance and Delivery, each document folder is its own area, and its subfolders nest under
+it. A test caps how many parts any node holds, so no node becomes a dumping ground (the cap is
+fixed when the test is written).
+
+### 1.3 The nine business areas (bounded contexts)
+
+"Subdomain" is the DDD word for how much an area is our own invention: **core** (the reason the site
+exists), **supporting** (needed, ours, not special), **generic** (every site has it).
+
+| Folder         | Area name          | Purpose                                                                     | Subdomain  | Owns (Payload names kept)                                                     |
+| -------------- | ------------------ | --------------------------------------------------------------------------- | ---------- | ----------------------------------------------------------------------------- |
+| `events`       | Events             | Listings, the upcoming rule, this week, official meetings                   | Core       | `events`                                                                      |
+| `news`         | News               | Posts, authors, search, top issues                                          | Core       | `posts`, `search`                                                             |
+| `agents`       | AI agent access    | MCP access, keys, OAuth sign-in, suggestions, the publish rule, run history | Core       | `agent-runs`, `agent-review-items`, `oauth-clients`, `oauth-tokens`, API keys |
+| `site`         | Site pages         | CMS pages, page blocks, heroes, header, footer, redirects                   | Supporting | `pages`, `redirects`, `header`, `footer`                                      |
+| `directory`    | Directory          | FAQ, local resources, team members                                          | Supporting | `faq`, `resources`, `team-members`                                            |
+| `contact`      | Contact forms      | Form safeguards, robot check, held emails, retention                        | Supporting | `forms`, `form-submissions`                                                   |
+| `roadmap`      | Roadmap            | The public plan, read from GitHub                                           | Supporting | none (reads GitHub)                                                           |
+| `accounts`     | Accounts           | Sign-up, sign-in (password, Google, passkeys), resets, roles                | Generic    | `users`, passkeys, social link requests                                       |
+| `verification` | Email verification | Confirming an address by link: token, expiry, limits                        | Generic    | `email-confirmations`                                                         |
+
+Categories and tags are owned by no area: they belong to the shared content base (1.7).
+Accounts and Email verification stay two areas, as the folders are. The intelligence pipeline is not
+a tenth area: it is its own container and a customer of AI agent access, and it sits under Delivery.
+
+### 1.4 The five layers (level 4), with their ports-and-adapters role
+
+Ports and adapters (hexagonal architecture) splits the outside into two sides: **driving** adapters
+call the core (a page, a hook, a test), **driven** adapters are called by the core through a
+**port** (a database, an email sender).
+
+| Folder       | Layer name              | Role                                                                                                                         | Core?   |
+| ------------ | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ------- |
+| `domain/`    | Domain rules            | Types, rules, and the ports (interfaces the core needs)                                                                      | Core    |
+| `use-cases/` | Use cases               | One user goal each: who asks, load through a port, apply rules, return our own types                                         | Core    |
+| `data/`      | Data access             | Driven adapter: implements the storage ports with Payload. The anticorruption layer: Payload documents become our types here | Adapter |
+| `cms/`       | CMS schema              | Payload's side: collection config (part of the storage adapter) and hooks, endpoints and MCP tools (driving adapters)        | Adapter |
+| `ui/`        | Screens                 | Driving adapter: React components that render our types                                                                      | Adapter |
+| `index.ts`   | Entry: contract         | The area's published language: types and pure rules, safe anywhere                                                           | Core    |
+| `server.ts`  | Entry: composition      | Binds use cases to adapters and exports them to the app shell                                                                | Wiring  |
+| `actions.ts` | Entry: server actions   | Driving adapter (Next.js server actions)                                                                                     | Adapter |
+| `cms.ts`     | Entry: CMS registration | What `payload.config.ts` registers                                                                                           | Adapter |
+
+Two changes from the earlier docs: `actions.ts` is an adapter, not "application" (it is a Next.js
+file by nature), and ports live in `domain/` (the repo's existing convention, and `cms/` may already
+import `domain/`, so hooks can use them). Every area gets ports, including the small ones: the aim
+is a uniform model and one lint rule.
+
+### 1.5 Context map
+
+Relationship types are the standard DDD ones.
+
+| Between                                                         | Relationship                                                  | Today                                                                                                                                          | Target                                                                                                                        |
+| --------------------------------------------------------------- | ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Every area ↔ Shared kernel                                      | Shared kernel                                                 | Holds, but the kernel leaks Payload types                                                                                                      | A kernel with no framework in it                                                                                              |
+| Every area ↔ Payload                                            | Anticorruption layer in `data/`                               | Partial. Conformist in places: Directory mirrors stored fields, Site pages returns the stored page shape, the kernel's image type is Payload's | Anticorruption layer everywhere. Rich text is the one declared exception: carried as an opaque value                          |
+| Sign-in and editing screens ↔ Payload                           | Conformist, on purpose                                        | Payload's                                                                                                                                      | Stay Payload's, used through our own interfaces. Roles and what each role may do are our domain, the same under any CMS (1.8) |
+| Roadmap ↔ GitHub                                                | Anticorruption layer                                          | Holds (`data/github.ts` plus `domain/plan.ts`). The best existing example                                                                      | Same, behind a named port                                                                                                     |
+| Contact forms ↔ form-builder plugin                             | Conformist                                                    | Screens are typed by the plugin                                                                                                                | Anticorruption layer: our own form types                                                                                      |
+| Events, News, Site pages, AI agent access ↔ shared content base | Shared kernel                                                 | Categories are News's; the others reach them through the database: relation fields and direct queries                                          | One shared "categorized" trait and shared tags, in the content base (1.7); no area owns them                                  |
+| Accounts → News, AI agent access                                | Customer/supplier. Accounts supplies who a person is          | Relation fields to `users`; News reads `users` in a hook                                                                                       | Published language: an account reference in Accounts's contract                                                               |
+| Accounts → every area                                           | Open host service                                             | Holds: `getCurrentUser`, `requireRole`, roles in the kernel                                                                                    | Same                                                                                                                          |
+| Email verification → Accounts, Contact forms                    | Publisher and listeners ("email confirmed")                   | Holds, wired in `payload.config.ts`, typed by Payload's request                                                                                | Same event, typed by our own port                                                                                             |
+| Events, News → AI agent access                                  | Customer/supplier. Agents write suggestions into their tables | Conformist: Agents hard-codes `events`, `posts`, `categories` and writes them directly                                                         | Events and News each expose a "take a suggestion" contract; Agents calls it                                                   |
+| AI agent access → outside AI agents, Intelligence pipeline      | Open host service with a published language (the MCP tools)   | Holds                                                                                                                                          | Same                                                                                                                          |
+| Site pages → News, Events, Contact forms                        | Customer/supplier. Site pages hosts their blocks              | Composed in the app shell (good); the archive block hard-codes `posts`                                                                         | Blocks carried as opaque, mapped by the owner                                                                                 |
+| Directory                                                       | Separate ways                                                 | Holds (uses media only)                                                                                                                        | Same                                                                                                                          |
+| App shell → every area                                          | Composition root                                              | Holds                                                                                                                                          | Same, and also where ports are bound                                                                                          |
+| Design system → every screen                                    | Supplier (generic)                                            | Holds, with three Payload leaks                                                                                                                | No Payload                                                                                                                    |
+
+### 1.6 Complete classification
+
+**Under `src/`**
+
+| Path                                                                                    | Group             | Note                                                                                |
+| --------------------------------------------------------------------------------------- | ----------------- | ----------------------------------------------------------------------------------- |
+| `src/modules/{events,news,agents,site,directory,contact,roadmap,accounts,verification}` | Business areas    | One bounded context each                                                            |
+| `src/app/(frontend)/**`, `src/app/*.ts(x)`                                              | App shell         | Routes, layouts, sitemap, robots, the block registry                                |
+| `src/payload.config.ts`                                                                 | App shell         | The CMS composition root                                                            |
+| `src/proxy.ts`, `src/environment.d.ts`                                                  | App shell         | Request proxy; env typing                                                           |
+| `src/endpoints/seed/`                                                                   | App shell         | Demo data. A permanent, listed exception: it talks to Payload directly              |
+| `src/platform/lib/`                                                                     | Shared kernel     |                                                                                     |
+| `src/platform/ui/`                                                                      | Design system     | The UI kit                                                                          |
+| `src/platform/theme/`, `src/themes/`                                                    | Design system     | Token contract, theme values                                                        |
+| `src/cssVariables.js`, `src/imageQualities.js`                                          | Design system     | Breakpoints and image quality settings                                              |
+| `src/platform/payload/`                                                                 | Platform services | The Payload adapter kit: access, media, link field, jobs, admin parts, preview copy |
+| `src/platform/richtext/`                                                                | Platform services | The rich-text adapter: the renderer and its blocks                                  |
+| `src/platform/email/`                                                                   | Platform services | SMTP adapter                                                                        |
+| `src/platform/turnstile/`                                                               | Platform services | Robot-check adapter                                                                 |
+| `src/platform/seo/`                                                                     | Platform services | Page metadata                                                                       |
+| `src/platform/analytics/`                                                               | Platform services | Umami adapter                                                                       |
+| `src/platform/service/`                                                                 | Platform services | `runUseCase`, `runAction`, failure logging                                          |
+| `src/app/(payload)/`                                                                    | Platform services | Generated by Payload: admin and API routes                                          |
+| `src/migrations/`, `src/payload-types.ts`                                               | Platform services | Generated by Payload                                                                |
+
+**Repository root**
+
+| Path                                                                                                                | Group                          | Note                                                                  |
+| ------------------------------------------------------------------------------------------------------------------- | ------------------------------ | --------------------------------------------------------------------- |
+| `next.config.js`, `redirects.js`, `tailwind.config.mjs`, `postcss.config.*`, `public/`                              | App shell                      | Build config and static files (`public/media` is runtime uploads)     |
+| `docs/architecture/` (with `decisions/`), `docs/guidelines/`                                                        | Governance                     | Decision records and guidelines, each its own area                    |
+| `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `CONTRIBUTING.md`, `.claude/rules/`                                          | Governance                     | Agent rules and the tool adapters that load them                      |
+| Other `docs/` folders and files (knowledge, product, project, UI, reference)                                        | Governance                     | What we have agreed and know about the site; each folder its own area |
+| `.agents/skills/`, `.claude/skills/`                                                                                | Delivery                       | Agent skills                                                          |
+| `.claude/agents/`                                                                                                   | Delivery                       | AI agents                                                             |
+| `docs/roles/`                                                                                                       | Delivery                       | Role guides                                                           |
+| `docs/process/`, `HANDOFF.md`                                                                                       | Delivery                       | Process documents                                                     |
+| `.github/`, `.husky/`, `.claude/hooks/`                                                                             | Delivery                       | CI workflows, checks, hooks, scheduled tasks                          |
+| `scripts/`                                                                                                          | Delivery                       | Generators, checks, the map scanner                                   |
+| `ops/`, `ecosystem.config.cjs`                                                                                      | Delivery                       | Deploy, backup, proxy, previews                                       |
+| `e2e/`, `playwright.config.ts`, `vitest.*`, `.storybook/`                                                           | Delivery                       | Tests and the showcase                                                |
+| `developer/`                                                                                                        | Delivery                       | The developer site (its own container)                                |
+| `intelligence/`                                                                                                     | Delivery                       | The intelligence pipeline (its own container)                         |
+| `eslint*.mjs`, `tsconfig.json`, `package.json`, `knip.jsonc`, `lint-staged.config.mjs`, `components.json`, dotfiles | Delivery                       | Tooling config                                                        |
+| `data/`                                                                                                             | none                           | Empty in git; runtime data only                                       |
+| npm packages and outside services                                                                                   | External systems and libraries | Read from `package.json` and the adapters                             |
+
+### 1.7 The shared content base and its traits
+
+Content types are composed from small traits, not inherited from one base type. A trait is a small
+piece of data with its own rules: publishable, scheduled, located, categorized, authored, and so on.
+A content type lists the traits it has.
+
+- **Tags belong to the shared content base,** so every content item can be tagged.
+- **Categories are the shared "categorized" trait,** not News's. Events, News, Site pages and AI
+  agent access use them without any area owning them.
+- **A new trait exists only when it brings its own data and rules.** A difference that is only a
+  label is a tag or a category value, not a trait.
+- The base and its traits are pure types and rules, so they live in the shared kernel. Their storage
+  is a port in the kernel, implemented by the Payload adapter kit.
+
+### 1.8 Sign-in, editing screens and access
+
+- The business core and the public pages are free of Payload.
+- Sign-in and the editing screens stay Payload's, used through our own interfaces.
+- Roles, and the rules for what each role may do, are our own domain model, the same under any CMS.
+  Payload's access checks become a second lock that applies those rules.
+
+---
+
+## 2. Dependency rules
+
+**Status:** **E** = the lint config enforces it today. **P** = partly enforced. **N** = new. The last
+column says how many places break a new rule today.
+
+### 2.1 Between groups
+
+| Id  | Rule                                                                                                                                                                                  | Status                   | Breaks today                                                    |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ | --------------------------------------------------------------- |
+| G1  | A business area never imports another business area                                                                                                                                   | E                        | 0                                                               |
+| G2  | Code outside an area imports it only through its entry files                                                                                                                          | E                        | 0                                                               |
+| G3  | Kernel, design system and platform services import no business area and not the app shell                                                                                             | E                        | 0                                                               |
+| G4  | Only `payload.config.ts` imports an area's `cms.ts`                                                                                                                                   | E                        | 0                                                               |
+| G5  | The app shell runs no Payload itself                                                                                                                                                  | E, with 2 allowed routes | preview route, seed route                                       |
+| G6  | The shared kernel imports only itself and listed pure libraries (`zod`). No Payload, Next.js, React, generated types, or other platform folder. Type-only imports count               | N                        | 3 files (`content.ts`, `anchorId.ts`, `cn.ts`)                  |
+| G7  | The design system imports the kernel and its own UI libraries. No Payload, no generated types, no platform services                                                                   | N                        | 3 files, plus one generated file                                |
+| G8  | Among platform services, only the Payload adapter kit, the rich-text adapter and the email adapter import Payload packages                                                            | N                        | 0 (already true)                                                |
+| G9  | Generated Payload types (`@/payload-types`) appear only in `data/`, `cms/`, the Payload adapter kit, the rich-text adapter, `payload.config.ts` and the seed. Type-only imports count | N                        | 4 files outside the allowed places, plus the 2 routes G5 allows |
+| G10 | The app shell imports from platform services only through what they export for it, never the Payload adapter kit                                                                      | N                        | 5 imports in 4 files                                            |
+
+### 2.2 Between layers inside an area
+
+| Id  | Rule                                                                                                                                          | Status                                                                                   | Breaks today                                                                                   |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| L1  | `domain/` imports only its own files, the kernel and listed pure libraries                                                                    | P: value imports of frameworks are blocked; type-only imports and Node built-ins are not | 0 framework imports; 3 files use `node:crypto`                                                 |
+| L2  | `domain/` holds no Payload vocabulary (query arguments, collection slugs, stored relation shapes)                                             | N                                                                                        | 5 files                                                                                        |
+| L3  | `use-cases/` imports only `domain/`, the kernel and `platform/service`. No Next.js, React, Payload, generated types, or other platform folder | P: only "no `cms/`, no `ui/`" is enforced                                                | 11 files import Next.js, 6 import React's `cache`, 1 generated types, 4 other platform folders |
+| L4  | `use-cases/` reaches storage only through a port declared in `domain/`, never by importing `data/`                                            | N (the largest)                                                                          | 34 of 39 use-case files                                                                        |
+| L5  | `data/` imports only `domain/`, the kernel, the Payload adapter kit and Payload. No `use-cases/`, `cms/`, `ui/`                               | E                                                                                        | 0                                                                                              |
+| L6  | `data/` imports no Next.js or React                                                                                                           | N                                                                                        | 6 files                                                                                        |
+| L7  | `cms/` imports only `domain/`, the kernel, platform services and Payload                                                                      | E                                                                                        | 0                                                                                              |
+| L8  | A hook, endpoint or MCP tool in `cms/` holds no flow of its own: it reads its input, calls a use case or a domain rule, and returns           | N                                                                                        | 36 files run Payload operations inside `cms/`                                                  |
+| L9  | `ui/` imports `domain/`, `use-cases/`, its own `actions.ts`, the kernel, the design system and the rich-text renderer. Never `cms/`           | E                                                                                        | 0                                                                                              |
+| L10 | `ui/` imports no `data/`, no Payload or plugin types, no Payload adapter kit                                                                  | P: client files may not import `data/`; server components may                            | 2 files read `data/`, 4 use plugin types, 2 use the adapter kit                                |
+| L11 | `index.ts` exports from `domain/` only                                                                                                        | E                                                                                        | 0                                                                                              |
+| L12 | `server.ts` binds and exports use cases and screens; it exports no raw `data/` function                                                       | N                                                                                        | 10 imports in 7 entry files                                                                    |
+| L13 | `actions.ts` validates input and calls a use case; no `ui/`, no `cms/`                                                                        | E                                                                                        | 0                                                                                              |
+
+### 2.3 Data rules
+
+| Id  | Rule                                                                                                           | Status                                             | Breaks today                                                                                                    |
+| --- | -------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| D1  | Every content type has exactly one owner: an area, or the shared content base (1.7)                            | E in effect (the scanner already knows each owner) | 0                                                                                                               |
+| D2  | A field that points at another area's content type is a declared data link: the owner lists it in its contract | N                                                  | 12 fields in 9 files, none declared                                                                             |
+| D3  | An area's `data/` and `cms/` never query or write another area's content type                                  | N                                                  | Events reads `categories`; News reads `users`; AI agent access reads and writes `events`, `posts`, `categories` |
+
+### 2.4 How they are enforced
+
+- **Lint (`eslint-plugin-boundaries`, already installed).** Its policies match on element type,
+  internal path, package name and import kind (value or type), which covers every G and L rule above
+  except L2 and L8.
+- **New rules that are already true** (G8, type-only L1) can be switched on as errors at once.
+- **New rules with existing breaks** go on as errors with a recorded baseline. ESLint's built-in bulk
+  suppressions (present in the installed version) keep old breaks quiet, fail any new one, and can be
+  pruned as breaks are fixed. This is the ratchet, with no new package. **It applies from phase two:**
+  a pull request that adds a to-remove connection fails the checks, and the baseline can only shrink.
+- **The map scanner** applies the same rule table to the same imports, and adds what lint cannot see:
+  D2 and D3 (from the Payload config and from collection names in `data/` and `cms/`), L2 and L8 (from
+  the text of the file).
+- **One definition.** The groups, layers, package families and rules are written once in a small
+  model file that both the lint config and the scanner import.
+
+We do not need dependency-cruiser. It offers the same things (type-only filters, capture groups, a
+known-violations baseline), but lint already gates the build and the TypeScript compiler already
+installed reads the imports for the map.
+
+---
+
+## 3. Today vs target
+
+### 3.1 To remove: connections that exist and should not
+
+Size: **S** up to about 5 files, **M** up to about 20, **L** more.
+
+| #   | From                                                                                                                                           | To                                                          | Why it's wrong                                                                                                                                                                   | Target replacement                                                                                                                                                                          | Size                                   |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
+| 1   | Shared kernel `lib/content.ts`                                                                                                                 | Payload's `Media` type and Lexical's editor type            | The kernel's image and rich-text types are Payload's. 8 domain files and 1 use case inherit them                                                                                 | Our own small `ImageRef`; `RichTextValue` as an opaque type. `toImageRef` in the adapter kit builds it                                                                                      | M (41 files name these types)          |
+| 2   | Shared kernel `lib/anchorId.ts`                                                                                                                | `payload/shared` (runtime)                                  | The kernel runs Payload code                                                                                                                                                     | Our own slug helper                                                                                                                                                                         | S                                      |
+| 3   | Shared kernel `relationId.ts`, `roles.ts` (`ACCOUNTS_COLLECTION`), `lexicalNodes.ts`                                                           | Payload's stored shapes, by convention not import           | Payload's relation shape, a collection slug and Lexical JSON builders sit in the kernel                                                                                          | Move to the Payload adapter kit and the rich-text adapter                                                                                                                                   | S                                      |
+| 4   | Shared kernel `lib/cn.ts`                                                                                                                      | `clsx`, `tailwind-merge`                                    | A styling helper in the kernel                                                                                                                                                   | Move to the design system                                                                                                                                                                   | S (79 importers, one-line change each) |
+| 5   | 8 domain files (Events, News, Site pages, Directory)                                                                                           | Kernel content types                                        | Follows from item 1                                                                                                                                                              | Fixed by item 1                                                                                                                                                                             | with 1                                 |
+| 6   | 5 domain files: AI agent access `oauth/queries.ts`, `oauth/credentialRow.ts`, `scopes.ts`; Directory `types.ts`; Accounts `usersCollection.ts` | Payload vocabulary                                          | Query arguments, stored relation shapes and mirror types in the domain                                                                                                           | Queries move to `data/` behind a port; mirror types become mapped types                                                                                                                     | M                                      |
+| 7   | 3 domain files, 1 kernel file                                                                                                                  | `node:crypto`                                               | Not Payload, but the contract files then need Node                                                                                                                               | Accept and list it, or a small hashing port                                                                                                                                                 | S                                      |
+| 8   | 11 use-case files                                                                                                                              | Next.js                                                     | Draft mode (3), run-after-response (5), redirect (1), build phase (1), a metadata type (1)                                                                                       | Draft flag passed in by the page; a background-task port; the use case returns a verdict and the screen redirects; metadata moves to `ui/`                                                  | M                                      |
+| 9   | 6 use-case files                                                                                                                               | React `cache`                                               | A React feature in the core                                                                                                                                                      | Per-request memo applied where the use case is bound (`server.ts`)                                                                                                                          | S                                      |
+| 10  | Site pages `getPageBySlug`                                                                                                                     | Generated `Page` type; `data/` block types; adapter kit     | The use case returns the stored page shape                                                                                                                                       | A `PageDetail` type in the domain; blocks from other areas carried as opaque                                                                                                                | M                                      |
+| 11  | 3 use-case files                                                                                                                               | Payload adapter kit, SEO service                            | Role checks and link rules imported from the adapter side                                                                                                                        | Pure parts move to the kernel                                                                                                                                                               | S                                      |
+| 12  | 34 use-case files (66 imports)                                                                                                                 | Their own `data/`                                           | The core names its adapter. This is what decision 0002 accepted                                                                                                                  | Storage ports in `domain/`, bound in `server.ts`                                                                                                                                            | L                                      |
+| 13  | AI agent access `use-cases/oauth/oauthServer.ts`                                                                                               | `payload` type, OAuth server library                        | A library and Payload in the core                                                                                                                                                | An authorization-server port                                                                                                                                                                | S                                      |
+| 14  | 7 entry files (`server.ts`, `actions.ts`)                                                                                                      | Raw `data/` functions (10 imports)                          | Plain reads skip the core                                                                                                                                                        | The read port, bound in `server.ts`. Still no pass-through use-case file                                                                                                                    | M, with 12                             |
+| 15  | Site pages `SiteHeader`, `SiteFooter`                                                                                                          | `data/` (3 imports), adapter kit                            | Screens read storage                                                                                                                                                             | Read through the port                                                                                                                                                                       | S                                      |
+| 16  | Contact forms: 4 screen files                                                                                                                  | Form-builder plugin and Lexical types                       | Screens typed by a Payload plugin                                                                                                                                                | Our own form types and a mapper                                                                                                                                                             | M                                      |
+| 17  | Accounts `AccountMenu`                                                                                                                         | Adapter kit (`adminRoutes`)                                 | A screen imports the adapter side                                                                                                                                                | Admin address passed as a prop                                                                                                                                                              | S                                      |
+| 18  | 36 `cms/` files: AI agent access 12, Accounts 8, Contact forms 7, Email verification 7, News 2                                                 | Payload request and operations                              | The flow lives in the hook, typed by Payload. Email verification and Contact forms have almost no use cases                                                                      | Hooks, endpoints and tools become thin; flows become use cases; storage moves to `data/`                                                                                                    | L (the largest)                        |
+| 19  | 6 `data/` files (Accounts 2, Site pages 3, AI agent access 1)                                                                                  | Next.js, React                                              | Storage code also does cookies, headers and caching, so a second storage adapter would copy it                                                                                   | A separate request-and-cache adapter                                                                                                                                                        | M                                      |
+| 20  | 4 `cms/` hooks (Directory, Events, News, Site pages)                                                                                           | `next/cache`                                                | The Payload adapter calls Next.js                                                                                                                                                | A "content changed" port with a cache adapter                                                                                                                                               | S                                      |
+| 21  | 12 relation fields in 9 files                                                                                                                  | Another area's content type                                 | Undeclared data links: Events, Site pages and AI agent access → `categories`; Site pages → `posts`; News and AI agent access → `users`; the shared link field → `pages`, `posts` | `categories` become the shared categorized trait (1.7), so those links point at the content base, not at an area; the rest become declared data links: the owner publishes a reference type | M                                      |
+| 22  | Events `data/categories.ts`; News `cms/populateAuthors.ts`                                                                                     | `categories` (now the content base's); Accounts's `users`   | One area queries another's table                                                                                                                                                 | Categories are read through the content base's port; for `users`, the owner exposes the read and the app shell joins them                                                                   | S                                      |
+| 23  | AI agent access: `cms/tools/*`, `cms/mcp.ts`, `cms/agentViews.ts`, `domain/publishRule.ts`, `domain/suggestion.ts`                             | `events`, `posts`, `categories`                             | One area hard-codes and writes another's content types                                                                                                                           | Events and News each expose a suggestion contract; categories are set through the categorized trait                                                                                         | L                                      |
+| 24  | Design system: `AdminBar.client`, `LivePreviewListener.client`, `mediaProps.ts`                                                                | Payload packages, generated `Media`, adapter kit            | The UI kit knows the CMS                                                                                                                                                         | Admin bar and live preview move to the adapter kit; `Media` takes our `ImageRef`                                                                                                            | S                                      |
+| 25  | Design system `showcaseRegistry.ts` (generated)                                                                                                | 29 rich-text files                                          | The only UI-kit-to-rich-text edge                                                                                                                                                | Generate it outside the UI kit                                                                                                                                                              | S                                      |
+| 26  | Rich-text adapter                                                                                                                              | Payload runtime (6 files), generated block types (18 files) | Block schema and block renderer share a folder                                                                                                                                   | Split: schema to the adapter kit; renderers take plain props                                                                                                                                | M to L                                 |
+| 27  | SEO service `generateMeta.ts`                                                                                                                  | Generated types, adapter kit                                | A service typed by stored documents                                                                                                                                              | Takes our own metadata input type                                                                                                                                                           | S                                      |
+| 28  | App shell: preview route                                                                                                                       | Payload runtime                                             | A route queries Payload                                                                                                                                                          | Goes through Site pages and News                                                                                                                                                            | S                                      |
+| 29  | App shell: 4 files (the page for any address, the sitemap, the preview and seed routes)                                                        | Adapter kit (`documentHref`, `roles`, `isSeedEnabled`)      | The shell imports the adapter side                                                                                                                                               | Pure parts move to the kernel                                                                                                                                                               | S                                      |
+
+Not on the list, on purpose: the seed (a dev tool, stays an exception); `zod` in 8 domain files (a
+listed pure library); Next.js in the design system and in `actions.ts` (both are the presentation edge).
+
+### 3.2 Target: connections that should exist
+
+Every area gets ports, including the small ones.
+
+| Port (in `domain/` or the kernel)                                                                                            | Who uses it                                                    | Who implements it today                             | Replaces      |
+| ---------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- | --------------------------------------------------- | ------------- |
+| A storage port per area that has `data/`: Events, News, Site pages, Directory, Accounts, AI agent access, Email verification | That area's use cases                                          | The area's `data/` (Payload)                        | 12, 14, 15    |
+| Storage ports for Contact forms                                                                                              | New use cases lifted out of its hooks                          | A new `data/` (Payload)                             | 18            |
+| Plan source (Roadmap)                                                                                                        | Roadmap use cases                                              | `data/github.ts`                                    | 12            |
+| Request context: draft flag, who is asking                                                                                   | Use cases, as an argument                                      | The app shell reads Next.js and passes it           | 8             |
+| Background tasks ("after the response")                                                                                      | Accounts use cases                                             | A Next.js adapter in `platform/service`             | 8             |
+| Per-request memo                                                                                                             | Applied in `server.ts`                                         | A React adapter in `platform/service`               | 9             |
+| Content changed                                                                                                              | Storage adapters and hooks announce; the cache adapter listens | A Next.js adapter                                   | 20            |
+| Session and cookies                                                                                                          | Accounts use cases                                             | A web adapter split from `data/`                    | 19            |
+| Authorization server                                                                                                         | AI agent access use cases                                      | The OAuth library adapter                           | 13            |
+| Email sender                                                                                                                 | Email verification, Accounts, Contact forms use cases          | The email adapter                                   | 18            |
+| `HumanVerifier` (exists)                                                                                                     | Accounts, Contact forms                                        | `platform/turnstile`                                | already right |
+| `ChartAdapter` (exists)                                                                                                      | `Chart`                                                        | css, text, visx adapters                            | already right |
+| Categorized trait and tags (the shared content base, 1.7)                                                                    | Events, News, Site pages, AI agent access                      | The Payload adapter kit                             | 21, 22        |
+| Account reference (Accounts contract)                                                                                        | News, AI agent access                                          | Accounts                                            | 21, 22        |
+| Suggestion intake (Events and News contracts)                                                                                | AI agent access                                                | Events, News                                        | 23            |
+| `ImageRef` (our type), `RichTextValue` (opaque)                                                                              | Every area                                                     | Built by the adapter kit; read only by the renderer | 1, 5, 24      |
+| Permission rules: what each role may do (1.8)                                                                                | Use cases, and Payload's access checks as a second lock        | The Payload adapter kit applies them                | 18            |
+
+**What replaces the accepted cost in decision 0002.** That record said: no repository layer, use
+cases call `data/` directly, and swapping Payload means rewriting `data/`. This record keeps the good
+half and replaces the other:
+
+- Kept: no generic `Repository<T>`. Ports are named for what the use case needs (`findUpcoming`,
+  `getBySlug`), as `data/` functions are today.
+- Replaced: use cases depend on the port, not on `data/`. `server.ts` binds one to the other. A second
+  adapter can then stand in without touching the core.
+- Decision 0016 stands: a plain read still gets no pass-through use-case file. It is the bound port method.
+
+### 3.3 How the scanner derives the two layers
+
+**Step 1: classify.** One function gives every file `{ group, area, layer }` from its path (the
+tables in 1.6 and 1.4), and every package a family (Payload, Next.js, React, pure, UI library, other).
+
+**Step 2: read imports** with the TypeScript compiler: every import, relative ones included, with a
+value-or-type flag. Today's scanner misses both.
+
+**Step 3: apply the rule table.** Each rule from section 2 is a row: who, to whom, which import kind,
+and the id of its replacement. An import that matches a new rule becomes a **to remove** line,
+carrying the rule id and the file.
+
+**Step 4: the checks that are not imports**, each still a rule, not a list:
+
+- D2: a `references` line in the data model whose two ends have different owners. The scanner already has both facts.
+- D3: a collection name in a `data/` or `cms/` file that another area owns.
+- L2: Payload query words (`overrideAccess`, `collection:`) in a `domain/` file.
+- L8: a Payload operation (`req.payload.`, `payload.find` and its siblings) in a `cms/` file.
+
+**Step 5: derive the target.** Every rule names its replacement, so each to-remove line produces its
+**to build** line: a use case that imports `data/` gives "use cases → the area's storage port" and
+"data access implements the port". A cross-area field gives "consumer → owner's contract". One test
+holds the model honest: every to-remove line has a replacement, or says "delete".
+
+**Step 6: notice when it's done.** When an area gains `domain/ports.ts` and its `data/` imports it,
+the to-build line becomes a real line and the to-remove line is gone. Nobody edits a list.
+
+The only hand-written part is the handful of ports with no import behind them yet (background tasks,
+content changed, request context), kept in the model file. Hidden couplings that no rule can see
+(item 3) go in the note's existing `depends-on` relationships.
+
+---
+
+## 4. Naming and labelling
+
+One vocabulary for docs, notes, the knowledge layer and the map. Payload's own names stay where they
+are clear: collection, global, block, field, hook, draft.
+
+| Thing                                           | Use                                                                                                                              | Don't use                                                                                    |
+| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| The site                                        | Sprecher East                                                                                                                    | any abbreviation                                                                             |
+| Top-level groups                                | Business areas, App shell, Shared kernel, Design system, Platform services, External systems and libraries, Governance, Delivery | "How we work"; "platform" for three different things; "infrastructure"; "libraries and jobs" |
+| A unit under Business areas                     | business area (in prose: "the Events area")                                                                                      | "module" for the concept. `src/modules/` stays the folder name                               |
+| Area names                                      | Events, News, AI agent access, Site pages, Directory, Contact forms, Roadmap, Accounts, Email verification                       | folder names in prose                                                                        |
+| Layer names                                     | Domain rules, Use cases, Data access, CMS schema, Screens                                                                        | "application layer", "presentation layer", "adapters layer" as labels                        |
+| Entry files                                     | contract (`index.ts`), composition (`server.ts`), server actions (`actions.ts`), CMS registration (`cms.ts`)                     |                                                                                              |
+| The inside                                      | the core                                                                                                                         | "business logic"                                                                             |
+| A core-owned interface                          | port                                                                                                                             | "repository", "service interface"                                                            |
+| Code that implements or calls a port            | adapter. "Payload adapter", "Next.js adapter"                                                                                    | "infrastructure"                                                                             |
+| `src/platform/payload`                          | Payload adapter kit                                                                                                              | "shared Payload code"                                                                        |
+| `src/platform/richtext`                         | Rich-text adapter                                                                                                                |                                                                                              |
+| Shared pieces every content type is built from  | trait; the shared content base                                                                                                   | "base class", "mixin"                                                                        |
+| A relation field to another area's content type | data link                                                                                                                        | "foreign key", "coupling"                                                                    |
+| Line status on the map                          | **allowed**, **to remove**, **to build**, **broken**                                                                             | "watch", "amber", "debt"                                                                     |
+
+**Line kinds on the map** (existing kinds stay; two are added):
+
+| Kind             | Meaning                                                      |
+| ---------------- | ------------------------------------------------------------ |
+| contains         | Structure: group → area → layer → part                       |
+| uses             | An import                                                    |
+| reads, writes    | Code touches a content type                                  |
+| references       | A field points at another content type                       |
+| implements (new) | An adapter fulfils a port                                    |
+| binds (new)      | An entry file or composition root joins a port to an adapter |
+
+**Glossary**
+
+- **Adapter.** Code that translates between the core and one outside thing. Driving adapters call the core; driven adapters are called by it.
+- **Anticorruption layer.** A translation layer that stops an outside model's shapes spreading into ours. Here: the mappers in `data/`.
+- **Bounded context.** A part of the system with its own model and words. Here: a business area.
+- **Composition root.** The one place where parts are joined. Here: `src/app`, `payload.config.ts`, and each area's `server.ts`.
+- **Conformist.** Using an outside model as it is, with no translation. Allowed only where declared (rich text; Payload's sign-in and editing screens).
+- **Content base.** The small shared set of data every content type has, such as tags. Traits add the rest.
+- **Core.** Domain rules, use cases and the shared kernel.
+- **Customer/supplier.** One area provides something another needs, and the provider's contract is the agreement.
+- **Data link.** A stored reference from one area's content type to another's.
+- **Opaque type.** A value the core carries but never looks inside.
+- **Open host service.** A documented way in that many callers use. Here: the MCP tools; Accounts's `getCurrentUser`.
+- **Port.** An interface the core owns, describing what it needs from outside.
+- **Published language.** The shared, documented types two areas talk in. Here: what an area's `index.ts` exports.
+- **Shared kernel.** A small set of types and helpers several areas agree to share. Changes need care because everyone depends on it.
+- **To remove / to build.** A connection that exists and should not / should exist and does not yet.
+- **Trait.** A small, reusable piece of content behavior with its own data and rules (publishable, scheduled, located, categorized, authored). Content types are composed from traits.
+
+---
+
+## 5. Later phases (outline)
+
+Phase one is this record and the work that follows from it: the architecture docs, the area notes,
+the model file, the lint config reading it, the scanner and the map layers. It changes labels, docs
+and the map only. The later phases change code, each as its own issues.
+
+**Phase two: a clean kernel.** Our own `ImageRef` built by the adapter kit; `RichTextValue` opaque; our
+own slug helper; Payload-shaped helpers out of the kernel; `cn` to the design system; the shared
+content base and its first traits. It has the smallest reach, and it lets G6 and G9 become errors.
+Items 1 to 5, 24, 27. Also from phase two:
+
+- **The ratchet** (2.4): a new to-remove connection fails the checks, existing ones sit on a baseline
+  that only shrinks.
+- **A refactoring skill** (core interface, adapter, binding), written from the first real refactor,
+  not in advance.
+- **An audit of the agent skills:** each follows the published
+  [Agent Skills specification](https://agentskills.io/specification), linked and not reinvented; each is written as positive
+  guidance with its reasons; each has evals; overlapping skills are merged and obsolete ones retired.
+
+**Phase three: Next.js and React out of use cases.** The page passes the draft flag; a background-task
+port; per-request memo at binding; redirects decided by screens. Use cases then need no
+`server-only`, which is what lets a CMS hook call one. Items 8, 9, 11.
+
+**Phase four: storage ports.** Pilot on Events (6 use cases, clear rules), with an in-memory adapter
+used by its tests. Then News, Site pages, Directory, Roadmap, then Accounts last (the largest: 15
+use-case files, and sign-in is Payload's own). Turn on L4 under the ratchet. Items 10, 12, 14, 15, 19.
+
+**Phase five: flows out of CMS hooks.** Email verification first (small, self-contained), then
+Contact forms, Accounts hooks, then the AI agent tools. Items 13, 18, 20.
+
+**Phase six: cross-area contracts.** The account reference; the suggestion intake for Events and News;
+declared data links. Items 21, 22, 23.
+
+**Phase seven: design system and rich text.** Admin bar and live preview to the adapter kit; block
+schema split from block renderers; the generated showcase registry out of the UI kit. Items 24, 25, 26.
+
+**Phase eight: a second adapter as proof.** The in-memory adapter from phase four, promoted to a full
+contract test suite that both adapters pass. Then, optionally, one area read from a plain database or
+a remote storage service, as a showpiece.
+
+**Honest limits.**
+
+- Ports make the core and the public screens independent. The admin screens, drafts and versions,
+  access functions, sign-in and the plugins (forms, search, MCP, redirects) are Payload features we
+  use, and another store would mean rebuilding them.
+- Access rules are a known gap in the plan: today "who may read this" is partly Payload's access
+  functions. Phase four must state each rule in the domain (1.8) and keep Payload's check as a second lock.
+- The phases are an order of work, not a promise of dates. Each phase's issues are filed when it starts.
+
+---
+
+## 6. Decisions
+
+The draft closed with eight open questions. The owner answered them on 2026-12-04 (voice call,
+summarized on the issue); the numbers match the draft's.
+
+1. **How far independence goes.** The business core and the public pages are free of Payload.
+   Sign-in and the editing screens stay Payload's, used through our own interfaces. Roles and the
+   rules for what each role may do are our own domain model, the same under any CMS; Payload's
+   access checks are a second lock that applies those rules (1.8).
+2. **Who owns categories, and the content model.** Content types are composed from small traits
+   (publishable, scheduled, located, categorized, authored and so on), not inherited from one base
+   type. Tags belong to the shared content base, so every content item can be tagged. A new trait
+   exists only when it brings its own data and rules; a difference that is only a label is a tag or
+   category value. Categories are a shared "categorized" trait, so News does not own them (1.7).
+3. **The ratchet.** From phase two, a pull request that adds a to-remove connection fails the checks.
+   Existing ones sit on a recorded baseline that can only shrink, using ESLint's built-in bulk
+   suppressions (2.4).
+4. **The second adapter.** In-memory first, which also serves the tests; a remote storage service
+   later as the showpiece (phase eight).
+5. **Top-level naming and ports.** "How we work" is replaced by two groups: Governance (decision
+   records, guidelines, agent rules) and Delivery (agent skills, AI agents, role guides, process
+   documents, CI workflows, scheduled tasks), so the top level has eight groups. Each document folder
+   is its own area, subfolders nested, and a test caps how many parts any node holds (1.2). Every
+   area gets ports (1.4).
+6. **Agent skills.** Skills follow the published Agent Skills standard, linked and not reinvented.
+   They are written as positive guidance with reasons, each has evals, and an audit merges or
+   retires what overlaps. A refactoring skill is written in phase two, from the first real refactor
+   (section 5).
+7. **Taken as recommended; the owner may override.** The map's layers are named "To remove" and
+   "To build", with "allowed" and "broken" for the other two states (section 4). Accounts and Email
+   verification are two areas (1.3). The intelligence pipeline sits under Delivery and is not a
+   business area (1.3, 1.6).
+8. **Design ideas are suggestions.** Where established practice settles a question, the team decides
+   and records the reason.
+
+## Consequences
+
+- **Easier:** a second storage adapter can stand in without touching the core; the in-memory one makes
+  tests fast; every area is checked by the same rules; the map shows what is wrong today and what is
+  planned, from one model.
+- **Harder:** more files and more indirection than the code has now, chosen on purpose for the showcase
+  and recorded here. Section 3.1 is a long list; the largest items (12, 18, 23) are many pull requests.
+- **Limits:** the admin screens, drafts, versions and plugins stay Payload's (section 5).
+- **Decision 0002** is superseded in part: its accepted cost is replaced (3.2). Its choice of no
+  generic `Repository<T>` stands. **Decision 0016** stands.
+- Phase one changes docs, notes and the map only; no behavior changes.
+
+## Links
+
+[The decision-record issue](https://github.com/SprecherEast/sprecher-east-neighborhood-website/issues/1693);
+decisions [0002](0002-no-repository-layer.md), [0008](0008-compose-modules-at-the-app-level.md),
+[0013](0013-cms-content-through-mappers.md), [0016](0016-one-service-helper-no-pass-through-use-cases.md),
+[0018](0018-charts-behind-our-own-port.md), [0019](0019-knowledge-layer.md);
+[architecture](../README.md); `eslint.boundaries.config.mjs`; `scripts/knowledge-map/`; `developer/app/map/`.
+
+**Sources**
+
+- C4 model, diagrams: <https://c4model.com/diagrams>
+- C4 model, components: <https://c4model.com/abstractions/component>
+- Context mapping patterns (ddd-crew): <https://github.com/ddd-crew/context-mapping>
+- Bounded context (Fowler): <https://martinfowler.com/bliki/BoundedContext.html>
+- Hexagonal architecture (Cockburn): <https://alistair.cockburn.us/hexagonal-architecture/>
+- The clean architecture (Martin): <https://blog.cleancoder.com/uncle-bob/2012/08/13/the-clean-architecture.html>
+- Nx, tagging boundaries in two dimensions: <https://nx.dev/docs/guides/enforce-module-boundaries/tag-multiple-dimensions>
+- Backstage system model: <https://backstage.io/docs/features/software-catalog/system-model/>
+- dependency-cruiser: <https://github.com/sverweij/dependency-cruiser> and its rules reference, <https://github.com/sverweij/dependency-cruiser/blob/main/doc/rules-reference.md>
+- ArchUnit user guide (freezing rules): <https://www.archunit.org/userguide/html/000_Index.html>
+- ESLint bulk suppressions: checked in the installed ESLint 9.39.4 (`--suppress-all`, `--prune-suppressions`); docs at <https://eslint.org/docs/latest/use/suppressions> (not opened when the draft was written)
+- eslint-plugin-boundaries 7.4.5: the installed README and the repo's own config
+- Agent Skills specification: <https://agentskills.io/specification>
+- In the repo: `docs/architecture/README.md`, decisions 0002, 0008, 0013, 0016, 0018, 0019; `eslint.boundaries.config.mjs`; `scripts/knowledge-map/`; `developer/app/map/`
