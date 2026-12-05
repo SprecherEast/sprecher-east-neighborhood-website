@@ -12,3 +12,13 @@ export function toEmailWhen(at: Date): string {
     timeZoneName: 'short',
   })
 }
+
+/** A day as the account notes write it, in the site's time zone: "Nov 19, 2026". */
+export function toEmailDay(at: Date): string {
+  return at.toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    timeZone: SITE_TIMEZONE,
+  })
+}

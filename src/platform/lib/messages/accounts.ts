@@ -60,4 +60,12 @@ export const ACCOUNTS_MESSAGES = {
   'accounts.google.signInAgain':
     'To keep your account safe, please log in again first. Then you can connect Google.',
   'accounts.google.failed': 'We couldn’t connect Google. Please try again.',
+  // Disconnecting it again from /account (#1353)
+  'accounts.google.disconnectTitle': 'Disconnect Google?',
+  'accounts.google.disconnectConfirm':
+    'You’ll log in with your password, or choose “Forgot your password?” to set one. You can connect Google again any time.',
+  'accounts.google.disconnected': 'Google is disconnected. It no longer logs in to your account.',
+  'accounts.google.disconnectFailed': 'We couldn’t disconnect Google. Please try again.',
+  'accounts.google.disconnectSignInAgain':
+    'To keep your account safe, please log in again first. Then you can disconnect Google.',
 } as const

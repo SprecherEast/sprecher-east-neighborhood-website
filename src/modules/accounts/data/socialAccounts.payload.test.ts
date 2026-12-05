@@ -158,6 +158,45 @@ describe('linking a Google identity to an account (#1338)', () => {
   })
 })
 
+describe('unlinkSubject (#1353)', () => {
+  const linkedAccount = async (subject: string) => {
+    const { id } = await payload.create({
+      collection: 'users',
+      data: { email: `un-${Math.random()}@example.com`, password: 'unlink-test-password-1', role: 'guest' },
+      disableVerificationEmail: true,
+      overrideAccess: true,
+    })
+    expect(await data.linkSubject(id, 'google', subject)).toBe(true)
+    return id
+  }
+
+  it('clears the link the account has, and says so; Google then finds no account', async () => {
+    const id = await linkedAccount('g-unlink-1')
+    expect(await data.unlinkSubject(id, 'google')).toBe(true)
+    expect(await data.hasLinkedSubject(id, 'google')).toBe(false)
+    expect(await data.findAccountBySubject('google', 'g-unlink-1')).toBeNull()
+  })
+
+  it('writes nothing and says so when the account has no link', async () => {
+    const id = await linkedAccount('g-unlink-2')
+    expect(await data.unlinkSubject(id, 'google')).toBe(true)
+    expect(await data.unlinkSubject(id, 'google')).toBe(false)
+  })
+
+  it('touches only the account it names', async () => {
+    const id = await linkedAccount('g-unlink-3')
+    const other = await linkedAccount('g-unlink-4')
+    expect(await data.unlinkSubject(id, 'google')).toBe(true)
+    expect((await stored(other)).googleSub).toBe('g-unlink-4')
+  })
+
+  it('lets the same Google identity be connected again afterwards', async () => {
+    const id = await linkedAccount('g-unlink-5')
+    expect(await data.unlinkSubject(id, 'google')).toBe(true)
+    expect(await data.linkSubject(id, 'google', 'g-unlink-5')).toBe(true)
+  })
+})
+
 describe('the signed flow cookie', () => {
   it('give back a flow once, and refuse one that was changed', async () => {
     const now = new Date()
