@@ -68,6 +68,18 @@ body:
         - migration
         - graphify
         - visualization
+        - security
+        - intelligence
+        - architecture
+        - events
+        - news
+        - ai agent access
+        - site pages
+        - directory
+        - contact forms
+        - roadmap
+        - accounts
+        - email verification
     validations:
       required: true
   - type: dropdown
