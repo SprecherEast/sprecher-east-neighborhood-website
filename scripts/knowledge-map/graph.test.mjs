@@ -38,6 +38,18 @@ describe('makeNode and makeEdge', () => {
     expect(node.fields).toEqual([])
   })
 
+  it('keeps a rank only when one is given (a group node’s place in the model), last', () => {
+    const node = makeNode({
+      id: 'g:x',
+      type: 'architecture-group',
+      name: 'X',
+      path: 'a.md',
+      rank: 0,
+    })
+    expect(node.rank).toBe(0)
+    expect(Object.keys(node).at(-1)).toBe('rank')
+  })
+
   it('refuses a node with no id, type, name or path', () => {
     expect(() => makeNode({ type: 'module', name: 'X', path: 'a.ts' })).toThrow(/id/)
     expect(() => makeNode({ id: 'm', name: 'X', path: 'a.ts' })).toThrow(/type/)

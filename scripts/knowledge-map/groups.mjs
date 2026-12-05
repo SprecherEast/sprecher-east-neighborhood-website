@@ -24,7 +24,8 @@ export const groupOfPath = (path) => groupOfFolder(path) || (classify(path).grou
 
 /**
  * The parts with the eight group nodes added and every part placed: `{ nodes, edges }` of each part
- * keep their own order, and a last part holds the group nodes and the site's edges to them. A part
+ * keep their own order, and a last part holds the group nodes, each with its `rank` (its place in
+ * `GROUPS`, the order of the record, since the graph sorts nodes by id), and the site's edges to them. A part
  * with no group is left with none, and the scan then fails on it.
  */
 export function placeInGroups(parts, siteId) {
@@ -54,7 +55,7 @@ export function placeInGroups(parts, siteId) {
     }),
   }))
   const own = {
-    nodes: GROUPS.map((group) =>
+    nodes: GROUPS.map((group, rank) =>
       makeNode({
         id: groupNodeId(group.key),
         type: 'architecture-group',
@@ -62,6 +63,7 @@ export function placeInGroups(parts, siteId) {
         summary: group.purpose,
         path: GROUPS_RECORD,
         group: group.key,
+        rank,
       }),
     ),
     edges: GROUPS.map((group) =>

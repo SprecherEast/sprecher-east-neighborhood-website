@@ -51,9 +51,9 @@ export const FIXTURE_GRAPH: MapGraph = {
       path: 'src/app/events/page.tsx',
     }),
     node('screen:/lonely', 'screen', '/lonely', 'site:s'),
-    group('business', 'Business areas', 'What the site does for neighbors.'),
-    group('governance', 'Governance', 'What we have agreed.'),
-    group('shell', 'App shell', 'Routes and the composition roots.'),
+    group('business', 'Business areas', 'What the site does for neighbors.', 0),
+    group('governance', 'Governance', 'What we have agreed.', 6),
+    group('shell', 'App shell', 'Routes and the composition roots.', 1),
     node('group:decisions', 'group', 'Decision records', 'group:decisions'),
     node('decision:0001', 'decision', 'First decision', 'group:decisions'),
   ],
@@ -101,8 +101,18 @@ function node(
   }
 }
 
-function group(key: string, name: string, summary: string): MapGraph['nodes'][number] {
-  return node(`architecture-group:${key}`, 'architecture-group', name, '', { summary, group: key })
+/** A group node, with its `rank` in the architecture model as the scanner writes it. */
+function group(
+  key: string,
+  name: string,
+  summary: string,
+  rank: number,
+): MapGraph['nodes'][number] {
+  return node(`architecture-group:${key}`, 'architecture-group', name, '', {
+    summary,
+    group: key,
+    rank,
+  })
 }
 
 function edge(from: string, to: string, type: string, layer: string): MapGraph['edges'][number] {

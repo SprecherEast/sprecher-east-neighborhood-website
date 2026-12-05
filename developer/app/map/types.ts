@@ -23,6 +23,8 @@ export type MapNode = {
   facts: { label: string; value: string }[]
   watchOuts: string[]
   links: string[]
+  /** A group node's place in the architecture model (decision 0026, 1.2), which the map draws the groups in; only group nodes have one */
+  rank?: number
 }
 
 export type MapEdge = {

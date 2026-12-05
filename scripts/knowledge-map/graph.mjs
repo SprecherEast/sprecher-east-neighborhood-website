@@ -44,7 +44,8 @@ const REQUIRED = ['id', 'type', 'name', 'path']
  * the module or area it belongs to (for the one-module view). `fields` are rows `{ name, type,
  * required, detail, notes }`, `facts` rows `{ label, value }`, `links` the generated pages and
  * other files that describe it, `watchOuts` plain sentences. `group` is the key of the architecture
- * model's group the node belongs to ('' only until the scan places it, and for the site).
+ * model's group the node belongs to ('' only until the scan places it, and for the site). `rank`,
+ * given only to the group nodes, is their place in the model, and is left out of every other node.
  */
 export function makeNode(given) {
   for (const key of REQUIRED) {
@@ -63,6 +64,8 @@ export function makeNode(given) {
     facts: given.facts ?? [],
     watchOuts: given.watchOuts ?? [],
     links: given.links ?? [],
+    // only the group nodes have a rank: their place in the architecture model, which readers draw them in
+    ...(given.rank === undefined ? {} : { rank: given.rank }),
   }
 }
 

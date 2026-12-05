@@ -13,13 +13,32 @@ describe('buildHierarchy', () => {
     expect(tree.rootLabel).toBe('Sprecher East')
   })
 
-  it('makes a domain of each group node, in the order of the decision record and not the graph’s', () => {
+  it('makes a domain of each group node, in the order of the rank the scanner gives it and not the graph’s', () => {
     expect(model.nodes.filter((n) => n.type === 'architecture-group').map((n) => n.group)).toEqual([
       'business',
       'governance',
       'shell',
     ])
     expect(tree.domains.map((d) => d.key)).toEqual(['business', 'shell', 'governance'])
+  })
+
+  it('draws the groups by rank whatever their ranks are, and a group with no rank after the ranked ones', () => {
+    const reranked = {
+      ...FIXTURE_GRAPH,
+      nodes: FIXTURE_GRAPH.nodes.map((n) =>
+        n.id === 'architecture-group:business'
+          ? { ...n, rank: undefined }
+          : n.id === 'architecture-group:governance'
+            ? { ...n, rank: 0 }
+            : n,
+      ),
+    }
+    const m = buildModel(reranked)
+    expect(buildHierarchy(m, buildClusters(m)).domains.map((d) => d.key)).toEqual([
+      'governance',
+      'shell',
+      'business',
+    ])
   })
 
   it('names and describes each domain from its group node, and gives each its own colour', () => {

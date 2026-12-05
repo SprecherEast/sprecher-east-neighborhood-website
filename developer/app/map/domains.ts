@@ -31,26 +31,8 @@ export type Hierarchy = {
 /** The type of the graph's group nodes (scripts/knowledge-map/groups.mjs). */
 export const GROUP_NODE_TYPE = 'architecture-group'
 
-/**
- * The order the groups are drawn in, which is the order of decision 0026 section 1.2 (the scanner sorts its nodes by
- * id, so the graph does not carry it): the business, then what it is built on, then what is outside it, then how
- * the work is agreed and delivered. A group the list does not name comes after these, in the graph's order.
- */
-const GROUP_ORDER = [
-  'business',
-  'shell',
-  'kernel',
-  'design',
-  'services',
-  'external',
-  'governance',
-  'delivery',
-]
-
-const rank = (key: string) => {
-  const at = GROUP_ORDER.indexOf(key)
-  return at < 0 ? GROUP_ORDER.length : at
-}
+/** A group node's place in the drawing: its rank in the model, as the scanner writes it; one with none comes last. */
+const rank = (node: MapModel['nodes'][number]) => node.rank ?? Number.MAX_SAFE_INTEGER
 
 /**
  * The root, the domains with their areas, and the part that is each area's own node. The domains are the graph's
@@ -59,7 +41,7 @@ const rank = (key: string) => {
 export function buildHierarchy(model: MapModel, clusters: Clusters): Hierarchy {
   const groups = model.nodes
     .filter((n) => n.type === GROUP_NODE_TYPE)
-    .sort((a, b) => rank(a.group) - rank(b.group)) // stable: the graph's order within a rank
+    .sort((a, b) => rank(a) - rank(b)) // stable: the graph's order within a rank
   const lists = new Map<string, string[]>(groups.map((g) => [g.group, []]))
   const domainOf = new Map<string, string>()
   for (const cluster of clusters.list) {
