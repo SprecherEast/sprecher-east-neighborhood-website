@@ -199,4 +199,36 @@ describe('buildAreas', () => {
     })
     expect(ownerOf('docs/x.md')).toBeNull()
   })
+
+  it("puts a file beside its family's folder in the feature whose note map.json says describes it", () => {
+    const family = buildAreas({
+      files: [...FILES, 'src/platform/ui/Badge.tsx', 'src/platform/ui/badges/README.md'],
+      notes: [
+        ...NOTES,
+        note('src/platform/ui/badges/README.md', { name: 'Badges', type: 'feature' }),
+        note('src/modules/demo/nav/README.md', { name: 'Demo navigation', type: 'feature' }),
+      ].filter((n, i, all) => all.findIndex((m) => m.path === n.path) === i),
+      mapEntries: [
+        ...MAP,
+        {
+          source: 'src/platform/ui/badges/README.md',
+          paths: ['src/platform/ui/badges/**', 'src/platform/ui/Badge.*'],
+        },
+        // a note may describe a file in another area: that never moves the file out of its own area
+        { source: 'src/modules/demo/nav/README.md', paths: ['src/platform/ui/Button.*'] },
+      ],
+    })
+    expect(family.ownerOf('src/platform/ui/Badge.tsx')).toEqual({
+      id: 'feature:platform/ui/badges',
+      top: 'platform-area:ui',
+    })
+    expect(family.ownerOf('src/platform/ui/Button.tsx')).toEqual({
+      id: 'platform-area:ui',
+      top: 'platform-area:ui',
+    })
+    expect(family.ownerOf('src/modules/demo/cms/demo.ts')).toEqual({
+      id: 'module:demo',
+      top: 'module:demo',
+    })
+  })
 })

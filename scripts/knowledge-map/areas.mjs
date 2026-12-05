@@ -5,6 +5,7 @@
  */
 import path from 'node:path'
 
+import { describes } from '../agent-context-maps.mjs'
 import { makeEdge, makeNode, nodeId } from './graph.mjs'
 
 export const SITE_ID = nodeId('site', 'sprecher-east')
@@ -99,9 +100,21 @@ export function buildAreas({ files, notes, mapEntries }) {
     const parent = parentOf(area)
     return parent ? top(parent) : area
   }
+  // a feature whose note map.json says describes files beside its folder (a family of the UI kit, whose
+  // components sit in the kit's root) holds them, when it lies inside the area that holds them by folder
+  const families = features.flatMap((feature) => {
+    const entry = mapEntries.find((e) => e.source === noteByFolder.get(feature.folder)?.path)
+    return entry ? [{ feature, entry }] : []
+  })
   const ownerOf = (file) => {
-    const area = byLength.find((candidate) => file.startsWith(`${candidate.folder}/`))
-    return area ? { id: area.id, top: top(area).id } : null
+    const byFolder = byLength.find((candidate) => file.startsWith(`${candidate.folder}/`))
+    if (!byFolder) return null
+    const family = families.find(
+      ({ feature, entry }) =>
+        feature.folder.startsWith(`${byFolder.folder}/`) && describes(entry, file),
+    )
+    const area = family ? family.feature : byFolder
+    return { id: area.id, top: top(area).id }
   }
 
   const nodes = [
