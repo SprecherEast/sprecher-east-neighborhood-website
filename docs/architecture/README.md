@@ -226,14 +226,14 @@ marked **E** (lint enforces it today), **P** (partly) or **N** (new). The statem
 what breaks today are in [0026 section 2](decisions/0026-architecture-model.md#2-dependency-rules);
 the rules above map to them as follows.
 
-| Rule above                  | Ids and status                                                                    |
-| --------------------------- | --------------------------------------------------------------------------------- |
-| 1 Inward only               | L1 (P), L3 (P), L4 (N), L5 (E), L6 (N), L7 (E), L9 (E), L10 (P), L11 (E), L13 (E) |
-| 2 Entry files only          | G2 (E), G4 (E), L12 (N)                                                           |
-| 3 No module imports another | G1 (E), G3 (E), D3 (N)                                                            |
-| 4 Server-only stays out     | L7 (E), L8 (N)                                                                    |
-| 6 Payload at the edges      | G5 (E), G6 (N), G7 (N), G8 (N), G9 (N), G10 (N), L2 (N)                           |
-| 8 DTOs out                  | L2 (N), D1 (E), D2 (N)                                                            |
+| Rule above                  | Ids and status                                                                         |
+| --------------------------- | -------------------------------------------------------------------------------------- |
+| 1 Inward only               | L1 (P), L3 (P), L4 (N), L5 (E), L6 (N), L7 (E), L9 (E), L10 (P), L11 (E), L13 (E)      |
+| 2 Entry files only          | G2 (E), G4 (E), L12 (N)                                                                |
+| 3 No module imports another | G1 (E), G3 (E), D3 (N)                                                                 |
+| 4 Server-only stays out     | L7 (E), L8 (N)                                                                         |
+| 6 Payload at the edges      | G5 (E), G6 (N), G7 (N), G8 (N), G9 (N), G10 (N), L2 (N)                                |
+| 8 DTOs out                  | L2 (N), D1 (E in effect: the scanner knows each owner, lint does not check it), D2 (N) |
 
 Rules 5, 7 and 9 have no id yet. "N" rules are not lint errors until phase two of the model; the
 list of what breaks them today is the record's section 3.
@@ -253,24 +253,24 @@ This page describes what lint enforces today. The model asks for more (a core wi
 Next.js or React; ports; one owner per content type), and the gap is listed connection by
 connection in [0026 section 3](decisions/0026-architecture-model.md#3-today-vs-target). The system
 map (`developer/app/map/`, built by `npm run developer:build`, see [tooling](../project/tooling.md))
-draws both layers. Phase one changes docs only; no code under `src/` moves.
+shows today's connections; the record's [section 3.3](decisions/0026-architecture-model.md#33-how-the-scanner-derives-the-two-layers) plans a second, target layer, which is not built yet. Phase one changes docs only; no code under `src/` moves.
 
 ## Where does it go?
 
-| You are adding…                                                       | Put it in                                                                                                      |
-| --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| A business rule (the event categories, `isEventScope`)                | the module's `domain/`, with a unit test                                                                       |
-| A use case other code calls (list, submit, publish)                   | the module's `use-cases/`, exported from `server.ts`; a server action calls it. A plain read has none          |
-| A database read or write                                              | the module's `data/`, called from `use-cases/`, `actions.ts`, `server.ts`, server `ui/`; hook: `req.payload`   |
-| A color, font, corner radius or shadow                                | a token in `platform/theme/tokens.ts`, with its value in `src/themes/default/`                                 |
-| A seasonal ornament or other per-theme behaviour tokens can't express | an option in `platform/theme/options.ts` (with a default), set per theme in `platform/theme/registry.ts`       |
-| A button size, card style or other UI variant                         | the primitive in `platform/ui/` (its `cva` variants), not in the feature component                             |
-| A collection, field, Payload hook or plugin option                    | the module's `cms/`, exported from `cms.ts` and registered in `payload.config.ts`                              |
-| A component used by one module                                        | the module's `ui/`                                                                                             |
-| A component or helper used by two or more modules                     | `src/platform/` (move it there on the second use)                                                              |
-| A page or URL                                                         | `src/app/`, as a thin file that calls a module                                                                 |
-| Code where two modules meet                                           | `src/app/` (a page, layout or the block registry) or `payload.config.ts`, never inside a module                |
-| An outside service (Cloudflare, Mailgun, a city calendar feed)        | a port in the module's `domain/`, an adapter beside it ([conventions](conventions.md#interfaces-and-adapters)) |
+| You are adding…                                                       | Put it in                                                                                                                                                                     |
+| --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A business rule (the event categories, `isEventScope`)                | the module's `domain/`, with a unit test                                                                                                                                      |
+| A use case other code calls (list, submit, publish)                   | the module's `use-cases/`, exported from `server.ts`; a server action calls it. A plain read has none                                                                         |
+| A database read or write                                              | the module's `data/`, called from `use-cases/`, `actions.ts`, `server.ts`, server `ui/`; hook: `req.payload`                                                                  |
+| A color, font, corner radius or shadow                                | a token in `platform/theme/tokens.ts`, with its value in `src/themes/default/`                                                                                                |
+| A seasonal ornament or other per-theme behaviour tokens can't express | an option in `platform/theme/options.ts` (with a default), set per theme in `platform/theme/registry.ts`                                                                      |
+| A button size, card style or other UI variant                         | the primitive in `platform/ui/` (its `cva` variants), not in the feature component                                                                                            |
+| A collection, field, Payload hook or plugin option                    | the module's `cms/`, exported from `cms.ts` and registered in `payload.config.ts`                                                                                             |
+| A component used by one module                                        | the module's `ui/`                                                                                                                                                            |
+| A component or helper used by two or more modules                     | `src/platform/` (move it there on the second use)                                                                                                                             |
+| A page or URL                                                         | `src/app/`, as a thin file that calls a module                                                                                                                                |
+| Code where two modules meet                                           | `src/app/` (a page, layout or the block registry) or `payload.config.ts`, never inside a module                                                                               |
+| An outside service (Cloudflare, Mailgun, a city calendar feed)        | a port in the module's `domain/`, its adapter in `data/` (or `cms/` for a hook), or in a platform service once shared ([conventions](conventions.md#interfaces-and-adapters)) |
 
 A rule the site only ever applies as a query filter, like the events upcoming rule (`inScope` in
 `src/modules/events/data/scope.ts`), may live only in `data/`, as the function that builds the
