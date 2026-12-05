@@ -15,6 +15,7 @@ import type { GraphHandle, GraphProps } from './graphTypes'
 import { HoverCard } from './HoverCard'
 import type { MapModel } from './model'
 import { freeRoomNow, sideFadeStyle } from './roomNow'
+import { useDrawingSize } from './useDrawingSize'
 import { HoverGate } from './hoverGate'
 import { Minimap } from './Minimap.client'
 import type { Palette } from './palette'
@@ -89,7 +90,7 @@ export function MapView(props: MapViewProps) {
   const box = useRef<HTMLDivElement>(null)
   const graph = useRef<GraphHandle | null>(null)
   const { palette, areas } = props
-  const [size, setSize] = useState({ width: 0, height: 0 })
+  const size = useDrawingSize(box)
   const [hover, setHover] = useState<{ node: ViewNode; x: number; y: number } | null>(null)
   // the minimap redraws when the camera or the layout moves
   const { subscribe, notify } = useWatchers()
@@ -97,19 +98,6 @@ export function MapView(props: MapViewProps) {
   const gate = useRef(new HoverGate())
   // the graph library reports single clicks only: two close together make a double-click
   const clicks = useRef(new ClickTracker())
-
-  useEffect(() => {
-    const el = box.current
-    if (!el) return
-    const measure = () => {
-      const rect = el.getBoundingClientRect()
-      setSize({ width: Math.round(rect.width), height: Math.round(rect.height) })
-    }
-    const observer = new ResizeObserver(measure)
-    observer.observe(el)
-    measure()
-    return () => observer.disconnect()
-  }, [])
 
   // positions carry over from what was drawn before, so the map changes in place instead of starting again
   const drawn = useRef(new Map<string, ViewNode>())
@@ -255,7 +243,7 @@ export function MapView(props: MapViewProps) {
       <div
         ref={box}
         aria-hidden="true"
-        style={{ ...insets, ...sideFadeStyle(box.current, size.width) }}
+        style={{ ...insets, ...sideFadeStyle(size.page || size.width) }}
         className="map-drawing absolute touch-none"
         onPointerMove={(e) => gate.current.pointer(e.pointerType, e.clientX, e.clientY)}
         onPointerDown={(e) => gate.current.pointer(e.pointerType, e.clientX, e.clientY)}

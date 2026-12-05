@@ -134,3 +134,85 @@ export function placements(
   out.push(beside(1, 0), beside(-1, 0), ...TILTS.flatMap((a) => [beside(1, a), beside(-1, a)]))
   return [...out, ...along.slice(1)]
 }
+
+/** A line drawn from a node's edge to its name, where the name stands away from its node (`leaderPlacements`). */
+export type Leader = { x0: number; y0: number; x1: number; y1: number }
+
+/** The directions a name set away from its node is tried in, below first, then round both ways to above. */
+const LEADER_TURNS = [90, 60, 120, 30, 150, 0, 180, 330, 210, 300, 240, 270].map(
+  (d) => (d * Math.PI) / 180,
+)
+
+/** The most steps the grid of places away from a node takes across the free room, each way. */
+export const LEADER_GRID = 40
+
+/**
+ * The last places a name that must show may go, level, with a leader line from its node: with a `room`, every
+ * place inside it on a grid a quarter of the name's width across and half its height down (at most `LEADER_GRID`
+ * steps each way), so any free spot is found; with none, a ring further out each time (a name's height apart, `rings` of them) in each of
+ * `LEADER_TURNS`. The caller orders them by how near they are. `w` and `h` are the name's box in world units and
+ * `k` the zoom.
+ */
+export function leaderPlacements(
+  node: Spot,
+  { w, h, k }: { w: number; h: number; k: number },
+  { room, rings }: { room?: Bounds; rings: number },
+): Oriented[] {
+  const [x, y] = [node.x ?? 0, node.y ?? 0]
+  const out: Oriented[] = []
+  if (room) {
+    // a quarter of a name across and half one down, but no finer than `LEADER_GRID` steps over the room each way,
+    // so a wide screen does not try thousands of places on every frame
+    const across = Math.max(w / 4, (room.x1 - room.x0) / LEADER_GRID)
+    const down = Math.max(h / 2, (room.y1 - room.y0) / LEADER_GRID)
+    for (let cy = room.y0 + h / 2; cy <= room.y1 - h / 2; cy += down)
+      for (let cx = room.x0 + w / 2; cx <= room.x1 - w / 2; cx += across)
+        out.push({ cx, cy, w, h, angle: 0 })
+    return out
+  }
+  for (let ring = 1; ring <= rings; ring++) {
+    const away = node.radius + 5 / k + ring * h
+    for (const turn of LEADER_TURNS) {
+      const [c, s] = [Math.cos(turn), Math.sin(turn)]
+      out.push({ cx: x + c * (away + w / 2), cy: y + s * (away + h / 2), w, h, angle: 0 })
+    }
+  }
+  return out
+}
+
+/** The leader line from a node's edge to the nearest point of its name's box (level, as `leaderPlacements` sets it). */
+export function leaderTo(node: Spot, box: Oriented): Leader {
+  const [x, y] = [node.x ?? 0, node.y ?? 0]
+  const x1 = Math.max(box.cx - box.w / 2, Math.min(box.cx + box.w / 2, x))
+  const y1 = Math.max(box.cy - box.h / 2, Math.min(box.cy + box.h / 2, y))
+  const length = Math.hypot(x1 - x, y1 - y) || 1
+  return {
+    x0: x + ((x1 - x) / length) * node.radius,
+    y0: y + ((y1 - y) / length) * node.radius,
+    x1,
+    y1,
+  }
+}
+
+/** Whether a leader line passes through a box, turned or not (checked at points a little apart along it). */
+export function leaderCrosses(line: Leader, box: Oriented): boolean {
+  const steps = 16
+  for (let i = 1; i < steps; i++) {
+    const t = i / steps
+    if (
+      distanceToBox(box, line.x0 + (line.x1 - line.x0) * t, line.y0 + (line.y1 - line.y0) * t) === 0
+    )
+      return true
+  }
+  return false
+}
+
+/** How near a leader line comes to a point. */
+export function leaderDistance(line: Leader, x: number, y: number): number {
+  const [dx, dy] = [line.x1 - line.x0, line.y1 - line.y0]
+  const t = Math.max(
+    0,
+    Math.min(1, ((x - line.x0) * dx + (y - line.y0) * dy) / (dx * dx + dy * dy || 1)),
+  )
+  return Math.hypot(x - (line.x0 + t * dx), y - (line.y0 + t * dy))
+}

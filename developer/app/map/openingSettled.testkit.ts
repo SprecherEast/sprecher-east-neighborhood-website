@@ -152,11 +152,14 @@ export function openedContainers(): Opened & {
   return { ...data.opened, groups: data.groups, areas: data.areas }
 }
 
-/** The real map's opening view, with its layout settled as it settles on the page, the same every run. */
-export function settledOpening(): View & { nodes: ViewNode[] } {
+/**
+ * The real map's opening view, with its layout settled as it settles on the page. A given `seed` settles the same
+ * layout every run; the page rolls its own dice, so a test of what must hold on every load tries several seeds.
+ */
+export function settledOpening(start = 999): View & { nodes: ViewNode[] } {
   const { nodes, links } = openingView()
   // a fixed sequence of dice, so the same layout settles every run
-  let seed = 999
+  let seed = start
   const dice = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646
   carryPositions(new Map(), nodes, links, dice)
   const sim = forceSimulation(nodes, 2)

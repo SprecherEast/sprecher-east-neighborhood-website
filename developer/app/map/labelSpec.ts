@@ -43,10 +43,12 @@ export const STACK_OVER = 16
 /**
  * The two lines a long name of a domain, or the centre's name, is stacked on (a map's usual answer to a long name in
  * a tight place; the centre's stays level, so stacking is its one way to narrow): broken at the space that leaves the
- * two lines most even. Null for a short domain name, one with no space, or any other node's.
+ * two lines most even. `key` stacks a long name of another node the same way (a child of the open group, which must
+ * show like a group's). Null for a short name, one with no space, or any other node's.
  */
-export function stackedLines(n: Named, label: string): [string, string] | null {
-  if (n.level !== 'root' && (n.level !== 'module' || label.length <= STACK_OVER)) return null
+export function stackedLines(n: Named, label: string, key = false): [string, string] | null {
+  if (n.level !== 'root' && ((n.level !== 'module' && !key) || label.length <= STACK_OVER))
+    return null
   let best = -1
   for (let i = label.indexOf(' '); i >= 0; i = label.indexOf(' ', i + 1))
     if (best < 0 || Math.abs(label.length - 2 * i) < Math.abs(label.length - 2 * best)) best = i
@@ -125,6 +127,9 @@ export const PLATE = { alpha: 0.85, pad: { x: 5, y: 2 }, radius: 6 }
  */
 export const onPlate = (n: Pick<ViewNode, 'level' | 'collapsed' | 'hub'>) =>
   n.level === 'part' ? n.hub === true : !n.collapsed
+
+/** The leader line from a node to a name set away from it: `width / k` wide, in the name's colour at `alpha`. */
+export const LEADER = { width: 1, alpha: 0.55 }
 
 /** The halo under a name, in the page's background: a round stroke `width / k` wide. */
 export const HALO = { width: 3.5, alpha: 0.9 }

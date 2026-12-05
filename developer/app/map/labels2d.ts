@@ -6,6 +6,7 @@ import {
   stackedLines,
   onPlate,
   PLATE,
+  LEADER,
 } from './labelSpec'
 import { placeLabels, type LabelInput, type PlacedLabel } from './labelPlacing'
 import { nodeColour, type Look } from './paint2d'
@@ -58,12 +59,24 @@ export function drawLabels(
 
 function paint(
   ctx: CanvasRenderingContext2D,
-  { node, lines, box, opacity }: PlacedLabel,
+  { node, lines, box, opacity, leader }: PlacedLabel,
   k: number,
   fill: string,
   palette: Palette,
 ) {
   ctx.globalAlpha = opacity
+  if (leader) {
+    // a name set away from its node: a hairline in the name's colour leads from the node's edge to it
+    ctx.save()
+    ctx.globalAlpha = opacity * LEADER.alpha
+    ctx.strokeStyle = fill
+    ctx.lineWidth = LEADER.width / k
+    ctx.beginPath()
+    ctx.moveTo(leader.x0, leader.y0)
+    ctx.lineTo(leader.x1, leader.y1)
+    ctx.stroke()
+    ctx.restore()
+  }
   if (onPlate(node)) {
     // an open hub's name sits in its own fan of lines: a plate in the page's colour keeps it readable
     const [px, py] = [PLATE.pad.x / k, PLATE.pad.y / k]

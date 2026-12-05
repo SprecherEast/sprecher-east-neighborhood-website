@@ -73,6 +73,14 @@ describe('the agreed label text', () => {
     expect(stackedLines(node('module'), 'x'.repeat(20))).toBeNull()
     expect(stackedLines(node('cluster'), 'Site-wide API endpoints')).toBeNull()
   })
+
+  it('stacks a long name of a child of the open group the same way, since it must show', () => {
+    expect(stackedLines(node('part'), 'Claude Code setup notes', true)).toEqual([
+      'Claude Code',
+      'setup notes',
+    ])
+    expect(stackedLines(node('cluster'), 'Guidelines', true)).toBeNull()
+  })
 })
 
 describe('the agreed show rules', () => {

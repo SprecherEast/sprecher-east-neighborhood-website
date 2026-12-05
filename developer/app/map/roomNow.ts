@@ -19,13 +19,19 @@ export function clearOfFade(room: Rect, width: number, pageWidth = width): Rect 
   return { ...room, x: x0, w: Math.max(0, x1 - x0) }
 }
 
-/** The width of the page the drawing `el` is on (the map's root), or `fallback` before it is drawn. */
-const pageWidthOf = (el: HTMLElement | null, fallback: number) =>
-  el?.closest<HTMLElement>('.map-root')?.clientWidth ?? fallback
+/** The page the drawing `el` is on (the map's root), if it is drawn yet. */
+export const pageOf = (el: HTMLElement | null) => el?.closest<HTMLElement>('.map-root') ?? null
 
-/** The drawing's side fade for `map.css` (`--map-side-fade`), judged by the page the drawing `el` is on. */
-export const sideFadeStyle = (el: HTMLElement | null, fallback: number) =>
-  ({ '--map-side-fade': `${sideFadePx(pageWidthOf(el, fallback))}px` }) as React.CSSProperties
+/** The width of the page the drawing `el` is on, or `fallback` before it is drawn. */
+export const pageWidthOf = (el: HTMLElement | null, fallback: number) =>
+  pageOf(el)?.clientWidth ?? fallback
+
+/**
+ * The drawing's side fade for `map.css` (`--map-side-fade`), judged by the width of the page it is on, as measured
+ * (`MapView.client.tsx` keeps it in state from its resize observer, so the fade follows the page on every render).
+ */
+export const sideFadeStyle = (pageWidth: number) =>
+  ({ '--map-side-fade': `${sideFadePx(pageWidth)}px` }) as React.CSSProperties
 
 /**
  * The part of the drawing nothing floats over now (the bars, the legend, the breadcrumb: `data-map-overlay`), clear
