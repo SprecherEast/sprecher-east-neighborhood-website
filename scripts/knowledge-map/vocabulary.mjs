@@ -12,6 +12,8 @@ const EXTRA_NODE_TYPES = {
     'page-cluster': 'Screens that share the first part of their address (all of /events, say).',
     'business-rule': 'One rule a note states, with the tests that protect it.',
     library: 'An outside package the application depends on.',
+    layer:
+      'One of the layers inside a business area (decision 0026 1.4), or its entry files: the folder the area keeps those parts in.',
   },
   'how-we-work': {
     'architecture-group':
