@@ -9,9 +9,9 @@ import { PHYSICS, REST_TICKS } from './graphTypes'
 import { defaultLayers } from './mapState'
 import { buildModel } from './model'
 import { readGraphFile } from './readGraphFile'
-import { REVEAL_NONE } from './reveal'
+import { REVEAL_NONE, type Reveal } from './reveal'
 import { OPENING_TICKS } from './spec'
-import { buildView, type View, type ViewNode } from './view'
+import { buildView, endId, type View, type ViewNode } from './view'
 
 const FIXTURE = 'developer/app/map/openingView.fixture.json'
 
@@ -73,9 +73,45 @@ function openingView(): View {
       count,
       tree: t,
     }))
-    fs.writeFileSync(FIXTURE, JSON.stringify({ nodes, links }, null, 1) + '\n')
+    const opened = openedChildren(model, clusters, tree)
+    fs.writeFileSync(FIXTURE, JSON.stringify({ nodes, links, opened }, null, 1) + '\n')
   }
   return JSON.parse(fs.readFileSync(FIXTURE, 'utf8')) as View
+}
+
+/** What each container shows when the map is opened all the way: every domain and area, tables and endpoints off and on. */
+type Opened = Record<'none' | 'all', Record<string, number>>
+
+/** How many children each drawn container has with the whole map opened (`Opened`), by `<id> <name>`. */
+function openedChildren(
+  model: ReturnType<typeof buildModel>,
+  clusters: ReturnType<typeof buildClusters>,
+  tree: ReturnType<typeof buildHierarchy>,
+): Opened {
+  const count = (reveal: Reveal) => {
+    const view = buildView(model, clusters, tree, {
+      rootOpen: true,
+      modulesOpen: new Set(tree.domains.map((d) => d.key)),
+      open: new Set(clusters.list.map((c) => c.key)),
+      hidden: new Set(),
+      layersOn: defaultLayers(model),
+      reveal,
+    })
+    const label = new Map(view.nodes.map((n) => [n.id, `${n.id} ${n.label}`]))
+    const children: Record<string, number> = {}
+    for (const link of view.links.filter((l) => l.tree)) {
+      const from = label.get(endId(link.source)) ?? endId(link.source)
+      children[from] = (children[from] ?? 0) + 1
+    }
+    return children
+  }
+  return { none: count(REVEAL_NONE), all: count({ endpoints: 'all', tables: 'all' }) }
+}
+
+/** The real map's containers opened all the way, from the snapshot (`openedChildren`). */
+export function openedContainers(): Opened {
+  openingView()
+  return (JSON.parse(fs.readFileSync(FIXTURE, 'utf8')) as { opened: Opened }).opened
 }
 
 /** The real map's opening view, with its layout settled as it settles on the page, the same every run. */

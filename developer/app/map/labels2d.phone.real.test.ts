@@ -1,0 +1,97 @@
+import { describe, expect, it } from 'vitest'
+
+import { fitView, freeRoom, type Rect } from './fitView'
+import { fitNode } from './graph2dHandle'
+import { MIN_ZOOM } from './graph2dHandle'
+import { badgeHits, insideRoom, type Oriented } from './labelPlace'
+import { placeLabels } from './labelPlacing'
+import { nameBox, parentsOf } from './labels2d'
+import { settledOpening } from './openingSettled.testkit'
+import { palette } from './paint2d.testkit'
+import type { ViewNode } from './view'
+
+const { nodes, links } = settledOpening()
+const parentOf = parentsOf(nodes, links)
+const look = { palette, areas: ['#336699'], focus: null, selected: null }
+// a name is about 0.58 of its size wide per letter in the map's font (measured on the page: 0.52 to 0.63)
+const measure = (_n: unknown, size: number, text: string) => text.length * size * 0.58
+const hubs = nodes.filter((n) => n.level === 'root' || n.level === 'module')
+
+/** How far a box is from a node's disc, in world units: 0 where they touch. */
+function gap(box: Oriented, n: ViewNode) {
+  let [lo, hi] = [0, 10_000]
+  for (let i = 0; i < 30; i++) {
+    const mid = (lo + hi) / 2
+    if (badgeHits(box, { x: n.x ?? 0, y: n.y ?? 0, r: n.radius + mid })) hi = mid
+    else lo = mid
+  }
+  return lo
+}
+
+/**
+ * The real opening on a phone, as the page lays it out (measured in a browser): the drawing, the folded controls at
+ * the top and the overview at the bottom right. The camera fits the view with the names that always show into the
+ * free room, and the names are then placed inside that room.
+ */
+describe.each([
+  [
+    '320 by 640',
+    { x: 0, y: 0, w: 320, h: 608 },
+    [
+      { x: 8, y: 8, w: 304, h: 219 },
+      { x: 140, y: 459, w: 164, h: 133 },
+    ],
+  ],
+  [
+    '430 by 932',
+    { x: 0, y: 0, w: 430, h: 900 },
+    [
+      { x: 8, y: 8, w: 414, h: 201 },
+      { x: 250, y: 751, w: 164, h: 133 },
+    ],
+  ],
+])('the real opening on a phone, %s', (_name, drawing: Rect, overlays: Rect[]) => {
+  const free = freeRoom(drawing, overlays)
+  const view = fitView(
+    nodes.map((n) => fitNode(n, (x) => nameBox(x, (line, size) => measure(x, size, line)))),
+    free,
+    drawing.w,
+    drawing.h,
+    { minZoom: MIN_ZOOM, maxZoom: 1 },
+  )
+  if (!view) throw new Error('the opening has nodes to fit')
+  const toWorld = (sx: number, sy: number) => ({
+    x: (sx - drawing.w / 2) / view.k + view.x,
+    y: (sy - drawing.h / 2) / view.k + view.y,
+  })
+  const [a, b] = [toWorld(free.x, free.y), toWorld(free.x + free.w, free.y + free.h)]
+  const room = { x0: a.x, y0: a.y, x1: b.x, y1: b.y }
+  const placed = placeLabels(
+    nodes,
+    view.k,
+    look as never,
+    { dim: () => 1, ap: () => 1, degree: () => 1, parentOf, room },
+    measure,
+  )
+  const domains = placed.filter((p) => p.node.level === 'module')
+
+  it('places every domain’s name', () => {
+    expect(domains.map((p) => p.node.label).sort()).toEqual(
+      nodes
+        .filter((n) => n.level === 'module')
+        .map((n) => n.label)
+        .sort(),
+    )
+  })
+
+  it('keeps every name inside the free room: under no panel and inside the screen', () => {
+    for (const label of placed) expect(insideRoom(label.box, room), label.text).toBe(true)
+  })
+
+  it('sets each domain’s name next to its own node, nearer to it than to the centre or any other domain', () => {
+    for (const label of domains) {
+      const nearest = [...hubs].sort((x, y) => gap(label.box, x) - gap(label.box, y))[0]
+      expect(nearest.id, label.text).toBe(label.node.id)
+    }
+  })
+})

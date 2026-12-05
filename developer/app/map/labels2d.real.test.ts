@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
 import { badgeHits, MAX_TILT, obbOverlaps } from './labelPlace'
-import { parentsOf, placeLabels } from './labels2d'
+import { placeLabels } from './labelPlacing'
+import { parentsOf } from './labels2d'
 import { badgeCentre, badgeRadius } from './nodeSpec'
 import { settledOpening } from './openingSettled.testkit'
 import { palette } from './paint2d.testkit'
@@ -45,11 +46,16 @@ describe.each([
             obbOverlaps(placed[i].box, placed[j].box),
             `${placed[i].text} and ${placed[j].text}`,
           ).toBe(false)
-      const badges = nodes
-        .filter((n) => n.collapsed && n.level !== 'part')
-        .map((n) => ({ ...badgeCentre(n.x ?? 0, n.y ?? 0, n.radius), r: badgeRadius(k) }))
-      for (const label of placed)
-        for (const badge of badges) expect(badgeHits(label.box, badge), label.text).toBe(false)
+      const badgesOf = (levels: string[]) =>
+        nodes
+          .filter((n) => n.collapsed && levels.includes(n.level))
+          .map((n) => ({ ...badgeCentre(n.x ?? 0, n.y ?? 0, n.radius), r: badgeRadius(k) }))
+      // the centre's and the domains' names may cover an area's count, never a domain's
+      for (const label of placed) {
+        const hub = label.node.level === 'root' || label.node.level === 'module'
+        for (const badge of badgesOf(hub ? ['module'] : ['module', 'cluster']))
+          expect(badgeHits(label.box, badge), label.text).toBe(false)
+      }
       for (const label of placed)
         expect(Math.abs(label.box.angle)).toBeLessThanOrEqual(MAX_TILT + 1e-9)
     },

@@ -12,6 +12,8 @@ import {
   labelText,
   labelWeight,
   labelZoom,
+  STACK_OVER,
+  stackedLines,
 } from './labelSpec'
 import type { ViewNode } from './view'
 
@@ -56,6 +58,18 @@ describe('the agreed label text', () => {
     expect(labelText(long, false)).toBe(`${'x'.repeat(36)}…`)
     expect(labelText(long, true)).toBe(long)
   })
+
+  it('stacks a long name of the centre or a domain on two balanced lines, broken at a space, and no other', () => {
+    expect(STACK_OVER).toBe(16)
+    expect(stackedLines(node('module'), 'External systems and libraries')).toEqual([
+      'External systems',
+      'and libraries',
+    ])
+    expect(stackedLines(node('module'), 'Platform services')).toEqual(['Platform', 'services'])
+    expect(stackedLines(node('module'), 'Business areas')).toBeNull()
+    expect(stackedLines(node('module'), 'x'.repeat(20))).toBeNull()
+    expect(stackedLines(node('cluster'), 'Site-wide API endpoints')).toBeNull()
+  })
 })
 
 describe('the agreed show rules', () => {
@@ -98,6 +112,18 @@ describe('the agreed label order', () => {
     expect(labelRank(node('part', 'ui'))).toBe(4)
     expect(labelRank(node('part', 'data'))).toBe(5)
     expect(labelRank(node('part', 'api'))).toBe(5)
+  })
+
+  it('places the domains’ names longest first, after the centre and before the areas, whatever their lines', () => {
+    const short = node('module', 'area', { id: 's', label: 'Delivery' })
+    const long = node('module', 'area', { id: 'l', label: 'External systems and libraries' })
+    const order = labelOrder([node('cluster', 'area', { id: 'c' }), short, long, node('root')], {
+      selected: null,
+      hovered: null,
+      focus: null,
+      degree: (id) => (id === 's' ? 400 : 0),
+    })
+    expect(order.map((n) => n.id)).toEqual(['root-ui', 'l', 's', 'c'])
   })
 
   it('puts the selected or hovered first, then focus parts (-2), then rank less min(0.9, degree / 40)', () => {

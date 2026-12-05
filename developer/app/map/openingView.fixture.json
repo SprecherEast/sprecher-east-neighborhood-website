@@ -189,7 +189,7 @@
       "cluster": "site:sprecher-east|shell",
       "module": "shell",
       "group": "site:sprecher-east|shell",
-      "label": "Site-wide",
+      "label": "Site-wide routes",
       "kind": "area",
       "tone": 1,
       "size": 7,
@@ -220,23 +220,9 @@
       "label": "Shared kernel",
       "kind": "area",
       "tone": 2,
-      "size": 1,
-      "collapsed": false,
-      "radius": 22
-    },
-    {
-      "id": "c:platform-area:lib",
-      "level": "cluster",
-      "part": -1,
-      "cluster": "platform-area:lib",
-      "module": "kernel",
-      "group": "platform-area:lib",
-      "label": "Shared helpers",
-      "kind": "area",
-      "tone": 2,
-      "size": 14,
+      "size": 13,
       "collapsed": true,
-      "radius": 13
+      "radius": 22
     },
     {
       "id": "m:design",
@@ -329,7 +315,7 @@
       "cluster": "platform-area:service",
       "module": "services",
       "group": "platform-area:service",
-      "label": "Platform services",
+      "label": "Service helper",
       "kind": "area",
       "tone": 4,
       "size": 7,
@@ -343,7 +329,7 @@
       "cluster": "site:sprecher-east|services",
       "module": "services",
       "group": "site:sprecher-east|services",
-      "label": "Site-wide",
+      "label": "Site-wide API endpoints",
       "kind": "area",
       "tone": 4,
       "size": 7,
@@ -416,23 +402,9 @@
       "label": "External systems and libraries",
       "kind": "area",
       "tone": 5,
-      "size": 1,
-      "collapsed": false,
-      "radius": 22
-    },
-    {
-      "id": "c:group:libraries",
-      "level": "cluster",
-      "part": -1,
-      "cluster": "group:libraries",
-      "module": "external",
-      "group": "group:libraries",
-      "label": "Libraries",
-      "kind": "area",
-      "tone": 5,
-      "size": 45,
+      "size": 44,
       "collapsed": true,
-      "radius": 13
+      "radius": 22
     },
     {
       "id": "m:governance",
@@ -477,18 +449,19 @@
       "radius": 13
     },
     {
-      "id": "c:group:rules",
-      "level": "cluster",
-      "part": -1,
+      "id": "p628",
+      "level": "part",
+      "part": 628,
       "cluster": "group:rules",
       "module": "governance",
-      "group": "group:rules",
-      "label": "Agent rules",
-      "kind": "area",
+      "group": "group:rules|kind:rule",
+      "label": "Claude Code setup notes",
+      "kind": "rule",
       "tone": 6,
-      "size": 2,
-      "collapsed": true,
-      "radius": 13
+      "size": 1,
+      "collapsed": false,
+      "radius": 11.177071733467427,
+      "parent": "m:governance"
     },
     {
       "id": "m:delivery",
@@ -725,14 +698,6 @@
       "tree": true
     },
     {
-      "key": "m:kernel|c:platform-area:lib|tree",
-      "source": "m:kernel",
-      "target": "c:platform-area:lib",
-      "layer": "structure",
-      "count": 1,
-      "tree": true
-    },
-    {
       "key": "root|m:design|tree",
       "source": "root",
       "target": "m:design",
@@ -837,14 +802,6 @@
       "tree": true
     },
     {
-      "key": "m:external|c:group:libraries|tree",
-      "source": "m:external",
-      "target": "c:group:libraries",
-      "layer": "structure",
-      "count": 1,
-      "tree": true
-    },
-    {
       "key": "root|m:governance|tree",
       "source": "root",
       "target": "m:governance",
@@ -869,9 +826,9 @@
       "tree": true
     },
     {
-      "key": "m:governance|c:group:rules|tree",
+      "key": "m:governance|p628|tree",
       "source": "m:governance",
-      "target": "c:group:rules",
+      "target": "p628",
       "layer": "structure",
       "count": 1,
       "tree": true
@@ -941,72 +898,72 @@
       "tree": true
     },
     {
-      "key": "c:module:agents|c:group:libraries|libraries",
+      "key": "c:module:agents|m:external|libraries",
       "source": "c:module:agents",
-      "target": "c:group:libraries",
+      "target": "m:external",
       "layer": "libraries",
       "count": 62
     },
     {
-      "key": "c:module:news|c:group:libraries|libraries",
+      "key": "c:module:news|m:external|libraries",
       "source": "c:module:news",
-      "target": "c:group:libraries",
+      "target": "m:external",
       "layer": "libraries",
       "count": 34
     },
     {
-      "key": "c:module:verification|c:group:libraries|libraries",
+      "key": "c:module:verification|m:external|libraries",
       "source": "c:module:verification",
-      "target": "c:group:libraries",
+      "target": "m:external",
       "layer": "libraries",
       "count": 15
     },
     {
-      "key": "c:module:events|c:group:libraries|libraries",
+      "key": "c:module:events|m:external|libraries",
       "source": "c:module:events",
-      "target": "c:group:libraries",
+      "target": "m:external",
       "layer": "libraries",
       "count": 48
     },
     {
-      "key": "c:module:directory|c:group:libraries|libraries",
+      "key": "c:module:directory|m:external|libraries",
       "source": "c:module:directory",
-      "target": "c:group:libraries",
+      "target": "m:external",
       "layer": "libraries",
       "count": 16
     },
     {
-      "key": "c:module:contact|c:group:libraries|libraries",
+      "key": "c:module:contact|m:external|libraries",
       "source": "c:module:contact",
-      "target": "c:group:libraries",
+      "target": "m:external",
       "layer": "libraries",
       "count": 26
     },
     {
-      "key": "c:platform-area:payload|c:group:libraries|libraries",
+      "key": "c:platform-area:payload|m:external|libraries",
       "source": "c:platform-area:payload",
-      "target": "c:group:libraries",
+      "target": "m:external",
       "layer": "libraries",
       "count": 50
     },
     {
-      "key": "c:module:site|c:group:libraries|libraries",
+      "key": "c:module:site|m:external|libraries",
       "source": "c:module:site",
-      "target": "c:group:libraries",
+      "target": "m:external",
       "layer": "libraries",
       "count": 60
     },
     {
-      "key": "c:module:accounts|c:group:libraries|libraries",
+      "key": "c:module:accounts|m:external|libraries",
       "source": "c:module:accounts",
-      "target": "c:group:libraries",
+      "target": "m:external",
       "layer": "libraries",
       "count": 136
     },
     {
-      "key": "c:feature:app|c:group:libraries|libraries",
+      "key": "c:feature:app|m:external|libraries",
       "source": "c:feature:app",
-      "target": "c:group:libraries",
+      "target": "m:external",
       "layer": "libraries",
       "count": 139
     },
@@ -1081,9 +1038,9 @@
       "count": 2
     },
     {
-      "key": "c:feature:app|c:platform-area:lib|code",
+      "key": "c:feature:app|m:kernel|code",
       "source": "c:feature:app",
-      "target": "c:platform-area:lib",
+      "target": "m:kernel",
       "layer": "code",
       "count": 29
     },
@@ -1137,9 +1094,9 @@
       "count": 7
     },
     {
-      "key": "c:feature:endpoints/seed|c:group:libraries|libraries",
+      "key": "c:feature:endpoints/seed|m:external|libraries",
       "source": "c:feature:endpoints/seed",
-      "target": "c:group:libraries",
+      "target": "m:external",
       "layer": "libraries",
       "count": 15
     },
@@ -1165,9 +1122,9 @@
       "count": 1
     },
     {
-      "key": "c:feature:endpoints/seed|c:platform-area:lib|code",
+      "key": "c:feature:endpoints/seed|m:kernel|code",
       "source": "c:feature:endpoints/seed",
-      "target": "c:platform-area:lib",
+      "target": "m:kernel",
       "layer": "code",
       "count": 3
     },
@@ -1235,9 +1192,9 @@
       "count": 2
     },
     {
-      "key": "c:module:accounts|c:platform-area:lib|code",
+      "key": "c:module:accounts|m:kernel|code",
       "source": "c:module:accounts",
-      "target": "c:platform-area:lib",
+      "target": "m:kernel",
       "layer": "code",
       "count": 39
     },
@@ -1277,9 +1234,9 @@
       "count": 86
     },
     {
-      "key": "c:module:agents|c:platform-area:lib|code",
+      "key": "c:module:agents|m:kernel|code",
       "source": "c:module:agents",
-      "target": "c:platform-area:lib",
+      "target": "m:kernel",
       "layer": "code",
       "count": 20
     },
@@ -1319,9 +1276,9 @@
       "count": 1
     },
     {
-      "key": "c:module:contact|c:platform-area:lib|code",
+      "key": "c:module:contact|m:kernel|code",
       "source": "c:module:contact",
-      "target": "c:platform-area:lib",
+      "target": "m:kernel",
       "layer": "code",
       "count": 13
     },
@@ -1368,9 +1325,9 @@
       "count": 2
     },
     {
-      "key": "c:module:directory|c:platform-area:lib|code",
+      "key": "c:module:directory|m:kernel|code",
       "source": "c:module:directory",
-      "target": "c:platform-area:lib",
+      "target": "m:kernel",
       "layer": "code",
       "count": 2
     },
@@ -1417,9 +1374,9 @@
       "count": 2
     },
     {
-      "key": "c:module:events|c:platform-area:lib|code",
+      "key": "c:module:events|m:kernel|code",
       "source": "c:module:events",
-      "target": "c:platform-area:lib",
+      "target": "m:kernel",
       "layer": "code",
       "count": 19
     },
@@ -1452,9 +1409,9 @@
       "count": 42
     },
     {
-      "key": "c:module:news|c:platform-area:lib|code",
+      "key": "c:module:news|m:kernel|code",
       "source": "c:module:news",
-      "target": "c:platform-area:lib",
+      "target": "m:kernel",
       "layer": "code",
       "count": 9
     },
@@ -1487,16 +1444,16 @@
       "count": 30
     },
     {
-      "key": "c:module:roadmap|c:group:libraries|libraries",
+      "key": "c:module:roadmap|m:external|libraries",
       "source": "c:module:roadmap",
-      "target": "c:group:libraries",
+      "target": "m:external",
       "layer": "libraries",
       "count": 32
     },
     {
-      "key": "c:module:roadmap|c:platform-area:lib|code",
+      "key": "c:module:roadmap|m:kernel|code",
       "source": "c:module:roadmap",
-      "target": "c:platform-area:lib",
+      "target": "m:kernel",
       "layer": "code",
       "count": 8
     },
@@ -1529,9 +1486,9 @@
       "count": 38
     },
     {
-      "key": "c:module:site|c:platform-area:lib|code",
+      "key": "c:module:site|m:kernel|code",
       "source": "c:module:site",
-      "target": "c:platform-area:lib",
+      "target": "m:kernel",
       "layer": "code",
       "count": 14
     },
@@ -1571,9 +1528,9 @@
       "count": 4
     },
     {
-      "key": "c:module:verification|c:platform-area:lib|code",
+      "key": "c:module:verification|m:kernel|code",
       "source": "c:module:verification",
-      "target": "c:platform-area:lib",
+      "target": "m:kernel",
       "layer": "code",
       "count": 15
     },
@@ -1613,51 +1570,51 @@
       "count": 3
     },
     {
-      "key": "c:platform-area:analytics|c:group:libraries|libraries",
+      "key": "c:platform-area:analytics|m:external|libraries",
       "source": "c:platform-area:analytics",
-      "target": "c:group:libraries",
+      "target": "m:external",
       "layer": "libraries",
       "count": 2
     },
     {
-      "key": "c:platform-area:analytics|c:platform-area:lib|code",
+      "key": "c:platform-area:analytics|m:kernel|code",
       "source": "c:platform-area:analytics",
-      "target": "c:platform-area:lib",
+      "target": "m:kernel",
       "layer": "code",
       "count": 1
     },
     {
-      "key": "c:platform-area:email|c:group:libraries|libraries",
+      "key": "c:platform-area:email|m:external|libraries",
       "source": "c:platform-area:email",
-      "target": "c:group:libraries",
+      "target": "m:external",
       "layer": "libraries",
       "count": 1
     },
     {
-      "key": "c:platform-area:lib|c:group:libraries|libraries",
-      "source": "c:platform-area:lib",
-      "target": "c:group:libraries",
+      "key": "m:kernel|m:external|libraries",
+      "source": "m:kernel",
+      "target": "m:external",
       "layer": "libraries",
       "count": 5
     },
     {
-      "key": "c:platform-area:payload|c:platform-area:lib|code",
+      "key": "c:platform-area:payload|m:kernel|code",
       "source": "c:platform-area:payload",
-      "target": "c:platform-area:lib",
+      "target": "m:kernel",
       "layer": "code",
       "count": 7
     },
     {
-      "key": "c:platform-area:richtext|c:group:libraries|libraries",
+      "key": "c:platform-area:richtext|m:external|libraries",
       "source": "c:platform-area:richtext",
-      "target": "c:group:libraries",
+      "target": "m:external",
       "layer": "libraries",
       "count": 67
     },
     {
-      "key": "c:platform-area:richtext|c:platform-area:lib|code",
+      "key": "c:platform-area:richtext|m:kernel|code",
       "source": "c:platform-area:richtext",
-      "target": "c:platform-area:lib",
+      "target": "m:kernel",
       "layer": "code",
       "count": 73
     },
@@ -1683,16 +1640,16 @@
       "count": 47
     },
     {
-      "key": "c:platform-area:seo|c:group:libraries|libraries",
+      "key": "c:platform-area:seo|m:external|libraries",
       "source": "c:platform-area:seo",
-      "target": "c:group:libraries",
+      "target": "m:external",
       "layer": "libraries",
       "count": 4
     },
     {
-      "key": "c:platform-area:seo|c:platform-area:lib|code",
+      "key": "c:platform-area:seo|m:kernel|code",
       "source": "c:platform-area:seo",
-      "target": "c:platform-area:lib",
+      "target": "m:kernel",
       "layer": "code",
       "count": 3
     },
@@ -1704,23 +1661,23 @@
       "count": 1
     },
     {
-      "key": "c:platform-area:service|c:group:libraries|libraries",
+      "key": "c:platform-area:service|m:external|libraries",
       "source": "c:platform-area:service",
-      "target": "c:group:libraries",
+      "target": "m:external",
       "layer": "libraries",
       "count": 2
     },
     {
-      "key": "c:platform-area:service|c:platform-area:lib|code",
+      "key": "c:platform-area:service|m:kernel|code",
       "source": "c:platform-area:service",
-      "target": "c:platform-area:lib",
+      "target": "m:kernel",
       "layer": "code",
       "count": 1
     },
     {
-      "key": "c:platform-area:theme|c:group:libraries|libraries",
+      "key": "c:platform-area:theme|m:external|libraries",
       "source": "c:platform-area:theme",
-      "target": "c:group:libraries",
+      "target": "m:external",
       "layer": "libraries",
       "count": 6
     },
@@ -1732,16 +1689,16 @@
       "count": 1
     },
     {
-      "key": "c:platform-area:turnstile|c:group:libraries|libraries",
+      "key": "c:platform-area:turnstile|m:external|libraries",
       "source": "c:platform-area:turnstile",
-      "target": "c:group:libraries",
+      "target": "m:external",
       "layer": "libraries",
       "count": 3
     },
     {
-      "key": "c:platform-area:turnstile|c:platform-area:lib|code",
+      "key": "c:platform-area:turnstile|m:kernel|code",
       "source": "c:platform-area:turnstile",
-      "target": "c:platform-area:lib",
+      "target": "m:kernel",
       "layer": "code",
       "count": 3
     },
@@ -1753,16 +1710,16 @@
       "count": 1
     },
     {
-      "key": "c:platform-area:ui|c:group:libraries|libraries",
+      "key": "c:platform-area:ui|m:external|libraries",
       "source": "c:platform-area:ui",
-      "target": "c:group:libraries",
+      "target": "m:external",
       "layer": "libraries",
       "count": 157
     },
     {
-      "key": "c:platform-area:ui|c:platform-area:lib|code",
+      "key": "c:platform-area:ui|m:kernel|code",
       "source": "c:platform-area:ui",
-      "target": "c:platform-area:lib",
+      "target": "m:kernel",
       "layer": "code",
       "count": 103
     },
@@ -1823,11 +1780,88 @@
       "count": 1
     },
     {
-      "key": "root|c:group:libraries|libraries",
+      "key": "root|m:external|libraries",
       "source": "root",
-      "target": "c:group:libraries",
+      "target": "m:external",
       "layer": "libraries",
       "count": 53
     }
-  ]
+  ],
+  "opened": {
+    "none": {
+      "root Sprecher East": 8,
+      "m:business Business areas": 9,
+      "c:module:accounts Accounts": 31,
+      "c:module:agents AI agent access": 38,
+      "c:module:site Site pages": 30,
+      "c:module:contact Contact forms": 19,
+      "c:module:news News": 14,
+      "c:module:events Events": 15,
+      "c:module:directory Directory": 10,
+      "c:module:roadmap Roadmap": 15,
+      "c:module:verification Email verification": 8,
+      "m:shell App shell": 3,
+      "c:feature:app Site shell": 11,
+      "c:site:sprecher-east|shell Site-wide routes": 2,
+      "c:feature:endpoints/seed Seed": 4,
+      "m:kernel Shared kernel": 13,
+      "m:design Design system": 2,
+      "c:platform-area:ui UI kit": 154,
+      "c:platform-area:theme Theme": 7,
+      "m:services Platform services": 8,
+      "c:platform-area:richtext Rich text": 45,
+      "c:platform-area:payload Shared Payload code": 21,
+      "c:platform-area:service Service helper": 6,
+      "m:external External systems and libraries": 44,
+      "m:governance Governance": 3,
+      "c:group:guidelines Guidelines": 30,
+      "c:group:decisions Decision records": 26,
+      "m:delivery Delivery": 7,
+      "c:group:ci CI workflows": 46,
+      "c:group:process Process documents": 14,
+      "c:group:skills Agent skills": 13,
+      "c:group:roles Role guides": 13,
+      "c:feature:developer/app/map System map": 12,
+      "c:group:scheduled-tasks Scheduled tasks": 5,
+      "c:group:subagents AI agents": 4
+    },
+    "all": {
+      "root Sprecher East": 8,
+      "m:business Business areas": 9,
+      "c:module:accounts Accounts": 54,
+      "c:module:agents AI agent access": 52,
+      "c:module:site Site pages": 38,
+      "c:module:contact Contact forms": 23,
+      "c:module:news News": 22,
+      "c:module:events Events": 18,
+      "c:module:directory Directory": 16,
+      "c:module:roadmap Roadmap": 15,
+      "c:module:verification Email verification": 11,
+      "m:shell App shell": 3,
+      "c:feature:app Site shell": 23,
+      "c:site:sprecher-east|shell Site-wide routes": 7,
+      "c:feature:endpoints/seed Seed": 4,
+      "m:kernel Shared kernel": 13,
+      "m:design Design system": 2,
+      "c:platform-area:ui UI kit": 154,
+      "c:platform-area:theme Theme": 7,
+      "m:services Platform services": 8,
+      "c:platform-area:richtext Rich text": 45,
+      "c:platform-area:payload Shared Payload code": 37,
+      "c:platform-area:service Service helper": 6,
+      "c:site:sprecher-east|services Site-wide API endpoints": 7,
+      "m:external External systems and libraries": 44,
+      "m:governance Governance": 3,
+      "c:group:guidelines Guidelines": 30,
+      "c:group:decisions Decision records": 26,
+      "m:delivery Delivery": 7,
+      "c:group:ci CI workflows": 46,
+      "c:group:process Process documents": 14,
+      "c:group:skills Agent skills": 13,
+      "c:group:roles Role guides": 13,
+      "c:feature:developer/app/map System map": 12,
+      "c:group:scheduled-tasks Scheduled tasks": 5,
+      "c:group:subagents AI agents": 4
+    }
+  }
 }

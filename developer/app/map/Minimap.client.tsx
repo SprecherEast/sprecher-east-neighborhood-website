@@ -13,12 +13,12 @@ import {
   miniFrame,
   miniToGraph,
   minimapSize,
-  PHONE_PX,
   viewRect,
   type MiniFrame,
 } from './minimap'
 import { nodeColour, type Look } from './paint2d'
 import { withAlpha } from './palette'
+import { PHONE_PX } from './useMediaQuery'
 import type { View } from './view'
 import { endId } from './view'
 

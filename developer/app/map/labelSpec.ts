@@ -37,6 +37,22 @@ export const CUT_AT = { over: 38, keep: 36 }
 export const labelText = (label: string, whole: boolean) =>
   !whole && label.length > CUT_AT.over ? `${label.slice(0, CUT_AT.keep)}…` : label
 
+/** A name of the centre or a domain longer than this many characters may be stacked on two lines where one line has no room. */
+export const STACK_OVER = 16
+
+/**
+ * The two lines a long name of the centre or a domain is stacked on (a map's usual answer to a long name in a tight
+ * place): broken at the space that leaves the two lines most even. Null for a short name, one with no space, or any
+ * other node's.
+ */
+export function stackedLines(n: Named, label: string): [string, string] | null {
+  if ((n.level !== 'root' && n.level !== 'module') || label.length <= STACK_OVER) return null
+  let best = -1
+  for (let i = label.indexOf(' '); i >= 0; i = label.indexOf(' ', i + 1))
+    if (best < 0 || Math.abs(label.length - 2 * i) < Math.abs(label.length - 2 * best)) best = i
+  return best < 0 ? null : [label.slice(0, best), label.slice(best + 1)]
+}
+
 export type Standing = { selected: boolean; hovered: boolean; inFocus: boolean }
 
 /** Whether a name is shown at zoom `k`. */
@@ -72,14 +88,19 @@ export type OrderInput = {
   degree: (id: string) => number
 }
 
-/** The nodes in the order their names are placed: the selected or hovered, then focus, then by rank and how busy. */
+/**
+ * The nodes in the order their names are placed: the selected or hovered, then focus, then by rank and how busy;
+ * the domains among themselves by the length of their names, the longest (the hardest to place) first.
+ */
 export function labelOrder<T extends ViewNode>(nodes: readonly T[], input: OrderInput): T[] {
   const weight = (n: T) =>
     n.id === input.selected || n.id === input.hovered
       ? -Infinity
       : input.focus?.has(n.id)
         ? -2
-        : labelRank(n) - Math.min(0.9, input.degree(n.id) / 40)
+        : n.level === 'module'
+          ? labelRank(n) - Math.min(0.9, n.label.length / 40)
+          : labelRank(n) - Math.min(0.9, input.degree(n.id) / 40)
   return [...nodes].sort((a, b) => weight(a) - weight(b))
 }
 

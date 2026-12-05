@@ -1,0 +1,174 @@
+import {
+  labelOpacity,
+  labelOrder,
+  labelShown,
+  labelSizeWorld,
+  labelText,
+  stackedLines,
+} from './labelSpec'
+import {
+  badgeHits,
+  distanceToBox,
+  insideRoom,
+  obbOverlaps,
+  placements,
+  type Bounds,
+  type Oriented,
+} from './labelPlace'
+import { badgeCentre, badgeRadius } from './nodeSpec'
+import type { Look } from './paint2d'
+import type { ViewNode } from './view'
+
+/** What the names need from the moment: how strong and how grown each node is, and how many lines touch it. */
+export type LabelInput = {
+  dim: (id: string) => number
+  ap: (id: string) => number
+  degree: (id: string) => number
+  /** Where a node's parent is, so a name can be set along the line from it */
+  parentOf?: (id: string) => { x?: number; y?: number } | undefined
+  /**
+   * The part of the drawing nothing floats over, in world units (`Look.room` turned by the camera): a name is set
+   * only where it lies wholly inside, never under a panel or past the screen's edge
+   */
+  room?: Bounds
+}
+
+/** How far a name's box is from a node's edge: 0 where they touch or overlap. */
+const edgeGap = (box: Oriented, n: ViewNode) =>
+  Math.max(0, distanceToBox(box, n.x ?? 0, n.y ?? 0) - n.radius)
+
+/**
+ * Whether the name of the centre or a domain is read as its own node's: every other of them is at least `clear` from
+ * it, and no nearer to it than its own node.
+ */
+function nearestOwn(box: Oriented, node: ViewNode, hubs: readonly ViewNode[], clear: number) {
+  const own = edgeGap(box, node)
+  return hubs.every((hub) => hub === node || edgeGap(box, hub) > Math.max(clear, own))
+}
+
+/** How many places further out along its line a domain's name may stand, a name's height apart. */
+const FURTHER_OUT = 4
+
+/** How many more tries the placing makes when a domain's name is left out. */
+const HUB_RETRIES = 3
+
+/** The centre and the domains: the nodes whose names always show. */
+const isHub = (n: ViewNode) => n.level === 'root' || n.level === 'module'
+
+/** How much nearer a name is to its own node than to the centre or any other domain, in CSS pixels, so it is read as its own node's. */
+export const HUB_CLEARANCE = 8
+
+/**
+ * One name set on the map: its text, the lines it is drawn on (one, or two where a long name of the centre or a
+ * domain is stacked), the box it fills (turned if it is tilted) and how strong it is drawn.
+ */
+export type PlacedLabel = {
+  node: ViewNode
+  text: string
+  lines: string[]
+  box: Oriented
+  opacity: number
+}
+
+/**
+ * The places a name may go, best first: on one line under its node or along its line, then stacked there, then on
+ * one line anywhere else `placements` offers, then stacked there; so a name is stacked only where one line has no
+ * room near its node.
+ */
+function spotsFor(
+  node: ViewNode,
+  variants: { lines: string[]; w: number; h: number }[],
+  k: number,
+  parent: { x?: number; y?: number } | undefined,
+) {
+  const lists = variants.map((v) => ({
+    v,
+    // the centre's and the domains' names may also stand further out along their line, past their areas
+    spots: placements(node, { w: v.w, h: v.h, k }, parent, isHub(node) ? FURTHER_OUT : 0),
+  }))
+  // the first choices are the place under the node and the one along its line (`placements`)
+  const lead = parent?.x !== undefined && parent.y !== undefined ? 2 : 1
+  const pairs = (from: number, to?: number) =>
+    lists.flatMap((l) => l.spots.slice(from, to).map((spot) => [l.v, spot] as const))
+  return [...pairs(0, lead), ...pairs(lead)]
+}
+
+/**
+ * Where each name goes, in order of importance (`labelOrder`): shown by its zoom rules (`labelShown`), flat under
+ * its node when that is free, else the first of its other places (`placements`: along its line from its parent, or
+ * tilted by up to 45 degrees, above, beside) that crosses no name already set and no count badge, lies inside the
+ * free room (`LabelInput.room`) and keeps `HUB_CLEARANCE` from the centre and every other domain. A name with no
+ * such place is left out, the centre's and the domains' too: no name ever sits on another, on a badge, under a
+ * panel, past the screen's edge or against another domain's node.
+ */
+export function placeLabels(
+  nodes: readonly ViewNode[],
+  k: number,
+  look: Look,
+  input: LabelInput,
+  measure: (node: ViewNode, size: number, text: string) => number,
+): PlacedLabel[] {
+  const { focus, selected, hovered } = look
+  const drawn = nodes.filter((n) => n.x !== undefined && n.y !== undefined)
+  const order = labelOrder(drawn, {
+    selected,
+    hovered: hovered ?? null,
+    focus: focus?.nodes ?? null,
+    degree: input.degree,
+  })
+  const badgeOf = (n: ViewNode) => ({
+    ...badgeCentre(n.x ?? 0, n.y ?? 0, n.radius),
+    r: badgeRadius(k),
+  })
+  const badges = drawn.filter((n) => n.collapsed && n.level !== 'part').map(badgeOf)
+  // the centre's and the domains' names outrank an area's count: they keep clear of the domains' badges only
+  const hubBadges = drawn.filter((n) => n.collapsed && n.level === 'module').map(badgeOf)
+  const hubs = drawn.filter(isHub)
+  const placeAll = (inOrder: readonly ViewNode[]) => {
+    const placed: PlacedLabel[] = []
+    for (const node of inOrder) {
+      const standing = {
+        selected: node.id === selected,
+        hovered: node.id === hovered,
+        inFocus: focus?.nodes.has(node.id) ?? false,
+      }
+      if (!labelShown(node, k, standing)) continue
+      const opacity = labelOpacity(input.dim(node.id), input.ap(node.id))
+      if (opacity <= 0) continue
+      const size = labelSizeWorld(node, k)
+      const text = labelText(node.label, standing.selected || standing.hovered)
+      const variants = [
+        [text],
+        ...[stackedLines(node, text) ?? []].filter((l) => l.length > 0),
+      ].map((lines) => ({
+        lines,
+        w: Math.max(...lines.map((line) => measure(node, size, line))) + 3 / k,
+        h: size * 1.2 * lines.length,
+      }))
+      const found = spotsFor(node, variants, k, input.parentOf?.(node.id)).find(
+        ([, spot]) =>
+          (!input.room || insideRoom(spot, input.room)) &&
+          !placed.some((other) => obbOverlaps(spot, other.box)) &&
+          !(isHub(node) ? hubBadges : badges).some((badge) => badgeHits(spot, badge)) &&
+          (isHub(node)
+            ? nearestOwn(spot, node, hubs, HUB_CLEARANCE / k)
+            : hubs.every((hub) => edgeGap(spot, hub) >= HUB_CLEARANCE / k)),
+      )
+      if (found) placed.push({ node, text, lines: found[0].lines, box: found[1], opacity })
+    }
+    return placed
+  }
+  // a domain's name left out by the names placed before it goes first in the next try, a few times at most
+  let best = placeAll(order)
+  let tries = order
+  for (let round = 0; round < HUB_RETRIES; round++) {
+    const named = new Set(best.map((l) => l.node.id))
+    const left = tries.filter((n) => n.level === 'module' && !named.has(n.id))
+    if (left.length === 0 || left.every((n) => input.ap(n.id) < 0.3)) break
+    tries = [...left, ...tries.filter((n) => !left.includes(n))]
+    const next = placeAll(tries)
+    const hubsIn = (list: PlacedLabel[]) => list.filter((l) => l.node.level === 'module').length
+    if (hubsIn(next) > hubsIn(best)) best = next
+  }
+  return best
+}
