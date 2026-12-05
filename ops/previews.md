@@ -360,10 +360,27 @@ the snapshot (2026-11-11, recorded on #1077).
   leftover with no folder (a Caddy block or a PM2 process only), and each preview nobody deployed for
   `PREVIEW_IDLE_DAYS` (7). The next push or a re-run of the deploy brings an idle one back, with its stored
   certificate. If either list fails the sweep removes nothing. The job summary lists what was removed and why.
-  The token it has reads pull requests and writes nothing. It is not serialized with a deploy of the same
+  The token it has reads pull requests and its own workflow runs, and writes nothing. It is not serialized with a deploy of the same
   number, so it reads that number's line again just before each removal and applies its rule afresh: a preview
   deployed meanwhile is left alone (the window that remains is a whole upload and deploy of a preview whose `current` link is still the old one, which can still be torn down in the middle; a later change could make `teardown` take the upload's lock, see #1405). Every
   line of the list is checked before the first removal, and the summary is written even when the sweep stops.
+- **The sweep connects only when something may need cleaning** (#1676; the owner's decision of 2026-12-04, after a
+  night's run failed on a 30-second connection timeout while the server was healthy). Removal on close does the
+  work, so most nights nothing can be left: a first step (`.github/scripts/preview-sweep-plan.sh`) asks GitHub,
+  with the job's read token and never the key, and the job connects only when the run was started by hand, when
+  the last successful sweep on `main` is missing or more than 36 hours old (a run by hand on another branch uses
+  that branch's copy of the workflow, so it doesn't count), on the weekly full check (no successful sweep
+  since 00:00 UTC Sunday, so a missed or failed Sunday is made up the next night), when a pull request carrying
+  `preview` closed since three hours before that sweep started (the margin covers the search index's delay and the
+  late deploy above that can put a closed one live again), or when an open one is older than `PREVIEW_IDLE_DAYS`
+  (a preview can't be idle longer than its pull request is old). A GitHub answer it can't read means it connects,
+  and so does a search that ran out of time (`incomplete_results`), whose count can be a partial zero.
+  Otherwise the job ends green and the summary says why. The weekly check catches what GitHub can't show: the
+  `preview` label taken off an open pull request, or a stray left by hand. For this the job's token also reads
+  the repository's workflow runs (`actions: read`). When it connects, the first read of the list is tried three
+  times (pauses of 30 and 90 seconds); the last try runs ssh verbose, with the server's resolved addresses masked
+  first, and only when it fails too does the log show its transcript and the runner's public address (from
+  api.ipify.org), so the server's logs can be matched to it. The re-reads before each removal are tried once.
 - **After a reboot** (decided, #1076; carried from #1345): previews are **not** started again, so production starts
   alone on a small machine. PM2's startup and resurrect would bring every preview back at once and, with Caddy's
   blocks still in place, spend the memory the cap is meant to protect right when production is starting. The
