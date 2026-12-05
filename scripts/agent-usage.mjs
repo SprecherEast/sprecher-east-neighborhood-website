@@ -143,6 +143,9 @@ export function writeRun(file, run, { now = new Date() } = {}) {
   writeFileAtomic(file, runs.map((r) => JSON.stringify(r)).join('\n') + '\n')
 }
 
+/** A limit from the budget file; a missing or unusable one means no limit */
+const limit = (value) => (Number.isFinite(value) && value > 0 ? value : Infinity)
+
 /** This run's figure and the last seven days' (this run included once), against the budget */
 export function budgetStatus({ run, ledger, budget, now = new Date() }) {
   const since = now.getTime() - WEEK
@@ -151,12 +154,16 @@ export function budgetStatus({ run, ledger, budget, now = new Date() }) {
   )
   const runTokens = newTokens(run.models)
   const weekTokens = others.reduce((n, r) => n + newTokens(r.models), runTokens)
+  const limits = {
+    newTokensPerRun: limit(budget?.newTokensPerRun),
+    newTokensPerWeek: limit(budget?.newTokensPerWeek),
+  }
   return {
     runTokens,
     weekTokens,
-    runOver: runTokens > budget.newTokensPerRun,
-    weekOver: weekTokens > budget.newTokensPerWeek,
-    budget,
+    runOver: runTokens > limits.newTokensPerRun,
+    weekOver: weekTokens > limits.newTokensPerWeek,
+    budget: limits,
   }
 }
 

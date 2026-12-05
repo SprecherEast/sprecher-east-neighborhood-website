@@ -5,7 +5,7 @@
  * with the one way to write a file there safely.
  */
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { closeSync, mkdirSync, openSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
 /** `<git common dir>/sprecher-east` for the checkout that holds `dir`, or null outside git */
@@ -25,16 +25,24 @@ export function stateDir(dir) {
 /**
  * Writes `text` to `file` through a new file renamed into place, creating the folder. A symlink
  * planted at the file's name is replaced, never written through, and the temporary name is created
- * exclusively, so a symlink planted there makes the write fail instead. Throws on failure.
+ * exclusively, so a symlink planted there makes the write fail instead. Throws on failure, and
+ * removes the temporary file it created.
  */
 export function writeFileAtomic(file, text) {
   mkdirSync(path.dirname(file), { recursive: true })
   const temporary = `${file}.${process.pid}.tmp`
-  writeFileSync(temporary, text, { flag: 'wx' })
+  // Created here, so it is ours to remove whatever fails after this line
+  const fd = openSync(temporary, 'wx')
+  let done = false
   try {
+    try {
+      writeFileSync(fd, text)
+    } finally {
+      closeSync(fd)
+    }
     renameSync(temporary, file)
-  } catch (error) {
-    rmSync(temporary, { force: true })
-    throw error
+    done = true
+  } finally {
+    if (!done) rmSync(temporary, { force: true })
   }
 }

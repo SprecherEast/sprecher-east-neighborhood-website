@@ -87,7 +87,13 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
     const ledger = input && ledgerFile(process.env.CLAUDE_PROJECT_DIR || input.cwd || process.cwd())
     if (ledger) {
       const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
-      const message = handle(input, { ledger, budget: readBudget(root) })
+      let budget = null
+      try {
+        budget = readBudget(root)
+      } catch {
+        // No readable budget: record the run with no limit
+      }
+      const message = handle(input, { ledger, budget })
       if (message) process.stdout.write(JSON.stringify({ systemMessage: message }))
     }
   } catch {

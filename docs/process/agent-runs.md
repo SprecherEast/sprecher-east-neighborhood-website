@@ -111,5 +111,7 @@ an exact list of allowed tools, never a mode that skips the checks
 that mode off ([permissions](https://code.claude.com/docs/en/permissions)); that is the control.
 The Bash hook adds a best-effort early refusal with the reason: it sees the usual forms (a wrapper
 such as `env` or `timeout`, a leading variable, `npx`, a shell's `-c` script), not every way a shell
-can build a command. The settings an unattended run needs, and the test
+can build a command; the [audit](agent-setup-audit.md#hooks-and-checks) names the gaps. A nested run
+started without the project's settings (`--setting-sources user`) does not get the settings key, so
+there the hook is the only layer. The settings an unattended run needs, and the test
 that an unlisted command is refused, are planned in #697.

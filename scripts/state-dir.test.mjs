@@ -46,6 +46,20 @@ describe('writeFileAtomic', () => {
   })
 })
 
+describe('writeFileAtomic when the write fails', () => {
+  it('removes the temporary file it created', () => {
+    const dir = tempDir()
+    const file = path.join(dir, 'f.json')
+    const text = {
+      toString: () => {
+        throw new Error('no text')
+      },
+    }
+    expect(() => writeFileAtomic(file, text)).toThrow()
+    expect(fs.readdirSync(dir)).toEqual([])
+  })
+})
+
 describe('stateDir', () => {
   it('is null outside a git checkout', () => {
     expect(stateDir(tempDir())).toBeNull()

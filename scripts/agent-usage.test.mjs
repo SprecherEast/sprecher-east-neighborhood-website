@@ -173,6 +173,15 @@ describe('budgetStatus and usageWarning', () => {
     expect(usageWarning(over, first.warned).message).toBeNull()
   })
 
+  it('treats a missing limit as no limit, so the run is still recorded', () => {
+    const ledger = [run('a', 100)]
+    for (const missing of [null, undefined, {}, { newTokensPerRun: null }]) {
+      const status = budgetStatus({ run: run('me', 120), ledger, budget: missing, now })
+      expect(status).toMatchObject({ runTokens: 120, runOver: false, weekOver: false })
+      expect(usageWarning(status, {}).message).toBeNull()
+    }
+  })
+
   it('says nothing under budget', () => {
     const under = { runTokens: 1, weekTokens: 1, runOver: false, weekOver: false, budget }
     expect(usageWarning(under, {}).message).toBeNull()

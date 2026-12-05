@@ -115,25 +115,28 @@ const basename = (word) => word?.split('/').pop()
 const isAssignment = (word) => /^[A-Za-z_][A-Za-z0-9_]*=/.test(word ?? '')
 
 /** Wrappers that run the command after them, with how many words their own options take */
-const WRAPPERS = {
-  env: { valued: ['-u', '--unset', '-C', '--chdir', '-S', '--split-string'] },
-  timeout: { valued: ['-k', '--kill-after', '-s', '--signal'], operands: 1 },
-  nice: { valued: ['-n', '--adjustment'] },
-  nohup: {},
-  exec: { valued: ['-a'] },
-  command: {},
-  sudo: { valued: ['-u', '--user', '-g', '--group'] },
-}
+const WRAPPERS = new Map(
+  Object.entries({
+    env: { valued: ['-u', '--unset', '-C', '--chdir', '-S', '--split-string'] },
+    timeout: { valued: ['-k', '--kill-after', '-s', '--signal'], operands: 1 },
+    nice: { valued: ['-n', '--adjustment'] },
+    nohup: {},
+    exec: { valued: ['-a'] },
+    command: {},
+    sudo: { valued: ['-u', '--user', '-g', '--group'] },
+    time: {},
+  }),
+)
 
 /**
  * The command a simple command really runs: leading `VAR=value` words and the common wrappers
- * (`env`, `timeout`, `nice`, `nohup`, `exec`, `command`, `sudo`) with their options are skipped.
+ * (`env`, `timeout`, `nice`, `nohup`, `exec`, `command`, `sudo`, `time`) with their options are skipped.
  */
 function unwrap(words) {
   let i = 0
   for (;;) {
     while (isAssignment(words[i])) i++
-    const wrapper = WRAPPERS[basename(words[i])]
+    const wrapper = WRAPPERS.get(basename(words[i]))
     if (!wrapper) return words.slice(i)
     i++
     while (i < words.length && (words[i].startsWith('-') || isAssignment(words[i]))) {
@@ -159,11 +162,14 @@ function packageRun(words) {
   return ''
 }
 
+/** Claude Code's npm package, with or without a version: `@anthropic-ai/claude-code@latest` */
+const CLAUDE_PACKAGE = /(^|\/)claude-code(@[^/]+)?$/
+
 /** Whether a simple command starts Claude Code itself: `claude`, a path to it, or the npm package */
 function isClaudeCode(words) {
   const program = basename(words[0])
   if (program === 'claude') return true
-  return ['npx', 'bunx', 'pnpx'].includes(program) && /claude-code$/.test(packageRun(words))
+  return ['npx', 'bunx', 'pnpx'].includes(program) && CLAUDE_PACKAGE.test(packageRun(words))
 }
 
 /** The script a shell runs with `-c` (`bash -c '…'`, `sh -lc '…'`), or null */
