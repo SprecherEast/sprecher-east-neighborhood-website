@@ -36,7 +36,7 @@ Two things that fill an empty database: the demo seed (pages, posts, events, FAQ
 ## Boundaries
 
 - **May rely on:** Payload and the generated types (G9 lists the seed), the [Shared kernel](../../platform/lib/README.md) and business areas' entry files. The model is [0026](../../../docs/architecture/decisions/0026-architecture-model.md) (§1.6: App shell, a permanent, listed exception that talks to Payload directly).
-- **Must not rely on:** a production build (it never runs there, `isSeedEnabled`) or a business area's inner folders (G2); lint skips the seed's own imports, so a person checks. No business area or platform code may import the seed, and lint enforces that.
+- **Must not rely on:** the demo seed in production (`isSeedEnabled` guards only the `/next/seed` route; preview accounts are seeded in a production build, behind `PREVIEW_NUMBER` and the deploy's preview check) or a business area's inner folders (G2); lint skips the seed's own imports, so a person checks. No business area or platform code may import the seed, and lint enforces that.
 - **To remove:** nothing; §3.1 leaves the seed out on purpose.
 
 ## Decisions
