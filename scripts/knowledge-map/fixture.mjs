@@ -1,7 +1,7 @@
 /** A small repository, as the scanner's inputs, for the tests of the whole scan (never run in production). */
 import fs from 'node:fs'
 
-import { jobsExtras } from '../reference/pagesFixture.mjs'
+import { FACTS, ROUTES } from './fixtureFacts.mjs'
 
 export const SCHEMA = JSON.parse(fs.readFileSync('docs/knowledge/note-schema.json', 'utf8'))
 
@@ -105,6 +105,7 @@ const TEXTS = {
   'docs/project.md': '# Project\n',
   'AGENTS.md': '# Agents\n',
   'package.json': '{}',
+  'scripts/architecture/purposes.mjs': '',
   'docs/architecture/decisions/0026-architecture-model.md': '# 0026: The architecture model\n',
   'docs/guidelines/frontend-patterns/forms.md': '# Forms\n\nOne way to build a form.\n',
   'docs/architecture/decisions/0001-start.md':
@@ -136,122 +137,6 @@ export const MAP_JSON = JSON.stringify([
   { note: 'src/modules/events/README.md', paths: ['src/modules/events/**'] },
   { note: 'src/platform/ui/README.md', paths: ['src/platform/ui/**'] },
 ])
-
-const row = (path, type, over = {}) => ({
-  path,
-  type,
-  required: 'no',
-  detail: '',
-  link: null,
-  unique: false,
-  indexed: false,
-  notes: [],
-  section: '',
-  access: [],
-  hooks: [],
-  ...over,
-})
-
-export const FACTS = {
-  models: [
-    {
-      slug: 'events',
-      kind: 'collection',
-      title: 'Events',
-      purpose: 'Neighborhood events.',
-      versions: [],
-      access: [],
-      hooks: [],
-      graphQL: true,
-      rest: true,
-      tools: ['findEvents'],
-      jobs: [],
-      owner: { owner: 'module `events`', file: 'src/modules/events/cms/events.ts' },
-      fields: [
-        row('title', 'text', { required: 'yes' }),
-        row('heroImage', 'upload', { detail: '→ media', link: { to: ['media'], many: false } }),
-      ],
-    },
-    {
-      slug: 'media',
-      kind: 'collection',
-      title: 'Media',
-      purpose: '',
-      versions: [],
-      access: [],
-      hooks: [],
-      graphQL: true,
-      rest: true,
-      tools: [],
-      jobs: [],
-      owner: { owner: 'a plugin or Payload', file: '' },
-      fields: [],
-    },
-  ],
-  api: {
-    rest: [
-      { slug: 'events', kind: 'collection', path: '/api/events', enabled: true, graphQL: true },
-    ],
-    graphQL: { path: '/api/graphql', playground: '/api/graphql-playground' },
-    custom: [],
-    routeHandlers: [
-      { url: '/api/[...slug]', file: 'src/app/(payload)/api/[...slug]/route.ts', methods: ['GET'] },
-      { url: '/api/graphql', file: 'src/app/(payload)/api/graphql/route.ts', methods: ['POST'] },
-    ],
-    serverActions: [],
-    appFiles: [],
-    adminPages: [
-      { url: '/admin/[[...segments]]', file: 'src/app/(payload)/admin/[[...segments]]/page.tsx' },
-    ],
-    mcp: {
-      path: '/api/mcp',
-      auth: { name: 'checkAgentKey', file: 'src/modules/agents/cms/mcp.ts' },
-    },
-  },
-  mcp: {
-    auth: { name: 'checkAgentKey', file: 'src/modules/agents/cms/mcp.ts' },
-    collectionTools: [
-      {
-        name: 'findEvents',
-        operation: 'find',
-        target: 'events',
-        description: 'Published events.',
-        access: { name: 'anyone', file: 'src/platform/payload/anyone.ts' },
-      },
-    ],
-    customTools: [],
-  },
-  scheduled: {
-    jobs: { tasks: [], runners: [] },
-    workflows: [],
-    extras: jobsExtras,
-  },
-}
-
-export const ROUTES = [
-  {
-    url: '/events',
-    kind: 'page',
-    file: 'src/app/(frontend)/events/page.tsx',
-    entries: ['@/modules/events/server'],
-    rendering: 'not stated',
-    revalidate: '600',
-    staticParams: false,
-    metadata: 'x',
-    methods: [],
-  },
-  {
-    url: '/events/[slug]',
-    kind: 'page',
-    file: 'src/app/(frontend)/events/[slug]/page.tsx',
-    entries: ['@/modules/events'],
-    rendering: 'not stated',
-    revalidate: '',
-    staticParams: true,
-    metadata: 'x',
-    methods: [],
-  },
-]
 
 export const COMPONENTS = [
   {
