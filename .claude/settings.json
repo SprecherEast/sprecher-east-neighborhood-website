@@ -3,6 +3,7 @@
   "model": "opusplan",
   "effortLevel": "medium",
   "permissions": {
+    "disableBypassPermissionsMode": "disable",
     "allow": [
       "Bash(*)",
       "Read(*)",

@@ -86,6 +86,11 @@ export function skillFrontmatterProblems(skills) {
       say(`\`name\` must match the folder, \`${folder}\``)
     } else if (typeof fm.description !== 'string' || !fm.description.trim()) {
       say('`description` must say what the skill does and when to use it')
+    } else if (
+      'compatibility' in fm &&
+      (typeof fm.compatibility !== 'string' || !fm.compatibility.trim())
+    ) {
+      say('`compatibility`, when present, must be text of 1 to 500 characters')
     } else {
       for (const [field, max] of Object.entries(SKILL_FIELDS)) {
         if (typeof fm[field] === 'string' && fm[field].length > max) {

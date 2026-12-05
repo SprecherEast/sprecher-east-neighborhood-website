@@ -43,13 +43,13 @@ Each kind of run gets the smallest model tier and effort that does it well, beca
 costs more per token and the gain is in judgment, not in typing. The adapter maps the tiers to its
 tool's model names; this section is the one place the choice and its reasons are written.
 
-| Run                                                                             | Tier and effort                | Why                                                                                                                         |
-| ------------------------------------------------------------------------------- | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
-| The chief of staff: planning, grooming, writing issues and briefs               | Strongest, high                | Its issue text is what the worker builds from, so a gap here costs a whole run later                                        |
-| A review of sign-in, accounts, access rules, migrations, the deploy or security | Strongest, high                | The costliest mistakes are in these paths ([how much scrutiny](agent-operating-model.md#6-how-much-scrutiny-a-change-gets)) |
-| A worker implementing a groomed issue                                           | Standard, medium               | A groomed issue says what to build; the standard tier handles most coding well and costs less                               |
-| Any other review, and the outsider review                                       | Standard, medium               | Checking a diff against written criteria                                                                                    |
-| Skill evals and other checks with a fixed verdict                               | The smallest that stays stable | Run often; each skill states the tier it was checked on (#1716)                                                             |
+| Run                                                                                             | Tier and effort                | Why                                                                                                                         |
+| ----------------------------------------------------------------------------------------------- | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
+| The chief of staff: planning, grooming, writing issues and briefs                               | Strongest, high                | Its issue text is what the worker builds from, so a gap here costs a whole run later                                        |
+| A review of sign-in, accounts, access rules, migrations, the deploy, server scripts or security | Strongest, high                | The costliest mistakes are in these paths ([how much scrutiny](agent-operating-model.md#6-how-much-scrutiny-a-change-gets)) |
+| A worker implementing a groomed issue                                                           | Standard, medium               | A groomed issue says what to build; the standard tier handles most coding well and costs less                               |
+| Any other review, and the outsider review                                                       | Standard, medium               | Checking a diff against written criteria                                                                                    |
+| Skill evals and other checks with a fixed verdict                                               | The smallest that stays stable | Run often; each skill states the tier it was checked on (#1716)                                                             |
 
 - **Name a tier by its alias, never a pinned version,** so the setup moves to each new model
   without an edit. A pinned version is for a reproducible comparison only, and says why.
@@ -85,6 +85,11 @@ against a budget, so a run or a week that spends too much is seen while it happe
 - **The ledger** is one line per run in the clone's git folder, so every worktree of a clone adds to
   the same week and nothing is committed. `npm run agent-usage` prints the last seven days by run,
   with the models each used.
+- **Known limits,** accepted for a simple warning: the last turn of a session is recorded but warned
+  about only in the next run, because the transcript can lag the response
+  ([hooks](https://code.claude.com/docs/en/hooks#common-input-fields)); two sessions writing at the
+  same moment can lose one update until the next turn rewrites it; and a resumed session counts its
+  whole total in the week it last ran.
 - **Where the numbers come from.** Claude Code: a hook reads the session's transcript and its
   subagents' transcripts at the end of each turn and at the end of the session
   ([where transcripts live](https://code.claude.com/docs/en/claude-directory),
@@ -100,6 +105,7 @@ The code is `scripts/agent-usage.mjs` (tool-neutral) and the hook in `.claude/ho
 
 A run nobody watches keeps the permission checks on: it uses a non-interactive permission mode with
 an exact list of allowed tools, never a mode that skips the checks
-([permission modes](https://code.claude.com/docs/en/permission-modes)). The Bash hook refuses a
-command that would start one with the checks off. The settings an unattended run needs, and the test
+([permission modes](https://code.claude.com/docs/en/permission-modes)). The project settings turn
+that mode off ([permissions](https://code.claude.com/docs/en/permissions)), and the Bash hook
+refuses a command that would start a run with the checks off, saying why. The settings an unattended run needs, and the test
 that an unlisted command is refused, are planned in #697.

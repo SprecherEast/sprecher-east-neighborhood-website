@@ -43,10 +43,7 @@ export function remindedFile(sessionId, dir) {
  * The folder for the hook's per-session state: inside the clone's own git folder, so it belongs to
  * the user who owns the clone, is not shared like the temp folder, and goes away with the clone.
  */
-export function stateDir(root) {
-  const common = git(root, 'rev-parse', '--git-common-dir')
-  return common ? path.join(path.resolve(root, common), 'sprecher-east') : null
-}
+export { stateDir } from '../../scripts/state-dir.mjs'
 
 /** The notes this session was already reminded about (empty when unknown or unreadable) */
 export function remindedNotes(sessionId, dir) {

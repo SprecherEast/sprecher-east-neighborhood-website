@@ -104,12 +104,13 @@ describe('the hook script', () => {
       cwd: dir,
       hook_event_name: 'Stop',
     })
-    const result = spawnSync(process.execPath, [HOOK], { input, encoding: 'utf8' })
+    const env = { ...process.env, CLAUDE_PROJECT_DIR: dir }
+    const result = spawnSync(process.execPath, [HOOK], { input, encoding: 'utf8', env })
     expect(result.status).toBe(0)
     expect(JSON.parse(result.stdout).systemMessage).toMatch(/Token budget/)
     expect(fs.existsSync(path.join(dir, '.git', 'sprecher-east', 'agent-usage.jsonl'))).toBe(true)
 
-    const broken = spawnSync(process.execPath, [HOOK], { input: 'not json', encoding: 'utf8' })
+    const broken = spawnSync(process.execPath, [HOOK], { input: 'not json', encoding: 'utf8', env })
     expect(broken.status).toBe(0)
     expect(broken.stdout).toBe('')
   })

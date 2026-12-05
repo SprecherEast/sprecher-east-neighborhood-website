@@ -4,16 +4,18 @@
  * hands a run here; this file keeps the ledger, checks the budget and prints the weekly report.
  * How it is read and what the numbers mean: docs/process/agent-runs.md.
  *
- * The ledger is one JSON line per run in the clone's git folder (`<git common dir>/sprecher-east/`),
- * so every worktree of a clone adds to the same week, nothing is committed and it goes away with
- * the clone. A run is `{ tool, run, start, end, subagents, models: { <model>: totals } }`.
+ * The ledger is one JSON line per run in the clone's state folder (`scripts/state-dir.mjs`), so
+ * every worktree of a clone adds to the same week. Known limits, accepted for a simple warning: two
+ * sessions writing at the same moment can lose one update until that session's next turn rewrites
+ * it, and a resumed session counts its whole total in the week it last ran. A run is `{ tool, run, start, end, subagents, models: { <model>: totals } }`.
  *
  *   node scripts/agent-usage.mjs          the last seven days, by run, against the budget
  */
-import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+
+import { stateDir } from './state-dir.mjs'
 
 export const BUDGET_FILE = 'scripts/agent-usage-budget.json'
 const DAY = 24 * 60 * 60 * 1000
@@ -178,16 +180,8 @@ export function report({ ledger, budget, now = new Date() }) {
 
 /** The ledger file for the clone that holds `dir`, or null outside a git checkout */
 export function ledgerFile(dir) {
-  try {
-    const common = execFileSync('git', ['rev-parse', '--git-common-dir'], {
-      cwd: dir,
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'ignore'],
-    }).trim()
-    return path.join(path.resolve(dir, common), 'sprecher-east', 'agent-usage.jsonl')
-  } catch {
-    return null
-  }
+  const state = stateDir(dir)
+  return state ? path.join(state, 'agent-usage.jsonl') : null
 }
 
 /** The budget committed next to this script */

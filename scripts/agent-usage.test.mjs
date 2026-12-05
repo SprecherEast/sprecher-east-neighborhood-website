@@ -75,9 +75,10 @@ describe('newTokens', () => {
 describe('the ledger', () => {
   it('keeps one line per run, replaced as the run grows', () => {
     const file = path.join(tempDir(), 'state', 'agent-usage.jsonl')
-    writeRun(file, { tool: 't', run: 'r1', end: '2026-12-01T00:00:00Z', models: {} })
-    writeRun(file, { tool: 't', run: 'r2', end: '2026-12-02T00:00:00Z', models: {} })
-    writeRun(file, { tool: 't', run: 'r1', end: '2026-12-03T00:00:00Z', models: {} })
+    const at = { now: new Date('2026-12-03T00:00:00Z') }
+    writeRun(file, { tool: 't', run: 'r1', end: '2026-12-01T00:00:00Z', models: {} }, at)
+    writeRun(file, { tool: 't', run: 'r2', end: '2026-12-02T00:00:00Z', models: {} }, at)
+    writeRun(file, { tool: 't', run: 'r1', end: '2026-12-03T00:00:00Z', models: {} }, at)
     expect(readLedger(file).map((r) => [r.run, r.end])).toEqual([
       ['r2', '2026-12-02T00:00:00Z'],
       ['r1', '2026-12-03T00:00:00Z'],

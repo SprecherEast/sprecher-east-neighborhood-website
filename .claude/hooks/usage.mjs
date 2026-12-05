@@ -4,6 +4,8 @@
 // https://code.claude.com/docs/en/claude-directory), hands the totals to the tool-neutral
 // `scripts/agent-usage.mjs`, which keeps the ledger and the budget, and on Stop shows the user one
 // warning per limit when the run or the week goes over. It never blocks and never fails the session.
+// The transcript can lag the last response at Stop, so a limit crossed in the last turn of a session
+// is recorded at SessionEnd but warned about only in the next turn or run.
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -80,7 +82,8 @@ export function handle(input, { ledger, budget, now = new Date() }) {
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
   try {
     const input = readInput()
-    const ledger = input && ledgerFile(input.cwd || process.cwd())
+    // The project directory stays put when the session changes directory; `cwd` follows it
+    const ledger = input && ledgerFile(process.env.CLAUDE_PROJECT_DIR || input.cwd || process.cwd())
     if (ledger) {
       const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
       const message = handle(input, { ledger, budget: readBudget(root) })

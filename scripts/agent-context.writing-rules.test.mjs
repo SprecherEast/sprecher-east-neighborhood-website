@@ -235,6 +235,8 @@ describe('skill front matter follows the Agent Skills specification (#1719)', ()
       'pdf-processing',
       { ...ok, compatibility: 'x'.repeat(501) },
     ],
+    ['an empty compatibility', 'pdf-processing', { ...ok, compatibility: '' }],
+    ['a compatibility that is not text', 'pdf-processing', { ...ok, compatibility: ['git'] }],
     ['no front matter at all', 'pdf-processing', null],
   ])('fails %s, naming the file and the specification', (_, dir, frontmatter) => {
     const found = check(dir, frontmatter)

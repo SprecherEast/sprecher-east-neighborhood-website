@@ -112,9 +112,10 @@ describe('agents', () => {
     )
   })
 
-  it('start sessions on a plain alias too', () => {
+  it('start sessions on a plain alias too, with the mode that skips permission checks off', () => {
     const settings = JSON.parse(read('.claude/settings.json'))
     expect(['opusplan', 'opus', 'sonnet', 'haiku']).toContain(settings.model)
+    expect(settings.permissions.disableBypassPermissionsMode).toBe('disable')
   })
 
   it('are the only agents the docs describe', () => {

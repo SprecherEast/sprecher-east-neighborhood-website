@@ -159,7 +159,7 @@ export function inspect(command) {
     }
     if (skipsPermissions(words)) {
       result.reason ??=
-        'unattended runs (docs/process/agent-runs.md): never turn the permission checks off; use --permission-mode dontAsk with an exact --allowedTools list.'
+        'unattended runs (docs/process/agent-runs.md): never turn the permission checks off; an unattended run waits for its own restricted settings (#697).'
     }
     const git = gitArgs(words)
     if (git?.sub === 'push') {

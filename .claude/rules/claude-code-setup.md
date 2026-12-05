@@ -55,7 +55,7 @@ Claude Code.
   and a run in the project inherits them, so an unattended run needs its own settings without
   those wildcards, and a test that an unlisted command is refused (#697) before the setup is
   trusted. Never use `--dangerously-skip-permissions`, which is for containers and VMs only
-  ([permission modes](https://code.claude.com/docs/en/permission-modes)); the Bash hook refuses it. A WSL2 sandbox is an
+  ([permission modes](https://code.claude.com/docs/en/permission-modes)); `permissions.disableBypassPermissionsMode` in `.claude/settings.json` turns it off, and the Bash hook refuses it. A WSL2 sandbox is an
   option the owner decides in #697. Keep `ANTHROPIC_API_KEY` out of the environment (a check is #1743): in `-p` runs
   the key is always used when present, which switches usage from the subscription to API billing
   ([authentication](https://code.claude.com/docs/en/authentication)).
