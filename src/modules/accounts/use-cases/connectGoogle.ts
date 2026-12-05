@@ -23,6 +23,7 @@ import {
   decideFinishLink,
   decideStartLink,
   type ConnectGoogleFailure,
+  googleCardPath,
   type ConnectGoogleValues,
   type LinkResult,
 } from '../domain/googleLink'
@@ -32,7 +33,6 @@ import type { ActionResult } from '../domain/types'
 import {
   canSignInTo,
   enabledProviders,
-  SOCIAL_RESULT_PARAM,
   type SocialProfile,
   type SocialProvider,
 } from '../domain/socialSignIn'
@@ -44,7 +44,7 @@ import { createRequestGuard, NO_ROBOT_CHECK } from './guardPublicRequest'
 // the existing account.
 
 /** Back to the account page with how the connect ended: a fixed code, never Google's text. */
-export const toAccount = (result: LinkResult) => `${ACCOUNT_PATH}?${SOCIAL_RESULT_PARAM}=${result}`
+export const toAccount = (result: LinkResult) => googleCardPath(result)
 
 // The password step counts per connection, like every other step of a provider sign-in
 const passwordGuard = createRequestGuard('Google connect', SOCIAL_SIGN_IN_LIMITS)

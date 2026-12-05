@@ -9,7 +9,9 @@
 import { z } from 'zod'
 
 import { MAX_PASSWORD_LENGTH } from './credentials'
+import { ACCOUNT_PATH } from './paths'
 import { isRecentSignIn } from './signInSession'
+import { SOCIAL_RESULT_PARAM } from './socialSignIn'
 
 /** How long Google's checked answer waits for the password: the flow's own ten minutes. */
 export const PENDING_LINK_TTL_MS = 10 * 60 * 1000
@@ -41,8 +43,21 @@ export type ConnectGoogleValues = z.output<typeof connectGoogleSchema>
  */
 export type ConnectGoogleFailure = 'failed' | 'too-many'
 
+/**
+ * Why disconnecting Google from the account page didn't go ahead (#1353): the sign-in is too old
+ * (or gone), or one `failed` for anything else, such as an account with no Google to disconnect.
+ */
+export type DisconnectGoogleFailure = 'sign-in-again' | 'failed'
+
 /** How a connect from the account page ended, shown on `/account` as a fixed message. */
 export type LinkResult = 'linked' | 'taken' | 'sign-in-again' | 'failed' | 'too-many'
+
+/** What the Google card on `/account` can report: how a connect ended, or a disconnect (#1353). */
+export type GoogleCardResult = LinkResult | 'disconnected'
+
+/** The account page with the Google card's report in its address, `?social=…`. */
+export const googleCardPath = (result: GoogleCardResult) =>
+  `${ACCOUNT_PATH}?${SOCIAL_RESULT_PARAM}=${result}`
 
 /** Who may start a link from the account page: a signed-in account with a recent sign-in. */
 export function decideStartLink({

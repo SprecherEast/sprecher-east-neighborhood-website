@@ -10,7 +10,11 @@ import { parseClientIp } from '@/platform/lib'
 import { TurnstileVerifier } from '@/platform/turnstile/turnstileVerifier'
 
 import { addPasskeySchema } from './domain/addPasskey'
-import { connectGoogleSchema, type ConnectGoogleFailure } from './domain/googleLink'
+import {
+  connectGoogleSchema,
+  type ConnectGoogleFailure,
+  type DisconnectGoogleFailure,
+} from './domain/googleLink'
 import {
   forgotPasswordSchema,
   passwordChangeSchema,
@@ -41,6 +45,7 @@ import { finishAddPasskey, startAddPasskey } from './use-cases/addPasskey'
 import { removePasskey as removeOwnPasskey } from './use-cases/removePasskey'
 import { changeOwnPassword } from './use-cases/changeOwnPassword'
 import { connectGoogleWithPassword } from './use-cases/connectGoogle'
+import { disconnectGoogle as disconnectOwnGoogle } from './use-cases/disconnectGoogle'
 import { getAccountSummary } from './use-cases/getAccountSummary'
 import type { PublicRequest } from './use-cases/guardPublicRequest'
 import { requestPasswordReset } from './use-cases/requestPasswordReset'
@@ -144,6 +149,14 @@ export async function connectGoogle(input: unknown): Promise<ActionResult<Connec
   const parsed = connectGoogleSchema.safeParse(input)
   if (!parsed.success) return { ok: false, failure: 'failed' }
   return connectGoogleWithPassword(parsed.data, parseClientIp(await headers()))
+}
+
+/**
+ * Disconnects Google from the signed-in account (#1353). Takes no input: the account comes from the
+ * session, which must be a recent sign-in. Fixed failure codes only.
+ */
+export async function disconnectGoogle(): Promise<ActionResult<DisconnectGoogleFailure>> {
+  return disconnectOwnGoogle()
 }
 
 /**

@@ -18,6 +18,7 @@ import { requireCurrentPassword } from './requireCurrentPassword'
 import { RESET_LINK_LIFETIME_MS } from '../domain/linkLifetimes'
 import { guestOnlyFromProviders } from './guestOnlyFromProviders'
 import { deletePasskeysWithAccount } from './deletePasskeysWithAccount'
+import { passwordResetNote } from './passwordResetNote'
 import { Users } from './users'
 
 describe('Users', () => {
@@ -80,7 +81,7 @@ describe('Users', () => {
     expect(forgot?.expiration).toBe(RESET_LINK_LIFETIME_MS)
   })
 
-  it('asks for the current password before anyone changes their own (#233), takes forgot password from the site only (#282), and sends no reset email to an unverified account (#187)', () => {
+  it('asks for the current password before anyone changes their own (#233), takes forgot password from the site only (#282), sends no reset email to an unverified account (#187), and sends a note after a reset (#1353)', () => {
     expect(Users.hooks).toEqual({
       beforeChange: [
         firstAccountIsAdmin,
@@ -91,6 +92,7 @@ describe('Users', () => {
       beforeDelete: [deletePasskeysWithAccount],
       beforeLogin: [noPasswordSignInForAgents],
       beforeOperation: [forgotPasswordFromSiteOnly, noResetEmailWhileUnverified],
+      afterOperation: [passwordResetNote],
     })
   })
 

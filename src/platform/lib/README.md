@@ -18,7 +18,7 @@ The small helpers and types every business area and the UI kit share (`src/platf
 
 - **One surface:** `index.ts` is what an area's `domain/` may import; `getURL.ts` is the one place the site address is read, so never prefix an upload URL by hand; `sha256.ts` stays out of it so a client never pulls in `node:crypto`.
 - **Chart rules** (`chart/`) are the gate and the arithmetic behind [Charts and data displays](../ui/chart/README.md): `spec.ts` validates a chart and `issues.ts` reports what is wrong as plain data, shown as field errors in the editor and returned to an agent; `breakdown.ts`, `scale.ts`, `unitCells.ts`, `format.ts` and `table.ts` do the rest.
-- **The message catalog** (`messages/`) is the one place a sentence a visitor reads is written, in whole sentences with `{blanks}`; the accounts and contact keys live in `messages/accounts.ts` and `messages/contact.ts` (decision 0017).
+- **The message catalog** (`messages/`) is the one place a sentence a visitor reads is written, in whole sentences with `{blanks}`; the accounts and contact keys live in `messages/accounts.ts` and `messages/contact.ts` (decision 0017), the Google card's connect and disconnect messages among them (`accounts.google.*`, #1353).
 - **Periods two business areas share** are `retention.ts` and `linkLifetimes.ts` ([Contact forms](../../modules/contact/README.md), [Email verification](../../modules/verification/README.md)).
 - **Libraries doing real work:** `zod` for the chart spec, `clsx` and `tailwind-merge` for `cn`, and `slugify` from `payload/shared` for `anchorId`; nothing else, on purpose.
 

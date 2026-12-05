@@ -4,8 +4,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { expectAccessible } from '@/platform/ui/testing/expectAccessible'
 
-vi.mock('../actions', () => ({ signOut: vi.fn() }))
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }))
+vi.mock('../actions', () => ({ signOut: vi.fn(), disconnectGoogle: vi.fn() }))
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
+}))
 
 import { ConnectGoogle } from './ConnectGoogle'
 import { LINK_RESULT_NOTICES, parseLinkResult } from './googleLinkMessages'
@@ -30,13 +32,14 @@ describe('ConnectGoogle', () => {
     await expectAccessible(container)
   })
 
-  it('says Google is connected, with no button, once the account has it', async () => {
+  it('says Google is connected, with only "Disconnect Google", once the account has it (#1353)', async () => {
     const { container } = render(
       <main>
         <ConnectGoogle connection="connected" />
       </main>,
     )
-    expect(screen.queryByRole('button')).toBeNull()
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Disconnect Google'])
+    expect(screen.queryByRole('button', { name: 'Connect Google' })).toBeNull()
     expect(screen.getByRole('status').textContent).toContain('Google is connected')
     await expectAccessible(container)
   })
@@ -63,6 +66,16 @@ describe('ConnectGoogle', () => {
     render(<ConnectGoogle connection="available" result="linked" />)
     expect(screen.queryByText(/Google is connected/)).toBeNull()
     expect(screen.getByRole('button', { name: 'Connect Google' })).toBeTruthy()
+    cleanup()
+    // After a disconnect, the card says so above "Connect Google" (#1353)
+    render(<ConnectGoogle connection="available" result="disconnected" />)
+    expect(screen.getByRole('status').textContent).toContain('Google is disconnected')
+    expect(screen.getByRole('button', { name: 'Connect Google' })).toBeTruthy()
+    cleanup()
+    // and a crafted address can't say it's disconnected while it's connected
+    render(<ConnectGoogle connection="connected" result="disconnected" />)
+    expect(screen.queryByText(/Google is disconnected/)).toBeNull()
+    expect(screen.getByRole('status').textContent).toContain('Google is connected')
     cleanup()
     const { container } = render(<ConnectGoogle connection="available" result="<script>" />)
     expect(container.querySelector('[role=alert],[role=status]')).toBeNull()
