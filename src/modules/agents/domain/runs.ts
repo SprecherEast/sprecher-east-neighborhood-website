@@ -22,3 +22,9 @@ export const RUN_IDENTITY = [
   'repoCommit',
   'startedAt',
 ] as const
+
+/**
+ * The most a run's report may hold, in characters (#1698): room for a full end-of-run report in
+ * Markdown, with a limit so one run can't fill the database.
+ */
+export const RUN_REPORT_MAX_LENGTH = 60_000

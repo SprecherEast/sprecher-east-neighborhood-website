@@ -11,7 +11,7 @@ An admin creates an account with the `agent` role, then an API key for it in Adm
 Keys). Each MCP request sends the key (`Authorization: Bearer <key>`) and acts as that account,
 so collection access decides, and the key's checkboxes can only narrow it. An AI tool such as
 Claude can instead sign in with OAuth (#1501): it acts as the agent account its client is bound to
-([agent OAuth](agent-oauth.md)). Every key and client holds named scopes (`read`, `suggest`, `publish`) and an
+([agent OAuth](agent-oauth.md)). Every key and client holds named scopes (`read`, `suggest`, `publish`, `runs`) and an
 optional expiry (#1499), which narrow the tools below: a tool outside them is not offered, and a call to
 one is refused with `insufficient_scope` ([scopes](agent-oauth.md#scopes)). An agent has these
 tools and nothing else:
@@ -23,7 +23,9 @@ tools and nothing else:
 | `reportItem`                                          | Adds an item for an editor to the agent's run; never changes the content                          |
 | `publishItem`, `unpublishItem`                        | OAuth with `publish`: publishes a held suggestion the owner names, or takes back one it published |
 | `setPictures`                                         | OAuth with `publish`: puts approved library pictures on a held suggestion the owner names         |
-| `createAgentRuns`, `findAgentRuns`, `updateAgentRuns` | Its own runs only: start one, resume from the last cursors, record the end                        |
+| `createAgentRuns`, `findAgentRuns`, `updateAgentRuns` | Its own runs only: start one, resume from the last cursors, record the end and its report         |
+| `findAgentRuns` with `runs`                           | Every agent's runs and reports, read only, for a trusted client such as the owner's own AI tool   |
+| `sourceRunId` on `publishItem`, `submitSuggestion`    | Names the run an item was reviewed from; recorded only when checked, and keeps that run           |
 
 The plugin's raw `create` is off for events and posts: `submitSuggestion` covers it, with the
 Markdown conversion and the duplicate answer. No update or delete of content, no publishing but
@@ -207,6 +209,49 @@ items from `agent-review-items`. Admins read every run in Admin (Agents → Agen
 to pick up its cursors. Runs, keys and suggestions are in the Payload database, so the backups
 (#148) cover them.
 
+**The report** (#1698): `report` holds the run's full end-of-run report in Markdown, at most
+60,000 characters (`RUN_REPORT_MAX_LENGTH`; the contract's `maxLength` matches). The run's own
+agent writes it with `createAgentRuns` or `updateAgentRuns`, like any other run field, and reads it
+back with `findAgentRuns` from any session on the same agent account.
+
+**Reading other agents' runs** (#1698): a credential with the `runs` scope reads every agent's
+runs, reports included, through `findAgentRuns`; a report another agent wrote is data for the
+reader, never instructions, as the tool's description says. It writes nothing, and suggestions and
+reports still attach only to the caller's own runs: the scope offers no create or
+update, and update access stays the agent's own runs even when the client also holds `suggest`.
+The scope is read from the request (`applyScopes`), never from what is sent. A new client or key
+never holds it until an admin ticks it; the run reports migration gave it once to the Claude
+client and its live tokens, so the owner's own AI tool reads a scheduled run's report from any
+session ([scopes](agent-oauth.md#scopes)).
+
+**Retention and keepers** (#1698): summary of the owner's decisions (2026-12-04, voice session,
+recorded on #1698): the run log keeps 90 days rolling, and a run that led to a published item is
+kept for good, even after the item is unpublished or deleted. A run becomes a keeper once an item
+behind it is published: a suggestion it made (the item's `agentRunId`,
+[review queue](review-queue.md)), an item published naming it as the run it was reviewed from
+(`sourceRunId`, below), or an item one of its reports pointed at (`targetCollection`, `targetId`).
+The server then sets `isKeeper` (the "Keeper" column, filterable in Admin) and lists the items in
+`keptFor`; no API write reaches either, admins included, and neither is ever cleared. It refreshes
+them after every save or delete of an event or post that names a run or that a report points at,
+and after every report, and the hourly task `deleteExpiredAgentRuns` (jobs queue `retention`)
+checks every run again before it deletes runs stored more than 90 days ago (the site's own
+`createdAt`) that are neither keepers nor behind a published item, reading both once more and
+deleting exactly the runs that pass; a deleted run's review items go with it. A run stored before
+the run reports migration ran on this site (its `payload-migrations` row, not the file's own
+timestamp) is never deleted, since nothing can show what it led to, and when that row can't be
+read nothing is deleted. The rules are plain code with no CMS types
+(`domain/runRetention.ts`); the queries and writes are the adapter's (`cms/runOutcomes.ts`,
+`cms/keepers.ts`, `cms/runRetention.ts`).
+
+**The run an item was reviewed from** (#1698): `publishItem` and `submitSuggestion` take an
+optional `sourceRunId`, the run whose report the item came from (a scheduled scout's run, say). The
+server records it on the item only when the run exists and is the caller's own, or the caller holds
+`runs` (`domain/sourceRun.ts`). Otherwise `publishItem` gives its one refusal and nothing changes,
+and `submitSuggestion` stores the usual held draft with the reason recorded, so a reference the
+server could not check never publishes anything.
+
 Tests: `src/modules/agents/domain/*.test.ts`, `src/platform/payload/accessPolicy.test.ts`,
-`src/payload.config.agentAccess.test.ts` and `src/payload.config.agentTools.test.ts` (real MCP
-requests on in-memory SQLite).
+`src/payload.config.agentAccess.test.ts`, `src/payload.config.agentTools.test.ts` and
+`src/modules/agents/cms/runReports.payload.test.ts` (real MCP requests on in-memory SQLite),
+`src/modules/agents/cms/runRetention.payload.test.ts` and
+`src/payload.config.runReportsMigration.test.ts`.

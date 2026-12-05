@@ -38,6 +38,7 @@ import * as migration_20261128_023421_client_scopes from './20261128_023421_clie
 import * as migration_20261202_012042_publish_rule from './20261202_012042_publish_rule'
 import * as migration_20261202_075615_publish_on_request from './20261202_075615_publish_on_request'
 import * as migration_20261202_234124_set_pictures from './20261202_234124_set_pictures'
+import * as migration_20261205_034752_run_reports from './20261205_034752_run_reports'
 
 export const migrations = [
   {
@@ -239,5 +240,10 @@ export const migrations = [
     up: migration_20261202_234124_set_pictures.up,
     down: migration_20261202_234124_set_pictures.down,
     name: '20261202_234124_set_pictures',
+  },
+  {
+    up: migration_20261205_034752_run_reports.up,
+    down: migration_20261205_034752_run_reports.down,
+    name: '20261205_034752_run_reports',
   },
 ]

@@ -29,6 +29,8 @@ import {
   OAuthClients,
   OAuthTokens,
   PublishRuleSettings,
+  runRetentionTask,
+  withRunKeepers,
 } from '@/modules/agents/cms'
 import {
   contactRetentionTask,
@@ -202,8 +204,9 @@ export default buildConfig({
   }),
   collections: [
     Pages,
-    Posts,
-    Events,
+    // The run log marks the runs a published item keeps (#1698): agents refresh it on each save
+    withRunKeepers(Posts),
+    withRunKeepers(Events),
     TeamMembers,
     Resources,
     FAQ,
@@ -244,12 +247,13 @@ export default buildConfig({
     // Payload's default lets any signed-in account run, queue or cancel jobs (#140). Editors
     // queue and cancel scheduled publishes from Admin; only admins may run the queue by hand.
     access: { cancel: isAdminOrEditorBoolean, queue: isAdminOrEditorBoolean, run: isAdminBoolean },
-    // The owner's retention rules (#274), scheduled every hour
+    // The owner's retention rules (#274, #1698), scheduled every hour
     tasks: [
       contactRetentionTask,
       confirmationRetentionTask,
       passkeyChallengeRetentionTask,
       socialLinkRetentionTask,
+      runRetentionTask,
     ],
     // Runs the retention queue (#274) and scheduled publishing (#141) inside the app's one PM2
     // process: no separate worker
