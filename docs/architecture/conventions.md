@@ -60,23 +60,25 @@ A `to…` mapper in `data/` builds them from Payload documents. When generated P
 
 ## Interfaces and adapters
 
-Add an interface only where it pays:
+The model ([0026](decisions/0026-architecture-model.md), sections 1.4 and 4) calls an interface the
+core owns a **port**, and code that implements or calls one an **adapter**: a driving adapter (a
+page, a hook, a server action) calls the core; a driven adapter (Payload, SMTP, Turnstile) is called
+by the core through a port. Name the port after the capability and the adapter after the provider:
+`HumanVerifier`, `TurnstileVerifier`.
 
-- the code talks to an outside service (Cloudflare Turnstile, Mailgun, a city calendar feed), or
-- there are, or soon will be, two implementations, or
-- a test needs to replace a real dependency.
+**Target.** Every area declares its ports in `domain/`, including for its own storage, and
+`server.ts` binds each use case to its adapters (rule L4 and L12 in the record). The adapter goes
+in the layer that calls it: `data/` for storage, `cms/` for a Payload hook, because the Payload CLI
+loads hooks outside Next.js, where `server-only` code can't run. Once two areas use a port, the
+port moves to the shared kernel (`lib/`) and the adapter to a folder of its own in platform
+services (`HumanVerifier` and `platform/turnstile/`, used by `contact` and `accounts`).
 
-Name the interface after the capability and the adapter after the provider: `HumanVerifier`,
-`TurnstileVerifier`. The interface goes in the module's `domain/`; the adapter goes in the layer
-that calls it. A Payload hook's adapter sits in `cms/`, because the Payload CLI loads hooks
-outside Next.js, where `server-only` code can't run. Once two modules use them, both move to
-`platform/`: the interface to `lib/`, the adapter to a folder of its own (`HumanVerifier` and
-`platform/turnstile/`, used by `contact` and `accounts`).
-
-Don't wrap Payload collections in repository interfaces; the typed Local API plus a module's
-`data/` functions is the boundary ([decision 0002](decisions/0002-no-repository-layer.md)).
-Values that change between environments come from env vars read in one place, never literals in
-code.
+**Today.** Ports exist only for outside services (the robot check, `HumanVerifier`) and where a test needs to replace a dependency. Storage has none: use cases import
+their own `data/` functions directly, and `server.ts` re-exports them
+([decision 0002](decisions/0002-no-repository-layer.md), superseded in part by 0026). New code that
+touches an outside service declares a port; new storage code follows the target when its area has
+begun it, and otherwise today's practice. Values that change between environments come from env
+vars read in one place, never literals in code.
 
 ## One rule, one place
 

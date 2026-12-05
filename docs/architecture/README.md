@@ -4,6 +4,27 @@ How the Sprecher East website's code is organized, and where new code goes. This
 people and AI agents alike. The rules for _how_ changes are made (issue, PR, review, merge) are in
 [`AGENTS.md`](../../AGENTS.md).
 
+The model behind this page (the groups, the layers, the rule ids and the labels) is the decision
+record [0026](decisions/0026-architecture-model.md). This page applies it; the record is the one
+home of the model, so read it for the reasons and the full tables.
+
+## The eight groups
+
+The top level of the site, as the record's section 1.2 defines it:
+
+1. **Business areas**: what the site does for neighbors, nine bounded contexts under `src/modules/`.
+2. **App shell**: routes and the two composition roots (`src/app`, `payload.config.ts`).
+3. **Shared kernel**: small pure types and helpers every area shares (`src/platform/lib`).
+4. **Design system**: the UI kit and the theme.
+5. **Platform services**: our adapters to the CMS and to outside services.
+6. **External systems and libraries**: what we do not own (Payload, Next.js, React, npm packages).
+7. **Governance**: what we have agreed (decision records, guidelines, agent rules).
+8. **Delivery**: who does the work and how it ships (agent skills, AI agents, role guides, process
+   documents, CI workflows, scheduled tasks).
+
+Governance and Delivery replace the old "How we work" group. Which folder belongs to which group is
+the record's section 1.6; [`code-map.md`](../project/code-map.md) lists the tree by group.
+
 > **Status (2026-10-22):** every business area has moved to this structure (#127), and lint fails
 > on an import that breaks the rules below (#137). What is still outside it is listed in
 > [Exceptions](#exceptions).
@@ -122,17 +143,24 @@ The site's core idea (what an event is, which categories it can have, who may se
 TypeScript in the middle. Payload, Next.js, outside services and the look sit around it, so each
 can be upgraded or replaced without rewriting the core.
 
-| Layer        | Where                                         | Holds                                                                            |
-| ------------ | --------------------------------------------- | -------------------------------------------------------------------------------- |
-| Domain       | `domain/`                                     | Types (DTOs included), rules and calculations. Uses only `platform/lib/`.        |
-| Application  | `use-cases/`, `actions.ts`                    | Use cases: who is asking, load, domain rules, return DTOs (not for plain reads). |
-| Adapters     | `data/`, `cms/`, `platform/payload/`, clients | Payload queries and configs, Cloudflare, SMTP.                                   |
-| Presentation | `app/`, `ui/`, `platform/ui/`                 | Pages and components that render DTOs. No business rules.                        |
-| Theme        | `src/themes/default/`                         | Token values: colors, fonts, radius, shadows.                                    |
+| Layer (record 1.4) | Where                                       | Role                                                                         |
+| ------------------ | ------------------------------------------- | ---------------------------------------------------------------------------- |
+| Domain rules       | `domain/`, `index.ts`                       | Core: types, rules, and the ports (interfaces the core needs).               |
+| Use cases          | `use-cases/`                                | Core: who asks, load through a port, apply rules, return our own types.      |
+| Data access        | `data/`, `platform/payload/`                | Driven adapter and anticorruption layer: Payload documents become our types. |
+| CMS schema         | `cms/`, `cms.ts`                            | Adapter: collection config (storage side), hooks, endpoints, MCP tools.      |
+| Screens            | `ui/`, `actions.ts`, `app/`, `platform/ui/` | Driving adapter: renders our types; `actions.ts` is a Next.js adapter.       |
+| Entry: composition | `server.ts`                                 | Wiring: binds use cases to adapters and exports them to the app shell.       |
+| Theme              | `src/themes/default/`                       | Design system: token values.                                                 |
 
-One deliberate shortcut: use cases call `data/` functions directly, not through an interface,
-because Payload's Local API is already that abstraction ([0002](decisions/0002-no-repository-layer.md)).
-Replacing Payload would mean rewriting `data/` and `cms/`; the domain and the pages stay. A DTO
+The core is `domain/`, `use-cases/` and the shared kernel. Driving adapters call the core, driven
+adapters are called by it through a port. The labels to use in prose are in the record's section 4.
+
+**Today**, use cases call `data/` functions directly, not through a port, because Payload's Local
+API was taken as the abstraction ([0002](decisions/0002-no-repository-layer.md)). Replacing Payload
+therefore means rewriting `data/` and `cms/`. The **target** is a port in `domain/` for every area,
+bound in `server.ts`, so the core does not know Payload exists; the record
+([0026](decisions/0026-architecture-model.md)) supersedes that cost of 0002 and lists the work. A DTO
 field that holds rich text or an image uses the type-only `RichTextValue` or `ImageRef` from
 `platform/lib/`, which `RichText` and `Media` accept.
 
@@ -193,6 +221,23 @@ What this buys:
    [frontend patterns](../guidelines/frontend-patterns/README.md) use raw `white` or `black`
    anywhere but text and overlays on photos, this rule wins until #146 updates them.
 
+**Rule ids.** The model numbers its rules G (between groups), L (between layers) and D (data), each
+marked **E** (lint enforces it today), **P** (partly) or **N** (new). The statements, status and
+what breaks today are in [0026 section 2](decisions/0026-architecture-model.md#2-dependency-rules);
+the rules above map to them as follows.
+
+| Rule above                  | Ids and status                                                                    |
+| --------------------------- | --------------------------------------------------------------------------------- |
+| 1 Inward only               | L1 (P), L3 (P), L4 (N), L5 (E), L6 (N), L7 (E), L9 (E), L10 (P), L11 (E), L13 (E) |
+| 2 Entry files only          | G2 (E), G4 (E), L12 (N)                                                           |
+| 3 No module imports another | G1 (E), G3 (E), D3 (N)                                                            |
+| 4 Server-only stays out     | L7 (E), L8 (N)                                                                    |
+| 6 Payload at the edges      | G5 (E), G6 (N), G7 (N), G8 (N), G9 (N), G10 (N), L2 (N)                           |
+| 8 DTOs out                  | L2 (N), D1 (E), D2 (N)                                                            |
+
+Rules 5, 7 and 9 have no id yet. "N" rules are not lint errors until phase two of the model; the
+list of what breaks them today is the record's section 3.
+
 How they are checked: [`eslint.boundaries.config.mjs`](../../eslint.boundaries.config.mjs)
 checks the imports in rules 1–3 and 6 and the `cms/` part of rule 4, as errors (#137). It also
 fails on a file under `src/` that belongs to no known part (`app/`, a module, `platform/`, the seed
@@ -202,22 +247,30 @@ fails when the CMS config reaches it. Review covers rules 5, 7 and 8; rule 9 com
 the theme test (#146). Vitest aliases
 `server-only` to an empty module so `data/` mappers can be unit-tested.
 
+## Today vs target
+
+This page describes what lint enforces today. The model asks for more (a core with no Payload,
+Next.js or React; ports; one owner per content type), and the gap is listed connection by
+connection in [0026 section 3](decisions/0026-architecture-model.md#3-today-vs-target). The system
+map (`developer/app/map/`, built by `npm run developer:build`, see [tooling](../project/tooling.md))
+draws both layers. Phase one changes docs only; no code under `src/` moves.
+
 ## Where does it go?
 
-| You are adding…                                                       | Put it in                                                                                                    |
-| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| A business rule (the event categories, `isEventScope`)                | the module's `domain/`, with a unit test                                                                     |
-| A use case other code calls (list, submit, publish)                   | the module's `use-cases/`, exported from `server.ts`; a server action calls it. A plain read has none        |
-| A database read or write                                              | the module's `data/`, called from `use-cases/`, `actions.ts`, `server.ts`, server `ui/`; hook: `req.payload` |
-| A color, font, corner radius or shadow                                | a token in `platform/theme/tokens.ts`, with its value in `src/themes/default/`                               |
-| A seasonal ornament or other per-theme behaviour tokens can't express | an option in `platform/theme/options.ts` (with a default), set per theme in `platform/theme/registry.ts`     |
-| A button size, card style or other UI variant                         | the primitive in `platform/ui/` (its `cva` variants), not in the feature component                           |
-| A collection, field, Payload hook or plugin option                    | the module's `cms/`, exported from `cms.ts` and registered in `payload.config.ts`                            |
-| A component used by one module                                        | the module's `ui/`                                                                                           |
-| A component or helper used by two or more modules                     | `src/platform/` (move it there on the second use)                                                            |
-| A page or URL                                                         | `src/app/`, as a thin file that calls a module                                                               |
-| Code where two modules meet                                           | `src/app/` (a page, layout or the block registry) or `payload.config.ts`, never inside a module              |
-| An outside service (Cloudflare, Mailgun, a city calendar feed)        | an interface in the module, an adapter beside it ([conventions](conventions.md#interfaces-and-adapters))     |
+| You are adding…                                                       | Put it in                                                                                                      |
+| --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| A business rule (the event categories, `isEventScope`)                | the module's `domain/`, with a unit test                                                                       |
+| A use case other code calls (list, submit, publish)                   | the module's `use-cases/`, exported from `server.ts`; a server action calls it. A plain read has none          |
+| A database read or write                                              | the module's `data/`, called from `use-cases/`, `actions.ts`, `server.ts`, server `ui/`; hook: `req.payload`   |
+| A color, font, corner radius or shadow                                | a token in `platform/theme/tokens.ts`, with its value in `src/themes/default/`                                 |
+| A seasonal ornament or other per-theme behaviour tokens can't express | an option in `platform/theme/options.ts` (with a default), set per theme in `platform/theme/registry.ts`       |
+| A button size, card style or other UI variant                         | the primitive in `platform/ui/` (its `cva` variants), not in the feature component                             |
+| A collection, field, Payload hook or plugin option                    | the module's `cms/`, exported from `cms.ts` and registered in `payload.config.ts`                              |
+| A component used by one module                                        | the module's `ui/`                                                                                             |
+| A component or helper used by two or more modules                     | `src/platform/` (move it there on the second use)                                                              |
+| A page or URL                                                         | `src/app/`, as a thin file that calls a module                                                                 |
+| Code where two modules meet                                           | `src/app/` (a page, layout or the block registry) or `payload.config.ts`, never inside a module                |
+| An outside service (Cloudflare, Mailgun, a city calendar feed)        | a port in the module's `domain/`, an adapter beside it ([conventions](conventions.md#interfaces-and-adapters)) |
 
 A rule the site only ever applies as a query filter, like the events upcoming rule (`inScope` in
 `src/modules/events/data/scope.ts`), may live only in `data/`, as the function that builds the
