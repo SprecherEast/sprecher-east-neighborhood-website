@@ -25,6 +25,7 @@ tools and nothing else:
 | `setPictures`                                         | OAuth with `publish`: puts approved library pictures on a held suggestion the owner names         |
 | `createAgentRuns`, `findAgentRuns`, `updateAgentRuns` | Its own runs only: start one, resume from the last cursors, record the end and its report         |
 | `findAgentRuns` with `runs`                           | Every agent's runs and reports, read only, for a trusted client such as the owner's own AI tool   |
+| `sourceRunId` on `publishItem`, `submitSuggestion`    | Names the run an item was reviewed from; recorded only when checked, and keeps that run           |
 
 The plugin's raw `create` is off for events and posts: `submitSuggestion` covers it, with the
 Markdown conversion and the duplicate answer. No update or delete of content, no publishing but
@@ -221,15 +222,28 @@ never holds it until an admin ticks it; the run reports migration gave it once t
 client and its live tokens, so the owner's own AI tool reads a scheduled run's report from any
 session ([scopes](agent-oauth.md#scopes)).
 
-**Retention** (#1698): summary of the owner's decision (2026-12-04, voice session, recorded on
-#1698): the run log keeps 90 days rolling, and a run that led to a published item is kept for
-good. The hourly task `deleteExpiredAgentRuns` (jobs queue `retention`) deletes a run stored more
-than 90 days ago (the site's own `createdAt`, never a date the agent wrote) unless one of its
-suggestions (found by the item's `agentRunId`, [review queue](review-queue.md)) or an item one of
-its reports pointed at (`targetCollection`, `targetId`) is published at the time. The rule is
-checked again just before the delete, so an item published after the run, or in between, keeps
-it; a deleted run's review items go with it. The rule is plain code with no CMS types
-(`domain/runRetention.ts`); the queries and the delete are the adapter's (`cms/runRetention.ts`).
+**Retention and keepers** (#1698): summary of the owner's decisions (2026-12-04, voice session,
+recorded on #1698): the run log keeps 90 days rolling, and a run that led to a published item is
+kept for good, even after the item is unpublished or deleted. A run becomes a keeper once an item
+behind it is published: a suggestion it made (the item's `agentRunId`,
+[review queue](review-queue.md)), an item published naming it as the run it was reviewed from
+(`sourceRunId`, below), or an item one of its reports pointed at (`targetCollection`, `targetId`).
+The server then sets `isKeeper` (the "Keeper" column, filterable in Admin) and lists the items in
+`keptFor`; no API write reaches either, admins included, and neither is ever cleared. It refreshes
+them after every save or delete of an event or post that names a run or that a report points at,
+and after every report, and the hourly task `deleteExpiredAgentRuns` (jobs queue `retention`)
+checks every run again before it deletes runs stored more than 90 days ago (the site's own
+`createdAt`) that are neither keepers nor behind a published item, checking both again at delete
+time; a deleted run's review items go with it. The rules are plain code with no CMS types
+(`domain/runRetention.ts`); the queries and writes are the adapter's (`cms/runOutcomes.ts`,
+`cms/keepers.ts`, `cms/runRetention.ts`).
+
+**The run an item was reviewed from** (#1698): `publishItem` and `submitSuggestion` take an
+optional `sourceRunId`, the run whose report the item came from (a scheduled scout's run, say). The
+server records it on the item only when the run exists and is the caller's own, or the caller holds
+`runs` (`domain/sourceRun.ts`). Otherwise `publishItem` gives its one refusal and nothing changes,
+and `submitSuggestion` stores the usual held draft with the reason recorded, so a reference the
+server could not check never publishes anything.
 
 Tests: `src/modules/agents/domain/*.test.ts`, `src/platform/payload/accessPolicy.test.ts`,
 `src/payload.config.agentAccess.test.ts`, `src/payload.config.agentTools.test.ts` and

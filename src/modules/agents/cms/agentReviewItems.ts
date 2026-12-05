@@ -4,6 +4,7 @@ import { hasAdmin, hasAdminOrEditor, hasAgent, isAdmin } from '@/platform/payloa
 
 import { REVIEW_FLAGS, REVIEW_ITEM_KINDS, SUGGESTION_CAPS as CAPS } from '../domain/suggestion'
 import { AGENT_REVIEW_ITEMS, AGENT_RUNS } from './agentRuns'
+import { refreshAfterReport } from './keepers'
 
 /**
  * What an agent asks an editor to look at (#336), one document per report so two reports never
@@ -67,7 +68,8 @@ export const AgentReviewItems: CollectionConfig = {
     description: 'What the agents ask an editor to look at. They never changed the content.',
   },
   defaultSort: '-createdAt',
-  hooks: { beforeChange: [recordReporter] },
+  // A report on a published item makes its run a keeper (#1698)
+  hooks: { beforeChange: [recordReporter], afterChange: [refreshAfterReport] },
   fields: [
     {
       name: 'run',

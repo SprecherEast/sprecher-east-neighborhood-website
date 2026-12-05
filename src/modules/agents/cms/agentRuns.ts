@@ -64,6 +64,9 @@ const recordRunAgent: CollectionBeforeChangeHook = ({ data, operation, originalD
   return { ...data, ...kept, agent: originalDoc?.agent ?? null }
 }
 
+/** Worked out by the server from the retention rule (`cms/keepers.ts`): no one writes it, admins included. */
+const markedByServer = { create: () => false, update: () => false }
+
 const COMMIT = /^[a-f0-9]{40}$/
 const SOURCE_ID = /^[a-z0-9]+(-[a-z0-9]+)*$/
 const DAY_AND_TIME = { date: { pickerAppearance: 'dayAndTime' } } as const
@@ -94,7 +97,7 @@ export const AgentRuns: CollectionConfig = {
   admin: {
     group: 'Agents',
     useAsTitle: 'runId',
-    defaultColumns: ['runId', 'agentName', 'status', 'startedAt', 'counts.proposed'],
+    defaultColumns: ['runId', 'agentName', 'status', 'startedAt', 'isKeeper', 'counts.proposed'],
     description: 'What each neighborhood agent run checked, suggested and asks editors to review.',
   },
   defaultSort: '-startedAt',
@@ -159,6 +162,27 @@ export const AgentRuns: CollectionConfig = {
           'The run’s full report in Markdown, as its agent wrote it. Kept 90 days, or for good ' +
           'when something it led to is published.',
       },
+    },
+    {
+      // A keeper is a run the retention rule keeps for good: a published item points to it
+      name: 'isKeeper',
+      type: 'checkbox',
+      label: 'Keeper',
+      defaultValue: false,
+      index: true,
+      access: markedByServer,
+      admin: {
+        readOnly: true,
+        position: 'sidebar',
+        description: 'Kept for good: a published item points to this run. Set by the site.',
+      },
+    },
+    {
+      name: 'keptFor',
+      type: 'textarea',
+      label: 'Published items it led to',
+      access: markedByServer,
+      admin: { readOnly: true, position: 'sidebar', condition: (data) => Boolean(data?.isKeeper) },
     },
     {
       name: 'reviewItems',

@@ -103,6 +103,7 @@ export const PREVIEW_COPY: Readonly<Record<string, PreviewCopyEntry>> = {
         'contentHash',
         'publishDecision',
         'agentRunId',
+        'sourceRunId',
       ],
     },
   ),
@@ -135,7 +136,16 @@ export const PREVIEW_COPY: Readonly<Record<string, PreviewCopyEntry>> = {
       'sourceUrl',
       'audience',
     ],
-    { clear: ['moderationStatus', 'externalId', 'contentHash', 'publishDecision', 'agentRunId'] },
+    {
+      clear: [
+        'moderationStatus',
+        'externalId',
+        'contentHash',
+        'publishDecision',
+        'agentRunId',
+        'sourceRunId',
+      ],
+    },
   ),
   categories: copied(
     'The shared category tree posts and events point at.',

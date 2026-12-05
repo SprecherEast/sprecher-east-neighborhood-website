@@ -30,6 +30,7 @@ import {
   OAuthTokens,
   PublishRuleSettings,
   runRetentionTask,
+  withRunKeepers,
 } from '@/modules/agents/cms'
 import {
   contactRetentionTask,
@@ -203,8 +204,9 @@ export default buildConfig({
   }),
   collections: [
     Pages,
-    Posts,
-    Events,
+    // The run log marks the runs a published item keeps (#1698): agents refresh it on each save
+    withRunKeepers(Posts),
+    withRunKeepers(Events),
     TeamMembers,
     Resources,
     FAQ,

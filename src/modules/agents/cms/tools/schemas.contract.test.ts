@@ -212,8 +212,9 @@ describe('the lists of values', () => {
       fields.flatMap((f) => (f && typeof f === 'object' && 'name' in f ? [String(f.name)] : []))
     const field = (name: string) =>
       AgentRuns.fields.find((f) => 'name' in f && f.name === name) as { fields: unknown[] }
-    // `agent` and `reviewItems` are the site's own, on top of the contract
-    const own = named(AgentRuns.fields).filter((n) => !['agent', 'reviewItems'].includes(n))
+    // `agent`, `reviewItems` and the keeper mark are the site's own, on top of the contract
+    const siteOwn = ['agent', 'reviewItems', 'isKeeper', 'keptFor']
+    const own = named(AgentRuns.fields).filter((n) => !siteOwn.includes(n))
     expect(own.sort()).toEqual(Object.keys(runSchema.properties).sort())
     expect(named(field('sourcesChecked').fields).sort()).toEqual(Object.keys(checked()).sort())
     expect(named(field('counts').fields).sort()).toEqual(

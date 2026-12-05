@@ -129,6 +129,7 @@ export const HOLD = {
   flag: 'it carries a review flag',
   checks: 'it did not pass the checks a publish runs',
   failed: 'the publish attempt failed',
+  sourceRun: 'the run it names as its source is unknown or not the caller’s to name',
 } as const
 
 const PUBLISHABLE = ['events', 'posts']

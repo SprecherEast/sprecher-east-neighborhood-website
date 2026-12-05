@@ -15,6 +15,7 @@ import {
   SUGGESTION_COLLECTIONS,
 } from '../../domain/suggestion'
 import { JUDGMENT_HELP } from '../../domain/publishRule'
+import { SOURCE_RUN_HELP } from '../sourceRun'
 
 /**
  * The arguments of the agents' two MCP tools (#336), as `intelligence/schemas/suggestion.schema.json`
@@ -62,6 +63,8 @@ export const submitSuggestionShape = {
     .max(AUDIENCES.length)
     .refine(unique, 'Each audience once'),
   runId,
+  // Checked by the server before it is recorded (#1698, `cms/sourceRun.ts`)
+  sourceRunId: optional(text(CAPS.runId)).describe(SOURCE_RUN_HELP),
   // Any value is let through: the publish rule reads it and treats anything unreadable as a draft,
   // so a malformed judgment is never an error that invites a retry in other words (#1502)
   judgment: z.unknown().optional().describe(JUDGMENT_HELP),

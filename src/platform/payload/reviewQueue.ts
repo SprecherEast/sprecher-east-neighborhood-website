@@ -116,6 +116,22 @@ export const REVIEW_QUEUE_FIELDS: Field[] = [
         'The AI agent run that suggested this item; its report is kept while it is live.',
     },
   },
+  {
+    // The run whose report this item was reviewed from, named by the caller that published it and
+    // checked by the server first (#1698); never from what is sent through an API write
+    name: 'sourceRunId',
+    type: 'text',
+    label: 'Reviewed from AI agent run',
+    index: true,
+    access: { ...serverOnlyFieldAccess, read: isAdminOrEditorFieldAccess },
+    hooks: { beforeDuplicate: [notCopied] },
+    admin: {
+      ...SIDEBAR,
+      readOnly: true,
+      description:
+        'The AI agent run whose report this item came from; kept while the item is live.',
+    },
+  },
 ]
 
 /**
@@ -174,8 +190,12 @@ export const holdSuggestions: CollectionBeforeChangeHook = ({
     throw new ValidationError({ collection: collection.slug, errors: held.problems, req })
   }
   const ticket = readPublishTicket(context, collection.slug, held.data)
-  if (!ticket) return { ...held.data, publishDecision: null, agentRunId: null }
-  const recorded = { publishDecision: ticket.decision, agentRunId: ticket.agentRunId ?? null }
+  if (!ticket) return { ...held.data, publishDecision: null, agentRunId: null, sourceRunId: null }
+  const recorded = {
+    publishDecision: ticket.decision,
+    agentRunId: ticket.agentRunId ?? null,
+    sourceRunId: ticket.sourceRunId ?? null,
+  }
   return ticket.publish
     ? { ...held.data, _status: 'published', moderationStatus: 'approved', ...recorded }
     : { ...held.data, ...recorded }

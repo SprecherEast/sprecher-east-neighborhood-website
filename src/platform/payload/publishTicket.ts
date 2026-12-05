@@ -17,6 +17,8 @@ export type PublishTicket = Readonly<{
   decision: string
   /** The AI agent run the item came from, recorded on it so its trail outlives retention (#1698). */
   agentRunId?: string | null
+  /** The run the caller says the item was reviewed from, already checked by the server (#1698). */
+  sourceRunId?: string | null
 }>
 
 const issued = new WeakSet<object>()

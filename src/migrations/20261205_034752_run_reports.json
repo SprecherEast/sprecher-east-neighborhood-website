@@ -3858,6 +3858,13 @@
           "notNull": false,
           "autoincrement": false
         },
+        "source_run_id": {
+          "name": "source_run_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
         "updated_at": {
           "name": "updated_at",
           "type": "text",
@@ -3932,6 +3939,11 @@
         "posts_agent_run_id_idx": {
           "name": "posts_agent_run_id_idx",
           "columns": ["agent_run_id"],
+          "isUnique": false
+        },
+        "posts_source_run_id_idx": {
+          "name": "posts_source_run_id_idx",
+          "columns": ["source_run_id"],
           "isUnique": false
         },
         "posts_updated_at_idx": {
@@ -4404,6 +4416,13 @@
           "notNull": false,
           "autoincrement": false
         },
+        "version_source_run_id": {
+          "name": "version_source_run_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
         "version_updated_at": {
           "name": "version_updated_at",
           "type": "text",
@@ -4511,6 +4530,11 @@
         "_posts_v_version_version_agent_run_id_idx": {
           "name": "_posts_v_version_version_agent_run_id_idx",
           "columns": ["version_agent_run_id"],
+          "isUnique": false
+        },
+        "_posts_v_version_version_source_run_id_idx": {
+          "name": "_posts_v_version_version_source_run_id_idx",
+          "columns": ["version_source_run_id"],
           "isUnique": false
         },
         "_posts_v_version_version_updated_at_idx": {
@@ -5033,6 +5057,13 @@
           "notNull": false,
           "autoincrement": false
         },
+        "source_run_id": {
+          "name": "source_run_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
         "updated_at": {
           "name": "updated_at",
           "type": "text",
@@ -5107,6 +5138,11 @@
         "events_agent_run_id_idx": {
           "name": "events_agent_run_id_idx",
           "columns": ["agent_run_id"],
+          "isUnique": false
+        },
+        "events_source_run_id_idx": {
+          "name": "events_source_run_id_idx",
+          "columns": ["source_run_id"],
           "isUnique": false
         },
         "events_updated_at_idx": {
@@ -5565,6 +5601,13 @@
           "notNull": false,
           "autoincrement": false
         },
+        "version_source_run_id": {
+          "name": "version_source_run_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
         "version_updated_at": {
           "name": "version_updated_at",
           "type": "text",
@@ -5672,6 +5715,11 @@
         "_events_v_version_version_agent_run_id_idx": {
           "name": "_events_v_version_version_agent_run_id_idx",
           "columns": ["version_agent_run_id"],
+          "isUnique": false
+        },
+        "_events_v_version_version_source_run_id_idx": {
+          "name": "_events_v_version_version_source_run_id_idx",
+          "columns": ["version_source_run_id"],
           "isUnique": false
         },
         "_events_v_version_version_updated_at_idx": {
@@ -8353,6 +8401,21 @@
           "notNull": false,
           "autoincrement": false
         },
+        "is_keeper": {
+          "name": "is_keeper",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false,
+          "default": false
+        },
+        "kept_for": {
+          "name": "kept_for",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
         "updated_at": {
           "name": "updated_at",
           "type": "text",
@@ -8380,6 +8443,11 @@
           "name": "agent_runs_run_id_idx",
           "columns": ["run_id"],
           "isUnique": true
+        },
+        "agent_runs_is_keeper_idx": {
+          "name": "agent_runs_is_keeper_idx",
+          "columns": ["is_keeper"],
+          "isUnique": false
         },
         "agent_runs_updated_at_idx": {
           "name": "agent_runs_updated_at_idx",
@@ -13180,6 +13248,6 @@
   "internal": {
     "indexes": {}
   },
-  "id": "709099bc-83be-49b0-9d34-b4b17ab714a6",
+  "id": "53da05b0-a3e7-499c-80ba-fc7a584e3313",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

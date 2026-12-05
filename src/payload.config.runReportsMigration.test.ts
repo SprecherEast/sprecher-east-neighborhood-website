@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { migrations } from '@/migrations'
-import { down, up } from '@/migrations/20261205_023841_run_reports'
+import { down, up } from '@/migrations/20261205_034752_run_reports'
 import {
   createMigratedDatabase,
   insertRawRow,
@@ -16,7 +16,7 @@ import {
  * client and the API key keep what they had. Rolling back takes it all away again.
  */
 
-const MIGRATION = '20261205_023841_run_reports'
+const MIGRATION = '20261205_034752_run_reports'
 let database: TestDatabase
 let claude: number
 let other: number
@@ -108,17 +108,25 @@ describe('on a database built by the real migrations', () => {
     expect(migrations.at(-1)?.name).toBe(MIGRATION)
   })
 
-  it('adds the report to runs and the run to events, posts and their versions', async () => {
-    expect(await columnsOf('agent_runs')).toContain('report')
+  it('adds the report and keeper mark to runs and both runs to events, posts and versions', async () => {
+    expect(await columnsOf('agent_runs')).toEqual(
+      expect.arrayContaining(['report', 'is_keeper', 'kept_for']),
+    )
     for (const table of ['events', 'posts']) {
-      expect(await columnsOf(table)).toContain('agent_run_id')
-      expect(await columnsOf(`_${table}_v`)).toContain('version_agent_run_id')
+      expect(await columnsOf(table)).toEqual(
+        expect.arrayContaining(['agent_run_id', 'source_run_id']),
+      )
+      expect(await columnsOf(`_${table}_v`)).toEqual(
+        expect.arrayContaining(['version_agent_run_id', 'version_source_run_id']),
+      )
     }
   })
 
-  it('keeps the run that was already stored, with no report', async () => {
-    const [run] = await database.query(`SELECT run_id, report FROM agent_runs WHERE id = ${runId}`)
-    expect(run).toEqual({ run_id: 'scout-2026-12-01', report: null })
+  it('keeps the run that was already stored, with no report and unmarked', async () => {
+    const [run] = await database.query(
+      `SELECT run_id, report, is_keeper FROM agent_runs WHERE id = ${runId}`,
+    )
+    expect(run).toEqual({ run_id: 'scout-2026-12-01', report: null, is_keeper: 0 })
   })
 
   it('gives the Claude client and its live tokens runs', async () => {

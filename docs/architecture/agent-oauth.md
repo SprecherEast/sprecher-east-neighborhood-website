@@ -86,7 +86,8 @@ them in `overrideAuth`, after the credential is known.
   again (2026-12-02). No API key's scopes changed.
 - **`runs` is off until an admin gives it** (#1698). It reads every agent's run log, reports
   included, and writes nothing: no tool, no create or update, and run updates stay the agent's own
-  even with `suggest`. Collection access reads it from the request, like `publish`. The run
+  even with `suggest`. Collection access reads it from the request, like `publish`. It also lets a
+  publishing caller name any agent's run as the one an item was reviewed from (`sourceRunId`). The run
   reports migration gave it once to the switched-on Claude clients and their live tokens, as the
   publish grant did, so the owner's own AI tool reads a scheduled run's report from any session;
   no other client and no API key changed.

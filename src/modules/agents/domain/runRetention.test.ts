@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  keeperMark,
+  stickyMark,
+  publishedItemsByRun,
   RUN_KEEP_DAYS,
   runCutoff,
   runsBehindPublished,
@@ -65,7 +68,72 @@ describe('toExpiredRunIds (#1698)', () => {
     expect(toExpiredRunIds([run(1, 100 * DAY), run(2, 100 * DAY)], outcomes, NOW)).toEqual([1])
   })
 
+  it('keeps an old run already marked a keeper, though nothing behind it is published now', () => {
+    // Its item was published once and later unpublished or deleted
+    const keeper = { ...run(1, 300 * DAY), isKeeper: true }
+    expect(toExpiredRunIds([keeper], [{ runId: 'run-1', published: false }], NOW)).toEqual([])
+  })
+
   it('keeps a run whose storing date cannot be read', () => {
     expect(toExpiredRunIds([{ id: 1, runId: 'x', storedAt: 'not a date' }], [], NOW)).toEqual([])
+  })
+})
+
+describe('keeperMark and publishedItemsByRun (#1698)', () => {
+  const post = { collection: 'posts', id: 4, title: 'Library hours' }
+  const event = { collection: 'events', id: 9, title: 'Park cleanup' }
+
+  it('marks a run behind a published item a keeper, listing each item once', () => {
+    const outcomes = [
+      { runId: 'a', published: true, item: post },
+      { runId: 'a', published: true, item: post },
+      { runId: 'a', published: true, item: event },
+    ]
+    expect(keeperMark('a', outcomes)).toEqual({
+      isKeeper: true,
+      keptFor: 'posts 4: Library hours\nevents 9: Park cleanup',
+    })
+  })
+
+  it('does not mark a run whose items are all unpublished, or that led to nothing', () => {
+    const outcomes = [{ runId: 'a', published: false, item: post }]
+    expect(keeperMark('a', outcomes)).toEqual({ isKeeper: false, keptFor: null })
+    expect(keeperMark('b', outcomes)).toEqual({ isKeeper: false, keptFor: null })
+  })
+
+  it('agrees with what the cleanup keeps', () => {
+    const outcomes = [
+      { runId: 'a', published: true, item: post },
+      { runId: 'b', published: false, item: event },
+      { runId: 'c', published: true },
+    ]
+    const kept = runsBehindPublished(outcomes)
+    for (const runId of ['a', 'b', 'c']) {
+      expect(keeperMark(runId, outcomes).isKeeper).toBe(kept.has(runId))
+    }
+    expect([...publishedItemsByRun(outcomes).keys()]).toEqual(['a', 'c'])
+  })
+})
+
+describe('stickyMark (#1698)', () => {
+  it('stays a keeper once marked, and keeps every item it listed', () => {
+    const stored = { isKeeper: true, keptFor: 'posts 4: Library hours' }
+    expect(stickyMark(stored, { isKeeper: false, keptFor: null })).toEqual(stored)
+    expect(stickyMark(stored, { isKeeper: true, keptFor: 'events 9: Park cleanup' })).toEqual({
+      isKeeper: true,
+      keptFor: 'posts 4: Library hours\nevents 9: Park cleanup',
+    })
+  })
+
+  it('lists an item once, with its latest title', () => {
+    const stored = { isKeeper: true, keptFor: 'posts 4: Old title' }
+    expect(stickyMark(stored, { isKeeper: true, keptFor: 'posts 4: New title' }).keptFor).toBe(
+      'posts 4: New title',
+    )
+  })
+
+  it('stays unmarked while nothing was ever published', () => {
+    const none = { isKeeper: false, keptFor: null }
+    expect(stickyMark(none, none)).toEqual(none)
   })
 })

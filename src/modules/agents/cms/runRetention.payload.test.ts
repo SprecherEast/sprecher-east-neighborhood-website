@@ -125,4 +125,32 @@ describe('the retention task', () => {
     await deleteExpiredRuns(req, NOW)
     expect(await exists(later)).toBe(true)
   })
+
+  it('keeps a run whose item was published once, then unpublished or deleted', async () => {
+    const unpublished = await run('old-unpublished', 150)
+    const first = await event('Published then unpublished', true, 'old-unpublished')
+    await payload.update({
+      collection: 'events',
+      id: first.id,
+      data: { _status: 'draft' },
+      overrideAccess: true,
+      context: NO_REVALIDATE,
+    })
+    const deleted = await run('old-deleted', 150)
+    const second = await event('Published then deleted', true, 'old-deleted')
+    await payload.delete({
+      collection: 'events',
+      id: second.id,
+      overrideAccess: true,
+      context: NO_REVALIDATE,
+    })
+    const never = await run('old-never', 150)
+    await event('Never published', false, 'old-never')
+
+    const req = await createLocalReq({}, payload)
+    await deleteExpiredRuns(req, NOW)
+    expect(await exists(unpublished)).toBe(true)
+    expect(await exists(deleted)).toBe(true)
+    expect(await exists(never)).toBe(false)
+  })
 })

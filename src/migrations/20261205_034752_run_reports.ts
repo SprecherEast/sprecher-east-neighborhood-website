@@ -39,36 +39,64 @@ export async function revokeRunsFromClaude(db: Db): Promise<void> {
 }
 
 /**
- * Adds the run's report (`agent_runs.report`) and, on events and posts and their versions, the
- * run an AI agent's suggestion came from (`agent_run_id`), which keeps that run for good while the
- * item is published. Then gives the Claude client the `runs` scope (above).
+ * Adds the run's report and keeper mark (`agent_runs.report`, `is_keeper`, `kept_for`) and, on
+ * events and posts and their versions, the run an AI agent's suggestion came from
+ * (`agent_run_id`) and the run an item was reviewed from (`source_run_id`), which keep those runs
+ * for good once the item is published. Every run already stored starts unmarked: nothing published
+ * names it yet. Then gives the Claude client the `runs` scope (above).
  */
 export async function up({ db }: MigrateUpArgs): Promise<void> {
   await db.run(sql`ALTER TABLE \`posts\` ADD \`agent_run_id\` text;`)
+  await db.run(sql`ALTER TABLE \`posts\` ADD \`source_run_id\` text;`)
   await db.run(sql`CREATE INDEX \`posts_agent_run_id_idx\` ON \`posts\` (\`agent_run_id\`);`)
+  await db.run(sql`CREATE INDEX \`posts_source_run_id_idx\` ON \`posts\` (\`source_run_id\`);`)
   await db.run(sql`ALTER TABLE \`_posts_v\` ADD \`version_agent_run_id\` text;`)
+  await db.run(sql`ALTER TABLE \`_posts_v\` ADD \`version_source_run_id\` text;`)
   await db.run(
     sql`CREATE INDEX \`_posts_v_version_version_agent_run_id_idx\` ON \`_posts_v\` (\`version_agent_run_id\`);`,
   )
+  await db.run(
+    sql`CREATE INDEX \`_posts_v_version_version_source_run_id_idx\` ON \`_posts_v\` (\`version_source_run_id\`);`,
+  )
   await db.run(sql`ALTER TABLE \`events\` ADD \`agent_run_id\` text;`)
+  await db.run(sql`ALTER TABLE \`events\` ADD \`source_run_id\` text;`)
   await db.run(sql`CREATE INDEX \`events_agent_run_id_idx\` ON \`events\` (\`agent_run_id\`);`)
+  await db.run(sql`CREATE INDEX \`events_source_run_id_idx\` ON \`events\` (\`source_run_id\`);`)
   await db.run(sql`ALTER TABLE \`_events_v\` ADD \`version_agent_run_id\` text;`)
+  await db.run(sql`ALTER TABLE \`_events_v\` ADD \`version_source_run_id\` text;`)
   await db.run(
     sql`CREATE INDEX \`_events_v_version_version_agent_run_id_idx\` ON \`_events_v\` (\`version_agent_run_id\`);`,
   )
+  await db.run(
+    sql`CREATE INDEX \`_events_v_version_version_source_run_id_idx\` ON \`_events_v\` (\`version_source_run_id\`);`,
+  )
   await db.run(sql`ALTER TABLE \`agent_runs\` ADD \`report\` text;`)
+  await db.run(sql`ALTER TABLE \`agent_runs\` ADD \`is_keeper\` integer DEFAULT false;`)
+  await db.run(sql`ALTER TABLE \`agent_runs\` ADD \`kept_for\` text;`)
+  await db.run(sql`CREATE INDEX \`agent_runs_is_keeper_idx\` ON \`agent_runs\` (\`is_keeper\`);`)
   await grantRunsToClaude(db)
 }
 
 export async function down({ db }: MigrateDownArgs): Promise<void> {
   await revokeRunsFromClaude(db)
   await db.run(sql`DROP INDEX \`posts_agent_run_id_idx\`;`)
+  await db.run(sql`DROP INDEX \`posts_source_run_id_idx\`;`)
   await db.run(sql`ALTER TABLE \`posts\` DROP COLUMN \`agent_run_id\`;`)
+  await db.run(sql`ALTER TABLE \`posts\` DROP COLUMN \`source_run_id\`;`)
   await db.run(sql`DROP INDEX \`_posts_v_version_version_agent_run_id_idx\`;`)
+  await db.run(sql`DROP INDEX \`_posts_v_version_version_source_run_id_idx\`;`)
   await db.run(sql`ALTER TABLE \`_posts_v\` DROP COLUMN \`version_agent_run_id\`;`)
+  await db.run(sql`ALTER TABLE \`_posts_v\` DROP COLUMN \`version_source_run_id\`;`)
   await db.run(sql`DROP INDEX \`events_agent_run_id_idx\`;`)
+  await db.run(sql`DROP INDEX \`events_source_run_id_idx\`;`)
   await db.run(sql`ALTER TABLE \`events\` DROP COLUMN \`agent_run_id\`;`)
+  await db.run(sql`ALTER TABLE \`events\` DROP COLUMN \`source_run_id\`;`)
   await db.run(sql`DROP INDEX \`_events_v_version_version_agent_run_id_idx\`;`)
+  await db.run(sql`DROP INDEX \`_events_v_version_version_source_run_id_idx\`;`)
   await db.run(sql`ALTER TABLE \`_events_v\` DROP COLUMN \`version_agent_run_id\`;`)
+  await db.run(sql`ALTER TABLE \`_events_v\` DROP COLUMN \`version_source_run_id\`;`)
+  await db.run(sql`DROP INDEX \`agent_runs_is_keeper_idx\`;`)
   await db.run(sql`ALTER TABLE \`agent_runs\` DROP COLUMN \`report\`;`)
+  await db.run(sql`ALTER TABLE \`agent_runs\` DROP COLUMN \`is_keeper\`;`)
+  await db.run(sql`ALTER TABLE \`agent_runs\` DROP COLUMN \`kept_for\`;`)
 }

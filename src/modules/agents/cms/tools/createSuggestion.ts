@@ -15,6 +15,7 @@ import {
 } from '../../domain/publishRule'
 import { readPublishRuleSettings } from '../publishRuleSettings'
 import { scopesOfRequest } from '../scopes'
+import { checkSourceRun } from '../sourceRun'
 import type { SubmitSuggestionInput } from './schemas'
 
 type Created = { id: number; published: boolean }
@@ -51,6 +52,7 @@ async function createWith(
   input: SubmitSuggestionInput,
   data: Record<string, unknown>,
   decision: PublishDecision,
+  sourceRunId: string | null,
 ) {
   const context = issuePublishTicket({
     collection: input.collection,
@@ -59,6 +61,7 @@ async function createWith(
     decision: describeDecision(decision),
     // The caller's own run, checked by `submitSuggestion` before this (#1698)
     agentRunId: input.runId,
+    sourceRunId,
   })
   const common = {
     collection: input.collection,
@@ -145,9 +148,13 @@ export async function createSuggestion(
   input: SubmitSuggestionInput,
   data: Record<string, unknown>,
 ): Promise<Created> {
-  const decision = await decide(req, input)
+  // A named source run the caller may not name holds the item, with the same answer (#1698)
+  const cited = await checkSourceRun(req, input.sourceRunId)
+  const sourceRunId = cited === 'record' ? (input.sourceRunId ?? null) : null
+  const decision: PublishDecision =
+    cited === 'refuse' ? { publish: false, reasons: [HOLD.sourceRun] } : await decide(req, input)
   try {
-    const doc = await createWith(req, input, data, decision)
+    const doc = await createWith(req, input, data, decision, sourceRunId)
     // What was stored, not what was hoped for: the hook has the last word
     return { id: doc.id, published: doc._status === 'published' }
   } catch (error) {
@@ -159,7 +166,7 @@ export async function createSuggestion(
     req.payload.logger.warn(`Publish rule: ${input.externalId} kept as a draft after ${cause}`)
     const stored = await findStored(req, input)
     if (stored !== null) return holdStored(req, input, stored, held)
-    const doc = await createWith(req, input, data, held)
+    const doc = await createWith(req, input, data, held, sourceRunId)
     return { id: doc.id, published: false }
   }
 }
