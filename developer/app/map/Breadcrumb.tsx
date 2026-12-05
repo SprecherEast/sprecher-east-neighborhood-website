@@ -10,7 +10,7 @@ import { partLabel } from './kinds'
 import { CONTROLS_REACH, DETAILS_REACH } from './panelFrame'
 import { clusterId, moduleId, ROOT_ID } from './view'
 
-const STEP = cn('h-auto min-h-8 shrink-0 px-2 py-1 text-[12.5px] whitespace-nowrap', COARSE_TARGET)
+const STEP = cn('h-auto min-h-8 px-2 py-1 text-[12.5px] whitespace-nowrap', COARSE_TARGET)
 
 type Step = { id: string; label: string }
 
@@ -81,7 +81,8 @@ export function Breadcrumb({ m, placement }: { m: MapState; placement: 'floating
           return (
             <li
               key={step.id}
-              className="flex min-w-0 items-center"
+              // in a tight row the earlier steps give way first, so where you are stays readable
+              className={cn('flex min-w-0 items-center', last ? 'shrink-[0.25]' : 'shrink')}
               aria-current={last ? 'location' : undefined}
             >
               {i > 0 ? (
@@ -95,7 +96,8 @@ export function Breadcrumb({ m, placement }: { m: MapState; placement: 'floating
                 size="sm"
                 className={cn(
                   STEP,
-                  'min-w-0 truncate',
+                  // the kit's button keeps its width; a step shrinks and cuts its name with an ellipsis
+                  'min-w-0 shrink',
                   last ? 'font-bold text-foreground' : 'text-muted-foreground',
                 )}
                 onClick={() => {
@@ -106,7 +108,7 @@ export function Breadcrumb({ m, placement }: { m: MapState; placement: 'floating
                   m.view.current?.fit()
                 }}
               >
-                {step.label}
+                <span className="min-w-0 truncate">{step.label}</span>
               </Button>
             </li>
           )
