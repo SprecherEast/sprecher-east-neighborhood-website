@@ -247,6 +247,29 @@ describe('classify: area and layer', () => {
     expect(classify('.agents/skills/x/SKILL.md').area).toBe('.agents/skills')
   })
 
+  it('makes .claude/rules its own area and leaves standalone root documents without one', () => {
+    expect(classify('.claude/rules/claude-code-setup.md')).toEqual({
+      group: 'governance',
+      area: '.claude/rules',
+      layer: null,
+    })
+    expect(classify('AGENTS.md')).toEqual({ group: 'governance', area: null, layer: null })
+  })
+
+  it('classifies nested paths under src/modules only for a listed area', () => {
+    expect(classify('src/modules/eventz/domain/upcoming.ts')).toEqual({
+      group: null,
+      area: null,
+      layer: null,
+    })
+    expect(matchingRows('src/modules/eventz/index.ts')).toEqual([])
+    expect(classify('src/modules/README.md')).toEqual({
+      group: 'business',
+      area: null,
+      layer: null,
+    })
+  })
+
   it('gives a path no row matches no group', () => {
     expect(classify('somewhere/new.txt')).toEqual({ group: null, area: null, layer: null })
   })
@@ -349,6 +372,9 @@ describe('the tables', () => {
     expect(packageFamily('zod')).toBe('pure')
     expect(packageFamily('clsx')).toBe('ui-library')
     expect(packageFamily('node:crypto')).toBe('node')
+    for (const builtin of ['crypto', 'path', 'fs/promises', 'url', 'node:fs']) {
+      expect(packageFamily(builtin), builtin).toBe('node')
+    }
     expect(packageFamily('date-fns')).toBe('other')
   })
 })

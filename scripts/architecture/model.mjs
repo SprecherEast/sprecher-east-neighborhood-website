@@ -4,6 +4,8 @@
 // section 2 the rules, section 4 the names. Nothing imports this file yet; the lint config and the
 // map scanner will (phase one, later issues).
 
+import { isBuiltin } from 'node:module'
+
 /** The eight groups (record 1.2). `key` is what `classify` returns. */
 export const GROUPS = [
   {
@@ -89,7 +91,7 @@ export const PACKAGE_FAMILIES = [
         s,
       ),
   },
-  { key: 'node', name: 'Node built-ins', match: (s) => s.startsWith('node:') },
+  { key: 'node', name: 'Node built-ins', match: (s) => isBuiltin(s) },
   { key: 'other', name: 'Other packages', match: () => true },
 ]
 
@@ -109,7 +111,7 @@ const ROWS = [
   {
     key: 'business-areas',
     group: 'business',
-    test: new RegExp(`^src/modules/(?:(${areaFolders})/(.*))?`),
+    test: new RegExp(`^src/modules/(?:[^/]+|(${areaFolders})/(.*))$`),
     area: (m) => m[1] ?? null,
     layer: (m) => layerOf(m[2]),
   },
@@ -159,7 +161,13 @@ const ROWS = [
   {
     key: 'agent-rules',
     group: 'governance',
-    test: /^(AGENTS\.md|CLAUDE\.md|GEMINI\.md|CONTRIBUTING\.md|\.claude\/rules\/)/,
+    test: /^(AGENTS\.md|CLAUDE\.md|GEMINI\.md|CONTRIBUTING\.md)$/,
+  },
+  {
+    key: 'agent-rules-folder',
+    group: 'governance',
+    test: /^(\.claude\/rules)\//,
+    area: prefixArea,
   },
   {
     key: 'other-docs',
