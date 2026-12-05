@@ -2,15 +2,11 @@ import { message } from '@/platform/lib'
 import { FORM_MESSAGES } from '@/platform/ui'
 
 import type { DisconnectGoogleFailure, GoogleCardResult } from '../domain/googleLink'
+import type { AccountNoticeValue } from './AccountNotice.client'
 import { GUARD_MESSAGES } from './guardMessages'
 
-/** What the Google card says about how a connect or disconnect ended: a tone and a fixed text. */
-export type LinkNotice = {
-  tone: 'success' | 'warning' | 'error'
-  text: string
-  /** Whether the card offers "Log in again": an old sign-in can only be fixed by logging in */
-  logInAgain: boolean
-}
+/** What the Google card says about how a connect or disconnect ended: the shared account notice. */
+export type LinkNotice = AccountNoticeValue
 
 /**
  * The fixed message for each way connecting Google from `/account` can end (#1338), and for a

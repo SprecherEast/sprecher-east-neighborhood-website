@@ -30,7 +30,7 @@ export function toGoogleConnectedEmail({ at }: { at: Date }): OutgoingEmail {
  */
 export function toGoogleDisconnectedEmail({ at }: { at: Date }): OutgoingEmail {
   const when = toEmailWhen(at)
-  const intro = `Google was disconnected from your Sprecher East account on ${when}. It no longer logs in to it.`
+  const intro = `Google was disconnected from your Sprecher East account on ${when}. You can no longer log in with Google.`
   const same = 'If that was you, there’s nothing more to do. You can connect it again any time.'
   const outro =
     'If it wasn’t you, choose “Forgot your password?” on the log in page to set a new password, then tell us through the contact form.'

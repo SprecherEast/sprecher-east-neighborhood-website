@@ -44,11 +44,13 @@ const issueToken = async (account: Account, token: string) => {
   })
 }
 
+// Access on, as the site's reset page and `POST /api/users/reset-password` run it, so the hook
+// sees the result after the read access rules
 const reset = (token: string) =>
   payload.resetPassword({
     collection: 'users',
     data: { token, password: 'a-brand-new-password-1' },
-    overrideAccess: true,
+    overrideAccess: false,
   })
 
 const row = async (account: Account) =>

@@ -63,7 +63,7 @@ export const ACCOUNTS_MESSAGES = {
   // Disconnecting it again from /account (#1353)
   'accounts.google.disconnectTitle': 'Disconnect Google?',
   'accounts.google.disconnectConfirm':
-    'You’ll log in with your password, or choose “Forgot your password?” to set one. You can connect Google again any time.',
+    'You’ll log in with your password or a passkey, or choose “Forgot your password?” to set one. You can connect Google again any time.',
   'accounts.google.disconnected': 'Google is disconnected. It no longer logs in to your account.',
   'accounts.google.disconnectFailed': 'We couldn’t disconnect Google. Please try again.',
   'accounts.google.disconnectSignInAgain':

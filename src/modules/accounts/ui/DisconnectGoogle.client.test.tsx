@@ -3,6 +3,7 @@ import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { message } from '@/platform/lib'
 import { FORM_MESSAGES } from '@/platform/ui'
 import { expectAccessible } from '@/platform/ui/testing/expectAccessible'
 
@@ -51,7 +52,9 @@ describe('DisconnectGoogle (#1353)', () => {
     await userEvent.click(trigger())
     const dialog = await screen.findByRole('dialog', { name: 'Disconnect Google?' })
     expect(
-      within(dialog).getByText(/log in with your password, or choose “Forgot your password\?”/),
+      within(dialog).getByText(
+        /log in with your password or a passkey, or choose “Forgot your password\?”/,
+      ),
     ).toBeTruthy()
     expect(within(dialog).getByText(/connect Google again any time/)).toBeTruthy()
     expect(dialog.contains(document.activeElement)).toBe(true)
@@ -74,6 +77,13 @@ describe('DisconnectGoogle (#1353)', () => {
     expect(mocks.disconnectGoogle).toHaveBeenCalledExactlyOnceWith()
     expect(mocks.replace).toHaveBeenCalledWith('/account?social=disconnected', { scroll: false })
     expect(mocks.refresh).toHaveBeenCalledOnce()
+  })
+
+  it('closes the dialog and says it worked, so a reload that never finishes leaves nothing spinning', async () => {
+    renderIt()
+    await confirm()
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(await screen.findByText(message('accounts.google.disconnected'))).toBeTruthy()
   })
 
   it('asks to log in again when the sign-in is too old, with the same "Log in again"', async () => {

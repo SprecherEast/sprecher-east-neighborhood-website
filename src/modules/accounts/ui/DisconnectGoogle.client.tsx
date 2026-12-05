@@ -6,31 +6,23 @@ import React, { useState } from 'react'
 
 import { message } from '@/platform/lib'
 import { Button } from '@/platform/ui'
-import { ButtonRow } from '@/platform/ui/ButtonRow'
-import { Dialog } from '@/platform/ui/Dialog.client'
 import { Text } from '@/platform/ui/Text'
 
 import { disconnectGoogle } from '../actions'
 import { googleCardPath } from '../domain/googleLink'
+import { accountActionOutcome } from './accountActionOutcome'
 import { AccountNotice } from './AccountNotice.client'
+import { ConfirmDialog } from './ConfirmDialog.client'
 import {
+  LINK_RESULT_NOTICES,
   toDisconnectGoogleNotice,
   type DisconnectGoogleOutcome,
   type LinkNotice,
 } from './googleLinkMessages'
 
-/**
- * Sends the disconnect and turns every way it can end into one outcome; nothing the server says is
- * passed on as text. A request that gets no answer is `offline`.
- */
-async function disconnectOnce(): Promise<'disconnected' | DisconnectGoogleOutcome> {
-  try {
-    const result = await disconnectGoogle()
-    return result.ok ? 'disconnected' : result.failure
-  } catch {
-    return 'offline'
-  }
-}
+/** Sends the disconnect and names how it ended. */
+const disconnectOnce = (): Promise<'disconnected' | DisconnectGoogleOutcome> =>
+  accountActionOutcome(disconnectGoogle, 'disconnected')
 
 /**
  * "Disconnect Google" on the Google card of /account (#1353, decision 0020), asking first in a
@@ -48,14 +40,16 @@ export function DisconnectGoogle() {
   const confirm = async () => {
     setBusy(true)
     const outcome = await disconnectOnce()
-    if (outcome === 'disconnected') {
-      router.replace(googleCardPath('disconnected'), { scroll: false })
-      router.refresh()
-      return
-    }
     setBusy(false)
     setOpen(false)
-    setNotice(toDisconnectGoogleNotice(outcome))
+    if (outcome !== 'disconnected') {
+      setNotice(toDisconnectGoogleNotice(outcome))
+      return
+    }
+    // Say it worked here too, so a reload that never finishes leaves no spinning dialog
+    setNotice(LINK_RESULT_NOTICES.disconnected)
+    router.replace(googleCardPath('disconnected'), { scroll: false })
+    router.refresh()
   }
 
   return (
@@ -66,7 +60,7 @@ export function DisconnectGoogle() {
           onLogInAgainFailed={() => setNotice(toDisconnectGoogleNotice('offline'))}
         />
       )}
-      <Dialog
+      <ConfirmDialog
         open={open}
         onOpenChange={(next) => {
           if (busy) return
@@ -74,26 +68,17 @@ export function DisconnectGoogle() {
           setOpen(next)
         }}
         title={message('accounts.google.disconnectTitle')}
-        placement="center"
-        className="max-w-md"
+        confirmLabel="Disconnect Google"
+        busy={busy}
+        onConfirm={confirm}
         trigger={
           <Button variant="secondary" fullWidth="mobile" iconStart={<Unlink aria-hidden />}>
             Disconnect Google
           </Button>
         }
       >
-        <div className="space-y-4 p-6">
-          <Text variant="small">{message('accounts.google.disconnectConfirm')}</Text>
-          <ButtonRow align="end">
-            <Button variant="secondary" loading={busy} onClick={confirm}>
-              Disconnect Google
-            </Button>
-            <Button disabled={busy} onClick={() => setOpen(false)}>
-              Keep it
-            </Button>
-          </ButtonRow>
-        </div>
-      </Dialog>
+        <Text variant="small">{message('accounts.google.disconnectConfirm')}</Text>
+      </ConfirmDialog>
     </div>
   )
 }

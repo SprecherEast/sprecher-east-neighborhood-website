@@ -39,5 +39,6 @@ describe('the disconnected note (#1353)', () => {
   it('says Google no longer logs in to the account', () => {
     expect(disconnected.subject).toBe('Google was disconnected from your account')
     expect(disconnected.text).toMatch(/Google was disconnected from your Sprecher East account/)
+    expect(disconnected.text).toMatch(/You can no longer log in with Google\./)
   })
 })

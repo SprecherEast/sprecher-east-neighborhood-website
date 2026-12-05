@@ -24,8 +24,8 @@ type Props = {
 /**
  * The "Google" card on /account (#1338, decision 0020): the button that connects Google to the
  * signed-in account, or, once it is, the line that says so and "Disconnect Google" (#1353). The
- * page renders it only while Google is on. The button is a plain GET form, so the browser itself leaves the site for Google: a link
- * would be prefetched. The account comes from the session on the server, never from the page.
+ * page renders it only while Google is on. The button is a plain GET form, so the browser itself
+ * leaves the site for Google: a link would be prefetched. The account comes from the session on the server, never from the page.
  * `fullWidth="mobile"` gives the one full-width 44 px button on a phone.
  */
 export function ConnectGoogle({ connection, result }: Props) {

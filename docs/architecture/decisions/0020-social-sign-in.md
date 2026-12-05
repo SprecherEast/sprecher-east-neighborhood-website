@@ -178,7 +178,9 @@ way in the owner set up, and to add two controls instead:
 - **A note after every reset** listing what can still log in besides the new password: each
   connected provider and each passkey with the day it was added, no link. It comes from the users
   collection's `afterOperation` hook, so the site's reset page, Payload's REST route and the admin
-  reset page all send it; a failed note is logged by class name and never undoes the reset.
+  reset page all send it; a failed note is logged by class name and never undoes the reset. A
+  Google login is listed even while Google sign-in is switched off, because it logs in again as
+  soon as it is on; while it is off, the note's contact form is the way to have it removed.
 - **"Disconnect Google"** on `/account`, after a confirmation, with a recent sign-in (the rule
   connecting Google uses). The account comes from the session; one conditional update clears the
   subject only while the account has one; a note with the time and no link goes to the account's

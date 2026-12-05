@@ -6,33 +6,24 @@ import React, { useState } from 'react'
 
 import { message } from '@/platform/lib'
 import { Button } from '@/platform/ui'
-import { ButtonRow } from '@/platform/ui/ButtonRow'
 import { DateTime } from '@/platform/ui/DateTime'
-import { Dialog } from '@/platform/ui/Dialog.client'
 import { MetaList } from '@/platform/ui/MetaList'
 import { Text } from '@/platform/ui/Text'
 
 import { removePasskey } from '../actions'
 import type { PasskeyListItem } from '../domain/removePasskey'
+import { accountActionOutcome } from './accountActionOutcome'
 import { AccountNotice } from './AccountNotice.client'
+import { ConfirmDialog } from './ConfirmDialog.client'
 import {
   toRemovePasskeyNotice,
   type PasskeyNotice,
   type RemovePasskeyOutcome,
 } from './passkeyMessages'
 
-/**
- * Sends the removal and turns every way it can end into one outcome; nothing the server says is
- * passed on as text. A request that gets no answer is `offline`.
- */
-async function removeOne(passkeyId: number): Promise<RemovePasskeyOutcome> {
-  try {
-    const result = await removePasskey({ passkeyId })
-    return result.ok ? 'removed' : result.failure
-  } catch {
-    return 'offline'
-  }
-}
+/** Sends the removal of one passkey and names how it ended. */
+const removeOne = (passkeyId: number): Promise<RemovePasskeyOutcome> =>
+  accountActionOutcome(() => removePasskey({ passkeyId }), 'removed')
 
 /** A passkey's name as the list and the confirmation show it: bold, and wrapping inside its box. */
 function PasskeyName({ label }: { label: string }) {
@@ -53,12 +44,13 @@ type RemoveDialogProps = {
  */
 function RemoveDialog({ passkey, open, removing, onOpenChange, onConfirm }: RemoveDialogProps) {
   return (
-    <Dialog
+    <ConfirmDialog
       open={open}
       onOpenChange={onOpenChange}
       title={message('accounts.passkey.removeTitle')}
-      placement="center"
-      className="max-w-md"
+      confirmLabel="Remove passkey"
+      busy={removing}
+      onConfirm={onConfirm}
       trigger={
         <Button
           variant="secondary"
@@ -71,19 +63,9 @@ function RemoveDialog({ passkey, open, removing, onOpenChange, onConfirm }: Remo
         </Button>
       }
     >
-      <div className="space-y-4 p-6">
-        <PasskeyName label={passkey.label} />
-        <Text variant="small">{message('accounts.passkey.removeConfirm')}</Text>
-        <ButtonRow align="end">
-          <Button variant="secondary" loading={removing} onClick={onConfirm}>
-            Remove passkey
-          </Button>
-          <Button disabled={removing} onClick={() => onOpenChange(false)}>
-            Keep it
-          </Button>
-        </ButtonRow>
-      </div>
-    </Dialog>
+      <PasskeyName label={passkey.label} />
+      <Text variant="small">{message('accounts.passkey.removeConfirm')}</Text>
+    </ConfirmDialog>
   )
 }
 

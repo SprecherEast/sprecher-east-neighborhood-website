@@ -13,7 +13,10 @@ export type ResetNotePasskey = { label: string; addedAt: Date }
  * with a stolen password and connected their own Google or added a passkey. Each method is on its
  * own line, apart from the advice. It holds no link at all, like the other account notes; a passkey
  * label is the resident's own text, cut to letters, numbers and a few marks by `toPasskeyLabel`
- * when it was saved, and escaped in the HTML. The subject is fixed.
+ * when it was saved, and escaped in the HTML. The subject is fixed. A Google login is listed even
+ * while Google sign-in is switched off, since it logs in again once it is on; the contact form is
+ * then the way to have it removed. The fixed text keeps to the brand voice's email length; the list
+ * itself is the account's data and may run longer (up to the passkey cap).
  */
 export function toPasswordResetNote({
   at,
@@ -30,7 +33,7 @@ export function toPasswordResetNote({
     ...passkeys.map(({ label, addedAt }) => `Passkey “${label}”, added ${toEmailDay(addedAt)}`),
   ]
   const outro =
-    'If you don’t recognize one, log in and remove it on your account page. If you didn’t reset your password, please tell us through the contact form.'
+    'If you don’t recognize one, or you didn’t reset your password, please tell us through the contact form. You can also log in and remove a way in on your account page.'
   const paragraphs =
     methods.length === 0
       ? [intro, 'Only your new password can log in now.', outro]

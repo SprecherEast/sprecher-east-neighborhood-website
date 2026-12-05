@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { MAX_PASSKEYS_PER_ACCOUNT, PASSKEY_LABEL_MAX_LENGTH } from './passkeys'
 import { toPasswordResetNote } from './passwordResetNote'
 
 // The note after a password reset (#1353, decision 0020): what can still log in, so the owner can
@@ -35,8 +36,9 @@ describe('toPasswordResetNote', () => {
 
   it('says what to do about one they don’t recognize, and if the reset wasn’t theirs', () => {
     const email = toPasswordResetNote({ at, providers: ['google'], passkeys: [] })
-    expect(email.text).toMatch(/remove it on your account page/)
+    expect(email.text).toMatch(/don’t recognize one, or you didn’t reset your password/)
     expect(email.text).toMatch(/contact form/)
+    expect(email.text).toMatch(/remove a way in on your account page/)
   })
 
   it('holds no link or address', () => {
@@ -59,5 +61,18 @@ describe('toPasswordResetNote', () => {
     const email = toPasswordResetNote({ at, providers: ['google'], passkeys: [phone, key] })
     expect(email.subject.length).toBeLessThan(50)
     expect(email.text.split(/\s+/).length).toBeLessThanOrEqual(120)
+  })
+
+  it('keeps the fixed text within the limit with a full list, and lists every passkey', () => {
+    const label = 'A very long passkey name that fills the whole sixty letters'
+    const passkeys = Array.from({ length: MAX_PASSKEYS_PER_ACCOUNT }, (_, index) => ({
+      label: `${label.slice(0, PASSKEY_LABEL_MAX_LENGTH - 3)} ${index}`,
+      addedAt: phone.addedAt,
+    }))
+    const email = toPasswordResetNote({ at, providers: ['google'], passkeys })
+    const lines = email.text.split('\n').filter(Boolean)
+    expect(lines.filter((line) => line.startsWith('Passkey “'))).toHaveLength(passkeys.length)
+    const fixed = lines.filter((line) => line !== 'Google' && !line.startsWith('Passkey “'))
+    expect(fixed.join(' ').split(/\s+/).length).toBeLessThanOrEqual(120)
   })
 })
