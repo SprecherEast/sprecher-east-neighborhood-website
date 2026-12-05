@@ -1,8 +1,8 @@
-// What each outside package is for (decision record 0026, section 3.3 step 1). The package families
-// sort imports by the rules they meet (Payload, Next.js, React, pure, UI libraries); a purpose is the
-// finer, second dimension of the same packages: the job a library does. The system map groups the
-// libraries by it (#1733), and a test fails on a runtime dependency with no purpose, so a new one is
-// sorted when it is added.
+// What each outside package is for (#1733; described in docs/project/tooling.md, System map data). The
+// package families (vocabulary.mjs) sort imports by the rules they meet (Payload, Next.js, React, pure,
+// UI libraries); a purpose is the finer, second dimension of the same packages: the job a library does.
+// The system map groups the libraries by it, and a test fails on a runtime dependency with no purpose,
+// so a new one is sorted when it is added.
 //
 // The purposes are not ours: each is a tag of Best of JS, a long-running curated catalog of JavaScript
 // projects, and `key` is the tag's code there (https://bestofjs.org/projects?tags=<key>). Only the tags
@@ -55,7 +55,7 @@ export const PACKAGE_PURPOSES = [
     name: 'Authentication / Authorization',
     packages: ['@simplewebauthn/*', 'openid-client', '@node-oauth/oauth2-server'],
   },
-  { key: 'component', name: 'Component library', packages: ['@radix-ui/*'] },
+  { key: 'headless', name: 'Headless components', packages: ['@radix-ui/*'] },
   {
     key: 'classname',
     name: 'ClassName',
@@ -67,7 +67,7 @@ export const PACKAGE_PURPOSES = [
   { key: 'validation', name: 'Validation', packages: ['zod'] },
   { key: 'image', name: 'Image processing', packages: ['sharp'] },
   { key: 'compiler', name: 'Compiler', packages: ['typescript'] },
-  { key: 'cli', name: 'CLI', packages: ['cross-env'] },
+  { key: 'config', name: 'Configuration', packages: ['cross-env'] },
 ]
 
 /** The purpose of an import specifier such as `next/cache` or `@radix-ui/react-tabs`, or the unsorted one. */
