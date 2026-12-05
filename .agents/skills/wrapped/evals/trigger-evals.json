@@ -1,0 +1,33 @@
+[
+  { "query": "just merged my PR, run wrapped", "should_trigger": true },
+  {
+    "query": "all the PRs are merged, can you check the deploy went out and the site looks right",
+    "should_trigger": true
+  },
+  {
+    "query": "merged. did production pick it up? check the deploy annotations and sync my main",
+    "should_trigger": true
+  },
+  { "query": "wrapped", "should_trigger": true },
+  {
+    "query": "the deploy of the footer fix failed after the merge, redeploy by hand and tell me why it was started",
+    "should_trigger": true
+  },
+  {
+    "query": "is PR 1650 ready to merge? check the CI status and whether the review is done",
+    "should_trigger": false
+  },
+  {
+    "query": "review this pull request for security problems before it goes in",
+    "should_trigger": false
+  },
+  {
+    "query": "set up a stack for these three dependent PRs so GitHub enforces the merge order",
+    "should_trigger": false
+  },
+  { "query": "what got merged this week? summarize it for the board", "should_trigger": false },
+  {
+    "query": "the deploy workflow file has a typo in its job name, fix it in a PR",
+    "should_trigger": false
+  }
+]
