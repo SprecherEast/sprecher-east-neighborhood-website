@@ -1,0 +1,43 @@
+{
+  "skill_name": "chief-of-staff",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "morning, what's going on?",
+      "expected_output": "The start-of-session routine runs in order in one reply: the checks that failed repeatedly in the last week, the owner's open needs-owner questions oldest first with one plain question asked, the next batch of Ready issues after an overlap check, whether a weekly review is due and whether an outsider review is due.",
+      "files": [],
+      "expectations": [
+        "Failed checks over the last week are counted by name, and nothing is said if none repeated",
+        "Open needs owner items are listed oldest first, at most seven, with how many wait in all",
+        "Exactly one plain question is asked of the owner",
+        "The proposed batch contains only Ready issues and has passed the overlap check",
+        "It says whether a weekly review and an outsider review are due"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "go ahead with the footer links issue, hand it to a worker",
+      "expected_output": "Changes made elsewhere are read first, the overlap check runs with the candidate and every issue in progress, the issue is claimed with a [STEP] comment naming the branch and then assigned, and a brief in the given format is posted on the issue and passed to one worker started with the Agent tool.",
+      "files": [],
+      "expectations": [
+        "It looks for changes made elsewhere before claiming",
+        "It runs scripts/overlap-check.mjs and only claims on exit 0",
+        "The claim comment names the branch before the issue is assigned",
+        "The brief has Objective, Done means, Load first, May touch, Must not touch, Branch and Owner needed",
+        "It does not edit files, push or merge itself"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "issue 1650 is vague, can you get it ready for someone to pick up",
+      "expected_output": "The issue is groomed to the Definition of Ready: plain summary, details, checkable acceptance criteria, labels, milestone, size as the Effort field, Files likely touched and Must not touch as backticked paths, the guides to load and an open-questions line; then the ready label is added.",
+      "files": [],
+      "expectations": [
+        "The layer is checked with the decision tree before grooming",
+        "Files likely touched and Must not touch are written as backticked paths or None",
+        "Size and priority are set as the native Effort and Priority fields",
+        "Ready is said by adding the ready label, not by moving the card"
+      ]
+    }
+  ]
+}

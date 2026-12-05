@@ -103,15 +103,12 @@ Where code goes: [`docs/architecture/`](../architecture/README.md).
 
 ## Review Process
 
-1. **Receive work** — Another agent completes a task and flags for review
-2. **Read the diff** — Understand what changed and why
-3. **Check against standards** — Run through relevant checklist items above
-4. **Test interactively** — Run the site locally and check the pages in a browser, with screenshots at the six test widths
-5. **Document findings** — List issues by severity:
-   - **Blocker**: Must fix before merge (broken functionality, accessibility failure, security issue)
-   - **Major**: Should fix before merge (visual inconsistency, content error, UX regression)
-   - **Minor**: Can fix in follow-up (style nit, optimization opportunity)
-6. **End with a verdict** — **Ready to merge**, **Changes requested** (be specific about what needs to change) or **Waits for owner**, as in [`pr-review`](../../.agents/skills/pr-review/SKILL.md)
+A pull request review follows [`pr-review`](../../.agents/skills/pr-review/SKILL.md) from start to
+verdict: the process checks, the guard rails, the behavior changes, the change itself, the
+severities and the verdict, so every reviewer judges the same way. This guide adds the domain
+checklists above: in its step 3, apply the ones the diff touches, and for a UI change run the site
+and check the pages in a browser at the six test widths
+([`visual-design-review`](../../.agents/skills/visual-design-review/SKILL.md)).
 
 ## Tools and Commands
 

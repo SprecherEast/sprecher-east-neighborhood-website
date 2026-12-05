@@ -1,0 +1,38 @@
+{
+  "skill_name": "vercel-react-best-practices",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "the events page waits for three fetches one after another, speed it up",
+      "expected_output": "The independent fetches are started together (Promise.all with plain promises), awaits are deferred to where they are used, and Suspense boundaries stream slow parts, following the CRITICAL waterfall rules, with this repo's differences applied.",
+      "files": [],
+      "expectations": [
+        "It removes the waterfall by starting independent work in parallel",
+        "It uses Promise.all with plain promises, not better-all",
+        "It applies the CRITICAL rules before lower-priority ones"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "our client bundle grew a lot after adding the icon set, what should I check",
+      "expected_output": "Barrel imports of the third-party icon library are replaced with direct imports, heavy parts are loaded dynamically, and the repo's own entry-file rule is kept for its modules.",
+      "files": [],
+      "expectations": [
+        "It addresses third-party barrel imports",
+        "It keeps importing the repo's own modules through their entry files",
+        "It suggests dynamic import for heavy, non-critical parts"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "review this server component for performance before it merges",
+      "expected_output": "The server component is checked for waterfalls, serialization of data passed to client components, request deduplication with React cache, and no shared module state, without adding a cross-request cache in front of Payload.",
+      "files": [],
+      "expectations": [
+        "It checks what data is serialized to client components",
+        "It does not recommend an LRU cache in front of Payload",
+        "Findings are ordered by rule priority"
+      ]
+    }
+  ]
+}

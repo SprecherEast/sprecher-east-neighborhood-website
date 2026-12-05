@@ -119,7 +119,7 @@ are often skipped ([Vercel](https://vercel.com/blog/agents-md-outperforms-skills
 | Groom, overlap check, dispatch brief    | Chief of staff   | A Ready issue a worker can follow; no shared files or hot spots; a brief with the objective, done, sources, boundaries | Built, #695 piece one                                                                     |
 | Review depth                            | Chief of staff   | A lookup in the table in [§6](#6-how-much-scrutiny-a-change-gets), not an agent                                        | Built, #695 piece one (the lookup; the levels take effect with #1450)                     |
 | Design brief, standards upkeep          | Chief of staff   | A short design on the issue before new UI is built; root-cause fixes proposed as PRs                                   | Planned, #696                                                                             |
-| Weekly analysis                         | Chief of staff   | The [feedback loop](feedback-loop.md)                                                                                  | Planned, #698                                                                             |
+| Weekly analysis                         | Chief of staff   | The [feedback loop](weekly-review.md#fixing-at-the-root)                                                               | Planned, #698                                                                             |
 | Knowledge notes and generated reference | Worker, reviewer | What a module does, its screens and data, its content types and shared components                                      | Built, #712                                                                               |
 
 **What a guide owns is unchanged.** Implementation: code that follows the architecture and the
@@ -227,7 +227,7 @@ expose their data, move money wording, or let an agent change its own rules.
 
 ## 7. The feedback loop
 
-Repeated failures are counted weekly and fixed at the root: [the feedback loop](feedback-loop.md).
+Repeated failures are counted weekly and fixed at the root: [the feedback loop](weekly-review.md#fixing-at-the-root).
 
 ## 8. What is built and what is next
 

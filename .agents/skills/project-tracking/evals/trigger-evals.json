@@ -1,0 +1,50 @@
+[
+  {
+    "query": "what should I pick up next from the board?",
+    "should_trigger": true
+  },
+  {
+    "query": "file an issue for the broken RSS feed and put it under the content epic",
+    "should_trigger": true
+  },
+  {
+    "query": "what got done this week? one-minute summary please",
+    "should_trigger": true
+  },
+  {
+    "query": "set the effort on issue 1702 to medium and mark it ready",
+    "should_trigger": true
+  },
+  {
+    "query": "this question needs Amine to decide, how do I flag it and ask him",
+    "should_trigger": true
+  },
+  {
+    "query": "before I start issue 1716, is it ready and what's blocking it?",
+    "should_trigger": true
+  },
+  {
+    "query": "run the weekly retrospective and post it",
+    "should_trigger": false
+  },
+  {
+    "query": "hand the footer issue to a worker with a brief",
+    "should_trigger": false
+  },
+  {
+    "query": "open a pull request for my branch",
+    "should_trigger": false
+  },
+  {
+    "query": "review PR 1690",
+    "should_trigger": false
+  },
+  {
+    "query": "explain how Jira epics differ from GitHub milestones in general",
+    "should_trigger": false
+  },
+  {
+    "query": "make a chart of issues closed per week",
+    "should_trigger": false
+  }
+]

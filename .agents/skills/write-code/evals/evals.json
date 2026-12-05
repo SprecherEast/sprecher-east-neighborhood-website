@@ -1,0 +1,39 @@
+{
+  "skill_name": "write-code",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "add an RSVP count to each event card",
+      "expected_output": "Existing code is searched first (the events module, then src/platform/), the native-first ladder is walked and recorded on the issue, the logic goes in the events module's domain or use-cases with data access in data/ and the card in ui/, the test is written first, dependencies point one way and files stay small.",
+      "files": [],
+      "expectations": [
+        "It searches the events module and src/platform/ for what exists before writing",
+        "It records what each step of the native-first ladder found on the issue",
+        "It places code by layer inside the events module, with no import from another module",
+        "It writes a failing test before the code",
+        "It keeps files under 250 lines"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "where should a helper that formats phone numbers go? both contact and directory need it",
+      "expected_output": "A helper two modules need goes in src/platform/lib as a pure helper with its test, never imported from one module into another.",
+      "files": [],
+      "expectations": [
+        "It puts the helper in src/platform/lib",
+        "It says one module must not import another"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "refactor the 400-line NewsList component",
+      "expected_output": "The component is split by responsibility into small files within the news module's ui layer, reusing UI kit parts, with tests kept green and no behavior change.",
+      "files": [],
+      "expectations": [
+        "It splits by responsibility into files under 250 lines",
+        "It reuses the UI kit instead of raw tags",
+        "Tests stay green and behavior does not change"
+      ]
+    }
+  ]
+}

@@ -232,9 +232,11 @@ its "End-to-end gate" summary in the job log for the decision and the files that
 
 Group findings by severity:
 
-- **Blocker:** must fix before merge (broken behavior, security issue, missing process step)
-- **Major:** should fix before merge
-- **Minor:** fine to fix in a follow-up issue. Never a guard-rail breach: those are Blockers
+- **Blocker:** must fix before merge (broken behavior, a security issue, an accessibility failure,
+  a missing process step)
+- **Major:** should fix before merge (a visual inconsistency, a content error, a UX regression)
+- **Minor:** fine to fix in a follow-up issue (a style nit, an optimization). Never a guard-rail
+  breach: those are Blockers
 
 List policy changes under their own **Policy changes** heading, with the summary of the owner's decision
 that covers them, never his exact words. They are for visibility, not findings, so they don't count

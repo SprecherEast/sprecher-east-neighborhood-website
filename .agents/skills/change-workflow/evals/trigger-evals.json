@@ -1,0 +1,50 @@
+[
+  {
+    "query": "fix the typo on the about page and get it merged",
+    "should_trigger": true
+  },
+  {
+    "query": "open a PR for the contact form validation change, the issue is 1702",
+    "should_trigger": true
+  },
+  {
+    "query": "my PR checks are all green and the review is in, what do I need before merging?",
+    "should_trigger": true
+  },
+  {
+    "query": "the reviewer left three comments on my pull request, how do I answer them and get it ready",
+    "should_trigger": true
+  },
+  {
+    "query": "we need to change the Caddy rate limit on the server, what's the process",
+    "should_trigger": true
+  },
+  {
+    "query": "ok push this branch and open the pull request, it closes the newsletter issue",
+    "should_trigger": true
+  },
+  {
+    "query": "review PR 1690 for security problems, I didn't write it",
+    "should_trigger": false
+  },
+  {
+    "query": "the merge went through, check the deploy and the live site",
+    "should_trigger": false
+  },
+  {
+    "query": "how is our weekly review different from the outsider review?",
+    "should_trigger": false
+  },
+  {
+    "query": "what's next on the board after the footer work",
+    "should_trigger": false
+  },
+  {
+    "query": "write a post for the neighbors about the leaf pickup schedule",
+    "should_trigger": false
+  },
+  {
+    "query": "explain what a squash merge is versus a rebase merge in git, in general",
+    "should_trigger": false
+  }
+]

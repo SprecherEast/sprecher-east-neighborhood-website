@@ -1,0 +1,50 @@
+[
+  {
+    "query": "I tweaked the Tailwind classes on the header, check it looks right before the PR",
+    "should_trigger": true
+  },
+  {
+    "query": "do a design review of the new events page at all widths in light and dark",
+    "should_trigger": true
+  },
+  {
+    "query": "is this illustration ready to publish on the snow post?",
+    "should_trigger": true
+  },
+  {
+    "query": "the cards look off on mobile after my CSS change, review them",
+    "should_trigger": true
+  },
+  {
+    "query": "design audit of the about page",
+    "should_trigger": true
+  },
+  {
+    "query": "I'm uploading a new hero image through the CMS, anything to check first?",
+    "should_trigger": true
+  },
+  {
+    "query": "make an illustration for the park cleanup post",
+    "should_trigger": false
+  },
+  {
+    "query": "review the security of PR 1712, it touches sign-in",
+    "should_trigger": false
+  },
+  {
+    "query": "I changed only a server action and its test, run the self-review",
+    "should_trigger": false
+  },
+  {
+    "query": "write a component for a new tabs widget",
+    "should_trigger": false
+  },
+  {
+    "query": "check every link on the events page goes where it says",
+    "should_trigger": false
+  },
+  {
+    "query": "the database migration failed in CI, debug it",
+    "should_trigger": false
+  }
+]
