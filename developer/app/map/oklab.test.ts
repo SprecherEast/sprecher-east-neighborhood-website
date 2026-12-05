@@ -67,13 +67,16 @@ describe.each([
   })
 })
 
+/** The architecture groups the map's first ring shows (decision 0026, 1.2): one colour each. */
+const EIGHT_GROUPS = 8
+
 describe('the domain colours across the two modes', () => {
   const light = tokens(/:root,\s*\n?\[data-theme='light'\]/)
   const dark = { ...light, ...tokens(/\[data-theme='dark'\]/) }
   const spread = (theme: Record<string, string>) =>
     spreadColours(
       ['chart-1', 'chart-2', 'chart-3', 'chart-4', 'chart-5', 'chart-6'].map((t) => theme[t]),
-      4,
+      EIGHT_GROUPS,
       theme['map-surface'],
     )
   const hue = (hex: string) => {

@@ -32,6 +32,7 @@ const graph: MapGraph = {
       type: 'endpoint',
       name: '/api/events',
       module: 'module:events',
+      group: 'business',
       facts: [
         { label: 'Address', value: '/api/events' },
         { label: 'Methods', value: 'GET, POST' },
@@ -66,7 +67,7 @@ const at = (id: string) => indexIn(model, id)
 describe('partDetails', () => {
   it('gives a screen its route, its area, its tables, its watch-outs and its issues, and nothing empty', () => {
     const d = partDetails(model, clusters, tree, at('screen:/events'))
-    expect(d.chips).toEqual(['screen', 'Site features'])
+    expect(d.chips).toEqual(['screen', 'Business areas'])
     expect(d.glance.find((g) => g.label === 'Route')).toMatchObject({
       value: '/events',
       mono: true,
@@ -107,14 +108,14 @@ describe('the hubs’ details', () => {
   it('gives the root its size, its domains and its most connected parts', () => {
     const d = rootDetails(model, clusters, tree)
     expect(d.stats.find((s) => s.label === 'tables')?.value).toBe(3)
-    expect(d.hubs.items.map((h) => h.name)).toEqual(['Site features', 'Libraries and jobs'])
+    expect(d.hubs.items.map((h) => h.name)).toEqual(['Business areas', 'App shell', 'Governance'])
     expect(d.parts.items[0].count).toBeGreaterThan(0)
     // the areas' own parts are the areas, listed with their domains, not among the parts
     expect(d.parts.items.map((p) => p.name)).not.toContain('Events')
   })
 
   it('gives a domain its areas and the other domains it is joined to', () => {
-    const d = domainDetails(model, clusters, tree, 'site')
+    const d = domainDetails(model, clusters, tree, 'business')
     expect(d.hubs.items.map((h) => h.id)).toEqual(['c:module:events', 'c:module:news'])
     expect(d.stats).toEqual([
       { label: 'areas', value: 2 },

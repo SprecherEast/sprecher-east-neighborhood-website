@@ -17,13 +17,16 @@ export const canFrame = (free: Rect) => free.w >= MIN_ROOM && free.h >= MIN_ROOM
 
 /** Room the fit leaves in the free rectangle, in CSS pixels: sideways in all, above and below in all. */
 const FIT_ROOM = { x: 120, y: 140 } as const
+/** In a room narrower than this (a phone), the sideways room is `NARROW_SHARE` of it, for names that stand out at the sides. */
+const NARROW = 500
+const NARROW_SHARE = 0.4
 /** The fitted box reaches this far below its lowest part, for the name under it. */
 const BELOW = 20
 
 /**
  * The zoom and the centre that show every node of `nodes` inside `free`: the part of the drawing (`width` by
  * `height`) no panel, bar or legend covers. The box is the nodes' bounding box with their radii (and 20 more below),
- * and the zoom is the smaller of the free room less 120 across the box's width and less 140 down its height, held
+ * and the zoom is the smaller of the free room less 120 across (less 40% of it on a room under 500 wide, a phone, where the long names of the first ring reach past the nodes) the box's width and less 140 down its height, held
  * between the limits; the box goes to the middle of the free room.
  */
 export function fitView(
@@ -44,8 +47,9 @@ export function fitView(
     hi.y = Math.max(hi.y, (n.y ?? 0) + n.radius + BELOW)
   }
   const [w, h] = [hi.x - lo.x, hi.y - lo.y]
+  const roomX = free.w < NARROW ? Math.max(FIT_ROOM.x, free.w * NARROW_SHARE) : FIT_ROOM.x
   const fit = Math.min(
-    (free.w - FIT_ROOM.x) / Math.max(w, 1e-6),
+    (free.w - roomX) / Math.max(w, 1e-6),
     (free.h - FIT_ROOM.y) / Math.max(h, 1e-6),
   )
   const k = Math.min(limits.maxZoom, Math.max(limits.minZoom, fit))

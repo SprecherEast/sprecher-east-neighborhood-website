@@ -1,1576 +1,1833 @@
 {
-  "nodes": [
-    {
-      "id": "root",
-      "level": "root",
-      "part": -1,
-      "cluster": "",
-      "module": "",
-      "group": "root",
-      "label": "Sprecher East",
-      "kind": "area",
-      "tone": 0,
-      "size": 4,
-      "collapsed": false,
-      "radius": 30
-    },
-    {
-      "id": "m:site",
-      "level": "module",
-      "part": -1,
-      "cluster": "",
-      "module": "site",
-      "group": "site",
-      "label": "Site features",
-      "kind": "area",
-      "tone": 0,
-      "size": 10,
-      "collapsed": false,
-      "radius": 22
-    },
-    {
-      "id": "c:module:accounts",
-      "level": "cluster",
-      "part": -1,
-      "cluster": "module:accounts",
-      "module": "site",
-      "group": "module:accounts",
-      "label": "Accounts",
-      "kind": "area",
-      "tone": 0,
-      "size": 55,
-      "collapsed": true,
-      "radius": 13
-    },
-    {
-      "id": "c:module:agents",
-      "level": "cluster",
-      "part": -1,
-      "cluster": "module:agents",
-      "module": "site",
-      "group": "module:agents",
-      "label": "Agents",
-      "kind": "area",
-      "tone": 0,
-      "size": 49,
-      "collapsed": true,
-      "radius": 13
-    },
-    {
-      "id": "c:module:site",
-      "level": "cluster",
-      "part": -1,
-      "cluster": "module:site",
-      "module": "site",
-      "group": "module:site",
-      "label": "Site pages",
-      "kind": "area",
-      "tone": 0,
-      "size": 39,
-      "collapsed": true,
-      "radius": 13
-    },
-    {
-      "id": "c:module:contact",
-      "level": "cluster",
-      "part": -1,
-      "cluster": "module:contact",
-      "module": "site",
-      "group": "module:contact",
-      "label": "Contact",
-      "kind": "area",
-      "tone": 0,
-      "size": 24,
-      "collapsed": true,
-      "radius": 13
-    },
-    {
-      "id": "c:module:news",
-      "level": "cluster",
-      "part": -1,
-      "cluster": "module:news",
-      "module": "site",
-      "group": "module:news",
-      "label": "News",
-      "kind": "area",
-      "tone": 0,
-      "size": 23,
-      "collapsed": true,
-      "radius": 13
-    },
-    {
-      "id": "c:module:events",
-      "level": "cluster",
-      "part": -1,
-      "cluster": "module:events",
-      "module": "site",
-      "group": "module:events",
-      "label": "Events",
-      "kind": "area",
-      "tone": 0,
-      "size": 19,
-      "collapsed": true,
-      "radius": 13
-    },
-    {
-      "id": "c:module:directory",
-      "level": "cluster",
-      "part": -1,
-      "cluster": "module:directory",
-      "module": "site",
-      "group": "module:directory",
-      "label": "Directory",
-      "kind": "area",
-      "tone": 0,
-      "size": 17,
-      "collapsed": true,
-      "radius": 13
-    },
-    {
-      "id": "c:module:roadmap",
-      "level": "cluster",
-      "part": -1,
-      "cluster": "module:roadmap",
-      "module": "site",
-      "group": "module:roadmap",
-      "label": "Roadmap",
-      "kind": "area",
-      "tone": 0,
-      "size": 16,
-      "collapsed": true,
-      "radius": 13
-    },
-    {
-      "id": "c:site:sprecher-east",
-      "level": "cluster",
-      "part": -1,
-      "cluster": "site:sprecher-east",
-      "module": "site",
-      "group": "site:sprecher-east",
-      "label": "Site-wide",
-      "kind": "area",
-      "tone": 0,
-      "size": 15,
-      "collapsed": true,
-      "radius": 13
-    },
-    {
-      "id": "c:module:verification",
-      "level": "cluster",
-      "part": -1,
-      "cluster": "module:verification",
-      "module": "site",
-      "group": "module:verification",
-      "label": "Verification",
-      "kind": "area",
-      "tone": 0,
-      "size": 12,
-      "collapsed": true,
-      "radius": 13
-    },
-    {
-      "id": "m:platform",
-      "level": "module",
-      "part": -1,
-      "cluster": "",
-      "module": "platform",
-      "group": "platform",
-      "label": "Platform",
-      "kind": "area",
-      "tone": 1,
-      "size": 13,
-      "collapsed": false,
-      "radius": 22
-    },
-    {
-      "id": "c:platform-area:ui",
-      "level": "cluster",
-      "part": -1,
-      "cluster": "platform-area:ui",
-      "module": "platform",
-      "group": "platform-area:ui",
-      "label": "UI kit",
-      "kind": "area",
-      "tone": 1,
-      "size": 155,
-      "collapsed": true,
-      "radius": 13
-    },
-    {
-      "id": "c:platform-area:richtext",
-      "level": "cluster",
-      "part": -1,
-      "cluster": "platform-area:richtext",
-      "module": "platform",
-      "group": "platform-area:richtext",
-      "label": "Rich text",
-      "kind": "area",
-      "tone": 1,
-      "size": 46,
-      "collapsed": true,
-      "radius": 13
-    },
-    {
-      "id": "c:platform-area:payload",
-      "level": "cluster",
-      "part": -1,
-      "cluster": "platform-area:payload",
-      "module": "platform",
-      "group": "platform-area:payload",
-      "label": "Shared Payload code",
-      "kind": "area",
-      "tone": 1,
-      "size": 38,
-      "collapsed": true,
-      "radius": 13
-    },
-    {
-      "id": "c:feature:app",
-      "level": "cluster",
-      "part": -1,
-      "cluster": "feature:app",
-      "module": "platform",
-      "group": "feature:app",
-      "label": "Site shell",
-      "kind": "area",
-      "tone": 1,
-      "size": 24,
-      "collapsed": true,
-      "radius": 13
-    },
-    {
-      "id": "c:platform-area:lib",
-      "level": "cluster",
-      "part": -1,
-      "cluster": "platform-area:lib",
-      "module": "platform",
-      "group": "platform-area:lib",
-      "label": "Shared helpers",
-      "kind": "area",
-      "tone": 1,
-      "size": 14,
-      "collapsed": true,
-      "radius": 13
-    },
-    {
-      "id": "c:feature:developer/app/map",
-      "level": "cluster",
-      "part": -1,
-      "cluster": "feature:developer/app/map",
-      "module": "platform",
-      "group": "feature:developer/app/map",
-      "label": "System map",
-      "kind": "area",
-      "tone": 1,
-      "size": 12,
-      "collapsed": true,
-      "radius": 13
-    },
-    {
-      "id": "c:platform-area:theme",
-      "level": "cluster",
-      "part": -1,
-      "cluster": "platform-area:theme",
-      "module": "platform",
-      "group": "platform-area:theme",
-      "label": "Theme",
-      "kind": "area",
-      "tone": 1,
-      "size": 8,
-      "collapsed": true,
-      "radius": 13
-    },
-    {
-      "id": "c:platform-area:service",
-      "level": "cluster",
-      "part": -1,
-      "cluster": "platform-area:service",
-      "module": "platform",
-      "group": "platform-area:service",
-      "label": "Platform services",
-      "kind": "area",
-      "tone": 1,
-      "size": 7,
-      "collapsed": true,
-      "radius": 13
-    },
-    {
-      "id": "c:feature:endpoints/seed",
-      "level": "cluster",
-      "part": -1,
-      "cluster": "feature:endpoints/seed",
-      "module": "platform",
-      "group": "feature:endpoints/seed",
-      "label": "Seed",
-      "kind": "area",
-      "tone": 1,
-      "size": 5,
-      "collapsed": true,
-      "radius": 13
-    },
-    {
-      "id": "c:platform-area:analytics",
-      "level": "cluster",
-      "part": -1,
-      "cluster": "platform-area:analytics",
-      "module": "platform",
-      "group": "platform-area:analytics",
-      "label": "Analytics",
-      "kind": "area",
-      "tone": 1,
-      "size": 1,
-      "collapsed": true,
-      "radius": 13
-    },
-    {
-      "id": "c:platform-area:email",
-      "level": "cluster",
-      "part": -1,
-      "cluster": "platform-area:email",
-      "module": "platform",
-      "group": "platform-area:email",
-      "label": "Email",
-      "kind": "area",
-      "tone": 1,
-      "size": 1,
-      "collapsed": true,
-      "radius": 13
-    },
-    {
-      "id": "c:platform-area:seo",
-      "level": "cluster",
-      "part": -1,
-      "cluster": "platform-area:seo",
-      "module": "platform",
-      "group": "platform-area:seo",
-      "label": "SEO",
-      "kind": "area",
-      "tone": 1,
-      "size": 1,
-      "collapsed": true,
-      "radius": 13
-    },
-    {
-      "id": "c:platform-area:turnstile",
-      "level": "cluster",
-      "part": -1,
-      "cluster": "platform-area:turnstile",
-      "module": "platform",
-      "group": "platform-area:turnstile",
-      "label": "Turnstile",
-      "kind": "area",
-      "tone": 1,
-      "size": 1,
-      "collapsed": true,
-      "radius": 13
-    },
-    {
-      "id": "m:work",
-      "level": "module",
-      "part": -1,
-      "cluster": "",
-      "module": "work",
-      "group": "work",
-      "label": "Team and AI agents",
-      "kind": "area",
-      "tone": 2,
-      "size": 1,
-      "collapsed": false,
-      "radius": 22
-    },
-    {
-      "id": "c:group:how-we-work",
-      "level": "cluster",
-      "part": -1,
-      "cluster": "group:how-we-work",
-      "module": "work",
-      "group": "group:how-we-work",
-      "label": "How we work",
-      "kind": "area",
-      "tone": 2,
-      "size": 154,
-      "collapsed": true,
-      "radius": 13
-    },
-    {
-      "id": "m:tools",
-      "level": "module",
-      "part": -1,
-      "cluster": "",
-      "module": "tools",
-      "group": "tools",
-      "label": "Libraries and jobs",
-      "kind": "area",
-      "tone": 3,
-      "size": 2,
-      "collapsed": false,
-      "radius": 22
-    },
-    {
-      "id": "c:group:libraries",
-      "level": "cluster",
-      "part": -1,
-      "cluster": "group:libraries",
-      "module": "tools",
-      "group": "group:libraries",
-      "label": "Libraries",
-      "kind": "area",
-      "tone": 3,
-      "size": 45,
-      "collapsed": true,
-      "radius": 13
-    },
-    {
-      "id": "c:group:scheduled-tasks",
-      "level": "cluster",
-      "part": -1,
-      "cluster": "group:scheduled-tasks",
-      "module": "tools",
-      "group": "group:scheduled-tasks",
-      "label": "Scheduled tasks",
-      "kind": "area",
-      "tone": 3,
-      "size": 5,
-      "collapsed": true,
-      "radius": 13
-    }
-  ],
-  "links": [
-    {
-      "key": "root|m:site|tree",
-      "source": "root",
-      "target": "m:site",
-      "layer": "structure",
-      "count": 1,
-      "tree": true
-    },
-    {
-      "key": "m:site|c:module:accounts|tree",
-      "source": "m:site",
-      "target": "c:module:accounts",
-      "layer": "structure",
-      "count": 1,
-      "tree": true
-    },
-    {
-      "key": "m:site|c:module:agents|tree",
-      "source": "m:site",
-      "target": "c:module:agents",
-      "layer": "structure",
-      "count": 1,
-      "tree": true
-    },
-    {
-      "key": "m:site|c:module:site|tree",
-      "source": "m:site",
-      "target": "c:module:site",
-      "layer": "structure",
-      "count": 1,
-      "tree": true
-    },
-    {
-      "key": "m:site|c:module:contact|tree",
-      "source": "m:site",
-      "target": "c:module:contact",
-      "layer": "structure",
-      "count": 1,
-      "tree": true
-    },
-    {
-      "key": "m:site|c:module:news|tree",
-      "source": "m:site",
-      "target": "c:module:news",
-      "layer": "structure",
-      "count": 1,
-      "tree": true
-    },
-    {
-      "key": "m:site|c:module:events|tree",
-      "source": "m:site",
-      "target": "c:module:events",
-      "layer": "structure",
-      "count": 1,
-      "tree": true
-    },
-    {
-      "key": "m:site|c:module:directory|tree",
-      "source": "m:site",
-      "target": "c:module:directory",
-      "layer": "structure",
-      "count": 1,
-      "tree": true
-    },
-    {
-      "key": "m:site|c:module:roadmap|tree",
-      "source": "m:site",
-      "target": "c:module:roadmap",
-      "layer": "structure",
-      "count": 1,
-      "tree": true
-    },
-    {
-      "key": "m:site|c:site:sprecher-east|tree",
-      "source": "m:site",
-      "target": "c:site:sprecher-east",
-      "layer": "structure",
-      "count": 1,
-      "tree": true
-    },
-    {
-      "key": "m:site|c:module:verification|tree",
-      "source": "m:site",
-      "target": "c:module:verification",
-      "layer": "structure",
-      "count": 1,
-      "tree": true
-    },
-    {
-      "key": "root|m:platform|tree",
-      "source": "root",
-      "target": "m:platform",
-      "layer": "structure",
-      "count": 1,
-      "tree": true
-    },
-    {
-      "key": "m:platform|c:platform-area:ui|tree",
-      "source": "m:platform",
-      "target": "c:platform-area:ui",
-      "layer": "structure",
-      "count": 1,
-      "tree": true
-    },
-    {
-      "key": "m:platform|c:platform-area:richtext|tree",
-      "source": "m:platform",
-      "target": "c:platform-area:richtext",
-      "layer": "structure",
-      "count": 1,
-      "tree": true
-    },
-    {
-      "key": "m:platform|c:platform-area:payload|tree",
-      "source": "m:platform",
-      "target": "c:platform-area:payload",
-      "layer": "structure",
-      "count": 1,
-      "tree": true
-    },
-    {
-      "key": "m:platform|c:feature:app|tree",
-      "source": "m:platform",
-      "target": "c:feature:app",
-      "layer": "structure",
-      "count": 1,
-      "tree": true
-    },
-    {
-      "key": "m:platform|c:platform-area:lib|tree",
-      "source": "m:platform",
-      "target": "c:platform-area:lib",
-      "layer": "structure",
-      "count": 1,
-      "tree": true
-    },
-    {
-      "key": "m:platform|c:feature:developer/app/map|tree",
-      "source": "m:platform",
-      "target": "c:feature:developer/app/map",
-      "layer": "structure",
-      "count": 1,
-      "tree": true
-    },
-    {
-      "key": "m:platform|c:platform-area:theme|tree",
-      "source": "m:platform",
-      "target": "c:platform-area:theme",
-      "layer": "structure",
-      "count": 1,
-      "tree": true
-    },
-    {
-      "key": "m:platform|c:platform-area:service|tree",
-      "source": "m:platform",
-      "target": "c:platform-area:service",
-      "layer": "structure",
-      "count": 1,
-      "tree": true
-    },
-    {
-      "key": "m:platform|c:feature:endpoints/seed|tree",
-      "source": "m:platform",
-      "target": "c:feature:endpoints/seed",
-      "layer": "structure",
-      "count": 1,
-      "tree": true
-    },
-    {
-      "key": "m:platform|c:platform-area:analytics|tree",
-      "source": "m:platform",
-      "target": "c:platform-area:analytics",
-      "layer": "structure",
-      "count": 1,
-      "tree": true
-    },
-    {
-      "key": "m:platform|c:platform-area:email|tree",
-      "source": "m:platform",
-      "target": "c:platform-area:email",
-      "layer": "structure",
-      "count": 1,
-      "tree": true
-    },
-    {
-      "key": "m:platform|c:platform-area:seo|tree",
-      "source": "m:platform",
-      "target": "c:platform-area:seo",
-      "layer": "structure",
-      "count": 1,
-      "tree": true
-    },
-    {
-      "key": "m:platform|c:platform-area:turnstile|tree",
-      "source": "m:platform",
-      "target": "c:platform-area:turnstile",
-      "layer": "structure",
-      "count": 1,
-      "tree": true
-    },
-    {
-      "key": "root|m:work|tree",
-      "source": "root",
-      "target": "m:work",
-      "layer": "structure",
-      "count": 1,
-      "tree": true
-    },
-    {
-      "key": "m:work|c:group:how-we-work|tree",
-      "source": "m:work",
-      "target": "c:group:how-we-work",
-      "layer": "structure",
-      "count": 1,
-      "tree": true
-    },
-    {
-      "key": "root|m:tools|tree",
-      "source": "root",
-      "target": "m:tools",
-      "layer": "structure",
-      "count": 1,
-      "tree": true
-    },
-    {
-      "key": "m:tools|c:group:libraries|tree",
-      "source": "m:tools",
-      "target": "c:group:libraries",
-      "layer": "structure",
-      "count": 1,
-      "tree": true
-    },
-    {
-      "key": "m:tools|c:group:scheduled-tasks|tree",
-      "source": "m:tools",
-      "target": "c:group:scheduled-tasks",
-      "layer": "structure",
-      "count": 1,
-      "tree": true
-    },
-    {
-      "key": "c:module:agents|c:group:libraries|libraries",
-      "source": "c:module:agents",
-      "target": "c:group:libraries",
-      "layer": "libraries",
-      "count": 58
-    },
-    {
-      "key": "c:module:news|c:group:libraries|libraries",
-      "source": "c:module:news",
-      "target": "c:group:libraries",
-      "layer": "libraries",
-      "count": 34
-    },
-    {
-      "key": "c:module:verification|c:group:libraries|libraries",
-      "source": "c:module:verification",
-      "target": "c:group:libraries",
-      "layer": "libraries",
-      "count": 15
-    },
-    {
-      "key": "c:module:events|c:group:libraries|libraries",
-      "source": "c:module:events",
-      "target": "c:group:libraries",
-      "layer": "libraries",
-      "count": 48
-    },
-    {
-      "key": "c:module:directory|c:group:libraries|libraries",
-      "source": "c:module:directory",
-      "target": "c:group:libraries",
-      "layer": "libraries",
-      "count": 16
-    },
-    {
-      "key": "c:module:contact|c:group:libraries|libraries",
-      "source": "c:module:contact",
-      "target": "c:group:libraries",
-      "layer": "libraries",
-      "count": 26
-    },
-    {
-      "key": "c:platform-area:payload|c:group:libraries|libraries",
-      "source": "c:platform-area:payload",
-      "target": "c:group:libraries",
-      "layer": "libraries",
-      "count": 50
-    },
-    {
-      "key": "c:module:site|c:group:libraries|libraries",
-      "source": "c:module:site",
-      "target": "c:group:libraries",
-      "layer": "libraries",
-      "count": 60
-    },
-    {
-      "key": "c:module:accounts|c:group:libraries|libraries",
-      "source": "c:module:accounts",
-      "target": "c:group:libraries",
-      "layer": "libraries",
-      "count": 136
-    },
-    {
-      "key": "c:feature:app|c:group:libraries|libraries",
-      "source": "c:feature:app",
-      "target": "c:group:libraries",
-      "layer": "libraries",
-      "count": 139
-    },
-    {
-      "key": "c:feature:app|c:module:accounts|code",
-      "source": "c:feature:app",
-      "target": "c:module:accounts",
-      "layer": "code",
-      "count": 24
-    },
-    {
-      "key": "c:feature:app|c:module:agents|code",
-      "source": "c:feature:app",
-      "target": "c:module:agents",
-      "layer": "code",
-      "count": 9
-    },
-    {
-      "key": "c:feature:app|c:module:contact|code",
-      "source": "c:feature:app",
-      "target": "c:module:contact",
-      "layer": "code",
-      "count": 1
-    },
-    {
-      "key": "c:feature:app|c:module:directory|code",
-      "source": "c:feature:app",
-      "target": "c:module:directory",
-      "layer": "code",
-      "count": 5
-    },
-    {
-      "key": "c:feature:app|c:module:events|code",
-      "source": "c:feature:app",
-      "target": "c:module:events",
-      "layer": "code",
-      "count": 13
-    },
-    {
-      "key": "c:feature:app|c:module:news|code",
-      "source": "c:feature:app",
-      "target": "c:module:news",
-      "layer": "code",
-      "count": 8
-    },
-    {
-      "key": "c:feature:app|c:module:roadmap|code",
-      "source": "c:feature:app",
-      "target": "c:module:roadmap",
-      "layer": "code",
-      "count": 7
-    },
-    {
-      "key": "c:feature:app|c:module:site|code",
-      "source": "c:feature:app",
-      "target": "c:module:site",
-      "layer": "code",
-      "count": 7
-    },
-    {
-      "key": "c:feature:app|c:module:verification|code",
-      "source": "c:feature:app",
-      "target": "c:module:verification",
-      "layer": "code",
-      "count": 3
-    },
-    {
-      "key": "c:feature:app|c:platform-area:analytics|code",
-      "source": "c:feature:app",
-      "target": "c:platform-area:analytics",
-      "layer": "code",
-      "count": 2
-    },
-    {
-      "key": "c:feature:app|c:platform-area:lib|code",
-      "source": "c:feature:app",
-      "target": "c:platform-area:lib",
-      "layer": "code",
-      "count": 29
-    },
-    {
-      "key": "c:feature:app|c:platform-area:payload|code",
-      "source": "c:feature:app",
-      "target": "c:platform-area:payload",
-      "layer": "code",
-      "count": 5
-    },
-    {
-      "key": "c:feature:app|c:platform-area:richtext|code",
-      "source": "c:feature:app",
-      "target": "c:platform-area:richtext",
-      "layer": "code",
-      "count": 23
-    },
-    {
-      "key": "c:feature:app|c:platform-area:seo|code",
-      "source": "c:feature:app",
-      "target": "c:platform-area:seo",
-      "layer": "code",
-      "count": 25
-    },
-    {
-      "key": "c:feature:app|c:platform-area:theme|code",
-      "source": "c:feature:app",
-      "target": "c:platform-area:theme",
-      "layer": "code",
-      "count": 4
-    },
-    {
-      "key": "c:feature:app|c:platform-area:ui|code",
-      "source": "c:feature:app",
-      "target": "c:platform-area:ui",
-      "layer": "code",
-      "count": 146
-    },
-    {
-      "key": "c:feature:app|c:platform-area:ui|ui",
-      "source": "c:feature:app",
-      "target": "c:platform-area:ui",
-      "layer": "ui",
-      "count": 92
-    },
-    {
-      "key": "c:feature:app|c:platform-area:richtext|ui",
-      "source": "c:feature:app",
-      "target": "c:platform-area:richtext",
-      "layer": "ui",
-      "count": 7
-    },
-    {
-      "key": "c:feature:endpoints/seed|c:group:libraries|libraries",
-      "source": "c:feature:endpoints/seed",
-      "target": "c:group:libraries",
-      "layer": "libraries",
-      "count": 15
-    },
-    {
-      "key": "c:feature:endpoints/seed|c:module:directory|code",
-      "source": "c:feature:endpoints/seed",
-      "target": "c:module:directory",
-      "layer": "code",
-      "count": 3
-    },
-    {
-      "key": "c:feature:endpoints/seed|c:module:roadmap|code",
-      "source": "c:feature:endpoints/seed",
-      "target": "c:module:roadmap",
-      "layer": "code",
-      "count": 1
-    },
-    {
-      "key": "c:feature:endpoints/seed|c:module:site|code",
-      "source": "c:feature:endpoints/seed",
-      "target": "c:module:site",
-      "layer": "code",
-      "count": 1
-    },
-    {
-      "key": "c:feature:endpoints/seed|c:platform-area:lib|code",
-      "source": "c:feature:endpoints/seed",
-      "target": "c:platform-area:lib",
-      "layer": "code",
-      "count": 3
-    },
-    {
-      "key": "c:platform-area:ui|c:platform-area:theme|code",
-      "source": "c:platform-area:ui",
-      "target": "c:platform-area:theme",
-      "layer": "code",
-      "count": 4
-    },
-    {
-      "key": "c:module:verification|c:module:contact|jobs",
-      "source": "c:module:verification",
-      "target": "c:module:contact",
-      "layer": "jobs",
-      "count": 1
-    },
-    {
-      "key": "c:module:verification|c:module:accounts|jobs",
-      "source": "c:module:verification",
-      "target": "c:module:accounts",
-      "layer": "jobs",
-      "count": 1
-    },
-    {
-      "key": "c:module:agents|c:module:news|mcp",
-      "source": "c:module:agents",
-      "target": "c:module:news",
-      "layer": "mcp",
-      "count": 12
-    },
-    {
-      "key": "c:module:agents|c:module:events|mcp",
-      "source": "c:module:agents",
-      "target": "c:module:events",
-      "layer": "mcp",
-      "count": 9
-    },
-    {
-      "key": "c:module:agents|c:platform-area:payload|mcp",
-      "source": "c:module:agents",
-      "target": "c:platform-area:payload",
-      "layer": "mcp",
-      "count": 2
-    },
-    {
-      "key": "c:module:accounts|c:platform-area:lib|code",
-      "source": "c:module:accounts",
-      "target": "c:platform-area:lib",
-      "layer": "code",
-      "count": 39
-    },
-    {
-      "key": "c:module:accounts|c:platform-area:payload|code",
-      "source": "c:module:accounts",
-      "target": "c:platform-area:payload",
-      "layer": "code",
-      "count": 9
-    },
-    {
-      "key": "c:module:accounts|c:platform-area:service|code",
-      "source": "c:module:accounts",
-      "target": "c:platform-area:service",
-      "layer": "code",
-      "count": 12
-    },
-    {
-      "key": "c:module:accounts|c:platform-area:turnstile|code",
-      "source": "c:module:accounts",
-      "target": "c:platform-area:turnstile",
-      "layer": "code",
-      "count": 7
-    },
-    {
-      "key": "c:module:accounts|c:platform-area:ui|code",
-      "source": "c:module:accounts",
-      "target": "c:platform-area:ui",
-      "layer": "code",
-      "count": 50
-    },
-    {
-      "key": "c:module:accounts|c:platform-area:ui|ui",
-      "source": "c:module:accounts",
-      "target": "c:platform-area:ui",
-      "layer": "ui",
-      "count": 86
-    },
-    {
-      "key": "c:module:agents|c:platform-area:lib|code",
-      "source": "c:module:agents",
-      "target": "c:platform-area:lib",
-      "layer": "code",
-      "count": 20
-    },
-    {
-      "key": "c:module:agents|c:platform-area:payload|code",
-      "source": "c:module:agents",
-      "target": "c:platform-area:payload",
-      "layer": "code",
-      "count": 12
-    },
-    {
-      "key": "c:module:agents|c:platform-area:richtext|code",
-      "source": "c:module:agents",
-      "target": "c:platform-area:richtext",
-      "layer": "code",
-      "count": 1
-    },
-    {
-      "key": "c:module:agents|c:platform-area:ui|code",
-      "source": "c:module:agents",
-      "target": "c:platform-area:ui",
-      "layer": "code",
-      "count": 13
-    },
-    {
-      "key": "c:module:agents|c:platform-area:ui|ui",
-      "source": "c:module:agents",
-      "target": "c:platform-area:ui",
-      "layer": "ui",
-      "count": 13
-    },
-    {
-      "key": "c:module:contact|c:module:verification|code",
-      "source": "c:module:contact",
-      "target": "c:module:verification",
-      "layer": "code",
-      "count": 1
-    },
-    {
-      "key": "c:module:contact|c:platform-area:lib|code",
-      "source": "c:module:contact",
-      "target": "c:platform-area:lib",
-      "layer": "code",
-      "count": 13
-    },
-    {
-      "key": "c:module:contact|c:platform-area:payload|code",
-      "source": "c:module:contact",
-      "target": "c:platform-area:payload",
-      "layer": "code",
-      "count": 11
-    },
-    {
-      "key": "c:module:contact|c:platform-area:richtext|code",
-      "source": "c:module:contact",
-      "target": "c:platform-area:richtext",
-      "layer": "code",
-      "count": 2
-    },
-    {
-      "key": "c:module:contact|c:platform-area:turnstile|code",
-      "source": "c:module:contact",
-      "target": "c:platform-area:turnstile",
-      "layer": "code",
-      "count": 3
-    },
-    {
-      "key": "c:module:contact|c:platform-area:ui|code",
-      "source": "c:module:contact",
-      "target": "c:platform-area:ui",
-      "layer": "code",
-      "count": 5
-    },
-    {
-      "key": "c:module:contact|c:platform-area:ui|ui",
-      "source": "c:module:contact",
-      "target": "c:platform-area:ui",
-      "layer": "ui",
-      "count": 4
-    },
-    {
-      "key": "c:module:contact|c:platform-area:richtext|ui",
-      "source": "c:module:contact",
-      "target": "c:platform-area:richtext",
-      "layer": "ui",
-      "count": 2
-    },
-    {
-      "key": "c:module:directory|c:platform-area:lib|code",
-      "source": "c:module:directory",
-      "target": "c:platform-area:lib",
-      "layer": "code",
-      "count": 2
-    },
-    {
-      "key": "c:module:directory|c:platform-area:payload|code",
-      "source": "c:module:directory",
-      "target": "c:platform-area:payload",
-      "layer": "code",
-      "count": 9
-    },
-    {
-      "key": "c:module:directory|c:platform-area:richtext|code",
-      "source": "c:module:directory",
-      "target": "c:platform-area:richtext",
-      "layer": "code",
-      "count": 2
-    },
-    {
-      "key": "c:module:directory|c:platform-area:ui|code",
-      "source": "c:module:directory",
-      "target": "c:platform-area:ui",
-      "layer": "code",
-      "count": 6
-    },
-    {
-      "key": "c:module:directory|c:platform-area:ui|ui",
-      "source": "c:module:directory",
-      "target": "c:platform-area:ui",
-      "layer": "ui",
-      "count": 19
-    },
-    {
-      "key": "c:module:directory|c:platform-area:richtext|ui",
-      "source": "c:module:directory",
-      "target": "c:platform-area:richtext",
-      "layer": "ui",
-      "count": 1
-    },
-    {
-      "key": "c:module:events|c:module:news|code",
-      "source": "c:module:events",
-      "target": "c:module:news",
-      "layer": "code",
-      "count": 1
-    },
-    {
-      "key": "c:module:events|c:platform-area:lib|code",
-      "source": "c:module:events",
-      "target": "c:platform-area:lib",
-      "layer": "code",
-      "count": 19
-    },
-    {
-      "key": "c:module:events|c:platform-area:payload|code",
-      "source": "c:module:events",
-      "target": "c:platform-area:payload",
-      "layer": "code",
-      "count": 13
-    },
-    {
-      "key": "c:module:events|c:platform-area:richtext|code",
-      "source": "c:module:events",
-      "target": "c:platform-area:richtext",
-      "layer": "code",
-      "count": 1
-    },
-    {
-      "key": "c:module:events|c:platform-area:ui|code",
-      "source": "c:module:events",
-      "target": "c:platform-area:ui",
-      "layer": "code",
-      "count": 32
-    },
-    {
-      "key": "c:module:events|c:platform-area:ui|ui",
-      "source": "c:module:events",
-      "target": "c:platform-area:ui",
-      "layer": "ui",
-      "count": 42
-    },
-    {
-      "key": "c:module:news|c:platform-area:lib|code",
-      "source": "c:module:news",
-      "target": "c:platform-area:lib",
-      "layer": "code",
-      "count": 9
-    },
-    {
-      "key": "c:module:news|c:platform-area:payload|code",
-      "source": "c:module:news",
-      "target": "c:platform-area:payload",
-      "layer": "code",
-      "count": 18
-    },
-    {
-      "key": "c:module:news|c:platform-area:richtext|code",
-      "source": "c:module:news",
-      "target": "c:platform-area:richtext",
-      "layer": "code",
-      "count": 1
-    },
-    {
-      "key": "c:module:news|c:platform-area:ui|code",
-      "source": "c:module:news",
-      "target": "c:platform-area:ui",
-      "layer": "code",
-      "count": 20
-    },
-    {
-      "key": "c:module:news|c:platform-area:ui|ui",
-      "source": "c:module:news",
-      "target": "c:platform-area:ui",
-      "layer": "ui",
-      "count": 30
-    },
-    {
-      "key": "c:module:roadmap|c:group:libraries|libraries",
-      "source": "c:module:roadmap",
-      "target": "c:group:libraries",
-      "layer": "libraries",
-      "count": 32
-    },
-    {
-      "key": "c:module:roadmap|c:platform-area:lib|code",
-      "source": "c:module:roadmap",
-      "target": "c:platform-area:lib",
-      "layer": "code",
-      "count": 8
-    },
-    {
-      "key": "c:module:roadmap|c:platform-area:seo|code",
-      "source": "c:module:roadmap",
-      "target": "c:platform-area:seo",
-      "layer": "code",
-      "count": 1
-    },
-    {
-      "key": "c:module:roadmap|c:platform-area:service|code",
-      "source": "c:module:roadmap",
-      "target": "c:platform-area:service",
-      "layer": "code",
-      "count": 1
-    },
-    {
-      "key": "c:module:roadmap|c:platform-area:ui|code",
-      "source": "c:module:roadmap",
-      "target": "c:platform-area:ui",
-      "layer": "code",
-      "count": 33
-    },
-    {
-      "key": "c:module:roadmap|c:platform-area:ui|ui",
-      "source": "c:module:roadmap",
-      "target": "c:platform-area:ui",
-      "layer": "ui",
-      "count": 38
-    },
-    {
-      "key": "c:module:site|c:platform-area:lib|code",
-      "source": "c:module:site",
-      "target": "c:platform-area:lib",
-      "layer": "code",
-      "count": 14
-    },
-    {
-      "key": "c:module:site|c:platform-area:payload|code",
-      "source": "c:module:site",
-      "target": "c:platform-area:payload",
-      "layer": "code",
-      "count": 23
-    },
-    {
-      "key": "c:module:site|c:platform-area:richtext|code",
-      "source": "c:module:site",
-      "target": "c:platform-area:richtext",
-      "layer": "code",
-      "count": 8
-    },
-    {
-      "key": "c:module:site|c:platform-area:ui|code",
-      "source": "c:module:site",
-      "target": "c:platform-area:ui",
-      "layer": "code",
-      "count": 34
-    },
-    {
-      "key": "c:module:site|c:platform-area:ui|ui",
-      "source": "c:module:site",
-      "target": "c:platform-area:ui",
-      "layer": "ui",
-      "count": 31
-    },
-    {
-      "key": "c:module:site|c:platform-area:richtext|ui",
-      "source": "c:module:site",
-      "target": "c:platform-area:richtext",
-      "layer": "ui",
-      "count": 4
-    },
-    {
-      "key": "c:module:verification|c:platform-area:lib|code",
-      "source": "c:module:verification",
-      "target": "c:platform-area:lib",
-      "layer": "code",
-      "count": 15
-    },
-    {
-      "key": "c:module:verification|c:platform-area:payload|code",
-      "source": "c:module:verification",
-      "target": "c:platform-area:payload",
-      "layer": "code",
-      "count": 7
-    },
-    {
-      "key": "c:module:verification|c:platform-area:service|code",
-      "source": "c:module:verification",
-      "target": "c:platform-area:service",
-      "layer": "code",
-      "count": 1
-    },
-    {
-      "key": "c:module:verification|c:platform-area:turnstile|code",
-      "source": "c:module:verification",
-      "target": "c:platform-area:turnstile",
-      "layer": "code",
-      "count": 3
-    },
-    {
-      "key": "c:module:verification|c:platform-area:ui|code",
-      "source": "c:module:verification",
-      "target": "c:platform-area:ui",
-      "layer": "code",
-      "count": 4
-    },
-    {
-      "key": "c:module:verification|c:platform-area:ui|ui",
-      "source": "c:module:verification",
-      "target": "c:platform-area:ui",
-      "layer": "ui",
-      "count": 3
-    },
-    {
-      "key": "c:platform-area:analytics|c:group:libraries|libraries",
-      "source": "c:platform-area:analytics",
-      "target": "c:group:libraries",
-      "layer": "libraries",
-      "count": 2
-    },
-    {
-      "key": "c:platform-area:analytics|c:platform-area:lib|code",
-      "source": "c:platform-area:analytics",
-      "target": "c:platform-area:lib",
-      "layer": "code",
-      "count": 1
-    },
-    {
-      "key": "c:platform-area:email|c:group:libraries|libraries",
-      "source": "c:platform-area:email",
-      "target": "c:group:libraries",
-      "layer": "libraries",
-      "count": 1
-    },
-    {
-      "key": "c:platform-area:lib|c:group:libraries|libraries",
-      "source": "c:platform-area:lib",
-      "target": "c:group:libraries",
-      "layer": "libraries",
-      "count": 5
-    },
-    {
-      "key": "c:platform-area:payload|c:platform-area:lib|code",
-      "source": "c:platform-area:payload",
-      "target": "c:platform-area:lib",
-      "layer": "code",
-      "count": 7
-    },
-    {
-      "key": "c:platform-area:richtext|c:group:libraries|libraries",
-      "source": "c:platform-area:richtext",
-      "target": "c:group:libraries",
-      "layer": "libraries",
-      "count": 67
-    },
-    {
-      "key": "c:platform-area:richtext|c:platform-area:lib|code",
-      "source": "c:platform-area:richtext",
-      "target": "c:platform-area:lib",
-      "layer": "code",
-      "count": 73
-    },
-    {
-      "key": "c:platform-area:richtext|c:platform-area:payload|code",
-      "source": "c:platform-area:richtext",
-      "target": "c:platform-area:payload",
-      "layer": "code",
-      "count": 2
-    },
-    {
-      "key": "c:platform-area:richtext|c:platform-area:ui|code",
-      "source": "c:platform-area:richtext",
-      "target": "c:platform-area:ui",
-      "layer": "code",
-      "count": 65
-    },
-    {
-      "key": "c:platform-area:richtext|c:platform-area:ui|ui",
-      "source": "c:platform-area:richtext",
-      "target": "c:platform-area:ui",
-      "layer": "ui",
-      "count": 47
-    },
-    {
-      "key": "c:platform-area:seo|c:group:libraries|libraries",
-      "source": "c:platform-area:seo",
-      "target": "c:group:libraries",
-      "layer": "libraries",
-      "count": 4
-    },
-    {
-      "key": "c:platform-area:seo|c:platform-area:lib|code",
-      "source": "c:platform-area:seo",
-      "target": "c:platform-area:lib",
-      "layer": "code",
-      "count": 3
-    },
-    {
-      "key": "c:platform-area:seo|c:platform-area:payload|code",
-      "source": "c:platform-area:seo",
-      "target": "c:platform-area:payload",
-      "layer": "code",
-      "count": 1
-    },
-    {
-      "key": "c:platform-area:service|c:group:libraries|libraries",
-      "source": "c:platform-area:service",
-      "target": "c:group:libraries",
-      "layer": "libraries",
-      "count": 2
-    },
-    {
-      "key": "c:platform-area:service|c:platform-area:lib|code",
-      "source": "c:platform-area:service",
-      "target": "c:platform-area:lib",
-      "layer": "code",
-      "count": 1
-    },
-    {
-      "key": "c:platform-area:theme|c:group:libraries|libraries",
-      "source": "c:platform-area:theme",
-      "target": "c:group:libraries",
-      "layer": "libraries",
-      "count": 6
-    },
-    {
-      "key": "c:platform-area:theme|c:platform-area:ui|code",
-      "source": "c:platform-area:theme",
-      "target": "c:platform-area:ui",
-      "layer": "code",
-      "count": 1
-    },
-    {
-      "key": "c:platform-area:theme|c:platform-area:ui|ui",
-      "source": "c:platform-area:theme",
-      "target": "c:platform-area:ui",
-      "layer": "ui",
-      "count": 1
-    },
-    {
-      "key": "c:platform-area:turnstile|c:group:libraries|libraries",
-      "source": "c:platform-area:turnstile",
-      "target": "c:group:libraries",
-      "layer": "libraries",
-      "count": 3
-    },
-    {
-      "key": "c:platform-area:turnstile|c:platform-area:lib|code",
-      "source": "c:platform-area:turnstile",
-      "target": "c:platform-area:lib",
-      "layer": "code",
-      "count": 3
-    },
-    {
-      "key": "c:platform-area:turnstile|c:platform-area:theme|code",
-      "source": "c:platform-area:turnstile",
-      "target": "c:platform-area:theme",
-      "layer": "code",
-      "count": 1
-    },
-    {
-      "key": "c:platform-area:ui|c:group:libraries|libraries",
-      "source": "c:platform-area:ui",
-      "target": "c:group:libraries",
-      "layer": "libraries",
-      "count": 157
-    },
-    {
-      "key": "c:platform-area:ui|c:platform-area:lib|code",
-      "source": "c:platform-area:ui",
-      "target": "c:platform-area:lib",
-      "layer": "code",
-      "count": 103
-    },
-    {
-      "key": "c:platform-area:ui|c:platform-area:payload|code",
-      "source": "c:platform-area:ui",
-      "target": "c:platform-area:payload",
-      "layer": "code",
-      "count": 1
-    },
-    {
-      "key": "c:platform-area:ui|c:platform-area:richtext|code",
-      "source": "c:platform-area:ui",
-      "target": "c:platform-area:richtext",
-      "layer": "code",
-      "count": 26
-    },
-    {
-      "key": "c:module:accounts|c:module:verification|code",
-      "source": "c:module:accounts",
-      "target": "c:module:verification",
-      "layer": "code",
-      "count": 1
-    },
-    {
-      "key": "c:site:sprecher-east|c:platform-area:ui|ui",
-      "source": "c:site:sprecher-east",
-      "target": "c:platform-area:ui",
-      "layer": "ui",
-      "count": 3
-    },
-    {
-      "key": "c:module:events|c:module:site|code",
-      "source": "c:module:events",
-      "target": "c:module:site",
-      "layer": "code",
-      "count": 1
-    },
-    {
-      "key": "c:module:events|c:platform-area:richtext|ui",
-      "source": "c:module:events",
-      "target": "c:platform-area:richtext",
-      "layer": "ui",
-      "count": 1
-    },
-    {
-      "key": "c:module:accounts|c:module:agents|code",
-      "source": "c:module:accounts",
-      "target": "c:module:agents",
-      "layer": "code",
-      "count": 1
-    },
-    {
-      "key": "c:module:agents|c:module:accounts|code",
-      "source": "c:module:agents",
-      "target": "c:module:accounts",
-      "layer": "code",
-      "count": 1
-    },
-    {
-      "key": "c:module:news|c:module:events|code",
-      "source": "c:module:news",
-      "target": "c:module:events",
-      "layer": "code",
-      "count": 1
-    },
-    {
-      "key": "c:module:news|c:module:site|code",
-      "source": "c:module:news",
-      "target": "c:module:site",
-      "layer": "code",
-      "count": 1
-    },
-    {
-      "key": "c:module:news|c:platform-area:richtext|ui",
-      "source": "c:module:news",
-      "target": "c:platform-area:richtext",
-      "layer": "ui",
-      "count": 1
-    },
-    {
-      "key": "c:site:sprecher-east|c:group:libraries|libraries",
-      "source": "c:site:sprecher-east",
-      "target": "c:group:libraries",
-      "layer": "libraries",
-      "count": 52
-    }
-  ]
+ "nodes": [
+  {
+   "id": "root",
+   "level": "root",
+   "part": -1,
+   "cluster": "",
+   "module": "",
+   "group": "root",
+   "label": "Sprecher East",
+   "kind": "area",
+   "tone": 0,
+   "size": 8,
+   "collapsed": false,
+   "radius": 30
+  },
+  {
+   "id": "m:business",
+   "level": "module",
+   "part": -1,
+   "cluster": "",
+   "module": "business",
+   "group": "business",
+   "label": "Business areas",
+   "kind": "area",
+   "tone": 0,
+   "size": 9,
+   "collapsed": false,
+   "radius": 22
+  },
+  {
+   "id": "c:module:accounts",
+   "level": "cluster",
+   "part": -1,
+   "cluster": "module:accounts",
+   "module": "business",
+   "group": "module:accounts",
+   "label": "Accounts",
+   "kind": "area",
+   "tone": 0,
+   "size": 55,
+   "collapsed": true,
+   "radius": 13
+  },
+  {
+   "id": "c:module:agents",
+   "level": "cluster",
+   "part": -1,
+   "cluster": "module:agents",
+   "module": "business",
+   "group": "module:agents",
+   "label": "AI agent access",
+   "kind": "area",
+   "tone": 0,
+   "size": 53,
+   "collapsed": true,
+   "radius": 13
+  },
+  {
+   "id": "c:module:site",
+   "level": "cluster",
+   "part": -1,
+   "cluster": "module:site",
+   "module": "business",
+   "group": "module:site",
+   "label": "Site pages",
+   "kind": "area",
+   "tone": 0,
+   "size": 39,
+   "collapsed": true,
+   "radius": 13
+  },
+  {
+   "id": "c:module:contact",
+   "level": "cluster",
+   "part": -1,
+   "cluster": "module:contact",
+   "module": "business",
+   "group": "module:contact",
+   "label": "Contact forms",
+   "kind": "area",
+   "tone": 0,
+   "size": 24,
+   "collapsed": true,
+   "radius": 13
+  },
+  {
+   "id": "c:module:news",
+   "level": "cluster",
+   "part": -1,
+   "cluster": "module:news",
+   "module": "business",
+   "group": "module:news",
+   "label": "News",
+   "kind": "area",
+   "tone": 0,
+   "size": 23,
+   "collapsed": true,
+   "radius": 13
+  },
+  {
+   "id": "c:module:events",
+   "level": "cluster",
+   "part": -1,
+   "cluster": "module:events",
+   "module": "business",
+   "group": "module:events",
+   "label": "Events",
+   "kind": "area",
+   "tone": 0,
+   "size": 19,
+   "collapsed": true,
+   "radius": 13
+  },
+  {
+   "id": "c:module:directory",
+   "level": "cluster",
+   "part": -1,
+   "cluster": "module:directory",
+   "module": "business",
+   "group": "module:directory",
+   "label": "Directory",
+   "kind": "area",
+   "tone": 0,
+   "size": 17,
+   "collapsed": true,
+   "radius": 13
+  },
+  {
+   "id": "c:module:roadmap",
+   "level": "cluster",
+   "part": -1,
+   "cluster": "module:roadmap",
+   "module": "business",
+   "group": "module:roadmap",
+   "label": "Roadmap",
+   "kind": "area",
+   "tone": 0,
+   "size": 16,
+   "collapsed": true,
+   "radius": 13
+  },
+  {
+   "id": "c:module:verification",
+   "level": "cluster",
+   "part": -1,
+   "cluster": "module:verification",
+   "module": "business",
+   "group": "module:verification",
+   "label": "Email verification",
+   "kind": "area",
+   "tone": 0,
+   "size": 12,
+   "collapsed": true,
+   "radius": 13
+  },
+  {
+   "id": "m:shell",
+   "level": "module",
+   "part": -1,
+   "cluster": "",
+   "module": "shell",
+   "group": "shell",
+   "label": "App shell",
+   "kind": "area",
+   "tone": 1,
+   "size": 3,
+   "collapsed": false,
+   "radius": 22
+  },
+  {
+   "id": "c:feature:app",
+   "level": "cluster",
+   "part": -1,
+   "cluster": "feature:app",
+   "module": "shell",
+   "group": "feature:app",
+   "label": "Site shell",
+   "kind": "area",
+   "tone": 1,
+   "size": 24,
+   "collapsed": true,
+   "radius": 13
+  },
+  {
+   "id": "c:site:sprecher-east|shell",
+   "level": "cluster",
+   "part": -1,
+   "cluster": "site:sprecher-east|shell",
+   "module": "shell",
+   "group": "site:sprecher-east|shell",
+   "label": "Site-wide",
+   "kind": "area",
+   "tone": 1,
+   "size": 7,
+   "collapsed": true,
+   "radius": 13
+  },
+  {
+   "id": "c:feature:endpoints/seed",
+   "level": "cluster",
+   "part": -1,
+   "cluster": "feature:endpoints/seed",
+   "module": "shell",
+   "group": "feature:endpoints/seed",
+   "label": "Seed",
+   "kind": "area",
+   "tone": 1,
+   "size": 5,
+   "collapsed": true,
+   "radius": 13
+  },
+  {
+   "id": "m:kernel",
+   "level": "module",
+   "part": -1,
+   "cluster": "",
+   "module": "kernel",
+   "group": "kernel",
+   "label": "Shared kernel",
+   "kind": "area",
+   "tone": 2,
+   "size": 1,
+   "collapsed": false,
+   "radius": 22
+  },
+  {
+   "id": "c:platform-area:lib",
+   "level": "cluster",
+   "part": -1,
+   "cluster": "platform-area:lib",
+   "module": "kernel",
+   "group": "platform-area:lib",
+   "label": "Shared helpers",
+   "kind": "area",
+   "tone": 2,
+   "size": 14,
+   "collapsed": true,
+   "radius": 13
+  },
+  {
+   "id": "m:design",
+   "level": "module",
+   "part": -1,
+   "cluster": "",
+   "module": "design",
+   "group": "design",
+   "label": "Design system",
+   "kind": "area",
+   "tone": 3,
+   "size": 2,
+   "collapsed": false,
+   "radius": 22
+  },
+  {
+   "id": "c:platform-area:ui",
+   "level": "cluster",
+   "part": -1,
+   "cluster": "platform-area:ui",
+   "module": "design",
+   "group": "platform-area:ui",
+   "label": "UI kit",
+   "kind": "area",
+   "tone": 3,
+   "size": 155,
+   "collapsed": true,
+   "radius": 13
+  },
+  {
+   "id": "c:platform-area:theme",
+   "level": "cluster",
+   "part": -1,
+   "cluster": "platform-area:theme",
+   "module": "design",
+   "group": "platform-area:theme",
+   "label": "Theme",
+   "kind": "area",
+   "tone": 3,
+   "size": 8,
+   "collapsed": true,
+   "radius": 13
+  },
+  {
+   "id": "m:services",
+   "level": "module",
+   "part": -1,
+   "cluster": "",
+   "module": "services",
+   "group": "services",
+   "label": "Platform services",
+   "kind": "area",
+   "tone": 4,
+   "size": 8,
+   "collapsed": false,
+   "radius": 22
+  },
+  {
+   "id": "c:platform-area:richtext",
+   "level": "cluster",
+   "part": -1,
+   "cluster": "platform-area:richtext",
+   "module": "services",
+   "group": "platform-area:richtext",
+   "label": "Rich text",
+   "kind": "area",
+   "tone": 4,
+   "size": 46,
+   "collapsed": true,
+   "radius": 13
+  },
+  {
+   "id": "c:platform-area:payload",
+   "level": "cluster",
+   "part": -1,
+   "cluster": "platform-area:payload",
+   "module": "services",
+   "group": "platform-area:payload",
+   "label": "Shared Payload code",
+   "kind": "area",
+   "tone": 4,
+   "size": 38,
+   "collapsed": true,
+   "radius": 13
+  },
+  {
+   "id": "c:platform-area:service",
+   "level": "cluster",
+   "part": -1,
+   "cluster": "platform-area:service",
+   "module": "services",
+   "group": "platform-area:service",
+   "label": "Platform services",
+   "kind": "area",
+   "tone": 4,
+   "size": 7,
+   "collapsed": true,
+   "radius": 13
+  },
+  {
+   "id": "c:site:sprecher-east|services",
+   "level": "cluster",
+   "part": -1,
+   "cluster": "site:sprecher-east|services",
+   "module": "services",
+   "group": "site:sprecher-east|services",
+   "label": "Site-wide",
+   "kind": "area",
+   "tone": 4,
+   "size": 7,
+   "collapsed": true,
+   "radius": 13
+  },
+  {
+   "id": "c:platform-area:analytics",
+   "level": "cluster",
+   "part": -1,
+   "cluster": "platform-area:analytics",
+   "module": "services",
+   "group": "platform-area:analytics",
+   "label": "Analytics",
+   "kind": "area",
+   "tone": 4,
+   "size": 1,
+   "collapsed": true,
+   "radius": 13
+  },
+  {
+   "id": "c:platform-area:email",
+   "level": "cluster",
+   "part": -1,
+   "cluster": "platform-area:email",
+   "module": "services",
+   "group": "platform-area:email",
+   "label": "Email",
+   "kind": "area",
+   "tone": 4,
+   "size": 1,
+   "collapsed": true,
+   "radius": 13
+  },
+  {
+   "id": "c:platform-area:seo",
+   "level": "cluster",
+   "part": -1,
+   "cluster": "platform-area:seo",
+   "module": "services",
+   "group": "platform-area:seo",
+   "label": "SEO",
+   "kind": "area",
+   "tone": 4,
+   "size": 1,
+   "collapsed": true,
+   "radius": 13
+  },
+  {
+   "id": "c:platform-area:turnstile",
+   "level": "cluster",
+   "part": -1,
+   "cluster": "platform-area:turnstile",
+   "module": "services",
+   "group": "platform-area:turnstile",
+   "label": "Turnstile",
+   "kind": "area",
+   "tone": 4,
+   "size": 1,
+   "collapsed": true,
+   "radius": 13
+  },
+  {
+   "id": "m:external",
+   "level": "module",
+   "part": -1,
+   "cluster": "",
+   "module": "external",
+   "group": "external",
+   "label": "External systems and libraries",
+   "kind": "area",
+   "tone": 5,
+   "size": 1,
+   "collapsed": false,
+   "radius": 22
+  },
+  {
+   "id": "c:group:libraries",
+   "level": "cluster",
+   "part": -1,
+   "cluster": "group:libraries",
+   "module": "external",
+   "group": "group:libraries",
+   "label": "Libraries",
+   "kind": "area",
+   "tone": 5,
+   "size": 45,
+   "collapsed": true,
+   "radius": 13
+  },
+  {
+   "id": "m:governance",
+   "level": "module",
+   "part": -1,
+   "cluster": "",
+   "module": "governance",
+   "group": "governance",
+   "label": "Governance",
+   "kind": "area",
+   "tone": 6,
+   "size": 3,
+   "collapsed": false,
+   "radius": 22
+  },
+  {
+   "id": "c:group:guidelines",
+   "level": "cluster",
+   "part": -1,
+   "cluster": "group:guidelines",
+   "module": "governance",
+   "group": "group:guidelines",
+   "label": "Guidelines",
+   "kind": "area",
+   "tone": 6,
+   "size": 31,
+   "collapsed": true,
+   "radius": 13
+  },
+  {
+   "id": "c:group:decisions",
+   "level": "cluster",
+   "part": -1,
+   "cluster": "group:decisions",
+   "module": "governance",
+   "group": "group:decisions",
+   "label": "Decision records",
+   "kind": "area",
+   "tone": 6,
+   "size": 27,
+   "collapsed": true,
+   "radius": 13
+  },
+  {
+   "id": "c:group:rules",
+   "level": "cluster",
+   "part": -1,
+   "cluster": "group:rules",
+   "module": "governance",
+   "group": "group:rules",
+   "label": "Agent rules",
+   "kind": "area",
+   "tone": 6,
+   "size": 2,
+   "collapsed": true,
+   "radius": 13
+  },
+  {
+   "id": "m:delivery",
+   "level": "module",
+   "part": -1,
+   "cluster": "",
+   "module": "delivery",
+   "group": "delivery",
+   "label": "Delivery",
+   "kind": "area",
+   "tone": 7,
+   "size": 7,
+   "collapsed": false,
+   "radius": 22
+  },
+  {
+   "id": "c:group:ci",
+   "level": "cluster",
+   "part": -1,
+   "cluster": "group:ci",
+   "module": "delivery",
+   "group": "group:ci",
+   "label": "CI workflows",
+   "kind": "area",
+   "tone": 7,
+   "size": 47,
+   "collapsed": true,
+   "radius": 13
+  },
+  {
+   "id": "c:group:process",
+   "level": "cluster",
+   "part": -1,
+   "cluster": "group:process",
+   "module": "delivery",
+   "group": "group:process",
+   "label": "Process documents",
+   "kind": "area",
+   "tone": 7,
+   "size": 15,
+   "collapsed": true,
+   "radius": 13
+  },
+  {
+   "id": "c:group:skills",
+   "level": "cluster",
+   "part": -1,
+   "cluster": "group:skills",
+   "module": "delivery",
+   "group": "group:skills",
+   "label": "Agent skills",
+   "kind": "area",
+   "tone": 7,
+   "size": 14,
+   "collapsed": true,
+   "radius": 13
+  },
+  {
+   "id": "c:group:roles",
+   "level": "cluster",
+   "part": -1,
+   "cluster": "group:roles",
+   "module": "delivery",
+   "group": "group:roles",
+   "label": "Role guides",
+   "kind": "area",
+   "tone": 7,
+   "size": 14,
+   "collapsed": true,
+   "radius": 13
+  },
+  {
+   "id": "c:feature:developer/app/map",
+   "level": "cluster",
+   "part": -1,
+   "cluster": "feature:developer/app/map",
+   "module": "delivery",
+   "group": "feature:developer/app/map",
+   "label": "System map",
+   "kind": "area",
+   "tone": 7,
+   "size": 13,
+   "collapsed": true,
+   "radius": 13
+  },
+  {
+   "id": "c:group:scheduled-tasks",
+   "level": "cluster",
+   "part": -1,
+   "cluster": "group:scheduled-tasks",
+   "module": "delivery",
+   "group": "group:scheduled-tasks",
+   "label": "Scheduled tasks",
+   "kind": "area",
+   "tone": 7,
+   "size": 6,
+   "collapsed": true,
+   "radius": 13
+  },
+  {
+   "id": "c:group:subagents",
+   "level": "cluster",
+   "part": -1,
+   "cluster": "group:subagents",
+   "module": "delivery",
+   "group": "group:subagents",
+   "label": "AI agents",
+   "kind": "area",
+   "tone": 7,
+   "size": 5,
+   "collapsed": true,
+   "radius": 13
+  }
+ ],
+ "links": [
+  {
+   "key": "root|m:business|tree",
+   "source": "root",
+   "target": "m:business",
+   "layer": "structure",
+   "count": 1,
+   "tree": true
+  },
+  {
+   "key": "m:business|c:module:accounts|tree",
+   "source": "m:business",
+   "target": "c:module:accounts",
+   "layer": "structure",
+   "count": 1,
+   "tree": true
+  },
+  {
+   "key": "m:business|c:module:agents|tree",
+   "source": "m:business",
+   "target": "c:module:agents",
+   "layer": "structure",
+   "count": 1,
+   "tree": true
+  },
+  {
+   "key": "m:business|c:module:site|tree",
+   "source": "m:business",
+   "target": "c:module:site",
+   "layer": "structure",
+   "count": 1,
+   "tree": true
+  },
+  {
+   "key": "m:business|c:module:contact|tree",
+   "source": "m:business",
+   "target": "c:module:contact",
+   "layer": "structure",
+   "count": 1,
+   "tree": true
+  },
+  {
+   "key": "m:business|c:module:news|tree",
+   "source": "m:business",
+   "target": "c:module:news",
+   "layer": "structure",
+   "count": 1,
+   "tree": true
+  },
+  {
+   "key": "m:business|c:module:events|tree",
+   "source": "m:business",
+   "target": "c:module:events",
+   "layer": "structure",
+   "count": 1,
+   "tree": true
+  },
+  {
+   "key": "m:business|c:module:directory|tree",
+   "source": "m:business",
+   "target": "c:module:directory",
+   "layer": "structure",
+   "count": 1,
+   "tree": true
+  },
+  {
+   "key": "m:business|c:module:roadmap|tree",
+   "source": "m:business",
+   "target": "c:module:roadmap",
+   "layer": "structure",
+   "count": 1,
+   "tree": true
+  },
+  {
+   "key": "m:business|c:module:verification|tree",
+   "source": "m:business",
+   "target": "c:module:verification",
+   "layer": "structure",
+   "count": 1,
+   "tree": true
+  },
+  {
+   "key": "root|m:shell|tree",
+   "source": "root",
+   "target": "m:shell",
+   "layer": "structure",
+   "count": 1,
+   "tree": true
+  },
+  {
+   "key": "m:shell|c:feature:app|tree",
+   "source": "m:shell",
+   "target": "c:feature:app",
+   "layer": "structure",
+   "count": 1,
+   "tree": true
+  },
+  {
+   "key": "m:shell|c:site:sprecher-east|shell|tree",
+   "source": "m:shell",
+   "target": "c:site:sprecher-east|shell",
+   "layer": "structure",
+   "count": 1,
+   "tree": true
+  },
+  {
+   "key": "m:shell|c:feature:endpoints/seed|tree",
+   "source": "m:shell",
+   "target": "c:feature:endpoints/seed",
+   "layer": "structure",
+   "count": 1,
+   "tree": true
+  },
+  {
+   "key": "root|m:kernel|tree",
+   "source": "root",
+   "target": "m:kernel",
+   "layer": "structure",
+   "count": 1,
+   "tree": true
+  },
+  {
+   "key": "m:kernel|c:platform-area:lib|tree",
+   "source": "m:kernel",
+   "target": "c:platform-area:lib",
+   "layer": "structure",
+   "count": 1,
+   "tree": true
+  },
+  {
+   "key": "root|m:design|tree",
+   "source": "root",
+   "target": "m:design",
+   "layer": "structure",
+   "count": 1,
+   "tree": true
+  },
+  {
+   "key": "m:design|c:platform-area:ui|tree",
+   "source": "m:design",
+   "target": "c:platform-area:ui",
+   "layer": "structure",
+   "count": 1,
+   "tree": true
+  },
+  {
+   "key": "m:design|c:platform-area:theme|tree",
+   "source": "m:design",
+   "target": "c:platform-area:theme",
+   "layer": "structure",
+   "count": 1,
+   "tree": true
+  },
+  {
+   "key": "root|m:services|tree",
+   "source": "root",
+   "target": "m:services",
+   "layer": "structure",
+   "count": 1,
+   "tree": true
+  },
+  {
+   "key": "m:services|c:platform-area:richtext|tree",
+   "source": "m:services",
+   "target": "c:platform-area:richtext",
+   "layer": "structure",
+   "count": 1,
+   "tree": true
+  },
+  {
+   "key": "m:services|c:platform-area:payload|tree",
+   "source": "m:services",
+   "target": "c:platform-area:payload",
+   "layer": "structure",
+   "count": 1,
+   "tree": true
+  },
+  {
+   "key": "m:services|c:platform-area:service|tree",
+   "source": "m:services",
+   "target": "c:platform-area:service",
+   "layer": "structure",
+   "count": 1,
+   "tree": true
+  },
+  {
+   "key": "m:services|c:site:sprecher-east|services|tree",
+   "source": "m:services",
+   "target": "c:site:sprecher-east|services",
+   "layer": "structure",
+   "count": 1,
+   "tree": true
+  },
+  {
+   "key": "m:services|c:platform-area:analytics|tree",
+   "source": "m:services",
+   "target": "c:platform-area:analytics",
+   "layer": "structure",
+   "count": 1,
+   "tree": true
+  },
+  {
+   "key": "m:services|c:platform-area:email|tree",
+   "source": "m:services",
+   "target": "c:platform-area:email",
+   "layer": "structure",
+   "count": 1,
+   "tree": true
+  },
+  {
+   "key": "m:services|c:platform-area:seo|tree",
+   "source": "m:services",
+   "target": "c:platform-area:seo",
+   "layer": "structure",
+   "count": 1,
+   "tree": true
+  },
+  {
+   "key": "m:services|c:platform-area:turnstile|tree",
+   "source": "m:services",
+   "target": "c:platform-area:turnstile",
+   "layer": "structure",
+   "count": 1,
+   "tree": true
+  },
+  {
+   "key": "root|m:external|tree",
+   "source": "root",
+   "target": "m:external",
+   "layer": "structure",
+   "count": 1,
+   "tree": true
+  },
+  {
+   "key": "m:external|c:group:libraries|tree",
+   "source": "m:external",
+   "target": "c:group:libraries",
+   "layer": "structure",
+   "count": 1,
+   "tree": true
+  },
+  {
+   "key": "root|m:governance|tree",
+   "source": "root",
+   "target": "m:governance",
+   "layer": "structure",
+   "count": 1,
+   "tree": true
+  },
+  {
+   "key": "m:governance|c:group:guidelines|tree",
+   "source": "m:governance",
+   "target": "c:group:guidelines",
+   "layer": "structure",
+   "count": 1,
+   "tree": true
+  },
+  {
+   "key": "m:governance|c:group:decisions|tree",
+   "source": "m:governance",
+   "target": "c:group:decisions",
+   "layer": "structure",
+   "count": 1,
+   "tree": true
+  },
+  {
+   "key": "m:governance|c:group:rules|tree",
+   "source": "m:governance",
+   "target": "c:group:rules",
+   "layer": "structure",
+   "count": 1,
+   "tree": true
+  },
+  {
+   "key": "root|m:delivery|tree",
+   "source": "root",
+   "target": "m:delivery",
+   "layer": "structure",
+   "count": 1,
+   "tree": true
+  },
+  {
+   "key": "m:delivery|c:group:ci|tree",
+   "source": "m:delivery",
+   "target": "c:group:ci",
+   "layer": "structure",
+   "count": 1,
+   "tree": true
+  },
+  {
+   "key": "m:delivery|c:group:process|tree",
+   "source": "m:delivery",
+   "target": "c:group:process",
+   "layer": "structure",
+   "count": 1,
+   "tree": true
+  },
+  {
+   "key": "m:delivery|c:group:skills|tree",
+   "source": "m:delivery",
+   "target": "c:group:skills",
+   "layer": "structure",
+   "count": 1,
+   "tree": true
+  },
+  {
+   "key": "m:delivery|c:group:roles|tree",
+   "source": "m:delivery",
+   "target": "c:group:roles",
+   "layer": "structure",
+   "count": 1,
+   "tree": true
+  },
+  {
+   "key": "m:delivery|c:feature:developer/app/map|tree",
+   "source": "m:delivery",
+   "target": "c:feature:developer/app/map",
+   "layer": "structure",
+   "count": 1,
+   "tree": true
+  },
+  {
+   "key": "m:delivery|c:group:scheduled-tasks|tree",
+   "source": "m:delivery",
+   "target": "c:group:scheduled-tasks",
+   "layer": "structure",
+   "count": 1,
+   "tree": true
+  },
+  {
+   "key": "m:delivery|c:group:subagents|tree",
+   "source": "m:delivery",
+   "target": "c:group:subagents",
+   "layer": "structure",
+   "count": 1,
+   "tree": true
+  },
+  {
+   "key": "c:module:agents|c:group:libraries|libraries",
+   "source": "c:module:agents",
+   "target": "c:group:libraries",
+   "layer": "libraries",
+   "count": 62
+  },
+  {
+   "key": "c:module:news|c:group:libraries|libraries",
+   "source": "c:module:news",
+   "target": "c:group:libraries",
+   "layer": "libraries",
+   "count": 34
+  },
+  {
+   "key": "c:module:verification|c:group:libraries|libraries",
+   "source": "c:module:verification",
+   "target": "c:group:libraries",
+   "layer": "libraries",
+   "count": 15
+  },
+  {
+   "key": "c:module:events|c:group:libraries|libraries",
+   "source": "c:module:events",
+   "target": "c:group:libraries",
+   "layer": "libraries",
+   "count": 48
+  },
+  {
+   "key": "c:module:directory|c:group:libraries|libraries",
+   "source": "c:module:directory",
+   "target": "c:group:libraries",
+   "layer": "libraries",
+   "count": 16
+  },
+  {
+   "key": "c:module:contact|c:group:libraries|libraries",
+   "source": "c:module:contact",
+   "target": "c:group:libraries",
+   "layer": "libraries",
+   "count": 26
+  },
+  {
+   "key": "c:platform-area:payload|c:group:libraries|libraries",
+   "source": "c:platform-area:payload",
+   "target": "c:group:libraries",
+   "layer": "libraries",
+   "count": 50
+  },
+  {
+   "key": "c:module:site|c:group:libraries|libraries",
+   "source": "c:module:site",
+   "target": "c:group:libraries",
+   "layer": "libraries",
+   "count": 60
+  },
+  {
+   "key": "c:module:accounts|c:group:libraries|libraries",
+   "source": "c:module:accounts",
+   "target": "c:group:libraries",
+   "layer": "libraries",
+   "count": 136
+  },
+  {
+   "key": "c:feature:app|c:group:libraries|libraries",
+   "source": "c:feature:app",
+   "target": "c:group:libraries",
+   "layer": "libraries",
+   "count": 139
+  },
+  {
+   "key": "c:feature:app|c:module:accounts|code",
+   "source": "c:feature:app",
+   "target": "c:module:accounts",
+   "layer": "code",
+   "count": 24
+  },
+  {
+   "key": "c:feature:app|c:module:agents|code",
+   "source": "c:feature:app",
+   "target": "c:module:agents",
+   "layer": "code",
+   "count": 9
+  },
+  {
+   "key": "c:feature:app|c:module:contact|code",
+   "source": "c:feature:app",
+   "target": "c:module:contact",
+   "layer": "code",
+   "count": 1
+  },
+  {
+   "key": "c:feature:app|c:module:directory|code",
+   "source": "c:feature:app",
+   "target": "c:module:directory",
+   "layer": "code",
+   "count": 5
+  },
+  {
+   "key": "c:feature:app|c:module:events|code",
+   "source": "c:feature:app",
+   "target": "c:module:events",
+   "layer": "code",
+   "count": 13
+  },
+  {
+   "key": "c:feature:app|c:module:news|code",
+   "source": "c:feature:app",
+   "target": "c:module:news",
+   "layer": "code",
+   "count": 8
+  },
+  {
+   "key": "c:feature:app|c:module:roadmap|code",
+   "source": "c:feature:app",
+   "target": "c:module:roadmap",
+   "layer": "code",
+   "count": 7
+  },
+  {
+   "key": "c:feature:app|c:module:site|code",
+   "source": "c:feature:app",
+   "target": "c:module:site",
+   "layer": "code",
+   "count": 7
+  },
+  {
+   "key": "c:feature:app|c:module:verification|code",
+   "source": "c:feature:app",
+   "target": "c:module:verification",
+   "layer": "code",
+   "count": 3
+  },
+  {
+   "key": "c:feature:app|c:platform-area:analytics|code",
+   "source": "c:feature:app",
+   "target": "c:platform-area:analytics",
+   "layer": "code",
+   "count": 2
+  },
+  {
+   "key": "c:feature:app|c:platform-area:lib|code",
+   "source": "c:feature:app",
+   "target": "c:platform-area:lib",
+   "layer": "code",
+   "count": 29
+  },
+  {
+   "key": "c:feature:app|c:platform-area:payload|code",
+   "source": "c:feature:app",
+   "target": "c:platform-area:payload",
+   "layer": "code",
+   "count": 5
+  },
+  {
+   "key": "c:feature:app|c:platform-area:richtext|code",
+   "source": "c:feature:app",
+   "target": "c:platform-area:richtext",
+   "layer": "code",
+   "count": 23
+  },
+  {
+   "key": "c:feature:app|c:platform-area:seo|code",
+   "source": "c:feature:app",
+   "target": "c:platform-area:seo",
+   "layer": "code",
+   "count": 25
+  },
+  {
+   "key": "c:feature:app|c:platform-area:theme|code",
+   "source": "c:feature:app",
+   "target": "c:platform-area:theme",
+   "layer": "code",
+   "count": 4
+  },
+  {
+   "key": "c:feature:app|c:platform-area:ui|code",
+   "source": "c:feature:app",
+   "target": "c:platform-area:ui",
+   "layer": "code",
+   "count": 146
+  },
+  {
+   "key": "c:feature:app|c:platform-area:ui|ui",
+   "source": "c:feature:app",
+   "target": "c:platform-area:ui",
+   "layer": "ui",
+   "count": 92
+  },
+  {
+   "key": "c:feature:app|c:platform-area:richtext|ui",
+   "source": "c:feature:app",
+   "target": "c:platform-area:richtext",
+   "layer": "ui",
+   "count": 7
+  },
+  {
+   "key": "c:feature:endpoints/seed|c:group:libraries|libraries",
+   "source": "c:feature:endpoints/seed",
+   "target": "c:group:libraries",
+   "layer": "libraries",
+   "count": 15
+  },
+  {
+   "key": "c:feature:endpoints/seed|c:module:directory|code",
+   "source": "c:feature:endpoints/seed",
+   "target": "c:module:directory",
+   "layer": "code",
+   "count": 3
+  },
+  {
+   "key": "c:feature:endpoints/seed|c:module:roadmap|code",
+   "source": "c:feature:endpoints/seed",
+   "target": "c:module:roadmap",
+   "layer": "code",
+   "count": 1
+  },
+  {
+   "key": "c:feature:endpoints/seed|c:module:site|code",
+   "source": "c:feature:endpoints/seed",
+   "target": "c:module:site",
+   "layer": "code",
+   "count": 1
+  },
+  {
+   "key": "c:feature:endpoints/seed|c:platform-area:lib|code",
+   "source": "c:feature:endpoints/seed",
+   "target": "c:platform-area:lib",
+   "layer": "code",
+   "count": 3
+  },
+  {
+   "key": "c:platform-area:ui|c:platform-area:theme|code",
+   "source": "c:platform-area:ui",
+   "target": "c:platform-area:theme",
+   "layer": "code",
+   "count": 5
+  },
+  {
+   "key": "c:module:agents|c:module:events|jobs",
+   "source": "c:module:agents",
+   "target": "c:module:events",
+   "layer": "jobs",
+   "count": 1
+  },
+  {
+   "key": "c:module:agents|c:platform-area:payload|jobs",
+   "source": "c:module:agents",
+   "target": "c:platform-area:payload",
+   "layer": "jobs",
+   "count": 1
+  },
+  {
+   "key": "c:module:agents|c:module:news|jobs",
+   "source": "c:module:agents",
+   "target": "c:module:news",
+   "layer": "jobs",
+   "count": 1
+  },
+  {
+   "key": "c:module:verification|c:module:contact|jobs",
+   "source": "c:module:verification",
+   "target": "c:module:contact",
+   "layer": "jobs",
+   "count": 1
+  },
+  {
+   "key": "c:module:verification|c:module:accounts|jobs",
+   "source": "c:module:verification",
+   "target": "c:module:accounts",
+   "layer": "jobs",
+   "count": 1
+  },
+  {
+   "key": "c:module:agents|c:module:news|mcp",
+   "source": "c:module:agents",
+   "target": "c:module:news",
+   "layer": "mcp",
+   "count": 12
+  },
+  {
+   "key": "c:module:agents|c:module:events|mcp",
+   "source": "c:module:agents",
+   "target": "c:module:events",
+   "layer": "mcp",
+   "count": 9
+  },
+  {
+   "key": "c:module:agents|c:platform-area:payload|mcp",
+   "source": "c:module:agents",
+   "target": "c:platform-area:payload",
+   "layer": "mcp",
+   "count": 2
+  },
+  {
+   "key": "c:module:accounts|c:platform-area:lib|code",
+   "source": "c:module:accounts",
+   "target": "c:platform-area:lib",
+   "layer": "code",
+   "count": 39
+  },
+  {
+   "key": "c:module:accounts|c:platform-area:payload|code",
+   "source": "c:module:accounts",
+   "target": "c:platform-area:payload",
+   "layer": "code",
+   "count": 9
+  },
+  {
+   "key": "c:module:accounts|c:platform-area:service|code",
+   "source": "c:module:accounts",
+   "target": "c:platform-area:service",
+   "layer": "code",
+   "count": 12
+  },
+  {
+   "key": "c:module:accounts|c:platform-area:turnstile|code",
+   "source": "c:module:accounts",
+   "target": "c:platform-area:turnstile",
+   "layer": "code",
+   "count": 7
+  },
+  {
+   "key": "c:module:accounts|c:platform-area:ui|code",
+   "source": "c:module:accounts",
+   "target": "c:platform-area:ui",
+   "layer": "code",
+   "count": 50
+  },
+  {
+   "key": "c:module:accounts|c:platform-area:ui|ui",
+   "source": "c:module:accounts",
+   "target": "c:platform-area:ui",
+   "layer": "ui",
+   "count": 86
+  },
+  {
+   "key": "c:module:agents|c:platform-area:lib|code",
+   "source": "c:module:agents",
+   "target": "c:platform-area:lib",
+   "layer": "code",
+   "count": 20
+  },
+  {
+   "key": "c:module:agents|c:platform-area:payload|code",
+   "source": "c:module:agents",
+   "target": "c:platform-area:payload",
+   "layer": "code",
+   "count": 13
+  },
+  {
+   "key": "c:module:agents|c:platform-area:richtext|code",
+   "source": "c:module:agents",
+   "target": "c:platform-area:richtext",
+   "layer": "code",
+   "count": 1
+  },
+  {
+   "key": "c:module:agents|c:platform-area:ui|code",
+   "source": "c:module:agents",
+   "target": "c:platform-area:ui",
+   "layer": "code",
+   "count": 13
+  },
+  {
+   "key": "c:module:agents|c:platform-area:ui|ui",
+   "source": "c:module:agents",
+   "target": "c:platform-area:ui",
+   "layer": "ui",
+   "count": 13
+  },
+  {
+   "key": "c:module:contact|c:module:verification|code",
+   "source": "c:module:contact",
+   "target": "c:module:verification",
+   "layer": "code",
+   "count": 1
+  },
+  {
+   "key": "c:module:contact|c:platform-area:lib|code",
+   "source": "c:module:contact",
+   "target": "c:platform-area:lib",
+   "layer": "code",
+   "count": 13
+  },
+  {
+   "key": "c:module:contact|c:platform-area:payload|code",
+   "source": "c:module:contact",
+   "target": "c:platform-area:payload",
+   "layer": "code",
+   "count": 11
+  },
+  {
+   "key": "c:module:contact|c:platform-area:richtext|code",
+   "source": "c:module:contact",
+   "target": "c:platform-area:richtext",
+   "layer": "code",
+   "count": 2
+  },
+  {
+   "key": "c:module:contact|c:platform-area:turnstile|code",
+   "source": "c:module:contact",
+   "target": "c:platform-area:turnstile",
+   "layer": "code",
+   "count": 3
+  },
+  {
+   "key": "c:module:contact|c:platform-area:ui|code",
+   "source": "c:module:contact",
+   "target": "c:platform-area:ui",
+   "layer": "code",
+   "count": 5
+  },
+  {
+   "key": "c:module:contact|c:platform-area:ui|ui",
+   "source": "c:module:contact",
+   "target": "c:platform-area:ui",
+   "layer": "ui",
+   "count": 4
+  },
+  {
+   "key": "c:module:contact|c:platform-area:richtext|ui",
+   "source": "c:module:contact",
+   "target": "c:platform-area:richtext",
+   "layer": "ui",
+   "count": 2
+  },
+  {
+   "key": "c:module:directory|c:platform-area:lib|code",
+   "source": "c:module:directory",
+   "target": "c:platform-area:lib",
+   "layer": "code",
+   "count": 2
+  },
+  {
+   "key": "c:module:directory|c:platform-area:payload|code",
+   "source": "c:module:directory",
+   "target": "c:platform-area:payload",
+   "layer": "code",
+   "count": 9
+  },
+  {
+   "key": "c:module:directory|c:platform-area:richtext|code",
+   "source": "c:module:directory",
+   "target": "c:platform-area:richtext",
+   "layer": "code",
+   "count": 2
+  },
+  {
+   "key": "c:module:directory|c:platform-area:ui|code",
+   "source": "c:module:directory",
+   "target": "c:platform-area:ui",
+   "layer": "code",
+   "count": 6
+  },
+  {
+   "key": "c:module:directory|c:platform-area:ui|ui",
+   "source": "c:module:directory",
+   "target": "c:platform-area:ui",
+   "layer": "ui",
+   "count": 19
+  },
+  {
+   "key": "c:module:directory|c:platform-area:richtext|ui",
+   "source": "c:module:directory",
+   "target": "c:platform-area:richtext",
+   "layer": "ui",
+   "count": 1
+  },
+  {
+   "key": "c:module:events|c:module:news|code",
+   "source": "c:module:events",
+   "target": "c:module:news",
+   "layer": "code",
+   "count": 2
+  },
+  {
+   "key": "c:module:events|c:platform-area:lib|code",
+   "source": "c:module:events",
+   "target": "c:platform-area:lib",
+   "layer": "code",
+   "count": 19
+  },
+  {
+   "key": "c:module:events|c:platform-area:payload|code",
+   "source": "c:module:events",
+   "target": "c:platform-area:payload",
+   "layer": "code",
+   "count": 13
+  },
+  {
+   "key": "c:module:events|c:platform-area:richtext|code",
+   "source": "c:module:events",
+   "target": "c:platform-area:richtext",
+   "layer": "code",
+   "count": 1
+  },
+  {
+   "key": "c:module:events|c:platform-area:ui|code",
+   "source": "c:module:events",
+   "target": "c:platform-area:ui",
+   "layer": "code",
+   "count": 32
+  },
+  {
+   "key": "c:module:events|c:platform-area:ui|ui",
+   "source": "c:module:events",
+   "target": "c:platform-area:ui",
+   "layer": "ui",
+   "count": 42
+  },
+  {
+   "key": "c:module:news|c:platform-area:lib|code",
+   "source": "c:module:news",
+   "target": "c:platform-area:lib",
+   "layer": "code",
+   "count": 9
+  },
+  {
+   "key": "c:module:news|c:platform-area:payload|code",
+   "source": "c:module:news",
+   "target": "c:platform-area:payload",
+   "layer": "code",
+   "count": 18
+  },
+  {
+   "key": "c:module:news|c:platform-area:richtext|code",
+   "source": "c:module:news",
+   "target": "c:platform-area:richtext",
+   "layer": "code",
+   "count": 1
+  },
+  {
+   "key": "c:module:news|c:platform-area:ui|code",
+   "source": "c:module:news",
+   "target": "c:platform-area:ui",
+   "layer": "code",
+   "count": 20
+  },
+  {
+   "key": "c:module:news|c:platform-area:ui|ui",
+   "source": "c:module:news",
+   "target": "c:platform-area:ui",
+   "layer": "ui",
+   "count": 30
+  },
+  {
+   "key": "c:module:roadmap|c:group:libraries|libraries",
+   "source": "c:module:roadmap",
+   "target": "c:group:libraries",
+   "layer": "libraries",
+   "count": 32
+  },
+  {
+   "key": "c:module:roadmap|c:platform-area:lib|code",
+   "source": "c:module:roadmap",
+   "target": "c:platform-area:lib",
+   "layer": "code",
+   "count": 8
+  },
+  {
+   "key": "c:module:roadmap|c:platform-area:seo|code",
+   "source": "c:module:roadmap",
+   "target": "c:platform-area:seo",
+   "layer": "code",
+   "count": 1
+  },
+  {
+   "key": "c:module:roadmap|c:platform-area:service|code",
+   "source": "c:module:roadmap",
+   "target": "c:platform-area:service",
+   "layer": "code",
+   "count": 1
+  },
+  {
+   "key": "c:module:roadmap|c:platform-area:ui|code",
+   "source": "c:module:roadmap",
+   "target": "c:platform-area:ui",
+   "layer": "code",
+   "count": 33
+  },
+  {
+   "key": "c:module:roadmap|c:platform-area:ui|ui",
+   "source": "c:module:roadmap",
+   "target": "c:platform-area:ui",
+   "layer": "ui",
+   "count": 38
+  },
+  {
+   "key": "c:module:site|c:platform-area:lib|code",
+   "source": "c:module:site",
+   "target": "c:platform-area:lib",
+   "layer": "code",
+   "count": 14
+  },
+  {
+   "key": "c:module:site|c:platform-area:payload|code",
+   "source": "c:module:site",
+   "target": "c:platform-area:payload",
+   "layer": "code",
+   "count": 23
+  },
+  {
+   "key": "c:module:site|c:platform-area:richtext|code",
+   "source": "c:module:site",
+   "target": "c:platform-area:richtext",
+   "layer": "code",
+   "count": 8
+  },
+  {
+   "key": "c:module:site|c:platform-area:ui|code",
+   "source": "c:module:site",
+   "target": "c:platform-area:ui",
+   "layer": "code",
+   "count": 34
+  },
+  {
+   "key": "c:module:site|c:platform-area:ui|ui",
+   "source": "c:module:site",
+   "target": "c:platform-area:ui",
+   "layer": "ui",
+   "count": 31
+  },
+  {
+   "key": "c:module:site|c:platform-area:richtext|ui",
+   "source": "c:module:site",
+   "target": "c:platform-area:richtext",
+   "layer": "ui",
+   "count": 4
+  },
+  {
+   "key": "c:module:verification|c:platform-area:lib|code",
+   "source": "c:module:verification",
+   "target": "c:platform-area:lib",
+   "layer": "code",
+   "count": 15
+  },
+  {
+   "key": "c:module:verification|c:platform-area:payload|code",
+   "source": "c:module:verification",
+   "target": "c:platform-area:payload",
+   "layer": "code",
+   "count": 7
+  },
+  {
+   "key": "c:module:verification|c:platform-area:service|code",
+   "source": "c:module:verification",
+   "target": "c:platform-area:service",
+   "layer": "code",
+   "count": 1
+  },
+  {
+   "key": "c:module:verification|c:platform-area:turnstile|code",
+   "source": "c:module:verification",
+   "target": "c:platform-area:turnstile",
+   "layer": "code",
+   "count": 3
+  },
+  {
+   "key": "c:module:verification|c:platform-area:ui|code",
+   "source": "c:module:verification",
+   "target": "c:platform-area:ui",
+   "layer": "code",
+   "count": 4
+  },
+  {
+   "key": "c:module:verification|c:platform-area:ui|ui",
+   "source": "c:module:verification",
+   "target": "c:platform-area:ui",
+   "layer": "ui",
+   "count": 3
+  },
+  {
+   "key": "c:platform-area:analytics|c:group:libraries|libraries",
+   "source": "c:platform-area:analytics",
+   "target": "c:group:libraries",
+   "layer": "libraries",
+   "count": 2
+  },
+  {
+   "key": "c:platform-area:analytics|c:platform-area:lib|code",
+   "source": "c:platform-area:analytics",
+   "target": "c:platform-area:lib",
+   "layer": "code",
+   "count": 1
+  },
+  {
+   "key": "c:platform-area:email|c:group:libraries|libraries",
+   "source": "c:platform-area:email",
+   "target": "c:group:libraries",
+   "layer": "libraries",
+   "count": 1
+  },
+  {
+   "key": "c:platform-area:lib|c:group:libraries|libraries",
+   "source": "c:platform-area:lib",
+   "target": "c:group:libraries",
+   "layer": "libraries",
+   "count": 5
+  },
+  {
+   "key": "c:platform-area:payload|c:platform-area:lib|code",
+   "source": "c:platform-area:payload",
+   "target": "c:platform-area:lib",
+   "layer": "code",
+   "count": 7
+  },
+  {
+   "key": "c:platform-area:richtext|c:group:libraries|libraries",
+   "source": "c:platform-area:richtext",
+   "target": "c:group:libraries",
+   "layer": "libraries",
+   "count": 67
+  },
+  {
+   "key": "c:platform-area:richtext|c:platform-area:lib|code",
+   "source": "c:platform-area:richtext",
+   "target": "c:platform-area:lib",
+   "layer": "code",
+   "count": 73
+  },
+  {
+   "key": "c:platform-area:richtext|c:platform-area:payload|code",
+   "source": "c:platform-area:richtext",
+   "target": "c:platform-area:payload",
+   "layer": "code",
+   "count": 2
+  },
+  {
+   "key": "c:platform-area:richtext|c:platform-area:ui|code",
+   "source": "c:platform-area:richtext",
+   "target": "c:platform-area:ui",
+   "layer": "code",
+   "count": 91
+  },
+  {
+   "key": "c:platform-area:richtext|c:platform-area:ui|ui",
+   "source": "c:platform-area:richtext",
+   "target": "c:platform-area:ui",
+   "layer": "ui",
+   "count": 47
+  },
+  {
+   "key": "c:platform-area:seo|c:group:libraries|libraries",
+   "source": "c:platform-area:seo",
+   "target": "c:group:libraries",
+   "layer": "libraries",
+   "count": 4
+  },
+  {
+   "key": "c:platform-area:seo|c:platform-area:lib|code",
+   "source": "c:platform-area:seo",
+   "target": "c:platform-area:lib",
+   "layer": "code",
+   "count": 3
+  },
+  {
+   "key": "c:platform-area:seo|c:platform-area:payload|code",
+   "source": "c:platform-area:seo",
+   "target": "c:platform-area:payload",
+   "layer": "code",
+   "count": 1
+  },
+  {
+   "key": "c:platform-area:service|c:group:libraries|libraries",
+   "source": "c:platform-area:service",
+   "target": "c:group:libraries",
+   "layer": "libraries",
+   "count": 2
+  },
+  {
+   "key": "c:platform-area:service|c:platform-area:lib|code",
+   "source": "c:platform-area:service",
+   "target": "c:platform-area:lib",
+   "layer": "code",
+   "count": 1
+  },
+  {
+   "key": "c:platform-area:theme|c:group:libraries|libraries",
+   "source": "c:platform-area:theme",
+   "target": "c:group:libraries",
+   "layer": "libraries",
+   "count": 6
+  },
+  {
+   "key": "c:platform-area:theme|c:platform-area:ui|ui",
+   "source": "c:platform-area:theme",
+   "target": "c:platform-area:ui",
+   "layer": "ui",
+   "count": 1
+  },
+  {
+   "key": "c:platform-area:turnstile|c:group:libraries|libraries",
+   "source": "c:platform-area:turnstile",
+   "target": "c:group:libraries",
+   "layer": "libraries",
+   "count": 3
+  },
+  {
+   "key": "c:platform-area:turnstile|c:platform-area:lib|code",
+   "source": "c:platform-area:turnstile",
+   "target": "c:platform-area:lib",
+   "layer": "code",
+   "count": 3
+  },
+  {
+   "key": "c:platform-area:turnstile|c:platform-area:theme|code",
+   "source": "c:platform-area:turnstile",
+   "target": "c:platform-area:theme",
+   "layer": "code",
+   "count": 1
+  },
+  {
+   "key": "c:platform-area:ui|c:group:libraries|libraries",
+   "source": "c:platform-area:ui",
+   "target": "c:group:libraries",
+   "layer": "libraries",
+   "count": 157
+  },
+  {
+   "key": "c:platform-area:ui|c:platform-area:lib|code",
+   "source": "c:platform-area:ui",
+   "target": "c:platform-area:lib",
+   "layer": "code",
+   "count": 103
+  },
+  {
+   "key": "c:platform-area:ui|c:platform-area:payload|code",
+   "source": "c:platform-area:ui",
+   "target": "c:platform-area:payload",
+   "layer": "code",
+   "count": 1
+  },
+  {
+   "key": "c:module:accounts|c:module:verification|code",
+   "source": "c:module:accounts",
+   "target": "c:module:verification",
+   "layer": "code",
+   "count": 1
+  },
+  {
+   "key": "c:site:sprecher-east|shell|c:platform-area:ui|ui",
+   "source": "c:site:sprecher-east|shell",
+   "target": "c:platform-area:ui",
+   "layer": "ui",
+   "count": 3
+  },
+  {
+   "key": "c:module:events|c:module:site|code",
+   "source": "c:module:events",
+   "target": "c:module:site",
+   "layer": "code",
+   "count": 1
+  },
+  {
+   "key": "c:module:events|c:platform-area:richtext|ui",
+   "source": "c:module:events",
+   "target": "c:platform-area:richtext",
+   "layer": "ui",
+   "count": 1
+  },
+  {
+   "key": "c:module:accounts|c:module:agents|code",
+   "source": "c:module:accounts",
+   "target": "c:module:agents",
+   "layer": "code",
+   "count": 2
+  },
+  {
+   "key": "c:module:news|c:module:site|code",
+   "source": "c:module:news",
+   "target": "c:module:site",
+   "layer": "code",
+   "count": 1
+  },
+  {
+   "key": "c:module:news|c:platform-area:richtext|ui",
+   "source": "c:module:news",
+   "target": "c:platform-area:richtext",
+   "layer": "ui",
+   "count": 1
+  },
+  {
+   "key": "root|c:group:libraries|libraries",
+   "source": "root",
+   "target": "c:group:libraries",
+   "layer": "libraries",
+   "count": 53
+  }
+ ]
 }

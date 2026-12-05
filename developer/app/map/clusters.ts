@@ -6,6 +6,8 @@ export type Cluster = {
   key: string
   label: string
   members: number[]
+  /** The architecture group the area sits in (`MapNode.group`): its domain on the map; '' for the roots' own cluster */
+  group: string
   /** Which of the areas' colours it takes (`areaColours`): the largest areas take the most distinct ones */
   tone: number
 }
@@ -23,8 +25,14 @@ export type Clusters = {
   byKey: Map<string, Cluster>
 }
 
-/** Parts the scanner placed in no area and that sit under none: kept together rather than left loose. */
+/** The site's own node and the group nodes: the map's roots, which no area holds and no domain draws. */
 export const OTHER_CLUSTER = 'other'
+
+/** The key of the parts a group holds outside any area, so none is left loose; the roots keep `OTHER_CLUSTER`. */
+const looseKey = (group: string) => `${OTHER_CLUSTER}:${group}`
+
+/** A part of the scanner's graph that is a root of the map and no part of an area. */
+const isRoot = (type: string) => type === 'site' || type === 'architecture-group'
 
 /**
  * Groups the parts by the area the scanner gave them (`module`). A part with none joins the nearest group above
@@ -32,15 +40,17 @@ export const OTHER_CLUSTER = 'other'
  */
 export function buildClusters(model: MapModel): Clusters {
   const keys = new Set(model.moduleOf.filter((key) => key !== ''))
-  const clusterOf = model.nodes.map((node, i) => {
+  const byArea = model.nodes.map((node, i) => {
+    if (isRoot(node.type)) return OTHER_CLUSTER
     if (node.module !== '') return node.module
     if (keys.has(node.id)) return node.id
     for (let at = model.parent[i]; at >= 0; at = model.parent[at]) {
       if (keys.has(model.nodes[at].id)) return model.nodes[at].id
       if (model.moduleOf[at] !== '') return model.moduleOf[at]
     }
-    return OTHER_CLUSTER
+    return looseKey(node.group)
   })
+  const clusterOf = splitByGroup(model, byArea)
   const members = new Map<string, number[]>()
   clusterOf.forEach((key, i) => {
     const parts = members.get(key)
@@ -48,11 +58,49 @@ export function buildClusters(model: MapModel): Clusters {
     else members.set(key, [i])
   })
   const list = [...members]
-    .map(([key, parts]) => ({ key, label: labelOf(model, key), members: parts }))
+    .map(([key, parts]) => ({
+      key,
+      label: labelOf(model, key),
+      members: parts,
+      group: groupOfCluster(model, key, parts),
+    }))
     .sort((a, b) => b.members.length - a.members.length || a.label.localeCompare(b.label))
     .map((c, i) => ({ ...c, tone: i }))
-  const groupOf = model.nodes.map((node, i) => branchOf(model, i, clusterOf[i]))
+  const groupOf = model.nodes.map((node, i) => {
+    // an area's own node is the one the scanner named it after, when that node is one of its parts
+    const own = model.index.get(clusterOf[i])
+    return branchOf(
+      model,
+      i,
+      clusterOf[i],
+      own !== undefined && clusterOf[own] === clusterOf[i] ? own : undefined,
+    )
+  })
   return { clusterOf, groupOf, list, byKey: new Map(list.map((c) => [c.key, c])) }
+}
+
+/**
+ * An area holds the parts of one group. The few that hold parts of two (the site-wide routes and endpoints, which
+ * the model puts in the app shell and in platform services) are split into one area per group, so each part is
+ * under the domain of its own group.
+ */
+function splitByGroup(model: MapModel, byArea: string[]): string[] {
+  const groups = new Map<string, Set<string>>()
+  byArea.forEach((key, i) => {
+    const set = groups.get(key) ?? new Set<string>()
+    groups.set(key, model.nodes[i].group ? set.add(model.nodes[i].group) : set)
+  })
+  return byArea.map((key, i) =>
+    key !== OTHER_CLUSTER && (groups.get(key)?.size ?? 0) > 1
+      ? `${key}|${model.nodes[i].group}`
+      : key,
+  )
+}
+
+/** The group of an area: its own node's, else the group of its first part. */
+function groupOfCluster(model: MapModel, key: string, parts: number[]): string {
+  const own = model.index.get(key)
+  return model.nodes[own !== undefined && parts.includes(own) ? own : parts[0]].group
 }
 
 /**
@@ -60,8 +108,7 @@ export function buildClusters(model: MapModel): Clusters {
  * group (its hub). A part that is such a child with nothing under it, or sits outside the tree, joins the others
  * of its kind instead, so an area of many loose parts (a hundred components, say) still forms a few groups.
  */
-function branchOf(model: MapModel, node: number, key: string): string {
-  const area = model.index.get(key)
+function branchOf(model: MapModel, node: number, key: string, area: number | undefined): string {
   if (node === area) return key
   const byKind = `${key}|kind:${kindOf(model.nodes[node].type).key}`
   if (area === undefined) return byKind
@@ -74,7 +121,7 @@ function branchOf(model: MapModel, node: number, key: string): string {
 }
 
 function labelOf(model: MapModel, key: string): string {
-  if (key === OTHER_CLUSTER) return 'Other parts'
+  if (key === OTHER_CLUSTER || key.startsWith(`${OTHER_CLUSTER}:`)) return 'Other parts'
   // the site's own node is the map's root: the area of parts that hang straight off it is the site-wide one
   if (key.startsWith('site:')) return 'Site-wide'
   const own = model.index.get(key)

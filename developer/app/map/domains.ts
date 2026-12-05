@@ -1,11 +1,12 @@
 import { OTHER_CLUSTER, type Clusters } from './clusters'
 import type { MapModel } from './model'
 
-/** One of the few top domains the areas fall into: the first ring around the map's root. */
+/** One of the architecture groups, as a domain: the first ring around the map's root. */
 export type Domain = {
+  /** The group's key (`architecture-group:<key>` in the graph) */
   key: string
   label: string
-  /** What the domain holds, in a sentence, for its details */
+  /** What the group is for, in a sentence, for its details */
   summary: string
   /** Its areas, largest first */
   clusters: string[]
@@ -23,69 +24,58 @@ export type Hierarchy = {
   areaPart: Map<string, number>
 }
 
+/** The type of the graph's group nodes (scripts/knowledge-map/groups.mjs). */
+export const GROUP_NODE_TYPE = 'architecture-group'
+
 /**
- * The domains, in the order they are drawn, and which areas each takes, by the kind of folder the scanner made
- * the area from (its id's prefix): the site's modules, the platform's shared areas and the application's own
- * features, how the team works, and the libraries and jobs the rest builds on.
+ * The order the groups are drawn in, which is the order of decision 0026 section 1.2 (the scanner sorts its nodes by
+ * id, so the graph does not carry it): the business, then what it is built on, then what is outside it, then how
+ * the work is agreed and delivered. A group the list does not name comes after these, in the graph's order.
  */
-const DOMAINS = [
-  {
-    key: 'site',
-    label: 'Site features',
-    summary: 'What neighbors use: the pages and modules of the site.',
-    takes: ['module', 'site'],
-  },
-  {
-    key: 'platform',
-    label: 'Platform',
-    summary:
-      'The shared pieces every feature builds on: the UI kit, the content system, the theme.',
-    takes: ['platform-area', 'feature'],
-  },
-  {
-    key: 'work',
-    label: 'Team and AI agents',
-    summary: 'The rules, guides, skills and checks the team and its AI agents follow.',
-    takes: ['group:how-we-work'],
-  },
-  {
-    key: 'tools',
-    label: 'Libraries and jobs',
-    summary: 'The open-source libraries, scheduled tasks and other parts the rest relies on.',
-    takes: [],
-  },
-] as const
+const GROUP_ORDER = [
+  'business',
+  'shell',
+  'kernel',
+  'design',
+  'services',
+  'external',
+  'governance',
+  'delivery',
+]
 
-const LAST = DOMAINS.length - 1
-
-function domainIndex(clusterKey: string): number {
-  const prefix = clusterKey.split(':')[0]
-  const at = DOMAINS.findIndex((d) =>
-    (d.takes as readonly string[]).some((t) => t === clusterKey || t === prefix),
-  )
-  return clusterKey === OTHER_CLUSTER || at < 0 ? LAST : at
+const rank = (key: string) => {
+  const at = GROUP_ORDER.indexOf(key)
+  return at < 0 ? GROUP_ORDER.length : at
 }
 
-/** The root, the domains with their areas, and the part that is each area's own node. */
+/**
+ * The root, the domains with their areas, and the part that is each area's own node. The domains are the graph's
+ * group nodes, each with its own name and purpose; an area belongs to the domain of its group (`Cluster.group`).
+ */
 export function buildHierarchy(model: MapModel, clusters: Clusters): Hierarchy {
+  const groups = model.nodes
+    .filter((n) => n.type === GROUP_NODE_TYPE)
+    .sort((a, b) => rank(a.group) - rank(b.group)) // stable: the graph's order within a rank
+  const lists = new Map<string, string[]>(groups.map((g) => [g.group, []]))
   const domainOf = new Map<string, string>()
-  const lists: string[][] = DOMAINS.map(() => [])
   for (const cluster of clusters.list) {
-    const at = domainIndex(cluster.key)
-    lists[at].push(cluster.key)
-    domainOf.set(cluster.key, DOMAINS[at].key)
+    if (cluster.key === OTHER_CLUSTER) continue
+    lists.get(cluster.group)?.push(cluster.key)
+    if (lists.has(cluster.group)) domainOf.set(cluster.key, cluster.group)
   }
-  const domains = DOMAINS.map((d, i) => ({
-    key: d.key,
-    label: d.label,
-    summary: d.summary,
-    clusters: lists[i],
-    tone: i,
-  })).filter((d) => d.clusters.length > 0)
+  const domains = groups
+    .map((g) => ({
+      key: g.group,
+      label: g.name,
+      summary: g.summary,
+      clusters: lists.get(g.group) ?? [],
+    }))
+    .filter((d) => d.clusters.length > 0)
+    .map((d, tone) => ({ ...d, tone }))
   const areaPart = new Map<string, number>()
   for (const cluster of clusters.list) {
     const own = model.index.get(cluster.key)
-    if (own !== undefined) areaPart.set(cluster.key, own)
+    if (own !== undefined && cluster.members.includes(own)) areaPart.set(cluster.key, own)
   }
   const root = model.nodes.find((n) => n.type === 'site')
   return {

@@ -12,7 +12,7 @@ const clusters = buildClusters(model)
 const tree = buildHierarchy(model, clusters)
 const view = buildView(model, clusters, tree, {
   rootOpen: true,
-  modulesOpen: new Set(['site', 'tools']),
+  modulesOpen: new Set(['business', 'shell']),
   open: new Set(['module:events']),
   hidden: new Set(),
   layersOn: new Set(['structure', 'data', 'code']),
@@ -54,11 +54,11 @@ describe('hoverSummary', () => {
 describe('hoverKind', () => {
   it('names the kind and the domain, "Kind · domain"', () => {
     expect(hoverKind(node('root'), 'Site')).toBe('Centre')
-    expect(hoverKind(node(clusterId('module:events')), 'Site features')).toBe(
-      'Area · Site features',
+    expect(hoverKind(node(clusterId('module:events')), 'Business areas')).toBe(
+      'Area · Business areas',
     )
-    expect(hoverKind(node(partId(indexIn(model, 'collection:events'))), 'Site features')).toBe(
-      'table · Site features',
+    expect(hoverKind(node(partId(indexIn(model, 'collection:events'))), 'Business areas')).toBe(
+      'table · Business areas',
     )
   })
 })

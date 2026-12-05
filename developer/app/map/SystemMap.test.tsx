@@ -49,7 +49,7 @@ describe('the system map page', () => {
       within(domains)
         .getAllByRole('button')
         .map((b) => b.textContent),
-    ).toEqual(['Site features', 'Libraries and jobs'])
+    ).toEqual(['Business areas', 'App shell', 'Governance'])
   })
 
   it('expands every domain at once, and collapses back to the domains', async () => {
@@ -57,25 +57,25 @@ describe('the system map page', () => {
     const user = userEvent.setup()
     await user.click(screen.getByRole('button', { name: /^Expand all/ }))
     expect(node('Events')).toBeTruthy()
-    expect(node('Other parts')).toBeTruthy()
+    expect(node('Site-wide')).toBeTruthy()
     await user.click(screen.getByRole('button', { name: /^Collapse/ }))
     expect(drawn().queryByRole('button', { name: 'Events', hidden: true })).toBeNull()
-    expect(node('Site features')).toBeTruthy()
+    expect(node('Business areas')).toBeTruthy()
   })
 
   it('switches a domain off with its chip, and shows one domain alone with Shift-click', async () => {
     show()
     const user = userEvent.setup()
     await user.click(screen.getByRole('button', { name: /^Expand all/ }))
-    const chip = screen.getByRole('button', { name: 'Libraries and jobs' })
+    const chip = screen.getByRole('button', { name: 'App shell' })
     await user.click(chip)
     expect(chip.getAttribute('aria-pressed')).toBe('false')
-    expect(drawn().queryByRole('button', { name: 'Other parts', hidden: true })).toBeNull()
+    expect(drawn().queryByRole('button', { name: 'Site-wide', hidden: true })).toBeNull()
     await user.click(chip)
     await user.keyboard('{Shift>}')
-    await user.click(screen.getByRole('button', { name: 'Site features' }))
+    await user.click(screen.getByRole('button', { name: 'Business areas' }))
     await user.keyboard('{/Shift}')
-    expect(drawn().queryByRole('button', { name: 'Libraries and jobs', hidden: true })).toBeNull()
+    expect(drawn().queryByRole('button', { name: 'App shell', hidden: true })).toBeNull()
   })
 
   it('finds a table by search: it is drawn, and its details show what is known, with no empty section', async () => {
@@ -103,7 +103,7 @@ describe('the system map page', () => {
       within(crumbs)
         .getAllByRole('button')
         .map((b) => b.textContent),
-    ).toEqual(['Sprecher East', 'Site features', 'Events'])
+    ).toEqual(['Sprecher East', 'Business areas', 'Events'])
   })
 
   it('shows a table’s columns with their kinds, and the parts that point at it', async () => {

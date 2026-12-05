@@ -17,7 +17,7 @@ const tree = buildHierarchy(model, clusters)
 const viewOf = (open: ReadonlySet<string>, layersOn: ReadonlySet<string>) =>
   buildView(model, clusters, tree, {
     rootOpen: true,
-    modulesOpen: new Set(['site', 'tools']),
+    modulesOpen: new Set(['business', 'shell']),
     open,
     hidden: new Set(),
     layersOn,

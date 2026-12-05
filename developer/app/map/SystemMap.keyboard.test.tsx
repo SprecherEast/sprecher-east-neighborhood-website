@@ -43,7 +43,7 @@ describe('the keyboard', () => {
     expect(code.getAttribute('aria-checked')).toBe('false')
     await user.keyboard(' ')
     expect(code.getAttribute('aria-checked')).toBe('true')
-    const chip = screen.getByRole('button', { name: 'Site features' })
+    const chip = screen.getByRole('button', { name: 'Business areas' })
     chip.focus()
     await user.keyboard('{Enter}')
     expect(chip.getAttribute('aria-pressed')).toBe('false')
@@ -51,7 +51,7 @@ describe('the keyboard', () => {
 
   it('never cancels Enter, Space or an arrow on a focused control', () => {
     show()
-    const button = screen.getByRole('button', { name: 'Site features' })
+    const button = screen.getByRole('button', { name: 'Business areas' })
     for (const key of ['Enter', ' ', 'ArrowDown']) {
       const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
       button.dispatchEvent(event)
@@ -61,7 +61,7 @@ describe('the keyboard', () => {
 
   it('still runs a letter shortcut while a control has the focus', async () => {
     show()
-    const button = screen.getByRole('button', { name: 'Site features' })
+    const button = screen.getByRole('button', { name: 'Business areas' })
     const event = new KeyboardEvent('keydown', { key: '?', bubbles: true, cancelable: true })
     button.dispatchEvent(event)
     expect(event.defaultPrevented).toBe(true)

@@ -2,6 +2,7 @@ import { radialTargets } from './radial'
 import {
   ALPHA_MIN,
   anchorOf,
+  roomFor,
   ANCHOR_PULL,
   CENTRE_PULL,
   childShare,
@@ -92,6 +93,7 @@ export function specForce(
   let nodes: Moving[] = []
   let targets = new Map<string, { x: number; y: number }>()
   let anchors = new Map<string, { x: number; y: number }>()
+  let anchorPull = ANCHOR_PULL
   const force = (alpha: number) => {
     if (nodes.length === 0) return
     const a = clock.read(alpha)
@@ -110,8 +112,8 @@ export function specForce(
         n.vx = (n.vx ?? 0) - x * CENTRE_PULL * a
         n.vy = (n.vy ?? 0) - y * CENTRE_PULL * a
       } else if (home) {
-        n.vx = (n.vx ?? 0) + (home.x - x) * ANCHOR_PULL * a
-        n.vy = (n.vy ?? 0) + (home.y - y) * ANCHOR_PULL * a
+        n.vx = (n.vx ?? 0) + (home.x - x) * anchorPull * a
+        n.vy = (n.vy ?? 0) + (home.y - y) * anchorPull * a
       } else {
         n.vx = (n.vx ?? 0) - x * GRAVITY * a
         n.vy = (n.vy ?? 0) - y * GRAVITY * a
@@ -132,6 +134,7 @@ export function specForce(
     targets = layout === 'mind' ? radialTargets(all) : new Map()
     const domains = all.filter((n) => n.level === 'module')
     anchors = new Map(domains.map((d, i) => [d.id, anchorOf(i, domains.length)]))
+    anchorPull = ANCHOR_PULL * roomFor(domains.length) ** 2
   }
   return force
 }

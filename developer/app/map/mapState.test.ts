@@ -16,7 +16,7 @@ describe('map state helpers', () => {
 describe('drillKey', () => {
   const base = {
     rootOpen: true,
-    modulesOpen: new Set(['site']),
+    modulesOpen: new Set(['business']),
     open: new Set(['module:events']),
     hidden: new Set<string>(),
     reveal: { endpoints: 'off', tables: 'off' } as const,

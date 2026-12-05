@@ -19,6 +19,13 @@ describe('fitView', () => {
     expect(fit?.y).toBeCloseTo(10, 5)
   })
 
+  it('keeps 40% of a narrow room, a phone, across, so the long names at the sides stay inside it', () => {
+    const phone = { x: 0, y: 0, w: 390, h: 700 }
+    const fit = fitView(square, phone, 390, 700, limits)
+    // the box is 220 wide: 390 less 40% (156) across, against 700 less 140 down for 240 tall
+    expect(fit?.k).toBeCloseTo(Math.min((390 - 0.4 * 390) / 220, (700 - 140) / 240))
+  })
+
   it('centres the nodes in the free room, not under a bar that covers the top', () => {
     const fit = fitView(square, { x: 0, y: 100, w: 800, h: 500 }, 800, 600, limits)
     const k = fit?.k ?? 1
