@@ -449,9 +449,9 @@
       "radius": 13
     },
     {
-      "id": "p678",
+      "id": "p680",
       "level": "part",
-      "part": 678,
+      "part": 680,
       "cluster": "group:rules",
       "module": "governance",
       "group": "group:rules|kind:rule",
@@ -460,7 +460,7 @@
       "tone": 6,
       "size": 1,
       "collapsed": false,
-      "radius": 11.177071733467427,
+      "radius": 11.341229182759271,
       "parent": "m:governance"
     },
     {
@@ -501,7 +501,7 @@
       "label": "Process documents",
       "kind": "area",
       "tone": 7,
-      "size": 15,
+      "size": 17,
       "collapsed": true,
       "radius": 13
     },
@@ -826,9 +826,9 @@
       "tree": true
     },
     {
-      "key": "m:governance|p678|tree",
+      "key": "m:governance|p680|tree",
       "source": "m:governance",
-      "target": "p678",
+      "target": "p680",
       "layer": "structure",
       "count": 1,
       "tree": true
@@ -1825,7 +1825,7 @@
       "c:group:decisions Decision records": 26,
       "m:delivery Delivery": 7,
       "c:group:ci CI workflows": 46,
-      "c:group:process Process documents": 14,
+      "c:group:process Process documents": 16,
       "c:group:skills Agent skills": 13,
       "c:group:roles Role guides": 13,
       "c:feature:developer/app/map System map": 12,
@@ -1863,7 +1863,7 @@
       "c:group:decisions Decision records": 26,
       "m:delivery Delivery": 7,
       "c:group:ci CI workflows": 46,
-      "c:group:process Process documents": 14,
+      "c:group:process Process documents": 16,
       "c:group:skills Agent skills": 13,
       "c:group:roles Role guides": 13,
       "c:feature:developer/app/map System map": 12,
@@ -1957,7 +1957,7 @@
       ]
     },
     "delivery": {
-      "parts": 107,
+      "parts": 109,
       "listed": 0,
       "links": ["Governance", "App shell"]
     }
