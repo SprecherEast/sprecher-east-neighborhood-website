@@ -129,7 +129,7 @@ export const onPlate = (n: Pick<ViewNode, 'level' | 'collapsed' | 'hub'>) =>
   n.level === 'part' ? n.hub === true : !n.collapsed
 
 /** The leader line from a node to a name set away from it: `width / k` wide, in the name's colour at `alpha`. */
-export const LEADER = { width: 1, alpha: 0.55 }
+export const LEADER = { width: 0.75, alpha: 0.35 }
 
 /** The halo under a name, in the page's background: a round stroke `width / k` wide. */
 export const HALO = { width: 3.5, alpha: 0.9 }

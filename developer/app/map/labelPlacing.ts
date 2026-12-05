@@ -8,18 +8,15 @@ import {
 } from './labelSpec'
 import {
   badgeHits,
-  distanceToBox,
   insideRoom,
   leaderCrosses,
-  leaderDistance,
-  leaderPlacements,
-  leaderTo,
   obbOverlaps,
   placements,
   type Bounds,
   type Leader,
   type Oriented,
 } from './labelPlace'
+import { better, edgeGap, nearestOwn, scoreOf, standAway } from './labelAway'
 import { badgeCentre, badgeRadius } from './nodeSpec'
 import type { Look } from './paint2d'
 import type { ViewNode } from './view'
@@ -36,19 +33,6 @@ export type LabelInput = {
    * only where it lies wholly inside, never under a panel or past the screen's edge
    */
   room?: Bounds
-}
-
-/** How far a name's box is from a node's edge: 0 where they touch or overlap. */
-const edgeGap = (box: Oriented, n: ViewNode) =>
-  Math.max(0, distanceToBox(box, n.x ?? 0, n.y ?? 0) - n.radius)
-
-/**
- * Whether the name of the centre or a domain is read as its own node's: every other of them is at least `clear` from
- * it, and no nearer to it than its own node.
- */
-function nearestOwn(box: Oriented, node: ViewNode, hubs: readonly ViewNode[], clear: number) {
-  const own = edgeGap(box, node)
-  return hubs.every((hub) => hub === node || edgeGap(box, hub) > Math.max(clear, own))
 }
 
 /**
@@ -74,11 +58,11 @@ const nodeInRoom = (n: ViewNode, room: Bounds) =>
 /** How many places further out along its line a domain's name may stand, a name's height apart. */
 const FURTHER_OUT = 4
 
-/** How many more tries the placing makes when a name that must show (a domain's, an open group's child's) is left out. */
+/**
+ * How many more tries the placing makes when a name that must show (a domain's, an open group's child's) is left out
+ * or set away from its node with a leader line.
+ */
 const HUB_RETRIES = 3
-
-/** How many rings out from its node a name that must show may stand, with a leader line to it (`leaderPlacements`). */
-export const LEADER_RINGS = 10
 
 /** The centre and the domains: the nodes whose names always show. */
 const isHub = (n: ViewNode) => n.level === 'root' || n.level === 'module'
@@ -136,10 +120,11 @@ function spotsFor(
  * lies inside the free room (`LabelInput.room`) and keeps `HUB_CLEARANCE` from the centre and every other domain.
  * The centre's and the domains' names may cover an area's count, may be stacked (`spotsFor`) or stand further out
  * along their line, and must be nearer their own node than any other of them (`nearestOwn`). A domain's name and the
- * name of each child of the open group (`mustShow`) are never left out while their node is in the room: they are
- * tried again first when the others crowd them out, and with no place by their node they stand further away, with a
- * leader line from the node (`leaderPlacements`). Any other name with no place is left out, the centre's too: no name
- * ever sits on another, on a domain's badge, under a panel, past the screen's edge or against another domain's node.
+ * name of each child of the open group (`mustShow`) are not left out while their node is in the room: with no place
+ * by their node they stand further away with a leader line (`standAway`), and the placing is tried again with every
+ * such name, left out or led to, placed first, keeping the try with the fewest left out, then the fewest leader
+ * lines, then the shortest. Any other name with no place is left out, the centre's too: no name ever sits on
+ * another, on a domain's badge, under a panel, past the screen's edge or against another domain's node.
  */
 export function placeLabels(
   nodes: readonly ViewNode[],
@@ -225,55 +210,47 @@ export function placeLabels(
       }
       if (!key) continue
       // no place by its node: the name stands away from it, the line from the node saying whose it is
-      const away = variants
-        .flatMap((v) =>
-          leaderPlacements(node, { w: v.w, h: v.h, k }, { room: inner, rings: LEADER_RINGS }).map(
-            (s) => [v, s] as const,
-          ),
-        )
-        .sort(([, a], [, b]) => edgeGap(a, node) - edgeGap(b, node))
-        .map(([v, spot]) => ({ v, spot, leader: leaderTo(node, spot) }))
-        .find(
-          ({ spot, leader }) =>
-            free(node, spot, size) &&
-            // clear of the centre and the domains, and on no area's node
-            hubs.every((hub) => hub === node || edgeGap(spot, hub) >= clearance) &&
-            owners.every((o) => edgeGap(spot, o) > 0) &&
-            // the leader line passes no other node and crosses no name
-            owners.every(
-              (o) => o === node || leaderDistance(leader, o.x ?? 0, o.y ?? 0) > o.radius,
-            ) &&
-            !placed.some((other) => leaderCrosses(leader, other.box)),
-        )
+      const away = standAway({
+        node,
+        variants,
+        k,
+        inner,
+        free: (spot) => free(node, spot, size),
+        rivals: isHub(node) ? hubs : owners,
+        owners,
+        badges: isHub(node) ? hubBadges : badges,
+        placed,
+        leaders,
+        clearance,
+      })
       if (!away) continue
       leaders.push(away.leader)
       placed.push({ node, text, lines: away.v.lines, box: away.spot, opacity, leader: away.leader })
     }
     return placed
   }
-  // a name that must show, on screen, that the names placed before it left out goes first in the next try, a few
-  // times at most
+  // the names that must show, on screen, that a try left out or set away with a leader line go first in the next
+  // try, the earliest first, a few times at most; the best try is kept
   const room = input.room
-  const onScreen = (n: ViewNode) => !room || nodeInRoom(n, room)
-  const keysIn = (list: PlacedLabel[]) => list.filter((l) => mustShow(l.node)).length
+  const keyNodes = order.filter(
+    (n) => mustShow(n) && (!room || nodeInRoom(n, room)) && input.ap(n.id) >= 0.3,
+  )
+  const score = (list: PlacedLabel[]) => {
+    const named = new Set(list.map((l) => l.node.id))
+    return scoreOf(list, keyNodes.filter((n) => !named.has(n.id)).length)
+  }
   let best = placeAll(order)
+  let bestScore = score(best)
   let last = best
   const first: ViewNode[] = []
   for (let round = 0; round < HUB_RETRIES; round++) {
-    const named = new Set(last.map((l) => l.node.id))
-    const left = order.filter(
-      (n) =>
-        mustShow(n) &&
-        !named.has(n.id) &&
-        !first.includes(n) &&
-        onScreen(n) &&
-        input.ap(n.id) >= 0.3,
-    )
+    const clean = new Set(last.filter((l) => !l.leader).map((l) => l.node.id))
+    const left = keyNodes.filter((n) => !clean.has(n.id) && !first.includes(n))
     if (left.length === 0) break
-    // the names left out so far go first, the earliest left out first
     first.push(...left)
     last = placeAll([...first, ...order.filter((n) => !first.includes(n))])
-    if (keysIn(last) > keysIn(best)) best = last
+    const now = score(last)
+    if (better(now, bestScore)) [best, bestScore] = [last, now]
   }
   return best
 }

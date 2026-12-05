@@ -216,3 +216,13 @@ export function leaderDistance(line: Leader, x: number, y: number): number {
   )
   return Math.hypot(x - (line.x0 + t * dx), y - (line.y0 + t * dy))
 }
+
+/** Whether two leader lines cross (or touch) each other. */
+export function leadersCross(a: Leader, b: Leader): boolean {
+  const side = (p: Leader, x: number, y: number) =>
+    Math.sign((p.x1 - p.x0) * (y - p.y0) - (p.y1 - p.y0) * (x - p.x0))
+  return side(a, b.x0, b.y0) !== side(a, b.x1, b.y1) && side(b, a.x0, a.y0) !== side(b, a.x1, a.y1)
+}
+
+/** A leader line's length. */
+export const leaderLength = (line: Leader) => Math.hypot(line.x1 - line.x0, line.y1 - line.y0)

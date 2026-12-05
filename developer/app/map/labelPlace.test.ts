@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest'
 import {
   badgeHits,
   leaderCrosses,
+  leaderLength,
   leaderPlacements,
+  leadersCross,
   leaderTo,
   MAX_TILT,
   obbOverlaps,
@@ -143,5 +145,15 @@ describe('the places a name that must show takes away from its node, with a lead
     expect(line).toEqual({ x0: 0, y0: 5, x1: 0, y1: 45 })
     expect(leaderCrosses(line, box(0, 25, 20, 6))).toBe(true)
     expect(leaderCrosses(line, box(40, 25, 20, 6))).toBe(false)
+  })
+})
+
+describe('leader lines against each other', () => {
+  it('tells two crossing lines from two apart, and measures a line', () => {
+    const across = { x0: -10, y0: 0, x1: 10, y1: 0 }
+    expect(leadersCross(across, { x0: 0, y0: -10, x1: 0, y1: 10 })).toBe(true)
+    expect(leadersCross(across, { x0: 20, y0: -10, x1: 20, y1: 10 })).toBe(false)
+    expect(leadersCross(across, { x0: -10, y0: 5, x1: 10, y1: 5 })).toBe(false)
+    expect(leaderLength({ x0: 0, y0: 0, x1: 3, y1: 4 })).toBe(5)
   })
 })
