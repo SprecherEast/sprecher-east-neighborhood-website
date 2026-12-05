@@ -15,8 +15,8 @@ standard, where each deliberate over-engineering choice records its reason. Micr
 goal.
 
 This record is phase one of that work: the model, the labels and the rules. Docs, the knowledge
-layer and its sync, and the map are relabelled to match. No code under `src/modules` or
-`src/platform` moves or changes behavior here.
+layer and its sync, and the map are relabelled to match. No code under `src/` moves or
+changes behavior in phase one.
 
 Every count below comes from a scan of the code on 2026-12-04: 869 source files under `src/` (tests,
 stories and generated files left out), read with the TypeScript compiler so relative imports and
@@ -42,9 +42,9 @@ Section 5 outlines the later phases and states what the model does not promise. 
 the owner's answers to the questions the draft left open. The section and item numbers are stable:
 other issues refer to them.
 
-## 1. The model
+### 1. The model
 
-### 1.1 Zoom levels (C4)
+#### 1.1 Zoom levels (C4)
 
 C4 names four zoom levels. We keep the levels and say plainly what each one is here. C4 defines a
 component as related functionality behind a well-defined interface, and says components are not
@@ -76,7 +76,7 @@ forum (linked only).
 
 The web application stays one deployable unit (a modular monolith).
 
-### 1.2 The eight groups (level 3)
+#### 1.2 The eight groups (level 3)
 
 | Key          | Group                          | One-line purpose                                                                                                           | May know Payload?                |
 | ------------ | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
@@ -96,7 +96,7 @@ Inside Governance and Delivery, each document folder is its own area, and its su
 it. A test caps how many parts any node holds, so no node becomes a dumping ground (the cap is
 fixed when the test is written).
 
-### 1.3 The nine business areas (bounded contexts)
+#### 1.3 The nine business areas (bounded contexts)
 
 "Subdomain" is the DDD word for how much an area is our own invention: **core** (the reason the site
 exists), **supporting** (needed, ours, not special), **generic** (every site has it).
@@ -117,7 +117,7 @@ Categories and tags are owned by no area: they belong to the shared content base
 Accounts and Email verification stay two areas, as the folders are. The intelligence pipeline is not
 a tenth area: it is its own container and a customer of AI agent access, and it sits under Delivery.
 
-### 1.4 The five layers (level 4), with their ports-and-adapters role
+#### 1.4 The five layers (level 4), with their ports-and-adapters role
 
 Ports and adapters (hexagonal architecture) splits the outside into two sides: **driving** adapters
 call the core (a page, a hook, a test), **driven** adapters are called by the core through a
@@ -140,7 +140,7 @@ file by nature), and ports live in `domain/` (the repo's existing convention, an
 import `domain/`, so hooks can use them). Every area gets ports, including the small ones: the aim
 is a uniform model and one lint rule.
 
-### 1.5 Context map
+#### 1.5 Context map
 
 Relationship types are the standard DDD ones.
 
@@ -162,7 +162,7 @@ Relationship types are the standard DDD ones.
 | App shell → every area                                          | Composition root                                              | Holds                                                                                                                                          | Same, and also where ports are bound                                                                                          |
 | Design system → every screen                                    | Supplier (generic)                                            | Holds, with three Payload leaks                                                                                                                | No Payload                                                                                                                    |
 
-### 1.6 Complete classification
+#### 1.6 Complete classification
 
 **Under `src/`**
 
@@ -206,10 +206,15 @@ Relationship types are the standard DDD ones.
 | `developer/`                                                                                                        | Delivery                       | The developer site (its own container)                                |
 | `intelligence/`                                                                                                     | Delivery                       | The intelligence pipeline (its own container)                         |
 | `eslint*.mjs`, `tsconfig.json`, `package.json`, `knip.jsonc`, `lint-staged.config.mjs`, `components.json`, dotfiles | Delivery                       | Tooling config                                                        |
+| `.claude/settings.json`, `.claude/launch.json`, `package-lock.json`                                                 | Delivery                       | Tool settings and the lockfile                                        |
+| Non-TypeScript files in `src/app` (icons, favicon)                                                                  | App shell                      | Static assets of the routes                                           |
 | `data/`                                                                                                             | none                           | Empty in git; runtime data only                                       |
 | npm packages and outside services                                                                                   | External systems and libraries | Read from `package.json` and the adapters                             |
 
-### 1.7 The shared content base and its traits
+The model file settles any tracked path not listed here, with one group each; a test fails on a path
+with none.
+
+#### 1.7 The shared content base and its traits
 
 Content types are composed from small traits, not inherited from one base type. A trait is a small
 piece of data with its own rules: publishable, scheduled, located, categorized, authored, and so on.
@@ -223,7 +228,7 @@ A content type lists the traits it has.
 - The base and its traits are pure types and rules, so they live in the shared kernel. Their storage
   is a port in the kernel, implemented by the Payload adapter kit.
 
-### 1.8 Sign-in, editing screens and access
+#### 1.8 Sign-in, editing screens and access
 
 - The business core and the public pages are free of Payload.
 - Sign-in and the editing screens stay Payload's, used through our own interfaces.
@@ -232,12 +237,12 @@ A content type lists the traits it has.
 
 ---
 
-## 2. Dependency rules
+### 2. Dependency rules
 
 **Status:** **E** = the lint config enforces it today. **P** = partly enforced. **N** = new. The last
 column says how many places break a new rule today.
 
-### 2.1 Between groups
+#### 2.1 Between groups
 
 | Id  | Rule                                                                                                                                                                                  | Status                   | Breaks today                                                    |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ | --------------------------------------------------------------- |
@@ -252,7 +257,7 @@ column says how many places break a new rule today.
 | G9  | Generated Payload types (`@/payload-types`) appear only in `data/`, `cms/`, the Payload adapter kit, the rich-text adapter, `payload.config.ts` and the seed. Type-only imports count | N                        | 4 files outside the allowed places, plus the 2 routes G5 allows |
 | G10 | The app shell imports from platform services only through what they export for it, never the Payload adapter kit                                                                      | N                        | 5 imports in 4 files                                            |
 
-### 2.2 Between layers inside an area
+#### 2.2 Between layers inside an area
 
 | Id  | Rule                                                                                                                                          | Status                                                                                   | Breaks today                                                                                   |
 | --- | --------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
@@ -270,15 +275,15 @@ column says how many places break a new rule today.
 | L12 | `server.ts` binds and exports use cases and screens; it exports no raw `data/` function                                                       | N                                                                                        | 10 imports in 7 entry files                                                                    |
 | L13 | `actions.ts` validates input and calls a use case; no `ui/`, no `cms/`                                                                        | E                                                                                        | 0                                                                                              |
 
-### 2.3 Data rules
+#### 2.3 Data rules
 
-| Id  | Rule                                                                                                           | Status                                             | Breaks today                                                                                                    |
-| --- | -------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| D1  | Every content type has exactly one owner: an area, or the shared content base (1.7)                            | E in effect (the scanner already knows each owner) | 0                                                                                                               |
-| D2  | A field that points at another area's content type is a declared data link: the owner lists it in its contract | N                                                  | 12 fields in 9 files, none declared                                                                             |
-| D3  | An area's `data/` and `cms/` never query or write another area's content type                                  | N                                                  | Events reads `categories`; News reads `users`; AI agent access reads and writes `events`, `posts`, `categories` |
+| Id  | Rule                                                                                                                                           | Status                                             | Breaks today                                                                                                    |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| D1  | Every content type has exactly one owner: an area, or the shared content base (1.7)                                                            | E in effect (the scanner already knows each owner) | 0                                                                                                               |
+| D2  | A field that points at another area's content type is a declared data link: the owner lists it in its contract                                 | N                                                  | 12 fields in 9 files, none declared                                                                             |
+| D3  | An area's `data/` and `cms/` never query or write another area's content type, or the shared content base's tables other than through its port | N                                                  | Events reads `categories`; News reads `users`; AI agent access reads and writes `events`, `posts`, `categories` |
 
-### 2.4 How they are enforced
+#### 2.4 How they are enforced
 
 - **Lint (`eslint-plugin-boundaries`, already installed).** Its policies match on element type,
   internal path, package name and import kind (value or type), which covers every G and L rule above
@@ -306,9 +311,9 @@ installed reads the imports for the map.
 
 ---
 
-## 3. Today vs target
+### 3. Today vs target
 
-### 3.1 To remove: connections that exist and should not
+#### 3.1 To remove: connections that exist and should not
 
 Size: **S** up to about 5 files, **M** up to about 20, **L** more.
 
@@ -347,7 +352,7 @@ Size: **S** up to about 5 files, **M** up to about 20, **L** more.
 Not on the list, on purpose: the seed (a dev tool, stays an exception); `zod` in 8 domain files (a
 listed pure library); Next.js in the design system and in `actions.ts` (both are the presentation edge).
 
-### 3.2 Target: connections that should exist
+#### 3.2 Target: connections that should exist
 
 Every area gets ports, including the small ones.
 
@@ -369,7 +374,7 @@ Every area gets ports, including the small ones.
 | Account reference (Accounts contract)                                                                                        | News, AI agent access                                          | Accounts                                            | 21, 22        |
 | Suggestion intake (Events and News contracts)                                                                                | AI agent access                                                | Events, News                                        | 23            |
 | `ImageRef` (our type), `RichTextValue` (opaque)                                                                              | Every area                                                     | Built by the adapter kit; read only by the renderer | 1, 5, 24      |
-| Permission rules: what each role may do (1.8)                                                                                | Use cases, and Payload's access checks as a second lock        | The Payload adapter kit applies them                | 18            |
+| Permission rules: what each role may do (1.8)                                                                                | Use cases, and Payload's access checks as a second lock        | The Payload adapter kit applies them                | new, from 1.8 |
 
 **What replaces the accepted cost in decision 0002.** That record said: no repository layer, use
 cases call `data/` directly, and swapping Payload means rewriting `data/`. This record keeps the good
@@ -381,7 +386,7 @@ half and replaces the other:
   adapter can then stand in without touching the core.
 - Decision 0016 stands: a plain read still gets no pass-through use-case file. It is the bound port method.
 
-### 3.3 How the scanner derives the two layers
+#### 3.3 How the scanner derives the two layers
 
 **Step 1: classify.** One function gives every file `{ group, area, layer }` from its path (the
 tables in 1.6 and 1.4), and every package a family (Payload, Next.js, React, pure, UI library, other).
@@ -396,7 +401,7 @@ carrying the rule id and the file.
 **Step 4: the checks that are not imports**, each still a rule, not a list:
 
 - D2: a `references` line in the data model whose two ends have different owners and that the owner's published contract (section 2.3) does not declare. A link becomes allowed once its contract declares it. The scanner already has the owners; the declaration is read from the owner's contract.
-- D3: a collection name in a `data/` or `cms/` file that another area owns.
+- D3: a collection name in a `data/` or `cms/` file that another area owns, or that belongs to the shared content base (such as `categories`) and is reached other than through the base's port.
 - L2: Payload query words (`overrideAccess`, `collection:`) in a `domain/` file.
 - L8: a Payload operation (`req.payload.`, `payload.find` and its siblings) in a `cms/` file.
 
@@ -417,7 +422,7 @@ content changed, request context), kept in the model file. Hidden couplings that
 
 ---
 
-## 4. Naming and labelling
+### 4. Naming and labelling
 
 One vocabulary for docs, notes, the knowledge layer and the map. Payload's own names stay where they
 are clear: collection, global, block, field, hook, draft.
@@ -471,11 +476,12 @@ are clear: collection, global, block, field, hook, draft.
 
 ---
 
-## 5. Later phases (outline)
+### 5. Later phases (outline)
 
 Phase one is this record and the work that follows from it: the architecture docs, the area notes,
-the model file, the lint config reading it, the scanner and the map layers. It changes labels, docs
-and the map only. The later phases change code, each as its own issues.
+the model file, the lint config reading it, the scanner and the map layers. It adds the model file
+and its tests, relabels docs and the map, and turns the already-clean rules into lint errors. No code
+under `src/` moves or changes behavior. The later phases change code, each as its own issues.
 
 **Phase two: a clean kernel.** Our own `ImageRef` built by the adapter kit; `RichTextValue` opaque; our
 own slug helper; Payload-shaped helpers out of the kernel; `cn` to the design system; the shared
@@ -523,7 +529,7 @@ a remote storage service, as a showpiece.
 
 ---
 
-## 6. Decisions
+### 6. Decisions
 
 The draft closed with eight open questions. The owner answered them on 2026-12-04 (voice call,
 summarized on the issue). The numbers and order are the draft's; further decisions follow.
@@ -535,8 +541,10 @@ summarized on the issue). The numbers and order are the draft's; further decisio
 2. **Who owns categories.** No area does. Categories are a shared "categorized" trait in the shared
    content base, so News does not own them (1.7).
 3. **Whether a new to-remove connection fails CI.** Yes, from phase two. Existing ones sit on a
-   recorded baseline that only shrinks: a committed scanner baseline of connection identities with a
-   CI check, with ESLint's bulk suppressions as the coarse lint-side layer (2.4).
+   recorded baseline that can only shrink, kept by ESLint's built-in bulk suppressions. After review
+   the team strengthened this to a committed scanner baseline of connection identities with a CI
+   check, keeping the suppressions as the coarse lint-side layer, because suppressions count
+   violations per file and rule, not per connection (2.4). The owner may drop the addition.
 4. **The second adapter.** In-memory first, which also serves the tests; a remote storage service
    later as the showpiece (phase eight).
 5. **Ports for every area.** Every area gets ports, including the small ones (1.4). Taken as
@@ -548,7 +556,7 @@ summarized on the issue). The numbers and order are the draft's; further decisio
 8. **The intelligence pipeline.** Not a tenth business area: it is its own container, a customer of
    AI agent access, and sits under Delivery (1.3, 1.6). Taken as recommended; the owner may override.
 
-### Further decisions
+#### Further decisions
 
 The owner added these in the same call.
 
@@ -576,7 +584,7 @@ The owner added these in the same call.
 - **Limits:** the admin screens, drafts, versions and plugins stay Payload's (section 5).
 - **Decision 0002** is superseded in part: its accepted cost is replaced (3.2). Its choice of no
   generic `Repository<T>` stands. **Decision 0016** stands.
-- Phase one changes docs, notes and the map only; no behavior changes.
+- Phase one adds tooling, docs and map changes only: no code under `src/` moves or changes behavior.
 
 ## Links
 
