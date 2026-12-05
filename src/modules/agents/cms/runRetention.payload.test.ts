@@ -1,5 +1,5 @@
 import { createLocalReq, type Payload } from 'payload'
-import { beforeAll, describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 
 import {
   type Account,
@@ -8,6 +8,7 @@ import {
   NO_REVALIDATE,
 } from '@/platform/payload/testing/inMemoryPayload'
 
+import { RUN_LINKS_RECORDED_SINCE } from '../domain/runRetention'
 import { deleteExpiredRuns } from './runRetention'
 
 /**
@@ -28,7 +29,8 @@ const RUN = {
 }
 const SOURCE_URL = 'https://www.cityofmadison.com/e/7'
 const DAY = 24 * 60 * 60 * 1000
-const NOW = Date.parse('2026-12-04T12:00:00.000Z')
+// Long after the run log started recording links (`RUN_LINKS_RECORDED_SINCE`)
+const NOW = Date.parse('2027-12-01T12:00:00.000Z')
 
 beforeAll(async () => {
   payload = (await bootPayload()).payload
@@ -152,5 +154,51 @@ describe('the retention task', () => {
     expect(await exists(unpublished)).toBe(true)
     expect(await exists(deleted)).toBe(true)
     expect(await exists(never)).toBe(false)
+  })
+
+  it('never deletes a run stored before links were recorded', async () => {
+    const created = await payload.create({
+      collection: 'agent-runs',
+      data: { ...RUN, runId: 'before-links', agentName: 'before-links' },
+      user: scout,
+      overrideAccess: false,
+    })
+    await payload.db.updateOne({
+      collection: 'agent-runs',
+      id: created.id,
+      data: { createdAt: new Date(Date.parse(RUN_LINKS_RECORDED_SINCE) - DAY).toISOString() },
+    })
+    const req = await createLocalReq({}, payload)
+    await deleteExpiredRuns(req, NOW)
+    expect(await exists(created.id)).toBe(true)
+    const stored = await payload.findByID({ collection: 'agent-runs', id: created.id })
+    expect(stored.isKeeper).toBe(false)
+  })
+
+  it('keeps a run marked a keeper after it was chosen, with its review items', async () => {
+    // The last read before deleting sees a mark set since the rule chose the run
+    const raced = await run('old-raced', 150)
+    const item = await report(raced, (await event('Raced draft', false)).id)
+    const originalFind = payload.find.bind(payload)
+    const spy = vi.spyOn(payload, 'find').mockImplementation((async (args: never) => {
+      const { collection, where } = args as { collection: string; where?: unknown }
+      if (collection === 'agent-runs' && JSON.stringify(where ?? {}).includes('isKeeper')) {
+        await payload.db.updateOne({
+          collection: 'agent-runs',
+          id: raced,
+          data: { isKeeper: true },
+        })
+      }
+      return originalFind(args)
+    }) as never)
+    const req = await createLocalReq({}, payload)
+    await deleteExpiredRuns(req, NOW)
+    spy.mockRestore()
+    expect(await exists(raced)).toBe(true)
+    const left = await payload.count({
+      collection: 'agent-review-items',
+      where: { id: { equals: item.id } },
+    })
+    expect(left.totalDocs).toBe(1)
   })
 })

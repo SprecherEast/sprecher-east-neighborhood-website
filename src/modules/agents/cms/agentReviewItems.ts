@@ -1,4 +1,10 @@
-import type { Access, CollectionBeforeChangeHook, CollectionConfig, TextField } from 'payload'
+import {
+  type Access,
+  type CollectionBeforeChangeHook,
+  type CollectionConfig,
+  NotFound,
+  type TextField,
+} from 'payload'
 
 import { hasAdmin, hasAdminOrEditor, hasAgent, isAdmin } from '@/platform/payload/roles'
 
@@ -35,13 +41,15 @@ const recordReporter: CollectionBeforeChangeHook = async ({
 }) => {
   if (operation !== 'create') return { ...data, agent: originalDoc?.agent ?? null }
   if (!hasAgent(req.user)) return data
-  await req.payload.findByID({
+  // The agent's own run only, by its owner: reading every run (`runs`) never lets it report on one
+  const { docs } = await req.payload.find({
     collection: AGENT_RUNS,
-    id: data.run,
+    where: { and: [{ id: { equals: data.run } }, { agent: { equals: req.user?.id } }] },
+    limit: 1,
     depth: 0,
-    overrideAccess: false,
-    user: req.user,
+    overrideAccess: true,
   })
+  if (!docs[0]) throw new NotFound(req.t)
   return { ...data, agent: req.user?.id }
 }
 

@@ -142,6 +142,47 @@ describe('the runs scope', () => {
   })
 })
 
+describe('a client that reads every run', () => {
+  it('still attaches suggestions and reports only to its own runs', async () => {
+    const suggested = await mcp.tool(
+      'submitSuggestion',
+      {
+        collection: 'posts',
+        title: 'Borrowed run',
+        bodyMarkdown: 'Text.',
+        summary: 'A summary.',
+        categories: ['community'],
+        externalId: 'city:borrowed-1',
+        contentHash: 'd'.repeat(64),
+        audience: [],
+        runId: 'scout-r1',
+        ...SOURCE,
+      },
+      WRITER_KEY,
+    )
+    expect(suggested.isError).toBe(true)
+    const reported = await mcp.tool(
+      'reportItem',
+      {
+        runId: 'scout-r1',
+        kind: 'needs-review',
+        summary: 'Borrowed run.',
+        evidence: [],
+        flags: [],
+        sourceUrl: SOURCE.sourceUrl,
+      },
+      WRITER_KEY,
+    )
+    expect(reported.isError).toBe(true)
+    const stored = await payload.count({
+      collection: 'posts',
+      where: { externalId: { equals: 'city:borrowed-1' } },
+      overrideAccess: true,
+    })
+    expect(stored.totalDocs).toBe(0)
+  })
+})
+
 describe('a suggestion', () => {
   it('records the run it came from, which no caller can set', async () => {
     const answer = await mcp.tool(

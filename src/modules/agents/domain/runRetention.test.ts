@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   keeperMark,
+  RUN_LINKS_RECORDED_SINCE,
   stickyMark,
   publishedItemsByRun,
   RUN_KEEP_DAYS,
@@ -12,7 +13,8 @@ import {
 } from './runRetention'
 
 const DAY = 24 * 60 * 60 * 1000
-const NOW = Date.parse('2026-12-04T12:00:00.000Z')
+// Long after the run log started recording links, so only age and keepers decide
+const NOW = Date.parse('2028-06-01T12:00:00.000Z')
 const iso = (ms: number) => new Date(ms).toISOString()
 const run = (id: number, ageMs: number): StoredRun => ({
   id,
@@ -72,6 +74,13 @@ describe('toExpiredRunIds (#1698)', () => {
     // Its item was published once and later unpublished or deleted
     const keeper = { ...run(1, 300 * DAY), isKeeper: true }
     expect(toExpiredRunIds([keeper], [{ runId: 'run-1', published: false }], NOW)).toEqual([])
+  })
+
+  it('never deletes a run stored before links were recorded, however old', () => {
+    const since = Date.parse(RUN_LINKS_RECORDED_SINCE)
+    const before = { id: 1, runId: 'old', storedAt: iso(since - 1) }
+    const after = { id: 2, runId: 'new', storedAt: iso(since + DAY) }
+    expect(toExpiredRunIds([before, after], [], since + 400 * DAY)).toEqual([2])
   })
 
   it('keeps a run whose storing date cannot be read', () => {

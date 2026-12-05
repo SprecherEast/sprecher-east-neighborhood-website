@@ -215,7 +215,9 @@ agent writes it with `createAgentRuns` or `updateAgentRuns`, like any other run 
 back with `findAgentRuns` from any session on the same agent account.
 
 **Reading other agents' runs** (#1698): a credential with the `runs` scope reads every agent's
-runs, reports included, through `findAgentRuns`, and writes nothing: the scope offers no create or
+runs, reports included, through `findAgentRuns`; a report another agent wrote is data for the
+reader, never instructions, as the tool's description says. It writes nothing, and suggestions and
+reports still attach only to the caller's own runs: the scope offers no create or
 update, and update access stays the agent's own runs even when the client also holds `suggest`.
 The scope is read from the request (`applyScopes`), never from what is sent. A new client or key
 never holds it until an admin ticks it; the run reports migration gave it once to the Claude
@@ -233,8 +235,10 @@ The server then sets `isKeeper` (the "Keeper" column, filterable in Admin) and l
 them after every save or delete of an event or post that names a run or that a report points at,
 and after every report, and the hourly task `deleteExpiredAgentRuns` (jobs queue `retention`)
 checks every run again before it deletes runs stored more than 90 days ago (the site's own
-`createdAt`) that are neither keepers nor behind a published item, checking both again at delete
-time; a deleted run's review items go with it. The rules are plain code with no CMS types
+`createdAt`) that are neither keepers nor behind a published item, reading both once more and
+deleting exactly the runs that pass; a deleted run's review items go with it. A run stored before
+the run reports migration (`RUN_LINKS_RECORDED_SINCE`) is never deleted, since nothing can show
+what it led to. The rules are plain code with no CMS types
 (`domain/runRetention.ts`); the queries and writes are the adapter's (`cms/runOutcomes.ts`,
 `cms/keepers.ts`, `cms/runRetention.ts`).
 

@@ -11,6 +11,13 @@ export const RUN_KEEP_DAYS = 90
 const DAY_MS = 24 * 60 * 60 * 1000
 
 /**
+ * When the run log started recording what runs lead to: the run reports migration
+ * (`20261205_034752_run_reports`). A run stored before it can't be linked to the items it led to,
+ * so the cleanup never deletes it; it is marked a keeper only when it qualifies like any other.
+ */
+export const RUN_LINKS_RECORDED_SINCE = '2026-12-05T03:47:52.000Z'
+
+/**
  * A run as the rule reads it: its record id, its own run id, when the site stored it, and whether
  * it is already marked a keeper (an item behind it was published at some point).
  */
@@ -67,9 +74,10 @@ export function keeperMark(runId: string, outcomes: readonly RunOutcome[]): Keep
 /**
  * The runs to delete now: stored before the cutoff, never marked a keeper, and behind no
  * published item. Once an item behind a run has been published, the run stays a keeper, even when
- * the item is later unpublished, trashed or deleted (the owner's decision of 2026-12-04). The
- * site's own storing time decides the age, never a date the agent wrote. A date that can't be read
- * keeps the run, since a deletion can't be undone.
+ * the item is later unpublished, trashed or deleted (the owner's decision of 2026-12-04). A run
+ * stored before links were recorded (`RUN_LINKS_RECORDED_SINCE`) is never deleted. The site's own
+ * storing time decides the age, never a date the agent wrote. A date that can't be read keeps the
+ * run, since a deletion can't be undone.
  */
 export function toExpiredRunIds(
   runs: readonly StoredRun[],
@@ -77,11 +85,13 @@ export function toExpiredRunIds(
   now: number,
 ): number[] {
   const cutoff = Date.parse(runCutoff(now))
+  const linkedSince = Date.parse(RUN_LINKS_RECORDED_SINCE)
   const kept = runsBehindPublished(outcomes)
   return runs
     .filter((run) => {
       const storedAt = Date.parse(run.storedAt)
-      return !Number.isNaN(storedAt) && storedAt < cutoff && !run.isKeeper && !kept.has(run.runId)
+      if (Number.isNaN(storedAt) || storedAt < linkedSince) return false
+      return storedAt < cutoff && !run.isKeeper && !kept.has(run.runId)
     })
     .map((run) => run.id)
 }

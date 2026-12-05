@@ -33,6 +33,8 @@ let scout: Account
 let reader: string
 const SCOUT_RUN = 'scout-2026-08-01'
 const DAY = 24 * 60 * 60 * 1000
+// Long after the run log started recording links, so only its keeper mark keeps the run
+const NOW = Date.parse('2027-12-01T12:00:00.000Z')
 
 beforeAll(async () => {
   h = await bootPublishOnRequest()
@@ -55,7 +57,7 @@ beforeAll(async () => {
   await h.payload.db.updateOne({
     collection: 'agent-runs',
     id: run.id,
-    data: { createdAt: new Date(Date.now() - 200 * DAY).toISOString() },
+    data: { createdAt: new Date(NOW - 200 * DAY).toISOString() },
   })
   const clientId = await registerClient(h.payload, h.admin, h.agent, {
     name: 'Claude reader',
@@ -123,7 +125,7 @@ describe('publishItem with the run it was reviewed from', () => {
       context: NO_REVALIDATE,
     })
     expect((await scoutRun())?.isKeeper).toBe(true)
-    await deleteExpiredRuns(await createLocalReq({}, h.payload))
+    await deleteExpiredRuns(await createLocalReq({}, h.payload), NOW)
     expect(await scoutRun()).toBeDefined()
   })
 })

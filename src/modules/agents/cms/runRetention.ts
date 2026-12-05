@@ -3,6 +3,7 @@ import type { PayloadRequest, TaskConfig, Where } from 'payload'
 import { RETENTION_SCHEDULE, withoutPersonalData } from '@/platform/payload/retentionJobs'
 
 import {
+  RUN_LINKS_RECORDED_SINCE,
   runCutoff,
   runsBehindPublished,
   type StoredRun,
@@ -31,9 +32,39 @@ async function findOldRuns(req: PayloadRequest, now: number): Promise<StoredRun[
 }
 
 /**
+ * The final check, as stored at this moment: of these runs, the ones still past the age, stored
+ * since links were recorded, and not marked keepers. Only these are deleted, review items included.
+ */
+async function stillDeletable(
+  req: PayloadRequest,
+  ids: readonly number[],
+  now: number,
+): Promise<number[]> {
+  const where: Where = {
+    and: [
+      { id: { in: [...ids] } },
+      { createdAt: { less_than: runCutoff(now) } },
+      { createdAt: { greater_than_equal: RUN_LINKS_RECORDED_SINCE } },
+      { isKeeper: { not_equals: true } },
+    ],
+  }
+  const { docs } = await req.payload.find({
+    collection: AGENT_RUNS,
+    where,
+    select: {},
+    pagination: false,
+    depth: 0,
+    overrideAccess: true,
+    req,
+  })
+  return docs.map((doc) => doc.id)
+}
+
+/**
  * Applies the owner's retention rule to the run log (#1698), and says how many runs went. The
  * rule is checked once to choose the runs, and again just before they are deleted, so an item
- * published in between keeps its run; the delete itself checks the age and the keeper mark again. A run's review
+ * published in between keeps its run; a last read of the age and the keeper mark picks exactly the
+ * runs deleted. A run's review
  * items go with it: they belong to the run, and an item can't be stored without one.
  */
 export async function deleteExpiredRuns(req: PayloadRequest, now = Date.now()): Promise<number> {
@@ -46,15 +77,13 @@ export async function deleteExpiredRuns(req: PayloadRequest, now = Date.now()): 
   const keptNow = runsBehindPublished(await outcomesOf(req, candidates))
   const expired = candidates.filter((run) => !keptNow.has(run.runId))
   if (expired.length === 0) return 0
-  const ids = expired.map((run) => run.id)
-  // The delete checks the age and the keeper mark again, as stored at that moment
-  const stillOld: Where = {
-    and: [
-      { id: { in: ids } },
-      { createdAt: { less_than: runCutoff(now) } },
-      { isKeeper: { not_equals: true } },
-    ],
-  }
+  const ids = await stillDeletable(
+    req,
+    expired.map((run) => run.id),
+    now,
+  )
+  if (ids.length === 0) return 0
+  // Exactly the runs that passed, and their review items first: an item can't outlive its run
   await req.payload.delete({
     collection: AGENT_REVIEW_ITEMS,
     where: { run: { in: ids } },
@@ -63,7 +92,7 @@ export async function deleteExpiredRuns(req: PayloadRequest, now = Date.now()): 
   })
   const { docs } = await req.payload.delete({
     collection: AGENT_RUNS,
-    where: stillOld,
+    where: { id: { in: ids } },
     overrideAccess: true,
     req,
   })
