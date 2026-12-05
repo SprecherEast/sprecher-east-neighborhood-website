@@ -65,8 +65,9 @@ The allowed labels are in [`.github/label-policy.json`](../../.github/label-poli
   - `proposed-close`: an agent thinks the issue is obsolete, or duplicates another idea. It waits
     for the owner; an agent never closes an old idea by itself. (Duplicate bugs are the exception
     set out in the [agent operating model](agent-operating-model.md#4-how-an-issue-moves).)
-  - `shared-component`: a "watch out" flag on a PR that changes shared code many pages use (the
-    labeler sets it from the changed paths); its reviewer checks every page that uses the code.
+  - `shared-component` (and `watch out`, the owner's name for it, kept alongside): a flag on a PR
+    that changes shared code many pages use (the labeler sets it from the changed paths); its
+    reviewer checks every page that uses the code.
   - `preview`: builds a pull request preview at `pr-<number>.dev.sprechereast.com`, from a weekly
     certificate budget production shares. The AI agent that made a visual change asks the owner and
     adds it once he says yes. Never on a fork or Dependabot pull request.
