@@ -58,10 +58,13 @@ export const layerBaseWidth = (layer: string, type: LineType) =>
   layer === 'structure' ? treeWidth('module') : baseWidthOf(type)
 
 /**
- * How much a swatch magnifies the map's widths, the same for every layer, so a swatch keeps the map's ratios at a size
- * the eye can tell apart: the thinnest (data) stays above 1 px and structure is about 3.5 px.
+ * The swatches show the map's widths with one modest emphasis, the same for every layer and never changing the map's
+ * own: each base width is raised to `SWATCH_EMPHASIS` and scaled by `SWATCH_SCALE`, so the order is the map's, structure
+ * is about 4.5 px, a plain line about 2 px and data about 1.5 px, a difference the eye can tell apart.
  */
-export const SWATCH_SCALE = 1.65
+export const SWATCH_EMPHASIS = 1.3
+export const SWATCH_SCALE = 1.77
+export const swatchWidth = (base: number) => SWATCH_SCALE * base ** SWATCH_EMPHASIS
 
 /**
  * A layer's line as every swatch draws it, and the one definition of its width and dashes: structure is the
@@ -69,14 +72,14 @@ export const SWATCH_SCALE = 1.65
  * draws from the same numbers (`treeWidth`, `baseWidthOf`, `DASHES`), so a swatch cannot differ from its line.
  */
 export const swatchLine = (layer: string, type: LineType) => ({
-  width: layerBaseWidth(layer, type) * SWATCH_SCALE,
+  width: swatchWidth(layerBaseWidth(layer, type)),
   dash: DASHES[type],
 })
 
-/** The thin and the thick sample in the legend: a line with no more than its base width, and one of four links. */
+/** The thin and the thick sample in the legend: a line with no more than its base width, and one of two links, at the swatch's emphasis. */
 export const THICKNESS_SAMPLES = {
-  thin: lineWidthOf('other', 0) * SWATCH_SCALE,
-  thick: lineWidthOf('other', 4) * SWATCH_SCALE,
+  thin: swatchWidth(lineWidthOf('other', 0)),
+  thick: swatchWidth(lineWidthOf('other', 2)),
 }
 
 const ALPHA: Partial<Record<LineType, number>> = {

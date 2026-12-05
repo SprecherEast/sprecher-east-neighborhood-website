@@ -5,7 +5,14 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { recorder } from './canvasRecorder.testkit'
 import { drawLine } from './flow2d'
 import { LAYER_TYPES } from './layerTypes'
-import { DASHES, swatchLine, SWATCH_SCALE, THICKNESS_SAMPLES } from './lineSpec'
+import {
+  DASHES,
+  layerBaseWidth,
+  swatchLine,
+  SWATCH_EMPHASIS,
+  SWATCH_SCALE,
+  THICKNESS_SAMPLES,
+} from './lineSpec'
 import { palette } from './paint2d.testkit'
 import { StripeSwatch } from './Swatches'
 import { buildStyles, NODE_TOKENS } from './style'
@@ -54,28 +61,39 @@ function mapWidth(layer: string, tree = layer === 'structure') {
 }
 
 describe('the swatch line, the one definition the map and every swatch read', () => {
-  it('is the width the map draws a layer at, scaled the same way for every layer', () => {
+  it('takes its width from the shared base widths by one emphasis, the same for every layer', () => {
     for (const layer of layers) {
       const { type } = styles.layers[layer]
-      expect(swatchLine(layer, type).width / SWATCH_SCALE, layer).toBeCloseTo(mapWidth(layer) ?? -1)
+      expect(swatchLine(layer, type).width, layer).toBeCloseTo(
+        SWATCH_SCALE * layerBaseWidth(layer, type) ** SWATCH_EMPHASIS,
+      )
     }
+  })
+
+  it('keeps the map’s order: a layer the map draws thicker is never drawn thinner in its swatch', () => {
+    for (const a of layers)
+      for (const b of layers) {
+        const [wa, wb] = [mapWidth(a) ?? 0, mapWidth(b) ?? 0]
+        const [sa, sb] = [
+          swatchLine(a, styles.layers[a].type).width,
+          swatchLine(b, styles.layers[b].type).width,
+        ]
+        if (wa > wb + 1e-9) expect(sa, `${a} over ${b}`).toBeGreaterThan(sb)
+      }
   })
 
   it('is also the width of a structure line between parts, which the map draws without the drill-down flag', () => {
     const { type } = styles.layers.structure
-    expect(mapWidth('structure', false)).toBeCloseTo(
-      swatchLine('structure', type).width / SWATCH_SCALE,
-    )
+    expect(mapWidth('structure', false)).toBeCloseTo(layerBaseWidth('structure', type))
   })
 
-  it('keeps the map’s ratios at a size the eye can tell apart: data over 1 px, structure about 3.5 px', () => {
+  it('is emphasised a little over the map: structure at least twice a plain line, plain clearly over data, data over 1 px', () => {
     const width = (layer: string) => swatchLine(layer, styles.layers[layer].type).width
+    expect(width('structure')).toBeGreaterThanOrEqual(2 * width('code'))
+    expect(width('code')).toBeGreaterThanOrEqual(1.25 * width('data'))
     expect(width('data')).toBeGreaterThanOrEqual(1)
-    expect(width('structure')).toBeGreaterThan(3.3)
-    expect(width('structure')).toBeLessThan(3.7)
-    // the ratios are the map's own: structure 2.1 and a plain relationship 1.1, data 0.9
-    expect(width('structure') / width('code')).toBeCloseTo(2.1 / 1.1)
-    expect(width('code') / width('data')).toBeCloseTo(1.1 / 0.9)
+    expect(width('structure')).toBeGreaterThan(4)
+    expect(width('structure')).toBeLessThan(5.5)
   })
 
   it('draws structure thicker than the other kinds and data thinner', () => {

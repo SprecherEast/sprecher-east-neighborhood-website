@@ -29,8 +29,6 @@ export type SwitchControlProps = Omit<
   name?: string
   /** What a form receives when the switch is on (`on` when left out) */
   value?: string
-  /** `compact` is a 28 x 16 px track for a dense panel; its tap area is still 44 px. `default` otherwise */
-  size?: 'default' | 'compact'
   /**
    * The colour of the track while on (any CSS colour), for a switch that stands for a colour drawn elsewhere, such as
    * a line on a chart; the thumb is then white. Without it the track is the theme's fill.
@@ -44,14 +42,7 @@ export type SwitchControlProps = Omit<
  * "off". The track is 44 x 24 px; `TOUCH_TARGET` makes the tap area 44 px tall (WCAG 2.5.8). The thumb
  * slides the other way in a right-to-left page, and neither moves under reduced motion.
  */
-export function SwitchControl({
-  className,
-  size = 'default',
-  colour,
-  style,
-  ...rest
-}: SwitchControlProps) {
-  const compact = size === 'compact'
+export function SwitchControl({ className, colour, style, ...rest }: SwitchControlProps) {
   return (
     <SwitchPrimitive.Root
       {...rest}
@@ -59,22 +50,18 @@ export function SwitchControl({
       className={cn(
         TOUCH_TARGET,
         'inline-flex shrink-0 items-center rounded-full transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed motion-reduce:transition-none',
-        compact
-          ? 'h-4 w-7 bg-foreground/12 p-0.5 disabled:opacity-[0.38]'
-          : 'h-6 w-11 border border-input bg-muted p-px disabled:opacity-60 aria-invalid:border-destructive-strong',
+        'h-6 w-11 border border-input bg-muted p-px disabled:opacity-60 aria-invalid:border-destructive-strong',
         colour
           ? 'data-[state=checked]:bg-(--switch-on)'
           : 'data-[state=checked]:border-primary-fill data-[state=checked]:bg-primary-fill',
-        colour && !compact && 'data-[state=checked]:border-(--switch-on)',
+        colour && 'data-[state=checked]:border-(--switch-on)',
         className,
       )}
     >
       <SwitchPrimitive.Thumb
         className={cn(
           'pointer-events-none block rounded-full shadow-sm transition-transform duration-200 motion-reduce:transition-none rtl:data-[state=checked]:-translate-x-5',
-          compact
-            ? 'size-3 bg-muted-foreground data-[state=checked]:translate-x-3 rtl:data-[state=checked]:-translate-x-3'
-            : 'size-5 bg-muted-foreground data-[state=checked]:translate-x-5',
+          'size-5 bg-muted-foreground data-[state=checked]:translate-x-5',
           colour
             ? 'data-[state=checked]:bg-on-image data-[state=checked]:ring-1 data-[state=checked]:ring-scrim/45'
             : 'data-[state=checked]:bg-primary-foreground',
