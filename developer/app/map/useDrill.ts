@@ -74,6 +74,12 @@ export function useDrill(clusters: Clusters, tree: Hierarchy) {
     [tree],
   )
 
+  /** Opens the root, and the domain `key` when there is one (the root's or a group's own node picked). */
+  const showHub = useCallback((domain?: string) => {
+    setRootOpen(true)
+    if (domain) setModulesOpen((was) => (was.has(domain) ? was : new Set([...was, domain])))
+  }, [])
+
   /** Shows one domain alone (its areas on, the others off), or every domain again when it is already alone. */
   const soloModule = useCallback(
     (key: string) => {
@@ -120,6 +126,7 @@ export function useDrill(clusters: Clusters, tree: Hierarchy) {
       collapseAll,
       drillAll,
       showPart,
+      showHub,
       soloModule,
       toggleModule,
     }),
@@ -134,6 +141,7 @@ export function useDrill(clusters: Clusters, tree: Hierarchy) {
       collapseAll,
       drillAll,
       showPart,
+      showHub,
       soloModule,
       toggleModule,
     ],

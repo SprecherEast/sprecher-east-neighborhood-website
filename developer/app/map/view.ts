@@ -84,8 +84,17 @@ export const partId = (part: number) => `p${part}`
 export const clusterId = (key: string) => `c:${key}`
 export const moduleId = (key: string) => `m:${key}`
 
-/** The node that stands for a part on the map: the area itself for an area's own part, else the part. */
+/** The root or domain a part of the graph is drawn as (the site's node, a group's node), or undefined for any other. */
+export function hubIdOf(tree: Hierarchy, part: number): string | undefined {
+  if (part === tree.rootPart) return ROOT_ID
+  const domain = tree.groupPart.get(part)
+  return domain === undefined ? undefined : moduleId(domain)
+}
+
+/** The node that stands for a part on the map: its hub for the site or a group, the area itself for an area's own part, else the part. */
 export function viewIdOf(clusters: Clusters, tree: Hierarchy, part: number): string {
+  const hub = hubIdOf(tree, part)
+  if (hub) return hub
   const key = clusters.clusterOf[part]
   return tree.areaPart.get(key) === part ? clusterId(key) : partId(part)
 }

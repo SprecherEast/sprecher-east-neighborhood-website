@@ -22,6 +22,10 @@ export type Hierarchy = {
   domainOf: Map<string, string>
   /** The part each area is named after (its own node), drawn as the area itself rather than as one of its parts */
   areaPart: Map<string, number>
+  /** The domain each group node of the graph stands for: such a part is drawn as its domain, not as a part */
+  groupPart: Map<number, string>
+  /** The site's own node, drawn as the root; -1 where the graph has none */
+  rootPart: number
 }
 
 /** The type of the graph's group nodes (scripts/knowledge-map/groups.mjs). */
@@ -77,6 +81,11 @@ export function buildHierarchy(model: MapModel, clusters: Clusters): Hierarchy {
     const own = model.index.get(cluster.key)
     if (own !== undefined && cluster.members.includes(own)) areaPart.set(cluster.key, own)
   }
+  const groupPart = new Map<number, string>()
+  for (const d of domains) {
+    const own = model.index.get(`${GROUP_NODE_TYPE}:${d.key}`)
+    if (own !== undefined) groupPart.set(own, d.key)
+  }
   const root = model.nodes.find((n) => n.type === 'site')
   return {
     rootLabel: root?.name ?? model.graph.repository.name,
@@ -84,5 +93,7 @@ export function buildHierarchy(model: MapModel, clusters: Clusters): Hierarchy {
     domains,
     domainOf,
     areaPart,
+    groupPart,
+    rootPart: root ? (model.index.get(root.id) ?? -1) : -1,
   }
 }

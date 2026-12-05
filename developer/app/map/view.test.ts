@@ -9,6 +9,7 @@ import {
   buildView,
   clusterId,
   endId,
+  hubIdOf,
   moduleId,
   partId,
   ROOT_ID,
@@ -42,6 +43,16 @@ const tree_ = (links: ReturnType<typeof buildView>['links']) =>
     .filter((l) => l.tree)
     .map((l) => `${endId(l.source)}>${endId(l.target)}`)
     .sort()
+
+describe('viewIdOf, for the site and the groups', () => {
+  it('draws the site as the root and a group as its domain, so picking or pointing at either lights that node', () => {
+    expect(viewIdOf(clusters, tree, at('site:s'))).toBe(ROOT_ID)
+    expect(viewIdOf(clusters, tree, at('architecture-group:governance'))).toBe(
+      moduleId('governance'),
+    )
+    expect(hubIdOf(tree, at('module:events'))).toBeUndefined()
+  })
+})
 
 describe('viewIdOf', () => {
   it('stands an area’s own part for the area node, so picking it lights and frames the area', () => {
