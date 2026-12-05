@@ -145,4 +145,24 @@ describe('scanGraph', () => {
     expect(group('ci-workflow:lint')).toBe('delivery')
     expect(graph.version).toBe(2)
   })
+
+  it('holds each layer of an area in the area, and a part in the layer whose folder keeps its file', () => {
+    expect(edge('module:events', 'layer:events/cms', 'contains')).toBeDefined()
+    expect(edge('layer:events/cms', 'collection:events', 'contains')).toBeDefined()
+    expect(edge('module:events', 'collection:events', 'contains')).toBeUndefined()
+    expect(graph.nodes.find((n) => n.id === 'layer:events/cms')).toMatchObject({
+      type: 'layer',
+      group: 'business',
+    })
+  })
+
+  it('draws a layer using a platform area and a library, and the area line is their sum', () => {
+    expect(edge('layer:events/cms', 'platform-area:ui', 'uses')).toMatchObject({
+      count: 1,
+      typeOnly: false,
+    })
+    expect(edge('layer:events/cms', 'library:zod', 'uses')).toMatchObject({ count: 1 })
+    expect(edge('module:events', 'platform-area:ui', 'uses')).toMatchObject({ count: 1 })
+    expect(edge('module:events', 'library:zod', 'uses')).toMatchObject({ count: 1 })
+  })
 })
