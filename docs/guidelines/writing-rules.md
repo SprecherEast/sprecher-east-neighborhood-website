@@ -58,6 +58,35 @@ table does not state.
 - **Hooks and CI over sentences.** If a machine can enforce it, build the check once and drop the
   reminder.
 
+## Skills
+
+A skill follows the published standard, and this file records only what we add to it. Read the
+sources before writing or changing one; they decide the format, the frontmatter, the description,
+the size and how detail is split into reference files:
+[Agent Skills overview](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview),
+[authoring best practices](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices)
+and the open [Agent Skills specification](https://agentskills.io/specification), which the other
+tools read too.
+
+Our additions:
+
+- **Positive guidance, with the reason.** Say what to do and why. A reason lets the agent decide
+  well in the case the step did not foresee; a bare command does not.
+- **A prohibition only for a real hazard** (data loss, a leaked secret, an irreversible or shared
+  change), and always with the alternative to do instead.
+- **Every skill has evals** in `evals/` next to its `SKILL.md`, in the formats the skill-creator
+  tooling reads, so no format is ours:
+  - `evals/evals.json`: a few realistic tasks as a user would phrase them, each with
+    `expected_output` (what good looks like) and `expectations` (checkable statements that say how
+    it is checked).
+  - `evals/trigger-evals.json`: prompts with `should_trigger`, including near-misses that share
+    words with the skill but need something else, so a skill that fires too eagerly fails.
+- **Run them when the skill changes:** `npm run skill-evals -- run <skill>` runs the trigger set
+  with the skill-creator tooling and points to the task evals for its with-and-without comparison.
+- **A check holds the line:** `npm run skill-evals` fails a skill with no evals or malformed ones.
+  Skills still without evals are listed in `scripts/skill-evals-baseline.json`, which may only
+  shrink: CI also fails a baseline that grew against `main`.
+
 ## How to add or split a part
 
 1. Write the failing test first: a load-trigger test in the style of the `scripts/agent-context.*-split.test.mjs`

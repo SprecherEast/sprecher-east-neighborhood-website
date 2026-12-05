@@ -121,6 +121,29 @@ describe('the guideline follows itself', () => {
   })
 })
 
+describe('the skills section (#1715)', () => {
+  const section = text.slice(
+    text.indexOf('## Skills'),
+    text.indexOf('## How to add or split a part'),
+  )
+
+  it('links the three official sources and holds only our additions', () => {
+    expect(section).not.toBe('')
+    for (const key of ['skills', 'skillsOverview', 'skillsBestPractices']) {
+      expect(section, key).toContain(SOURCES[key])
+    }
+  })
+
+  it('asks for reasons, allows a prohibition only for a hazard with its alternative, and wants evals', () => {
+    expect(section).toMatch(/reason/i)
+    expect(section).toMatch(/real hazard/)
+    expect(section).toMatch(/alternative/)
+    expect(section).toContain('evals/evals.json')
+    expect(section).toContain('evals/trigger-evals.json')
+    expect(section).toContain('npm run skill-evals')
+  })
+})
+
 describe('the places that stated the blanket limit point to the guideline', () => {
   it.each(['docs/guidelines/README.md', 'docs/guidelines/where-knowledge-lives.md'])(
     '%s links it and states no 250-line limit',
