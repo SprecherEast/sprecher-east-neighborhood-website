@@ -80,16 +80,54 @@ export const LAYER_FOLDER_NAMES = LAYERS.filter((l) => l.folder.endsWith('/')).m
   l.folder.slice(0, -1),
 )
 
-/** The Payload packages whose runtime imports the boundary lint bans outside data/ and cms/. */
-export const PAYLOAD_PACKAGE_SOURCES = ['payload', '@payloadcms/*']
+/**
+ * The platform services (record 1.2, group 'services'): folders of `src/platform/`. `payload` marks
+ * the three adapters that may import Payload packages (rule G8).
+ */
+export const PLATFORM_SERVICES = [
+  { folder: 'payload', payload: true },
+  { folder: 'richtext', payload: true },
+  { folder: 'email', payload: true },
+  { folder: 'turnstile', payload: false },
+  { folder: 'seo', payload: false },
+  { folder: 'analytics', payload: false },
+  { folder: 'service', payload: false },
+]
+
+/**
+ * The one definition of "Payload": the package names (globs) and the config alias. The payload
+ * family below matches from it and the boundary lint reads it, so the two cannot drift.
+ */
+export const PAYLOAD_SOURCES = [
+  'payload',
+  '@payloadcms/*',
+  'lexical',
+  '@lexical/*',
+  '@payload-config',
+]
+
+// An import specifier's package name: `next/cache` is `next`, `@payloadcms/ui/rsc` is `@payloadcms/ui`.
+const packageName = (specifier) =>
+  specifier
+    .split('/')
+    .slice(0, specifier.startsWith('@') ? 2 : 1)
+    .join('/')
+
+// A package-name glob as a regular expression: `*` matches within one name segment.
+const globToRegExp = (glob) =>
+  new RegExp(`^${glob.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '[^/]*')}$`)
+
+/** True when the import's package name (or the whole alias) is accepted by one of the globs. */
+export const matchesSources = (sources, specifier) =>
+  sources.some((glob) => globToRegExp(glob).test(packageName(specifier)))
 
 /** Package families (record 3.3, step 1). The first family whose `match` accepts an import wins. */
 export const PACKAGE_FAMILIES = [
   {
     key: 'payload',
     name: 'Payload',
-    sources: PAYLOAD_PACKAGE_SOURCES,
-    match: (s) => /^((payload|lexical|@payload-config)(\/|$)|@payloadcms\/|@lexical\/)/.test(s),
+    sources: PAYLOAD_SOURCES,
+    match: (s) => matchesSources(PAYLOAD_SOURCES, s),
   },
   { key: 'nextjs', name: 'Next.js', match: (s) => /^(next|server-only)(\/|$)/.test(s) },
   { key: 'react', name: 'React', match: (s) => /^react(-dom)?(\/|$)/.test(s) },

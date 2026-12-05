@@ -242,7 +242,13 @@ what breaks them today is section 3.
 How they are checked: [`eslint.boundaries.config.mjs`](../../eslint.boundaries.config.mjs)
 checks the imports in rules 1–3 and 6 and the `cms/` part of rule 4, as errors (#137). It also
 fails on a file under `src/` that belongs to no known part (`app/`, a module, `platform/`, the seed
-or a root file), so a new top-level folder can't appear unnoticed. For the rest of rule 4,
+or a root file), so a new top-level folder can't appear unnoticed. Four parts of the model's new
+rules had no breaks and are errors too: among platform services only `payload/`, `richtext/` and
+`email/` import Payload packages (G8); `domain/` imports no framework or Payload package even as a
+type, and no generated types (L1, G9 in `domain/`); and the kernel (`platform/lib/`) imports no
+area, no app shell and no other platform folder (G6, with `content.ts` as the one exception until
+phase two; tests may import what they check). "Payload" is one list in the model
+(`PAYLOAD_SOURCES`), and the lint reads it. For the rest of rule 4,
 `server-only` fails the build when browser code imports server code, and CI's `payload migrate`
 fails when the CMS config reaches it. Review covers rules 5, 7 and 8; rule 9 comes with lint and
 the theme test (#146). Vitest aliases
