@@ -14,7 +14,7 @@
     },
     "outsider-review": {
       "models": ["sonnet", "opus"],
-      "reason": "The outsider reviewer runs it on the standard tier (Sonnet), and the chief of staff skill that starts it names it, on the strongest tier (Opus), so its evals run on both."
+      "reason": "The outsider reviewer runs it on the standard tier (Sonnet), and the owner can run it in the chief of staff's session (Opus), so its evals run on both."
     },
     "pr-review": {
       "models": ["sonnet", "opus"],

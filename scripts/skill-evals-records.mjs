@@ -28,14 +28,18 @@ function readObject(file, label, shape, problems) {
 
 const AGENTS_DIR = '.claude/agents'
 
-/**
- * The review of sign-in, access, migrations, the deploy, server scripts and the process itself runs
- * on the strongest tier (the "Skill evals" and review rows of docs/process/agent-runs.md), though
- * the reviewer agent file names the standard one. This is the one place the check learns of it.
- */
-export const STRONGER_TIER_AGENTS = { 'qa-reviewer': 'opus' }
+const ADAPTER_FILE = '.claude/rules/claude-code-setup.md'
 
-const readText = (file) => (fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '')
+/** The agents that also run on the strongest tier, for the paths the review rules name. */
+export const STRONGER_TIER_AGENTS = ['qa-reviewer']
+
+/** The alias the adapter starts the reviewer on for those paths: its one definition. */
+export const strongerTier = (root) =>
+  /Start the reviewer on `(\w+)`/.exec(readText(path.join(root, ADAPTER_FILE)))?.[1]
+
+function readText(file) {
+  return fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : ''
+}
 
 /** The skills a text names: a path (skills/name/), a code span (`name`) or "the name skill". */
 const skillsNamed = (text, names) =>
@@ -52,6 +56,7 @@ export function runnersOf(root, names) {
   const dir = path.join(root, AGENTS_DIR)
   const runners = new Map()
   if (!fs.existsSync(dir)) return runners
+  const stronger = strongerTier(root)
   for (const file of fs.readdirSync(dir).filter((f) => f.endsWith('.md'))) {
     const agent = readText(path.join(dir, file))
     const front = agent.split('---')[1] ?? ''
@@ -70,7 +75,9 @@ export function runnersOf(root, names) {
     }
     for (const skill of direct) {
       const models = runners.get(skill) ?? new Map()
-      for (const tier of [model, STRONGER_TIER_AGENTS[name]].filter(Boolean)) {
+      for (const tier of [model, STRONGER_TIER_AGENTS.includes(name) ? stronger : undefined].filter(
+        Boolean,
+      )) {
         models.set(tier, [...(models.get(tier) ?? []), name])
       }
       runners.set(skill, models)
@@ -109,6 +116,11 @@ export function modelProblems(root, names) {
     if (!isText(entry.reason)) {
       problems.push(`${MODELS_FILE}: ${name} needs a reason for its model`)
     }
+  }
+  if (fs.existsSync(path.join(root, AGENTS_DIR)) && !strongerTier(root)) {
+    problems.push(
+      `${ADAPTER_FILE} has no "Start the reviewer on \`<model>\`" line: the check reads the reviewer's stronger tier from it`,
+    )
   }
   for (const [skill, tiers] of runnersOf(root, names)) {
     const listed = entries[skill]?.models

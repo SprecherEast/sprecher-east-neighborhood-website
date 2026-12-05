@@ -79,5 +79,6 @@ the reason, and its evals run on each, as the
 adds no rule of its own. The check accepts only aliases (`haiku`, `sonnet`, `opus`), never a
 version, so the list does not go stale when a model does. It also reads `.claude/agents/`: an agent's
 model is a tier of every skill its file and role guide name, and of the skills its own skill names
-in turn, and the reviewer also runs on the strongest tier. A skill that leaves such a tier out
-fails the check.
+in turn, and the reviewer also runs on the strongest tier its adapter names. A skill that leaves such
+a tier out fails the check. It is a floor: it adds tiers for skills an agent names and never flags an
+extra one.

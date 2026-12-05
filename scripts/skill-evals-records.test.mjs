@@ -70,11 +70,20 @@ describe('the models follow who runs each skill', () => {
       '---\nname: helper\nmodel: sonnet\n---\nRead docs/roles/helper.md.',
     )
     write('docs/roles/helper.md', 'Run [`ship`](../../.agents/skills/ship/SKILL.md).')
+    write(
+      '.claude/agents/qa.md',
+      '---\nname: qa-reviewer\nmodel: sonnet\n---\nRead docs/roles/qa.md.',
+    )
+    write('docs/roles/qa.md', 'Check with the `audit` skill.')
+    write(
+      '.claude/rules/claude-code-setup.md',
+      'Start the reviewer on `opus` at `high` for security.',
+    )
     write('.agents/skills/lead/SKILL.md', 'Then [`track`](../track/SKILL.md) the work.')
     write('.agents/skills/track/SKILL.md', 'See [`deep`](../deep/SKILL.md).')
     return root
   }
-  const names = ['lead', 'track', 'ship', 'deep']
+  const names = ['lead', 'track', 'ship', 'deep', 'audit']
   const on = (models) => ({ models, reason: 'x' })
 
   it('passes when each skill lists the model of every agent that runs it', () => {
@@ -83,6 +92,8 @@ describe('the models follow who runs each skill', () => {
       track: on(['opus']),
       ship: on(['sonnet']),
       deep: on(['sonnet']),
+      audit: on(['sonnet', 'opus']),
+      audit: on(['sonnet', 'opus']),
     })
     expect(modelProblems(root, names)).toEqual([])
   })
@@ -93,18 +104,46 @@ describe('the models follow who runs each skill', () => {
       track: on(['sonnet']),
       ship: on(['sonnet']),
       deep: on(['sonnet']),
+      audit: on(['sonnet', 'opus']),
     })
     expect(modelProblems(root, names).join()).toMatch(/track is also run on opus \(by boss/)
   })
 
-  it('fails a skill a role guide sends an agent to, and adds the stronger tier of the reviewer', () => {
+  it('fails a skill a role guide sends an agent to', () => {
     const root = withAgents({
       lead: on(['opus']),
       track: on(['opus']),
       ship: on(['opus']),
       deep: on(['sonnet']),
+      audit: on(['sonnet', 'opus']),
     })
     expect(modelProblems(root, names).join()).toMatch(/ship is also run on sonnet \(by helper/)
+  })
+
+  it('fails a skill the reviewer reaches without the strongest tier the adapter names', () => {
+    const root = withAgents({
+      lead: on(['opus']),
+      track: on(['opus']),
+      ship: on(['sonnet']),
+      deep: on(['sonnet']),
+      audit: on(['sonnet']),
+    })
+    expect(modelProblems(root, names).join()).toMatch(/audit is also run on opus \(by qa-reviewer/)
+  })
+
+  it('reads the reviewer tier from the adapter, and fails when its line is missing', () => {
+    const root = withAgents({
+      lead: on(['opus']),
+      track: on(['opus']),
+      ship: on(['sonnet']),
+      deep: on(['sonnet']),
+      audit: on(['sonnet', 'haiku']),
+    })
+    const adapter = path.join(root, '.claude/rules/claude-code-setup.md')
+    fs.writeFileSync(adapter, 'Start the reviewer on `haiku` at `high`.')
+    expect(modelProblems(root, names)).toEqual([])
+    fs.writeFileSync(adapter, 'nothing here')
+    expect(modelProblems(root, names).join()).toMatch(/no "Start the reviewer on/)
   })
 
   it('holds for the real agents and skills', () => {
