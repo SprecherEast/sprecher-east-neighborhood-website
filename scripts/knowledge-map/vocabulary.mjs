@@ -14,7 +14,10 @@ const EXTRA_NODE_TYPES = {
     library: 'An outside package the application depends on.',
   },
   'how-we-work': {
-    group: 'A heading the scanner makes to hold a kind of thing (all skills, all roles).',
+    'architecture-group':
+      'One of the eight groups of the architecture model (decision 0026): the site holds them, and each part sits under one.',
+    group:
+      'An area the scanner makes to hold a kind of thing (all skills, one folder of guidelines, the libraries).',
     rule: 'A rule file Claude Code loads when the work touches matching files.',
     'process-doc': 'A document under docs/process/ on how work is planned and tracked.',
   },

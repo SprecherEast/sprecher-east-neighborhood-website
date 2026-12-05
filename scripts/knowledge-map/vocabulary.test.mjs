@@ -14,6 +14,7 @@ describe('vocabulary', () => {
     }
     expect(vocab.nodeTypes['page-cluster'].group).toBe('product')
     expect(vocab.nodeTypes.skill.group).toBe('how-we-work')
+    expect(vocab.nodeTypes['architecture-group']).toBeDefined()
   })
 
   it('holds every relationship type of the schema, and adds only new ones', () => {

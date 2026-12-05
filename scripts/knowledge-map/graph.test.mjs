@@ -8,9 +8,15 @@ const vocab = vocabulary(JSON.parse(fs.readFileSync('docs/knowledge/note-schema.
 const exists = (file) => ['a.ts', 'b.ts', 'c.md'].includes(file)
 
 const mod = (name, path = 'a.ts') =>
-  makeNode({ id: nodeId('module', name), type: 'module', name, path })
+  makeNode({ id: nodeId('module', name), type: 'module', name, path, group: 'business' })
 const col = (name, path = 'b.ts') =>
-  makeNode({ id: nodeId('collection', name), type: 'collection', name, path })
+  makeNode({
+    id: nodeId('collection', name),
+    type: 'collection',
+    name,
+    path,
+    group: 'business',
+  })
 
 describe('makeNode and makeEdge', () => {
   it('fills the defaults so every node has the same fields in the same order', () => {
@@ -22,6 +28,7 @@ describe('makeNode and makeEdge', () => {
       'summary',
       'path',
       'module',
+      'group',
       'aliases',
       'fields',
       'facts',
@@ -142,7 +149,13 @@ describe('assemble', () => {
   })
 
   it('fails on two nodes with one id, an unknown node type and an unknown relationship type', () => {
-    const odd = makeNode({ id: 'thing:x', type: 'thing', name: 'x', path: 'a.ts' })
+    const odd = makeNode({
+      id: 'thing:x',
+      type: 'thing',
+      name: 'x',
+      path: 'a.ts',
+      group: 'business',
+    })
     const { errors } = run([
       placed('module:a', 'thing:x'),
       {
@@ -200,7 +213,7 @@ describe('assemble', () => {
     expect(graph.nodeTypes.module).toMatchObject({ group: 'product' })
     expect(graph.edgeTypes.reads.layers).toEqual(['data'])
     expect(graph.layers.map((l) => l.key)).toContain('data')
-    expect(graph.version).toBe(1)
+    expect(graph.version).toBe(2)
   })
 
   it('fails, naming the node, when a node other than the site has no contains parent', () => {
