@@ -3,7 +3,6 @@ import type { PayloadRequest, TaskConfig, Where } from 'payload'
 import { RETENTION_SCHEDULE, withoutPersonalData } from '@/platform/payload/retentionJobs'
 
 import {
-  RUN_LINKS_RECORDED_SINCE,
   runCutoff,
   runsBehindPublished,
   type StoredRun,
@@ -16,6 +15,32 @@ import { outcomesOf, toStoredRun } from './runOutcomes'
 // The adapter for the run log's retention rule (#1698, `domain/runRetention.ts`): it reads the
 // facts from Payload (`runOutcomes.ts`) and applies the rule. The task runs as nobody, so every
 // query bypasses access on purpose.
+
+/** The migration that started recording what runs lead to (#1698). */
+export const RUN_LINKS_MIGRATION = '20261205_034752_run_reports'
+
+/**
+ * When this site started recording what runs lead to: when the run reports migration ran here,
+ * as Payload recorded it, not when its file was written. Null when that can't be read, and then
+ * the rule deletes nothing.
+ */
+export async function linksRecordedSince(req: PayloadRequest): Promise<string | null> {
+  try {
+    const { docs } = await req.payload.find({
+      collection: 'payload-migrations',
+      where: { name: { equals: RUN_LINKS_MIGRATION } },
+      sort: 'createdAt',
+      limit: 1,
+      depth: 0,
+      overrideAccess: true,
+      req,
+    })
+    return docs[0]?.createdAt ?? null
+  } catch (error) {
+    req.payload.logger.warn({ err: error }, 'Run log retention: migration record not read')
+    return null
+  }
+}
 
 /** The runs stored before the cutoff: the only ones the rule could delete. */
 async function findOldRuns(req: PayloadRequest, now: number): Promise<StoredRun[]> {
@@ -39,12 +64,13 @@ async function stillDeletable(
   req: PayloadRequest,
   ids: readonly number[],
   now: number,
+  since: string,
 ): Promise<number[]> {
   const where: Where = {
     and: [
       { id: { in: [...ids] } },
       { createdAt: { less_than: runCutoff(now) } },
-      { createdAt: { greater_than_equal: RUN_LINKS_RECORDED_SINCE } },
+      { createdAt: { greater_than_equal: since } },
       { isKeeper: { not_equals: true } },
     ],
   }
@@ -68,9 +94,12 @@ async function stillDeletable(
  * items go with it: they belong to the run, and an item can't be stored without one.
  */
 export async function deleteExpiredRuns(req: PayloadRequest, now = Date.now()): Promise<number> {
+  // Fail closed: with no record of when links started, nothing is deleted
+  const since = await linksRecordedSince(req)
+  if (since === null) return 0
   const old = await findOldRuns(req, now)
   if (old.length === 0) return 0
-  const chosen = new Set(toExpiredRunIds(old, await outcomesOf(req, old), now))
+  const chosen = new Set(toExpiredRunIds(old, await outcomesOf(req, old), now, since))
   if (chosen.size === 0) return 0
   // Checked again at delete time: what was published since the first check keeps its run
   const candidates = old.filter((run) => chosen.has(run.id))
@@ -81,6 +110,7 @@ export async function deleteExpiredRuns(req: PayloadRequest, now = Date.now()): 
     req,
     expired.map((run) => run.id),
     now,
+    since,
   )
   if (ids.length === 0) return 0
   // Exactly the runs that passed, and their review items first: an item can't outlive its run

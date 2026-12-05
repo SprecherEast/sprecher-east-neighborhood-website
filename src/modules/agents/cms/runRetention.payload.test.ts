@@ -8,7 +8,7 @@ import {
   NO_REVALIDATE,
 } from '@/platform/payload/testing/inMemoryPayload'
 
-import { RUN_LINKS_RECORDED_SINCE } from '../domain/runRetention'
+import { recordRunLinksMigration } from '../testing/runLinksMigration'
 import { deleteExpiredRuns } from './runRetention'
 
 /**
@@ -29,12 +29,16 @@ const RUN = {
 }
 const SOURCE_URL = 'https://www.cityofmadison.com/e/7'
 const DAY = 24 * 60 * 60 * 1000
-// Long after the run log started recording links (`RUN_LINKS_RECORDED_SINCE`)
+// Long after the run log started recording links
 const NOW = Date.parse('2027-12-01T12:00:00.000Z')
+// When the run reports migration ran on this database: days after its file was written
+const MIGRATED_AT = '2026-12-10T00:00:00.000Z'
+let migrationRow = 0
 
 beforeAll(async () => {
   payload = (await bootPayload()).payload
   scout = await createAccount(payload, 'agent', 'scout')
+  migrationRow = await recordRunLinksMigration(payload, MIGRATED_AT)
 }, 60_000)
 
 describe('the retention task', () => {
@@ -156,23 +160,43 @@ describe('the retention task', () => {
     expect(await exists(never)).toBe(false)
   })
 
-  it('never deletes a run stored before links were recorded', async () => {
+  it('never deletes a run stored before the migration ran, even after its file was written', async () => {
     const created = await payload.create({
       collection: 'agent-runs',
       data: { ...RUN, runId: 'before-links', agentName: 'before-links' },
       user: scout,
       overrideAccess: false,
     })
+    // After the migration file's own timestamp, before it ran here
     await payload.db.updateOne({
       collection: 'agent-runs',
       id: created.id,
-      data: { createdAt: new Date(Date.parse(RUN_LINKS_RECORDED_SINCE) - DAY).toISOString() },
+      data: { createdAt: '2026-12-07T00:00:00.000Z' },
     })
     const req = await createLocalReq({}, payload)
     await deleteExpiredRuns(req, NOW)
     expect(await exists(created.id)).toBe(true)
     const stored = await payload.findByID({ collection: 'agent-runs', id: created.id })
     expect(stored.isKeeper).toBe(false)
+  })
+
+  it('deletes nothing when the migration’s record is missing', async () => {
+    const expired = await run('old-no-record', 120)
+    await payload.delete({
+      collection: 'payload-migrations',
+      id: migrationRow,
+      overrideAccess: true,
+    })
+    try {
+      const req = await createLocalReq({}, payload)
+      expect(await deleteExpiredRuns(req, NOW)).toBe(0)
+      expect(await exists(expired)).toBe(true)
+    } finally {
+      migrationRow = await recordRunLinksMigration(payload, MIGRATED_AT)
+    }
+    // With the record back, the same run goes
+    expect(await deleteExpiredRuns(await createLocalReq({}, payload), NOW)).toBeGreaterThan(0)
+    expect(await exists(expired)).toBe(false)
   })
 
   it('keeps a run marked a keeper after it was chosen, with its review items', async () => {

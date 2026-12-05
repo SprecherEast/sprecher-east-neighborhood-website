@@ -15,6 +15,7 @@ import {
   type PublishOnRequestHarness,
 } from '../testing/publishOnRequestHarness'
 import { RUN_ID } from '../testing/publishRuleHarness'
+import { recordRunLinksMigration } from '../testing/runLinksMigration'
 import { deleteExpiredRuns } from './runRetention'
 
 // A published item refreshes the site's pages, which needs Next.js; here it does nothing
@@ -39,6 +40,7 @@ const NOW = Date.parse('2027-12-01T12:00:00.000Z')
 beforeAll(async () => {
   h = await bootPublishOnRequest()
   scout = await createAccount(h.payload, 'agent', 'scout')
+  await recordRunLinksMigration(h.payload, '2026-12-05T04:00:00.000Z')
   const run = await h.payload.create({
     collection: 'agent-runs',
     data: {

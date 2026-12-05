@@ -237,8 +237,9 @@ and after every report, and the hourly task `deleteExpiredAgentRuns` (jobs queue
 checks every run again before it deletes runs stored more than 90 days ago (the site's own
 `createdAt`) that are neither keepers nor behind a published item, reading both once more and
 deleting exactly the runs that pass; a deleted run's review items go with it. A run stored before
-the run reports migration (`RUN_LINKS_RECORDED_SINCE`) is never deleted, since nothing can show
-what it led to. The rules are plain code with no CMS types
+the run reports migration ran on this site (its `payload-migrations` row, not the file's own
+timestamp) is never deleted, since nothing can show what it led to, and when that row can't be
+read nothing is deleted. The rules are plain code with no CMS types
 (`domain/runRetention.ts`); the queries and writes are the adapter's (`cms/runOutcomes.ts`,
 `cms/keepers.ts`, `cms/runRetention.ts`).
 
