@@ -35,9 +35,9 @@ The Platform services group of the [architecture model](../../../docs/architectu
 
 ## Boundaries
 
-- **May rely on:** the [Shared kernel](../lib/README.md), the outside service each folder wraps, and for `seo/` the generated types and `documentHref` from the [Payload adapter kit](../payload/README.md). Only `email/` among these folders imports Payload packages, and lint enforces it (G8 in [0026](../../../docs/architecture/decisions/0026-architecture-model.md) §2.1).
+- **May rely on:** the [Shared kernel](../lib/README.md), the outside service each folder wraps, and for `seo/` `documentHref` from the [Payload adapter kit](../payload/README.md) (its generated-type imports are today's coupling, listed below). Only `email/` among these folders imports Payload packages, and lint enforces it (G8 in [0026](../../../docs/architecture/decisions/0026-architecture-model.md) §2.1).
 - **Must not rely on:** any business area or the app shell (lint enforces it, G3); business areas import these through `src/platform/`.
-- **To remove** (planned, 0026 §3.1, items by number): `seo/generateMeta.ts` typed by the stored documents and reading the adapter kit, planned to take our own metadata input type (27). Planned to arrive here: adapters for background tasks and the per-request memo (§3.2, items 8 and 9) and the email sender port's adapter (item 18).
+- **To remove** (planned, 0026 §3.1, items by number): `seo/generateMeta.ts` importing the generated types (not allowed by G9) and typed by the stored documents, and reading the adapter kit, planned to take our own metadata input type (27). Planned to arrive here: adapters for background tasks and the per-request memo (§3.2, items 8 and 9) and the email sender port's adapter (item 18).
 
 ## Decisions
 
