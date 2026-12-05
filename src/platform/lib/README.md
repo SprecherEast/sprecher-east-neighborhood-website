@@ -14,7 +14,7 @@ The pure, framework-free helpers every module and the UI kit use (`src/platform/
 
 - **One surface:** `index.ts` is what a module's `domain/` may import; `sha256.ts` stays out of it so a client never pulls in `node:crypto`.
 - **Chart rules** (`chart/`) are the gate and the arithmetic behind the [charts](../ui/chart/README.md): `spec.ts` validates a chart and `issues.ts` reports what is wrong as plain data, shown as field errors in the editor and returned to an agent; `breakdown.ts`, `scale.ts`, `unitCells.ts`, `format.ts` and `table.ts` do the rest.
-- **The message catalog** (`messages/`) is the one place a sentence a visitor reads is written, in whole sentences with `{blanks}`; the accounts and contact keys live in `messages/accounts.ts` and `messages/contact.ts` (decision 0017).
+- **The message catalog** (`messages/`) is the one place a sentence a visitor reads is written, in whole sentences with `{blanks}`; the accounts and contact keys live in `messages/accounts.ts` and `messages/contact.ts` (decision 0017), the Google card's connect and disconnect messages among them (`accounts.google.*`, #1353).
 - **Periods two modules share** are `retention.ts` and `linkLifetimes.ts` ([contact](../../modules/contact/README.md), [verification](../../modules/verification/README.md)).
 - **Libraries doing real work:** `zod` for the chart spec, `clsx` and `tailwind-merge` for `cn`, and `slugify` from `payload/shared` for `anchorId`; nothing else, on purpose.
 
