@@ -158,7 +158,7 @@ export function useMapState(graph: MapGraph) {
   const drawn = useMemo(() => new Set(shown.nodes.map((n) => n.id)), [shown])
   const traceFocus = useMemo(
     () => (trace.route ? routeFocus(clusters, tree, shown.links, trace.route, drawn) : null),
-    [trace.route, clusters, shown.links, drawn],
+    [trace.route, clusters, tree, shown.links, drawn],
   )
   // what the camera frames follows the selection alone: a hover lights things, it never moves the camera
   const framing = useMemo(
