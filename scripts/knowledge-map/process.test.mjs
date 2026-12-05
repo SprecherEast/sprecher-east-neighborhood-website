@@ -92,12 +92,51 @@ describe('buildProcess', () => {
     ).toBe('path:src/modules/demo/README.md')
   })
 
-  it('holds the documents in groups under one how-we-work heading under the site', () => {
-    expect(edge('site:sprecher-east', 'group:how-we-work', 'contains')).toBeDefined()
-    expect(edge('group:how-we-work', 'group:skills', 'contains')).toBeDefined()
+  it('holds the documents in an area for each folder, hung off the site for the scan to place', () => {
+    expect(edge('site:sprecher-east', 'group:skills', 'contains')).toBeDefined()
     expect(edge('group:skills', 'skill:wrapped', 'contains')).toBeDefined()
     expect(edge('group:roles', 'role:worker', 'contains')).toBeDefined()
+    // one for each kind, and the generated rules' own folder inside the rules area
     expect(nodes.filter((n) => n.type === 'group')).toHaveLength(PROCESS_GROUPS.length + 1)
+    expect(byId('group:how-we-work')).toBeUndefined()
+  })
+
+  it('puts each kind in the group classify gives its folder, and scheduled tasks in Delivery', () => {
+    const group = (id) => byId(id).group
+    expect(group('group:skills')).toBe('delivery')
+    expect(group('group:roles')).toBe('delivery')
+    expect(group('group:process')).toBe('delivery')
+    expect(group('group:ci')).toBe('delivery')
+    expect(group('group:scheduled-tasks')).toBe('delivery')
+    expect(group('group:decisions')).toBe('governance')
+    expect(group('group:guidelines')).toBe('governance')
+    expect(group('group:rules')).toBe('governance')
+  })
+
+  it('makes an area of a subfolder that holds documents, nested in the area above it', () => {
+    const nested = buildProcess({
+      docs: [
+        { path: 'docs/guidelines/security.md', text: '# Security\n\nText.\n' },
+        { path: 'docs/guidelines/frontend-patterns/forms.md', text: '# Forms\n\nText.\n' },
+        { path: 'docs/guidelines/frontend-patterns/deep/lists.md', text: '# Lists\n\nText.\n' },
+      ],
+      files: [],
+      siteId: 'site:sprecher-east',
+    })
+    const has = (from, to) =>
+      nested.edges.some((e) => e.from === from && e.to === to && e.type === 'contains')
+    const area = nested.nodes.find((n) => n.id === 'group:guidelines/frontend-patterns')
+    expect(area).toMatchObject({
+      name: 'Frontend patterns',
+      path: 'docs/guidelines/frontend-patterns',
+    })
+    expect(has('group:guidelines', 'group:guidelines/frontend-patterns')).toBe(true)
+    expect(
+      has('group:guidelines/frontend-patterns', 'group:guidelines/frontend-patterns/deep'),
+    ).toBe(true)
+    expect(has('group:guidelines', 'guideline:security')).toBe(true)
+    expect(has('group:guidelines/frontend-patterns', 'guideline:forms')).toBe(true)
+    expect(has('group:guidelines/frontend-patterns/deep', 'guideline:lists')).toBe(true)
   })
 
   it('has a skill or an agent mention the documents it links', () => {

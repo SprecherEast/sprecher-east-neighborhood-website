@@ -61,6 +61,7 @@ export function buildImports({ sources, dependencies, ownerOf, areaIds, siteId }
       name: 'Libraries',
       summary: 'The outside packages the source imports.',
       path: 'package.json',
+      group: 'external',
     }),
     ...[...used].sort().map((name) =>
       makeNode({
