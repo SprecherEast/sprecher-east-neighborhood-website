@@ -88,7 +88,7 @@ flowchart TB
 Three kinds of session and no standing layer between them. The [outsider review](../../.agents/skills/outsider-review/SKILL.md)
 is a read-only look from outside at recent merges, started by the chief of staff every five to ten merged pull
 requests or weekly; it reports to the owner and fixes nothing (the owner's decision, 2026-11-27, #1580). Another, the scheduled sweep, only
-labels and comments (planned, #697). [`CLAUDE.md`](../../CLAUDE.md) says which model each uses.
+labels and comments (planned, #697). [Model selection](agent-runs.md#model-selection) says which model tier each uses and why; [what starts a run](agent-runs.md#what-starts-a-run) lists every trigger.
 Built: the four agents, `pr-review` and `outsider-review` ([limits: manual test, not run](chief-of-staff-manual-test.md)). The levels taking effect and the reviewer's subagent perspectives are planned (#1450).
 
 **Why so few.** Several agents use about 15 times a chat's tokens, and coding has less parallel work

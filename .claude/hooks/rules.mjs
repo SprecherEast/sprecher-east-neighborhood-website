@@ -111,8 +111,100 @@ export function readCommit(args) {
   return { all: false }
 }
 
+const basename = (word) => word?.split('/').pop()
+const isAssignment = (word) => /^[A-Za-z_][A-Za-z0-9_]*=/.test(word ?? '')
+
+/** Wrappers that run the command after them, with how many words their own options take */
+const WRAPPERS = new Map(
+  Object.entries({
+    env: { valued: ['-u', '--unset', '-C', '--chdir', '-S', '--split-string'] },
+    timeout: { valued: ['-k', '--kill-after', '-s', '--signal'], operands: 1 },
+    nice: { valued: ['-n', '--adjustment'] },
+    nohup: {},
+    exec: { valued: ['-a'] },
+    command: {},
+    sudo: { valued: ['-u', '--user', '-g', '--group'] },
+    time: {},
+  }),
+)
+
 /**
- * The commands the path to main forbids (`change-workflow`, and "Never" in AGENTS.md) that a Bash command contains, with the reason shown to
+ * The command a simple command really runs: leading `VAR=value` words and the common wrappers
+ * (`env`, `timeout`, `nice`, `nohup`, `exec`, `command`, `sudo`, `time`) with their options are skipped.
+ */
+function unwrap(words) {
+  let i = 0
+  for (;;) {
+    while (isAssignment(words[i])) i++
+    const wrapper = WRAPPERS.get(basename(words[i]))
+    if (!wrapper) return words.slice(i)
+    i++
+    while (i < words.length && (words[i].startsWith('-') || isAssignment(words[i]))) {
+      if (words[i] === '--') {
+        i++
+        break
+      }
+      if (wrapper.valued?.includes(words[i])) i++
+      i++
+    }
+    i += wrapper.operands ?? 0
+  }
+}
+
+/** The package `npx`, `bunx` or `pnpx` runs, skipping their own options */
+function packageRun(words) {
+  for (let i = 1; i < words.length; i++) {
+    const word = words[i]
+    if (word === '-p' || word === '--package') return words[i + 1]
+    if (word.startsWith('--package=')) return word.slice('--package='.length)
+    if (!word.startsWith('-')) return word
+  }
+  return ''
+}
+
+/** Claude Code's npm package, with or without a version: `@anthropic-ai/claude-code@latest` */
+const CLAUDE_PACKAGE = /(^|\/)claude-code(@[^/]+)?$/
+
+/** Whether a simple command starts Claude Code itself: `claude`, a path to it, or the npm package */
+function isClaudeCode(words) {
+  const program = basename(words[0])
+  if (program === 'claude') return true
+  return ['npx', 'bunx', 'pnpx'].includes(program) && CLAUDE_PACKAGE.test(packageRun(words))
+}
+
+/** The script a shell runs with `-c` (`bash -c '…'`, `sh -lc '…'`), or null */
+function shellScript(words) {
+  if (!['bash', 'sh', 'zsh', 'dash'].includes(basename(words[0]))) return null
+  const flag = words.findIndex((word, i) => i > 0 && /^-[a-z]*c[a-z]*$/.test(word))
+  return flag === -1 ? null : (words[flag + 1] ?? null)
+}
+
+/**
+ * Whether a command turns Claude Code's permission checks off, which is for containers and VMs
+ * only (https://code.claude.com/docs/en/permission-modes). A best-effort early refusal with the
+ * reason: it sees the usual forms (wrappers, `VAR=value`, `npx`, a shell's `-c` script), not every
+ * way a shell can build a command. The project settings' `disableBypassPermissionsMode` is the
+ * control.
+ */
+function skipsPermissions(words, depth = 0) {
+  const command = unwrap(words)
+  const script = shellScript(command)
+  if (script !== null) {
+    return depth < 3 && parseCommands(script).some((inner) => skipsPermissions(inner, depth + 1))
+  }
+  if (!isClaudeCode(command)) return false
+  return command.some(
+    (word, i) =>
+      word === '--dangerously-skip-permissions' ||
+      word === '--allow-dangerously-skip-permissions' ||
+      word === '--permission-mode=bypassPermissions' ||
+      (word === '--permission-mode' && command[i + 1] === 'bypassPermissions'),
+  )
+}
+
+/**
+ * The commands the path to main forbids (`change-workflow`, and "Never" in AGENTS.md), and a Claude
+ * Code run with its permission checks off, that a Bash command contains, with the reason shown to
  * the agent, plus what the caller must check against git: pushes that name no branch, and commits.
  * @param {string} command
  */
@@ -132,6 +224,10 @@ export function inspect(command) {
     if (words[0] === 'gh' && words.some((word) => /^bypass_rules=true$/.test(word))) {
       result.reason ??=
         'change-workflow (the path to main): never bypass a rule; merge with bypass_rules: false.'
+    }
+    if (skipsPermissions(words)) {
+      result.reason ??=
+        'unattended runs (docs/process/agent-runs.md): never turn the permission checks off; an unattended run waits for its own restricted settings (#697).'
     }
     const git = gitArgs(words)
     if (git?.sub === 'push') {

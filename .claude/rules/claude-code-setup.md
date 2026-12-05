@@ -20,11 +20,13 @@ Claude Code.
   Because a project `simplify` skill exists, Claude Code runs it, replacing its generic built-in
   one, before each commit that isn't docs or tests (Claude Code v2.1.286 or later; a personal
   `~/.claude/skills/simplify` would win over it). Run it again before opening or updating a PR.
-- **Models and effort** (#522): other sessions start on `opusplan` at `medium` effort, and the agents in
-  `.claude/agents/` on `sonnet` at `medium`. Start the reviewer on `opus` at `high` only when the PR
-  touches sign-in or accounts, access rules, migrations, the deploy or server scripts, or other
-  security code. Fallback reviewer: `sonnet[1m]`, `medium`. Use the plain aliases, never a version.
-  Never `fable` in unattended runs.
+- **Models and effort** (#522): the tiers and why are in
+  [model selection](/docs/process/agent-runs.md#model-selection); here they map to aliases. Strongest
+  is `opus`, standard `sonnet`, smallest `haiku`. The chief of staff runs on `opus` at `high`, other
+  sessions start on `opusplan` at `medium`, and the worker and reviewers on `sonnet` at `medium`.
+  Start the reviewer on `opus` at `high` for the security paths that page lists. Fallback reviewer:
+  `sonnet[1m]`, `medium`. Use the plain aliases, never a version (a test holds the agents and
+  settings to them). Never `fable` in unattended runs.
 - **Independent review and wrap-up:** run [`pr-review`](/.agents/skills/pr-review/SKILL.md) in a
   separate session or a new subagent (for example `qa-reviewer`), never in the context that wrote the
   change. After every merge, run [`wrapped`](/.agents/skills/wrapped/SKILL.md).
@@ -53,8 +55,8 @@ Claude Code.
   and a run in the project inherits them, so an unattended run needs its own settings without
   those wildcards, and a test that an unlisted command is refused (#697) before the setup is
   trusted. Never use `--dangerously-skip-permissions`, which is for containers and VMs only
-  ([permission modes](https://code.claude.com/docs/en/permission-modes)). A WSL2 sandbox is an
-  option the owner decides in #697. Keep `ANTHROPIC_API_KEY` out of the environment: in `-p` runs
+  ([permission modes](https://code.claude.com/docs/en/permission-modes)); `permissions.disableBypassPermissionsMode` in `.claude/settings.json` turns it off, and the Bash hook refuses it. A WSL2 sandbox is an
+  option the owner decides in #697. Keep `ANTHROPIC_API_KEY` out of the environment (a check is #1743): in `-p` runs
   the key is always used when present, which switches usage from the subscription to API billing
   ([authentication](https://code.claude.com/docs/en/authentication)).
 - **Subagents:** `.claude/agents/` holds only the chief of staff, the `worker`, the reviewer
@@ -77,7 +79,12 @@ Claude Code.
   (#717; the rule is in `AGENTS.md`, the skills and CI). It compares with `main`, so it is quiet in a shallow clone and does not see a
   note a lower PR in a stack changed. Before each Bash command, the
   commands the [`change-workflow`](/.agents/skills/change-workflow/SKILL.md#the-path-to-main) path forbids (`--admin`, `bypass_rules: true`, a push to `main`) are refused, and
-  so is a commit whose `src/payload-types.ts` change is only `next dev` reformatting it. Before a
+  so are a `claude` run with the permission checks off (`--dangerously-skip-permissions`, the
+  `bypassPermissions` mode, also behind `env`, `timeout`, a leading variable, `npx` or a shell's `-c`; a best-effort early refusal, the settings key is the control; #1719) and a commit whose `src/payload-types.ts` change is only `next dev` reformatting it. At the end of
+  each turn (`Stop`) and of the session (`SessionEnd`), `usage.mjs` records the run's token use
+  from the session and subagent transcripts and warns once per limit when the run or the week goes
+  over budget ([token use per run](/docs/process/agent-runs.md#token-use-per-run), #1719). The
+  required `Agent context` check runs the hook tests on every pull request. Before a
   browser script runs (`javascript_tool` of any browser MCP), one that writes to `/api/media`, or writes an
   image field (`heroImage`, `image`) through any `/api/` route or GraphQL, is refused unless it carries `image-review: passed`, which says the
   [image review](/docs/guidelines/images.md) was done (#812); the
