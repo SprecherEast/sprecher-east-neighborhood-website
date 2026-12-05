@@ -2,10 +2,10 @@
 
 import { Trash2 } from 'lucide-react'
 import { useRouter } from 'next/navigation'
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useState } from 'react'
 
 import { message } from '@/platform/lib'
-import { Alert, Button } from '@/platform/ui'
+import { Button } from '@/platform/ui'
 import { ButtonRow } from '@/platform/ui/ButtonRow'
 import { DateTime } from '@/platform/ui/DateTime'
 import { Dialog } from '@/platform/ui/Dialog.client'
@@ -14,7 +14,7 @@ import { Text } from '@/platform/ui/Text'
 
 import { removePasskey } from '../actions'
 import type { PasskeyListItem } from '../domain/removePasskey'
-import { LogInAgainButton } from './LogInAgainButton.client'
+import { AccountNotice } from './AccountNotice.client'
 import {
   toRemovePasskeyNotice,
   type PasskeyNotice,
@@ -106,13 +106,7 @@ export function PasskeyList({ passkeys }: Props) {
   const [removing, setRemoving] = useState(false)
   const [gone, setGone] = useState<ReadonlySet<number>>(new Set())
   const [notice, setNotice] = useState<PasskeyNotice | null>(null)
-  const noticeBox = useRef<HTMLDivElement>(null)
   const items = passkeys.filter(({ id }) => !gone.has(id))
-
-  // A new message takes focus: the row that had it may be gone
-  useEffect(() => {
-    if (notice) noticeBox.current?.focus()
-  }, [notice])
 
   const confirm = async () => {
     if (!target) return
@@ -130,12 +124,10 @@ export function PasskeyList({ passkeys }: Props) {
   return (
     <div className="space-y-4">
       {notice && (
-        <div ref={noticeBox} tabIndex={-1} className="space-y-4 outline-none">
-          <Alert tone={notice.tone}>{notice.text}</Alert>
-          {notice.logInAgain && (
-            <LogInAgainButton onFailed={() => setNotice(toRemovePasskeyNotice('offline'))} />
-          )}
-        </div>
+        <AccountNotice
+          notice={notice}
+          onLogInAgainFailed={() => setNotice(toRemovePasskeyNotice('offline'))}
+        />
       )}
       {items.length === 0 ? (
         <Text variant="small">{message('accounts.passkey.none')}</Text>

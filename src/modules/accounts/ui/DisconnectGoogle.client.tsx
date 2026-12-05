@@ -2,22 +2,22 @@
 
 import { Unlink } from 'lucide-react'
 import { useRouter } from 'next/navigation'
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useState } from 'react'
 
 import { message } from '@/platform/lib'
-import { Alert, Button } from '@/platform/ui'
+import { Button } from '@/platform/ui'
 import { ButtonRow } from '@/platform/ui/ButtonRow'
 import { Dialog } from '@/platform/ui/Dialog.client'
 import { Text } from '@/platform/ui/Text'
 
 import { disconnectGoogle } from '../actions'
 import { googleCardPath } from '../domain/googleLink'
+import { AccountNotice } from './AccountNotice.client'
 import {
   toDisconnectGoogleNotice,
   type DisconnectGoogleOutcome,
   type LinkNotice,
 } from './googleLinkMessages'
-import { LogInAgainButton } from './LogInAgainButton.client'
 
 /**
  * Sends the disconnect and turns every way it can end into one outcome; nothing the server says is
@@ -44,12 +44,6 @@ export function DisconnectGoogle() {
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState<LinkNotice | null>(null)
-  const noticeBox = useRef<HTMLDivElement>(null)
-
-  // A new message takes focus: the dialog that had it has closed
-  useEffect(() => {
-    if (notice) noticeBox.current?.focus()
-  }, [notice])
 
   const confirm = async () => {
     setBusy(true)
@@ -67,12 +61,10 @@ export function DisconnectGoogle() {
   return (
     <div className="space-y-4">
       {notice && (
-        <div ref={noticeBox} tabIndex={-1} className="space-y-4 outline-none">
-          <Alert tone={notice.tone}>{notice.text}</Alert>
-          {notice.logInAgain && (
-            <LogInAgainButton onFailed={() => setNotice(toDisconnectGoogleNotice('offline'))} />
-          )}
-        </div>
+        <AccountNotice
+          notice={notice}
+          onLogInAgainFailed={() => setNotice(toDisconnectGoogleNotice('offline'))}
+        />
       )}
       <Dialog
         open={open}
