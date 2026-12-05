@@ -38,7 +38,7 @@ and hooks: [header](../../../../docs/reference/content-types/header.md) (build i
 - `link` and `resolveLink` (`src/platform/payload/`), `expireCacheTag`, `documentHref` (the home page is `/`), `isAdminOrEditor` and `isAdmin`.
 - Kit: `Link`, `Button`, `Dialog`, `Text`, `MetaList`, `layoutSizes` (`src/platform/ui/`).
 - Related notes: [Site pages](../README.md) (the pages and posts the links point to; a renamed page keeps its old link until the global is saved), [Accounts](../../accounts/README.md) (the account slots), [Payload adapter kit](../../../platform/payload/README.md) (`link`, `resolveLink`, `documentHref`), [UI kit](../../../platform/ui/README.md).
-- Where it meets other modules (decision 0008): the layout supplies the account slots; pages in `src/app/` mount `PayloadRedirects` and `ForumPrompt`; `src/payload.config.ts` sets up the plugin and globals.
+- Where it meets other business areas (decision 0008): the layout supplies the account slots; pages in `src/app/` mount `PayloadRedirects` and `ForumPrompt`; `src/payload.config.ts` sets up the plugin and globals.
 
 ## Rules and the tests that protect them
 
@@ -53,7 +53,7 @@ and hooks: [header](../../../../docs/reference/content-types/header.md) (build i
 
 ## Boundaries
 
-- Entry files, in `src/modules/site/` (the code of this part sits in that module's folders): `server.ts` (header, footer, forum, redirects), `cms.ts` (globals, hooks), `index.ts` (the forum default, `FORUM_DEFAULT_URL`, and the sitemap tag). `ui/SiteHeaderBar.client.tsx` and `ui/HeaderNav.client.tsx` are client code and get plain props only.
+- Entry files, in `src/modules/site/` (the code of this part sits in that business area's folders): `server.ts` (header, footer, forum, redirects), `cms.ts` (globals, hooks), `index.ts` (the forum default, `FORUM_DEFAULT_URL`, and the sitemap tag). `ui/SiteHeaderBar.client.tsx` and `ui/HeaderNav.client.tsx` are client code and get plain props only.
 - It imports no other business area; lint enforces the layer and area rules (`eslint.boundaries.config.mjs`).
 
 ## Decisions

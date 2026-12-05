@@ -32,7 +32,7 @@ PR. Where things go is in the [architecture map](README.md).
 
 ### Types that cross a boundary
 
-Data functions return the module's own types, not Payload documents:
+Data functions return the business area's own types, not Payload documents:
 
 - `…Summary`: what a list or card needs (`EventSummary`).
 - `…Detail`: what a detail page needs (`EventDetail`).
@@ -53,8 +53,8 @@ A `to…` mapper in `data/` builds them from Payload documents. When generated P
 - `cms.ts` exports the area's collection and global configs, blocks and plugin options for
   `payload.config.ts`. Nothing it reaches may be server-only, because the Payload CLI loads it
   outside Next.js.
-- Nothing outside a module imports from its inner folders, and nothing inside it imports its own
-  entry files, except that `ui/` may import its module's `actions.ts` (server actions must live in a
+- Nothing outside a business area imports from its inner folders, and nothing inside it imports its own
+  entry files, except that `ui/` may import its business area's `actions.ts` (server actions must live in a
   `'use server'` file). Any component that imports an `actions.ts` is exported from `server.ts`. If
   something is missing from an entry file, add it there.
 
@@ -84,7 +84,7 @@ vars read in one place, never literals in code.
 
 Every rule, list and query exists once and is imported everywhere it's needed. Before writing
 logic, search for it. When the same logic appears a second time, move it to the right shared place
-(the module's `domain/` or `src/platform/`), test it there, and replace the copy in the same PR.
+(the business area's `domain/` or `src/platform/`), test it there, and replace the copy in the same PR.
 
 ## Size
 

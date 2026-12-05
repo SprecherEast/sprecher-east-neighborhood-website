@@ -2,7 +2,7 @@
 
 Business terms, defined once. Code, docs, issues and the site's own wording use these meanings.
 When a term's rule lives in code, the right column says where it lives today (and, after #127,
-which module owns it).
+which business area owns it).
 
 ## People and roles
 

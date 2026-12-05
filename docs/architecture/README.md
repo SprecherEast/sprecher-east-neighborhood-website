@@ -248,7 +248,7 @@ baselined, is in [0026 section 2.4](decisions/0026-architecture-model.md#24-how-
 what breaks them today is section 3.
 
 How they are checked: [`eslint.boundaries.config.mjs`](../../eslint.boundaries.config.mjs)
-checks the imports in rules 1–3 and 6, the `cms/` part of rule 4 and the `data/` part of rule 5, as errors (#137). It also
+checks the imports in rules 1–3 and 6, the `cms/` part of rule 4 and the `data/` and `server.ts` parts of rule 5, as errors (#137). It also
 fails on a file under `src/` that belongs to no known part (`app/`, a business area, `platform/`, the seed
 or a root file), so a new top-level folder can't appear unnoticed. Four parts of the model's new
 rules had no breaks and are errors too: among platform services only `payload/`, `richtext/` and
@@ -258,7 +258,7 @@ area, no app shell, no other platform folder and no root file under `src/` (G6, 
 phase two; tests may import what they check). "Payload" is one list in the model
 (`PAYLOAD_SOURCES`), and the lint reads it. For the rest of rule 4,
 `server-only` fails the build when browser code imports server code, and CI's `payload migrate`
-fails when the CMS config reaches it. Review covers the rest of rule 5, and rules 7 and 8; rule 9 comes with lint and
+fails when the CMS config reaches it. Review covers the `use-cases/` part of rule 5, and rules 7 and 8; rule 9 comes with lint and
 the theme test (#146). Vitest aliases
 `server-only` to an empty module so `data/` mappers can be unit-tested.
 
