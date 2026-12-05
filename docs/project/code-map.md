@@ -33,7 +33,8 @@ Business areas
     verification/      Email confirmation by link, its collection and retention
 
 App shell
-  src/app/(frontend)/  Public routes and the component gallery (`dev/`); routes and composition only
+  src/app/(frontend)/  Public routes (home, posts, events, faq, resources, roadmap, search, sign-up, login, account) and the component gallery (`dev/`)
+  src/app/*.ts(x)      Root route files: sitemap, robots, the block registry
   src/payload.config.ts  CMS composition: collections, globals, plugins
   src/proxy.ts         Next.js proxy (middleware)
   src/endpoints/seed/  Seed data and script (exception)

@@ -11,7 +11,7 @@ the site.
   registration `cms.ts`.
 - **From outside:** import an area only through its entry files.
 - **Between areas:** none (rule G1). An area never imports another; pages, layouts and the block
-  registry in `src/app/`, and `payload.config.ts`, put modules together
+  registry in `src/app/`, and `payload.config.ts`, put areas together
   ([0008](../../docs/architecture/decisions/0008-compose-modules-at-the-app-level.md)).
 
 Lint fails when code breaks these rules (`eslint.boundaries.config.mjs`). The full map is in

@@ -68,7 +68,7 @@ by the core through a port. Name the port after the capability and the adapter a
 
 **Target.** Every area declares its ports in `domain/`, including for its own storage, and
 `server.ts` binds each use case to its adapters (rule L4 and L12 in the record). The adapter goes
-in the layer that calls it: `data/` for storage, `cms/` for a Payload hook, because the Payload CLI
+in an outer layer, never the core: `data/` for storage, `cms/` for a Payload hook, because the Payload CLI
 loads hooks outside Next.js, where `server-only` code can't run. Once two areas use a port, the
 port moves to the shared kernel (`lib/`) and the adapter to a folder of its own in platform
 services (`HumanVerifier` and `platform/turnstile/`, used by `contact` and `accounts`).
@@ -76,8 +76,8 @@ services (`HumanVerifier` and `platform/turnstile/`, used by `contact` and `acco
 **Today.** Ports exist only for outside services (the robot check, `HumanVerifier`) and where a test needs to replace a dependency. Storage has none: use cases import
 their own `data/` functions directly, and `server.ts` re-exports them
 ([decision 0002](decisions/0002-no-repository-layer.md), superseded in part by 0026). New code that
-touches an outside service declares a port; new storage code follows the target when its area has
-begun it, and otherwise today's practice. Values that change between environments come from env
+touches an outside service declares a port. As the team's working rule (not an owner decision), new
+storage code follows the target when its area has begun it, and otherwise today's practice. Values that change between environments come from env
 vars read in one place, never literals in code.
 
 ## One rule, one place
