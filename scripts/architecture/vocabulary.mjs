@@ -70,11 +70,25 @@ export const LAYERS = [
   { folder: 'cms.ts', name: 'Entry: CMS registration', role: 'adapter' },
 ]
 
+/** The entry file names, without the extension: the only files code outside an area may import. */
+export const ENTRY_FILE_NAMES = LAYERS.filter((l) => l.folder.endsWith('.ts')).map((l) =>
+  l.folder.slice(0, -'.ts'.length),
+)
+
+/** The layer folder names, without the slash. */
+export const LAYER_FOLDER_NAMES = LAYERS.filter((l) => l.folder.endsWith('/')).map((l) =>
+  l.folder.slice(0, -1),
+)
+
+/** The Payload packages whose runtime imports the boundary lint bans outside data/ and cms/. */
+export const PAYLOAD_PACKAGE_SOURCES = ['payload', '@payloadcms/*']
+
 /** Package families (record 3.3, step 1). The first family whose `match` accepts an import wins. */
 export const PACKAGE_FAMILIES = [
   {
     key: 'payload',
     name: 'Payload',
+    sources: PAYLOAD_PACKAGE_SOURCES,
     match: (s) => /^((payload|lexical|@payload-config)(\/|$)|@payloadcms\/|@lexical\/)/.test(s),
   },
   { key: 'nextjs', name: 'Next.js', match: (s) => /^(next|server-only)(\/|$)/.test(s) },

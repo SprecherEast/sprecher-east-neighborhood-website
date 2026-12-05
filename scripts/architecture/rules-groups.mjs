@@ -105,7 +105,7 @@ export const GROUPS_RULES = [
     'import',
     {
       replacement: 'Pure parts move to the kernel; the shell reads through the areas',
-      items: [28, 29],
+      items: [29],
     },
   ),
 ]

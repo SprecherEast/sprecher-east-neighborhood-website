@@ -2,12 +2,28 @@
 // Errors since every area moved out of the template folders (#137).
 import boundaries from 'eslint-plugin-boundaries'
 
+import {
+  ENTRY_FILE_NAMES,
+  LAYER_FOLDER_NAMES,
+  PAYLOAD_PACKAGE_SOURCES,
+} from './scripts/architecture/model.mjs'
+
+// The names come from the architecture model (decision 0026), so the lint and the map agree.
+const names = (list) => (list.length === 1 ? list[0] : `{${list.join(',')}}`)
 // A module's entry files: the only files code outside the module may import (rule 2)
-const ENTRY_FILES = '{index,server,actions,cms}.ts'
+const ENTRY_FILES = `${names(ENTRY_FILE_NAMES)}.ts`
+// A glob of some of the model's names; a name the model lacks fails loudly, not silently
+const pick = (all, wanted) => {
+  const unknown = wanted.filter((name) => !all.includes(name))
+  if (unknown.length > 0) throw new Error(`Not in the architecture model: ${unknown.join(', ')}`)
+  return names(wanted)
+}
+const layers = (...folders) => `${pick(LAYER_FOLDER_NAMES, folders)}/**`
+const entries = (...files) => `${pick(ENTRY_FILE_NAMES, files)}.ts`
 
 // Runtime Payload: the framework, its packages and the config (rule 6). `import type` is fine.
 const PAYLOAD = [
-  { to: { module: { source: ['payload', '@payloadcms/*'] } }, dependency: { kind: 'value' } },
+  { to: { module: { source: PAYLOAD_PACKAGE_SOURCES } }, dependency: { kind: 'value' } },
   { dependency: { source: '@payload-config', kind: 'value' } },
 ]
 
@@ -27,44 +43,52 @@ const STILL_QUERYING_PAYLOAD = [
 // Inside a module, what each part must not import from the same module (rules 1, 4 and 5).
 // Entry files never import each other; inner folders import folders, not entry files.
 const LAYER_LIMITS = [
-  ['domain/**', ['{use-cases,data,cms,ui}/**', ENTRY_FILES], 'domain/ imports no other layer'],
-  ['use-cases/**', ['{cms,ui}/**', ENTRY_FILES], 'use-cases/ imports only domain/ and data/'],
-  ['data/**', ['{use-cases,cms,ui}/**', ENTRY_FILES], 'data/ imports only domain/'],
   [
-    'cms/**',
-    ['{use-cases,data,ui}/**', ENTRY_FILES],
+    layers('domain'),
+    [layers('use-cases', 'data', 'cms', 'ui'), ENTRY_FILES],
+    'domain/ imports no other layer',
+  ],
+  [
+    layers('use-cases'),
+    [layers('cms', 'ui'), ENTRY_FILES],
+    'use-cases/ imports only domain/ and data/',
+  ],
+  [layers('data'), [layers('use-cases', 'cms', 'ui'), ENTRY_FILES], 'data/ imports only domain/'],
+  [
+    layers('cms'),
+    [layers('use-cases', 'data', 'ui'), ENTRY_FILES],
     'cms/ imports only domain/ (no server-only code)',
   ],
   [
-    'ui/**',
-    ['cms/**', '{index,server,cms}.ts'],
+    layers('ui'),
+    [layers('cms'), entries('index', 'server', 'cms')],
     'ui/ imports only domain/, use-cases/, actions.ts and, in server components, data/',
   ],
   // A plain read has no use case (#521), so a server component may read data/; browser code (the
   // *.client files, headless use* hooks and the ui/api.ts browser clients) may not
   [
-    'ui/**/{*.client.{ts,tsx},use*.ts,api.ts}',
-    ['data/**'],
+    `${layers('ui')}/{*.client.{ts,tsx},use*.ts,api.ts}`,
+    [layers('data')],
     'client code gets DTOs as props and never imports data/ (rule 5)',
   ],
   [
-    'index.ts',
-    ['{use-cases,data,cms,ui}/**', '{server,actions,cms}.ts'],
+    entries('index'),
+    [layers('use-cases', 'data', 'cms', 'ui'), entries('server', 'actions', 'cms')],
     'index.ts holds types and pure rules: domain/ only',
   ],
   [
-    'server.ts',
-    ['cms/**', '{index,actions,cms}.ts'],
+    entries('server'),
+    [layers('cms'), entries('index', 'actions', 'cms')],
     'server.ts exports domain/, use-cases/, data/ reads and ui/ only',
   ],
   [
-    'cms.ts',
-    ['{use-cases,data,ui}/**', '{index,server,actions}.ts'],
+    entries('cms'),
+    [layers('use-cases', 'data', 'ui'), entries('index', 'server', 'actions')],
     'cms.ts exports cms/ and domain/ only',
   ],
   [
-    'actions.ts',
-    ['{cms,ui}/**', '{index,server,cms}.ts'],
+    entries('actions'),
+    [layers('cms', 'ui'), entries('index', 'server', 'cms')],
     'actions.ts calls use cases, not ui/ or cms/',
   ],
 ]
@@ -108,7 +132,7 @@ export const boundariesConfig = {
           },
           {
             from: { element: { type: 'app' } },
-            disallow: { to: { element: { type: 'module', fileInternalPath: 'cms.ts' } } },
+            disallow: { to: { element: { type: 'module', fileInternalPath: entries('cms') } } },
             message: `Only payload.config.ts imports a module's cms.ts (${rule(2)})`,
           },
           {
@@ -135,7 +159,12 @@ export const boundariesConfig = {
           {
             from: [
               { element: { type: 'app' } },
-              { element: { type: 'module', fileInternalPath: '!{data/**,cms/**,cms.ts}' } },
+              {
+                element: {
+                  type: 'module',
+                  fileInternalPath: `!{${[layers('data'), layers('cms'), entries('cms')].join(',')}}`,
+                },
+              },
             ],
             disallow: PAYLOAD,
             message: `Runtime Payload only in a module's data/ or cms/ (${rule(6)})`,
@@ -151,11 +180,11 @@ export const boundariesConfig = {
               'Chart libraries only inside src/platform/ui/chart/adapters/: draw with Chart from @/platform/ui/chart/Chart (#639)',
           },
           {
-            from: { element: { type: 'module', fileInternalPath: 'domain/**' } },
+            from: { element: { type: 'module', fileInternalPath: layers('domain') } },
             disallow: {
               to: {
                 module: {
-                  source: ['next', 'react', 'react-dom', 'payload', '@payloadcms/*'],
+                  source: ['next', 'react', 'react-dom', ...PAYLOAD_PACKAGE_SOURCES],
                 },
               },
               dependency: { kind: 'value' },
@@ -163,7 +192,7 @@ export const boundariesConfig = {
             message: `The domain imports no framework (${rule(1)})`,
           },
           {
-            from: { element: { type: 'module', fileInternalPath: 'domain/**' } },
+            from: { element: { type: 'module', fileInternalPath: layers('domain') } },
             disallow: { to: { element: { type: 'platform', fileInternalPath: '!lib/**' } } },
             message: `The domain may use only platform/lib/ (${rule(1)})`,
           },
