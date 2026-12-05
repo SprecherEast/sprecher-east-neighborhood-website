@@ -37,6 +37,11 @@ same issues and pull requests, so they are listed too:
 | Weekly schedule                                                                      | Ops lead | Dependabot (`.github/dependabot.yml`)                                                   | Opens dependency pull requests                   |
 | A hand start (`workflow_dispatch`)                                                   | Owner    | The deploy, the planner check, the preview sign-in, the board report, the preview sweep | What each workflow says                          |
 
+Pull request events run on `pull_request`, never `pull_request_target`, which GitHub blocks in
+public repositories (a test refuses it). So the labeler reads its rules from the pull request's own
+branch, and is skipped for a fork or Dependabot, whose read-only token can't label; for the same
+reason a fork's merged pull request gets no fix summary comment.
+
 ## Model selection
 
 Each kind of run gets the smallest model tier and effort that does it well (the strongest-tier review follows the current rule until the scrutiny levels take effect, #1450), because a stronger tier
