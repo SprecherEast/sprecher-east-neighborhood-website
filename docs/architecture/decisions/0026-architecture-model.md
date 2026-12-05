@@ -189,27 +189,27 @@ Relationship types are the standard DDD ones.
 
 **Repository root**
 
-| Path                                                                                                                | Group                          | Note                                                                  |
-| ------------------------------------------------------------------------------------------------------------------- | ------------------------------ | --------------------------------------------------------------------- |
-| `next.config.js`, `redirects.js`, `tailwind.config.mjs`, `postcss.config.*`, `public/`                              | App shell                      | Build config and static files (`public/media` is runtime uploads)     |
-| `docs/architecture/` (with `decisions/`), `docs/guidelines/`                                                        | Governance                     | Decision records and guidelines, each its own area                    |
-| `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `CONTRIBUTING.md`, `.claude/rules/`                                          | Governance                     | Agent rules and the tool adapters that load them                      |
-| Other `docs/` folders and files (knowledge, product, project, UI, reference)                                        | Governance                     | What we have agreed and know about the site; each folder its own area |
-| `.agents/skills/`, `.claude/skills/`                                                                                | Delivery                       | Agent skills                                                          |
-| `.claude/agents/`                                                                                                   | Delivery                       | AI agents                                                             |
-| `docs/roles/`                                                                                                       | Delivery                       | Role guides                                                           |
-| `docs/process/`, `HANDOFF.md`                                                                                       | Delivery                       | Process documents                                                     |
-| `.github/`, `.husky/`, `.claude/hooks/`                                                                             | Delivery                       | CI workflows, checks, hooks, scheduled tasks                          |
-| `scripts/`                                                                                                          | Delivery                       | Generators, checks, the map scanner                                   |
-| `ops/`, `ecosystem.config.cjs`                                                                                      | Delivery                       | Deploy, backup, proxy, previews                                       |
-| `e2e/`, `playwright.config.ts`, `vitest.*`, `.storybook/`                                                           | Delivery                       | Tests and the showcase                                                |
-| `developer/`                                                                                                        | Delivery                       | The developer site (its own container)                                |
-| `intelligence/`                                                                                                     | Delivery                       | The intelligence pipeline (its own container)                         |
-| `eslint*.mjs`, `tsconfig.json`, `package.json`, `knip.jsonc`, `lint-staged.config.mjs`, `components.json`, dotfiles | Delivery                       | Tooling config                                                        |
-| `.claude/settings.json`, `.claude/launch.json`, `package-lock.json`                                                 | Delivery                       | Tool settings and the lockfile                                        |
-| Non-TypeScript files in `src/app` (icons, favicon)                                                                  | App shell                      | Static assets of the routes                                           |
-| `data/`                                                                                                             | none                           | Empty in git; runtime data only                                       |
-| npm packages and outside services                                                                                   | External systems and libraries | Read from `package.json` and the adapters                             |
+| Path                                                                                                                | Group                          | Note                                                                   |
+| ------------------------------------------------------------------------------------------------------------------- | ------------------------------ | ---------------------------------------------------------------------- |
+| `next.config.js`, `redirects.js`, `tailwind.config.mjs`, `postcss.config.*`, `public/`                              | App shell                      | Build config and static files (`public/media` is runtime uploads)      |
+| `docs/architecture/` (with `decisions/`), `docs/guidelines/`                                                        | Governance                     | Decision records and guidelines, each its own area                     |
+| `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `CONTRIBUTING.md`, `.claude/rules/`                                          | Governance                     | Agent rules and the tool adapters that load them                       |
+| Other `docs/` folders and files (knowledge, product, project, UI, reference)                                        | Governance                     | What we have agreed and know about the site; each folder its own area  |
+| `.agents/skills/`, `.claude/skills/`                                                                                | Delivery                       | Agent skills                                                           |
+| `.claude/agents/`                                                                                                   | Delivery                       | AI agents                                                              |
+| `docs/roles/`                                                                                                       | Delivery                       | Role guides                                                            |
+| `docs/process/`, `HANDOFF.md`                                                                                       | Delivery                       | Process documents                                                      |
+| `.github/`, `.husky/`, `.claude/hooks/`                                                                             | Delivery                       | CI workflows, checks, hooks, scheduled tasks                           |
+| `scripts/`                                                                                                          | Delivery                       | Generators, checks, the map scanner                                    |
+| `ops/`, `ecosystem.config.cjs`                                                                                      | Delivery                       | Deploy, backup, proxy, previews                                        |
+| `e2e/`, `playwright.config.ts`, `vitest.*`, `.storybook/`                                                           | Delivery                       | Tests and the showcase                                                 |
+| `developer/`                                                                                                        | Delivery                       | The developer site (its own container)                                 |
+| `intelligence/`                                                                                                     | Delivery                       | The intelligence pipeline (its own container)                          |
+| `eslint*.mjs`, `tsconfig.json`, `package.json`, `knip.jsonc`, `lint-staged.config.mjs`, `components.json`, dotfiles | Delivery                       | Tooling config                                                         |
+| `.claude/settings.json`, `.claude/launch.json`, `package-lock.json`                                                 | Delivery                       | Tool settings and the lockfile                                         |
+| Non-TypeScript files directly in `src/app` (icons, favicon, README)                                                 | App shell                      | Static assets of the routes; `src/app/(payload)/` is Platform services |
+| `data/`                                                                                                             | none                           | Empty in git; runtime data only                                        |
+| npm packages and outside services                                                                                   | External systems and libraries | Read from `package.json` and the adapters                              |
 
 The model file settles any tracked path not listed here, with one group each; a test fails on a path
 with none.
