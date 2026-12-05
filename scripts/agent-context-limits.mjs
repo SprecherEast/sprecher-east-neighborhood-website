@@ -63,3 +63,36 @@ export function limitProblems({ rules, skills, startup, countTokens }) {
   }
   return problems
 }
+
+/** The front matter limits of the Agent Skills specification, which every tool reads */
+const SKILL_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
+const SKILL_FIELDS = { name: 64, description: 1024, compatibility: 500 }
+
+/**
+ * What breaks the specification's front matter rules, as messages (#1719). `skills` maps each
+ * `.agents/skills/<folder>/SKILL.md` to its parsed front matter (null when it has none): a name of
+ * lower-case letters, digits and single hyphens that matches the folder, a description, and each
+ * field within its length.
+ */
+export function skillFrontmatterProblems(skills) {
+  const problems = []
+  for (const [file, frontmatter] of skills) {
+    const folder = file.split('/').at(-2)
+    const fm = frontmatter ?? {}
+    const say = (what) => problems.push(`${file}: ${what} (${SOURCES.skills})`)
+    if (typeof fm.name !== 'string' || !SKILL_NAME.test(fm.name)) {
+      say('`name` must be lower-case letters, digits and single hyphens')
+    } else if (fm.name !== folder) {
+      say(`\`name\` must match the folder, \`${folder}\``)
+    } else if (typeof fm.description !== 'string' || !fm.description.trim()) {
+      say('`description` must say what the skill does and when to use it')
+    } else {
+      for (const [field, max] of Object.entries(SKILL_FIELDS)) {
+        if (typeof fm[field] === 'string' && fm[field].length > max) {
+          say(`\`${field}\` has ${fm[field].length} characters, over ${max}`)
+        }
+      }
+    }
+  }
+  return problems
+}

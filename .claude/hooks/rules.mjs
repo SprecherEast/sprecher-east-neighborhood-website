@@ -111,8 +111,32 @@ export function readCommit(args) {
   return { all: false }
 }
 
+/** Whether a simple command starts Claude Code itself: `claude`, a path to it, or the npx package */
+function isClaudeCode(words) {
+  const program = words[0]?.split('/').pop()
+  if (program === 'claude') return true
+  return ['npx', 'bunx', 'pnpx'].includes(program) && /claude-code/.test(words[1] ?? '')
+}
+
 /**
- * The commands the path to main forbids (`change-workflow`, and "Never" in AGENTS.md) that a Bash command contains, with the reason shown to
+ * Whether a Claude Code command turns the permission checks off, which is for containers and VMs
+ * only; an unattended run uses `--permission-mode dontAsk` with an exact tool list
+ * (https://code.claude.com/docs/en/permission-modes).
+ */
+function skipsPermissions(words) {
+  if (!isClaudeCode(words)) return false
+  return words.some(
+    (word, i) =>
+      word === '--dangerously-skip-permissions' ||
+      word === '--allow-dangerously-skip-permissions' ||
+      word === '--permission-mode=bypassPermissions' ||
+      (word === '--permission-mode' && words[i + 1] === 'bypassPermissions'),
+  )
+}
+
+/**
+ * The commands the path to main forbids (`change-workflow`, and "Never" in AGENTS.md), and a Claude
+ * Code run with its permission checks off, that a Bash command contains, with the reason shown to
  * the agent, plus what the caller must check against git: pushes that name no branch, and commits.
  * @param {string} command
  */
@@ -132,6 +156,10 @@ export function inspect(command) {
     if (words[0] === 'gh' && words.some((word) => /^bypass_rules=true$/.test(word))) {
       result.reason ??=
         'change-workflow (the path to main): never bypass a rule; merge with bypass_rules: false.'
+    }
+    if (skipsPermissions(words)) {
+      result.reason ??=
+        'unattended runs (docs/process/agent-runs.md): never turn the permission checks off; use --permission-mode dontAsk with an exact --allowedTools list.'
     }
     const git = gitArgs(words)
     if (git?.sub === 'push') {

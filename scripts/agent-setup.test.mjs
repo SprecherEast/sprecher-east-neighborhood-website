@@ -104,6 +104,19 @@ describe('agents', () => {
     }
   })
 
+  // The model selection in docs/process/agent-runs.md: plain aliases, so the setup follows each new
+  // model without an edit, and never the alias that can bill to usage credits unattended (#1719)
+  it.each(AGENTS)('%s names its model by a plain alias', (agent) => {
+    expect(['opus', 'sonnet', 'haiku', 'inherit']).toContain(
+      frontmatter(`.claude/agents/${agent}.md`).model,
+    )
+  })
+
+  it('start sessions on a plain alias too', () => {
+    const settings = JSON.parse(read('.claude/settings.json'))
+    expect(['opusplan', 'opus', 'sonnet', 'haiku']).toContain(settings.model)
+  })
+
   it('are the only agents the docs describe', () => {
     for (const file of DOCS) {
       const text = read(file)

@@ -64,6 +64,26 @@ describe('forbidden commands', () => {
     expect(reason(command)).toBeNull()
   })
 
+  it.each([
+    'claude -p "do it" --dangerously-skip-permissions',
+    'claude --allow-dangerously-skip-permissions -p x',
+    'claude -p x --permission-mode bypassPermissions',
+    'claude -p x --permission-mode=bypassPermissions',
+    '/usr/local/bin/claude -p x --dangerously-skip-permissions',
+    'npx @anthropic-ai/claude-code -p x --dangerously-skip-permissions',
+    'cd wt && claude -p x --dangerously-skip-permissions',
+  ])('refuses a run that skips the permission checks: %s', (command) => {
+    expect(reason(command)).toMatch(/permission/)
+  })
+
+  it.each([
+    'claude -p x --permission-mode dontAsk --allowedTools "Read"',
+    'grep -rn -- --dangerously-skip-permissions docs',
+    'git commit -m "never use --dangerously-skip-permissions"',
+  ])('allows %s', (command) => {
+    expect(reason(command)).toBeNull()
+  })
+
   it('leaves a push that names no branch to the caller, which checks the current one', () => {
     expect(inspect('git push').barePush).toBe(true)
     expect(inspect('git push -u origin').barePush).toBe(true)
