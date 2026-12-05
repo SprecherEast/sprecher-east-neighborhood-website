@@ -111,26 +111,88 @@ export function readCommit(args) {
   return { all: false }
 }
 
-/** Whether a simple command starts Claude Code itself: `claude`, a path to it, or the npx package */
-function isClaudeCode(words) {
-  const program = words[0]?.split('/').pop()
-  if (program === 'claude') return true
-  return ['npx', 'bunx', 'pnpx'].includes(program) && /claude-code/.test(words[1] ?? '')
+const basename = (word) => word?.split('/').pop()
+const isAssignment = (word) => /^[A-Za-z_][A-Za-z0-9_]*=/.test(word ?? '')
+
+/** Wrappers that run the command after them, with how many words their own options take */
+const WRAPPERS = {
+  env: { valued: ['-u', '--unset', '-C', '--chdir', '-S', '--split-string'] },
+  timeout: { valued: ['-k', '--kill-after', '-s', '--signal'], operands: 1 },
+  nice: { valued: ['-n', '--adjustment'] },
+  nohup: {},
+  exec: { valued: ['-a'] },
+  command: {},
+  sudo: { valued: ['-u', '--user', '-g', '--group'] },
 }
 
 /**
- * Whether a Claude Code command turns the permission checks off, which is for containers and VMs
- * only; an unattended run uses `--permission-mode dontAsk` with an exact tool list
- * (https://code.claude.com/docs/en/permission-modes).
+ * The command a simple command really runs: leading `VAR=value` words and the common wrappers
+ * (`env`, `timeout`, `nice`, `nohup`, `exec`, `command`, `sudo`) with their options are skipped.
  */
-function skipsPermissions(words) {
-  if (!isClaudeCode(words)) return false
-  return words.some(
+function unwrap(words) {
+  let i = 0
+  for (;;) {
+    while (isAssignment(words[i])) i++
+    const wrapper = WRAPPERS[basename(words[i])]
+    if (!wrapper) return words.slice(i)
+    i++
+    while (i < words.length && (words[i].startsWith('-') || isAssignment(words[i]))) {
+      if (words[i] === '--') {
+        i++
+        break
+      }
+      if (wrapper.valued?.includes(words[i])) i++
+      i++
+    }
+    i += wrapper.operands ?? 0
+  }
+}
+
+/** The package `npx`, `bunx` or `pnpx` runs, skipping their own options */
+function packageRun(words) {
+  for (let i = 1; i < words.length; i++) {
+    const word = words[i]
+    if (word === '-p' || word === '--package') return words[i + 1]
+    if (word.startsWith('--package=')) return word.slice('--package='.length)
+    if (!word.startsWith('-')) return word
+  }
+  return ''
+}
+
+/** Whether a simple command starts Claude Code itself: `claude`, a path to it, or the npm package */
+function isClaudeCode(words) {
+  const program = basename(words[0])
+  if (program === 'claude') return true
+  return ['npx', 'bunx', 'pnpx'].includes(program) && /claude-code$/.test(packageRun(words))
+}
+
+/** The script a shell runs with `-c` (`bash -c '…'`, `sh -lc '…'`), or null */
+function shellScript(words) {
+  if (!['bash', 'sh', 'zsh', 'dash'].includes(basename(words[0]))) return null
+  const flag = words.findIndex((word, i) => i > 0 && /^-[a-z]*c[a-z]*$/.test(word))
+  return flag === -1 ? null : (words[flag + 1] ?? null)
+}
+
+/**
+ * Whether a command turns Claude Code's permission checks off, which is for containers and VMs
+ * only (https://code.claude.com/docs/en/permission-modes). A best-effort early refusal with the
+ * reason: it sees the usual forms (wrappers, `VAR=value`, `npx`, a shell's `-c` script), not every
+ * way a shell can build a command. The project settings' `disableBypassPermissionsMode` is the
+ * control.
+ */
+function skipsPermissions(words, depth = 0) {
+  const command = unwrap(words)
+  const script = shellScript(command)
+  if (script !== null) {
+    return depth < 3 && parseCommands(script).some((inner) => skipsPermissions(inner, depth + 1))
+  }
+  if (!isClaudeCode(command)) return false
+  return command.some(
     (word, i) =>
       word === '--dangerously-skip-permissions' ||
       word === '--allow-dangerously-skip-permissions' ||
       word === '--permission-mode=bypassPermissions' ||
-      (word === '--permission-mode' && words[i + 1] === 'bypassPermissions'),
+      (word === '--permission-mode' && command[i + 1] === 'bypassPermissions'),
   )
 }
 

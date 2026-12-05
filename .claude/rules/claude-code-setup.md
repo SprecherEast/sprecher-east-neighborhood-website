@@ -80,7 +80,7 @@ Claude Code.
   note a lower PR in a stack changed. Before each Bash command, the
   commands the [`change-workflow`](/.agents/skills/change-workflow/SKILL.md#the-path-to-main) path forbids (`--admin`, `bypass_rules: true`, a push to `main`) are refused, and
   so are a `claude` run with the permission checks off (`--dangerously-skip-permissions`, the
-  `bypassPermissions` mode; #1719) and a commit whose `src/payload-types.ts` change is only `next dev` reformatting it. At the end of
+  `bypassPermissions` mode, also behind `env`, `timeout`, a leading variable, `npx` or a shell's `-c`; a best-effort early refusal, the settings key is the control; #1719) and a commit whose `src/payload-types.ts` change is only `next dev` reformatting it. At the end of
   each turn (`Stop`) and of the session (`SessionEnd`), `usage.mjs` records the run's token use
   from the session and subagent transcripts and warns once per limit when the run or the week goes
   over budget ([token use per run](/docs/process/agent-runs.md#token-use-per-run), #1719). The

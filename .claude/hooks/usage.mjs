@@ -4,18 +4,19 @@
 // https://code.claude.com/docs/en/claude-directory), hands the totals to the tool-neutral
 // `scripts/agent-usage.mjs`, which keeps the ledger and the budget, and on Stop shows the user one
 // warning per limit when the run or the week goes over. It never blocks and never fails the session.
-// The transcript can lag the last response at Stop, so a limit crossed in the last turn of a session
-// is recorded at SessionEnd but warned about only in the next turn or run.
+// The transcript can lag the last response at Stop, so a run limit crossed in a session's last turn
+// is recorded at SessionEnd but never warned; a week limit crossed then is warned in the next run.
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import {
   budgetStatus,
+  collectResponses,
   ledgerFile,
   readBudget,
   readLedger,
-  totalsFromTranscript,
+  totalsFromResponses,
   usageWarning,
   writeRun,
 } from '../../scripts/agent-usage.mjs'
@@ -42,13 +43,13 @@ export function claudeRun(input, now = new Date()) {
   } catch {
     return null
   }
-  const totals = totalsFromTranscript(text)
+  const responses = collectResponses(text)
   const subagentDir = path.join(transcript.replace(/\.jsonl$/, ''), 'subagents')
   let subagents = 0
   try {
     for (const name of fs.readdirSync(subagentDir)) {
       if (!name.endsWith('.jsonl')) continue
-      totalsFromTranscript(fs.readFileSync(path.join(subagentDir, name), 'utf8'), totals)
+      collectResponses(fs.readFileSync(path.join(subagentDir, name), 'utf8'), responses)
       subagents += 1
     }
   } catch {
@@ -60,7 +61,7 @@ export function claudeRun(input, now = new Date()) {
     start: firstTimestamp(text),
     end: now.toISOString(),
     subagents,
-    models: totals,
+    models: totalsFromResponses(responses),
   }
 }
 

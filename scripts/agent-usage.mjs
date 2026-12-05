@@ -15,7 +15,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { stateDir } from './state-dir.mjs'
+import { stateDir, writeFileAtomic } from './state-dir.mjs'
 
 export const BUDGET_FILE = 'scripts/agent-usage-budget.json'
 const DAY = 24 * 60 * 60 * 1000
@@ -26,16 +26,27 @@ const KEEP = 35 * DAY
 
 const empty = () => ({ input: 0, output: 0, cacheWrite: 0, cacheRead: 0, requests: 0 })
 
+const FIELDS = {
+  input: 'input_tokens',
+  output: 'output_tokens',
+  cacheWrite: 'cache_creation_input_tokens',
+  cacheRead: 'cache_read_input_tokens',
+}
+
 /**
- * Token totals per model from a transcript in the documented JSON-lines form: each response is an
- * assistant line whose `message` has an `id`, a `model` and a `usage`; one response split over
- * several lines (parallel tool calls) shares the id and is counted once
- * (https://code.claude.com/docs/en/agent-sdk/cost-tracking).
+ * Collects the responses in a transcript in the documented JSON-lines form: each response is an
+ * assistant line whose `message` has an `id`, a `model` and a `usage`. One response can be written
+ * over several lines (parallel tool calls, streaming) that share the id, and an early line's output
+ * count can be a placeholder (https://code.claude.com/docs/en/agent-sdk/cost-tracking), so each
+ * field keeps its largest value per id. Pass the same map for every transcript of a run, so a
+ * response that appears in two files counts once.
  * @param {string} text
+ * @param {Map<string, {model: string, usage: Record<string, number>}>} responses
  */
-export function totalsFromTranscript(text, totals = {}, seen = new Set()) {
+export function collectResponses(text, responses = new Map()) {
   for (const raw of text.split('\n')) {
-    if (!raw.trim()) continue
+    // Most lines are tool output; skip them before parsing
+    if (!raw.includes('"usage"')) continue
     let entry
     try {
       entry = JSON.parse(raw)
@@ -44,18 +55,32 @@ export function totalsFromTranscript(text, totals = {}, seen = new Set()) {
     }
     const message = entry?.type === 'assistant' ? entry.message : null
     const usage = message?.usage
-    if (!usage || !message.model || message.model.startsWith('<')) continue
+    if (!usage || typeof message.model !== 'string' || message.model.startsWith('<')) continue
     const key = message.id ?? entry.requestId ?? raw
-    if (seen.has(key)) continue
-    seen.add(key)
-    const sum = (totals[message.model] ??= empty())
-    sum.input += usage.input_tokens ?? 0
-    sum.output += usage.output_tokens ?? 0
-    sum.cacheWrite += usage.cache_creation_input_tokens ?? 0
-    sum.cacheRead += usage.cache_read_input_tokens ?? 0
+    const seen = responses.get(key) ?? { model: message.model, usage: {} }
+    for (const field of Object.keys(FIELDS)) {
+      const value = Number(usage[FIELDS[field]]) || 0
+      seen.usage[field] = Math.max(seen.usage[field] ?? 0, value)
+    }
+    responses.set(key, seen)
+  }
+  return responses
+}
+
+/** Token totals per model from collected responses */
+export function totalsFromResponses(responses) {
+  const totals = {}
+  for (const { model, usage } of responses.values()) {
+    const sum = (totals[model] ??= empty())
+    for (const field of Object.keys(FIELDS)) sum[field] += usage[field]
     sum.requests += 1
   }
   return totals
+}
+
+/** Token totals per model from one transcript */
+export function totalsFromTranscript(text) {
+  return totalsFromResponses(collectResponses(text))
 }
 
 /**
@@ -70,7 +95,23 @@ export function newTokens(models = {}) {
 
 const cacheReads = (models = {}) => Object.values(models).reduce((n, m) => n + m.cacheRead, 0)
 
-/** The runs in the ledger; a missing file or a bad line counts as nothing */
+const isTotals = (m) =>
+  m !== null && typeof m === 'object' && Object.keys(FIELDS).every((f) => Number.isFinite(m[f]))
+
+/**
+ * Whether a ledger line is a run this file can use. A malformed line is skipped, and the next write
+ * drops it, so one bad line (another tool's adapter, a hand edit) never stops the recording.
+ */
+const isRun = (run) =>
+  run !== null &&
+  typeof run === 'object' &&
+  typeof run.run === 'string' &&
+  !Number.isNaN(Date.parse(run.end)) &&
+  run.models !== null &&
+  typeof run.models === 'object' &&
+  Object.values(run.models).every(isTotals)
+
+/** The runs in the ledger; a missing file or a malformed line counts as nothing */
 export function readLedger(file) {
   let text
   try {
@@ -81,7 +122,7 @@ export function readLedger(file) {
   return text.split('\n').flatMap((raw) => {
     try {
       const run = JSON.parse(raw)
-      return run && typeof run.run === 'string' ? [run] : []
+      return isRun(run) ? [run] : []
     } catch {
       return []
     }
@@ -90,8 +131,8 @@ export function readLedger(file) {
 
 /**
  * Puts `run` in the ledger in place of an earlier line for the same run, and drops runs older than
- * the window kept. It writes a new file and renames it into place, so a symlink planted at the
- * ledger's name is replaced, never written through.
+ * the window kept, with `writeFileAtomic`, so a symlink planted at the ledger's name is replaced,
+ * never written through.
  */
 export function writeRun(file, run, { now = new Date() } = {}) {
   const cutoff = now.getTime() - KEEP
@@ -99,10 +140,7 @@ export function writeRun(file, run, { now = new Date() } = {}) {
     (r) => !(r.run === run.run && r.tool === run.tool) && Date.parse(r.end) >= cutoff,
   )
   runs.push(run)
-  fs.mkdirSync(path.dirname(file), { recursive: true })
-  const temporary = `${file}.${process.pid}.tmp`
-  fs.writeFileSync(temporary, runs.map((r) => JSON.stringify(r)).join('\n') + '\n', { flag: 'wx' })
-  fs.renameSync(temporary, file)
+  writeFileAtomic(file, runs.map((r) => JSON.stringify(r)).join('\n') + '\n')
 }
 
 /** This run's figure and the last seven days' (this run included once), against the budget */

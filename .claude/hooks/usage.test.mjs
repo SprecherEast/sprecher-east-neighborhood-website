@@ -98,10 +98,13 @@ describe('the hook script', () => {
   it('prints the warning as a system message for the user, and never fails the session', () => {
     const { dir, transcript } = session([line('m1', 'opus', 99_000_000)])
     execFileSync('git', ['init', '-q', dir])
+    // The session has moved into another checkout: the ledger still belongs to the project
+    const elsewhere = session([]).dir
+    execFileSync('git', ['init', '-q', elsewhere])
     const input = JSON.stringify({
       session_id: 'abc',
       transcript_path: transcript,
-      cwd: dir,
+      cwd: elsewhere,
       hook_event_name: 'Stop',
     })
     const env = { ...process.env, CLAUDE_PROJECT_DIR: dir }
@@ -109,6 +112,7 @@ describe('the hook script', () => {
     expect(result.status).toBe(0)
     expect(JSON.parse(result.stdout).systemMessage).toMatch(/Token budget/)
     expect(fs.existsSync(path.join(dir, '.git', 'sprecher-east', 'agent-usage.jsonl'))).toBe(true)
+    expect(fs.existsSync(path.join(elsewhere, '.git', 'sprecher-east'))).toBe(false)
 
     const broken = spawnSync(process.execPath, [HOOK], { input: 'not json', encoding: 'utf8', env })
     expect(broken.status).toBe(0)

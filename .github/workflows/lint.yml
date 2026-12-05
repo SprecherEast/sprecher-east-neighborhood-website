@@ -65,7 +65,7 @@ jobs:
         run: node scripts/agent-context.mjs
 
       - name: Test the hooks and the agent setup
-        run: npx vitest run .claude/hooks scripts/agent-setup.test.mjs scripts/agent-usage.test.mjs scripts/agent-context.writing-rules.test.mjs scripts/chief-of-staff-agent.test.mjs
+        run: npx vitest run .claude/hooks scripts/agent-setup.test.mjs scripts/agent-usage.test.mjs scripts/state-dir.test.mjs scripts/agent-context scripts/chief-of-staff-agent.test.mjs scripts/skill-evals.test.mjs scripts/planning-docs.test.mjs
 
   # Every skill carries evals; the list of skills without them may only shrink (#1715). Installs
   # packages for the front-matter reader; it compares the baseline with the one on main.

@@ -6,9 +6,11 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 import {
   budgetStatus,
+  collectResponses,
   newTokens,
   readLedger,
   report,
+  totalsFromResponses,
   totalsFromTranscript,
   usageWarning,
   writeRun,
@@ -45,6 +47,21 @@ describe('totalsFromTranscript', () => {
       opus: { input: 20, output: 10, cacheWrite: 200, cacheRead: 2000, requests: 2 },
       sonnet: { input: 10, output: 7, cacheWrite: 100, cacheRead: 1000, requests: 1 },
     })
+  })
+
+  it('takes the largest value of each field for one response written over several lines', () => {
+    const text = [
+      line('a', 'opus', { ...USAGE, output_tokens: 1 }),
+      line('a', 'opus', { ...USAGE, output_tokens: 900 }),
+      line('a', 'opus', { ...USAGE, output_tokens: 3 }),
+    ].join('\n')
+    expect(totalsFromTranscript(text).opus).toMatchObject({ output: 900, input: 10, requests: 1 })
+  })
+
+  it('counts a response once across files that share the collector', () => {
+    const responses = collectResponses(line('a', 'opus', USAGE))
+    collectResponses([line('a', 'opus', USAGE), line('b', 'opus', USAGE)].join('\n'), responses)
+    expect(totalsFromResponses(responses).opus.requests).toBe(2)
   })
 
   it('counts a response split over several lines once (same message id)', () => {
@@ -96,11 +113,20 @@ describe('the ledger', () => {
     expect(readLedger(file).map((r) => r.run)).toEqual(['new'])
   })
 
-  it('reads a missing or broken ledger as empty, skipping bad lines', () => {
+  it('reads a missing or broken ledger as empty, skipping malformed lines so recording goes on', () => {
     const dir = tempDir()
     expect(readLedger(path.join(dir, 'none.jsonl'))).toEqual([])
     const file = path.join(dir, 'bad.jsonl')
-    fs.writeFileSync(file, 'nope\n{"run":"ok","end":"2026-12-01T00:00:00Z"}\n')
+    fs.writeFileSync(
+      file,
+      [
+        'nope',
+        '{"run":"ok","end":"2026-12-01T00:00:00Z","models":{}}',
+        '{"run":"null-models","end":"2026-12-01T00:00:00Z","models":null}',
+        '{"run":"no-end","models":{}}',
+        '{"run":"bad-model","end":"2026-12-01T00:00:00Z","models":{"opus":null}}',
+      ].join('\n'),
+    )
     expect(readLedger(file).map((r) => r.run)).toEqual(['ok'])
   })
 

@@ -2,10 +2,11 @@
 // belongs to, the per-session reminders (#717), and running a tool from that repository's
 // node_modules without a shell.
 import { execFileSync, spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { classifyFile } from '../../scripts/behavior-change.mjs'
+import { writeFileAtomic } from '../../scripts/state-dir.mjs'
 
 /** The hook input, or null when stdin isn't JSON (then the hook does nothing) */
 export function readInput() {
@@ -55,18 +56,15 @@ export function remindedNotes(sessionId, dir) {
 }
 
 /**
- * Remembers that this session was reminded about `note`. It writes a new file and renames it into
- * place, so a symlink planted at the file's name is replaced, never written through. A failure
- * only means a second reminder.
+ * Remembers that this session was reminded about `note`, written with `writeFileAtomic`, so a
+ * symlink planted at the file's name is replaced, never written through. A failure only means a
+ * second reminder.
  */
 export function markReminded(sessionId, note, dir) {
   try {
     const file = remindedFile(sessionId, dir)
     const notes = remindedNotes(sessionId, dir).add(note)
-    mkdirSync(dir, { recursive: true })
-    const temporary = `${file}.${process.pid}.tmp`
-    writeFileSync(temporary, JSON.stringify([...notes]), { flag: 'wx' })
-    renameSync(temporary, file)
+    writeFileAtomic(file, JSON.stringify([...notes]))
   } catch {
     // Worst case the reminder shows again
   }

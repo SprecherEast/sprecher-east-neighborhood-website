@@ -72,6 +72,19 @@ describe('forbidden commands', () => {
     '/usr/local/bin/claude -p x --dangerously-skip-permissions',
     'npx @anthropic-ai/claude-code -p x --dangerously-skip-permissions',
     'cd wt && claude -p x --dangerously-skip-permissions',
+    'npx -y @anthropic-ai/claude-code -p x --dangerously-skip-permissions',
+    'npx --yes --package @anthropic-ai/claude-code claude -p x --dangerously-skip-permissions',
+    'FOO=1 claude -p x --dangerously-skip-permissions',
+    'env claude -p x --dangerously-skip-permissions',
+    'env -u HOME FOO=1 claude -p x --dangerously-skip-permissions',
+    'timeout 600 claude -p x --dangerously-skip-permissions',
+    'timeout -k 5 -s KILL 10m claude -p x --dangerously-skip-permissions',
+    'nohup claude -p x --dangerously-skip-permissions',
+    'exec claude -p x --dangerously-skip-permissions',
+    'command claude -p x --dangerously-skip-permissions',
+    'nice -n 5 claude -p x --dangerously-skip-permissions',
+    'bash -c "claude -p x --dangerously-skip-permissions"',
+    `sh -lc 'cd wt && claude -p x --permission-mode bypassPermissions'`,
   ])('refuses a run that skips the permission checks: %s', (command) => {
     expect(reason(command)).toMatch(/permission/)
   })
@@ -80,6 +93,10 @@ describe('forbidden commands', () => {
     'claude -p x --permission-mode dontAsk --allowedTools "Read"',
     'grep -rn -- --dangerously-skip-permissions docs',
     'git commit -m "never use --dangerously-skip-permissions"',
+    'echo "claude --dangerously-skip-permissions"',
+    'claude-code-router -p x --dangerously-skip-permissions',
+    'timeout 600 claude -p x --permission-mode dontAsk',
+    'bash -c "echo claude --dangerously-skip-permissions"',
   ])('allows %s', (command) => {
     expect(reason(command)).toBeNull()
   })
