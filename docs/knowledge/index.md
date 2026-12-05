@@ -32,11 +32,11 @@ Notes load when the work reads, writes or edits their files ([0019](../architect
 - [Share bill and strip](../../src/platform/ui/chart/shares/README.md): the bill receipt, share strip and bar track.
 - [Activity maps](../../src/platform/ui/chart/activity/README.md): area chart, heat map and period navigation.
 - [Site pages](../../src/modules/site/README.md): CMS pages, blocks, layout (header: Site navigation).
-- [Shared Payload code](../../src/platform/payload/README.md): roles, drafts, queue, jobs, link, site-address helpers, keyset paging.
-- [Shared helpers](../../src/platform/lib/README.md): dates, money, page numbers, emails, chart rules, bill math.
+- [Payload adapter kit](../../src/platform/payload/README.md): roles, drafts, queue, jobs, link, site-address helpers, keyset paging.
+- [Shared kernel](../../src/platform/lib/README.md): dates, money, page numbers, emails, chart rules, bill math.
 - [Platform services](../../src/platform/service/README.md): email, robot check, analytics, metadata, runUseCase.
 - [Preview copy](../../src/platform/payload/previewCopy/README.md): what previews copy.
-- [Rich text](../../src/platform/richtext/README.md): article text, blocks, Markdown tags.
+- [Rich-text adapter](../../src/platform/richtext/README.md): article text, blocks, Markdown tags.
 - [Whole tax bill](../../src/platform/richtext/editorial/README.md): tax-bill tab: counting, notes, notices, limits.
 - [News](../../src/modules/news/README.md): posts, bylines, search, categories, top issues.
 - [Site shell](../../src/app/README.md): layout, sitemap, proxy (bounded paging), headers, Payload config.

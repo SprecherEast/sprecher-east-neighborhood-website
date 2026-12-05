@@ -18,15 +18,15 @@ How CMS pages are drawn: the hero, each page-builder block, and what a save refr
 
 ## How the pieces link
 
-- **Blocks:** the pages collection holds the site's own blocks (content, call to action, section, map, archive) and takes other business areas' (form from [Contact forms](../contact/README.md), "this week" from [events](../events/README.md), "top issues" and the archive's posts from [news](../news/README.md)) from `src/payload.config.ts`; `src/app/(frontend)/[slug]/pageBlocks.tsx` draws those, so Site pages imports no business area (0008; `cms/pages.ts`, `ui/RenderBlocks.tsx`).
+- **Blocks:** the pages collection holds the site's own blocks (content, call to action, section, map, archive) and takes other business areas' (form from [Contact forms](../contact/README.md), "this week" from [Events](../events/README.md), "top issues" and the archive's posts from [News](../news/README.md)) from `src/payload.config.ts`; `src/app/(frontend)/[slug]/pageBlocks.tsx` draws those, so Site pages imports no business area (0008; `cms/pages.ts`, `ui/RenderBlocks.tsx`).
 - **Mappers:** the site's own blocks reach `ui/` as plain props, other business areas' as stored (0013, `data/mappers.ts`). A block type the mapper or `RenderBlocks` does not know draws nothing, and a new type without a case fails `tsc`.
-- **The archive block** stores `populateBy`, `categories`, `limit` and `selectedDocs`; the mapper passes them as `postQuery` and news loads the posts (`src/modules/news/use-cases/findArchivePosts.ts`).
+- **The archive block** stores `populateBy`, `categories`, `limit` and `selectedDocs`; the mapper passes them as `postQuery` and News loads the posts (`src/modules/news/use-cases/findArchivePosts.ts`).
 - **Libraries doing real work:** Payload's own pages collection with its SEO and redirects plugins (see the [Payload adapter kit](../../platform/payload/README.md)); the rich text is Lexical, in the [Rich-text adapter](../../platform/richtext/README.md).
-- **Other notes:** [directory](../directory/README.md) (a page save never refreshes `/faq`, so a renamed page shows there within 10 minutes), [UI kit](../../platform/ui/README.md).
+- **Other notes:** [Directory](../directory/README.md) (a page save never refreshes `/faq`, so a renamed page shows there within 10 minutes), [UI kit](../../platform/ui/README.md).
 
 ## Behaviors and events
 
-- **A save refreshes** a published page's path, `/`, every CMS page and the pages sitemap tag; unpublishing or deleting refreshes the same set; a save with `disableRevalidate` (the seed) refreshes nothing (`cms/revalidatePage.ts`). Events and news saves refresh every CMS page too.
+- **A save refreshes** a published page's path, `/`, every CMS page and the pages sitemap tag; unpublishing or deleting refreshes the same set; a save with `disableRevalidate` (the seed) refreshes nothing (`cms/revalidatePage.ts`). Events and News saves refresh every CMS page too.
 - **Visitors get the published version;** editors in draft mode get the latest draft with access rules skipped; the page is read once per request so the page and its metadata share a query (`data/pages.ts`, `use-cases/getPageBySlug.ts`).
 - **The page re-renders every 10 minutes** (`revalidate = 600`, 0011), so a scheduled publish shows within 10 minutes; `generateStaticParams` and the sitemap skip unpublished pages (`listPageSlugs` in `data/pages.ts`).
 - **`publishedAt` is filled with now** when the save has none (`src/platform/payload/populatePublishedAt.ts`).
@@ -64,6 +64,6 @@ How CMS pages are drawn: the hero, each page-builder block, and what a save refr
 
 ## Known gaps
 
-- The archive's `limit` starts at 10 in the editor (`cms/archiveBlock.ts`), but news uses 3 when it is empty or zero (`DEFAULT_LIMIT` in `findArchivePosts.ts`).
+- The archive's `limit` starts at 10 in the editor (`cms/archiveBlock.ts`), but News uses 3 when it is empty or zero (`DEFAULT_LIMIT` in `findArchivePosts.ts`).
 - Changing the slug of a published page does not name the old path; only the refresh of every CMS page covers it (`cms/revalidatePage.ts`).
 - `domain/hero.ts` says the title is the first heading for every look; only the high hero splits it.

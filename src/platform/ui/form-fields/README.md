@@ -12,7 +12,7 @@ How a `Field` and its one control work, and the `Form` they sit in. Props, varia
 
 ## How the pieces link
 
-- **Forms:** a `Field` hands its one control its id, `aria-describedby` and `aria-invalid` through one context, and a control outside a `Field` throws (`fieldContext.ts`); `Field.Money` writes the whole-dollar rule in [shared helpers](../../lib/README.md) (`FieldMoney.client.tsx`).
+- **Forms:** a `Field` hands its one control its id, `aria-describedby` and `aria-invalid` through one context, and a control outside a `Field` throws (`fieldContext.ts`); `Field.Money` writes the whole-dollar rule in [Shared kernel](../../lib/README.md) (`FieldMoney.client.tsx`).
 
 ## Behaviors and events
 
@@ -20,7 +20,7 @@ How a `Field` and its one control work, and the `Form` they sit in. Props, varia
 
 ## Shared pieces it uses
 
-- `controlVariants.ts` is the one box every text-like control draws (`Field.Input`, `Field.TextArea` and the trigger of `Field.Select`); the whole-dollar rule `Field.Money` writes is in [shared helpers](../../lib/README.md).
+- `controlVariants.ts` is the one box every text-like control draws (`Field.Input`, `Field.TextArea` and the trigger of `Field.Select`); the whole-dollar rule `Field.Money` writes is in [Shared kernel](../../lib/README.md).
 
 ## Rules and the tests that protect them
 

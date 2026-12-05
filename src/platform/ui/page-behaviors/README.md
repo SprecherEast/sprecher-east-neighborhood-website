@@ -12,7 +12,7 @@ The kit parts that act on the page as a whole. Props, variants and where each is
 
 ## How the pieces link
 
-- `VersionCheck` shows its prompt as a `Toast` ([toast, alerts and progress](../notices/README.md)); `AdminBar` reads `isStaffRole` from [shared Payload code](../../payload/README.md).
+- `VersionCheck` shows its prompt as a `Toast` ([toast, alerts and progress](../notices/README.md)); `AdminBar` reads `isStaffRole` from [Payload adapter kit](../../payload/README.md).
 
 ## Behaviors and events
 

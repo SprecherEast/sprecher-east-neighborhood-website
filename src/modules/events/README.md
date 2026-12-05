@@ -46,7 +46,7 @@ The neighborhood calendar: the `events` collection, its listings and pages, and 
 
 ## Rules and the tests that protect them
 
-- **Upcoming means dated today or later in the site timezone (`SITE_TIMEZONE`, see [shared helpers](../../platform/lib/README.md));** past means before today, dates are day-only. Upcoming lists run soonest first, 12 a page; past lists newest first, 9 a page (`data/scope.ts`, `domain/scope.ts`; `data/scope.test.ts`, `domain/scope.test.ts`).
+- **Upcoming means dated today or later in the site timezone (`SITE_TIMEZONE`, see [Shared kernel](../../platform/lib/README.md));** past means before today, dates are day-only. Upcoming lists run soonest first, 12 a page; past lists newest first, 9 a page (`data/scope.ts`, `domain/scope.ts`; `data/scope.test.ts`, `domain/scope.test.ts`).
 - **Cursor paging skips and repeats nothing** when events change (`data/queries.keyset.test.ts`).
 - **Only published events show; cancelled ones stay** listed, counted, in "Load more" and the sidebar and openable, marked cancelled, with no register button (`data/listing.ts`; `use-cases/cancelledEvents.test.ts`). A past event's page has no register button and says "This event has passed."; a cancelled one says only that it is cancelled; today's keeps its button (`isPastEvent`; `src/app/(frontend)/events/[slug]/page.test.tsx`, #1012).
 - **An event with `officialBody` is an official meeting** (the bodies, City of Madison and Dane County, are `OFFICIAL_BODIES` in `domain/officialMeetings.ts`): labelled wherever it shows, with the body's `https://` agenda link on its page and the body as organizer in structured data; an agenda link that is not `https://` is refused (`domain/officialMeetings.ts`, `ui/OfficialAgenda.tsx`; `domain/officialMeetings.test.ts`).
