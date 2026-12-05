@@ -14,12 +14,14 @@ Every business area has moved to that structure (#127), and lint fails on an imp
 its rules (#137). The Payload website template's folders are gone; the few exceptions (seed,
 generated files) are listed in [`architecture/`](../architecture/README.md#exceptions).
 
+The tree below is grouped by the eight groups of the
+[architecture model](../architecture/decisions/0026-architecture-model.md) (the full classification
+is its section 1.6). External systems and libraries (Payload, Next.js, React, npm packages) have no
+folder.
+
 ```
-src/
-  app/                 Next.js App Router: routes and composition only
-    (frontend)/        Public routes (home, posts, events, faq, resources, roadmap, search, sign-up, login, account), the component gallery (`dev/`)
-    (payload)/         Payload admin and API routes (generated; leave alone)
-  modules/             One folder per business area
+Business areas
+  src/modules/         One folder per business area
     accounts/          Who is signed in, sign-in and password flows, the users collection
     agents/            Agent access over MCP and the agents' run history
     contact/           Form safeguards, the form block
@@ -29,21 +31,40 @@ src/
     roadmap/           The public plan page, read from GitHub
     site/              CMS pages, page-builder blocks, heroes, header, footer, redirects, link groups
     verification/      Email confirmation by link, its collection and retention
-  platform/            Shared by every module; imports no module
-    analytics/         The Umami visit counter and the likely-human-click event
-    email/             SMTP settings for password-reset and form emails
-    lib/               Pure helpers: paging, roles, dates and the site timezone, URLs, `cn`
-    payload/           Role checks, access functions, media collection, link field, default editor, publishedAt hook, admin components
-    richtext/          The `RichText` renderer, the blocks inside rich text, plain-text conversion
-    seo/               Page metadata and Open Graph helpers
-    service/           `runUseCase` and `runAction`, the wrapper every use case and action runs in
-    theme/             The theme contract (`tokens.ts`), its Tailwind mapping, theme options and decorations, light and dark mode providers
-    turnstile/         The robot check (Cloudflare Turnstile): widget and server verifier
-    ui/                The UI kit: `Button`, `Link`, `Media`, `LinkButton`, `JsonLd`, `Breadcrumbs`, `LoadMore`…
-  endpoints/seed/      Seed data and script (exception)
-  migrations/          Database migrations (generated)
-  payload.config.ts    CMS composition: collections, globals, plugins
-  proxy.ts             Next.js proxy (middleware)
+
+App shell
+  src/app/(frontend)/  Public routes (home, posts, events, faq, resources, roadmap, search, sign-up, login, account) and the component gallery (`dev/`)
+  src/app/*.ts(x)      Root route files: sitemap, robots, the block registry
+  src/payload.config.ts  CMS composition: collections, globals, plugins
+  src/proxy.ts         Next.js proxy (middleware)
+  src/endpoints/seed/  Seed data and script (exception)
+
+Shared kernel
+  src/platform/lib/    Pure helpers: paging, roles, dates and the site timezone, URLs, `cn`
+
+Design system
+  src/platform/ui/     The UI kit: `Button`, `Link`, `Media`, `LinkButton`, `JsonLd`, `Breadcrumbs`, `LoadMore`…
+  src/platform/theme/  The theme contract (`tokens.ts`), its Tailwind mapping, theme options and decorations, light and dark mode providers
+  src/themes/          Theme values
+
+Platform services
+  src/platform/payload/   Role checks, access functions, media collection, link field, default editor, publishedAt hook, admin components
+  src/platform/richtext/  The `RichText` renderer, the blocks inside rich text, plain-text conversion
+  src/platform/email/     SMTP settings for password-reset and form emails
+  src/platform/turnstile/ The robot check (Cloudflare Turnstile): widget and server verifier
+  src/platform/analytics/ The Umami visit counter and the likely-human-click event
+  src/platform/seo/       Page metadata and Open Graph helpers
+  src/platform/service/   `runUseCase` and `runAction`, the wrapper every use case and action runs in
+  src/app/(payload)/      Payload admin and API routes (generated; leave alone)
+  src/migrations/         Database migrations (generated)
+
+Governance
+  docs/architecture/, docs/guidelines/, AGENTS.md, CLAUDE.md   Decision records, guidelines, agent rules
+  docs/ (other folders)                                         Knowledge, product, project, UI, reference
+
+Delivery
+  .agents/skills/, .claude/agents/, docs/roles/, docs/process/  Skills, AI agents, role guides, process documents
+  .github/, scripts/, ops/, e2e/, developer/, intelligence/     CI workflows, checks, deploy, tests, developer site, intelligence pipeline
 ```
 
 ## Key Files
