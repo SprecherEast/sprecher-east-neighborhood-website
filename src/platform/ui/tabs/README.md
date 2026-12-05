@@ -20,7 +20,7 @@ The tab row, its links, and the "On this page" menu. Props, variants and where e
 
 ## Shared pieces it uses
 
-- Radix Tabs; `theme/tabs.css` ([theme](../../theme/README.md)).
+- Radix Tabs; `theme/tabs.css` ([Theme](../../theme/README.md)).
 
 ## Rules and the tests that protect them
 
@@ -29,7 +29,7 @@ The tab row, its links, and the "On this page" menu. Props, variants and where e
 
 ## Boundaries
 
-- It imports only from `src/platform/` and no module (decision 0008); the kit-wide rules are in the [UI kit](../README.md).
+- It imports only from `src/platform/` and no business area (decision 0008); the kit-wide rules are in the [UI kit](../README.md).
 
 ## Decisions
 

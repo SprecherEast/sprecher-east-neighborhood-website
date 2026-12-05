@@ -30,7 +30,7 @@ The kit parts that act on the page as a whole. Props, variants and where each is
 
 ## Boundaries
 
-- It imports only from `src/platform/` and no module (decision 0008); the kit-wide rules are in the [UI kit](../README.md).
+- It imports only from `src/platform/` and no business area (decision 0008); the kit-wide rules are in the [UI kit](../README.md).
 
 ## Decisions
 

@@ -30,7 +30,7 @@ The modal panels and the header menu item. Props, variants and where each is use
 
 ## Boundaries
 
-- It imports only from `src/platform/` and no module (decision 0008); the kit-wide rules are in the [UI kit](../README.md).
+- It imports only from `src/platform/` and no business area (decision 0008); the kit-wide rules are in the [UI kit](../README.md).
 
 ## Decisions
 

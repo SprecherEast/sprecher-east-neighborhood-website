@@ -30,7 +30,7 @@ The one `<details>` box of the kit and how a reader opening it is scrolled into 
 
 ## Boundaries
 
-- It imports only from `src/platform/` and no module (decision 0008); the kit-wide rules are in the [UI kit](../README.md).
+- It imports only from `src/platform/` and no business area (decision 0008); the kit-wide rules are in the [UI kit](../README.md).
 
 ## Decisions
 

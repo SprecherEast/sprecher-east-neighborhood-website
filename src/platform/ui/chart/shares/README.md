@@ -31,7 +31,7 @@ How the kit draws one whole as shares: the bill like a receipt, the slim strip a
 
 ## Boundaries
 
-- It imports only from `src/platform/` and no module (decision 0008); chart libraries stay under the chart folder's `adapters/` ([charts](../README.md)).
+- It imports only from `src/platform/` and no business area (decision 0008); chart libraries stay under the chart folder's `adapters/` ([charts](../README.md)).
 
 ## Decisions
 

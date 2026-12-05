@@ -46,7 +46,7 @@ A `to…` mapper in `data/` builds them from Payload documents. When generated P
 - `index.ts` exports types and pure rules from `domain/`, nothing else. Any code may import it:
   the proxy (`src/proxy.ts`), client components and scripts get no React, Payload or server-only
   code with it.
-- `server.ts` starts with `import 'server-only'` and re-exports the module's use cases (from
+- `server.ts` starts with `import 'server-only'` and re-exports the business area's use cases (from
   `use-cases/`), its plain reads (straight from `data/`, #521) and the components pages render (from `ui/`).
 - `actions.ts` starts with `'use server'` and exports server actions; each one validates its
   input and calls a use case or a plain `data/` read.
@@ -71,7 +71,7 @@ by the core through a port. Name the port after the capability and the adapter a
 in an outer layer, never the core: `data/` for storage, `cms/` for a Payload hook, because the Payload CLI
 loads hooks outside Next.js, where `server-only` code can't run. Once two areas use a port, the
 port moves to the shared kernel (`lib/`) and the adapter to a folder of its own in platform
-services (`HumanVerifier` and `platform/turnstile/`, used by `contact` and `accounts`).
+services (`HumanVerifier` and `platform/turnstile/`, used by `contact`, `accounts` and `verification`).
 
 **Today** there are two ports: `HumanVerifier` (an outside service, the robot check; in the shared kernel, `platform/lib/`) and `ChartAdapter` (swappable chart libraries; in the design system, `platform/ui/chart/`). Ports in `domain/` are the target. Storage has none: use cases import
 their own `data/` functions directly, and `server.ts` re-exports them

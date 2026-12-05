@@ -13,7 +13,7 @@ How the kit draws a chart and the data displays built the same way: the chart re
 ## How the pieces link
 
 - **Registry and adapters:** `Chart` checks the spec, asks `chartRegistry.ts` for an adapter and draws the key, caption and numbers table around it. The first adapter that supports the kind draws it (`breakdown`; `css` for units; `visx` for bar and stacked); the `text` adapter supports every kind and is last. Chart libraries (`@visx/*`) are allowed only under `adapters/` (`CHART_LIBRARIES` in `eslint.boundaries.config.mjs`; decision 0018).
-- **Colours** follow the parts' order, `chart-1` to `chart-6`, from the [theme](../../theme/README.md)'s chart tokens; `palette: 'warm'` draws orange and gray by marking the root `data-chart-palette`; a seventh part throws, and the spec refuses it first (`chartPalette.ts`, `src/platform/lib/chart/spec.ts`). `LegendSlot` and `SWATCH_COLOUR` in `Legend.tsx` are fixed at six. Limits are `CHART_LIMITS` (`src/platform/lib/chart/spec.ts`): six `parts` for a grid or stacked chart, one colour each, but up to seven `areas` for a `breakdown`, one step of its seven-step ramp each.
+- **Colours** follow the parts' order, `chart-1` to `chart-6`, from the [Theme](../../theme/README.md)'s chart tokens; `palette: 'warm'` draws orange and gray by marking the root `data-chart-palette`; a seventh part throws, and the spec refuses it first (`chartPalette.ts`, `src/platform/lib/chart/spec.ts`). `LegendSlot` and `SWATCH_COLOUR` in `Legend.tsx` are fixed at six. Limits are `CHART_LIMITS` (`src/platform/lib/chart/spec.ts`): six `parts` for a grid or stacked chart, one colour each, but up to seven `areas` for a `breakdown`, one step of its seven-step ramp each.
 - **Numbers and arithmetic** come from [Shared kernel](../../lib/README.md) (`chart/breakdown.ts`, `scale.ts`, `table.ts`); this folder only draws them.
 
 ## Behaviors and events
@@ -35,7 +35,7 @@ How the kit draws a chart and the data displays built the same way: the chart re
 
 ## Boundaries
 
-- Chart libraries are imported only under `adapters/`; this folder imports no module (0008).
+- Chart libraries are imported only under `adapters/`; this folder imports no business area (0008).
 
 ## Decisions
 

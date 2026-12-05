@@ -24,7 +24,7 @@ The public plan page: milestones (missions), then epics (projects), then issues,
 - **One read, three views.** `getPlan`, `getMission` and `getPlanIssue` all read the same plan from `data/github.ts` (GitHub's REST API; `GITHUB_READ_TOKEN`, read-only, lifts the 60 reads an hour of an unauthenticated call). The pure rules in `domain/` turn it into what each screen shows.
 - **The dialog and the page share `IssueDetail`;** the dialog is an intercepting route (`src/app/(frontend)/roadmap/@modal`), so a direct visit, a refresh or a shared link shows the issue's own page. Both get their title and "do not index" rule from `planIssueMetadata`.
 - **Libraries doing real work:** `markdown-to-jsx` draws the issue text (`ui/IssueMarkdown.tsx`); GitHub supplies the data.
-- **Charts and maps** are the shared kit's `AreaChart`, `HeatMap` and `PeriodNav` ([charts note](../../platform/ui/chart/README.md)); this business area only prepares their numbers (`domain/series.ts`, `domain/stats.ts`, `domain/mapWindow.ts`).
+- **Charts and maps** are the shared kit's `AreaChart`, `HeatMap` and `PeriodNav` ([Charts and data displays](../../platform/ui/chart/README.md)); this business area only prepares their numbers (`domain/series.ts`, `domain/stats.ts`, `domain/mapWindow.ts`).
 
 ## Behaviors and events
 
