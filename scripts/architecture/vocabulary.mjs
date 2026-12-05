@@ -1,0 +1,98 @@
+// The vocabulary of the architecture model (decision record 0026, sections 1.2 to 1.4 and 3.3):
+// groups, areas, layers and package families.
+
+import { isBuiltin } from 'node:module'
+
+/** The eight groups (record 1.2). `key` is what `classify` returns. */
+export const GROUPS = [
+  {
+    key: 'business',
+    name: 'Business areas',
+    purpose: 'What the site does for neighbors: nine bounded contexts',
+  },
+  {
+    key: 'shell',
+    name: 'App shell',
+    purpose: 'Routes and the two composition roots, where areas are joined',
+  },
+  {
+    key: 'kernel',
+    name: 'Shared kernel',
+    purpose: 'Small pure types and helpers every area shares, including the shared content base',
+  },
+  { key: 'design', name: 'Design system', purpose: 'The UI kit and the theme' },
+  {
+    key: 'services',
+    name: 'Platform services',
+    purpose: 'Our adapters to the CMS and to outside services',
+  },
+  {
+    key: 'external',
+    name: 'External systems and libraries',
+    purpose: 'What we do not own: Payload, Next.js, React, SQLite, npm packages, outside services',
+  },
+  {
+    key: 'governance',
+    name: 'Governance',
+    purpose: 'What we have agreed: decision records, guidelines, agent rules',
+  },
+  {
+    key: 'delivery',
+    name: 'Delivery',
+    purpose:
+      'Who does the work and how it ships: agent skills, AI agents, role guides, process documents, CI workflows, scheduled tasks',
+  },
+]
+
+/** The nine business areas (record 1.3). `folder` is the name under `src/modules/`. */
+export const AREAS = [
+  { folder: 'events', name: 'Events', subdomain: 'core' },
+  { folder: 'news', name: 'News', subdomain: 'core' },
+  { folder: 'agents', name: 'AI agent access', subdomain: 'core' },
+  { folder: 'site', name: 'Site pages', subdomain: 'supporting' },
+  { folder: 'directory', name: 'Directory', subdomain: 'supporting' },
+  { folder: 'contact', name: 'Contact forms', subdomain: 'supporting' },
+  { folder: 'roadmap', name: 'Roadmap', subdomain: 'supporting' },
+  { folder: 'accounts', name: 'Accounts', subdomain: 'generic' },
+  { folder: 'verification', name: 'Email verification', subdomain: 'generic' },
+]
+
+/** The layers inside an area and its entry files (record 1.4). `folder` is what `classify` returns. */
+export const LAYERS = [
+  { folder: 'domain/', name: 'Domain rules', role: 'core' },
+  { folder: 'use-cases/', name: 'Use cases', role: 'core' },
+  { folder: 'data/', name: 'Data access', role: 'adapter' },
+  { folder: 'cms/', name: 'CMS schema', role: 'adapter' },
+  { folder: 'ui/', name: 'Screens', role: 'adapter' },
+  { folder: 'index.ts', name: 'Entry: contract', role: 'core' },
+  { folder: 'server.ts', name: 'Entry: composition', role: 'wiring' },
+  { folder: 'actions.ts', name: 'Entry: server actions', role: 'adapter' },
+  { folder: 'cms.ts', name: 'Entry: CMS registration', role: 'adapter' },
+]
+
+/** Package families (record 3.3, step 1). The first family whose `match` accepts an import wins. */
+export const PACKAGE_FAMILIES = [
+  {
+    key: 'payload',
+    name: 'Payload',
+    match: (s) => /^((payload|lexical|@payload-config)(\/|$)|@payloadcms\/|@lexical\/)/.test(s),
+  },
+  { key: 'nextjs', name: 'Next.js', match: (s) => /^(next|server-only)(\/|$)/.test(s) },
+  { key: 'react', name: 'React', match: (s) => /^react(-dom)?(\/|$)/.test(s) },
+  { key: 'pure', name: 'Listed pure libraries', match: (s) => /^zod(\/|$)/.test(s) },
+  {
+    key: 'ui-library',
+    name: 'UI libraries',
+    match: (s) =>
+      /^(@radix-ui\/|(class-variance-authority|clsx|tailwind-merge|lucide-react|react-hook-form)(\/|$))/.test(
+        s,
+      ),
+  },
+  { key: 'node', name: 'Node built-ins', match: (s) => isBuiltin(s) },
+  { key: 'other', name: 'Other packages', match: () => true },
+]
+
+/** The family of an import specifier such as `@payloadcms/ui` or `next/cache`. */
+export function packageFamily(specifier) {
+  return PACKAGE_FAMILIES.find((family) => family.match(specifier)).key
+}

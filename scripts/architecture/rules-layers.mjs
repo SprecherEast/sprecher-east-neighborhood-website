@@ -1,0 +1,142 @@
+// Dependency rules between layers inside an area (record 2.2).
+
+import { rule } from './rule.mjs'
+
+export const LAYERS_RULES = [
+  rule(
+    'L1',
+    'domain/ imports only its own files, the kernel and listed pure libraries',
+    'new',
+    'domain/',
+    'frameworks, Node built-ins, type-only framework imports',
+    'import',
+    {
+      partly: true,
+      replacement:
+        'Accept and list node:crypto, or a small hashing port; framework types come from our own types',
+      items: [7],
+    },
+  ),
+  rule(
+    'L2',
+    'domain/ holds no Payload vocabulary (query arguments, collection slugs, stored relation shapes)',
+    'new',
+    'domain/',
+    'Payload vocabulary',
+    'text',
+    {
+      replacement: 'Queries move to data/ behind a port; mirror types become mapped types',
+      items: [6],
+    },
+  ),
+  rule(
+    'L3',
+    'use-cases/ imports only domain/, the kernel and platform/service; no Next.js, React, Payload, generated types or other platform folder',
+    'new',
+    'use-cases/',
+    'Next.js, React, Payload, generated types, other platform folders',
+    'import',
+    {
+      partly: true,
+      replacement:
+        'Draft flag passed in; a background-task port; per-request memo applied in server.ts; pure parts move to the kernel',
+      items: [8, 9, 10, 11, 13],
+    },
+  ),
+  rule(
+    'L4',
+    'use-cases/ reaches storage only through a port declared in domain/, never by importing data/',
+    'new',
+    'use-cases/',
+    'data/',
+    'import',
+    {
+      replacement:
+        "Storage ports in domain/, bound in the area's server.ts; data/ implements the port",
+      items: [12, 14, 15],
+    },
+  ),
+  rule(
+    'L5',
+    'data/ imports only domain/, the kernel, the Payload adapter kit and Payload; no use-cases/, cms/ or ui/',
+    'enforced',
+    'data/',
+    'use-cases/, cms/, ui/',
+    'import',
+  ),
+  rule('L6', 'data/ imports no Next.js or React', 'new', 'data/', 'Next.js, React', 'import', {
+    replacement: 'A separate request-and-cache adapter',
+    items: [19],
+  }),
+  rule(
+    'L7',
+    'cms/ imports only domain/, the kernel, platform services and Payload',
+    'enforced',
+    'cms/',
+    'everything else',
+    'import',
+  ),
+  rule(
+    'L8',
+    'A hook, endpoint or MCP tool in cms/ holds no flow of its own: it reads its input, calls a use case or a domain rule, and returns',
+    'new',
+    'cms/',
+    'Payload operations',
+    'text',
+    {
+      replacement:
+        'Hooks, endpoints and tools become thin; flows become use cases; storage moves to data/',
+      items: [18, 20],
+    },
+  ),
+  rule(
+    'L9',
+    'ui/ imports domain/, use-cases/, its own actions.ts, the kernel, the design system and the rich-text renderer; never cms/',
+    'enforced',
+    'ui/',
+    'cms/',
+    'import',
+  ),
+  rule(
+    'L10',
+    'ui/ imports no data/, no Payload or plugin types, no Payload adapter kit',
+    'new',
+    'ui/',
+    'data/, Payload and plugin types, the Payload adapter kit',
+    'import',
+    {
+      partly: true,
+      replacement:
+        'Read through the port; our own form types and a mapper; admin address passed as a prop',
+      items: [15, 16, 17],
+    },
+  ),
+  rule(
+    'L11',
+    'index.ts exports from domain/ only',
+    'enforced',
+    'index.ts',
+    'anything but domain/',
+    'import',
+  ),
+  rule(
+    'L12',
+    'server.ts binds and exports use cases and screens; it exports no raw data/ function',
+    'new',
+    'server.ts',
+    'raw data/ functions',
+    'import',
+    {
+      replacement: 'The read port, bound in server.ts; still no pass-through use-case file',
+      items: [14],
+    },
+  ),
+  rule(
+    'L13',
+    'actions.ts validates input and calls a use case; no ui/, no cms/',
+    'enforced',
+    'actions.ts',
+    'ui/, cms/',
+    'import',
+  ),
+]
