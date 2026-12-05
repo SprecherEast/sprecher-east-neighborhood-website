@@ -8,12 +8,12 @@ relationships: []
 
 # Platform services
 
-Five small shared areas that talk to the outside or shape what a page says about itself: `email/` (SMTP), `turnstile/` (the robot check), `analytics/` (the visit counter), `seo/` (metadata and search-engine rules) and `service/` (the wrapper every use case and action runs in). No CMS content; their settings are environment variables. Pure helpers are in [shared helpers](../lib/README.md). Read next: [shared Payload code](../payload/README.md) for access and hooks, and [architecture](../../../docs/architecture/README.md) for where use cases and actions live.
+The Platform services group of the [architecture model](../../../docs/architecture/decisions/0026-architecture-model.md) (§1.2, §1.6) beyond the Payload adapter kit and the Rich-text adapter: five small shared areas that talk to the outside or shape what a page says about itself: `email/` (SMTP), `turnstile/` (the robot check), `analytics/` (the visit counter), `seo/` (metadata and search-engine rules) and `service/` (the wrapper every use case and action runs in). No CMS content; their settings are environment variables. Pure helpers are in the [Shared kernel](../lib/README.md). Read next: the [Payload adapter kit](../payload/README.md) for access and hooks, and [architecture](../../../docs/architecture/README.md) for where use cases and actions live.
 
 ## How the pieces link
 
 - **Libraries doing real work:** Nodemailer through `@payloadcms/email-nodemailer`; Cloudflare Turnstile; self-hosted Umami; Next.js's metadata API.
-- **Who uses them:** [contact](../../modules/contact/README.md) and [accounts](../../modules/accounts/README.md) use the robot check; every module's use cases use `runUseCase` and `runAction`; the public layout mounts the counter (`src/app/(frontend)/layout.tsx`); pages and `generateMeta` use `seo/`.
+- **Who uses them:** [Contact forms](../../modules/contact/README.md) and [Accounts](../../modules/accounts/README.md) use the robot check; every business area's use cases use `runUseCase` and `runAction`; the public layout mounts the counter (`src/app/(frontend)/layout.tsx`); pages and `generateMeta` use `seo/`.
 
 ## Behaviors and events
 
@@ -23,7 +23,7 @@ Five small shared areas that talk to the outside or shape what a page says about
 
 ## Shared pieces it uses
 
-- `src/platform/lib` (`humanCheck`, `getURL`, `escapeMarkup`) and Payload's types; the SEO tab fields come from `seoTab` in [Shared Payload code](../payload/README.md).
+- `src/platform/lib` (`humanCheck`, `getURL`, `escapeMarkup`) and Payload's types; the SEO tab fields come from `seoTab` in the [Payload adapter kit](../payload/README.md).
 
 ## Rules and the tests that protect them
 
@@ -35,7 +35,9 @@ Five small shared areas that talk to the outside or shape what a page says about
 
 ## Boundaries
 
-- No module is imported (`eslint.boundaries.config.mjs`); modules import these through `src/platform/`.
+- **May rely on:** the [Shared kernel](../lib/README.md), the outside service each folder wraps, and for `seo/` the generated types and `documentHref` from the [Payload adapter kit](../payload/README.md). Only `email/` among these folders imports Payload packages, and lint enforces it (G8 in [0026](../../../docs/architecture/decisions/0026-architecture-model.md) §2.1).
+- **Must not rely on:** any business area or the app shell (lint enforces it, G3); business areas import these through `src/platform/`.
+- **To remove** (planned, 0026 §3.1, items by number): `seo/generateMeta.ts` typed by the stored documents and reading the adapter kit, planned to take our own metadata input type (27). Planned to arrive here: adapters for background tasks and the per-request memo (§3.2, items 8 and 9) and the email sender port's adapter (item 18).
 
 ## Decisions
 

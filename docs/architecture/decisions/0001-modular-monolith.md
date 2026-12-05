@@ -17,7 +17,7 @@ spread further.
 
 One Next.js app, organized by business area under `src/modules/<area>/`, each layered inside
 (`domain/`, `use-cases/`, `data/`, `cms/`, `ui/`, and entry files; see the
-[README](../README.md#inside-a-module)), with shared code in `src/platform/` (which imports no
+[README](../README.md#inside-a-business-area)), with shared code in `src/platform/` (which imports no
 module) and routes only in `src/app/`. Only a module's `data/` and `cms/`, `src/platform/` and
 `payload.config.ts` import Payload at runtime ([rule 6](../README.md#dependency-rules)). Rules are
 enforced with ESLint (`eslint-plugin-boundaries`) and `server-only`.

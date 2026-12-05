@@ -23,7 +23,7 @@ How the kit draws the roadmap's activity: the area chart, the heat map and the c
 
 ## Shared pieces it uses
 
-- `smoothPath.ts` and the chart helpers in [shared helpers](../../../lib/README.md); `Button` for a selectable day ([buttons and links](../../actions/README.md)).
+- `smoothPath.ts` and the chart helpers in [Shared kernel](../../../lib/README.md); `Button` for a selectable day ([buttons and links](../../actions/README.md)).
 
 ## Rules and the tests that protect them
 

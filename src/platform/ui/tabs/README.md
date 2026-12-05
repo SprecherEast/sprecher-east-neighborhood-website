@@ -12,7 +12,7 @@ The tab row, its links, and the "On this page" menu. Props, variants and where e
 
 ## How the pieces link
 
-- A link to a heading inside a closed tab opens that tab first; `SectionTabs` ([rich text](../../richtext/README.md)) uses `Tabs` for the content of an article's tabs.
+- A link to a heading inside a closed tab opens that tab first; `SectionTabs` ([Rich-text adapter](../../richtext/README.md)) uses `Tabs` for the content of an article's tabs.
 
 ## Behaviors and events
 

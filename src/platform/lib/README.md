@@ -1,21 +1,25 @@
 ---
-name: 'Shared helpers'
+name: 'Shared kernel'
 type: platform-area
 summary: 'dates, money, page numbers, emails, chart rules, bill math.'
-aliases: ['lib', 'bill share', 'message catalog']
-relationships: []
+aliases: ['shared helpers', 'lib', 'bill share', 'message catalog']
+relationships:
+  [
+    { 'type': 'depends-on', 'target': 'src/platform/payload/README.md' },
+    { 'type': 'depends-on', 'target': 'src/platform/richtext/README.md' },
+  ]
 ---
 
-# Shared helpers
+# Shared kernel
 
-The pure, framework-free helpers every module and the UI kit use (`src/platform/lib/`). Nothing here calls Payload, React or the network (types only, and one pure string helper from Payload's shared entry), so the browser, a module's `domain/` and the proxy may all import it. It holds no CMS content; it holds the rules behind the numbers, dates, messages and limits the other notes name. Content shapes such as `RichTextValue` and `ImageRef` are types only (`content.ts`). Read next: [shared Payload code](../payload/README.md) for the CMS side, [platform services](../service/README.md) for email and the wrapper, and the module notes in the [knowledge index](../../../docs/knowledge/index.md) for the rules these helpers back.
+The small helpers and types every business area and the UI kit share (`src/platform/lib/`), the Shared kernel group of the [architecture model](../../../docs/architecture/decisions/0026-architecture-model.md) (§1.2). Nothing here calls React, Next.js or the network; it still touches Payload in a few places, listed under Boundaries (types only, one pure string helper from Payload's shared entry, and stored shapes copied by convention), so the browser, an area's `domain/` and the proxy may all import it. It holds no CMS content; it holds the rules behind the numbers, dates, messages and limits the other notes name. Content shapes such as `RichTextValue` and `ImageRef` are types only (`content.ts`). Read next: the [Payload adapter kit](../payload/README.md) for the CMS side, [Platform services](../service/README.md) for email and the wrapper, and the business-area notes in the [knowledge index](../../../docs/knowledge/index.md) for the rules these helpers back.
 
 ## How the pieces link
 
-- **One surface:** `index.ts` is what a module's `domain/` may import; `sha256.ts` stays out of it so a client never pulls in `node:crypto`.
-- **Chart rules** (`chart/`) are the gate and the arithmetic behind the [charts](../ui/chart/README.md): `spec.ts` validates a chart and `issues.ts` reports what is wrong as plain data, shown as field errors in the editor and returned to an agent; `breakdown.ts`, `scale.ts`, `unitCells.ts`, `format.ts` and `table.ts` do the rest.
+- **One surface:** `index.ts` is what an area's `domain/` may import; `getURL.ts` is the one place the site address is read, so never prefix an upload URL by hand; `sha256.ts` stays out of it so a client never pulls in `node:crypto`.
+- **Chart rules** (`chart/`) are the gate and the arithmetic behind [Charts and data displays](../ui/chart/README.md): `spec.ts` validates a chart and `issues.ts` reports what is wrong as plain data, shown as field errors in the editor and returned to an agent; `breakdown.ts`, `scale.ts`, `unitCells.ts`, `format.ts` and `table.ts` do the rest.
 - **The message catalog** (`messages/`) is the one place a sentence a visitor reads is written, in whole sentences with `{blanks}`; the accounts and contact keys live in `messages/accounts.ts` and `messages/contact.ts` (decision 0017).
-- **Periods two modules share** are `retention.ts` and `linkLifetimes.ts` ([contact](../../modules/contact/README.md), [verification](../../modules/verification/README.md)).
+- **Periods two business areas share** are `retention.ts` and `linkLifetimes.ts` ([Contact forms](../../modules/contact/README.md), [Email verification](../../modules/verification/README.md)).
 - **Libraries doing real work:** `zod` for the chart spec, `clsx` and `tailwind-merge` for `cn`, and `slugify` from `payload/shared` for `anchorId`; nothing else, on purpose.
 
 ## Behaviors and events
@@ -23,14 +27,14 @@ The pure, framework-free helpers every module and the UI kit use (`src/platform/
 - **`readLimitedBody`** reads a request's body as text, counting bytes as they arrive and answering `null` past the limit, so a body that states no length is cut off, not read in full (`readLimitedBody.ts`, #1501).
 - **`isFromAnotherSite`** says a request began on another site (`Sec-Fetch-Site: cross-site`); the OAuth approval (`getViewer`) and the start of Connect Google ignore the session on such a request, whatever Payload's own check accepts (`fetchMetadata.ts`, #1597; `fetchMetadata.test.ts`).
 - **`SlidingWindowCounter`** counts requests in memory, which is one process, and forgets its least recently used key past `maxKeys`; the key is the first `x-forwarded-for` entry, else `x-real-ip` (`slidingWindow.ts`, `clientIp.ts`, #118).
-- **`relationId`** is the id of a relationship value, whether Payload gave the populated document or only its id, and `null` when there is none (`relationId.ts`, #1501; the older inline copies in other modules are tracked for switching over).
+- **`relationId`** is the id of a relationship value, whether Payload gave the populated document or only its id, and `null` when there is none (`relationId.ts`, #1501; the older inline copies in other business areas are tracked for switching over).
 - **`lexicalNodes.ts`** builds Lexical nodes as the editor stores them (paragraph, text, heading, link, block, root): one copy for the seed, the agents' picture rules and the in-memory test helper (#1671).
-- **`humanCheck.ts`** is the shape of the robot check that sign-up and the contact form share (decision 0003); the verifier is in [services](../service/README.md).
+- **`humanCheck.ts`** is the shape of the robot check that sign-up and the contact form share (decision 0003); the verifier is in [Platform services](../service/README.md).
 - **Banners** remember a visitor's closed ones in the browser only, with no personal data, and expire by moment, not calendar day (`dismissedBanners.ts`, `bannerExpiry.ts`, #814).
 
 ## Shared pieces it uses
 
-- Nothing outside `src/platform/lib/`; it is the bottom of the dependency order. Used by every module's `domain/`, [Shared Payload code](../payload/README.md) and the [UI kit](../ui/README.md).
+- Nothing outside `src/platform/lib/` except what Boundaries lists; it is the bottom of the dependency order. Used by every area's `domain/`, the [Payload adapter kit](../payload/README.md) and the [UI kit](../ui/README.md).
 
 ## Rules and the tests that protect them
 
@@ -49,7 +53,9 @@ The pure, framework-free helpers every module and the UI kit use (`src/platform/
 
 ## Boundaries
 
-- No framework, no secrets, no module import (`eslint.boundaries.config.mjs`). `getURL.ts` is the one place the site address is read; never prefix an upload URL by hand.
+- **May rely on:** its own files and `zod`; today also `clsx` and `tailwind-merge` (for `cn`) and `node:crypto` (for `sha256.ts`). The model is [0026](../../../docs/architecture/decisions/0026-architecture-model.md) (§1.2, rule G6 in §2.1).
+- **Must not rely on:** Payload, Next.js, React, generated types, another platform folder, any business area or the app shell. Lint enforces today only that it imports no area, app shell, other platform folder or root file under `src/`, with `content.ts` excepted; the rest is planned (G6 is P in §2).
+- **To remove** (planned, 0026 §3.1, items by number): Payload's `Media` and Lexical editor types in `content.ts` (1); the runtime `slugify` from `payload/shared` in `anchorId.ts` (2); Payload's stored shapes copied by convention, not import, in `relationId.ts`, `ACCOUNTS_COLLECTION` in `roles.ts` and `lexicalNodes.ts` (3); the styling helper `cn`, planned to move to the design system (4); `node:crypto` in `sha256.ts` (7). Item 3 is why the front matter lists `depends-on` the [Payload adapter kit](../payload/README.md) and the [Rich-text adapter](../richtext/README.md): no import shows it, and those shapes are planned to move to those two.
 
 ## Decisions
 

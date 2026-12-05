@@ -24,7 +24,7 @@ The routes Payload generates and serves under `src/app/(payload)/`: the admin pa
 
 ## Shared pieces it uses
 
-- The shared Payload helpers behind each collection's access ([Shared Payload code](../../platform/payload/README.md)).
+- The shared Payload helpers behind each collection's access ([Payload adapter kit](../../platform/payload/README.md)).
 
 ## Rules and the tests that protect them
 

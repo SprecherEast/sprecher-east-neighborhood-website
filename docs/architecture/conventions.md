@@ -73,7 +73,7 @@ loads hooks outside Next.js, where `server-only` code can't run. Once two areas 
 port moves to the shared kernel (`lib/`) and the adapter to a folder of its own in platform
 services (`HumanVerifier` and `platform/turnstile/`, used by `contact` and `accounts`).
 
-**Today.** Ports exist only for outside services (the robot check, `HumanVerifier`) and where a test needs to replace a dependency. Storage has none: use cases import
+**Today** there are two ports: `HumanVerifier` (an outside service, the robot check; in the shared kernel, `platform/lib/`) and `ChartAdapter` (swappable chart libraries; in the design system, `platform/ui/chart/`). Ports in `domain/` are the target. Storage has none: use cases import
 their own `data/` functions directly, and `server.ts` re-exports them
 ([decision 0002](decisions/0002-no-repository-layer.md), superseded in part by 0026). New code that
 touches an outside service declares a port. As the team's working rule (not an owner decision), new

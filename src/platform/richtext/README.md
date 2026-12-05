@@ -1,23 +1,23 @@
 ---
-name: 'Rich text'
+name: 'Rich-text adapter'
 type: platform-area
 summary: 'article text, blocks, Markdown tags.'
-aliases: ['editorial blocks', 'article text']
+aliases: ['rich text', 'editorial blocks', 'article text']
 relationships: []
 ---
 
-# Rich text and the editorial blocks
+# Rich-text adapter and the editorial blocks
 
-How an article's text is drawn, the blocks an editor can put inside it (banner, code, media and the editorial blocks: timeline, steps, key facts, outcome fork, diagram key, figure, chart, fact tabs, section tabs), the limits those share, and how agents write three of them as Markdown tags. In the CMS: the Lexical editor of posts and events (posts offer every block, events the same without code); not in the CMS: the renderers and the Markdown tags. [News](../../modules/news/README.md) and [events](../../modules/events/README.md) use it; [directory](../../modules/directory/README.md) draws FAQ answers with it; page-builder blocks are in the [site note](../../modules/site/README.md). The tax-bill panel inside a fact tab has its own note: [Whole tax bill](editorial/README.md). Props: [rich-text components](../../../docs/reference/components/rich-text.md) (build it with `npm run docs:generate`); fields: [content types](../../../docs/reference/content-types/README.md).
+The Rich-text adapter of the Platform services group in the [architecture model](../../../docs/architecture/decisions/0026-architecture-model.md) (§1.6): how an article's text is drawn, the blocks an editor can put inside it (banner, code, media and the editorial blocks: timeline, steps, key facts, outcome fork, diagram key, figure, chart, fact tabs, section tabs), the limits those share, and how agents write three of them as Markdown tags. In the CMS: the Lexical editor of posts and events (posts offer every block, events the same without code); not in the CMS: the renderers and the Markdown tags. [News](../../modules/news/README.md) and [Events](../../modules/events/README.md) use it; [Directory](../../modules/directory/README.md) draws FAQ answers with it; page-builder blocks are in [Site pages](../../modules/site/README.md). The tax-bill panel inside a fact tab has its own note: [Whole tax bill](editorial/README.md). Props: [rich-text components](../../../docs/reference/components/rich-text.md) (build it with `npm run docs:generate`); fields: [content types](../../../docs/reference/content-types/README.md).
 
 ## How the pieces link
 
-- **Written once:** limits of key facts, timeline, fact tabs, section tabs and the tax-bill block (`BILL_SHARE_LIMITS`, see [Whole tax bill](editorial/README.md)) are in `editorial/editorialLimits.ts` (a chart's are `CHART_LIMITS` in `src/platform/lib/chart/spec.ts`), and block slugs in `editorial/blockTypes.ts`; the configs, the Markdown tags and the article-width rule all read them.
+- **Written once:** a block's size limit is never a literal in its config; limits of key facts, timeline, fact tabs, section tabs and the tax-bill block (`BILL_SHARE_LIMITS`, see [Whole tax bill](editorial/README.md)) are in `editorial/editorialLimits.ts` (a chart's are `CHART_LIMITS` in `src/platform/lib/chart/spec.ts`), and block slugs in `editorial/blockTypes.ts`; the configs, the Markdown tags and the article-width rule all read them.
 - **Stored block to plain props:** each `editorial/<block>.ts` maps stored fields to what the renderer draws and drops items without a heading, title or value (decision 0013); `editorial/chart.ts` maps both ways between stored rows and `ChartSpec`.
-- **Markdown tags for agents:** `<Chart … />` and `<FactTabs … />` are written and read with one escaping (`editorial/editorialTag.ts`, `chartMarkdown.ts`, `factTabsMarkdown.ts`); `<SectionTabs>` holds one `<Tab label="…">` per tab (`sectionTabsMarkdown.ts`); [agents](../../modules/agents/README.md)' suggestions use them.
+- **Markdown tags for agents:** `<Chart … />` and `<FactTabs … />` are written and read with one escaping (`editorial/editorialTag.ts`, `chartMarkdown.ts`, `factTabsMarkdown.ts`); `<SectionTabs>` holds one `<Tab label="…">` per tab (`sectionTabsMarkdown.ts`); [AI agent access](../../modules/agents/README.md) suggestions use them.
 - **Headings and anchors:** the heading id and the "On this page" menu both read `headingAnchors.ts`, so they match; a document's first heading becomes a hero title (`splitHeadingFromBody.ts`, used by `src/modules/site/ui/PageHero.tsx`).
 - **Renderers are passed in by the caller,** so `RichText.tsx` imports no block and a block can hold rich text without an import cycle (#135); post and event pages pass `richTextBlocks.tsx`, and their CMS configs (`src/modules/news/cms/posts.ts`, `src/modules/events/cms/events.ts`) pass the block lists (`blockConfigs.ts`).
-- **Libraries doing real work:** `@payloadcms/richtext-lexical` (editor and tree), `prism-react-renderer` (code blocks); chart drawing and the menu are in the [UI kit](../ui/README.md); colours are [theme](../theme/README.md) tokens.
+- **Libraries doing real work:** `@payloadcms/richtext-lexical` (editor and tree), `prism-react-renderer` (code blocks); chart drawing and the menu are in the [UI kit](../ui/README.md); colours are [Theme](../theme/README.md) tokens.
 
 ## Behaviors and events
 
@@ -43,7 +43,9 @@ How an article's text is drawn, the blocks an editor can put inside it (banner, 
 
 ## Boundaries
 
-- May import `src/platform/ui`, `src/platform/lib`, `src/platform/payload` and `@/payload-types`; modules use it only where they compose it. A block's size limit is never a literal in its config: add it to `editorial/editorialLimits.ts`.
+- **May rely on:** the UI kit, the [Shared kernel](../lib/README.md), the [Payload adapter kit](../payload/README.md) (`documentHref`, the editor config), Payload's Lexical editor and the generated `@/payload-types`. It may know Payload: it is one of the three platform services allowed to import Payload packages (G8). The model is [0026](../../../docs/architecture/decisions/0026-architecture-model.md) (§1.2, §2.1).
+- **Must not rely on:** any business area or the app shell (lint enforces it). Business areas use it only where they compose it, and the UI kit must not depend on it: rich text builds on the UI kit, not the other way round.
+- **To remove** (planned, 0026 §3.1, items by number): the block schemas and the block renderers sharing one folder, so renderers can take plain props and the schemas move to the Payload adapter kit (26); the UI kit's generated showcase registry importing rich-text files, the one edge from the UI kit to here (25); `lexicalNodes.ts` in the kernel, which belongs here (3).
 
 ## Decisions
 

@@ -12,7 +12,7 @@ The header navigation, the footer, the forum link and the redirects editors set:
 come from, when they refresh, and how a redirect is followed without showing a draft. Fields, access
 and hooks: [header](../../../../docs/reference/content-types/header.md) (build it with `npm run docs:generate`), [footer](../../../../docs/reference/content-types/footer.md),
 [redirects](../../../../docs/reference/content-types/redirects.md); kit pieces:
-[navigation](../../../../docs/reference/components/navigation.md). Pages and blocks are in the [site note](../README.md).
+[navigation](../../../../docs/reference/components/navigation.md). Pages and blocks are in the [Site pages](../README.md).
 
 ## How the pieces link
 
@@ -21,7 +21,7 @@ and hooks: [header](../../../../docs/reference/content-types/header.md) (build i
 - The footer global holds the forum address. The footer and each post page link to it through `toForumUrl`, and both links are hidden unless it is a plain `https://` address with a real host (`domain/forum.ts`, `use-cases/getForumUrl.ts`, `ui/SiteFooter.tsx`, `ui/ForumPrompt.tsx`).
 - A redirect's target is a page or post reference or a custom URL; a custom URL wins, and a reference is looked up as a visitor (`use-cases/getRedirectTarget.ts`, `data/documents.ts`).
 - Each cache tag is named once (`domain/cacheTags.ts`) and used by both the cached read (`data/globals.ts`, `data/redirects.ts`) and the hook that expires it (`cms/revalidateGlobal.ts`, `cms/revalidateRedirects.ts`).
-- The account links arrive as slots (`accountMenu`, `mobileAccountMenu`) from the layout, which composes the accounts module (`ui/SiteHeader.tsx`, decision 0008).
+- The account links arrive as slots (`accountMenu`, `mobileAccountMenu`) from the layout, which composes the Accounts area (`ui/SiteHeader.tsx`, decision 0008).
 
 ## Behaviors and events
 
@@ -37,7 +37,7 @@ and hooks: [header](../../../../docs/reference/content-types/header.md) (build i
 
 - `link` and `resolveLink` (`src/platform/payload/`), `expireCacheTag`, `documentHref` (the home page is `/`), `isAdminOrEditor` and `isAdmin`.
 - Kit: `Link`, `Button`, `Dialog`, `Text`, `MetaList`, `layoutSizes` (`src/platform/ui/`).
-- Related notes: [site pages](../README.md) (the pages and posts the links point to; a renamed page keeps its old link until the global is saved), [accounts](../../accounts/README.md) (the account slots), [shared Payload code](../../../platform/payload/README.md) (`link`, `resolveLink`, `documentHref`), [UI kit](../../../platform/ui/README.md).
+- Related notes: [Site pages](../README.md) (the pages and posts the links point to; a renamed page keeps its old link until the global is saved), [Accounts](../../accounts/README.md) (the account slots), [Payload adapter kit](../../../platform/payload/README.md) (`link`, `resolveLink`, `documentHref`), [UI kit](../../../platform/ui/README.md).
 - Where it meets other modules (decision 0008): the layout supplies the account slots; pages in `src/app/` mount `PayloadRedirects` and `ForumPrompt`; `src/payload.config.ts` sets up the plugin and globals.
 
 ## Rules and the tests that protect them
@@ -54,7 +54,7 @@ and hooks: [header](../../../../docs/reference/content-types/header.md) (build i
 ## Boundaries
 
 - Entry files, in `src/modules/site/` (the code of this part sits in that module's folders): `server.ts` (header, footer, forum, redirects), `cms.ts` (globals, hooks), `index.ts` (the forum default, `FORUM_DEFAULT_URL`, and the sitemap tag). `ui/SiteHeaderBar.client.tsx` and `ui/HeaderNav.client.tsx` are client code and get plain props only.
-- It imports no other module; lint enforces the layer and module rules (`eslint.boundaries.config.mjs`).
+- It imports no other business area; lint enforces the layer and area rules (`eslint.boundaries.config.mjs`).
 
 ## Decisions
 
