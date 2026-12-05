@@ -95,17 +95,12 @@ function decisionFacts(body) {
     .map(([label, value]) => ({ label, value: clean(value) }))
 }
 
-const baseKey = (type, file) =>
-  path.posix.basename(type === 'skill' ? path.posix.dirname(file) : file, '.md')
-
 /**
- * A document's key: its file name, or its path under the kind's folder when another document of the kind has
- * the same file name, so two subfolders can each hold one and the ids stay what they were everywhere else.
+ * A document's key: its file name when it sits directly in its kind's folder, and its path under that folder
+ * when it sits in a subfolder, so an id never depends on which other files exist. A skill is its folder's name.
  */
-function keyOf(type, file, docs) {
-  const key = baseKey(type, file)
-  const same = docs.filter((doc) => classify(doc.path) === type && baseKey(type, doc.path) === key)
-  if (same.length < 2) return key
+function keyOf(type, file) {
+  if (type === 'skill') return path.posix.basename(path.posix.dirname(file))
   const root = PROCESS_GROUPS.find((group) => group.type === type).path
   return file.slice(root.length + 1).replace(/\.md$/, '')
 }
@@ -206,7 +201,7 @@ export function buildProcess({ docs, files, siteId }) {
   for (const doc of docs) {
     const type = classify(doc.path)
     if (!type) continue
-    const key = keyOf(type, doc.path, docs)
+    const key = keyOf(type, doc.path)
     const id = nodeId(type, key)
     const { name, summary, facts } = describe(type, key, doc.path, doc.text)
     const group = groupFor.get(type)

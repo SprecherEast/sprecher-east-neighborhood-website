@@ -90,12 +90,14 @@ describe('buildProcess', () => {
   })
 
   it('makes a rule of a generated rule file, saying when it loads and mirroring its source', () => {
-    expect(byId('rule:src--modules--demo--README')).toMatchObject({
+    expect(byId('rule:generated/src--modules--demo--README')).toMatchObject({
       type: 'rule',
       facts: [{ label: 'Loads when work touches', value: 'src/modules/demo/**' }],
     })
     expect(
-      edges.find((e) => e.from === 'rule:src--modules--demo--README' && e.type === 'mirrors').to,
+      edges.find(
+        (e) => e.from === 'rule:generated/src--modules--demo--README' && e.type === 'mirrors',
+      ).to,
     ).toBe('path:src/modules/demo/README.md')
   })
 
@@ -143,22 +145,34 @@ describe('buildProcess', () => {
     ).toBe(true)
   })
 
-  it('keys documents of one file name by their folder, so two subfolders can each hold one', () => {
-    const result = buildProcess({
-      docs: [
-        { path: 'docs/process/weekly/notes.md', text: '# Weekly\n\nText.\n' },
-        { path: 'docs/process/daily/notes.md', text: '# Daily\n\nText.\n' },
-        { path: 'docs/process/notes.md', text: '# Top\n\nText.\n' },
-      ],
-      files: [],
-      siteId: 'site:sprecher-east',
-    })
-    expect(
-      result.nodes
-        .filter((n) => n.type === 'process-doc')
+  it("keys a document in a subfolder by its path under the kind's folder, and one directly in it by its file name", () => {
+    const build = (paths) =>
+      buildProcess({
+        docs: paths.map((path) => ({ path, text: '# T\n\nText.\n' })),
+        files: [],
+        siteId: 'site:sprecher-east',
+      })
+        .nodes.filter((n) => n.type === 'process-doc')
         .map((n) => n.id)
-        .sort(),
-    ).toEqual(['process-doc:daily/notes', 'process-doc:notes', 'process-doc:weekly/notes'])
+        .sort()
+    expect(build(['docs/process/notes.md', 'docs/process/weekly/notes.md'])).toEqual([
+      'process-doc:notes',
+      'process-doc:weekly/notes',
+    ])
+  })
+
+  it('never changes an existing id when a sibling or a same-named file is added', () => {
+    const before = ['docs/process/notes.md', 'docs/process/weekly/plan.md']
+    const after = [...before, 'docs/process/daily/notes.md', 'docs/process/weekly/notes.md']
+    const ids = (paths) =>
+      buildProcess({
+        docs: paths.map((path) => ({ path, text: '# T\n\nText.\n' })),
+        files: [],
+        siteId: 'site:sprecher-east',
+      })
+        .nodes.filter((n) => n.type === 'process-doc')
+        .map((n) => n.id)
+    for (const id of ids(before)) expect(ids(after)).toContain(id)
   })
 
   it('makes an area of a subfolder that holds documents, nested in the area above it', () => {
@@ -183,8 +197,12 @@ describe('buildProcess', () => {
       has('group:guidelines/frontend-patterns', 'group:guidelines/frontend-patterns/deep'),
     ).toBe(true)
     expect(has('group:guidelines', 'guideline:security')).toBe(true)
-    expect(has('group:guidelines/frontend-patterns', 'guideline:forms')).toBe(true)
-    expect(has('group:guidelines/frontend-patterns/deep', 'guideline:lists')).toBe(true)
+    expect(has('group:guidelines/frontend-patterns', 'guideline:frontend-patterns/forms')).toBe(
+      true,
+    )
+    expect(
+      has('group:guidelines/frontend-patterns/deep', 'guideline:frontend-patterns/deep/lists'),
+    ).toBe(true)
   })
 
   it('has a skill or an agent mention the documents it links', () => {

@@ -21,7 +21,7 @@ const structure = (from: string, to: string): MapEdge => ({
  * A version 2 graph in the shape the map was built for (version 1), until the map is changed to draw the eight
  * groups: the group nodes are dropped and what they held hangs off the site again, and the areas of the
  * documents (skills, guidelines, decisions and the rest) sit under the one "How we work" heading they had, so the
- * map looks exactly as before. A version 1 graph is returned as it is.
+ * map looks as before, except that a nested area of documents (the guidelines' frontend patterns) is also drawn. A version 1 graph is returned as it is.
  */
 export function asVersionOne(graph: MapGraph): MapGraph {
   if (graph.version === 1) return graph
