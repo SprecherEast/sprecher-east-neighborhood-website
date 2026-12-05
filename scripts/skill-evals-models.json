@@ -1,0 +1,56 @@
+{
+  "skills": {
+    "change-workflow": {
+      "models": ["sonnet"],
+      "reason": "Only the standard tier runs it here (workers, the reviewer and main sessions, on Sonnet), so its evals run there; no run uses the smallest tier."
+    },
+    "chief-of-staff": {
+      "models": ["opus"],
+      "reason": "Only the chief of staff runs it, on the strongest tier (Opus), so its evals run there."
+    },
+    "make-illustration": {
+      "models": ["sonnet"],
+      "reason": "Main sessions carry out illustration work on the standard tier (Sonnet); no other tier runs it."
+    },
+    "outsider-review": {
+      "models": ["sonnet"],
+      "reason": "The outsider reviewer runs it on the standard tier (Sonnet)."
+    },
+    "pr-review": {
+      "models": ["sonnet", "opus"],
+      "reason": "Reviews run on the standard tier (Sonnet), and on the strongest (Opus) for sign-in, access, migrations, the deploy and security, so its evals run on both."
+    },
+    "project-tracking": {
+      "models": ["sonnet"],
+      "reason": "Only the standard tier runs it here (workers, the reviewer and main sessions, on Sonnet), so its evals run there; no run uses the smallest tier."
+    },
+    "self-review": {
+      "models": ["sonnet"],
+      "reason": "Only the standard tier runs it here (workers, the reviewer and main sessions, on Sonnet), so its evals run there; no run uses the smallest tier."
+    },
+    "stacked-prs": {
+      "models": ["sonnet"],
+      "reason": "Only the standard tier runs it here (workers, the reviewer and main sessions, on Sonnet), so its evals run there; no run uses the smallest tier."
+    },
+    "vercel-composition-patterns": {
+      "models": ["sonnet"],
+      "reason": "Workers and the reviewer read it while writing or reviewing React code, on the standard tier (Sonnet)."
+    },
+    "vercel-react-best-practices": {
+      "models": ["sonnet"],
+      "reason": "Workers and the reviewer read it while writing or reviewing React code, on the standard tier (Sonnet)."
+    },
+    "visual-design-review": {
+      "models": ["sonnet"],
+      "reason": "Only the standard tier runs it here (workers, the reviewer and main sessions, on Sonnet), so its evals run there; no run uses the smallest tier."
+    },
+    "wrapped": {
+      "models": ["sonnet"],
+      "reason": "Workers run it after their merges, on the standard tier (Sonnet)."
+    },
+    "write-code": {
+      "models": ["sonnet"],
+      "reason": "Only the standard tier runs it here (workers, the reviewer and main sessions, on Sonnet), so its evals run there; no run uses the smallest tier."
+    }
+  }
+}

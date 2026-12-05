@@ -1,0 +1,50 @@
+[
+  {
+    "query": "hey, what needs my attention today?",
+    "should_trigger": true
+  },
+  {
+    "query": "start a worker on the newsletter signup issue",
+    "should_trigger": true
+  },
+  {
+    "query": "which of the ready issues can run in parallel without stepping on each other",
+    "should_trigger": true
+  },
+  {
+    "query": "groom the backlog for the events milestone and tell me what's ready",
+    "should_trigger": true
+  },
+  {
+    "query": "dispatch the next batch, I'm out for the afternoon",
+    "should_trigger": true
+  },
+  {
+    "query": "is a weekly review or an outsider review due?",
+    "should_trigger": true
+  },
+  {
+    "query": "I'm a worker on issue 1716, which files am I allowed to touch",
+    "should_trigger": false
+  },
+  {
+    "query": "review this pull request before it merges",
+    "should_trigger": false
+  },
+  {
+    "query": "what got done this week? one-minute summary",
+    "should_trigger": false
+  },
+  {
+    "query": "file an issue for the broken map on the parks page",
+    "should_trigger": false
+  },
+  {
+    "query": "the PR I just opened depends on another open PR, put them in order",
+    "should_trigger": false
+  },
+  {
+    "query": "write the code for the RSVP button",
+    "should_trigger": false
+  }
+]

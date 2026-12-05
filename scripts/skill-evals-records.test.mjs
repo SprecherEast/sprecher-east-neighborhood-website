@@ -1,0 +1,94 @@
+/**
+ * Proof for the checks on what the skill eval runs record (#1716): every skill has a model chosen
+ * for its runs, with the reason, and every line of the run log is well formed.
+ */
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+import { describe, expect, it } from 'vitest'
+
+import { modelProblems, runLogProblems } from './skill-evals-records.mjs'
+import { MODELS_FILE, RUNS_FILE } from './skill-evals-run.mjs'
+
+const repo = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
+const goodModel = { models: ['sonnet'], reason: 'The worker runs it on Sonnet.' }
+
+/** A scratch repository holding only a model file. */
+function scratch(models) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'skill-evals-records-'))
+  fs.mkdirSync(path.join(root, path.dirname(MODELS_FILE)), { recursive: true })
+  fs.writeFileSync(path.join(root, MODELS_FILE), JSON.stringify(models))
+  return root
+}
+
+describe('every skill has a model chosen for its runs', () => {
+  it('passes the models and a reason for every skill, more than one model included', () => {
+    const both = { models: ['sonnet', 'opus'], reason: 'Runs on both.' }
+    expect(modelProblems(scratch({ skills: { a: goodModel, b: both } }), ['a', 'b'])).toEqual([])
+  })
+
+  it('fails a skill with no entry', () => {
+    expect(modelProblems(scratch({ skills: {} }), ['a']).join()).toMatch(/a has no model/)
+  })
+
+  it.each(['null', '[]', '{"skills": []}', '{'])('fails a model file holding %s', (raw) => {
+    const root = scratch({})
+    fs.writeFileSync(path.join(root, MODELS_FILE), raw)
+    expect(modelProblems(root, ['a']).join()).toMatch(/skill-evals-models\.json/)
+  })
+
+  it.each([
+    ['an unknown model', { models: ['gpt'], reason: 'x' }, /haiku, sonnet or opus/],
+    ['a version instead of an alias', { models: ['claude-sonnet-4-5'], reason: 'x' }, /haiku/],
+    ['a single model instead of the list', { model: 'sonnet', reason: 'x' }, /needs models/],
+    ['an empty list', { models: [], reason: 'x' }, /needs models/],
+    ['no reason', { models: ['sonnet'], reason: ' ' }, /reason/],
+  ])('fails %s', (_, entry, message) => {
+    expect(modelProblems(scratch({ skills: { a: entry } }), ['a']).join()).toMatch(message)
+  })
+
+  it('fails an entry for a skill that does not exist', () => {
+    const root = scratch({ skills: { a: goodModel, gone: goodModel } })
+    expect(modelProblems(root, ['a']).join()).toMatch(/gone, which is not a skill/)
+  })
+})
+
+describe('the run log', () => {
+  const good = {
+    at: '2026-12-05T09:00:00Z',
+    skill: 'a',
+    kind: 'trigger',
+    why: 'change',
+    model: 'claude-sonnet-x',
+    tokens: 1200,
+    passed: 9,
+    total: 10,
+    skill_hash: 'abc',
+  }
+
+  it('accepts well-formed lines and an empty log', () => {
+    expect(runLogProblems([JSON.stringify(good), ''].join('\n'))).toEqual([])
+    expect(runLogProblems('')).toEqual([])
+  })
+
+  it.each([
+    ['not JSON', '{'],
+    ['an unknown kind', JSON.stringify({ ...good, kind: 'vibes' })],
+    ['an unknown reason to run', JSON.stringify({ ...good, why: 'every-pr' })],
+    ['no model', JSON.stringify({ ...good, model: '' })],
+    ['negative tokens', JSON.stringify({ ...good, tokens: -1 })],
+    ['more passes than cases', JSON.stringify({ ...good, passed: 11 })],
+    ['a bad time', JSON.stringify({ ...good, at: 'yesterday' })],
+    ['no fingerprint', JSON.stringify({ ...good, skill_hash: '' })],
+  ])('fails a line with %s, naming the line', (_, line) => {
+    const found = runLogProblems(line)
+    expect(found).toHaveLength(1)
+    expect(found[0]).toContain('line 1')
+  })
+
+  it('holds for the real repository', () => {
+    expect(runLogProblems(fs.readFileSync(path.join(repo, RUNS_FILE), 'utf8'))).toEqual([])
+  })
+})

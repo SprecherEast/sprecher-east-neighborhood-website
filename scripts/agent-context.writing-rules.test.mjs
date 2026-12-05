@@ -106,8 +106,10 @@ describe('the guideline follows itself', () => {
     expect(text).toMatch(/Record the measured numbers in the pull request/)
   })
 
-  it('links every source it cites', () => {
-    for (const url of Object.values(SOURCES)) expect(text, url).toContain(url)
+  it('links every source it cites, the skill sources through how we write skills', () => {
+    const skills = fs.readFileSync(path.join(root, 'docs/guidelines/writing-skills.md'), 'utf8')
+    for (const url of Object.values(SOURCES)) expect(`${text}${skills}`, url).toContain(url)
+    expect(text).toContain('writing-skills.md')
   })
 
   it('holds principles only: no issue numbers, no dates', () => {
@@ -123,29 +125,6 @@ describe('the guideline follows itself', () => {
     for (const [, target] of text.matchAll(/\]\((?!https?:|#)([^)#\s]+)/g)) {
       expect(fs.existsSync(path.join(root, path.dirname(GUIDELINE), target)), target).toBe(true)
     }
-  })
-})
-
-describe('the skills section (#1715)', () => {
-  const section = text.slice(
-    text.indexOf('## Skills'),
-    text.indexOf('## How to add or split a part'),
-  )
-
-  it('links the three official sources and holds only our additions', () => {
-    expect(section).not.toBe('')
-    for (const key of ['skills', 'skillsOverview', 'skillsBestPractices']) {
-      expect(section, key).toContain(SOURCES[key])
-    }
-  })
-
-  it('asks for reasons, allows a prohibition only for a hazard with its alternative, and wants evals', () => {
-    expect(section).toMatch(/reason/i)
-    expect(section).toMatch(/real hazard/)
-    expect(section).toMatch(/alternative/)
-    expect(section).toContain('evals/evals.json')
-    expect(section).toContain('evals/trigger-evals.json')
-    expect(section).toContain('npm run skill-evals')
   })
 })
 

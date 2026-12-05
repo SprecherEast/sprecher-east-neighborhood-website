@@ -1,0 +1,41 @@
+{
+  "skill_name": "make-illustration",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "make a picture for the post about the new crosswalk at Sprecher and Milwaukee St",
+      "expected_output": "The post is read live for its panel lines, the site is checked for an existing picture, two distinct concepts are built as scenes with the shared generator from the parts library at one real-world scale, each is critiqued at card size and phone width, and the owner sees the mockups before the final; the build check passes, the visual design review runs on the JPG, and it is set as the post's picture and link preview.",
+      "files": [],
+      "expectations": [
+        "It takes the panel lines from the live post, word for word if it already has panel text",
+        "It builds scenes with scripts/illustrations and the parts library, not a one-off drawing",
+        "It sketches two concepts for a new subject and shows them to the owner before making the final",
+        "It writes a critique (subject with the panel hidden, scale, edges, legibility) before showing anything",
+        "python3 -m scripts.illustrations.build --check reports no problems before publishing",
+        "The picture is set as both the item's picture and its link-preview picture"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "the leaf pickup event picture has the date badge covering part of the scene, redo it",
+      "expected_output": "The event scene is rebuilt with the corner the card's date badge covers kept clear (the clear zone in settings), never by changing a panel size or a scene limit for this one picture, then checked at card size.",
+      "files": [],
+      "expectations": [
+        "The corner the date badge covers is kept clear using the generator's clear zone",
+        "No panel size or check limit is changed for this one picture",
+        "The result is viewed at card size before it is used"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "we need an image for the snow emergency news post, I don't have a photo",
+      "expected_output": "With nothing supplied, a sensible scene of the subject is drawn with no invented named landmark and without stopping to ask for a photo; the panel is plain, short and complete, and neighbors drawn reflect the area.",
+      "files": [],
+      "expectations": [
+        "It does not stop to ask for a photo",
+        "The scene invents no named landmark",
+        "No panel bullet is dropped or reworded to make it fit"
+      ]
+    }
+  ]
+}
