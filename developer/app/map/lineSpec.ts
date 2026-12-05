@@ -46,9 +46,41 @@ export const treeAlpha = (from: Level) => (from === 'root' ? 0.5 : 0.32)
 /** A tree line's width: widest from the centre, then from a domain, then below. */
 export const treeWidth = (from: Level) => (from === 'root' ? 3.2 : from === 'module' ? 2.1 : 1.3)
 
+/** The width a relationship line starts from, before it grows with its link count: data is the thinnest. */
+export const baseWidthOf = (type: LineType) => (type === 'data' ? 0.9 : 1.1)
+
 /** The width of a relationship line, growing with the log of how many relationships it stands for. */
-export const lineWidthOf = (type: LineType, count: number) =>
-  (type === 'data' ? 0.9 : 1.1) + Math.log2(count + 1) * 0.9
+export const lineWidthOf = (type: LineType, count: number, layer = '') =>
+  layerBaseWidth(layer, type) + Math.log2(count + 1) * 0.9
+
+/** The width a layer's line starts from: structure, whether a line of the drill-down or one between parts, is the thickest kind. */
+export const layerBaseWidth = (layer: string, type: LineType) =>
+  layer === 'structure' ? treeWidth('module') : baseWidthOf(type)
+
+/**
+ * The swatches show the map's widths with one modest emphasis, the same for every layer and never changing the map's
+ * own: each base width is raised to `SWATCH_EMPHASIS` and scaled by `SWATCH_SCALE`, so the order is the map's, structure
+ * is about 4.5 px, a plain line about 2 px and data about 1.5 px, a difference the eye can tell apart.
+ */
+export const SWATCH_EMPHASIS = 1.3
+export const SWATCH_SCALE = 1.77
+export const swatchWidth = (base: number) => SWATCH_SCALE * base ** SWATCH_EMPHASIS
+
+/**
+ * A layer's line as every swatch draws it, and the one definition of its width and dashes: structure is the
+ * drill-down's own line (a domain's, the thickest kind), the others start from their type's base width. The map
+ * draws from the same numbers (`treeWidth`, `baseWidthOf`, `DASHES`), so a swatch cannot differ from its line.
+ */
+export const swatchLine = (layer: string, type: LineType) => ({
+  width: swatchWidth(layerBaseWidth(layer, type)),
+  dash: DASHES[type],
+})
+
+/** The thin and the thick sample in the legend: a line with no more than its base width, and one of two links, at the swatch's emphasis. */
+export const THICKNESS_SAMPLES = {
+  thin: swatchWidth(lineWidthOf('other', 0)),
+  thick: swatchWidth(lineWidthOf('other', 2)),
+}
 
 const ALPHA: Partial<Record<LineType, number>> = {
   mention: 0.28,

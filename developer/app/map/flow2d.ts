@@ -84,7 +84,7 @@ export function drawLine(
     : drawnAlpha({ alpha, dims, aps, calm })
   if (drawn <= 0) return
 
-  const base = link.tree ? treeWidth(a.level) : lineWidthOf(type, link.count)
+  const base = link.tree ? treeWidth(a.level) : lineWidthOf(type, link.count, link.layer)
   const width = hot ? hotWidth(base) : base
   ctx.beginPath()
   ctx.moveTo(from.x, from.y)

@@ -1,7 +1,7 @@
 import { cn } from '@/platform/lib/cn'
 
 import type { KindToken } from './kinds'
-import { DASHES } from './lineSpec'
+import { swatchLine } from './lineSpec'
 import type { LineType } from './style'
 
 /** A theme colour token as a CSS colour, so a swatch follows light and dark. */
@@ -38,31 +38,35 @@ export function SphereSwatch({ colour, className }: { colour: string; className?
 }
 
 /** A line's dashes as a stripe of `colour` along its swatch, or the colour alone for a solid line. */
-const stripe = (type: LineType, colour: string) => {
-  const dash = DASHES[type]
-  return dash
+const stripe = (dash: readonly number[] | undefined, colour: string) =>
+  dash
     ? `repeating-linear-gradient(90deg, ${colour} 0 ${dash[0]}px, transparent ${dash[0]}px ${dash[0] + dash[1]}px)`
     : colour
-}
 
-/** A relationship layer's line as the canvas draws it: its colour and its dashes, in a 26 x 8 px swatch. */
+/**
+ * A relationship layer's line as the canvas draws it: its colour, its dashes and its base thickness, all from the
+ * line spec (`swatchLine`), in a 26 px wide swatch. It is never drawn with a width or dash of its own.
+ */
 export function StripeSwatch({
+  layer,
   type,
   token,
   className,
 }: {
+  layer: string
   type: LineType
   token: KindToken
   className?: string
 }) {
+  const line = swatchLine(layer, type)
   return (
     <span
       aria-hidden="true"
       className={cn('inline-flex h-2 w-[26px] shrink-0 items-center', className)}
     >
       <span
-        style={{ background: stripe(type, tokenColour(token)) }}
-        className="block h-0.5 w-full rounded-full"
+        style={{ height: `${line.width}px`, background: stripe(line.dash, tokenColour(token)) }}
+        className="block w-full rounded-full"
       />
     </span>
   )

@@ -24,9 +24,12 @@ describe('the map’s toggles', () => {
     }
   })
 
-  it('are the compact 28 x 16 switch', () => {
+  it('are the site’s normal 44 x 24 switch, as on every other screen', () => {
     show()
-    expect(switchOf(/Data model/).className).toContain('h-4 w-7')
+    for (const name of [/Data model/, /Database tables/, /Single-key shortcuts/]) {
+      expect(switchOf(name).className).toContain('h-6 w-11')
+      expect(switchOf(name).className).not.toContain('h-4 w-7')
+    }
   })
 
   it('leave a setting that draws nothing in the default accent', () => {

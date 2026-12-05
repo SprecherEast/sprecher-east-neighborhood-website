@@ -81,7 +81,6 @@ export function LeftPanel(props: LeftPanelProps) {
           {layers.map((layer) => (
             <li key={layer.key} title={layer.what} className="flex items-center gap-[9px]">
               <Switch
-                size="compact"
                 colour={tokenColour(m.styles.layers[layer.key].token)}
                 className={cn('min-w-0 flex-1 py-1', COARSE_TARGET)}
                 checked={m.layersOn.has(layer.key)}
@@ -96,6 +95,7 @@ export function LeftPanel(props: LeftPanelProps) {
                 }
               />
               <StripeSwatch
+                layer={layer.key}
                 type={m.styles.layers[layer.key].type}
                 token={m.styles.layers[layer.key].token}
               />

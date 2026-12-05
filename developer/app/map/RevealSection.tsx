@@ -48,7 +48,6 @@ export function RevealSection({ m }: { m: MapState }) {
           <li key={row.key} className="flex flex-col">
             <div className="flex items-center gap-[9px]">
               <Switch
-                size="compact"
                 colour={colour}
                 className={cn('min-w-0 flex-1 py-1', COARSE_TARGET)}
                 checked={reveal[row.key] !== 'off'}
@@ -63,7 +62,6 @@ export function RevealSection({ m }: { m: MapState }) {
               <SphereSwatch colour={colour} className="size-3" />
             </div>
             <Switch
-              size="compact"
               colour={colour}
               className={cn('py-1 pl-4', COARSE_TARGET)}
               checked={reveal[row.key] === 'busy'}
