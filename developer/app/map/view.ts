@@ -218,7 +218,7 @@ export function buildView(
           cluster.label,
           'area',
           domain.tone,
-          cluster.members.length,
+          partsOf(clusters, tree, key).length,
           !expanded,
           CLUSTER_RADIUS,
         ),

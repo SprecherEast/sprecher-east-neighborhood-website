@@ -38,7 +38,7 @@
       "label": "Accounts",
       "kind": "area",
       "tone": 0,
-      "size": 61,
+      "size": 60,
       "collapsed": true,
       "radius": 13
     },
@@ -52,7 +52,7 @@
       "label": "AI agent access",
       "kind": "area",
       "tone": 0,
-      "size": 59,
+      "size": 58,
       "collapsed": true,
       "radius": 13
     },
@@ -66,7 +66,7 @@
       "label": "Site pages",
       "kind": "area",
       "tone": 0,
-      "size": 45,
+      "size": 44,
       "collapsed": true,
       "radius": 13
     },
@@ -80,7 +80,7 @@
       "label": "News",
       "kind": "area",
       "tone": 0,
-      "size": 29,
+      "size": 28,
       "collapsed": true,
       "radius": 13
     },
@@ -94,7 +94,7 @@
       "label": "Contact forms",
       "kind": "area",
       "tone": 0,
-      "size": 28,
+      "size": 27,
       "collapsed": true,
       "radius": 13
     },
@@ -108,7 +108,7 @@
       "label": "Events",
       "kind": "area",
       "tone": 0,
-      "size": 25,
+      "size": 24,
       "collapsed": true,
       "radius": 13
     },
@@ -122,7 +122,7 @@
       "label": "Directory",
       "kind": "area",
       "tone": 0,
-      "size": 22,
+      "size": 21,
       "collapsed": true,
       "radius": 13
     },
@@ -136,7 +136,7 @@
       "label": "Roadmap",
       "kind": "area",
       "tone": 0,
-      "size": 21,
+      "size": 20,
       "collapsed": true,
       "radius": 13
     },
@@ -150,7 +150,7 @@
       "label": "Email verification",
       "kind": "area",
       "tone": 0,
-      "size": 18,
+      "size": 17,
       "collapsed": true,
       "radius": 13
     },
@@ -178,7 +178,7 @@
       "label": "Routes and layouts",
       "kind": "area",
       "tone": 1,
-      "size": 24,
+      "size": 23,
       "collapsed": true,
       "radius": 13
     },
@@ -206,7 +206,7 @@
       "label": "Seed",
       "kind": "area",
       "tone": 1,
-      "size": 5,
+      "size": 4,
       "collapsed": true,
       "radius": 13
     },
@@ -248,7 +248,7 @@
       "label": "UI kit",
       "kind": "area",
       "tone": 3,
-      "size": 155,
+      "size": 154,
       "collapsed": true,
       "radius": 13
     },
@@ -262,7 +262,7 @@
       "label": "Theme",
       "kind": "area",
       "tone": 3,
-      "size": 8,
+      "size": 7,
       "collapsed": true,
       "radius": 13
     },
@@ -290,7 +290,7 @@
       "label": "Rich-text adapter",
       "kind": "area",
       "tone": 4,
-      "size": 46,
+      "size": 45,
       "collapsed": true,
       "radius": 13
     },
@@ -304,7 +304,7 @@
       "label": "Payload adapter kit",
       "kind": "area",
       "tone": 4,
-      "size": 38,
+      "size": 37,
       "collapsed": true,
       "radius": 13
     },
@@ -318,7 +318,7 @@
       "label": "Service helper",
       "kind": "area",
       "tone": 4,
-      "size": 7,
+      "size": 6,
       "collapsed": true,
       "radius": 13
     },
@@ -346,7 +346,7 @@
       "label": "Analytics",
       "kind": "area",
       "tone": 4,
-      "size": 1,
+      "size": 0,
       "collapsed": true,
       "radius": 13
     },
@@ -360,7 +360,7 @@
       "label": "Email",
       "kind": "area",
       "tone": 4,
-      "size": 1,
+      "size": 0,
       "collapsed": true,
       "radius": 13
     },
@@ -374,7 +374,7 @@
       "label": "SEO",
       "kind": "area",
       "tone": 4,
-      "size": 1,
+      "size": 0,
       "collapsed": true,
       "radius": 13
     },
@@ -388,7 +388,7 @@
       "label": "Turnstile",
       "kind": "area",
       "tone": 4,
-      "size": 1,
+      "size": 0,
       "collapsed": true,
       "radius": 13
     },
@@ -444,14 +444,14 @@
       "label": "Decision records",
       "kind": "area",
       "tone": 6,
-      "size": 27,
+      "size": 26,
       "collapsed": true,
       "radius": 13
     },
     {
-      "id": "p680",
+      "id": "p681",
       "level": "part",
-      "part": 680,
+      "part": 681,
       "cluster": "group:rules",
       "module": "governance",
       "group": "group:rules|kind:rule",
@@ -487,7 +487,7 @@
       "label": "CI workflows",
       "kind": "area",
       "tone": 7,
-      "size": 47,
+      "size": 46,
       "collapsed": true,
       "radius": 13
     },
@@ -501,7 +501,7 @@
       "label": "Process documents",
       "kind": "area",
       "tone": 7,
-      "size": 17,
+      "size": 16,
       "collapsed": true,
       "radius": 13
     },
@@ -515,7 +515,7 @@
       "label": "Agent skills",
       "kind": "area",
       "tone": 7,
-      "size": 14,
+      "size": 13,
       "collapsed": true,
       "radius": 13
     },
@@ -529,7 +529,7 @@
       "label": "Role guides",
       "kind": "area",
       "tone": 7,
-      "size": 14,
+      "size": 13,
       "collapsed": true,
       "radius": 13
     },
@@ -543,7 +543,7 @@
       "label": "System map",
       "kind": "area",
       "tone": 7,
-      "size": 13,
+      "size": 12,
       "collapsed": true,
       "radius": 13
     },
@@ -557,7 +557,7 @@
       "label": "Scheduled tasks",
       "kind": "area",
       "tone": 7,
-      "size": 6,
+      "size": 5,
       "collapsed": true,
       "radius": 13
     },
@@ -571,7 +571,7 @@
       "label": "AI agents",
       "kind": "area",
       "tone": 7,
-      "size": 5,
+      "size": 4,
       "collapsed": true,
       "radius": 13
     }
@@ -826,9 +826,9 @@
       "tree": true
     },
     {
-      "key": "m:governance|p680|tree",
+      "key": "m:governance|p681|tree",
       "source": "m:governance",
-      "target": "p680",
+      "target": "p681",
       "layer": "structure",
       "count": 1,
       "tree": true
@@ -1821,7 +1821,7 @@
       "c:platform-area:service Service helper": 6,
       "m:external External systems and libraries": 44,
       "m:governance Governance": 3,
-      "c:group:guidelines Guidelines": 30,
+      "c:group:guidelines Guidelines": 31,
       "c:group:decisions Decision records": 26,
       "m:delivery Delivery": 7,
       "c:group:ci CI workflows": 46,
@@ -1859,7 +1859,7 @@
       "c:site:sprecher-east|services Site-wide API endpoints": 7,
       "m:external External systems and libraries": 44,
       "m:governance Governance": 3,
-      "c:group:guidelines Guidelines": 30,
+      "c:group:guidelines Guidelines": 31,
       "c:group:decisions Decision records": 26,
       "m:delivery Delivery": 7,
       "c:group:ci CI workflows": 46,
@@ -1945,7 +1945,7 @@
       ]
     },
     "governance": {
-      "parts": 57,
+      "parts": 58,
       "listed": 1,
       "links": [
         "Delivery",
@@ -1961,5 +1961,41 @@
       "listed": 0,
       "links": ["Governance", "App shell"]
     }
+  },
+  "areas": {
+    "platform-area:ui": 154,
+    "module:accounts": 60,
+    "module:agents": 58,
+    "group:ci": 46,
+    "platform-area:richtext": 45,
+    "group:libraries": 44,
+    "module:site": 44,
+    "platform-area:payload": 37,
+    "group:guidelines": 31,
+    "module:news": 28,
+    "module:contact": 27,
+    "group:decisions": 26,
+    "module:events": 24,
+    "feature:app": 23,
+    "module:directory": 21,
+    "module:roadmap": 20,
+    "module:verification": 17,
+    "group:process": 16,
+    "group:skills": 13,
+    "group:roles": 13,
+    "platform-area:lib": 13,
+    "feature:developer/app/map": 12,
+    "platform-area:theme": 7,
+    "platform-area:service": 6,
+    "site:sprecher-east|services": 7,
+    "site:sprecher-east|shell": 7,
+    "group:scheduled-tasks": 5,
+    "group:subagents": 4,
+    "feature:endpoints/seed": 4,
+    "group:rules": 1,
+    "platform-area:analytics": 0,
+    "platform-area:email": 0,
+    "platform-area:seo": 0,
+    "platform-area:turnstile": 0
   }
 }

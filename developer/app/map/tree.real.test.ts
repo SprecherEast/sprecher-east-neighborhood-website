@@ -58,4 +58,11 @@ describe('the real map’s drill-down', () => {
       expect(facts.listed, key).toBe(group?.collapsed ? facts.parts : lifted.length)
     }
   })
+
+  it('counts the same parts on a closed area’s badge (and hover card) as in its details', () => {
+    const { areas } = openedContainers()
+    const closed = nodes.filter((n) => n.level === 'cluster' && n.collapsed)
+    expect(closed.length).toBeGreaterThan(10)
+    for (const area of closed) expect(area.size, area.label).toBe(areas[area.cluster])
+  })
 })

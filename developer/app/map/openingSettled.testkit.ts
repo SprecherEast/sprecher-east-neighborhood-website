@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import { forceLink, forceSimulation } from 'd3-force-3d'
 import { carryPositions } from './carry'
 import { buildClusters } from './clusters'
-import { domainDetails } from './detailsHubs'
+import { areaDetails, domainDetails } from './detailsHubs'
 import { buildHierarchy, domainsToAreas } from './domains'
 import { configureForces, type ForceHost } from './forces'
 import { PHYSICS, REST_TICKS } from './graphTypes'
@@ -88,7 +88,19 @@ function openingView(): View {
         ]
       }),
     )
-    fs.writeFileSync(FIXTURE, JSON.stringify({ nodes, links, opened, groups }, null, 1) + '\n')
+    const areas = Object.fromEntries(
+      clusters.list
+        .filter((c) => tree.domainOf.has(c.key))
+        .map((c) => [
+          c.key,
+          areaDetails(model, clusters, tree, c.key).stats.find((s) => s.label === 'parts')?.value ??
+            0,
+        ]),
+    )
+    fs.writeFileSync(
+      FIXTURE,
+      JSON.stringify({ nodes, links, opened, groups, areas }, null, 1) + '\n',
+    )
   }
   return JSON.parse(fs.readFileSync(FIXTURE, 'utf8')) as View
 }
@@ -126,13 +138,18 @@ function openedChildren(
 type GroupFacts = Record<string, { parts: number; listed: number; links: string[] }>
 
 /** The real map's containers opened all the way, and each group's details, from the snapshot (`openedChildren`). */
-export function openedContainers(): Opened & { groups: GroupFacts } {
+export function openedContainers(): Opened & {
+  groups: GroupFacts
+  /** The parts on each area's Size tile, by key */
+  areas: Record<string, number>
+} {
   openingView()
   const data = JSON.parse(fs.readFileSync(FIXTURE, 'utf8')) as {
     opened: Opened
     groups: GroupFacts
+    areas: Record<string, number>
   }
-  return { ...data.opened, groups: data.groups }
+  return { ...data.opened, groups: data.groups, areas: data.areas }
 }
 
 /** The real map's opening view, with its layout settled as it settles on the page, the same every run. */
