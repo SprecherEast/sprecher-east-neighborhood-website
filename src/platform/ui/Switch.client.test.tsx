@@ -3,6 +3,7 @@ import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { Field } from './Field.client'
 import { Switch } from './Switch.client'
 import { expectAccessible } from './testing/expectAccessible'
 import { TOUCH_TARGET } from './touchTarget'
@@ -202,6 +203,53 @@ describe('Switch in a colour', () => {
         <Switch label="Uses" colour="#2b6cc4" defaultChecked />
         <Switch label="Data" colour="#8f6a00" />
       </>,
+    )
+
+    await expectAccessible(container)
+  })
+})
+
+describe('Field.Switch', () => {
+  it('lays out inline and turns on from the field label', async () => {
+    const onCheckedChange = vi.fn()
+    const { container } = render(
+      <Field label="Email me about events">
+        <Field.Switch onCheckedChange={onCheckedChange} />
+      </Field>,
+    )
+
+    await userEvent.click(screen.getByText('Email me about events'))
+
+    expect(onCheckedChange).toHaveBeenCalledWith(true)
+    expect(
+      screen.getByRole('switch', { name: 'Email me about events' }).getAttribute('aria-checked'),
+    ).toBe('true')
+    expect((container.firstElementChild as HTMLElement).className).toContain('flex-row')
+  })
+
+  it('is described by the hint and marked invalid with the error', () => {
+    render(
+      <Field label="Email me about events" hint="At most one a week." error="Choose one">
+        <Field.Switch />
+      </Field>,
+    )
+    const control = screen.getByRole('switch')
+
+    expect(control.getAttribute('aria-invalid')).toBe('true')
+    const described = (control.getAttribute('aria-describedby') ?? '').split(' ')
+    expect(described.map((id) => document.getElementById(id)?.textContent)).toEqual([
+      'At most one a week.',
+      'Choose one',
+    ])
+  })
+
+  it('has no accessibility violations in a field with a hint and an error', async () => {
+    const { container } = render(
+      <form>
+        <Field label="Email me about events" hint="At most one a week." error="Choose one">
+          <Field.Switch name="events" />
+        </Field>
+      </form>,
     )
 
     await expectAccessible(container)
