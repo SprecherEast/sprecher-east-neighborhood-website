@@ -284,10 +284,16 @@ column says how many places break a new rule today.
   internal path, package name and import kind (value or type), which covers every G and L rule above
   except L2 and L8.
 - **New rules that are already true** (G8, type-only L1) can be switched on as errors at once.
-- **New rules with existing breaks** go on as errors with a recorded baseline. ESLint's built-in bulk
-  suppressions (present in the installed version) keep old breaks quiet, fail any new one, and can be
-  pruned as breaks are fixed. This is the ratchet, with no new package. **It applies from phase two:**
-  a pull request that adds a to-remove connection fails the checks, and the baseline can only shrink.
+- **New rules with existing breaks** go on as errors with a recorded baseline, in two layers. **It
+  applies from phase two.**
+  - **Lint side, coarse:** ESLint's built-in bulk suppressions (present in the installed version)
+    keep old breaks quiet and fail a new one. Their limit, stated plainly: they count violations per
+    file and rule, not per connection, so swapping one forbidden import for another in the same
+    file passes. They are a first net, not the ratchet.
+  - **The ratchet, exact:** a baseline of connection identities (from, to, rule), written by the
+    map scanner and committed. A CI check fails a pull request that adds an identity not in the
+    baseline, and lets the baseline only shrink: an identity whose violation is gone must be removed
+    from it, and none may be added by hand.
 - **The map scanner** applies the same rule table to the same imports, and adds what lint cannot see:
   D2 and D3 (from the Payload config and from collection names in `data/` and `cms/`), L2 and L8 (from
   the text of the file).
@@ -389,7 +395,7 @@ carrying the rule id and the file.
 
 **Step 4: the checks that are not imports**, each still a rule, not a list:
 
-- D2: a `references` line in the data model whose two ends have different owners. The scanner already has both facts.
+- D2: a `references` line in the data model whose two ends have different owners and that the owner's published contract (section 2.3) does not declare. A link becomes allowed once its contract declares it. The scanner already has the owners; the declaration is read from the owner's contract.
 - D3: a collection name in a `data/` or `cms/` file that another area owns.
 - L2: Payload query words (`overrideAccess`, `collection:`) in a `domain/` file.
 - L8: a Payload operation (`req.payload.`, `payload.find` and its siblings) in a `cms/` file.
@@ -399,8 +405,11 @@ carrying the rule id and the file.
 "data access implements the port". A cross-area field gives "consumer → owner's contract". One test
 holds the model honest: every to-remove line has a replacement, or says "delete".
 
-**Step 6: notice when it's done.** When an area gains `domain/ports.ts` and its `data/` imports it,
-the to-build line becomes a real line and the to-remove line is gone. Nobody edits a list.
+**Step 6: notice when it's done.** A to-remove line clears only when the original rule violation is
+gone (for L4, when the use case no longer imports `data/`), whether or not a new port or adapter line
+exists. A port and an adapter that exist beside a remaining direct import do not hide it. The
+matching to-build line becomes a real line when the port exists in code and is used. Nobody edits a
+list.
 
 The only hand-written part is the handful of ports with no import behind them yet (background tasks,
 content changed, request context), kept in the model file. Hidden couplings that no rule can see
@@ -473,8 +482,9 @@ own slug helper; Payload-shaped helpers out of the kernel; `cn` to the design sy
 content base and its first traits. It has the smallest reach, and it lets G6 and G9 become errors.
 Items 1 to 5, 24, 27. Also from phase two:
 
-- **The ratchet** (2.4): a new to-remove connection fails the checks, existing ones sit on a baseline
-  that only shrinks.
+- **The ratchet** (2.4): a committed scanner baseline of connection identities, with a CI check; a new
+  to-remove connection fails, and the baseline only shrinks. ESLint suppressions stay as the coarse
+  lint-side layer.
 - **A refactoring skill** (core interface, adapter, binding), written from the first real refactor,
   not in advance.
 - **An audit of the agent skills:** each follows the published
@@ -516,37 +526,45 @@ a remote storage service, as a showpiece.
 ## 6. Decisions
 
 The draft closed with eight open questions. The owner answered them on 2026-12-04 (voice call,
-summarized on the issue); the numbers match the draft's.
+summarized on the issue). The numbers and order are the draft's; further decisions follow.
 
-1. **How far independence goes.** The business core and the public pages are free of Payload.
-   Sign-in and the editing screens stay Payload's, used through our own interfaces. Roles and the
-   rules for what each role may do are our own domain model, the same under any CMS; Payload's
+1. **How far "independent of Payload" goes.** The business core and the public pages are free of
+   Payload. Sign-in and the editing screens stay Payload's, used through our own interfaces. Roles and
+   the rules for what each role may do are our own domain model, the same under any CMS; Payload's
    access checks are a second lock that applies those rules (1.8).
-2. **Who owns categories, and the content model.** Content types are composed from small traits
-   (publishable, scheduled, located, categorized, authored and so on), not inherited from one base
-   type. Tags belong to the shared content base, so every content item can be tagged. A new trait
-   exists only when it brings its own data and rules; a difference that is only a label is a tag or
-   category value. Categories are a shared "categorized" trait, so News does not own them (1.7).
-3. **The ratchet.** From phase two, a pull request that adds a to-remove connection fails the checks.
-   Existing ones sit on a recorded baseline that can only shrink, using ESLint's built-in bulk
-   suppressions (2.4).
+2. **Who owns categories.** No area does. Categories are a shared "categorized" trait in the shared
+   content base, so News does not own them (1.7).
+3. **Whether a new to-remove connection fails CI.** Yes, from phase two. Existing ones sit on a
+   recorded baseline that only shrinks: a committed scanner baseline of connection identities with a
+   CI check, with ESLint's bulk suppressions as the coarse lint-side layer (2.4).
 4. **The second adapter.** In-memory first, which also serves the tests; a remote storage service
    later as the showpiece (phase eight).
-5. **Top-level naming and ports.** "How we work" is replaced by two groups: Governance (decision
-   records, guidelines, agent rules) and Delivery (agent skills, AI agents, role guides, process
-   documents, CI workflows, scheduled tasks), so the top level has eight groups. Each document folder
-   is its own area, subfolders nested, and a test caps how many parts any node holds (1.2). Every
-   area gets ports (1.4).
-6. **Agent skills.** Skills follow the published Agent Skills standard, linked and not reinvented.
-   They are written as positive guidance with reasons, each has evals, and an audit merges or
-   retires what overlaps. A refactoring skill is written in phase two, from the first real refactor
-   (section 5).
-7. **Taken as recommended; the owner may override.** The map's layers are named "To remove" and
-   "To build", with "allowed" and "broken" for the other two states (section 4). Accounts and Email
-   verification are two areas (1.3). The intelligence pipeline sits under Delivery and is not a
-   business area (1.3, 1.6).
-8. **Design ideas are suggestions.** Where established practice settles a question, the team decides
-   and records the reason.
+5. **Ports for every area.** Every area gets ports, including the small ones (1.4). Taken as
+   recommended; the owner may override.
+6. **The map's names for the two layers.** "To remove" and "To build", with "allowed" and "broken"
+   for the other two states (section 4). Taken as recommended; the owner may override.
+7. **Accounts and Email verification.** Two areas, as the folders are (1.3). Taken as recommended; the
+   owner may override.
+8. **The intelligence pipeline.** Not a tenth business area: it is its own container, a customer of
+   AI agent access, and sits under Delivery (1.3, 1.6). Taken as recommended; the owner may override.
+
+### Further decisions
+
+The owner added these in the same call.
+
+- **Content model.** Content types are composed from small traits (publishable, scheduled, located,
+  categorized, authored and so on), not inherited from one base type. Tags belong to the shared
+  content base, so every content item can be tagged. A new trait exists only when it brings its own
+  data and rules; a difference that is only a label is a tag or category value (1.7).
+- **Top-level naming.** "How we work" is replaced by two groups: Governance (decision records,
+  guidelines, agent rules) and Delivery (agent skills, AI agents, role guides, process documents, CI
+  workflows, scheduled tasks), so the top level has eight groups. Each document folder is its own
+  area, subfolders nested, and a test caps how many parts any node holds (1.2).
+- **Agent skills.** Skills follow the published Agent Skills standard, linked and not reinvented.
+  They are written as positive guidance with reasons, each has evals, and an audit merges or retires
+  what overlaps. A refactoring skill is written in phase two, from the first real refactor (section 5).
+- **Design ideas are suggestions.** Where established practice settles a question, the team decides
+  and records the reason.
 
 ## Consequences
 
