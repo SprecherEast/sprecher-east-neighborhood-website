@@ -12,9 +12,9 @@ export const GRAPH_VERSION = 2
 /**
  * The most direct parts any container (a group, a module, a shared area, a feature, a folder area) may
  * hold. Chosen from what the repository holds: apart from the one on the list below, the largest container
- * has 46 parts (AI agent access) and the next 44 (the libraries), so 50 leaves room to grow, yet a node that
- * passes it is a burst on a map, and the way out is a nested area, not a higher cap. The scan fails above
- * it (`NODE-BURST`).
+ * has 44 parts (the libraries) and the next 31 (the shared Payload code), so 50 leaves room to grow, yet a
+ * node that passes it is a burst on a map, and the way out is a nested area, not a higher cap. The scan
+ * fails above it (`NODE-BURST`).
  */
 export const MAX_DIRECT_PARTS = 50
 export const CAPPED_TYPES = [
@@ -135,7 +135,9 @@ function checkedEdges(parts, nodes, vocab, errors, gaps) {
     const seen = merged.get(key)
     if (seen) {
       seen.count += edge.count
-      if (edge.typeOnly !== undefined) seen.typeOnly = (seen.typeOnly ?? true) && edge.typeOnly
+      // a line is type-only only when every line merged into it says so: a missing flag is "not type-only"
+      if (edge.typeOnly !== undefined || seen.typeOnly !== undefined)
+        seen.typeOnly = seen.typeOnly === true && edge.typeOnly === true
       seen.via = [...new Set([...seen.via, ...edge.via])].sort()
     } else {
       merged.set(key, {

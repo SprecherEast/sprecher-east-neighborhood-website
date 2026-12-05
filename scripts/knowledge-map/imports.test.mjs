@@ -37,6 +37,8 @@ const texts = {
   'src/platform/theme/testing/fontFaces.ts':
     "import { f } from 'font-tool'\nimport { n } from '@/modules/news/server'",
 }
+const TSCONFIG =
+  '{"compilerOptions":{"baseUrl":".","moduleResolution":"bundler","module":"esnext","resolveJsonModule":true,"paths":{"@payload-config":["./src/payload.config.ts"],"react":["./node_modules/@types/react"],"@/*":["./src/*"]}}}'
 const files = [
   ...Object.keys(texts),
   'src/modules/news/index.ts',
@@ -44,7 +46,7 @@ const files = [
   'src/platform/lib/types.ts',
   'src/platform/ui/Z.tsx',
 ]
-const read = (file) => texts[file] ?? ''
+const read = (file) => (file === 'tsconfig.json' ? TSCONFIG : (texts[file] ?? ''))
 const dependencies = {
   zod: '^4.1.0',
   '@payloadcms/db-sqlite': '3.91.0',

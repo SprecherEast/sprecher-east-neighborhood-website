@@ -1,8 +1,9 @@
 /**
  * The imports of every source file, read with the TypeScript compiler (#1706, decision 0026 3.3 step 1):
- * each module specifier resolved the way the build resolves it (relative paths and the `@/` alias, with
- * extensions and index files), and flagged value or type-only. Tests, stories and `testing/` folders are
- * left out. Pure: the files, and a way to read them, are given; nothing touches the disk.
+ * each module specifier resolved the way the build resolves it (relative paths and the aliases of the
+ * project's own `tsconfig.json`, with extensions and index files), and flagged value or type-only. Tests,
+ * stories and `testing/` folders are left out. Pure: the files, and a way to read them (`tsconfig.json`
+ * included), are given; nothing touches the disk.
  */
 import ts from 'typescript'
 
@@ -13,20 +14,55 @@ const ROOT = '/'
 /** Whether a repository path is application source: under `src/`, TypeScript, and not a test, story or testing file. */
 export const isSourceFile = (file) => SOURCE.test(file) && !TEST_FILE.test(file)
 
-/** The package a specifier comes from, or null for a local path, an alias or a Node built-in. */
-function packageOf(specifier) {
-  if (/^(\.|@\/|@payload-config$|node:)/.test(specifier)) return null
-  const parts = specifier.split('/')
-  return specifier.startsWith('@') ? parts.slice(0, 2).join('/') : parts[0]
+const TSCONFIG = 'tsconfig.json'
+
+/**
+ * The compiler options of the project's own `tsconfig.json` text (`baseUrl`, `paths`, `resolveJsonModule`
+ * and the rest), made absolute against the repository root. Throws when the text is missing or not valid,
+ * so a scan never guesses at an alias.
+ */
+export function compilerOptionsOf(text) {
+  if (text === undefined) throw new Error(`${TSCONFIG} is not in the repository`)
+  const { config, error } = ts.parseConfigFileTextToJson(TSCONFIG, text)
+  if (error)
+    throw new Error(`${TSCONFIG}: ${ts.flattenDiagnosticMessageText(error.messageText, ' ')}`)
+  const { options, errors } = ts.convertCompilerOptionsFromJson(
+    config.compilerOptions ?? {},
+    ROOT,
+    TSCONFIG,
+  )
+  if (errors.length > 0)
+    throw new Error(`${TSCONFIG}: ${ts.flattenDiagnosticMessageText(errors[0].messageText, ' ')}`)
+  return { ...options, noEmit: true, incremental: false }
 }
 
-// The compiler options that matter for resolving: the `@/` alias and the Payload config alias, as in tsconfig.json.
-const OPTIONS = {
-  moduleResolution: ts.ModuleResolutionKind.Bundler,
-  module: ts.ModuleKind.ESNext,
-  target: ts.ScriptTarget.ESNext,
-  baseUrl: ROOT,
-  paths: { '@payload-config': ['src/payload.config.ts'], '@/*': ['src/*'] },
+/** Whether a `paths` key (`@/*`, `@payload-config`) names the specifier. */
+function matchesKey(key, specifier) {
+  const star = key.indexOf('*')
+  if (star === -1) return key === specifier
+  const head = key.slice(0, star)
+  const tail = key.slice(star + 1)
+  return (
+    specifier.length >= key.length - 1 && specifier.startsWith(head) && specifier.endsWith(tail)
+  )
+}
+
+/**
+ * The alias keys of the project's `paths` that point into the repository. A key that points into
+ * `node_modules` (a type shim for a package) stays a package.
+ */
+function localAliasKeys(options) {
+  return Object.entries(options.paths ?? {})
+    .filter(([, targets]) => !targets.some((target) => target.includes('node_modules')))
+    .map(([key]) => key)
+}
+
+/** The package a specifier comes from, or null for a relative path, a configured alias or a Node built-in. */
+function packageOf(specifier, aliasKeys) {
+  if (/^(\.|node:)/.test(specifier) || aliasKeys.some((key) => matchesKey(key, specifier)))
+    return null
+  const parts = specifier.split('/')
+  return specifier.startsWith('@') ? parts.slice(0, 2).join('/') : parts[0]
 }
 
 /** A resolution host over the list of repository files, so the compiler reads nothing from disk. */
@@ -89,9 +125,7 @@ function statements(file, text) {
     }
     ts.forEachChild(node, visit)
   }
-  // a file with no `import(` has only top-level statements to read: skip the walk of every expression
-  if (text.includes('import(')) visit(source)
-  else source.statements.forEach(visit)
+  visit(source)
   return found
 }
 
@@ -102,8 +136,10 @@ function statements(file, text) {
  * the specifier in that file is type-only. A specifier counts once per file.
  */
 export function readSourceImports({ files, read }) {
+  const options = compilerOptionsOf(read(TSCONFIG))
+  const aliasKeys = localAliasKeys(options)
   const host = hostOver(files)
-  const cache = ts.createModuleResolutionCache(ROOT, (name) => name, OPTIONS)
+  const cache = ts.createModuleResolutionCache(ROOT, (name) => name, options)
   return files
     .filter(isSourceFile)
     .sort()
@@ -113,10 +149,10 @@ export function readSourceImports({ files, read }) {
         merged.set(specifier, (merged.get(specifier) ?? true) && typeOnly)
       }
       const imports = [...merged].map(([specifier, typeOnly]) => {
-        const name = packageOf(specifier)
+        const name = packageOf(specifier, aliasKeys)
         const hit = name
           ? undefined
-          : ts.resolveModuleName(specifier, ROOT + file, OPTIONS, host, cache).resolvedModule
+          : ts.resolveModuleName(specifier, ROOT + file, options, host, cache).resolvedModule
         const resolved = hit?.resolvedFileName.startsWith(ROOT)
           ? hit.resolvedFileName.slice(ROOT.length)
           : null

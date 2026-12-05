@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
-import { isSourceFile, readSourceImports } from './sourceImports.mjs'
+import { compilerOptionsOf, isSourceFile, readSourceImports } from './sourceImports.mjs'
 
+const TSCONFIG =
+  '{"compilerOptions":{"baseUrl":".","moduleResolution":"bundler","module":"esnext","resolveJsonModule":true,"paths":{"@payload-config":["./src/payload.config.ts"],"react":["./node_modules/@types/react"],"@/*":["./src/*"]}}}'
 const files = [
   'src/modules/events/index.ts',
   'src/modules/events/domain/rule.ts',
@@ -36,7 +38,8 @@ const texts = {
     "const lazy = () => import('@/platform/lib/getURL')",
   ].join('\n'),
 }
-const read = (file) => texts[file] ?? ''
+const readWith = (text) => (file) => (file === 'tsconfig.json' ? TSCONFIG : text)
+const read = (file) => (file === 'tsconfig.json' ? TSCONFIG : (texts[file] ?? ''))
 const byFile = (file) =>
   readSourceImports({ files, read }).find((entry) => entry.file === file)?.imports ?? []
 const find = (imports, specifier) => imports.find((i) => i.specifier === specifier)
@@ -112,12 +115,13 @@ describe('readSourceImports', () => {
   it('reads an inline import type as a type-only import', () => {
     const entries = readSourceImports({
       files: ['src/a.ts', 'src/b.ts'],
-      read: () =>
+      read: readWith(
         [
           "type A = import('payload').Field",
           "type B = typeof import('./b')",
           "const c = import('zod')",
         ].join('\n'),
+      ),
     })
     const imports = entries[0].imports
     expect(find(imports, 'payload')).toMatchObject({ package: 'payload', typeOnly: true })
@@ -128,12 +132,51 @@ describe('readSourceImports', () => {
   it('ignores an import inside a comment or a string', () => {
     const entries = readSourceImports({
       files: ['src/a.ts'],
-      read: () => "// import x from 'zod'\nconst s = \"import y from 'react'\"",
+      read: readWith("// import x from 'zod'\nconst s = \"import y from 'react'\""),
     })
     expect(entries[0].imports).toEqual([])
   })
 
   it('gives the same answer for the same inputs', () => {
     expect(readSourceImports({ files, read })).toEqual(readSourceImports({ files, read }))
+  })
+
+  it('reads the aliases from the project tsconfig, so a renamed alias still resolves', () => {
+    const tsconfig = JSON.stringify({
+      compilerOptions: {
+        baseUrl: '.',
+        paths: { '~app/*': ['./src/*'], '#config': ['./src/payload.config.ts'] },
+      },
+    })
+    const entries = readSourceImports({
+      files: ['tsconfig.json', 'src/a.ts', 'src/platform/lib/getURL.ts', 'src/payload.config.ts'],
+      read: (file) =>
+        file === 'tsconfig.json'
+          ? tsconfig
+          : "import { u } from '~app/platform/lib/getURL'\nimport c from '#config'\nimport old from '@/platform/lib/getURL'",
+    })
+    const imports = entries.find((e) => e.file === 'src/a.ts').imports
+    expect(find(imports, '~app/platform/lib/getURL')).toMatchObject({
+      resolved: 'src/platform/lib/getURL.ts',
+      package: null,
+    })
+    expect(find(imports, '#config')).toMatchObject({
+      resolved: 'src/payload.config.ts',
+      package: null,
+    })
+    // `@/` is no longer an alias here, so it reads as a scoped package, not a file
+    expect(find(imports, '@/platform/lib/getURL')).toMatchObject({ resolved: null })
+  })
+
+  it('treats a paths entry that points into node_modules as a package, not a local file', () => {
+    const imports = byFile('src/modules/events/ui/Card.tsx')
+    expect(find(imports, 'react')).toMatchObject({ package: 'react', resolved: null })
+  })
+
+  it('stops with a clear message when tsconfig.json is missing or invalid', () => {
+    expect(() => readSourceImports({ files: ['src/a.ts'], read: () => undefined })).toThrow(
+      /tsconfig\.json is not in the repository/,
+    )
+    expect(() => compilerOptionsOf('{ nope')).toThrow(/tsconfig\.json/)
   })
 })

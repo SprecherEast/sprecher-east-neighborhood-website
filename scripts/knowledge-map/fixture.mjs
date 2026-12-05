@@ -108,6 +108,13 @@ const TEXTS = {
   'ops/install-cron.sh': '',
   'intelligence/pipeline.yaml': '',
   '.github/dependabot.yml': '',
+  'tsconfig.json': JSON.stringify({
+    compilerOptions: {
+      baseUrl: '.',
+      moduleResolution: 'bundler',
+      paths: { '@payload-config': ['./src/payload.config.ts'], '@/*': ['./src/*'] },
+    },
+  }),
 }
 
 export const FILES = Object.keys(TEXTS).sort()
