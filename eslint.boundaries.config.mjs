@@ -196,13 +196,11 @@ export const boundariesConfig = {
           },
           {
             from: { element: { type: 'module', fileInternalPath: layers('domain') } },
-            disallow: {
-              to: {
-                module: {
-                  source: ['next', 'react', 'react-dom', ...PAYLOAD_SOURCES],
-                },
-              },
-            },
+            // Payload by package and by alias (the alias resolves locally, so it is no module)
+            disallow: [
+              ...PAYLOAD_AND_TYPES,
+              { to: { module: { source: ['next', 'react', 'react-dom'] } } },
+            ],
             message: `The domain imports no framework, not even its types (${rule(1)}, L1)`,
           },
           {
@@ -230,6 +228,12 @@ export const boundariesConfig = {
             from: { element: { type: 'platform', fileInternalPath: KERNEL_FILES } },
             disallow: { to: { element: { type: 'platform', fileInternalPath: '!lib/**' } } },
             message: 'The shared kernel (platform/lib/) imports no other platform folder (G6)',
+          },
+          {
+            // Root files (payload.config.ts, proxy.ts, the generated types) belong to no element
+            from: { element: { type: 'platform', fileInternalPath: KERNEL_FILES } },
+            disallow: { to: { file: { categories: 'root' } } },
+            message: 'The shared kernel (platform/lib/) imports no root file under src/ (G6)',
           },
           {
             from: { element: { type: 'module', fileInternalPath: layers('domain') } },

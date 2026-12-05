@@ -146,17 +146,17 @@ describe('the config built from the model, against a saved copy of the one on ma
     const [was] = saved.filter(isFrameworkPolicy)
     const [now] = current.filter(isFrameworkPolicy)
     expect(was.disallow.dependency).toEqual({ kind: 'value' })
-    expect(now.disallow.dependency).toBeUndefined()
-    expect(now.disallow.to.module.source).toEqual([
-      'next',
-      'react',
-      'react-dom',
-      ...PAYLOAD_SOURCES,
-    ])
+    // No kind filter: type-only imports count, and the alias is matched as a source
+    expect(JSON.stringify(now.disallow)).not.toContain('"kind"')
+    expect(now.disallow).toContainEqual({
+      to: { module: { source: ['next', 'react', 'react-dom'] } },
+    })
+    expect(now.disallow).toContainEqual({ dependency: { source: PAYLOAD_SOURCES } })
+    expect(now.disallow).toContainEqual({ to: { module: { source: PAYLOAD_SOURCES } } })
     expect(now.from).toEqual(was.from)
   })
 
   it('adds exactly the new policies', () => {
-    expect(policies.length - saved.length).toBe(4)
+    expect(policies.length - saved.length).toBe(5)
   })
 })

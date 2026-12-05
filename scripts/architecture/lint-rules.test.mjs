@@ -51,6 +51,11 @@ describe('L1: domain/ imports no framework, type-only included', () => {
     expect(await messagesFor(path, "import { createHash } from 'node:crypto'")).toEqual([])
     expect(await messagesFor(path, "import { z } from 'zod'")).toEqual([])
   })
+  it('refuses the config alias as a type too', async () => {
+    const path = 'src/modules/news/domain/example.ts'
+    expect(await fires(path, "import type config from '@payload-config'", 'L1')).toBe(true)
+    expect(await fires(path, "import config from '@payload-config'", 'L1')).toBe(true)
+  })
   it('refuses generated types by alias and by a relative path', async () => {
     const path = 'src/modules/news/domain/example.ts'
     expect(await fires(path, "import type { Media } from '@/payload-types'", 'G9')).toBe(true)
@@ -70,6 +75,10 @@ describe('G6 (the part with no breaks): the kernel imports no other folder under
     "import { Button } from '@/platform/ui/Button'",
     "import { g } from '@/platform/seo/generateMeta'",
     "import { s } from '@/endpoints/seed'",
+    "import config from '@payload-config'",
+    "import type config from '@payload-config'",
+    "import { p } from '@/proxy'",
+    "import type { Media } from '@/payload-types'",
   ]
   it.each(['src/platform/lib/example.ts', 'src/platform/lib/chart/example.ts'])(
     'refuses other folders in %s',
@@ -82,6 +91,9 @@ describe('G6 (the part with no breaks): the kernel imports no other folder under
   it('names content.ts as the one exception, and lets a test read what it checks', async () => {
     expect(await messagesFor('src/platform/lib/content.ts', refused[1])).toEqual([])
     expect(await messagesFor('src/platform/lib/example.test.ts', refused[1])).toEqual([])
+    const generated = "import type { Media } from '@/payload-types'"
+    expect(await messagesFor('src/platform/lib/content.ts', generated)).toEqual([])
+    expect(await fires('src/platform/lib/other.ts', generated, 'root file')).toBe(true)
   })
   it('allows the kernel to import its own folder', async () => {
     expect(

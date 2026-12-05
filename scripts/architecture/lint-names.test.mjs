@@ -31,6 +31,8 @@ describe('the lint config built from the model', () => {
   })
 
   it('reads the Payload sources from the model (lint-payload.test.mjs covers the list)', () => {
-    expect(json).toContain('"next","react","react-dom","payload","@payloadcms/*","lexical"')
+    expect(json).toContain(
+      '"source":["payload","@payloadcms/*","lexical","@lexical/*","@payload-config"]',
+    )
   })
 })
