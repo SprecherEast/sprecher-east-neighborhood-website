@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { buildClusters } from './clusters'
-import { buildHierarchy } from './domains'
+import { buildHierarchy, foldedAway } from './domains'
 import { FIXTURE_GRAPH, indexIn } from './fixture'
 import { buildModel } from './model'
 import { REVEAL_NONE } from './reveal'
@@ -67,5 +67,25 @@ describe('a level with one child, folded into its parent as a mind map does', ()
     for (const l of v.links.filter((x) => x.tree))
       children.set(endId(l.source), (children.get(endId(l.source)) ?? 0) + 1)
     expect([...children].filter(([, n]) => n === 1)).toEqual([])
+  })
+})
+
+describe('foldedAway', () => {
+  it('names the own nodes of the areas the map folds away, and no other part', () => {
+    const single = {
+      ...FIXTURE_GRAPH,
+      nodes: FIXTURE_GRAPH.nodes.filter(
+        (n) =>
+          !['collection:authors', 'group:guidelines', 'guideline:a', 'guideline:b'].includes(n.id),
+      ),
+    }
+    const m = buildModel(single)
+    const c = buildClusters(m)
+    const t = buildHierarchy(m, c)
+    const of = (id: string) => indexIn(m, id)
+    expect(foldedAway(c, t, of('group:decisions'))).toBe(true)
+    expect(foldedAway(c, t, of('module:news'))).toBe(true)
+    expect(foldedAway(c, t, of('module:events'))).toBe(false)
+    expect(foldedAway(c, t, of('decision:0001'))).toBe(false)
   })
 })

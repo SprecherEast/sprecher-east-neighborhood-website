@@ -7,6 +7,7 @@ import { Button } from '@/platform/ui/Button'
 import type { MapState } from './useMapState'
 import { COARSE_TARGET } from './touch'
 import { partLabel } from './kinds'
+import { CONTROLS_REACH, DETAILS_REACH } from './panelFrame'
 import { clusterId, moduleId, ROOT_ID } from './view'
 
 const STEP = cn('h-auto min-h-8 shrink-0 px-2 py-1 text-[12.5px] whitespace-nowrap', COARSE_TARGET)
@@ -44,8 +45,11 @@ export function crumbs(
   return steps
 }
 
+/** The floating breadcrumb's widest: the page less the reach of the wider side panel on each side (`panelFrame.ts`). */
+export const BREADCRUMB_MAX_WIDTH = `calc(100% - ${2 * Math.max(CONTROLS_REACH, DETAILS_REACH)}px)`
+
 /**
- * Where the reader is: the root, the domain, the area and the part in focus. A step shows that node's details and
+ * Where the reader is: the root, the group, the area and the part in focus. A step shows that node's details and
  * frames the map. Floats along the top on a wide screen and sits in the controls on a phone.
  */
 export function Breadcrumb({ m, placement }: { m: MapState; placement: 'floating' | 'inline' }) {
@@ -55,9 +59,11 @@ export function Breadcrumb({ m, placement }: { m: MapState; placement: 'floating
       data-map-overlay={placement === 'floating' ? '' : undefined}
       data-map-bare={placement === 'floating' ? '' : undefined}
       aria-label="Where you are on the map"
+      // centred on the page, it stays clear of the wider of the two side panels on both sides
+      style={placement === 'floating' ? { maxWidth: BREADCRUMB_MAX_WIDTH } : undefined}
       className={cn(
         placement === 'floating' &&
-          'pointer-events-none absolute top-4 left-1/2 z-20 flex max-w-[calc(100%-50rem)] -translate-x-1/2 justify-center',
+          'pointer-events-none absolute top-4 left-1/2 z-20 flex -translate-x-1/2 justify-center',
       )}
     >
       <ol

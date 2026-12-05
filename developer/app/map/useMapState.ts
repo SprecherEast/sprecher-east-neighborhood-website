@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { buildClusters } from './clusters'
 import { framingFocus, legendVocabulary, resolveFocus } from './focus'
-import { buildHierarchy } from './domains'
+import { buildHierarchy, foldedAway } from './domains'
 import { defaultLayers } from './mapState'
 import type { MapViewHandle } from './MapView.client'
 import { buildModel } from './model'
@@ -74,7 +74,11 @@ export function useMapState(graph: MapGraph) {
     setRootWidth(root.current?.getBoundingClientRect().width ?? 1280)
   }, [])
 
-  const results = useMemo(() => searchNodes(model, query), [model, query])
+  // an area the map folds away is found as its group or its one part, never as itself
+  const results = useMemo(
+    () => searchNodes(model, query, undefined, (i) => foldedAway(clusters, tree, i)),
+    [model, query, clusters, tree],
+  )
   const { rootOpen, modulesOpen, open, hidden, reveal, showPart, showHub } = drill
   // functional updates, so several parts revealed at once (a traced path) all stay revealed
   const show = useCallback(

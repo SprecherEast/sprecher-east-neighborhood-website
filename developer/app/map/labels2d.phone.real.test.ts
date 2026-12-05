@@ -3,11 +3,12 @@ import { describe, expect, it } from 'vitest'
 import { fitView, freeRoom, type Rect } from './fitView'
 import { fitNode } from './graph2dHandle'
 import { MIN_ZOOM } from './graph2dHandle'
-import { badgeHits, insideRoom, type Oriented } from './labelPlace'
-import { placeLabels } from './labelPlacing'
+import { badgeHits, insideRoom, obbOverlaps, type Oriented } from './labelPlace'
+import { NAME_GAP, placeLabels } from './labelPlacing'
 import { nameBox, parentsOf } from './labels2d'
 import { settledOpening } from './openingSettled.testkit'
 import { palette } from './paint2d.testkit'
+import { clearOfFade } from './roomNow'
 import type { ViewNode } from './view'
 
 const { nodes, links } = settledOpening()
@@ -16,6 +17,16 @@ const look = { palette, areas: ['#336699'], focus: null, selected: null }
 // a name is about 0.58 of its size wide per letter in the map's font (measured on the page: 0.52 to 0.63)
 const measure = (_n: unknown, size: number, text: string) => text.length * size * 0.58
 const hubs = nodes.filter((n) => n.level === 'root' || n.level === 'module')
+
+/** A placed name's box grown by the gap it kept (`NAME_GAP`, in ems of its own size). */
+function grownOf(l: { box: Oriented; lines: string[] }): Oriented {
+  const em = l.box.h / l.lines.length / 1.2
+  return {
+    ...l.box,
+    w: l.box.w + 2 * NAME_GAP.along * em - 1e-6,
+    h: l.box.h + 2 * NAME_GAP.across * em - 1e-6,
+  }
+}
 
 /** How far a box is from a node's disc, in world units: 0 where they touch. */
 function gap(box: Oriented, n: ViewNode) {
@@ -43,6 +54,14 @@ describe.each([
     ],
   ],
   [
+    '390 by 844',
+    { x: 0, y: 0, w: 390, h: 812 },
+    [
+      { x: 8, y: 8, w: 374, h: 201 },
+      { x: 210, y: 663, w: 164, h: 133 },
+    ],
+  ],
+  [
     '430 by 932',
     { x: 0, y: 0, w: 430, h: 900 },
     [
@@ -51,7 +70,8 @@ describe.each([
     ],
   ],
 ])('the real opening on a phone, %s', (_name, drawing: Rect, overlays: Rect[]) => {
-  const free = freeRoom(drawing, overlays)
+  // as the page reads it (`freeRoomNow`): clear of the panels and of the drawing's faded sides
+  const free = clearOfFade(freeRoom(drawing, overlays), drawing.w)
   const view = fitView(
     nodes.map((n) => fitNode(n, (x) => nameBox(x, (line, size) => measure(x, size, line)))),
     free,
@@ -75,13 +95,25 @@ describe.each([
   )
   const domains = placed.filter((p) => p.node.level === 'module')
 
-  it('places every domain’s name', () => {
+  it('places every domain’s name, and the centre’s level wherever it is placed', () => {
+    const centre = placed.find((p) => p.node.level === 'root')
+    if (centre) expect(centre.box.angle).toBe(0)
     expect(domains.map((p) => p.node.label).sort()).toEqual(
       nodes
         .filter((n) => n.level === 'module')
         .map((n) => n.label)
         .sort(),
     )
+  })
+
+  it('keeps an em between two names along their line and a quarter em across, so no two read as one', () => {
+    for (const a of placed)
+      for (const b of placed) {
+        if (a === b) continue
+        // the later of the two kept the gap from the earlier, so one of the two ways round holds
+        const apart = !obbOverlaps(grownOf(a), b.box) || !obbOverlaps(grownOf(b), a.box)
+        expect(apart, `${a.text} and ${b.text}`).toBe(true)
+      }
   })
 
   it('keeps every name inside the free room: under no panel and inside the screen', () => {

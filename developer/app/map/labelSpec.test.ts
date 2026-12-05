@@ -67,6 +67,7 @@ describe('the agreed label text', () => {
     ])
     expect(stackedLines(node('module'), 'Platform services')).toEqual(['Platform', 'services'])
     expect(stackedLines(node('module'), 'Business areas')).toBeNull()
+    expect(stackedLines(node('root'), 'Sprecher East')).toEqual(['Sprecher', 'East'])
     expect(stackedLines(node('module'), 'x'.repeat(20))).toBeNull()
     expect(stackedLines(node('cluster'), 'Site-wide API endpoints')).toBeNull()
   })

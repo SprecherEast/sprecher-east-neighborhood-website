@@ -51,12 +51,15 @@ const DATA = new Set(['data', 'api', 'jobs', 'mcp'])
 const PAYLOAD_PARTS = ['request', 'query', 'form', 'response']
 /** A fact longer than this many characters is a detail, shown under "More facts" rather than at a glance */
 const SHORT_FACT = 48
+/** The scanner's facts that are a path, shown in code type like the part's own file or folder. */
+const PATH_FACTS = new Set(['Folder'])
+
 const SKIP_FACTS = new Set(['Issues', 'Methods', 'Answers'])
 
-/** The area a part belongs to, by name. */
 /** Whether a path names a folder (a layer's, a folder area's): its last segment has no extension. */
 export const isFolder = (path: string) => !/[^/]\.[^/.]+$/.test(path)
 
+/** The area a part belongs to, by name: none for the site and the group nodes. */
 export function placeOf(clusters: Clusters, part: number): string {
   const key = clusters.clusterOf[part]
   // the site and the group nodes are the map's root and domains, in no area
@@ -167,7 +170,11 @@ export function partDetails(
           f.value &&
           f.value.length <= SHORT_FACT,
       )
-      .map((f) => ({ label: f.label, value: f.value })),
+      .map((f) => ({
+        label: f.label,
+        value: f.value,
+        ...(PATH_FACTS.has(f.label) ? { mono: true } : {}),
+      })),
   ]
   // the long facts (access rules, hooks) wait behind a summary at the end
   const more = node.facts

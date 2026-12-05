@@ -99,6 +99,16 @@ export const domainsToAreas = (tree: Pick<Hierarchy, 'domains' | 'folded'>) =>
     tree.domains.filter((d) => !d.clusters.every((k) => tree.folded.has(k))).map((d) => d.key),
   )
 
+/** Whether a part is the own node of an area the map folds away (`folded`, `lifted`), so it is never drawn as itself. */
+export function foldedAway(
+  clusters: Clusters,
+  tree: Pick<Hierarchy, 'areaPart' | 'folded' | 'lifted'>,
+  part: number,
+): boolean {
+  const key = clusters.clusterOf[part]
+  return tree.areaPart.get(key) === part && (tree.folded.has(key) || tree.lifted.has(key))
+}
+
 /** The parts an area shows when it is opened: all but its own node, which is the area itself. */
 export const partsOf = (
   clusters: Clusters,

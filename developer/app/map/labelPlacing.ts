@@ -46,6 +46,19 @@ function nearestOwn(box: Oriented, node: ViewNode, hubs: readonly ViewNode[], cl
   return hubs.every((hub) => hub === node || edgeGap(box, hub) > Math.max(clear, own))
 }
 
+/**
+ * The least room between two names, as shares of the size of the name being placed: an em along its line, so two
+ * names on one line never read as one, and a quarter of an em above and below, so two lines never read as one name.
+ */
+export const NAME_GAP = { along: 1, across: 0.25 }
+
+/** A name's box grown by the least room it keeps from the names already set (`NAME_GAP`). */
+const withGap = (box: Oriented, size: number): Oriented => ({
+  ...box,
+  w: box.w + 2 * NAME_GAP.along * size,
+  h: box.h + 2 * NAME_GAP.across * size,
+})
+
 /** How many places further out along its line a domain's name may stand, a name's height apart. */
 const FURTHER_OUT = 4
 
@@ -147,8 +160,10 @@ export function placeLabels(
       }))
       const found = spotsFor(node, variants, k, input.parentOf?.(node.id)).find(
         ([, spot]) =>
+          // the centre's name stays level: it is the one name a reader looks for at once
+          (node.level !== 'root' || spot.angle === 0) &&
           (!input.room || insideRoom(spot, input.room)) &&
-          !placed.some((other) => obbOverlaps(spot, other.box)) &&
+          !placed.some((other) => obbOverlaps(withGap(spot, size), other.box)) &&
           !(isHub(node) ? hubBadges : badges).some((badge) => badgeHits(spot, badge)) &&
           (isHub(node)
             ? nearestOwn(spot, node, hubs, HUB_CLEARANCE / k)

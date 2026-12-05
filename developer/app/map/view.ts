@@ -1,9 +1,9 @@
 import type { Clusters } from './clusters'
 import { partsOf, type Domain, type Hierarchy } from './domains'
-import { kindOf, partLabel } from './kinds'
 import type { MapModel } from './model'
 import { revealable, type Reveal } from './reveal'
 import { viewLinks } from './viewLinks'
+import { CLUSTER_RADIUS, MODULE_RADIUS, node, partNode, ROOT_RADIUS } from './viewNode'
 
 /** How deep in the drill-down a node is: the root, a domain, an area, or one part. */
 export type Level = 'root' | 'module' | 'cluster' | 'part'
@@ -109,17 +109,6 @@ export function viewIdOf(clusters: Clusters, tree: Hierarchy, part: number): str
 
 /** The end id of a link, before or after the graph library swaps ids for the node objects. */
 export const endId = (end: string | ViewNode) => (typeof end === 'string' ? end : end.id)
-
-/** The size of each kind of node, from the agreed spec: the centre, a domain and an area a size each. */
-const ROOT_RADIUS = 30
-const MODULE_RADIUS = 22
-const CLUSTER_RADIUS = 13
-/** A part grows a little with how many links it has: a screen or anything else, a note, a table or endpoint. */
-export function partRadius(degree: number, kind = 'ui'): number {
-  if (kind === 'doc') return 8
-  if (kind === 'data' || kind === 'api') return 4.5 + Math.min(5, Math.sqrt(degree) * 0.9)
-  return 6.5 + Math.min(6, Math.sqrt(degree) * 1.25)
-}
 
 /**
  * What the map shows, as a drill-down: the root alone, or with its domains; each open domain with its areas; each
@@ -240,64 +229,4 @@ export function buildView(
   }
   const drawn = new Set(nodes.map((n) => n.id))
   return { nodes, links: [...links, ...viewLinks(model, clusters, tree, input, drawn)] }
-}
-
-/** One part of an area, drawn in its domain's colour, its kind giving its shape and its links its size. */
-function partNode(
-  model: MapModel,
-  clusters: Clusters,
-  part: number,
-  key: string,
-  areaLabel: string,
-  domain: Domain,
-): ViewNode {
-  const n = model.nodes[part]
-  const kind = kindOf(n.type).key
-  const p = node(
-    partId(part),
-    'part',
-    part,
-    key,
-    domain.key,
-    partLabel(n, areaLabel, domain.label),
-    kind,
-    domain.tone,
-    1,
-    false,
-    partRadius(model.incident[part].length, kind),
-  )
-  p.type = n.type
-  p.group = clusters.groupOf[part]
-  if (p.group === n.id) p.hub = true
-  if (n.watchOuts.length > 0) p.warns = true
-  return p
-}
-
-function node(
-  id: string,
-  level: Level,
-  part: number,
-  cluster: string,
-  module: string,
-  label: string,
-  kind: string,
-  tone: number,
-  size: number,
-  collapsed: boolean,
-  radius: number,
-): ViewNode {
-  return {
-    id,
-    level,
-    part,
-    cluster,
-    module,
-    group: cluster || module || id,
-    label,
-    kind,
-    tone,
-    size,
-    collapsed,
-    radius,
-  }
 }

@@ -37,16 +37,16 @@ export const CUT_AT = { over: 38, keep: 36 }
 export const labelText = (label: string, whole: boolean) =>
   !whole && label.length > CUT_AT.over ? `${label.slice(0, CUT_AT.keep)}…` : label
 
-/** A name of the centre or a domain longer than this many characters may be stacked on two lines where one line has no room. */
+/** A domain's name longer than this many characters may be stacked on two lines where one line has no room; the centre's at any length. */
 export const STACK_OVER = 16
 
 /**
- * The two lines a long name of the centre or a domain is stacked on (a map's usual answer to a long name in a tight
- * place): broken at the space that leaves the two lines most even. Null for a short name, one with no space, or any
- * other node's.
+ * The two lines a long name of a domain, or the centre's name, is stacked on (a map's usual answer to a long name in
+ * a tight place; the centre's stays level, so stacking is its one way to narrow): broken at the space that leaves the
+ * two lines most even. Null for a short domain name, one with no space, or any other node's.
  */
 export function stackedLines(n: Named, label: string): [string, string] | null {
-  if ((n.level !== 'root' && n.level !== 'module') || label.length <= STACK_OVER) return null
+  if (n.level !== 'root' && (n.level !== 'module' || label.length <= STACK_OVER)) return null
   let best = -1
   for (let i = label.indexOf(' '); i >= 0; i = label.indexOf(' ', i + 1))
     if (best < 0 || Math.abs(label.length - 2 * i) < Math.abs(label.length - 2 * best)) best = i

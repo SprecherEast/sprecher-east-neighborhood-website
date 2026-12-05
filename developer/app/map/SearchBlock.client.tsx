@@ -16,6 +16,15 @@ import { GlowDot, tokenColour } from './Swatches'
 import type { MapState } from './useMapState'
 import { COARSE_TARGET } from './touch'
 
+/** A result's dot: a group in its own colour, as the map draws it; any other part in its kind's. */
+function resultColour(m: MapState, part: number): string {
+  const domain = m.tree.groupPart.get(part)
+  const tone = m.tree.domains.find((d) => d.key === domain)?.tone
+  return tone === undefined
+    ? tokenColour(kindOf(m.model.nodes[part].type).token)
+    : (m.areaColours[tone] ?? tokenColour(kindOf(m.model.nodes[part].type).token))
+}
+
 /** The most results listed; the list scrolls past the first few. */
 const RESULT_LIMIT = 30
 
@@ -119,7 +128,7 @@ export function SearchBlock({ m }: { m: MapState }) {
                 onClick={() => pick(result.node)}
                 {...partHover(m.hoverPart, result.node)}
               >
-                <GlowDot colour={tokenColour(kindOf(node.type).token)} className="size-[9px]" />
+                <GlowDot colour={resultColour(m, result.node)} className="size-[9px]" />
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="truncate text-sm font-semibold text-foreground">
                     {node.name}
