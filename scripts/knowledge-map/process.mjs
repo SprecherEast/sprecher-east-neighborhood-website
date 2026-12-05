@@ -95,17 +95,26 @@ function decisionFacts(body) {
     .map(([label, value]) => ({ label, value: clean(value) }))
 }
 
-function keyOf(type, file) {
-  if (type === 'skill') return path.posix.basename(path.posix.dirname(file))
-  return path.posix.basename(file, '.md')
+const baseKey = (type, file) =>
+  path.posix.basename(type === 'skill' ? path.posix.dirname(file) : file, '.md')
+
+/**
+ * A document's key: its file name, or its path under the kind's folder when another document of the kind has
+ * the same file name, so two subfolders can each hold one and the ids stay what they were everywhere else.
+ */
+function keyOf(type, file, docs) {
+  const key = baseKey(type, file)
+  const same = docs.filter((doc) => classify(doc.path) === type && baseKey(type, doc.path) === key)
+  if (same.length < 2) return key
+  const root = PROCESS_GROUPS.find((group) => group.type === type).path
+  return file.slice(root.length + 1).replace(/\.md$/, '')
 }
 
-function describe(type, file, text) {
+function describe(type, key, file, text) {
   const { rest } = splitFrontmatter(text)
   const data = parseFrontmatter(text)
   const body = rest
   const title = titleOf(body)
-  const key = keyOf(type, file)
   const description = typeof data.description === 'string' ? cut(clean(data.description)) : ''
   const base = { name: key, summary: description || firstParagraph(body), facts: [] }
   if (type === 'role') return { ...base, name: title || key }
@@ -197,8 +206,9 @@ export function buildProcess({ docs, files, siteId }) {
   for (const doc of docs) {
     const type = classify(doc.path)
     if (!type) continue
-    const id = nodeId(type, keyOf(type, doc.path))
-    const { name, summary, facts } = describe(type, doc.path, doc.text)
+    const key = keyOf(type, doc.path, docs)
+    const id = nodeId(type, key)
+    const { name, summary, facts } = describe(type, key, doc.path, doc.text)
     const group = groupFor.get(type)
     const top = nodeId('group', group.key)
     nodes.push(makeNode({ id, type, name, summary, path: doc.path, module: top, facts }))

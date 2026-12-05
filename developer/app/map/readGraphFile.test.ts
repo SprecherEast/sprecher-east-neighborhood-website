@@ -25,7 +25,7 @@ describe('readGraphFile', () => {
     expect(graph.nodes).toHaveLength(FIXTURE_GRAPH.nodes.length)
   })
 
-  it('reads a version 2 graph, and refuses one it does not know', () => {
+  it('reads a version 2 graph', () => {
     const v2 = { ...FIXTURE_GRAPH, version: 2 }
     expect(readGraphFile(repoWith(JSON.stringify(v2))).nodes.length).toBeGreaterThan(0)
   })

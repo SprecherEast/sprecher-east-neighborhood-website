@@ -143,6 +143,24 @@ describe('buildProcess', () => {
     ).toBe(true)
   })
 
+  it('keys documents of one file name by their folder, so two subfolders can each hold one', () => {
+    const result = buildProcess({
+      docs: [
+        { path: 'docs/process/weekly/notes.md', text: '# Weekly\n\nText.\n' },
+        { path: 'docs/process/daily/notes.md', text: '# Daily\n\nText.\n' },
+        { path: 'docs/process/notes.md', text: '# Top\n\nText.\n' },
+      ],
+      files: [],
+      siteId: 'site:sprecher-east',
+    })
+    expect(
+      result.nodes
+        .filter((n) => n.type === 'process-doc')
+        .map((n) => n.id)
+        .sort(),
+    ).toEqual(['process-doc:daily/notes', 'process-doc:notes', 'process-doc:weekly/notes'])
+  })
+
   it('makes an area of a subfolder that holds documents, nested in the area above it', () => {
     const nested = buildProcess({
       docs: [

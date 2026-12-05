@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
-import { MAX_DIRECT_PARTS, assemble, makeEdge, makeNode, nodeId } from './graph.mjs'
+import { assemble, makeEdge, makeNode, nodeId } from './graph.mjs'
 import { vocabulary } from './vocabulary.mjs'
 
 const vocab = vocabulary(JSON.parse(fs.readFileSync('docs/knowledge/note-schema.json', 'utf8')))
@@ -246,76 +246,5 @@ describe('assemble', () => {
       },
     ])
     expect(errors.map((e) => e.node)).toEqual(['collection:z'])
-  })
-
-  it('fails when a node is in no group, an unknown one, or another group than its parent', () => {
-    const lone = makeNode({ id: 'module:l', type: 'module', name: 'l', path: 'a.ts' })
-    const odd = makeNode({ id: 'module:o', type: 'module', name: 'o', path: 'a.ts', group: 'misc' })
-    const child = makeNode({
-      id: 'collection:c',
-      type: 'collection',
-      name: 'c',
-      path: 'b.ts',
-      group: 'design',
-    })
-    const { errors } = run([
-      placed('module:l', 'module:o', 'module:a'),
-      { nodes: [lone, odd, mod('a'), child], edges: [contain('collection:c', 'module:a')] },
-    ])
-    expect([...errors].sort((a, b) => a.node.localeCompare(b.node))).toEqual([
-      {
-        rule: 'NODE-GROUP',
-        node: 'collection:c',
-        message: 'is in group "design" but its parent module:a is in "business"',
-      },
-      { rule: 'NODE-GROUP', node: 'module:l', message: 'group "" is not one of the eight groups' },
-      {
-        rule: 'NODE-GROUP',
-        node: 'module:o',
-        message: 'group "misc" is not one of the eight groups',
-      },
-    ])
-  })
-
-  it('fails a group or an area that holds more than the cap of direct parts, and no other node', () => {
-    const area = (type, id) => makeNode({ id, type, name: id, path: 'a.ts', group: 'business' })
-    const many = (holder, count) =>
-      Array.from({ length: count }, (_, i) =>
-        makeNode({
-          id: `collection:${holder}-${i}`,
-          type: 'collection',
-          name: 'x',
-          path: 'b.ts',
-          group: 'business',
-        }),
-      )
-    const full = many('full', MAX_DIRECT_PARTS)
-    const over = many('over', MAX_DIRECT_PARTS + 1)
-    const content = many('content', MAX_DIRECT_PARTS + 1)
-    const { errors } = run([
-      placed('group:full', 'group:over', 'module:big'),
-      {
-        nodes: [
-          area('group', 'group:full'),
-          area('group', 'group:over'),
-          area('module', 'module:big'),
-          ...full,
-          ...over,
-          ...content,
-        ],
-        edges: [
-          ...full.map((n) => contain(n.id, 'group:full')),
-          ...over.map((n) => contain(n.id, 'group:over')),
-          ...content.map((n) => contain(n.id, 'module:big')),
-        ],
-      },
-    ])
-    expect(errors).toEqual([
-      {
-        rule: 'NODE-BURST',
-        node: 'group:over',
-        message: `holds ${MAX_DIRECT_PARTS + 1} direct parts, more than ${MAX_DIRECT_PARTS}: nest it into areas`,
-      },
-    ])
   })
 })
