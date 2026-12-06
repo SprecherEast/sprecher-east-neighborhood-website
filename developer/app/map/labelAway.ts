@@ -41,6 +41,9 @@ export function nearestOwn(
 /** How many rings out from its node a name that must show may stand, with a leader line to it (`leaderPlacements`). */
 export const LEADER_RINGS = 10
 
+/** The longest leader line a name inside an open node gets, on screen, in CSS pixels. */
+export const MAX_LEADER_PX = 160
+
 /** A count badge: a disc in world units. */
 type Disc = { x: number; y: number; r: number }
 
@@ -94,9 +97,10 @@ export function standAway(
 ): { v: Variant; spot: Oriented; leader: Leader } | undefined {
   const { node, k, clearance } = a
   const others = a.owners.filter((o) => o !== node)
-  // the line starts at its own node, beside its own count: every other badge it keeps clear of
+  // the line starts at its own node, beside its own count: every other badge and node disc it keeps clear of
   const mine = badgeCentre(node.x ?? 0, node.y ?? 0, node.radius)
-  const badges = a.badges.filter((b) => Math.hypot(b.x - mine.x, b.y - mine.y) > 1e-9)
+  const at = (b: Disc, x: number, y: number) => Math.hypot(b.x - x, b.y - y) <= 1e-9
+  const badges = a.badges.filter((b) => !at(b, mine.x, mine.y) && !at(b, node.x ?? 0, node.y ?? 0))
   return a.variants
     .flatMap((v) =>
       leaderPlacements(node, { w: v.w, h: v.h, k }, { room: a.inner, rings: LEADER_RINGS }).map(
@@ -107,6 +111,10 @@ export function standAway(
     .map(({ v, spot }) => ({ v, spot, leader: leaderTo(node, spot) }))
     .find(
       ({ spot, leader }) =>
+        // a name inside an open node stays near it; one that cannot is left out
+        (node.level === 'module' ||
+          node.id.startsWith('f:') ||
+          leaderLength(leader) * k <= MAX_LEADER_PX) &&
         a.free(spot) &&
         nearestOwn(spot, node, a.rivals, 0) &&
         a.owners.every((o) => edgeGap(spot, o) > 0) &&

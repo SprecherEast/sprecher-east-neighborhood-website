@@ -26,13 +26,12 @@ describe('framedNodes', () => {
     line('p4', 'c:contact'),
   ]
 
-  it('frames the node, its tree children and its neighbours along its other lines, not its parent', () => {
-    expect([...framedNodes(nodes, links, 'c:contact')].sort()).toEqual([
-      'c:contact',
-      'p1',
-      'p2',
-      'p4',
-    ])
+  it('frames an opened node with what it opened alone, not its parent or its other lines', () => {
+    // a line to a far node (p4) would pull the whole map into the frame and leave what was opened small
+    expect([...framedNodes(nodes, links, 'c:contact')].sort()).toEqual(['c:contact', 'p1', 'p2'])
+  })
+
+  it('frames a node that opened nothing with its neighbours along its lines', () => {
     expect([...framedNodes(nodes, links, 'p1')].sort()).toEqual(['p1', 'p3'])
   })
 

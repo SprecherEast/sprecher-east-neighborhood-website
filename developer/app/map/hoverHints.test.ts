@@ -4,6 +4,7 @@ import { buildClusters } from './clusters'
 import { buildHierarchy } from './domains'
 import { FIXTURE_GRAPH, indexIn } from './fixture'
 import { CARD_MAX_WIDTH, cardPlacement, hoverHints, hoverKind, hoverSummary } from './hoverHints'
+import { FOUNDATION_ID } from './foundation'
 import { buildModel } from './model'
 import { buildView, clusterId, partId } from './view'
 
@@ -25,6 +26,16 @@ const node = (id: string) => {
 }
 
 describe('hoverHints', () => {
+  it('tells the foundation how many libraries it holds and that a click lists them, never that it opens', () => {
+    const foundation = {
+      ...node(clusterId('module:events')),
+      id: FOUNDATION_ID,
+      level: 'part' as const,
+      size: 3,
+    }
+    expect(hoverHints(model, foundation)).toEqual(['3 libraries', 'click for the list'])
+  })
+
   it('tells a closed group how many are inside and how to open it, an open one how to collapse it', () => {
     const closed = hoverHints(model, { ...node(clusterId('module:events')), collapsed: true })
     expect(closed).toHaveLength(2)

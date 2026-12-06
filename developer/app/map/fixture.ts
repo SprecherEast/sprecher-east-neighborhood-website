@@ -93,7 +93,7 @@ export const FIXTURE_GRAPH: MapGraph = {
   gaps: [],
 }
 
-function node(
+export function node(
   id: string,
   type: string,
   name: string,
@@ -118,7 +118,7 @@ function node(
 }
 
 /** A group node, with its `rank` in the architecture model as the scanner writes it. */
-function group(
+export function group(
   key: string,
   name: string,
   summary: string,
@@ -131,7 +131,12 @@ function group(
   })
 }
 
-function edge(from: string, to: string, type: string, layer: string): MapGraph['edges'][number] {
+export function edge(
+  from: string,
+  to: string,
+  type: string,
+  layer: string,
+): MapGraph['edges'][number] {
   return { from, to, type, layer, count: 1, via: [] }
 }
 

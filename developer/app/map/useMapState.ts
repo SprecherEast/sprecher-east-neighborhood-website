@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { buildClusters } from './clusters'
+import { standIn } from './viewLinks'
 import { framingFocus, legendVocabulary, resolveFocus } from './focus'
 import { buildHierarchy, foldedAway } from './domains'
-import { defaultLayers } from './mapState'
+import { countLayerLines, defaultLayers } from './mapState'
 import type { MapViewHandle } from './MapView.client'
 import { buildModel } from './model'
 import { routeFocus } from './routeFocus'
@@ -14,7 +15,7 @@ import { DESKTOP_QUERY, REDUCED_MOTION_QUERY, WIDE_QUERY, useMediaQuery } from '
 import { usePalette } from './usePalette'
 import { useTrace } from './useTrace'
 import { forcedParts } from './reveal'
-import { useDrill } from './useDrill'
+import { useDrill, useKeepWay } from './useDrill'
 import { useNodePicks } from './useNodePicks'
 import { buildView, hubIdOf, viewIdOf } from './view'
 import { useSingleKeys } from './useSingleKeys'
@@ -34,11 +35,7 @@ export function useMapState(graph: MapGraph) {
   const tree = useMemo(() => buildHierarchy(model, clusters), [model, clusters])
   const drill = useDrill(clusters, tree)
   const styles = useMemo(() => buildStyles(graph.layers.map((l) => l.key)), [graph])
-  const layerCounts = useMemo(() => {
-    const counts = new Map<string, number>()
-    for (const edge of model.edges) counts.set(edge.layer, (counts.get(edge.layer) ?? 0) + 1)
-    return counts
-  }, [model])
+  const layerCounts = useMemo(() => countLayerLines(model), [model])
 
   const [dimension, setDimension] = useState<Dimension>('2d')
   const [layersOn, setLayersOn] = useState<ReadonlySet<string>>(() => defaultLayers(model))
@@ -96,6 +93,10 @@ export function useMapState(graph: MapGraph) {
     () => forcedParts(model, selected, reveal, trace.route),
     [model, selected, reveal, trace.route],
   )
+  const opened = useMemo(
+    () => ({ extra, partsOpen: drill.partsOpen, foldsOpen: drill.foldsOpen }),
+    [extra, drill.partsOpen, drill.foldsOpen],
+  )
   const shown = useMemo(
     () =>
       buildView(model, clusters, tree, {
@@ -105,11 +106,12 @@ export function useMapState(graph: MapGraph) {
         hidden,
         layersOn,
         reveal,
-        extra,
+        ...opened,
       }),
-    [model, clusters, tree, rootOpen, modulesOpen, open, hidden, layersOn, reveal, extra],
+    [model, clusters, tree, rootOpen, modulesOpen, open, hidden, layersOn, reveal, opened],
   )
 
+  useKeepWay(shown, drill.keep)
   const select = useCallback(
     (part: number) => {
       // the site and a group are drawn as the root and a domain: they are picked as those, as a click does
@@ -156,8 +158,7 @@ export function useMapState(graph: MapGraph) {
   const closeAll = useCallback(() => drillAll(false), [drillAll])
   const expandAll = useCallback(() => drillAll(true), [drillAll])
 
-  // an area's own part is the area on the map
-  const selectedId = selected >= 0 ? viewIdOf(clusters, tree, selected) : picked
+  const selectedId = standIn(model, clusters, tree, shown, selected, picked)
   // the hover (on the map or on a name in a panel) wins over the selection; a traced path replaces both
   const drawn = useMemo(() => new Set(shown.nodes.map((n) => n.id)), [shown])
   const traceFocus = useMemo(

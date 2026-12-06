@@ -81,7 +81,7 @@ function openingView(): View {
         return [
           d.key,
           {
-            parts: details.stats.find((s) => s.label === 'parts')?.value ?? 0,
+            parts: drawnTile(details.stats),
             listed: details.parts.items.length,
             links: details.links.map((l) => l.name),
           },
@@ -91,11 +91,7 @@ function openingView(): View {
     const areas = Object.fromEntries(
       clusters.list
         .filter((c) => tree.domainOf.has(c.key))
-        .map((c) => [
-          c.key,
-          areaDetails(model, clusters, tree, c.key).stats.find((s) => s.label === 'parts')?.value ??
-            0,
-        ]),
+        .map((c) => [c.key, drawnTile(areaDetails(model, clusters, tree, c.key).stats)]),
     )
     fs.writeFileSync(
       FIXTURE,
@@ -104,6 +100,10 @@ function openingView(): View {
   }
   return JSON.parse(fs.readFileSync(FIXTURE, 'utf8')) as View
 }
+
+/** The Size tile that counts what a node draws: its parts, or a library area's categories (`sizeTiles`). */
+const drawnTile = (stats: { label: string; value: number }[]) =>
+  stats.find((s) => s.label === 'parts' || s.label === 'categories')?.value ?? 0
 
 /** What each container shows when the map is opened all the way: every domain and area, tables and endpoints off and on. */
 type Opened = Record<'none' | 'all', Record<string, number>>

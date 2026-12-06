@@ -72,12 +72,22 @@ function WatchOutSection({ items }: { items: string[] }) {
 }
 
 /** The sections of a part's details, in the reference's order; a section with nothing in it is not shown. */
-export function PartBody({ d, a }: { d: PartDetails; a: BodyActions }) {
+export function PartBody({
+  d,
+  a,
+  contents,
+}: {
+  d: PartDetails
+  a: BodyActions
+  /** What the part holds, listed instead of drawn (a note's sections, a category's libraries) */
+  contents?: React.ReactNode
+}) {
   return (
     <>
       <Section title="At a glance">
         <GlanceRows rows={d.glance} onSelect={a.onSelect} />
       </Section>
+      {contents}
       {d.stats.length > 0 ? (
         <Section title="Size">
           <StatTiles stats={d.stats} />
@@ -163,12 +173,22 @@ export function PartBody({ d, a }: { d: PartDetails; a: BodyActions }) {
 }
 
 /** The sections of the root's, a domain's or an area's details; a section with nothing in it is not shown. */
-export function HubBody({ d, a }: { d: HubDetails; a: BodyActions }) {
+export function HubBody({
+  d,
+  a,
+  contents,
+}: {
+  d: HubDetails
+  a: BodyActions
+  /** What an area opens to (its layers, notes, pages, groups), grouped */
+  contents?: React.ReactNode
+}) {
   return (
     <>
       <Section title="Size">
         <StatTiles stats={d.stats} />
       </Section>
+      {contents}
       {d.hubs.items.length > 0 ? (
         <Section title={d.hubs.title} count={d.hubs.items.length}>
           <HubList items={d.hubs.items} colours={a.colours} onOpen={a.onOpen} />

@@ -1,7 +1,9 @@
 import type { Clusters } from './clusters'
+import { isListed } from './disclosure'
 import { partsOf, type Domain, type Hierarchy } from './domains'
 import type { MapModel } from './model'
-import { revealable, type Reveal } from './reveal'
+import { placeOpenArea } from './openArea'
+import type { Reveal } from './reveal'
 import { viewLinks } from './viewLinks'
 import { CLUSTER_RADIUS, MODULE_RADIUS, node, partNode, ROOT_RADIUS } from './viewNode'
 
@@ -38,6 +40,16 @@ export type ViewNode = {
   step?: { number: number; needsInput: boolean }
   /** A part with watch-outs written about it */
   warns?: boolean
+  /** Drawn grey: a closed node directly under a group, not opened yet (the opening's second level, `paint2d.ts`) */
+  muted?: boolean
+  /** a part that opens one level onto the map (a layer or folder whose parts are folded inside it) */
+  opens?: boolean
+  /** the parts a part-level node stands for: itself and what is folded inside it, for its counts */
+  covers?: number[]
+  /** opened only on the way to the selection, to be kept open (`useDrill.keep`) */
+  opensFor?: boolean
+  /** a folded group's own parts, listed in its details */
+  members?: number[]
   radius: number
   // positions and pins, which the graph library reads and writes
   x?: number
@@ -62,7 +74,12 @@ export type ViewLink = {
   twoWay?: boolean
 }
 
-export type View = { nodes: ViewNode[]; links: ViewLink[] }
+export type View = {
+  nodes: ViewNode[]
+  links: ViewLink[]
+  /** the node each part not drawn on its own stands in (a folded group, or the part it is inside) */
+  stands?: ReadonlyMap<number, string>
+}
 
 export type ViewInput = {
   /** The root shows its domains */
@@ -79,6 +96,10 @@ export type ViewInput = {
   reveal: Reveal
   /** Parts drawn even though their area is closed: the selected part, and the endpoints and tables around it */
   extra?: ReadonlySet<number>
+  /** the parts opened one level (a layer or folder whose parts are folded inside it) */
+  partsOpen?: ReadonlySet<number>
+  /** the folded groups opened one level (by their node's id) */
+  foldsOpen?: ReadonlySet<string>
 }
 
 export const ROOT_ID = 'root'
@@ -134,6 +155,9 @@ export function buildView(
       count: 1,
       tree: true,
     })
+  // what an area draws: its sections and libraries are listed, not counted
+  const shownCount = (key: string) =>
+    partsOf(clusters, tree, key).filter((p) => !isListed(model, p)).length
   const shownDomains = tree.domains.filter((d) => d.clusters.some((k) => !input.hidden.has(k)))
   nodes.push(
     node(
@@ -152,17 +176,33 @@ export function buildView(
   )
   if (!input.rootOpen) return { nodes, links }
   const extra = input.extra ?? new Set<number>()
-  /** Draws an area's parts under `parent`: all of them when it is open (as its switches allow), else only the extras. */
+  /** Draws an area's parts under `parent`: open, one level of its tree (`openArea.ts`); else the extras. */
   const addParts = (key: string, parent: string, domain: Domain, expanded: boolean) => {
     const cluster = clusters.byKey.get(key)
     if (!cluster) return
+    const placed = new Set<number>()
+    const hang = (n: ViewNode, under: string) => {
+      if (under !== clusterId(key)) n.parent = under
+      nodes.push(n)
+      join(under, n.id)
+    }
+    if (expanded)
+      for (const part of placeOpenArea(
+        model,
+        clusters,
+        tree,
+        { key, label: cluster.label, domain, parent },
+        input,
+        hang,
+      ))
+        placed.add(part)
+    // the selected part and the tables and endpoints around it are drawn whatever their area and switches; a note's
+    // sections and a category's libraries never are: their document or category stands for them
     for (const part of partsOf(clusters, tree, key)) {
-      // the selected part and the tables and endpoints around it are drawn whatever their area and switches
-      if (!extra.has(part) && !(expanded && revealable(model, part, input.reveal))) continue
+      if (!extra.has(part) || placed.has(part) || isListed(model, part)) continue
       const p = partNode(model, clusters, part, key, cluster.label, domain)
-      if (parent !== clusterId(key)) p.parent = parent
-      nodes.push(p)
-      join(parent, p.id)
+      p.covers = [part]
+      hang(p, parent)
     }
   }
   for (const domain of shownDomains) {
@@ -171,6 +211,8 @@ export function buildView(
     const open = input.modulesOpen.has(domain.key)
     // a domain with one area shows that area's parts itself, and counts them
     const only = areas.length === 1 && tree.folded.has(areas[0]) ? areas[0] : undefined
+    // a domain whose only area is one document has nothing to open: its details list the document's sections
+    const leaf = only !== undefined && tree.lifted.has(only)
     nodes.push(
       node(
         mid,
@@ -181,8 +223,8 @@ export function buildView(
         domain.label,
         'area',
         domain.tone,
-        only === undefined ? areas.length : partsOf(clusters, tree, only).length,
-        !open,
+        only === undefined ? areas.length : shownCount(only),
+        !open && !leaf,
         MODULE_RADIUS,
       ),
     )
@@ -196,13 +238,17 @@ export function buildView(
       const cluster = clusters.byKey.get(key)
       if (!cluster) continue
       if (tree.folded.has(key)) {
-        addParts(key, mid, domain, open)
+        if (!leaf) addParts(key, mid, domain, open)
         continue
       }
       // an area of one part is that part, drawn in its place
       const lone = tree.lifted.get(key)
       if (lone !== undefined) {
-        nodes.push({ ...partNode(model, clusters, lone, key, cluster.label, domain), parent: mid })
+        nodes.push({
+          ...partNode(model, clusters, lone, key, cluster.label, domain),
+          parent: mid,
+          muted: true,
+        })
         join(mid, partId(lone))
         continue
       }
@@ -218,15 +264,23 @@ export function buildView(
           cluster.label,
           'area',
           domain.tone,
-          partsOf(clusters, tree, key).length,
+          shownCount(key),
           !expanded,
           CLUSTER_RADIUS,
         ),
       )
+      if (!expanded) nodes[nodes.length - 1].muted = true
       join(mid, cid)
       addParts(key, cid, domain, expanded)
     }
   }
+  const stands = new Map<number, string>()
+  for (const n of nodes)
+    for (const part of n.covers ?? []) if (!stands.has(part)) stands.set(part, n.id)
   const drawn = new Set(nodes.map((n) => n.id))
-  return { nodes, links: [...links, ...viewLinks(model, clusters, tree, input, drawn)] }
+  return {
+    nodes,
+    links: [...links, ...viewLinks(model, clusters, tree, input, drawn, stands)],
+    stands,
+  }
 }

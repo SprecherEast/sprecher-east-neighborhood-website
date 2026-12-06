@@ -145,9 +145,9 @@ describe('drawLabels, to the agreed spec', () => {
   })
 
   it('leaves out a name with no free place, even the centre’s, a domain’s or the selected one’s', () => {
-    // seven names on one spot: the first is set, and the rest find a place or none, never on another
+    // seven names in a tight row: some are set, the rest find a place or none, never on another
     const nodes = ['Root', 'Dom', 'Sel', 'Hov', 'A', 'B', 'C'].map((id, i) =>
-      node(id, i === 0 ? 'root' : i === 1 ? 'module' : 'part', 0, { label: id.repeat(6) }),
+      node(id, i === 0 ? 'root' : i === 1 ? 'module' : 'part', i * 24, { label: id.repeat(6) }),
     )
     const placed = placeLabels(
       nodes,
@@ -162,7 +162,7 @@ describe('drawLabels, to the agreed spec', () => {
         expect(obbOverlaps(placed[i].box, placed[j].box), `${i} ${j}`).toBe(false)
   })
 
-  it('never draws a name past 45 degrees from flat, whichever way it is turned, nor upside down', () => {
+  it('never turns a name: every name is level (the owner’s rule, 2026-12-06 on #1753)', () => {
     // a ring of nodes round a parent, close enough that names must move off their flat place
     const parent = node('P', 'module', 0, { y: 0 })
     const ring = Array.from({ length: 24 }, (_, i) => {
@@ -179,7 +179,19 @@ describe('drawLabels, to the agreed spec', () => {
       parentOf: () => ({ x: 0, y: 0 }),
     })
     const turns = ctx.ops.filter((o) => o.name === 'rotate').map((o) => o.args[0] as number)
-    for (const turn of turns) expect(Math.abs(turn)).toBeLessThanOrEqual(Math.PI / 4 + 1e-9)
+    for (const turn of turns) expect(turn).toBe(0)
+    const placed = placeLabels(
+      [parent, ...ring],
+      2,
+      look(),
+      {
+        ...input,
+        parentOf: () => ({ x: 0, y: 0 }),
+      },
+      (_n, size, t) => t.length * size * 0.6,
+    )
+    expect(placed.length).toBeGreaterThan(0)
+    for (const label of placed) expect(label.box.angle, label.text).toBe(0)
   })
 
   it('keeps a name off a count badge', () => {

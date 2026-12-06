@@ -51,8 +51,9 @@ describe('a group name set away from its node on a 320 phone', () => {
 })
 
 describe('the retries on a 320 phone', () => {
-  it('try again with a name set away placed first, and keep the try that needs no leader line', () => {
-    // on this layout the first try sets Design system's name away; with it first, every name has a place by its node
+  it('keep every group name level and shown, setting away at most the two with no level place by their node', () => {
+    // names are never tilted (the owner's rule, 2026-12-06 on #1753): on this layout two group names have no level
+    // place by their node, so the kept try leads to those two and no more (the score itself: `labelAway.test.ts`)
     const opening = settledOpening(47514)
     const [, drawing, overlays] = PHONES[0]
     const { view, room } = phoneOpening(opening.nodes, drawing, overlays)
@@ -70,6 +71,7 @@ describe('the retries on a 320 phone', () => {
       measure,
     )
     expect(placed.filter((p) => p.node.level === 'module')).toHaveLength(8)
-    expect(placed.filter((p) => p.leader).map((p) => p.text)).toEqual([])
+    for (const p of placed) expect(p.box.angle, p.text).toBe(0)
+    expect(placed.filter((p) => p.leader).length).toBeLessThanOrEqual(2)
   })
 })

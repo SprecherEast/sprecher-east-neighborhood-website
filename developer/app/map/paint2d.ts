@@ -23,8 +23,8 @@ import {
   type Shape,
 } from './nodeSpec'
 import { isPinned } from './pins'
-import { mixColours, withAlpha, type Palette } from './palette'
-import type { ViewNode } from './view'
+import { greyOf, mixColours, withAlpha, type Palette } from './palette'
+import { moduleId, type ViewNode } from './view'
 
 /** What the drawing needs to know about the moment: the theme, the areas' colours, the focus, the selection. */
 export type Look = {
@@ -55,11 +55,17 @@ export type Frame = {
 }
 
 /** The colour a node is drawn in: the centre in the theme's green, an endpoint or a table in its kind's, the rest in its domain's. */
-export function nodeColour(node: ViewNode, look: Pick<Look, 'palette' | 'areas'>): string {
+export function nodeColour(
+  node: ViewNode,
+  look: Pick<Look, 'palette' | 'areas'> & Partial<Pick<Look, 'selected'>>,
+): string {
   if (node.level === 'root') return look.palette.primary
   if (node.level === 'part' && (node.kind === 'api' || node.kind === 'data'))
     return kindColour(kindByKey(node.kind), look.palette)
-  return look.areas[node.tone % Math.max(1, look.areas.length)] ?? look.palette.primary
+  const colour = look.areas[node.tone % Math.max(1, look.areas.length)] ?? look.palette.primary
+  // the level under a group waits in grey until it, or its group, is picked (`ViewNode.muted`)
+  const lit = look.selected === node.id || look.selected === moduleId(node.module)
+  return node.muted && !lit ? greyOf(colour) : colour
 }
 
 const circle = (ctx: CanvasRenderingContext2D, x: number, y: number, r: number) => {
@@ -114,7 +120,10 @@ export function drawNode(
   const r = node.radius * grow
   const colour = nodeColour(node, look)
   const root = node.level === 'root'
-  const hub = node.level === 'module' || node.level === 'cluster'
+  // a part that holds parts (a folded group, a layer with parts inside, a library category) is drawn
+  // as a group: a dashed ring and its count while closed, a solid ring once opened
+  const closedPart = node.level === 'part' && (node.collapsed || node.opens === true)
+  const hub = node.level === 'module' || node.level === 'cluster' || closedPart
   const selected = node.id === look.selected
   ctx.globalAlpha = opacity
 
@@ -129,7 +138,7 @@ export function drawNode(
   }
 
   if (hub) {
-    const spec = HUB[node.level as 'module' | 'cluster']
+    const spec = HUB[closedPart ? 'cluster' : (node.level as 'module' | 'cluster')]
     ctx.fillStyle = withAlpha(colour, spec.fill)
     circle(ctx, x, y, r)
     ctx.fill()

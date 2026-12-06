@@ -1,20 +1,47 @@
 import type { Clusters } from './clusters'
+import { isListed, listerOf } from './disclosure'
 import type { Hierarchy } from './domains'
+import { foundationOf } from './foundation'
 import type { MapModel } from './model'
-import { clusterId, moduleId, partId, ROOT_ID, type ViewInput, type ViewLink } from './view'
+import {
+  clusterId,
+  moduleId,
+  partId,
+  ROOT_ID,
+  viewIdOf,
+  type View,
+  type ViewInput,
+  type ViewLink,
+} from './view'
 
 /**
- * The node drawn nearest a part: the part, else its area, else the one part its area is drawn as, else its domain,
- * else the root.
+ * The node drawn nearest a part: the part, else the node it stands in (a folded group, the part it is
+ * folded inside, the document of a section, the category of a library), else its area, else the one part its area is
+ * drawn as, else its domain, else the root.
  */
 export function nearestDrawn(
   clusters: Clusters,
   tree: Hierarchy,
   drawn: ReadonlySet<string>,
   part: number,
+  stands?: ReadonlyMap<number, string>,
+  model?: MapModel,
 ): string {
   const key = clusters.clusterOf[part]
   if (drawn.has(partId(part))) return partId(part)
+  if (stands && model) {
+    // a part a node stands for on its own (the foundation's libraries) is drawn there
+    const own = stands.get(part)
+    if (own && drawn.has(own)) return own
+    // up the tree inside the area (a section to its document first), to the first part drawn or stood in for
+    for (let at = listerOf(model, part) >= 0 ? listerOf(model, part) : part; at >= 0;) {
+      if (clusters.clusterOf[at] !== key) break
+      if (drawn.has(partId(at))) return partId(at)
+      const stand = stands.get(at)
+      if (stand && drawn.has(stand)) return stand
+      at = model.parent[at]
+    }
+  }
   if (drawn.has(clusterId(key))) return clusterId(key)
   // an area drawn as its one part stands there for its own node
   const lone = tree.lifted.get(key)
@@ -35,16 +62,25 @@ export function viewLinks(
   tree: Hierarchy,
   input: ViewInput,
   drawn: ReadonlySet<string>,
+  stands?: ReadonlyMap<number, string>,
 ): ViewLink[] {
   const endOf = (part: number) =>
-    input.hidden.has(clusters.clusterOf[part]) ? null : nearestDrawn(clusters, tree, drawn, part)
+    input.hidden.has(clusters.clusterOf[part])
+      ? null
+      : nearestDrawn(clusters, tree, drawn, part, stands, model)
   const merged = new Map<string, ViewLink>()
+  const foundation = foundationOf(model)
   for (const edge of model.edges) {
     if (!input.layersOn.has(edge.layer)) continue
+    // the foundation's libraries are used nearly everywhere: their lines are not drawn (`foundation.ts`)
+    if (foundation.has(edge.to) || foundation.has(edge.from)) continue
     const from = endOf(edge.from)
     const to = endOf(edge.to)
     if (from === null || to === null || from === to) continue
     if (edge.layer === 'structure' && !(from.startsWith('p') && to.startsWith('p'))) continue
+    // a section or a library is listed, not drawn: the tree line that holds it is not drawn either
+    if (edge.layer === 'structure' && (isListed(model, edge.from) || isListed(model, edge.to)))
+      continue
     const key = `${from}|${to}|${edge.layer}`
     // one that runs the other way too is the same line, marked two-way
     const known = merged.get(key) ?? merged.get(`${to}|${from}|${edge.layer}`)
@@ -54,4 +90,22 @@ export function viewLinks(
     } else merged.set(key, { key, source: from, target: to, layer: edge.layer, count: edge.count })
   }
   return [...merged.values()]
+}
+
+/** The node the selection is lit as: an area's own part is the area; a part not drawn its stand-in. */
+export function standIn(
+  model: MapModel,
+  clusters: Clusters,
+  tree: Hierarchy,
+  shown: View,
+  selected: number,
+  picked: string | null,
+) {
+  const own = selected >= 0 ? viewIdOf(clusters, tree, selected) : picked
+  if (selected < 0 || shown.nodes.some((n) => n.id === own)) return own
+  const drawn = new Set(shown.nodes.map((n) => n.id))
+  return (
+    shown.stands?.get(selected) ??
+    nearestDrawn(clusters, tree, drawn, selected, shown.stands, model)
+  )
 }

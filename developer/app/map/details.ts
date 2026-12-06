@@ -1,4 +1,5 @@
 import { OTHER_CLUSTER, type Clusters } from './clusters'
+import { isCategory } from './contents'
 import type { Hierarchy } from './domains'
 import { kindOf, typeTag } from './kinds'
 import { fieldTarget } from './links'
@@ -198,7 +199,8 @@ export function partDetails(
   ].filter((s) => s.value > 0)
   return {
     chips: chipsOf(
-      typeTag(node.type),
+      // a group of libraries is a library category, not a folder
+      isCategory(model, part) ? 'library category' : typeTag(node.type),
       tree.domains.find((d) => d.key === tree.domainOf.get(cluster))?.label ?? '',
     ),
     title: node.name,

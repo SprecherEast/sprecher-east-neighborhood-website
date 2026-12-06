@@ -87,7 +87,7 @@ export type PlacedLabel = {
 /**
  * The places a name may go, best first: on one line under its node or along its line, then stacked there, then on
  * one line anywhere else `placements` offers, then stacked there; so a name is stacked only where one line has no
- * room near its node. A hub's name tries every level place before a tilted one.
+ * room near its node. Only level places count: no name is ever tilted.
  */
 function spotsFor(
   node: ViewNode,
@@ -106,21 +106,18 @@ function spotsFor(
   const pairs = (from: number, to?: number) =>
     lists.flatMap((l) => l.spots.slice(from, to).map((spot) => [l.v, spot] as const))
   const ranked = [...pairs(0, lead), ...pairs(lead)]
-  // the centre's and a group's name, and the open group's children's: every level place, one line or stacked, before
-  // any tilted one, so a long name stacks rather than run on a diagonal
-  return key
-    ? [...ranked.filter(([, s]) => s.angle === 0), ...ranked.filter(([, s]) => s.angle !== 0)]
-    : ranked
+  // every name stays level (the owner's rule, 2026-12-06 on #1753): a long name stacks rather than tilt
+  return ranked.filter(([, s]) => s.angle === 0)
 }
 
 /**
  * Where each name goes, in order of importance (`labelOrder`): shown by its zoom rules (`labelShown`), flat under
- * its node when that is free, else the first of its other places (`placements`: along its line from its parent, or
- * tilted by up to 45 degrees, above, beside) that crosses no name already set, no leader line and no count badge,
+ * its node when that is free, else the first of its other level places (`placements`: along its line from its
+ * parent, above, beside) that crosses no name already set, no leader line, no count badge and no other node,
  * lies inside the free room (`LabelInput.room`) and keeps `HUB_CLEARANCE` from the centre and every other domain.
  * The centre's and the domains' names may cover an area's count, may be stacked (`spotsFor`) or stand further out
  * along their line, and must be nearer their own node than any other of them (`nearestOwn`). A domain's name and the
- * name of each child of the open group (`mustShow`) are not left out while their node is in the room: with no place
+ * name of each child of the open node picked, and a folded group's (`mustShow`), are not left out while their node is in the room: with no place
  * by their node they stand further away with a leader line (`standAway`), and the placing is tried again with every
  * such name, left out or led to, placed first, keeping the try with the fewest left out, then the fewest leader
  * lines, then the shortest. Any other name with no place is left out, the centre's too: no name ever sits on
@@ -145,16 +142,22 @@ export function placeLabels(
     ...badgeCentre(n.x ?? 0, n.y ?? 0, n.radius),
     r: badgeRadius(k),
   })
-  const badges = drawn.filter((n) => n.collapsed && n.level !== 'part').map(badgeOf)
+  // a name keeps off every count badge and every other node
+  const nodeDiscs = drawn.map((n) => ({ x: n.x ?? 0, y: n.y ?? 0, r: n.radius }))
+  const badges = [...drawn.filter((n) => n.collapsed).map(badgeOf), ...nodeDiscs]
   // the centre's and the domains' names outrank an area's count: they keep clear of the domains' badges only
   const hubBadges = drawn.filter((n) => n.collapsed && n.level === 'module').map(badgeOf)
   const hubs = drawn.filter(isHub)
   // an area's name is read as its own: no other area's node and no hub nearer to it
   const owners = drawn.filter((n) => isHub(n) || n.level === 'cluster')
-  // the open group picked: what it opened is what the reader came to see, so each child's name must show
-  const open = drawn.find((n) => n.id === selected && n.level === 'module' && !n.collapsed)
+  // the open node picked (a group, an area, a part or a folded group opened one level): what it opened is what the
+  // reader came to see, so each child's name must show
+  const open = drawn.find((n) => n.id === selected && n.level !== 'root' && !n.collapsed)
+  // a folded group's name always shows, since it is the only way to say what it holds
   const mustShow = (n: ViewNode) =>
-    n.level === 'module' || (open !== undefined && input.parentOf?.(n.id)?.id === open.id)
+    n.level === 'module' ||
+    n.id.startsWith('f:') ||
+    (open !== undefined && input.parentOf?.(n.id)?.id === open.id)
   // the room less a margin at its edges, so no name runs against the screen or a panel
   const margin = EDGE_MARGIN / k
   const inner = input.room && {
@@ -172,7 +175,7 @@ export function placeLabels(
       (!inner || insideRoom(spot, inner)) &&
       !placed.some((other) => obbOverlaps(withGap(spot, size), other.box)) &&
       !leaders.some((line) => leaderCrosses(line, spot)) &&
-      !(isHub(node) ? hubBadges : badges).some((badge) => badgeHits(spot, badge))
+      !(isHub(node) ? hubBadges : badges).some((b) => badgeHits(spot, b))
     for (const node of inOrder) {
       const standing = {
         selected: node.id === selected,
@@ -193,10 +196,10 @@ export function placeLabels(
         w: Math.max(...lines.map((line) => measure(node, size, line))) + 3 / k,
         h: size * 1.2 * lines.length,
       }))
-      const found = spotsFor(node, variants, k, input.parentOf?.(node.id), key).find(
+      const spots = spotsFor(node, variants, k, input.parentOf?.(node.id), key)
+      // every place is level: a name with none stands away with a leader line when it must show, else is left out
+      const found = spots.find(
         ([, spot]) =>
-          // the centre's name stays level: it is the one name a reader looks for at once
-          (node.level !== 'root' || spot.angle === 0) &&
           free(node, spot, size) &&
           (isHub(node)
             ? nearestOwn(spot, node, hubs, clearance)

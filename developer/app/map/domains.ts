@@ -1,4 +1,5 @@
 import { OTHER_CLUSTER, type Clusters } from './clusters'
+import { isListedType } from './kinds'
 import type { MapModel } from './model'
 
 /** One of the architecture groups, as a domain: the first ring around the map's root. */
@@ -29,7 +30,8 @@ export type Hierarchy = {
   /**
    * A level with one child is folded into its parent, as a mind map does: the graph keeps it, the map does not draw
    * it. `folded` holds each area that is its domain's only one, whose parts the domain shows itself; `lifted` each
-   * other area with a single part, which is drawn in the area's place, straight under its domain.
+   * area that draws a single part (its document, a note's sections being listed, not drawn): another domain's area
+   * is drawn as that part, straight under its domain, and a domain's only area leaves the domain with nothing to open.
    */
   folded: ReadonlySet<string>
   lifted: ReadonlyMap<string, number>
@@ -75,7 +77,7 @@ export function buildHierarchy(model: MapModel, clusters: Clusters): Hierarchy {
     const own = model.index.get(`${GROUP_NODE_TYPE}:${d.key}`)
     if (own !== undefined) groupPart.set(own, d.key)
   }
-  const { folded, lifted } = foldSingles(domains, clusters, areaPart)
+  const { folded, lifted } = foldSingles(model, domains, clusters, areaPart)
   const root = model.nodes.find((n) => n.type === 'site')
   return {
     rootLabel: root?.name ?? model.graph.repository.name,
@@ -118,6 +120,7 @@ export const partsOf = (
 
 /** The areas and parts the map folds away, each being the one child of what holds it (`Hierarchy.folded`, `lifted`). */
 function foldSingles(
+  model: MapModel,
   domains: readonly Domain[],
   clusters: Clusters,
   areaPart: ReadonlyMap<string, number>,
@@ -125,12 +128,11 @@ function foldSingles(
   const folded = new Set<string>()
   const lifted = new Map<string, number>()
   for (const d of domains) {
-    if (d.clusters.length === 1) {
-      folded.add(d.clusters[0])
-      continue
-    }
+    if (d.clusters.length === 1) folded.add(d.clusters[0])
     for (const key of d.clusters) {
-      const parts = partsOf(clusters, { areaPart }, key)
+      const parts = partsOf(clusters, { areaPart }, key).filter(
+        (p) => !isListedType(model.nodes[p].type),
+      )
       if (parts.length === 1) lifted.set(key, parts[0])
     }
   }
