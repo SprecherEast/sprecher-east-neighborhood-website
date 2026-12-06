@@ -62,6 +62,62 @@ describe.skipIf(!graph)('the two layers’ numbers on the real graph', () => {
     }
   })
 
+  it('counts every part by its own files only: the parts of an area add up to the area, the rest said apart', () => {
+    const isWork = (f: (typeof all)[number]) => !f.generated && f.target !== 'server-only'
+    const areaOf = (f: (typeof all)[number]) =>
+      f.area
+        ? f.group === 'business'
+          ? `module:${f.area}`
+          : `platform-area:${f.area}`
+        : `group:${f.group}`
+    const areas = new Set(work.map(areaOf))
+    let partsTotal = 0
+    for (const key of areas) {
+      const mine = work.filter((f) => areaOf(f) === key)
+      // a group's breaks outside any area (the app shell's) belong to the parts of that group's own areas
+      const group = key.startsWith('group:') ? key.slice(6) : null
+      const keys = group ? (tree.domains.find((d) => d.key === group)?.clusters ?? []) : [key]
+      const members = keys.flatMap((k) => [
+        ...(clusters.byKey.get(k)?.members ?? []),
+        ...(clusters.ports.get(k) ?? []),
+      ])
+      const inArea = (o: number) => keys.includes(clusters.clusterOf[o])
+      const byParts = members.reduce(
+        (sum, p) =>
+          sum + index.findingsFor(`p${p}`).filter((f) => isWork(f) && areaOf(f) === key).length,
+        0,
+      )
+      const owned = mine.filter((f) => {
+        const o = index.owners.get(f)
+        return o !== undefined && inArea(o)
+      })
+      const outside = mine.length - owned.length
+      const layers = members
+        .filter((p) => index.countsOf(`p${p}`).breaks > 0)
+        .map((p) => `${model.nodes[p].name} ${index.countsOf(`p${p}`).breaks}`)
+      report.push(
+        `area ${key}: ${mine.length} = ${byParts} in its parts + ${outside} outside any part` +
+          (layers.length ? ` (${layers.join(', ')})` : ''),
+      )
+      expect(byParts, key).toBe(owned.length)
+      expect(byParts + outside, key).toBe(mine.length)
+      partsTotal += byParts
+    }
+    // no break is counted on two parts, and none on a port or a block
+    const allParts = model.nodes.reduce((sum, _, p) => sum + index.countsOf(`p${p}`).breaks, 0)
+    const ownedAll = work.filter((f) => index.owners.has(f)).length
+    report.push(
+      `all parts together: ${allParts} (owned breaks ${ownedAll}; ${work.length - ownedAll} outside any part)`,
+    )
+    expect(allParts).toBe(ownedAll)
+    expect(allParts).toBeLessThanOrEqual(work.length)
+    for (const [p, n] of model.nodes.entries())
+      if (['port', 'block', 'screen', 'collection'].includes(n.type))
+        expect(index.countsOf(`p${p}`).breaks, n.id).toBe(0)
+    void partsTotal
+    void isWork
+  })
+
   it('lists, under a rule’s row, exactly the rule’s breaks, so the rows add up to the heading', () => {
     const rows = new Map<string, number>()
     for (const f of index

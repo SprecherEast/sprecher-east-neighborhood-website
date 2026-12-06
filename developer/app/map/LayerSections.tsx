@@ -47,10 +47,16 @@ export function ToRemoveSection({
   findings,
   ruleTitles,
   rulesWithLines,
+  tiles = true,
+  byArea,
 }: {
   findings: readonly MapFinding[]
   ruleTitles: Record<string, string>
   rulesWithLines: ReadonlySet<string>
+  /** The tiles; left out at the root, whose summary already gives the numbers */
+  tiles?: boolean
+  /** The "By area" list of the root or a group, before the rules */
+  byArea?: React.ReactNode
 }) {
   if (findings.length === 0) return null
   const counts = measure(findings, [])
@@ -64,16 +70,19 @@ export function ToRemoveSection({
         count={plural(counts.breaks, 'break')}
       />
       <div className="mt-2 flex flex-col gap-2">
+        {byArea}
+        {counts.breaks > 0 && tiles ? (
+          <StatTiles
+            stats={[
+              { label: 'breaks', value: counts.breaks },
+              { label: 'places', value: counts.places },
+              { label: 'files', value: counts.files },
+              { label: 'rules', value: counts.rules },
+            ]}
+          />
+        ) : null}
         {counts.breaks > 0 ? (
           <>
-            <StatTiles
-              stats={[
-                { label: 'breaks', value: counts.breaks },
-                { label: 'places', value: counts.places },
-                { label: 'files', value: counts.files },
-                { label: 'rules', value: counts.rules },
-              ]}
-            />
             <ul className={LIST}>
               {grouped.rules.map(([rule, own]) => (
                 <BreakGroup
@@ -216,16 +225,15 @@ export function OverallSection({
         <StatTiles
           stats={[
             { label: 'breaks to remove', value: counts.breaks, section: 'to-remove' },
+            { label: 'places', value: counts.places },
             { label: 'files', value: counts.files },
             { label: 'ports to build', value: counts.ports, section: 'to-build' },
-            { label: 'replaced by ports', value: replaced },
           ]}
         />
         <p className="text-sm text-foreground">
-          {plural(counts.breaks, 'break')} at {plural(counts.places, 'place')} in{' '}
-          {plural(counts.files, 'file')}. {replaced} go away once the ports are built; the other{' '}
-          {counts.breaks - replaced} change code without a port. Not in the total:{' '}
-          {plural(counts.apart, 'break')} in the generated registry and on the build guard.
+          {replaced} breaks go away once the ports are built; the other {counts.breaks - replaced}{' '}
+          change code without a port. Not in the total: {plural(counts.apart, 'break')} in the
+          generated registry and on the build guard.
         </p>
       </div>
     </section>

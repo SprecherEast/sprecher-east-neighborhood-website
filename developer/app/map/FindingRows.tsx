@@ -92,8 +92,13 @@ export function BreakGroup({
             >
               {chip}
             </Badge>
-            <span className="flex min-w-0 flex-1 flex-col">
-              <span className="line-clamp-2 font-normal text-foreground">{name}</span>
+            <span className="flex min-h-10 min-w-0 flex-1 flex-col justify-center">
+              <span
+                className="line-clamp-2 font-normal text-foreground min-[400px]:line-clamp-1"
+                title={name}
+              >
+                {name}
+              </span>
               {note ? (
                 <span className="truncate text-xs font-normal text-muted-foreground">{note}</span>
               ) : null}

@@ -82,7 +82,6 @@ export function DetailsSheet({ m, legend }: { m: MapState; legend: boolean }) {
   const areaNote = picked?.startsWith('c:') ? m.tree.areaPart.get(picked.slice(2)) : undefined
   const file = node?.path ?? (areaNote !== undefined ? model.nodes[areaNote].path : '')
   const checkout = file ? editorUrl(m.editorFolder, file) : null
-  const layers = <LayerDetails m={m} id={layerId} onSelect={m.select} />
   const actions: BodyActions = {
     onSelect: m.select,
     onHoverPart: m.hoverPart,
@@ -100,6 +99,14 @@ export function DetailsSheet({ m, legend }: { m: MapState; legend: boolean }) {
     issueUrl: (n) => `https://github.com/${repo.owner}/${repo.name}/issues/${n}`,
     colours: m.areaColours,
   }
+  const layers = (
+    <LayerDetails
+      m={m}
+      id={layerId}
+      onSelect={m.select}
+      onOpen={(target) => actions.onOpen(target)}
+    />
+  )
   return (
     <FloatingPanel
       key="details"
@@ -121,7 +128,7 @@ export function DetailsSheet({ m, legend }: { m: MapState; legend: boolean }) {
       startReduced={m.desktop && !m.wide}
       onClose={() => m.setDetailsOpen(false)}
       reserveBottom="2.75rem"
-      className={m.desktop ? 'map-details-in' : 'bottom-10 max-h-[46%]'}
+      className={m.desktop ? 'map-details-in' : 'bottom-10 max-h-[60%]'}
     >
       <div ref={top} className="flex flex-col gap-5 px-[18px] pt-3 pb-[18px]">
         <header className="flex flex-col gap-2.5">

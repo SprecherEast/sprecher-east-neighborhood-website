@@ -2,8 +2,10 @@ import React from 'react'
 
 import { Text } from '@/platform/ui/Text'
 
-import { lineFindings } from './layers'
+import { isApart, lineFindings } from './layers'
+import { ByAreaList, type AreaRow } from './ByAreaList'
 import { OverallSection, ToBuildSection, ToRemoveSection } from './LayerSections'
+import type { MapFinding } from './types'
 import type { MapState } from './useMapState'
 import { endId, ROOT_ID } from './view'
 
@@ -16,10 +18,13 @@ export function LayerDetails({
   m,
   id,
   onSelect,
+  onOpen,
 }: {
   m: MapState
   id: string
   onSelect: (part: number) => void
+  /** Opens an area or a group from the "By area" list */
+  onOpen: (id: string) => void
 }) {
   const { model, layerIndex, layersOn } = m
   const remove = layersOn.has('to-remove')
@@ -38,6 +43,12 @@ export function LayerDetails({
           findings={findings}
           ruleTitles={titles}
           rulesWithLines={layerIndex.rulesWithLines}
+          tiles={key !== 'root'}
+          byArea={
+            key === 'root' || key.startsWith('m:') ? (
+              <ByAreaList rows={areaRows(m, findings)} onOpen={onOpen} />
+            ) : null
+          }
         />
       ) : null}
       {build ? (
@@ -58,6 +69,27 @@ const PLANNED: Record<string, string> = {
   implements: 'a planned port implementation',
   uses: 'a planned use of a port',
   binds: 'a planned binding of a port',
+}
+
+/** The breaks of a set by the area they are counted on (a group's own when outside its areas), largest first. */
+function areaRows(m: MapState, findings: readonly MapFinding[]): AreaRow[] {
+  const rows = new Map<string, MapFinding[]>()
+  for (const f of findings.filter((x) => !isApart(x))) {
+    const at = m.layerIndex.areaOf(f)
+    rows.set(at, [...(rows.get(at) ?? []), f])
+  }
+  const name = (id: string) =>
+    id.startsWith('c:')
+      ? (m.clusters.byKey.get(id.slice(2))?.label ?? id)
+      : `${m.tree.domains.find((d) => d.key === id.slice(2))?.label ?? id} (outside its areas)`
+  return [...rows]
+    .map(([id, own]) => ({
+      id,
+      name: name(id),
+      breaks: own.length,
+      files: new Set(own.map((f) => f.file)).size,
+    }))
+    .sort((a, b) => b.breaks - a.breaks || a.name.localeCompare(b.name))
 }
 
 /** The details of a picked line: where it runs from and to, and the breaks it stands for or the port it plans. */

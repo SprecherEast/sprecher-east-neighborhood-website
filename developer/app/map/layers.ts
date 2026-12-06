@@ -18,20 +18,20 @@ export const isApart = (f: MapFinding) => f.generated || BUILD_GUARDS.includes(f
 
 /** A few words for each rule, for its row; the full sentence shows when the row is opened. */
 export const RULE_NAMES: Record<string, string> = {
-  G6: 'Kernel imports only itself',
-  G7: 'Design system: own libraries',
-  G9: 'Generated types in data only',
-  G10: 'Shell uses platform exports',
-  L1: 'Domain imports nothing outside',
-  L2: 'No Payload words in domain',
-  L3: 'Use cases import no framework',
-  L4: 'Use cases use a storage port',
-  L6: 'Data access imports no React',
+  G6: 'Kernel imports nothing',
+  G7: 'Design system: no Payload',
+  G9: 'Generated types in data',
+  G10: 'Shell: platform exports',
+  L1: 'Domain imports nothing',
+  L2: 'No Payload in the domain',
+  L3: 'Use cases: no framework',
+  L4: 'Use cases: storage port',
+  L6: 'Data access: no React',
   L8: 'No flow in CMS hooks',
-  L10: 'Screens import no data access',
-  L12: 'Entry file exports no data',
-  D2: 'Links to other areas declared',
-  D3: 'No queries on others’ tables',
+  L10: 'Screens: no data access',
+  L12: 'Entry file: no data',
+  D2: 'Declared links to areas',
+  D3: 'No other areas’ tables',
 }
 
 export type LayerCounts = {
@@ -53,6 +53,10 @@ export type LayerIndex = {
   /** Every finding of the root, an area, a domain or a part, the ones counted apart included */
   findingsFor: (id: string) => MapFinding[]
   portsFor: (id: string) => MapTarget[]
+  /** The map node a finding is counted on: its area (`c:key`), else its group (`m:key`) */
+  areaOf: (f: MapFinding) => string
+  /** The folder part that owns each finding (none for a finding outside every folder part) */
+  owners: ReadonlyMap<MapFinding, number>
   /** The rules that draw a line on the map; the others are breaks inside one part */
   rulesWithLines: ReadonlySet<string>
   /** A line that breaks a rule only by the generated registry or the build guard: drawn as its own layer, not red */
@@ -89,24 +93,22 @@ export function buildLayerIndex(model: MapModel, clusters: Clusters, tree: Hiera
     const key = portArea(t)
     return key === null ? t.group : (tree.domainOf.get(key) ?? t.group)
   }
-  const inPart = (part: number) => {
-    const path = model.nodes[part]?.path ?? ''
-    return (file: string) => path !== '' && (file === path || file.startsWith(`${path}/`))
-  }
+  const owners = ownersOf(model, findings)
   const findingsFor = (id: string): MapFinding[] => {
     if (id === 'root') return findings
     if (id.startsWith('m:')) return findings.filter((f) => f.group === id.slice(2))
     if (id.startsWith('c:')) return findings.filter((f) => areaKey(f.group, f.area) === id.slice(2))
-    if (id.startsWith('p')) {
-      const within = inPart(Number(id.slice(1)))
-      return findings.filter((f) => within(f.file))
-    }
+    // a part counts only the breaks it owns: the folder part (a layer, an area, a feature) nearest the file
+    if (id.startsWith('p')) return findings.filter((f) => owners.get(f) === Number(id.slice(1)))
     return []
   }
   const portsFor = (id: string): MapTarget[] => {
     if (id === 'root') return targets
     if (id.startsWith('m:')) return targets.filter((t) => portGroup(t) === id.slice(2))
     if (id.startsWith('c:')) return targets.filter((t) => portArea(t) === id.slice(2))
+    // a port shows itself, with the breaks it replaces
+    if (id.startsWith('p'))
+      return targets.filter((t) => model.index.get(t.id) === Number(id.slice(1)))
     return []
   }
   const generatedFiles = new Set(findings.filter((f) => f.generated).map((f) => f.file))
@@ -115,6 +117,11 @@ export function buildLayerIndex(model: MapModel, clusters: Clusters, tree: Hiera
     model.edges.filter((e) => e.status === 'to-remove').flatMap((e) => e.rules ?? []),
   )
   return {
+    owners,
+    areaOf: (f) => {
+      const key = areaKey(f.group, f.area)
+      return key === null ? `m:${f.group}` : `c:${key}`
+    },
     countsOf: (id) => measure(findingsFor(id), portsFor(id)),
     findingsFor,
     portsFor,
@@ -123,6 +130,39 @@ export function buildLayerIndex(model: MapModel, clusters: Clusters, tree: Hiera
       guardNodes.has(edge.to) ||
       ((edge.files?.length ?? 0) > 0 && (edge.files ?? []).every((f) => generatedFiles.has(f))),
   }
+}
+
+/** The node types that own a folder of files: a part of these types counts the breaks in its own files. */
+const FOLDER_TYPES = new Set(['layer', 'module', 'platform-area', 'feature'])
+
+/**
+ * The part that owns each finding: the folder part whose folder holds the file most closely (a layer before the area
+ * at the same folder). A layer at an area's own folder (its entry files) owns only the files directly in it. A port,
+ * a block or a screen owns none, so a part's count is never a folder's total.
+ */
+export function ownersOf(
+  model: MapModel,
+  findings: readonly MapFinding[],
+): Map<MapFinding, number> {
+  const folders = model.nodes
+    .map((n, i) => ({ i, type: n.type, folder: n.path.replace(/\/README\.md$/, '') }))
+    .filter((n) => FOLDER_TYPES.has(n.type) && n.folder !== '')
+  const areaFolders = new Set(
+    folders.filter((n) => n.type === 'module' || n.type === 'platform-area').map((n) => n.folder),
+  )
+  const out = new Map<MapFinding, number>()
+  for (const f of findings) {
+    let best: { i: number; score: number } | null = null
+    for (const n of folders) {
+      if (!f.file.startsWith(`${n.folder}/`)) continue
+      const direct = !f.file.slice(n.folder.length + 1).includes('/')
+      if (n.type === 'layer' && areaFolders.has(n.folder) && !direct) continue
+      const score = n.folder.length * 2 + (n.type === 'layer' ? 1 : 0)
+      if (!best || score > best.score) best = { i: n.i, score }
+    }
+    if (best) out.set(f, best.i)
+  }
+  return out
 }
 
 /** The findings of a set grouped by rule, in the record's order; the generated registry and the build guard apart. */

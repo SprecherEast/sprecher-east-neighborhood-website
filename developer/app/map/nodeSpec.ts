@@ -103,6 +103,8 @@ export type LayerBadge = {
   h: number
   text: string
 }
+/** The room kept between a node's ring (with its dashed selection ring) and its layer badges, in screen pixels. */
+const RING_CLEAR_PX = 8
 export const LAYER_BADGE = { radiusPx: 10, areaZoom: 0.6, closeZoom: 1.2, text: 1.1 }
 export function layerBadges(
   node: Pick<ViewNode, 'x' | 'y' | 'radius' | 'removes' | 'builds' | 'level' | 'id'>,
@@ -118,8 +120,10 @@ export function layerBadges(
   const pill = (kind: LayerBadge['kind'], count: number, dy: number): LayerBadge => {
     const text = String(count)
     const w = br * (2.2 + 0.66 * text.length)
-    const right = x - 0.35 * r
-    return { kind, x: right - w, y: y + dy * (0.75 * r + br * 0.35) - br, w, h: br * 2, text }
+    // the pill's inner corner sits just outside the node's ring, at its upper left (or lower left), never on it
+    const reach = (r + RING_CLEAR_PX / k) * Math.SQRT1_2
+    const corner = { x: x - reach, y: y + dy * reach }
+    return { kind, x: corner.x - w, y: dy < 0 ? corner.y - br * 2 : corner.y, w, h: br * 2, text }
   }
   return [
     ...(node.removes ? [pill('removes', node.removes, -1)] : []),

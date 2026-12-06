@@ -72,9 +72,17 @@ function LayerRow({ layer, m, onToggleLayer }: LeftPanelProps & { layer: MapLaye
         checked={m.layersOn.has(layer.key)}
         onCheckedChange={(on) => onToggleLayer(layer.key, on)}
         label={
-          <span className="min-w-0">
-            {layer.label}{' '}
-            <span className="text-xs text-muted-foreground tabular-nums">{count}</span>
+          <span className="flex min-w-0 flex-col">
+            <span>
+              {layer.label}{' '}
+              <span className="text-xs text-muted-foreground tabular-nums">{count}</span>
+            </span>
+            {/* the lines on the map, in plain view for touch and keyboard, not only in the tooltip */}
+            {architecture ? (
+              <span className="text-xs text-muted-foreground tabular-nums">
+                {lines} lines on the map
+              </span>
+            ) : null}
           </span>
         }
       />
