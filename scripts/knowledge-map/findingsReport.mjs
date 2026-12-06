@@ -8,15 +8,16 @@
  */
 import { AREAS, BUILD_GUARDS, CONTENT_BASE, GROUPS, RULES } from '../architecture/model.mjs'
 
-const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
+/** `1 file`, `2 files`; `many` for a plural that is not the word plus s. */
+export const plural = (n, word, many = `${word}s`) => `${n} ${n === 1 ? word : many}`
 const areaName = new Map([
   ...AREAS.map((a) => [a.folder, a.name]),
   [CONTENT_BASE.key, CONTENT_BASE.name],
 ])
 const groupName = new Map(GROUPS.map((g) => [g.key, g.name]))
 
-/** Where a finding is counted: its business area's name, else its group's. */
-const placeOf = (f) =>
+/** Where a finding (or a port) is counted: its business area's name, else its group's. */
+export const placeOf = (f) =>
   (f.group === 'business' && areaName.get(f.area)) || groupName.get(f.group) || 'Elsewhere'
 
 /** Breaks, distinct places and files of a set of findings. */

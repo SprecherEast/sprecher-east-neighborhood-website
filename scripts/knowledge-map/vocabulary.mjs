@@ -14,6 +14,7 @@ const EXTRA_NODE_TYPES = {
     library: 'An outside package the application depends on.',
     layer:
       'One of the layers inside a business area (decision 0026 1.4), or its entry files: the folder the area keeps those parts in.',
+    port: 'An interface the core owns, describing what it needs from outside (decision 0026 3.2): one that exists, or one to build.',
   },
   'how-we-work': {
     'architecture-group':
@@ -32,6 +33,8 @@ const EXTRA_EDGE_TYPES = {
   hooks: 'A hook written in one area runs when a content type of another area changes.',
   edits: 'An Admin screen where editors change a content type.',
   mirrors: 'A generated rule file that is a copy of a note or a guideline.',
+  implements: 'An adapter fulfils a port (decision 0026 section 4).',
+  binds: 'An entry file or composition root joins a port to an adapter (decision 0026 section 4).',
 }
 
 /** The layers of relationships, in the order a reader switches them: one plain sentence each. */

@@ -57,7 +57,8 @@ export function makeNode(given) {
  * A relationship. `written: true` marks one a person wrote in a note, whose target may be wrong.
  * `typeOnly` (an import line: every import it stands for is a type) is left out when not given.
  * `rules` and `files` (the dependency rules it breaks, and the files that break them, #1696) only
- * when given; the graph turns them into the line's status.
+ * when given; `planned: true` marks a target line that does not exist yet (#1707). The graph turns
+ * them into the line's status.
  */
 export function makeEdge({
   from,
@@ -69,9 +70,11 @@ export function makeEdge({
   typeOnly,
   rules,
   files,
+  planned,
 }) {
   const edge = { from, to, type, count, via }
   if (typeOnly !== undefined) edge.typeOnly = typeOnly
+  if (planned) edge.planned = true
   if (rules?.length > 0) Object.assign(edge, joinRules({ rules, files }))
   return written ? { ...edge, written } : edge
 }
@@ -140,6 +143,8 @@ function checkedEdges(parts, nodes, vocab, errors, gaps) {
       if (edge.typeOnly !== undefined || seen.typeOnly !== undefined)
         seen.typeOnly = seen.typeOnly === true && edge.typeOnly === true
       seen.via = [...new Set([...seen.via, ...edge.via])].sort()
+      // a line is still to build only when every line merged into it is planned
+      seen.planned = seen.planned === true && edge.planned === true
       Object.assign(seen, joinRules(seen, edge))
     } else {
       merged.set(key, {
@@ -154,12 +159,16 @@ function checkedEdges(parts, nodes, vocab, errors, gaps) {
         count: edge.count,
         ...(edge.typeOnly === undefined ? {} : { typeOnly: edge.typeOnly }),
         via: [...new Set(edge.via)].sort(),
+        planned: edge.planned === true,
         ...joinRules(edge),
       })
     }
   }
   return [...merged.values()]
-    .map(({ rules, files, ...edge }) => ({ ...edge, ...statusOf({ rules, files }) }))
+    .map(({ rules, files, planned, ...edge }) => ({
+      ...edge,
+      ...statusOf({ rules, files, planned }),
+    }))
     .sort(byKeys('from', 'to', 'type'))
 }
 

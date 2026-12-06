@@ -20,6 +20,7 @@ import { resolvePathTargets } from './paths.mjs'
 import { buildProcess, classify } from './process.mjs'
 import { buildScheduledTasks } from './scheduled.mjs'
 import { buildScreens } from './screens.mjs'
+import { buildTargets } from './target.mjs'
 import { readSourceImports } from './sourceImports.mjs'
 import { buildTools } from './tools.mjs'
 import { vocabulary } from './vocabulary.mjs'
@@ -47,11 +48,13 @@ const existsIn = (files) => {
 /**
  * `{ graph, errors }`. `inputs`: `schema`, `files` (every repository file), `read(file)`, `mapJson`,
  * `facts` ({ models, api, mcp, scheduled }), `components`, `componentUsers`, `routes`, `packageJson`,
- * `payloadUses` (`readPayloadUses`). The graph's `findings` are the to-remove layer (#1696).
+ * `payloadUses` (`readPayloadUses`). The graph's `findings` are the to-remove layer (#1696), each
+ * naming the ports that replace it, and its `targets` the to-build layer's ports (#1707).
  */
 export function scanGraph(inputs) {
   const { schema, read, facts } = inputs
   const files = [...inputs.files].sort()
+  const exists = existsIn(files)
   const mapEntries = parseKnowledgeMap(inputs.mapJson)
   const missingNotes = mapEntries
     .filter((entry) => !files.includes(entry.source))
@@ -115,6 +118,14 @@ export function scanGraph(inputs) {
   const layers = buildLayers({ files, ownerOf })
   const sources = readSourceImports({ files, read })
   const findings = buildFindings({ sources, payloadUses: inputs.payloadUses, contentTypes })
+  const target = buildTargets({
+    findings,
+    sources,
+    read,
+    exists,
+    ownerOf,
+    layerIdOf: layers.layerIdOf,
+  })
   const imports = buildImports({
     sources,
     rulesOf: lineRulesOf(findings),
@@ -156,6 +167,7 @@ export function scanGraph(inputs) {
             process,
             workflows,
             scheduled,
+            target,
           ],
           findings,
         ),
@@ -164,6 +176,9 @@ export function scanGraph(inputs) {
     ),
     SITE_ID,
   )
-  const { graph, errors } = assemble(parts, { exists: existsIn(files), vocab: vocabulary(schema) })
-  return { graph: { ...graph, findings }, errors }
+  const { graph, errors } = assemble(parts, { exists, vocab: vocabulary(schema) })
+  return {
+    graph: { ...graph, findings: target.findings, targets: target.targets },
+    errors: [...errors, ...target.errors],
+  }
 }
