@@ -9,6 +9,7 @@ import { readPayload } from './payloads.mjs'
 import { buildAreas, SITE_ID } from './areas.mjs'
 import { buildComponents } from './components.mjs'
 import { buildContentTypes } from './contentTypes.mjs'
+import { buildFindings, lineRulesOf, withDataRules } from './findings.mjs'
 import { assemble, nodeId } from './graph.mjs'
 import { placeInGroups } from './groups.mjs'
 import { buildImports } from './imports.mjs'
@@ -45,7 +46,8 @@ const existsIn = (files) => {
 
 /**
  * `{ graph, errors }`. `inputs`: `schema`, `files` (every repository file), `read(file)`, `mapJson`,
- * `facts` ({ models, api, mcp, scheduled }), `components`, `componentUsers`, `routes`, `packageJson`.
+ * `facts` ({ models, api, mcp, scheduled }), `components`, `componentUsers`, `routes`, `packageJson`,
+ * `payloadUses` (`readPayloadUses`). The graph's `findings` are the to-remove layer (#1696).
  */
 export function scanGraph(inputs) {
   const { schema, read, facts } = inputs
@@ -111,8 +113,11 @@ export function scanGraph(inputs) {
     screenByFile: screens.screenByFile,
   })
   const layers = buildLayers({ files, ownerOf })
+  const sources = readSourceImports({ files, read })
+  const findings = buildFindings({ sources, payloadUses: inputs.payloadUses, contentTypes })
   const imports = buildImports({
-    sources: readSourceImports({ files, read }),
+    sources,
+    rulesOf: lineRulesOf(findings),
     dependencies,
     ownerOf,
     areaIds,
@@ -135,24 +140,30 @@ export function scanGraph(inputs) {
 
   const parts = placeInGroups(
     placeInLayers(
-      resolvePathTargets([
-        { nodes: [], edges: [], gaps: missingNotes },
-        areas,
-        contentTypes,
-        screens,
-        api,
-        tools,
-        jobs,
-        components,
-        layers,
-        imports,
-        process,
-        workflows,
-        scheduled,
-      ]),
+      resolvePathTargets(
+        withDataRules(
+          [
+            { nodes: [], edges: [], gaps: missingNotes },
+            areas,
+            contentTypes,
+            screens,
+            api,
+            tools,
+            jobs,
+            components,
+            layers,
+            imports,
+            process,
+            workflows,
+            scheduled,
+          ],
+          findings,
+        ),
+      ),
       layers.layerIdOf,
     ),
     SITE_ID,
   )
-  return assemble(parts, { exists: existsIn(files), vocab: vocabulary(schema) })
+  const { graph, errors } = assemble(parts, { exists: existsIn(files), vocab: vocabulary(schema) })
+  return { graph: { ...graph, findings }, errors }
 }

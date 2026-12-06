@@ -27,6 +27,8 @@ const FILES = {
   'src/app/(frontend)/page.tsx': 'export default function Page() {\n  return null\n}\n',
   'src/modules/events/ui/Card.tsx':
     "import { Button } from '@/platform/ui/Button'\nexport const x = Button\n",
+  'src/modules/news/cms/hook.ts':
+    "type Target = 'posts' | 'pages'\nexport const run = (payload: { find(a: object): void }, collection: Target) =>\n  payload.find({ collection })\n",
 }
 
 describe('loadInputs', () => {
@@ -48,6 +50,7 @@ describe('loadInputs', () => {
         'files',
         'mapJson',
         'packageJson',
+        'payloadUses',
         'read',
         'routes',
         'schema',
@@ -62,5 +65,9 @@ describe('loadInputs', () => {
       description: 'A button.',
     })
     expect(inputs.componentUsers.get('Button')).toEqual(['src/modules/events/ui/Card.tsx'])
+    // the content types a Payload call names are read from their types, with the same program
+    expect(inputs.payloadUses).toEqual([
+      expect.objectContaining({ file: 'src/modules/news/cms/hook.ts', slugs: ['pages', 'posts'] }),
+    ])
   }, 60_000) // the compiler reads its own library files
 })

@@ -79,6 +79,16 @@ describe('execute', () => {
     expect(fs.existsSync(path.join(root, GRAPH))).toBe(false)
   })
 
+  it('prints the to-remove findings per rule and per area, and never fails on them (#1696)', async () => {
+    const { lines, run } = setup()
+    expect(await run(['--check'])).toBe(0)
+    const text = lines.join('\n')
+    expect(text).toContain('To remove: 2 breaks at 1 place in 1 file')
+    expect(text).toMatch(/^ {2}L8 \(N\) 1 break at 1 place in 1 file: /m)
+    expect(text).toMatch(/^ {2}D3 \(N\) 1 break at 1 place in 1 file: /m)
+    expect(text).toContain('  By area: AI agent access 2 breaks at 1 place in 1 file')
+  })
+
   it('prints the gaps by kind', async () => {
     const { lines, run } = setup()
     await run([])

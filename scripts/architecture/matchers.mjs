@@ -1,0 +1,128 @@
+// How the scanner sees each new dependency rule of decision record 0026 (record 3.3, steps 3 and 4).
+// A matcher takes one fact and says whether it breaks the rule. The facts:
+//
+// - `import`: `{ kind, from, to }`, one import of a source file (`importFact` builds it).
+// - `payload-query`: `{ kind, from }`, an object shaped as Local API arguments in a file.
+// - `payload-call`: `{ kind, from, operation }`, a call of a Payload operation in a file.
+// - `content-access`: `{ kind, from, owner }`, a Payload operation on a content type that `owner`
+//   (an area folder, or the shared content base's key) owns, its type read by the compiler.
+// - `reference`: `{ kind, fromOwner, toOwner }`, a relation field between two content types.
+//
+// `from` and `to` are `{ path, group, area, layer }` from `classify`; `to` also has `family`, the
+// package family of a package (and of the `@payload-config` alias), else null. Enforced rules have
+// no matcher: lint refuses their breaks.
+
+import { classify } from './classify.mjs'
+import {
+  BUILD_GUARDS,
+  COMPOSITION_ROOT,
+  GENERATED_TYPES_FILE,
+  PAYLOAD_SOURCES,
+  SEED_FOLDER,
+  matchesSources,
+  packageFamily,
+} from './vocabulary.mjs'
+
+/** The kinds of fact a matcher takes, as above. */
+export const FACT = {
+  import: 'import',
+  payloadQuery: 'payload-query',
+  payloadCall: 'payload-call',
+  contentAccess: 'content-access',
+  reference: 'reference',
+}
+
+const place = (path) => ({ path, ...classify(path) })
+
+/**
+ * The `import` fact of one import of `file` (`{ specifier, resolved, package }`, as the scanner reads
+ * it), or null when no rule can count it: a local file the compiler did not resolve. A build guard's
+ * `to.guard` is true.
+ */
+export function importFact(file, { specifier, resolved, package: name }) {
+  const payload = matchesSources(PAYLOAD_SOURCES, specifier)
+  if (resolved)
+    return {
+      kind: FACT.import,
+      from: place(file),
+      to: { ...place(resolved), family: payload ? 'payload' : null },
+    }
+  if (!payload && !name && !specifier.startsWith('node:')) return null
+  return {
+    kind: FACT.import,
+    from: place(file),
+    to: {
+      path: null,
+      group: null,
+      area: null,
+      layer: null,
+      family: packageFamily(specifier),
+      guard: BUILD_GUARDS.includes(specifier),
+    },
+  }
+}
+
+// --- what the rules ask about a place --------------------------------------------------------
+
+const anyImport = (fact) => fact.kind === FACT.import && !fact.from.path.startsWith(SEED_FOLDER)
+// a build guard counts only for L3 (BUILD_GUARDS says why)
+const isImport = (fact) => anyImport(fact) && !fact.to.guard
+const inLayer = (place, ...layers) => place.group === 'business' && layers.includes(place.layer)
+const ownArea = (fact, ...layers) => inLayer(fact.to, ...layers) && fact.to.area === fact.from.area
+const isKernel = (to) => to.group === 'kernel'
+const isPure = (to) => to.family === 'pure'
+const isAdapterKit = (to) => to.group === 'services' && to.area === 'payload'
+const isFramework = (to) => ['nextjs', 'react'].includes(to.family)
+const generatedTypesAllowed = (from) =>
+  inLayer(from, 'data/', 'cms/') ||
+  (from.group === 'services' && ['payload', 'richtext'].includes(from.area)) ||
+  from.path === COMPOSITION_ROOT
+
+/** One matcher per new rule, by id. */
+export const MATCHERS = {
+  G6: (f) => isImport(f) && f.from.group === 'kernel' && !isKernel(f.to) && !isPure(f.to),
+  G7: (f) =>
+    isImport(f) &&
+    f.from.group === 'design' &&
+    (f.to.family === 'payload' || f.to.group === 'services'),
+  G9: (f) => isImport(f) && f.to.path === GENERATED_TYPES_FILE && !generatedTypesAllowed(f.from),
+  G10: (f) =>
+    isImport(f) &&
+    f.from.group === 'shell' &&
+    f.from.path !== COMPOSITION_ROOT &&
+    isAdapterKit(f.to),
+  L1: (f) =>
+    isImport(f) &&
+    inLayer(f.from, 'domain/') &&
+    !ownArea(f, 'domain/') &&
+    !isKernel(f.to) &&
+    !isPure(f.to),
+  L2: (f) => f.kind === FACT.payloadQuery && inLayer(f.from, 'domain/'),
+  // L4 counts the use case's own data/; L3 counts everything else outside domain/, the kernel,
+  // platform/service and the listed pure libraries
+  L3: (f) =>
+    anyImport(f) &&
+    inLayer(f.from, 'use-cases/') &&
+    !ownArea(f, 'domain/', 'use-cases/', 'data/') &&
+    !isKernel(f.to) &&
+    !(f.to.group === 'services' && f.to.area === 'service') &&
+    !isPure(f.to),
+  L4: (f) => isImport(f) && inLayer(f.from, 'use-cases/') && ownArea(f, 'data/'),
+  L6: (f) => isImport(f) && inLayer(f.from, 'data/') && isFramework(f.to),
+  L8: (f) => f.kind === FACT.payloadCall && inLayer(f.from, 'cms/'),
+  L10: (f) =>
+    isImport(f) &&
+    inLayer(f.from, 'ui/') &&
+    (ownArea(f, 'data/') || f.to.family === 'payload' || isAdapterKit(f.to)),
+  L12: (f) => isImport(f) && inLayer(f.from, 'server.ts') && ownArea(f, 'data/'),
+  D2: (f) =>
+    f.kind === FACT.reference && Boolean(f.fromOwner && f.toOwner) && f.fromOwner !== f.toOwner,
+  D3: (f) =>
+    f.kind === FACT.contentAccess &&
+    inLayer(f.from, 'data/', 'cms/') &&
+    Boolean(f.owner) &&
+    f.owner !== f.from.area,
+}
+
+/** The `from` of a fact read from a file's text: the file's place in the model. */
+export const fileFact = (kind, file, extra = {}) => ({ kind, from: place(file), ...extra })

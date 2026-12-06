@@ -84,6 +84,63 @@ export const LAYER_FOLDER_NAMES = LAYERS.filter((l) => l.folder.endsWith('/')).m
 export const GENERATED_TYPES_FILE = 'src/payload-types.ts'
 export const GENERATED_TYPES_ALIAS = '@/payload-types'
 
+/** The CMS composition root (record 1.6): it joins the areas, so G9 and G10 do not count it. */
+export const COMPOSITION_ROOT = 'src/payload.config.ts'
+
+/** The demo data (record 1.6): a permanent, listed exception that talks to Payload directly. */
+export const SEED_FOLDER = 'src/endpoints/seed/'
+
+/**
+ * Build guards: an import that only makes the build refuse server code in the browser. L3 counts it,
+ * because the record's phase three takes it out of use cases. L1 and L6 do not: their counts in the
+ * record never included it.
+ */
+export const BUILD_GUARDS = ['server-only']
+
+/**
+ * The shared content base (record 1.7, decision 2): the content types no area owns, whatever area's
+ * code defines them today. `key` is the owner the data rules (D2, D3) see.
+ */
+export const CONTENT_BASE = {
+  key: 'content-base',
+  name: 'Shared content base',
+  types: ['categories'],
+}
+
+/**
+ * The operations of Payload's Local API (record 3.3, step 4: L8 and D3), as the installed `payload`
+ * package names them on its `BasePayload` class. Any call on `payload.db` (the database adapter) or
+ * `payload.jobs` (the job queue) is an operation too.
+ */
+export const PAYLOAD_OPERATIONS = [
+  'auth',
+  'count',
+  'countGlobalVersions',
+  'countVersions',
+  'create',
+  'delete',
+  'duplicate',
+  'find',
+  'findByID',
+  'findDistinct',
+  'findGlobal',
+  'findGlobalVersionByID',
+  'findGlobalVersions',
+  'findVersionByID',
+  'findVersions',
+  'forgotPassword',
+  'login',
+  'resetPassword',
+  'restoreGlobalVersion',
+  'restoreVersion',
+  'sendEmail',
+  'unlock',
+  'update',
+  'updateGlobal',
+  'verifyEmail',
+]
+export const PAYLOAD_SUBSYSTEMS = ['db', 'jobs']
+
 /**
  * The platform services (record 1.2, group 'services'): folders of `src/platform/`. `payload` marks
  * the three adapters that may import Payload packages (rule G8).

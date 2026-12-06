@@ -270,7 +270,9 @@ connection in [0026 section 3](decisions/0026-architecture-model.md#3-today-vs-t
 map (`developer/app/map/`, built by `npm run developer:build`, see [tooling](../project/tooling.md))
 draws today's imports as plain lines. The record's [section 3.3](decisions/0026-architecture-model.md#33-how-the-scanner-derives-the-two-layers)
 plans two layers on it: the **to remove** status on today's lines and the **to build** target lines.
-Neither is built yet. Phase one changes docs only; no code under `src/` moves.
+The scan already gives every line its status and lists each connection to remove, with its rule
+(`npm run knowledge:map` prints the count per rule and per area, #1696); the map does not draw them
+yet, and the to-build lines are not derived yet. Phase one changes no code under `src/`.
 
 ## Where does it go?
 
