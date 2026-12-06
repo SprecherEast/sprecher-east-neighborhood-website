@@ -43,22 +43,30 @@ const isQueryArguments = (object) =>
   (Boolean(propertyNamed(object, ['collection'])) && Boolean(propertyNamed(object, ['where'])))
 
 /** The string literals a type can hold: its members, or its constraint's for a type parameter. */
-function literalsOf(checker, node) {
-  let type = checker.getTypeAtLocation(node)
-  type = checker.getBaseConstraintOfType(type) ?? type
-  const parts = type.isUnion() ? type.types : [type]
+function literalsOf(checker, type) {
+  const settled = checker.getBaseConstraintOfType(type) ?? type
+  const parts = settled.isUnion() ? settled.types : [settled]
   return parts.every((part) => part.isStringLiteral()) ? parts.map((part) => part.value) : []
 }
 
-/** The content types a call's first argument names, in a stable order. */
+/**
+ * The content types a call's first argument names, in a stable order. With the checker, from the type
+ * of the argument's `collection` (or a global's `slug`), however the argument is built: a literal, a
+ * spread, a variable or the result of a call. Without it, only a name written in an object literal.
+ */
 function slugsOf(call, operation, checker) {
   const [argument] = call.arguments
-  if (!argument || !ts.isObjectLiteralExpression(argument)) return []
-  const key = /Global/.test(operation) ? ['slug'] : ['collection']
-  const property = propertyNamed(argument, key)
-  if (!property) return []
-  if (checker) return [...new Set(literalsOf(checker, property.name))].sort()
-  const value = ts.isPropertyAssignment(property) ? property.initializer : null
+  if (!argument) return []
+  const key = /Global/.test(operation) ? 'slug' : 'collection'
+  if (checker) {
+    const property = checker.getTypeAtLocation(argument).getProperty(key)
+    if (!property) return []
+    const type = checker.getTypeOfSymbolAtLocation(property, argument)
+    return [...new Set(literalsOf(checker, type))].sort()
+  }
+  if (!ts.isObjectLiteralExpression(argument)) return []
+  const property = propertyNamed(argument, [key])
+  const value = property && ts.isPropertyAssignment(property) ? property.initializer : null
   return value && ts.isStringLiteralLike(value) ? [value.text] : []
 }
 

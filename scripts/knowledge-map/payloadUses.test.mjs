@@ -80,7 +80,7 @@ describe('readPayloadUses', () => {
     expect(usesOf(text, 'scripts/x.mjs')).toEqual([])
   })
 
-  it('reads the content types a call names from their types, through a variable or a type parameter', () => {
+  it('reads the content types a call names from their types: a variable, a type parameter, a spread or a call result', () => {
     const texts = {
       [CMS]: [
         "type Target = 'pages' | 'posts'",
@@ -90,6 +90,10 @@ describe('readPayloadUses', () => {
         'type Kind = (typeof KINDS)[keyof typeof KINDS]',
         'export const write = (collection: Kind) => payload.update({ collection, id: 1 })',
         'export const any = (collection: string) => payload.update({ collection, id: 1 })',
+        "const common = { collection: 'events' as const, depth: 0 }",
+        'export const spread = () => payload.update({ ...common, id: 1 })',
+        "const byId = (id: number) => ({ collection: 'users' as const, id })",
+        'export const call = () => payload.findByID(byId(3))',
       ].join('\n'),
     }
     const uses = readPayloadUses({
@@ -98,6 +102,12 @@ describe('readPayloadUses', () => {
       program: programOver(texts),
       root: '/repo',
     })
-    expect(uses.map((use) => use.slugs)).toEqual([['pages', 'posts'], ['events', 'posts'], []])
+    expect(uses.map((use) => use.slugs)).toEqual([
+      ['pages', 'posts'],
+      ['events', 'posts'],
+      [],
+      ['events'],
+      ['users'],
+    ])
   })
 })

@@ -83,10 +83,10 @@ describe('execute', () => {
     const { lines, run } = setup()
     expect(await run(['--check'])).toBe(0)
     const text = lines.join('\n')
-    expect(text).toContain('To remove: 2 findings in 1 file')
-    expect(text).toMatch(/^ {2}L8 \(N\) 1 finding in 1 file: /m)
-    expect(text).toMatch(/^ {2}D3 \(N\) 1 finding in 1 file: /m)
-    expect(text).toContain('  By area: AI agent access 2 in 1 file')
+    expect(text).toContain('To remove: 2 breaks at 1 place in 1 file')
+    expect(text).toMatch(/^ {2}L8 \(N\) 1 break at 1 place in 1 file: /m)
+    expect(text).toMatch(/^ {2}D3 \(N\) 1 break at 1 place in 1 file: /m)
+    expect(text).toContain('  By area: AI agent access 2 breaks at 1 place in 1 file')
   })
 
   it('prints the gaps by kind', async () => {

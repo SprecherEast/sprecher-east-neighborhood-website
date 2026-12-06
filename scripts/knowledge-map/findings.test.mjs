@@ -16,20 +16,76 @@ const of = (rule) => findings.filter((f) => f.rule === rule).map((f) => `${f.fil
 describe('the to-remove findings, one match and one near miss per new rule', () => {
   it.each([
     ['G6', 'src/platform/lib/anchor.ts -> payload/shared'],
-    ['G7', 'src/platform/ui/AdminBar.tsx -> @payloadcms/admin-bar'],
     ['G10', 'src/app/sitemap.ts -> src/platform/payload/documentHref.ts'],
     ['L1', 'src/modules/news/domain/hash.ts -> node:crypto'],
     ['L2', 'src/modules/news/domain/queries.ts -> Local API arguments'],
-    ['L3', 'src/modules/news/use-cases/getPost.ts -> next/headers'],
     ['L4', 'src/modules/news/use-cases/getPost.ts -> src/modules/news/data/queries.ts'],
     ['L6', 'src/modules/news/data/queries.ts -> next/cache'],
     ['L8', 'src/modules/news/cms/populateAuthors.ts -> payload.findByID'],
     ['L10', 'src/modules/news/ui/Card.tsx -> src/modules/news/data/queries.ts'],
     ['L12', 'src/modules/news/server.ts -> src/modules/news/data/queries.ts'],
-    ['D2', 'src/modules/news/cms/posts.ts -> collection:users'],
-    ['D3', 'src/modules/news/cms/populateAuthors.ts -> collection:users'],
   ])('%s finds exactly its one break', (rule, only) => {
     expect(of(rule)).toEqual([only])
+  })
+
+  it('G7 finds a Payload package and a platform service, not the kernel or Next.js', () => {
+    expect(of('G7')).toEqual([
+      'src/platform/ui/AdminBar.tsx -> @payloadcms/admin-bar',
+      'src/platform/ui/Preview.tsx -> src/platform/payload/documentHref.ts',
+      'src/platform/ui/showcaseRegistry.ts -> src/platform/richtext/Steps.tsx',
+    ])
+  })
+
+  it('L3 finds Next.js and the build guard in a use case, not the guard in data/ (L6 near miss)', () => {
+    expect(of('L3')).toEqual([
+      'src/modules/news/use-cases/getPost.ts -> next/headers',
+      'src/modules/news/use-cases/getPost.ts -> server-only',
+    ])
+  })
+
+  it('L12 leaves the same read in actions.ts alone: record item 14 has no rule for it yet', () => {
+    expect(of('L12').filter((line) => line.startsWith('src/modules/news/actions.ts'))).toEqual([])
+  })
+
+  it('D2 finds links to another area and to the content base, each field once, even two types in one file', () => {
+    expect(
+      findings.filter((f) => f.rule === 'D2').map((f) => [f.file, f.target, f.detail]),
+    ).toEqual([
+      ['src/modules/events/cms/events.ts', 'collection:categories', 'events: categories (many)'],
+      ['src/modules/news/cms/posts.ts', 'collection:categories', 'posts: categories (many)'],
+      ['src/modules/news/cms/posts.ts', 'collection:users', 'posts: authors (many)'],
+      [
+        'src/modules/site/cms/navGlobal.ts',
+        'collection:posts',
+        'footer: navItems[].link.reference (one)',
+      ],
+      [
+        'src/modules/site/cms/navGlobal.ts',
+        'collection:posts',
+        'header: navItems[].link.reference (one)',
+      ],
+    ])
+  })
+
+  it('D3 finds operations on another area’s or the content base’s type, not a relation field or its own type', () => {
+    expect(of('D3')).toEqual([
+      'src/modules/news/cms/populateAuthors.ts -> collection:users',
+      'src/modules/news/data/queries.ts -> collection:categories',
+    ])
+    expect(
+      findings.filter((f) => f.file === 'src/modules/events/cms/events.ts').map((f) => f.rule),
+    ).toEqual(['D2'])
+  })
+
+  it('marks findings in a generated file, and gives one place to the rules one spot breaks', () => {
+    expect(findings.filter((f) => f.generated).map((f) => f.file)).toEqual([
+      'src/platform/ui/showcaseRegistry.ts',
+    ])
+    const hook = findings.filter((f) => f.file === 'src/modules/news/cms/populateAuthors.ts')
+    expect(hook.map((f) => [f.rule, f.place])).toEqual([
+      ['L8', 'src/modules/news/cms/populateAuthors.ts:1'],
+      ['D3', 'src/modules/news/cms/populateAuthors.ts:1'],
+    ])
   })
 
   it('G9 finds the service, not data/ (allowed) or the composition root', () => {
@@ -52,6 +108,8 @@ describe('the to-remove findings, one match and one near miss per new rule', () 
       file: 'src/modules/news/use-cases/getPost.ts',
       target: 'src/modules/news/data/queries.ts',
       detail: 'import',
+      place: 'src/modules/news/use-cases/getPost.ts imports src/modules/news/data/queries.ts',
+      generated: false,
       group: 'business',
       area: 'news',
       replacement: RULES.find((r) => r.id === 'L4').replacement,
@@ -61,8 +119,8 @@ describe('the to-remove findings, one match and one near miss per new rule', () 
       group: 'kernel',
       area: 'lib',
     })
-    expect(findings.find((f) => f.rule === 'D2')).toMatchObject({
-      detail: 'authors (many)',
+    expect(findings.find((f) => f.rule === 'D2' && f.target === 'collection:users')).toMatchObject({
+      detail: 'posts: authors (many)',
       area: 'news',
     })
     expect(findings.find((f) => f.rule === 'L8').detail).toBe('line 1')
@@ -75,7 +133,7 @@ describe('the to-remove findings, one match and one near miss per new rule', () 
         line: 1,
         kind: 'payload-call',
         operation: 'payload.delete',
-        slugs: ['media', 'posts', 'users'],
+        slugs: ['categories', 'events', 'media', 'posts', 'users'],
       },
     ]
     const found = buildFindings({ sources: [], payloadUses: wide, contentTypes: CONTENT_TYPES })
@@ -128,7 +186,10 @@ describe('the lines the findings mark', () => {
       ],
       findings,
     )
-    const marked = parts.flatMap((p) => p.edges).filter((e) => e.rules)
+    const marked = parts
+      .flatMap((p) => p.edges)
+      .filter((e) => e.rules && ['collection:posts', 'job:populate'].includes(e.from))
+      .filter((e) => e.to === 'collection:users')
     expect(marked.map((e) => [e.from, e.to, e.rules, e.files])).toEqual([
       ['collection:posts', 'collection:users', ['D2'], ['src/modules/news/cms/posts.ts']],
       ['job:populate', 'collection:users', ['D3'], ['src/modules/news/cms/populateAuthors.ts']],

@@ -2,8 +2,18 @@ import { describe, expect, it } from 'vitest'
 
 import { RULES, importFact, markOf, rulesBroken } from './model.mjs'
 
+// `package` as the scanner gives it: the name of an outside package, null for a path or an alias
+const packageOf = (specifier) =>
+  /^[.@/]|^node:/.test(specifier) && !specifier.startsWith('@payloadcms/')
+    ? null
+    : specifier.split('/')[0]
 const imported = (file, specifier, resolved = null) =>
-  importFact(file, { specifier, resolved, typeOnly: false })
+  importFact(file, {
+    specifier,
+    resolved,
+    package: resolved ? null : packageOf(specifier),
+    typeOnly: false,
+  })
 const ids = (fact) => rulesBroken(fact).map((rule) => rule.id)
 
 describe('the rule matchers (record 3.3, steps 3 and 4)', () => {
@@ -17,9 +27,14 @@ describe('the rule matchers (record 3.3, steps 3 and 4)', () => {
     expect([mark('G1'), mark('G6'), mark('L4')]).toEqual(['E', 'P', 'N'])
   })
 
-  it('leaves out build guards and local files the compiler could not resolve', () => {
-    expect(imported('src/modules/events/data/queries.ts', 'server-only')).toBeNull()
+  it('leaves out local files the compiler could not resolve', () => {
     expect(imported('src/modules/events/ui/Card.tsx', './card.css')).toBeNull()
+  })
+
+  it('counts a build guard for L3 only, which phase three takes out of use cases', () => {
+    expect(ids(imported('src/modules/events/use-cases/list.ts', 'server-only'))).toEqual(['L3'])
+    expect(ids(imported('src/modules/events/data/queries.ts', 'server-only'))).toEqual([])
+    expect(ids(imported('src/modules/events/data/queries.ts', 'next/cache'))).toEqual(['L6'])
   })
 
   it('reads a resolved file as its place in the model, and a package as its family', () => {

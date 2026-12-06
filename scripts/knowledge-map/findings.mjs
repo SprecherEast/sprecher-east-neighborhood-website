@@ -5,7 +5,9 @@
  * turns what the scan read into the model's facts, and marks the lines of the graph they stand for.
  * Pure.
  */
+import { SHOWCASE_REGISTRY_FILE } from '../reference/showcaseRegistry.mjs'
 import {
+  CONTENT_BASE,
   FACT,
   byRuleOrder,
   fileFact,
@@ -17,22 +19,30 @@ import { compare, nodeId } from './graph.mjs'
 
 const AREA_PREFIX = nodeId('module', '')
 
+/** Source files a generator writes and git ignores: their findings are fixed in the generator, so they are marked. */
+const GENERATED_FILES = [SHOWCASE_REGISTRY_FILE]
+
 const byRuleThenPlace = (a, b) =>
   byRuleOrder(a.rule, b.rule) ||
   compare(a.file, b.file) ||
   compare(a.target, b.target) ||
   compare(a.detail, b.detail)
 
-/** One finding per rule the fact breaks. `place` is `{ group, area }` of what the finding is counted under. */
-const findingsOf = (fact, { file, target, detail, place }) =>
+/**
+ * One finding per rule the fact breaks. `place` names the one spot in the code (an import, a call, a
+ * field) that may break several rules; `under` is `{ group, area }` it is counted under.
+ */
+const findingsOf = (fact, { file, target, detail, place, under }) =>
   rulesBroken(fact).map((rule) => ({
     rule: rule.id,
     mark: markOf(rule),
     file,
     target,
     detail,
-    group: place.group,
-    area: place.area,
+    place,
+    generated: GENERATED_FILES.includes(file),
+    group: under.group,
+    area: under.area,
     replacement: rule.replacement,
   }))
 
@@ -41,25 +51,28 @@ function importFindings(sources) {
     imports.flatMap((imported) => {
       const fact = importFact(file, imported)
       if (!fact) return []
+      const target = imported.resolved ?? imported.specifier
       return findingsOf(fact, {
         file,
-        target: imported.resolved ?? imported.specifier,
+        target,
         detail: imported.typeOnly ? 'type-only import' : 'import',
-        place: fact.from,
+        place: `${file} imports ${target}`,
+        under: fact.from,
       })
     }),
   )
 }
 
-/** The area folder that owns each content type (by node id), from the scan's data model; null for Payload's own. */
+/**
+ * The owner of each content type (by node id): the shared content base for its types, else the area
+ * folder that holds it in the scan's data model, else null (no area owns it: media, Payload's own).
+ */
 function ownersOf(contentTypes) {
   const owners = new Map()
   for (const node of contentTypes.nodes) {
     if (node.type !== 'collection' && node.type !== 'global') continue
-    owners.set(
-      node.id,
-      node.module.startsWith(AREA_PREFIX) ? node.module.slice(AREA_PREFIX.length) : null,
-    )
+    const area = node.module.startsWith(AREA_PREFIX) ? node.module.slice(AREA_PREFIX.length) : null
+    owners.set(node.id, CONTENT_BASE.types.includes(node.name) ? CONTENT_BASE.key : area)
   }
   return owners
 }
@@ -70,13 +83,15 @@ function useFindings(payloadUses, contentTypes) {
   const collections = [...owners.keys()].filter((id) => id.startsWith('collection:'))
   return payloadUses.flatMap((use) => {
     const line = `line ${use.line}`
+    const place = `${use.file}:${use.line}`
     if (use.kind === FACT.payloadQuery) {
       const fact = fileFact(FACT.payloadQuery, use.file)
       return findingsOf(fact, {
         file: use.file,
         target: 'Local API arguments',
         detail: line,
-        place: fact.from,
+        place,
+        under: fact.from,
       })
     }
     const fact = fileFact(FACT.payloadCall, use.file, { operation: use.operation })
@@ -84,7 +99,8 @@ function useFindings(payloadUses, contentTypes) {
       file: use.file,
       target: use.operation,
       detail: line,
-      place: fact.from,
+      place,
+      under: fact.from,
     })
     // a call that could name any collection (a generic helper) names none in particular
     const named = use.slugs.map((slug) => idOf.get(slug)).filter(Boolean)
@@ -96,7 +112,8 @@ function useFindings(payloadUses, contentTypes) {
           file: use.file,
           target: id,
           detail: `${use.operation}, ${line}`,
-          place: access.from,
+          place,
+          under: access.from,
         }),
       )
     }
@@ -106,7 +123,7 @@ function useFindings(payloadUses, contentTypes) {
 
 function referenceFindings(contentTypes) {
   const owners = ownersOf(contentTypes)
-  const pathOf = new Map(contentTypes.nodes.map((node) => [node.id, node.path]))
+  const nodes = new Map(contentTypes.nodes.map((node) => [node.id, node]))
   return contentTypes.edges
     .filter((edge) => edge.type === 'references')
     .flatMap((edge) => {
@@ -115,9 +132,17 @@ function referenceFindings(contentTypes) {
         fromOwner: owners.get(edge.from),
         toOwner: owners.get(edge.to),
       }
-      const place = { group: 'business', area: fact.fromOwner }
+      const under = { group: 'business', area: fact.fromOwner }
+      const { name, path } = nodes.get(edge.from)
+      // two content types can share a file (header and footer), so a field is named with its type
       return edge.via.flatMap((field) =>
-        findingsOf(fact, { file: pathOf.get(edge.from), target: edge.to, detail: field, place }),
+        findingsOf(fact, {
+          file: path,
+          target: edge.to,
+          detail: `${name}: ${field}`,
+          place: `${edge.from} ${field}`,
+          under,
+        }),
       )
     })
 }

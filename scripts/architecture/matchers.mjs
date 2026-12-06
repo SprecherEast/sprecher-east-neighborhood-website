@@ -5,7 +5,7 @@
 // - `payload-query`: `{ kind, from }`, an object shaped as Local API arguments in a file.
 // - `payload-call`: `{ kind, from, operation }`, a call of a Payload operation in a file.
 // - `content-access`: `{ kind, from, owner }`, a Payload operation on a content type that `owner`
-//   (an area folder) owns, its type read by the compiler.
+//   (an area folder, or the shared content base's key) owns, its type read by the compiler.
 // - `reference`: `{ kind, fromOwner, toOwner }`, a relation field between two content types.
 //
 // `from` and `to` are `{ path, group, area, layer }` from `classify`; `to` also has `family`, the
@@ -36,10 +36,10 @@ const place = (path) => ({ path, ...classify(path) })
 
 /**
  * The `import` fact of one import of `file` (`{ specifier, resolved, package }`, as the scanner reads
- * it), or null when no rule can count it: a build guard, or a local file the compiler did not resolve.
+ * it), or null when no rule can count it: a local file the compiler did not resolve. A build guard's
+ * `to.guard` is true.
  */
 export function importFact(file, { specifier, resolved, package: name }) {
-  if (BUILD_GUARDS.includes(specifier)) return null
   const payload = matchesSources(PAYLOAD_SOURCES, specifier)
   if (resolved)
     return {
@@ -51,13 +51,22 @@ export function importFact(file, { specifier, resolved, package: name }) {
   return {
     kind: FACT.import,
     from: place(file),
-    to: { path: null, group: null, area: null, layer: null, family: packageFamily(specifier) },
+    to: {
+      path: null,
+      group: null,
+      area: null,
+      layer: null,
+      family: packageFamily(specifier),
+      guard: BUILD_GUARDS.includes(specifier),
+    },
   }
 }
 
 // --- what the rules ask about a place --------------------------------------------------------
 
-const isImport = (fact) => fact.kind === FACT.import && !fact.from.path.startsWith(SEED_FOLDER)
+const anyImport = (fact) => fact.kind === FACT.import && !fact.from.path.startsWith(SEED_FOLDER)
+// a build guard counts only for L3 (BUILD_GUARDS says why)
+const isImport = (fact) => anyImport(fact) && !fact.to.guard
 const inLayer = (place, ...layers) => place.group === 'business' && layers.includes(place.layer)
 const ownArea = (fact, ...layers) => inLayer(fact.to, ...layers) && fact.to.area === fact.from.area
 const isKernel = (to) => to.group === 'kernel'
@@ -92,7 +101,7 @@ export const MATCHERS = {
   // L4 counts the use case's own data/; L3 counts everything else outside domain/, the kernel,
   // platform/service and the listed pure libraries
   L3: (f) =>
-    isImport(f) &&
+    anyImport(f) &&
     inLayer(f.from, 'use-cases/') &&
     !ownArea(f, 'domain/', 'use-cases/', 'data/') &&
     !isKernel(f.to) &&
@@ -105,8 +114,7 @@ export const MATCHERS = {
     isImport(f) &&
     inLayer(f.from, 'ui/') &&
     (ownArea(f, 'data/') || f.to.family === 'payload' || isAdapterKit(f.to)),
-  // Item 14 of record 3.1 counts actions.ts with server.ts: both entry files skip the core
-  L12: (f) => isImport(f) && inLayer(f.from, 'server.ts', 'actions.ts') && ownArea(f, 'data/'),
+  L12: (f) => isImport(f) && inLayer(f.from, 'server.ts') && ownArea(f, 'data/'),
   D2: (f) =>
     f.kind === FACT.reference && Boolean(f.fromOwner && f.toOwner) && f.fromOwner !== f.toOwner,
   D3: (f) =>

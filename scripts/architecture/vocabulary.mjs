@@ -91,10 +91,21 @@ export const COMPOSITION_ROOT = 'src/payload.config.ts'
 export const SEED_FOLDER = 'src/endpoints/seed/'
 
 /**
- * Build guards: an import that only makes the build refuse server code in the browser. It adds no
- * dependency on the framework's behavior, so no rule counts it.
+ * Build guards: an import that only makes the build refuse server code in the browser. Only L3 counts
+ * it: phase three of the record takes it out of use cases, so a CMS hook can call one. Elsewhere it is
+ * the server edge the architecture asks for.
  */
 export const BUILD_GUARDS = ['server-only']
+
+/**
+ * The shared content base (record 1.7, decision 2): the content types no area owns, whatever area's
+ * code defines them today. `key` is the owner the data rules (D2, D3) see.
+ */
+export const CONTENT_BASE = {
+  key: 'content-base',
+  name: 'Shared content base',
+  types: ['categories'],
+}
 
 /**
  * The operations of Payload's Local API (record 3.3, step 4: L8 and D3), as the installed `payload`
