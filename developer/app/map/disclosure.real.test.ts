@@ -1,14 +1,11 @@
-import { existsSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
-
-import { describe, expect, it } from 'vitest'
+import { expect, it } from 'vitest'
 
 import { buildClusters } from './clusters'
 import { areaTree, VIEW_CAP } from './disclosure'
 import { buildHierarchy, partsOf } from './domains'
 import { buildModel } from './model'
+import { describeOnRealGraph } from './realGraph.testkit'
 import { REVEAL_NONE } from './reveal'
-import type { MapGraph } from './types'
 import { buildView, endId, type View } from './view'
 
 /**
@@ -16,11 +13,8 @@ import { buildView, endId, type View } from './view'
  * shows more than about a dozen nodes, every part is reached by opening nodes alone, a part picked in a list opens
  * the way to it, and every library category is on the map. Skipped where the graph has not been built.
  */
-const file = join(process.cwd(), 'docs/knowledge/graph.json')
-const graph: MapGraph | null = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null
-
-describe.skipIf(!graph)('one level at a time, on the real graph', () => {
-  const model = buildModel(graph as MapGraph)
+describeOnRealGraph('one level at a time, on the real graph', (graph) => {
+  const model = buildModel(graph)
   const clusters = buildClusters(model)
   const tree = buildHierarchy(model, clusters)
   const domainKeys = new Set(tree.domains.map((d) => d.key))

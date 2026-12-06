@@ -1,15 +1,12 @@
-import { existsSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
-
-import { describe, expect, it } from 'vitest'
+import { expect, it } from 'vitest'
 
 import { buildClusters } from './clusters'
 import { buildHierarchy, domainsToAreas } from './domains'
 import { FOUNDATION_ID, foundationOf } from './foundation'
 import { defaultLayers } from './mapState'
 import { buildModel } from './model'
+import { describeOnRealGraph } from './realGraph.testkit'
 import { REVEAL_NONE } from './reveal'
-import type { MapGraph } from './types'
 import { buildView, endId } from './view'
 
 /**
@@ -17,11 +14,8 @@ import { buildView, endId } from './view'
  * library used by under half of the areas is not, and no line is drawn to it. Skipped where the graph has not been
  * built (`npm run knowledge:map`).
  */
-const file = join(process.cwd(), 'docs/knowledge/graph.json')
-const graph: MapGraph | null = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null
-
-describe.skipIf(!graph)('the foundation, on the real graph', () => {
-  const model = buildModel(graph as MapGraph)
+describeOnRealGraph('the foundation, on the real graph', (graph) => {
+  const model = buildModel(graph)
   const clusters = buildClusters(model)
   const tree = buildHierarchy(model, clusters)
   const f = foundationOf(model)
