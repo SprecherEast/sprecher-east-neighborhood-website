@@ -8,7 +8,16 @@ import type { Level } from './view'
 
 /** What a relationship line stands for. It sets the line's dashes, its strength and whether it is a way to follow. */
 export type LineType =
-  'other' | 'data' | 'flow' | 'uses' | 'applies' | 'mention' | 'reference' | 'shares' | 'todo'
+  | 'other'
+  | 'data'
+  | 'flow'
+  | 'uses'
+  | 'applies'
+  | 'mention'
+  | 'reference'
+  | 'shares'
+  | 'todo'
+  | 'violation'
 
 /** The bend of a line's curve, as a share of its length: tree lines barely, a traced path a little, others most. */
 export const bendOf = ({ tree, traced = false }: { tree?: boolean; traced?: boolean }) =>
@@ -83,6 +92,8 @@ export const THICKNESS_SAMPLES = {
 }
 
 const ALPHA: Partial<Record<LineType, number>> = {
+  violation: 0.85,
+  todo: 0.8,
   mention: 0.28,
   data: 0.3,
   uses: 0.42,

@@ -28,6 +28,10 @@ import { mixColours, withAlpha } from './palette'
 import type { Styles } from './style'
 import type { ViewLink, ViewNode } from './view'
 
+/** MOCKUP (#1708): a layer line at rest keeps 0.6 of its strength (other lines 0.4), and is never wider than 3. */
+const LAYER_CALM = 0.6
+const LAYER_MAX_WIDTH = 3
+
 /** What a line needs from the moment: the look, the styles, how strong and how grown each node is. */
 export type LineInput = {
   look: Look
@@ -74,15 +78,22 @@ export function drawLine(
 
   let alpha = link.tree ? treeAlpha(a.level) : lineAlpha(type)
   if (hot) alpha = hotAlpha(alpha)
+  // MOCKUP (#1708): the two architecture layers are never calm, so a switched-on layer reads at the opening
+  const layerLine = type === 'violation' || type === 'todo'
   const calm = isCalm({ tree: link.tree, fromLevel: a.level, focus })
   const drawn = traced
     ? Math.min(...aps) <= 0.01
       ? 0
       : TRACE.alpha
-    : drawnAlpha({ alpha, dims, aps, calm })
+    : drawnAlpha({ alpha, dims, aps, calm: calm && !layerLine }) *
+      (calm && layerLine ? LAYER_CALM : 1)
   if (drawn <= 0) return
 
-  const base = link.tree ? treeWidth(a.level) : lineWidthOf(type, link.count, link.layer)
+  const base = link.tree
+    ? treeWidth(a.level)
+    : layerLine
+      ? Math.min(lineWidthOf(type, link.count, link.layer), LAYER_MAX_WIDTH)
+      : lineWidthOf(type, link.count, link.layer)
   const width = hot ? hotWidth(base) : base
   ctx.beginPath()
   ctx.moveTo(from.x, from.y)
@@ -102,6 +113,20 @@ export function drawLine(
   ctx.setLineDash([])
   ctx.lineDashOffset = 0
 
+  if (layerLine && !link.tree && !traced) {
+    const fill = withAlpha(colour, drawn)
+    if (type === 'violation') {
+      arrow(ctx, { from, c, to }, ARROW_AT + 0.12, false, [width, k], fill)
+      cross(ctx, pointAt(from, c, to, 0.5), k, {
+        colour: fill,
+        card: withAlpha(palette.card, drawn),
+      })
+    } else
+      openArrow(ctx, { from, c, to }, [width, k], {
+        stroke: fill,
+        card: withAlpha(palette.card, drawn),
+      })
+  }
   if (type === 'flow' && !link.tree && !traced) {
     arrow(ctx, { from, c, to }, ARROW_AT, false, [width, k], withAlpha(colour, drawn))
     if (link.twoWay)
@@ -140,6 +165,66 @@ function arrow(
   ctx.lineTo(at.x + Math.cos(angle - 2.5) * size, at.y + Math.sin(angle - 2.5) * size)
   ctx.closePath()
   ctx.fill()
+}
+
+/** MOCKUP (#1708): the mark of a line that breaks a rule: a cross on a small disc, the same size on screen at any zoom. */
+function cross(
+  ctx: CanvasRenderingContext2D,
+  at: { x: number; y: number },
+  k: number,
+  { colour, card }: { colour: string; card: string },
+) {
+  const r = 5.5 / Math.sqrt(Math.max(k, 0.35))
+  const arm = r * 0.5
+  ctx.fillStyle = card
+  ctx.strokeStyle = colour
+  ctx.lineWidth = r * 0.28
+  ctx.beginPath()
+  ctx.arc(at.x, at.y, r, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.stroke()
+  ctx.lineWidth = r * 0.34
+  ctx.lineCap = 'round'
+  ctx.beginPath()
+  ctx.moveTo(at.x - arm, at.y - arm)
+  ctx.lineTo(at.x + arm, at.y + arm)
+  ctx.moveTo(at.x + arm, at.y - arm)
+  ctx.lineTo(at.x - arm, at.y + arm)
+  ctx.stroke()
+  ctx.lineCap = 'butt'
+}
+
+/**
+ * MOCKUP (#1708): the head of a planned line: an open triangle near its target, as UML draws a realization (a dashed
+ * line with a hollow head pointing at the interface it implements).
+ */
+function openArrow(
+  ctx: CanvasRenderingContext2D,
+  { from, c, to }: Curve,
+  [width, k]: [number, number],
+  { stroke, card }: { stroke: string; card: string },
+) {
+  const at = pointAt(from, c, to, 0.72)
+  const angle = angleAt(from, c, to, 0.72)
+  const size = arrowSize(width, k) * 1.15
+  const corner = (turn: number) => ({
+    x: at.x + Math.cos(angle + turn) * size,
+    y: at.y + Math.sin(angle + turn) * size,
+  })
+  const [tip, left, right] = [corner(0), corner(2.5), corner(-2.5)]
+  ctx.setLineDash([])
+  ctx.fillStyle = card
+  ctx.strokeStyle = stroke
+  ctx.lineWidth = size * 0.28
+  ctx.lineJoin = 'round'
+  ctx.beginPath()
+  ctx.moveTo(tip.x, tip.y)
+  ctx.lineTo(left.x, left.y)
+  ctx.lineTo(right.x, right.y)
+  ctx.closePath()
+  ctx.fill()
+  ctx.stroke()
+  ctx.lineJoin = 'miter'
 }
 
 /** The light that runs along a hot line: three dots each way, or one way where `both` is false. */

@@ -1,5 +1,6 @@
 'use client'
 
+import { Plus, X } from 'lucide-react'
 import React from 'react'
 
 import { cn } from '@/platform/lib/cn'
@@ -69,6 +70,44 @@ function GlyphItems() {
   )
 }
 
+/** MOCKUP (#1708): the marks of the two architecture layers, while either is drawn: the two badges and the port. */
+function ArchitectureItems({ vocabulary }: Pick<LegendsProps, 'vocabulary'>) {
+  const pill =
+    'inline-flex h-3.5 shrink-0 items-center rounded-full border-[1.5px] bg-card px-1 text-[9px] font-semibold'
+  return (
+    <>
+      {vocabulary.layers.has('to-remove') ? (
+        <li className={CHIP}>
+          <span
+            aria-hidden="true"
+            className={cn(pill, 'border-destructive text-destructive-strong')}
+          >
+            <X className="size-2.5" strokeWidth={4} />
+          </span>
+          Breaks to remove
+        </li>
+      ) : null}
+      {vocabulary.layers.has('to-build') ? (
+        <>
+          <li className={CHIP}>
+            <span aria-hidden="true" className={cn(pill, 'border-dashed border-muted-foreground')}>
+              <Plus className="size-2.5" strokeWidth={4} />
+            </span>
+            Ports to build
+          </li>
+          <li className={CHIP}>
+            <span
+              aria-hidden="true"
+              className="inline-block size-3 shrink-0 rounded-full border-2 border-dashed border-muted-foreground bg-card"
+            />
+            Port (planned)
+          </li>
+        </>
+      ) : null}
+    </>
+  )
+}
+
 /** The note that a line widens with the links it stands for, with a thin sample and a thick one. */
 function ThicknessItem() {
   const bar = (width: number) => (
@@ -129,6 +168,7 @@ export function Legends({ model, styles, vocabulary, layout }: LegendsProps) {
       <div role="group" aria-label="Legend">
         <ul className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[11.5px] whitespace-nowrap">
           <GlyphItems />
+          <ArchitectureItems vocabulary={vocabulary} />
           <ThicknessItem />
         </ul>
       </div>

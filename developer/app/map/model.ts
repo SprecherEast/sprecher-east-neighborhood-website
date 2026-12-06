@@ -23,14 +23,24 @@ export type MapModel = {
   modules: MapModule[]
 }
 
-/**
- * The target ports and the lines still to build (decision 0026 3.3) stay off the map until the map
- * draws that layer in its own style (#1709); drawn now, they would look like code that exists.
- */
+/** The two architecture layers (decision 0026 3.3), each behind a switch of its own in the relationships list. */
+export const ARCHITECTURE_LAYERS = [
+  {
+    key: 'to-remove',
+    label: 'To remove',
+    what: 'Connections that break a dependency rule (decision 0026 3.1): the refactoring removes them.',
+  },
+  {
+    key: 'to-build',
+    label: 'To build',
+    what: 'Planned connections to the target ports (decision 0026 3.2): not in the code yet.',
+  },
+]
+
+/** MOCKUP (#1708): the ports and the lines to build stay in the model; the view draws them behind the To build switch. */
 const drawn = (graph: MapGraph): MapGraph => ({
   ...graph,
-  nodes: graph.nodes.filter((node) => node.type !== 'port'),
-  edges: graph.edges.filter((edge) => edge.status !== 'to-build'),
+  layers: [...graph.layers, ...ARCHITECTURE_LAYERS],
 })
 
 /** Builds the model once per graph. A relationship whose end is not a node is dropped. */

@@ -11,7 +11,9 @@ import { Text } from '@/platform/ui/Text'
 
 import { Legends } from './Legends.client'
 import { ModulesSection } from './ModulesSection'
-import { StripeSwatch, tokenColour } from './Swatches'
+import { ARCHITECTURE_LAYERS } from './model'
+import { LayerSwatch, StripeSwatch, tokenColour } from './Swatches'
+import type { MapLayer } from './types'
 import { RevealSection } from './RevealSection'
 import type { Dimension, Layout, MapState } from './useMapState'
 import { ViewSection } from './ViewSection'
@@ -44,6 +46,36 @@ export type LeftPanelProps = {
  * The controls below the search: the layout (organic or mind map, flat or in depth), the relationship switches with
  * their line samples, the endpoint and table switches, the domain chips, the view buttons and the legend.
  */
+const ARCHITECTURE_KEYS = new Set(ARCHITECTURE_LAYERS.map((l) => l.key))
+
+/** One relationship switch, beside the sample of its line. */
+function LayerRow({ layer, m, onToggleLayer }: LeftPanelProps & { layer: MapLayer }) {
+  const style = m.styles.layers[layer.key]
+  return (
+    <li title={layer.what} className="flex items-center gap-[9px]">
+      <Switch
+        colour={tokenColour(style.token)}
+        className={cn('min-w-0 flex-1 py-1', COARSE_TARGET)}
+        checked={m.layersOn.has(layer.key)}
+        onCheckedChange={(on) => onToggleLayer(layer.key, on)}
+        label={
+          <span className="min-w-0">
+            {layer.label}{' '}
+            <span className="text-xs text-muted-foreground tabular-nums">
+              {m.layerCounts.get(layer.key) ?? 0}
+            </span>
+          </span>
+        }
+      />
+      {ARCHITECTURE_KEYS.has(layer.key) ? (
+        <LayerSwatch type={style.type} token={style.token} />
+      ) : (
+        <StripeSwatch layer={layer.key} type={style.type} token={style.token} />
+      )}
+    </li>
+  )
+}
+
 export function LeftPanel(props: LeftPanelProps) {
   const { m } = props
   const [editor, setEditor] = useState(m.editorFolder)
@@ -78,29 +110,27 @@ export function LeftPanel(props: LeftPanelProps) {
           Relationships
         </Text>
         <ul className="mt-2 flex flex-col gap-0.5">
-          {layers.map((layer) => (
-            <li key={layer.key} title={layer.what} className="flex items-center gap-[9px]">
-              <Switch
-                colour={tokenColour(m.styles.layers[layer.key].token)}
-                className={cn('min-w-0 flex-1 py-1', COARSE_TARGET)}
-                checked={m.layersOn.has(layer.key)}
-                onCheckedChange={(on) => props.onToggleLayer(layer.key, on)}
-                label={
-                  <span className="min-w-0">
-                    {layer.label}{' '}
-                    <span className="text-xs text-muted-foreground tabular-nums">
-                      {m.layerCounts.get(layer.key) ?? 0}
-                    </span>
-                  </span>
-                }
-              />
-              <StripeSwatch
-                layer={layer.key}
-                type={m.styles.layers[layer.key].type}
-                token={m.styles.layers[layer.key].token}
-              />
-            </li>
-          ))}
+          {layers
+            .filter((l) => !ARCHITECTURE_KEYS.has(l.key))
+            .map((layer) => (
+              <LayerRow key={layer.key} layer={layer} {...props} />
+            ))}
+        </ul>
+        {/* MOCKUP (#1708): the two architecture layers, under a heading of their own */}
+        <Text
+          variant="label"
+          as="h4"
+          id="map-architecture"
+          className={cn(HEADING, 'mt-3 text-muted-foreground')}
+        >
+          Architecture changes
+        </Text>
+        <ul className="mt-1 flex flex-col gap-0.5">
+          {layers
+            .filter((l) => ARCHITECTURE_KEYS.has(l.key))
+            .map((layer) => (
+              <LayerRow key={layer.key} layer={layer} {...props} />
+            ))}
         </ul>
         <RevealSection m={m} />
       </section>

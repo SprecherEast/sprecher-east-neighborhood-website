@@ -40,18 +40,26 @@ export function viewLinks(
     input.hidden.has(clusters.clusterOf[part]) ? null : nearestDrawn(clusters, tree, drawn, part)
   const merged = new Map<string, ViewLink>()
   for (const edge of model.edges) {
-    if (!input.layersOn.has(edge.layer)) continue
+    // MOCKUP (#1708): a line that breaks a rule is drawn on the To remove layer while it is on, else on its own;
+    // a line to build only on the To build layer
+    const layer =
+      edge.status === 'to-remove' && input.layersOn.has('to-remove')
+        ? 'to-remove'
+        : edge.status === 'to-build'
+          ? 'to-build'
+          : edge.layer
+    if (!input.layersOn.has(layer)) continue
     const from = endOf(edge.from)
     const to = endOf(edge.to)
     if (from === null || to === null || from === to) continue
-    if (edge.layer === 'structure' && !(from.startsWith('p') && to.startsWith('p'))) continue
-    const key = `${from}|${to}|${edge.layer}`
+    if (layer === 'structure' && !(from.startsWith('p') && to.startsWith('p'))) continue
+    const key = `${from}|${to}|${layer}`
     // one that runs the other way too is the same line, marked two-way
-    const known = merged.get(key) ?? merged.get(`${to}|${from}|${edge.layer}`)
+    const known = merged.get(key) ?? merged.get(`${to}|${from}|${layer}`)
     if (known) {
       known.count += edge.count
       if (known.key !== key) known.twoWay = true
-    } else merged.set(key, { key, source: from, target: to, layer: edge.layer, count: edge.count })
+    } else merged.set(key, { key, source: from, target: to, layer, count: edge.count })
   }
   return [...merged.values()]
 }

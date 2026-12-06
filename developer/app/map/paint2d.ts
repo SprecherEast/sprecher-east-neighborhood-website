@@ -11,6 +11,7 @@ import {
   glowPulse,
   glowReach,
   HUB,
+  layerBadges,
   NOTE_STROKE,
   PIN,
   polygonPoints,
@@ -128,7 +129,19 @@ export function drawNode(
     ctx.fill()
   }
 
-  if (hub) {
+  if (node.type === 'port') {
+    // MOCKUP (#1708): a port: an open circle (UML's ball of a provided interface), its rim dashed while still to build
+    const tone = palette.tokens['muted-foreground']
+    ctx.fillStyle = palette.card
+    circle(ctx, x, y, r)
+    ctx.fill()
+    ctx.strokeStyle = tone
+    ctx.lineWidth = 2
+    ctx.setLineDash(node.planned ? [3, 2.5] : [])
+    circle(ctx, x, y, r)
+    ctx.stroke()
+    ctx.setLineDash([])
+  } else if (hub) {
     const spec = HUB[node.level as 'module' | 'cluster']
     ctx.fillStyle = withAlpha(colour, spec.fill)
     circle(ctx, x, y, r)
@@ -160,6 +173,7 @@ export function drawNode(
 
   if (node.step) drawStep(ctx, node.step, x, y, r, palette)
   if (hub && node.collapsed) drawBadge(ctx, node, k, colour, palette)
+  if (hub) drawLayerBadges(ctx, node, k, palette)
   const watch = node.warns ? watchDot(r, k) : null
   if (watch) {
     ctx.fillStyle = palette.warning
@@ -205,6 +219,53 @@ function drawBadge(
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
   ctx.fillText(badgeText(node.size), at.x, at.y)
+}
+
+/** MOCKUP (#1708): the breaks to remove (a cross, a solid rim) and the ports to build (a plus, a dashed rim). */
+function drawLayerBadges(
+  ctx: CanvasRenderingContext2D,
+  node: ViewNode,
+  k: number,
+  palette: Palette,
+) {
+  for (const b of layerBadges(node, k)) {
+    const tone = palette.tokens[b.kind === 'removes' ? 'destructive' : 'muted-foreground']
+    const br = b.h / 2
+    ctx.fillStyle = palette.card
+    ctx.strokeStyle = tone
+    ctx.lineWidth = BADGE.stroke * 1.2
+    ctx.setLineDash(b.kind === 'builds' ? [2.5, 1.8] : [])
+    ctx.beginPath()
+    ctx.roundRect(b.x, b.y, b.w, b.h, br)
+    ctx.fill()
+    ctx.stroke()
+    ctx.setLineDash([])
+    // the glyph: a cross or a plus, in the layer's colour
+    const gx = b.x + br * 0.95
+    const gy = b.y + br
+    const arm = br * 0.42
+    ctx.lineWidth = br * 0.26
+    ctx.lineCap = 'round'
+    ctx.beginPath()
+    if (b.kind === 'removes') {
+      ctx.moveTo(gx - arm, gy - arm)
+      ctx.lineTo(gx + arm, gy + arm)
+      ctx.moveTo(gx + arm, gy - arm)
+      ctx.lineTo(gx - arm, gy + arm)
+    } else {
+      ctx.moveTo(gx - arm * 1.2, gy)
+      ctx.lineTo(gx + arm * 1.2, gy)
+      ctx.moveTo(gx, gy - arm * 1.2)
+      ctx.lineTo(gx, gy + arm * 1.2)
+    }
+    ctx.stroke()
+    ctx.lineCap = 'butt'
+    ctx.fillStyle = palette.foreground
+    ctx.font = `${BADGE.weight} ${br * BADGE.text}px ${palette.font}`
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillText(b.text, b.x + br * 1.75 + (b.w - br * 2.1) / 2, gy)
+  }
 }
 
 /** A workflow step: its number in the middle of the node, and a ring round one that needs the reader. */

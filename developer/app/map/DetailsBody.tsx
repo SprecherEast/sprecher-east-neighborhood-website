@@ -163,12 +163,22 @@ export function PartBody({ d, a }: { d: PartDetails; a: BodyActions }) {
 }
 
 /** The sections of the root's, a domain's or an area's details; a section with nothing in it is not shown. */
-export function HubBody({ d, a }: { d: HubDetails; a: BodyActions }) {
+export function HubBody({
+  d,
+  a,
+  layers,
+}: {
+  d: HubDetails
+  a: BodyActions
+  /** MOCKUP (#1708): the To remove and To build sections, after the size */
+  layers?: React.ReactNode
+}) {
   return (
     <>
       <Section title="Size">
         <StatTiles stats={d.stats} />
       </Section>
+      {layers}
       {d.hubs.items.length > 0 ? (
         <Section title={d.hubs.title} count={d.hubs.items.length}>
           <HubList items={d.hubs.items} colours={a.colours} onOpen={a.onOpen} />

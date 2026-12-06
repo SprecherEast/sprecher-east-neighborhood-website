@@ -90,6 +90,40 @@ export const badgeCentre = (x: number, y: number, r: number) => ({
 export const badgeRadius = (k: number) => Math.max(6.5, 8 / Math.sqrt(k))
 export const badgeText = (count: number) => String(Math.min(99, count))
 
+/**
+ * MOCKUP (#1708): the layer badges of an area or a domain: the breaks to remove at its upper left (a cross, a solid
+ * rim) and the ports to build at its lower left (a plus, a dashed rim), each a pill as tall as the count badge,
+ * ending short of the count badge, which keeps the upper right.
+ */
+export type LayerBadge = {
+  kind: 'removes' | 'builds'
+  x: number
+  y: number
+  w: number
+  h: number
+  text: string
+}
+export function layerBadges(
+  node: Pick<ViewNode, 'x' | 'y' | 'radius' | 'removes' | 'builds'>,
+  k: number,
+) {
+  const br = badgeRadius(k)
+  const [x, y, r] = [node.x ?? 0, node.y ?? 0, node.radius]
+  const pill = (kind: LayerBadge['kind'], count: number, dy: number): LayerBadge => {
+    const text = String(count)
+    const w = br * (2.1 + 0.62 * text.length)
+    // its right end a gap short of the count disc's left edge, so the two never touch on a small area
+    const right = x + 0.78 * r - br * 1.3
+    return { kind, x: right - w, y: y + dy * 0.78 * r - br, w, h: br * 2, text }
+  }
+  return [
+    ...(node.removes ? [pill('removes', node.removes, -1)] : []),
+    ...(node.builds ? [pill('builds', node.builds, 1)] : []),
+  ]
+}
+/** A pill as the disc the name placing keeps clear of. */
+export const badgeDisc = (b: LayerBadge) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2, r: b.w / 2 })
+
 /** The dot on a part with watch-outs, shown once the map is zoomed in. */
 export const watchDot = (r: number, k: number) =>
   k > 0.7 ? { dx: 0.75 * r, dy: -0.75 * r, radius: Math.max(2.2, 0.32 * r) } : null

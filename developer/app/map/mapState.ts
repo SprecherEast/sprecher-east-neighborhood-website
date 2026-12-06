@@ -6,7 +6,18 @@ import type { Reveal } from './reveal'
  * (notes and decisions, rules, skills, agents) and the data model and API lines wait behind their switches, as the
  * agreed spec has it.
  */
-export const DEFAULT_LAYERS = ['structure', 'code', 'ui', 'mcp', 'jobs', 'libraries', 'ci'] as const
+export const DEFAULT_LAYERS = [
+  'structure',
+  'code',
+  'ui',
+  'mcp',
+  'jobs',
+  'libraries',
+  'ci',
+  // MOCKUP (#1708): both architecture layers on at the opening, for the owner to judge
+  'to-remove',
+  'to-build',
+] as const
 
 export function defaultLayers(model: MapModel): Set<string> {
   const known = new Set(model.graph.layers.map((layer) => layer.key))

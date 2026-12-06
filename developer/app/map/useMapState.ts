@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { buildClusters } from './clusters'
+import { buildLayerIndex, countLayerLines } from './layers'
 import { framingFocus, legendVocabulary, resolveFocus } from './focus'
 import { buildHierarchy, foldedAway } from './domains'
 import { defaultLayers } from './mapState'
@@ -33,12 +34,9 @@ export function useMapState(graph: MapGraph) {
   const clusters = useMemo(() => buildClusters(model), [model])
   const tree = useMemo(() => buildHierarchy(model, clusters), [model, clusters])
   const drill = useDrill(clusters, tree)
-  const styles = useMemo(() => buildStyles(graph.layers.map((l) => l.key)), [graph])
-  const layerCounts = useMemo(() => {
-    const counts = new Map<string, number>()
-    for (const edge of model.edges) counts.set(edge.layer, (counts.get(edge.layer) ?? 0) + 1)
-    return counts
-  }, [model])
+  const styles = useMemo(() => buildStyles(model.graph.layers.map((l) => l.key)), [model])
+  const layerCounts = useMemo(() => countLayerLines(model), [model])
+  const layerIndex = useMemo(() => buildLayerIndex(model, clusters, tree), [model, clusters, tree])
 
   const [dimension, setDimension] = useState<Dimension>('2d')
   const [layersOn, setLayersOn] = useState<ReadonlySet<string>>(() => defaultLayers(model))
@@ -106,8 +104,21 @@ export function useMapState(graph: MapGraph) {
         layersOn,
         reveal,
         extra,
+        layerCounts: layerIndex.countsOf,
       }),
-    [model, clusters, tree, rootOpen, modulesOpen, open, hidden, layersOn, reveal, extra],
+    [
+      model,
+      clusters,
+      tree,
+      rootOpen,
+      modulesOpen,
+      open,
+      hidden,
+      layersOn,
+      reveal,
+      extra,
+      layerIndex,
+    ],
   )
 
   const select = useCallback(
@@ -220,6 +231,7 @@ export function useMapState(graph: MapGraph) {
     clearSelection,
     styles,
     layerCounts,
+    layerIndex,
     dimension,
     setDimension,
     layersOn,

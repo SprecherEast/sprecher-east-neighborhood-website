@@ -38,6 +38,12 @@ export type ViewNode = {
   step?: { number: number; needsInput: boolean }
   /** A part with watch-outs written about it */
   warns?: boolean
+  /** MOCKUP (#1708): an area's or a domain's rule breaks to remove, drawn as a badge while To remove is on */
+  removes?: number
+  /** MOCKUP (#1708): an area's or a domain's ports to build, drawn as a badge while To build is on */
+  builds?: number
+  /** MOCKUP (#1708): a port not built yet (its rim dashed) */
+  planned?: boolean
   radius: number
   // positions and pins, which the graph library reads and writes
   x?: number
@@ -79,6 +85,8 @@ export type ViewInput = {
   reveal: Reveal
   /** Parts drawn even though their area is closed: the selected part, and the endpoints and tables around it */
   extra?: ReadonlySet<number>
+  /** MOCKUP (#1708): the two layers' counts for an area (`c:key`) or a domain (`m:key`) */
+  layerCounts?: (id: string) => { breaks: number; ports: number } | undefined
 }
 
 export const ROOT_ID = 'root'
@@ -164,6 +172,17 @@ export function buildView(
       nodes.push(p)
       join(parent, p.id)
     }
+    // MOCKUP (#1708): an open area shows its ports while To build is on
+    if (!expanded || !input.layersOn.has('to-build')) return
+    for (const part of clusters.ports.get(key) ?? []) {
+      const p = partNode(model, clusters, part, key, cluster.label, domain)
+      p.planned = !model.nodes[part].facts.some(
+        (f) => f.label === 'Status' && f.value !== 'To build',
+      )
+      if (parent !== clusterId(key)) p.parent = parent
+      nodes.push(p)
+      join(parent, p.id)
+    }
   }
   for (const domain of shownDomains) {
     const mid = moduleId(domain.key)
@@ -227,6 +246,14 @@ export function buildView(
       addParts(key, cid, domain, expanded)
     }
   }
+  const counts = input.layerCounts
+  if (counts)
+    for (const n of nodes) {
+      if (n.level !== 'module' && n.level !== 'cluster') continue
+      const c = counts(n.id)
+      if (c && input.layersOn.has('to-remove') && c.breaks > 0) n.removes = c.breaks
+      if (c && input.layersOn.has('to-build') && c.ports > 0) n.builds = c.ports
+    }
   const drawn = new Set(nodes.map((n) => n.id))
   return { nodes, links: [...links, ...viewLinks(model, clusters, tree, input, drawn)] }
 }

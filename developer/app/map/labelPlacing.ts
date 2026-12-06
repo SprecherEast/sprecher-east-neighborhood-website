@@ -17,7 +17,7 @@ import {
   type Oriented,
 } from './labelPlace'
 import { bestTry, edgeGap, nearestOwn, rivalsOf, standAway } from './labelAway'
-import { badgeCentre, badgeRadius } from './nodeSpec'
+import { badgeCentre, badgeDisc, badgeRadius, layerBadges } from './nodeSpec'
 import type { Look } from './paint2d'
 import type { ViewNode } from './view'
 
@@ -145,7 +145,9 @@ export function placeLabels(
     ...badgeCentre(n.x ?? 0, n.y ?? 0, n.radius),
     r: badgeRadius(k),
   })
-  const badges = drawn.filter((n) => n.collapsed && n.level !== 'part').map(badgeOf)
+  // MOCKUP (#1708): the layer badges are kept clear like the count badge
+  const pills = drawn.flatMap((n) => layerBadges(n, k).map(badgeDisc))
+  const badges = [...drawn.filter((n) => n.collapsed && n.level !== 'part').map(badgeOf), ...pills]
   // the centre's and the domains' names outrank an area's count: they keep clear of the domains' badges only
   const hubBadges = drawn.filter((n) => n.collapsed && n.level === 'module').map(badgeOf)
   const hubs = drawn.filter(isHub)

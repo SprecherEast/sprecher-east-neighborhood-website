@@ -49,4 +49,37 @@ export type MapGraph = {
   nodes: MapNode[]
   edges: MapEdge[]
   gaps: { kind: string; node: string; message: string }[]
+  /** The to-remove findings: each place that breaks a dependency rule (decision 0026 3.1) */
+  findings?: MapFinding[]
+  /** The target ports to build, each with the breaks it replaces (decision 0026 3.2) */
+  targets?: MapTarget[]
+  /** Each rule's one-line title, by its id (added by the page from the architecture model) */
+  ruleTitles?: Record<string, string>
+}
+
+export type MapFinding = {
+  rule: string
+  mark: string
+  file: string
+  target: string
+  detail: string
+  place: string
+  generated: boolean
+  group: string
+  area: string | null
+  replacement: string
+  resolvedBy: string[]
+}
+
+export type MapTarget = {
+  id: string
+  key: string
+  name: string
+  area: string | null
+  group: string
+  file: string
+  exists: boolean
+  findings: number
+  places: number
+  rules: Record<string, number>
 }

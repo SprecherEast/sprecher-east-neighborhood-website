@@ -10,6 +10,7 @@ import { HubBody, PartBody, type BodyActions } from './DetailsBody'
 import { partDetails } from './details'
 import { areaDetails, domainDetails, rootDetails } from './detailsHubs'
 import { FloatingPanel } from './FloatingPanel.client'
+import { ToBuildSection, ToRemoveSection } from './LayerSections'
 import { Legends } from './Legends.client'
 import { editorUrl, githubUrl } from './links'
 import { DETAILS_WIDTH, PANEL_GAP } from './panelFrame'
@@ -155,7 +156,30 @@ export function DetailsSheet({ m, legend }: { m: MapState; legend: boolean }) {
         {shown.kind === 'part' ? (
           <PartBody d={shown.d} a={actions} />
         ) : (
-          <HubBody d={shown.d} a={actions} />
+          <HubBody
+            d={shown.d}
+            a={actions}
+            layers={
+              picked && picked !== ROOT_ID ? (
+                <>
+                  {m.layersOn.has('to-remove') ? (
+                    <ToRemoveSection
+                      findings={m.layerIndex.findingsFor(picked)}
+                      ports={m.layerIndex.portsFor(picked)}
+                      ruleTitles={model.graph.ruleTitles ?? {}}
+                    />
+                  ) : null}
+                  {m.layersOn.has('to-build') ? (
+                    <ToBuildSection
+                      ports={m.layerIndex.portsFor(picked)}
+                      partOf={(id) => model.index.get(id)}
+                      onSelect={actions.onSelect}
+                    />
+                  ) : null}
+                </>
+              ) : null
+            }
+          />
         )}
       </div>
       {legend ? (
