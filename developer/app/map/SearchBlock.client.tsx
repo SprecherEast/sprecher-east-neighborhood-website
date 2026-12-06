@@ -9,6 +9,7 @@ import { Field } from '@/platform/ui/Field.client'
 import { Breadcrumb } from './Breadcrumb'
 import { placeOf } from './details'
 import { BREADCRUMB_FLOATS } from './panelFrame'
+import { isCategory } from './contents'
 import { kindOf, typeTag } from './kinds'
 import { KeyHint } from './KeyHint'
 import { partHover } from './partHover'
@@ -139,7 +140,8 @@ export function SearchBlock({ m }: { m: MapState }) {
                   </span>
                 </span>
                 <span className="shrink-0 text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
-                  {typeTag(node.type)}
+                  {/* MOCKUP (#1708): a group of libraries is a library category */}
+                  {isCategory(m.model, result.node) ? 'category' : typeTag(node.type)}
                 </span>
               </li>
             )

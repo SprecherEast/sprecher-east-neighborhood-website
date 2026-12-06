@@ -19,9 +19,12 @@ export function LayerDetails({
   id,
   onSelect,
   onOpen,
+  covers,
 }: {
   m: MapState
   id: string
+  /** MOCKUP (#1708): the parts a folded node stands for: its sections count what is folded inside it too */
+  covers?: readonly number[]
   onSelect: (part: number) => void
   /** Opens an area or a group from the "By area" list */
   onOpen: (id: string) => void
@@ -32,8 +35,11 @@ export function LayerDetails({
   if (!remove && !build) return null
   const key = id === ROOT_ID ? 'root' : id
   const all = model.graph.findings ?? []
-  const findings = layerIndex.findingsFor(key)
-  const ports = layerIndex.portsFor(key)
+  const many = covers !== undefined && covers.length > 1
+  const findings = many
+    ? covers.flatMap((p) => layerIndex.findingsFor(`p${p}`))
+    : layerIndex.findingsFor(key)
+  const ports = many ? covers.flatMap((p) => layerIndex.portsFor(`p${p}`)) : layerIndex.portsFor(key)
   const titles = model.graph.ruleTitles ?? {}
   return (
     <>

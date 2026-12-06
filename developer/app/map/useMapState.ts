@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { buildClusters } from './clusters'
-import { buildLayerIndex, countLayerLines, focusIdOf } from './layers'
+import { buildLayerIndex, countLayerLines } from './layers'
+import { standIn } from './viewLinks'
 import { framingFocus, legendVocabulary, resolveFocus } from './focus'
 import { buildHierarchy, foldedAway } from './domains'
 import { defaultLayers } from './mapState'
@@ -77,7 +78,7 @@ export function useMapState(graph: MapGraph) {
     () => searchNodes(model, query, undefined, (i) => foldedAway(clusters, tree, i)),
     [model, query, clusters, tree],
   )
-  const { rootOpen, modulesOpen, open, hidden, reveal, showPart, showHub } = drill
+  const { rootOpen, modulesOpen, open, hidden, reveal, partsOpen, showPart, showHub } = drill
   // functional updates, so several parts revealed at once (a traced path) all stay revealed
   const show = useCallback(
     (part: number) => {
@@ -94,7 +95,10 @@ export function useMapState(graph: MapGraph) {
     () => forcedParts(model, selected, reveal, trace.route),
     [model, selected, reveal, trace.route],
   )
-  const layered = useMemo(() => ({ extra, layers: layerIndex }), [extra, layerIndex])
+  const layered = useMemo(
+    () => ({ extra, partsOpen, layers: layerIndex }),
+    [extra, partsOpen, layerIndex],
+  )
   const shown = useMemo(
     () =>
       buildView(model, clusters, tree, {
@@ -129,6 +133,7 @@ export function useMapState(graph: MapGraph) {
   const { pickNode, openNode, revealNode } = useNodePicks({
     select,
     toggleNode: drill.toggleNode,
+    togglePart: drill.togglePart,
     setSelected,
     setPicked,
     setDetailsOpen,
@@ -155,8 +160,8 @@ export function useMapState(graph: MapGraph) {
   const closeAll = useCallback(() => drillAll(false), [drillAll])
   const expandAll = useCallback(() => drillAll(true), [drillAll])
 
-  // an area's own part is the area on the map
-  const selectedId = selected >= 0 ? viewIdOf(clusters, tree, selected) : focusIdOf(picked)
+  // an area's own part is the area; a part not drawn on its own its stand-in (MOCKUP #1708)
+  const selectedId = standIn(model, clusters, tree, shown, selected, picked)
   // the hover (on the map or on a name in a panel) wins over the selection; a traced path replaces both
   const drawn = useMemo(() => new Set(shown.nodes.map((n) => n.id)), [shown])
   const traceFocus = useMemo(

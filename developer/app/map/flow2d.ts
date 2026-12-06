@@ -24,6 +24,7 @@ import {
   isCalm,
 } from './lineSpec'
 import { nodeColour, type Look } from './paint2d'
+import { cross } from './paintLayers'
 import { mixColours, withAlpha } from './palette'
 import type { Styles } from './style'
 import type { ViewLink, ViewNode } from './view'
@@ -120,6 +121,9 @@ export function drawLine(
       cross(ctx, pointAt(from, c, to, 0.5), k, {
         colour: fill,
         card: withAlpha(palette.card, drawn),
+        count: link.count,
+        text: withAlpha(palette.foreground, drawn),
+        font: palette.font,
       })
     } else if (link.kind === 'implements')
       openArrow(ctx, { from, c, to }, [width, k], {
@@ -166,33 +170,6 @@ function arrow(
   ctx.lineTo(at.x + Math.cos(angle - 2.5) * size, at.y + Math.sin(angle - 2.5) * size)
   ctx.closePath()
   ctx.fill()
-}
-
-/** MOCKUP (#1708): the mark of a line that breaks a rule: a cross on a small disc, the same size on screen at any zoom. */
-function cross(
-  ctx: CanvasRenderingContext2D,
-  at: { x: number; y: number },
-  k: number,
-  { colour, card }: { colour: string; card: string },
-) {
-  const r = 5.5 / Math.sqrt(Math.max(k, 0.35))
-  const arm = r * 0.5
-  ctx.fillStyle = card
-  ctx.strokeStyle = colour
-  ctx.lineWidth = r * 0.28
-  ctx.beginPath()
-  ctx.arc(at.x, at.y, r, 0, Math.PI * 2)
-  ctx.fill()
-  ctx.stroke()
-  ctx.lineWidth = r * 0.34
-  ctx.lineCap = 'round'
-  ctx.beginPath()
-  ctx.moveTo(at.x - arm, at.y - arm)
-  ctx.lineTo(at.x + arm, at.y + arm)
-  ctx.moveTo(at.x + arm, at.y - arm)
-  ctx.lineTo(at.x - arm, at.y + arm)
-  ctx.stroke()
-  ctx.lineCap = 'butt'
 }
 
 /**

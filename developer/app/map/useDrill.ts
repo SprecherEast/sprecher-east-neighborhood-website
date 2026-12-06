@@ -23,6 +23,17 @@ export function useDrill(clusters: Clusters, tree: Hierarchy) {
   const [open, setOpen] = useState<ReadonlySet<string>>(empty)
   const [hidden, setHidden] = useState<ReadonlySet<string>>(empty)
   const [reveal, setReveal] = useState<Reveal>(REVEAL_NONE)
+  // MOCKUP (#1708): the parts opened one level (a layer or a folder whose parts are folded inside it)
+  const [partsOpen, setPartsOpen] = useState<ReadonlySet<number>>(() => new Set<number>())
+
+  /** Opens a part one level, or closes it again. */
+  const togglePart = useCallback((part: number) => {
+    setPartsOpen((was) => {
+      const next = new Set(was)
+      if (!next.delete(part)) next.add(part)
+      return next
+    })
+  }, [])
 
   /** Opens a collapsed node, or closes an open one (with everything opened inside it). */
   const toggleNode = useCallback(
@@ -57,6 +68,7 @@ export function useDrill(clusters: Clusters, tree: Hierarchy) {
     setRootOpen(true)
     setModulesOpen(empty())
     setOpen(empty())
+    setPartsOpen(new Set<number>())
     setDrillAll((n) => n + 1)
   }, [])
 
@@ -119,6 +131,8 @@ export function useDrill(clusters: Clusters, tree: Hierarchy) {
       setHidden,
       reveal,
       setReveal,
+      partsOpen,
+      togglePart,
       toggleNode,
       expandAll,
       collapseAll,
@@ -134,6 +148,8 @@ export function useDrill(clusters: Clusters, tree: Hierarchy) {
       open,
       hidden,
       reveal,
+      partsOpen,
+      togglePart,
       toggleNode,
       expandAll,
       collapseAll,

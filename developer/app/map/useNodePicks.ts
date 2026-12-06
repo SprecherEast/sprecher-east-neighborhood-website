@@ -2,11 +2,16 @@ import { useCallback, useRef } from 'react'
 
 import type { ViewNode } from './view'
 
-type Pickable = Pick<ViewNode, 'id' | 'level' | 'part' | 'module' | 'cluster'>
+type Pickable = Pick<ViewNode, 'id' | 'level' | 'part' | 'module' | 'cluster'> & {
+  collapsed?: boolean
+  opens?: boolean
+}
 
 type Actions = {
   select: (part: number) => void
   toggleNode: (node: Pickable) => void
+  /** MOCKUP (#1708): opens or closes a part one level */
+  togglePart?: (part: number) => void
   setSelected: (part: number) => void
   setPicked: (id: string | null) => void
   setDetailsOpen: (open: boolean) => void
@@ -21,6 +26,7 @@ export const JUST_OPENED_MS = 600
 export function useNodePicks({
   select,
   toggleNode,
+  togglePart,
   setSelected,
   setPicked,
   setDetailsOpen,
@@ -43,8 +49,13 @@ export function useNodePicks({
    * or the centre only select.
    */
   const pickNode = useCallback(
-    (node: Pickable & { collapsed?: boolean }) => {
+    (node: Pickable) => {
       justOpened.current = null
+      // a part with parts folded inside it opens one level, and shows its details
+      if (node.part >= 0 && node.opens && node.collapsed) {
+        togglePart?.(node.part)
+        justOpened.current = { id: node.id, at: Date.now() }
+      }
       if (node.part >= 0) return select(node.part)
       if (node.collapsed && node.level !== 'root') {
         toggleNode(node)
@@ -52,7 +63,7 @@ export function useNodePicks({
       }
       show(node)
     },
-    [select, toggleNode, show],
+    [select, toggleNode, togglePart, show],
   )
 
   /**
@@ -66,11 +77,12 @@ export function useNodePicks({
         justOpened.current?.id === node.id && Date.now() - justOpened.current.at < JUST_OPENED_MS
       justOpened.current = null
       if (opened) return
+      if (node.part >= 0 && node.opens) togglePart?.(node.part)
       if (node.part >= 0) return select(node.part)
       if (node.level !== 'root') toggleNode(node)
       show(node)
     },
-    [select, toggleNode, show],
+    [select, toggleNode, togglePart, show],
   )
 
   /** A link to a group in a panel: opens it when it is closed, and otherwise only shows its details; never closes. */

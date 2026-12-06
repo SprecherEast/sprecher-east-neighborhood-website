@@ -76,11 +76,14 @@ export function PartBody({
   d,
   a,
   layers,
+  contents,
 }: {
   d: PartDetails
   a: BodyActions
   /** MOCKUP (#1708): the To remove and To build sections of the part, or of the area it is the note of */
   layers?: React.ReactNode
+  /** MOCKUP (#1708): what the part holds, listed instead of drawn (a note's sections, a category's libraries) */
+  contents?: React.ReactNode
 }) {
   return (
     <>
@@ -88,6 +91,7 @@ export function PartBody({
         <GlanceRows rows={d.glance} onSelect={a.onSelect} />
       </Section>
       {layers}
+      {contents}
       {d.stats.length > 0 ? (
         <Section title="Size">
           <StatTiles stats={d.stats} />
@@ -177,11 +181,14 @@ export function HubBody({
   d,
   a,
   layers,
+  contents,
 }: {
   d: HubDetails
   a: BodyActions
   /** MOCKUP (#1708): the To remove and To build sections, after the size */
   layers?: React.ReactNode
+  /** MOCKUP (#1708): what an area opens to (its layers, notes, pages, groups), grouped */
+  contents?: React.ReactNode
 }) {
   return (
     <>
@@ -189,6 +196,7 @@ export function HubBody({
         <StatTiles stats={d.stats} />
       </Section>
       {layers}
+      {contents}
       {d.hubs.items.length > 0 ? (
         <Section title={d.hubs.title} count={d.hubs.items.length}>
           <HubList items={d.hubs.items} colours={a.colours} onOpen={a.onOpen} />

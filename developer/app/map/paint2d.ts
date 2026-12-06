@@ -115,7 +115,10 @@ export function drawNode(
   const r = node.radius * grow
   const colour = nodeColour(node, look)
   const root = node.level === 'root'
-  const hub = node.level === 'module' || node.level === 'cluster'
+  // MOCKUP (#1708): a closed part (a folded group, a layer with parts folded inside, a library category) is drawn
+  // as a closed group: a dashed ring and its count
+  const closedPart = node.level === 'part' && node.collapsed
+  const hub = node.level === 'module' || node.level === 'cluster' || closedPart
   const selected = node.id === look.selected
   ctx.globalAlpha = opacity
 
@@ -131,7 +134,7 @@ export function drawNode(
 
   if (node.type === 'port') drawPort(ctx, node, x, y, r, palette)
   else if (hub) {
-    const spec = HUB[node.level as 'module' | 'cluster']
+    const spec = HUB[closedPart ? 'cluster' : (node.level as 'module' | 'cluster')]
     ctx.fillStyle = withAlpha(colour, spec.fill)
     circle(ctx, x, y, r)
     ctx.fill()

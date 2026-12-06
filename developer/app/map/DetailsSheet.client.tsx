@@ -8,6 +8,7 @@ import { Badge } from '@/platform/ui/Badge'
 import { Button } from '@/platform/ui/Button'
 import { Disclosure } from '@/platform/ui/Disclosure'
 
+import { NodeContents } from './NodeContents'
 import { HubBody, PartBody, type BodyActions } from './DetailsBody'
 import { partDetails } from './details'
 import { areaDetails, domainDetails, rootDetails } from './detailsHubs'
@@ -43,13 +44,30 @@ function useShown(m: MapState) {
           summary: '',
         },
       }
+    // MOCKUP (#1708): a folded group: what it holds, listed in full
+    if (picked?.startsWith('f:')) {
+      const fold = m.shown.nodes.find((n) => n.id === picked)
+      if (fold?.members) {
+        const area = clusters.byKey.get(fold.cluster)?.label ?? ''
+        return {
+          kind: 'fold' as const,
+          members: fold.members,
+          covers: fold.covers ?? fold.members,
+          d: {
+            title: area ? `${area}: ${fold.label}` : fold.label,
+            chips: ['folded group'],
+            summary: `${fold.members.length} parts, folded into one node so the map stays readable. Each one is listed below.`,
+          },
+        }
+      }
+    }
     if (picked === ROOT_ID) return { kind: 'hub' as const, d: rootDetails(model, clusters, tree) }
     if (picked?.startsWith('m:'))
       return { kind: 'hub' as const, d: domainDetails(model, clusters, tree, picked.slice(2)) }
     if (picked?.startsWith('c:'))
       return { kind: 'hub' as const, d: areaDetails(model, clusters, tree, picked.slice(2)) }
     return null
-  }, [model, clusters, tree, selected, picked])
+  }, [model, clusters, tree, selected, picked, m.shown])
 }
 
 /**
@@ -99,9 +117,16 @@ export function DetailsSheet({ m, legend }: { m: MapState; legend: boolean }) {
     issueUrl: (n) => `https://github.com/${repo.owner}/${repo.name}/issues/${n}`,
     colours: m.areaColours,
   }
+  // MOCKUP (#1708): a part drawn with what is folded inside it counts that too
+  const covers =
+    shown.kind === 'fold' ? shown.covers : m.shown.nodes.find((n) => n.id === layerId)?.covers
+  const listed = (
+    <NodeContents m={m} kind={shown.kind} members={shown.kind === 'fold' ? shown.members : []} />
+  )
   const layers = (
     <LayerDetails
       m={m}
+      covers={covers}
       id={layerId}
       onSelect={m.select}
       onOpen={(target) => actions.onOpen(target)}
@@ -148,7 +173,12 @@ export function DetailsSheet({ m, legend }: { m: MapState; legend: boolean }) {
           {shown.d.summary ? (
             <p className="text-sm leading-relaxed text-foreground">{shown.d.summary}</p>
           ) : null}
-          <div className={cn('flex flex-wrap gap-2', shown.kind === 'line' && 'hidden')}>
+          <div
+            className={cn(
+              'flex flex-wrap gap-2',
+              (shown.kind === 'line' || shown.kind === 'fold') && 'hidden',
+            )}
+          >
             <Button
               {...chip}
               iconStart={<Crosshair aria-hidden="true" />}
@@ -167,7 +197,7 @@ export function DetailsSheet({ m, legend }: { m: MapState; legend: boolean }) {
             )}
             {checkout ? (
               <Button {...chip} href={checkout} iconStart={<SquareCode aria-hidden="true" />}>
-                Open in editor
+                Open in VS Code
               </Button>
             ) : null}
             {file ? (
@@ -177,17 +207,22 @@ export function DetailsSheet({ m, legend }: { m: MapState; legend: boolean }) {
                 external
                 iconStart={<GitBranch aria-hidden="true" />}
               >
-                GitHub
+                Open in GitHub
               </Button>
             ) : null}
           </div>
         </header>
         {shown.kind === 'line' ? (
           <LineDetails m={m} linkKey={shown.key} />
+        ) : shown.kind === 'fold' ? (
+          <>
+            {layers}
+            {listed}
+          </>
         ) : shown.kind === 'part' ? (
-          <PartBody d={shown.d} a={actions} layers={layers} />
+          <PartBody d={shown.d} a={actions} layers={layers} contents={listed} />
         ) : (
-          <HubBody d={shown.d} a={actions} layers={layers} />
+          <HubBody d={shown.d} a={actions} layers={layers} contents={listed} />
         )}
       </div>
       {legend ? (

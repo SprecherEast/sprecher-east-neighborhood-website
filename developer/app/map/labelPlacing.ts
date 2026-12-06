@@ -147,7 +147,7 @@ export function placeLabels(
   })
   // MOCKUP (#1708): the layer badges are kept clear like the count badge
   const pills = drawn.flatMap((n) => layerBadges(n, k).map(badgeDisc))
-  const badges = [...drawn.filter((n) => n.collapsed && n.level !== 'part').map(badgeOf), ...pills]
+  const badges = [...drawn.filter((n) => n.collapsed).map(badgeOf), ...pills]
   // the centre's and the domains' names outrank an area's count: they keep clear of the domains' badges only
   const hubBadges = [
     ...drawn.filter((n) => n.collapsed && n.level === 'module').map(badgeOf),

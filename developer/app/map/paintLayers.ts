@@ -88,3 +88,48 @@ export function drawLayerBadges(
     ctx.fillText(b.text, b.x + br * 1.8 + (b.w - br * 2.2) / 2, gy)
   }
 }
+
+/** MOCKUP (#1708): the mark of a line that breaks a rule: a cross on a small disc, the same size on screen at any zoom. */
+export function cross(
+  ctx: CanvasRenderingContext2D,
+  at: { x: number; y: number },
+  k: number,
+  {
+    colour,
+    card,
+    count = 1,
+    text = colour,
+    font = 'sans-serif',
+  }: { colour: string; card: string; count?: number; text?: string; font?: string },
+) {
+  const r = 5.5 / Math.sqrt(Math.max(k, 0.35))
+  const arm = r * 0.5
+  // MOCKUP (#1708): a line that stands for several connections (its ends folded) carries their count beside the
+  // cross, on one pill
+  const label = count > 1 ? String(count) : ''
+  ctx.font = `700 ${r * 1.25}px ${font}`
+  const extra = label ? ctx.measureText(label).width + r * 0.9 : 0
+  ctx.fillStyle = card
+  ctx.strokeStyle = colour
+  ctx.lineWidth = r * 0.28
+  ctx.beginPath()
+  if (label) ctx.roundRect(at.x - r, at.y - r, r * 2 + extra, r * 2, r)
+  else ctx.arc(at.x, at.y, r, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.stroke()
+  if (label) {
+    ctx.fillStyle = text
+    ctx.textAlign = 'left'
+    ctx.textBaseline = 'middle'
+    ctx.fillText(label, at.x + r * 1.05, at.y + r * 0.05)
+  }
+  ctx.lineWidth = r * 0.34
+  ctx.lineCap = 'round'
+  ctx.beginPath()
+  ctx.moveTo(at.x - arm, at.y - arm)
+  ctx.lineTo(at.x + arm, at.y + arm)
+  ctx.moveTo(at.x + arm, at.y - arm)
+  ctx.lineTo(at.x - arm, at.y + arm)
+  ctx.stroke()
+  ctx.lineCap = 'butt'
+}
