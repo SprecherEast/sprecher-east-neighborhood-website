@@ -33,6 +33,8 @@ export type LabelInput = {
    * only where it lies wholly inside, never under a panel or past the screen's edge
    */
   room?: Bounds
+  /** MOCKUP (#1708): more discs no name may cover (the marks on the lines to remove) */
+  obstacles?: readonly { x: number; y: number; r: number }[]
 }
 
 /**
@@ -146,7 +148,10 @@ export function placeLabels(
   })
   // MOCKUP (#1708): the layer badges are kept clear like the count badge
   const pills = drawn.flatMap((n) => layerBadges(n, k).map(badgeDisc))
-  const badges = [...drawn.filter((n) => n.collapsed).map(badgeOf), ...pills]
+  // MOCKUP (#1708): a part's name keeps off every badge, line mark and other node too
+  const nodeDiscs = drawn.map((n) => ({ x: n.x ?? 0, y: n.y ?? 0, r: n.radius }))
+  const looseBadges = [...drawn.filter((n) => n.collapsed).map(badgeOf), ...pills, ...nodeDiscs]
+  const badges = [...looseBadges, ...(input.obstacles ?? [])]
   // the centre's and the domains' names outrank an area's count: they keep clear of the domains' badges only
   const hubBadges = [
     ...drawn.filter((n) => n.collapsed && n.level === 'module').map(badgeOf),
@@ -177,11 +182,12 @@ export function placeLabels(
     const placed: PlacedLabel[] = []
     const leaders: Leader[] = []
     // a place for a name: inside the room, clear of every name and leader line set and of the badges it must keep off
-    const free = (node: ViewNode, spot: Oriented, size: number) =>
+    // MOCKUP (#1708): a name that must show may, as a last resort, cover a line's mark, never a badge or a node
+    const free = (node: ViewNode, spot: Oriented, size: number, loose = false) =>
       (!inner || insideRoom(spot, inner)) &&
       !placed.some((other) => obbOverlaps(withGap(spot, size), other.box)) &&
       !leaders.some((line) => leaderCrosses(line, spot)) &&
-      !(isHub(node) ? hubBadges : badges).some((badge) => badgeHits(spot, badge))
+      !(isHub(node) ? hubBadges : loose ? looseBadges : badges).some((b) => badgeHits(spot, b))
     for (const node of inOrder) {
       const standing = {
         selected: node.id === selected,
@@ -202,18 +208,20 @@ export function placeLabels(
         w: Math.max(...lines.map((line) => measure(node, size, line))) + 3 / k,
         h: size * 1.2 * lines.length,
       }))
-      const found = spotsFor(node, variants, k, input.parentOf?.(node.id), key).find(
-        ([, spot]) =>
+      const spots = spotsFor(node, variants, k, input.parentOf?.(node.id), key)
+      const fits =
+        (loose: boolean) =>
+        ([, spot]: (typeof spots)[number]) =>
           // every name stays level (MOCKUP #1708, the owner's rule): one with no level place stands away with a
           // leader line when it must show, and is left out otherwise
           spot.angle === 0 &&
-          free(node, spot, size) &&
+          free(node, spot, size, loose) &&
           (isHub(node)
             ? nearestOwn(spot, node, hubs, clearance)
             : node.level === 'cluster'
               ? nearestOwn(spot, node, owners, clearance)
-              : hubs.every((hub) => edgeGap(spot, hub) >= clearance)),
-      )
+              : hubs.every((hub) => edgeGap(spot, hub) >= clearance))
+      const found = spots.find(fits(false)) ?? (key ? spots.find(fits(true)) : undefined)
       if (found) {
         placed.push({ node, text, lines: found[0].lines, box: found[1], opacity })
         continue
@@ -225,10 +233,10 @@ export function placeLabels(
         variants,
         k,
         inner,
-        free: (spot) => free(node, spot, size),
+        free: (spot) => free(node, spot, size, true),
         rivals: rivalsOf(node, hubs, owners),
         owners,
-        badges: isHub(node) ? hubBadges : badges,
+        badges: isHub(node) ? hubBadges : looseBadges,
         placed,
         leaders,
         clearance,

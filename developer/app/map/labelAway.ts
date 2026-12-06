@@ -42,7 +42,7 @@ export function nearestOwn(
 export const LEADER_RINGS = 10
 
 /** MOCKUP (#1708): the longest leader line a name inside an open node gets, on screen, in CSS pixels. */
-export const MAX_LEADER_PX = 120
+export const MAX_LEADER_PX = 160
 
 /** A count badge: a disc in world units. */
 type Disc = { x: number; y: number; r: number }

@@ -1,6 +1,7 @@
 import { BADGE, LAYER_BADGE, layerBadges } from './nodeSpec'
 import type { Palette } from './palette'
-import type { ViewNode } from './view'
+import { bendOf, controlPoint, pointAt } from './lineSpec'
+import type { ViewLink, ViewNode } from './view'
 
 /**
  * MOCKUP (#1708): a port, an open circle (UML's ball of a provided interface), its rim dashed and a plus inside
@@ -132,4 +133,23 @@ export function cross(
   ctx.lineTo(at.x - arm, at.y + arm)
   ctx.stroke()
   ctx.lineCap = 'butt'
+}
+
+/**
+ * MOCKUP (#1708): where the marks of the lines to remove sit (the cross and its count, half way along), as discs the
+ * names keep clear of, so no name covers a line's count.
+ */
+export function layerMarks(links: readonly ViewLink[], k: number) {
+  const r = 5.5 / Math.sqrt(Math.max(k, 0.35))
+  return links.flatMap((l) => {
+    const [a, b] = [l.source, l.target]
+    if (l.layer !== 'to-remove' || l.tree || typeof a === 'string' || typeof b === 'string')
+      return []
+    const from = { x: a.x ?? 0, y: a.y ?? 0 }
+    const to = { x: b.x ?? 0, y: b.y ?? 0 }
+    const at = pointAt(from, controlPoint(from, to, bendOf({})), to, 0.5)
+    const digits = l.count > 1 ? String(l.count).length : 0
+    // the pill runs to the right of the cross: its middle and half its width
+    return [{ x: at.x + r * digits * 0.35, y: at.y, r: r * (1 + digits * 0.4) }]
+  })
 }

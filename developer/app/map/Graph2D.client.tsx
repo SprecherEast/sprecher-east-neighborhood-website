@@ -22,6 +22,7 @@ import { cullLayerBadges, drawRank } from './nodeSpec'
 import { drawNode } from './paint2d'
 import { capWindowPixelRatio } from './pixelRatio'
 import type { ViewLink, ViewNode } from './view'
+import { layerMarks } from './paintLayers'
 
 type Methods = ForceGraphMethods<ViewNode, ViewLink>
 
@@ -165,6 +166,7 @@ export default function Graph2D(props: GraphProps) {
           ap,
           degree,
           parentOf,
+          obstacles: layerMarks(data.links as ViewLink[], k),
           room: worldRoom(fg.current, look.room?.()),
         })
       }}

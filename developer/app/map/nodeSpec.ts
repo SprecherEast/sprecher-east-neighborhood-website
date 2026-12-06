@@ -109,46 +109,96 @@ export const LAYER_BADGE = { radiusPx: 10, areaZoom: 0.6, closeZoom: 1.2, text: 
 export function layerBadges(
   node: Pick<ViewNode, 'x' | 'y' | 'radius' | 'removes' | 'builds' | 'level' | 'id'>,
   k: number,
+  corner = CORNER.get(node.id) ?? 0,
 ) {
   if (CULLED.has(node.id)) return []
   const close = k >= LAYER_BADGE.closeZoom
-  const shown =
-    node.level === 'module' || (node.level === 'cluster' ? k >= LAYER_BADGE.areaZoom : close)
+  // MOCKUP (#1708): a part's breaks show as soon as an area's do, so an opened area reads at the zoom it is framed at
+  const shown = node.level === 'module' || k >= LAYER_BADGE.areaZoom
   if (!shown) return []
   const br = LAYER_BADGE.radiusPx / k
   const [x, y, r] = [node.x ?? 0, node.y ?? 0, node.radius]
+  // the corner the pill takes: upper left first, then lower left, lower right, upper right (`placeLayerBadges`)
+  const [sx, sy] = CORNERS[corner]
   const pill = (kind: LayerBadge['kind'], count: number, dy: number): LayerBadge => {
     const text = String(count)
     const w = br * (2.2 + 0.66 * text.length)
-    // the pill's inner corner sits just outside the node's ring, at its upper left (or lower left), never on it
+    // the pill's inner corner sits just outside the node's ring, never on it
     const reach = (r + RING_CLEAR_PX / k) * Math.SQRT1_2
-    const corner = { x: x - reach, y: y + dy * reach }
-    return { kind, x: corner.x - w, y: dy < 0 ? corner.y - br * 2 : corner.y, w, h: br * 2, text }
+    const inner = { x: x + sx * reach, y: y + dy * reach }
+    return {
+      kind,
+      x: sx < 0 ? inner.x - w : inner.x,
+      y: dy < 0 ? inner.y - br * 2 : inner.y,
+      w,
+      h: br * 2,
+      text,
+    }
   }
   return [
-    ...(node.removes ? [pill('removes', node.removes, -1)] : []),
-    ...(node.builds && close ? [pill('builds', node.builds, 1)] : []),
+    ...(node.removes ? [pill('removes', node.removes, sy)] : []),
+    ...(node.builds && close ? [pill('builds', node.builds, -sy)] : []),
   ]
 }
-/** The nodes whose layer badges would cover another's at this zoom (`cullLayerBadges`): drawn without them. */
+/** The corners a layer badge may take, as (x, y) signs, in the order they are tried. */
+const CORNERS = [
+  [-1, -1],
+  [-1, 1],
+  [1, 1],
+  [1, -1],
+] as const
+/** The nodes whose layer badges would cover another's at this zoom (`placeLayerBadges`): drawn without them. */
 const CULLED = new Set<string>()
+/** The corner each node's layer badges took (`placeLayerBadges`). */
+const CORNER = new Map<string, number>()
 
 /**
- * Keeps the layer badges apart when zoomed out: the larger counts first, and a badge that would cover one already
- * kept is left out until there is room, so no number is ever drawn over another.
+ * Places the layer badges, the larger counts first: each takes the corner of its node farthest from the other nodes
+ * among those where it covers no other node and no badge already kept; with none free it is left out until there is room, so no number is ever
+ * drawn over another or under a node. The names are placed after, keeping clear of every badge kept.
  */
 export function cullLayerBadges(nodes: readonly ViewNode[], k: number) {
   CULLED.clear()
+  CORNER.clear()
   const kept: LayerBadge[] = []
   const overlaps = (a: LayerBadge, b: LayerBadge) =>
     a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
+  const onNode = (b: LayerBadge, own: ViewNode) =>
+    nodes.some((n) => {
+      if (n === own) return false
+      const [nx, ny] = [n.x ?? 0, n.y ?? 0]
+      const cx = Math.max(b.x, Math.min(nx, b.x + b.w))
+      const cy = Math.max(b.y, Math.min(ny, b.y + b.h))
+      return Math.hypot(nx - cx, ny - cy) < n.radius
+    })
   const order = nodes
     .filter((n) => n.removes || n.builds)
     .sort((a, b) => (b.removes ?? 0) - (a.removes ?? 0))
   for (const node of order) {
-    const own = layerBadges(node, k)
-    if (own.some((b) => kept.some((o) => overlaps(b, o)))) CULLED.add(node.id)
-    else kept.push(...own)
+    // of the free corners, the one farthest from every other node, so the badge reads as its own node's
+    const room = (b: LayerBadge) =>
+      Math.min(
+        ...nodes
+          .filter((n) => n !== node)
+          .map((n) => Math.hypot((n.x ?? 0) - (b.x + b.w / 2), (n.y ?? 0) - (b.y + b.h / 2))),
+      )
+    const free = CORNERS.map((_, i) => i).filter((i) =>
+      layerBadges(node, k, i).every((b) => !kept.some((o) => overlaps(b, o)) && !onNode(b, node)),
+    )
+    const corner =
+      free.length === 0
+        ? -1
+        : free.reduce((best, i) =>
+            Math.min(...layerBadges(node, k, i).map(room)) >
+            Math.min(...layerBadges(node, k, best).map(room))
+              ? i
+              : best,
+          )
+    if (corner < 0) CULLED.add(node.id)
+    else {
+      CORNER.set(node.id, corner)
+      kept.push(...layerBadges(node, k, corner))
+    }
   }
 }
 
