@@ -34,6 +34,8 @@ export type MapEdge = {
   layer: string
   count: number
   via: string[]
+  /** `allowed`, `to-remove` (breaks a dependency rule) or `to-build` (a target line not in code yet) */
+  status?: string
 }
 
 export type MapLayer = { key: string; label: string; what: string }

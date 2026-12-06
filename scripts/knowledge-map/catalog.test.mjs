@@ -38,6 +38,13 @@ describe('renderCatalog', () => {
     expect(text).toContain('`findings`')
   })
 
+  it('counts the ports to build and the findings they replace, pointing at the graph (#1707)', () => {
+    expect(text).toContain('## To build (decision 0026)')
+    expect(text).toMatch(/^- To build: \d+ ports/m)
+    expect(text).toMatch(/^- By area: /m)
+    expect(text).toContain('`targets`')
+  })
+
   it('lists how we work by kind', () => {
     expect(text).toContain('## How we work')
     expect(text).toContain('`wrapped`')

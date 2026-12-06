@@ -93,6 +93,9 @@ const TEXTS = {
   'src/modules/events/cms/events.ts':
     "import { z } from 'zod'\nimport { Button } from '@/platform/ui/Button'\n",
   'src/modules/events/cms/events.test.ts': '',
+  // the Events storage port exists in code and data/ implements it; no use case uses it yet (#1707)
+  'src/modules/events/domain/ports.ts': 'export type EventStore = { find: () => [] }\n',
+  'src/modules/events/data/queries.ts': "import type { EventStore } from '../domain/ports'\n",
   'src/platform/ui/Button.tsx': '',
   'src/platform/payload/anyone.ts': '',
   'src/platform/payload/README.md': '',

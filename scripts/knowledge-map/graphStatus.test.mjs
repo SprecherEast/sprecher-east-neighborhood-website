@@ -52,6 +52,12 @@ describe('the status of a line (decision 0026 section 4, #1696)', () => {
     })
   })
 
+  it('calls a planned line to build (#1707), and keeps it to build only while every line merged into it is planned', () => {
+    expect(lineOf(uses({ planned: true }))).toMatchObject({ status: 'to-build' })
+    expect(lineOf(uses({ planned: true }))).not.toHaveProperty('planned')
+    expect(lineOf(uses({ planned: true }), uses()).status).toBe('allowed')
+  })
+
   it('gives every line of the graph a status', () => {
     const { graph } = assemble([{ nodes, edges: contains }], { exists: () => true, vocab })
     expect(graph.edges.every((e) => e.status === 'allowed')).toBe(true)

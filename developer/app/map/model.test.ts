@@ -48,6 +48,33 @@ describe('buildModel', () => {
     expect(broken.edges).toHaveLength(FIXTURE_GRAPH.edges.length)
     expect(broken.edges.every((e) => e.to >= 0)).toBe(true)
   })
+
+  it('leaves out the target ports and the lines still to build until that layer is styled', () => {
+    const port = { ...FIXTURE_GRAPH.nodes[2], id: 'port:storage:news', type: 'port' }
+    const line = { from: 'site:s', to: 'module:news', type: 'uses', layer: 'code', count: 1 }
+    const withTargets = buildModel({
+      ...FIXTURE_GRAPH,
+      nodes: [...FIXTURE_GRAPH.nodes, port],
+      edges: [
+        ...FIXTURE_GRAPH.edges,
+        { ...line, via: [], status: 'to-build' },
+        { ...line, via: ['x'], status: 'allowed' },
+        {
+          from: 'module:news',
+          to: 'port:storage:news',
+          type: 'contains',
+          layer: 'code',
+          count: 1,
+          via: [],
+        },
+      ],
+    })
+    expect(withTargets.nodes.map((n) => n.id)).toEqual(FIXTURE_GRAPH.nodes.map((n) => n.id))
+    expect(withTargets.graph.nodes.some((n) => n.type === 'port')).toBe(false)
+    expect(withTargets.edges.some((e) => e.status === 'to-build')).toBe(false)
+    expect(withTargets.edges).toHaveLength(FIXTURE_GRAPH.edges.length + 1)
+    expect(withTargets.modules).toEqual(model.modules)
+  })
 })
 
 describe('visibility', () => {

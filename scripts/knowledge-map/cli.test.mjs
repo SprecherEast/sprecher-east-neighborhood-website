@@ -89,6 +89,14 @@ describe('execute', () => {
     expect(text).toContain('  By area: AI agent access 2 breaks at 1 place in 1 file')
   })
 
+  it('prints the to-build layer after the findings (#1707)', async () => {
+    const { lines, run } = setup()
+    expect(await run(['--check'])).toBe(0)
+    const text = lines.join('\n')
+    expect(text).toMatch(/^To build: \d+ ports .* ports replace 1 of 2 to-remove breaks/m)
+    expect(text.indexOf('To build:')).toBeGreaterThan(text.indexOf('To remove:'))
+  })
+
   it('prints the gaps by kind', async () => {
     const { lines, run } = setup()
     await run([])

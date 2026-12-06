@@ -90,7 +90,7 @@ export const GROUPS_RULES = [
     'import',
     {
       replacement: 'Our own domain types and mappers in data/; the shell reads through the areas',
-      items: [10, 27, 28],
+      items: [1, 10, 24, 27, 28],
     },
   ),
   rule(

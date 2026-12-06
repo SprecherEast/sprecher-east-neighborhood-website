@@ -271,8 +271,13 @@ map (`developer/app/map/`, built by `npm run developer:build`, see [tooling](../
 draws today's imports as plain lines. The record's [section 3.3](decisions/0026-architecture-model.md#33-how-the-scanner-derives-the-two-layers)
 plans two layers on it: the **to remove** status on today's lines and the **to build** target lines.
 The scan already gives every line its status and lists each connection to remove, with its rule
-(`npm run knowledge:map` prints the count per rule and per area, #1696); the map does not draw them
-yet, and the to-build lines are not derived yet. Phase one changes no code under `src/`.
+(`npm run knowledge:map` prints the count per rule and per area, #1696), and adds the target ports
+with their to-build lines and the findings each replaces (#1707). The model file keeps a copy of
+every row of the record's 3.2 table, not only the few ports 3.3 names, and a test holds the copy to
+the record; where each port lives and which findings it takes are engineering choices marked as
+such there. The map draws today's lines without their status, and leaves the target ports and the
+to-build lines out until it draws that layer in its own style (#1709). Phase one changes no code
+under `src/`.
 
 ## Where does it go?
 
