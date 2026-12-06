@@ -67,6 +67,11 @@ describe('the to-remove findings, one match and one near miss per new rule', () 
     ])
   })
 
+  it('D2 gives each field its own place, keyed on its content type, not its file', () => {
+    const places = findings.filter((f) => f.rule === 'D2').map((f) => f.place)
+    expect(new Set(places).size).toBe(5)
+  })
+
   it('D3 finds operations on another area’s or the content base’s type, not a relation field or its own type', () => {
     expect(of('D3')).toEqual([
       'src/modules/news/cms/populateAuthors.ts -> collection:users',

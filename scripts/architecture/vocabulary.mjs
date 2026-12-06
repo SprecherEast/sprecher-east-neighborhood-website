@@ -91,9 +91,9 @@ export const COMPOSITION_ROOT = 'src/payload.config.ts'
 export const SEED_FOLDER = 'src/endpoints/seed/'
 
 /**
- * Build guards: an import that only makes the build refuse server code in the browser. Only L3 counts
- * it: phase three of the record takes it out of use cases, so a CMS hook can call one. Elsewhere it is
- * the server edge the architecture asks for.
+ * Build guards: an import that only makes the build refuse server code in the browser. L3 counts it,
+ * because the record's phase three takes it out of use cases. L1 and L6 do not: their counts in the
+ * record never included it.
  */
 export const BUILD_GUARDS = ['server-only']
 
