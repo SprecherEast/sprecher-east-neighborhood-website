@@ -27,8 +27,9 @@ describe('the real map’s drill-down', () => {
     const children = new Map<string, number>()
     for (const l of links.filter((x) => x.tree))
       children.set(endId(l.source), (children.get(endId(l.source)) ?? 0) + 1)
+    // a group whose only area is one document opens nothing (its details list the document): it has no child
     for (const d of nodes.filter((n) => n.level === 'module' && !n.collapsed))
-      expect(children.get(d.id), d.label).toBeGreaterThan(1)
+      expect(children.get(d.id) ?? 0, d.label).not.toBe(1)
   })
 
   it.each(['none', 'all'] as const)(
@@ -40,22 +41,24 @@ describe('the real map’s drill-down', () => {
     },
   )
 
-  it('counts the same parts on a group’s Size tile, in its list and on the map, and names every link row', () => {
-    const { all, groups } = openedContainers()
-    // what an area shows opened with tables and endpoints on, by its id
-    const shown = new Map(Object.entries(all).map(([id, n]) => [id.split(' ')[0], n]))
+  it('counts on a group’s Size tile the parts its areas count, lists what it draws itself, and names every link row', () => {
+    // one level at a time (#1753): an open area draws its top level, so a group's count is what its areas count
+    const { groups, areas: areaParts } = openedContainers()
     expect(Object.keys(groups)).toHaveLength(8)
     for (const [key, facts] of Object.entries(groups)) {
       for (const name of facts.links) expect(name, key).not.toBe('')
       const group = nodes.find((n) => n.id === `m:${key}`)
-      const areas = nodes.filter((n) => n.level === 'cluster' && n.module === key)
-      const lifted = nodes.filter((n) => n.parent === `m:${key}`)
-      const drawn = group?.collapsed
-        ? group.size
-        : areas.reduce((sum, a) => sum + (shown.get(a.id) ?? 0), 0) + lifted.length
-      expect(facts.parts, key).toBe(drawn)
-      // the list holds the parts drawn straight under the group: all of a folded one's, a lifted area's one
-      expect(facts.listed, key).toBe(group?.collapsed ? facts.parts : lifted.length)
+      const under = nodes.filter(
+        (n) => n.module === key && (n.level === 'cluster' || n.parent === `m:${key}`),
+      )
+      const expected =
+        under.length === 0
+          ? group?.size
+          : under.reduce((sum, n) => sum + (areaParts[n.cluster] ?? 0), 0)
+      expect(facts.parts, key).toBe(expected)
+      // the list holds the parts drawn straight under the group: a lifted area's one
+      const lifted = under.filter((n) => n.level === 'part').length
+      if (under.length > 0) expect(facts.listed, key).toBe(lifted)
     }
   })
 

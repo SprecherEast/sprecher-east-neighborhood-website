@@ -183,12 +183,18 @@ const globToRegExp = (glob) =>
 export const matchesSources = (sources, specifier) =>
   sources.some((glob) => globToRegExp(glob).test(packageName(specifier)))
 
-/** Package families (record 3.3, step 1). The first family whose `match` accepts an import wins. */
+/**
+ * Package families (record 3.3, step 1). The first family whose `match` accepts an import wins.
+ * `adapterOnly` marks a family the dependency rules allow only in the adapter layers (`data/`, `cms/`,
+ * the platform and the Payload config: rules G5, G7, L2, L3, L10), so it is never a library the whole
+ * system builds on (the system map's foundation, #1753).
+ */
 export const PACKAGE_FAMILIES = [
   {
     key: 'payload',
     name: 'Payload',
     sources: PAYLOAD_SOURCES,
+    adapterOnly: true,
     match: (s) => matchesSources(PAYLOAD_SOURCES, s),
   },
   { key: 'nextjs', name: 'Next.js', match: (s) => /^(next|server-only)(\/|$)/.test(s) },
@@ -210,3 +216,7 @@ export const PACKAGE_FAMILIES = [
 export function packageFamily(specifier) {
   return PACKAGE_FAMILIES.find((family) => family.match(specifier)).key
 }
+
+/** Whether the rules keep a package's family in the adapter layers (`adapterOnly`). */
+export const isAdapterOnly = (specifier) =>
+  PACKAGE_FAMILIES.find((family) => family.match(specifier)).adapterOnly === true

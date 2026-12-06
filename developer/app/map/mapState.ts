@@ -18,6 +18,13 @@ export function defaultLayers(model: MapModel): Set<string> {
  * the open domains and areas, the areas switched off, and the table and endpoint switches. The camera frames the
  * new drawing once it has spread whenever the key changes (`useCamera`).
  */
+/** How many relationships each layer has, for the count beside its switch. */
+export function countLayerLines(model: MapModel): Map<string, number> {
+  const counts = new Map<string, number>()
+  for (const edge of model.edges) counts.set(edge.layer, (counts.get(edge.layer) ?? 0) + 1)
+  return counts
+}
+
 export function drillKey(d: {
   rootOpen: boolean
   modulesOpen: ReadonlySet<string>

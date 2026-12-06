@@ -5,7 +5,12 @@
  * area, and the area-level lines are the sums of those; a line carries its count and whether every
  * import it stands for is type-only. Pure.
  */
-import { PURPOSE_TAXONOMY, UNSORTED_PURPOSE, packagePurpose } from '../architecture/model.mjs'
+import {
+  PURPOSE_TAXONOMY,
+  UNSORTED_PURPOSE,
+  isAdapterOnly,
+  packagePurpose,
+} from '../architecture/model.mjs'
 import { makeEdge, makeNode, nodeId } from './graph.mjs'
 
 const LIBRARIES_ID = nodeId('group', 'libraries')
@@ -37,6 +42,7 @@ function libraryParts(used, dependencies) {
         path: 'package.json',
         module: LIBRARIES_ID,
         facts: [{ label: 'Version', value: dependencies[name] }],
+        adapterOnly: isAdapterOnly(name),
       }),
     )
     edges.push(makeEdge({ from: clusterId, to: id, type: 'contains' }))

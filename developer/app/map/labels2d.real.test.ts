@@ -61,7 +61,7 @@ describe.each([
     },
   )
 
-  it('names the centre and every domain at the fit, tilting or moving them clear of the rest', () => {
+  it('names every domain at the fit, and the centre level wherever its name has room', () => {
     const placed = placeLabels(
       nodes,
       fit,
@@ -70,8 +70,11 @@ describe.each([
       measure,
     )
     const names = new Set(placed.map((p) => p.node.id))
-    for (const n of nodes.filter((x) => x.level === 'root' || x.level === 'module'))
+    for (const n of nodes.filter((x) => x.level === 'module'))
       expect(names.has(n.id), n.label).toBe(true)
+    // on a phone the whole map's fit can leave the centre's long name no room nearer it than a group: then it is
+    // left out (the phone's own test, with the panels, says the same); the sphere stays the centre
+    for (const p of placed) expect(p.box.angle, p.text).toBe(0)
   })
 })
 

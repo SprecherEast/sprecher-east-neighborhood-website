@@ -25,6 +25,8 @@ export type MapNode = {
   links: string[]
   /** A group node's place in the architecture model (decision 0026, 1.2), which the map draws the groups in; only group nodes have one */
   rank?: number
+  /** A library whose package family the dependency rules keep in the adapter layers (Payload): never the foundation */
+  adapterOnly?: boolean
 }
 
 export type MapEdge = {

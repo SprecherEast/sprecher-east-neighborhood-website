@@ -129,6 +129,16 @@ describe('framingFocus', () => {
     expect(resolveFocus({ ...base, drawn: new Set(), hovered: null })?.nodes.has('root')).toBe(true)
   })
 
+  it('is an opened node and what it opened alone, never its other lines to far nodes', () => {
+    const area = clusterId('module:events')
+    const framed = framingFocus({ ...base, selected: area })
+    const children = openEvents.links
+      .filter((l) => l.tree && (typeof l.source === 'string' ? l.source : l.source.id) === area)
+      .map((l) => (typeof l.target === 'string' ? l.target : l.target.id))
+    expect(children.length).toBeGreaterThan(1)
+    expect([...(framed?.nodes ?? [])].sort()).toEqual([area, ...children].sort())
+  })
+
   it('is nothing without a selection, and a traced path while one shows', () => {
     expect(framingFocus({ ...base, selected: null })).toBeNull()
     const trace = { nodes: new Set(['a']), links: new Set<string>(), traced: true }

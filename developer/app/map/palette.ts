@@ -35,6 +35,19 @@ export function mixColours(from: string, to: string, share: number): string {
   return `#${channels.map((c) => c.toString(16).padStart(2, '0')).join('')}`
 }
 
+const toLinear = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
+const toSrgb = (c: number) => (c <= 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 0.055)
+
+/**
+ * The grey of a hex colour at the same relative luminance (WCAG 2), so a greyed node keeps the contrast its colour
+ * has with the map's surface.
+ */
+export function greyOf(hex: string): string {
+  const [r, g, b] = parseHex(hex).map((c) => toLinear(c / 255))
+  const level = clampByte(toSrgb(0.2126 * r + 0.7152 * g + 0.0722 * b) * 255)
+  return `#${level.toString(16).padStart(2, '0').repeat(3)}`
+}
+
 /** A hex colour with an opacity (0 to 1), as a CSS colour the canvas understands. */
 export function withAlpha(hex: string, alpha: number): string {
   const [r, g, b] = parseHex(hex)

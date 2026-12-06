@@ -122,7 +122,8 @@ export function StatTiles({ stats }: { stats: Stat[] }) {
   )
 }
 
-const ROW = cn(
+/** A row of a details list: a pressable line, its dot, its name and a note on the right. */
+export const ROW = cn(
   'h-auto min-h-8 w-full justify-start gap-2 rounded-lg px-2 py-[5px] text-left font-normal hover:bg-primary/10',
   COARSE_TARGET,
 )

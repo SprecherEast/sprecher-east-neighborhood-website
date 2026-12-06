@@ -80,6 +80,15 @@ describe('buildImports: libraries', () => {
     })
   })
 
+  it('marks a library whose package family the rules keep in the adapter layers, and no other', () => {
+    // Payload's family is allowed only in data/, cms/, the platform and the config (record 0026, 2.1): the map
+    // never folds such a library into its foundation, since its lines are what the refactoring removes (#1753)
+    expect(nodes.find((n) => n.id === 'library:@payloadcms/db-sqlite')).toMatchObject({
+      adapterOnly: true,
+    })
+    expect(nodes.find((n) => n.id === 'library:zod')).not.toHaveProperty('adapterOnly')
+  })
+
   it('ignores test, story and testing-folder files, so a test-only package is no library', () => {
     const ids = nodes.map((n) => n.id)
     for (const name of ['vitest', 'storybook', 'font-tool'])

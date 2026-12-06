@@ -7,6 +7,7 @@ import { PopoverMenu, PopoverMenuItem } from '@/platform/ui/dialogs/PopoverMenu.
 
 import type { MapState } from './useMapState'
 import { COARSE_TARGET } from './touch'
+import { FOUNDATION_ID, FOUNDATION_LABEL, foundationOf } from './foundation'
 import { partLabel } from './kinds'
 import { crumbRows, useTight, type Step } from './crumbFold'
 import { CONTROLS_REACH, DETAILS_REACH } from './panelFrame'
@@ -19,14 +20,19 @@ export function crumbs(
   m: Pick<MapState, 'selected' | 'picked' | 'open' | 'clusters' | 'tree' | 'model'>,
 ): Step[] {
   const steps: Step[] = [{ id: ROOT_ID, label: m.tree.rootLabel }]
+  const foundation = m.picked === FOUNDATION_ID
   const area =
     m.selected >= 0
       ? m.clusters.clusterOf[m.selected]
       : m.picked?.startsWith('c:')
         ? m.picked.slice(2)
-        : m.picked
-          ? ''
-          : ([...m.open].at(-1) ?? '')
+        : foundation
+          ? foundationOf(m.model).area
+          : m.picked?.startsWith('f:')
+            ? foldArea(m, m.picked)
+            : m.picked
+              ? ''
+              : ([...m.open].at(-1) ?? '')
   const domainKey = m.picked?.startsWith('m:')
     ? m.picked.slice(2)
     : (m.tree.domainOf.get(area) ?? '')
@@ -42,7 +48,17 @@ export function crumbs(
       id: `p${m.selected}`,
       label: partLabel(m.model.nodes[m.selected], cluster?.label ?? ''),
     })
+  if (foundation) steps.push({ id: FOUNDATION_ID, label: FOUNDATION_LABEL })
   return steps
+}
+
+/** The area a folded group sits in, from the node it hangs from (named in its id, `f:<owner>|<kind>`). */
+function foldArea(m: Pick<MapState, 'clusters' | 'tree'>, id: string): string {
+  const owner = id.slice(2).split('|')[0]
+  if (owner.startsWith('c:')) return owner.slice(2)
+  if (owner.startsWith('p')) return m.clusters.clusterOf[Number(owner.slice(1))] ?? ''
+  // a group folded onto its one area hangs its folds from the group
+  return m.tree.domains.find((d) => `m:${d.key}` === owner)?.clusters[0] ?? ''
 }
 
 /** The floating breadcrumb's widest: the page less the reach of the wider side panel on each side (`panelFrame.ts`). */

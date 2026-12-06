@@ -1,3 +1,5 @@
+import { plural } from './disclosure'
+import { FOUNDATION_ID } from './foundation'
 import { typeTag } from './kinds'
 import { connections } from './links'
 import type { MapModel } from './model'
@@ -14,6 +16,9 @@ const counted = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 
 /** The short hints the hover card joins under the summary with " · ". */
 export function hoverHints(model: MapModel, node: ViewNode): string[] {
+  // the foundation lists its libraries in its details; it never opens on the map
+  if (node.id === FOUNDATION_ID)
+    return [`${node.size} ${node.size === 1 ? 'library' : plural('library')}`, 'click for the list']
   if (node.part < 0)
     return [
       `${counted(node.size, WHAT_IS_INSIDE[node.level])} inside`,

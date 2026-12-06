@@ -100,3 +100,9 @@ export const typeTag = (type: string) => TAGS[type] ?? type.replace(/-/g, ' ')
 export function partLabel(part: { name: string; type: string }, ...holders: string[]): string {
   return holders.includes(part.name) ? `${part.name} (${typeTag(part.type)})` : part.name
 }
+
+/** The node types listed in a panel instead of drawn: a note's sections, a category's libraries. */
+const LISTED = new Set(['business-rule', 'library'])
+
+/** Whether a node type is listed in a panel (its document's or its category's) rather than drawn. */
+export const isListedType = (type: string) => LISTED.has(type)
