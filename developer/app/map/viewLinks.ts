@@ -39,27 +39,39 @@ export function viewLinks(
   const endOf = (part: number) =>
     input.hidden.has(clusters.clusterOf[part]) ? null : nearestDrawn(clusters, tree, drawn, part)
   const merged = new Map<string, ViewLink>()
-  for (const edge of model.edges) {
+  model.edges.forEach((edge, at) => {
     // MOCKUP (#1708): a line that breaks a rule is drawn on the To remove layer while it is on, else on its own;
     // a line to build only on the To build layer
-    const layer =
-      edge.status === 'to-remove' && input.layersOn.has('to-remove')
-        ? 'to-remove'
-        : edge.status === 'to-build'
-          ? 'to-build'
-          : edge.layer
-    if (!input.layersOn.has(layer)) continue
+    // the generated registry and the build guard are not in the total: their lines stay on their own layer
+    const removes =
+      edge.status === 'to-remove' &&
+      input.layersOn.has('to-remove') &&
+      !input.layers?.apartEdge(edge)
+    const layer = removes ? 'to-remove' : edge.status === 'to-build' ? 'to-build' : edge.layer
+    if (!input.layersOn.has(layer)) return
     const from = endOf(edge.from)
     const to = endOf(edge.to)
-    if (from === null || to === null || from === to) continue
-    if (layer === 'structure' && !(from.startsWith('p') && to.startsWith('p'))) continue
-    const key = `${from}|${to}|${layer}`
+    if (from === null || to === null || from === to) return
+    if (layer === 'structure' && !(from.startsWith('p') && to.startsWith('p'))) return
+    // a line to build keeps its kind (uses, implements, binds), which gives its head
+    const kind = layer === 'to-build' ? edge.type : undefined
+    const key = `${from}|${to}|${layer}${kind ? `:${kind}` : ''}`
     // one that runs the other way too is the same line, marked two-way
-    const known = merged.get(key) ?? merged.get(`${to}|${from}|${layer}`)
+    const known = merged.get(key) ?? merged.get(`${to}|${from}|${layer}${kind ? `:${kind}` : ''}`)
     if (known) {
       known.count += edge.count
+      known.edges?.push(at)
       if (known.key !== key) known.twoWay = true
-    } else merged.set(key, { key, source: from, target: to, layer, count: edge.count })
-  }
+    } else
+      merged.set(key, {
+        key,
+        source: from,
+        target: to,
+        layer,
+        count: edge.count,
+        ...(kind ? { kind } : {}),
+        ...(removes || kind ? { edges: [at] } : {}),
+      })
+  })
   return [...merged.values()]
 }

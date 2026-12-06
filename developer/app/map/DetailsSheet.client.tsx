@@ -3,14 +3,16 @@
 import { Crosshair, GitBranch, Minimize2, Route as RouteIcon, SquareCode } from 'lucide-react'
 import React, { useEffect, useMemo, useRef } from 'react'
 
+import { cn } from '@/platform/lib/cn'
 import { Badge } from '@/platform/ui/Badge'
 import { Button } from '@/platform/ui/Button'
+import { Disclosure } from '@/platform/ui/Disclosure'
 
 import { HubBody, PartBody, type BodyActions } from './DetailsBody'
 import { partDetails } from './details'
 import { areaDetails, domainDetails, rootDetails } from './detailsHubs'
 import { FloatingPanel } from './FloatingPanel.client'
-import { ToBuildSection, ToRemoveSection } from './LayerSections'
+import { LayerDetails, LineDetails } from './LayerDetails'
 import { Legends } from './Legends.client'
 import { editorUrl, githubUrl } from './links'
 import { DETAILS_WIDTH, PANEL_GAP } from './panelFrame'
@@ -30,6 +32,17 @@ function useShown(m: MapState) {
   return useMemo(() => {
     if (selected >= 0)
       return { kind: 'part' as const, d: partDetails(model, clusters, tree, selected) }
+    // MOCKUP (#1708): a picked line of the two architecture layers
+    if (picked?.startsWith('l:'))
+      return {
+        kind: 'line' as const,
+        key: picked.slice(2),
+        d: {
+          title: picked.includes('|to-remove') ? 'Line to remove' : 'Line to build',
+          chips: [picked.includes('|to-remove') ? 'Breaks a rule' : 'Planned'],
+          summary: '',
+        },
+      }
     if (picked === ROOT_ID) return { kind: 'hub' as const, d: rootDetails(model, clusters, tree) }
     if (picked?.startsWith('m:'))
       return { kind: 'hub' as const, d: domainDetails(model, clusters, tree, picked.slice(2)) }
@@ -56,11 +69,20 @@ export function DetailsSheet({ m, legend }: { m: MapState; legend: boolean }) {
   if (!shown) return null
   const { model, selected, picked } = m
   const repo = model.graph.repository
+  // MOCKUP (#1708): an area's own part, reached through the search, shows its area's sections
+  const ownArea = selected >= 0 ? m.clusters.clusterOf[selected] : ''
+  const layerId =
+    selected >= 0
+      ? m.tree.areaPart.get(ownArea) === selected
+        ? `c:${ownArea}`
+        : `p${selected}`
+      : (picked ?? ROOT_ID)
   const id = selected >= 0 ? `p${selected}` : (picked ?? ROOT_ID)
   const node = selected >= 0 ? model.nodes[selected] : null
   const areaNote = picked?.startsWith('c:') ? m.tree.areaPart.get(picked.slice(2)) : undefined
   const file = node?.path ?? (areaNote !== undefined ? model.nodes[areaNote].path : '')
   const checkout = file ? editorUrl(m.editorFolder, file) : null
+  const layers = <LayerDetails m={m} id={layerId} onSelect={m.select} />
   const actions: BodyActions = {
     onSelect: m.select,
     onHoverPart: m.hoverPart,
@@ -119,7 +141,7 @@ export function DetailsSheet({ m, legend }: { m: MapState; legend: boolean }) {
           {shown.d.summary ? (
             <p className="text-sm leading-relaxed text-foreground">{shown.d.summary}</p>
           ) : null}
-          <div className="flex flex-wrap gap-2">
+          <div className={cn('flex flex-wrap gap-2', shown.kind === 'line' && 'hidden')}>
             <Button
               {...chip}
               iconStart={<Crosshair aria-hidden="true" />}
@@ -153,38 +175,28 @@ export function DetailsSheet({ m, legend }: { m: MapState; legend: boolean }) {
             ) : null}
           </div>
         </header>
-        {shown.kind === 'part' ? (
-          <PartBody d={shown.d} a={actions} />
+        {shown.kind === 'line' ? (
+          <LineDetails m={m} linkKey={shown.key} />
+        ) : shown.kind === 'part' ? (
+          <PartBody d={shown.d} a={actions} layers={layers} />
         ) : (
-          <HubBody
-            d={shown.d}
-            a={actions}
-            layers={
-              picked && picked !== ROOT_ID ? (
-                <>
-                  {m.layersOn.has('to-remove') ? (
-                    <ToRemoveSection
-                      findings={m.layerIndex.findingsFor(picked)}
-                      ports={m.layerIndex.portsFor(picked)}
-                      ruleTitles={model.graph.ruleTitles ?? {}}
-                    />
-                  ) : null}
-                  {m.layersOn.has('to-build') ? (
-                    <ToBuildSection
-                      ports={m.layerIndex.portsFor(picked)}
-                      partOf={(id) => model.index.get(id)}
-                      onSelect={actions.onSelect}
-                    />
-                  ) : null}
-                </>
-              ) : null
-            }
-          />
+          <HubBody d={shown.d} a={actions} layers={layers} />
         )}
       </div>
       {legend ? (
-        <div className="sticky bottom-0 border-t border-border/50 bg-card px-4 py-2">
-          <Legends model={model} styles={m.styles} vocabulary={m.vocabulary} layout="compact" />
+        <div className="sticky bottom-0 border-t border-border/50 bg-card px-4">
+          {/* MOCKUP (#1708): folded by default, so the legend never covers the findings */}
+          <Disclosure variant="link" summary="Legend">
+            <div className="pb-2">
+              <Legends
+                model={model}
+                styles={m.styles}
+                vocabulary={m.vocabulary}
+                layersOn={m.layersOn}
+                layout="compact"
+              />
+            </div>
+          </Disclosure>
         </div>
       ) : null}
     </FloatingPanel>

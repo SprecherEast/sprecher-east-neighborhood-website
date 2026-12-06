@@ -36,6 +36,9 @@ export type MapEdge = {
   via: string[]
   /** `allowed`, `to-remove` (breaks a dependency rule) or `to-build` (a target line not in code yet) */
   status?: string
+  /** MOCKUP (#1708): on a line to remove, the rules it breaks and the files it is in */
+  rules?: string[]
+  files?: string[]
 }
 
 export type MapLayer = { key: string; label: string; what: string }

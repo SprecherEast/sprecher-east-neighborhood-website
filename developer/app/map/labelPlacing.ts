@@ -149,7 +149,11 @@ export function placeLabels(
   const pills = drawn.flatMap((n) => layerBadges(n, k).map(badgeDisc))
   const badges = [...drawn.filter((n) => n.collapsed && n.level !== 'part').map(badgeOf), ...pills]
   // the centre's and the domains' names outrank an area's count: they keep clear of the domains' badges only
-  const hubBadges = drawn.filter((n) => n.collapsed && n.level === 'module').map(badgeOf)
+  const hubBadges = [
+    ...drawn.filter((n) => n.collapsed && n.level === 'module').map(badgeOf),
+    // MOCKUP (#1708): every name keeps clear of a group's layer badge, the number the estimate reads
+    ...drawn.filter((n) => n.level === 'module').flatMap((n) => layerBadges(n, k).map(badgeDisc)),
+  ]
   const hubs = drawn.filter(isHub)
   // an area's name is read as its own: no other area's node and no hub nearer to it
   const owners = drawn.filter((n) => isHub(n) || n.level === 'cluster')

@@ -91,9 +91,9 @@ export const badgeRadius = (k: number) => Math.max(6.5, 8 / Math.sqrt(k))
 export const badgeText = (count: number) => String(Math.min(99, count))
 
 /**
- * MOCKUP (#1708): the layer badges of an area or a domain: the breaks to remove at its upper left (a cross, a solid
- * rim) and the ports to build at its lower left (a plus, a dashed rim), each a pill as tall as the count badge,
- * ending short of the count badge, which keeps the upper right.
+ * MOCKUP (#1708): the layer badges, at one size on screen whatever the zoom (11 px numbers): the breaks to remove
+ * above a node's left (a cross, a solid rim) and the ports to build below it (a plus, a dashed rim). The eight groups
+ * always carry them; an area once zoomed in enough for them to fit, a part and the ports badge only closer still.
  */
 export type LayerBadge = {
   kind: 'removes' | 'builds'
@@ -103,24 +103,51 @@ export type LayerBadge = {
   h: number
   text: string
 }
+export const LAYER_BADGE = { radiusPx: 10, areaZoom: 0.6, closeZoom: 1.2, text: 1.1 }
 export function layerBadges(
-  node: Pick<ViewNode, 'x' | 'y' | 'radius' | 'removes' | 'builds'>,
+  node: Pick<ViewNode, 'x' | 'y' | 'radius' | 'removes' | 'builds' | 'level' | 'id'>,
   k: number,
 ) {
-  const br = badgeRadius(k)
+  if (CULLED.has(node.id)) return []
+  const close = k >= LAYER_BADGE.closeZoom
+  const shown =
+    node.level === 'module' || (node.level === 'cluster' ? k >= LAYER_BADGE.areaZoom : close)
+  if (!shown) return []
+  const br = LAYER_BADGE.radiusPx / k
   const [x, y, r] = [node.x ?? 0, node.y ?? 0, node.radius]
   const pill = (kind: LayerBadge['kind'], count: number, dy: number): LayerBadge => {
     const text = String(count)
-    const w = br * (2.1 + 0.62 * text.length)
-    // its right end a gap short of the count disc's left edge, so the two never touch on a small area
-    const right = x + 0.78 * r - br * 1.3
-    return { kind, x: right - w, y: y + dy * 0.78 * r - br, w, h: br * 2, text }
+    const w = br * (2.2 + 0.66 * text.length)
+    const right = x - 0.35 * r
+    return { kind, x: right - w, y: y + dy * (0.75 * r + br * 0.35) - br, w, h: br * 2, text }
   }
   return [
     ...(node.removes ? [pill('removes', node.removes, -1)] : []),
-    ...(node.builds ? [pill('builds', node.builds, 1)] : []),
+    ...(node.builds && close ? [pill('builds', node.builds, 1)] : []),
   ]
 }
+/** The nodes whose layer badges would cover another's at this zoom (`cullLayerBadges`): drawn without them. */
+const CULLED = new Set<string>()
+
+/**
+ * Keeps the layer badges apart when zoomed out: the larger counts first, and a badge that would cover one already
+ * kept is left out until there is room, so no number is ever drawn over another.
+ */
+export function cullLayerBadges(nodes: readonly ViewNode[], k: number) {
+  CULLED.clear()
+  const kept: LayerBadge[] = []
+  const overlaps = (a: LayerBadge, b: LayerBadge) =>
+    a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
+  const order = nodes
+    .filter((n) => n.removes || n.builds)
+    .sort((a, b) => (b.removes ?? 0) - (a.removes ?? 0))
+  for (const node of order) {
+    const own = layerBadges(node, k)
+    if (own.some((b) => kept.some((o) => overlaps(b, o)))) CULLED.add(node.id)
+    else kept.push(...own)
+  }
+}
+
 /** A pill as the disc the name placing keeps clear of. */
 export const badgeDisc = (b: LayerBadge) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2, r: b.w / 2 })
 

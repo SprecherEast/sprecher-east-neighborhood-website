@@ -66,6 +66,10 @@ export type ViewLink = {
   tree?: boolean
   /** The relationship runs both ways between the two ends: the line is one, with an arrowhead each way */
   twoWay?: boolean
+  /** MOCKUP (#1708): a line to build's kind (uses, implements, binds), which gives its head */
+  kind?: string
+  /** MOCKUP (#1708): the relationships (positions in `model.edges`) a layer line stands for, for its details */
+  edges?: number[]
 }
 
 export type View = { nodes: ViewNode[]; links: ViewLink[] }
@@ -85,8 +89,11 @@ export type ViewInput = {
   reveal: Reveal
   /** Parts drawn even though their area is closed: the selected part, and the endpoints and tables around it */
   extra?: ReadonlySet<number>
-  /** MOCKUP (#1708): the two layers' counts for an area (`c:key`) or a domain (`m:key`) */
-  layerCounts?: (id: string) => { breaks: number; ports: number } | undefined
+  /** MOCKUP (#1708): the two layers' counts of a node, and the lines not in the total (drawn on their own layer) */
+  layers?: {
+    countsOf: (id: string) => { breaks: number; ports: number }
+    apartEdge: (edge: { to: number; files?: string[] }) => boolean
+  }
 }
 
 export const ROOT_ID = 'root'
@@ -246,13 +253,15 @@ export function buildView(
       addParts(key, cid, domain, expanded)
     }
   }
-  const counts = input.layerCounts
+  const counts = input.layers?.countsOf
   if (counts)
     for (const n of nodes) {
-      if (n.level !== 'module' && n.level !== 'cluster') continue
+      // an area's own node is the area; a part counts the breaks in its file or folder
+      if (n.level === 'root' || n.type === 'port') continue
       const c = counts(n.id)
       if (c && input.layersOn.has('to-remove') && c.breaks > 0) n.removes = c.breaks
-      if (c && input.layersOn.has('to-build') && c.ports > 0) n.builds = c.ports
+      if (c && input.layersOn.has('to-build') && c.ports > 0 && n.level !== 'part')
+        n.builds = c.ports
     }
   const drawn = new Set(nodes.map((n) => n.id))
   return { nodes, links: [...links, ...viewLinks(model, clusters, tree, input, drawn)] }

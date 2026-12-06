@@ -28,8 +28,8 @@ import { mixColours, withAlpha } from './palette'
 import type { Styles } from './style'
 import type { ViewLink, ViewNode } from './view'
 
-/** MOCKUP (#1708): a layer line at rest keeps 0.6 of its strength (other lines 0.4), and is never wider than 3. */
-const LAYER_CALM = 0.6
+/** MOCKUP (#1708): a layer line at rest keeps its full strength (3:1 or more on the map), and is never wider than 3. */
+const LAYER_CALM = 1
 const LAYER_MAX_WIDTH = 3
 
 /** What a line needs from the moment: the look, the styles, how strong and how grown each node is. */
@@ -121,11 +121,12 @@ export function drawLine(
         colour: fill,
         card: withAlpha(palette.card, drawn),
       })
-    } else
+    } else if (link.kind === 'implements')
       openArrow(ctx, { from, c, to }, [width, k], {
         stroke: fill,
         card: withAlpha(palette.card, drawn),
       })
+    else stickArrow(ctx, { from, c, to }, [width, k], fill)
   }
   if (type === 'flow' && !link.tree && !traced) {
     arrow(ctx, { from, c, to }, ARROW_AT, false, [width, k], withAlpha(colour, drawn))
@@ -225,6 +226,28 @@ function openArrow(
   ctx.fill()
   ctx.stroke()
   ctx.lineJoin = 'miter'
+}
+
+/** MOCKUP (#1708): the open stick head of a planned use or binding, as UML draws a dependency. */
+function stickArrow(
+  ctx: CanvasRenderingContext2D,
+  { from, c, to }: Curve,
+  [width, k]: [number, number],
+  stroke: string,
+) {
+  const at = pointAt(from, c, to, 0.72)
+  const angle = angleAt(from, c, to, 0.72)
+  const size = arrowSize(width, k) * 1.15
+  ctx.setLineDash([])
+  ctx.strokeStyle = stroke
+  ctx.lineWidth = size * 0.28
+  ctx.lineCap = 'round'
+  ctx.beginPath()
+  ctx.moveTo(at.x + Math.cos(angle + 2.5) * size, at.y + Math.sin(angle + 2.5) * size)
+  ctx.lineTo(at.x + Math.cos(angle) * size, at.y + Math.sin(angle) * size)
+  ctx.lineTo(at.x + Math.cos(angle - 2.5) * size, at.y + Math.sin(angle - 2.5) * size)
+  ctx.stroke()
+  ctx.lineCap = 'butt'
 }
 
 /** The light that runs along a hot line: three dots each way, or one way where `both` is false. */

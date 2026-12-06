@@ -100,6 +100,13 @@ export function SystemMap({ graph, builtAt, rebuildCommand }: SystemMapProps) {
         onNodeClick={m.pickNode}
         onNodeDoubleClick={m.openNode}
         onBackgroundClick={m.clearSelection}
+        onLinkClick={(link) => {
+          // MOCKUP (#1708): a layer line shows its rules and files in the details
+          if (!link.edges) return
+          m.clearSelection()
+          m.setPicked(`l:${link.key}`)
+          m.setDetailsOpen(true)
+        }}
         onHover={m.setHovered}
         onPinnedCount={m.setPinnedCount}
         onReady={() => m.setReady(true)}
@@ -139,6 +146,7 @@ export function SystemMap({ graph, builtAt, rebuildCommand }: SystemMapProps) {
           model={model}
           styles={m.styles}
           vocabulary={m.vocabulary}
+          layersOn={m.layersOn}
           left={dockLeft}
           // the overview sits at the bottom right of a flat map from 48rem: the legend keeps clear of it
           right={dockRight + (m.dimension === '2d' && rootWidth >= PHONE_PX ? MINIMAP_REACH : 0)}

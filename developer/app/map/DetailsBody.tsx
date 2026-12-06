@@ -72,12 +72,22 @@ function WatchOutSection({ items }: { items: string[] }) {
 }
 
 /** The sections of a part's details, in the reference's order; a section with nothing in it is not shown. */
-export function PartBody({ d, a }: { d: PartDetails; a: BodyActions }) {
+export function PartBody({
+  d,
+  a,
+  layers,
+}: {
+  d: PartDetails
+  a: BodyActions
+  /** MOCKUP (#1708): the To remove and To build sections of the part, or of the area it is the note of */
+  layers?: React.ReactNode
+}) {
   return (
     <>
       <Section title="At a glance">
         <GlanceRows rows={d.glance} onSelect={a.onSelect} />
       </Section>
+      {layers}
       {d.stats.length > 0 ? (
         <Section title="Size">
           <StatTiles stats={d.stats} />

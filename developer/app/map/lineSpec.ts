@@ -92,8 +92,8 @@ export const THICKNESS_SAMPLES = {
 }
 
 const ALPHA: Partial<Record<LineType, number>> = {
-  violation: 0.85,
-  todo: 0.8,
+  violation: 1,
+  todo: 1,
   mention: 0.28,
   data: 0.3,
   uses: 0.42,

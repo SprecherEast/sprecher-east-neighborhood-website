@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { buildClusters } from './clusters'
-import { buildLayerIndex, countLayerLines } from './layers'
+import { buildLayerIndex, countLayerLines, focusIdOf } from './layers'
 import { framingFocus, legendVocabulary, resolveFocus } from './focus'
 import { buildHierarchy, foldedAway } from './domains'
 import { defaultLayers } from './mapState'
@@ -94,6 +94,7 @@ export function useMapState(graph: MapGraph) {
     () => forcedParts(model, selected, reveal, trace.route),
     [model, selected, reveal, trace.route],
   )
+  const layered = useMemo(() => ({ extra, layers: layerIndex }), [extra, layerIndex])
   const shown = useMemo(
     () =>
       buildView(model, clusters, tree, {
@@ -103,22 +104,9 @@ export function useMapState(graph: MapGraph) {
         hidden,
         layersOn,
         reveal,
-        extra,
-        layerCounts: layerIndex.countsOf,
+        ...layered,
       }),
-    [
-      model,
-      clusters,
-      tree,
-      rootOpen,
-      modulesOpen,
-      open,
-      hidden,
-      layersOn,
-      reveal,
-      extra,
-      layerIndex,
-    ],
+    [model, clusters, tree, rootOpen, modulesOpen, open, hidden, layersOn, reveal, layered],
   )
 
   const select = useCallback(
@@ -168,7 +156,7 @@ export function useMapState(graph: MapGraph) {
   const expandAll = useCallback(() => drillAll(true), [drillAll])
 
   // an area's own part is the area on the map
-  const selectedId = selected >= 0 ? viewIdOf(clusters, tree, selected) : picked
+  const selectedId = selected >= 0 ? viewIdOf(clusters, tree, selected) : focusIdOf(picked)
   // the hover (on the map or on a name in a panel) wins over the selection; a traced path replaces both
   const drawn = useMemo(() => new Set(shown.nodes.map((n) => n.id)), [shown])
   const traceFocus = useMemo(

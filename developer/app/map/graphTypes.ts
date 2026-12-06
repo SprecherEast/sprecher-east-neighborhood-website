@@ -3,7 +3,7 @@ import type { RefObject } from 'react'
 import type { Rect } from './fitView'
 import type { Look } from './paint2d'
 import type { Styles } from './style'
-import type { View, ViewNode } from './view'
+import type { View, ViewLink, ViewNode } from './view'
 
 /** What the page asks of the drawing, the same in 2D and 3D. */
 export type GraphHandle = {
@@ -62,6 +62,8 @@ export type GraphProps = {
   keepDropped: boolean
   onNodeClick: (node: ViewNode) => void
   onBackgroundClick: () => void
+  /** MOCKUP (#1708): a line clicked (the flat view only) */
+  onLinkClick?: (link: ViewLink) => void
   onHover: (node: ViewNode | null) => void
   /** The layout has come to rest */
   onSettled: () => void

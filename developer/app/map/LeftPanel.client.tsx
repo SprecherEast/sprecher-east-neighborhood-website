@@ -51,23 +51,34 @@ const ARCHITECTURE_KEYS = new Set(ARCHITECTURE_LAYERS.map((l) => l.key))
 /** One relationship switch, beside the sample of its line. */
 function LayerRow({ layer, m, onToggleLayer }: LeftPanelProps & { layer: MapLayer }) {
   const style = m.styles.layers[layer.key]
+  const architecture = ARCHITECTURE_KEYS.has(layer.key)
+  const lines = m.layerCounts.get(layer.key) ?? 0
+  // an architecture switch counts what its badges count, with its unit; its lines are in the tooltip
+  const totals = m.layerIndex.countsOf('root')
+  const count = !architecture
+    ? String(lines)
+    : layer.key === 'to-remove'
+      ? `· ${totals.breaks} breaks`
+      : `· ${totals.ports} ports`
   return (
-    <li title={layer.what} className="flex items-center gap-[9px]">
+    <li
+      title={architecture ? `${layer.what} ${lines} lines on the map.` : layer.what}
+      className="flex items-center gap-[9px]"
+    >
       <Switch
-        colour={tokenColour(style.token)}
+        // the architecture switches keep the theme's own "on" colour; the sample beside them carries the look
+        colour={architecture ? undefined : tokenColour(style.token)}
         className={cn('min-w-0 flex-1 py-1', COARSE_TARGET)}
         checked={m.layersOn.has(layer.key)}
         onCheckedChange={(on) => onToggleLayer(layer.key, on)}
         label={
           <span className="min-w-0">
             {layer.label}{' '}
-            <span className="text-xs text-muted-foreground tabular-nums">
-              {m.layerCounts.get(layer.key) ?? 0}
-            </span>
+            <span className="text-xs text-muted-foreground tabular-nums">{count}</span>
           </span>
         }
       />
-      {ARCHITECTURE_KEYS.has(layer.key) ? (
+      {architecture ? (
         <LayerSwatch type={style.type} token={style.token} />
       ) : (
         <StripeSwatch layer={layer.key} type={style.type} token={style.token} />
@@ -109,25 +120,25 @@ export function LeftPanel(props: LeftPanelProps) {
         <Text variant="label" as="h3" className={HEADING} id="map-layers">
           Relationships
         </Text>
-        <ul className="mt-2 flex flex-col gap-0.5">
-          {layers
-            .filter((l) => !ARCHITECTURE_KEYS.has(l.key))
-            .map((layer) => (
-              <LayerRow key={layer.key} layer={layer} {...props} />
-            ))}
-        </ul>
-        {/* MOCKUP (#1708): the two architecture layers, under a heading of their own */}
+        {/* MOCKUP (#1708): the two architecture layers first, so turning one on is one click from the top */}
         <Text
           variant="label"
           as="h4"
           id="map-architecture"
-          className={cn(HEADING, 'mt-3 text-muted-foreground')}
+          className={cn(HEADING, 'mt-2 text-muted-foreground')}
         >
           Architecture changes
         </Text>
         <ul className="mt-1 flex flex-col gap-0.5">
           {layers
             .filter((l) => ARCHITECTURE_KEYS.has(l.key))
+            .map((layer) => (
+              <LayerRow key={layer.key} layer={layer} {...props} />
+            ))}
+        </ul>
+        <ul className="mt-3 flex flex-col gap-0.5 border-t border-border/50 pt-2">
+          {layers
+            .filter((l) => !ARCHITECTURE_KEYS.has(l.key))
             .map((layer) => (
               <LayerRow key={layer.key} layer={layer} {...props} />
             ))}
@@ -158,7 +169,13 @@ export function LeftPanel(props: LeftPanelProps) {
 
       {props.legendInPanel ? (
         <section aria-label="Legend" className="border-t border-border/50 pt-4">
-          <Legends model={m.model} styles={m.styles} vocabulary={m.vocabulary} layout="stacked" />
+          <Legends
+            model={m.model}
+            styles={m.styles}
+            vocabulary={m.vocabulary}
+            layersOn={m.layersOn}
+            layout="stacked"
+          />
         </section>
       ) : null}
     </div>
