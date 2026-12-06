@@ -906,70 +906,70 @@
       "source": "c:module:agents",
       "target": "m:external",
       "layer": "libraries",
-      "count": 54
+      "count": 108
     },
     {
       "key": "c:module:news|m:external|libraries",
       "source": "c:module:news",
       "target": "m:external",
       "layer": "libraries",
-      "count": 25
+      "count": 41
     },
     {
       "key": "c:module:verification|m:external|libraries",
       "source": "c:module:verification",
       "target": "m:external",
       "layer": "libraries",
-      "count": 9
+      "count": 27
     },
     {
       "key": "c:module:events|m:external|libraries",
       "source": "c:module:events",
       "target": "m:external",
       "layer": "libraries",
-      "count": 37
+      "count": 55
     },
     {
       "key": "c:module:directory|m:external|libraries",
       "source": "c:module:directory",
       "target": "m:external",
       "layer": "libraries",
-      "count": 9
+      "count": 23
     },
     {
       "key": "c:module:contact|m:external|libraries",
       "source": "c:module:contact",
       "target": "m:external",
       "layer": "libraries",
-      "count": 26
+      "count": 44
     },
     {
       "key": "c:platform-area:payload|m:external|libraries",
       "source": "c:platform-area:payload",
       "target": "m:external",
       "layer": "libraries",
-      "count": 14
+      "count": 45
     },
     {
       "key": "c:module:site|m:external|libraries",
       "source": "c:module:site",
       "target": "m:external",
       "layer": "libraries",
-      "count": 34
+      "count": 70
     },
     {
       "key": "c:module:accounts|m:external|libraries",
       "source": "c:module:accounts",
       "target": "m:external",
       "layer": "libraries",
-      "count": 116
+      "count": 178
     },
     {
       "key": "c:feature:app|m:external|libraries",
       "source": "c:feature:app",
       "target": "m:external",
       "layer": "libraries",
-      "count": 22
+      "count": 25
     },
     {
       "key": "c:feature:app|c:module:accounts|code",
@@ -1102,7 +1102,7 @@
       "source": "p620",
       "target": "m:external",
       "layer": "libraries",
-      "count": 1
+      "count": 15
     },
     {
       "key": "p620|c:module:directory|code",
@@ -1599,7 +1599,7 @@
       "source": "m:kernel",
       "target": "m:external",
       "layer": "libraries",
-      "count": 4
+      "count": 5
     },
     {
       "key": "m:kernel|c:platform-area:payload|code",
@@ -1620,7 +1620,7 @@
       "source": "c:platform-area:richtext",
       "target": "m:external",
       "layer": "libraries",
-      "count": 13
+      "count": 35
     },
     {
       "key": "c:platform-area:richtext|c:platform-area:payload|code",
@@ -1767,7 +1767,7 @@
       "source": "root",
       "target": "m:external",
       "layer": "libraries",
-      "count": 50
+      "count": 52
     }
   ],
   "opened": {

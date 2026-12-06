@@ -191,11 +191,12 @@ export function placeLabels(
       const size = labelSizeWorld(node, k)
       const text = labelText(node.label, standing.selected || standing.hovered)
       const stacked = stackedLines(node, text, key)
-      const variants = (stacked ? [[text], stacked] : [[text]]).map((lines) => ({
+      const variantOf = (lines: string[]) => ({
         lines,
         w: Math.max(...lines.map((line) => measure(node, size, line))) + 3 / k,
         h: size * 1.2 * lines.length,
-      }))
+      })
+      const variants = (stacked ? [[text], stacked] : [[text]]).map(variantOf)
       const spots = spotsFor(node, variants, k, input.parentOf?.(node.id), key)
       // every place is level: a name with none stands away with a leader line when it must show, else is left out
       const found = spots.find(
@@ -213,9 +214,11 @@ export function placeLabels(
       }
       if (!key) continue
       // no place by its node: the name stands away from it, the line from the node saying whose it is
+      // names are never tilted: a group's short name may stack when it stands away, so it fits a tighter place
+      const narrow = !stacked && node.level === 'module' ? stackedLines(node, text, key, 0) : null
       const away = standAway({
         node,
-        variants,
+        variants: narrow ? [...variants, variantOf(narrow)] : variants,
         k,
         inner,
         free: (spot) => free(node, spot, size),

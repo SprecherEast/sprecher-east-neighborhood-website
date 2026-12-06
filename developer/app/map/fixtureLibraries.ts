@@ -18,7 +18,8 @@ const uses = (from: string, to: string) => edge(from, `library:${to}`, 'uses', '
  * The map's fixture with the External systems and libraries group: one Libraries area holding three library
  * categories, and the libraries the fixture's areas use. Three areas use a library (Events, News and the site-wide
  * screens): `react` is used by all three and `next` by two, more than half, so both are the foundation; `react-dom`
- * and `zod` are used by one. Full-stack framework holds only `next`, so all it holds is in the foundation.
+ * and `zod` are used by one. Full-stack framework holds only `next`, so all it holds is in the foundation. `payload`
+ * is used by all three too, but its family is kept in the adapter layers, so it is never the foundation.
  */
 export const LIBRARY_GRAPH: MapGraph = {
   ...FIXTURE_GRAPH,
@@ -33,10 +34,12 @@ export const LIBRARY_GRAPH: MapGraph = {
     category('framework', 'UI Framework'),
     category('fullstack', 'Full-stack framework'),
     category('validation', 'Validation'),
+    category('cms', 'CMS'),
     lib('react'),
     lib('react-dom'),
     lib('next'),
     lib('zod'),
+    { ...lib('payload'), adapterOnly: true },
   ],
   edges: [
     ...FIXTURE_GRAPH.edges,
@@ -49,6 +52,8 @@ export const LIBRARY_GRAPH: MapGraph = {
     edge('group:libraries/framework', 'library:react-dom', 'contains', 'structure'),
     edge('group:libraries/fullstack', 'library:next', 'contains', 'structure'),
     edge('group:libraries/validation', 'library:zod', 'contains', 'structure'),
+    edge('group:libraries/cms', 'library:payload', 'contains', 'structure'),
+    edge('group:libraries', 'group:libraries/cms', 'contains', 'structure'),
     uses('screen:/events', 'react'),
     uses('collection:posts', 'react'),
     uses('screen:/lonely', 'react'),
@@ -56,5 +61,8 @@ export const LIBRARY_GRAPH: MapGraph = {
     uses('collection:posts', 'next'),
     uses('collection:posts', 'react-dom'),
     uses('collection:events', 'zod'),
+    uses('screen:/events', 'payload'),
+    uses('collection:posts', 'payload'),
+    uses('screen:/lonely', 'payload'),
   ],
 }

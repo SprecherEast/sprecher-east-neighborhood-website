@@ -46,9 +46,14 @@ export const STACK_OVER = 16
  * two lines most even. `key` stacks a long name of another node the same way (a child of the open group, which must
  * show like a group's). Null for a short name, one with no space, or any other node's.
  */
-export function stackedLines(n: Named, label: string, key = false): [string, string] | null {
-  if (n.level !== 'root' && ((n.level !== 'module' && !key) || label.length <= STACK_OVER))
-    return null
+export function stackedLines(
+  n: Named,
+  label: string,
+  key = false,
+  /** Only a name longer than this stacks */
+  over = STACK_OVER,
+): [string, string] | null {
+  if (n.level !== 'root' && ((n.level !== 'module' && !key) || label.length <= over)) return null
   let best = -1
   for (let i = label.indexOf(' '); i >= 0; i = label.indexOf(' ', i + 1))
     if (best < 0 || Math.abs(label.length - 2 * i) < Math.abs(label.length - 2 * best)) best = i

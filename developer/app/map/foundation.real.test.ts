@@ -25,6 +25,8 @@ describeOnRealGraph('the foundation, on the real graph', (graph) => {
     expect(names).toEqual(expect.arrayContaining(['react', 'next']))
     for (const p of f.members) expect(f.areasOf(p).length).toBeGreaterThan(f.areaCount / 2)
     expect(names).not.toContain('zod')
+    // Payload is used across the system too, but the rules keep it in the adapters
+    expect(names).not.toContain('payload')
   })
 
   it('draws no line to it, whatever is open', () => {

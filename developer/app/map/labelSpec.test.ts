@@ -75,6 +75,11 @@ describe('the agreed label text', () => {
     expect(stackedLines(node('cluster'), 'Site-wide API endpoints')).toBeNull()
   })
 
+  it('stacks a short group name when asked to, for a name set away with no level place (never tilted)', () => {
+    expect(stackedLines(node('module'), 'Design system', false, 0)).toEqual(['Design', 'system'])
+    expect(stackedLines(node('cluster'), 'Design system', false, 0)).toBeNull()
+  })
+
   it('draws a leader line 0.75 px wide at 0.35, fainter than any line of the map, so it never reads as a relationship', () => {
     expect(LEADER).toEqual({ width: 0.75, alpha: 0.35 })
   })

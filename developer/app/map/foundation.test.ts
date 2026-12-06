@@ -42,6 +42,13 @@ describe('the foundation: libraries used by more than half of the areas that use
     expect(f.areaCount).toBe(3)
     expect(f.members.map((p) => model.nodes[p].name).sort()).toEqual(['next', 'react'])
     expect(f.has(at('library:zod'))).toBe(false)
+  })
+
+  it('never holds a library the rules keep in the adapter layers, however widely it is used', () => {
+    // payload is used by all three areas, as react is; its family is Payload, allowed only in the adapters
+    const f = foundationOf(model)
+    expect(f.areasOf(at('library:payload'))).toHaveLength(3)
+    expect(f.has(at('library:payload'))).toBe(false)
     expect(f.areasOf(at('library:react'))).toEqual(['module:events', 'module:news', 'site:s'])
   })
 
@@ -76,13 +83,20 @@ describe('the foundation: libraries used by more than half of the areas that use
     const counts = closed.links
       .filter((l) => !l.tree && l.layer === 'libraries')
       .reduce((sum, l) => sum + l.count, 0)
-    expect(counts).toBe(2)
+    // zod's and react-dom's, and payload's three: never in the foundation, so its lines show
+    expect(counts).toBe(5)
   })
 
   it('lists, for a group, the library categories its parts use, with the foundation as one of them', () => {
     const business = tree.domains.find((d) => d.clusters.includes('module:events'))?.key ?? ''
     expect(libraryCategoriesOf(model, clusters, tree, business)).toEqual([
       { id: FOUNDATION_ID, part: -1, name: FOUNDATION_LABEL, parts: 2 },
+      {
+        id: `p${at('group:libraries/cms')}`,
+        part: at('group:libraries/cms'),
+        name: 'CMS',
+        parts: 2,
+      },
       {
         id: `p${at('group:libraries/framework')}`,
         part: at('group:libraries/framework'),
@@ -123,6 +137,7 @@ describe('the foundation’s details and a group’s library categories', () => 
     expect(group.items[0].node).toBe(FOUNDATION_ID)
     expect(group.items.map((i) => [i.part, i.name, i.side])).toEqual([
       [-1, FOUNDATION_LABEL, '2 parts'],
+      [at('group:libraries/cms'), 'CMS', '2 parts'],
       [at('group:libraries/framework'), 'UI Framework', '1 part'],
       [at('group:libraries/validation'), 'Validation', '1 part'],
     ])

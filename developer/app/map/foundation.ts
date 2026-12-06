@@ -7,7 +7,8 @@ import { partId } from './view'
  * The foundation (the owner's decision of 2026-12-06 on #1753): the libraries used across most of the system (React,
  * Next.js and the like) are one node, "Foundation, used everywhere", instead of a line from nearly every area. Its
  * members come from the graph, never from a list kept by hand: a library is in it when more than `FOUNDATION_SHARE`
- * of the areas that use any library use it. Its ordinary lines are not drawn; its details list what it holds and
+ * of the areas that use any library use it, unless the dependency rules keep its family in the adapter layers
+ * (`MapNode.adapterOnly`, from the architecture model: Payload), whose lines are what the refactoring removes. Its ordinary lines are not drawn; its details list what it holds and
  * who uses it.
  */
 export const FOUNDATION_SHARE = 0.5
@@ -55,8 +56,11 @@ export function foundationOf(model: MapModel): Foundation {
     areas.set(p, [...keys].sort())
   })
   const areaCount = new Set([...areas.values()].flat()).size
+  // a library the rules keep in the adapter layers (Payload) is never the foundation: its lines are what goes
   const members = [...areas]
-    .filter(([, keys]) => keys.length > areaCount * FOUNDATION_SHARE)
+    .filter(
+      ([p, keys]) => keys.length > areaCount * FOUNDATION_SHARE && !model.nodes[p].adapterOnly,
+    )
     .map(([p]) => p)
   const set = new Set(members)
   const made: Foundation = {

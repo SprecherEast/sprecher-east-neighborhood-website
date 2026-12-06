@@ -34,7 +34,7 @@ export function useShown(m: MapState) {
         d: {
           title: FOUNDATION_LABEL,
           chips: ['library category'],
-          summary: `The libraries used by more than half of the ${foundationOf(model).areaCount} areas that use any library. They are one node, and their lines are left off the map so it stays readable; each one and who uses it are listed below.`,
+          summary: `The libraries used by more than half of the ${foundationOf(model).areaCount} areas that use any library. They are one node, and their lines are left off the map so it stays readable; each one and who uses it are listed below. Payload is never here: the architecture keeps it at the edges, and its lines are what the refactoring removes.`,
         },
       }
     if (picked === ROOT_ID) return { kind: 'hub' as const, d: rootDetails(model, clusters, tree) }

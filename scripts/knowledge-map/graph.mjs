@@ -50,6 +50,8 @@ export function makeNode(given) {
     links: given.links ?? [],
     // only the group nodes have a rank: their place in the architecture model, which readers draw them in
     ...(given.rank === undefined ? {} : { rank: given.rank }),
+    // only a library whose family the rules keep in the adapter layers is marked (`isAdapterOnly`)
+    ...(given.adapterOnly ? { adapterOnly: true } : {}),
   }
 }
 
