@@ -69,12 +69,11 @@ const edge = (from, to, type = 'uses') =>
 
 describe('buildImports: libraries', () => {
   it('makes a library node of each runtime dependency the source imports, with its version', () => {
-    expect(nodes.map((n) => n.id)).toEqual([
-      'group:libraries',
+    expect(nodes.filter((n) => n.type === 'library').map((n) => n.id)).toEqual([
       'library:@payloadcms/db-sqlite',
       'library:zod',
     ])
-    expect(nodes[2]).toMatchObject({
+    expect(nodes.find((n) => n.id === 'library:zod')).toMatchObject({
       type: 'library',
       path: 'package.json',
       facts: [{ label: 'Version', value: '^4.1.0' }],
@@ -93,9 +92,50 @@ describe('buildImports: libraries', () => {
     expect(nodes.map((n) => n.id)).not.toContain('library:toString')
   })
 
-  it('holds the libraries in a group under the site', () => {
+  it('holds the libraries in a group under the site, each in the cluster of its purpose', () => {
     expect(edge('site:sprecher-east', 'group:libraries', 'contains')).toBeDefined()
-    expect(edge('group:libraries', 'library:zod', 'contains')).toBeDefined()
+    expect(edge('group:libraries', 'group:libraries/validation', 'contains')).toBeDefined()
+    expect(edge('group:libraries/validation', 'library:zod', 'contains')).toBeDefined()
+    expect(edge('group:libraries/sql', 'library:@payloadcms/db-sqlite', 'contains')).toBeDefined()
+    expect(edge('group:libraries', 'library:zod', 'contains')).toBeUndefined()
+  })
+
+  it('makes a cluster only of a purpose some imported library has, named as the taxonomy names it', () => {
+    expect(nodes.filter((n) => n.id.startsWith('group:libraries/')).map((n) => n.id)).toEqual([
+      'group:libraries/sql',
+      'group:libraries/validation',
+    ])
+    expect(nodes.find((n) => n.id === 'group:libraries/sql')).toMatchObject({
+      type: 'group',
+      name: 'SQL',
+      path: 'scripts/architecture/purposes.mjs',
+      module: 'group:libraries',
+    })
+    expect(nodes.find((n) => n.id === 'library:zod')).toMatchObject({ module: 'group:libraries' })
+  })
+
+  it('puts a library with no purpose in an Unsorted cluster, and reports it as a gap', () => {
+    const built = buildImports({
+      sources: [{ file: 'src/platform/lib/a.ts', imports: [{ package: 'left-pad' }] }],
+      dependencies: { 'left-pad': '1.0.0' },
+      ownerOf,
+      areaIds,
+      siteId: 'site:sprecher-east',
+      layerIdOf: () => null,
+    })
+    expect(
+      built.edges.find((e) => e.from === 'group:libraries/unsorted' && e.to === 'library:left-pad'),
+    ).toBeDefined()
+    expect(built.nodes.find((n) => n.id === 'group:libraries/unsorted')).toMatchObject({
+      name: 'Unsorted',
+    })
+    expect(built.gaps).toEqual([
+      {
+        kind: 'library-unsorted',
+        node: 'library:left-pad',
+        message: 'left-pad has no purpose: add it to one in scripts/architecture/purposes.mjs',
+      },
+    ])
   })
 })
 
