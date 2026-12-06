@@ -4,7 +4,7 @@ import { recorder } from './canvasRecorder.testkit'
 import { badgeHits, obbOverlaps } from './labelPlace'
 import { placeLabels } from './labelPlacing'
 import { degreeOf, drawLabels } from './labels2d'
-import { badgeCentre, badgeRadius } from './nodeSpec'
+import { badgeCentre, badgeRadius, RING } from './nodeSpec'
 import type { Look } from './paint2d'
 import { palette } from './paint2d.testkit'
 import type { ViewNode } from './view'
@@ -43,6 +43,14 @@ describe('drawLabels, to the agreed spec', () => {
     expect(halo.strokeStyle).toBe('rgba(16, 20, 24, 0.9)')
     expect(fill.args).toEqual(['Cache', 40, 32.5])
     expect(ctx.ops.some((o) => o.name === 'rotate')).toBe(false)
+  })
+
+  it('sets the selected node’s name below its ring, not touching it', () => {
+    const ctx = recorder()
+    drawLabels(ctx, [node('Cache', 'part', 40, { y: 20 })], 2, look({ selected: 'Cache' }), input)
+    const fill = ctx.ops.find((o) => o.name === 'fillText')
+    // the ring is drawn at r + RING.gap, RING.width / sqrt(k) wide: the name starts past it
+    expect(fill?.args[2]).toBeCloseTo(20 + 10 + RING.gap + RING.width / Math.sqrt(2) + 2.5)
   })
 
   it('draws every name with no letter spacing, whatever the canvas had been given', () => {

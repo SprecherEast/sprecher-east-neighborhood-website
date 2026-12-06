@@ -17,7 +17,7 @@ import {
   type Oriented,
 } from './labelPlace'
 import { bestTry, edgeGap, nearestOwn, rivalsOf, standAway } from './labelAway'
-import { badgeCentre, badgeRadius } from './nodeSpec'
+import { badgeCentre, badgeRadius, RING } from './nodeSpec'
 import type { Look } from './paint2d'
 import type { ViewNode } from './view'
 
@@ -197,7 +197,13 @@ export function placeLabels(
         h: size * 1.2 * lines.length,
       })
       const variants = (stacked ? [[text], stacked] : [[text]]).map(variantOf)
-      const spots = spotsFor(node, variants, k, input.parentOf?.(node.id), key)
+      // a selected or hovered area or part wears a ring outside its disc (`RING`): its name keeps clear of that
+      // too (a group's and the centre's names stand on a plate, which reads over the ring)
+      const ringed =
+        (standing.selected || standing.hovered) && !isHub(node)
+          ? { ...node, radius: node.radius + RING.gap + RING.width / Math.sqrt(k) }
+          : node
+      const spots = spotsFor(ringed, variants, k, input.parentOf?.(node.id), key)
       // every place is level: a name with none stands away with a leader line when it must show, else is left out
       const found = spots.find(
         ([, spot]) =>
