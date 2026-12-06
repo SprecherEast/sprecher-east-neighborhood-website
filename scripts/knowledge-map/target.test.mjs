@@ -51,7 +51,7 @@ const finding = (rule, file, target, area, extra = {}) => ({
   target,
   area,
   group: 'business',
-  place: `${file} imports ${target}`,
+  location: `${file} imports ${target}`,
   replacement: 'the rule’s replacement',
   ...extra,
 })
@@ -181,9 +181,15 @@ describe('buildTargets: the to-build layer (#1707, decision 0026 3.3 steps 5 and
       exists: true,
       replaces: [12, 14, 15],
       findings: 1,
+      locations: 1,
       rules: { L4: 1 },
     })
     expect(result.targets.find((t) => t.id === 'port:storage:events').exists).toBe(false)
+  })
+
+  it('says in the port’s details how many violations it resolves (#1766)', () => {
+    const port = result.nodes.find((n) => n.id === 'port:storage:news')
+    expect(port.facts.find((f) => f.label === 'Resolves').value).toBe('1 to-remove violation')
   })
 
   it('fails when a to-remove finding has neither a port nor a replacement', () => {

@@ -13,7 +13,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { buildEntryFixture } from './entryFixture.mjs'
 
 // The showcase's import map (#1532) is generated into the kit's folder, not into docs/reference/
-const REGISTRY = 'src/platform/ui/showcaseRegistry.ts'
+const REGISTRY = 'developer/app/showcase/showcaseRegistry.ts'
 const source = path.resolve(import.meta.dirname, '../..')
 let copy
 

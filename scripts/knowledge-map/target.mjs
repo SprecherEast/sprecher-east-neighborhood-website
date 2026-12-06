@@ -8,7 +8,7 @@
 import path from 'node:path'
 
 import { byRuleOrder, classify, portInstances, selects } from '../architecture/model.mjs'
-import { placeOf } from './findingsReport.mjs'
+import { placeOf, plural } from './findingsReport.mjs'
 import { makeEdge, makeNode, nodeId } from './graph.mjs'
 import { groupNodeId } from './groups.mjs'
 
@@ -80,7 +80,7 @@ function portNode(port, nodePath, resolved, exists) {
       { label: 'Status', value: exists ? 'Exists' : 'To build' },
       { label: 'Lives in', value: port.file ?? port.home },
       { label: 'Replaces', value: replaces },
-      { label: 'Resolves', value: `${resolved.length} to-remove findings` },
+      { label: 'Resolves', value: plural(resolved.length, 'to-remove violation') },
     ],
   })
 }
@@ -138,7 +138,7 @@ export function buildTargets({ findings, sources, read, exists, ownerOf, layerId
       exists: real,
       replaces: port.replaces,
       findings: resolved.length,
-      places: new Set(resolved.map((f) => f.place)).size,
+      locations: new Set(resolved.map((f) => f.location)).size,
       rules: countRules(resolved),
     })
   }

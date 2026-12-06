@@ -114,7 +114,7 @@ export const MATCHERS = {
     isImport(f) &&
     inLayer(f.from, 'ui/') &&
     (ownArea(f, 'data/') || f.to.family === 'payload' || isAdapterKit(f.to)),
-  L12: (f) => isImport(f) && inLayer(f.from, 'server.ts') && ownArea(f, 'data/'),
+  L12: (f) => isImport(f) && inLayer(f.from, 'server.ts', 'actions.ts') && ownArea(f, 'data/'),
   D2: (f) =>
     f.kind === FACT.reference && Boolean(f.fromOwner && f.toOwner) && f.fromOwner !== f.toOwner,
   D3: (f) =>

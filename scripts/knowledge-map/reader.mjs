@@ -7,12 +7,16 @@ import fs from 'node:fs'
 import path from 'node:path'
 
 import { KNOWLEDGE_MAP } from '../agent-context-maps.mjs'
-import { listFiles } from '../knowledge-structure/cli.mjs'
+import { builtFiles, listFiles } from '../knowledge-structure/cli.mjs'
 import { ROUTES_ROOT, collectRoutes } from '../reference/routes.mjs'
 
 const SCHEMA = 'docs/knowledge/note-schema.json'
 
-/** `{ schema, files, read, mapJson, packageJson, routes }` for the repository at `root`. */
+/**
+ * `{ schema, files, ignored, read, mapJson, packageJson, routes }` for the repository at `root`.
+ * `ignored` names the files of the list that git ignores (built output), which the scan never
+ * counts as code (#1766).
+ */
 export function readRepository(root) {
   const files = listFiles(root).sort()
   const read = (file) => {
@@ -24,6 +28,7 @@ export function readRepository(root) {
   return {
     schema: JSON.parse(read(SCHEMA)),
     files,
+    ignored: builtFiles(root).sort(),
     read,
     mapJson: read(KNOWLEDGE_MAP),
     packageJson: JSON.parse(read('package.json')),

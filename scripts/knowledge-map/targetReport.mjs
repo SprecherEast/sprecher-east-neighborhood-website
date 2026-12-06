@@ -25,7 +25,7 @@ export function targetReport({ targets, findings, edges }) {
       return `${name}: ${each.map((t) => `${t.name} ${t.findings}`).join(', ')}`
     })
   return [
-    `To build: ${plural(targets.length, 'port')} (${plural(exist, 'exists', 'exist')}), ${plural(planned, 'line')} to build and ${lines.length - planned} real; ports replace ${replaced} of ${plural(findings.length, 'to-remove break')}, the other ${rest} ${rest === 1 ? 'changes code without a port (its rule’s replacement)' : 'change code without a port (their rule’s replacement)'}`,
+    `To build: ${plural(targets.length, 'port')} (${plural(exist, 'exists', 'exist')}), ${plural(planned, 'line')} to build and ${lines.length - planned} real; ports replace ${replaced} of ${plural(findings.length, 'to-remove violation')}, the other ${rest} ${rest === 1 ? 'changes code without a port (its rule’s replacement)' : 'change code without a port (their rule’s replacement)'}`,
     `  By area: ${areas.join('; ')}`,
   ]
 }

@@ -91,9 +91,10 @@ export const COMPOSITION_ROOT = 'src/payload.config.ts'
 export const SEED_FOLDER = 'src/endpoints/seed/'
 
 /**
- * Build guards: an import that only makes the build refuse server code in the browser. L3 counts it,
- * because the record's phase three takes it out of use cases. L1 and L6 do not: their counts in the
- * record never included it.
+ * Build guards: an import that only makes the build refuse server code in the browser. In business
+ * code it is a violation of L3 like any other, tagged as a quick fix (owner, 2026-12-06, #1766): the
+ * lint limit that keeps client code from importing a use case does its job, and the guard stays in
+ * data/ and server.ts. L1 and L6 do not count it: the guard belongs in data/.
  */
 export const BUILD_GUARDS = ['server-only']
 

@@ -83,17 +83,17 @@ describe('execute', () => {
     const { lines, run } = setup()
     expect(await run(['--check'])).toBe(0)
     const text = lines.join('\n')
-    expect(text).toContain('To remove: 2 breaks at 1 place in 1 file')
-    expect(text).toMatch(/^ {2}L8 \(N\) 1 break at 1 place in 1 file: /m)
-    expect(text).toMatch(/^ {2}D3 \(N\) 1 break at 1 place in 1 file: /m)
-    expect(text).toContain('  By area: AI agent access 2 breaks at 1 place in 1 file')
+    expect(text).toContain('To remove: 2 violations at 1 location in 1 file')
+    expect(text).toMatch(/^ {2}L8 \(N\) 1 violation at 1 location in 1 file: /m)
+    expect(text).toMatch(/^ {2}D3 \(N\) 1 violation at 1 location in 1 file: /m)
+    expect(text).toContain('  By area: AI agent access 2 violations at 1 location in 1 file')
   })
 
   it('prints the to-build layer after the findings (#1707)', async () => {
     const { lines, run } = setup()
     expect(await run(['--check'])).toBe(0)
     const text = lines.join('\n')
-    expect(text).toMatch(/^To build: \d+ ports .* ports replace 1 of 2 to-remove breaks/m)
+    expect(text).toMatch(/^To build: \d+ ports .* ports replace 1 of 2 to-remove violations/m)
     expect(text.indexOf('To build:')).toBeGreaterThan(text.indexOf('To remove:'))
   })
 

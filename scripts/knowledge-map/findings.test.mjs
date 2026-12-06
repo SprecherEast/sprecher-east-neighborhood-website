@@ -23,16 +23,14 @@ describe('the to-remove findings, one match and one near miss per new rule', () 
     ['L6', 'src/modules/news/data/queries.ts -> next/cache'],
     ['L8', 'src/modules/news/cms/populateAuthors.ts -> payload.findByID'],
     ['L10', 'src/modules/news/ui/Card.tsx -> src/modules/news/data/queries.ts'],
-    ['L12', 'src/modules/news/server.ts -> src/modules/news/data/queries.ts'],
-  ])('%s finds exactly its one break', (rule, only) => {
+  ])('%s finds exactly its one violation', (rule, only) => {
     expect(of(rule)).toEqual([only])
   })
 
-  it('G7 finds a Payload package and a platform service, not the kernel or Next.js', () => {
+  it('G7 finds a Payload package and a platform service, not the kernel, Next.js or a generated file', () => {
     expect(of('G7')).toEqual([
       'src/platform/ui/AdminBar.tsx -> @payloadcms/admin-bar',
       'src/platform/ui/Preview.tsx -> src/platform/payload/documentHref.ts',
-      'src/platform/ui/showcaseRegistry.ts -> src/platform/richtext/Steps.tsx',
     ])
   })
 
@@ -43,8 +41,20 @@ describe('the to-remove findings, one match and one near miss per new rule', () 
     ])
   })
 
-  it('L12 leaves the same read in actions.ts alone: record item 14 has no rule for it yet', () => {
-    expect(of('L12').filter((line) => line.startsWith('src/modules/news/actions.ts'))).toEqual([])
+  // Owner decision 2026-12-06 (#1766): L12 covers every entry file that can export a raw read
+  it('L12 finds a raw data/ read in server.ts and in actions.ts, not the use case', () => {
+    expect(of('L12')).toEqual([
+      'src/modules/news/actions.ts -> src/modules/news/data/queries.ts',
+      'src/modules/news/server.ts -> src/modules/news/data/queries.ts',
+    ])
+  })
+
+  // Owner decision 2026-12-06 (#1766): the build guard in business code is a real violation that
+  // needs only a one-line change, so it is tagged as a quick fix, not set apart
+  it('tags the build guard in a use case as a quick fix, and nothing else', () => {
+    expect(
+      findings.filter((f) => f.quickFix).map((f) => `${f.rule} ${f.file} -> ${f.target}`),
+    ).toEqual(['L3 src/modules/news/use-cases/getPost.ts -> server-only'])
   })
 
   it('D2 finds links to another area and to the content base, each field once, even two types in one file', () => {
@@ -67,9 +77,9 @@ describe('the to-remove findings, one match and one near miss per new rule', () 
     ])
   })
 
-  it('D2 gives each field its own place, keyed on its content type, not its file', () => {
-    const places = findings.filter((f) => f.rule === 'D2').map((f) => f.place)
-    expect(new Set(places).size).toBe(5)
+  it('D2 gives each field its own location, keyed on its content type, not its file', () => {
+    const locations = findings.filter((f) => f.rule === 'D2').map((f) => f.location)
+    expect(new Set(locations).size).toBe(5)
   })
 
   it('D3 finds operations on another area’s or the content base’s type, not a relation field or its own type', () => {
@@ -82,12 +92,10 @@ describe('the to-remove findings, one match and one near miss per new rule', () 
     ).toEqual(['D2'])
   })
 
-  it('marks findings in a generated file, and gives one place to the rules one spot breaks', () => {
-    expect(findings.filter((f) => f.generated).map((f) => f.file)).toEqual([
-      'src/platform/ui/showcaseRegistry.ts',
-    ])
+  it('counts nothing in a generated file, and gives one location to the rules one spot violates', () => {
+    expect(findings.filter((f) => f.file === 'src/platform/ui/registry.ts')).toEqual([])
     const hook = findings.filter((f) => f.file === 'src/modules/news/cms/populateAuthors.ts')
-    expect(hook.map((f) => [f.rule, f.place])).toEqual([
+    expect(hook.map((f) => [f.rule, f.location])).toEqual([
       ['L8', 'src/modules/news/cms/populateAuthors.ts:1'],
       ['D3', 'src/modules/news/cms/populateAuthors.ts:1'],
     ])
@@ -106,15 +114,15 @@ describe('the to-remove findings, one match and one near miss per new rule', () 
     ).toEqual([])
   })
 
-  it('gives each finding its mark, replacement, place and detail', () => {
+  it('gives each finding its mark, replacement, location and detail', () => {
     expect(findings.find((f) => f.rule === 'L4')).toEqual({
       rule: 'L4',
       mark: 'N',
       file: 'src/modules/news/use-cases/getPost.ts',
       target: 'src/modules/news/data/queries.ts',
       detail: 'import',
-      place: 'src/modules/news/use-cases/getPost.ts imports src/modules/news/data/queries.ts',
-      generated: false,
+      location: 'src/modules/news/use-cases/getPost.ts imports src/modules/news/data/queries.ts',
+      quickFix: false,
       group: 'business',
       area: 'news',
       replacement: RULES.find((r) => r.id === 'L4').replacement,

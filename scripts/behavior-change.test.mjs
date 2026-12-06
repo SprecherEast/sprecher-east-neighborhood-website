@@ -45,7 +45,7 @@ describe('classifyFile: by path', () => {
     'docs/reference/routes.md',
     'docs/reference/components/media.md',
     'docs/reference/showcase-index.json',
-    'src/platform/ui/showcaseRegistry.ts',
+    'developer/app/showcase/showcaseRegistry.ts',
   ])('treats the build output %s as exempt, not as a doc', (name) => {
     expect(kind(file(name, { patch: patch('-a', '+b') }))).toBe('exempt')
     expect(kind(file(name, { status: 'removed' }))).toBe('exempt')

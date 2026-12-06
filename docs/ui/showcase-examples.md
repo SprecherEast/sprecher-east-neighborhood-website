@@ -88,7 +88,7 @@ defineExample({ purpose, render, settings?, of? })` with `defineExample` from `.
   props (with the values of each variant), parts, the files that use it with their count, and its
   examples (name, link, purpose, settings, kind, file, the line they start on, and the source
   above). A component with no examples has `examples: null` and is in `coverage.missing`.
-- **The import map** (`src/platform/ui/showcaseRegistry.ts`, built by the same run and not committed, like the index) has a lazy `import()` for every component (`COMPONENT_LOADERS`, by
+- **The import map** (`developer/app/showcase/showcaseRegistry.ts`, beside the showcase that loads it, built by the same run and not committed, like the index) has a lazy `import()` for every component (`COMPONENT_LOADERS`, by
   name) and every examples file (`EXAMPLES_LOADERS`, by the `file` of an example), so a page loads
   them by name without a list kept by hand.
 - **Tests:** `examples.test.tsx` renders every examples file (server and client) as it starts and

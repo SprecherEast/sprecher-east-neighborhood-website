@@ -77,16 +77,23 @@ function gitFiles(root) {
 }
 
 /**
- * The files of the repository: those git tracks or would, that still exist (never an empty entry),
- * and the reference built from the code and the showcase import map (#1594), which git ignores
- * but the notes link into.
+ * The built files that exist: the reference built from the code and the showcase import map
+ * (#1594). Git ignores them, but the notes link into them, so the file list adds them back.
  */
-export function listFiles(root) {
-  const out = gitFiles(root)
-  const built = [
+export function builtFiles(root) {
+  return [
     ...listBuilt(path.join(root, REFERENCE_DIR)).map((file) => `${REFERENCE_DIR}/${file}`),
     ...[SHOWCASE_REGISTRY_FILE].filter((file) => fs.existsSync(path.join(root, file))),
   ]
+}
+
+/**
+ * The files of the repository: those git tracks or would, that still exist (never an empty entry),
+ * and the built files (`builtFiles`).
+ */
+export function listFiles(root) {
+  const out = gitFiles(root)
+  const built = builtFiles(root)
   const files = out.split('\0').filter((file) => file && fs.existsSync(path.join(root, file)))
   return [...new Set([...files, ...built])]
 }

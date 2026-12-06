@@ -72,11 +72,13 @@ const LAYER_LIMITS = [
     'ui/ imports only domain/, use-cases/, actions.ts and, in server components, data/',
   ],
   // A plain read has no use case (#521), so a server component may read data/; browser code (the
-  // *.client files, headless use* hooks and the ui/api.ts browser clients) may not
+  // *.client files, headless use* hooks and the ui/api.ts browser clients) may not. Nor may it import
+  // a use case: this limit, not the `server-only` guard, keeps use cases out of the browser bundle
+  // (owner, 2026-12-06, #1766); domain rules and types stay open to it
   [
     `${layers('ui')}/{*.client.{ts,tsx},use*.ts,api.ts}`,
-    [layers('data')],
-    'client code gets DTOs as props and never imports data/ (rule 5)',
+    [layers('data', 'use-cases')],
+    'client code gets DTOs as props and never imports data/ or use-cases/ (rule 5)',
   ],
   [
     entries('index'),

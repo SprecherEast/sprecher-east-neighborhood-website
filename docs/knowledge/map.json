@@ -215,7 +215,7 @@
       "src/platform/ui/showcase/**",
       "src/platform/ui/example.*",
       "src/platform/ui/examples.*",
-      "src/platform/ui/showcaseRegistry.*"
+      "developer/app/showcase/showcaseRegistry.*"
     ]
   },
   {
@@ -359,7 +359,7 @@
       "src/payload.config.ts",
       "src/proxy.ts"
     ],
-    "exclude": ["developer/app/map/**"]
+    "exclude": ["developer/app/map/**", "developer/app/showcase/showcaseRegistry.*"]
   },
   {
     "note": "developer/app/map/README.md",

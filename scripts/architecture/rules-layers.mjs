@@ -121,9 +121,9 @@ export const LAYERS_RULES = [
   ),
   rule(
     'L12',
-    'server.ts binds and exports use cases and screens; it exports no raw data/ function',
+    'The entry files reach data/ only through use cases: server.ts binds and exports use cases and screens, actions.ts calls a use case; neither imports a raw data/ function',
     'new',
-    'server.ts',
+    'server.ts, actions.ts',
     'raw data/ functions',
     'import',
     {

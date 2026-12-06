@@ -15,7 +15,7 @@ describe('ensureReference', () => {
   it('names the two files the app, the tests and the notes need before anything else runs', () => {
     expect(OUTPUTS_NEEDED).toEqual([
       'docs/reference/showcase-index.json',
-      'src/platform/ui/showcaseRegistry.ts',
+      'developer/app/showcase/showcaseRegistry.ts',
     ])
   })
 

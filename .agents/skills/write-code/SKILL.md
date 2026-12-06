@@ -72,8 +72,8 @@ Lint fails on the first four ([`eslint.boundaries.config.mjs`](../../../eslint.b
 - **Payload at the edges:** runtime Payload imports only in `data/`, `cms/`, `src/platform/` and
   `payload.config.ts`. Every Local API call sets `overrideAccess`. Use cases return the module's
   own types, not Payload documents.
-- **Server code stays on the server:** `data/`, `use-cases/` and `server.ts` start with
-  `import 'server-only'`. Client components get plain data as props.
+- **Server code stays on the server:** `data/` and `server.ts` start with `import 'server-only'`.
+  Client components get plain data as props and never import `data/` or `use-cases/` (lint fails it).
 - **No colors in components:** semantic token classes only, so a new theme changes no component.
 
 ## 4. Write the test first

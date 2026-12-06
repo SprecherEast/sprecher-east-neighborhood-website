@@ -33,16 +33,16 @@ describe('listFiles', () => {
     const root = fixture()
     fs.writeFileSync(
       path.join(root, '.gitignore'),
-      '/docs/reference/\n/src/platform/ui/showcaseRegistry.ts\n',
+      '/docs/reference/\n/developer/app/showcase/showcaseRegistry.ts\n',
     )
     fs.mkdirSync(path.join(root, 'docs/reference/components'), { recursive: true })
     fs.writeFileSync(path.join(root, 'docs/reference/routes.md'), 'x')
     fs.writeFileSync(path.join(root, 'docs/reference/components/media.md'), 'x')
-    fs.mkdirSync(path.join(root, 'src/platform/ui'), { recursive: true })
-    fs.writeFileSync(path.join(root, 'src/platform/ui/showcaseRegistry.ts'), 'x')
+    fs.mkdirSync(path.join(root, 'developer/app/showcase'), { recursive: true })
+    fs.writeFileSync(path.join(root, 'developer/app/showcase/showcaseRegistry.ts'), 'x')
     execFileSync('git', ['add', '-A'], { cwd: root })
     const files = listFiles(root)
-    expect(files).toContain('src/platform/ui/showcaseRegistry.ts')
+    expect(files).toContain('developer/app/showcase/showcaseRegistry.ts')
     expect(files).toContain('docs/reference/routes.md')
     expect(files).toContain('docs/reference/components/media.md')
     expect(new Set(files).size).toBe(files.length)

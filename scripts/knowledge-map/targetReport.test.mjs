@@ -35,11 +35,11 @@ describe('targetReport (#1707)', () => {
 
   it('gives the ports, their lines, and how many findings a port replaces against the rest', () => {
     expect(targetReport(graph)[0]).toBe(
-      'To build: 4 ports (1 exists), 1 line to build and 1 real; ports replace 2 of 3 to-remove breaks, the other 1 changes code without a port (its rule’s replacement)',
+      'To build: 4 ports (1 exists), 1 line to build and 1 real; ports replace 2 of 3 to-remove violations, the other 1 changes code without a port (its rule’s replacement)',
     )
   })
 
-  it('lists each area’s ports with the breaks each replaces, largest area first', () => {
+  it('lists each area’s ports with the violations each replaces, largest area first', () => {
     expect(targetReport(graph)[1]).toBe(
       '  By area: Events: Suggestion intake 9, Storage port 7; Shared kernel: Email sender 6, HumanVerifier 0',
     )
