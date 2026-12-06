@@ -23,6 +23,8 @@ export type Clusters = {
   /** Every cluster, largest first, then by name */
   list: Cluster[]
   byKey: Map<string, Cluster>
+  /** The target ports of each area, kept out of its parts and counts; drawn behind the To build switch */
+  ports: Map<string, number[]>
 }
 
 /** The site's own node and the group nodes: the map's roots, which no area holds and no domain draws. */
@@ -52,7 +54,12 @@ export function buildClusters(model: MapModel): Clusters {
   })
   const clusterOf = splitByGroup(model, byArea)
   const members = new Map<string, number[]>()
+  const ports = new Map<string, number[]>()
   clusterOf.forEach((key, i) => {
+    if (model.nodes[i].type === 'port') {
+      ports.set(key, [...(ports.get(key) ?? []), i])
+      return
+    }
     const parts = members.get(key)
     if (parts) parts.push(i)
     else members.set(key, [i])
@@ -76,7 +83,7 @@ export function buildClusters(model: MapModel): Clusters {
       own !== undefined && clusterOf[own] === clusterOf[i] ? own : undefined,
     )
   })
-  return { clusterOf, groupOf, list, byKey: new Map(list.map((c) => [c.key, c])) }
+  return { clusterOf, groupOf, list, byKey: new Map(list.map((c) => [c.key, c])), ports }
 }
 
 /**

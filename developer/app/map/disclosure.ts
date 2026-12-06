@@ -109,6 +109,8 @@ export const plural = (word: string) =>
       : word.endsWith('s')
         ? word
         : `${word}s`
+/** A count with its word: `1 violation`, `2 violations`, `3 categories`. */
+export const counted = (n: number, word: string) => `${n} ${n === 1 ? word : plural(word)}`
 const capital = (word: string) => word.charAt(0).toUpperCase() + word.slice(1)
 
 /**

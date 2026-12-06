@@ -2,8 +2,10 @@ import type { Clusters } from './clusters'
 import { isListed } from './disclosure'
 import { partsOf, type Domain, type Hierarchy } from './domains'
 import type { MapModel } from './model'
-import { placeOpenArea } from './openArea'
+import { badgeLayers, type LayerCounts } from './layers'
+import { placeOpenArea, portNode } from './openArea'
 import type { Reveal } from './reveal'
+import type { MapFinding, MapTarget } from './types'
 import { viewLinks } from './viewLinks'
 import { CLUSTER_RADIUS, MODULE_RADIUS, node, partNode, ROOT_RADIUS } from './viewNode'
 
@@ -40,6 +42,12 @@ export type ViewNode = {
   step?: { number: number; needsInput: boolean }
   /** A part with watch-outs written about it */
   warns?: boolean
+  /** An area's, a group's or a part's violations to remove, drawn as a badge while To remove is on */
+  removes?: number
+  /** An area's or a group's ports to build, drawn as a badge while To build is on */
+  builds?: number
+  /** A port not built yet (its rim dashed) */
+  planned?: boolean
   /** Drawn grey: a closed node directly under a group, not opened yet (the opening's second level, `paint2d.ts`) */
   muted?: boolean
   /** A part that opens one level onto the map (a layer or folder whose parts are folded inside it) */
@@ -72,6 +80,10 @@ export type ViewLink = {
   tree?: boolean
   /** The relationship runs both ways between the two ends: the line is one, with an arrowhead each way */
   twoWay?: boolean
+  /** A line to build's kind (uses, implements, binds), which gives its head */
+  kind?: string
+  /** The relationships (positions in `model.edges`) a layer line stands for, for its details */
+  edges?: number[]
 }
 
 export type View = {
@@ -100,6 +112,12 @@ export type ViewInput = {
   partsOpen?: ReadonlySet<number>
   /** The folded groups opened one level (by their node's id) */
   foldsOpen?: ReadonlySet<string>
+  /** The two architecture layers' counts and findings of a node (`layers.ts`) */
+  layers?: {
+    countsOf: (id: string) => Pick<LayerCounts, 'violations' | 'ports'>
+    findingsFor?: (id: string) => MapFinding[]
+    portsFor?: (id: string) => MapTarget[]
+  }
 }
 
 export const ROOT_ID = 'root'
@@ -204,6 +222,10 @@ export function buildView(
       p.covers = [part]
       hang(p, parent)
     }
+    // an open area shows its ports while To build is on
+    if (!expanded || !input.layersOn.has('to-build')) return
+    for (const part of clusters.ports.get(key) ?? [])
+      hang(portNode(model, clusters, part, key, cluster.label, domain), parent)
   }
   for (const domain of shownDomains) {
     const mid = moduleId(domain.key)
@@ -277,6 +299,7 @@ export function buildView(
   const stands = new Map<number, string>()
   for (const n of nodes)
     for (const part of n.covers ?? []) if (!stands.has(part)) stands.set(part, n.id)
+  badgeLayers(nodes, input)
   const drawn = new Set(nodes.map((n) => n.id))
   return {
     nodes,

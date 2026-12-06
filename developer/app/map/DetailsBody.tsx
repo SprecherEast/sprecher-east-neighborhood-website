@@ -75,10 +75,13 @@ function WatchOutSection({ items }: { items: string[] }) {
 export function PartBody({
   d,
   a,
+  layers,
   contents,
 }: {
   d: PartDetails
   a: BodyActions
+  /** The To remove and To build sections of the part, or of the area it is the note of */
+  layers?: React.ReactNode
   /** What the part holds, listed instead of drawn (a note's sections, a category's libraries) */
   contents?: React.ReactNode
 }) {
@@ -87,6 +90,7 @@ export function PartBody({
       <Section title="At a glance">
         <GlanceRows rows={d.glance} onSelect={a.onSelect} />
       </Section>
+      {layers}
       {contents}
       {d.stats.length > 0 ? (
         <Section title="Size">
@@ -176,10 +180,13 @@ export function PartBody({
 export function HubBody({
   d,
   a,
+  layers,
   contents,
 }: {
   d: HubDetails
   a: BodyActions
+  /** The To remove and To build sections, after the size */
+  layers?: React.ReactNode
   /** What an area opens to (its layers, notes, pages, groups), grouped */
   contents?: React.ReactNode
 }) {
@@ -188,6 +195,7 @@ export function HubBody({
       <Section title="Size">
         <StatTiles stats={d.stats} />
       </Section>
+      {layers}
       {contents}
       {d.hubs.items.length > 0 ? (
         <Section title={d.hubs.title} count={d.hubs.items.length}>

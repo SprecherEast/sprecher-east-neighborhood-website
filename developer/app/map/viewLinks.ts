@@ -2,6 +2,7 @@ import type { Clusters } from './clusters'
 import { isListed, listerOf } from './disclosure'
 import type { Hierarchy } from './domains'
 import { foundationOf } from './foundation'
+import { focusIdOf } from './layers'
 import type { MapModel } from './model'
 import {
   clusterId,
@@ -70,25 +71,41 @@ export function viewLinks(
       : nearestDrawn(clusters, tree, drawn, part, stands, model)
   const merged = new Map<string, ViewLink>()
   const foundation = foundationOf(model)
-  for (const edge of model.edges) {
-    if (!input.layersOn.has(edge.layer)) continue
-    // the foundation's libraries are used nearly everywhere: their lines are not drawn (`foundation.ts`)
-    if (foundation.has(edge.to) || foundation.has(edge.from)) continue
+  model.edges.forEach((edge, at) => {
+    // a line that violates a rule is drawn on To remove while it is on, else on its own layer; a line to build only
+    // on To build
+    const removes = edge.status === 'to-remove' && input.layersOn.has('to-remove')
+    const layer = removes ? 'to-remove' : edge.status === 'to-build' ? 'to-build' : edge.layer
+    if (!input.layersOn.has(layer)) return
+    // the foundation's libraries are used nearly everywhere: only their lines that violate a rule are drawn
+    if (!removes && (foundation.has(edge.to) || foundation.has(edge.from))) return
     const from = endOf(edge.from)
     const to = endOf(edge.to)
-    if (from === null || to === null || from === to) continue
-    if (edge.layer === 'structure' && !(from.startsWith('p') && to.startsWith('p'))) continue
+    if (from === null || to === null || from === to) return
+    if (layer === 'structure' && !(from.startsWith('p') && to.startsWith('p'))) return
     // a section or a library is listed, not drawn: the tree line that holds it is not drawn either
-    if (edge.layer === 'structure' && (isListed(model, edge.from) || isListed(model, edge.to)))
-      continue
-    const key = `${from}|${to}|${edge.layer}`
+    if (layer === 'structure' && (isListed(model, edge.from) || isListed(model, edge.to))) return
+    // a line to build keeps its kind (uses, implements, binds), which gives its head
+    const kind = layer === 'to-build' ? edge.type : undefined
+    const tail = `${layer}${kind ? `:${kind}` : ''}`
+    const key = `${from}|${to}|${tail}`
     // one that runs the other way too is the same line, marked two-way
-    const known = merged.get(key) ?? merged.get(`${to}|${from}|${edge.layer}`)
+    const known = merged.get(key) ?? merged.get(`${to}|${from}|${tail}`)
     if (known) {
       known.count += edge.count
+      known.edges?.push(at)
       if (known.key !== key) known.twoWay = true
-    } else merged.set(key, { key, source: from, target: to, layer: edge.layer, count: edge.count })
-  }
+    } else
+      merged.set(key, {
+        key,
+        source: from,
+        target: to,
+        layer,
+        count: edge.count,
+        ...(kind ? { kind } : {}),
+        ...(removes || kind ? { edges: [at] } : {}),
+      })
+  })
   return [...merged.values()]
 }
 
@@ -101,7 +118,7 @@ export function standIn(
   selected: number,
   picked: string | null,
 ) {
-  const own = selected >= 0 ? viewIdOf(clusters, tree, selected) : picked
+  const own = selected >= 0 ? viewIdOf(clusters, tree, selected) : focusIdOf(picked)
   if (selected < 0 || shown.nodes.some((n) => n.id === own)) return own
   const drawn = new Set(shown.nodes.map((n) => n.id))
   return (

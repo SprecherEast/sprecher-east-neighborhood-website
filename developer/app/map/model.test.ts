@@ -49,7 +49,7 @@ describe('buildModel', () => {
     expect(broken.edges.every((e) => e.to >= 0)).toBe(true)
   })
 
-  it('leaves out the target ports and the lines still to build until that layer is styled', () => {
+  it('keeps the target ports and the lines still to build, for the To build layer, and adds the two layers', () => {
     const port = { ...FIXTURE_GRAPH.nodes[2], id: 'port:storage:news', type: 'port' }
     const line = { from: 'site:s', to: 'module:news', type: 'uses', layer: 'code', count: 1 }
     const withTargets = buildModel({
@@ -69,11 +69,13 @@ describe('buildModel', () => {
         },
       ],
     })
-    expect(withTargets.nodes.map((n) => n.id)).toEqual(FIXTURE_GRAPH.nodes.map((n) => n.id))
-    expect(withTargets.graph.nodes.some((n) => n.type === 'port')).toBe(false)
-    expect(withTargets.edges.some((e) => e.status === 'to-build')).toBe(false)
-    expect(withTargets.edges).toHaveLength(FIXTURE_GRAPH.edges.length + 1)
-    expect(withTargets.modules).toEqual(model.modules)
+    expect(withTargets.nodes.map((n) => n.id)).toEqual([
+      ...FIXTURE_GRAPH.nodes.map((n) => n.id),
+      'port:storage:news',
+    ])
+    expect(withTargets.edges.filter((e) => e.status === 'to-build')).toHaveLength(1)
+    expect(withTargets.edges).toHaveLength(FIXTURE_GRAPH.edges.length + 3)
+    expect(withTargets.graph.layers.map((l) => l.key).slice(-2)).toEqual(['to-remove', 'to-build'])
   })
 })
 

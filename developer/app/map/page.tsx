@@ -1,5 +1,7 @@
 import type { Metadata } from 'next'
 
+import { RULES } from '../../../scripts/architecture/rules.mjs'
+
 import './map.css'
 import { readGraphFile } from './readGraphFile'
 import { SystemMap } from './SystemMap.client'
@@ -15,7 +17,14 @@ const REBUILD_COMMAND = 'npm run developer:build'
  * when the page is exported, so the published page makes no request of its own.
  */
 export default function SystemMapPage() {
-  const graph = readGraphFile(process.cwd())
+  const read = readGraphFile(process.cwd())
+  // Each rule's title, for the findings list
+  const graph = {
+    ...read,
+    ruleTitles: Object.fromEntries(
+      RULES.map((r: { id: string; title: string }) => [r.id, r.title]),
+    ),
+  }
   return (
     <>
       <h1 className="sr-only">System map</h1>

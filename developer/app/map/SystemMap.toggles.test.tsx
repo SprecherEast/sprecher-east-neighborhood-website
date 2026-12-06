@@ -3,7 +3,7 @@ import { screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
 import { FIXTURE_GRAPH } from './fixture'
-import { buildModel } from './model'
+import { ARCHITECTURE_LAYERS, buildModel } from './model'
 import { buildStyles } from './style'
 import { installMapEnvironment, show } from './systemMap.testkit'
 
@@ -14,12 +14,14 @@ const styles = buildStyles(model.graph.layers.map((l) => l.key))
 const switchOf = (name: RegExp) => screen.getByRole('switch', { name }) as HTMLElement
 
 describe('the map’s toggles', () => {
-  it('turn on in the exact colour of the line each one stands for', () => {
+  it('turn on in the exact colour of the line each one stands for; the two layers in the theme’s own', () => {
     show()
+    const architecture = new Set(ARCHITECTURE_LAYERS.map((l) => l.key))
     for (const layer of model.graph.layers.filter((l) => styles.layers[l.key])) {
       const control = switchOf(new RegExp(layer.label))
+      // a grey "on" would read as off: the To remove and To build switches keep the kit's colour, their sample the look
       expect(control.style.getPropertyValue('--switch-on')).toBe(
-        `var(--${styles.layers[layer.key].token})`,
+        architecture.has(layer.key) ? '' : `var(--${styles.layers[layer.key].token})`,
       )
     }
   })

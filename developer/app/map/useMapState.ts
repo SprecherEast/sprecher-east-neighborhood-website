@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { buildClusters } from './clusters'
+import { buildLayerIndex } from './layers'
 import { standIn } from './viewLinks'
 import { framingFocus, legendVocabulary, resolveFocus } from './focus'
 import { buildHierarchy, foldedAway } from './domains'
@@ -34,8 +35,9 @@ export function useMapState(graph: MapGraph) {
   const clusters = useMemo(() => buildClusters(model), [model])
   const tree = useMemo(() => buildHierarchy(model, clusters), [model, clusters])
   const drill = useDrill(clusters, tree)
-  const styles = useMemo(() => buildStyles(graph.layers.map((l) => l.key)), [graph])
+  const styles = useMemo(() => buildStyles(model.graph.layers.map((l) => l.key)), [model])
   const layerCounts = useMemo(() => countLayerLines(model), [model])
+  const layerIndex = useMemo(() => buildLayerIndex(model, clusters, tree), [model, clusters, tree])
 
   const [dimension, setDimension] = useState<Dimension>('2d')
   const [layersOn, setLayersOn] = useState<ReadonlySet<string>>(() => defaultLayers(model))
@@ -94,8 +96,8 @@ export function useMapState(graph: MapGraph) {
     [model, selected, reveal, trace.route],
   )
   const opened = useMemo(
-    () => ({ extra, partsOpen: drill.partsOpen, foldsOpen: drill.foldsOpen }),
-    [extra, drill.partsOpen, drill.foldsOpen],
+    () => ({ extra, partsOpen: drill.partsOpen, foldsOpen: drill.foldsOpen, layers: layerIndex }),
+    [extra, drill.partsOpen, drill.foldsOpen, layerIndex],
   )
   const shown = useMemo(
     () =>
@@ -221,6 +223,7 @@ export function useMapState(graph: MapGraph) {
     clearSelection,
     styles,
     layerCounts,
+    layerIndex,
     dimension,
     setDimension,
     layersOn,

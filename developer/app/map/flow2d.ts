@@ -24,9 +24,14 @@ import {
   isCalm,
 } from './lineSpec'
 import { nodeColour, type Look } from './paint2d'
+import { cross } from './paintLayers'
 import { mixColours, withAlpha } from './palette'
 import type { Styles } from './style'
 import type { ViewLink, ViewNode } from './view'
+
+/** A layer line at rest keeps its full strength (3:1 or more on the map), and is never wider than 3. */
+const LAYER_CALM = 1
+const LAYER_MAX_WIDTH = 3
 
 /** What a line needs from the moment: the look, the styles, how strong and how grown each node is. */
 export type LineInput = {
@@ -74,15 +79,22 @@ export function drawLine(
 
   let alpha = link.tree ? treeAlpha(a.level) : lineAlpha(type)
   if (hot) alpha = hotAlpha(alpha)
+  // The two architecture layers are never calm, so a switched-on layer reads at the opening
+  const layerLine = type === 'violation' || type === 'todo'
   const calm = isCalm({ tree: link.tree, fromLevel: a.level, focus })
   const drawn = traced
     ? Math.min(...aps) <= 0.01
       ? 0
       : TRACE.alpha
-    : drawnAlpha({ alpha, dims, aps, calm })
+    : drawnAlpha({ alpha, dims, aps, calm: calm && !layerLine }) *
+      (calm && layerLine ? LAYER_CALM : 1)
   if (drawn <= 0) return
 
-  const base = link.tree ? treeWidth(a.level) : lineWidthOf(type, link.count, link.layer)
+  const base = link.tree
+    ? treeWidth(a.level)
+    : layerLine
+      ? Math.min(lineWidthOf(type, link.count, link.layer), LAYER_MAX_WIDTH)
+      : lineWidthOf(type, link.count, link.layer)
   const width = hot ? hotWidth(base) : base
   ctx.beginPath()
   ctx.moveTo(from.x, from.y)
@@ -102,6 +114,24 @@ export function drawLine(
   ctx.setLineDash([])
   ctx.lineDashOffset = 0
 
+  if (layerLine && !link.tree && !traced) {
+    const fill = withAlpha(colour, drawn)
+    if (type === 'violation') {
+      arrow(ctx, { from, c, to }, ARROW_AT + 0.12, false, [width, k], fill)
+      cross(ctx, pointAt(from, c, to, 0.5), k, {
+        colour: fill,
+        card: withAlpha(palette.card, drawn),
+        count: link.count,
+        text: withAlpha(palette.foreground, drawn),
+        font: palette.font,
+      })
+    } else if (link.kind === 'implements')
+      openArrow(ctx, { from, c, to }, [width, k], {
+        stroke: fill,
+        card: withAlpha(palette.card, drawn),
+      })
+    else stickArrow(ctx, { from, c, to }, [width, k], fill)
+  }
   if (type === 'flow' && !link.tree && !traced) {
     arrow(ctx, { from, c, to }, ARROW_AT, false, [width, k], withAlpha(colour, drawn))
     if (link.twoWay)
@@ -140,6 +170,61 @@ function arrow(
   ctx.lineTo(at.x + Math.cos(angle - 2.5) * size, at.y + Math.sin(angle - 2.5) * size)
   ctx.closePath()
   ctx.fill()
+}
+
+/**
+ * The head of a planned line: an open triangle near its target, as UML draws a realization (a dashed
+ * line with a hollow head pointing at the interface it implements).
+ */
+function openArrow(
+  ctx: CanvasRenderingContext2D,
+  { from, c, to }: Curve,
+  [width, k]: [number, number],
+  { stroke, card }: { stroke: string; card: string },
+) {
+  const at = pointAt(from, c, to, 0.72)
+  const angle = angleAt(from, c, to, 0.72)
+  const size = arrowSize(width, k) * 1.15
+  const corner = (turn: number) => ({
+    x: at.x + Math.cos(angle + turn) * size,
+    y: at.y + Math.sin(angle + turn) * size,
+  })
+  const [tip, left, right] = [corner(0), corner(2.5), corner(-2.5)]
+  ctx.setLineDash([])
+  ctx.fillStyle = card
+  ctx.strokeStyle = stroke
+  ctx.lineWidth = size * 0.28
+  ctx.lineJoin = 'round'
+  ctx.beginPath()
+  ctx.moveTo(tip.x, tip.y)
+  ctx.lineTo(left.x, left.y)
+  ctx.lineTo(right.x, right.y)
+  ctx.closePath()
+  ctx.fill()
+  ctx.stroke()
+  ctx.lineJoin = 'miter'
+}
+
+/** The open stick head of a planned use or binding, as UML draws a dependency. */
+function stickArrow(
+  ctx: CanvasRenderingContext2D,
+  { from, c, to }: Curve,
+  [width, k]: [number, number],
+  stroke: string,
+) {
+  const at = pointAt(from, c, to, 0.72)
+  const angle = angleAt(from, c, to, 0.72)
+  const size = arrowSize(width, k) * 1.15
+  ctx.setLineDash([])
+  ctx.strokeStyle = stroke
+  ctx.lineWidth = size * 0.28
+  ctx.lineCap = 'round'
+  ctx.beginPath()
+  ctx.moveTo(at.x + Math.cos(angle + 2.5) * size, at.y + Math.sin(angle + 2.5) * size)
+  ctx.lineTo(at.x + Math.cos(angle) * size, at.y + Math.sin(angle) * size)
+  ctx.lineTo(at.x + Math.cos(angle - 2.5) * size, at.y + Math.sin(angle - 2.5) * size)
+  ctx.stroke()
+  ctx.lineCap = 'butt'
 }
 
 /** The light that runs along a hot line: three dots each way, or one way where `both` is false. */

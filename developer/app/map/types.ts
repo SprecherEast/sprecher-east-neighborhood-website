@@ -38,6 +38,9 @@ export type MapEdge = {
   via: string[]
   /** `allowed`, `to-remove` (breaks a dependency rule) or `to-build` (a target line not in code yet) */
   status?: string
+  /** On a line to remove, the rules it violates and the files it is in */
+  rules?: string[]
+  files?: string[]
 }
 
 export type MapLayer = { key: string; label: string; what: string }
@@ -51,4 +54,40 @@ export type MapGraph = {
   nodes: MapNode[]
   edges: MapEdge[]
   gaps: { kind: string; node: string; message: string }[]
+  /** The to-remove findings: each location that violates a dependency rule (decision 0026 3.1) */
+  findings?: MapFinding[]
+  /** The target ports to build, each with the violations it replaces (decision 0026 3.2) */
+  targets?: MapTarget[]
+  /** Each rule's one-line title, by its id (added by the page from the architecture model) */
+  ruleTitles?: Record<string, string>
+}
+
+export type MapFinding = {
+  rule: string
+  mark: string
+  file: string
+  target: string
+  detail: string
+  /** The one spot in the code (an import, a call, a field), which may violate several rules */
+  location: string
+  /** A violation a one-line change removes (the build guard in business code, #1766) */
+  quickFix: boolean
+  group: string
+  area: string | null
+  replacement: string
+  resolvedBy: string[]
+}
+
+export type MapTarget = {
+  id: string
+  key: string
+  name: string
+  area: string | null
+  group: string
+  file: string
+  exists: boolean
+  replaces: number[]
+  findings: number
+  locations: number
+  rules: Record<string, number>
 }

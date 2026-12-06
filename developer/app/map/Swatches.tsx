@@ -1,3 +1,4 @@
+import { ChevronRight, Triangle, X } from 'lucide-react'
 import { cn } from '@/platform/lib/cn'
 
 import type { KindToken } from './kinds'
@@ -68,6 +69,52 @@ export function StripeSwatch({
         style={{ height: `${line.width}px`, background: stripe(line.dash, tokenColour(token)) }}
         className="block w-full rounded-full"
       />
+    </span>
+  )
+}
+
+/**
+ * The two architecture layers' samples, as the canvas draws them: a solid line with the cross on a
+ * disc for To remove, a dashed line with an open head for To build, so neither tells itself apart by colour alone.
+ */
+export function LayerSwatch({
+  type,
+  token,
+  head = 'open',
+}: {
+  type: LineType
+  token: KindToken
+  /** A planned line's head: open triangle (implements a port) or open stick (uses, binds) */
+  head?: 'open' | 'stick'
+}) {
+  const colour = tokenColour(token)
+  const line = swatchLine('', type)
+  return (
+    <span aria-hidden="true" className="relative inline-flex h-3 w-[26px] shrink-0 items-center">
+      <span
+        style={{ height: `${line.width}px`, background: stripe(line.dash, colour) }}
+        className="block w-full rounded-full"
+      />
+      {type === 'violation' ? (
+        <span
+          style={{ borderColor: colour, color: colour }}
+          className="absolute top-1/2 left-1/2 flex size-3 -translate-1/2 items-center justify-center rounded-full border-[1.5px] bg-card"
+        >
+          <X className="size-2" strokeWidth={4} />
+        </span>
+      ) : head === 'stick' ? (
+        <ChevronRight
+          style={{ color: colour }}
+          className="absolute top-1/2 -right-1 size-3.5 -translate-y-1/2"
+          strokeWidth={3}
+        />
+      ) : (
+        <Triangle
+          style={{ color: colour }}
+          className="absolute top-1/2 right-0 size-2.5 -translate-y-1/2 rotate-90 fill-card"
+          strokeWidth={3}
+        />
+      )}
     </span>
   )
 }

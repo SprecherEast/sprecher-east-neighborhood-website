@@ -30,7 +30,7 @@ export function placeOpenArea(
   clusters: Clusters,
   tree: Hierarchy,
   { key, label, domain, parent }: Opened,
-  input: Pick<ViewInput, 'reveal' | 'partsOpen' | 'foldsOpen' | 'extra'>,
+  input: Pick<ViewInput, 'reveal' | 'partsOpen' | 'foldsOpen' | 'extra' | 'layersOn'>,
   hang: (n: ViewNode, under: string) => void,
 ): number[] {
   const placed: number[] = []
@@ -125,6 +125,17 @@ export function placeOpenArea(
     f.covers = foundation.members
     hang(f, parent)
   }
-  place(t.childrenOf.get(-1) ?? [], parent, parent, VIEW_CAP - (base ? 1 : 0))
+  // the area's ports, drawn beside its parts while To build is on, count within its dozen too
+  const ports = input.layersOn.has('to-build') ? (clusters.ports.get(key)?.length ?? 0) : 0
+  place(t.childrenOf.get(-1) ?? [], parent, parent, VIEW_CAP - (base ? 1 : 0) - ports)
   return placed
+}
+
+/** A port of an open area, drawn while To build is on; its rim dashed while it is still to build. */
+export function portNode(...args: Parameters<typeof partNode>): ViewNode {
+  const p = partNode(...args)
+  p.planned = !args[0].nodes[args[2]].facts.some(
+    (f) => f.label === 'Status' && f.value !== 'To build',
+  )
+  return p
 }
