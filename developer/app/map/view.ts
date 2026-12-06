@@ -42,13 +42,13 @@ export type ViewNode = {
   warns?: boolean
   /** Drawn grey: a closed node directly under a group, not opened yet (the opening's second level, `paint2d.ts`) */
   muted?: boolean
-  /** a part that opens one level onto the map (a layer or folder whose parts are folded inside it) */
+  /** A part that opens one level onto the map (a layer or folder whose parts are folded inside it) */
   opens?: boolean
-  /** the parts a part-level node stands for: itself and what is folded inside it, for its counts */
+  /** The parts a part-level node stands for: itself and what is folded inside it, for its counts */
   covers?: number[]
-  /** opened only on the way to the selection, to be kept open (`useDrill.keep`) */
+  /** Opened only on the way to the selection, to be kept open (`useDrill.keep`) */
   opensFor?: boolean
-  /** a folded group's own parts, listed in its details */
+  /** A folded group's own parts, listed in its details */
   members?: number[]
   radius: number
   // positions and pins, which the graph library reads and writes
@@ -77,7 +77,7 @@ export type ViewLink = {
 export type View = {
   nodes: ViewNode[]
   links: ViewLink[]
-  /** the node each part not drawn on its own stands in (a folded group, or the part it is inside) */
+  /** The node each part not drawn on its own stands in (a folded group, or the part it is inside) */
   stands?: ReadonlyMap<number, string>
 }
 
@@ -96,9 +96,9 @@ export type ViewInput = {
   reveal: Reveal
   /** Parts drawn even though their area is closed: the selected part, and the endpoints and tables around it */
   extra?: ReadonlySet<number>
-  /** the parts opened one level (a layer or folder whose parts are folded inside it) */
+  /** The parts opened one level (a layer or folder whose parts are folded inside it) */
   partsOpen?: ReadonlySet<number>
-  /** the folded groups opened one level (by their node's id) */
+  /** The folded groups opened one level (by their node's id) */
   foldsOpen?: ReadonlySet<string>
 }
 
