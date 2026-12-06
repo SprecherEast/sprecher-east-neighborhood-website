@@ -1634,7 +1634,7 @@
       "source": "c:platform-area:richtext",
       "target": "c:platform-area:ui",
       "layer": "code",
-      "count": 91
+      "count": 65
     },
     {
       "key": "c:platform-area:richtext|c:platform-area:ui|ui",
@@ -1892,8 +1892,8 @@
       "listed": 1,
       "links": [
         "Business areas",
-        "Design system",
         "External systems and libraries",
+        "Design system",
         "Shared kernel",
         "App shell",
         "Governance"
