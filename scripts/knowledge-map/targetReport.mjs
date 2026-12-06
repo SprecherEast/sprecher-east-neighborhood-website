@@ -4,7 +4,7 @@
  * a port (a move, our own type, a generator change). Then each area's ports with the findings each
  * replaces. Printed by the CLI and written into the catalog.
  */
-import { placeOf, plural } from './findingsReport.mjs'
+import { areaNameOf, plural } from './findingsReport.mjs'
 
 /** The report's lines: a total, then the ports by area. */
 export function targetReport({ targets, findings, edges }) {
@@ -15,9 +15,9 @@ export function targetReport({ targets, findings, edges }) {
   const replaced = findings.filter((f) => f.resolvedBy.length > 0).length
   const rest = findings.length - replaced
   const exist = targets.filter((t) => t.exists).length
-  const byPlace = new Map()
-  for (const t of targets) byPlace.set(placeOf(t), [...(byPlace.get(placeOf(t)) ?? []), t])
-  const areas = [...byPlace]
+  const byArea = new Map()
+  for (const t of targets) byArea.set(areaNameOf(t), [...(byArea.get(areaNameOf(t)) ?? []), t])
+  const areas = [...byArea]
     .map(([name, own]) => [name, own.reduce((sum, t) => sum + t.findings, 0), own])
     .sort(([a, x], [b, y]) => y - x || (a < b ? -1 : 1))
     .map(([name, , own]) => {

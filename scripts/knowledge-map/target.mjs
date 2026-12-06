@@ -8,7 +8,7 @@
 import path from 'node:path'
 
 import { byRuleOrder, classify, portInstances, selects } from '../architecture/model.mjs'
-import { placeOf, plural } from './findingsReport.mjs'
+import { areaNameOf, plural } from './findingsReport.mjs'
 import { makeEdge, makeNode, nodeId } from './graph.mjs'
 import { groupNodeId } from './groups.mjs'
 
@@ -71,7 +71,7 @@ function portNode(port, nodePath, resolved, exists) {
     id: port.id,
     type: 'port',
     name: port.area
-      ? `${placeOf({ group: 'business', area: port.area })}: ${port.label}`
+      ? `${areaNameOf({ group: 'business', area: port.area })}: ${port.label}`
       : port.label,
     summary: `${exists ? 'A port in code' : 'A port to build'} (decision 0026 3.2). Used by: ${port.usedBy.text}. Implemented by: ${port.implementedBy.text}.`,
     path: nodePath,

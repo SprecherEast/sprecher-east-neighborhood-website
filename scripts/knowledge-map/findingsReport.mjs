@@ -16,7 +16,7 @@ const areaName = new Map([
 const groupName = new Map(GROUPS.map((g) => [g.key, g.name]))
 
 /** Where a finding (or a port) is counted: its business area's name, else its group's. */
-export const placeOf = (f) =>
+export const areaNameOf = (f) =>
   (f.group === 'business' && areaName.get(f.area)) || groupName.get(f.group) || 'Elsewhere'
 
 /** Violations, distinct locations and files of a set of findings. */
@@ -51,7 +51,7 @@ export function findingsReport(findings) {
     const own = byRule.get(r.id)
     return `  ${r.id} (${own[0].mark}) ${amount(measure(own))}${quickFixes(own)}: ${r.title}`
   })
-  const areas = [...grouped(findings, placeOf)]
+  const areas = [...grouped(findings, areaNameOf)]
     .map(([name, own]) => [name, measure(own), quickFixes(own)])
     .sort(([a, x], [b, y]) => y.violations - x.violations || (a < b ? -1 : 1))
     .map(([name, m, note]) => `${name} ${amount(m)}${note}`)

@@ -200,8 +200,9 @@ What this buys:
 4. **Server-only code stays out of the CMS config.** `data/` and `server.ts` start with
    `import 'server-only'`. In `use-cases/` that guard is an L3 violation tagged as a quick fix (the
    owner's decision of 2026-12-06, #1766): lint keeps client code from importing a use case (rule
-   5), so the guard is not what protects them. Only `use-cases/`, `actions.ts`, `server.ts` (plain reads only,
-   checked in review) and server components in `ui/` import `data/`. `cms/` and `cms.ts` never
+   5), so the guard is not what protects them. `scripts/architecture/server-guard.test.mjs` fails if
+   `server.ts` or a `data/` file that imports anything loses the guard. Only `use-cases/`, `actions.ts`, `server.ts` and server components in `ui/` import `data/`
+   today; in `actions.ts` and `server.ts` that is an L12 violation, which the scan counts. `cms/` and `cms.ts` never
    reach anything server-only: the Payload CLI loads every hook outside Next.js, where
    `server-only` throws. Hooks use the `req.payload` they are given.
 5. **Client code in `ui/`** (`*.client.*`, `use*.ts` hooks, `ui/api.ts`) gets DTOs as props and
