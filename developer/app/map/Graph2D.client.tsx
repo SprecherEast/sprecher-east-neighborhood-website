@@ -152,7 +152,8 @@ export default function Graph2D(props: GraphProps) {
         const now = performance.now()
         const ap = (id: string) => entrance.appearance(id, now)
         // tables and endpoints first, then parts, areas, domains and the centre
-        cullLayerBadges(data.nodes, k)
+        const marks = layerMarks(data.links as ViewLink[], k)
+        cullLayerBadges(data.nodes, k, marks)
         for (const node of [...data.nodes].sort((x, y) => drawRank(x) - drawRank(y)))
           drawNode(ctx, node, k, look, {
             now,
@@ -166,7 +167,7 @@ export default function Graph2D(props: GraphProps) {
           ap,
           degree,
           parentOf,
-          obstacles: layerMarks(data.links as ViewLink[], k),
+          obstacles: marks,
           room: worldRoom(fg.current, look.room?.()),
         })
       }}

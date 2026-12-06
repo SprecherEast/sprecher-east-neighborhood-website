@@ -71,6 +71,11 @@ export function ToRemoveSection({
       <div className="mt-2 flex flex-col gap-2">
         {byArea}
         {tiles ? <StatTiles stats={removeTiles(counts)} /> : null}
+        {counts.quickFixes > 0 ? (
+          <Text variant="small" className="text-muted-foreground">
+            {counted(counts.quickFixes, 'quick fix')} among them, tagged below.
+          </Text>
+        ) : null}
         <ul className={LIST}>
           {grouped.map(([rule, own]) => (
             <ViolationGroup
@@ -88,13 +93,12 @@ export function ToRemoveSection({
   )
 }
 
-/** The To remove tiles: violations, locations, files and rules, and the quick fixes where there are any. */
+/** The To remove tiles: always four, so they fill whole rows at any width (the quick fixes are said under them). */
 const removeTiles = (c: ReturnType<typeof measure>) => [
   { label: 'violations', value: c.violations },
   { label: 'locations', value: c.locations },
   { label: 'files', value: c.files },
   { label: 'rules', value: c.rules },
-  ...(c.quickFixes > 0 ? [{ label: 'quick fixes', value: c.quickFixes }] : []),
 ]
 
 export function ToBuildSection({

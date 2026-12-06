@@ -157,7 +157,12 @@ const CORNER = new Map<string, number>()
  * among those where it covers no other node and no badge already kept; with none free it is left out until there is room, so no number is ever
  * drawn over another or under a node. The names are placed after, keeping clear of every badge kept.
  */
-export function cullLayerBadges(nodes: readonly ViewNode[], k: number) {
+export function cullLayerBadges(
+  nodes: readonly ViewNode[],
+  k: number,
+  /** The marks on the lines to remove: a corner clear of them is taken first */
+  marks: readonly { x: number; y: number; r: number }[] = [],
+) {
   CULLED.clear()
   CORNER.clear()
   const kept: LayerBadge[] = []
@@ -171,6 +176,12 @@ export function cullLayerBadges(nodes: readonly ViewNode[], k: number) {
       const cy = Math.max(b.y, Math.min(ny, b.y + b.h))
       return Math.hypot(nx - cx, ny - cy) < n.radius
     })
+  const onMark = (b: LayerBadge) =>
+    marks.some((m) => {
+      const cx = Math.max(b.x, Math.min(m.x, b.x + b.w))
+      const cy = Math.max(b.y, Math.min(m.y, b.y + b.h))
+      return Math.hypot(m.x - cx, m.y - cy) < m.r
+    })
   const order = nodes
     .filter((n) => n.removes || n.builds)
     .sort((a, b) => (b.removes ?? 0) - (a.removes ?? 0))
@@ -182,9 +193,12 @@ export function cullLayerBadges(nodes: readonly ViewNode[], k: number) {
           .filter((n) => n !== node)
           .map((n) => Math.hypot((n.x ?? 0) - (b.x + b.w / 2), (n.y ?? 0) - (b.y + b.h / 2))),
       )
-    const free = CORNERS.map((_, i) => i).filter((i) =>
+    const open = CORNERS.map((_, i) => i).filter((i) =>
       layerBadges(node, k, i).every((b) => !kept.some((o) => overlaps(b, o)) && !onNode(b, node)),
     )
+    // a corner that hides no line's mark comes first; with none, the badge still shows
+    const clear = open.filter((i) => layerBadges(node, k, i).every((b) => !onMark(b)))
+    const free = clear.length > 0 ? clear : open
     const corner =
       free.length === 0
         ? -1
@@ -203,7 +217,12 @@ export function cullLayerBadges(nodes: readonly ViewNode[], k: number) {
 }
 
 /** A pill as the disc the name placing keeps clear of. */
-export const badgeDisc = (b: LayerBadge) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2, r: b.w / 2 })
+export const badgeDisc = (b: LayerBadge) => ({
+  x: b.x + b.w / 2,
+  y: b.y + b.h / 2,
+  // a little past the pill's ends, so a name never touches it
+  r: b.w / 2 + b.h * 0.25,
+})
 
 /** The dot on a part with watch-outs, shown once the map is zoomed in. */
 export const watchDot = (r: number, k: number) =>
