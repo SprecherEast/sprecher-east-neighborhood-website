@@ -15,9 +15,12 @@ export function framedNodes(
   const node = nodes.find((n) => n.id === id)
   const drawn = new Set(nodes.map((n) => n.id))
   const set = new Set<string>()
+  // MOCKUP (#1708): an opened node is framed with what it opened alone, whatever layers are on; the lines a layer
+  // draws to far groups would otherwise pull the whole map into the frame
+  const opened = links.some((l) => l.tree && endId(l.source) === id)
   for (const l of links) {
     const [a, b] = [endId(l.source), endId(l.target)]
-    if (l.tree ? a === id : a === id || b === id) set.add(a === id ? b : a)
+    if (l.tree ? a === id : !opened && (a === id || b === id)) set.add(a === id ? b : a)
   }
   const near = [...set].filter((other) => drawn.has(other) && other !== id)
   if (!node) return new Set([id])

@@ -72,7 +72,12 @@ describe.skipIf(!graph)('one level at a time, on the real graph', () => {
     let largest = { at: '', n: 0 }
     for (const key of areaKeys) {
       // the area opened, then every part and folded group inside it opened as well: each still opens at most the cap
-      for (const v of [viewOf([key]), fullyOpened(key)]) {
+      // with To build on too: an area's ports count within its dozen
+      for (const v of [
+        viewOf([key]),
+        fullyOpened(key),
+        viewOf([key], [], ['structure', 'to-build']),
+      ]) {
         for (const [at, n] of opened(v)) {
           expect(n, `${at} opened in ${key}`).toBeLessThanOrEqual(VIEW_CAP)
           if (n > largest.n) largest = { at: `${at} (${key})`, n }

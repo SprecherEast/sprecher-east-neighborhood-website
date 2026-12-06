@@ -16,7 +16,7 @@ import { DESKTOP_QUERY, REDUCED_MOTION_QUERY, WIDE_QUERY, useMediaQuery } from '
 import { usePalette } from './usePalette'
 import { useTrace } from './useTrace'
 import { forcedParts } from './reveal'
-import { useDrill } from './useDrill'
+import { useDrill, useKeepWay } from './useDrill'
 import { useNodePicks } from './useNodePicks'
 import { buildView, hubIdOf, viewIdOf } from './view'
 import { useSingleKeys } from './useSingleKeys'
@@ -113,6 +113,7 @@ export function useMapState(graph: MapGraph) {
     [model, clusters, tree, rootOpen, modulesOpen, open, hidden, layersOn, reveal, layered],
   )
 
+  useKeepWay(shown, drill.keep)
   const select = useCallback(
     (part: number) => {
       // the site and a group are drawn as the root and a domain: they are picked as those, as a click does
@@ -133,7 +134,6 @@ export function useMapState(graph: MapGraph) {
   const { pickNode, openNode, revealNode } = useNodePicks({
     select,
     toggleNode: drill.toggleNode,
-    togglePart: drill.togglePart,
     setSelected,
     setPicked,
     setDetailsOpen,
@@ -160,7 +160,6 @@ export function useMapState(graph: MapGraph) {
   const closeAll = useCallback(() => drillAll(false), [drillAll])
   const expandAll = useCallback(() => drillAll(true), [drillAll])
 
-  // an area's own part is the area; a part not drawn on its own its stand-in (MOCKUP #1708)
   const selectedId = standIn(model, clusters, tree, shown, selected, picked)
   // the hover (on the map or on a name in a panel) wins over the selection; a traced path replaces both
   const drawn = useMemo(() => new Set(shown.nodes.map((n) => n.id)), [shown])

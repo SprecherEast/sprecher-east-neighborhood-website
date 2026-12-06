@@ -93,8 +93,15 @@ export function descendantsOf(t: AreaTree, part: number): number[] {
   return out
 }
 
-const plural = (word: string) =>
-  word.endsWith('s') ? word : /[^aeiou]y$/.test(word) ? `${word.slice(0, -1)}ies` : `${word}s`
+/** A word's plural, by the common English rules: a process, processes; a category, categories; parts stay parts. */
+export const plural = (word: string) =>
+  /(ss|sh|ch|x)$/.test(word)
+    ? `${word}es`
+    : /[^aeiou]y$/.test(word)
+      ? `${word.slice(0, -1)}ies`
+      : word.endsWith('s')
+        ? word
+        : `${word}s`
 const capital = (word: string) => word.charAt(0).toUpperCase() + word.slice(1)
 
 /**
@@ -145,11 +152,13 @@ export function foldEntries(
     const ranked = [...loose].sort((a, b) => weight(b) - weight(a) || a - b)
     const keep = ranked.slice(0, cap - 1 - folds.length)
     const rest = ranked.slice(keep.length)
-    const types = new Set(rest.map((p) => model.nodes[p].type))
-    const type = types.size === 1 ? [...types][0] : ''
+    const types = [...new Set(rest.map((p) => model.nodes[p].type))]
+    const type = types.length === 1 ? types[0] : ''
+    // a mixed set is named by its two types ("guidelines and folders"); more than two are parts
+    const words = types.length <= 2 ? types.map((t) => plural(typeTag(t))).join(' and ') : 'parts'
     folds.push({
       id: `f:${owner}|more`,
-      label: `${rest.length} more ${noun(rest) ?? (type ? plural(typeTag(type)) : 'parts')}`,
+      label: `${rest.length} more ${noun(rest) ?? words}`,
       type,
       members: rest,
     })

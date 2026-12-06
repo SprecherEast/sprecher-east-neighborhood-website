@@ -52,6 +52,8 @@ export type ViewNode = {
   opens?: boolean
   /** MOCKUP (#1708): the parts a part-level node stands for: itself and what is folded inside it, for its counts */
   covers?: number[]
+  /** MOCKUP (#1708): opened only on the way to the selection, to be kept open (`useDrill.keep`) */
+  opensFor?: boolean
   /** MOCKUP (#1708): a folded group's own parts, listed in its details */
   members?: number[]
   radius: number

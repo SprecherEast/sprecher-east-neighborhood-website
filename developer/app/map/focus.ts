@@ -76,7 +76,11 @@ export function framingFocus({
   selected,
   trace,
 }: Pick<FocusInput, 'links' | 'selected' | 'trace'>): Focus | null {
-  return trace ?? focusOf(links, selected, { ancestors: false })
+  if (trace) return trace
+  // MOCKUP (#1708): an opened node is framed with what it opened, whatever layers are on: the lines a layer draws
+  // to far groups would otherwise pull the whole map into the frame
+  const opened = links.filter((l) => l.tree && endId(l.source) === selected)
+  return focusOf(opened.length > 0 ? opened : links, selected, { ancestors: false })
 }
 
 /** The details list at most this many neighbours each way at first; the rest wait behind "+N more". */

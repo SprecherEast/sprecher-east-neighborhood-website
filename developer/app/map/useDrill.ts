@@ -1,9 +1,9 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import type { Clusters } from './clusters'
 import { domainsToAreas, type Hierarchy } from './domains'
 import { REVEAL_NONE, type Reveal } from './reveal'
-import type { ViewNode } from './view'
+import type { View, ViewNode } from './view'
 
 const empty = () => new Set<string>()
 const toggled = (set: ReadonlySet<string>, key: string) => {
@@ -30,6 +30,12 @@ export function useDrill(clusters: Clusters, tree: Hierarchy) {
   // MOCKUP (#1708): the folded groups opened one level, by their node's id
   const [foldsOpen, setFoldsOpen] = useState<ReadonlySet<string>>(empty)
 
+  /** MOCKUP (#1708): keeps open the parts and folded groups a selection opened on its way, once they are shown. */
+  const keep = useCallback((parts: readonly number[], folds: readonly string[]) => {
+    if (parts.length > 0) setPartsOpen((was) => new Set([...was, ...parts]))
+    if (folds.length > 0) setFoldsOpen((was) => new Set([...was, ...folds]))
+  }, [])
+
   /** Opens a part one level, or closes it again. */
   const togglePart = useCallback((part: number) => {
     setPartsOpen((was) => {
@@ -41,7 +47,7 @@ export function useDrill(clusters: Clusters, tree: Hierarchy) {
 
   /** Opens a collapsed node, or closes an open one (with everything opened inside it). */
   const toggleNode = useCallback(
-    (node: Pick<ViewNode, 'level' | 'module' | 'cluster'> & { id?: string }) => {
+    (node: Pick<ViewNode, 'level' | 'module' | 'cluster'> & { id?: string; part?: number }) => {
       if (node.level === 'root') {
         setRootOpen((was) => !was)
         return
@@ -53,11 +59,12 @@ export function useDrill(clusters: Clusters, tree: Hierarchy) {
         return
       }
       if (node.level === 'cluster') setOpen((was) => toggled(was, node.cluster))
-      // MOCKUP (#1708): a folded group opens one level, or closes again
+      // MOCKUP (#1708): a folded group or a part with parts inside opens one level, or closes again
       if (node.level === 'part' && node.id?.startsWith('f:'))
         setFoldsOpen((was) => toggled(was, node.id as string))
+      if (node.level === 'part' && (node.part ?? -1) >= 0) togglePart(node.part as number)
     },
-    [tree],
+    [tree, togglePart],
   )
 
   // how many times Expand all or Collapse was asked for, so the controls fold on each (`controlsFoldKey`)
@@ -141,6 +148,7 @@ export function useDrill(clusters: Clusters, tree: Hierarchy) {
       setReveal,
       partsOpen,
       foldsOpen,
+      keep,
       togglePart,
       toggleNode,
       expandAll,
@@ -159,6 +167,7 @@ export function useDrill(clusters: Clusters, tree: Hierarchy) {
       reveal,
       partsOpen,
       foldsOpen,
+      keep,
       togglePart,
       toggleNode,
       expandAll,
@@ -170,4 +179,22 @@ export function useDrill(clusters: Clusters, tree: Hierarchy) {
       toggleModule,
     ],
   )
+}
+
+/**
+ * MOCKUP (#1708): the way a selection opened (a part or a folded group opened only to show it) stays open once
+ * shown, so it does not close when the selection moves on, and a click on it does not fold it away.
+ */
+export function useKeepWay(
+  shown: View,
+  keep: (parts: readonly number[], folds: readonly string[]) => void,
+) {
+  useEffect(() => {
+    const kept = shown.nodes.filter((n) => n.opensFor)
+    if (kept.length > 0)
+      keep(
+        kept.filter((n) => n.part >= 0).map((n) => n.part),
+        kept.filter((n) => n.part < 0).map((n) => n.id),
+      )
+  }, [shown, keep])
 }

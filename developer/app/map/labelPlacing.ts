@@ -159,8 +159,11 @@ export function placeLabels(
   // the open group picked: what it opened is what the reader came to see, so each child's name must show
   // MOCKUP (#1708): any open node picked (a group, an area, a part or a folded group opened one level)
   const open = drawn.find((n) => n.id === selected && n.level !== 'root' && !n.collapsed)
+  // MOCKUP (#1708): a folded group's name always shows, since it is the only way to say what it holds
   const mustShow = (n: ViewNode) =>
-    n.level === 'module' || (open !== undefined && input.parentOf?.(n.id)?.id === open.id)
+    n.level === 'module' ||
+    n.id.startsWith('f:') ||
+    (open !== undefined && input.parentOf?.(n.id)?.id === open.id)
   // the room less a margin at its edges, so no name runs against the screen or a panel
   const margin = EDGE_MARGIN / k
   const inner = input.room && {

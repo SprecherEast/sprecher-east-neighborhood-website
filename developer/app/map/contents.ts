@@ -1,5 +1,5 @@
 import type { Clusters } from './clusters'
-import { isListed, listedBy } from './disclosure'
+import { isListed, listedBy, plural } from './disclosure'
 import { kindOf, typeTag } from './kinds'
 import { NOUNS, shortName } from './openArea'
 import type { MapModel } from './model'
@@ -17,8 +17,6 @@ export type ContentItem = { part: number; name: string; kind: string; file: stri
 /** One group of rows, with the file every row shares (then the group links it once and the rows link nothing). */
 export type ContentGroup = { key: string; title: string; items: ContentItem[]; file?: string }
 
-const plural = (word: string) =>
-  word.endsWith('s') ? word : /[^aeiou]y$/.test(word) ? `${word.slice(0, -1)}ies` : `${word}s`
 const capital = (word: string) => word.charAt(0).toUpperCase() + word.slice(1)
 
 /** The anchor GitHub gives a Markdown heading: lower case, punctuation dropped, spaces as hyphens. */

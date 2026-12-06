@@ -111,7 +111,9 @@ export function standAway(
     .find(
       ({ spot, leader }) =>
         // MOCKUP (#1708): a name inside an open node stays near it; one that cannot is left out
-        (node.level === 'module' || leaderLength(leader) * k <= MAX_LEADER_PX) &&
+        (node.level === 'module' ||
+          node.id.startsWith('f:') ||
+          leaderLength(leader) * k <= MAX_LEADER_PX) &&
         a.free(spot) &&
         nearestOwn(spot, node, a.rivals, 0) &&
         a.owners.every((o) => edgeGap(spot, o) > 0) &&

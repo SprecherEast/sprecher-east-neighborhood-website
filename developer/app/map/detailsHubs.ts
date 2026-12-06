@@ -1,5 +1,5 @@
 import type { Clusters } from './clusters'
-import { sizeTiles } from './disclosure'
+import { plural as pluralWord, sizeTiles } from './disclosure'
 import { partsOf, type Hierarchy } from './domains'
 import { issuesOf, placeOf, sentence, type Item, type Stat } from './details'
 import { KINDS, kindOf, partLabel } from './kinds'
@@ -26,7 +26,7 @@ export type HubDetails = {
   issues: number[]
 }
 
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
+const plural = (n: number, word: string) => `${n} ${n === 1 ? word : pluralWord(word)}`
 const degree = (model: MapModel, part: number) =>
   model.incident[part].filter((i) => model.edges[i].type !== 'contains').length
 
@@ -108,8 +108,6 @@ export function domainDetails(
     const lone = tree.lifted.get(k)
     return tree.folded.has(k) ? partsOf(clusters, tree, k) : lone === undefined ? [] : [lone]
   })
-  // the parts the map draws for the group, which every count here agrees with
-  const parts = areas.reduce((sum, k) => sum + partsOf(clusters, tree, k).length, 0)
   const joins = new Map<string, number>()
   for (const edge of model.edges) {
     if (edge.type === 'contains') continue
@@ -137,7 +135,10 @@ export function domainDetails(
         id: `c:${k}`,
         name: clusters.byKey.get(k)?.label ?? k,
         tone: domain?.tone ?? 0,
-        side: plural(partsOf(clusters, tree, k).length, 'part'),
+        // the same split as the Size tiles: what the area draws; its sections are counted apart (MOCKUP #1708)
+        side: sizeTiles(model, partsOf(clusters, tree, k))
+          .map((t) => plural(t.value, t.label.replace(/ies$/, 'y').replace(/s$/, '')))
+          .join(' · '),
       })),
     },
     // MOCKUP (#1708): a group folded onto its one area lists what it opens to instead (`NodeContents`)

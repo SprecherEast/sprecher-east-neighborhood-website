@@ -29,7 +29,7 @@ export function placeOpenArea(
   clusters: Clusters,
   tree: Hierarchy,
   { key, label, domain, parent }: Opened,
-  input: Pick<ViewInput, 'reveal' | 'partsOpen' | 'foldsOpen' | 'extra'>,
+  input: Pick<ViewInput, 'reveal' | 'partsOpen' | 'foldsOpen' | 'extra' | 'layersOn'>,
   hang: (n: ViewNode, under: string) => void,
 ): number[] {
   const placed: number[] = []
@@ -51,11 +51,12 @@ export function placeOpenArea(
   const leadsTo = (parts: readonly number[]) =>
     forced.length > 0 &&
     parts.some((p) => forced.includes(p) || descendantsOf(t, p).some((d) => forced.includes(d)))
-  const place = (children: readonly number[], under: string, owner: string) => {
-    for (const entry of foldEntries(model, children, weight, owner, VIEW_CAP, holds, noun)) {
+  const place = (children: readonly number[], under: string, owner: string, cap = VIEW_CAP) => {
+    for (const entry of foldEntries(model, children, weight, owner, cap, holds, noun)) {
       if ('fold' in entry) {
         const { fold } = entry
-        const open = (input.foldsOpen?.has(fold.id) ?? false) || leadsTo(fold.members)
+        const asked = input.foldsOpen?.has(fold.id) ?? false
+        const open = asked || leadsTo(fold.members)
         const f = node(
           fold.id,
           'part',
@@ -73,6 +74,8 @@ export function placeOpenArea(
         f.opens = true
         f.members = fold.members
         f.covers = open ? [] : fold.members.flatMap((m) => [m, ...descendantsOf(t, m)])
+        // opened on the way to a selection: kept open once shown, so it does not close as the selection moves
+        if (open && !asked) f.opensFor = true
         hang(f, under)
         if (open) place(fold.members, f.id, f.id)
         continue
@@ -81,9 +84,9 @@ export function placeOpenArea(
       const p = partNode(model, clusters, part, key, label, domain)
       p.label = shortName(p.label, label)
       const inside = descendantsOf(t, part)
-      const open =
-        inside.length > 0 &&
-        ((input.partsOpen?.has(part) ?? false) || leadsTo(t.childrenOf.get(part) ?? []))
+      const asked = input.partsOpen?.has(part) ?? false
+      const open = inside.length > 0 && (asked || leadsTo(t.childrenOf.get(part) ?? []))
+      if (open && !asked) p.opensFor = true
       const lists = model.nodes[part].type === 'group' ? (listed.get(part)?.length ?? 0) : 0
       if (inside.length > 0) {
         p.opens = true
@@ -100,7 +103,9 @@ export function placeOpenArea(
       if (open) place(t.childrenOf.get(part) ?? [], p.id, p.id)
     }
   }
-  place(t.childrenOf.get(-1) ?? [], parent, parent)
+  // the area's ports, drawn beside its parts while To build is on, count within its dozen
+  const ports = input.layersOn.has('to-build') ? (clusters.ports.get(key)?.length ?? 0) : 0
+  place(t.childrenOf.get(-1) ?? [], parent, parent, VIEW_CAP - ports)
   return placed
 }
 
