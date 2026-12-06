@@ -1,7 +1,13 @@
 import type { Clusters } from './clusters'
-import { itemOf, libraryGroup, type ContentGroup } from './contents'
+import { itemOf, libraryGroup, type ContentGroup, type ContentItem } from './contents'
 import type { Hierarchy } from './domains'
-import { foundationOf, usersOf, type CategoryUse } from './foundation'
+import {
+  FOUNDATION_ID,
+  FOUNDATION_LABEL,
+  foundationOf,
+  usersOf,
+  type CategoryUse,
+} from './foundation'
 import { kindOf } from './kinds'
 import type { MapModel } from './model'
 
@@ -20,10 +26,11 @@ export function foundationContents(
   const users = new Map<string, Set<number>>()
   for (const lib of f.members)
     for (const user of usersOf(model, lib)) {
-      const key = clusters.clusterOf[user]
+      const key = model.moduleOf[user]
       users.set(key, (users.get(key) ?? new Set()).add(user))
     }
-  const name = (key: string) => clusters.byKey.get(key)?.label ?? key
+  const name = (key: string) =>
+    clusters.byKey.get(key)?.label ?? model.modules.find((m) => m.key === key)?.label ?? key
   const areas = [...users]
     .sort(([a, x], [b, y]) => y.size - x.size || name(a).localeCompare(name(b)))
     .map(([key, set]) => {
@@ -37,10 +44,20 @@ export function foundationContents(
       }
     })
   return [
-    libraryGroup(model, 'foundation', f.members, (p) => `used by ${f.areasOf(p).length} areas`),
+    libraryGroup(model, 'foundation', f.members, (p) => `${f.areasOf(p).length} areas`),
     { key: 'foundation-users', title: 'Used by', items: areas },
   ]
 }
+
+/** The foundation as a row of a list, which a click picks. */
+export const foundationRow = (side: string): ContentItem => ({
+  part: -1,
+  node: FOUNDATION_ID,
+  name: FOUNDATION_LABEL,
+  kind: kindOf('library').key,
+  file: 'package.json',
+  side,
+})
 
 /** A group's library categories as rows: each category (the foundation first) and how many of its parts use it. */
 export function categoryGroup(model: MapModel, uses: readonly CategoryUse[]): ContentGroup {
@@ -49,13 +66,7 @@ export function categoryGroup(model: MapModel, uses: readonly CategoryUse[]): Co
     title: 'Library categories',
     items: uses.map((u) =>
       u.part < 0
-        ? {
-            part: -1,
-            name: u.name,
-            kind: kindOf('library').key,
-            file: 'package.json',
-            side: parts(u.parts),
-          }
+        ? foundationRow(parts(u.parts))
         : { ...itemOf(model, u.part, parts(u.parts)), name: u.name },
     ),
   }

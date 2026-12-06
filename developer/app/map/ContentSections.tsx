@@ -56,12 +56,14 @@ function Row({
   links,
   shared,
   onSelect,
+  onOpen,
   onHover,
 }: {
   item: ContentItem
   links: FileLinks
   shared: boolean
   onSelect: (part: number) => void
+  onOpen: (node: string) => void
   onHover?: HoverPart
 }) {
   const body = (
@@ -90,12 +92,12 @@ function Row({
       className="flex items-center gap-1"
       {...(item.part >= 0 ? partHover(onHover, item.part) : {})}
     >
-      {item.part >= 0 ? (
+      {item.part >= 0 || item.node ? (
         <Button
           variant="ghost"
           size="sm"
           className={cn(ROW, FILL)}
-          onClick={() => onSelect(item.part)}
+          onClick={() => (item.node ? onOpen(item.node) : onSelect(item.part))}
         >
           {body}
         </Button>
@@ -116,11 +118,14 @@ export function ContentSections({
   groups,
   links,
   onSelect,
+  onOpen,
   onHover,
 }: {
   groups: ContentGroup[]
   links: FileLinks
   onSelect: (part: number) => void
+  /** Picks a node that is no part of the graph (the foundation), by its id on the map */
+  onOpen: (node: string) => void
   onHover?: HoverPart
 }) {
   return (
@@ -141,6 +146,7 @@ export function ContentSections({
                 links={links}
                 shared={g.file !== undefined}
                 onSelect={onSelect}
+                onOpen={onOpen}
                 onHover={onHover}
               />
             ))}

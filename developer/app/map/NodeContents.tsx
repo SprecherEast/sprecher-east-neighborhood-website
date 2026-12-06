@@ -3,8 +3,8 @@ import React from 'react'
 import { byType, contentsOf } from './contents'
 import { ContentSections } from './ContentSections'
 import { areaTree } from './disclosure'
-import { libraryCategoriesOf } from './foundation'
-import { categoryGroup, foundationContents } from './foundationContents'
+import { FOUNDATION_ID, foundationOf, libraryCategoriesOf } from './foundation'
+import { categoryGroup, foundationContents, foundationRow } from './foundationContents'
 import { editorUrl, githubUrl } from './links'
 import type { MapState } from './useMapState'
 
@@ -53,6 +53,13 @@ export function NodeContents({
             : kind === 'part'
               ? contentsOf(model, clusters, selected)
               : []
+  // the area that holds the foundation lists it first among its categories, as it is drawn
+  const f = foundationOf(model)
+  if (area !== undefined && area === f.area && kind === 'hub' && groups.length > 0)
+    groups[0] = {
+      ...groups[0],
+      items: [foundationRow(`${f.members.length} libraries`), ...groups[0].items],
+    }
   // a group lists the library categories its parts use (the owner's decision of 2026-12-06 on #1753)
   if (uses.length > 0) groups.push(categoryGroup(model, uses))
   if (groups.length === 0) return null
@@ -65,5 +72,22 @@ export function NodeContents({
       editor: editorUrl(m.editorFolder, file),
     }
   }
-  return <ContentSections groups={groups} links={links} onSelect={m.select} onHover={m.hoverPart} />
+  // the foundation is the one node a row picks that is no part of the graph
+  const onOpen = (id: string) =>
+    m.revealNode({
+      id,
+      level: 'part',
+      part: -1,
+      module: '',
+      cluster: id === FOUNDATION_ID ? f.area : '',
+    })
+  return (
+    <ContentSections
+      groups={groups}
+      links={links}
+      onSelect={m.select}
+      onOpen={onOpen}
+      onHover={m.hoverPart}
+    />
+  )
 }

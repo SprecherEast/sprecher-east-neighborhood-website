@@ -104,15 +104,15 @@ describe('the foundation’s details and a group’s library categories', () => 
     const [libs, users] = foundationContents(model, clusters, tree)
     expect(libs.title).toBe('Libraries')
     expect(libs.items.map((i) => [i.name, i.side])).toEqual([
-      ['next', '^1.0.0 · used by 2 areas'],
-      ['react', '^1.0.0 · used by 3 areas'],
+      ['next', '^1.0.0 · 2 areas'],
+      ['react', '^1.0.0 · 3 areas'],
     ])
     expect(libs.file).toBe('package.json')
     expect(users.title).toBe('Used by')
     expect(users.items.map((i) => [i.name, i.side])).toEqual([
       ['Events', '1 part'],
       ['News', '1 part'],
-      [clusters.byKey.get(clusters.clusterOf[at('screen:/lonely')])?.label, '1 part'],
+      ['Site-wide', '1 part'],
     ])
   })
 
@@ -120,6 +120,7 @@ describe('the foundation’s details and a group’s library categories', () => 
     const business = tree.domains.find((d) => d.clusters.includes('module:events'))?.key ?? ''
     const group = categoryGroup(model, libraryCategoriesOf(model, clusters, tree, business))
     expect(group.title).toBe('Library categories')
+    expect(group.items[0].node).toBe(FOUNDATION_ID)
     expect(group.items.map((i) => [i.part, i.name, i.side])).toEqual([
       [-1, FOUNDATION_LABEL, '2 parts'],
       [at('group:libraries/framework'), 'UI Framework', '1 part'],

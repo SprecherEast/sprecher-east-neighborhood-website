@@ -13,7 +13,15 @@ import type { MapModel } from './model'
  */
 
 /** One row: the part it picks (-1 for a heading), its name, the file it opens and a word on the right. */
-export type ContentItem = { part: number; name: string; kind: string; file: string; side: string }
+export type ContentItem = {
+  part: number
+  name: string
+  kind: string
+  file: string
+  side: string
+  /** A row for a node that is no part of the graph (the foundation): its id on the map, which a click picks */
+  node?: string
+}
 
 /** One group of rows, with the file every row shares (then the group links it once and the rows link nothing). */
 export type ContentGroup = { key: string; title: string; items: ContentItem[]; file?: string }
