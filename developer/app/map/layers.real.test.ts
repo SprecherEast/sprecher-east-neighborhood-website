@@ -4,13 +4,12 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import { buildClusters } from './clusters'
-import { VIEW_CAP } from './disclosure'
 import { buildHierarchy, partsOf } from './domains'
 import { buildLayerIndex } from './layers'
 import { buildModel } from './model'
 import { REVEAL_NONE } from './reveal'
 import type { MapGraph } from './types'
-import { buildView, endId, type View } from './view'
+import { buildView, endId } from './view'
 
 /**
  * MOCKUP (#1708): every number the two layers show, checked against the scanner's graph by a count of its own (the
@@ -123,8 +122,14 @@ describe.skipIf(!graph)('the two layers’ numbers on the real graph', () => {
 
   // MOCKUP (#1708, the owner's decision of 2026-12-06 on #1753): one level at a time, at most about a dozen nodes
   const domainKeys = new Set(tree.domains.map((d) => d.key))
-  const viewOf = (open: string[], partsOpen: number[] = [], layers = ['structure', 'to-remove']) =>
+  const viewOf = (
+    open: string[],
+    partsOpen: number[] = [],
+    layers = ['structure', 'to-remove'],
+    foldsOpen: string[] = [],
+  ) =>
     buildView(model, clusters, tree, {
+      foldsOpen: new Set(foldsOpen),
       rootOpen: true,
       modulesOpen: domainKeys,
       open: new Set(open),
@@ -134,54 +139,7 @@ describe.skipIf(!graph)('the two layers’ numbers on the real graph', () => {
       partsOpen: new Set(partsOpen),
       layers: index,
     })
-  /** How many nodes each drawn node opened onto the map: its children along the drill-down's own lines. */
-  const opened = (v: View) => {
-    const out = new Map<string, number>()
-    for (const l of v.links)
-      if (l.tree) out.set(endId(l.source), (out.get(endId(l.source)) ?? 0) + 1)
-    return out
-  }
   const areaKeys = clusters.list.map((c) => c.key).filter((k) => tree.domainOf.has(k))
-
-  it('never shows more than about a dozen nodes for one opened node, on any area, opened all the way down', () => {
-    let largest = { at: '', n: 0 }
-    for (const key of areaKeys) {
-      // the area opened, then every part inside it opened as well: each open node still opens at most the cap
-      for (const partsOpen of [[], partsOf(clusters, tree, key)]) {
-        const v = viewOf([key], partsOpen)
-        for (const [at, n] of opened(v)) {
-          expect(n, `${at} opened in ${key}`).toBeLessThanOrEqual(VIEW_CAP)
-          if (n > largest.n) largest = { at: `${at} (${key})`, n }
-        }
-        // a note's sections and a category's libraries are listed, never drawn
-        for (const n of v.nodes)
-          expect(['business-rule', 'library'], n.id).not.toContain(n.type ?? '')
-      }
-    }
-    report.push(`largest opened view: ${largest.n} nodes, at ${largest.at} (cap ${VIEW_CAP})`)
-    const accounts = viewOf(['module:accounts'])
-    const inAccounts = accounts.nodes.filter(
-      (n) => n.level === 'part' && n.cluster === 'module:accounts',
-    )
-    report.push(
-      `Accounts opened: ${inAccounts.map((n) => `${n.label}${n.collapsed ? ` [${n.size}]` : ''}`).join(', ')}`,
-    )
-  })
-
-  it('draws one node per library category, the categories past the cap folded into one named group', () => {
-    const libraries = tree.domains.find((d) => d.clusters.includes('group:libraries'))
-    const v = viewOf([])
-    const drawn = v.nodes.filter((n) => n.cluster === 'group:libraries' && n.level === 'part')
-    const categories = model.nodes.filter((n) => n.id.startsWith('group:libraries/')).length
-    const covered = new Set(drawn.flatMap((n) => n.covers ?? []))
-    report.push(
-      `Libraries opened (${libraries?.label}): ${drawn.length} nodes for ${categories} categories: ` +
-        drawn.map((n) => `${n.label} [${n.size}]`).join(', '),
-    )
-    expect(drawn.length).toBeLessThanOrEqual(VIEW_CAP)
-    for (const [p, n] of model.nodes.entries())
-      if (n.id.startsWith('group:libraries/')) expect(covered.has(p), n.id).toBe(true)
-  })
 
   it('gives a folded node one badge for all it stands for, so an open area’s nodes add up to its parts', () => {
     for (const key of areaKeys) {

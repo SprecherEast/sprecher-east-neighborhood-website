@@ -32,7 +32,7 @@ export function ByAreaList({
         {rows.map((row) => (
           <li key={row.id}>
             <Button variant="ghost" size="sm" className={ROW} onClick={() => onOpen(row.id)}>
-              <span className="min-w-0 flex-1 truncate font-medium text-foreground">
+              <span className="min-w-0 flex-1 font-medium break-words whitespace-normal text-foreground">
                 {row.name}
               </span>
               <span className="shrink-0 text-xs text-muted-foreground tabular-nums">

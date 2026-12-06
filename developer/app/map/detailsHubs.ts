@@ -1,4 +1,5 @@
 import type { Clusters } from './clusters'
+import { sizeTiles } from './disclosure'
 import { partsOf, type Hierarchy } from './domains'
 import { issuesOf, placeOf, sentence, type Item, type Stat } from './details'
 import { KINDS, kindOf, partLabel } from './kinds'
@@ -125,7 +126,10 @@ export function domainDetails(
     summary: domain?.summary ?? '',
     stats: [
       ...(drawnAreas.length > 0 ? [{ label: 'areas', value: drawnAreas.length }] : []),
-      { label: 'parts', value: parts },
+      ...sizeTiles(
+        model,
+        areas.flatMap((k) => partsOf(clusters, tree, k)),
+      ),
     ],
     hubs: {
       title: 'Areas',
@@ -136,8 +140,9 @@ export function domainDetails(
         side: plural(partsOf(clusters, tree, k).length, 'part'),
       })),
     },
+    // MOCKUP (#1708): a group folded onto its one area lists what it opens to instead (`NodeContents`)
     parts: {
-      title: ownParts.length > 0 ? 'Parts' : '',
+      title: ownParts.length > 0 && areas.length > 1 ? 'Parts' : '',
       items: ownParts
         .flatMap((p) =>
           topParts(model, clusters, [p], undefined, [
@@ -184,7 +189,7 @@ export function areaDetails(
     title: cluster?.label ?? key,
     summary: sentence(node?.summary ?? ''),
     stats: [
-      { label: 'parts', value: members.length },
+      ...sizeTiles(model, members),
       { label: 'links', value: links },
       ...(node?.watchOuts.length
         ? [{ label: 'watch-outs', value: node.watchOuts.length, section: 'watch-outs', warn: true }]

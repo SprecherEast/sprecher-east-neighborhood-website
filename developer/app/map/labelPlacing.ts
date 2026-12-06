@@ -106,11 +106,10 @@ function spotsFor(
   const pairs = (from: number, to?: number) =>
     lists.flatMap((l) => l.spots.slice(from, to).map((spot) => [l.v, spot] as const))
   const ranked = [...pairs(0, lead), ...pairs(lead)]
-  // the centre's and a group's name, and the open group's children's: every level place, one line or stacked, before
-  // any tilted one, so a long name stacks rather than run on a diagonal
-  return key
-    ? [...ranked.filter(([, s]) => s.angle === 0), ...ranked.filter(([, s]) => s.angle !== 0)]
-    : ranked
+  // every name (MOCKUP #1708, the owner's rule: level, shortened or stacked before anything else): every level place,
+  // one line or stacked, before any tilted one, so a long name stacks rather than run on a diagonal
+  void key
+  return [...ranked.filter(([, s]) => s.angle === 0), ...ranked.filter(([, s]) => s.angle !== 0)]
 }
 
 /**
@@ -158,7 +157,8 @@ export function placeLabels(
   // an area's name is read as its own: no other area's node and no hub nearer to it
   const owners = drawn.filter((n) => isHub(n) || n.level === 'cluster')
   // the open group picked: what it opened is what the reader came to see, so each child's name must show
-  const open = drawn.find((n) => n.id === selected && n.level === 'module' && !n.collapsed)
+  // MOCKUP (#1708): any open node picked (a group, an area, a part or a folded group opened one level)
+  const open = drawn.find((n) => n.id === selected && n.level !== 'root' && !n.collapsed)
   const mustShow = (n: ViewNode) =>
     n.level === 'module' || (open !== undefined && input.parentOf?.(n.id)?.id === open.id)
   // the room less a margin at its edges, so no name runs against the screen or a panel
@@ -201,8 +201,9 @@ export function placeLabels(
       }))
       const found = spotsFor(node, variants, k, input.parentOf?.(node.id), key).find(
         ([, spot]) =>
-          // the centre's name stays level: it is the one name a reader looks for at once
-          (node.level !== 'root' || spot.angle === 0) &&
+          // every name stays level (MOCKUP #1708, the owner's rule): one with no level place stands away with a
+          // leader line when it must show, and is left out otherwise
+          spot.angle === 0 &&
           free(node, spot, size) &&
           (isHub(node)
             ? nearestOwn(spot, node, hubs, clearance)

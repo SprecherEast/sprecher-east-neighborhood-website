@@ -1,6 +1,7 @@
 import type { Clusters } from './clusters'
 import { isListed, listedBy } from './disclosure'
 import { kindOf, typeTag } from './kinds'
+import { NOUNS, shortName } from './openArea'
 import type { MapModel } from './model'
 
 /**
@@ -58,7 +59,13 @@ export const isCategory = (model: MapModel, part: number) =>
   model.children[part].every((c) => model.nodes[c].type === 'library')
 
 /** Parts grouped by their type ("Screens", "Layers"), the largest group first. */
-export function byType(model: MapModel, parts: readonly number[], prefix = ''): ContentGroup[] {
+export function byType(
+  model: MapModel,
+  parts: readonly number[],
+  prefix = '',
+  /** The open area's name, left off its parts' names ("Use cases", not "Accounts: Use cases") */
+  area = '',
+): ContentGroup[] {
   const groups = new Map<string, number[]>()
   for (const p of parts)
     groups.set(model.nodes[p].type, [...(groups.get(model.nodes[p].type) ?? []), p])
@@ -76,8 +83,10 @@ export function byType(model: MapModel, parts: readonly number[], prefix = ''): 
         title:
           type === 'group' && members.every((m) => isCategory(model, m))
             ? 'Library categories'
-            : capital(plural(typeTag(type))),
-        items: members.map((p) => itemOf(model, p)).sort((a, b) => a.name.localeCompare(b.name)),
+            : capital(NOUNS[type] ?? plural(typeTag(type))),
+        items: members
+          .map((p) => ({ ...itemOf(model, p), name: shortName(model.nodes[p].name, area) }))
+          .sort((a, b) => a.name.localeCompare(b.name)),
       })),
   )
 }

@@ -78,7 +78,7 @@ export function useMapState(graph: MapGraph) {
     () => searchNodes(model, query, undefined, (i) => foldedAway(clusters, tree, i)),
     [model, query, clusters, tree],
   )
-  const { rootOpen, modulesOpen, open, hidden, reveal, partsOpen, showPart, showHub } = drill
+  const { rootOpen, modulesOpen, open, hidden, reveal, showPart, showHub } = drill
   // functional updates, so several parts revealed at once (a traced path) all stay revealed
   const show = useCallback(
     (part: number) => {
@@ -96,8 +96,8 @@ export function useMapState(graph: MapGraph) {
     [model, selected, reveal, trace.route],
   )
   const layered = useMemo(
-    () => ({ extra, partsOpen, layers: layerIndex }),
-    [extra, partsOpen, layerIndex],
+    () => ({ extra, partsOpen: drill.partsOpen, foldsOpen: drill.foldsOpen, layers: layerIndex }),
+    [extra, drill.partsOpen, drill.foldsOpen, layerIndex],
   )
   const shown = useMemo(
     () =>

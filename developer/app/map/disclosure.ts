@@ -98,10 +98,11 @@ const plural = (word: string) =>
 const capital = (word: string) => word.charAt(0).toUpperCase() + word.slice(1)
 
 /**
- * What an opened node shows of `children`, at most `cap` entries. While there are too many, the largest set of one
- * type folds into a group named by its type ("Screens"), never the only type left, so the reader still sees what
- * kinds of thing are inside (leaves before the structure: pages fold before layers); if one type alone is still too many, the most connected `cap - 1` stay and the rest
- * fold into "N more <type>". `weight` ranks parts by how connected they are; `owner` names the folded groups' ids.
+ * What an opened node shows of `children`, at most `cap` entries. While there are too many, a type of leaves (pages,
+ * documents: parts that hold none) folds whole into a group named by what it holds ("Pages"), the largest first, as
+ * long as the view keeps at least half the cap and never only that group: the structure (layers, folders) is never
+ * folded whole. If that is not enough, the most connected parts stay and the rest fold into "N more <type>". Every
+ * folded group opens one level on the map. `weight` ranks parts by how connected they are; `owner` names the ids.
  */
 export function foldEntries(
   model: MapModel,
@@ -129,8 +130,9 @@ export function foldEntries(
   )
   for (const [type, members] of buckets) {
     if (loose.length + folds.length <= cap) break
-    // never fold the only type there is, nor a single part
-    if (members.length < 2 || members.length === children.length) continue
+    // never a single part, never the structure, and never so much that the view keeps under half the cap
+    const left = loose.length - members.length + folds.length + 1
+    if (members.length < 2 || structural(members) || left < cap / 2) continue
     folds.push({
       id: `f:${owner}|${type}`,
       label: capital(noun(members) ?? plural(typeTag(type))),
@@ -154,4 +156,23 @@ export function foldEntries(
     loose = keep
   }
   return [...loose.map((part) => ({ part })), ...folds.map((fold) => ({ fold }))]
+}
+
+/**
+ * MOCKUP (#1708): the size of a set of parts as the map draws it: the parts drawn, and apart from them what is only
+ * listed (a note's sections; a category's libraries, then the categories by their name).
+ */
+export function sizeTiles(model: MapModel, parts: readonly number[]) {
+  const listed = parts.filter((p) => isListed(model, p))
+  const drawn = parts.length - listed.length
+  if (listed.length === 0) return [{ label: 'parts', value: drawn }]
+  if (listed.every((p) => model.nodes[p].type === 'library'))
+    return [
+      { label: 'libraries', value: listed.length },
+      { label: 'categories', value: drawn },
+    ]
+  return [
+    { label: 'parts', value: drawn },
+    { label: 'sections', value: listed.length },
+  ]
 }

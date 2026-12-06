@@ -39,7 +39,9 @@ export function LayerDetails({
   const findings = many
     ? covers.flatMap((p) => layerIndex.findingsFor(`p${p}`))
     : layerIndex.findingsFor(key)
-  const ports = many ? covers.flatMap((p) => layerIndex.portsFor(`p${p}`)) : layerIndex.portsFor(key)
+  const ports = many
+    ? covers.flatMap((p) => layerIndex.portsFor(`p${p}`))
+    : layerIndex.portsFor(key)
   const titles = model.graph.ruleTitles ?? {}
   return (
     <>
@@ -57,6 +59,9 @@ export function LayerDetails({
           }
         />
       ) : null}
+      {remove && key.startsWith('c:') ? (
+        <OutsideParts m={m} findings={findings} area={key} />
+      ) : null}
       {build ? (
         <ToBuildSection
           ports={ports}
@@ -67,6 +72,34 @@ export function LayerDetails({
         />
       ) : null}
     </>
+  )
+}
+
+/**
+ * The breaks of an area that sit outside all its parts (a declared link in a generated page, a file in no folder
+ * part), said in one row, so the parts' badges plus this add up to the area's count.
+ */
+function OutsideParts({
+  m,
+  findings,
+  area,
+}: {
+  m: MapState
+  findings: readonly MapFinding[]
+  area: string
+}) {
+  const outside = findings.filter((f) => {
+    if (isApart(f)) return false
+    const owner = m.layerIndex.owners.get(f)
+    return owner === undefined || `c:${m.clusters.clusterOf[owner]}` !== area
+  })
+  if (outside.length === 0) return null
+  const files = [...new Set(outside.map((f) => f.file))]
+  return (
+    <Text variant="small" className="-mt-2 text-muted-foreground">
+      {outside.length} {outside.length === 1 ? 'break sits' : 'breaks sit'} outside its layers, in{' '}
+      <code className="font-mono text-xs break-all text-foreground">{files.join(', ')}</code>
+    </Text>
   )
 }
 

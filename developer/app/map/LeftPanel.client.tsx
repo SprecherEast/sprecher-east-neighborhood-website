@@ -161,7 +161,7 @@ export function LeftPanel(props: LeftPanelProps) {
       <Disclosure variant="link" summary="Editor links">
         <Field
           label="Your checkout folder"
-          hint="Saved on this device only. “Open in editor” appears once it is set."
+          hint="Saved on this device only. “Open in VS Code” appears once it is set."
           className="mt-2"
         >
           <Field.Input

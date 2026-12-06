@@ -41,6 +41,9 @@ export function nearestOwn(
 /** How many rings out from its node a name that must show may stand, with a leader line to it (`leaderPlacements`). */
 export const LEADER_RINGS = 10
 
+/** MOCKUP (#1708): the longest leader line a name inside an open node gets, on screen, in CSS pixels. */
+export const MAX_LEADER_PX = 120
+
 /** A count badge: a disc in world units. */
 type Disc = { x: number; y: number; r: number }
 
@@ -107,6 +110,8 @@ export function standAway(
     .map(({ v, spot }) => ({ v, spot, leader: leaderTo(node, spot) }))
     .find(
       ({ spot, leader }) =>
+        // MOCKUP (#1708): a name inside an open node stays near it; one that cannot is left out
+        (node.level === 'module' || leaderLength(leader) * k <= MAX_LEADER_PX) &&
         a.free(spot) &&
         nearestOwn(spot, node, a.rivals, 0) &&
         a.owners.every((o) => edgeGap(spot, o) > 0) &&

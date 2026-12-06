@@ -14,17 +14,21 @@ const toggled = (set: ReadonlySet<string>, key: string) => {
 
 /**
  * How far the map is opened, and the actions on it: the root, the domains and the areas that show what they hold,
- * the areas switched off, and whether the endpoints and tables are drawn. Opens with the root and every domain open,
- * so the domains and their areas show at once, the areas closed (a domain folded onto its one area stays closed too).
+ * the areas switched off, and whether the endpoints and tables are drawn. MOCKUP (#1708): opens with the root open and
+ * every domain closed, so the eight groups show alone; Expand all opens every domain to its areas.
  */
 export function useDrill(clusters: Clusters, tree: Hierarchy) {
   const [rootOpen, setRootOpen] = useState(true)
-  const [modulesOpen, setModulesOpen] = useState<ReadonlySet<string>>(() => domainsToAreas(tree))
+  // MOCKUP (#1708): the map opens on the eight groups alone; a group opens to its areas (Expand all opens them all)
+  const [modulesOpen, setModulesOpen] = useState<ReadonlySet<string>>(empty)
   const [open, setOpen] = useState<ReadonlySet<string>>(empty)
   const [hidden, setHidden] = useState<ReadonlySet<string>>(empty)
   const [reveal, setReveal] = useState<Reveal>(REVEAL_NONE)
   // MOCKUP (#1708): the parts opened one level (a layer or a folder whose parts are folded inside it)
   const [partsOpen, setPartsOpen] = useState<ReadonlySet<number>>(() => new Set<number>())
+
+  // MOCKUP (#1708): the folded groups opened one level, by their node's id
+  const [foldsOpen, setFoldsOpen] = useState<ReadonlySet<string>>(empty)
 
   /** Opens a part one level, or closes it again. */
   const togglePart = useCallback((part: number) => {
@@ -37,7 +41,7 @@ export function useDrill(clusters: Clusters, tree: Hierarchy) {
 
   /** Opens a collapsed node, or closes an open one (with everything opened inside it). */
   const toggleNode = useCallback(
-    (node: Pick<ViewNode, 'level' | 'module' | 'cluster'>) => {
+    (node: Pick<ViewNode, 'level' | 'module' | 'cluster'> & { id?: string }) => {
       if (node.level === 'root') {
         setRootOpen((was) => !was)
         return
@@ -49,6 +53,9 @@ export function useDrill(clusters: Clusters, tree: Hierarchy) {
         return
       }
       if (node.level === 'cluster') setOpen((was) => toggled(was, node.cluster))
+      // MOCKUP (#1708): a folded group opens one level, or closes again
+      if (node.level === 'part' && node.id?.startsWith('f:'))
+        setFoldsOpen((was) => toggled(was, node.id as string))
     },
     [tree],
   )
@@ -69,6 +76,7 @@ export function useDrill(clusters: Clusters, tree: Hierarchy) {
     setModulesOpen(empty())
     setOpen(empty())
     setPartsOpen(new Set<number>())
+    setFoldsOpen(empty())
     setDrillAll((n) => n + 1)
   }, [])
 
@@ -132,6 +140,7 @@ export function useDrill(clusters: Clusters, tree: Hierarchy) {
       reveal,
       setReveal,
       partsOpen,
+      foldsOpen,
       togglePart,
       toggleNode,
       expandAll,
@@ -149,6 +158,7 @@ export function useDrill(clusters: Clusters, tree: Hierarchy) {
       hidden,
       reveal,
       partsOpen,
+      foldsOpen,
       togglePart,
       toggleNode,
       expandAll,

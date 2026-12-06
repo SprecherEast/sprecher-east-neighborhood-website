@@ -115,9 +115,9 @@ export function drawNode(
   const r = node.radius * grow
   const colour = nodeColour(node, look)
   const root = node.level === 'root'
-  // MOCKUP (#1708): a closed part (a folded group, a layer with parts folded inside, a library category) is drawn
-  // as a closed group: a dashed ring and its count
-  const closedPart = node.level === 'part' && node.collapsed
+  // MOCKUP (#1708): a part that holds parts (a folded group, a layer with parts inside, a library category) is drawn
+  // as a group: a dashed ring and its count while closed, a solid ring once opened
+  const closedPart = node.level === 'part' && (node.collapsed || node.opens === true)
   const hub = node.level === 'module' || node.level === 'cluster' || closedPart
   const selected = node.id === look.selected
   ctx.globalAlpha = opacity

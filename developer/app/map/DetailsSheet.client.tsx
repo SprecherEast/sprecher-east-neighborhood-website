@@ -7,6 +7,7 @@ import { cn } from '@/platform/lib/cn'
 import { Badge } from '@/platform/ui/Badge'
 import { Button } from '@/platform/ui/Button'
 import { Disclosure } from '@/platform/ui/Disclosure'
+import { Text } from '@/platform/ui/Text'
 
 import { NodeContents } from './NodeContents'
 import { HubBody, PartBody, type BodyActions } from './DetailsBody'
@@ -209,6 +210,12 @@ export function DetailsSheet({ m, legend }: { m: MapState; legend: boolean }) {
               >
                 Open in GitHub
               </Button>
+            ) : null}
+            {file && !checkout ? (
+              // MOCKUP (#1708): where the VS Code link will be, and how to get it
+              <Text variant="small" className="basis-full text-muted-foreground">
+                To open files in VS Code, save your checkout folder under Editor links.
+              </Text>
             ) : null}
           </div>
         </header>

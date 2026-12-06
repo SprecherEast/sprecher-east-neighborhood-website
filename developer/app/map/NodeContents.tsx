@@ -36,9 +36,10 @@ export function NodeContents({
           model,
           areaTree(model, clusters, tree, area, m.drill.reveal).childrenOf.get(-1) ?? [],
           'top:',
+          clusters.byKey.get(area)?.label,
         )
       : kind === 'fold'
-        ? byType(model, members)
+        ? byType(model, members, '', clusters.byKey.get(clusters.clusterOf[members[0]])?.label)
         : kind === 'part'
           ? contentsOf(model, clusters, selected)
           : []

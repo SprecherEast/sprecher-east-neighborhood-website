@@ -3,7 +3,7 @@ import { isListed } from './disclosure'
 import { partsOf, type Domain, type Hierarchy } from './domains'
 import { measure, type LayerCounts } from './layers'
 import type { MapModel } from './model'
-import { placeOpenArea } from './openArea'
+import { placeOpenArea, portNode } from './openArea'
 import type { Reveal } from './reveal'
 import type { MapFinding, MapTarget } from './types'
 import { viewLinks } from './viewLinks'
@@ -106,6 +106,8 @@ export type ViewInput = {
   extra?: ReadonlySet<number>
   /** MOCKUP (#1708): the parts opened one level (a layer or folder whose parts are folded inside it) */
   partsOpen?: ReadonlySet<number>
+  /** MOCKUP (#1708): the folded groups opened one level (by their node's id) */
+  foldsOpen?: ReadonlySet<string>
   /** MOCKUP (#1708): the two layers' counts of a node, and the lines not in the total (drawn on their own layer) */
   layers?: {
     countsOf: (id: string) => Pick<LayerCounts, 'breaks' | 'ports'>
@@ -168,6 +170,9 @@ export function buildView(
       count: 1,
       tree: true,
     })
+  // what an area draws (MOCKUP #1708: its sections and libraries are listed, not counted)
+  const shownCount = (key: string) =>
+    partsOf(clusters, tree, key).filter((p) => !isListed(model, p)).length
   const shownDomains = tree.domains.filter((d) => d.clusters.some((k) => !input.hidden.has(k)))
   nodes.push(
     node(
@@ -186,11 +191,7 @@ export function buildView(
   )
   if (!input.rootOpen) return { nodes, links }
   const extra = input.extra ?? new Set<number>()
-  /**
-   * Draws an area's parts under `parent`: when it is open, one level of its tree (MOCKUP #1708: at most `VIEW_CAP`,
-   * the rest folded into named groups; a part with parts inside shows a count and opens one level more), else only
-   * the extras.
-   */
+  /** Draws an area's parts under `parent`: open, one level of its tree (MOCKUP #1708, `openArea.ts`); else the extras. */
   const addParts = (key: string, parent: string, domain: Domain, expanded: boolean) => {
     const cluster = clusters.byKey.get(key)
     if (!cluster) return
@@ -220,15 +221,8 @@ export function buildView(
     }
     // MOCKUP (#1708): an open area shows its ports while To build is on
     if (!expanded || !input.layersOn.has('to-build')) return
-    for (const part of clusters.ports.get(key) ?? []) {
-      const p = partNode(model, clusters, part, key, cluster.label, domain)
-      p.planned = !model.nodes[part].facts.some(
-        (f) => f.label === 'Status' && f.value !== 'To build',
-      )
-      if (parent !== clusterId(key)) p.parent = parent
-      nodes.push(p)
-      join(parent, p.id)
-    }
+    for (const part of clusters.ports.get(key) ?? [])
+      hang(portNode(model, clusters, part, key, cluster.label, domain), parent)
   }
   for (const domain of shownDomains) {
     const mid = moduleId(domain.key)
@@ -246,7 +240,7 @@ export function buildView(
         domain.label,
         'area',
         domain.tone,
-        only === undefined ? areas.length : partsOf(clusters, tree, only).length,
+        only === undefined ? areas.length : shownCount(only),
         !open,
         MODULE_RADIUS,
       ),
@@ -283,7 +277,7 @@ export function buildView(
           cluster.label,
           'area',
           domain.tone,
-          partsOf(clusters, tree, key).length,
+          shownCount(key),
           !expanded,
           CLUSTER_RADIUS,
         ),

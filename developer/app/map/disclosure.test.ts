@@ -34,6 +34,30 @@ describe('foldEntries', () => {
     expect(labels(out)[0]).toBe(19)
   })
 
+  it('never folds the structure whole: a folder type over the cap keeps its most connected and folds the rest', () => {
+    const types = ['note', ...Array(15).fill('feature')]
+    const model = modelOf(types)
+    const holds = (p: number) => types[p] === 'feature'
+    const out = foldEntries(
+      model,
+      [...types.keys()],
+      (p) => (p === 0 ? 99 : p),
+      'c:a',
+      VIEW_CAP,
+      holds,
+    )
+    expect(out).toHaveLength(VIEW_CAP)
+    expect(labels(out).at(-1)).toBe('5 more features')
+  })
+
+  it('never folds a type whole when that leaves the view under half the cap', () => {
+    const types = ['group', ...Array(25).fill('guideline')]
+    const model = modelOf(types)
+    const out = foldEntries(model, [...types.keys()], (p) => (p === 0 ? 99 : p), 'c:a')
+    expect(out).toHaveLength(VIEW_CAP)
+    expect(labels(out).at(-1)).toBe('15 more guidelines')
+  })
+
   it('names a set by the word given for it', () => {
     const model = modelOf(Array(15).fill('group'))
     const out = foldEntries(

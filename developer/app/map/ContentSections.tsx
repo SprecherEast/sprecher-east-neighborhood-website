@@ -68,7 +68,9 @@ function Row({
     <>
       <GlowDot colour={tokenColour(kindByKey(item.kind).token)} />
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate font-medium text-foreground">{item.name}</span>
+        <span className="font-medium break-words whitespace-normal text-foreground">
+          {item.name}
+        </span>
         {/* a section of the document shows no file: it opens at its heading in the document */}
         {shared || item.file.includes('#') ? null : (
           <span className="truncate font-mono text-[11px] text-muted-foreground">
