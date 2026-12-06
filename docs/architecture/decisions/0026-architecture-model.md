@@ -2,7 +2,7 @@
 
 - **Date:** 2026-12-04
 - **Status:** Accepted. Supersedes decision 0002 in part (the accepted cost of no repository layer); 0016 stands.
-- **Amended:** 2026-12-06, the owner's decisions recorded on #1709 and #1753 (#1766): the scan counts no generated or git-ignored file, so the showcase registry (item 25) is generated beside the showcase instead; `server-only` in use cases is an L3 violation tagged as a quick fix, and lint keeps client code from importing a use case (the "business-layer code" of that decision is read as `use-cases/`: `domain/` stays open to client code, because it is plain TypeScript with no framework and no guard to replace, and client forms validate with its schemas; the owner is asked to confirm on #1766); L12 covers `actions.ts`; counts are given as violations at locations.
+- **Amended:** 2026-12-06, the owner's decisions recorded on #1709 and #1753 (#1766): the scan counts no generated or git-ignored file, so the showcase registry (item 25) is generated beside the showcase instead; `server-only` in use cases is an L3 violation tagged as a quick fix, and lint keeps client and browser code from importing a module's `use-cases/` or `data/`, while `domain/` stays open to client code, because it is plain TypeScript with no framework and no guard to replace, and client forms validate with its schemas (this reading was confirmed by the owner on 2026-12-06, #1766); L12 covers `actions.ts`; counts are given as violations at locations.
 - **Issues and PRs:** [the decision-record issue](https://github.com/SprecherEast/sprecher-east-neighborhood-website/issues/1693) (the draft, the review it rests on and the owner's answers are on it).
 
 ## Context
