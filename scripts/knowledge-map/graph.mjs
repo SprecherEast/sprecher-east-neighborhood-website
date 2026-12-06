@@ -4,7 +4,7 @@
  * graph, whatever order they arrive in.
  */
 import { GROUPS } from '../architecture/model.mjs'
-import { joinRules, statusOf } from './lineStatus.mjs'
+import { joinRules, joinStatus, withStatus } from './lineStatus.mjs'
 import { REPOSITORY, layerOf } from './vocabulary.mjs'
 
 /** Version 2: every node has a `group` (one of the architecture model's eight) and sits under its group node. */
@@ -68,14 +68,12 @@ export function makeEdge({
   via = [],
   written = false,
   typeOnly,
-  rules,
-  files,
-  planned,
+  ...status
 }) {
   const edge = { from, to, type, count, via }
   if (typeOnly !== undefined) edge.typeOnly = typeOnly
-  if (planned) edge.planned = true
-  if (rules?.length > 0) Object.assign(edge, joinRules({ rules, files }))
+  if (status.planned) edge.planned = true
+  if (status.rules?.length > 0) Object.assign(edge, joinRules(status))
   return written ? { ...edge, written } : edge
 }
 
@@ -143,9 +141,7 @@ function checkedEdges(parts, nodes, vocab, errors, gaps) {
       if (edge.typeOnly !== undefined || seen.typeOnly !== undefined)
         seen.typeOnly = seen.typeOnly === true && edge.typeOnly === true
       seen.via = [...new Set([...seen.via, ...edge.via])].sort()
-      // a line is still to build only when every line merged into it is planned
-      seen.planned = seen.planned === true && edge.planned === true
-      Object.assign(seen, joinRules(seen, edge))
+      Object.assign(seen, joinStatus(seen, edge))
     } else {
       merged.set(key, {
         from: edge.from,
@@ -159,17 +155,11 @@ function checkedEdges(parts, nodes, vocab, errors, gaps) {
         count: edge.count,
         ...(edge.typeOnly === undefined ? {} : { typeOnly: edge.typeOnly }),
         via: [...new Set(edge.via)].sort(),
-        planned: edge.planned === true,
-        ...joinRules(edge),
+        ...joinStatus(edge),
       })
     }
   }
-  return [...merged.values()]
-    .map(({ rules, files, planned, ...edge }) => ({
-      ...edge,
-      ...statusOf({ rules, files, planned }),
-    }))
-    .sort(byKeys('from', 'to', 'type'))
+  return [...merged.values()].map(withStatus).sort(byKeys('from', 'to', 'type'))
 }
 
 /** Every node but the site has exactly one `contains` parent: a node with none, or two, is an error. */

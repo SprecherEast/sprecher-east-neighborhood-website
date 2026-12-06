@@ -23,8 +23,19 @@ export type MapModel = {
   modules: MapModule[]
 }
 
+/**
+ * The target ports and the lines still to build (decision 0026 3.3) stay off the map until the map
+ * draws that layer in its own style (#1709); drawn now, they would look like code that exists.
+ */
+const drawn = (graph: MapGraph): MapGraph => ({
+  ...graph,
+  nodes: graph.nodes.filter((node) => node.type !== 'port'),
+  edges: graph.edges.filter((edge) => edge.status !== 'to-build'),
+})
+
 /** Builds the model once per graph. A relationship whose end is not a node is dropped. */
-export function buildModel(graph: MapGraph): MapModel {
+export function buildModel(given: MapGraph): MapModel {
+  const graph = drawn(given)
   const nodes = graph.nodes
   const index = new Map(nodes.map((node, i) => [node.id, i]))
   const edges: ModelEdge[] = []

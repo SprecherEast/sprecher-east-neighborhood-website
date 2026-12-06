@@ -13,6 +13,7 @@ export function portInstances(ports = PORTS) {
     (row.areas.length > 0 ? row.areas : [null]).map((area) => ({
       ...row,
       id: area ? `port:${row.key}:${area}` : `port:${row.key}`,
+      label: row.label ?? row.name,
       area,
       home: fill(row.home, area),
       file: row.file && fill(row.file, area),

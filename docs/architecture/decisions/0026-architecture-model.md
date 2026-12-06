@@ -356,12 +356,25 @@ listed pure library); Next.js in the design system and in `actions.ts` (both are
 
 Every area gets ports, including the small ones.
 
-The target ports are data in the model file,
-[`scripts/architecture/ports.mjs`](../../../scripts/architecture/ports.mjs) (#1707): one row per
-port, with where it lives (an area's `domain/` or the kernel), who uses it, who implements it today,
-and the 3.1 items it replaces. Two rows already exist in code (`HumanVerifier`, `ChartAdapter`); one
-is new, from 1.8 (permission rules). A test keeps each row's replaced items in step with the rules of
-section 2, and `npm run knowledge:map` prints every port with the findings it replaces.
+| Port (in `domain/` or the kernel)                                                                                            | Who uses it                                                    | Who implements it today                                                   | Replaces      |
+| ---------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------- | ------------- |
+| A storage port per area that has `data/`: Events, News, Site pages, Directory, Accounts, AI agent access, Email verification | That area's use cases                                          | The area's `data/` (Payload)                                              | 12, 14, 15    |
+| Storage ports for Contact forms                                                                                              | New use cases lifted out of its hooks                          | A new `data/` (Payload)                                                   | 18            |
+| Plan source (Roadmap)                                                                                                        | Roadmap use cases                                              | `data/github.ts`                                                          | 12            |
+| Request context: draft flag, who is asking                                                                                   | Use cases, as an argument                                      | The app shell reads Next.js and passes it                                 | 8             |
+| Background tasks ("after the response")                                                                                      | Accounts use cases                                             | A Next.js adapter in `platform/service`                                   | 8             |
+| Per-request memo                                                                                                             | Applied in `server.ts`                                         | A React adapter in `platform/service`                                     | 9             |
+| Content changed                                                                                                              | Storage adapters and hooks announce; the cache adapter listens | A Next.js adapter                                                         | 20            |
+| Session and cookies                                                                                                          | Accounts use cases                                             | A web adapter split from `data/`                                          | 19            |
+| Authorization server                                                                                                         | AI agent access use cases                                      | The OAuth library adapter                                                 | 13            |
+| Email sender                                                                                                                 | Email verification, Accounts, Contact forms use cases          | The email adapter                                                         | 18            |
+| `HumanVerifier` (exists)                                                                                                     | Accounts, Contact forms, Email verification                    | `platform/turnstile`                                                      | already right |
+| `ChartAdapter` (exists)                                                                                                      | `Chart`                                                        | css, text, visx adapters                                                  | already right |
+| Categorized trait and tags (the shared content base, 1.7)                                                                    | Events, News, Site pages, AI agent access                      | The Payload adapter kit                                                   | 21, 22        |
+| Account reference (Accounts contract)                                                                                        | News, AI agent access                                          | Accounts                                                                  | 21, 22        |
+| Suggestion intake (Events and News contracts)                                                                                | AI agent access                                                | Events, News                                                              | 23            |
+| `ImageRef` (our type), `RichTextValue` (opaque)                                                                              | Every area                                                     | Built by the adapter kit (`toImageRef` exists); read only by the renderer | 1, 5, 24      |
+| Permission rules: what each role may do (1.8)                                                                                | Use cases, and Payload's access checks as a second lock        | The Payload adapter kit applies them                                      | new, from 1.8 |
 
 **What replaces the accepted cost in decision 0002.** That record said: no repository layer, use
 cases call `data/` directly, and swapping Payload means rewriting `data/`. This record keeps the good
@@ -410,9 +423,8 @@ exists. A port and an adapter that exist beside a remaining direct import do not
 matching to-build line becomes a real line when the port exists in code and is used. Nobody edits a
 list.
 
-The only hand-written part is the target ports of 3.2, kept as data in the model file: each row says
-which findings it replaces, where it will live and where its lines start. A finding no port replaces
-keeps its rule's replacement (a move, our own type, a generator change). Hidden couplings that no rule can see
+The only hand-written part is the handful of ports with no import behind them yet (background tasks,
+content changed, request context), kept in the model file. Hidden couplings that no rule can see
 (item 3) go in the note's existing `depends-on` relationships.
 
 ---

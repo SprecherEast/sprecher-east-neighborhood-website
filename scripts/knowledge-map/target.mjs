@@ -71,8 +71,8 @@ function portNode(port, nodePath, resolved, exists) {
     id: port.id,
     type: 'port',
     name: port.area
-      ? `${placeOf({ group: 'business', area: port.area })}: ${port.name}`
-      : port.name,
+      ? `${placeOf({ group: 'business', area: port.area })}: ${port.label}`
+      : port.label,
     summary: `${exists ? 'A port in code' : 'A port to build'} (decision 0026 3.2). Used by: ${port.usedBy.text}. Implemented by: ${port.implementedBy.text}.`,
     path: nodePath,
     module: port.area ? nodeId('module', port.area) : '',
@@ -131,7 +131,7 @@ export function buildTargets({ findings, sources, read, exists, ownerOf, layerId
     targets.push({
       id: port.id,
       key: port.key,
-      name: port.name,
+      name: port.label,
       area: port.area,
       group: groupOf(port),
       file: port.file,

@@ -72,7 +72,7 @@ const FINDINGS = [
   finding('L1', 'src/modules/events/domain/rules.ts', 'node:crypto', 'events'),
 ]
 
-const build = (findings = FINDINGS) =>
+const build = (findings = FINDINGS, given = {}) =>
   buildTargets({
     findings,
     sources: SOURCES,
@@ -80,6 +80,7 @@ const build = (findings = FINDINGS) =>
     exists,
     ownerOf,
     layerIdOf: buildLayers({ files: FILES, ownerOf }).layerIdOf,
+    ...given,
   })
 
 const line = (result, from, to, type) =>
@@ -123,6 +124,23 @@ describe('buildTargets: the to-build layer (#1707, decision 0026 3.3 steps 5 and
     expect(line(result, 'layer:news/use-cases', 'port:storage:news', 'uses')).toMatchObject({
       planned: true,
     })
+  })
+
+  it('counts a use through a barrel beside the port’s file as real, and only when the barrel re-exports it', () => {
+    const barrel = 'src/modules/news/domain/index.ts'
+    const sources = [
+      ...SOURCES,
+      { file: 'src/modules/news/use-cases/listPosts.ts', imports: [local('', barrel)] },
+    ]
+    const uses = (text) =>
+      line(
+        build(FINDINGS, { sources, read: (file) => (file === barrel ? text : '') }),
+        'layer:news/use-cases',
+        'port:storage:news',
+        'uses',
+      )
+    expect(uses("export * from './ports'")).not.toHaveProperty('planned')
+    expect(uses("export * from './rules'")).toMatchObject({ planned: true })
   })
 
   it('starts a line named by an area’s folder at the area, not at its entry files', () => {
@@ -175,6 +193,13 @@ describe('buildTargets: the to-build layer (#1707, decision 0026 3.3 steps 5 and
     expect(build([lost]).errors).toEqual([
       expect.objectContaining({ rule: 'FINDING-NO-REPLACEMENT', node: lost.file }),
     ])
+  })
+
+  it('does not fail a finding with no replacement of its own when a port replaces it', () => {
+    const [ported] = FINDINGS
+    const result = build([{ ...ported, replacement: null }])
+    expect(result.findings[0].resolvedBy).toEqual(['port:storage:news'])
+    expect(result.errors).toEqual([])
   })
 
   it('draws one port per instance of the model', () => {

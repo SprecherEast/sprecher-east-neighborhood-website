@@ -1,6 +1,29 @@
+import fs from 'node:fs'
+
 import { describe, expect, it } from 'vitest'
 
 import { AREAS, PORTS, RULES, portInstances, selects } from './model.mjs'
+
+const RECORD = new URL(
+  '../../docs/architecture/decisions/0026-architecture-model.md',
+  import.meta.url,
+)
+
+/** The rows of the record's 3.2 table, each as its four cells. */
+function recordTable() {
+  const text = fs.readFileSync(RECORD, 'utf8')
+  const section = text.slice(text.indexOf('#### 3.2'), text.indexOf('**What replaces'))
+  return section
+    .split('\n')
+    .filter((line) => line.startsWith('|'))
+    .slice(2)
+    .map((line) =>
+      line
+        .split('|')
+        .slice(1, -1)
+        .map((cell) => cell.trim()),
+    )
+}
 
 const RULE = new Map(RULES.map((r) => [r.id, r]))
 
@@ -27,13 +50,16 @@ describe('the target ports of section 3.2', () => {
     ])
   })
 
-  it('keeps the record’s columns on every row', () => {
-    for (const p of PORTS) {
-      expect(p.name.length, p.key).toBeGreaterThan(3)
-      expect(p.usedBy.text.length, p.key).toBeGreaterThan(3)
-      expect(p.implementedBy.text.length, p.key).toBeGreaterThan(3)
-      expect(Array.isArray(p.replaces), p.key).toBe(true)
-    }
+  it('agrees with the record’s table on every decided column, row by row', () => {
+    const replaces = (p) =>
+      p.replaces.length > 0
+        ? p.replaces.join(', ')
+        : p.source
+          ? `new, from ${p.source}`
+          : 'already right'
+    expect(PORTS.map((p) => [p.name, p.usedBy.text, p.implementedBy.text, replaces(p)])).toEqual(
+      recordTable(),
+    )
   })
 
   it('gives every storage port its area, as the record lists them', () => {
@@ -128,6 +154,16 @@ describe('selects', () => {
     const intake = { rule: 'D3', area: 'agents', target: 'collection:posts' }
     expect(selects(byId.get('port:suggestion-intake:news'), finding(intake))).toBe(true)
     expect(selects(byId.get('port:suggestion-intake:events'), finding(intake))).toBe(false)
+  })
+
+  it('takes the generated-type import of the kernel’s content types and the UI kit’s media props as ImageRef’s', () => {
+    const imageRef = byId.get('port:image-ref')
+    const generated = { rule: 'G9', target: 'src/payload-types.ts' }
+    for (const file of ['src/platform/lib/content.ts', 'src/platform/ui/mediaProps.ts'])
+      expect(selects(imageRef, finding({ ...generated, file })), file).toBe(true)
+    expect(
+      selects(imageRef, finding({ ...generated, file: 'src/platform/seo/generateMeta.ts' })),
+    ).toBe(false)
   })
 
   it('leaves out the targets a row excepts', () => {

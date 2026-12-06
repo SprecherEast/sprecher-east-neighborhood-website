@@ -1,8 +1,13 @@
-// The target ports of decision record 0026 (section 3.2), one row per port, written once here.
-// Each row keeps the record's four columns (`name`, `usedBy.text`, `implementedBy.text`, `replaces`:
-// the numbers of the 3.1 items it replaces) and adds what the scanner needs to draw it (record 3.3,
-// steps 5 and 6):
+// The target ports of decision record 0026 (section 3.2), one row per row of its table: the model's
+// copy, which the scanner reads. The record stays the source; `ports.test.mjs` checks the two agree.
 //
+// Decided by the record, word for word: `name` (the Port column), `usedBy.text`, `implementedBy.text`
+// and `replaces` (the 3.1 item numbers; empty for "already right", with `source` for "new, from 1.8").
+//
+// Derived: engineering choices made to draw the record (3.3 steps 5 and 6), not decided by it, so they
+// change without a new record:
+//
+// - `label`: a short name for the map, when the record's is long.
 // - `areas`: the business areas that each get their own copy of the port; none means one port.
 // - `home`: the folder the port lives in. `{area}` stands for each area. A port with no area lives in
 //   the shared kernel when code outside the business areas implements it (rule G3: platform
@@ -36,12 +41,13 @@ const port = (row) => ({
 export const PORTS = [
   port({
     key: 'storage',
-    name: 'Storage port',
+    name: 'A storage port per area that has `data/`: Events, News, Site pages, Directory, Accounts, AI agent access, Email verification',
+    label: 'Storage port',
     areas: STORAGE_AREAS,
     home: DOMAIN,
     file: PORTS_FILE,
     usedBy: { text: "That area's use cases", paths: [`${AREA}/use-cases`] },
-    implementedBy: { text: "The area's data/ (Payload)", paths: [`${AREA}/data`] },
+    implementedBy: { text: "The area's `data/` (Payload)", paths: [`${AREA}/data`] },
     boundIn: [`${AREA}/server.ts`],
     replaces: [12, 14, 15],
     resolves: [
@@ -57,19 +63,21 @@ export const PORTS = [
   }),
   port({
     key: 'contact-storage',
-    name: 'Storage ports',
+    name: 'Storage ports for Contact forms',
+    label: 'Storage ports',
     areas: ['contact'],
     home: DOMAIN,
     file: PORTS_FILE,
     usedBy: { text: 'New use cases lifted out of its hooks', paths: [`${AREA}/use-cases`] },
-    implementedBy: { text: 'A new data/ (Payload)', paths: [`${AREA}/data`] },
+    implementedBy: { text: 'A new `data/` (Payload)', paths: [`${AREA}/data`] },
     boundIn: [`${AREA}/server.ts`],
     replaces: [18],
     resolves: [{ rule: 'L8', exceptTargets: ['payload.sendEmail'] }],
   }),
   port({
     key: 'plan-source',
-    name: 'Plan source',
+    name: 'Plan source (Roadmap)',
+    label: 'Plan source',
     areas: ['roadmap'],
     home: DOMAIN,
     file: PORTS_FILE,
@@ -127,7 +135,7 @@ export const PORTS = [
     areas: ['accounts'],
     home: DOMAIN,
     usedBy: { text: 'Accounts use cases', paths: [`${AREA}/use-cases`] },
-    implementedBy: { text: 'A web adapter split from data/' },
+    implementedBy: { text: 'A web adapter split from `data/`' },
     replaces: [19],
     resolves: [{ rule: 'L6' }],
   }),
@@ -226,8 +234,10 @@ export const PORTS = [
     },
     replaces: [1, 5, 24],
     resolves: [
+      // the kernel's content types and the UI kit's media props: the same import breaks G9 too
       { rule: 'G6', files: [`${KERNEL}/content.ts`] },
       { rule: 'G7', files: ['src/platform/ui/mediaProps.ts'] },
+      { rule: 'G9', files: [`${KERNEL}/content.ts`, 'src/platform/ui/mediaProps.ts'] },
     ],
   }),
   port({
