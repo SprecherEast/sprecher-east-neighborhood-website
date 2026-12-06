@@ -197,9 +197,12 @@ What this buys:
    `news` and `events` and passes both results to its components, and `payload.config.ts` hands
    the form block from `contact` to `site`'s Pages collection factory. `platform/` imports no
    business area.
-4. **Server-only code stays out of the CMS config.** `data/`, `use-cases/` and `server.ts` start
-   with `import 'server-only'`. Only `use-cases/`, `actions.ts`, `server.ts` (plain reads only,
-   checked in review) and server components in `ui/` import `data/`. `cms/` and `cms.ts` never
+4. **Server-only code stays out of the CMS config.** `data/` and `server.ts` start with
+   `import 'server-only'`. In `use-cases/` that guard is an L3 violation tagged as a quick fix (the
+   owner's decision of 2026-12-06, #1766): lint keeps client code from importing a use case (rule
+   5), so the guard is not what protects them. `scripts/architecture/server-guard.test.mjs` fails if
+   `server.ts` or a `data/` file that imports anything loses the guard. Only `use-cases/`, `actions.ts`, `server.ts` and server components in `ui/` import `data/`
+   today; in `actions.ts` and `server.ts` that is an L12 violation, which the scan counts. `cms/` and `cms.ts` never
    reach anything server-only: the Payload CLI loads every hook outside Next.js, where
    `server-only` throws. Hooks use the `req.payload` they are given.
 5. **Client code in `ui/`** (`*.client.*`, `use*.ts` hooks, `ui/api.ts`) gets DTOs as props and
@@ -239,7 +242,7 @@ the rules above map to them as follows.
 | 2 Entry files only                 | G2 (E), G4 (E), L12 (N)                                                                          |
 | 3 No business area imports another | G1 (E), G3 (E), D3 (N)                                                                           |
 | 4 Server-only stays out            | L7 (E), L8 (N)                                                                                   |
-| 5 Client code in `ui/`             | L10 (P: client files may not import `data/`; server components may)                              |
+| 5 Client code in `ui/`             | L10 (P: client files may not import `data/` or `use-cases/`; server components may)              |
 | 6 Payload at the edges             | G5 (E, with 2 allowed routes: preview and seed), G6 (P), G7 (N), G8 (E), G9 (N), G10 (N), L2 (N) |
 | 8 DTOs out                         | L2 (N), D1 (E in effect: the scanner knows each owner, lint does not check it), D2 (N)           |
 
@@ -248,7 +251,7 @@ baselined, is in [0026 section 2.4](decisions/0026-architecture-model.md#24-how-
 what breaks them today is section 3.
 
 How they are checked: [`eslint.boundaries.config.mjs`](../../eslint.boundaries.config.mjs)
-checks the imports in rules 1–3 and 6, the `cms/` part of rule 4 and the `data/` and `server.ts` parts of rule 5, as errors (#137). It also
+checks the imports in rules 1–3 and 6, the `cms/` part of rule 4 and the `data/`, `use-cases/` and `server.ts` parts of rule 5, as errors (#137, #1766; `scripts/architecture/lint-client.test.mjs` also fails a module file marked `'use client'` that is not named as client code, so the limit sees it). It also
 fails on a file under `src/` that belongs to no known part (`app/`, a business area, `platform/`, the seed
 or a root file), so a new top-level folder can't appear unnoticed. Four parts of the model's new
 rules had no breaks and are errors too: among platform services only `payload/`, `richtext/` and
@@ -258,7 +261,7 @@ area, no app shell, no other platform folder and no root file under `src/` (G6, 
 phase two; tests may import what they check). "Payload" is one list in the model
 (`PAYLOAD_SOURCES`), and the lint reads it. For the rest of rule 4,
 `server-only` fails the build when browser code imports server code, and CI's `payload migrate`
-fails when the CMS config reaches it. Review covers the `use-cases/` part of rule 5, and rules 7 and 8; rule 9 comes with lint and
+fails when the CMS config reaches it. Review covers rules 7 and 8; rule 9 comes with lint and
 the theme test (#146). Vitest aliases
 `server-only` to an empty module so `data/` mappers can be unit-tested.
 

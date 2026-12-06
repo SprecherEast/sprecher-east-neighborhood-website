@@ -1,12 +1,12 @@
 /**
- * The to-remove layer (#1696, decision 0026 3.3 steps 3 and 4): every connection that breaks a new
+ * The to-remove layer (#1696, decision 0026 3.3 steps 3 and 4): every connection that violates a new
  * dependency rule, with the rule, its mark, the file, the target and the rule's replacement. The
  * rules and how each sees a connection are the architecture model's (`rulesBroken`); this file only
  * turns what the scan read into the model's facts, and marks the lines of the graph they stand for.
  * Pure.
  */
-import { SHOWCASE_REGISTRY_FILE } from '../reference/showcaseRegistry.mjs'
 import {
+  BUILD_GUARDS,
   CONTENT_BASE,
   FACT,
   byRuleOrder,
@@ -19,28 +19,27 @@ import { compare, nodeId } from './graph.mjs'
 
 const AREA_PREFIX = nodeId('module', '')
 
-/** Source files a generator writes and git ignores: their findings are fixed in the generator, so they are marked. */
-const GENERATED_FILES = [SHOWCASE_REGISTRY_FILE]
-
-const byRuleThenPlace = (a, b) =>
+const byRuleThenLocation = (a, b) =>
   byRuleOrder(a.rule, b.rule) ||
   compare(a.file, b.file) ||
   compare(a.target, b.target) ||
   compare(a.detail, b.detail)
 
 /**
- * One finding per rule the fact breaks. `place` names the one spot in the code (an import, a call, a
- * field) that may break several rules; `under` is `{ group, area }` it is counted under.
+ * One finding per rule the fact violates. `location` names the one spot in the code (an import, a
+ * call, a field) that may violate several rules; `under` is `{ group, area }` it is counted under.
+ * `quickFix` marks a violation a one-line change removes: the build guard in business code, which
+ * the lint limit on client code makes safe to drop (owner, 2026-12-06, #1766).
  */
-const findingsOf = (fact, { file, target, detail, place, under }) =>
+const findingsOf = (fact, { file, target, detail, location, under }) =>
   rulesBroken(fact).map((rule) => ({
     rule: rule.id,
     mark: markOf(rule),
     file,
     target,
     detail,
-    place,
-    generated: GENERATED_FILES.includes(file),
+    location,
+    quickFix: BUILD_GUARDS.includes(target),
     group: under.group,
     area: under.area,
     replacement: rule.replacement,
@@ -56,7 +55,7 @@ function importFindings(sources) {
         file,
         target,
         detail: imported.typeOnly ? 'type-only import' : 'import',
-        place: `${file} imports ${target}`,
+        location: `${file} imports ${target}`,
         under: fact.from,
       })
     }),
@@ -83,14 +82,14 @@ function useFindings(payloadUses, contentTypes) {
   const collections = [...owners.keys()].filter((id) => id.startsWith('collection:'))
   return payloadUses.flatMap((use) => {
     const line = `line ${use.line}`
-    const place = `${use.file}:${use.line}`
+    const location = `${use.file}:${use.line}`
     if (use.kind === FACT.payloadQuery) {
       const fact = fileFact(FACT.payloadQuery, use.file)
       return findingsOf(fact, {
         file: use.file,
         target: 'Local API arguments',
         detail: line,
-        place,
+        location,
         under: fact.from,
       })
     }
@@ -99,7 +98,7 @@ function useFindings(payloadUses, contentTypes) {
       file: use.file,
       target: use.operation,
       detail: line,
-      place,
+      location,
       under: fact.from,
     })
     // a call that could name any collection (a generic helper) names none in particular
@@ -112,7 +111,7 @@ function useFindings(payloadUses, contentTypes) {
           file: use.file,
           target: id,
           detail: `${use.operation}, ${line}`,
-          place,
+          location,
           under: access.from,
         }),
       )
@@ -140,7 +139,7 @@ function referenceFindings(contentTypes) {
           file: path,
           target: edge.to,
           detail: `${name}: ${field}`,
-          place: `${edge.from} ${field}`,
+          location: `${edge.from} ${field}`,
           under,
         }),
       )
@@ -159,10 +158,10 @@ export function buildFindings({ sources, payloadUses, contentTypes }) {
     ...referenceFindings(contentTypes),
   ]
   const unique = new Map(all.map((f) => [[f.rule, f.file, f.target, f.detail].join('\0'), f]))
-  return [...unique.values()].sort(byRuleThenPlace)
+  return [...unique.values()].sort(byRuleThenLocation)
 }
 
-/** `(file, import) => rule ids`: the rules one import of a file breaks, for the `uses` lines it adds to. */
+/** `(file, import) => rule ids`: the rules one import of a file violates, for the `uses` lines it adds to. */
 export function lineRulesOf(findings) {
   const rules = new Map()
   for (const f of findings) {

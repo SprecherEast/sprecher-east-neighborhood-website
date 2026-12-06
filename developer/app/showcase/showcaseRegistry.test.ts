@@ -23,16 +23,14 @@ describe('the showcase import map (#1532)', () => {
   })
 
   it('loads an examples file as its module, with the examples it exports', async () => {
-    const loaded = (await EXAMPLES_LOADERS['src/platform/ui/Badge.examples.tsx']!()) as Record<
-      string,
-      { purpose: string }
-    >
+    const loaded = (await EXAMPLES_LOADERS['src/platform/ui/Badge.examples.tsx']?.()) as
+      Record<string, { purpose: string }> | undefined
 
-    expect(Object.keys(loaded)).toContain('Variants')
-    expect(typeof loaded.Variants?.purpose).toBe('string')
+    expect(Object.keys(loaded ?? {})).toContain('Variants')
+    expect(typeof loaded?.Variants?.purpose).toBe('string')
   })
 
   it('loads a component as the component itself', async () => {
-    expect(typeof (await COMPONENT_LOADERS.Badge!())).toBe('function')
+    expect(typeof (await COMPONENT_LOADERS.Badge?.())).toBe('function')
   })
 })

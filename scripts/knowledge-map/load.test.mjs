@@ -48,6 +48,7 @@ describe('loadInputs', () => {
         'componentUsers',
         'facts',
         'files',
+        'ignored',
         'mapJson',
         'packageJson',
         'payloadUses',

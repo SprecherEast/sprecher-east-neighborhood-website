@@ -32,9 +32,9 @@ describe('renderCatalog', () => {
 
   it('counts the connections to remove per rule and per area, pointing at the graph for each one (#1696)', () => {
     expect(text).toContain('## To remove (decision 0026)')
-    expect(text).toContain('- To remove: 2 breaks at 1 place in 1 file')
-    expect(text).toMatch(/^- L8 \(N\) 1 break at 1 place in 1 file: /m)
-    expect(text).toContain('- By area: AI agent access 2 breaks at 1 place in 1 file')
+    expect(text).toContain('- To remove: 2 violations at 1 location in 1 file')
+    expect(text).toMatch(/^- L8 \(N\) 1 violation at 1 location in 1 file: /m)
+    expect(text).toContain('- By area: AI agent access 2 violations at 1 location in 1 file')
     expect(text).toContain('`findings`')
   })
 

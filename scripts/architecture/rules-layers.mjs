@@ -91,7 +91,7 @@ export const LAYERS_RULES = [
   ),
   rule(
     'L9',
-    'ui/ imports domain/, use-cases/, its own actions.ts, the kernel, the design system and the rich-text renderer; never cms/',
+    'ui/ imports domain/, use-cases/ (server components only), its own actions.ts, the kernel, the design system and the rich-text renderer; never cms/',
     'enforced',
     'ui/',
     'cms/',
@@ -99,10 +99,10 @@ export const LAYERS_RULES = [
   ),
   rule(
     'L10',
-    'ui/ imports no data/, no Payload or plugin types, no Payload adapter kit',
+    'ui/ imports no data/, no Payload or plugin types, no Payload adapter kit; client code imports no use-cases/ either',
     'new',
     'ui/',
-    'data/, Payload and plugin types, the Payload adapter kit',
+    'data/, Payload and plugin types, the Payload adapter kit; use-cases/ from client code',
     'import',
     {
       partly: true,
@@ -121,9 +121,9 @@ export const LAYERS_RULES = [
   ),
   rule(
     'L12',
-    'server.ts binds and exports use cases and screens; it exports no raw data/ function',
+    'The entry files reach data/ only through use cases: server.ts binds and exports use cases and screens, actions.ts calls a use case; neither imports a raw data/ function',
     'new',
-    'server.ts',
+    'server.ts, actions.ts',
     'raw data/ functions',
     'import',
     {

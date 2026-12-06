@@ -46,7 +46,8 @@ const existsIn = (files) => {
 }
 
 /**
- * `{ graph, errors }`. `inputs`: `schema`, `files` (every repository file), `read(file)`, `mapJson`,
+ * `{ graph, errors }`. `inputs`: `schema`, `files` (every repository file), `ignored` (those of them git
+ * ignores, which the scan reads but never counts as code), `read(file)`, `mapJson`,
  * `facts` ({ models, api, mcp, scheduled }), `components`, `componentUsers`, `routes`, `packageJson`,
  * `payloadUses` (`readPayloadUses`). The graph's `findings` are the to-remove layer (#1696), each
  * naming the ports that replace it, and its `targets` the to-build layer's ports (#1707).
@@ -116,7 +117,7 @@ export function scanGraph(inputs) {
     screenByFile: screens.screenByFile,
   })
   const layers = buildLayers({ files, ownerOf })
-  const sources = readSourceImports({ files, read })
+  const sources = readSourceImports({ files, read, ignored: inputs.ignored })
   const findings = buildFindings({ sources, payloadUses: inputs.payloadUses, contentTypes })
   const target = buildTargets({
     findings,

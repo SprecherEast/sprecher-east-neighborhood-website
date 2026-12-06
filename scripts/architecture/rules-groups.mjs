@@ -69,8 +69,8 @@ export const GROUPS_RULES = [
     'import',
     {
       replacement:
-        'Admin bar and live preview move to the Payload adapter kit; Media takes ImageRef; the generated showcase registry moves out of the UI kit',
-      items: [24, 25],
+        'Admin bar and live preview move to the Payload adapter kit; Media takes ImageRef',
+      items: [24],
     },
   ),
   rule(

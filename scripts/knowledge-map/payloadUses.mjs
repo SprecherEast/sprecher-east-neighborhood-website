@@ -9,7 +9,7 @@
 import ts from 'typescript'
 
 import { FACT, PAYLOAD_OPERATIONS, PAYLOAD_SUBSYSTEMS } from '../architecture/model.mjs'
-import { isSourceFile } from './sourceImports.mjs'
+import { scannedSourceFiles } from './sourceImports.mjs'
 
 const OPERATIONS = new Set(PAYLOAD_OPERATIONS)
 const SUBSYSTEMS = new Set(PAYLOAD_SUBSYSTEMS)
@@ -94,20 +94,17 @@ function usesIn(file, source, checker) {
 }
 
 /**
- * `[{ file, line, kind, operation?, slugs? }]` for every application source file, by file and line.
+ * `[{ file, line, kind, operation?, slugs? }]` for every source file the scan counts, by file and line.
  * `kind` is `payload-call` (with `operation` and `slugs`) or `payload-query`. `program` and `root`
  * (the absolute folder the program's file names start with) are optional.
  */
-export function readPayloadUses({ files, read, program, root }) {
+export function readPayloadUses({ files, read, ignored, program, root }) {
   const checker = program?.getTypeChecker()
-  return files
-    .filter(isSourceFile)
-    .sort()
-    .flatMap((file) => {
-      const fromProgram = program?.getSourceFile(`${root}/${file}`)
-      const source =
-        fromProgram ??
-        ts.createSourceFile(file, read(file), ts.ScriptTarget.ESNext, true, ts.ScriptKind.TSX)
-      return usesIn(file, source, fromProgram ? checker : undefined)
-    })
+  return scannedSourceFiles({ files, read, ignored }).flatMap((file) => {
+    const fromProgram = program?.getSourceFile(`${root}/${file}`)
+    const source =
+      fromProgram ??
+      ts.createSourceFile(file, read(file), ts.ScriptTarget.ESNext, true, ts.ScriptKind.TSX)
+    return usesIn(file, source, fromProgram ? checker : undefined)
+  })
 }
