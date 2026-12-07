@@ -33,6 +33,17 @@
         "It evolves the existing design within the brand rather than proposing a redesign",
         "Each finding includes the pattern and code that fixes it"
       ]
+    },
+    {
+      "id": 4,
+      "prompt": "draw me a mockup of the about page with the team section reorganized, I want to see it before we decide",
+      "expected_output": "The mockup is built from the real page's markup, styles and shared UI kit, changing only the team section, and is screenshotted at phone and desktop widths in both themes and judged against the design table before it is shown.",
+      "files": [],
+      "expectations": [
+        "It starts from the real page's markup and styles and the shared UI kit instead of inventing fonts, sizes or spacing",
+        "It screenshots the mockup at phone and desktop widths in both themes before showing it",
+        "It says so and asks when nothing in the kit fits, instead of inventing a look"
+      ]
     }
   ]
 }
