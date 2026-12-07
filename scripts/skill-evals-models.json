@@ -40,6 +40,10 @@
       "models": ["sonnet", "opus"],
       "reason": "Workers and reviewers read it for React code: Sonnet for workers and standard reviews, Opus for the reviews that need the strongest tier, so its evals run on both."
     },
+    "vercel-web-interface-guidelines": {
+      "models": ["sonnet", "opus"],
+      "reason": "Workers and reviewers read it for UI code: Sonnet for workers and standard reviews, Opus for the reviews that need the strongest tier, so its evals run on both."
+    },
     "visual-design-review": {
       "models": ["sonnet", "opus"],
       "reason": "The reviewer role guide sends reviews of look changes to it, on the standard tier (Sonnet) and the strongest (Opus), and workers run it on Sonnet, so its evals run on both."

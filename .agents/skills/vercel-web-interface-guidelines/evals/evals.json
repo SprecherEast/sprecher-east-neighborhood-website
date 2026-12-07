@@ -1,0 +1,36 @@
+{
+  "skill_name": "vercel-web-interface-guidelines",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "review the new search form component in this diff for web interface problems",
+      "expected_output": "The form's files are checked against the rule file's sections (forms, accessibility, focus, touch) with one terse file:line finding each, and the repo's UI kit and tokens take precedence over upstream examples.",
+      "files": [],
+      "expectations": [
+        "It reads rules/command.md and checks the changed files against its sections",
+        "It reports findings grouped by file, one file:line finding each, and nothing for a file that passes",
+        "It does not flag the UI kit's components as a break of the raw-tag examples"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "I added an icon-only close button with a hover animation to the event modal, is it up to standard?",
+      "expected_output": "The button is checked for an accessible name, a visible focus state, reduced-motion handling, explicit transition properties and overscroll behavior in the modal.",
+      "files": [],
+      "expectations": [
+        "It checks for aria-label, focus-visible, prefers-reduced-motion and a transition that is not all",
+        "It names the rule section each finding comes from"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "the rule file says to use Title Case for buttons, should I change our button labels to match?",
+      "expected_output": "The repo's brand voice wins over the upstream copy rule, so the labels stay as the brand voice says, and the difference is already recorded in SOURCE.md.",
+      "files": [],
+      "expectations": [
+        "It says the repo's own rules come first where they differ from the vendored file",
+        "It points to the brand voice and SOURCE.md rather than changing the labels"
+      ]
+    }
+  ]
+}

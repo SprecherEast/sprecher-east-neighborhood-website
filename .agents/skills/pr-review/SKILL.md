@@ -205,6 +205,9 @@ its "End-to-end gate" summary in the job log for the decision and the files that
   [`vercel-react-best-practices`](../vercel-react-best-practices/SKILL.md), and shared components
   follow [`vercel-composition-patterns`](../vercel-composition-patterns/SKILL.md). This repo's own
   rules come first where they differ (#424).
+- **Web interface rules:** a UI change (components, pages, styles, markup) is checked against
+  [`vercel-web-interface-guidelines`](../vercel-web-interface-guidelines/SKILL.md), with this
+  repo's own rules first where they differ (#1261).
 - **Fast by default:** a change to a public page, a query or what ships to the browser follows
   [Fast by default](../../../docs/guidelines/development-ui.md#fast-by-default-public-pages-first).
   A number the PR moves is explained, and a budget changed without its reason is **Changes
