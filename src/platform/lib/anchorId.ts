@@ -8,6 +8,11 @@ const slug = (text: string): string =>
 
 /** `Café & the "Big" Plan` → `cafe-the-big-plan`: accents folded to their letters, not dropped */
 export const anchorId = (text: string): string =>
-  slug(text.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' '))
+  slug(
+    text
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/\s+/g, ' '),
+  )
     .replace(/-{2,}/g, '-')
     .replace(/^-|-$/g, '') || 'section'
