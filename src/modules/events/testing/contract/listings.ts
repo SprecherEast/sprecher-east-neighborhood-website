@@ -151,13 +151,17 @@ export function describeListings(harness: () => EventStoreHarness) {
   })
 
   describe('dates and the site timezone', () => {
-    it('keeps an event dated today upcoming, and one dated yesterday past', async () => {
-      const { store } = await harness().seed({ events: SHUFFLED })
-      const upcoming = await store.findPage({ scope: 'upcoming', today: TODAY, page: 1, limit: 1 })
-      const past = await store.findPage({ scope: 'past', today: TODAY, page: 1, limit: 1 })
+    it('keeps an event dated today upcoming, even exactly at the cut-off, and yesterday’s past', async () => {
+      // One event exactly on the cut-off: today's date at midnight UTC, as an import may save it
+      const events = [...SHUFFLED, { slug: 'today-at-midnight', date: midnight(0) }]
+      const { store } = await harness().seed({ events })
+      const upcoming = await store.findPage({ scope: 'upcoming', today: TODAY, page: 1, limit: 2 })
+      const past = await store.findPage({ scope: 'past', today: TODAY, page: 1, limit: 9 })
 
-      expect(slugs(upcoming.docs)).toEqual(['today'])
-      expect(slugs(past.docs)).toEqual(['yesterday'])
+      expect(slugs(upcoming.docs)).toEqual(['today-at-midnight', 'today'])
+      expect(upcoming.totalDocs).toBe(7)
+      expect(slugs(past.docs)[0]).toBe('yesterday')
+      expect(past.totalDocs).toBe(3)
     })
 
     it('keeps today’s event upcoming until midnight in Madison, not midnight UTC', async () => {
@@ -184,19 +188,31 @@ export function describeListings(harness: () => EventStoreHarness) {
     })
 
     it('holds a window from its first day up to, not including, its end', async () => {
-      const { store, eventIds } = await harness().seed({ events: SHUFFLED })
+      // Two events exactly on a bound: day 3 and day 10 at midnight UTC, as an import may save them
+      const onBounds = [
+        { slug: 'day-three-at-midnight', date: midnight(3) },
+        { slug: 'day-ten-at-midnight', date: midnight(10) },
+      ]
+      const { store, eventIds } = await harness().seed({ events: [...SHUFFLED, ...onBounds] })
       const sameDay = inOrder(
         SHUFFLED.filter(({ date }) => date === day(3)),
         eventIds,
         'upcoming',
       )
 
-      const window = (from: number, until: number, limit = 6) =>
+      const window = (from: number, until: number, limit = 9) =>
         store.findInWindow({ from: midnight(from), until: midnight(until), source: 'all', limit })
 
-      // Day 10's event falls on the end day, so it is out; day 3's are in, as stored at noon
-      expect(slugs(await window(0, 10))).toEqual(['today', 'tomorrow', ...sameDay])
+      // Day 10 is the end day, so neither of its events is in; day 3's are, at midnight or noon
+      expect(slugs(await window(0, 10))).toEqual([
+        'today',
+        'tomorrow',
+        'day-three-at-midnight',
+        ...sameDay,
+      ])
+      // An event exactly on the end is out, and one exactly on the start is in
       expect(slugs(await window(1, 3))).toEqual(['tomorrow'])
+      expect(slugs(await window(3, 4))).toEqual(['day-three-at-midnight', ...sameDay])
       expect(slugs(await window(0, 10, 2))).toEqual(['today', 'tomorrow'])
     })
 

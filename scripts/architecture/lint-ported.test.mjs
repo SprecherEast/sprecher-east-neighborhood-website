@@ -1,7 +1,7 @@
 import path from 'node:path'
 
 import { ESLint } from 'eslint'
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
 
 import { RAW_DATA } from '../../eslint.boundaries.config.mjs'
 import { PORTED_AREAS } from './model.mjs'
@@ -19,6 +19,9 @@ async function messagesFor(filePath, source) {
 }
 
 const USE_CASE = 'src/modules/events/use-cases/example.ts'
+
+// The first lint loads the whole config and its plugins: warm it up outside the cases' time limit
+beforeAll(() => eslint.lintText('', { filePath: USE_CASE }), 60_000)
 
 describe('the ported areas', () => {
   it('include Events, the pilot', () => {
@@ -134,6 +137,12 @@ describe('L12: the adapter file exports only the area’s adapter', () => {
     'export const eventsAdapter = x',
     'export let eventsAdapter: EventsAdapter<never> = x',
     'export type Raw = string',
+    // a raw read typed as a function, or by a port that isn't the adapter
+    'export const draftRead: (slug: string) => Promise<null> = x',
+    'export const draftRead: EventPreviewStore = x',
+    // a second value
+    'export const a: EventsAdapter<never> = x, b: EventsAdapter<never> = x',
+    'export const eventsAdapter: EventsAdapter<never> = x\nexport const second: EventsAdapter<never> = x',
   ])('refuses %s', async (line) => {
     expect(await syntax(`${HEADER}${line}`)).toContainEqual(expect.stringContaining('(L12)'))
   })

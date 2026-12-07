@@ -312,8 +312,8 @@ export const boundariesConfig = {
   },
 }
 
-// The adapter file (rule L12): it exports exactly the area's adapter, one constant typed by the
-// adapter type its domain/ports.ts declares, so it can never pass a raw query or become a barrel.
+// The adapter file (rule L12): it exports exactly one value, the area's adapter, a constant typed by
+// the adapter type its domain/ports.ts declares (a name ending in `Adapter`), so it can never pass a raw query or become a barrel.
 // The scan checks the type comes from the ports (scripts/knowledge-map/adapterExports.mjs); lint
 // refuses every other form of export. Its selectors are added to the theme's, which flat config
 // would otherwise replace for this file.
@@ -324,7 +324,11 @@ const ADAPTER_EXPORTS = [
   'ExportNamedDeclaration[declaration=null]',
   'ExportNamedDeclaration > :not(VariableDeclaration)',
   "ExportNamedDeclaration > VariableDeclaration[kind!='const']",
-  'ExportNamedDeclaration > VariableDeclaration > VariableDeclarator:not([id.typeAnnotation])',
+  // Typed by the area's adapter type by name; the scan checks it comes from domain/ports.ts
+  "ExportNamedDeclaration > VariableDeclaration > VariableDeclarator:not([id.typeAnnotation.typeAnnotation.type='TSTypeReference'][id.typeAnnotation.typeAnnotation.typeName.name=/Adapter$/])",
+  // Exactly one value: one declaration, one export
+  'ExportNamedDeclaration > VariableDeclaration[declarations.length>1]',
+  'ExportNamedDeclaration ~ ExportNamedDeclaration',
 ].map((selector) => ({
   selector,
   message: `${ADAPTER_FILE} exports only the area's adapter: \`export const <name>: <Adapter type from domain/ports.ts> = …\`, nothing else (L12)`,

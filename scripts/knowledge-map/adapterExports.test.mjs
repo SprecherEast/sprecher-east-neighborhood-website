@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
@@ -36,6 +37,13 @@ describe('the exports an adapter file may not have', () => {
     expect(scan(body)).toEqual([{ file: FILE, line: 4, name }])
   })
 
+  it('finds a second adapter: the file exports exactly one value', () => {
+    const one = 'export const eventsAdapter: EventsAdapter<never> = {} as never'
+    expect(scan(`${one}\nexport const second: EventsAdapter<never> = {} as never`)).toEqual([
+      { file: FILE, line: 5, name: 'second' },
+    ])
+  })
+
   it('reads only the adapter file of each area', () => {
     expect(scan('export const raw = 1', 'src/modules/events/data/queries.ts')).toEqual([])
     expect(scan('export const raw = 1', 'src/modules/events/data/nested/adapter.ts')).toEqual([])
@@ -60,8 +68,18 @@ describe('the exports an adapter file may not have', () => {
     expect(RULES.find((r) => r.id === 'L12').title).toContain('data/adapter.ts')
   })
 
-  it('finds nothing in the Events adapter as it stands', () => {
-    const read = (file) => fs.readFileSync(file, 'utf8')
-    expect(readAdapterExports({ files: [FILE], read })).toEqual([])
+  // Every area's adapter file, so the next area on its port is gated without editing this test
+  const files = execFileSync('git', ['ls-files', '-z', '--', 'src/modules'], { encoding: 'utf8' })
+    .split('\0')
+    .filter(Boolean)
+  const read = (file) => fs.readFileSync(file, 'utf8')
+  const adapters = files.filter((file) => /^src\/modules\/[^/]+\/data\/adapter\.ts$/.test(file))
+
+  it('finds the adapter files, Events’ among them', () => {
+    expect(adapters).toContain(FILE)
+  })
+
+  it('finds nothing in any area’s adapter file as it stands', () => {
+    expect(readAdapterExports({ files, read })).toEqual([])
   })
 })

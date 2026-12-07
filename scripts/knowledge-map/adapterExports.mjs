@@ -1,7 +1,7 @@
 /**
  * The exports of each area's adapter file (`ADAPTER_FILE`, rule L12, #1777) that it may not have.
  * The entry files may import that one data/ file to bind the adapter, so it must export only the
- * area's adapter: constants typed by a type imported from the area's `domain/ports.ts`. Anything
+ * area's adapter: one constant typed by a type imported from the area's `domain/ports.ts`. Anything
  * else (a query, a re-export, an untyped value) would pass a raw data/ read through the exemption.
  * Lint refuses the same forms (`adapterFileConfig`); this also checks where the type comes from.
  * Pure: the files, and a way to read them, are given.
@@ -46,14 +46,18 @@ function disallowedExports(file, text) {
   const found = []
   const add = (node, name) =>
     found.push({ file, line: source.getLineAndCharacterOfPosition(node.getStart()).line + 1, name })
+  let adapters = 0
   for (const node of source.statements) {
     if (ts.isExportDeclaration(node)) add(node, node.moduleSpecifier ? 're-export' : 'export list')
     else if (ts.isExportAssignment(node)) add(node, 'default export')
     else if (ts.isVariableStatement(node) && exported(node)) {
       const constant = (node.declarationList.flags & ts.NodeFlags.Const) !== 0
-      for (const declaration of node.declarationList.declarations)
-        if (!constant || !typedByPort(declaration, ports))
-          add(node, declaration.name.getText(source))
+      for (const declaration of node.declarationList.declarations) {
+        const name = declaration.name.getText(source)
+        if (!constant || !typedByPort(declaration, ports)) add(node, name)
+        // Exactly one value: a second adapter is one more way out of data/
+        else if (++adapters > 1) add(node, name)
+      }
     } else if (exported(node)) add(node, node.name?.getText(source) ?? 'declaration')
   }
   return found
