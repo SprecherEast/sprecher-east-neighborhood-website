@@ -20,6 +20,8 @@ import {
   SQUARES,
   stepMarker,
   watchDot,
+  cullLayerBadges,
+  layerBadges,
 } from './nodeSpec'
 import type { ViewNode } from './view'
 
@@ -156,5 +158,29 @@ describe('the agreed marks', () => {
     expect(rank('part', 'ui')).toBeLessThan(rank('cluster', 'area'))
     expect(rank('cluster', 'area')).toBeLessThan(rank('module', 'area'))
     expect(rank('module', 'area')).toBeLessThan(rank('root', 'area'))
+  })
+})
+
+describe('the layer badges and the marks on the lines to remove', () => {
+  it('take a corner that hides no line’s mark, and still show where every corner would', () => {
+    const node = { id: 'a', level: 'cluster', x: 0, y: 0, radius: 13, removes: 12 } as ViewNode
+    const first = layerBadges(node, 1, 0)[0]
+    // a mark right where the first corner's pill would be
+    const mark = { x: first.x + first.w / 2, y: first.y + first.h / 2, r: 6 }
+    cullLayerBadges([node], 1, [mark])
+    const [pill] = layerBadges(node, 1)
+    expect(pill).toBeDefined()
+    const hits = (b: typeof pill) =>
+      Math.hypot(
+        mark.x - Math.max(b.x, Math.min(mark.x, b.x + b.w)),
+        mark.y - Math.max(b.y, Math.min(mark.y, b.y + b.h)),
+      ) < mark.r
+    expect(hits(pill)).toBe(false)
+    const everywhere = [0, 1, 2, 3].map((c) => {
+      const b = layerBadges(node, 1, c)[0]
+      return { x: b.x + b.w / 2, y: b.y + b.h / 2, r: 30 }
+    })
+    cullLayerBadges([node], 1, everywhere)
+    expect(layerBadges(node, 1)).toHaveLength(1)
   })
 })

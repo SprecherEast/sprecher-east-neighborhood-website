@@ -21,6 +21,9 @@ export const NODE_TOKENS = [
   'info',
   'done',
   'success',
+  // The To remove layer (an error, by the token's meaning) and the To build layer
+  'destructive',
+  'muted-foreground',
 ] as const
 export type StyleToken = (typeof NODE_TOKENS)[number]
 
@@ -49,6 +52,10 @@ const KNOWN_LAYERS: Record<string, LayerStyle> = {
   skills: { token: 'chart-4', type: layerType('skills') },
   agents: { token: 'chart-6', type: layerType('agents') },
   rules: { token: 'chart-2', type: layerType('rules') },
+  // A broken rule is a solid line with a cross, in the error colour; a planned one dashed with an
+  // open head in the quiet text grey (the planned look of C4 and UML diagrams), which no layer's hue can be mistaken for
+  'to-remove': { token: 'destructive', type: 'violation' },
+  'to-build': { token: 'muted-foreground', type: 'todo' },
 }
 
 /**

@@ -23,6 +23,7 @@ import {
   type Shape,
 } from './nodeSpec'
 import { isPinned } from './pins'
+import { drawLayerBadges, drawPort } from './paintLayers'
 import { greyOf, mixColours, withAlpha, type Palette } from './palette'
 import { moduleId, type ViewNode } from './view'
 
@@ -137,7 +138,8 @@ export function drawNode(
     ctx.fill()
   }
 
-  if (hub) {
+  if (node.type === 'port') drawPort(ctx, node, x, y, r, palette)
+  else if (hub) {
     const spec = HUB[closedPart ? 'cluster' : (node.level as 'module' | 'cluster')]
     ctx.fillStyle = withAlpha(colour, spec.fill)
     circle(ctx, x, y, r)
@@ -169,6 +171,7 @@ export function drawNode(
 
   if (node.step) drawStep(ctx, node.step, x, y, r, palette)
   if (hub && node.collapsed) drawBadge(ctx, node, k, colour, palette)
+  if (node.type !== 'port') drawLayerBadges(ctx, node, k, palette)
   const watch = node.warns ? watchDot(r, k) : null
   if (watch) {
     ctx.fillStyle = palette.warning

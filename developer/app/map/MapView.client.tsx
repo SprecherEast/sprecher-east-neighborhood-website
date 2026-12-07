@@ -30,7 +30,7 @@ import type { Dimension } from './useMapState'
 import { carryPositions } from './carry'
 import { ClickTracker } from './clickTracker'
 import { pinnedCount } from './pins'
-import type { View, ViewNode } from './view'
+import type { View, ViewLink, ViewNode } from './view'
 
 // The graph needs the browser (a canvas, the window), so it is drawn on the client only; the 3D one, with
 // three.js, is fetched only when the reader picks 3D
@@ -77,6 +77,8 @@ export type MapViewProps = {
   /** A node clicked twice: a group opens or closes; the camera zooms to a part or the centre */
   onNodeDoubleClick: (node: ViewNode) => void
   onBackgroundClick: () => void
+  /** A layer line clicked */
+  onLinkClick?: (link: ViewLink) => void
   onHover: (id: string | null) => void
   /** How many nodes are pinned where they were dropped */
   onPinnedCount: (count: number) => void
@@ -213,6 +215,10 @@ export function MapView(props: MapViewProps) {
           // a double-click: a group opens or closes; a part or the centre is zoomed to
           props.onNodeDoubleClick(node)
           if (node.part >= 0 || node.level === 'root') camera.zoomTo(node.id)
+        },
+        onLinkClick: (link) => {
+          gate.current.clicked()
+          props.onLinkClick?.(link)
         },
         onBackgroundClick: () => {
           gate.current.clicked()

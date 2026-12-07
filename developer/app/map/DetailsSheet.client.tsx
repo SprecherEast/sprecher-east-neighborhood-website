@@ -6,11 +6,13 @@ import React, { useEffect, useRef } from 'react'
 import { cn } from '@/platform/lib/cn'
 import { Badge } from '@/platform/ui/Badge'
 import { Button } from '@/platform/ui/Button'
+import { Disclosure } from '@/platform/ui/Disclosure'
 import { Text } from '@/platform/ui/Text'
 
 import { NodeContents } from './NodeContents'
 import { HubBody, PartBody, type BodyActions } from './DetailsBody'
 import { FloatingPanel } from './FloatingPanel.client'
+import { LayerDetails, LineDetails } from './LayerDetails'
 import { Legends } from './Legends.client'
 import { editorUrl, githubUrl } from './links'
 import { DETAILS_WIDTH, PANEL_GAP } from './panelFrame'
@@ -67,6 +69,20 @@ export function DetailsSheet({ m, legend }: { m: MapState; legend: boolean }) {
   const listed = (
     <NodeContents m={m} kind={shown.kind} members={shown.kind === 'fold' ? shown.members : []} />
   )
+  // an area's own part, reached through the search, shows its area's layer sections
+  const ownArea = selected >= 0 ? m.clusters.clusterOf[selected] : ''
+  const layerId =
+    selected >= 0
+      ? m.tree.areaPart.get(ownArea) === selected
+        ? `c:${ownArea}`
+        : `p${selected}`
+      : (picked ?? ROOT_ID)
+  // a node drawn with what is folded inside it counts that too
+  const covers =
+    shown.kind === 'fold' ? shown.covers : m.shown.nodes.find((n) => n.id === layerId)?.covers
+  const layers = (
+    <LayerDetails m={m} covers={covers} id={layerId} onSelect={m.select} onOpen={actions.onOpen} />
+  )
   return (
     <FloatingPanel
       key="details"
@@ -111,7 +127,8 @@ export function DetailsSheet({ m, legend }: { m: MapState; legend: boolean }) {
           <div
             className={cn(
               'flex flex-wrap gap-2',
-              (shown.kind === 'fold' || shown.kind === 'foundation') && 'hidden',
+              (shown.kind === 'fold' || shown.kind === 'foundation' || shown.kind === 'line') &&
+                'hidden',
             )}
           >
             <Button
@@ -153,17 +170,33 @@ export function DetailsSheet({ m, legend }: { m: MapState; legend: boolean }) {
             ) : null}
           </div>
         </header>
-        {shown.kind === 'fold' || shown.kind === 'foundation' ? (
-          listed
+        {shown.kind === 'line' ? (
+          <LineDetails m={m} linkKey={shown.key} />
+        ) : shown.kind === 'fold' || shown.kind === 'foundation' ? (
+          <>
+            {layers}
+            {listed}
+          </>
         ) : shown.kind === 'part' ? (
-          <PartBody d={shown.d} a={actions} contents={listed} />
+          <PartBody d={shown.d} a={actions} layers={layers} contents={listed} />
         ) : (
-          <HubBody d={shown.d} a={actions} contents={listed} />
+          <HubBody d={shown.d} a={actions} layers={layers} contents={listed} />
         )}
       </div>
       {legend ? (
-        <div className="sticky bottom-0 border-t border-border/50 bg-card px-4 py-2">
-          <Legends model={model} styles={m.styles} vocabulary={m.vocabulary} layout="compact" />
+        <div className="sticky bottom-0 border-t border-border/50 bg-card px-4">
+          {/* folded by default, so the legend never covers the findings */}
+          <Disclosure variant="link" summary="Legend">
+            <div className="pb-2">
+              <Legends
+                model={model}
+                styles={m.styles}
+                vocabulary={m.vocabulary}
+                layersOn={m.layersOn}
+                layout="compact"
+              />
+            </div>
+          </Disclosure>
         </div>
       ) : null}
     </FloatingPanel>

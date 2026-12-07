@@ -1,5 +1,6 @@
 'use client'
 
+import { Plus, X } from 'lucide-react'
 import React from 'react'
 
 import { cn } from '@/platform/lib/cn'
@@ -10,7 +11,10 @@ import { KINDS } from './kinds'
 import type { MapModel } from './model'
 import type { Styles } from './style'
 import { THICKNESS_SAMPLES } from './lineSpec'
-import { KindSwatch, StripeSwatch } from './Swatches'
+import { KindSwatch, LayerSwatch, StripeSwatch, tokenColour } from './Swatches'
+
+/** No layer switched on: the architecture marks stay out of the legend. */
+const NO_LAYERS: ReadonlySet<string> = new Set()
 
 const CHIP = 'flex min-w-0 items-center gap-1.5 text-xs text-foreground'
 const COUNT = 'text-muted-foreground tabular-nums'
@@ -26,6 +30,8 @@ export type LegendsProps = {
    * foot of the details
    */
   layout: 'stacked' | 'compact'
+  /** The layers switched on, so the architecture marks show whenever their layer is on */
+  layersOn?: ReadonlySet<string>
 }
 
 const SCOPE_NOTE: Record<Vocabulary['scope'], string> = {
@@ -65,6 +71,68 @@ function GlyphItems() {
         </span>
         Opens
       </li>
+    </>
+  )
+}
+
+/**
+ * The marks of the two architecture layers, whenever a layer is on: its lines (a line to remove; a
+ * planned use, and a planned port implementation), its badge, and the planned port, which carries the badge's plus
+ * so it is never read as a closed group.
+ */
+function ArchitectureItems({ on }: { on: { has: (key: string) => boolean } }) {
+  const pill = 'inline-flex h-4 shrink-0 items-center rounded-full border-2 bg-card px-1'
+  const grey = tokenColour('muted-foreground')
+  return (
+    <>
+      {on.has('to-remove') ? (
+        <>
+          <li className={CHIP}>
+            <LayerSwatch type="violation" token="destructive" />
+            Line to remove
+          </li>
+          <li className={CHIP}>
+            <span
+              aria-hidden="true"
+              className={cn(pill, 'border-destructive text-destructive-strong')}
+            >
+              <X className="size-2.5" strokeWidth={4} />
+            </span>
+            Violations to remove
+          </li>
+        </>
+      ) : null}
+      {on.has('to-build') ? (
+        <>
+          <li className={CHIP}>
+            <LayerSwatch type="todo" token="muted-foreground" head="stick" />
+            Planned use
+          </li>
+          <li className={CHIP}>
+            <LayerSwatch type="todo" token="muted-foreground" />
+            Planned port
+          </li>
+          <li className={CHIP}>
+            <span
+              aria-hidden="true"
+              style={{ color: grey }}
+              className="flex size-4 shrink-0 items-center justify-center rounded-full border-2 border-dashed border-muted-foreground bg-card"
+            >
+              <Plus className="size-2.5" strokeWidth={4} />
+            </span>
+            Port to build
+          </li>
+          <li className={CHIP}>
+            <span
+              aria-hidden="true"
+              className={cn(pill, 'border-dashed border-muted-foreground text-muted-foreground')}
+            >
+              <Plus className="size-2.5" strokeWidth={4} />
+            </span>
+            Ports to build
+          </li>
+        </>
+      ) : null}
     </>
   )
 }
@@ -121,7 +189,7 @@ function LayerItems({ model, styles, vocabulary, counts }: Chips) {
 }
 
 /** The two legends, the colours of the kinds of part and the stripes of the lines, naming only what is in scope. */
-export function Legends({ model, styles, vocabulary, layout }: LegendsProps) {
+export function Legends({ model, styles, vocabulary, layout, layersOn }: LegendsProps) {
   const chips = { model, styles, vocabulary }
   // every item stays in view: the list wraps rather than scrolling (a scroller a keyboard cannot reach fails axe)
   if (layout === 'compact')
@@ -129,6 +197,7 @@ export function Legends({ model, styles, vocabulary, layout }: LegendsProps) {
       <div role="group" aria-label="Legend">
         <ul className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[11.5px] whitespace-nowrap">
           <GlyphItems />
+          <ArchitectureItems on={layersOn ?? NO_LAYERS} />
           <ThicknessItem />
         </ul>
       </div>
@@ -151,6 +220,7 @@ export function Legends({ model, styles, vocabulary, layout }: LegendsProps) {
             </Text>
             <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1.5">
               <LayerItems {...chips} counts />
+              <ArchitectureItems on={layersOn ?? NO_LAYERS} />
               <ThicknessItem />
             </ul>
           </section>

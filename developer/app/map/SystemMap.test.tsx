@@ -41,7 +41,8 @@ describe('the system map page', () => {
     expect(
       within(layers).getAllByRole('switch', { name: /Database tables|API endpoints/ }),
     ).toHaveLength(2)
-    expect(within(layers).getAllByRole('switch')).toHaveLength(FIXTURE_GRAPH.layers.length + 4)
+    // the scanner's layers, To remove and To build, the tables and the endpoints, each with its busy-only switch
+    expect(within(layers).getAllByRole('switch')).toHaveLength(FIXTURE_GRAPH.layers.length + 6)
     const domains = screen
       .getByRole('heading', { name: /Groups/ })
       .closest('section') as HTMLElement

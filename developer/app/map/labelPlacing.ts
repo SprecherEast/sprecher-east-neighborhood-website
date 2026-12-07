@@ -17,7 +17,7 @@ import {
   type Oriented,
 } from './labelPlace'
 import { bestTry, edgeGap, nearestOwn, rivalsOf, standAway } from './labelAway'
-import { badgeCentre, badgeRadius, RING } from './nodeSpec'
+import { badgeCentre, badgeDisc, badgeRadius, layerBadges, RING } from './nodeSpec'
 import type { Look } from './paint2d'
 import type { ViewNode } from './view'
 
@@ -33,6 +33,8 @@ export type LabelInput = {
    * only where it lies wholly inside, never under a panel or past the screen's edge
    */
   room?: Bounds
+  /** More discs no name may cover: the marks on the lines to remove */
+  obstacles?: readonly { x: number; y: number; r: number }[]
 }
 
 /**
@@ -142,11 +144,17 @@ export function placeLabels(
     ...badgeCentre(n.x ?? 0, n.y ?? 0, n.radius),
     r: badgeRadius(k),
   })
-  // a name keeps off every count badge and every other node
+  // a name keeps off every count badge, layer badge and other node, and, unless it must show, every line's mark
+  const pills = drawn.flatMap((n) => layerBadges(n, k).map(badgeDisc))
   const nodeDiscs = drawn.map((n) => ({ x: n.x ?? 0, y: n.y ?? 0, r: n.radius }))
-  const badges = [...drawn.filter((n) => n.collapsed).map(badgeOf), ...nodeDiscs]
+  const looseBadges = [...drawn.filter((n) => n.collapsed).map(badgeOf), ...pills, ...nodeDiscs]
+  const badges = [...looseBadges, ...(input.obstacles ?? [])]
   // the centre's and the domains' names outrank an area's count: they keep clear of the domains' badges only
-  const hubBadges = drawn.filter((n) => n.collapsed && n.level === 'module').map(badgeOf)
+  const hubBadges = [
+    ...drawn.filter((n) => n.collapsed && n.level === 'module').map(badgeOf),
+    // every name keeps clear of a group's layer badge, the number the refactoring is sized by
+    ...drawn.filter((n) => n.level === 'module').flatMap((n) => layerBadges(n, k).map(badgeDisc)),
+  ]
   const hubs = drawn.filter(isHub)
   // an area's name is read as its own: no other area's node and no hub nearer to it
   const owners = drawn.filter((n) => isHub(n) || n.level === 'cluster')
@@ -171,11 +179,12 @@ export function placeLabels(
     const placed: PlacedLabel[] = []
     const leaders: Leader[] = []
     // a place for a name: inside the room, clear of every name and leader line set and of the badges it must keep off
-    const free = (node: ViewNode, spot: Oriented, size: number) =>
+    // a name that must show may, as a last resort, cover a line's mark, never a badge or a node
+    const free = (node: ViewNode, spot: Oriented, size: number, loose = false) =>
       (!inner || insideRoom(spot, inner)) &&
       !placed.some((other) => obbOverlaps(withGap(spot, size), other.box)) &&
       !leaders.some((line) => leaderCrosses(line, spot)) &&
-      !(isHub(node) ? hubBadges : badges).some((b) => badgeHits(spot, b))
+      !(isHub(node) ? hubBadges : loose ? looseBadges : badges).some((b) => badgeHits(spot, b))
     for (const node of inOrder) {
       const standing = {
         selected: node.id === selected,
@@ -205,15 +214,16 @@ export function placeLabels(
           : node
       const spots = spotsFor(ringed, variants, k, input.parentOf?.(node.id), key)
       // every place is level: a name with none stands away with a leader line when it must show, else is left out
-      const found = spots.find(
-        ([, spot]) =>
-          free(node, spot, size) &&
+      const fits =
+        (loose: boolean) =>
+        ([, spot]: (typeof spots)[number]) =>
+          free(node, spot, size, loose) &&
           (isHub(node)
             ? nearestOwn(spot, node, hubs, clearance)
             : node.level === 'cluster'
               ? nearestOwn(spot, node, owners, clearance)
-              : hubs.every((hub) => edgeGap(spot, hub) >= clearance)),
-      )
+              : hubs.every((hub) => edgeGap(spot, hub) >= clearance))
+      const found = spots.find(fits(false)) ?? (key ? spots.find(fits(true)) : undefined)
       if (found) {
         placed.push({ node, text, lines: found[0].lines, box: found[1], opacity })
         continue
@@ -227,10 +237,10 @@ export function placeLabels(
         variants: narrow ? [...variants, variantOf(narrow)] : variants,
         k,
         inner,
-        free: (spot) => free(node, spot, size),
+        free: (spot) => free(node, spot, size, true),
         rivals: rivalsOf(node, hubs, owners),
         owners,
-        badges: isHub(node) ? hubBadges : badges,
+        badges: isHub(node) ? hubBadges : looseBadges,
         placed,
         leaders,
         clearance,
