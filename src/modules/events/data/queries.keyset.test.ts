@@ -4,30 +4,16 @@ import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { bootPayload, NO_REVALIDATE } from '@/platform/payload/testing/inMemoryPayload'
 import { expectEveryItemOnce, readListing } from '@/platform/payload/testing/readListing'
 
-import { toEventBookmark } from '../domain/bookmark'
 import type { EventStore } from '../domain/ports'
-import { EVENT_PAGE_SIZE, type EventScope } from '../domain/scope'
+import type { EventScope } from '../domain/scope'
+import { listingReader } from '../testing/listingReader'
 
 /**
  * "Load more" on /events pages by cursor, not by offset (#125): content that changes between two
  * loads skips and repeats nothing else, in both listings. Payload runs on in-memory SQLite.
  */
 
-const listing = (scope: EventScope, today: string, categoryId?: number) => ({
-  scope,
-  today,
-  categoryId,
-  limit: EVENT_PAGE_SIZE[scope],
-})
-/** Page 1 of a listing, as the Payload adapter gives it. */
-const firstPage = (scope: EventScope, today: string, categoryId?: number) =>
-  events.findPage({ ...listing(scope, today, categoryId), page: 1 })
-/** What follows `cursor` in a listing, as the Payload adapter gives it. */
-function pageAfter(scope: EventScope, cursor: string | null, today: string, categoryId?: number) {
-  const after = toEventBookmark(cursor)
-  if (!after) throw new Error(`Not a bookmark: ${cursor}`)
-  return events.findAfter({ ...listing(scope, today, categoryId), after })
-}
+const { firstPage, pageAfter } = listingReader(() => events)
 
 let payload: Payload
 let events: EventStore
