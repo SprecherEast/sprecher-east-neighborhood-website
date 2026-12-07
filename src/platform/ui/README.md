@@ -38,7 +38,7 @@ This note is the signpost. Each component, or small group of components, has its
 
 - **May rely on:** the [Shared kernel](../lib/README.md), [Theme](../theme/README.md) tokens and its own UI libraries (Radix, `cva`, `react-hook-form`, `lucide-react`, `@visx/*` under `chart/adapters/` only). Rule G7 in [0026](../../../docs/architecture/decisions/0026-architecture-model.md) §2.1 (status N, not enforced yet).
 - **Must not rely on:** any business area (lint enforces it, G3), Payload, generated types or platform services (G7 is new, not enforced yet).
-- **To remove** (planned, 0026 §3.1, items by number): the admin bar and the live-preview listener knowing Payload packages and the Payload adapter kit, planned to move to the adapter kit, and `mediaProps.ts` reading the generated `Media` type, planned to take our own `ImageRef` instead; `Media` stays here (24); the generated showcase registry importing rich-text files, the one edge to the Rich-text adapter (25). `cn` is planned to move here from the kernel (4).
+- **To remove** (planned, 0026 §3.1, items by number): the admin bar and the live-preview listener knowing Payload packages and the Payload adapter kit, planned to move to the adapter kit,; `Media` stays here and already takes the kernel's own `ImageRef` (`mediaProps.ts`, #1697) (24); the generated showcase registry importing rich-text files, the one edge to the Rich-text adapter (25). `cn` is planned to move here from the kernel (4).
 
 ## Decisions
 

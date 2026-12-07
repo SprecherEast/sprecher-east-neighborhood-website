@@ -5,6 +5,7 @@ import { isHttpUrl } from '@/platform/lib/reviewQueue'
 import { documentHref } from '@/platform/payload/documentHref'
 import { toBandBackdrop } from '@/platform/payload/bandBackdrop'
 import { toImageRef } from '@/platform/payload/imageRef'
+import { toRichTextValue } from '@/platform/payload/richTextValue'
 import { resolveLink } from '@/platform/payload/resolveLink'
 
 import {
@@ -79,7 +80,7 @@ export function toPostDetail(doc: Post): PostDetail {
     ...toPostSummary(doc),
     heroImage: toImageRef(doc.heroImage),
     backdrop: toBandBackdrop(doc.backdrop),
-    content: doc.content,
+    content: toRichTextValue(doc.content),
     authors: (doc.populatedAuthors ?? []).flatMap(({ name }) => (name ? [name] : [])),
     relatedPosts: (doc.relatedPosts ?? []).flatMap((related) =>
       typeof related === 'object' ? [toPostSummary(related)] : [],

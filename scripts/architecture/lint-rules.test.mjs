@@ -90,16 +90,39 @@ describe('G6 (the part with no breaks): the kernel imports no other folder under
       }
     },
   )
-  it('names content.ts as the one exception, and lets a test read what it checks', async () => {
-    expect(await messagesFor('src/platform/lib/content.ts', refused[1])).toEqual([])
+  it('holds content.ts to it like every other kernel file, and lets a test read what it checks', async () => {
+    expect(await fires('src/platform/lib/content.ts', refused[1], 'shared kernel')).toBe(true)
     expect(await messagesFor('src/platform/lib/example.test.ts', refused[1])).toEqual([])
-    const generated = "import type { Media } from '@/payload-types'"
-    expect(await messagesFor('src/platform/lib/content.ts', generated)).toEqual([])
-    expect(await fires('src/platform/lib/other.ts', generated, 'root file')).toBe(true)
   })
-  it('allows the kernel to import its own folder', async () => {
+  it('allows the kernel to import its own folder and zod', async () => {
+    expect(await messagesFor('src/platform/lib/example.ts', "import { z } from 'zod'")).toEqual([])
     expect(
       await messagesFor('src/platform/lib/example.ts', "import { cn } from '@/platform/lib/cn'"),
     ).toEqual([])
+  })
+})
+
+describe('G6: the kernel imports no Payload, type-only included, its tests too (#1697)', () => {
+  const payload = [
+    "import { slugify } from 'payload/shared'",
+    "import type { Field } from 'payload'",
+    "import type { DefaultTypedEditorState } from '@payloadcms/richtext-lexical'",
+    "import { x } from 'lexical'",
+    "import type { y } from '@lexical/react'",
+    "import type { Media } from '@/payload-types'",
+  ]
+  it('refuses the generated types by a relative path too', async () => {
+    const source = "import type { Media } from '../../payload-types'"
+    expect(await fires('src/platform/lib/example.ts', source, 'no Payload')).toBe(true)
+  })
+  it.each([
+    'src/platform/lib/content.ts',
+    'src/platform/lib/example.ts',
+    'src/platform/lib/chart/example.ts',
+    'src/platform/lib/example.test.ts',
+  ])('refuses Payload, its editor and the generated types in %s', async (path) => {
+    for (const source of payload) {
+      expect(await fires(path, source, 'no Payload'), source).toBe(true)
+    }
   })
 })

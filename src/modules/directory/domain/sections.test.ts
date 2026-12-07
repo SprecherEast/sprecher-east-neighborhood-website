@@ -7,9 +7,9 @@ import { RESOURCE_GROUPS, resourceGroupHref } from './groups'
 import { toFaqSections, toResourceGroups, toResourceSections } from './sections'
 import type { FaqEntry, ResourceSummary } from './types'
 
-const answer: RichTextValue = {
+const answer = {
   root: { type: 'root', children: [], direction: null, format: '', indent: 0, version: 1 },
-}
+} as unknown as RichTextValue
 
 const faq = (id: number, category?: FaqCategory | null): FaqEntry => ({
   id,

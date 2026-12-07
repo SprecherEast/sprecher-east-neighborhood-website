@@ -79,7 +79,7 @@ export const SAMPLE_LEGEND_SWATCHES: LegendSwatchItem[] = [
   { label: 'Everything else', text: null, slot: 6 },
 ]
 
-/** An image as the media collection stores it, pointing at a file bundled with the site */
+/** An image as the site draws it (`ImageRef`), pointing at a file bundled with the site */
 export const SAMPLE_IMAGE: ImageRef = {
   id: 0,
   alt: 'Blurred streaks of blue and orange light (a sample image)',
@@ -93,15 +93,16 @@ export const SAMPLE_IMAGE: ImageRef = {
   sourceUrl: 'https://example.com/photo',
   // Empty, so the URL gets no cache-busting query: next/image allows bundled files without one
   updatedAt: '',
-  createdAt: '',
 }
 
 export const SAMPLE_PHOTO = samplePhoto
 
-// A figure's caption as an editor writes it in the Media collection's caption field
-export const SAMPLE_CAPTION_RICH_TEXT = root([
+// A figure's caption as an editor writes it in the Media collection's caption field: as stored, for
+// a block still typed by Payload (the media block), and as the rich text the renderer draws
+export const SAMPLE_CAPTION_STORED = root([
   p('A sample diagram. Source: a made-up agency, with numbers added for this neighborhood guide.'),
-]) as unknown as RichTextValue
+])
+export const SAMPLE_CAPTION_RICH_TEXT = SAMPLE_CAPTION_STORED as unknown as RichTextValue
 
 // The seed's Lexical helpers type nodes loosely (as Payload's field type does), so the result is
 // asserted to the renderer's type, as the seed's own documents are when Payload stores them
@@ -117,7 +118,7 @@ export const SAMPLE_RICH_TEXT = root([
   ),
   heading('h3', 'A smaller heading'),
   p('A second paragraph under it.'),
-]) as RichTextValue
+]) as unknown as RichTextValue
 
 /**
  * Key facts: the first has an explanation, the second the longest label (60 characters) and the

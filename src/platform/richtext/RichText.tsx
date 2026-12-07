@@ -1,5 +1,6 @@
 import type {
   DefaultNodeTypes,
+  DefaultTypedEditorState,
   SerializedAutoLinkNode,
   SerializedBlockNode,
   SerializedHeadingNode,
@@ -35,6 +36,7 @@ import type {
 
 import type { CodeBlockProps } from './CodeBlock'
 import { anchorsByNode } from './headingAnchors'
+import { toEditorState } from './lexicalTree'
 
 /** A node for one of the blocks an editor can put inside rich text (`RICH_TEXT_BLOCKS`) */
 export type RichTextBlockNode = SerializedBlockNode<
@@ -154,7 +156,12 @@ const withHeadingIds =
   }
 
 type Props = {
-  data: RichTextValue
+  /**
+   * The document: the core's `RichTextValue`, or a Lexical document as Payload stores it, for a block
+   * still typed by Payload (the contact form's messages, decision 0026 §1.5). Both are the same
+   * document; the renderer is the one place that reads it.
+   */
+  data: RichTextValue | DefaultTypedEditorState
   /**
    * Renderers for the blocks this field may hold. Pass them for any field whose editor has a
    * blocks feature: Payload draws a block with no renderer as "unknown node". Today post and
@@ -180,6 +187,7 @@ type Props = {
 /** Rich text as the editor saved it, with links to pages and posts resolved to site addresses. */
 export function RichText(props: Props) {
   const {
+    data: document,
     blocks,
     className,
     enableProse = true,
@@ -188,11 +196,13 @@ export function RichText(props: Props) {
     anchorSource,
     ...rest
   } = props
+  // The stored document and the opaque value are the same object (see `data`)
+  const data = document as RichTextValue
   return (
     <ConvertRichText
       converters={withHeadingIds(
-        blocks ? withBlocks(blocks, anchorSource ?? props.data) : NO_BLOCKS,
-        anchorsByNode(anchorSource ?? props.data),
+        blocks ? withBlocks(blocks, anchorSource ?? data) : NO_BLOCKS,
+        anchorsByNode(anchorSource ?? data),
       )}
       className={cn(
         // flow-root keeps a floated figure inside the text, so what follows never wraps around it;
@@ -210,6 +220,7 @@ export function RichText(props: Props) {
         className,
       )}
       {...rest}
+      data={toEditorState(data)}
     />
   )
 }

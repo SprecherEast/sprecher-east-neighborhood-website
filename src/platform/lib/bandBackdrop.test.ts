@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
-import type { Media } from '@/payload-types'
-
 import { resolveBandBackdrop, type BandBackdrop } from './bandBackdrop'
+import type { ImageRef } from './content'
 
-const photo = (id: number) =>
-  ({ id, alt: `Photo ${id}`, url: `/api/media/file/${id}.jpg` }) as Media
+const photo = (id: number): ImageRef => ({
+  id,
+  alt: `Photo ${id}`,
+  url: `/api/media/file/${id}.jpg`,
+})
 
 const none: BandBackdrop = { phone: null, tablet: null, desktop: null }
 
