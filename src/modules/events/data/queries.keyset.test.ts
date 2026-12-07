@@ -1,21 +1,36 @@
 import type { Payload } from 'payload'
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
-import { parseCursor } from '@/platform/lib'
 import { bootPayload, NO_REVALIDATE } from '@/platform/payload/testing/inMemoryPayload'
 import { expectEveryItemOnce, readListing } from '@/platform/payload/testing/readListing'
 
-import type * as Queries from './queries'
-
-import type { EventScope } from '../domain/scope'
+import { toEventBookmark } from '../domain/bookmark'
+import type { EventStore } from '../domain/ports'
+import { EVENT_PAGE_SIZE, type EventScope } from '../domain/scope'
 
 /**
  * "Load more" on /events pages by cursor, not by offset (#125): content that changes between two
  * loads skips and repeats nothing else, in both listings. Payload runs on in-memory SQLite.
  */
 
+const listing = (scope: EventScope, today: string, categoryId?: number) => ({
+  scope,
+  today,
+  categoryId,
+  limit: EVENT_PAGE_SIZE[scope],
+})
+/** Page 1 of a listing, as the Payload adapter gives it. */
+const firstPage = (scope: EventScope, today: string, categoryId?: number) =>
+  events.findPage({ ...listing(scope, today, categoryId), page: 1 })
+/** What follows `cursor` in a listing, as the Payload adapter gives it. */
+function pageAfter(scope: EventScope, cursor: string | null, today: string, categoryId?: number) {
+  const after = toEventBookmark(cursor)
+  if (!after) throw new Error(`Not a bookmark: ${cursor}`)
+  return events.findAfter({ ...listing(scope, today, categoryId), after })
+}
+
 let payload: Payload
-let queries: typeof Queries
+let events: EventStore
 
 const TODAY = '2026-06-15T00:00:00.000Z'
 const DAY_MS = 86_400_000
@@ -33,7 +48,7 @@ const DRAFT_DAYS = [10, 13, -8, -13]
 
 beforeAll(async () => {
   ;({ payload } = await bootPayload())
-  queries = await import('./queries')
+  ;({ eventStore: events } = await import('./adapter'))
 }, 60_000)
 
 let created = 0
@@ -89,12 +104,8 @@ function read(
   todayLater = TODAY,
 ) {
   return readListing({
-    first: () => queries.findEventPage(scope, 1, TODAY),
-    after: (cursor) => {
-      const parsed = parseCursor(cursor)
-      if (!parsed) throw new Error(`The server returned a bad cursor: ${cursor}`)
-      return queries.findEventsAfter(scope, parsed, todayLater)
-    },
+    first: () => firstPage(scope, TODAY),
+    after: (cursor) => pageAfter(scope, cursor, todayLater),
     between,
   })
 }
@@ -117,10 +128,8 @@ describe.each<EventScope>(['upcoming', 'past'])('the %s events listing', (scope)
   })
 
   it('shows events on the same day across a page boundary exactly once', async () => {
-    const first = await queries.findEventPage(scope, 1, TODAY)
-    const cursor = parseCursor(first.nextCursor)
-    if (!cursor) throw new Error('Page 1 should have a next cursor')
-    const second = await queries.findEventsAfter(scope, cursor, TODAY)
+    const first = await firstPage(scope, TODAY)
+    const second = await pageAfter(scope, first.nextCursor, TODAY)
     // The shared day really spans the boundary
     expect(first.docs.at(-1)?.date).toBe(second.docs[0]?.date)
 
@@ -129,8 +138,8 @@ describe.each<EventScope>(['upcoming', 'past'])('the %s events listing', (scope)
 
   it('loads only its own published events after a cursor from outside the list', async () => {
     // A forged cursor dated a month into the other list: the scope still holds
-    const outside = { key: scope === 'upcoming' ? day(-30) : day(30), id: 1 }
-    const { docs } = await queries.findEventsAfter(scope, outside, TODAY)
+    const outside = `${scope === 'upcoming' ? day(-30) : day(30)}|1`
+    const { docs } = await pageAfter(scope, outside, TODAY)
     const listing = await listingNow(scope)
 
     expect(docs.length).toBeGreaterThan(0)

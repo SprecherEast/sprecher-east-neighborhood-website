@@ -3,11 +3,13 @@
 import boundaries from 'eslint-plugin-boundaries'
 
 import {
+  ADAPTER_FILE,
   ENTRY_FILE_NAMES,
   GENERATED_TYPES_FILE,
   LAYER_FOLDER_NAMES,
   PAYLOAD_SOURCES,
   PLATFORM_SERVICES,
+  PORTED_AREAS,
 } from './scripts/architecture/model.mjs'
 
 // The names come from the architecture model (decision 0026), so the lint and the map agree.
@@ -110,6 +112,16 @@ const GENERATED_TYPES = GENERATED_TYPES_FILE
 // email layout reads the theme), but never Payload: that holds for every file in it (#1697).
 const KERNEL_FILES = ['lib/!(*.test).{ts,tsx}', 'lib/*/**/!(*.test).{ts,tsx}']
 const ALL_KERNEL_FILES = 'lib/**'
+
+// The areas on their port (decision 0026 §3.2, #1777): their use cases and entry files are held to
+// L3, L4 and L12 with no exceptions. A source in one of them, at `fileInternalPath`.
+const inPortedArea = (fileInternalPath) => ({
+  element: { type: 'module', captured: { module: names(PORTED_AREAS) }, fileInternalPath },
+})
+const OWN = { relationship: { to: 'internal' } }
+// Every data/ file but the adapter the entry files bind (ADAPTER_FILE, relative to the area)
+const ADAPTER_NAME = ADAPTER_FILE.slice('data/'.length, -'.ts'.length)
+const RAW_DATA = [`data/!(${ADAPTER_NAME}).{ts,tsx}`, 'data/*/**']
 
 const rule = (number) => `docs/architecture/README.md rule ${number}`
 
@@ -249,6 +261,39 @@ export const boundariesConfig = {
             from: { element: { type: 'module', fileInternalPath: layers('domain') } },
             disallow: { to: { element: { type: 'platform', fileInternalPath: '!lib/**' } } },
             message: `The domain may use only platform/lib/ (${rule(1)})`,
+          },
+          // An area on its port: no exceptions, so a new break fails the pull request (#1777)
+          {
+            from: inPortedArea(layers('use-cases')),
+            disallow: [
+              ...PAYLOAD_AND_TYPES,
+              {
+                to: {
+                  module: { source: ['next', 'next/**', 'react', 'react-dom', 'server-only'] },
+                },
+              },
+              { to: { file: { path: GENERATED_TYPES } } },
+              { to: { element: { type: 'platform', fileInternalPath: '!{lib,service}/**' } } },
+            ],
+            message:
+              'A use case imports only domain/, the kernel and platform/service: memo, draft mode and the server-only guard belong to server.ts or the adapter (L3)',
+          },
+          {
+            from: inPortedArea(layers('use-cases')),
+            disallow: {
+              to: { element: { type: 'module', fileInternalPath: layers('data') } },
+              dependency: OWN,
+            },
+            message:
+              'A use case reaches storage through the port in domain/ports.ts, never data/; server.ts binds the adapter (L4)',
+          },
+          {
+            from: inPortedArea(entries('server', 'actions')),
+            disallow: {
+              to: { element: { type: 'module', fileInternalPath: RAW_DATA } },
+              dependency: OWN,
+            },
+            message: `An entry file reaches data/ only through ${ADAPTER_FILE}, the adapter it binds to the use cases (L12)`,
           },
         ],
       },

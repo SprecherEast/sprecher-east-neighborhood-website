@@ -14,6 +14,7 @@
 
 import { classify } from './classify.mjs'
 import {
+  ADAPTER_FILE,
   BUILD_GUARDS,
   COMPOSITION_ROOT,
   GENERATED_TYPES_FILE,
@@ -114,7 +115,12 @@ export const MATCHERS = {
     isImport(f) &&
     inLayer(f.from, 'ui/') &&
     (ownArea(f, 'data/') || f.to.family === 'payload' || isAdapterKit(f.to)),
-  L12: (f) => isImport(f) && inLayer(f.from, 'server.ts', 'actions.ts') && ownArea(f, 'data/'),
+  // Binding the adapter is the entry files' job (record 1.4): its one file is not a raw data/ read
+  L12: (f) =>
+    isImport(f) &&
+    inLayer(f.from, 'server.ts', 'actions.ts') &&
+    ownArea(f, 'data/') &&
+    f.to.path !== `src/modules/${f.to.area}/${ADAPTER_FILE}`,
   D2: (f) =>
     f.kind === FACT.reference && Boolean(f.fromOwner && f.toOwner) && f.fromOwner !== f.toOwner,
   D3: (f) =>

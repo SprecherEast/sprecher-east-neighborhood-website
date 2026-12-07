@@ -2,7 +2,7 @@ import type { SortOrder } from '@/platform/lib'
 
 /**
  * The two event listings: upcoming (dated today or later in the site timezone) and past (dated
- * before today). The query that applies the rule is `inScope` in data/scope.ts.
+ * before today). A store of events applies the rule (the Payload adapter with `inScope` in data/scope.ts).
  */
 export const EVENT_SCOPES = ['upcoming', 'past'] as const
 
@@ -19,9 +19,12 @@ export const EVENT_SCOPE_ORDER: Record<EventScope, SortOrder> = {
   past: 'desc',
 }
 
+/** Events per page in each listing, numbered pages and "Load more" alike. */
+export const EVENT_PAGE_SIZE: Record<EventScope, number> = { upcoming: 12, past: 9 }
+
 /**
  * Whether one event is past: dated before `today` (both day-only, midnight UTC, `today` from
- * `startOfToday()`). The same rule as `past` in `inScope` (data/scope.ts), for an event in hand.
+ * `startOfToday()`). The same rule a store applies to its listings (`inScope` in data/scope.ts), for an event in hand.
  */
 export function isPastEvent(date: string, today: string): boolean {
   return date < today

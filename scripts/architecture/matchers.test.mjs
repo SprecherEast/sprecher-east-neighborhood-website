@@ -24,7 +24,7 @@ describe('the rule matchers (record 3.3, steps 3 and 4)', () => {
 
   it('marks each rule as the record does: E enforced, P partly, N new', () => {
     const mark = (id) => markOf(RULES.find((rule) => rule.id === id))
-    expect([mark('G1'), mark('G6'), mark('L4')]).toEqual(['E', 'P', 'N'])
+    expect([mark('G1'), mark('G6'), mark('L6')]).toEqual(['E', 'P', 'N'])
   })
 
   it('leaves out local files the compiler could not resolve', () => {
@@ -53,6 +53,25 @@ describe('the rule matchers (record 3.3, steps 3 and 4)', () => {
     expect(
       imported('src/payload.config.ts', '@payload-config', 'src/payload.config.ts').to.family,
     ).toBe('payload')
+  })
+
+  it('lets the entry files bind the adapter, and counts any other data/ import for L12', () => {
+    const from = (entry, target) =>
+      ids(imported(`src/modules/events/${entry}`, `./${target}`, `src/modules/events/${target}`))
+    expect(from('server.ts', 'data/adapter.ts')).toEqual([])
+    expect(from('actions.ts', 'data/adapter.ts')).toEqual([])
+    expect(from('server.ts', 'data/queries.ts')).toEqual(['L12'])
+    expect(from('actions.ts', 'data/categories.ts')).toEqual(['L12'])
+    // Another area's file of the same name is no help to a use case
+    expect(
+      ids(
+        imported(
+          'src/modules/news/use-cases/a.ts',
+          '../data/adapter',
+          'src/modules/news/data/adapter.ts',
+        ),
+      ),
+    ).toEqual(['L4'])
   })
 
   it('counts nothing from the seed, the permanent exception', () => {

@@ -117,7 +117,7 @@ describe('the to-remove findings, one match and one near miss per new rule', () 
   it('gives each finding its mark, replacement, location and detail', () => {
     expect(findings.find((f) => f.rule === 'L4')).toEqual({
       rule: 'L4',
-      mark: 'N',
+      mark: 'P',
       file: 'src/modules/news/use-cases/getPost.ts',
       target: 'src/modules/news/data/queries.ts',
       detail: 'import',

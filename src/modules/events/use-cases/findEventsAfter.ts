@@ -1,20 +1,26 @@
-import 'server-only'
-
-import type { FeedMore, SortCursor } from '@/platform/lib'
+import type { FeedMore } from '@/platform/lib'
 import { startOfToday } from '@/platform/lib/timezone'
 
-import type { EventScope } from '../domain/scope'
+import type { EventBookmark } from '../domain/bookmark'
+import type { EventStore } from '../domain/ports'
+import { EVENT_PAGE_SIZE, type EventScope } from '../domain/scope'
 import type { EventSummary } from '../domain/types'
-import * as queries from '../data/queries'
 
 /**
- * The upcoming or past events after `cursor` ("Load more"), as of today in the site timezone, in
- * the category with id `categoryId` when one is given (#122).
+ * The upcoming or past events after the bookmark `after` ("Load more"), as of today in the site
+ * timezone, in the category with id `categoryId` when one is given (#122).
  */
 export function findEventsAfter(
+  events: Pick<EventStore, 'findAfter'>,
   scope: EventScope,
-  cursor: SortCursor,
+  after: EventBookmark,
   categoryId?: number,
 ): Promise<FeedMore<EventSummary>> {
-  return queries.findEventsAfter(scope, cursor, startOfToday(), categoryId)
+  return events.findAfter({
+    scope,
+    today: startOfToday(),
+    categoryId,
+    after,
+    limit: EVENT_PAGE_SIZE[scope],
+  })
 }
