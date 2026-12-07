@@ -1,6 +1,6 @@
 ---
 name: vercel-web-interface-guidelines
-description: Checks UI code against Vercel's Web Interface Guidelines, about 150 checkable rules on accessibility, focus, forms, animation, typography, images, performance, touch, dark mode and copy. Use when reviewing or writing a change to components, pages, styles or markup, and in the self-review and pull request review of any UI change. Not for how the finished page looks in screenshots (visual-design-review) or for React performance and component APIs (the other Vercel skills).
+description: Checks UI code against Vercel's Web Interface Guidelines, checkable rules on accessibility, focus, forms, animation, typography, images, performance, touch, dark mode and copy. Use when reviewing or writing a change to components, pages, styles or markup, and in the self-review and pull request review of any UI change. Not for how the finished page looks in screenshots (visual-design-review) or for React performance and component APIs (the other Vercel skills).
 ---
 
 # vercel-web-interface-guidelines (pointer)
