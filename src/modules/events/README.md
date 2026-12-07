@@ -20,7 +20,7 @@ The neighborhood calendar: the `events` collection, its listings and pages, and 
 | Paged lists  | `/events/list/[scope]/[page]`, `/events/category/[category]/list/[scope]/[page]` | `events`; the no-JavaScript "Load more" target (`ui/EventListPage.tsx`)                                                                                                      |
 | Event        | `/events/[slug]`                                                                 | `events` by slug, the latest draft in draft mode (`getEventBySlug` in `server.ts`); the "Cancelled" text and the "More events" box are hardcoded in `events/[slug]/page.tsx` |
 | This week    | block on any CMS page                                                            | the `eventsThisWeek` block's rows, then `events` (`use-cases/findEventsThisWeek.ts`); joined in `src/app/(frontend)/[slug]/pageBlocks.tsx`                                   |
-| Sidebar list | event and post pages                                                             | next 3 upcoming events (`use-cases/findUpcomingEvents.ts`); joined in `posts/[slug]/page.tsx`                                                                                |
+| Sidebar list | event and post pages                                                             | next 3 upcoming events, same-day ones by id as in the listings (`use-cases/findUpcomingEvents.ts`); joined in `posts/[slug]/page.tsx`                                        |
 
 ## How the pieces link
 
