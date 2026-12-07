@@ -7,7 +7,7 @@ import {
   OUTCOME_FORK_BLOCK_TYPE,
   SECTION_TABS_BLOCK_TYPE,
 } from './editorial/blockTypes'
-import { countBlocksOfType, lexicalRoot, type LexicalNode } from './lexicalTree'
+import { countBlocksOfType, lexicalRoot, withRootChildren, type LexicalNode } from './lexicalTree'
 
 /**
  * The blocks that are rows of cards, not text: they gain from the whole column, and a text line
@@ -40,12 +40,6 @@ export function articleColumnClass(data: RichTextValue | null | undefined): stri
 const isWideBlock = (node: LexicalNode): boolean =>
   node.type === 'block' && WIDE_BLOCK_TYPES.includes(node.fields?.blockType ?? '')
 
-/** A copy of the document holding only these top-level nodes; the nodes themselves are not copied */
-const withChildren = (data: RichTextValue, children: LexicalNode[]): RichTextValue => {
-  const root = lexicalRoot(data)
-  return { ...data, root: { ...root, children } } as unknown as RichTextValue
-}
-
 /**
  * An article that opens with a row of cards (and the heading that introduces it) is split there: the
  * `lead` is that opening, the `rest` is the text from then on. The article's picture floats right
@@ -69,7 +63,7 @@ export function splitLeadingWideBlocks(data: RichTextValue | null | undefined): 
   }
   if (!data || end === 0) return { lead: null, rest: data }
   return {
-    lead: withChildren(data, children.slice(0, end)),
-    rest: withChildren(data, children.slice(end)),
+    lead: withRootChildren(data, children.slice(0, end)),
+    rest: withRootChildren(data, children.slice(end)),
   }
 }

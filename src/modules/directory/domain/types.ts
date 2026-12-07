@@ -2,8 +2,9 @@ import type { ImageRef, RichTextValue } from '@/platform/lib'
 
 import type { FaqCategory, ResourceCategory } from './categories'
 
-// Read-only lists the pages show as stored, so these mirror the collections' fields (optional
-// fields stay optional) and the queries return them without a mapper (architecture rule 8).
+// Read-only lists the pages show nearly as stored, so these mirror the collections' fields (optional
+// fields stay optional); `data/mappers.ts` turns the answer and the portrait into the kernel's own
+// rich-text and image types (#1697).
 
 /** A published question and its answer, as the FAQ page shows it. */
 export type FaqEntry = {
@@ -23,8 +24,8 @@ export type ResourceSummary = {
   url?: string | null
   phone?: string | null
   category: ResourceCategory
-  /** An elected official's portrait, used with their permission; an id until loaded (#393) */
-  photo?: ImageRef | number | null
+  /** An elected official's portrait, used with their permission (#393); none until loaded */
+  photo?: ImageRef | null
   /** Whose photo it is, without "Photo:"; required when `photo` is set */
   photoCredit?: string | null
   /** Where the photo came from, when it has a public page */

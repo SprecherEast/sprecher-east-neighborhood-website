@@ -7,6 +7,8 @@ import { PUBLISHED } from '@/platform/payload/published'
 
 import type { FaqEntry, ResourceSummary } from '../domain/types'
 
+import { toFaqEntry, toResourceSummary } from './mappers'
+
 /** More entries than either page will hold for a long while; both pages list everything. */
 const MAX_LIST_SIZE = 200
 
@@ -28,7 +30,7 @@ export async function findFaqEntries(): Promise<FaqEntry[]> {
     select: { question: true, answer: true, category: true },
   })
 
-  return result.docs
+  return result.docs.map(toFaqEntry)
 }
 
 /** Every published resource, lowest `order` first. */
@@ -68,5 +70,5 @@ export async function findResources(): Promise<ResourceSummary[]> {
     },
   })
 
-  return result.docs
+  return result.docs.map(toResourceSummary)
 }

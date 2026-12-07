@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { Event, Media } from '@/payload-types'
+import { toImageRef } from '@/platform/payload/imageRef'
 
 import { SUMMARY_FIELDS, toEventDetail, toEventSummary } from './mappers'
 
@@ -43,7 +44,7 @@ describe('toEventSummary', () => {
       description: 'Bring a dish.',
       locationName: 'Park shelter',
       place: { kind: 'venue', label: 'Park shelter' },
-      image,
+      image: toImageRef(image),
     })
   })
 
@@ -120,7 +121,7 @@ describe('toEventDetail', () => {
     const crop = { id: 11, alt: 'Field', url: '/api/media/file/field.jpg' } as Media
     expect(toEventDetail({ ...doc, backdrop: { tablet: crop } }).backdrop).toEqual({
       phone: null,
-      tablet: crop,
+      tablet: toImageRef(crop),
       desktop: null,
     })
     expect(toEventDetail(doc).backdrop).toBeNull()

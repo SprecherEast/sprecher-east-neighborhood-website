@@ -17,11 +17,13 @@ export type { PageLayoutBlock } from '../data/mappers'
  * A page as the site draws it: its hero (`null` when it draws none), its layout, with site's own
  * blocks, as plain props (0013), and the photo behind it (`null` for none).
  */
-export type SitePage = Omit<Page, 'hero' | 'layout' | 'backdrop'> & {
+export type SitePage = Omit<Page, 'hero' | 'layout' | 'backdrop' | 'meta'> & {
   hero: PageHeroProps | null
   layout: PageLayoutBlock[]
   /** The photo drawn faded behind the page, or `null` (#777) */
   backdrop: ImageRef | null
+  /** The search-engine fields, with the link-preview picture as our own image */
+  meta?: Omit<NonNullable<Page['meta']>, 'image'> & { image: ImageRef | null }
 }
 
 /**
@@ -45,6 +47,7 @@ export const getPageBySlug = cache(async (slug: string): Promise<SitePage | null
       hero: toPageHeroProps(page.hero),
       layout: toPageLayout(page.layout),
       backdrop: toImageRef(page.backdrop),
+      meta: page.meta && { ...page.meta, image: toImageRef(page.meta.image) },
     }
   )
 })

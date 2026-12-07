@@ -3,6 +3,7 @@ import 'server-only'
 import type { Event, EventsThisWeekBlock } from '@/payload-types'
 import { toBandBackdrop } from '@/platform/payload/bandBackdrop'
 import { toImageRef } from '@/platform/payload/imageRef'
+import { toRichTextValue } from '@/platform/payload/richTextValue'
 
 import type { EventCategoryRef } from '../domain/categories'
 import { eventsHref, isCategorySlug } from '../domain/filters'
@@ -83,7 +84,7 @@ export function toEventDetail(doc: Event): EventDetail {
     // Only an official meeting has an agenda; a link left behind when the body was cleared, or
     // one stored before the field was checked, is dropped rather than shown
     agendaUrl: summary.officialBody && isAgendaUrl(doc.agendaUrl) ? doc.agendaUrl : null,
-    content: doc.content ?? null,
+    content: toRichTextValue(doc.content),
     backdrop: toBandBackdrop(doc.backdrop),
     meta: {
       title: doc.meta?.title ?? null,

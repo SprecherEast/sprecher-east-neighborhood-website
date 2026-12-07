@@ -106,10 +106,10 @@ const LAYER_LIMITS = [
 const NOT_PAYLOAD_SERVICES = PLATFORM_SERVICES.filter((s) => !s.payload).map((s) => s.folder)
 // The generated Payload types file, however it is imported (alias or relative path)
 const GENERATED_TYPES = GENERATED_TYPES_FILE
-// The shared kernel is platform/lib/. `content.ts` is the one file allowed to break G6 until phase
-// two (it imports the generated types and Payload's editor type); it is named here on purpose.
-// A test may import what it checks against (a test of the email layout reads the theme).
-const KERNEL_FILES = ['lib/!(content|*.test).{ts,tsx}', 'lib/*/**/!(*.test).{ts,tsx}']
+// The shared kernel is platform/lib/. A test may import what it checks against (a test of the
+// email layout reads the theme), but never Payload: that holds for every file in it (#1697).
+const KERNEL_FILES = ['lib/!(*.test).{ts,tsx}', 'lib/*/**/!(*.test).{ts,tsx}']
+const ALL_KERNEL_FILES = 'lib/**'
 
 const rule = (number) => `docs/architecture/README.md rule ${number}`
 
@@ -237,6 +237,13 @@ export const boundariesConfig = {
             from: { element: { type: 'platform', fileInternalPath: KERNEL_FILES } },
             disallow: { to: { file: { categories: 'root' } } },
             message: 'The shared kernel (platform/lib/) imports no root file under src/ (G6)',
+          },
+          // Last of the kernel's policies, so its message is the one shown for a Payload import
+          {
+            from: { element: { type: 'platform', fileInternalPath: ALL_KERNEL_FILES } },
+            disallow: [...PAYLOAD_AND_TYPES, { to: { file: { path: GENERATED_TYPES } } }],
+            message:
+              'The shared kernel (platform/lib/) imports no Payload, its editor or the generated types, not even as types: the Payload adapter kit maps to its types (G6)',
           },
           {
             from: { element: { type: 'module', fileInternalPath: layers('domain') } },

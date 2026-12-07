@@ -23,7 +23,21 @@ describe('getPageBySlug', () => {
   it('gives the page’s backdrop photo as an image', async () => {
     stored.mockResolvedValue({ ...page, backdrop: photo } as never)
 
-    expect((await getPageBySlug('get-involved'))?.backdrop).toEqual(photo)
+    expect((await getPageBySlug('get-involved'))?.backdrop).toMatchObject(photo)
+  })
+
+  it('gives the link-preview picture of its search-engine fields as an image', async () => {
+    const meta = {
+      title: 'Get involved',
+      description: 'Join us',
+      image: { ...photo, sizes: {}, createdAt: '2026-11-01' },
+    }
+    stored.mockResolvedValue({ ...page, meta } as never)
+
+    const result = await getPageBySlug('get-involved')
+    expect(result?.meta).toMatchObject({ title: 'Get involved', description: 'Join us' })
+    expect(result?.meta?.image).toMatchObject(photo)
+    expect(result?.meta?.image).not.toHaveProperty('createdAt')
   })
 
   it('gives none when the page has no photo, or only its id (not loaded)', async () => {

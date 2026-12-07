@@ -1,5 +1,6 @@
 import type { FigureBlock as StoredFigure } from '@/payload-types'
 
+import { toImageRef } from '@/platform/payload/imageRef'
 import type { FigureProps } from '@/platform/ui/Figure'
 
 import { toDiagramKeyProps } from './diagramKey'
@@ -15,7 +16,7 @@ export function toFigureProps(
   >,
 ): FigureProps {
   return {
-    resource: stored.image,
+    resource: toImageRef(stored.image),
     title: stored.title.trim(),
     label: stored.label?.trim() || undefined,
     caption: stored.caption?.trim() || undefined,

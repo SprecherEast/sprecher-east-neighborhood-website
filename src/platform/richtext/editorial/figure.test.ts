@@ -18,7 +18,8 @@ describe('toFigureProps', () => {
         ],
       }),
     ).toEqual({
-      resource: 7,
+      // Only an id: the image was not loaded, which draws no picture
+      resource: null,
       title: 'Concept',
       label: 'Figure 2-9',
       caption: 'Short.',
@@ -28,6 +29,21 @@ describe('toFigureProps', () => {
         { label: 'One', text: 'first' },
         { label: 'Two', text: null },
       ],
+    })
+  })
+
+  it('draws a loaded image as the kernel’s own image', () => {
+    const image = {
+      id: 7,
+      alt: 'Concept',
+      url: '/api/media/file/c.png',
+      updatedAt: '',
+      createdAt: '',
+    }
+    expect(toFigureProps({ image, title: 'Concept' }).resource).toMatchObject({
+      id: 7,
+      alt: 'Concept',
+      url: '/api/media/file/c.png',
     })
   })
 

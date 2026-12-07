@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import type { Media } from '@/payload-types'
 
 import { bandBackdropField, toBandBackdrop } from './bandBackdrop'
+import { toImageRef } from './imageRef'
 import { imagesOnly } from './imagesOnly'
 
 const photo = (id: number) =>
@@ -48,7 +49,11 @@ describe('bandBackdropField', () => {
 describe('toBandBackdrop', () => {
   it('maps each loaded crop', () => {
     const [phone, tablet, desktop] = [photo(1), photo(2), photo(3)]
-    expect(toBandBackdrop({ phone, tablet, desktop })).toEqual({ phone, tablet, desktop })
+    expect(toBandBackdrop({ phone, tablet, desktop })).toEqual({
+      phone: toImageRef(phone),
+      tablet: toImageRef(tablet),
+      desktop: toImageRef(desktop),
+    })
   })
 
   it('has no backdrop when nothing is set or nothing is loaded', () => {
@@ -64,7 +69,7 @@ describe('toBandBackdrop', () => {
     expect(toBandBackdrop({ phone: 1, desktop })).toEqual({
       phone: null,
       tablet: null,
-      desktop,
+      desktop: toImageRef(desktop),
     })
   })
 })

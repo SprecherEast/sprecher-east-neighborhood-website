@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { Media, Page } from '@/payload-types'
+import { toImageRef } from '@/platform/payload/imageRef'
 
 import { toPageHeroProps } from './mappers'
 
@@ -40,7 +41,7 @@ describe('toPageHeroProps', () => {
     expect(toPageHeroProps({ type, richText, media: image, links })).toEqual({
       variant,
       body: richText,
-      image,
+      image: toImageRef(image),
       links: [events, involved],
     })
   })

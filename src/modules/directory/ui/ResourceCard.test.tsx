@@ -38,14 +38,10 @@ describe('ResourceCard', () => {
     )
   })
 
-  it('keeps that card when the photo is only an id, or has no credit', () => {
+  it('keeps that card when the photo has no credit', () => {
     const before = render(<ResourceCard resource={resource} />).container.innerHTML
     cleanup()
-    for (const variant of [
-      { photo: 3, photoCredit: 'City of Madison' },
-      { photo, photoCredit: null },
-      { links: [] },
-    ]) {
+    for (const variant of [{ photo, photoCredit: null }, { links: [] }]) {
       const { container } = render(<ResourceCard resource={{ ...resource, ...variant }} />)
       expect(container.innerHTML).toBe(before)
       cleanup()

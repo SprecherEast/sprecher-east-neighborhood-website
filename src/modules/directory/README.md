@@ -28,7 +28,7 @@ plus a `team-members` collection no page reads yet. Fields, access and hooks:
 - `order` sorts each list, lower first, default 99; both the collection's default sort and the queries use it (`cms/orderField.ts`, `data/queries.ts`).
 - `photo` shows only when `category` is `elected-officials`, the photo is loaded as an image and `photoCredit` is set. The card draws it with the resource's own credit and source, never the media item's (`domain/resourcePortrait.ts`, `cms/resources.ts`).
 - FAQ answers load their linked pages and posts at depth 1 so links keep their address; a document the reader may not see stays an id and shows as plain text (`data/queries.ts`). A page or post save refreshes pages, but never `/faq` ([Site pages](../site/README.md), [News](../news/README.md)), so a renamed target shows there when `/faq` next re-renders, within 10 minutes.
-- The queries return the stored shape, with no mapper (`domain/types.ts`, architecture rule 8). `server.ts` exports them straight from `data/` (decision 0016).
+- The queries return nearly the stored shape: `data/mappers.ts` only turns an FAQ answer into the kernel's opaque rich text and a resource's portrait into the kernel's own image, which is none until loaded (`domain/types.ts`, #1697). `server.ts` exports them straight from `data/` (decision 0016).
 
 ## Behaviors and events
 

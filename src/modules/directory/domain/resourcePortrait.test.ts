@@ -78,7 +78,6 @@ describe('resourcePortrait', () => {
 
   it('shows no photo without a loaded image or a credit', () => {
     expect(resourcePortrait({ ...alder, photo: null })).toBeNull()
-    expect(resourcePortrait({ ...alder, photo: 3 })).toBeNull()
     expect(resourcePortrait({ ...alder, photoCredit: '  ' })).toBeNull()
     expect(resourcePortrait({ id: 2, title: 'Library', category: 'community' })).toBeNull()
   })

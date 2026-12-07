@@ -162,8 +162,18 @@ design system, `src/platform/ui/chart/chartAdapter.ts`). Ports in `domain/` are 
 ([0002](decisions/0002-no-repository-layer.md)). Replacing Payload therefore means rewriting `data/`
 and `cms/`. The **target** is a port in `domain/` for every area, bound in `server.ts`, so the core
 does not know Payload exists; the record ([0026](decisions/0026-architecture-model.md)) supersedes
-that cost of 0002 and lists the work. A DTO field that holds rich text or an image uses the type-only
-`RichTextValue` or `ImageRef` from `platform/lib/`, which `RichText` and `Media` accept.
+that cost of 0002 and lists the work.
+
+**Content in the core is ours, not the CMS's** (#1697). A DTO field that holds an image uses
+`ImageRef` from `platform/lib/`: our own interface with only what the site reads (address, alt text,
+size, focal point, the smaller copies, credit and license), which `Media` takes. A field that holds
+rich text uses `RichTextValue`, an opaque type: the core carries it and never looks inside, and
+only the rich-text renderer (`platform/richtext/`, which `RichText` reads through `toEditorState`)
+and the Payload adapter kit know it is a Lexical document. Rich text is the one declared exception
+to translating Payload's shapes ([0026](decisions/0026-architecture-model.md) §1.5). Each `data/`
+mapper builds them with the adapter kit's `toImageRef` and `toRichTextValue`, the one place a
+Payload media record or editor document becomes the core's type. The kernel imports no Payload
+package, editor type or generated type, and lint fails it (G6).
 
 What this buys:
 
@@ -257,8 +267,9 @@ or a root file), so a new top-level folder can't appear unnoticed. Four parts of
 rules had no breaks and are errors too: among platform services only `payload/`, `richtext/` and
 `email/` import Payload packages (G8); `domain/` imports no framework or Payload package even as a
 type, and no generated types (L1, G9 in `domain/`); and the kernel (`platform/lib/`) imports no
-area, no app shell, no other platform folder and no root file under `src/` (G6, with `content.ts` as the one exception until
-phase two; tests may import what they check). "Payload" is one list in the model
+area, no app shell, no other platform folder and no root file under `src/` (G6; tests may import
+what they check), and no Payload package, editor type or generated type in any of its files, tests
+included (G6, #1697). "Payload" is one list in the model
 (`PAYLOAD_SOURCES`), and the lint reads it. For the rest of rule 4,
 `server-only` fails the build when browser code imports server code, and CI's `payload migrate`
 fails when the CMS config reaches it. Review covers rules 7 and 8; rule 9 comes with lint and

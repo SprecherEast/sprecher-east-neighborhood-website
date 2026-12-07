@@ -2,7 +2,7 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 
-import type { ImageRef } from '@/platform/lib/content'
+import type { ImageRef, RichTextValue } from '@/platform/lib/content'
 import { MetaBar } from '@/platform/ui/MetaBar'
 import { PageHeader } from '@/platform/ui/PageHeader'
 import { expectAccessible } from '@/platform/ui/testing/expectAccessible'
@@ -31,7 +31,7 @@ const post: PostDetail = {
   backdrop: null,
   content: {
     root: { type: 'root', children: [], direction: null, format: '', indent: 0, version: 1 },
-  },
+  } as unknown as RichTextValue,
   authors: ['Ana', 'Ben'],
   relatedPosts: [],
   createdAt: '2026-09-30T12:00:00.000Z',
