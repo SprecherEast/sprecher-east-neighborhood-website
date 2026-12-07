@@ -70,6 +70,9 @@ sources:
     treatment: >-
       iCalendar parser; dedupe on UID, a newer LAST-MODIFIED is an update. Keep only DTSTART from
       today on. Events have no URL property: link the event page from DESCRIPTION when present.
+      The feed is a pool to pick from, not a calendar to copy: propose only standout one-time
+      programs a neighbor would make a point of attending, such as a performance, and pass over
+      the routine recurring programs that fill most of the feed.
     example:
       title: Silent Book Club (UID f893db74-0646-428d-8d98-4568227a4399, 19:00 America/Chicago)
       date: '2026-11-17'
