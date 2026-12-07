@@ -1,0 +1,36 @@
+[
+  {
+    "query": "check this new form component against web interface best practices",
+    "should_trigger": true
+  },
+  {
+    "query": "does this modal handle focus, aria labels and reduced motion properly?",
+    "should_trigger": true
+  },
+  {
+    "query": "review the markup of the new events page for accessibility and touch problems",
+    "should_trigger": true
+  },
+  {
+    "query": "is this animation using transition: all, and is that a problem?",
+    "should_trigger": true
+  },
+  {
+    "query": "audit the input fields in this diff for autocomplete, labels and paste handling",
+    "should_trigger": true
+  },
+  {
+    "query": "screenshot the header at six widths in both themes and judge the symmetry",
+    "should_trigger": false
+  },
+  {
+    "query": "the events page loads slowly because of a waterfall of fetches, fix it",
+    "should_trigger": false
+  },
+  {
+    "query": "this component has six boolean props for its modes, refactor it",
+    "should_trigger": false
+  },
+  { "query": "add a new color token to the theme", "should_trigger": false },
+  { "query": "write a post for neighbors about the street closure", "should_trigger": false }
+]

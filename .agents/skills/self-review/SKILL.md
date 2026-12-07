@@ -70,7 +70,9 @@ each; otherwise do them one after another.
 ### Visual design
 
 Only when the diff touches CSS, Tailwind classes, HTML structure, component markup or image
-treatment: follow [`visual-design-review`](../visual-design-review/SKILL.md).
+treatment: follow [`visual-design-review`](../visual-design-review/SKILL.md), and check the
+changed UI files against
+[`vercel-web-interface-guidelines`](../vercel-web-interface-guidelines/SKILL.md).
 
 ### Knowledge
 
