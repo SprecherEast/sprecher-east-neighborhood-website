@@ -1,15 +1,22 @@
 ---
 name: visual-design-review
-description: Design review of a change to how the Sprecher East site looks, or of any image, illustration or graphic made for it — screenshot the affected pages at six widths in light and dark themes, judge them against the design guidelines in priority order, and report each finding with the pattern and code that fixes it. Use before opening or updating a PR that touches CSS, Tailwind classes, markup, components or images, before publishing any image or illustration made for the site (including through the CMS, where no diff exists), and when asked for a design audit.
+description: Design review of a change to how the Sprecher East site looks, of a mockup or visual proposal of how it will look (built or not), or of any image, illustration or graphic made for it — screenshot the affected pages at six widths in light and dark themes, judge them against the design guidelines in priority order, and report each finding with the pattern and code that fixes it. Use before opening or updating a PR that touches CSS, Tailwind classes, markup, components or images, before showing anyone a mockup or visual proposal, before publishing any image or illustration made for the site (including through the CMS, where no diff exists), and when asked for a design audit.
 ---
 
 # Visual design review
 
 Required for any diff that touches CSS, Tailwind classes, HTML structure, component markup, or
-image treatment, and for every image, illustration or graphic made or edited for the site, even
-when it is published through the CMS and no diff exists (#812). Skip it for backend-only,
-config-only, or docs-only changes. Fix every Critical and High finding before opening the PR or
-publishing the image.
+image treatment, for every mockup or visual proposal of how the site will look, and for every
+image, illustration or graphic made or edited for the site, even when it is published through the
+CMS and no diff exists (#812). Skip it for backend-only, config-only, or docs-only changes. Fix
+every Critical and High finding before opening the PR, publishing the image or showing the
+proposal.
+
+**A mockup or proposal** is held to the same rules as the finished page, because a person decides
+from what it shows. Build it from the real page: its markup, its styles and the shared UI
+kit (`src/platform/ui/`), changing only what the proposal changes. If nothing in the kit fits, say
+so and ask before inventing a look. Then screenshot it as step 1 says, at phone and desktop widths
+in both themes at least, and judge it with step 2 before anyone sees it.
 
 **Making the image:** use the [`make-illustration`](../make-illustration/SKILL.md) skill; this review is
 its last step.

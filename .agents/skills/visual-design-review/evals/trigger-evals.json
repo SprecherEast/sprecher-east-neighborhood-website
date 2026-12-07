@@ -24,6 +24,14 @@
     "should_trigger": true
   },
   {
+    "query": "mock up how the events page could look with a new filter bar, before we build it",
+    "should_trigger": true
+  },
+  {
+    "query": "show me a visual proposal for the home page hero before I decide",
+    "should_trigger": true
+  },
+  {
     "query": "make an illustration for the park cleanup post",
     "should_trigger": false
   },

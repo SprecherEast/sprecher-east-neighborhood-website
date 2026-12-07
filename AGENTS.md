@@ -2,7 +2,7 @@
 
 This file is the repository's own memory of **how work is done here**, and the entry point for
 everyone who changes it: AI agents and humans. The supported agents are Claude Code (primary),
-Codex, Gemini CLI and Grok Build ([tool adapters](docs/guidelines/where-knowledge-lives.md#tool-adapters)). Start here; it links to everything.
+Codex, Gemini CLI and Grok Build ([tool adapters](docs/guidelines/where-knowledge-lives.md#tool-adapters)).
 
 It does not depend on any tool's private memory. If a tool's memory, a chat instruction or
 another doc conflicts with it, **this file wins**; change the rules through the workflow below.
@@ -18,8 +18,8 @@ given ([how each tool starts](docs/process/start-a-session.md)).
 - **The name is "Sprecher East"**: never "SENA", "SE" or another abbreviation.
 - **The site is unofficial and AI-assisted**, and says so. Content is factual and inclusive.
 - **Anything a neighbor reads follows the [brand voice](docs/guidelines/brand-voice.md):** messages,
-  emails, posts, events and explainers. Read it before you write one: the voice, the length limits,
-  the neutral wording for money and politics, and the checks before publishing.
+  emails, posts, events and explainers. Read it before you write one: it holds the voice, the
+  limits and the checks.
 - **The repo is public.** Never commit secrets or real personal data
   ([security](docs/guidelines/security.md)).
 - **Native first, then plugins, then our code.** Check what Payload, Next.js and React do natively,
@@ -27,15 +27,17 @@ given ([how each tool starts](docs/process/start-a-session.md)).
   none fits, and record what each step found on the issue. It's a guide for judgment
   ([the ladder](docs/guidelines/development.md#native-first-then-plugins-then-our-code)).
 - **Decide routine technical choices yourself** with engineering judgment and established practice:
-  built-in features and mature, maintained libraries over custom code, reuse what exists, don't
-  duplicate work underway, follow security, privacy, accessibility and usability standards, with
-  fast, simple interactions on mobile first. Add tests, get the code reviewed, and record each
-  decision briefly on its issue. Ask the owner only about genuine product trade-offs, meaningful
+  reuse what exists, don't duplicate work underway, follow security, privacy, accessibility and
+  usability standards, with fast, simple interactions on mobile first. Record each decision
+  briefly on its issue. Ask the owner only about genuine product trade-offs, meaningful
   costs, legal or privacy commitments, or decisions established best practice can't reasonably
   resolve. Several valid technical approaches are never a reason to wait for him (the owner's rule,
   2026-10-24, #315).
 - **Test every finished flow as a resident would use it:** on a phone, with expired links,
   wrong input, and recovering from errors (#315).
+- **A mockup or visual proposal follows the same [design rules](docs/guidelines/ui-ux-design.md)
+  as real work:** it starts from the real page's markup, styles and shared UI kit, and is checked
+  at phone and desktop widths before it is shown.
 - **Push back before building what's probably not the best way.** When the owner asks for something
   weaker than the standard approach (a security trade-off, say), don't build it as asked: explain
   the better option with sources, then stop until he has read it and decided (the owner's rule,
@@ -65,15 +67,13 @@ on a native GitHub stack ([`stacked-prs`](.agents/skills/stacked-prs/SKILL.md)).
 ### Never
 
 - Never push to `main`, and never merge a PR whose checks or review aren't done.
-- Never bypass a rule or a ruleset, even when your account has the right to
-  (the Bash hook and the `main` ruleset refuse the known ways).
+- Never bypass a rule or a ruleset, even when your account has the right to.
 - Never remove `needs owner` from a question that is the owner's without his answer: first record
   its summary, with the date and where he gave it
   ([waits for owner](docs/process/waits-for-owner.md)).
 - Never copy what the owner types or dictates word for word into issues, PRs, comments, reviews,
   commit messages, docs or code comments. Summarize it in clean wording.
 - **Never change code on the server.** If production is broken, fix or revert through a PR.
-- Never commit secrets.
 
 ## Where things live
 
