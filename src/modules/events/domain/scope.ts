@@ -23,7 +23,7 @@ export const EVENT_SCOPE_ORDER: Record<EventScope, SortOrder> = {
 export const EVENT_PAGE_SIZE: Record<EventScope, number> = { upcoming: 12, past: 9 }
 
 /**
- * Whether one event is past: dated before `today` (both day-only, midnight UTC, `today` from
+ * Whether one event is past: dated before `today` (the event's day in UTC, `today` midnight UTC from
  * `startOfToday()`). The same rule a store applies to its listings (`inScope` in data/scope.ts), for an event in hand.
  */
 export function isPastEvent(date: string, today: string): boolean {

@@ -1,6 +1,9 @@
+import path from 'node:path'
+
 import { ESLint } from 'eslint'
 import { describe, expect, it } from 'vitest'
 
+import { RAW_DATA } from '../../eslint.boundaries.config.mjs'
 import { PORTED_AREAS } from './model.mjs'
 
 /*
@@ -83,5 +86,55 @@ describe('L12: a ported area’s entry files reach data/ only by binding its ada
     expect(await messagesFor(`src/modules/events/${entry}`, source)).toEqual([
       expect.stringContaining('(L12)'),
     ])
+  })
+})
+
+describe('L4: a ported area’s use case never imports testing/', () => {
+  it('fails a use case that imports the fake', async () => {
+    const source = "import { inMemoryEventStore } from '../testing/inMemoryEventStore'"
+    expect(await messagesFor(USE_CASE, source)).toEqual([expect.stringContaining('(L4)')])
+  })
+
+  it('lets the use case’s test pass the fake', async () => {
+    const source = "import { inMemoryEventStore } from '../testing/inMemoryEventStore'"
+    expect(await messagesFor('src/modules/events/use-cases/example.test.ts', source)).toEqual([])
+  })
+})
+
+describe('L12: the scan and lint exempt the same adapter file', () => {
+  it('treats every data/ file but data/adapter.ts as raw, data/adapter.tsx included', () => {
+    const raw = (file) => RAW_DATA.some((glob) => path.matchesGlob(file, glob))
+    expect(raw('data/queries.ts')).toBe(true)
+    expect(raw('data/adapter.tsx')).toBe(true)
+    expect(raw('data/nested/adapter.ts')).toBe(true)
+    expect(raw('data/adapter.ts')).toBe(false)
+  })
+})
+
+describe('L12: the adapter file exports only the area’s adapter', () => {
+  const ADAPTER = 'src/modules/events/data/adapter.ts'
+  const syntax = async (source) => {
+    const [result] = await eslint.lintText(`${source}\n`, { filePath: ADAPTER })
+    return result.messages.filter((m) => m.ruleId === 'no-restricted-syntax').map((m) => m.message)
+  }
+  const HEADER = "import type { EventsAdapter } from '../domain/ports'\nconst x = {} as never\n"
+
+  it('accepts one constant typed by the adapter type', async () => {
+    expect(await syntax(`${HEADER}export const eventsAdapter: EventsAdapter<never> = x`)).toEqual(
+      [],
+    )
+  })
+
+  it.each([
+    "export { findEventPage } from './queries'",
+    "export * from './queries'",
+    'export default x',
+    'export { x }',
+    'export function findEventPage() {}',
+    'export const eventsAdapter = x',
+    'export let eventsAdapter: EventsAdapter<never> = x',
+    'export type Raw = string',
+  ])('refuses %s', async (line) => {
+    expect(await syntax(`${HEADER}${line}`)).toContainEqual(expect.stringContaining('(L12)'))
   })
 })

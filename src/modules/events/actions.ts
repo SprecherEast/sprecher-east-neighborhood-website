@@ -1,6 +1,6 @@
 'use server'
 
-import { eventStore } from './data/adapter'
+import { eventsAdapter } from './data/adapter'
 import { toEventBookmark } from './domain/bookmark'
 import { isEventScope } from './domain/scope'
 import { findEventCategoryId } from './use-cases/findEventFilterMenu'
@@ -13,11 +13,12 @@ import { findEventsAfter } from './use-cases/findEventsAfter'
  * reaches the store.
  */
 export async function loadMoreEvents(scope: unknown, cursor: unknown, category: unknown = null) {
+  const { events } = eventsAdapter
   const after = toEventBookmark(cursor)
   if (!isEventScope(scope) || after === null) throw new Error('Invalid request')
-  if (category === null) return findEventsAfter(eventStore, scope, after)
+  if (category === null) return findEventsAfter(events, scope, after)
 
-  const categoryId = await findEventCategoryId(eventStore, category)
+  const categoryId = await findEventCategoryId(events, category)
   if (categoryId === null) throw new Error('Invalid request')
-  return findEventsAfter(eventStore, scope, after, categoryId)
+  return findEventsAfter(events, scope, after, categoryId)
 }

@@ -8,9 +8,16 @@ import type { SeedEvent } from '../eventStoreContract'
 
 /** What the contract's cases share: the day they run on, the events they store, and how they read. */
 
+/** The day the cases run on, as a store gets it: the site-timezone date at midnight UTC. */
 export const TODAY = '2026-06-15T00:00:00.000Z'
 const DAY_MS = 86_400_000
-export const day = (offset: number) => new Date(Date.parse(TODAY) + offset * DAY_MS).toISOString()
+const HOUR_MS = 3_600_000
+/** A day `offset` days from TODAY as a window bound: midnight UTC. */
+export const midnight = (offset: number) =>
+  new Date(Date.parse(TODAY) + offset * DAY_MS).toISOString()
+/** An event's date `offset` days from TODAY, as the admin's date picker saves it: noon UTC. */
+export const day = (offset: number) =>
+  new Date(Date.parse(TODAY) + offset * DAY_MS + 12 * HOUR_MS).toISOString()
 
 export const slugs = (events: readonly Pick<EventSummary, 'slug'>[]) =>
   events.map(({ slug }) => slug)

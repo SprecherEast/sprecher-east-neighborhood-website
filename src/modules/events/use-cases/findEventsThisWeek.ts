@@ -25,11 +25,9 @@ export async function findEventsThisWeek(
   const rows = request.rows.slice(0, THIS_WEEK_LIMITS.rows.max)
 
   const eventsByRow = await Promise.all(
-    rows.map(({ query }): Promise<EventSummary[]> => {
-      if (!query) return Promise.resolve([])
-      const categoryId = query.source === 'category' ? query.categoryId : undefined
-      return events.findInWindow(today, until, query.source, query.limit, categoryId)
-    }),
+    rows.map(({ query }): Promise<EventSummary[]> =>
+      query ? events.findInWindow({ from: today, until, ...query }) : Promise.resolve([]),
+    ),
   )
 
   return toEventsThisWeekProps({ ...request, rows }, eventsByRow)

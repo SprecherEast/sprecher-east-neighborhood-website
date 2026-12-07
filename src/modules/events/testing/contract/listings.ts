@@ -4,7 +4,7 @@ import { startOfToday } from '@/platform/lib/timezone'
 
 import type { EventScope } from '../../domain/scope'
 import type { EventStoreHarness, SeedEvent } from '../eventStoreContract'
-import { day, inOrder, SHUFFLED, slugs, TODAY } from './fixtures'
+import { day, inOrder, midnight, SHUFFLED, slugs, TODAY } from './fixtures'
 
 /** The contract's cases on what a store holds, in what order, and on which dates. */
 export function describeListings(harness: () => EventStoreHarness) {
@@ -38,11 +38,12 @@ export function describeListings(harness: () => EventStoreHarness) {
       expect(past.docs).toEqual([])
       expect(past.totalDocs).toBe(0)
       expect(slugs(await store.findUpcoming({ today: TODAY, limit: 9 }))).toEqual(['fair'])
+      const week = { from: TODAY, until: midnight(7), limit: 6 }
       for (const source of ['all', 'official'] as const) {
-        expect(slugs(await store.findInWindow(TODAY, day(7), source, 6))).toEqual(['fair'])
+        expect(slugs(await store.findInWindow({ ...week, source }))).toEqual(['fair'])
       }
-      const civic = categoryIds.civic
-      expect(slugs(await store.findInWindow(TODAY, day(7), 'category', 6, civic))).toEqual(['fair'])
+      const civic = { source: 'category', categoryId: categoryIds.civic ?? 0 } as const
+      expect(slugs(await store.findInWindow({ ...week, ...civic }))).toEqual(['fair'])
     })
 
     it('by slug, in the sitemap and in the filter row’s counts', async () => {
@@ -58,6 +59,29 @@ export function describeListings(harness: () => EventStoreHarness) {
         [categoryIds.civic],
       ])
       expect(await store.listCategoryIds({ scope: 'past', today: TODAY })).toEqual([])
+    })
+
+    it('as published, when a published event has a newer edit not yet published', async () => {
+      const { store } = await harness().seed({
+        events: [
+          {
+            slug: 'fair',
+            date: day(1),
+            unpublishedEdit: { title: 'Fair moved to last week', date: day(-7) },
+          },
+        ],
+      })
+      const page = (scope: EventScope) => store.findPage({ scope, today: TODAY, page: 1, limit: 9 })
+
+      expect((await page('upcoming')).docs.map(({ title, date }) => [title, date])).toEqual([
+        ['fair', day(1)],
+      ])
+      expect((await page('past')).totalDocs).toBe(0)
+      expect((await store.findUpcoming({ today: TODAY, limit: 3 }))[0]?.title).toBe('fair')
+      const week = { from: TODAY, until: midnight(7), source: 'all', limit: 6 } as const
+      expect(slugs(await store.findInWindow(week))).toEqual(['fair'])
+      expect(await store.getBySlug('fair')).toMatchObject({ title: 'fair', date: day(1) })
+      expect((await store.listSlugs()).map(({ slug }) => slug)).toEqual(['fair'])
     })
 
     it('and keeps a cancelled one everywhere, marked as cancelled', async () => {
@@ -145,8 +169,18 @@ export function describeListings(harness: () => EventStoreHarness) {
       const { store } = await harness().seed({ events: SHUFFLED })
 
       expect(today).toBe(TODAY)
-      const [first] = (await store.findPage({ scope: 'upcoming', today, page: 1, limit: 1 })).docs
-      expect(first?.slug).toBe('today')
+      const first = async (scope: EventScope, on: string) =>
+        (await store.findPage({ scope, today: on, page: 1, limit: 1 })).docs[0]?.slug
+      expect(await first('upcoming', today)).toBe('today')
+      expect(await first('past', today)).toBe('yesterday')
+
+      // Half an hour after midnight in Madison, today's event has passed
+      vi.useFakeTimers({ toFake: ['Date'] })
+      vi.setSystemTime(new Date('2026-06-16T05:30:00.000Z'))
+      const tomorrow = startOfToday()
+      vi.useRealTimers()
+      expect(await first('upcoming', tomorrow)).toBe('tomorrow')
+      expect(await first('past', tomorrow)).toBe('today')
     })
 
     it('holds a window from its first day up to, not including, its end', async () => {
@@ -157,16 +191,13 @@ export function describeListings(harness: () => EventStoreHarness) {
         'upcoming',
       )
 
-      expect(slugs(await store.findInWindow(TODAY, day(10), 'all', 6))).toEqual([
-        'today',
-        'tomorrow',
-        ...sameDay,
-      ])
-      expect(slugs(await store.findInWindow(day(1), day(3), 'all', 6))).toEqual(['tomorrow'])
-      expect(slugs(await store.findInWindow(TODAY, day(10), 'all', 2))).toEqual([
-        'today',
-        'tomorrow',
-      ])
+      const window = (from: number, until: number, limit = 6) =>
+        store.findInWindow({ from: midnight(from), until: midnight(until), source: 'all', limit })
+
+      // Day 10's event falls on the end day, so it is out; day 3's are in, as stored at noon
+      expect(slugs(await window(0, 10))).toEqual(['today', 'tomorrow', ...sameDay])
+      expect(slugs(await window(1, 3))).toEqual(['tomorrow'])
+      expect(slugs(await window(0, 10, 2))).toEqual(['today', 'tomorrow'])
     })
 
     it('lists official meetings, or one category, in a window', async () => {
@@ -179,17 +210,16 @@ export function describeListings(harness: () => EventStoreHarness) {
           { slug: 'garden', date: day(3) },
         ],
       })
-      const window = [TODAY, day(7)] as const
+      const week = { from: TODAY, until: midnight(7), limit: 6 }
+      const inCategory = (categoryId: number) =>
+        store.findInWindow({ ...week, source: 'category', categoryId })
 
-      expect(slugs(await store.findInWindow(...window, 'official', 6))).toEqual([
+      expect(slugs(await store.findInWindow({ ...week, source: 'official' }))).toEqual([
         'council',
         'board',
       ])
-      expect(slugs(await store.findInWindow(...window, 'category', 6, categoryIds.family))).toEqual(
-        ['storytime'],
-      )
-      expect(await store.findInWindow(...window, 'category', 6)).toEqual([])
-      expect(await store.findInWindow(...window, 'category', 6, 999_999)).toEqual([])
+      expect(slugs(await inCategory(categoryIds.family ?? 0))).toEqual(['storytime'])
+      expect(await inCategory(999_999)).toEqual([])
     })
   })
 }

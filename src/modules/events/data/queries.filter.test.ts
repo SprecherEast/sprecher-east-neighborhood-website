@@ -25,7 +25,7 @@ const day = (offset: number) => new Date(Date.parse(TODAY) + offset * DAY_MS).to
 
 beforeAll(async () => {
   ;({ payload } = await bootPayload())
-  ;({ eventStore: events } = await import('./adapter'))
+  events = (await import('./adapter')).eventsAdapter.events
 }, 60_000)
 
 const ids: Record<'civic' | 'parks' | 'family' | 'unused', number> = {

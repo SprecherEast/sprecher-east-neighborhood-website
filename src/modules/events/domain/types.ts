@@ -10,7 +10,10 @@ export type EventSummary = {
   id: number
   slug: string
   title: string
-  /** Day-only date, stored as midnight UTC */
+  /**
+   * Day-only date: an instant on the event's day in UTC (the admin's date picker saves noon UTC;
+   * imports and the seed may save midnight). Compared with `startOfToday()`, midnight UTC.
+   */
   date: string
   /** Free text in site time, for example "6:00 PM" */
   timeStart: string | null

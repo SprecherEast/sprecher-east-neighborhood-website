@@ -21,6 +21,32 @@ export function describePagingAndLookups(harness: () => EventStoreHarness) {
       expect(last.nextCursor).toBeNull()
     })
 
+    it('gives an empty listing one empty page', async () => {
+      const { store } = await harness().seed({ events: [] })
+
+      expect(await store.findPage({ scope: 'past', today: TODAY, page: 1, limit: 9 })).toEqual({
+        docs: [],
+        page: 1,
+        totalPages: 1,
+        totalDocs: 0,
+        limit: 9,
+        nextCursor: null,
+      })
+    })
+
+    it('gives a page past the last one empty, with the totals', async () => {
+      const { store } = await harness().seed({ events: SHUFFLED })
+
+      expect(await store.findPage({ scope: 'upcoming', today: TODAY, page: 9, limit: 2 })).toEqual({
+        docs: [],
+        page: 9,
+        totalPages: 3,
+        totalDocs: 6,
+        limit: 2,
+        nextCursor: null,
+      })
+    })
+
     it.each<[EventScope, number]>([
       ['upcoming', 2],
       ['past', 1],

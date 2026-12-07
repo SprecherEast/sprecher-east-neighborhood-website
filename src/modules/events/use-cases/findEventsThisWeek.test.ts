@@ -112,7 +112,7 @@ describe('the "this week" strip (#122)', () => {
 
     // At most 4 rows, the hidden one among them, and 31 days at most
     expect(spy).toHaveBeenCalledTimes(3)
-    expect(spy).toHaveBeenCalledWith(TODAY, day(31), 'all', 1, undefined)
+    expect(spy).toHaveBeenCalledWith({ from: TODAY, until: day(31), source: 'all', limit: 1 })
   })
 
   it('has no rows when nothing falls in the window', async () => {

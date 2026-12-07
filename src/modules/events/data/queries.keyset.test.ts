@@ -34,7 +34,7 @@ const DRAFT_DAYS = [10, 13, -8, -13]
 
 beforeAll(async () => {
   ;({ payload } = await bootPayload())
-  ;({ eventStore: events } = await import('./adapter'))
+  events = (await import('./adapter')).eventsAdapter.events
 }, 60_000)
 
 let created = 0

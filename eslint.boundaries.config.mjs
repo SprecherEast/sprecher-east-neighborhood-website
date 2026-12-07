@@ -60,7 +60,7 @@ const LAYER_LIMITS = [
   [
     layers('use-cases'),
     [layers('cms', 'ui'), ENTRY_FILES],
-    'use-cases/ imports only domain/ and data/',
+    'use-cases/ imports no cms/, ui/ or entry file',
   ],
   [layers('data'), [layers('use-cases', 'cms', 'ui'), ENTRY_FILES], 'data/ imports only domain/'],
   [
@@ -119,9 +119,10 @@ const inPortedArea = (fileInternalPath) => ({
   element: { type: 'module', captured: { module: names(PORTED_AREAS) }, fileInternalPath },
 })
 const OWN = { relationship: { to: 'internal' } }
-// Every data/ file but the adapter the entry files bind (ADAPTER_FILE, relative to the area)
+// Every data/ file but the adapter the entry files bind (ADAPTER_FILE, relative to the area): the
+// same one file the scan exempts, so `data/adapter.tsx` is raw data like any other
 const ADAPTER_NAME = ADAPTER_FILE.slice('data/'.length, -'.ts'.length)
-const RAW_DATA = [`data/!(${ADAPTER_NAME}).{ts,tsx}`, 'data/*/**']
+export const RAW_DATA = [`data/!(${ADAPTER_NAME}).ts`, 'data/*.tsx', 'data/*/**']
 
 const rule = (number) => `docs/architecture/README.md rule ${number}`
 
@@ -288,6 +289,16 @@ export const boundariesConfig = {
               'A use case reaches storage through the port in domain/ports.ts, never data/; server.ts binds the adapter (L4)',
           },
           {
+            // Tests inject the fake; the use case itself never reaches for it
+            from: inPortedArea('use-cases/**/!(*.test).{ts,tsx}'),
+            disallow: {
+              to: { element: { type: 'module', fileInternalPath: 'testing/**' } },
+              dependency: OWN,
+            },
+            message:
+              'A use case takes its store as an argument and never imports testing/: its tests pass the fake (L4)',
+          },
+          {
             from: inPortedArea(entries('server', 'actions')),
             disallow: {
               to: { element: { type: 'module', fileInternalPath: RAW_DATA } },
@@ -300,3 +311,26 @@ export const boundariesConfig = {
     ],
   },
 }
+
+// The adapter file (rule L12): it exports exactly the area's adapter, one constant typed by the
+// adapter type its domain/ports.ts declares, so it can never pass a raw query or become a barrel.
+// The scan checks the type comes from the ports (scripts/knowledge-map/adapterExports.mjs); lint
+// refuses every other form of export. Its selectors are added to the theme's, which flat config
+// would otherwise replace for this file.
+const ADAPTER_EXPORTS = [
+  'ExportAllDeclaration',
+  'ExportDefaultDeclaration',
+  'ExportNamedDeclaration[source]',
+  'ExportNamedDeclaration[declaration=null]',
+  'ExportNamedDeclaration > :not(VariableDeclaration)',
+  "ExportNamedDeclaration > VariableDeclaration[kind!='const']",
+  'ExportNamedDeclaration > VariableDeclaration > VariableDeclarator:not([id.typeAnnotation])',
+].map((selector) => ({
+  selector,
+  message: `${ADAPTER_FILE} exports only the area's adapter: \`export const <name>: <Adapter type from domain/ports.ts> = …\`, nothing else (L12)`,
+}))
+
+export const adapterFileConfig = (themeRule) => ({
+  files: [`src/modules/*/${ADAPTER_FILE}`],
+  rules: { 'no-restricted-syntax': [...themeRule, ...ADAPTER_EXPORTS] },
+})

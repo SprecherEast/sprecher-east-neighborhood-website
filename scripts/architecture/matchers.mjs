@@ -7,6 +7,8 @@
 // - `content-access`: `{ kind, from, owner }`, a Payload operation on a content type that `owner`
 //   (an area folder, or the shared content base's key) owns, its type read by the compiler.
 // - `reference`: `{ kind, fromOwner, toOwner }`, a relation field between two content types.
+// - `adapter-export`: `{ kind, from }`, an export of an area's adapter file other than its typed
+//   adapter (`readAdapterExports`).
 //
 // `from` and `to` are `{ path, group, area, layer }` from `classify`; `to` also has `family`, the
 // package family of a package (and of the `@payload-config` alias), else null. Enforced rules have
@@ -31,6 +33,7 @@ export const FACT = {
   payloadCall: 'payload-call',
   contentAccess: 'content-access',
   reference: 'reference',
+  adapterExport: 'adapter-export',
 }
 
 const place = (path) => ({ path, ...classify(path) })
@@ -116,11 +119,13 @@ export const MATCHERS = {
     inLayer(f.from, 'ui/') &&
     (ownArea(f, 'data/') || f.to.family === 'payload' || isAdapterKit(f.to)),
   // Binding the adapter is the entry files' job (record 1.4): its one file is not a raw data/ read
+  // ...and that file exports only the area's adapter, so the exemption passes no raw read through
   L12: (f) =>
-    isImport(f) &&
-    inLayer(f.from, 'server.ts', 'actions.ts') &&
-    ownArea(f, 'data/') &&
-    f.to.path !== `src/modules/${f.to.area}/${ADAPTER_FILE}`,
+    (f.kind === FACT.adapterExport && inLayer(f.from, 'data/')) ||
+    (isImport(f) &&
+      inLayer(f.from, 'server.ts', 'actions.ts') &&
+      ownArea(f, 'data/') &&
+      f.to.path !== `src/modules/${f.to.area}/${ADAPTER_FILE}`),
   D2: (f) =>
     f.kind === FACT.reference && Boolean(f.fromOwner && f.toOwner) && f.fromOwner !== f.toOwner,
   D3: (f) =>

@@ -9,12 +9,12 @@ import {
 
 /**
  * The Payload adapter against the Events read port's contract, on in-memory SQLite. A hidden
- * event is a draft that was never published.
+ * event is a draft that was never published; an unpublished edit is a newer draft of a published one.
  */
 async function payloadHarness(): Promise<EventStoreHarness> {
   const { payload }: { payload: Payload } = await bootPayload()
   // Loaded after Payload boots: the config reads its environment when it is imported
-  const { eventStore } = await import('./adapter')
+  const { events: eventStore } = (await import('./adapter')).eventsAdapter
   const write = { overrideAccess: true, context: NO_REVALIDATE }
 
   return {
@@ -38,7 +38,13 @@ async function payloadHarness(): Promise<EventStoreHarness> {
           categories: (event.categories ?? []).map((key) => categoryIds[key] ?? 0),
           _status: event.hidden ? ('draft' as const) : ('published' as const),
         }
-        eventIds[event.slug] = (await payload.create({ collection: 'events', data, ...write })).id
+        const { id } = await payload.create({ collection: 'events', data, ...write })
+        eventIds[event.slug] = id
+        // A later edit saved as a draft, not published
+        if (event.unpublishedEdit) {
+          const edit = { ...event.unpublishedEdit, _status: 'draft' as const }
+          await payload.update({ collection: 'events', id, data: edit, draft: true, ...write })
+        }
       }
       return { store: eventStore, eventIds, categoryIds }
     },

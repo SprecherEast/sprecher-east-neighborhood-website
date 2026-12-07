@@ -30,6 +30,11 @@ export type SeedEvent = {
   officialBody?: OfficialBody | null
   /** Category keys */
   categories?: string[]
+  /**
+   * For a published event: a later edit saved but not published (a draft of it). A visitor still
+   * sees the published version, so a store holding only what a visitor may see ignores it.
+   */
+  unpublishedEdit?: { title: string; date: string }
 }
 
 export type Seeded = {

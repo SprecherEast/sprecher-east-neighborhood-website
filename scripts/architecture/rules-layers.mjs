@@ -122,7 +122,7 @@ export const LAYERS_RULES = [
   ),
   rule(
     'L12',
-    "The entry files reach data/ only through use cases: server.ts binds and exports use cases and screens, actions.ts calls a use case; neither imports a raw data/ function. Binding the area's adapter, its one file data/adapter.ts, is not a raw read",
+    "The entry files reach data/ only through use cases: server.ts binds and exports use cases and screens, actions.ts calls a use case; neither imports a raw data/ function. They may import one data/ file, data/adapter.ts, to bind it: it exports only the area's adapter, a constant typed by the adapter type in domain/ports.ts (its stores and translators), never a query or a re-export",
     'new',
     'server.ts, actions.ts',
     'raw data/ functions',

@@ -6,16 +6,32 @@ import 'server-only'
 import { draftMode } from 'next/headers'
 import { cache, createElement, type ComponentProps } from 'react'
 
-import type { EventStore } from './domain/ports'
-import { eventStore, findEventDraftBySlug, toThisWeekRequest } from './data/adapter'
+import type { EventStore, EventWindow } from './domain/ports'
+import { eventsAdapter } from './data/adapter'
 import * as filterMenu from './use-cases/findEventFilterMenu'
 import * as eventPage from './use-cases/findEventPage'
 import * as thisWeek from './use-cases/findEventsThisWeek'
 import * as upcoming from './use-cases/findUpcomingEvents'
 import { EventListPage as EventList } from './ui/EventListPage'
 
-/** The store, with each window read once per request: two rows or blocks asking the same share it. */
-const events: EventStore = { ...eventStore, findInWindow: cache(eventStore.findInWindow) }
+const { events: store, preview, toThisWeekRequest } = eventsAdapter
+
+/**
+ * One window read per request: two rows or blocks asking the same share it. React's memo matches
+ * arguments by identity, so the question is keyed by its values.
+ */
+const windowOnce = cache((key: string) => store.findInWindow(JSON.parse(key) as EventWindow))
+const windowKey = (query: EventWindow) =>
+  JSON.stringify({
+    from: query.from,
+    until: query.until,
+    source: query.source,
+    limit: query.limit,
+    ...(query.source === 'category' && { categoryId: query.categoryId }),
+  })
+
+/** The store as the use cases get it, with the window memo. */
+const events: EventStore = { ...store, findInWindow: (query) => windowOnce(windowKey(query)) }
 
 /** The filter row, read once per request: the layout, the page and its metadata share it. */
 export const findEventFilterMenu = cache(() => filterMenu.findEventFilterMenu(events))
@@ -37,7 +53,7 @@ export const findUpcomingEvents = (options?: Parameters<typeof upcoming.findUpco
  * mode, the editor's preview of its latest draft; otherwise what a visitor may see.
  */
 export const getEventBySlug = cache(async (slug: string) =>
-  (await draftMode()).isEnabled ? findEventDraftBySlug(slug) : events.getBySlug(slug),
+  (await draftMode()).isEnabled ? preview.getBySlug(slug) : events.getBySlug(slug),
 )
 
 /** Every event's address and last edit, for static pages and the sitemap. */

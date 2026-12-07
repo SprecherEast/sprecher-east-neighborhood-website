@@ -82,8 +82,9 @@ export function clampWhole(
 
 /**
  * The end of the window, exclusive: `days` days after `today`, so `days` 7 holds today and the six
- * days after it. `today` is the site-timezone date as midnight UTC (`startOfToday()`), the way
- * event dates are stored, so adding whole days never crosses a timezone boundary.
+ * days after it. `today` is the site-timezone date as midnight UTC (`startOfToday()`), so adding
+ * whole days never crosses a timezone boundary, and an event saved at any time of its day falls
+ * in the window of that day.
  */
 export function windowEnd(today: string, days: number): string {
   return new Date(Date.parse(today) + days * DAY_MS).toISOString()

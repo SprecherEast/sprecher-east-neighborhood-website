@@ -8,7 +8,7 @@ const eventStore = vi.hoisted(() => ({
   listCategoryIds: vi.fn(),
   findCategories: vi.fn(),
 }))
-vi.mock('./data/adapter', () => ({ eventStore }))
+vi.mock('./data/adapter', () => ({ eventsAdapter: { events: eventStore } }))
 const { findAfter, findCategoryIdBySlug, listCategoryIds } = eventStore
 
 import { loadMoreEvents } from './actions'

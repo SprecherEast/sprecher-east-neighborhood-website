@@ -19,7 +19,7 @@ const AGENDA = 'https://madison.legistar.com/Calendar.aspx'
 
 beforeAll(async () => {
   ;({ payload } = await bootPayload())
-  ;({ eventStore: events } = await import('./adapter'))
+  events = (await import('./adapter')).eventsAdapter.events
   // Far in the future, so the test doesn't depend on the clock
   for (const data of [
     { slug: 'council', officialBody: 'city' as const, agendaUrl: AGENDA },

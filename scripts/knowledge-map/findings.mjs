@@ -62,6 +62,20 @@ function importFindings(sources) {
   )
 }
 
+/** An adapter file's export that isn't its typed adapter (`readAdapterExports`, rule L12). */
+function adapterFindings(adapterExports) {
+  return adapterExports.flatMap(({ file, line, name }) => {
+    const fact = fileFact(FACT.adapterExport, file)
+    return findingsOf(fact, {
+      file,
+      target: `export ${name}`,
+      detail: `line ${line}`,
+      location: `${file}:${line}`,
+      under: fact.from,
+    })
+  })
+}
+
 /**
  * The owner of each content type (by node id): the shared content base for its types, else the area
  * folder that holds it in the scan's data model, else null (no area owns it: media, Payload's own).
@@ -149,11 +163,12 @@ function referenceFindings(contentTypes) {
 /**
  * Every to-remove finding, in the record's order of rules, then by file, target and detail.
  * `sources` from `readSourceImports`, `payloadUses` from `readPayloadUses`, `contentTypes` the part
- * `buildContentTypes` returns.
+ * `buildContentTypes` returns, `adapterExports` from `readAdapterExports`.
  */
-export function buildFindings({ sources, payloadUses, contentTypes }) {
+export function buildFindings({ sources, payloadUses, contentTypes, adapterExports = [] }) {
   const all = [
     ...importFindings(sources),
+    ...adapterFindings(adapterExports),
     ...useFindings(payloadUses, contentTypes),
     ...referenceFindings(contentTypes),
   ]

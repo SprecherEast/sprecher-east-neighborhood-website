@@ -84,7 +84,8 @@ export function inMemoryEventStore({
       return {
         docs,
         page,
-        totalPages: Math.ceil(all.length / limit),
+        // An empty listing still has its one, empty, page
+        totalPages: Math.max(1, Math.ceil(all.length / limit)),
         totalDocs: all.length,
         limit,
         nextCursor: cursorAfterLast(docs, (doc) => doc.date, hasMore),
@@ -108,10 +109,10 @@ export function inMemoryEventStore({
       return upcoming.filter(({ id }) => id !== excludeId).slice(0, limit)
     },
 
-    async findInWindow(from, until, source, limit, categoryId) {
-      if (source === 'category' && categoryId === undefined) return []
-      const only = source === 'category' ? categoryId : undefined
-      return listing({ scope: 'upcoming', today: from, categoryId: only })
+    async findInWindow(query) {
+      const { from, until, source, limit } = query
+      const categoryId = query.source === 'category' ? query.categoryId : undefined
+      return listing({ scope: 'upcoming', today: from, categoryId })
         .filter(({ date }) => date < until)
         .filter(({ officialBody }) => source !== 'official' || officialBody !== null)
         .slice(0, limit)
