@@ -131,7 +131,8 @@ through the site's AI connector, and nothing is published without its illustrati
 
 - **Through the connector, end to end.** An agent drafts, places pictures and publishes through the
   site's MCP tools ([MCP tools](../reference/mcp-tools.md)), so each step is checked by the server
-  and logged on the run. It never works in the admin screens in a browser. A step the connector
+  and logged on the run. It never does content work in the admin screens in a browser; setting up the site in the
+  admin (keys, users, settings) stays a person's job. A step the connector
   can't do yet is filed as an issue to extend the connector, not done another way.
 - **Never without its illustration.** Every event and post has its own approved illustration
   ([images](images.md)), placed with `setPictures` before it is published, so the card, the page
