@@ -1,6 +1,7 @@
 import { APIError, type CollectionBeforeChangeHook } from 'payload'
 import { describe, expect, it, vi } from 'vitest'
 
+import { recordingEmailSender } from '@/platform/lib/testing/recordingEmailSender'
 import { anyone } from '@/platform/payload/anyone'
 import { isAdmin, isAdminOrEditor } from '@/platform/payload/roles'
 
@@ -11,7 +12,11 @@ import { rateLimitSubmissions } from './rateLimits'
 
 // The safeguards are only as good as their wiring: each must be registered, in this order.
 const emailConfirmer = { isConfirmed: vi.fn(async () => false), request: vi.fn(async () => {}) }
-const formBuilderOptions = createFormBuilderOptions({ emailConfirmer })
+const emailSender = recordingEmailSender()
+const formBuilderOptions = createFormBuilderOptions({
+  emailConfirmer,
+  emailSenderFor: () => emailSender,
+})
 const submissions = formBuilderOptions.formSubmissionOverrides
 const beforeChange = submissions?.hooks?.beforeChange ?? []
 
@@ -53,10 +58,9 @@ describe('formBuilderOptions: safeguards', () => {
     expect(emailConfirmer.request).toHaveBeenCalledWith('ana@example.com', req)
   })
 
-  it('thanks a confirmed sender through Payload’s configured transport (#1808)', async () => {
+  it('thanks a confirmed sender through the email sender it was given (#1808)', async () => {
     vi.stubEnv('NEXT_PUBLIC_SERVER_URL', 'https://sprechereast.com')
-    const sendEmail = vi.fn(async () => {})
-    const req = { context: {}, payload: { sendEmail, logger: { warn: vi.fn(), error: vi.fn() } } }
+    const req = { context: {}, payload: { logger: { warn: vi.fn(), error: vi.fn() } } }
     const thank = submissions?.hooks?.afterChange?.[1]
     await thank?.({
       data: { senderEmail: 'ana@example.com', emailConfirmed: true },
@@ -64,7 +68,7 @@ describe('formBuilderOptions: safeguards', () => {
       operation: 'create',
       req,
     } as never)
-    expect(sendEmail).toHaveBeenCalledWith(expect.objectContaining({ to: 'ana@example.com' }))
+    expect(emailSender.sent).toEqual([expect.objectContaining({ to: 'ana@example.com' })])
   })
 
   it('adds the sender and retention hold fields to submissions', () => {

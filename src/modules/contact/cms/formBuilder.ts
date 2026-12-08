@@ -1,7 +1,8 @@
 import type { PluginConfig } from '@payloadcms/plugin-form-builder/types'
 import { FixedToolbarFeature, HeadingFeature, lexicalEditor } from '@payloadcms/richtext-lexical'
+import type { PayloadRequest } from 'payload'
 
-import { payloadEmailSender } from '@/platform/email/payloadEmailSender'
+import type { EmailSender } from '@/platform/lib/emailSender'
 import { anyone } from '@/platform/payload/anyone'
 import type { EmailConfirmer } from '@/platform/payload/emailConfirmer'
 import { isAdmin, isAdminOrEditor, isAdminOrEditorFieldAccess } from '@/platform/payload/roles'
@@ -18,12 +19,15 @@ import { verifyHumanSubmission } from './verifyHumanSubmission'
 /**
  * The form-builder plugin's options: who may read and change forms and submissions, the
  * safeguards every public submission passes (size, rate limit, robot check, email rules), and
- * the sender's email confirmation (#183), through the confirmer `payload.config.ts` passes in.
+ * the sender's email confirmation (#183), through the confirmer `payload.config.ts` passes in, and
+ * the thank-you email, through the email sender it binds for each request (#1808).
  */
 export const createFormBuilderOptions = ({
   emailConfirmer,
+  emailSenderFor,
 }: {
   emailConfirmer: EmailConfirmer
+  emailSenderFor: (req: PayloadRequest) => EmailSender
 }): PluginConfig => ({
   beforeEmail: guardFormEmails,
   fields: {
@@ -81,7 +85,7 @@ export const createFormBuilderOptions = ({
       // A sender confirmed before gets the "we received your message" email instead (#274)
       afterChange: [
         requestSenderConfirmation(emailConfirmer),
-        acknowledgeConfirmedSender(({ payload }) => payloadEmailSender(payload)),
+        acknowledgeConfirmedSender(emailSenderFor),
       ],
     },
     fields: ({ defaultFields }) => [...defaultFields, ...senderEmailFields, ...retentionHoldFields],
