@@ -100,6 +100,10 @@ run the same folder.
   (the owner's decision, 2026-11-23), and a source that publishes earlier sets its own
   `lookAheadDays`. Each run reads every source again, so an event found far ahead comes back as
   an update when its details change near its date. The schema refuses a default under 60.
+- **Lead time** (`minLeadDays` in `pipeline.yaml`): curate rejects a new one-time event that
+  starts sooner than this many days after the run, since it would be gone before neighbors saw it
+  on the site; recurring series, and updates or cancellations of items already on the site, still
+  go through.
 - **Low-water mark** (`lowWater.upcomingEvents`, #995): at the end of each run, code counts the
   published, uncancelled upcoming events with the MCP find tool (exact up to the mark). Under the
   mark, the run log gets a "Low events" line in its errors (a note: it doesn't make the run

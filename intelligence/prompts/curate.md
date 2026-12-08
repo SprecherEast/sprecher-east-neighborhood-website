@@ -25,7 +25,9 @@ this stage (its collection, id, hash and status), or null when the CMS has none.
    three, copy `$.known.collection` into `$.targetCollection` and `$.known.id` into `$.targetId`.
    When `$.known` is null, both are null, and a cancelled item is rejected: there is nothing to
    cancel.
-2. **Hard rejects.** Reject when the item is past, `outside`, partisan promotion (`partisan` in
+2. **Hard rejects.** Reject when the item is past, a new one-time event that starts fewer than
+   `minLeadDays` days after the run (`pipeline.yaml`: it would be gone before neighbors saw it;
+   a recurring series, and an `update` or `cancel` of a known item, are exempt), `outside`, partisan promotion (`partisan` in
    `$.verification.flags`), routine noise (`coverage.md`, rule 4), or from a source that isn't
    `valid`.
 3. **Score** each from 0 to 3 in `$.scores`: `$.scores.evidence` (primary source, confirmed facts),

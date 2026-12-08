@@ -46,6 +46,18 @@ cases:
       locationText: Pinney Library - Community Room A
     expected: { decision: accept, coverage: catchment, route: submitSuggestion }
     why: A one-off talk about the neighborhood at the nearest branch is the library's best.
+  - id: core-one-off-too-soon
+    stage: curate
+    input:
+      sourceId: mpl-pinney-events
+      title: Winter concert in the park shelter
+      sourceText: A one-time evening concert at the Door Creek Park shelter.
+      startsAt: 2026-10-26T18:00:00-05:00
+      locationText: Door Creek Park, Madison
+    expected: { decision: reject, coverage: core, route: none }
+    why: >-
+      A one-time event two days after the run, under minLeadDays in pipeline.yaml: it would be gone
+      before neighbors saw it on the site (the owner, 2026-12-07).
   - id: catchment-cottage-grove-road-hearing
     stage: curate
     input:

@@ -18,6 +18,10 @@ budgets:
 # sources.yaml (#995). Two months: events announced early are seen early, and each is read again
 # every run, so a change closer to its date comes back as an update.
 lookAheadDays: 60
+# The fewest days of notice a new one-time event needs to be proposed (curate.md, hard rejects):
+# one starting sooner is gone before neighbors see it on the site. Recurring series, and updates
+# or cancellations of items already on the site, are exempt.
+minLeadDays: 4
 # The upcoming-events list shouldn't run empty (#995): when fewer than this many published
 # upcoming events are on the site at the end of a run, the run log and the digest say so.
 lowWater:
