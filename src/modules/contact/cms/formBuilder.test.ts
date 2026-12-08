@@ -4,7 +4,6 @@ import { describe, expect, it, vi } from 'vitest'
 import { anyone } from '@/platform/payload/anyone'
 import { isAdmin, isAdminOrEditor } from '@/platform/payload/roles'
 
-import { acknowledgeConfirmedSender } from './acknowledgeSender'
 import { createFormBuilderOptions } from './formBuilder'
 import { guardFormEmails } from './guardFormEmails'
 import { limitSubmissionSize } from './limitSubmissionSize'
@@ -49,10 +48,23 @@ describe('formBuilderOptions: safeguards', () => {
 
     const afterChange = submissions?.hooks?.afterChange ?? []
     expect(afterChange).toHaveLength(2)
-    expect(afterChange[1]).toBe(acknowledgeConfirmedSender)
     const req = { context: {} }
     await afterChange[0]?.({ data, doc: {}, operation: 'create', req } as never)
     expect(emailConfirmer.request).toHaveBeenCalledWith('ana@example.com', req)
+  })
+
+  it('thanks a confirmed sender through Payload’s configured transport (#1808)', async () => {
+    vi.stubEnv('NEXT_PUBLIC_SERVER_URL', 'https://sprechereast.com')
+    const sendEmail = vi.fn(async () => {})
+    const req = { context: {}, payload: { sendEmail, logger: { warn: vi.fn(), error: vi.fn() } } }
+    const thank = submissions?.hooks?.afterChange?.[1]
+    await thank?.({
+      data: { senderEmail: 'ana@example.com', emailConfirmed: true },
+      doc: { id: 1 },
+      operation: 'create',
+      req,
+    } as never)
+    expect(sendEmail).toHaveBeenCalledWith(expect.objectContaining({ to: 'ana@example.com' }))
   })
 
   it('adds the sender and retention hold fields to submissions', () => {
