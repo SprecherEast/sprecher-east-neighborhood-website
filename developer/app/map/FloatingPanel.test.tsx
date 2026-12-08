@@ -117,7 +117,7 @@ describe('FloatingPanel', () => {
       expect(panel.dataset.reduced).toBe('false')
     })
 
-    it('folds a bottom sheet pushed down and opens it pulled up, by finger or mouse alike', () => {
+    it('folds a bottom sheet pushed down and opens it pulled up', () => {
       vi.stubGlobal('ResizeObserver', StubObserver)
       const panel = show(false, 'bottom')
       const tab = tabOf(panel) as HTMLElement
@@ -138,6 +138,33 @@ describe('FloatingPanel', () => {
       expect(panel.dataset.reduced).toBe('false')
     })
 
+    it('leaves the sheet as it was after a drag that comes back to where it started', () => {
+      vi.stubGlobal('ResizeObserver', StubObserver)
+      const panel = show(false, 'bottom')
+      const tab = tabOf(panel) as HTMLElement
+      fireEvent.pointerDown(tab, { button: 0, clientY: 300, pointerId: 1 })
+      fireEvent.pointerMove(tab, { clientY: 360, pointerId: 1 })
+      fireEvent.pointerMove(tab, { clientY: 301, pointerId: 1 })
+      fireEvent.pointerUp(tab, { clientY: 301, pointerId: 1 })
+      expect(panel.dataset.reduced).toBe('false')
+    })
+
+    it('follows one pointer only, and ignores a second finger and the other mouse buttons', () => {
+      vi.stubGlobal('ResizeObserver', StubObserver)
+      const panel = show(false, 'bottom')
+      const tab = tabOf(panel) as HTMLElement
+      fireEvent.pointerDown(tab, { button: 2, clientY: 300, pointerId: 1, pointerType: 'mouse' })
+      fireEvent.pointerUp(tab, { button: 2, clientY: 300, pointerId: 1, pointerType: 'mouse' })
+      expect(panel.dataset.reduced).toBe('false')
+      fireEvent.pointerDown(tab, { button: 0, clientY: 300, pointerId: 1, pointerType: 'touch' })
+      fireEvent.pointerDown(tab, { button: 0, clientY: 100, pointerId: 2, pointerType: 'touch' })
+      fireEvent.pointerUp(tab, { clientY: 400, pointerId: 2, pointerType: 'touch' })
+      expect(panel.dataset.reduced).toBe('false')
+      fireEvent.pointerMove(tab, { clientY: 360, pointerId: 1, pointerType: 'touch' })
+      fireEvent.pointerUp(tab, { clientY: 360, pointerId: 1, pointerType: 'touch' })
+      expect(panel.dataset.reduced).toBe('true')
+    })
+
     it('puts the sheet back as it was when the browser takes the pointer', () => {
       vi.stubGlobal('ResizeObserver', StubObserver)
       const panel = show(false, 'bottom')
@@ -145,6 +172,17 @@ describe('FloatingPanel', () => {
       fireEvent.pointerDown(tab, { button: 0, clientY: 300, pointerId: 1 })
       fireEvent.pointerMove(tab, { clientY: 360, pointerId: 1 })
       fireEvent.pointerCancel(tab, { pointerId: 1 })
+      expect(panel.dataset.reduced).toBe('false')
+      expect(panel.style.height).toBe('')
+    })
+
+    it('puts the sheet back as it was when the pointer is lost, such as a release outside the window', () => {
+      vi.stubGlobal('ResizeObserver', StubObserver)
+      const panel = show(false, 'bottom')
+      const tab = tabOf(panel) as HTMLElement
+      fireEvent.pointerDown(tab, { button: 0, clientY: 300, pointerId: 1 })
+      fireEvent.pointerMove(tab, { clientY: 360, pointerId: 1 })
+      fireEvent.lostPointerCapture(tab, { pointerId: 1 })
       expect(panel.dataset.reduced).toBe('false')
       expect(panel.style.height).toBe('')
     })

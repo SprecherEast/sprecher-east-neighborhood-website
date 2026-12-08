@@ -64,8 +64,11 @@ function usePlace(sheet: RefObject<HTMLElement | null>, edge: SheetEdge): Place 
 export function SheetTab({ edge, sheet, body, reduced, setReduced, onDragHeight }: SheetTabProps) {
   const place = usePlace(sheet, edge)
   const [held, setHeld] = useState(false)
+  /** The press being followed: its pointer, where it started, and whether it has moved past the tap slop */
   const drag = useRef<{
+    id: number
     y: number
+    moved: boolean
     startReduced: boolean
     startHeight: number
     min: number
@@ -73,17 +76,23 @@ export function SheetTab({ edge, sheet, body, reduced, setReduced, onDragHeight 
 
   if (!place) return null
 
+  /** Ends the press: `dy` from where it started, or `null` when it was cancelled (the browser took the pointer). */
   const release = (dy: number | null) => {
     const start = drag.current
     drag.current = null
     setHeld(false)
     if (!start) return
     onDragHeight(null)
-    // a cancelled drag (the browser took the pointer) puts the sheet back as it was
+    // a cancelled press puts the sheet back as it was
     setReduced(
-      dy === null ? start.startReduced : settle(edge, start.startReduced, dy) === 'reduced',
+      dy === null
+        ? start.startReduced
+        : settle(edge, start.startReduced, dy, start.moved) === 'reduced',
     )
   }
+  /** The press this event belongs to, and none for another finger or after the press ended. */
+  const pressOf = (pointerId: number) =>
+    drag.current && drag.current.id === pointerId ? drag.current : null
 
   return (
     <div
@@ -93,12 +102,15 @@ export function SheetTab({ edge, sheet, body, reduced, setReduced, onDragHeight 
       style={{ left: place.left, top: place.top, width: TAB_WIDTH, height: TAB_HEIGHT }}
       className="absolute z-40 cursor-grab touch-none select-none active:cursor-grabbing"
       onPointerDown={(event) => {
-        if (event.button !== 0 || !sheet.current) return
+        // the main button only, and one pointer at a time: a second finger on the tab is ignored
+        if (event.button !== 0 || drag.current || !sheet.current) return
         event.currentTarget.setPointerCapture?.(event.pointerId)
         const startHeight = sheet.current.offsetHeight
         const open = reduced ? 0 : (body.current?.offsetHeight ?? 0)
         drag.current = {
+          id: event.pointerId,
           y: event.clientY,
+          moved: false,
           startReduced: reduced,
           startHeight,
           min: startHeight - open,
@@ -106,16 +118,26 @@ export function SheetTab({ edge, sheet, body, reduced, setReduced, onDragHeight 
         setHeld(true)
       }}
       onPointerMove={(event) => {
-        const start = drag.current
+        const start = pressOf(event.pointerId)
         if (!start) return
         const dy = event.clientY - start.y
-        if (isTap(dy)) return
+        if (!start.moved && isTap(dy)) return
+        start.moved = true
         // a folded sheet shows its body as soon as it is pulled, and grows with the tab
         if (reduced) setReduced(false)
         onDragHeight(dragHeight(edge, start.startHeight, dy, start.min))
       }}
-      onPointerUp={(event) => release(drag.current ? event.clientY - drag.current.y : 0)}
-      onPointerCancel={() => release(null)}
+      onPointerUp={(event) => {
+        const start = pressOf(event.pointerId)
+        if (start) release(event.clientY - start.y)
+      }}
+      onPointerCancel={(event) => {
+        if (pressOf(event.pointerId)) release(null)
+      }}
+      onLostPointerCapture={(event) => {
+        // released outside the window, or the capture was taken away: put the sheet back
+        if (pressOf(event.pointerId)) release(null)
+      }}
     >
       <span />
       <span />

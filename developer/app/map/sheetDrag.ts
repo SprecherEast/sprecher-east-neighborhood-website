@@ -23,15 +23,21 @@ export function isTap(dy: number): boolean {
 }
 
 /**
- * Where the sheet settles when the tab is let go, `dy` from where it was pressed: a tap toggles it; a drag opens it
- * once it has travelled far enough toward the map and folds it once it has travelled far enough back, and otherwise
- * returns it to how it was.
+ * Where the sheet settles when the tab is let go, `dy` from where it was pressed. A press that never moved past the
+ * tap slop (`moved` false) was a tap: it toggles the sheet. A drag opens it once it ends far enough toward the map and
+ * folds it once it ends far enough back; otherwise, including a drag that came back to where it started, the sheet
+ * returns to how it was.
  */
-export function settle(edge: SheetEdge, startReduced: boolean, dy: number): 'open' | 'reduced' {
-  if (isTap(dy)) return startReduced ? 'open' : 'reduced'
-  const moved = towardMap(edge, dy)
-  if (moved >= SETTLE_PX) return 'open'
-  if (moved <= -SETTLE_PX) return 'reduced'
+export function settle(
+  edge: SheetEdge,
+  startReduced: boolean,
+  dy: number,
+  moved: boolean,
+): 'open' | 'reduced' {
+  if (!moved) return startReduced ? 'open' : 'reduced'
+  const travelled = towardMap(edge, dy)
+  if (travelled >= SETTLE_PX) return 'open'
+  if (travelled <= -SETTLE_PX) return 'reduced'
   return startReduced ? 'reduced' : 'open'
 }
 
