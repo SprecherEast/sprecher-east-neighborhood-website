@@ -16,6 +16,9 @@ from .library import scene_thanksgiving_library
 from .unloading import scene_dropoff_unload
 from .garden import scene_youth_garden
 from .holidays import scene_holiday_curb
+from .nutcracker import scene_nutcracker
+from .countdown import scene_countdown
+from .winter_hours import scene_winter_hours
 
 SCENES = {
     "school": scene_school,
@@ -35,4 +38,7 @@ SCENES = {
     "dropoff_unload": scene_dropoff_unload,
     "youth_garden": scene_youth_garden,
     "holiday_curb": scene_holiday_curb,
+    "nutcracker": scene_nutcracker,
+    "countdown": scene_countdown,
+    "winter_hours": scene_winter_hours,
 }
