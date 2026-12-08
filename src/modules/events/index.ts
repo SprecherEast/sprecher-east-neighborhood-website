@@ -4,3 +4,4 @@
 export { EVENTS_SITEMAP_CACHE_TAG } from './domain/cacheTags'
 export { eventListTitle, isCategorySlug } from './domain/filters'
 export { isEventScope, isPastEvent } from './domain/scope'
+export { EVENT_CONTENT } from './domain/contentKind'

@@ -268,7 +268,7 @@
       "src/modules/site/cms/hero.ts",
       "src/modules/site/cms/layoutBlocks.ts",
       "src/modules/site/cms/*Block.ts",
-      "src/modules/site/cms/revalidatePage.ts",
+      "src/modules/site/domain/contentKind.ts",
       "src/modules/site/data/pages.ts",
       "src/modules/site/data/mappers.ts",
       "src/modules/site/domain/blocks.ts",

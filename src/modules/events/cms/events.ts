@@ -12,12 +12,19 @@ import {
 } from '@/platform/payload/reviewQueue'
 import { bandBackdropField } from '@/platform/payload/bandBackdrop'
 import { seoTab } from '@/platform/payload/seoTab'
+import type { ContentChanged } from '@/platform/lib'
+import { announcePublishedChanges } from '@/platform/payload/contentChangeHooks'
 
 import { EVENT_LOCATION_TYPES } from '../domain/locationTypes'
+import { EVENT_CONTENT } from '../domain/contentKind'
 import { officialMeetingFields } from './officialMeetingFields'
-import { revalidateDelete, revalidateEvent } from './revalidateEvent'
 
-export const Events: CollectionConfig<'events'> = {
+/** The events collection; `payload.config.ts` passes the port its saves are announced through. */
+export const createEvents = ({
+  contentChanged,
+}: {
+  contentChanged: ContentChanged
+}): CollectionConfig<'events'> => ({
   slug: 'events',
   access: suggestibleContentAccess,
   defaultPopulate: {
@@ -79,7 +86,9 @@ export const Events: CollectionConfig<'events'> = {
               name: 'cancelled',
               type: 'checkbox',
               defaultValue: false,
-              admin: { description: 'A cancelled event stays listed and is marked as cancelled.' },
+              admin: {
+                description: 'A cancelled event stays listed and is marked as cancelled.',
+              },
             },
             officialMeetingFields,
             {
@@ -170,9 +179,8 @@ export const Events: CollectionConfig<'events'> = {
     ...REVIEW_QUEUE_FIELDS,
   ],
   hooks: {
-    afterChange: [revalidateEvent],
+    ...announcePublishedChanges(contentChanged, EVENT_CONTENT),
     beforeChange: [holdSuggestions, populatePublishedAt],
-    afterDelete: [revalidateDelete],
   },
   versions: draftVersions(25),
-}
+})

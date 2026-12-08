@@ -125,9 +125,19 @@ export const PORTS = [
     key: 'content-changed',
     name: 'Content changed',
     home: KERNEL,
-    usedBy: { text: 'Storage adapters and hooks announce; the cache adapter listens' },
-    implementedBy: { text: 'A Next.js adapter' },
+    file: `${KERNEL}/contentChanged.ts`,
+    usedBy: {
+      text: 'Storage adapters and hooks announce; the cache adapter listens',
+      // the hooks are built in the adapter kit and registered by each area's collections (#1765)
+      paths: [
+        'src/platform/payload/contentChangeHooks.ts',
+        ...['directory', 'events', 'news', 'site'].map((a) => `src/modules/${a}/cms`),
+      ],
+      fromFindings: true,
+    },
+    implementedBy: { text: 'A Next.js adapter', paths: ['src/app/nextContentChanged.ts'] },
     replaces: [20],
+    resolves: [{ rule: 'L7' }],
   }),
   port({
     key: 'session',

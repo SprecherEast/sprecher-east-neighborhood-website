@@ -2,6 +2,6 @@
 // options, for payload.config.ts and the plugin setup. Nothing here may be server-only, because
 // the Payload CLI (migrations, seed) loads it outside Next.js.
 export { Categories } from './cms/categories'
-export { Posts } from './cms/posts'
+export { createPosts } from './cms/posts'
 export { searchOptions } from './cms/search'
 export { TopIssuesBlock } from './cms/topIssuesBlock'
