@@ -1,6 +1,6 @@
 """Big-name shows at the Sylvee, across town, each told by its instrument rather than by people: a
-hip-hop night as a DJ deck with a spinning record and a microphone under the lights, a rock night
-as an electric guitar on its stand in front of an amplifier stack. No performer, logo or likeness
+hip-hop night as a DJ deck with a spinning record and a microphone under the lights, an acoustic-led
+rock tour as an acoustic guitar and a drum lettered with the tour's name. No performer, logo or likeness
 is drawn. Close up and at one scale; the top-left corner stays dark and clear for the date badge.
 The panel carries the facts and says it is across town."""
 from ..parts import *
@@ -51,41 +51,45 @@ def mic_stand(x, y, h):
             + "".join(f'<path d="M{x - 20:g},{y - h - 86 + k * 12:g} l40,0" stroke="#6b7280" stroke-width="3"/>' for k in range(3)))
 
 
-def amp_stack(x, y, ppm, w=.75, h=1.25):
-    """Two amplifier cabinets stacked, w by h metres, standing on y from x: a grille cloth with four
-    speaker cones in the lower one, a head with knobs on top."""
-    W_, H_ = w * ppm, h * ppm
-    place("amp", x, y - H_, x + W_, y, size=H_)
-    head = .22 * H_
-    g = f'<rect x="{x:g}" y="{y - H_ + head:g}" width="{W_:g}" height="{H_ - head:g}" rx="8" fill="#111827" {O}/>'
-    g += f'<rect x="{x + 16:g}" y="{y - H_ + head + 16:g}" width="{W_ - 32:g}" height="{H_ - head - 32:g}" fill="#2b2b36"/>'
-    q = (H_ - head - 32) / 2
-    for i in range(2):
-        for j in range(2):
-            g += f'<circle cx="{x + 16 + (W_ - 32) * (.25 + .5 * i):g}" cy="{y - H_ + head + 16 + q * (.5 + j):g}" r="{q * .38:g}" fill="#3a3f4a" {O}/>'
-    g += f'<rect x="{x:g}" y="{y - H_:g}" width="{W_:g}" height="{head - 6:g}" rx="8" fill="#111827" {O}/>'
-    g += f'<rect x="{x + 16:g}" y="{y - H_ + 14:g}" width="{W_ - 32:g}" height="{head - 34:g}" fill="{YEL}" opacity=".85"/>'
-    g += "".join(f'<circle cx="{x + 40 + k * (W_ - 80) / 5:g}" cy="{y - H_ + head / 2 - 3:g}" r="9" fill="#111827"/>' for k in range(6))
+def acoustic_guitar(x, y, ppm, h=1.02, tilt=0):
+    """An acoustic guitar h metres long standing on its end at (x, y), seen from the front: a wooden
+    body with a round sound hole and bridge, the neck and headstock above; tilted by `tilt` degrees."""
+    L = h * ppm
+    place("guitar", x - .22 * L, y - L, x + .22 * L, y, size=L)
+    lo = (x, y - .2 * L, .2 * L, .19 * L)                                 # lower bout
+    up = (x, y - .48 * L, .15 * L, .13 * L)                               # upper bout
+    g = f'<g transform="rotate({tilt} {x:g} {y:g})">'
+    g += f'<rect x="{x - 11:g}" y="{y - L:g}" width="22" height="{.45 * L:g}" fill="#6b4b3a" {O}/>'
+    g += "".join(f'<path d="M{x - 11:g},{y - L + .1 * L + k * .055 * L:g} l22,0" stroke="#d9c7a4" stroke-width="3"/>' for k in range(6))
+    g += f'<rect x="{x - 20:g}" y="{y - L - 14:g}" width="40" height="{.1 * L:g}" rx="7" fill="#3b2a20" {O}/>'
+    g += "".join(f'<ellipse cx="{cx:g}" cy="{cy:g}" rx="{rx + SW:g}" ry="{ry + SW:g}" fill="{NAVY}"/>' for cx, cy, rx, ry in (lo, up))
+    g += "".join(f'<ellipse cx="{cx:g}" cy="{cy:g}" rx="{rx:g}" ry="{ry:g}" fill="#d9a35b"/>' for cx, cy, rx, ry in (lo, up))
+    g += f'<rect x="{x - .1 * L:g}" y="{y - .42 * L:g}" width="{.2 * L:g}" height="{.12 * L:g}" fill="#d9a35b"/>'   # the waist
+    g += f'<circle cx="{x:g}" cy="{y - .36 * L:g}" r="{.065 * L:g}" fill="#2b1d14" stroke="#8b5a2b" stroke-width="5"/>'
+    g += f'<rect x="{x - .07 * L:g}" y="{y - .15 * L:g}" width="{.14 * L:g}" height="{.025 * L:g}" rx="4" fill="#3b2a20"/>'
+    g += "".join(f'<path d="M{x - 7 + k * 3:g},{y - L:g} L{x - 7 + k * 3:g},{y - .14 * L:g}" stroke="#eef2f6" stroke-width="1.5"/>' for k in range(6))
+    return g + "</g>"
+
+
+def kick_drum(x, y, ppm, lines, d=.66):
+    """A bass drum d metres across standing on the floor at y, centred on x, its front head lettered
+    with `lines` in plain type."""
+    r = d / 2 * ppm
+    place("drum", x - r, y - 2 * r, x + r, y, size=2 * r)
+    g = f'<circle cx="{x:g}" cy="{y - r:g}" r="{r:g}" fill="#8b2e2a" {O}/><circle cx="{x:g}" cy="{y - r:g}" r="{r - 16:g}" fill="#f5ede1" {O}/>'
+    n = len(lines); band = (2 * r - 70) / n
+    for i, t in enumerate(lines):
+        y0 = y - 2 * r + 35 + i * band
+        g += text_in(t, (x - r * .8, y0, x + r * .8, y0 + band), 46, role="lettering")
     return g
 
 
-def guitar_on_stand(x, y, ppm, h=1.0, body="#c0392b"):
-    """An electric guitar h metres long resting upright on a floor stand at (x, y), seen from the front."""
-    L = h * ppm
-    place("guitar", x - .2 * L, y - L, x + .2 * L, y, size=L)
-    g = f'<path d="M{x - 60:g},{y:g} L{x:g},{y - .3 * L:g} L{x + 60:g},{y:g} M{x:g},{y - .3 * L:g} L{x:g},{y - .55 * L:g}" fill="none" stroke="#9aa3b2" stroke-width="7"/>'
-    g += f'<rect x="{x - 12:g}" y="{y - L:g}" width="24" height="{.6 * L:g}" fill="#8b6a46" {O}/>'                 # neck
-    g += "".join(f'<path d="M{x - 12:g},{y - L + .08 * L + k * .07 * L:g} l24,0" stroke="#d9c7a4" stroke-width="3"/>' for k in range(7))
-    g += f'<rect x="{x - 22:g}" y="{y - L - 10:g}" width="44" height="{.1 * L:g}" rx="8" fill="#111827" {O}/>'  # headstock
-    bx, by = x, y - .26 * L
-    lobes = ((bx, by + .06 * L, .2 * L, .15 * L), (bx - .02 * L, by - .11 * L, .15 * L, .11 * L))
-    g += "".join(f'<ellipse cx="{cx:g}" cy="{cy:g}" rx="{rx + SW:g}" ry="{ry + SW:g}" fill="{NAVY}"/>' for cx, cy, rx, ry in lobes)
-    g += "".join(f'<ellipse cx="{cx:g}" cy="{cy:g}" rx="{rx:g}" ry="{ry:g}" fill="{body}"/>' for cx, cy, rx, ry in lobes)
-    g += f'<path d="M{bx + .06 * L:g},{by - .2 * L:g} q{.1 * L:g},{.04 * L:g} {.07 * L:g},{.12 * L:g}" fill="{ROOM}" stroke="{NAVY}" stroke-width="{SW}"/>'  # the cutaway
-    g += f'<path d="M{bx - .16 * L:g},{by + .02 * L:g} Q{bx - .14 * L:g},{by + .16 * L:g} {bx - .02 * L:g},{by + .14 * L:g} L{bx - .04 * L:g},{by - .02 * L:g} Z" fill="#f5ede1" {O}/>'  # pickguard
-    g += f'<rect x="{bx - .1 * L:g}" y="{by - .02 * L:g}" width="{.2 * L:g}" height="14" rx="5" fill="#111827"/><rect x="{bx - .1 * L:g}" y="{by + .07 * L:g}" width="{.2 * L:g}" height="14" rx="5" fill="#111827"/>'
-    g += "".join(f'<circle cx="{bx + .1 * L:g}" cy="{by + .1 * L + k * .035 * L:g}" r="8" fill="#f2b632" {O}/>' for k in range(2))
-    g += "".join(f'<path d="M{x - 8 + k * 5:g},{y - L:g} L{x - 8 + k * 5:g},{by + .12 * L:g}" stroke="#e3e8ef" stroke-width="1.5"/>' for k in range(4))
+def string_lights(x0, x1, y, sag, n):
+    """A sagging string of warm bulbs from x0 to x1 at height y."""
+    g = f'<path d="M{x0},{y} Q{(x0 + x1) / 2:g},{y + 2 * sag} {x1},{y}" fill="none" stroke="#4a5168" stroke-width="3"/>'
+    for k in range(1, n):
+        t = k / n; bx = x0 + (x1 - x0) * t; by = y + 4 * sag * t * (1 - t)
+        g += f'<circle cx="{bx:g}" cy="{by + 10:g}" r="9" fill="#f2b632"/><circle cx="{bx:g}" cy="{by + 10:g}" r="18" fill="#f2b632" opacity=".18"/>'
     return g
 
 
@@ -101,11 +105,17 @@ def scene_atmosphere():
 
 
 def scene_needtobreathe():
-    p = 520                                                                # guitar and amp at one scale
+    """The band's Long Surrender tour, an acoustic-led Americana and rock record: acoustic guitars on
+    stands, a stool and a microphone under warm string lights, the kick drum lettered with the tour's
+    name in plain type. No logo or performer is drawn."""
+    p = 560                                                                # guitars, drum and stool at one scale
     b = f'<rect width="{W}" height="{H}" fill="{ROOM}"/>'
-    c = lights(YEL, (540, 690, 840)) + floor()
-    c += amp_stack(520, STAGE + 60, p)
-    c += guitar_on_stand(450, STAGE + 120, p)
-    c = focal_group(c, "a guitar and its amplifier", 2)
-    c += mic_stand(160, STAGE + 130, 200)
+    c = floor()
+    c += string_lights(440, 940, 70, 40, 9) + string_lights(440, 940, 190, 30, 7)
+    c += kick_drum(735, STAGE + 60, p, ["THE LONG", "SURRENDER", "TOUR"])
+    c += f'<rect x="300" y="{STAGE - 160}" width="150" height="18" rx="6" fill="#8b6a46" {O}/>'      # a stool
+    c += f'<path d="M318,{STAGE - 142} L300,{STAGE + 60} M432,{STAGE - 142} L450,{STAGE + 60} M310,{STAGE - 20} L440,{STAGE - 20}" stroke="#6b4b3a" stroke-width="10"/>'
+    c += mic_stand(190, STAGE + 120, 220)
+    c += acoustic_guitar(520, STAGE + 110, p, tilt=-4)
+    c = focal_group(c, "acoustic guitar and the tour drum", 2)
     return b + lowered(c, 1) + panel(["NEEDTOBREATHE", "at the Sylvee"], ["Thu., Feb. 25", "Doors 5:30, show 7", "All ages", "Across town"])

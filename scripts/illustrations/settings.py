@@ -62,7 +62,7 @@ SKIN_LIGHTEST = "#f0d6b0"; SKIN_LIGHT = "#d09a73"; SKIN_MID = "#b9825c"; SKIN_DA
 REAL_SIZE_M = {
     "person": (1.5, 1.95), "child": (1.0, 1.5), "car": (4.0, 5.3), "cart": (0.95, 1.2),
     "bike": (1.5, 2.0), "tree": (3, 22), "building": (3, 14), "bin": (1.0, 2.6), "bed": (0.3, 0.8),
-    "figure": (1.2, 2.2), "table": (1.0, 3.0), "wall calendar": (0.3, 1.2), "bag": (0.3, 0.8), "crate": (0.25, 0.6), "deck": (0.3, 0.9), "guitar": (0.85, 1.2), "amp": (0.4, 1.3), "bus": (9.0, 14.0), "road sign": (2.0, 9.0),
+    "figure": (1.2, 2.2), "table": (1.0, 3.0), "wall calendar": (0.3, 1.2), "bag": (0.3, 0.8), "crate": (0.25, 0.6), "deck": (0.3, 0.9), "guitar": (0.85, 1.2), "drum": (0.45, 0.7), "bus": (9.0, 14.0), "road sign": (2.0, 9.0),
 }
 # The safe area: nothing registered comes closer to an edge than this, and nothing runs behind the panel.
 SAFE_MARGIN = 40
