@@ -1,5 +1,6 @@
-import type { FormFieldBlock } from '@payloadcms/plugin-form-builder/types'
 import { z } from 'zod'
+
+import { type ContactField, type ContactValueField, isValueField } from '../domain/form'
 
 const REQUIRED = 'This field is required'
 const CHOOSE = 'Choose an option'
@@ -8,52 +9,20 @@ const EMAIL = 'Enter an email address, like name@example.com'
 /** The check the email field has always made: text, an @, more text, and no spaces */
 const EMAIL_PATTERN = /^\S[^\s@]*@\S+$/
 
-/** The value fields this site renders. The plugin's types leave out `number`. */
-export type ValueField =
-  | Extract<
-      FormFieldBlock,
-      { blockType: 'text' | 'email' | 'textarea' | 'select' | 'state' | 'country' | 'checkbox' }
-    >
-  | {
-      blockType: 'number'
-      name: string
-      label?: string
-      required?: boolean
-      width?: number
-      defaultValue?: number | string
-    }
-
-/** A field block as the CMS sends it, `number` included */
-export type FormField = FormFieldBlock | ValueField
-
-const VALUE_FIELD_TYPES = new Set<string>([
-  'text',
-  'email',
-  'number',
-  'textarea',
-  'select',
-  'state',
-  'country',
-  'checkbox',
-])
-
-export const isValueField = (field: FormField): field is ValueField =>
-  VALUE_FIELD_TYPES.has(field.blockType)
-
-type ChoiceField = Extract<ValueField, { blockType: 'select' | 'state' | 'country' }>
+type ChoiceField = Extract<ContactValueField, { kind: 'select' | 'state' | 'country' }>
 
 /** Fields drawn as a select, through a Controller rather than a registered input */
-const isChoiceField = (field: ValueField): field is ChoiceField =>
-  field.blockType === 'select' || field.blockType === 'state' || field.blockType === 'country'
+export const isChoiceField = (field: ContactValueField): field is ChoiceField =>
+  field.kind === 'select' || field.kind === 'state' || field.kind === 'country'
 
-function toFieldSchema(field: ValueField): z.ZodType {
-  if (field.blockType === 'checkbox') {
+function toFieldSchema(field: ContactValueField): z.ZodType {
+  if (field.kind === 'checkbox') {
     return field.required ? z.boolean().refine((ticked) => ticked, TICK) : z.boolean()
   }
   const text = z.string().trim()
   const choice = isChoiceField(field)
   const filled = field.required ? text.min(1, choice ? CHOOSE : REQUIRED) : text
-  if (field.blockType !== 'email') return filled
+  if (field.kind !== 'email') return filled
   return filled.refine((value) => value === '' || EMAIL_PATTERN.test(value), EMAIL)
 }
 
@@ -62,7 +31,7 @@ function toFieldSchema(field: ValueField): z.ZodType {
  * fields always were (required, and the email pattern). Values are trimmed; anything that isn't
  * one of the form's fields is dropped.
  */
-export function toFormSchema(fields: readonly FormField[]) {
+export function toFormSchema(fields: readonly ContactField[]) {
   const shape: Record<string, z.ZodType> = {}
   for (const field of fields) {
     if (isValueField(field)) shape[field.name] = toFieldSchema(field)
@@ -75,14 +44,15 @@ export function toFormSchema(fields: readonly FormField[]) {
  * default. A text field gets one only when the form sets it: with none, its input keeps what the
  * visitor typed or the browser autofilled before the page loaded.
  */
-export function toDefaultValues(fields: readonly FormField[]) {
+export function toDefaultValues(fields: readonly ContactField[]) {
   const values: Record<string, string | boolean> = {}
   for (const field of fields) {
     if (!isValueField(field)) continue
-    if (field.blockType === 'checkbox') {
+    if (field.kind === 'checkbox') {
       values[field.name] = field.defaultValue ?? false
     } else if (isChoiceField(field)) {
-      values[field.name] = field.defaultValue ?? ''
+      // Only a select stores a default; the state and country lists start empty
+      values[field.name] = (field.kind === 'select' ? field.defaultValue : null) ?? ''
     } else if (field.defaultValue !== undefined && field.defaultValue !== null) {
       // A number field's default is a number; its input holds text
       values[field.name] = String(field.defaultValue)
