@@ -1,46 +1,34 @@
-import 'server-only'
-
-import { cache } from 'react'
-
 import { startOfToday } from '@/platform/lib/timezone'
 
-import {
-  toEventsThisWeekProps,
-  toWindowRowQuery,
-  type StoredEventsThisWeekBlock,
-} from '../data/mappers'
-import { findEventsInWindow } from '../data/thisWeek'
+import type { EventStore } from '../domain/ports'
 import {
   clampWhole,
   THIS_WEEK_LIMITS,
+  toEventsThisWeekProps,
   windowEnd,
   type EventsThisWeekProps,
+  type ThisWeekRequest,
 } from '../domain/thisWeek'
 import type { EventSummary } from '../domain/types'
 
-/** One row's events, cached per request: two rows or blocks asking the same thing query once. */
-const findRow = cache(findEventsInWindow)
-
 /**
- * The "this week" strip of a page (#122), ready to draw: each row's published events from today
- * (site time) for the block's number of days, all rows loaded at once. A category row whose
- * category is gone lists nothing and is hidden.
+ * The "this week" strip of a page (#122), ready to draw: each row's events from today (site time)
+ * for the block's number of days, all rows loaded at once. A row with no query (its category is
+ * gone) lists nothing and is hidden.
  */
 export async function findEventsThisWeek(
-  block: StoredEventsThisWeekBlock,
+  events: Pick<EventStore, 'findInWindow'>,
+  request: ThisWeekRequest,
   today: string = startOfToday(),
 ): Promise<EventsThisWeekProps> {
-  const until = windowEnd(today, clampWhole(block.days, THIS_WEEK_LIMITS.days))
-  const rows = (block.rows ?? []).slice(0, THIS_WEEK_LIMITS.rows.max)
+  const until = windowEnd(today, clampWhole(request.days, THIS_WEEK_LIMITS.days))
+  const rows = request.rows.slice(0, THIS_WEEK_LIMITS.rows.max)
 
   const eventsByRow = await Promise.all(
-    rows.map((row): Promise<EventSummary[]> => {
-      const query = toWindowRowQuery(row)
-      if (!query) return Promise.resolve([])
-      const categoryId = query.source === 'category' ? query.categoryId : undefined
-      return findRow(today, until, query.source, query.limit, categoryId)
-    }),
+    rows.map(({ query }): Promise<EventSummary[]> =>
+      query ? events.findInWindow({ from: today, until, ...query }) : Promise.resolve([]),
+    ),
   )
 
-  return toEventsThisWeekProps({ ...block, rows }, eventsByRow)
+  return toEventsThisWeekProps({ ...request, rows }, eventsByRow)
 }

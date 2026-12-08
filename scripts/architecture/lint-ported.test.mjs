@@ -1,0 +1,149 @@
+import path from 'node:path'
+
+import { ESLint } from 'eslint'
+import { beforeAll, describe, expect, it } from 'vitest'
+
+import { RAW_DATA } from '../../eslint.boundaries.config.mjs'
+import { PORTED_AREAS } from './model.mjs'
+
+/*
+ * An area whose use cases reach storage only through their port (PORTED_AREAS; Events is the pilot,
+ * #1777) is held to L3, L4 and L12 by lint, with no exceptions: lint is run on small sources at real
+ * paths, so each test fails if its rule stops firing.
+ */
+const eslint = new ESLint({ cwd: process.cwd() })
+
+async function messagesFor(filePath, source) {
+  const [result] = await eslint.lintText(`${source}\nexport const x = 1\n`, { filePath })
+  return result.messages.filter((m) => m.ruleId === 'boundaries/dependencies').map((m) => m.message)
+}
+
+const USE_CASE = 'src/modules/events/use-cases/example.ts'
+
+// The first lint loads the whole config and its plugins: warm it up outside the cases' time limit
+beforeAll(() => eslint.lintText('', { filePath: USE_CASE }), 60_000)
+
+describe('the ported areas', () => {
+  it('include Events, the pilot', () => {
+    expect(PORTED_AREAS).toContain('events')
+  })
+})
+
+describe('L4: a ported area’s use case reaches storage only through its port', () => {
+  it.each([
+    "import { findEventPage } from '../data/queries'",
+    "import { eventStore } from '../data/adapter'",
+    "import type { StoredEventsThisWeekBlock } from '../data/mappers'",
+    "import { findEventPage } from '@/modules/events/data/queries'",
+  ])('fails %s', async (source) => {
+    expect(await messagesFor(USE_CASE, source)).toEqual([expect.stringContaining('(L4)')])
+  })
+
+  it('lets it use the port and the domain', async () => {
+    expect(
+      await messagesFor(USE_CASE, "import type { EventStore } from '../domain/ports'"),
+    ).toEqual([])
+  })
+
+  it('still lets an area not yet on its port import data/', async () => {
+    const source = "import { findPost } from '../data/queries'"
+    expect(await messagesFor('src/modules/news/use-cases/example.ts', source)).toEqual([])
+  })
+})
+
+describe('L3: a ported area’s use case imports no framework and no adapter', () => {
+  it.each([
+    "import 'server-only'",
+    "import { cache } from 'react'",
+    "import { draftMode } from 'next/headers'",
+    "import type { Metadata } from 'next'",
+    "import type { Payload } from 'payload'",
+    "import type { Event } from '@/payload-types'",
+    "import { PUBLISHED } from '@/platform/payload/published'",
+    "import { RichText } from '@/platform/richtext/RichText'",
+  ])('fails %s', async (source) => {
+    expect(await messagesFor(USE_CASE, source)).toEqual([expect.stringContaining('(L3)')])
+  })
+
+  it('lets it use the kernel and platform/service', async () => {
+    for (const source of [
+      "import { startOfToday } from '@/platform/lib/timezone'",
+      "import { runUseCase } from '@/platform/service/runUseCase'",
+    ]) {
+      expect(await messagesFor(USE_CASE, source), source).toEqual([])
+    }
+  })
+})
+
+describe('L12: a ported area’s entry files reach data/ only by binding its adapter', () => {
+  it.each(['server.ts', 'actions.ts'])('lets %s import the adapter', async (entry) => {
+    const source = "import { eventStore } from './data/adapter'"
+    expect(await messagesFor(`src/modules/events/${entry}`, source)).toEqual([])
+  })
+
+  it.each([
+    ['server.ts', "export { listEventSlugs } from './data/queries'"],
+    ['server.ts', "import { findEventsInWindow } from './data/thisWeek'"],
+    ['actions.ts', "import { findCategoryIdBySlug } from './data/categories'"],
+  ])('fails %s reaching a raw data/ function', async (entry, source) => {
+    expect(await messagesFor(`src/modules/events/${entry}`, source)).toEqual([
+      expect.stringContaining('(L12)'),
+    ])
+  })
+})
+
+describe('L4: a ported area’s use case never imports testing/', () => {
+  it('fails a use case that imports the fake', async () => {
+    const source = "import { inMemoryEventStore } from '../testing/inMemoryEventStore'"
+    expect(await messagesFor(USE_CASE, source)).toEqual([expect.stringContaining('(L4)')])
+  })
+
+  it('lets the use case’s test pass the fake', async () => {
+    const source = "import { inMemoryEventStore } from '../testing/inMemoryEventStore'"
+    expect(await messagesFor('src/modules/events/use-cases/example.test.ts', source)).toEqual([])
+  })
+})
+
+describe('L12: the scan and lint exempt the same adapter file', () => {
+  it('treats every data/ file but data/adapter.ts as raw, data/adapter.tsx included', () => {
+    const raw = (file) => RAW_DATA.some((glob) => path.matchesGlob(file, glob))
+    expect(raw('data/queries.ts')).toBe(true)
+    expect(raw('data/adapter.tsx')).toBe(true)
+    expect(raw('data/nested/adapter.ts')).toBe(true)
+    expect(raw('data/adapter.ts')).toBe(false)
+  })
+})
+
+describe('L12: the adapter file exports only the area’s adapter', () => {
+  const ADAPTER = 'src/modules/events/data/adapter.ts'
+  const syntax = async (source) => {
+    const [result] = await eslint.lintText(`${source}\n`, { filePath: ADAPTER })
+    return result.messages.filter((m) => m.ruleId === 'no-restricted-syntax').map((m) => m.message)
+  }
+  const HEADER = "import type { EventsAdapter } from '../domain/ports'\nconst x = {} as never\n"
+
+  it('accepts one constant typed by the adapter type', async () => {
+    expect(await syntax(`${HEADER}export const eventsAdapter: EventsAdapter<never> = x`)).toEqual(
+      [],
+    )
+  })
+
+  it.each([
+    "export { findEventPage } from './queries'",
+    "export * from './queries'",
+    'export default x',
+    'export { x }',
+    'export function findEventPage() {}',
+    'export const eventsAdapter = x',
+    'export let eventsAdapter: EventsAdapter<never> = x',
+    'export type Raw = string',
+    // a raw read typed as a function, or by a port that isn't the adapter
+    'export const draftRead: (slug: string) => Promise<null> = x',
+    'export const draftRead: EventPreviewStore = x',
+    // a second value
+    'export const a: EventsAdapter<never> = x, b: EventsAdapter<never> = x',
+    'export const eventsAdapter: EventsAdapter<never> = x\nexport const second: EventsAdapter<never> = x',
+  ])('refuses %s', async (line) => {
+    expect(await syntax(`${HEADER}${line}`)).toContainEqual(expect.stringContaining('(L12)'))
+  })
+})

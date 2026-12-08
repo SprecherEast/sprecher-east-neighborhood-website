@@ -3,11 +3,13 @@
 import boundaries from 'eslint-plugin-boundaries'
 
 import {
+  ADAPTER_FILE,
   ENTRY_FILE_NAMES,
   GENERATED_TYPES_FILE,
   LAYER_FOLDER_NAMES,
   PAYLOAD_SOURCES,
   PLATFORM_SERVICES,
+  PORTED_AREAS,
 } from './scripts/architecture/model.mjs'
 
 // The names come from the architecture model (decision 0026), so the lint and the map agree.
@@ -58,7 +60,7 @@ const LAYER_LIMITS = [
   [
     layers('use-cases'),
     [layers('cms', 'ui'), ENTRY_FILES],
-    'use-cases/ imports only domain/ and data/',
+    'use-cases/ imports no cms/, ui/ or entry file',
   ],
   [layers('data'), [layers('use-cases', 'cms', 'ui'), ENTRY_FILES], 'data/ imports only domain/'],
   [
@@ -110,6 +112,17 @@ const GENERATED_TYPES = GENERATED_TYPES_FILE
 // email layout reads the theme), but never Payload: that holds for every file in it (#1697).
 const KERNEL_FILES = ['lib/!(*.test).{ts,tsx}', 'lib/*/**/!(*.test).{ts,tsx}']
 const ALL_KERNEL_FILES = 'lib/**'
+
+// The areas on their port (decision 0026 §3.2, #1777): their use cases and entry files are held to
+// L3, L4 and L12 with no exceptions. A source in one of them, at `fileInternalPath`.
+const inPortedArea = (fileInternalPath) => ({
+  element: { type: 'module', captured: { module: names(PORTED_AREAS) }, fileInternalPath },
+})
+const OWN = { relationship: { to: 'internal' } }
+// Every data/ file but the adapter the entry files bind (ADAPTER_FILE, relative to the area): the
+// same one file the scan exempts, so `data/adapter.tsx` is raw data like any other
+const ADAPTER_NAME = ADAPTER_FILE.slice('data/'.length, -'.ts'.length)
+export const RAW_DATA = [`data/!(${ADAPTER_NAME}).ts`, 'data/*.tsx', 'data/*/**']
 
 const rule = (number) => `docs/architecture/README.md rule ${number}`
 
@@ -250,8 +263,78 @@ export const boundariesConfig = {
             disallow: { to: { element: { type: 'platform', fileInternalPath: '!lib/**' } } },
             message: `The domain may use only platform/lib/ (${rule(1)})`,
           },
+          // An area on its port: no exceptions, so a new break fails the pull request (#1777)
+          {
+            from: inPortedArea(layers('use-cases')),
+            disallow: [
+              ...PAYLOAD_AND_TYPES,
+              {
+                to: {
+                  module: { source: ['next', 'next/**', 'react', 'react-dom', 'server-only'] },
+                },
+              },
+              { to: { file: { path: GENERATED_TYPES } } },
+              { to: { element: { type: 'platform', fileInternalPath: '!{lib,service}/**' } } },
+            ],
+            message:
+              'A use case imports only domain/, the kernel and platform/service: memo, draft mode and the server-only guard belong to server.ts or the adapter (L3)',
+          },
+          {
+            from: inPortedArea(layers('use-cases')),
+            disallow: {
+              to: { element: { type: 'module', fileInternalPath: layers('data') } },
+              dependency: OWN,
+            },
+            message:
+              'A use case reaches storage through the port in domain/ports.ts, never data/; server.ts binds the adapter (L4)',
+          },
+          {
+            // Tests inject the fake; the use case itself never reaches for it
+            from: inPortedArea('use-cases/**/!(*.test).{ts,tsx}'),
+            disallow: {
+              to: { element: { type: 'module', fileInternalPath: 'testing/**' } },
+              dependency: OWN,
+            },
+            message:
+              'A use case takes its store as an argument and never imports testing/: its tests pass the fake (L4)',
+          },
+          {
+            from: inPortedArea(entries('server', 'actions')),
+            disallow: {
+              to: { element: { type: 'module', fileInternalPath: RAW_DATA } },
+              dependency: OWN,
+            },
+            message: `An entry file reaches data/ only through ${ADAPTER_FILE}, the adapter it binds to the use cases (L12)`,
+          },
         ],
       },
     ],
   },
 }
+
+// The adapter file (rule L12): it exports exactly one value, the area's adapter, a constant typed by
+// the adapter type its domain/ports.ts declares (a name ending in `Adapter`), so it can never pass a raw query or become a barrel.
+// The scan checks the type comes from the ports (scripts/knowledge-map/adapterExports.mjs); lint
+// refuses every other form of export. Its selectors are added to the theme's, which flat config
+// would otherwise replace for this file.
+const ADAPTER_EXPORTS = [
+  'ExportAllDeclaration',
+  'ExportDefaultDeclaration',
+  'ExportNamedDeclaration[source]',
+  'ExportNamedDeclaration[declaration=null]',
+  'ExportNamedDeclaration > :not(VariableDeclaration)',
+  "ExportNamedDeclaration > VariableDeclaration[kind!='const']",
+  // Typed by the area's adapter type by name; the scan checks it comes from domain/ports.ts
+  "ExportNamedDeclaration > VariableDeclaration > VariableDeclarator:not([id.typeAnnotation.typeAnnotation.type='TSTypeReference'][id.typeAnnotation.typeAnnotation.typeName.name=/Adapter$/])",
+  // Exactly one value: one declaration, one export
+  'ExportNamedDeclaration > VariableDeclaration[declarations.length>1]',
+  'ExportNamedDeclaration ~ ExportNamedDeclaration',
+].map((selector) => ({
+  selector,
+  message: `${ADAPTER_FILE} exports only the area's adapter: \`export const <name>: <Adapter type from domain/ports.ts> = …\`, nothing else (L12)`,
+}))
+
+export const adapterFileConfig = (themeRule) => ({
+  files: [`src/modules/*/${ADAPTER_FILE}`],
+  rules: { 'no-restricted-syntax': [...themeRule, ...ADAPTER_EXPORTS] },
+})

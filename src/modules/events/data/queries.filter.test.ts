@@ -1,14 +1,12 @@
 import type { Payload } from 'payload'
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
-import { parseCursor } from '@/platform/lib'
 import { bootPayload, NO_REVALIDATE } from '@/platform/payload/testing/inMemoryPayload'
 import { expectEveryItemOnce, readListing } from '@/platform/payload/testing/readListing'
 
-import type * as Categories from './categories'
-import type * as Queries from './queries'
-
+import type { EventStore } from '../domain/ports'
 import type { EventScope } from '../domain/scope'
+import { listingReader } from '../testing/listingReader'
 
 /**
  * Filtering /events by category (#122) on in-memory SQLite: the filter row offers the categories
@@ -16,9 +14,10 @@ import type { EventScope } from '../domain/scope'
  * holds exactly that category's published events, skipping and leaking none.
  */
 
+const { firstPage, pageAfter, filterMenu } = listingReader(() => events)
+
 let payload: Payload
-let queries: typeof Queries
-let categories: typeof Categories
+let events: EventStore
 
 const TODAY = '2026-06-15T00:00:00.000Z'
 const DAY_MS = 86_400_000
@@ -26,8 +25,7 @@ const day = (offset: number) => new Date(Date.parse(TODAY) + offset * DAY_MS).to
 
 beforeAll(async () => {
   ;({ payload } = await bootPayload())
-  queries = await import('./queries')
-  categories = await import('./categories')
+  events = (await import('./adapter')).eventsAdapter.events
 }, 60_000)
 
 const ids: Record<'civic' | 'parks' | 'family' | 'unused', number> = {
@@ -117,19 +115,15 @@ function read(
   between?: (onScreen: number[]) => Promise<void>,
 ) {
   return readListing({
-    first: () => queries.findEventPage(scope, 1, TODAY, categoryId),
-    after: (cursor) => {
-      const parsed = parseCursor(cursor)
-      if (!parsed) throw new Error(`The server returned a bad cursor: ${cursor}`)
-      return queries.findEventsAfter(scope, parsed, TODAY, categoryId)
-    },
+    first: () => firstPage(scope, TODAY, categoryId),
+    after: (cursor) => pageAfter(scope, cursor, TODAY, categoryId),
     between,
   })
 }
 
 describe('the filter row', () => {
   it('offers the categories with published events, by title, with their counts', async () => {
-    const menu = await categories.findEventFilterMenu(TODAY)
+    const menu = await filterMenu(TODAY)
 
     expect(menu.all).toEqual({ upcoming: 15 + 3 + 1, past: 11 + 2 + 1 })
     expect(menu.categories).toEqual([
@@ -146,27 +140,27 @@ describe('the filter row', () => {
       overrideAccess: true,
       context: NO_REVALIDATE,
     })
-    expect((await categories.findEventFilterMenu(TODAY)).categories).toEqual([])
+    expect((await filterMenu(TODAY)).categories).toEqual([])
   })
 })
 
 describe('the "Load more" lookup of a filter', () => {
   it('finds a category by its exact slug, and nothing for any other', async () => {
-    expect(await categories.findCategoryIdBySlug('civic')).toBe(ids.civic)
-    expect(await categories.findCategoryIdBySlug('unused')).toBe(ids.unused)
-    expect(await categories.findCategoryIdBySlug('civ')).toBeNull()
-    expect(await categories.findCategoryIdBySlug('no-such-category')).toBeNull()
+    expect(await events.findCategoryIdBySlug('civic')).toBe(ids.civic)
+    expect(await events.findCategoryIdBySlug('unused')).toBe(ids.unused)
+    expect(await events.findCategoryIdBySlug('civ')).toBeNull()
+    expect(await events.findCategoryIdBySlug('no-such-category')).toBeNull()
   })
 
   it('lists nothing for a category without published events', async () => {
-    const { docs } = await queries.findEventPage('upcoming', 1, TODAY, ids.family)
+    const { docs } = await firstPage('upcoming', TODAY, ids.family)
     expect(docs).toEqual([])
   })
 })
 
 describe.each<EventScope>(['upcoming', 'past'])('the %s listing of one category', (scope) => {
   it('holds only its published events, with the right count, across "Load more"', async () => {
-    const first = await queries.findEventPage(scope, 1, TODAY, ids.civic)
+    const first = await firstPage(scope, TODAY, ids.civic)
     const listing = await listingNow(scope, ids.civic)
 
     expect(first.totalDocs).toBe(scope === 'upcoming' ? 15 : 11)
@@ -177,18 +171,14 @@ describe.each<EventScope>(['upcoming', 'past'])('the %s listing of one category'
   })
 
   it('counts the category in "Load more" answers too', async () => {
-    const cursor = parseCursor((await queries.findEventPage(scope, 1, TODAY, ids.civic)).nextCursor)
-    if (!cursor) throw new Error('Page 1 should have a next cursor')
-    const after = await queries.findEventsAfter(scope, cursor, TODAY, ids.civic)
+    const { nextCursor } = await firstPage(scope, TODAY, ids.civic)
+    const after = await pageAfter(scope, nextCursor, TODAY, ids.civic)
     expect(after.totalDocs).toBe((await listingNow(scope, ids.civic)).length)
   })
 
   it('stays in the category after a cursor from the unfiltered listing', async () => {
-    const unfiltered = await queries.findEventPage(scope, 1, TODAY)
-    const cursor = parseCursor(unfiltered.nextCursor)
-    if (!cursor) throw new Error('The unfiltered page 1 should have a next cursor')
-
-    const { docs } = await queries.findEventsAfter(scope, cursor, TODAY, ids.parks)
+    const unfiltered = await firstPage(scope, TODAY)
+    const { docs } = await pageAfter(scope, unfiltered.nextCursor, TODAY, ids.parks)
     const parks = await listingNow(scope, ids.parks)
     expect(docs.every((doc) => parks.includes(doc.id))).toBe(true)
   })

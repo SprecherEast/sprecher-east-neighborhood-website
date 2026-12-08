@@ -1,46 +1,46 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const findEventsAfter = vi.hoisted(() =>
-  vi.fn(async () => ({ docs: [], nextCursor: null, totalDocs: 0 })),
-)
-vi.mock('./use-cases/findEventsAfter', () => ({ findEventsAfter }))
-
-// One category, Civic (id 3); the action looks a slug up directly, never through the whole menu
-const findCategoryIdBySlug = vi.hoisted(() =>
-  vi.fn(async (slug: string) => (slug === 'civic' ? 3 : null)),
-)
-const findEventFilterMenu = vi.hoisted(() => vi.fn())
-vi.mock('./data/categories', () => ({ findCategoryIdBySlug, findEventFilterMenu }))
+// One category, Civic (id 3), in an in-memory store whose reads are watched; the action looks a
+// slug up directly, never through the whole filter row
+const eventStore = vi.hoisted(() => ({
+  findAfter: vi.fn(async () => ({ docs: [], nextCursor: null, totalDocs: 0 })),
+  findCategoryIdBySlug: vi.fn(async (slug: string) => (slug === 'civic' ? 3 : null)),
+  listCategoryIds: vi.fn(),
+  findCategories: vi.fn(),
+}))
+vi.mock('./data/adapter', () => ({ eventsAdapter: { events: eventStore } }))
+const { findAfter, findCategoryIdBySlug, listCategoryIds } = eventStore
 
 import { loadMoreEvents } from './actions'
 
 const CURSOR = '2026-10-19T00:00:00.000Z|42'
-const AFTER = { key: '2026-10-19T00:00:00.000Z', id: 42 }
 
 beforeEach(() => {
-  findEventsAfter.mockClear()
-  findCategoryIdBySlug.mockClear()
-  findEventFilterMenu.mockClear()
+  vi.clearAllMocks()
 })
 
+/** What the store was asked for: the listing after the bookmark, in the right category. */
+const asked = (scope: string, categoryId?: number) =>
+  expect.objectContaining({ scope, after: CURSOR, categoryId, limit: scope === 'past' ? 9 : 12 })
+
 describe('loadMoreEvents', () => {
-  it('passes a valid scope and cursor to the use case', async () => {
+  it('passes a valid scope and bookmark to the store', async () => {
     await loadMoreEvents('past', CURSOR)
-    expect(findEventsAfter).toHaveBeenCalledWith('past', AFTER)
+    expect(findAfter).toHaveBeenCalledWith(asked('past'))
   })
 
   it('loads every event when the filter is null', async () => {
     await loadMoreEvents('upcoming', CURSOR, null)
-    expect(findEventsAfter).toHaveBeenCalledWith('upcoming', AFTER)
+    expect(findAfter).toHaveBeenCalledWith(asked('upcoming'))
     expect(findCategoryIdBySlug).not.toHaveBeenCalled()
   })
 
   it('keeps the filter: passes the id of the category found for its slug (#122)', async () => {
     await loadMoreEvents('upcoming', CURSOR, 'civic')
-    expect(findEventsAfter).toHaveBeenCalledWith('upcoming', AFTER, 3)
+    expect(findAfter).toHaveBeenCalledWith(asked('upcoming', 3))
     // One lookup of the slug, not the whole filter row, on every click
     expect(findCategoryIdBySlug).toHaveBeenCalledOnce()
-    expect(findEventFilterMenu).not.toHaveBeenCalled()
+    expect(listCategoryIds).not.toHaveBeenCalled()
   })
 
   it.each([
@@ -52,7 +52,7 @@ describe('loadMoreEvents', () => {
     ['an unknown scope', 'all', CURSOR],
   ])('refuses %s without querying', async (_label, scope, cursor) => {
     await expect(loadMoreEvents(scope, cursor)).rejects.toThrow('Invalid request')
-    expect(findEventsAfter).not.toHaveBeenCalled()
+    expect(findAfter).not.toHaveBeenCalled()
   })
 
   it.each<[string, unknown]>([
@@ -62,7 +62,7 @@ describe('loadMoreEvents', () => {
     ['an undefined filter sent explicitly as a string', 'undefined'],
   ])('refuses a filter that is %s', async (_label, category) => {
     await expect(loadMoreEvents('upcoming', CURSOR, category)).rejects.toThrow('Invalid request')
-    expect(findEventsAfter).not.toHaveBeenCalled()
+    expect(findAfter).not.toHaveBeenCalled()
   })
 
   it('refuses a malformed filter before reading the categories', async () => {

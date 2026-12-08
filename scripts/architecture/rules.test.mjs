@@ -56,7 +56,14 @@ describe('the rules of section 2', () => {
   })
 
   it('marks the partly enforced rules', () => {
-    expect(RULES.filter((r) => r.partly).map((r) => r.id)).toEqual(['G6', 'L1', 'L3', 'L10'])
+    expect(RULES.filter((r) => r.partly).map((r) => r.id)).toEqual([
+      'G6',
+      'L1',
+      'L3',
+      'L4',
+      'L10',
+      'L12',
+    ])
   })
 
   it('does not list the rich-text adapter item (26) on G9, since the adapter is an allowed place', () => {

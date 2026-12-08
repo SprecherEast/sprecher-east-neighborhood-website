@@ -80,6 +80,20 @@ export const LAYER_FOLDER_NAMES = LAYERS.filter((l) => l.folder.endsWith('/')).m
   l.folder.slice(0, -1),
 )
 
+/**
+ * The one `data/` file an area's entry files may import (rule L12): the adapter as the composition
+ * root binds it to the area's ports, offering the store and the translators it wires into the use
+ * cases, never a raw query. Relative to the area's folder.
+ */
+export const ADAPTER_FILE = 'data/adapter.ts'
+
+/**
+ * The areas whose use cases reach storage only through their port (decision 0026 §3.2): lint holds
+ * L3, L4 and L12 for them, with no exceptions, so a new break fails the pull request. Events is the
+ * pilot (#1776, #1777); an area joins once its own count is zero.
+ */
+export const PORTED_AREAS = ['events']
+
 /** The generated Payload types: the file, and the alias code imports it by (rule G9). */
 export const GENERATED_TYPES_FILE = 'src/payload-types.ts'
 export const GENERATED_TYPES_ALIAS = '@/payload-types'
