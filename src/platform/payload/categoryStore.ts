@@ -8,14 +8,13 @@ import type { CategoryStore } from '@/platform/lib/categorized'
  * the slug and title alone. The area's adapter hands it its Payload, so this kit needs no config.
  */
 
-/** The categories store over the Payload that `payload` gives. */
-export function payloadCategoryStore(payload: () => Promise<Payload>): CategoryStore {
+/** The categories store over the Payload `connect` resolves to. */
+export function payloadCategoryStore(connect: () => Promise<Payload>): CategoryStore {
   return {
     async findByIds(ids) {
       if (ids.length === 0) return []
-      const { docs } = await (
-        await payload()
-      ).find({
+      const payload = await connect()
+      const { docs } = await payload.find({
         collection: 'categories',
         depth: 0,
         pagination: false,
@@ -28,9 +27,8 @@ export function payloadCategoryStore(payload: () => Promise<Payload>): CategoryS
 
     // One indexed read, so a public action can look a slug up without listing every category
     async findIdBySlug(slug) {
-      const { docs } = await (
-        await payload()
-      ).find({
+      const payload = await connect()
+      const { docs } = await payload.find({
         collection: 'categories',
         depth: 0,
         limit: 1,
