@@ -130,7 +130,7 @@ Summary of the owner's decision (2026-12-08, chief of staff chat): site content 
 through the site's AI connector, and nothing is published without its illustration.
 
 - **Through the connector, end to end.** An agent drafts, places pictures and publishes through the
-  site's MCP tools ([MCP tools](../reference/mcp-tools.md)), so each step is checked by the server
+  site's MCP tools ([MCP tools](../reference/mcp-tools.md), built with `npm run docs:generate`), so each step is checked by the server
   and logged on the run. It never does content work in the admin screens in a browser; setting up the site in the
   admin (keys, users, settings) stays a person's job. A step the connector
   can't do yet is filed as an issue to extend the connector, not done another way.
