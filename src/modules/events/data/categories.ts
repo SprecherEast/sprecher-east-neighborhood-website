@@ -3,13 +3,14 @@ import 'server-only'
 import configPromise from '@payload-config'
 import { getPayload } from 'payload'
 
-import type { EventCategoryEntry, EventListing } from '../domain/ports'
+import type { EventListing } from '../domain/ports'
 import { inListing } from './listing'
 
 /*
- * The filter row's inputs on Payload (#122). Events share the category tree with posts (#362); it
- * belongs to the shared content base (decision 0026 §1.7), which step 3 of the Events pilot (#1778)
- * reads through its own port.
+ * The filter row's input on Payload (#122): each event's category ids. Events share the category
+ * tree with posts (#362); it belongs to the shared content base (decision 0026 §1.7), so the
+ * categories themselves are read through its store (`payloadCategoryStore`, bound in `adapter.ts`),
+ * never queried here (#1778).
  */
 
 /**
@@ -36,37 +37,4 @@ export async function listCategoryIds({
       typeof category === 'object' ? category.id : category,
     ),
   )
-}
-
-/** The categories with these ids. */
-export async function findCategories(ids: readonly number[]): Promise<EventCategoryEntry[]> {
-  if (ids.length === 0) return []
-  const payload = await getPayload({ config: configPromise })
-  const { docs } = await payload.find({
-    collection: 'categories',
-    depth: 0,
-    pagination: false,
-    overrideAccess: false,
-    where: { id: { in: [...ids] } },
-    select: { title: true, slug: true },
-  })
-  return docs.map(({ id, slug, title }) => ({ id, slug: slug ?? '', title: title ?? '' }))
-}
-
-/**
- * The id of the category with `slug`, or `null` when there is none: one indexed read, for the
- * "Load more" action, which must not rebuild the whole filter row on every click (#122).
- */
-export async function findCategoryIdBySlug(slug: string): Promise<number | null> {
-  const payload = await getPayload({ config: configPromise })
-  const { docs } = await payload.find({
-    collection: 'categories',
-    depth: 0,
-    limit: 1,
-    pagination: false,
-    overrideAccess: false,
-    where: { slug: { equals: slug } },
-    select: { slug: true },
-  })
-  return docs[0]?.id ?? null
 }

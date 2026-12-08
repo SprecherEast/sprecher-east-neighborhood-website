@@ -126,8 +126,12 @@ export const MATCHERS = {
       inLayer(f.from, 'server.ts', 'actions.ts') &&
       ownArea(f, 'data/') &&
       f.to.path !== `src/modules/${f.to.area}/${ADAPTER_FILE}`),
+  // A link the target's owner declares in its contract is allowed (`readDataLinks`)
   D2: (f) =>
-    f.kind === FACT.reference && Boolean(f.fromOwner && f.toOwner) && f.fromOwner !== f.toOwner,
+    f.kind === FACT.reference &&
+    Boolean(f.fromOwner && f.toOwner) &&
+    f.fromOwner !== f.toOwner &&
+    !f.declared,
   D3: (f) =>
     f.kind === FACT.contentAccess &&
     inLayer(f.from, 'data/', 'cms/') &&

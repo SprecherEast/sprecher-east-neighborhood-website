@@ -11,8 +11,10 @@ import { describePagingAndLookups } from './contract/pagingAndLookups'
  * what matters: only events a visitor may see, their order, dates and the site timezone, paging,
  * and a slug no visible event has. No case names the store it runs on; the cases are in
  * `contract/listings.ts` (visible events only, order, dates and the timezone) and
- * `contract/pagingAndLookups.ts` (paging, a missing slug, the filter row's categories). Runners: `testing/inMemoryEventStore.test.ts` (the fake) and
- * `data/eventStore.test.ts` (the real store).
+ * `contract/pagingAndLookups.ts` (paging, a missing slug, each event's category ids; the categories
+ * themselves are the content base's, held to `src/platform/lib/testing/categoryStoreContract.ts`).
+ * Runners: `testing/inMemoryEventStore.test.ts` (the fake) and `data/eventStore.test.ts` (the real
+ * store).
  */
 
 /** A category to file events under; its slug is `key`. */

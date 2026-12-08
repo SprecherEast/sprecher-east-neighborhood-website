@@ -10,6 +10,7 @@ import { buildAreas, SITE_ID } from './areas.mjs'
 import { buildComponents } from './components.mjs'
 import { buildContentTypes } from './contentTypes.mjs'
 import { readAdapterExports } from './adapterExports.mjs'
+import { readDataLinks } from './dataLinks.mjs'
 import { buildFindings, lineRulesOf, withDataRules } from './findings.mjs'
 import { assemble, nodeId } from './graph.mjs'
 import { placeInGroups } from './groups.mjs'
@@ -124,6 +125,7 @@ export function scanGraph(inputs) {
     payloadUses: inputs.payloadUses,
     contentTypes,
     adapterExports: readAdapterExports({ files, read }),
+    dataLinks: readDataLinks({ files, read }),
   })
   const target = buildTargets({
     findings,

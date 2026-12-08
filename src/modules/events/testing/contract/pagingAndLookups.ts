@@ -100,20 +100,11 @@ export function describePagingAndLookups(harness: () => EventStoreHarness) {
     })
   })
 
-  describe('the filter row’s categories', () => {
+  describe('each event’s categories, for the filter row', () => {
     const CATEGORIES = [
       { key: 'civic', title: 'Civic' },
       { key: 'parks', title: 'Parks' },
     ]
-
-    it('finds categories by id, and a category’s id by its slug', async () => {
-      const { store, categoryIds } = await harness().seed({ events: [], categories: CATEGORIES })
-      const found = await store.findCategories([categoryIds.parks ?? 0, 999_999])
-
-      expect(found).toEqual([{ id: categoryIds.parks, slug: 'parks', title: 'Parks' }])
-      expect(await store.findCategoryIdBySlug('civic')).toBe(categoryIds.civic)
-      expect(await store.findCategoryIdBySlug('no-such-category')).toBeNull()
-    })
 
     it('gives each event in a listing as its category ids, in one category when asked', async () => {
       const { store, categoryIds } = await harness().seed({

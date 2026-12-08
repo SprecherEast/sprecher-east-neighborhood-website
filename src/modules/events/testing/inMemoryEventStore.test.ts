@@ -10,11 +10,6 @@ const harness: EventStoreHarness = {
     const categoryIds = Object.fromEntries(categories.map(({ key }, index) => [key, index + 1]))
     const eventIds = Object.fromEntries(events.map(({ slug }, index) => [slug, index + 1]))
     const store = inMemoryEventStore({
-      categories: categories.map(({ key, title }) => ({
-        id: categoryIds[key] ?? 0,
-        slug: key,
-        title,
-      })),
       events: events
         .filter(({ hidden }) => !hidden)
         .map(({ slug, date, cancelled = false, officialBody = null, categories: keys = [] }) =>

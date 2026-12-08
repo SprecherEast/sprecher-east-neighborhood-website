@@ -1,7 +1,12 @@
 import 'server-only'
 
+import configPromise from '@payload-config'
+import { getPayload } from 'payload'
+
+import { payloadCategoryStore } from '@/platform/payload/categoryStore'
+
 import type { EventsAdapter } from '../domain/ports'
-import { findCategories, findCategoryIdBySlug, listCategoryIds } from './categories'
+import { listCategoryIds } from './categories'
 import { toThisWeekRequest, type StoredEventsThisWeekBlock } from './mappers'
 import {
   findEventDraftBySlug,
@@ -29,10 +34,10 @@ export const eventsAdapter: EventsAdapter<StoredEventsThisWeekBlock> = {
     getBySlug: getEventBySlug,
     listSlugs: listEventSlugs,
     listCategoryIds,
-    findCategories,
-    findCategoryIdBySlug,
   },
   // The editor's preview: the latest draft, behind draft mode in server.ts
   preview: { getBySlug: findEventDraftBySlug },
+  // The shared content base's categories, on the same Payload (decision 0026 §1.7)
+  categories: payloadCategoryStore(() => getPayload({ config: configPromise })),
   toThisWeekRequest,
 }
