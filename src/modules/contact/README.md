@@ -12,16 +12,17 @@ What happens when a neighbor sends a form on the site: the checks it passes, why
 
 ## Screens
 
-| Screen     | Route        | Data comes from                                                                                            |
-| ---------- | ------------ | ---------------------------------------------------------------------------------------------------------- |
-| Form block | any CMS page | the `formBlock` block's `form` relation and optional intro (`cms/formBlock.ts`, `ui/FormBlock.client.tsx`) |
+| Screen     | Route        | Data comes from                                                                                                                                               |
+| ---------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Form block | any CMS page | the `formBlock` block's `form` relation and optional intro, mapped to `ContactFormBlock` (`cms/formBlock.ts`, `data/formBlock.ts`, `ui/FormBlock.client.tsx`) |
 
 ## How the pieces link
 
 - **In the CMS:** the `forms` and `form-submissions` collections and the `formBlock` block (a page-builder block that points at a form); the form builder plugin (`@payloadcms/plugin-form-builder`) does the real work and this business area adds the hooks. Not in the CMS: the limits and the confirm step.
 - **[Email verification](../verification/README.md):** `src/payload.config.ts` hands this business area the confirmer and takes out the `markSubmissionsConfirmed` listener (`onConfirmed`) and the `keepSendersWithMessages` keeper; both business areas take their periods from `src/platform/lib/retention.ts`.
+- **Our own form types** (`domain/form.ts`, #1771): the screens draw a `ContactForm` (its fields, the submit label and the confirmation: a message, a redirect or none) and send a `ContactSubmission`; no form-builder or Lexical type reaches `domain/` or `ui/`. The one translator is `data/formBlock.ts`, bound as `contactAdapter` (`data/adapter.ts`, typed by `ContactAdapter` in `domain/ports.ts`); `server.ts` exports it as `toContactFormBlock`, and the app shell maps each page block with it before drawing `FormBlock` (`src/app/(frontend)/[slug]/pageBlocks.tsx`). It keeps only what the site reads, never the form's email settings, drops field kinds the site doesn't draw (radio, date, upload), and gives a field with no label its name. A block whose form isn't loaded draws nothing.
 - `guardFormEmails` matches each formatted email to the form's own `emails` setting by position (`cms/guardFormEmails.ts`).
-- A form field's `width` of 50 or less shares a row from 640 px, otherwise it is full width (`ui/FormBuilderField.client.tsx`).
+- A form field's `width` of 50 or less shares a row from 640 px, otherwise it is full width (`toFieldWidth` in `domain/form.ts`).
 
 ## Behaviors and events
 
@@ -46,14 +47,14 @@ What happens when a neighbor sends a form on the site: the checks it passes, why
 - **A message reaches the team only after its sender confirms:** unconfirmed is held; confirmed before, or a form with no email field, is sent at once; a form that asks for an email but got no valid one sends nothing. Each sent email ends with a "Sender's email: confirmed." line, held emails are cleared before sending, so a repeated click sends nothing twice and one failure stops no other (`domain/senderEmail.ts` `toEmailDelivery`, `cms/heldEmails.ts`; `domain/senderEmail.test.ts`, `cms/deliveryToRecipient.test.ts`).
 - **The sender's fields cannot be forged:** `senderEmail` is the first plain address in the form, `emailConfirmed` is the confirmer's answer; both are overwritten on every create and `heldEmails` is cleared (`cms/senderEmail.ts`; `cms/senderEmail.test.ts`).
 - **Retention:** never a message on hold (`retentionHold` cannot be set on create and needs a reason, `cms/retentionHold.ts`). A message waiting for a click goes 48 hours after it was sent; any other 12 months after its sender's last message, or after it was sent when it has no address. The delete re-checks hold and confirmation, so a hold or a click meanwhile keeps the message; a kept message also keeps its confirmed address (`keepSendersWithMessages`) (`domain/retention.test.ts`, `cms/retention.test.ts`).
-- The order and the fields the hooks add: `cms/formBuilder.test.ts`; the form's fields, errors and note: `ui/FormBlock.client.test.tsx`, `ui/formSchema.test.ts`; the real confirmer and listener: `src/payload.config.confirmation.test.ts`.
+- The order and the fields the hooks add: `cms/formBuilder.test.ts`; the translation of every field kind, the confirmation and an unloaded form: `data/formBlock.test.ts`; the form's fields, errors and note: `ui/FormBlock.client.test.tsx`, `ui/formSchema.test.ts`; the real confirmer and listener: `src/payload.config.confirmation.test.ts`.
 
 ## Boundaries
 
-- Entry files: `cms.ts` (block, plugin options, listener, retention task and keeper, never server-only) and `server.ts` (`FormBlock`). It imports no other business area; lint enforces it.
+- Entry files: `cms.ts` (block, plugin options, listener, retention task and keeper, never server-only) and `server.ts` (`FormBlock` and `toContactFormBlock`, bound to `data/adapter.ts`). It imports no other business area; lint enforces it.
 - **May rely on:** its own layers; the shared kernel, the design system and platform services; another business area only through the app shell, never by import. The model is in [0026](../../../docs/architecture/decisions/0026-architecture-model.md) (the area, §1.3; the layers, §1.4 and §2.2).
 - **Must not rely on:** another business area's code, Payload outside `data/` and `cms/`, or Next.js and React in the core (domain, application and shared kernel). Which of these lint enforces today is marked in [0026](../../../docs/architecture/decisions/0026-architecture-model.md) §2 (E enforced, P partly, N new); the rest is planned.
-- **To remove** (planned, [0026](../../../docs/architecture/decisions/0026-architecture-model.md) §3.1, items by number): The form-builder plugin and Lexical types in four screen files (item 16); Payload request code in hooks (18), planned to become use cases behind storage ports. Contact forms has no use cases or `data/` yet.
+- **To remove** (planned, [0026](../../../docs/architecture/decisions/0026-architecture-model.md) §3.1, items by number): Payload request code in hooks (18), planned to become use cases behind storage ports (#1808, #1809). Item 16, the form-builder plugin and Lexical types in the screens, is done (#1771). Contact forms has no use cases yet; its `data/` holds only the form translator.
 
 ## Decisions
 

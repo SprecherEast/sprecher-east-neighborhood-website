@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-import type { Form as FormType } from '@payloadcms/plugin-form-builder/types'
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -19,21 +18,26 @@ vi.mock('@/platform/richtext/RichText', () => ({
 
 import { fakeTurnstile } from '@/platform/turnstile/testing/fakeTurnstileWidget'
 
+import type { RichTextValue } from '@/platform/lib/content'
+
+import type { ContactForm } from '../domain/form'
 import { CONFIRM_EMAIL_NOTE } from './confirmEmailNote'
 import { FormBlock } from './FormBlock.client'
 
-const form = {
-  id: '7',
+const text = { required: true, width: 'full', defaultValue: null } as const
+const thanks = {} as RichTextValue
+
+const form: ContactForm = {
+  id: 7,
   title: 'Contact',
-  confirmationType: 'message',
-  confirmationMessage: {},
-  submitButtonLabel: 'Send Message',
+  confirmation: { kind: 'message', message: thanks },
+  submitLabel: 'Send Message',
   fields: [
-    { blockType: 'text', name: 'name', label: 'Name', required: true },
-    { blockType: 'email', name: 'email', label: 'Email', required: true },
-    { blockType: 'message', message: {} },
+    { ...text, kind: 'text', name: 'name', label: 'Name' },
+    { ...text, kind: 'email', name: 'email', label: 'Email' },
+    { kind: 'message', message: thanks },
   ],
-} as unknown as FormType
+}
 
 const fetchMock = vi.fn()
 
@@ -62,7 +66,7 @@ const sent = (call: number) => {
 describe('FormBlock', () => {
   it('sends the robot-check token and only the form’s fields, then confirms', async () => {
     fetchMock.mockResolvedValue(new Response('{}', { status: 201 }))
-    render(<FormBlock enableIntro={false} form={form} />)
+    render(<FormBlock intro={null} form={form} />)
 
     await fillAndSend()
 
@@ -71,7 +75,7 @@ describe('FormBlock', () => {
     expect(url).toMatch(/\/api\/form-submissions$/)
     expect(token).toBe('token-0')
     expect(body).toEqual({
-      form: '7',
+      form: 7,
       submissionData: [
         { field: 'name', value: 'Ada' },
         { field: 'email', value: 'ada@example.com' },
@@ -85,8 +89,8 @@ describe('FormBlock', () => {
 
   it('says nothing about a confirmation link when the form asks for no email (#274)', async () => {
     fetchMock.mockResolvedValue(new Response('{}', { status: 201 }))
-    const noEmail = { ...form, fields: form.fields.filter((f) => f.blockType !== 'email') }
-    render(<FormBlock enableIntro={false} form={noEmail as FormType} />)
+    const noEmail = { ...form, fields: form.fields.filter((f) => f.kind !== 'email') }
+    render(<FormBlock intro={null} form={noEmail} />)
 
     await userEvent.type(screen.getByRole('textbox', { name: /Name/ }), 'Ada')
     await userEvent.click(screen.getByRole('button', { name: 'Send Message' }))
@@ -98,9 +102,7 @@ describe('FormBlock', () => {
 
   it('still tells the sender to check their email when the form has no thank-you text', async () => {
     fetchMock.mockResolvedValue(new Response('{}', { status: 201 }))
-    render(
-      <FormBlock enableIntro={false} form={{ ...form, confirmationMessage: undefined } as never} />,
-    )
+    render(<FormBlock intro={null} form={{ ...form, confirmation: { kind: 'none' } }} />)
 
     await fillAndSend()
 
@@ -114,7 +116,7 @@ describe('FormBlock', () => {
       }),
     )
     fetchMock.mockResolvedValueOnce(new Response('{}', { status: 201 }))
-    render(<FormBlock enableIntro={false} form={form} />)
+    render(<FormBlock intro={null} form={form} />)
 
     await fillAndSend()
 
@@ -131,7 +133,7 @@ describe('FormBlock', () => {
 
   it('waits for the robot check instead of sending without a token', async () => {
     fakeTurnstile.tokenFor = () => null
-    render(<FormBlock enableIntro={false} form={form} />)
+    render(<FormBlock intro={null} form={form} />)
 
     await fillAndSend()
 
