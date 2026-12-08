@@ -43,7 +43,7 @@ function showClock(text) {
 
 /**
  * The Sylvee's calendar (thesylvee.com/calendar/): each show is an `article.event-card` with an
- * optional presenter line, a title link to the show's own page, a date ("January 29, 2027"),
+ * optional presenter line, a title link to the show's own page, any supporting acts, a date ("January 29, 2027"),
  * sometimes doors and show times, and a ticket button whose text says "Sold Out" or a
  * cancellation. A show's identity is its page and its day.
  */
@@ -68,6 +68,7 @@ export function parseSylveeCalendar(body, { base, from, days }) {
       const times = collapse(card.find('.event-times').text())
       const clock = showClock(times)
       const presenter = collapse(card.find('.event-presented-by').text())
+      const support = collapse(card.find('.event-supporting-acts').text())
       const button = collapse(card.find('.event-link').text())
       const title = collapse(link.text()) || 'Show'
       const status = /cancel/i.test(`${title} ${button}`)
@@ -82,6 +83,7 @@ export function parseSylveeCalendar(body, { base, from, days }) {
         sourceText: toSourceText(
           [
             presenter,
+            support,
             times || 'The listing gives no time',
             /sold out/i.test(button) ? 'Sold out' : null,
           ]

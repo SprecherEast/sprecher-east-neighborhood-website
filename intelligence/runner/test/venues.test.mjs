@@ -39,6 +39,11 @@ describe("the Sylvee's calendar", () => {
     })
   })
 
+  it('keeps the supporting acts, so curate can tell who is playing', () => {
+    const show = parse().find((s) => s.title === 'NEEDTOBREATHE')
+    assert.match(show.sourceText, /with Conner Smith/)
+  })
+
   it('keeps the presenter line and says when a show is sold out', () => {
     const chvrches = parse().find((s) => s.title === 'CHVRCHES')
     assert.match(
