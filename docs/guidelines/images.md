@@ -16,7 +16,9 @@ chat, recorded on #1671), which replaces "media upload not yet" from November (#
 agent never uploads a picture or fetches one from a link. It picks from the approved library in
 `src/modules/agents/pictures/`, and a picture joins that library only through a reviewed pull
 request, so it passes the checks below before any agent can use it
-([agent access](../architecture/agent-access.md#pictures-on-the-owners-word-setpictures)).
+([agent access](../architecture/agent-access.md#pictures-on-the-owners-word-setpictures)). Every event and post is published with its own
+illustration in place, never the category's default picture
+([how an agent publishes](content-marketing.md#how-an-agent-publishes)).
 
 1. **Keep clear what the layout draws over the image.** Find the component that overlays it (a date
    badge, a title, a gradient) and leave that area empty; put text where the overlay isn't. Read the
