@@ -1,3 +1,5 @@
+import 'server-only'
+
 import type { Form, FormBlock } from '@/payload-types'
 import { toRichTextValue } from '@/platform/payload/richTextValue'
 
