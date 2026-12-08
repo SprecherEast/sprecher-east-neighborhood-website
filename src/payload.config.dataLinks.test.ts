@@ -27,9 +27,9 @@ describe('the content base’s declared data links', () => {
   it.each(DATA_LINKS.map((link) => [`${link.from}.${link.field}`, link] as const))(
     '%s points at the declared type',
     (_name, { from, field, to }) => {
-      const type =
-        config.collections.find(({ slug }) => slug === from) ??
-        config.globals.find(({ slug }) => slug === from)
+      // a link may start at a collection or a global: compare the slugs as plain text
+      const named = ({ slug }: { slug: string }) => slug === from
+      const type = config.collections.find(named) ?? config.globals.find(named)
 
       expect(type, `no content type ${from}`).toBeDefined()
       expect(targetsOf(type?.fields ?? [], field)).toEqual([to])
