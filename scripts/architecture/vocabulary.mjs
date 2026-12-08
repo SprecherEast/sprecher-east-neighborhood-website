@@ -114,14 +114,15 @@ export const BUILD_GUARDS = ['server-only']
 
 /**
  * The shared content base (record 1.7, decision 2): the content types no area owns, whatever area's
- * code defines them today. `key` is the owner the data rules (D2, D3) see. `contract` is the kernel
- * file of its categorized trait, whose `DATA_LINKS` list is the base's declared data links (D2).
+ * code defines them today. `key` is the owner the data rules (D2, D3) see. `dataLinks` is the file
+ * whose `DATA_LINKS` list holds the base's declared data links (D2): the Payload adapter kit's, since
+ * the rows name collection slugs and stored field paths, which stay out of the kernel.
  */
 export const CONTENT_BASE = {
   key: 'content-base',
   name: 'Shared content base',
   types: ['categories'],
-  contract: 'src/platform/lib/categorized.ts',
+  dataLinks: 'src/platform/payload/categoryLinks.ts',
 }
 
 /** The name of the list an owner's contract declares its data links in (rule D2). */

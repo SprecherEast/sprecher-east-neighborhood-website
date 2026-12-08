@@ -9,15 +9,20 @@ import { buildFindings } from './findings.mjs'
  * The data links an owner declares in its contract (rule D2, #1778): a relation field pointing at
  * the shared content base's types is allowed once the base's contract lists it.
  */
-const FILE = CONTENT_BASE.contract
+const FILE = CONTENT_BASE.dataLinks
 const scan = (text) => readDataLinks({ files: [FILE], read: () => text })
 const owner = CONTENT_BASE.key
 
 describe('the data links an owner declares', () => {
-  it('reads each row of the contract’s list, with `as const` or without', () => {
-    const rows = "[{ from: 'events', field: 'categories', to: 'categories' }]"
-    const expected = [{ owner, from: 'events', field: 'categories', to: 'categories' }]
+  it('reads each row of the list, with `as const`, `satisfies` or neither', () => {
+    const rows = "[{ from: 'pages', field: 'layout{archive}.categories', to: 'categories' }]"
+    const expected = [
+      { owner, from: 'pages', field: 'layout{archive}.categories', to: 'categories' },
+    ]
 
+    expect(scan(`export const DATA_LINKS = ${rows} as const satisfies readonly Link[]`)).toEqual(
+      expected,
+    )
     expect(scan(`export const DATA_LINKS = ${rows} as const`)).toEqual(expected)
     expect(scan(`export const DATA_LINKS = ${rows}`)).toEqual(expected)
   })
@@ -32,6 +37,7 @@ describe('the data links an owner declares', () => {
       'a part that is not a plain string',
       "export const DATA_LINKS = [{ from: a, field: 'b', to: 'c' }]",
     ],
+    ['a quoted key', "export const DATA_LINKS = [{ 'from': 'a', field: 'b', to: 'c' }]"],
     ['a spread row', 'export const DATA_LINKS = [...rows]'],
   ])('declares nothing for %s', (_label, text) => {
     expect(scan(text)).toEqual([])
@@ -46,8 +52,11 @@ describe('the data links an owner declares', () => {
     expect(readDataLinks({ files: [], read: () => 'never read' })).toEqual([])
   })
 
-  it('reads the content base’s contract as it stands: Events’ categories are declared', () => {
+  it('reads exactly the list the code holds, so a row it can’t read fails here, not silently', async () => {
+    const { DATA_LINKS } = await import('../../src/platform/payload/categoryLinks.ts')
     const links = readDataLinks({ files: [FILE], read: (file) => fs.readFileSync(file, 'utf8') })
+
+    expect(links).toEqual(DATA_LINKS.map((link) => ({ owner, ...link })))
     expect(links).toContainEqual({ owner, from: 'events', field: 'categories', to: 'categories' })
   })
 })

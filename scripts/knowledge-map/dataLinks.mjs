@@ -2,8 +2,8 @@
  * The data links an owner declares in its contract (rule D2, decision 0026 3.3 step 4, #1778): a
  * relation field of another owner's content type that points at the owner's types is allowed once
  * the owner's contract lists it. Today the shared content base declares them, in the `DATA_LINKS`
- * list of its categorized trait (`CONTENT_BASE.contract`). The list is read from the file's text, as
- * written: only rows that are object literals with a plain string `from` (the content type's slug),
+ * list beside its categorized trait's store (`CONTENT_BASE.dataLinks`). The list is read from the
+ * file's text, as written: only rows that are object literals with a plain string `from` (the content type's slug),
  * `field` (the field's path, as the data model names it) and `to` (the owner's type) count, so a
  * declaration the scan can't read declares nothing and the link stays a violation.
  * Pure: the files, and a way to read them, are given.
@@ -58,7 +58,7 @@ function declaredIn(file, text) {
 
 /** Every declared data link: `{ owner, from, field, to }`. */
 export function readDataLinks({ files, read }) {
-  const contracts = [{ owner: CONTENT_BASE.key, file: CONTENT_BASE.contract }]
+  const contracts = [{ owner: CONTENT_BASE.key, file: CONTENT_BASE.dataLinks }]
   return contracts
     .filter(({ file }) => files.includes(file))
     .flatMap(({ owner, file }) =>
