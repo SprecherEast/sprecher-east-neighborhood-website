@@ -3,3 +3,4 @@
 // Pages collection, the globals and the layout blocks are in cms.ts.
 export { PAGES_SITEMAP_CACHE_TAG } from './domain/cacheTags'
 export { FORUM_DEFAULT_URL } from './domain/forum'
+export { PAGE_CONTENT } from './domain/contentKind'

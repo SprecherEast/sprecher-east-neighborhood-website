@@ -219,6 +219,16 @@ export const boundariesConfig = {
             ],
             message: `The domain imports no framework, not even its types (${rule(1)}, L1)`,
           },
+          // A hook announces through the Content changed port; the Next.js adapter at the app edge
+          // refreshes the pages (#1765). Tests may still mock or spy on Next.js
+          {
+            from: {
+              element: { type: 'module', fileInternalPath: `${layers('cms')}/!(*.test).{ts,tsx}` },
+            },
+            disallow: { to: { module: { source: ['next', 'next/**', 'react', 'react-dom'] } } },
+            message:
+              'cms/ imports no Next.js or React: a hook announces what changed through the Content changed port (src/platform/lib/contentChanged.ts), and the adapter at the app edge refreshes the pages (L7)',
+          },
           {
             from: { element: { type: 'module', fileInternalPath: layers('domain') } },
             disallow: { to: { file: { path: GENERATED_TYPES } } },

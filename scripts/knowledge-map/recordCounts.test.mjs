@@ -36,7 +36,7 @@ const IMPORTS = /(\d+) imports/
 const FILES = /(\d+)(?: of \d+)? (?:entry |use-case )?files/
 
 describe('the import counts in decision 0026 match the scan', () => {
-  it.each(['G6', 'G7', 'G10', 'L3', 'L4', 'L6', 'L12'])('%s', (id) => {
+  it.each(['G6', 'G7', 'G10', 'L3', 'L4', 'L6', 'L7', 'L12'])('%s', (id) => {
     const own = findings.filter((f) => f.rule === id)
     const text = today(id)
     expect(number(text, IMPORTS), text).toBe(own.length)

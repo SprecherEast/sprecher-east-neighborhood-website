@@ -34,13 +34,13 @@ plus a `team-members` collection no page reads yet. Fields, access and hooks:
 
 - Both pages list every published entry (up to 200), grouped by category in the list's order, keeping `order` within each group; categories with no entries are left out. An entry with no category, or one no longer on the list, goes under General (FAQ) or Other (resources) (`domain/sections.ts`, `data/queries.ts`).
 - Resources sit in five groups, each its own page at `/resources/<group>` (utilities, government, safety and health, housing and renting, community and family). `RESOURCE_GROUPS` holds the categories of each (every one in exactly one; Other and unlisted ones are in Community and family); a group with no resources still has its page, with a short "being added" message. A group with several categories names each under its heading. Each page ends with related links to the other groups, an unknown address is not found, and `/resources` redirects for good to the first group; the sitemap lists each group page (`src/app/sitemap.ts`, `domain/groups.ts`, `src/app/(frontend)/resources/[group]/page.tsx`, `redirects.js`, #1245).
-- Any save or delete of an entry refreshes that collection's page (every group page for resources) and its cache tag, drafts included; the pages show only published entries (`cms/revalidateListPage.ts`). The pages are static and re-render every 10 minutes anyway (`revalidate = 600` in each `page.tsx`).
+- Any save or delete of an entry refreshes that collection's page (every group page for resources, once #1792 is fixed) and its cache tag, drafts included; the pages show only published entries. The collections' hooks only announce the change through the Content changed port (`FAQ_CONTENT`, `RESOURCE_CONTENT` in `domain/contentKind.ts`); the Next.js adapter at the app edge refreshes the pages (`src/app/nextContentChanged.ts`, #1765). The pages are static and re-render every 10 minutes anyway (`revalidate = 600` in each `page.tsx`).
 - Team members: stored with `order`, `status` and `photo`, but no page or query reads them (see Known gaps). Their email is readable by staff only, so the public API omits it (`cms/teamMembers.ts`, #140).
 - `publishedAt` is filled in on save when the request leaves it empty (`populatePublishedAt` in `cms/faq.ts`, `cms/resources.ts`).
 
 ## Shared pieces it uses
 
-- Collection helpers from `src/platform/payload/`: `draftContentAccess`, `populatePublishedAt`, `imagesOnly`, `published`, `expireCacheTag`, `roles` (`cms/`, `data/queries.ts`).
+- Collection helpers from `src/platform/payload/`: `draftContentAccess`, `populatePublishedAt`, `imagesOnly`, `published`, `contentChangeHooks`, `roles` (`cms/`, `data/queries.ts`).
 - UI kit from [`src/platform/ui/`](../../platform/ui/README.md) (`Card`, `Disclosure`, `Media`, `ImageCredit`, `Link`, `Text`) and `RichText` from [`src/platform/richtext/`](../../platform/richtext/README.md) (FAQ answers and the `FAQPage` text).
 - Where it meets other business areas (decision 0008): the pages in `src/app/(frontend)/faq` and `resources`, and `src/payload.config.ts` for the collections.
 
@@ -60,7 +60,7 @@ plus a `team-members` collection no page reads yet. Fields, access and hooks:
 - Layers: `domain/` (rules), `data/` (Payload queries), `cms/`, `ui/`. There are no use cases: the reads have no logic of their own. It imports no other business area; lint enforces it (`eslint.boundaries.config.mjs`).
 - **May rely on:** its own layers; the shared kernel, the design system and platform services; another business area only through the app shell, never by import. The model is in [0026](../../../docs/architecture/decisions/0026-architecture-model.md) (the area, §1.3; the layers, §1.4 and §2.2).
 - **Must not rely on:** another business area's code, Payload outside `data/` and `cms/`, or Next.js and React in the core (domain, application and shared kernel). Which of these lint enforces today is marked in [0026](../../../docs/architecture/decisions/0026-architecture-model.md) §2 (E enforced, P partly, N new); the rest is planned.
-- **To remove** (planned, [0026](../../../docs/architecture/decisions/0026-architecture-model.md) §3.1, items by number): Kernel content types in domain files (item 5); Payload vocabulary in `types.ts` (6); entry files reaching raw `data/` (14); `next/cache` in the cache-refresh hook (20). Storage ports for Directory are planned.
+- **To remove** (planned, [0026](../../../docs/architecture/decisions/0026-architecture-model.md) §3.1, items by number): Kernel content types in domain files (item 5); Payload vocabulary in `types.ts` (6); entry files reaching raw `data/` (14). Storage ports for Directory are planned.
 
 ## Decisions
 
@@ -70,3 +70,4 @@ plus a `team-members` collection no page reads yet. Fields, access and hooks:
 
 - No page or query reads `team-members`; the public board page is #755. Only the collection, the seed and access tests use it.
 - The queries read at most 200 entries; fine for lists this small (`data/queries.ts`).
+- A resource's save refreshes no group page yet: the adapter's route pattern `/resources/[group]` leaves out the `(frontend)` group, so the pages catch up at their 10-minute re-render (#1792).

@@ -21,7 +21,7 @@ describe('the rules of section 2', () => {
     L4: 'new',
     L5: 'enforced',
     L6: 'new',
-    L7: 'enforced',
+    L7: 'new',
     L8: 'new',
     L9: 'enforced',
     L10: 'new',
@@ -61,6 +61,7 @@ describe('the rules of section 2', () => {
       'L1',
       'L3',
       'L4',
+      'L7',
       'L10',
       'L12',
     ])

@@ -248,10 +248,10 @@ the rules above map to them as follows.
 
 | Rule above                         | Ids and status                                                                                   |
 | ---------------------------------- | ------------------------------------------------------------------------------------------------ |
-| 1 Inward only                      | L1 (P), L3 (P), L4 (N), L5 (E), L6 (N), L7 (E), L9 (E), L10 (P), L11 (E), L13 (E)                |
-| 2 Entry files only                 | G2 (E), G4 (E), L12 (N)                                                                          |
+| 1 Inward only                      | L1 (P), L3 (P), L4 (P), L5 (E), L6 (N), L7 (P), L9 (E), L10 (P), L11 (E), L13 (E)                |
+| 2 Entry files only                 | G2 (E), G4 (E), L12 (P)                                                                          |
 | 3 No business area imports another | G1 (E), G3 (E), D3 (N)                                                                           |
-| 4 Server-only stays out            | L7 (E), L8 (N)                                                                                   |
+| 4 Server-only stays out            | L7 (P), L8 (N)                                                                                   |
 | 5 Client code in `ui/`             | L10 (P: client files may not import `data/` or `application/`; server components may)            |
 | 6 Payload at the edges             | G5 (E, with 2 allowed routes: preview and seed), G6 (P), G7 (N), G8 (E), G9 (N), G10 (N), L2 (N) |
 | 8 DTOs out                         | L2 (N), D1 (E in effect: the scanner knows each owner, lint does not check it), D2 (N)           |

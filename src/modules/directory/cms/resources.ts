@@ -3,14 +3,13 @@ import { text } from 'payload/shared'
 
 import { draftContentAccess } from '@/platform/payload/draftContentAccess'
 import { imagesOnly } from '@/platform/payload/imagesOnly'
-import { populatePublishedAt } from '@/platform/payload/populatePublishedAt'
+import type { ContentChanged } from '@/platform/lib'
 
 import { RESOURCE_CATEGORIES } from '../domain/categories'
 import { checkPhotoCredit, checkResourceUrl, PORTRAIT_CATEGORY } from '../domain/resourcePortrait'
+import { listedEntry } from './listedEntry'
 import { orderField } from './orderField'
-import { revalidateListPage } from './revalidateListPage'
-
-const revalidate = revalidateListPage('resources')
+import { RESOURCE_CONTENT } from '../domain/contentKind'
 
 // A custom `validate` replaces Payload's own, so each runs Payload's text check first (required,
 // maxLength), then ours. A link row's URL is required, so a row can't save with only a label
@@ -28,7 +27,12 @@ const validateCredit = withTextCheck((value, siblingData) =>
   checkPhotoCredit(value, (siblingData as { photo?: unknown } | undefined)?.photo),
 )
 
-export const Resources: CollectionConfig<'resources'> = {
+/** The resources collection; `payload.config.ts` passes the port its saves are announced through. */
+export const createResources = ({
+  contentChanged,
+}: {
+  contentChanged: ContentChanged
+}): CollectionConfig<'resources'> => ({
   slug: 'resources',
   defaultSort: 'order',
   access: draftContentAccess,
@@ -137,12 +141,5 @@ export const Resources: CollectionConfig<'resources'> = {
       },
     },
   ],
-  hooks: {
-    afterChange: [revalidate.afterChange],
-    beforeChange: [populatePublishedAt],
-    afterDelete: [revalidate.afterDelete],
-  },
-  versions: {
-    drafts: true,
-  },
-}
+  ...listedEntry(contentChanged, RESOURCE_CONTENT),
+})
