@@ -1,10 +1,10 @@
 // Server-only entry: the use cases pages call, and the components pages render.
 import 'server-only'
 
-export { getPlan } from './use-cases/getPlan'
-export { getMissionFromAddress, listMissionNumbers } from './use-cases/getMission'
-export { getPlanIssueFromAddress, listPlanIssueNumbers } from './use-cases/getPlanIssue'
-export { planIssueMetadata } from './use-cases/planIssueMetadata'
+export { getPlan } from './application/getPlan'
+export { getMissionFromAddress, listMissionNumbers } from './application/getMission'
+export { getPlanIssueFromAddress, listPlanIssueNumbers } from './application/getPlanIssue'
+export { planIssueMetadata } from './application/planIssueMetadata'
 
 export { IssueDetail } from './ui/IssueDetail'
 export { MissionPage } from './ui/MissionPage'

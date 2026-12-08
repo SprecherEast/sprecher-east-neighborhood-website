@@ -2,7 +2,7 @@
 // the rules for the two ways in, and the fixed outcomes. Pure: no Payload, no Next.js.
 //
 // 1. At sign-in: Google's answer names an email an account uses, so the person enters that
-//    account's password once (`use-cases/connectGoogle.ts`).
+//    account's password once (`application/connectGoogle.ts`).
 // 2. From the account page: a signed-in neighbor with a recent sign-in starts a link flow, and the
 //    callback attaches the Google identity to that account only (`decideFinishLink`).
 

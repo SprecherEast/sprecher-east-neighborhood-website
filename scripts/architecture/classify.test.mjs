@@ -15,7 +15,7 @@ const ROWS_1_6 = [
       'src/modules/site/ui/Hero.tsx',
       'src/modules/directory/server.ts',
       'src/modules/contact/data/forms.ts',
-      'src/modules/roadmap/use-cases/getPlan.ts',
+      'src/modules/roadmap/application/getPlan.ts',
       'src/modules/accounts/actions.ts',
       'src/modules/verification/cms.ts',
       'src/modules/README.md',

@@ -2,7 +2,7 @@ import { Text } from '@/platform/ui/Text'
 
 import { decideConnectionForm } from '../actions'
 import { SCOPE_LABELS, scopeList, scopesOf } from '../domain/scopes'
-import type { ConsentView } from '../use-cases/oauth/beginAuthorization'
+import type { ConsentView } from '../application/oauth/beginAuthorization'
 import { ConnectionCard } from './ConnectionCard'
 import { ConsentButtons } from './ConsentButtons.client'
 

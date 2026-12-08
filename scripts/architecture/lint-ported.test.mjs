@@ -18,7 +18,7 @@ async function messagesFor(filePath, source) {
   return result.messages.filter((m) => m.ruleId === 'boundaries/dependencies').map((m) => m.message)
 }
 
-const USE_CASE = 'src/modules/events/use-cases/example.ts'
+const USE_CASE = 'src/modules/events/application/example.ts'
 
 // The first lint loads the whole config and its plugins: warm it up outside the cases' time limit
 beforeAll(() => eslint.lintText('', { filePath: USE_CASE }), 60_000)
@@ -47,7 +47,7 @@ describe('L4: a ported area’s use case reaches storage only through its port',
 
   it('still lets an area not yet on its port import data/', async () => {
     const source = "import { findPost } from '../data/queries'"
-    expect(await messagesFor('src/modules/news/use-cases/example.ts', source)).toEqual([])
+    expect(await messagesFor('src/modules/news/application/example.ts', source)).toEqual([])
   })
 })
 
@@ -100,7 +100,7 @@ describe('L4: a ported area’s use case never imports testing/', () => {
 
   it('lets the use case’s test pass the fake', async () => {
     const source = "import { inMemoryEventStore } from '../testing/inMemoryEventStore'"
-    expect(await messagesFor('src/modules/events/use-cases/example.test.ts', source)).toEqual([])
+    expect(await messagesFor('src/modules/events/application/example.test.ts', source)).toEqual([])
   })
 })
 

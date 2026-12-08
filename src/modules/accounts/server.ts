@@ -3,16 +3,16 @@
 import 'server-only'
 
 export { getCurrentUser } from './data/session'
-export { arePasskeysOn } from './use-cases/addPasskey'
-export { getGoogleConnection, hasPendingGoogleLink } from './use-cases/connectGoogle'
-export { getOwnPasskeys } from './use-cases/removePasskey'
-export { getVerificationLinkStatus } from './use-cases/getVerificationLinkStatus'
-export { requireRole, requireUser } from './use-cases/requireUser'
+export { arePasskeysOn } from './application/addPasskey'
+export { getGoogleConnection, hasPendingGoogleLink } from './application/connectGoogle'
+export { getOwnPasskeys } from './application/removePasskey'
+export { getVerificationLinkStatus } from './application/getVerificationLinkStatus'
+export { requireRole, requireUser } from './application/requireUser'
 export {
   finishSocialSignIn,
   getEnabledSocialProviders,
   startSocialSignIn,
-} from './use-cases/socialSignIn'
+} from './application/socialSignIn'
 
 export { AccountMenu } from './ui/AccountMenu.client'
 export { AccountOffer } from './ui/AccountOffer.client'

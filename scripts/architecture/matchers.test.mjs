@@ -32,14 +32,14 @@ describe('the rule matchers (record 3.3, steps 3 and 4)', () => {
   })
 
   it('counts a build guard for L3 only, which phase three takes out of use cases', () => {
-    expect(ids(imported('src/modules/events/use-cases/list.ts', 'server-only'))).toEqual(['L3'])
+    expect(ids(imported('src/modules/events/application/list.ts', 'server-only'))).toEqual(['L3'])
     expect(ids(imported('src/modules/events/data/queries.ts', 'server-only'))).toEqual([])
     expect(ids(imported('src/modules/events/data/queries.ts', 'next/cache'))).toEqual(['L6'])
   })
 
   it('reads a resolved file as its place in the model, and a package as its family', () => {
     const fact = imported(
-      'src/modules/events/use-cases/a.ts',
+      'src/modules/events/application/a.ts',
       '../data/queries',
       'src/modules/events/data/queries.ts',
     )
@@ -66,7 +66,7 @@ describe('the rule matchers (record 3.3, steps 3 and 4)', () => {
     expect(
       ids(
         imported(
-          'src/modules/news/use-cases/a.ts',
+          'src/modules/news/application/a.ts',
           '../data/adapter',
           'src/modules/news/data/adapter.ts',
         ),
@@ -82,7 +82,7 @@ describe('the rule matchers (record 3.3, steps 3 and 4)', () => {
 
   it('names every rule a connection breaks, not only the first', () => {
     const fact = imported(
-      'src/modules/site/use-cases/getPageBySlug.ts',
+      'src/modules/site/application/getPageBySlug.ts',
       '@/payload-types',
       'src/payload-types.ts',
     )

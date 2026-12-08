@@ -1,9 +1,9 @@
 // Server-only entry: the use cases pages call, and the components pages and layouts render.
 import 'server-only'
 
-export { getPageBySlug, toSiteHero } from './use-cases/getPageBySlug'
+export { getPageBySlug, toSiteHero } from './application/getPageBySlug'
 export { listPageSlugs } from './data/pages'
-export { getForumUrl } from './use-cases/getForumUrl'
+export { getForumUrl } from './application/getForumUrl'
 
 export { ForumPrompt } from './ui/ForumPrompt'
 export { ArchiveBlock } from './ui/ArchiveBlock'

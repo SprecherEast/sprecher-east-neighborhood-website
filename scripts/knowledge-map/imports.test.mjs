@@ -18,7 +18,7 @@ const texts = {
     "import { x } from '@/platform/lib/getURL'",
     "import { Button } from '@/platform/lib/other'",
     "import type { Rule } from '../domain/rule'",
-    "import { y } from '../use-cases/list'",
+    "import { y } from '../application/list'",
     "import { s } from '../ui/Other'",
   ].join('\n'),
   'src/modules/events/domain/rule.ts': [
@@ -26,7 +26,7 @@ const texts = {
     "import type { Post } from '@/modules/news/index'",
     "import type { T } from '@/platform/lib/types'",
   ].join('\n'),
-  'src/modules/events/use-cases/list.ts': "import type { Rule } from '../domain/rule'",
+  'src/modules/events/application/list.ts': "import type { Rule } from '../domain/rule'",
   'src/modules/events/ui/Other.tsx':
     "import { l } from 'not-a-dependency'\nimport { t } from 'toString'",
   'src/platform/lib/getURL.ts': "import { z } from 'zod'\nimport { a } from '@/platform/lib/other'",
@@ -189,11 +189,13 @@ describe('buildImports: layer lines', () => {
       count: 1,
       typeOnly: true,
     })
-    expect(edge('layer:events/ui', 'layer:events/use-cases')).toMatchObject({
+    expect(edge('layer:events/ui', 'layer:events/application')).toMatchObject({
       count: 1,
       typeOnly: false,
     })
-    expect(edge('layer:events/use-cases', 'layer:events/domain')).toMatchObject({ typeOnly: true })
+    expect(edge('layer:events/application', 'layer:events/domain')).toMatchObject({
+      typeOnly: true,
+    })
   })
 
   it('does not draw a layer onto itself', () => {

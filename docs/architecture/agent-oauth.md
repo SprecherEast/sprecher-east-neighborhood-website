@@ -47,7 +47,7 @@ What the owner does at connect time: register the client, give the tool its ID a
 | The request, the ticket, the documents            | `domain/oauth/authorizeRequest.ts`, `consent.ts`, `metadata.ts`                      |
 | Hashing and generating credentials                | `domain/oauth/secrets.ts` (Node `crypto`: random bytes and HMAC-SHA256)              |
 | Storage the OAuth library asks for                | `data/oauth/model.ts`, `credentials.ts`, `clients.ts`                                |
-| The two pages, approval and token address         | `use-cases/oauth/*.ts`, `actions.ts`, `ui/Co*.tsx`, `src/app/(frontend)/oauth/`      |
+| The two pages, approval and token address         | `application/oauth/*.ts`, `actions.ts`, `ui/Co*.tsx`, `src/app/(frontend)/oauth/`    |
 | Collections and the MCP check                     | `cms/oauth/oauthClients.ts`, `oauthTokens.ts`, `authenticateBearer.ts`, `cms/mcp.ts` |
 
 `@node-oauth/oauth2-server` 5.3.1 does the protocol: it validates the code, the PKCE verifier (S256

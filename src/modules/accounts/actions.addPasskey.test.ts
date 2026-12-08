@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 // The use cases are replaced: this tests what the actions do with their input and the request
 const useCases = vi.hoisted(() => ({ startAddPasskey: vi.fn(), finishAddPasskey: vi.fn() }))
-vi.mock('./use-cases/addPasskey', () => useCases)
+vi.mock('./application/addPasskey', () => useCases)
 const request = vi.hoisted(() => ({ headers: new Headers() }))
 vi.mock('next/headers', () => ({ headers: async () => request.headers }))
 vi.mock('@payload-config', () => ({ default: {} }))

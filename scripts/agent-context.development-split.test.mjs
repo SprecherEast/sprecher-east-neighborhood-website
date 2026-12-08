@@ -108,7 +108,7 @@ const INSTRUCTIONS = {
     '[security](security.md#before-adding-any-new-p',
     "over a narrow one we'd have to extend.",
     'Our own code, only when nothing above fits bec',
-    "goes in the owning module's `domain/` and `use",
+    "goes in the owning module's `domain/` and `appl",
     '([architecture](../architecture/README.md)).',
     'Write the findings down before writing custom',
     'what was checked, with a link, and why it does',
@@ -184,7 +184,7 @@ const WORK = {
   },
   'development-server-code.md': {
     loads: [
-      'src/modules/accounts/use-cases/signUpResident.ts',
+      'src/modules/accounts/application/signUpResident.ts',
       'src/modules/news/domain/scope.ts',
       'src/modules/news/data/posts.ts',
       'src/modules/news/cms/posts.ts',
@@ -240,7 +240,7 @@ const WORK = {
     ],
     skips: [
       'src/modules/news/domain/scope.ts',
-      'src/modules/news/use-cases/x.ts',
+      'src/modules/news/application/x.ts',
       'scripts/a.mjs',
       'ops/backup.sh',
       'docs/process/a.md',
@@ -282,7 +282,7 @@ const TYPICAL = [
   ['a UI kit component', 'src/platform/ui/Button.tsx'],
   ['a module UI file', 'src/modules/news/ui/PostCard.tsx'],
   ['a domain file', 'src/modules/news/domain/scope.ts'],
-  ['a use-case', 'src/modules/news/use-cases/x.ts'],
+  ['a use-case', 'src/modules/news/application/x.ts'],
   ['a test', 'src/modules/news/domain/scope.test.ts'],
   ['a script', 'scripts/a.mjs'],
   ['a server script', 'ops/backup.sh'],

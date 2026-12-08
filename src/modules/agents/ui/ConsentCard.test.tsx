@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { expectAccessible } from '@/platform/ui/testing/expectAccessible'
 
 import { SCOPE_LABELS } from '../domain/scopes'
-import type { ConsentView } from '../use-cases/oauth/beginAuthorization'
+import type { ConsentView } from '../application/oauth/beginAuthorization'
 import { ConsentCard } from './ConsentCard'
 
 // The buttons post to a server action; this test is about what the admin is shown to approve

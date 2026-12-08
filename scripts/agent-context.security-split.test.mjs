@@ -163,7 +163,7 @@ const WORK = {
   },
   'security-access.md': {
     loads: [
-      'src/modules/accounts/use-cases/signUpResident.ts',
+      'src/modules/accounts/application/signUpResident.ts',
       'src/modules/agents/cms/mcp.ts',
       'src/platform/payload/roles.ts',
       'src/platform/lib/roles.ts',

@@ -120,7 +120,7 @@ describe('portInstances', () => {
       area: 'events',
       home: 'src/modules/events/domain',
       file: 'src/modules/events/domain/ports.ts',
-      usedBy: { paths: ['src/modules/events/use-cases'] },
+      usedBy: { paths: ['src/modules/events/application'] },
       implementedBy: { paths: ['src/modules/events/data'] },
       boundIn: ['src/modules/events/server.ts'],
     })

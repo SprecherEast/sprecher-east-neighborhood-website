@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 // The use case is replaced: this tests what the action does with its input and the request
 const useCases = vi.hoisted(() => ({ connectGoogleWithPassword: vi.fn() }))
-vi.mock('./use-cases/connectGoogle', () => useCases)
+vi.mock('./application/connectGoogle', () => useCases)
 const request = vi.hoisted(() => ({ headers: new Headers() }))
 vi.mock('next/headers', () => ({ headers: async () => request.headers }))
 vi.mock('@payload-config', () => ({ default: {} }))

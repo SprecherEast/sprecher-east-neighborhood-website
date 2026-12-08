@@ -60,7 +60,7 @@ export const AREAS = [
 /** The layers inside an area and its entry files (record 1.4). `folder` is what `classify` returns. */
 export const LAYERS = [
   { folder: 'domain/', name: 'Domain rules', role: 'core' },
-  { folder: 'use-cases/', name: 'Use cases', role: 'core' },
+  { folder: 'application/', name: 'Application layer', role: 'core' },
   { folder: 'data/', name: 'Data access', role: 'adapter' },
   { folder: 'cms/', name: 'CMS schema', role: 'adapter' },
   { folder: 'ui/', name: 'Screens', role: 'adapter' },
