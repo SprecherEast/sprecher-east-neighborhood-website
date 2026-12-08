@@ -4,6 +4,7 @@ import { gateItem } from './gate.mjs'
 import { readReportPage, unreadReport } from './pageRead.mjs'
 import { runStage, runVerify, StageError } from './stages.mjs'
 import { markSeen } from './state.mjs'
+import { dateIn } from './time.mjs'
 import { sendReport } from './submit.mjs'
 
 // The work of one run (pipeline.mjs opens and closes it): scout every pilot source, then take
@@ -20,6 +21,8 @@ export async function processRun(run) {
   // Measured on the real clock, whatever `now` says (tests pin it)
   const deadline = Date.now() + (budgets.maxMinutesPerRun ?? 15) * 60_000
   const taxonomy = await cms.taxonomy()
+  // What curate needs to know about the run itself: its date, and the notice a new event needs
+  const runFacts = { today: dateIn(startedAt), minLeadDays: contract.pipeline.minLeadDays ?? 0 }
   const validateCandidate = contract.validator('schemas/candidate.schema.json')
   const validateEnvelope = contract.validator('schemas/submission.schema.json')
   const context = { cms, runId, validate: validateEnvelope, calls }
@@ -110,7 +113,7 @@ export async function processRun(run) {
       defer()
       continue
     }
-    const item = { candidate, source: sourceFacts.get(candidate.sourceId), taxonomy }
+    const item = { candidate, source: sourceFacts.get(candidate.sourceId), taxonomy, run: runFacts }
     try {
       item.known = await cms.known(candidate.externalId)
       // The models have no tools, so an item from an always-held source goes to verify with its own

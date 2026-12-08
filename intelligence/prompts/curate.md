@@ -15,7 +15,9 @@ One item with `$.candidate` and `$.verification`: the tier in `$.verification.co
 reason, the confirmed status in `$.verification.statusConfirmed`, and the gaps in
 `$.verification.unknowns` and `$.verification.flags`. You also have the relevance rules in
 `coverage.md`. `$.known` is the document the runtime's find returned for this externalId before
-this stage (its collection, id, hash and status), or null when the CMS has none.
+this stage (its collection, id, hash and status), or null when the CMS has none. `$.run` holds the
+run's date (`$.run.today`) and the fewest days of notice a new event needs (`$.run.minLeadDays`,
+from `pipeline.yaml`).
 
 ## Steps
 
@@ -25,9 +27,11 @@ this stage (its collection, id, hash and status), or null when the CMS has none.
    three, copy `$.known.collection` into `$.targetCollection` and `$.known.id` into `$.targetId`.
    When `$.known` is null, both are null, and a cancelled item is rejected: there is nothing to
    cancel.
-2. **Hard rejects.** Reject when the item is past, a new one-time event that starts fewer than
-   `minLeadDays` days after the run (`pipeline.yaml`: it would be gone before neighbors saw it;
-   a recurring series, and an `update` or `cancel` of a known item, are exempt), `outside`, partisan promotion (`partisan` in
+2. **Hard rejects.** Reject when the item is past; when it is a new one-time event
+   (`$.candidate.kind` `event`, `$.known` null, not one date of a recurring series) that starts
+   fewer than `$.run.minLeadDays` days after `$.run.today`, since it would be gone before
+   neighbors saw it on the site (meetings, legislation, news and closures are not events and
+   keep their own rules); or when it is `outside`, partisan promotion (`partisan` in
    `$.verification.flags`), routine noise (`coverage.md`, rule 4), or from a source that isn't
    `valid`.
 3. **Score** each from 0 to 3 in `$.scores`: `$.scores.evidence` (primary source, confirmed facts),

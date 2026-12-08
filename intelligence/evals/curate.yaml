@@ -1,6 +1,6 @@
 # Curate eval cases: relevance, duplicates, updates, cancellations and neutrality. Synthetic unless
 # `why` names a real item. Hashes and CMS ids are placeholders; a missing sourceStatus means
-# scheduled.
+# scheduled. `asOf` stands for the run's date ($.run.today); minLeadDays is pipeline.yaml's.
 version: 1
 asOf: '2026-10-24'
 stage: curate
@@ -49,15 +49,40 @@ cases:
   - id: core-one-off-too-soon
     stage: curate
     input:
-      sourceId: mpl-pinney-events
+      sourceId: madison-parks-events
+      kind: event
       title: Winter concert in the park shelter
       sourceText: A one-time evening concert at the Door Creek Park shelter.
       startsAt: 2026-10-26T18:00:00-05:00
       locationText: Door Creek Park, Madison
     expected: { decision: reject, coverage: core, route: none }
     why: >-
-      A one-time event two days after the run, under minLeadDays in pipeline.yaml: it would be gone
-      before neighbors saw it on the site (the owner, 2026-12-07).
+      A new one-time event two days after the run (asOf stands for $.run.today), under
+      minLeadDays: it would be gone before neighbors saw it (the owner, 2026-12-07).
+  - id: core-one-off-at-lead-time
+    stage: curate
+    input:
+      sourceId: madison-parks-events
+      kind: event
+      title: Winter concert in the park shelter
+      sourceText: A one-time evening concert at the Door Creek Park shelter.
+      startsAt: 2026-10-28T18:00:00-05:00
+      locationText: Door Creek Park, Madison
+    expected: { decision: accept, coverage: core, route: submitSuggestion }
+    why: Exactly minLeadDays (four days) after asOf is enough notice; only fewer days is rejected.
+  - id: core-recurring-series-soon
+    stage: curate
+    input:
+      sourceId: madison-parks-events
+      kind: event
+      title: Open skate at the Door Creek Park rink
+      sourceText: Free open skate every Saturday and Sunday through February, weather permitting.
+      startsAt: 2026-10-25T13:00:00-05:00
+      locationText: Door Creek Park, Madison
+    expected: { decision: accept, coverage: core, route: submitSuggestion }
+    why: >-
+      A recurring series is exempt from minLeadDays: its first date is soon, but neighbors can
+      still go on the later ones.
   - id: catchment-cottage-grove-road-hearing
     stage: curate
     input:
