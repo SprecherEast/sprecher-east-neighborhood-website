@@ -48,7 +48,7 @@ const INSTRUCTIONS = {
     'When writing fallback strings with template li',
     'The SEO plugin `generateTitle` (`src/payload.c',
     'Use React `cache()` to deduplicate server-side',
-    'In afterChange hooks, use `revalidatePath()` f',
+    'Pages refresh on save through the Content chan',
     'Never call Route Handlers from Server Componen',
     'For site URL, use the shared `getServerSideURL',
     'Static pages use `revalidate = 600` (10 minute',
