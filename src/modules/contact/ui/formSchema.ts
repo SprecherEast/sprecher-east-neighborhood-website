@@ -12,7 +12,7 @@ const EMAIL_PATTERN = /^\S[^\s@]*@\S+$/
 type ChoiceField = Extract<ContactValueField, { kind: 'select' | 'state' | 'country' }>
 
 /** Fields drawn as a select, through a Controller rather than a registered input */
-export const isChoiceField = (field: ContactValueField): field is ChoiceField =>
+const isChoiceField = (field: ContactValueField): field is ChoiceField =>
   field.kind === 'select' || field.kind === 'state' || field.kind === 'country'
 
 function toFieldSchema(field: ContactValueField): z.ZodType {
