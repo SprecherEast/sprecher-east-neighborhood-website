@@ -23,7 +23,9 @@ illustration in place, never the category's default picture
 1. **Keep clear what the layout draws over the image.** Find the component that overlays it (a date
    badge, a title, a gradient) and leave that area empty; put text where the overlay isn't. Read the
    component for the position, don't assume. Only the event card overlays a date badge, in the
-   top-left corner, so an event picture keeps that corner empty. A post card puts nothing over its
+   top-left corner, so an event picture keeps that corner empty by composing around it: the subject
+   fills the centre at full size and only the corner stays clear, never the whole scene shrunk away
+   from it (the owner's direction, 2026-12-08, chat). A post card puts nothing over its
    picture, so a post picture uses the whole canvas and leaves no space unused for a badge it
    doesn't have.
 2. **Legible at the size it is shown.** Look at it at the card size on a phone, not only full size.
@@ -134,3 +136,9 @@ checked by the generator and in the author's written critique before anyone sees
     width. Parts draw such text only through
     `parts.text_in`, and the build fails text that is off centre or crowds its area (the owner's
     direction, 2026-11-27, chat, recorded on #1561).
+29. **Familiar on sight.** Look the subject up before drawing it, and draw what neighbors will
+    recognise when they meet it: the place's real shape, colours and sign with its real name in plain
+    lettering, the event's own things, the act's kind of music and what it is touring with. A picture
+    that gives that heads-up beats a generic one. A logo, brand mark, mascot or a real person's
+    likeness is never drawn, because those belong to their owners: the real name in plain lettering
+    and the true details stand in for them (the owner's direction, 2026-12-08, chat).
