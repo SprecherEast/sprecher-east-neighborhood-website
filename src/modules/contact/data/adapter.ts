@@ -1,3 +1,5 @@
+import 'server-only'
+
 import type { FormBlock } from '@/payload-types'
 
 import type { ContactAdapter } from '../domain/ports'
