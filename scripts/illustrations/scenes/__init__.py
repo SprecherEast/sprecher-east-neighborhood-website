@@ -19,6 +19,10 @@ from .holidays import scene_holiday_curb
 from .nutcracker import scene_nutcracker
 from .countdown import scene_countdown
 from .winter_hours import scene_winter_hours
+from .booksale import scene_book_sale
+from .library_holidays import scene_library_holidays
+from .pathways import scene_pathways
+from .sylvee_shows import scene_atmosphere, scene_needtobreathe
 
 SCENES = {
     "school": scene_school,
@@ -41,4 +45,9 @@ SCENES = {
     "nutcracker": scene_nutcracker,
     "countdown": scene_countdown,
     "winter_hours": scene_winter_hours,
+    "book_sale": scene_book_sale,
+    "library_holidays": scene_library_holidays,
+    "pathways": scene_pathways,
+    "atmosphere": scene_atmosphere,
+    "needtobreathe": scene_needtobreathe,
 }
