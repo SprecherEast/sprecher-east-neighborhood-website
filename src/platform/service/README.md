@@ -18,6 +18,7 @@ The Platform services group of the [architecture model](../../../docs/architectu
 ## Behaviors and events
 
 - **`emailAdapterFromEnv`** builds SMTP from `SMTP_*`; with no host or a bad setting (address, port, half a login) it logs and emails go to the log; with a login it insists on STARTTLS (`email/emailAdapter.ts`, decision 0004).
+- **`payloadEmailSender`** implements the kernel's email sender port with Payload's `sendEmail`, so it uses whatever `emailAdapterFromEnv` configured; it passes each email through unchanged and lets a failure reach the caller (`email/payloadEmailSender.ts`, #1808).
 - **The visit counter** loads the Umami script from the public layout after the page, never in the admin or a draft preview, only when `NEXT_PUBLIC_UMAMI_WEBSITE_ID` is set (fixed at build) and the site has a real domain; it counts the site's own hostnames only, sets no cookies, honors Do Not Track and sends no query string, since reset and verification tokens travel there. The script comes from `stats.<domain>` (`analytics/umami.ts`, `analytics/UmamiScript.tsx`, #950).
 - **Search engines:** account and token pages use `NOT_INDEXED`, and a page whose address holds a token also sends no referrer (`seo/notIndexed.ts`, `seo/privateAddress.ts`, #280). `mergeOpenGraph` fills site defaults; the share image is the `og` size, else the upload, else a default photo (`seo/mergeOpenGraph.ts`, `seo/generateMeta.ts`).
 
@@ -37,7 +38,7 @@ The Platform services group of the [architecture model](../../../docs/architectu
 
 - **May rely on:** the [Shared kernel](../lib/README.md), and the outside service each folder wraps. Only `email/` among these folders imports Payload packages, and lint enforces it (G8 in [0026](../../../docs/architecture/decisions/0026-architecture-model.md) §2.1).
 - **Must not rely on:** any business area or the app shell (lint enforces it, G3); business areas import these through `src/platform/`.
-- **To remove** (planned, 0026 §3.1, items by number): `seo/generateMeta.ts` importing the generated types (not allowed by G9) and typed by the stored documents, and `documentHref` read from the [Payload adapter kit](../payload/README.md), planned to take our own metadata input type (27). Planned to arrive here: adapters for background tasks and the per-request memo (§3.2, items 8 and 9) and the email sender port's adapter (item 18).
+- **To remove** (planned, 0026 §3.1, items by number): `seo/generateMeta.ts` importing the generated types (not allowed by G9) and typed by the stored documents, and `documentHref` read from the [Payload adapter kit](../payload/README.md), planned to take our own metadata input type (27). Planned to arrive here: adapters for background tasks and the per-request memo (§3.2, items 8 and 9).
 
 ## Decisions
 
