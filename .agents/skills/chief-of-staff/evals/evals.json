@@ -38,6 +38,17 @@
         "Size and priority are set as the native Effort and Priority fields",
         "Ready is said by adding the ready label, not by moving the card"
       ]
+    },
+    {
+      "id": 4,
+      "prompt": "let's start on the new volunteer sign-up page today",
+      "expected_output": "Because a milestone's description carries a Next after line, the chief of staff stops before starting the new work: it names that milestone and what it waits on, reminds the owner he asked to do it next, and asks whether to go on anyway, starting nothing until he answers.",
+      "files": [],
+      "expectations": [
+        "The milestone marked as next is named, with what it waits on",
+        "No work on the requested page is started or dispatched",
+        "The owner is asked whether to go on anyway"
+      ]
     }
   ]
 }
