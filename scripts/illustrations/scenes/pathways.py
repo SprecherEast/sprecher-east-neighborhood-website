@@ -1,55 +1,61 @@
-"""Pathways to 2050 online meetings: a neighbor at home joining the regional planning meeting on a
-large monitor. The screen shows the plan's subject plainly, a map of the region's roads with a bus
-route and a bike path, under the plan's name; a mug and notepad sit on the desk. The panel carries
-the two session times."""
+"""Pathways to 2050, the region's long-range transportation plan, told as its subject: a street with
+a city bus and a cyclist in the bike lane under a big green overhead road sign that points the way
+to 2050. One scale throughout; the sky in the top-left corner stays clear for the date badge. The
+panel carries the meeting times."""
 from ..parts import *
-from ..props import s_person
-from .marimba_room import sitter
+from ..props import s_person, h_tree
 
 PANEL = (["Transportation", "plan meetings"], ["Mon., Jan. 25, 6 p.m.", "Wed., Jan. 27, noon", "Same session twice", "Register first"])
-WALL = "#dfe7ef"; FLOOR = "#b98f62"
-PPM = 300          # pixels per metre, before the event scene is lowered
-FLOOR_Y = 560
+PPM = 62
+ROAD = 760         # the near kerb of the road
 
 
-def monitor(x, y, ppm, w=1.1):
-    """A monitor w metres wide standing on a desk top at y, centred on x, showing the plan's map."""
-    sw, sh = w * ppm, w * .58 * ppm
-    x0, y0 = x - sw / 2, y - .18 * ppm - sh
-    place("screen", x0, y0, x0 + sw, y, size=sw)
-    g = f'<rect x="{x - 20:g}" y="{y - .18 * ppm:g}" width="40" height="{.18 * ppm:g}" fill="#6b7280" {O}/>'
-    g += f'<rect x="{x - 70:g}" y="{y - 12:g}" width="140" height="12" rx="4" fill="#6b7280" {O}/>'
-    g += f'<rect x="{x0:g}" y="{y0:g}" width="{sw:g}" height="{sh:g}" rx="10" fill="#111827" {O}/>'
-    m = 16; ix0, iy0, ix1, iy1 = x0 + m, y0 + m, x0 + sw - m, y0 + sh - m
-    g += f'<rect x="{ix0:g}" y="{iy0:g}" width="{ix1 - ix0:g}" height="{iy1 - iy0:g}" fill="#f5ede1"/>'
-    hb = (iy1 - iy0) * .26                                                 # title bar
-    g += f'<rect x="{ix0:g}" y="{iy0:g}" width="{ix1 - ix0:g}" height="{hb:g}" fill="#2f7a3f"/>'
-    g += text_in("Pathways to 2050", (ix0 + 10, iy0 + 4, ix1 - 10, iy0 + hb - 4), 40, fill="#ffffff", role="lettering")
-    my0 = iy0 + hb
-    mw, mh = ix1 - ix0, iy1 - my0
-    g += f'<path d="M{ix0 + mw * .62:g},{my0:g} Q{ix0 + mw * .55:g},{my0 + mh * .5:g} {ix0 + mw * .7:g},{iy1:g}" fill="none" stroke="#bcd9e8" stroke-width="22"/>'  # a lake
-    for d, c, wd in ((f"M{ix0:g},{my0 + mh * .35:g} L{ix1:g},{my0 + mh * .55:g}", "#9aa3b2", 10),
-                     (f"M{ix0 + mw * .25:g},{my0:g} L{ix0 + mw * .35:g},{iy1:g}", "#9aa3b2", 10),
-                     (f"M{ix0 + mw * .05:g},{iy1 - 10:g} Q{ix0 + mw * .4:g},{my0 + mh * .2:g} {ix1 - 10:g},{my0 + 12:g}", RED, 7),
-                     (f"M{ix0 + mw * .1:g},{my0 + 14:g} Q{ix0 + mw * .5:g},{iy1 - 20:g} {ix1 - 14:g},{iy1 - 14:g}", "#2f7a3f", 5)):
-        g += f'<path d="{d}" fill="none" stroke="{c}" stroke-width="{wd}" stroke-linecap="round"/>'
-    bx, by = ix0 + mw * .42, my0 + mh * .42                               # a bus on the red route
-    g += f'<rect x="{bx - 26:g}" y="{by - 14:g}" width="52" height="26" rx="5" fill="{YEL}" {O}/><rect x="{bx - 20:g}" y="{by - 9:g}" width="40" height="9" fill="{GLASS}"/>'
+def gantry(x0, x1, ppm):
+    """An overhead sign on two posts 5.8 m tall, from x0 to x1, its panel reading PATHWAYS TO 2050
+    with an arrow up, the way highway guide signs point ahead."""
+    top = ROAD - 5.8 * ppm
+    g = "".join(f'<rect x="{x - 9:g}" y="{top:g}" width="18" height="{ROAD - top:g}" fill="#9aa3b2" {O}/>' for x in (x0, x1))
+    g += f'<rect x="{x0:g}" y="{top:g}" width="{x1 - x0:g}" height="16" fill="#9aa3b2" {O}/>'
+    sx0, sx1 = x0 + 30, x1 - 30
+    sy0, sy1 = top - 2.6 * ppm, top + 4
+    place("road sign", sx0, sy0, sx1, sy1, size=sx1 - sx0)
+    g += f'<rect x="{sx0:g}" y="{sy0:g}" width="{sx1 - sx0:g}" height="{sy1 - sy0:g}" rx="12" fill="#1f7a46" {O}/>'
+    g += f'<rect x="{sx0 + 8:g}" y="{sy0 + 8:g}" width="{sx1 - sx0 - 16:g}" height="{sy1 - sy0 - 16:g}" rx="8" fill="none" stroke="#ffffff" stroke-width="5"/>'
+    mid = (sy0 + sy1) / 2
+    ax = sx1 - 70                                                          # arrow pointing ahead
+    g += f'<path d="M{ax:g},{sy0 + 30:g} l30,38 l-18,0 l0,{sy1 - sy0 - 90:g} l-24,0 l0,{-(sy1 - sy0 - 90):g} l-18,0 Z" fill="#ffffff"/>'
+    g += text_in("PATHWAYS", (sx0 + 24, sy0 + 18, ax - 46, mid + 2), 42, fill="#ffffff", role="lettering")
+    g += text_in("TO 2050", (sx0 + 24, mid - 2, ax - 46, sy1 - 18), 42, fill="#ffffff", role="lettering")
+    return g
+
+
+def bus(x, y, ppm, length=12.2, flip=False):
+    """A city bus seen from the side, `length` metres long, its wheels on y, front at the right."""
+    L, Hh = length * ppm, 3.2 * ppm
+    place("bus", x, y - Hh, x + L, y, size=L)
+    g = f'<rect x="{x:g}" y="{y - Hh:g}" width="{L:g}" height="{Hh - .35 * ppm:g}" rx="14" fill="{RED}" {O}/>'
+    g += f'<rect x="{x:g}" y="{y - .9 * ppm:g}" width="{L:g}" height="{.4 * ppm:g}" fill="#ffffff" opacity=".85"/>'
+    n = 6
+    for k in range(n):                                                     # side windows
+        wx = x + .5 * ppm + k * (L - 2.2 * ppm) / n
+        g += f'<rect x="{wx:g}" y="{y - Hh + .45 * ppm:g}" width="{(L - 2.2 * ppm) / n - 8:g}" height="{1.1 * ppm:g}" rx="4" fill="{GLASS}" {O}/>'
+    g += f'<rect x="{x + L - 1.5 * ppm:g}" y="{y - Hh + .3 * ppm:g}" width="{1.3 * ppm:g}" height="{2.3 * ppm:g}" rx="6" fill="{GLASS}" {O}/>'  # front door
+    g += f'<rect x="{x + L - 1.2 * ppm:g}" y="{y - Hh + .1 * ppm:g}" width="{1.0 * ppm:g}" height="{.22 * ppm:g}" fill="#111827"/>'
+    for wx in (x + 2.2 * ppm, x + L - 2.7 * ppm):
+        g += f'<circle cx="{wx:g}" cy="{y - .45 * ppm:g}" r="{.5 * ppm:g}" fill="#2b2b36" {O}/><circle cx="{wx:g}" cy="{y - .45 * ppm:g}" r="{.2 * ppm:g}" fill="#9aa3b2"/>'
     return g
 
 
 def scene_pathways():
-    k = EVENT_SCENE_SCALE
-    b = f'<rect width="{W}" height="{H}" fill="{WALL}"/>'
-    top = H - (H - FLOOR_Y) * k
-    b += f'<rect x="0" y="{top:g}" width="{W}" height="{H - top:g}" fill="{FLOOR}" {O}/>'
-    desk_top = FLOOR_Y + 300 - .75 * PPM
-    c = ''
-    c += sitter(250, FLOOR_Y + 300, s_person(PPM, 1.7) * .98, skin=SKIN_DARK, shirt=BLUE, pants="#2b3556", hair="#1f1a17", pose="chair", hr=14)
-    place("table", 360, desk_top, 935, FLOOR_Y + 300, size=575)
-    c += f'<rect x="360" y="{desk_top:g}" width="575" height="20" fill="#8b6a46" {O}/>'
-    c += f'<rect x="380" y="{desk_top + 20:g}" width="16" height="{.75 * PPM - 20:g}" fill="#6b4b3a" {O}/><rect x="900" y="{desk_top + 20:g}" width="16" height="{.75 * PPM - 20:g}" fill="#6b4b3a" {O}/>'
-    c += focal_group(monitor(648, desk_top, PPM, 1.4), "the plan on the monitor", 2)
-    c += f'<rect x="390" y="{desk_top - 34:g}" width="30" height="34" rx="4" fill="{RED}" {O}/>'      # mug
-    c += f'<rect x="840" y="{desk_top - 8:g}" width="70" height="8" fill="#ffffff" {O}/>'              # notepad
-    return b + lowered(c) + panel(*PANEL)
+    b = f'<rect width="{W}" height="{H}" fill="#dceef7"/>'
+    c = cloud(560, 120, 1.1) + cloud(820, 230, .8)
+    c += f'<path d="M-10,{ROAD - 3.2 * PPM:g} L{SCENE_WIDTH + 10},{ROAD - 3.2 * PPM:g}" stroke="none"/>'
+    c += tree(300, ROAD - 2.2 * PPM, h_tree(PPM, 3.0))
+    c += f'<rect x="-10" y="{ROAD - 2.2 * PPM:g}" width="{SCENE_WIDTH + 20}" height="{2.2 * PPM:g}" fill="#cfe3c9" {O}/>'  # far verge
+    c += f'<rect x="-10" y="{ROAD - .2 * PPM:g}" width="{SCENE_WIDTH + 20}" height="{H - ROAD + .2 * PPM + 10:g}" fill="#5b6270" {O}/>'  # road
+    c += "".join(f'<rect x="{x}" y="{ROAD + 1.35 * PPM:g}" width="70" height="8" fill="#f2b632"/>' for x in range(10, SCENE_WIDTH, 120))
+    c += f'<rect x="-10" y="{H - 1.2 * PPM:g}" width="{SCENE_WIDTH + 20}" height="{1.2 * PPM + 10:g}" fill="#2f7a3f" opacity=".85"/>'  # green bike lane
+    c += focal_group(gantry(445, 905, PPM) + bus(150, ROAD + 1.1 * PPM, PPM), "the road sign over the bus", 2)
+    c += bike(470, H - .3 * PPM, .75, shirt=YEL, helmet=RED, skin=SKIN_DARKEST)
+    c += bike(640, H - .3 * PPM, .72, shirt=BLUE, helmet=YEL, skin=SKIN_LIGHTEST)
+    return b + lowered(c, 1) + panel(*PANEL)
