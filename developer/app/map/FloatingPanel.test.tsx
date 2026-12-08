@@ -5,6 +5,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { FloatingPanel } from './FloatingPanel.client'
 
+/** jsdom has no ResizeObserver: one that only reports at once is enough for the tab to place itself. */
+class StubObserver {
+  observe() {}
+  disconnect() {}
+}
+
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
@@ -73,5 +79,74 @@ describe('FloatingPanel', () => {
     show(true, 'bottom')
     fireEvent.click(screen.getByRole('button', { name: 'Reduce Details' }))
     expect(chevron(/^Expand Details$/)).toMatch(/chevron-down/)
+  })
+
+  describe('the drawer tab of a phone sheet', () => {
+    const tabOf = (panel: HTMLElement) =>
+      panel.parentElement?.querySelector<HTMLElement>('[data-sheet-tab]') ?? null
+
+    const drag = (tab: HTMLElement, from: number, to: number) => {
+      fireEvent.pointerDown(tab, { button: 0, clientY: from, pointerId: 1 })
+      fireEvent.pointerMove(tab, { clientY: to, pointerId: 1 })
+      fireEvent.pointerUp(tab, { clientY: to, pointerId: 1 })
+    }
+
+    it('sits on the edge facing the map, hidden from assistive technology, which keeps the chevron', () => {
+      vi.stubGlobal('ResizeObserver', StubObserver)
+      for (const sheet of ['top', 'bottom'] as const) {
+        const tab = tabOf(show(false, sheet))
+        expect(tab?.dataset.sheetTab).toBe(sheet)
+        expect(tab?.getAttribute('aria-hidden')).toBe('true')
+        expect(tab?.querySelectorAll('span')).toHaveLength(3)
+        cleanup()
+      }
+    })
+
+    it('is not there on a floating panel, which moves by its title bar', () => {
+      vi.stubGlobal('ResizeObserver', StubObserver)
+      expect(tabOf(show(true))).toBeNull()
+    })
+
+    it('toggles the sheet when tapped, as the chevron does', () => {
+      vi.stubGlobal('ResizeObserver', StubObserver)
+      const panel = show(false, 'bottom')
+      const tab = tabOf(panel) as HTMLElement
+      drag(tab, 300, 302)
+      expect(panel.dataset.reduced).toBe('true')
+      drag(tab, 300, 300)
+      expect(panel.dataset.reduced).toBe('false')
+    })
+
+    it('folds a bottom sheet pushed down and opens it pulled up, by finger or mouse alike', () => {
+      vi.stubGlobal('ResizeObserver', StubObserver)
+      const panel = show(false, 'bottom')
+      const tab = tabOf(panel) as HTMLElement
+      drag(tab, 300, 360)
+      expect(panel.dataset.reduced).toBe('true')
+      drag(tab, 300, 240)
+      expect(panel.dataset.reduced).toBe('false')
+      expect(panel.style.height).toBe('')
+    })
+
+    it('opens a top sheet pulled down', () => {
+      vi.stubGlobal('ResizeObserver', StubObserver)
+      const panel = show(false, 'top')
+      const tab = tabOf(panel) as HTMLElement
+      drag(tab, 100, 40)
+      expect(panel.dataset.reduced).toBe('true')
+      drag(tab, 100, 160)
+      expect(panel.dataset.reduced).toBe('false')
+    })
+
+    it('puts the sheet back as it was when the browser takes the pointer', () => {
+      vi.stubGlobal('ResizeObserver', StubObserver)
+      const panel = show(false, 'bottom')
+      const tab = tabOf(panel) as HTMLElement
+      fireEvent.pointerDown(tab, { button: 0, clientY: 300, pointerId: 1 })
+      fireEvent.pointerMove(tab, { clientY: 360, pointerId: 1 })
+      fireEvent.pointerCancel(tab, { pointerId: 1 })
+      expect(panel.dataset.reduced).toBe('false')
+      expect(panel.style.height).toBe('')
+    })
   })
 })
