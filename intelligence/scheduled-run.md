@@ -33,6 +33,8 @@ The scout is the pipeline's runtime for one run, with a model doing every stage.
   the checks in [`coverage.md`](coverage.md), the scores, the promotion guard, the outcomes
   (accept, needs review, update, cancel, reject, duplicate), the hard rejects and the flags.
 - Draft only what curate accepts.
+- Give curate what the runner's code would put in `$.run`: the run's date in the site's time zone
+  and `minLeadDays` from [`pipeline.yaml`](pipeline.yaml), so the lead-time reject has its number.
 - Keep within the per-run limits under `budgets` in [`pipeline.yaml`](pipeline.yaml) that a hand
   run can count: items read per source (`maxItemsPerSource`), items sent through the model stages
   (`maxModelItemsPerRun`), drafts (`maxDraftsPerRun`) and minutes (`maxMinutesPerRun`). The money

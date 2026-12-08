@@ -53,6 +53,16 @@
     "taxonomy": {
       "$ref": "common.schema.json#/$defs/taxonomy"
     },
+    "run": {
+      "description": "Facts about the run the item is in, added by the runtime, never by a model: the run's date in the site's time zone and the pipeline's minLeadDays.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["today", "minLeadDays"],
+      "properties": {
+        "today": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "minLeadDays": { "type": "integer", "minimum": 0, "maximum": 30 }
+      }
+    },
     "known": {
       "description": "The CMS document the runtime's find returned for this externalId before curate, or null.",
       "anyOf": [
