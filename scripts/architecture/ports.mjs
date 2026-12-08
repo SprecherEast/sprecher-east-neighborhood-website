@@ -185,6 +185,7 @@ export const PORTS = [
       ],
     },
     implementedBy: { text: 'The email adapter', paths: ['src/platform/email'] },
+    boundIn: ['src/payload.config.ts'],
     replaces: [18],
     resolves: [{ rule: 'L8', targets: ['payload.sendEmail'] }],
   }),
