@@ -74,6 +74,27 @@ describe('the rule matchers (record 3.3, steps 3 and 4)', () => {
     ).toEqual(['L4'])
   })
 
+  // L7: a CMS hook that calls Next.js or React itself, instead of announcing through a port (#1765)
+  it('counts a Next.js or React import in cms/ for L7', () => {
+    const cms = 'src/modules/events/cms/revalidateEvent.ts'
+    expect(ids(imported(cms, 'next/cache'))).toEqual(['L7'])
+    expect(ids(imported(cms, 'react'))).toEqual(['L7'])
+  })
+
+  it('leaves the places L7 allows, and other layers’ framework imports, to their own rules', () => {
+    const cms = 'src/modules/events/cms/events.ts'
+    const at = (specifier, resolved) => ids(imported(cms, specifier, resolved))
+    expect(at('payload')).toEqual([])
+    expect(at('@/platform/lib/contentChanged', 'src/platform/lib/contentChanged.ts')).toEqual([])
+    // a platform service may call Next.js itself: the hook only reaches it through the service
+    expect(
+      at('@/platform/payload/expireCacheTag', 'src/platform/payload/expireCacheTag.ts'),
+    ).toEqual([])
+    expect(at('../domain/cacheTags', 'src/modules/events/domain/cacheTags.ts')).toEqual([])
+    expect(ids(imported('src/modules/events/data/queries.ts', 'next/cache'))).toEqual(['L6'])
+    expect(ids(imported('src/app/(frontend)/events/page.tsx', 'next/cache'))).toEqual([])
+  })
+
   it('counts nothing from the seed, the permanent exception', () => {
     expect(
       ids(imported('src/endpoints/seed/home.ts', '@/payload-types', 'src/payload-types.ts')),

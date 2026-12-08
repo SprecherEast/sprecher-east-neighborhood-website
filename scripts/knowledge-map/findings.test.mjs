@@ -21,6 +21,7 @@ describe('the to-remove findings, one match and one near miss per new rule', () 
     ['L2', 'src/modules/news/domain/queries.ts -> Local API arguments'],
     ['L4', 'src/modules/news/application/getPost.ts -> src/modules/news/data/queries.ts'],
     ['L6', 'src/modules/news/data/queries.ts -> next/cache'],
+    ['L7', 'src/modules/news/cms/revalidate.ts -> next/cache'],
     ['L8', 'src/modules/news/cms/populateAuthors.ts -> payload.findByID'],
     ['L10', 'src/modules/news/ui/Card.tsx -> src/modules/news/data/queries.ts'],
   ])('%s finds exactly its one violation', (rule, only) => {

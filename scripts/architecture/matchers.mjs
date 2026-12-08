@@ -113,6 +113,8 @@ export const MATCHERS = {
     !isPure(f.to),
   L4: (f) => isImport(f) && inLayer(f.from, 'application/') && ownArea(f, 'data/'),
   L6: (f) => isImport(f) && inLayer(f.from, 'data/') && isFramework(f.to),
+  // Lint refuses our own folders; the scan sees a framework a hook calls itself (#1765)
+  L7: (f) => isImport(f) && inLayer(f.from, 'cms/') && isFramework(f.to),
   L8: (f) => f.kind === FACT.payloadCall && inLayer(f.from, 'cms/'),
   L10: (f) =>
     isImport(f) &&

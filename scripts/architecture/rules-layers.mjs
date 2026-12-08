@@ -72,10 +72,16 @@ export const LAYERS_RULES = [
   rule(
     'L7',
     'cms/ imports only domain/, the kernel, platform services and Payload',
-    'enforced',
+    'new',
     'cms/',
     'everything else',
     'import',
+    {
+      partly: true,
+      replacement:
+        'Hooks announce through the Content changed port; a Next.js adapter at the app edge refreshes the pages',
+      items: [20],
+    },
   ),
   rule(
     'L8',
@@ -87,7 +93,7 @@ export const LAYERS_RULES = [
     {
       replacement:
         'Hooks, endpoints and tools become thin; flows become use cases; storage moves to data/',
-      items: [18, 20],
+      items: [18],
     },
   ),
   rule(

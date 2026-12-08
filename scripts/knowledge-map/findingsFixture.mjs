@@ -45,6 +45,10 @@ export const TEXTS = {
   'src/modules/news/cms/populateAuthors.ts':
     "export const populate = async ({ req }) => req.payload.findByID({ collection: 'users', id: 1 })\n",
   'src/modules/news/cms/log.ts': "export const log = ({ req }) => req.payload.logger.warn('x')\n",
+  // L7: a hook calls Next.js itself (breaks); the port and the adapter kit it announces through are
+  // near misses, as is the platform service that calls Next.js for it
+  'src/modules/news/cms/revalidate.ts':
+    "import { revalidatePath } from 'next/cache'\nimport type { ContentChanged } from '@/platform/lib/contentChanged'\nimport { announce } from '@/platform/payload/contentChangeHooks'\nimport { expireCacheTag } from '@/platform/payload/expireCacheTag'\n",
   // L10: a screen imports its own data/ (breaks); its use case is a near miss
   'src/modules/news/ui/Card.tsx':
     "import { findPost } from '../data/queries'\nimport { getPost } from '../application/getPost'\n",
