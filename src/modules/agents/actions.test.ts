@@ -9,7 +9,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('server-only', () => ({}))
 vi.mock('next/navigation', () => ({ redirect: mocks.redirect }))
 vi.mock('./data/oauth/viewer', () => ({ getViewer: async () => ({ id: 1, isAdmin: true }) }))
-vi.mock('./use-cases/oauth/decideConsent', () => ({ decideConsent: mocks.decideConsent }))
+vi.mock('./application/oauth/decideConsent', () => ({ decideConsent: mocks.decideConsent }))
 
 import { decideConnectionForm } from './actions'
 import { CONNECTION_REFUSED } from './domain/oauth/constants'

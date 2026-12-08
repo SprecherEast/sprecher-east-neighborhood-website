@@ -117,7 +117,7 @@ src/modules/events/
   actions.ts    server actions ("Load more"); each validates its input and calls a use case or a plain `data/` read
   cms.ts        Payload entry: collection and global configs, blocks, plugin setup for this area
   domain/       types (DTOs included) and rules in plain TypeScript; unit-tested
-  use-cases/    findUpcomingEvents: who is asking, load, apply rules, return DTOs; none for a plain read
+  application/    findUpcomingEvents: who is asking, load, apply rules, return DTOs; none for a plain read
   data/         Local API queries; map documents to the domain's types
   cms/          collection config, fields, hooks, plugin options, admin components (RowLabel)
   ui/           React components, headless hooks (useEventFilters), and a browser client for
@@ -140,19 +140,19 @@ The site's core idea (what an event is, which categories it can have, who may se
 TypeScript in the middle. Payload, Next.js, outside services and the look sit around it, so each
 can be upgraded or replaced without rewriting the core.
 
-| Layer or entry file (record 1.4) | Where        | Role                                                                                                       |
-| -------------------------------- | ------------ | ---------------------------------------------------------------------------------------------------------- |
-| Domain rules                     | `domain/`    | Core: types and rules. Ports in `domain/` are the target; today's two ports sit elsewhere (see **Today**). |
-| Entry: contract                  | `index.ts`   | Core: the area's published language, types and pure rules from `domain/`, safe anywhere.                   |
-| Use cases                        | `use-cases/` | Core: who asks, apply rules, return our own types (target: load through a port).                           |
-| Data access                      | `data/`      | Driven adapter and anticorruption layer: Payload documents become our types.                               |
-| CMS schema                       | `cms/`       | Adapter: collection config (storage side), hooks, endpoints, MCP tools.                                    |
-| Entry: CMS registration          | `cms.ts`     | Adapter: what `payload.config.ts` registers.                                                               |
-| Screens                          | `ui/`        | Driving adapter: renders our types.                                                                        |
-| Entry: server actions            | `actions.ts` | Driving adapter (Next.js server actions): validates input and calls a use case.                            |
-| Entry: composition               | `server.ts`  | Wiring: exports use cases and screens to the app shell (target: binds ports to adapters).                  |
+| Layer or entry file (record 1.4) | Where          | Role                                                                                                       |
+| -------------------------------- | -------------- | ---------------------------------------------------------------------------------------------------------- |
+| Domain rules                     | `domain/`      | Core: types and rules. Ports in `domain/` are the target; today's two ports sit elsewhere (see **Today**). |
+| Entry: contract                  | `index.ts`     | Core: the area's published language, types and pure rules from `domain/`, safe anywhere.                   |
+| Application layer                | `application/` | Core: its files are use cases; who asks, apply rules, return our own types (target: load through a port).  |
+| Data access                      | `data/`        | Driven adapter and anticorruption layer: Payload documents become our types.                               |
+| CMS schema                       | `cms/`         | Adapter: collection config (storage side), hooks, endpoints, MCP tools.                                    |
+| Entry: CMS registration          | `cms.ts`       | Adapter: what `payload.config.ts` registers.                                                               |
+| Screens                          | `ui/`          | Driving adapter: renders our types.                                                                        |
+| Entry: server actions            | `actions.ts`   | Driving adapter (Next.js server actions): validates input and calls a use case.                            |
+| Entry: composition               | `server.ts`    | Wiring: exports use cases and screens to the app shell (target: binds ports to adapters).                  |
 
-The core is `domain/`, `use-cases/` and the shared kernel. Driving adapters call the core, driven
+The core is `domain/`, `application/` and the shared kernel. Driving adapters call the core, driven
 adapters are called by it through a port. The labels to use in prose are in the record's section 4.
 
 **Today** there are two ports: `HumanVerifier` (an outside service, the robot check; in the shared
@@ -208,15 +208,15 @@ What this buys:
    the form block from `contact` to `site`'s Pages collection factory. `platform/` imports no
    business area.
 4. **Server-only code stays out of the CMS config.** `data/` and `server.ts` start with
-   `import 'server-only'`. In `use-cases/` that guard is an L3 violation tagged as a quick fix (the
+   `import 'server-only'`. In `application/` that guard is an L3 violation tagged as a quick fix (the
    owner's decision of 2026-12-06, #1766): lint keeps client code from importing a use case (rule
    5), so the guard is not what protects them. `scripts/architecture/server-guard.test.mjs` fails if
-   `server.ts` or a `data/` file that imports anything loses the guard. Only `use-cases/`, `actions.ts`, `server.ts` and server components in `ui/` import `data/`
+   `server.ts` or a `data/` file that imports anything loses the guard. Only `application/`, `actions.ts`, `server.ts` and server components in `ui/` import `data/`
    today; in `actions.ts` and `server.ts` that is an L12 violation, which the scan counts. `cms/` and `cms.ts` never
    reach anything server-only: the Payload CLI loads every hook outside Next.js, where
    `server-only` throws. Hooks use the `req.payload` they are given.
 5. **Client code in `ui/`** (`*.client.*`, `use*.ts` hooks, `ui/api.ts`) gets DTOs as props and
-   never imports `data/`, `use-cases/` or `server.ts`. To change something it calls a server
+   never imports `data/`, `application/` or `server.ts`. To change something it calls a server
    action (`accounts`: sign-up, sign-in, passwords) or a Payload REST endpoint through the
    business area's browser client (`contact`'s form, with the robot check).
 6. **Payload at the edges.** Runtime imports of `payload`, `@payloadcms/*` or `@payload-config`
@@ -252,7 +252,7 @@ the rules above map to them as follows.
 | 2 Entry files only                 | G2 (E), G4 (E), L12 (N)                                                                          |
 | 3 No business area imports another | G1 (E), G3 (E), D3 (N)                                                                           |
 | 4 Server-only stays out            | L7 (E), L8 (N)                                                                                   |
-| 5 Client code in `ui/`             | L10 (P: client files may not import `data/` or `use-cases/`; server components may)              |
+| 5 Client code in `ui/`             | L10 (P: client files may not import `data/` or `application/`; server components may)            |
 | 6 Payload at the edges             | G5 (E, with 2 allowed routes: preview and seed), G6 (P), G7 (N), G8 (E), G9 (N), G10 (N), L2 (N) |
 | 8 DTOs out                         | L2 (N), D1 (E in effect: the scanner knows each owner, lint does not check it), D2 (N)           |
 
@@ -261,7 +261,7 @@ baselined, is in [0026 section 2.4](decisions/0026-architecture-model.md#24-how-
 what breaks them today is section 3.
 
 How they are checked: [`eslint.boundaries.config.mjs`](../../eslint.boundaries.config.mjs)
-checks the imports in rules 1–3 and 6, the `cms/` part of rule 4 and the `data/`, `use-cases/` and `server.ts` parts of rule 5, as errors (#137, #1766; `scripts/architecture/lint-client.test.mjs` also fails a module file marked `'use client'` that is not named as client code, so the limit sees it). It also
+checks the imports in rules 1–3 and 6, the `cms/` part of rule 4 and the `data/`, `application/` and `server.ts` parts of rule 5, as errors (#137, #1766; `scripts/architecture/lint-client.test.mjs` also fails a module file marked `'use client'` that is not named as client code, so the limit sees it). It also
 fails on a file under `src/` that belongs to no known part (`app/`, a business area, `platform/`, the seed
 or a root file), so a new top-level folder can't appear unnoticed. Four parts of the model's new
 rules had no breaks and are errors too: among platform services only `payload/`, `richtext/` and
@@ -298,8 +298,8 @@ under `src/`.
 | You are adding…                                                       | Put it in                                                                                                                                                                   |
 | --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | A business rule (the event categories, `isEventScope`)                | the business area's `domain/`, with a unit test                                                                                                                             |
-| A use case other code calls (list, submit, publish)                   | the business area's `use-cases/`, exported from `server.ts`; a server action calls it. A plain read has none                                                                |
-| A database read or write                                              | the business area's `data/`, called from `use-cases/`, `actions.ts`, `server.ts`, server `ui/`; hook: `req.payload`                                                         |
+| A use case other code calls (list, submit, publish)                   | the business area's `application/`, exported from `server.ts`; a server action calls it. A plain read has none                                                              |
+| A database read or write                                              | the business area's `data/`, called from `application/`, `actions.ts`, `server.ts`, server `ui/`; hook: `req.payload`                                                       |
 | A color, font, corner radius or shadow                                | a token in `platform/theme/tokens.ts`, with its value in `src/themes/default/`                                                                                              |
 | A seasonal ornament or other per-theme behaviour tokens can't express | an option in `platform/theme/options.ts` (with a default), set per theme in `platform/theme/registry.ts`                                                                    |
 | A button size, card style or other UI variant                         | the primitive in `platform/ui/` (its `cva` variants), not in the feature component                                                                                          |

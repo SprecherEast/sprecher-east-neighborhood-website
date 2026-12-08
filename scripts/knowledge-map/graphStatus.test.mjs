@@ -8,7 +8,7 @@ const vocab = vocabulary(JSON.parse(fs.readFileSync('docs/knowledge/note-schema.
 const site = makeNode({ id: 'site:s', type: 'site', name: 'S', path: 'a.ts' })
 const layer = (key) =>
   makeNode({ id: nodeId('layer', key), type: 'layer', name: key, path: 'a.ts', group: 'business' })
-const nodes = [site, layer('news/use-cases'), layer('news/data')]
+const nodes = [site, layer('news/application'), layer('news/data')]
 const contains = nodes.slice(1).map((n) => makeEdge({ from: 'site:s', to: n.id, type: 'contains' }))
 
 const lineOf = (...edges) => {
@@ -20,7 +20,7 @@ const lineOf = (...edges) => {
   return graph.edges.find((e) => e.type === 'uses')
 }
 const uses = (extra) =>
-  makeEdge({ from: 'layer:news/use-cases', to: 'layer:news/data', type: 'uses', ...extra })
+  makeEdge({ from: 'layer:news/application', to: 'layer:news/data', type: 'uses', ...extra })
 
 describe('the status of a line (decision 0026 section 4, #1696)', () => {
   it('builds an edge with no rules unless some are given', () => {

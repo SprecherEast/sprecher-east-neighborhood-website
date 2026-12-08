@@ -31,9 +31,9 @@ export const LAYERS_RULES = [
   ),
   rule(
     'L3',
-    'use-cases/ imports only domain/, the kernel and platform/service; no Next.js, React, Payload, generated types or other platform folder',
+    'application/ imports only domain/, the kernel and platform/service; no Next.js, React, Payload, generated types or other platform folder',
     'new',
-    'use-cases/',
+    'application/',
     'Next.js, React, Payload, generated types, other platform folders',
     'import',
     {
@@ -45,9 +45,9 @@ export const LAYERS_RULES = [
   ),
   rule(
     'L4',
-    'use-cases/ reaches storage only through a port declared in domain/, never by importing data/',
+    'application/ reaches storage only through a port declared in domain/, never by importing data/',
     'new',
-    'use-cases/',
+    'application/',
     'data/',
     'import',
     {
@@ -59,10 +59,10 @@ export const LAYERS_RULES = [
   ),
   rule(
     'L5',
-    'data/ imports only domain/, the kernel, the Payload adapter kit and Payload; no use-cases/, cms/ or ui/',
+    'data/ imports only domain/, the kernel, the Payload adapter kit and Payload; no application/, cms/ or ui/',
     'enforced',
     'data/',
-    'use-cases/, cms/, ui/',
+    'application/, cms/, ui/',
     'import',
   ),
   rule('L6', 'data/ imports no Next.js or React', 'new', 'data/', 'Next.js, React', 'import', {
@@ -92,7 +92,7 @@ export const LAYERS_RULES = [
   ),
   rule(
     'L9',
-    'ui/ imports domain/, use-cases/ (server components only), its own actions.ts, the kernel, the design system and the rich-text renderer; never cms/',
+    'ui/ imports domain/, application/ (server components only), its own actions.ts, the kernel, the design system and the rich-text renderer; never cms/',
     'enforced',
     'ui/',
     'cms/',
@@ -100,10 +100,10 @@ export const LAYERS_RULES = [
   ),
   rule(
     'L10',
-    'ui/ imports no data/, no Payload or plugin types, no Payload adapter kit; client code imports no use-cases/ either',
+    'ui/ imports no data/, no Payload or plugin types, no Payload adapter kit; client code imports no application/ either',
     'new',
     'ui/',
-    'data/, Payload and plugin types, the Payload adapter kit; use-cases/ from client code',
+    'data/, Payload and plugin types, the Payload adapter kit; application/ from client code',
     'import',
     {
       partly: true,

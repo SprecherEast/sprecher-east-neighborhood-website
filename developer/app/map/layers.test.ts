@@ -15,10 +15,10 @@ import { buildView, endId, type ViewInput } from './view'
 const finding = (over: Partial<MapFinding>): MapFinding => ({
   rule: 'L3',
   mark: 'P',
-  file: 'src/modules/events/use-cases/a.ts',
+  file: 'src/modules/events/application/a.ts',
   target: 'react',
   detail: 'import',
-  location: 'src/modules/events/use-cases/a.ts imports react',
+  location: 'src/modules/events/application/a.ts imports react',
   quickFix: false,
   group: 'business',
   area: 'events',
@@ -43,7 +43,12 @@ const GRAPH: MapGraph = {
   edges: [
     ...LIBRARY_GRAPH.edges.map((e) =>
       e.from === 'screen:/events' && e.to === 'library:react'
-        ? { ...e, status: 'to-remove', rules: ['L3'], files: ['src/modules/events/use-cases/a.ts'] }
+        ? {
+            ...e,
+            status: 'to-remove',
+            rules: ['L3'],
+            files: ['src/modules/events/application/a.ts'],
+          }
         : e.from === 'collection:events' && e.to === 'library:zod'
           ? { ...e, status: 'to-remove', rules: ['L1'], files: ['src/modules/events/domain/b.ts'] }
           : e,
@@ -63,7 +68,7 @@ const GRAPH: MapGraph = {
     finding({
       rule: 'L4',
       target: 'src/modules/events/data/x.ts',
-      location: 'src/modules/events/use-cases/a.ts imports src/modules/events/data/x.ts',
+      location: 'src/modules/events/application/a.ts imports src/modules/events/data/x.ts',
     }),
   ],
   targets: [

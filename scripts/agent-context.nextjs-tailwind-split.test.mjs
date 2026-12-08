@@ -186,7 +186,7 @@ const WORK = {
   },
   'nextjs-tailwind-dates.md': {
     loads: [
-      'src/modules/events/use-cases/findEventsThisWeek.ts',
+      'src/modules/events/application/findEventsThisWeek.ts',
       'src/modules/events/domain/thisWeek.ts',
       'src/modules/roadmap/domain/stats.ts',
       'src/platform/ui/HeatCell.tsx',

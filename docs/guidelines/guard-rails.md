@@ -27,7 +27,7 @@ architecture, test-driven development and similar bounds.
    theme, and both light and dark checked.
 4. **Domain-driven, clean architecture.** Code lives in its module and layer
    ([`docs/architecture/`](../architecture/README.md)): rules in `domain/`, orchestration in
-   `use-cases/`, Payload only where the architecture allows it (`data/`, `cms/`, `platform/`, `payload.config.ts`), plain props from mappers into `ui/`,
+   `application/`, Payload only where the architecture allows it (`data/`, `cms/`, `platform/`, `payload.config.ts`), plain props from mappers into `ui/`,
    dependencies pointing inward, no module importing another. Shared code goes to `platform/`.
 5. **Test first.** A rule, guard, mapper, hook or component behaviour starts as a failing test,
    then the code ([`write-code`](../../.agents/skills/write-code/SKILL.md) §4). A bug fix starts

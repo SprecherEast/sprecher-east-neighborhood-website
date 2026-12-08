@@ -15,7 +15,7 @@ import type { AuthenticationAnswer, PasskeyRequestOptions } from '../domain/sign
 // The one place the WebAuthn server library is called (decision 0021). It takes and returns the
 // module's plain types; the domain and the use cases never import the library. Cryptography and
 // the response checks stay in the library: the signature, the challenge, the origin, the relying
-// party ID and user verification. Everything about an account is ours (`use-cases/addPasskey.ts`).
+// party ID and user verification. Everything about an account is ours (`application/addPasskey.ts`).
 // Swapping the library means rewriting this file behind its tests.
 
 /** The name a passkey manager shows for the site. */

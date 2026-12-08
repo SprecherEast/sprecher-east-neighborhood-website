@@ -307,7 +307,7 @@ const WORK = {
     loads: [
       'src/modules/news/cms/posts.ts',
       'src/modules/news/data/posts.ts',
-      'src/modules/accounts/use-cases/signUpResident.ts',
+      'src/modules/accounts/application/signUpResident.ts',
       'src/payload.config.ts',
       'src/platform/payload/roles.ts',
       'src/modules/events/server.ts',
@@ -317,7 +317,7 @@ const WORK = {
   'project/gotchas-dates.md': {
     loads: [
       'src/modules/events/domain/thisWeek.ts',
-      'src/modules/events/use-cases/findEventsThisWeek.ts',
+      'src/modules/events/application/findEventsThisWeek.ts',
       'src/modules/events/data/queries.ts',
       'src/modules/accounts/domain/emailWhen.ts',
       'src/modules/roadmap/domain/stats.ts',

@@ -9,7 +9,7 @@ describe('names the boundary lint takes from the model', () => {
   })
 
   it('lists the five layer folders, without the slash', () => {
-    expect(LAYER_FOLDER_NAMES).toEqual(['domain', 'use-cases', 'data', 'cms', 'ui'])
+    expect(LAYER_FOLDER_NAMES).toEqual(['domain', 'application', 'data', 'cms', 'ui'])
   })
 
   it('does not count the preview route among the shell importing the adapter kit (G10)', () => {
@@ -26,7 +26,7 @@ describe('the lint config built from the model', () => {
   })
 
   it('keeps the layer limits it had', () => {
-    expect(json).toContain('{use-cases,data,cms,ui}/**')
+    expect(json).toContain('{application,data,cms,ui}/**')
     expect(json).toContain('!{data/**,cms/**,cms.ts}')
   })
 

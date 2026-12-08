@@ -18,8 +18,8 @@ and hooks: [header](../../../../docs/reference/content-types/header.md) (build i
 
 - A nav item is the shared link field (a page or post, or a custom URL); `resolveLink` turns it into an `href`, and "open in new tab" becomes `external` (`src/platform/payload/link.ts`, `resolveLink.ts`). A link with no address or an unpopulated reference is dropped (`ui/SiteFooter.tsx`, `src/modules/site/data/mappers.ts`).
 - Header and footer are read with their linked pages populated whether or not those pages are published (`data/globals.ts`, #251).
-- The footer global holds the forum address. The footer and each post page link to it through `toForumUrl`, and both links are hidden unless it is a plain `https://` address with a real host (`domain/forum.ts`, `use-cases/getForumUrl.ts`, `ui/SiteFooter.tsx`, `ui/ForumPrompt.tsx`).
-- A redirect's target is a page or post reference or a custom URL; a custom URL wins, and a reference is looked up as a visitor (`use-cases/getRedirectTarget.ts`, `data/documents.ts`).
+- The footer global holds the forum address. The footer and each post page link to it through `toForumUrl`, and both links are hidden unless it is a plain `https://` address with a real host (`domain/forum.ts`, `application/getForumUrl.ts`, `ui/SiteFooter.tsx`, `ui/ForumPrompt.tsx`).
+- A redirect's target is a page or post reference or a custom URL; a custom URL wins, and a reference is looked up as a visitor (`application/getRedirectTarget.ts`, `data/documents.ts`).
 - Each cache tag is named once (`domain/cacheTags.ts`) and used by both the cached read (`data/globals.ts`, `data/redirects.ts`) and the hook that expires it (`cms/revalidateGlobal.ts`, `cms/revalidateRedirects.ts`).
 - The account links arrive as slots (`accountMenu`, `mobileAccountMenu`) from the layout, which composes the Accounts area (`ui/SiteHeader.tsx`, decision 0008).
 
@@ -46,9 +46,9 @@ and hooks: [header](../../../../docs/reference/content-types/header.md) (build i
 - **The header leaves out Contact and ends with Search:** an item pointing to `/contact` is dropped because the header has its own Contact button; the footer keeps every resolvable item and adds the forum link last (`domain/nav.ts`, `toHeaderNavLinks` in `src/modules/site/data/mappers.ts`; `domain/nav.test.ts`, `ui/HeaderNav.client.test.tsx`).
 - **A link is current on its own page and inside its section,** never on a page that only starts with the same letters; outside links are never current (`domain/nav.ts`; `domain/nav.test.ts`).
 - **Submenus open by a press, never by hover:** an item with up to eight usable `subItems` is a button (a panel on a wide screen, an accordion on a phone) and its own link is not followed; with none it stays a link; the footer has none. Header and footer each hold at most six items, and only the header's items take submenu links, up to eight (`maxRows` in `cms/navGlobal.ts`; `ui/HeaderNav.client.tsx`, `NavMenu` in the kit, #1237; `ui/HeaderNav.client.test.tsx`, `ui/SiteHeaderBar.client.test.tsx`).
-- **The forum link is shown only for a safe address:** https with a real host and no login in it, else no link on the footer or the post page (`domain/forum.ts`, `use-cases/getForumUrl.ts`; `domain/forum.test.ts`, `ui/ForumPrompt.test.tsx`).
+- **The forum link is shown only for a safe address:** https with a real host and no login in it, else no link on the footer or the post page (`domain/forum.ts`, `application/getForumUrl.ts`; `domain/forum.test.ts`, `ui/ForumPrompt.test.tsx`).
 - **Linked pages are populated whether or not published** and cached under the global's tag (`data/globals.ts`; `data/globals.test.ts`).
-- **A redirect never reveals a draft:** a target that is a draft, deleted or unreadable answers `null`; a custom URL wins over a reference (`use-cases/getRedirectTarget.ts`; `use-cases/getRedirectTarget.test.ts`, `ui/PayloadRedirects.test.tsx`, `cms/revalidateRedirects.test.ts`).
+- **A redirect never reveals a draft:** a target that is a draft, deleted or unreadable answers `null`; a custom URL wins over a reference (`application/getRedirectTarget.ts`; `application/getRedirectTarget.test.ts`, `ui/PayloadRedirects.test.tsx`, `cms/revalidateRedirects.test.ts`).
 - Footer headings, tap sizes and the logo link: `ui/SiteFooter.test.tsx`, `ui/Logo.test.tsx`; the code redirects list stays a list `next.config.js` can call: `src/redirects.test.ts`.
 
 ## Boundaries

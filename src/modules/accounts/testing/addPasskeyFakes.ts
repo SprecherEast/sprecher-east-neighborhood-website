@@ -4,7 +4,7 @@ import type { RegistrationAnswer } from '../domain/addPasskey'
 
 /**
  * Fakes of the data layer for the two steps of adding a passkey (#1314), shared by
- * `use-cases/addPasskey.start.test.ts` and `use-cases/addPasskey.finish.test.ts`. Each test file
+ * `application/addPasskey.start.test.ts` and `application/addPasskey.finish.test.ts`. Each test file
  * names the modules with `vi.mock(path, async () => (await import(...)).modules.<name>)`, then
  * calls `resetFakes()` before each test. The real library and real Payload are in
  * `addPasskey.payload.test.ts`.

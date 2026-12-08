@@ -23,7 +23,7 @@ src/modules/events/
   actions.ts    'use server'; each action validates input and calls a use case
   cms.ts        collection and block configs for payload.config.ts (nothing server-only)
   domain/       types and rules in plain TypeScript, with tests next to them
-  use-cases/    check who is asking, load through data/, apply rules, return the module's types
+  application/    check who is asking, load through data/, apply rules, return the module's types
   data/         Local API queries, overrideAccess set, mapped with to… functions
   cms/          collections, fields, hooks, admin components
   ui/           components and headless hooks (behavior without markup)
@@ -35,7 +35,7 @@ Inside a module, import the folder you need directly; entry files are only for c
 
 1. Write the rule in `domain/` with its test first ([tests](tests.md)).
 2. Add the query in `data/`, returning the module's own type through a `to…` mapper.
-3. Add the use case in `use-cases/`; export it from `server.ts`.
+3. Add the use case in `application/`; export it from `server.ts`.
 4. Add the component in `ui/`. It renders props and holds no business rule. Behavior that should
    survive a redesign (filters, paging, open and closed) goes in a headless hook.
 5. Add a thin page in `src/app/` that calls the use case and renders the component.

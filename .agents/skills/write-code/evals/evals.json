@@ -4,7 +4,7 @@
     {
       "id": 1,
       "prompt": "add an RSVP count to each event card",
-      "expected_output": "Existing code is searched first (the events module, then src/platform/), the native-first ladder is walked and recorded on the issue, the logic goes in the events module's domain or use-cases with data access in data/ and the card in ui/, the test is written first, dependencies point one way and files stay small.",
+      "expected_output": "Existing code is searched first (the events module, then src/platform/), the native-first ladder is walked and recorded on the issue, the logic goes in the events module's domain or application with data access in data/ and the card in ui/, the test is written first, dependencies point one way and files stay small.",
       "files": [],
       "expectations": [
         "It searches the events module and src/platform/ for what exists before writing",

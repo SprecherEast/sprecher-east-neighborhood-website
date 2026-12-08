@@ -47,7 +47,7 @@ src/platform/          1. shared core: lib (pure helpers), ui (primitives with v
                           theme (token contract), payload (roles, fields), email, seo, richtext
 src/themes/default/    2. the look: token values only
 src/modules/<area>/    3. one business area each: events, news, contact, accounts, directory, site
-  domain/ use-cases/   4. inside a module: rules and use cases in plain TypeScript,
+  domain/ application/   4. inside a module: rules and the application layer (use cases) in plain TypeScript,
   data/ cms/ ui/          adapters at the edges, components last; entry files in front
 src/app/               routes and composition only: thin pages that call modules
 payload.config.ts      CMS composition: registers each module's cms.ts
@@ -63,7 +63,7 @@ Lint fails on the first four ([`eslint.boundaries.config.mjs`](../../../eslint.b
 #137). Check `overrideAccess`, DTOs, `server-only` and colors yourself; #146 adds a color check
 ([rules](../../../docs/architecture/README.md#dependency-rules)):
 
-- **Inward only:** `ui/` → `use-cases/` → `domain/`; `data/` and `cms/` → `domain/`. The domain
+- **Inward only:** `ui/` → `application/` → `domain/`; `data/` and `cms/` → `domain/`. The domain
   imports no framework.
 - **No module imports another module.** Two modules meet only where they are composed: a page, a
   layout or the block registry in `src/app/`, or `payload.config.ts` ([0008](../../../docs/architecture/decisions/0008-compose-modules-at-the-app-level.md)).
@@ -73,7 +73,7 @@ Lint fails on the first four ([`eslint.boundaries.config.mjs`](../../../eslint.b
   `payload.config.ts`. Every Local API call sets `overrideAccess`. Use cases return the module's
   own types, not Payload documents.
 - **Server code stays on the server:** `data/` and `server.ts` start with `import 'server-only'`.
-  Client components get plain data as props and never import `data/` or `use-cases/` (lint fails it).
+  Client components get plain data as props and never import `data/` or `application/` (lint fails it).
 - **No colors in components:** semantic token classes only, so a new theme changes no component.
 
 ## 4. Write the test first

@@ -106,12 +106,12 @@ export const MATCHERS = {
   // platform/service and the listed pure libraries
   L3: (f) =>
     anyImport(f) &&
-    inLayer(f.from, 'use-cases/') &&
-    !ownArea(f, 'domain/', 'use-cases/', 'data/') &&
+    inLayer(f.from, 'application/') &&
+    !ownArea(f, 'domain/', 'application/', 'data/') &&
     !isKernel(f.to) &&
     !(f.to.group === 'services' && f.to.area === 'service') &&
     !isPure(f.to),
-  L4: (f) => isImport(f) && inLayer(f.from, 'use-cases/') && ownArea(f, 'data/'),
+  L4: (f) => isImport(f) && inLayer(f.from, 'application/') && ownArea(f, 'data/'),
   L6: (f) => isImport(f) && inLayer(f.from, 'data/') && isFramework(f.to),
   L8: (f) => f.kind === FACT.payloadCall && inLayer(f.from, 'cms/'),
   L10: (f) =>

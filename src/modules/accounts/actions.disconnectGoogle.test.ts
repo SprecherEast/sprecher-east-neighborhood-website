@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 // The use case is replaced: this tests what the action does with what the caller sends
 const useCases = vi.hoisted(() => ({ disconnectGoogle: vi.fn() }))
-vi.mock('./use-cases/disconnectGoogle', () => useCases)
+vi.mock('./application/disconnectGoogle', () => useCases)
 vi.mock('next/headers', () => ({ headers: async () => new Headers() }))
 vi.mock('@payload-config', () => ({ default: {} }))
 vi.mock('payload', async (importActual) => ({ ...(await importActual<object>()) }))

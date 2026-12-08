@@ -3,7 +3,7 @@ import type { CategoryStore } from '@/platform/lib'
 import { toEventBookmark } from '../domain/bookmark'
 import type { EventStore } from '../domain/ports'
 import { EVENT_PAGE_SIZE, type EventScope } from '../domain/scope'
-import { findEventFilterMenu } from '../use-cases/findEventFilterMenu'
+import { findEventFilterMenu } from '../application/findEventFilterMenu'
 
 /**
  * How a test reads a store's listings: page 1 and what follows a page's bookmark, at page size, and

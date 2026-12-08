@@ -8,10 +8,10 @@ import { cache, createElement, type ComponentProps } from 'react'
 
 import type { EventStore, EventWindow } from './domain/ports'
 import { eventsAdapter } from './data/adapter'
-import * as filterMenu from './use-cases/findEventFilterMenu'
-import * as eventPage from './use-cases/findEventPage'
-import * as thisWeek from './use-cases/findEventsThisWeek'
-import * as upcoming from './use-cases/findUpcomingEvents'
+import * as filterMenu from './application/findEventFilterMenu'
+import * as eventPage from './application/findEventPage'
+import * as thisWeek from './application/findEventsThisWeek'
+import * as upcoming from './application/findUpcomingEvents'
 import { EventListPage as EventList } from './ui/EventListPage'
 
 const { events: store, preview, categories, toThisWeekRequest } = eventsAdapter

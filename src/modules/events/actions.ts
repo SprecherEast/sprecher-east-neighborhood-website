@@ -3,8 +3,8 @@
 import { eventsAdapter } from './data/adapter'
 import { toEventBookmark } from './domain/bookmark'
 import { isEventScope } from './domain/scope'
-import { findEventCategoryId } from './use-cases/findEventFilterMenu'
-import { findEventsAfter } from './use-cases/findEventsAfter'
+import { findEventCategoryId } from './application/findEventFilterMenu'
+import { findEventsAfter } from './application/findEventsAfter'
 
 /**
  * The next upcoming or past events for the /events listing ("Load more"): those after `cursor`,

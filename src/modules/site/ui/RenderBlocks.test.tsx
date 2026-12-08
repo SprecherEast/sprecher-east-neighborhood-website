@@ -2,7 +2,7 @@
 import { cleanup, render } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 
-import type { PageLayoutBlock } from '../use-cases/getPageBySlug'
+import type { PageLayoutBlock } from '../application/getPageBySlug'
 import { type PageBlockComponents, RenderBlocks } from './RenderBlocks'
 
 afterEach(cleanup)

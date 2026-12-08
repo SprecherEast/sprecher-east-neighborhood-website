@@ -19,7 +19,7 @@ describe('the to-remove findings, one match and one near miss per new rule', () 
     ['G10', 'src/app/sitemap.ts -> src/platform/payload/documentHref.ts'],
     ['L1', 'src/modules/news/domain/hash.ts -> node:crypto'],
     ['L2', 'src/modules/news/domain/queries.ts -> Local API arguments'],
-    ['L4', 'src/modules/news/use-cases/getPost.ts -> src/modules/news/data/queries.ts'],
+    ['L4', 'src/modules/news/application/getPost.ts -> src/modules/news/data/queries.ts'],
     ['L6', 'src/modules/news/data/queries.ts -> next/cache'],
     ['L8', 'src/modules/news/cms/populateAuthors.ts -> payload.findByID'],
     ['L10', 'src/modules/news/ui/Card.tsx -> src/modules/news/data/queries.ts'],
@@ -36,8 +36,8 @@ describe('the to-remove findings, one match and one near miss per new rule', () 
 
   it('L3 finds Next.js and the build guard in a use case, not the guard in data/ (L6 near miss)', () => {
     expect(of('L3')).toEqual([
-      'src/modules/news/use-cases/getPost.ts -> next/headers',
-      'src/modules/news/use-cases/getPost.ts -> server-only',
+      'src/modules/news/application/getPost.ts -> next/headers',
+      'src/modules/news/application/getPost.ts -> server-only',
     ])
   })
 
@@ -54,7 +54,7 @@ describe('the to-remove findings, one match and one near miss per new rule', () 
   it('tags the build guard in a use case as a quick fix, and nothing else', () => {
     expect(
       findings.filter((f) => f.quickFix).map((f) => `${f.rule} ${f.file} -> ${f.target}`),
-    ).toEqual(['L3 src/modules/news/use-cases/getPost.ts -> server-only'])
+    ).toEqual(['L3 src/modules/news/application/getPost.ts -> server-only'])
   })
 
   it('D2 finds links to another area and to the content base, each field once, even two types in one file', () => {
@@ -118,10 +118,10 @@ describe('the to-remove findings, one match and one near miss per new rule', () 
     expect(findings.find((f) => f.rule === 'L4')).toEqual({
       rule: 'L4',
       mark: 'P',
-      file: 'src/modules/news/use-cases/getPost.ts',
+      file: 'src/modules/news/application/getPost.ts',
       target: 'src/modules/news/data/queries.ts',
       detail: 'import',
-      location: 'src/modules/news/use-cases/getPost.ts imports src/modules/news/data/queries.ts',
+      location: 'src/modules/news/application/getPost.ts imports src/modules/news/data/queries.ts',
       quickFix: false,
       group: 'business',
       area: 'news',
@@ -170,7 +170,7 @@ describe('the to-remove findings, one match and one near miss per new rule', () 
 describe('the lines the findings mark', () => {
   it('gives an import the rules it breaks, and none to an allowed one', () => {
     const rulesOf = lineRulesOf(findings)
-    const file = 'src/modules/news/use-cases/getPost.ts'
+    const file = 'src/modules/news/application/getPost.ts'
     expect(
       rulesOf(file, { specifier: '../data/queries', resolved: 'src/modules/news/data/queries.ts' }),
     ).toEqual(['L4'])

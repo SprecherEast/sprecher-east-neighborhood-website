@@ -47,7 +47,7 @@ A `to…` mapper in `data/` builds them from Payload documents. When generated P
   the proxy (`src/proxy.ts`), client components and scripts get no React, Payload or server-only
   code with it.
 - `server.ts` starts with `import 'server-only'` and re-exports the business area's use cases (from
-  `use-cases/`), its plain reads (straight from `data/`, #521) and the components pages render (from `ui/`).
+  `application/`), its plain reads (straight from `data/`, #521) and the components pages render (from `ui/`).
 - `actions.ts` starts with `'use server'` and exports server actions; each one validates its
   input and calls a use case or a plain `data/` read.
 - `cms.ts` exports the area's collection and global configs, blocks and plugin options for

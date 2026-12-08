@@ -54,24 +54,24 @@ const STILL_QUERYING_PAYLOAD = [
 const LAYER_LIMITS = [
   [
     layers('domain'),
-    [layers('use-cases', 'data', 'cms', 'ui'), ENTRY_FILES],
+    [layers('application', 'data', 'cms', 'ui'), ENTRY_FILES],
     'domain/ imports no other layer',
   ],
   [
-    layers('use-cases'),
+    layers('application'),
     [layers('cms', 'ui'), ENTRY_FILES],
-    'use-cases/ imports no cms/, ui/ or entry file',
+    'application/ imports no cms/, ui/ or entry file',
   ],
-  [layers('data'), [layers('use-cases', 'cms', 'ui'), ENTRY_FILES], 'data/ imports only domain/'],
+  [layers('data'), [layers('application', 'cms', 'ui'), ENTRY_FILES], 'data/ imports only domain/'],
   [
     layers('cms'),
-    [layers('use-cases', 'data', 'ui'), ENTRY_FILES],
+    [layers('application', 'data', 'ui'), ENTRY_FILES],
     'cms/ imports only domain/ (no server-only code)',
   ],
   [
     layers('ui'),
     [layers('cms'), entries('index', 'server', 'cms')],
-    'ui/ imports only domain/, use-cases/, actions.ts and, in server components, data/',
+    'ui/ imports only domain/, application/, actions.ts and, in server components, data/',
   ],
   // A plain read has no use case (#521), so a server component may read data/; browser code (the
   // *.client files, headless use* hooks and the ui/api.ts browser clients) may not. Nor may it import
@@ -79,22 +79,22 @@ const LAYER_LIMITS = [
   // (owner, 2026-12-06, #1766); domain rules and types stay open to it
   [
     `${layers('ui')}/{*.client.{ts,tsx},use*.ts,api.ts}`,
-    [layers('data', 'use-cases')],
-    'client code gets DTOs as props and never imports data/ or use-cases/ (rule 5)',
+    [layers('data', 'application')],
+    'client code gets DTOs as props and never imports data/ or application/ (rule 5)',
   ],
   [
     entries('index'),
-    [layers('use-cases', 'data', 'cms', 'ui'), entries('server', 'actions', 'cms')],
+    [layers('application', 'data', 'cms', 'ui'), entries('server', 'actions', 'cms')],
     'index.ts holds types and pure rules: domain/ only',
   ],
   [
     entries('server'),
     [layers('cms'), entries('index', 'actions', 'cms')],
-    'server.ts exports domain/, use-cases/, data/ reads and ui/ only',
+    'server.ts exports domain/, application/, data/ reads and ui/ only',
   ],
   [
     entries('cms'),
-    [layers('use-cases', 'data', 'ui'), entries('index', 'server', 'actions')],
+    [layers('application', 'data', 'ui'), entries('index', 'server', 'actions')],
     'cms.ts exports cms/ and domain/ only',
   ],
   [
@@ -265,7 +265,7 @@ export const boundariesConfig = {
           },
           // An area on its port: no exceptions, so a new break fails the pull request (#1777)
           {
-            from: inPortedArea(layers('use-cases')),
+            from: inPortedArea(layers('application')),
             disallow: [
               ...PAYLOAD_AND_TYPES,
               {
@@ -280,7 +280,7 @@ export const boundariesConfig = {
               'A use case imports only domain/, the kernel and platform/service: memo, draft mode and the server-only guard belong to server.ts or the adapter (L3)',
           },
           {
-            from: inPortedArea(layers('use-cases')),
+            from: inPortedArea(layers('application')),
             disallow: {
               to: { element: { type: 'module', fileInternalPath: layers('data') } },
               dependency: OWN,
@@ -290,7 +290,7 @@ export const boundariesConfig = {
           },
           {
             // Tests inject the fake; the use case itself never reaches for it
-            from: inPortedArea('use-cases/**/!(*.test).{ts,tsx}'),
+            from: inPortedArea('application/**/!(*.test).{ts,tsx}'),
             disallow: {
               to: { element: { type: 'module', fileInternalPath: 'testing/**' } },
               dependency: OWN,

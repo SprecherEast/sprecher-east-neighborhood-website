@@ -5,7 +5,7 @@ The Business areas group of the [architecture model](../../docs/architecture/dec
 `directory`, `roadmap` and `site`. Each holds that area's rules, data access, CMS config and components, so the folder tree reads like
 the site.
 
-- **Inside an area:** the layers Domain rules (`domain/`), Use cases (`use-cases/`), Data access
+- **Inside an area:** the layers Domain rules (`domain/`), Application layer (`application/`), Data access
   (`data/`), CMS schema (`cms/`) and Screens (`ui/`), with only the folders it needs, plus the entry
   files: contract `index.ts`, composition `server.ts`, server actions `actions.ts` and CMS
   registration `cms.ts`.
