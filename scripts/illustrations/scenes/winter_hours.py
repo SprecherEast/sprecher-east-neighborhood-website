@@ -18,7 +18,7 @@ def hours_board(x, y, ppm, w=4.3, h=2.7, lift=1.0):
         g += f'<rect x="{px - 7:g}" y="{by1 - 10:g}" width="14" height="{lift * ppm + 10:g}" fill="#8c96a8" {O}/>'
     g += f'<rect x="{bx0:g}" y="{by0:g}" width="{bx1 - bx0:g}" height="{by1 - by0:g}" rx="8" fill="#1e5a96" {O}/>'
     g += f'<rect x="{bx0 + 14:g}" y="{by0 + 14:g}" width="{bx1 - bx0 - 28:g}" height="{by1 - by0 - 28:g}" rx="4" fill="none" stroke="#ffffff" stroke-width="4"/>'
-    rows = (("WINTER HOURS", 54), ("MON TUE THU FRI", 46), ("7:30 AM – 2:30 PM", 43))
+    rows = (("WINTER HOURS", 54), ("MON TUE THU FRI", 46), ("7:30 AM–2:30 PM", 46))
     band = (by1 - by0 - 40) / len(rows)
     for i, (t, size) in enumerate(rows):
         y0 = by0 + 20 + i * band
