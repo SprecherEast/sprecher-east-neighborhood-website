@@ -1,6 +1,6 @@
 import { cursorAfterLast, parseCursor } from '@/platform/lib'
 
-import type { EventCategoryEntry, EventListing, EventStore } from '../domain/ports'
+import type { EventListing, EventStore } from '../domain/ports'
 import { eventPlace } from '../domain/place'
 import { EVENT_SCOPE_ORDER } from '../domain/scope'
 import type { EventDetail, EventSummary } from '../domain/types'
@@ -61,13 +61,14 @@ const compare = (order: 'asc' | 'desc') => (a: EventSummary, b: EventSummary) =>
 const inCategory = (event: StoredFakeEvent, categoryId?: number) =>
   categoryId === undefined || event.categories.some(({ id }) => id === categoryId)
 
-/** A store of `events` and `categories`, all visible to a visitor. */
+/**
+ * A store of `events`, all visible to a visitor. Their categories are the content base's: a test
+ * gives those to `inMemoryCategoryStore` (`src/platform/lib/testing/`).
+ */
 export function inMemoryEventStore({
   events = [],
-  categories = [],
 }: {
   events?: readonly StoredFakeEvent[]
-  categories?: readonly EventCategoryEntry[]
 } = {}): EventStore {
   const listing = ({ scope, today, categoryId }: EventListing) =>
     events
@@ -134,14 +135,6 @@ export function inMemoryEventStore({
 
     async listCategoryIds(query) {
       return listing(query).map(({ categories: refs }) => refs.map(({ id }) => id))
-    },
-
-    async findCategories(ids) {
-      return categories.filter(({ id }) => ids.includes(id))
-    },
-
-    async findCategoryIdBySlug(slug) {
-      return categories.find((category) => category.slug === slug)?.id ?? null
     },
   }
 }

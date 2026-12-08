@@ -1,3 +1,4 @@
+import type { CategoryStore } from '@/platform/lib'
 import { startOfToday } from '@/platform/lib/timezone'
 
 import { toEventFilterMenu } from '../domain/filterMenu'
@@ -11,11 +12,13 @@ import type { EventStore } from '../domain/ports'
 
 /**
  * The filter row of /events: the categories with events and every count, as of today in the site
- * timezone. The composition root memoizes it per request, so the layout, the page and its metadata
- * read it once.
+ * timezone. The events give their category ids; the categories are the shared content base's
+ * (decision 0026 §1.7). The composition root memoizes it per request, so the layout, the page and
+ * its metadata read it once.
  */
 export async function findEventFilterMenu(
-  events: Pick<EventStore, 'listCategoryIds' | 'findCategories'>,
+  events: Pick<EventStore, 'listCategoryIds'>,
+  categories: Pick<CategoryStore, 'findByIds'>,
   today: string = startOfToday(),
 ): Promise<EventFilterMenu> {
   const [upcoming, past] = await Promise.all([
@@ -23,7 +26,7 @@ export async function findEventFilterMenu(
     events.listCategoryIds({ scope: 'past', today }),
   ])
   const ids = [...new Set([...upcoming, ...past].flat())]
-  return toEventFilterMenu({ upcoming, past }, await events.findCategories(ids))
+  return toEventFilterMenu({ upcoming, past }, await categories.findByIds(ids))
 }
 
 /**
@@ -45,10 +48,10 @@ export async function findEventCategory(
  * rebuild the whole filter row; a category without events simply lists nothing.
  */
 export async function findEventCategoryId(
-  events: Pick<EventStore, 'findCategoryIdBySlug'>,
+  categories: Pick<CategoryStore, 'findIdBySlug'>,
   slug: unknown,
 ): Promise<number | null> {
   // A malformed slug is refused before any read
   if (!isCategorySlug(slug)) return null
-  return events.findCategoryIdBySlug(slug)
+  return categories.findIdBySlug(slug)
 }

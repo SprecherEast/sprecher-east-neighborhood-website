@@ -1,15 +1,22 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-// One category, Civic (id 3), in an in-memory store whose reads are watched; the action looks a
-// slug up directly, never through the whole filter row
-const eventStore = vi.hoisted(() => ({
-  findAfter: vi.fn(async () => ({ docs: [], nextCursor: null, totalDocs: 0 })),
-  findCategoryIdBySlug: vi.fn(async (slug: string) => (slug === 'civic' ? 3 : null)),
-  listCategoryIds: vi.fn(),
-  findCategories: vi.fn(),
+// One category, Civic (id 3), in stores whose reads are watched; the action looks a slug up in the
+// content base's categories directly, never through the whole filter row
+const { eventStore, categoryStore } = vi.hoisted(() => ({
+  eventStore: {
+    findAfter: vi.fn(async () => ({ docs: [], nextCursor: null, totalDocs: 0 })),
+    listCategoryIds: vi.fn(),
+  },
+  categoryStore: {
+    findIdBySlug: vi.fn(async (slug: string) => (slug === 'civic' ? 3 : null)),
+    findByIds: vi.fn(),
+  },
 }))
-vi.mock('./data/adapter', () => ({ eventsAdapter: { events: eventStore } }))
-const { findAfter, findCategoryIdBySlug, listCategoryIds } = eventStore
+vi.mock('./data/adapter', () => ({
+  eventsAdapter: { events: eventStore, categories: categoryStore },
+}))
+const { findAfter, listCategoryIds } = eventStore
+const { findIdBySlug: findCategoryIdBySlug, findByIds } = categoryStore
 
 import { loadMoreEvents } from './actions'
 
@@ -41,6 +48,7 @@ describe('loadMoreEvents', () => {
     // One lookup of the slug, not the whole filter row, on every click
     expect(findCategoryIdBySlug).toHaveBeenCalledOnce()
     expect(listCategoryIds).not.toHaveBeenCalled()
+    expect(findByIds).not.toHaveBeenCalled()
   })
 
   it.each([

@@ -1,0 +1,45 @@
+import type { Payload } from 'payload'
+
+import type { CategoryStore } from '@/platform/lib/categorized'
+
+/*
+ * The categorized trait's store on Payload (decision 0026 §1.7, #1778): the one place an area's
+ * reads of the shared categories reach their table. Visitor reads only (`overrideAccess: false`),
+ * the slug and title alone. The area's adapter hands it its Payload, so this kit needs no config.
+ */
+
+/** The categories store over the Payload that `payload` gives. */
+export function payloadCategoryStore(payload: () => Promise<Payload>): CategoryStore {
+  return {
+    async findByIds(ids) {
+      if (ids.length === 0) return []
+      const { docs } = await (
+        await payload()
+      ).find({
+        collection: 'categories',
+        depth: 0,
+        pagination: false,
+        overrideAccess: false,
+        where: { id: { in: [...ids] } },
+        select: { title: true, slug: true },
+      })
+      return docs.map(({ id, slug, title }) => ({ id, slug: slug ?? '', title: title ?? '' }))
+    },
+
+    // One indexed read, so a public action can look a slug up without listing every category
+    async findIdBySlug(slug) {
+      const { docs } = await (
+        await payload()
+      ).find({
+        collection: 'categories',
+        depth: 0,
+        limit: 1,
+        pagination: false,
+        overrideAccess: false,
+        where: { slug: { equals: slug } },
+        select: { slug: true },
+      })
+      return docs[0]?.id ?? null
+    },
+  }
+}

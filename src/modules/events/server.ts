@@ -14,7 +14,7 @@ import * as thisWeek from './use-cases/findEventsThisWeek'
 import * as upcoming from './use-cases/findUpcomingEvents'
 import { EventListPage as EventList } from './ui/EventListPage'
 
-const { events: store, preview, toThisWeekRequest } = eventsAdapter
+const { events: store, preview, categories, toThisWeekRequest } = eventsAdapter
 
 /**
  * One window read per request: two rows or blocks asking the same share it. React's memo matches
@@ -34,7 +34,7 @@ const windowKey = (query: EventWindow) =>
 const events: EventStore = { ...store, findInWindow: (query) => windowOnce(windowKey(query)) }
 
 /** The filter row, read once per request: the layout, the page and its metadata share it. */
-export const findEventFilterMenu = cache(() => filterMenu.findEventFilterMenu(events))
+export const findEventFilterMenu = cache(() => filterMenu.findEventFilterMenu(events, categories))
 
 export const findEventCategory = (slug: unknown) =>
   filterMenu.findEventCategory(findEventFilterMenu, slug)

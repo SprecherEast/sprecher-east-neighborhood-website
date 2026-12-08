@@ -189,6 +189,7 @@ export const PORTS = [
     key: 'categorized',
     name: 'Categorized trait and tags (the shared content base, 1.7)',
     home: KERNEL,
+    file: `${KERNEL}/categorized.ts`,
     usedBy: { text: 'Events, News, Site pages, AI agent access', fromFindings: true },
     implementedBy: { text: 'The Payload adapter kit', paths: ['src/platform/payload'] },
     replaces: [21, 22],

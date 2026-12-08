@@ -1,4 +1,4 @@
-import type { FeedMore, FeedPage } from '@/platform/lib'
+import type { CategoryStore, FeedMore, FeedPage } from '@/platform/lib'
 
 import type { EventBookmark } from './bookmark'
 import type { EventScope } from './scope'
@@ -22,13 +22,6 @@ export type EventListing = {
   scope: EventScope
   today: string
   categoryId?: number
-}
-
-/** A category an event can be filed under, as stored: its slug and title may be empty or odd. */
-export type EventCategoryEntry = {
-  id: number
-  slug: string
-  title: string
 }
 
 /** A "this week" row's question: its window, and which events it lists (#122). */
@@ -65,14 +58,11 @@ export type EventStore = {
   /** Every event's slug and last edit, for static pages and the sitemap. */
   listSlugs(): Promise<EventSitemapEntry[]>
 
-  /** The filter menu's input: each event in the listing, as the ids of its categories. */
+  /**
+   * The filter menu's input: each event in the listing, as the ids of its categories. The
+   * categories themselves are the shared content base's, read through its `CategoryStore`.
+   */
   listCategoryIds(listing: EventListing): Promise<number[][]>
-
-  /** The filter menu's input: the categories with these ids, in no particular order. */
-  findCategories(ids: readonly number[]): Promise<EventCategoryEntry[]>
-
-  /** The id of the category with `slug`, or `null` when there is none. */
-  findCategoryIdBySlug(slug: string): Promise<number | null>
 }
 
 /**
@@ -83,12 +73,14 @@ export type EventStore = {
 export type EventPreviewStore = Pick<EventStore, 'getBySlug'>
 
 /**
- * What a storage adapter offers the composition root (decision 0026, rule L12): its stores, and the
+ * What a storage adapter offers the composition root (decision 0026, rule L12): its stores, the
+ * content base's categories on the same storage (`CategoryStore`, the kernel's port, #1778), and the
  * translator of the stored "this week" block (`Stored`, the adapter's own shape) into the use
  * case's request. `data/adapter.ts` exports exactly one value of this type, and nothing else.
  */
 export type EventsAdapter<Stored> = {
   events: EventStore
   preview: EventPreviewStore
+  categories: CategoryStore
   toThisWeekRequest(block: Stored): ThisWeekRequest
 }

@@ -114,13 +114,18 @@ export const BUILD_GUARDS = ['server-only']
 
 /**
  * The shared content base (record 1.7, decision 2): the content types no area owns, whatever area's
- * code defines them today. `key` is the owner the data rules (D2, D3) see.
+ * code defines them today. `key` is the owner the data rules (D2, D3) see. `contract` is the kernel
+ * file of its categorized trait, whose `DATA_LINKS` list is the base's declared data links (D2).
  */
 export const CONTENT_BASE = {
   key: 'content-base',
   name: 'Shared content base',
   types: ['categories'],
+  contract: 'src/platform/lib/categorized.ts',
 }
+
+/** The name of the list an owner's contract declares its data links in (rule D2). */
+export const DATA_LINKS_EXPORT = 'DATA_LINKS'
 
 /**
  * The operations of Payload's Local API (record 3.3, step 4: L8 and D3), as the installed `payload`

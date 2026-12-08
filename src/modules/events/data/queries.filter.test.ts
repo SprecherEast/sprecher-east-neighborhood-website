@@ -4,6 +4,8 @@ import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { bootPayload, NO_REVALIDATE } from '@/platform/payload/testing/inMemoryPayload'
 import { expectEveryItemOnce, readListing } from '@/platform/payload/testing/readListing'
 
+import type { CategoryStore } from '@/platform/lib/categorized'
+
 import type { EventStore } from '../domain/ports'
 import type { EventScope } from '../domain/scope'
 import { listingReader } from '../testing/listingReader'
@@ -14,10 +16,14 @@ import { listingReader } from '../testing/listingReader'
  * holds exactly that category's published events, skipping and leaking none.
  */
 
-const { firstPage, pageAfter, filterMenu } = listingReader(() => events)
+const { firstPage, pageAfter, filterMenu } = listingReader(
+  () => events,
+  () => categories,
+)
 
 let payload: Payload
 let events: EventStore
+let categories: CategoryStore
 
 const TODAY = '2026-06-15T00:00:00.000Z'
 const DAY_MS = 86_400_000
@@ -25,7 +31,7 @@ const day = (offset: number) => new Date(Date.parse(TODAY) + offset * DAY_MS).to
 
 beforeAll(async () => {
   ;({ payload } = await bootPayload())
-  events = (await import('./adapter')).eventsAdapter.events
+  ;({ events, categories } = (await import('./adapter')).eventsAdapter)
 }, 60_000)
 
 const ids: Record<'civic' | 'parks' | 'family' | 'unused', number> = {
@@ -146,10 +152,10 @@ describe('the filter row', () => {
 
 describe('the "Load more" lookup of a filter', () => {
   it('finds a category by its exact slug, and nothing for any other', async () => {
-    expect(await events.findCategoryIdBySlug('civic')).toBe(ids.civic)
-    expect(await events.findCategoryIdBySlug('unused')).toBe(ids.unused)
-    expect(await events.findCategoryIdBySlug('civ')).toBeNull()
-    expect(await events.findCategoryIdBySlug('no-such-category')).toBeNull()
+    expect(await categories.findIdBySlug('civic')).toBe(ids.civic)
+    expect(await categories.findIdBySlug('unused')).toBe(ids.unused)
+    expect(await categories.findIdBySlug('civ')).toBeNull()
+    expect(await categories.findIdBySlug('no-such-category')).toBeNull()
   })
 
   it('lists nothing for a category without published events', async () => {

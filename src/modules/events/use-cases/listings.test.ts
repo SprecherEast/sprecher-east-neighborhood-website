@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
+import { inMemoryCategoryStore } from '@/platform/lib/testing/inMemoryCategoryStore'
+
 import { toEventBookmark } from '../domain/bookmark'
 import { fakeEvent, inMemoryEventStore } from '../testing/inMemoryEventStore'
 import { findEventCategory, findEventCategoryId, findEventFilterMenu } from './findEventFilterMenu'
@@ -19,8 +21,9 @@ const day = (offset: number) => new Date(Date.parse(TODAY) + offset * DAY_MS).to
 const CIVIC = { id: 3, slug: 'civic', title: 'Civic' }
 
 // 14 upcoming events (12 a page) and 10 past ones (9 a page), every other one civic
+// The content base's categories: Civic, and one no event is filed under
+const categories = inMemoryCategoryStore([CIVIC, { id: 7, slug: 'unused', title: 'Unused' }])
 const events = inMemoryEventStore({
-  categories: [CIVIC, { id: 7, slug: 'unused', title: 'Unused' }],
   events: [...Array(14).keys()]
     .map((n) => day(n))
     .concat([...Array(10).keys()].map((n) => day(-1 - n)))
@@ -88,14 +91,14 @@ describe('the listings (#122, #125)', () => {
 
 describe('the filter row (#122)', () => {
   it('offers the categories with events, with every count', async () => {
-    expect(await onToday(() => findEventFilterMenu(events))).toEqual({
+    expect(await onToday(() => findEventFilterMenu(events, categories))).toEqual({
       all: { upcoming: 14, past: 10 },
       categories: [{ ...CIVIC, counts: { upcoming: 7, past: 5 } }],
     })
   })
 
   it('finds a filter by its slug, refusing a malformed one before reading the menu', async () => {
-    const menu = vi.fn(() => onToday(() => findEventFilterMenu(events)))
+    const menu = vi.fn(() => onToday(() => findEventFilterMenu(events, categories)))
 
     expect(await findEventCategory(menu, 'civic')).toMatchObject({ id: CIVIC.id })
     expect(await findEventCategory(menu, 'unused')).toBeNull()
@@ -105,11 +108,11 @@ describe('the filter row (#122)', () => {
   })
 
   it('looks a category’s id up by slug, refusing a malformed one before any read', async () => {
-    const lookup = vi.spyOn(events, 'findCategoryIdBySlug')
+    const lookup = vi.spyOn(categories, 'findIdBySlug')
 
-    expect(await findEventCategoryId(events, 'civic')).toBe(CIVIC.id)
-    expect(await findEventCategoryId(events, 'family')).toBeNull()
-    expect(await findEventCategoryId(events, { in: [3] })).toBeNull()
+    expect(await findEventCategoryId(categories, 'civic')).toBe(CIVIC.id)
+    expect(await findEventCategoryId(categories, 'family')).toBeNull()
+    expect(await findEventCategoryId(categories, { in: [3] })).toBeNull()
     expect(lookup).toHaveBeenCalledTimes(2)
   })
 })

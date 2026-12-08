@@ -13,12 +13,12 @@ import { findEventsAfter } from './use-cases/findEventsAfter'
  * reaches the store.
  */
 export async function loadMoreEvents(scope: unknown, cursor: unknown, category: unknown = null) {
-  const { events } = eventsAdapter
+  const { events, categories } = eventsAdapter
   const after = toEventBookmark(cursor)
   if (!isEventScope(scope) || after === null) throw new Error('Invalid request')
   if (category === null) return findEventsAfter(events, scope, after)
 
-  const categoryId = await findEventCategoryId(events, category)
+  const categoryId = await findEventCategoryId(categories, category)
   if (categoryId === null) throw new Error('Invalid request')
   return findEventsAfter(events, scope, after, categoryId)
 }

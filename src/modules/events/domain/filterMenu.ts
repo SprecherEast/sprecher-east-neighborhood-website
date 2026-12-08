@@ -1,6 +1,6 @@
 import { categoryTitle } from './categories'
 import { isCategorySlug, type EventCounts, type EventFilterMenu } from './filters'
-import type { EventCategoryEntry } from './ports'
+import type { CategoryEntry } from '@/platform/lib'
 import { EVENT_SCOPES, type EventScope } from './scope'
 
 /** Each event in each listing, as the ids of its categories: what the filter row is counted from. */
@@ -33,7 +33,7 @@ const byTitle = (a: { title: string }, b: { title: string }) =>
  */
 export function toEventFilterMenu(
   byScope: CategoryIdsByScope,
-  categories: readonly EventCategoryEntry[],
+  categories: readonly CategoryEntry[],
 ): EventFilterMenu {
   const counts = countByCategory(byScope)
   return {
