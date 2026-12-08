@@ -50,8 +50,9 @@ describe('when the CMS fails', () => {
       Object.keys(state.sources).filter((id) => withItems.includes(id)),
       [],
     )
-    // ...while the ten HTML pages and the police feed, with nothing pending, do (#390, #993, #995, #994)
-    assert.equal(Object.keys(state.sources).length, 11)
+    // ...while the eleven HTML pages (the Sylvee's calendar among them) and the police feed, with
+    // nothing pending, do (#390, #993, #995, #994)
+    assert.equal(Object.keys(state.sources).length, 12)
     assert.ok(cms.writes.some((w) => w.tool === 'updateAgentRuns'))
   })
 

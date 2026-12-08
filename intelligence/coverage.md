@@ -60,13 +60,13 @@ before judging whether a development, road, park or school item fits what was pl
 
 Every verified item gets one `coverage` value (`schemas/common.schema.json`):
 
-| Value       | Means                                                                                                                                                                                                                                                                                                                     |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `core`      | The confirmed address or affected place is inside the area. Door Creek Park's shelter and northern part count as inside; its southern end does not (owner's decisions, #1009, #1547).                                                                                                                                     |
-| `catchment` | Close enough that residents use it: Pinney Library, Elvehjem Sanctuary, the stretches of Sprecher Road, Cottage Grove Road and I-94 that bound the area, District 16 meetings that name a place near the area, and the major events and public matters of the neighboring associations in `area.yaml`.                    |
-| `citywide`  | City of Madison or Dane County, with a direct use for residents: a deadline, a service, a council decision, a free program open to everyone. Not tied to a place, or at a fixed place elsewhere in the city only when it is a public event or service open to anyone and of wide interest (see "Review passes", check 2). |
-| `outside`   | Somewhere else, including places with similar names.                                                                                                                                                                                                                                                                      |
-| `unknown`   | The location couldn't be confirmed from a primary source.                                                                                                                                                                                                                                                                 |
+| Value       | Means                                                                                                                                                                                                                                                                                                                                                                                   |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `core`      | The confirmed address or affected place is inside the area. Door Creek Park's shelter and northern part count as inside; its southern end does not (owner's decisions, #1009, #1547).                                                                                                                                                                                                   |
+| `catchment` | Close enough that residents use it: Pinney Library, Elvehjem Sanctuary, the stretches of Sprecher Road, Cottage Grove Road and I-94 that bound the area, District 16 meetings that name a place near the area, and the major events and public matters of the neighboring associations in `area.yaml`.                                                                                  |
+| `citywide`  | City of Madison or Dane County, with a direct use for residents: a deadline, a service, a council decision, a free program open to everyone. Not tied to a place, or at a fixed place elsewhere in the city only when it is a public event or service open to anyone and of wide interest (see "Review passes", check 2), or a ticketed show that rule 4's around-town standard allows. |
+| `outside`   | Somewhere else, including places with similar names.                                                                                                                                                                                                                                                                                                                                    |
+| `unknown`   | The location couldn't be confirmed from a primary source.                                                                                                                                                                                                                                                                                                                               |
 
 ## Known venues
 
@@ -108,7 +108,10 @@ Accept an item for an editor's review only when all of these hold:
    announcements, general news and sports, and advertising. The site doesn't copy a calendar:
    reject a venue's routine recurring programs (weekly storytimes, clubs, groups, open studios),
    which its own calendar already lists. Accept only its best: a one-off, a talk, performance or
-   festival, or something about the neighborhood; the draft links the venue's calendar.
+   festival, or something about the neighborhood; the draft links the venue's calendar. A big
+   venue elsewhere in the city is around town: accept only a standout (a holiday show or a widely
+   known act), a few a month at most so the neighborhood stays first, tiered `citywide` and
+   saying where it is.
 5. **It's neutral.** No partisan promotion, endorsements or campaign events. Civic process
    (hearings, comment periods, how to vote) is fine and links to the official source.
 
