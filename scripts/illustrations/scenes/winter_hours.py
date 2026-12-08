@@ -46,7 +46,7 @@ def fence(x0, x1, y, ppm, h=1.8):
 def scene_winter_hours():
     b = backdrop(horizon=650, snow=True, edge=False)
     b += f'<rect x="-10" y="{GROUND}" width="1700" height="200" fill="#e9eef3" stroke="{NAVY}" stroke-width="{SW}"/>'
-    b += tree(730, GROUND - 2.0 * PPM, h_tree(PPM, 3.2), c="#dfe8ee", d="#c5d3de")
+    b += tree(470, GROUND - 1.6 * PPM, h_tree(PPM, 3.4), c="#dfe8ee", d="#c5d3de")
     b += dumpster(535, GROUND - .2 * PPM, PPM)
     b += focal(hours_board(50, GROUND + 40, PPM), "the winter hours board")
     s = s_person(PPM, 1.74)

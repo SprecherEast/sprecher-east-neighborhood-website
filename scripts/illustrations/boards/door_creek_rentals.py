@@ -1,7 +1,7 @@
 """The Door Creek winter rental board for the winter post: one card per rental item (skates, the ski set,
 the ski permit) with its prices, and the staffed hours, from the City's skating and skiing pages as read on
 2026-12-08. A board, not a scene: it holds no drawn place, so it is built on its own, not by build.py.
-Run: python3 scripts/illustrations/boards/door_creek_rentals.py OUT.svg"""
+Run: python3 scripts/illustrations/boards/door_creek_rentals.py OUT.svg (or - for standard output)"""
 import sys
 NAVY="#1f2a44"; CREAM="#f5ede1"; GREEN="#2f7a3f"; RED="#d9532f"; BLUE="#4f8fc0"; YEL="#f2b632"; TAN="#d9b27c"; ICE="#dcecf4"; WHITE="#ffffff"
 W,H=1200,1640
@@ -68,11 +68,13 @@ s=[f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0
    f'<rect x="60" y="200" width="{W-120}" height="5" fill="{NAVY}"/>']
 s.append(card(240,410,skate,"Ice skates","Price for the first hour",[("Adult","$7"),("Youth, 15 and under","$4"),("Each extra hour","$2")]))
 s.append(card(690,410,skis,"Ski set","Skis, boots, poles and a day permit",[("Adult","$9"),("Youth, 15 and under","$5"),("Each extra hour","$5")]))
-s.append(card(1140,340,permit,"Own skis? Ski permit","Needed from age 16 on the groomed trails",[("Day","$13"),("Year, Dane County resident","$30")]))
+s.append(card(1140,340,permit,"Own skis? Ski permit","Needed from age 16 on the groomed trails",[("Day","$13"),("Year, Dane County","$30")]))
 # hours ribbon
 y=1516
 s.append(f'<rect x="60" y="{y}" width="{W-120}" height="100" rx="22" fill="{NAVY}"/>')
 s.append(T(W/2,y+46,31,"Staffed Wed. to Fri. 4 to 8 p.m. · Sat. noon to 8 · Sun. noon to 6",600,WHITE,"middle"))
 s.append(T(W/2,y+84,28,"Only when the rink or trails are listed as open",500,"#c9d6e6","middle"))
 s.append('</svg>')
-open(sys.argv[1],'w').write("\n".join(s))
+out="\n".join(s)
+if sys.argv[1]=='-': sys.stdout.write(out)
+else: open(sys.argv[1],'w').write(out)
