@@ -1,6 +1,6 @@
 ---
 name: refactor-to-ports
-description: Moves an existing business area onto its own ports so its core (domain/ and application/) no longer depends on Payload, Next.js or React. Covers planning the steps from the area's map findings, keeping behavior the same, the port in the core's words, a Payload adapter and an in-memory fake held to one contract suite, binding in server.ts, switching the area's lint rules on, and small reviewable pull requests. Use when refactoring an area onto its storage port or a shared trait, clearing an area's L3, L4, L12, D2 or D3 findings, or planning that work. For new code in an area, use write-code.
+description: Moves an existing business area onto its own ports so its core (domain/ and application/) no longer depends on Payload, Next.js or React. Covers planning the steps from the area's map findings, keeping behavior the same, the port in the core's words, a Payload adapter and an in-memory fake held to one contract suite, binding in server.ts, switching the area's lint rules on, and small reviewable pull requests. Use when refactoring an area onto its storage port or a shared trait, clearing an area's L3, L4, L12, D2 or D3 findings as a whole, or planning that work. For new code in an area, or a single lint or map finding, use write-code.
 ---
 
 # Refactor a business area onto its ports
@@ -10,8 +10,9 @@ Next.js and React only at the edges, so the core could move to another store or 
 The target shape and its rules live in
 [decision 0026](../../../docs/architecture/decisions/0026-architecture-model.md): the layers in
 §1.4, the rule ids in §2, and how an area moves onto its storage port, a shared trait or the
-Content changed port in §3.2. This skill is the order of work and the checks around it, learned
-from the first area that did it. [`write-code`](../write-code/SKILL.md) still governs placement,
+Content changed port in §3.2. The [architecture README](../../../docs/architecture/README.md) gives
+the plain-words view. This skill is the order of work and the checks around it, learned from the
+first area that did it. [`write-code`](../write-code/SKILL.md) still governs placement,
 tests first and small files.
 
 The Events area is the worked example: its files, its steps and its pull requests are in
@@ -31,12 +32,13 @@ the one before:
    its types are Payload's.
 2. **The storage port** (clears L3, L4, L12).
 3. **Shared traits** such as categories, through the content base (clears D2, D3).
-4. **Hooks** that hold a flow or know routes (L7, L8): they call a use case or announce through a
-   port.
+4. **Hooks** (L7, L8): the Content changed port already exists and most areas announce through it,
+   so what is usually left is a hook that holds a flow of its own; it calls a use case instead.
 
 Skip a step the area doesn't need. Record on the epic what the port promises (for example "only
-what a visitor may see") before code, so every step builds on the same contract. Ask the owner
-only where a choice changes what neighbors or editors see.
+what a visitor may see") before code, so every step builds on the same contract. Settle technical
+choices yourself, and ask the owner only what the [ground rules](../../../AGENTS.md#ground-rules)
+leave to him.
 
 ## 2. Keep behavior the same
 
@@ -80,7 +82,8 @@ Add the area to `PORTED_AREAS` in `scripts/architecture/vocabulary.mjs`, so lint
 rules with no exceptions, and extend `scripts/architecture/lint-ported.test.mjs`, which proves a
 forbidden import fails. When lint objects, change the code, not the rule: an exception would let
 the next change undo the work unseen. Run `npm run knowledge:map` again and put the before and
-after counts, by rule, in the pull request.
+after counts, by rule, in the pull request. The ratchet's baseline (record 2.4) is not built yet;
+once it is, remove the area's cleared connections from it in the same pull request.
 Update the area's note and the record's counts and status in the same pull request.
 
 ## 7. Small pull requests

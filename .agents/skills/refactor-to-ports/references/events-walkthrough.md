@@ -13,23 +13,27 @@ the pattern; copy the shape, not the names.
    its one intended visible difference.
 3. **Categories through the shared trait.** The area's category reads went through the kernel's
    category port and its data links, with the trait's own contract suite.
-4. **Hooks** are the step still ahead: they move onto the Content changed port when it is built
-   (record §3.2, "How a hook announces a change").
+4. **Hooks.** The `cms/` hooks stopped importing Next.js and knowing routes: they announce through
+   the Content changed port (`src/platform/lib/contentChanged.ts`), with the hook helper in
+   `src/platform/payload/contentChangeHooks.ts` and the Next.js side at the app edge in
+   `src/app/nextContentChanged.ts` (record §3.2, "How a hook announces a change"). Events names its
+   content in `domain/contentKind.ts` and announces from `cms/events.ts`. News, Site pages and
+   Directory announce through the same port.
 
 ## Where each piece lives
 
-| Piece                  | File in `src/modules/events/`                                                   |
-| ---------------------- | ------------------------------------------------------------------------------- |
-| The ports              | `domain/ports.ts`: the read store, the preview store, the adapter type          |
-| Opaque paging bookmark | `domain/bookmark.ts`                                                            |
-| Use cases              | `application/`: each takes the store as its first argument                      |
-| Payload adapter        | `data/queries.ts` and `data/mappers.ts`, reached only through `data/adapter.ts` |
-| The one adapter value  | `data/adapter.ts`: exports a single typed value for `server.ts`                 |
-| In-memory fake         | `testing/inMemoryEventStore.ts`                                                 |
-| Contract suite         | `testing/eventStoreContract.ts` and `testing/contract/`                         |
-| Suite on the fake      | `testing/inMemoryEventStore.test.ts`                                            |
-| Suite on Payload       | `data/eventStore.test.ts`, on an in-memory database                             |
-| Binding                | `server.ts`: per-request memo, and draft mode choosing the preview store        |
+| Piece                  | File in `src/modules/events/`                                                     |
+| ---------------------- | --------------------------------------------------------------------------------- |
+| The ports              | `domain/ports.ts`: the read store, the preview store, the adapter type            |
+| Opaque paging bookmark | `domain/bookmark.ts`                                                              |
+| Use cases              | `application/`: each reads storage only through what it is given, the store first |
+| Payload adapter        | the existing `data/` queries and mappers, reached only through `data/adapter.ts`  |
+| The one adapter value  | `data/adapter.ts`: exports a single typed value for `server.ts`                   |
+| In-memory fake         | `testing/inMemoryEventStore.ts`                                                   |
+| Contract suite         | `testing/eventStoreContract.ts` and `testing/contract/`                           |
+| Suite on the fake      | `testing/inMemoryEventStore.test.ts`                                              |
+| Suite on Payload       | `data/eventStore.test.ts`, on an in-memory database                               |
+| Binding                | `server.ts`: per-request memo, and draft mode choosing the preview store          |
 
 The shared category trait is `src/platform/lib/categorized.ts` (the port and its rules) with its
 Payload side in `src/platform/payload/categoryStore.ts`, and the declared data links (rule D2) in

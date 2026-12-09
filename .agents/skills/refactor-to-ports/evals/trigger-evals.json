@@ -1,6 +1,12 @@
 [
-  { "query": "move the News area onto its own storage port like Events", "should_trigger": true },
-  { "query": "clear the L4 findings in the directory area", "should_trigger": true },
+  {
+    "query": "move the News area onto its own storage port like Events",
+    "should_trigger": true
+  },
+  {
+    "query": "clear the L4 findings in the directory area",
+    "should_trigger": true
+  },
   {
     "query": "plan the refactor that gets Payload out of the roadmap use cases",
     "should_trigger": true
@@ -13,10 +19,36 @@
     "query": "route the news categories through the shared categorized trait",
     "should_trigger": true
   },
-  { "query": "how do we make the accounts core independent of Payload?", "should_trigger": true },
-  { "query": "add a capacity field to events and show it on the card", "should_trigger": false },
-  { "query": "refactor the long PostCard component into smaller files", "should_trigger": false },
-  { "query": "review PR 1810 for module boundaries", "should_trigger": false },
-  { "query": "write a post about the farmers market", "should_trigger": false },
-  { "query": "set up a stack for my dependent PRs", "should_trigger": false }
+  {
+    "query": "how do we make the accounts core independent of Payload?",
+    "should_trigger": true
+  },
+  {
+    "query": "add a capacity field to events and show it on the card",
+    "should_trigger": false
+  },
+  {
+    "query": "refactor the long PostCard component into smaller files",
+    "should_trigger": false
+  },
+  {
+    "query": "review PR 1810 for module boundaries",
+    "should_trigger": false
+  },
+  {
+    "query": "lint flags L4 on one use case in events, how do I fix it?",
+    "should_trigger": false
+  },
+  {
+    "query": "amend decision 0026 to add a rule about the jobs folder",
+    "should_trigger": false
+  },
+  {
+    "query": "write a post about the farmers market",
+    "should_trigger": false
+  },
+  {
+    "query": "set up a stack for my dependent PRs",
+    "should_trigger": false
+  }
 ]
