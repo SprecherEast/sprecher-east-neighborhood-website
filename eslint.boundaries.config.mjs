@@ -9,7 +9,7 @@ import {
   LAYER_FOLDER_NAMES,
   PAYLOAD_SOURCES,
   PLATFORM_SERVICES,
-  PORTED_AREAS,
+  BUILD_GUARDS,
 } from './scripts/architecture/model.mjs'
 
 // The names come from the architecture model (decision 0026), so the lint and the map agree.
@@ -71,16 +71,16 @@ const LAYER_LIMITS = [
   [
     layers('ui'),
     [layers('cms'), entries('index', 'server', 'cms')],
-    'ui/ imports only domain/, application/, actions.ts and, in server components, data/',
+    'ui/ imports only domain/, application/ and actions.ts',
   ],
-  // A plain read has no use case (#521), so a server component may read data/; browser code (the
-  // *.client files, headless use* hooks and the ui/api.ts browser clients) may not. Nor may it import
-  // a use case: this limit, not the `server-only` guard, keeps use cases out of the browser bundle
+  // No ui/ file reads data/ (L10, below; the old breaks are in the baseline). Browser code (the
+  // *.client files, headless use* hooks and the ui/api.ts browser clients) may not import a use case
+  // either: this limit, not the `server-only` guard, keeps use cases out of the browser bundle
   // (owner, 2026-12-06, #1766); domain rules and types stay open to it
   [
     `${layers('ui')}/{*.client.{ts,tsx},use*.ts,api.ts}`,
     [layers('data', 'application')],
-    'client code gets DTOs as props and never imports data/ or application/ (rule 5)',
+    'client code gets DTOs as props and never imports data/ or application/ (rule 5, L10)',
   ],
   [
     entries('index'),
@@ -113,11 +113,31 @@ const GENERATED_TYPES = GENERATED_TYPES_FILE
 const KERNEL_FILES = ['lib/!(*.test).{ts,tsx}', 'lib/*/**/!(*.test).{ts,tsx}']
 const ALL_KERNEL_FILES = 'lib/**'
 
-// The areas on their port (decision 0026 §3.2, #1777): their use cases and entry files are held to
-// L3, L4 and L12 with no exceptions. A source in one of them, at `fileInternalPath`.
-const inPortedArea = (fileInternalPath) => ({
-  element: { type: 'module', captured: { module: names(PORTED_AREAS) }, fileInternalPath },
+// Every area is held to the import rules of the model (#1820, decision 0026 §2.4). Today's breaks
+// sit in the baseline, eslint-suppressions.json, which only shrinks; an area on its port
+// (PORTED_AREAS, Events the pilot, #1777) has no entry there, so it has no exceptions (a test checks it).
+// Tests, stories and testing/ are left out, as in the scan: a test may mock a framework.
+const SOURCE = '!(*.test|*.spec|*.stories).{ts,tsx}'
+const NOT_TESTS = (folders) => `${folders}/**/${SOURCE}`
+const inArea = (fileInternalPath) => ({ element: { type: 'module', fileInternalPath } })
+// The app shell's own files: src/app/ and the root files but payload.config.ts, the composition root
+const APP_SOURCE = { element: { type: 'app', fileInternalPath: `**/${SOURCE}` } }
+const ROOT_SOURCE = {
+  file: { categories: 'root', path: 'src/!(payload.config|*.test|*.spec|*.stories).{ts,tsx,js}' },
+}
+// Packages and Node built-ins other than the listed pure libraries (the model's `pure` family) and
+// the build guard, which only L3 counts (BUILD_GUARDS)
+const NOT_PURE = (alsoGuard) => ({
+  to: {
+    module: {
+      origin: ['external', 'core'],
+      source: alsoGuard ? '!zod' : `!(zod|${BUILD_GUARDS.join('|')})`,
+    },
+  },
 })
+const NEXT_AND_REACT = ['next', 'next/**', 'react', 'react/**', 'react-dom', 'react-dom/**']
+// The Payload adapter kit (platform/payload/): only data/, cms/ and the config use it
+const ADAPTER_KIT = { to: { element: { type: 'platform', fileInternalPath: 'payload/**' } } }
 const OWN = { relationship: { to: 'internal' } }
 // Every data/ file but the adapter the entry files bind (ADAPTER_FILE, relative to the area): the
 // same one file the scan exempts, so `data/adapter.tsx` is raw data like any other
@@ -232,7 +252,7 @@ export const boundariesConfig = {
           {
             from: { element: { type: 'module', fileInternalPath: layers('domain') } },
             disallow: { to: { file: { path: GENERATED_TYPES } } },
-            message: `No generated Payload types in domain/: map them in data/ (${rule(1)}, G9)`,
+            message: `No generated Payload types in domain/: map them in data/ (${rule(1)}, L1, G9)`,
           },
           {
             from: {
@@ -261,6 +281,18 @@ export const boundariesConfig = {
             disallow: { to: { file: { categories: 'root' } } },
             message: 'The shared kernel (platform/lib/) imports no root file under src/ (G6)',
           },
+          {
+            // The kernel's testing/ helpers (store contracts) may use the test runner, as in the scan
+            from: {
+              element: {
+                type: 'platform',
+                fileInternalPath: [`lib/${SOURCE}`, `lib/!(testing)/**/${SOURCE}`],
+              },
+            },
+            disallow: NOT_PURE(),
+            message:
+              'The shared kernel (platform/lib/) imports only itself and the listed pure libraries (zod): no other package or Node built-in (G6)',
+          },
           // Last of the kernel's policies, so its message is the one shown for a Payload import
           {
             from: { element: { type: 'platform', fileInternalPath: ALL_KERNEL_FILES } },
@@ -271,26 +303,34 @@ export const boundariesConfig = {
           {
             from: { element: { type: 'module', fileInternalPath: layers('domain') } },
             disallow: { to: { element: { type: 'platform', fileInternalPath: '!lib/**' } } },
-            message: `The domain may use only platform/lib/ (${rule(1)})`,
+            message: `The domain may use only platform/lib/ (${rule(1)}, L1)`,
           },
-          // An area on its port: no exceptions, so a new break fails the pull request (#1777)
+          // The import rules in every area (#1820). Today's breaks are in the baseline
           {
-            from: inPortedArea(layers('application')),
+            from: inArea(NOT_TESTS(layers('domain'))),
+            disallow: NOT_PURE(),
+            message: `domain/ imports only its own files, the kernel and the listed pure libraries (zod): no other package or Node built-in (${rule(1)}, L1)`,
+          },
+          {
+            from: inArea(NOT_TESTS(layers('application'))),
             disallow: [
               ...PAYLOAD_AND_TYPES,
-              {
-                to: {
-                  module: { source: ['next', 'next/**', 'react', 'react-dom', 'server-only'] },
-                },
-              },
+              NOT_PURE(true),
               { to: { file: { path: GENERATED_TYPES } } },
+              { to: { file: { categories: 'root' } } },
               { to: { element: { type: 'platform', fileInternalPath: '!{lib,service}/**' } } },
             ],
             message:
               'A use case imports only domain/, the kernel and platform/service: memo, draft mode and the server-only guard belong to server.ts or the adapter (L3)',
           },
           {
-            from: inPortedArea(layers('application')),
+            from: inArea(NOT_TESTS(layers('application'))),
+            disallow: { to: { file: { path: GENERATED_TYPES } } },
+            message:
+              'A use case uses no generated Payload types: it works in the domain’s own types, which data/ maps to (L3, G9)',
+          },
+          {
+            from: inArea(NOT_TESTS(layers('application'))),
             disallow: {
               to: { element: { type: 'module', fileInternalPath: layers('data') } },
               dependency: OWN,
@@ -300,7 +340,7 @@ export const boundariesConfig = {
           },
           {
             // Tests inject the fake; the use case itself never reaches for it
-            from: inPortedArea('application/**/!(*.test).{ts,tsx}'),
+            from: inArea(NOT_TESTS(layers('application'))),
             disallow: {
               to: { element: { type: 'module', fileInternalPath: 'testing/**' } },
               dependency: OWN,
@@ -309,12 +349,66 @@ export const boundariesConfig = {
               'A use case takes its store as an argument and never imports testing/: its tests pass the fake (L4)',
           },
           {
-            from: inPortedArea(entries('server', 'actions')),
+            from: inArea(NOT_TESTS(layers('data'))),
+            disallow: { to: { module: { source: NEXT_AND_REACT } } },
+            message:
+              'data/ imports no Next.js or React: request and cache helpers belong in a separate adapter (L6)',
+          },
+          {
+            from: inArea(NOT_TESTS(layers('ui'))),
+            disallow: [
+              {
+                to: { element: { type: 'module', fileInternalPath: layers('data') } },
+                dependency: OWN,
+              },
+              ...PAYLOAD_AND_TYPES,
+              ADAPTER_KIT,
+            ],
+            message:
+              'ui/ imports no data/, no Payload or plugin types and no Payload adapter kit: a screen gets what it shows from a use case, in the domain’s types (L10)',
+          },
+          {
+            from: inArea(entries('server', 'actions')),
             disallow: {
               to: { element: { type: 'module', fileInternalPath: RAW_DATA } },
               dependency: OWN,
             },
             message: `An entry file reaches data/ only through ${ADAPTER_FILE}, the adapter it binds to the use cases (L12)`,
+          },
+          {
+            // The design system: the UI kit and the theme
+            from: { element: { type: 'platform', fileInternalPath: NOT_TESTS('{ui,theme}') } },
+            disallow: [
+              ...PAYLOAD_AND_TYPES,
+              { to: { file: { path: GENERATED_TYPES } } },
+              { to: { element: { type: 'platform', fileInternalPath: '!{lib,ui,theme}/**' } } },
+            ],
+            message:
+              'The design system imports the kernel and its own UI libraries: no Payload, generated types or platform services (G7)',
+          },
+          {
+            // Generated types belong in data/, cms/, the adapter kit, the rich-text adapter and the config
+            from: [
+              APP_SOURCE,
+              inArea(NOT_TESTS(layers('ui'))),
+              inArea(SOURCE),
+              {
+                element: {
+                  type: 'platform',
+                  fileInternalPath: `!{payload,richtext,lib,ui,theme}/**`,
+                },
+              },
+              ROOT_SOURCE,
+            ],
+            disallow: { to: { file: { path: GENERATED_TYPES } } },
+            message:
+              'Generated Payload types appear only in data/, cms/, the Payload adapter kit, the rich-text adapter and payload.config.ts: map them to our own types (G9)',
+          },
+          {
+            from: [APP_SOURCE, ROOT_SOURCE],
+            disallow: ADAPTER_KIT,
+            message:
+              'The app shell uses platform services only through what they export for it, never the Payload adapter kit: ask the area for what the page needs (G10)',
           },
         ],
       },

@@ -245,9 +245,10 @@ What this buys:
 
 ## Dependency rules
 
-> **Status (2026-10-22):** every business area has moved to the layers above (#127), and lint fails
-> on an import that breaks the rules below (#137). What is still outside them is listed in
-> [Exceptions](#exceptions).
+> **Status (2026-12-09):** every business area has moved to the layers above (#127), and lint fails
+> on an import that breaks the rules below in every area (#137, #1820). Breaks that existed when a
+> rule was switched on wait in the [baseline](#the-baseline), which only shrinks. What is still
+> outside the rules is listed in [Exceptions](#exceptions).
 
 1. **Inward only.** The driving adapters (Screens `ui/`, `actions.ts`, and the app shell) call the
    core (Use cases, Domain rules); the other adapters (Data access `data/`, CMS schema `cms/`)
@@ -269,7 +270,8 @@ What this buys:
    owner's decision of 2026-12-06, #1766): lint keeps client code from importing a use case (rule
    5), so the guard is not what protects them. `scripts/architecture/server-guard.test.mjs` fails if
    `server.ts` or a `data/` file that imports anything loses the guard. Only `application/`, `actions.ts`, `server.ts` and server components in `ui/` import `data/`
-   today; in `actions.ts` and `server.ts` that is an L12 violation, which the scan counts. `cms/` and `cms.ts` never
+   today; each is a violation (L4, L12 or L10) that lint holds in its [baseline](#the-baseline) and
+   the scan counts. `cms/` and `cms.ts` never
    reach anything server-only: the Payload CLI loads every hook outside Next.js, where
    `server-only` throws. Hooks use the `req.payload` they are given.
 5. **Client code in `ui/`** (`*.client.*`, `use*.ts` hooks, `ui/api.ts`) gets DTOs as props and
@@ -299,39 +301,61 @@ What this buys:
    anywhere but text and overlays on photos, this rule wins until #146 updates them.
 
 **Rule ids.** The model numbers its rules G (between groups), L (between layers) and D (data), each
-marked **E** (lint enforces it today), **P** (partly) or **N** (new). The statements, status and
+marked **E** (lint enforces it today), **B** (lint enforces it everywhere, with today's breaks in
+the [baseline](#the-baseline)), **P** (partly) or **N** (new). The statements, status and
 what breaks today are in [0026 section 2](decisions/0026-architecture-model.md#2-dependency-rules);
 the rules above map to them as follows.
 
 | Rule above                         | Ids and status                                                                                   |
 | ---------------------------------- | ------------------------------------------------------------------------------------------------ |
-| 1 Inward only                      | L1 (P), L3 (P), L4 (P), L5 (E), L6 (N), L7 (P), L9 (E), L10 (P), L11 (E), L13 (E)                |
-| 2 Entry files only                 | G2 (E), G4 (E), L12 (P)                                                                          |
+| 1 Inward only                      | L1 (B), L3 (B), L4 (B), L5 (E), L6 (B), L7 (P), L9 (E), L10 (B), L11 (E), L13 (E)                |
+| 2 Entry files only                 | G2 (E), G4 (E), L12 (B)                                                                          |
 | 3 No business area imports another | G1 (E), G3 (E), D3 (N)                                                                           |
 | 4 Server-only stays out            | L7 (P), L8 (N)                                                                                   |
-| 5 Client code in `ui/`             | L10 (P: client files may not import `data/` or `application/`; server components may)            |
-| 6 Payload at the edges             | G5 (E, with 2 allowed routes: preview and seed), G6 (P), G7 (N), G8 (E), G9 (N), G10 (N), L2 (N) |
+| 5 Client code in `ui/`             | L10 (B: no `ui/` file imports `data/`; client files also not `application/`)                     |
+| 6 Payload at the edges             | G5 (E, with 2 allowed routes: preview and seed), G6 (B), G7 (B), G8 (E), G9 (B), G10 (B), L2 (N) |
 | 8 DTOs out                         | L2 (N), D1 (E in effect: the scanner knows each owner, lint does not check it), D2 (N)           |
 
-Rules 7 and 9 have no id yet. When each N rule becomes a lint error, and how existing breaks are
-baselined, is in [0026 section 2.4](decisions/0026-architecture-model.md#24-how-they-are-enforced);
+Rules 7 and 9 have no id yet. How the B rules became lint errors with a baseline, and what comes
+after it, is in [0026 section 2.4](decisions/0026-architecture-model.md#24-how-they-are-enforced);
 what breaks them today is section 3.
 
 How they are checked: [`eslint.boundaries.config.mjs`](../../eslint.boundaries.config.mjs)
-checks the imports in rules 1–3 and 6, the `cms/` part of rule 4 and the `data/`, `application/` and `server.ts` parts of rule 5, as errors (#137, #1766; `scripts/architecture/lint-client.test.mjs` also fails a module file marked `'use client'` that is not named as client code, so the limit sees it). It also
-fails on a file under `src/` that belongs to no known part (`app/`, a business area, `platform/`, the seed
-or a root file), so a new top-level folder can't appear unnoticed. Four parts of the model's new
-rules had no breaks and are errors too: among platform services only `payload/`, `richtext/` and
-`email/` import Payload packages (G8); `domain/` imports no framework or Payload package even as a
-type, and no generated types (L1, G9 in `domain/`); and the kernel (`platform/lib/`) imports no
-area, no app shell, no other platform folder and no root file under `src/` (G6; tests may import
-what they check), and no Payload package, editor type or generated type in any of its files, tests
-included (G6, #1697). "Payload" is one list in the model
-(`PAYLOAD_SOURCES`), and the lint reads it. For the rest of rule 4,
-`server-only` fails the build when browser code imports server code, and CI's `payload migrate`
-fails when the CMS config reaches it. Review covers rules 7 and 8; rule 9 comes with lint and
-the theme test (#146). Vitest aliases
-`server-only` to an empty module so `data/` mappers can be unit-tested.
+checks the imports in rules 1–3 and 6, the `cms/` part of rule 4 and the `data/`, `application/` and
+`server.ts` parts of rule 5, as errors in every area (#137, #1766, #1820;
+`scripts/architecture/lint-client.test.mjs` also fails a module file marked `'use client'` that is
+not named as client code, so the limit sees it). It also fails on a file under `src/` that belongs
+to no known part (`app/`, a business area, `platform/`, the seed or a root file), so a new top-level
+folder can't appear unnoticed. Tests, stories and test helpers (`testing/`) are outside the B rules:
+they may import what they check. "Payload" is one list in the model (`PAYLOAD_SOURCES`), and the lint
+reads it. `scripts/architecture/lint-every-area.test.mjs` fails if a B rule stops firing in an area
+other than Events, and `scripts/architecture/lint-scan-agree.test.mjs` fails if lint and the map
+scanner disagree on any import break, file by file and rule by rule, so the two can't drift. For the
+rest of rule 4, `server-only` fails the build when browser code imports server code, and CI's
+`payload migrate` fails when the CMS config reaches it. Review covers rules 7 and 8; rule 9 comes
+with lint and the theme test (#146). Vitest aliases `server-only` to an empty module so `data/`
+mappers can be unit-tested.
+
+### The baseline
+
+The breaks the B rules found when they were switched on (#1820) are listed in
+[`eslint-suppressions.json`](../../eslint-suppressions.json), ESLint's own bulk suppressions file:
+how many boundary breaks each file may still have, all rules together. Lint stays green on them and
+fails any new one. The list may only shrink:
+
+- **A new break fails lint**, also one more break in a file already listed.
+- **A fixed break fails lint too,** until you remove it from the list: run
+  `npx eslint . --prune-suppressions` and commit the smaller file.
+- **The list never grows.** A CI step (`node scripts/architecture/lint-baseline.mjs --against origin/main`)
+  fails a pull request whose list holds a file that `main` doesn't, or more breaks in a file, or any
+  entry for a ported area (Events). Moving a listed file is a new entry, so fix its breaks
+  as you move it. Never add an entry by hand or with `--suppress-all`: fix the import instead, or
+  raise an exception with the owner ([Exceptions](#exceptions)).
+
+The list counts breaks per file, not per import or rule id, so swapping one forbidden import for
+another in the same file still passes; `lint-scan-agree.test.mjs` and the map still show which rule
+each break is. The exact ratchet, a scanner baseline of each connection,
+comes later ([0026 section 2.4](decisions/0026-architecture-model.md#24-how-they-are-enforced)).
 
 ## Today vs target
 

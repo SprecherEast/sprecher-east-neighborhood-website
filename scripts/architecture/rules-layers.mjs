@@ -6,12 +6,11 @@ export const LAYERS_RULES = [
   rule(
     'L1',
     'domain/ imports only its own files, the kernel and listed pure libraries',
-    'new',
+    'baselined',
     'domain/',
     'frameworks, Node built-ins, type-only framework imports',
     'import',
     {
-      partly: true,
       replacement:
         'Accept and list node:crypto, or a small hashing port; framework types come from our own types',
       items: [7],
@@ -32,12 +31,11 @@ export const LAYERS_RULES = [
   rule(
     'L3',
     'application/ imports only domain/, the kernel and platform/service; no Next.js, React, Payload, generated types or other platform folder',
-    'new',
+    'baselined',
     'application/',
     'Next.js, React, Payload, generated types, other platform folders',
     'import',
     {
-      partly: true,
       replacement:
         'Draft flag passed in; a background-task port; per-request memo applied in server.ts; pure parts move to the kernel',
       items: [8, 9, 10, 11, 13],
@@ -46,12 +44,11 @@ export const LAYERS_RULES = [
   rule(
     'L4',
     'application/ reaches storage only through a port declared in domain/, never by importing data/',
-    'new',
+    'baselined',
     'application/',
     'data/',
     'import',
     {
-      partly: true,
       replacement:
         "Storage ports in domain/, bound in the area's server.ts; data/ implements the port",
       items: [12, 14, 15],
@@ -65,10 +62,18 @@ export const LAYERS_RULES = [
     'application/, cms/, ui/',
     'import',
   ),
-  rule('L6', 'data/ imports no Next.js or React', 'new', 'data/', 'Next.js, React', 'import', {
-    replacement: 'A separate request-and-cache adapter',
-    items: [19],
-  }),
+  rule(
+    'L6',
+    'data/ imports no Next.js or React',
+    'baselined',
+    'data/',
+    'Next.js, React',
+    'import',
+    {
+      replacement: 'A separate request-and-cache adapter',
+      items: [19],
+    },
+  ),
   rule(
     'L7',
     'cms/ imports only domain/, the kernel, platform services and Payload',
@@ -107,12 +112,11 @@ export const LAYERS_RULES = [
   rule(
     'L10',
     'ui/ imports no data/, no Payload or plugin types, no Payload adapter kit; client code imports no application/ either',
-    'new',
+    'baselined',
     'ui/',
     'data/, Payload and plugin types, the Payload adapter kit; application/ from client code',
     'import',
     {
-      partly: true,
       replacement:
         'Read through the port; our own form types and a mapper; admin address passed as a prop',
       items: [15, 16, 17],
@@ -129,12 +133,11 @@ export const LAYERS_RULES = [
   rule(
     'L12',
     "The entry files reach data/ only through use cases: server.ts binds and exports use cases and screens, actions.ts calls a use case; neither imports a raw data/ function. They may import one data/ file, data/adapter.ts, to bind it: it exports only the area's adapter, a constant typed by the adapter type in domain/ports.ts (its stores and translators), never a query or a re-export",
-    'new',
+    'baselined',
     'server.ts, actions.ts',
     'raw data/ functions',
     'import',
     {
-      partly: true,
       replacement: 'The read port, bound in server.ts; still no pass-through use-case file',
       items: [14],
     },
