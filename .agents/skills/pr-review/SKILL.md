@@ -113,8 +113,8 @@ against each of rules 1–6 (rule 9 is step 2c), and the PR's **Self-review** se
 - [ ] **Architecture:** code in its business area and layer; no area importing another.
 - [ ] **No unexplained connection to remove:** the diff adds no import, call or field that a
       [dependency rule](../../../docs/architecture/decisions/0026-architecture-model.md#2-dependency-rules) forbids, or the PR says, with the rule id, why
-      this one is allowed. Lint sees only the enforced rules: run `npm run knowledge:map` and read
-      the `findings` for the changed files, as [`write-code`](../write-code/SKILL.md#3-follow-the-dependency-rules)
+      this one is allowed. Lint sees only the enforced rules: run `npm run knowledge:map` and compare
+      the `findings` for the changed files with the same run on `main` (only ones `main` lacks are new), as [`write-code`](../write-code/SKILL.md#3-follow-the-dependency-rules)
       §3 says. A new one with no reason breaches the architecture guard rail.
 - [ ] **Tests first:** new rules, guards, mappers and components have tests; a bug fix has its
       reproducing test.

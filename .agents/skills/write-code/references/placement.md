@@ -19,16 +19,20 @@ Only create the folders the change needs:
 
 ```text
 src/modules/events/
-  index.ts      contract: types and pure rules from domain/, safe anywhere
-  server.ts     composition: import 'server-only'; binds use cases to adapters for the app shell
-  actions.ts    server actions: 'use server'; each validates input and calls a use case
-  cms.ts        CMS registration: collection and block configs for payload.config.ts
-  domain/       core: types, rules and ports in plain TypeScript, tests next to them
-  application/  core: use cases; who asks, load, apply rules, return the area's own types
-  data/         driven adapter: Local API queries, overrideAccess set, mapped to our types
-  cms/          collections, fields, admin parts; hooks, endpoints and MCP tools call a use case
-  ui/           driving adapter: components and headless hooks (behavior without markup)
+  index.ts      contract
+  server.ts     composition
+  actions.ts    server actions
+  cms.ts        CMS registration
+  domain/       core: types, rules, ports
+  application/  core: use cases
+  data/         storage adapter
+  cms/          collections, fields, hooks, endpoints, MCP tools
+  ui/           components and headless hooks
 ```
+
+What each one may hold and import is in
+[record 1.4](../../../../docs/architecture/decisions/0026-architecture-model.md#14-the-five-layers-level-4-with-their-ports-and-adapters-role)
+and section 2; the Events area is the worked example of every folder.
 
 Inside an area, import the folder you need directly; entry files are only for code outside it.
 

@@ -52,7 +52,7 @@ each; otherwise do them one after another.
    says.
 8. **New connections to remove**: does the diff add an import, call or field that a
    [dependency rule](../../../docs/architecture/decisions/0026-architecture-model.md#2-dependency-rules) forbids? Lint sees only the enforced rules, so run
-   `npm run knowledge:map` and read the `findings` for the changed files
+   `npm run knowledge:map` and compare the `findings` for the changed files with the same run on `main`: only ones `main` lacks are new
    ([`write-code`](../write-code/SKILL.md#3-follow-the-dependency-rules) §3). Fix each new one, or
    write in the Self-review its rule id and why it is allowed here.
 

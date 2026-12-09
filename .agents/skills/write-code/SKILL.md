@@ -54,21 +54,11 @@ Then place the code from the outside in:
    meet, are the app shell.
 2. **Business area** ([record 1.3](../../../docs/architecture/decisions/0026-architecture-model.md#13-the-nine-business-areas-bounded-contexts)): the one whose
    rules decide the outcome; the other only shows it.
-3. **Layer or entry file** ([record 1.4](../../../docs/architecture/decisions/0026-architecture-model.md#14-the-five-layers-level-4-with-their-ports-and-adapters-role)),
-   by its role. The core (`domain/`, `application/`) is plain TypeScript with no Payload, Next.js
-   or React, so it can move to another store or another front end.
-
-| Where          | Role and what it holds                                                                     |
-| -------------- | ------------------------------------------------------------------------------------------ |
-| `domain/`      | Core: types, rules, and ports (the interfaces the core needs from outside)                 |
-| `application/` | Core: use cases, one per user goal, reaching storage only through a port                   |
-| `data/`        | Driven adapter: implements storage ports with Payload; Payload documents become our types  |
-| `cms/`         | Collection config (storage side); hooks, endpoints and MCP tools are thin driving adapters |
-| `ui/`          | Driving adapter: React components that render our types                                    |
-| `index.ts`     | Contract: types and pure rules, safe anywhere                                              |
-| `server.ts`    | Composition: binds use cases to adapters for the app shell                                 |
-| `actions.ts`   | Server actions, a driving adapter: validate input, call a use case                         |
-| `cms.ts`       | CMS registration: what `payload.config.ts` registers                                       |
+3. **Layer or entry file**, by its ports-and-adapters role in
+   [record 1.4](../../../docs/architecture/decisions/0026-architecture-model.md#14-the-five-layers-level-4-with-their-ports-and-adapters-role):
+   the core (`domain/`, `application/`) holds the area's own rules and use cases, and the adapters
+   around it (`data/`, `cms/`, `ui/`, the entry files) connect it to Payload, Next.js and React.
+   Keeping the core free of those frameworks is what lets it move to another store or front end.
 
 Most areas are not on their storage port yet: follow
 [Interfaces and adapters](../../../docs/architecture/conventions.md#interfaces-and-adapters) for
@@ -82,7 +72,7 @@ The rules live in [record section 2](../../../docs/architecture/decisions/0026-a
 between layers, D for data) and a status (E enforced, P partly, N new). Two checks apply them:
 `npm run lint` ([`eslint.boundaries.config.mjs`](../../../eslint.boundaries.config.mjs)) fails on
 what is enforced, and `npm run knowledge:map` lists every connection to remove with its rule, file
-and replacement (the `findings` in `docs/knowledge/graph.json`, build output). The map never fails;
+and replacement (the `findings` in the knowledge graph it builds, not committed). The map never fails;
 its ratchet ([record 2.4](../../../docs/architecture/decisions/0026-architecture-model.md#24-how-they-are-enforced)) is not built yet, so the reviews ask about
 each new connection to remove.
 

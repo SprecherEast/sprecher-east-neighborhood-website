@@ -28,7 +28,7 @@
     "should_trigger": true
   },
   {
-    "query": "lint says L4 on a use case in the news area: a use case reaches storage through the port. how do I fix it?",
+    "query": "lint says L4 on a use case in the events area: a use case reaches storage through the port. how do I fix it?",
     "should_trigger": true
   },
   {

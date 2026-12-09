@@ -7,7 +7,7 @@
       "expected_output": "Existing code is searched first (the Events area, then src/platform/), the native-first ladder is walked and recorded on the issue, the code is placed by the architecture model's names (the count rule in Events' domain/, the use case in application/, the read in data/, the card in ui/), the test is written first, no dependency rule is broken and files stay small.",
       "files": [],
       "expectations": [
-        "It searches the events module and src/platform/ for what exists before writing",
+        "It searches the Events area and src/platform/ for what exists before writing",
         "It records what each step of the native-first ladder found on the issue",
         "It places code by layer inside the Events area, naming the layers by their role (domain/ for the rule, application/ for the use case, data/ for the Payload read, ui/ for the card), with no import from another area",
         "It writes a failing test before the code",
