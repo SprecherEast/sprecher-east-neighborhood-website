@@ -1,0 +1,53 @@
+{
+  "skill_name": "refactor-to-ports",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "plan the refactor of the News area so its use cases stop importing Payload",
+      "expected_output": "The agent runs npm run knowledge:map and lists News's findings by rule id, reads the News area note and the Events walkthrough, and plans an epic with ordered sub-issues: kernel types if needed, then the storage port, then shared traits, then hooks, each its own pull request. It records on the epic what the port promises before any code.",
+      "files": [],
+      "expectations": [
+        "It measures the area's findings by rule id with npm run knowledge:map before planning",
+        "It orders the steps kernel types, storage port, shared traits, hooks, skipping any the area does not need",
+        "It plans one issue and one pull request per step",
+        "It reads the Events walkthrough as the pattern"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "write the storage port for the Directory area. the current query passes Payload where filters and depth: 2 from the use case",
+      "expected_output": "The port is written from what the use cases call, in the core's words, with no where clauses, sort or depth in its signatures; the contract suite is written before the Payload adapter, its cases naming behavior rather than the store; the Payload adapter translates the core's request into the where clause and depth.",
+      "files": [],
+      "expectations": [
+        "The port's signatures carry no Payload where clause, sort or depth",
+        "It writes the contract suite before the Payload adapter",
+        "Contract cases name behavior (visibility, order, paging, a missing item), not the store",
+        "The Payload adapter, not the use case, builds the where clause and depth"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "the News port is done and tests pass. anything left before I open the PR?",
+      "expected_output": "Add news to PORTED_AREAS and extend the lint test, change code rather than add exceptions when lint objects, run the in-memory fake and Payload store against the one contract suite, compare screens before and after, rerun npm run knowledge:map and put a before and after table by rule in the PR, name any intended difference, and update the area note and the record's counts.",
+      "files": [],
+      "expectations": [
+        "It adds the area to PORTED_AREAS and extends the lint test",
+        "It does not add a lint exception or suppression",
+        "It confirms the one contract suite runs against both the fake and Payload",
+        "It puts before and after map counts by rule in the pull request",
+        "It names any intended behavior difference and updates the area note"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "while moving Roadmap onto its port I noticed the sort order of items could be nicer. should I change it in the same PR?",
+      "expected_output": "No: the refactor keeps behavior the same so a reviewer can trust the diff. The sort change goes in its own issue; if the refactor must change something visible, it is named in the pull request with its reason.",
+      "files": [],
+      "expectations": [
+        "It keeps the visible behavior unchanged in the refactor",
+        "It moves the improvement to a separate issue",
+        "It says any intended difference is named in the pull request"
+      ]
+    }
+  ]
+}
