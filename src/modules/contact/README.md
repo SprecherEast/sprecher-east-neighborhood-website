@@ -28,14 +28,14 @@ What happens when a neighbor sends a form on the site: the checks it passes, why
 
 - **A submission runs cheapest check first** (`cms/formBuilder.ts`): size, rate limit, robot check, sender lookup, the plugin's email step (`guardFormEmails`), then `requestSenderConfirmation` and `acknowledgeConfirmedSender`. The plugin's email step runs right after the save, before our two after-save hooks (`@payloadcms/plugin-form-builder`).
 - **Emails wait for the sender.** `guardFormEmails` leaves the form builder's emails in the request context; `requestSenderConfirmation` stores them in `heldEmails`; when the link is clicked Email verification calls `markSubmissionsConfirmed`, which sends them (`cms/heldEmails.ts`, `cms/senderEmail.ts`).
-- **A sender confirmed before** gets a fixed "we received your message" email; a first-time sender gets the Email verification welcome email after the click, so nobody gets both; it counts toward the per-address limit and the hourly email cap, and a failed send is logged, never thrown (`cms/acknowledgeSender.ts`).
+- **A sender confirmed before** gets a fixed "we received your message" email; a first-time sender gets the Email verification welcome email after the click, so nobody gets both; it counts toward the per-address limit and the hourly email cap, and a failed send is logged, never thrown. It sends through the kernel's email sender port, which `src/payload.config.ts` binds to Payload's configured transport and hands in through `createFormBuilderOptions` (`src/platform/email/payloadEmailSender.ts`, #1808); its tests use the recording fake (`cms/acknowledgeSender.ts`).
 - **Retention runs hourly** (`cms/retention.ts`, `domain/retention.ts`): see the rule below; the job is in the [jobs reference](../../../docs/reference/jobs.md).
 - **Access:** forms are public to read, the `emails` setting stays staff-only; anyone may create a submission, only admins read, change or delete one (`cms/formBuilder.ts`).
 - **The page never shows the server's message:** it maps the status to a fixed text, and a form that asks for an email adds the same "check your email" note for every sender (`ui/submitErrorMessage.ts`, `ui/confirmEmailNote.ts`).
 
 ## Shared pieces it uses
 
-- `Form`, `Field`, `Button`, `Card` from `src/platform/ui/`; the robot check from `src/platform/turnstile/` and `src/platform/lib/humanCheck.ts`; `src/platform/lib/retention.ts`; the confirmer types in `src/platform/payload/emailConfirmer.ts`.
+- `Form`, `Field`, `Button`, `Card` from `src/platform/ui/`; the robot check from `src/platform/turnstile/` and `src/platform/lib/humanCheck.ts`; `src/platform/lib/retention.ts`; the confirmer types in `src/platform/payload/emailConfirmer.ts`; the email sender port in `src/platform/lib/emailSender.ts` and its Payload adapter in `src/platform/email/`.
 - Where it meets [Email verification](../verification/README.md) (decision 0008): `src/payload.config.ts` passes the confirmer in and the listener and keeper out; the confirmer's contract, and the shared retention periods are in the [Payload adapter kit](../../platform/payload/README.md).
 
 ## Rules and the tests that protect them
@@ -54,7 +54,7 @@ What happens when a neighbor sends a form on the site: the checks it passes, why
 - Entry files: `cms.ts` (block, plugin options, listener, retention task and keeper, never server-only) and `server.ts` (`FormBlock` and `toContactFormBlock`, bound to `data/adapter.ts`). It imports no other business area; lint enforces it.
 - **May rely on:** its own layers; the shared kernel, the design system and platform services; another business area only through the app shell, never by import. The model is in [0026](../../../docs/architecture/decisions/0026-architecture-model.md) (the area, §1.3; the layers, §1.4 and §2.2).
 - **Must not rely on:** another business area's code, Payload outside `data/` and `cms/`, or Next.js and React in the core (domain, application and shared kernel). Which of these lint enforces today is marked in [0026](../../../docs/architecture/decisions/0026-architecture-model.md) §2 (E enforced, P partly, N new); the rest is planned.
-- **To remove** (planned, [0026](../../../docs/architecture/decisions/0026-architecture-model.md) §3.1, items by number): Payload request code in hooks (18), planned to become use cases behind storage ports (#1808, #1809). Item 16, the form-builder plugin and Lexical types in the screens, is done (#1771). Contact forms has no use cases yet; its `data/` holds only the form translator.
+- **To remove** (planned, [0026](../../../docs/architecture/decisions/0026-architecture-model.md) §3.1, items by number): Payload request code in hooks (18), planned to become use cases behind storage ports (#1809); the thank-you already sends through the email sender port (#1808), and the held emails take it in #1809. Item 16, the form-builder plugin and Lexical types in the screens, is done (#1771). Contact forms has no use cases yet; its `data/` holds only the form translator.
 
 ## Decisions
 

@@ -66,6 +66,7 @@ import {
 import { getServerSideURL } from '@/platform/lib/getURL'
 import { SITE_NAME } from '@/platform/seo/siteName'
 import { emailAdapterFromEnv } from '@/platform/email/emailAdapter'
+import { payloadEmailSender } from '@/platform/email/payloadEmailSender'
 import { restrictEditLocks } from '@/platform/payload/restrictEditLocks'
 import { restrictJobStats } from '@/platform/payload/restrictJobStats'
 import { ADMIN_FORGOT_ROUTE, ADMIN_ROUTE } from '@/platform/payload/adminRoutes'
@@ -155,8 +156,11 @@ const plugins: Plugin[] = [
     generateURL,
   }),
   // Forms, submissions and their safeguards belong to the contact module; the sender's address
-  // is confirmed through the verification module's confirmer (#183)
-  formBuilderPlugin(createFormBuilderOptions({ emailConfirmer })),
+  // is confirmed through the verification module's confirmer (#183), and the thank-you goes
+  // through the email sender port, bound here to Payload's transport (#1808)
+  formBuilderPlugin(
+    createFormBuilderOptions({ emailConfirmer, emailSenderFor: payloadEmailSender }),
+  ),
   // Search belongs to news; it also indexes events, which the module doesn't name (0008)
   searchPlugin({ ...searchOptions, collections: ['posts', 'events'] }),
   // Agents find content and suggest drafts at /api/mcp, as agent accounts (#336)

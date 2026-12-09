@@ -163,11 +163,17 @@ export const PORTS = [
     key: 'email-sender',
     name: 'Email sender',
     home: KERNEL,
+    file: `${KERNEL}/emailSender.ts`,
     usedBy: {
       text: 'Email verification, Accounts, Contact forms use cases',
-      paths: ['verification', 'accounts', 'contact'].map((a) => `src/modules/${a}/application`),
+      paths: [
+        ...['verification', 'accounts', 'contact'].map((a) => `src/modules/${a}/application`),
+        // until #1809 lifts the flow into a use case, the hook takes the port
+        'src/modules/contact/cms/acknowledgeSender.ts',
+      ],
     },
     implementedBy: { text: 'The email adapter', paths: ['src/platform/email'] },
+    boundIn: ['src/payload.config.ts'],
     replaces: [18],
     resolves: [{ rule: 'L8', targets: ['payload.sendEmail'] }],
   }),
