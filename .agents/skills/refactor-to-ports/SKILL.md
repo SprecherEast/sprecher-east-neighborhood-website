@@ -1,0 +1,95 @@
+---
+name: refactor-to-ports
+description: Moves an existing business area onto its own ports so its core (domain/ and application/) no longer depends on Payload, Next.js or React. Covers planning the steps from the area's map findings, keeping behavior the same, the port in the core's words, a Payload adapter and an in-memory fake held to one contract suite, binding in server.ts, switching the area's lint rules on, and small reviewable pull requests. Use when refactoring an area onto its storage port or a shared trait, clearing an area's L3, L4, L12, D2 or D3 findings, or planning that work. For new code in an area, use write-code.
+---
+
+# Refactor a business area onto its ports
+
+The goal is a core that is ours: the area's rules and use cases in plain TypeScript, with Payload,
+Next.js and React only at the edges, so the core could move to another store or another front end.
+The target shape and its rules live in
+[decision 0026](../../../docs/architecture/decisions/0026-architecture-model.md): the layers in
+§1.4, the rule ids in §2, and how an area moves onto its storage port, a shared trait or the
+Content changed port in §3.2. This skill is the order of work and the checks around it, learned
+from the first area that did it. [`write-code`](../write-code/SKILL.md) still governs placement,
+tests first and small files.
+
+The Events area is the worked example: its files, its steps and its pull requests are in
+[`references/events-walkthrough.md`](references/events-walkthrough.md). Read it before you plan.
+
+## 1. Measure, then plan the steps
+
+Run `npm run knowledge:map` and list the area's findings by rule id. They are the scope, and the
+same run at the end is the proof, so keep the numbers. Read the area's note
+([`docs/knowledge/index.md`](../../../docs/knowledge/index.md)) and the record's §3 items that
+name the area.
+
+Plan the work as an epic with one sub-issue per step, in this order, because each step stands on
+the one before:
+
+1. **Kernel types** the area's own types rest on (images, rich text): the core cannot be free while
+   its types are Payload's.
+2. **The storage port** (clears L3, L4, L12).
+3. **Shared traits** such as categories, through the content base (clears D2, D3).
+4. **Hooks** that hold a flow or know routes (L7, L8): they call a use case or announce through a
+   port.
+
+Skip a step the area doesn't need. Record on the epic what the port promises (for example "only
+what a visitor may see") before code, so every step builds on the same contract. Ask the owner
+only where a choice changes what neighbors or editors see.
+
+## 2. Keep behavior the same
+
+A refactor changes the shape, not what anyone gets, so a reviewer can trust the diff. Before you
+move code, make sure tests pin what the area does today. Compare the area's screens before and
+after (main and the branch on copies of one database, phone and desktop), including editor
+preview. Name any intended difference in the pull request, with its reason.
+
+## 3. Write the port in the core's words
+
+Write the port from what the use cases call today, and nothing more. Keep Payload's vocabulary
+out of it (filters, sort, depth, draft fields, collection slugs, stored relation shapes), because
+that vocabulary is exactly what the port is there to hide. Values the core hands back to the store,
+such as a paging bookmark, are opaque and checked by the core.
+
+State who may see what as a rule in `domain/` (record 1.8) and make it a promise of the port;
+Payload's access check stays as a second lock, never the only one.
+
+Write the contract suite next, before the adapter: cases that name behavior (visibility, order,
+dates and the site timezone, paging, a missing item), never the store that runs them.
+
+## 4. Two stores pass one contract
+
+Reshape the existing `data/` queries into the Payload adapter, with mappers as the thin translator:
+fields that match pass through; relations, rich text and images are translated. Write the
+in-memory fake in the area's `testing/` folder, and run the use-case tests on it. Run the one
+contract suite against both stores. The fake is only worth trusting when it agrees with the real
+store, and passing the suite is the proof that a second store could stand in.
+
+## 5. Move the use cases, bind at the edge
+
+Each use case takes the port as its first argument and imports nothing from `data/`, Next.js,
+React or `server-only`; pure rules it held move to `domain/`. Bind the adapter in `server.ts`
+through `data/adapter.ts`, with per-request memo and draft mode there, at the edge. Thin `cms/`
+hooks to read input, call a use case or announce through a port, and return. §3.2 of the record
+gives the exact shape of each.
+
+## 6. Switch the rules on
+
+Add the area to `PORTED_AREAS` in `scripts/architecture/vocabulary.mjs`, so lint holds it to its
+rules with no exceptions, and extend `scripts/architecture/lint-ported.test.mjs`, which proves a
+forbidden import fails. When lint objects, change the code, not the rule: an exception would let
+the next change undo the work unseen. Run `npm run knowledge:map` again and put the before and
+after counts, by rule, in the pull request.
+Update the area's note and the record's counts and status in the same pull request.
+
+## 7. Small pull requests
+
+One step, one issue, one pull request, each green on its own, so each can be reviewed in one
+sitting. Steps that build on an open one go on a native stack
+([`stacked-prs`](../stacked-prs/SKILL.md)). The independent review follows
+[`pr-review`](../pr-review/SKILL.md), which asks about any new connection to remove.
+
+Some things stay Payload's on purpose: the admin screens, drafts and versions, access functions,
+sign-in and the plugins (record §5, "Honest limits"). Reach them through our own interfaces rather
+than rebuild them.
