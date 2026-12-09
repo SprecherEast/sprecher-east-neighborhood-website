@@ -39,8 +39,7 @@ each; otherwise do them one after another.
    effects that could be direct calls.
 2. **Parameter sprawl**: new parameters added instead of generalizing or restructuring.
 3. **Copy-paste with slight variation**: near-duplicates that should share one abstraction.
-4. **Leaky abstractions**: internals exposed, or module boundaries crossed (see the dependency
-   rules in [`docs/architecture/`](../../../docs/architecture/README.md)).
+4. **Leaky abstractions**: internals exposed where the area's entry files should hide them.
 5. **Stringly-typed code**: raw strings where a constant, a string union or a branded type
    already exists.
 6. **Guidelines**: anything against [development](../../../docs/guidelines/development.md) or
@@ -51,6 +50,11 @@ each; otherwise do them one after another.
    components as
    [the rule](../../../docs/guidelines/components-and-content.md#shared-components-use-configure-or-split)
    says.
+8. **New connections to remove**: does the diff add an import, call or field that a
+   [dependency rule](../../../docs/architecture/decisions/0026-architecture-model.md#2-dependency-rules) forbids? Lint sees only the enforced rules, so run
+   `npm run knowledge:map` and read the `findings` for the changed files
+   ([`write-code`](../write-code/SKILL.md#3-follow-the-dependency-rules) §3). Fix each new one, or
+   write in the Self-review its rule id and why it is allowed here.
 
 ### Efficiency
 

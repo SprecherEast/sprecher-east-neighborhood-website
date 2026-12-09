@@ -28,6 +28,14 @@
     "should_trigger": true
   },
   {
+    "query": "lint says L4 on a use case in the news area: a use case reaches storage through the port. how do I fix it?",
+    "should_trigger": true
+  },
+  {
+    "query": "does a new hook that sends the welcome email belong in cms/ or application/ in the accounts area?",
+    "should_trigger": true
+  },
+  {
     "query": "write a post about the farmers market",
     "should_trigger": false
   },
@@ -49,6 +57,14 @@
   },
   {
     "query": "what's the difference between DDD aggregates and entities, in general?",
+    "should_trigger": false
+  },
+  {
+    "query": "update decision record 0026's context map table with the owner's answer from yesterday",
+    "should_trigger": false
+  },
+  {
+    "query": "redraw the system map diagram on the developer site in a darker style",
     "should_trigger": false
   }
 ]

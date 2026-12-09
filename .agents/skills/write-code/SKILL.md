@@ -1,6 +1,6 @@
 ---
 name: write-code
-description: How to write, move or refactor code in this repo so it stays modular and easy to read — where it goes (module and layer), reusing what exists, Payload and established libraries before custom code, the dependency rules, tests first, and small files. Use before writing or changing any code under src/, and when reviewing code.
+description: How to write, move or refactor code in this repo so it stays modular and easy to read — where it goes (group, business area and layer, by the architecture model), reusing what exists, Payload and established libraries before custom code, the dependency rules and how to read a lint or map finding, tests first, and small files. Use before writing or changing any code under src/, and when reviewing code.
 ---
 
 # Write code the Sprecher East way
@@ -30,51 +30,75 @@ those exists.
 
 ## 1. Find what exists first
 
-Before writing anything, search for it: this module, then `src/platform/`. Then go down the
+Before writing anything, search for it: this business area, then `src/platform/`. Then go down the
 ladder: native Payload, Next.js and React features and config, official plugins, well-established
 free open-source plugins, and only then our own code.
 Record what each step found on the issue before writing custom code. How:
 [`references/reuse.md`](references/reuse.md).
 
-Read what the knowledge layer says about it too: the module's line in
+Read what the knowledge layer says about it too: the area's line in
 [`docs/knowledge/index.md`](../../../docs/knowledge/index.md) and its note, and the generated page
-in `docs/reference/` of any content type you touch. Not the whole module.
+in `docs/reference/` of any content type you touch. Not the whole area.
 
 ## 2. Put it in the right place
 
-```text
-src/platform/          1. shared core: lib (pure helpers), ui (primitives with variants),
-                          theme (token contract), payload (roles, fields), email, seo, richtext
-src/themes/default/    2. the look: token values only
-src/modules/<area>/    3. one business area each: events, news, contact, accounts, directory, site
-  domain/ application/   4. inside a module: rules and the application layer (use cases) in plain TypeScript,
-  data/ cms/ ui/          adapters at the edges, components last; entry files in front
-src/app/               routes and composition only: thin pages that call modules
-payload.config.ts      CMS composition: registers each module's cms.ts
-```
+Use the names of the architecture model ([decision 0026](../../../docs/architecture/decisions/0026-architecture-model.md), written once for lint and the scanner
+in [`scripts/architecture/model.mjs`](../../../scripts/architecture/model.mjs)) in code, notes and
+PRs, so a finding, a note and a review mean the same thing. First read the
+[system map](../../../docs/architecture/README.md#system-map): who uses the site and what runs.
+Then place the code from the outside in:
 
-The full "where does it go?" table is in the
-[architecture map](../../../docs/architecture/README.md#where-does-it-go). Module skeleton, entry
-files, a new feature, a new module: [`references/placement.md`](references/placement.md).
+1. **Group** ([record 1.2](../../../docs/architecture/decisions/0026-architecture-model.md#12-the-eight-groups-level-3)): most code is in a business area; a
+   pure helper two areas share is the shared kernel; the UI kit and theme are the design system; an
+   adapter to the CMS or an outside service is a platform service; routes, and where two areas
+   meet, are the app shell.
+2. **Business area** ([record 1.3](../../../docs/architecture/decisions/0026-architecture-model.md#13-the-nine-business-areas-bounded-contexts)): the one whose
+   rules decide the outcome; the other only shows it.
+3. **Layer or entry file** ([record 1.4](../../../docs/architecture/decisions/0026-architecture-model.md#14-the-five-layers-level-4-with-their-ports-and-adapters-role)),
+   by its role. The core (`domain/`, `application/`) is plain TypeScript with no Payload, Next.js
+   or React, so it can move to another store or another front end.
 
-## 3. Keep the dependencies pointing one way
+| Where          | Role and what it holds                                                                     |
+| -------------- | ------------------------------------------------------------------------------------------ |
+| `domain/`      | Core: types, rules, and ports (the interfaces the core needs from outside)                 |
+| `application/` | Core: use cases, one per user goal, reaching storage only through a port                   |
+| `data/`        | Driven adapter: implements storage ports with Payload; Payload documents become our types  |
+| `cms/`         | Collection config (storage side); hooks, endpoints and MCP tools are thin driving adapters |
+| `ui/`          | Driving adapter: React components that render our types                                    |
+| `index.ts`     | Contract: types and pure rules, safe anywhere                                              |
+| `server.ts`    | Composition: binds use cases to adapters for the app shell                                 |
+| `actions.ts`   | Server actions, a driving adapter: validate input, call a use case                         |
+| `cms.ts`       | CMS registration: what `payload.config.ts` registers                                       |
 
-Lint fails on the first four ([`eslint.boundaries.config.mjs`](../../../eslint.boundaries.config.mjs),
-#137). Check `overrideAccess`, DTOs, `server-only` and colors yourself; #146 adds a color check
-([rules](../../../docs/architecture/README.md#dependency-rules)):
+Most areas are not on their storage port yet: follow
+[Interfaces and adapters](../../../docs/architecture/conventions.md#interfaces-and-adapters) for
+which pattern new code uses. Every case is in the
+[where does it go? table](../../../docs/architecture/README.md#where-does-it-go); a new feature, a
+new area, two areas meeting, moving code: [`references/placement.md`](references/placement.md).
 
-- **Inward only:** `ui/` → `application/` → `domain/`; `data/` and `cms/` → `domain/`. The domain
-  imports no framework.
-- **No module imports another module.** Two modules meet only where they are composed: a page, a
-  layout or the block registry in `src/app/`, or `payload.config.ts` ([0008](../../../docs/architecture/decisions/0008-compose-modules-at-the-app-level.md)).
-- **Entry files only:** code outside a module imports its `index.ts`, `server.ts`, `actions.ts` or
-  `cms.ts`, never its inner folders. `src/platform/` imports no module.
-- **Payload at the edges:** runtime Payload imports only in `data/`, `cms/`, `src/platform/` and
-  `payload.config.ts`. Every Local API call sets `overrideAccess`. Use cases return the module's
-  own types, not Payload documents.
-- **Server code stays on the server:** `data/` and `server.ts` start with `import 'server-only'`.
-  Client components get plain data as props and never import `data/` or `application/` (lint fails it).
-- **No colors in components:** semantic token classes only, so a new theme changes no component.
+## 3. Follow the dependency rules
+
+The rules live in [record section 2](../../../docs/architecture/decisions/0026-architecture-model.md#2-dependency-rules), each with an id (G between groups, L
+between layers, D for data) and a status (E enforced, P partly, N new). Two checks apply them:
+`npm run lint` ([`eslint.boundaries.config.mjs`](../../../eslint.boundaries.config.mjs)) fails on
+what is enforced, and `npm run knowledge:map` lists every connection to remove with its rule, file
+and replacement (the `findings` in `docs/knowledge/graph.json`, build output). The map never fails;
+its ratchet ([record 2.4](../../../docs/architecture/decisions/0026-architecture-model.md#24-how-they-are-enforced)) is not built yet, so the reviews ask about
+each new connection to remove.
+
+To read a finding:
+
+1. **Find its rule id** (`L4`, `G6`). A lint message that names a README rule number maps to ids
+   in the [rule ids table](../../../docs/architecture/README.md#dependency-rules).
+2. **Read that row** in record section 2: what may depend on what, and why.
+3. **Fix the code, not the check:** move the code where the row allows, or go through the entry
+   file, use case or port it names; the finding's replacement says where it ends up. Never switch
+   off a rule or widen an exception to pass, because it hides the break from everyone: if the
+   rule looks wrong, say so on the issue.
+
+No check sees [rules 7 to 9](../../../docs/architecture/README.md#dependency-rules) fully, so check
+them yourself: every Local API call sets `overrideAccess`, use cases return the area's own types,
+and components use token classes, never colors.
 
 ## 4. Write the test first
 
@@ -86,8 +110,8 @@ test Payload, Next.js or styling. How: [`references/tests.md`](references/tests.
 - One responsibility per file and function; at most 250 lines per file, functions under about 50.
 - Names follow the [conventions](../../../docs/architecture/conventions.md) and the
   [glossary](../../../docs/architecture/glossary.md), so the folder tree reads like the site.
-- No abstraction before it pays: an interface only for an outside service, a second
-  implementation, or a test double ([conventions](../../../docs/architecture/conventions.md#interfaces-and-adapters)).
+- No abstraction before it pays. The ports the model asks for are the planned exception
+  ([conventions](../../../docs/architecture/conventions.md#interfaces-and-adapters)).
 - A component takes props for its variants (`cva`) instead of being copied; a second use moves
   it to `src/platform/ui/`. Use, configure or split a shared component as
   [the rule](../../../docs/guidelines/components-and-content.md#shared-components-use-configure-or-split)

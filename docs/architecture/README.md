@@ -8,6 +8,63 @@ The model behind this page (the groups, the layers, the rule ids and the labels)
 record [0026](decisions/0026-architecture-model.md). This page applies it; the record is the one
 home of the model, so read it for the reasons and the full tables.
 
+## System map
+
+Read this before placing code: who uses the site, what it talks to, and what runs. It draws the
+record's level 1 and level 2 tables ([1.1](decisions/0026-architecture-model.md#11-zoom-levels-c4)),
+which stay the one home: change the record first, then the drawing. The diagrams are flowcharts
+because Mermaid's C4 syntax is still experimental and lays out poorly on GitHub.
+
+**Level 1, system context:** the people and the outside systems.
+
+```mermaid
+flowchart LR
+  readers(["Neighbors<br/>read the site"])
+  residents(["Residents<br/>with an account"])
+  editors(["Editors and admins"])
+  agents(["AI agents<br/>over MCP"])
+  developers(["Developers"])
+  site["Sprecher East website"]
+  github["GitHub"]
+  turnstile["Cloudflare Turnstile"]
+  smtp["SMTP mail provider"]
+  google["Google sign-in"]
+  forum["Neighborhood forum"]
+
+  readers & residents & editors & agents --> site
+  developers -->|"build and ship"| site
+  site -->|"Roadmap reads the plan"| github
+  site -->|"robot check"| turnstile
+  site -->|"sends email"| smtp
+  site -->|"sign-in"| google
+  site -.->|"links to"| forum
+```
+
+**Level 2, containers:** what runs. The web application is one deployable unit, a modular
+monolith; the groups and areas below are its parts.
+
+```mermaid
+flowchart LR
+  people(["People and AI agents"])
+  proxy["Reverse proxy<br/>Caddy · ops/caddy*"]
+  web["Web application<br/>Next.js with Payload inside · src/"]
+  db[("Database and uploads<br/>SQLite, media on disk")]
+  analytics["Analytics<br/>Umami, self-hosted"]
+  devsite["Developer site<br/>system map, showcase · developer/"]
+  pipeline["Intelligence pipeline<br/>scheduled AI agent runs · intelligence/"]
+  ci["CI and deploy<br/>GitHub Actions, server scripts"]
+  outside["Outside systems<br/>level 1"]
+
+  people -->|HTTPS| proxy
+  proxy --> web
+  proxy --> analytics
+  proxy --> devsite
+  web --> db
+  web --> outside
+  pipeline -->|"suggests drafts over MCP"| web
+  ci -->|"tests, builds, deploys"| web
+```
+
 ## The eight groups
 
 The top level of the site, as the record's section 1.2 defines it:
