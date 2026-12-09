@@ -114,6 +114,8 @@ jobs:
               - 'src/**'
               - '*.config.*'
               - 'tsconfig.json'
+              - 'eslint-suppressions.json'
+              - 'scripts/architecture/**'
 
       - name: Setup Node.js
         if: steps.filter.outputs.code == 'true'
@@ -134,6 +136,15 @@ jobs:
       - name: Run ESLint
         if: steps.filter.outputs.code == 'true'
         run: npx eslint . --max-warnings=10
+
+      # The boundary lint's baseline (eslint-suppressions.json) only shrinks (#1820): ESLint fails a new
+      # break and a fixed one still listed; this fails a baseline that grew since main, and an entry
+      # in an area on its port
+      - name: Check the boundary lint baseline only shrinks
+        if: steps.filter.outputs.code == 'true'
+        run: |
+          git fetch --no-tags --depth=1 origin +refs/heads/main:refs/remotes/origin/main
+          node scripts/architecture/lint-baseline.mjs --against origin/main
 
   # Dependency audit: runs every step on every PR, every push to main and the daily schedule. It
   # has no path filter: a skipped step counts as success, so a filtered audit passed without

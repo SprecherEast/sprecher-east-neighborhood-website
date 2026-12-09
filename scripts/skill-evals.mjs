@@ -21,11 +21,11 @@
  *   node scripts/skill-evals.mjs run <skill> [--why change|weekly]
  *   node scripts/skill-evals.mjs record <skill> <benchmark.json> [--why change|weekly]
  */
-import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { fileAtRef } from './file-at-ref.mjs'
 import { parseFrontmatter } from './frontmatter.mjs'
 import { dueCommand, recordCommand, runCommand } from './skill-evals-commands.mjs'
 import { isText, modelProblems, runLogProblems } from './skill-evals-records.mjs'
@@ -207,23 +207,10 @@ export const baselineGrowth = (current, earlier) =>
  * `{ skills: undefined }` when the ref predates the baseline file.
  */
 function earlierBaseline(root, ref) {
-  const git = (...args) => spawnSync('git', args, { cwd: root, encoding: 'utf8' })
-  if (
-    !ref ||
-    ref.startsWith('--') ||
-    git('rev-parse', '--verify', '--quiet', `${ref}^{commit}`).status !== 0
-  ) {
-    return {
-      error:
-        !ref || ref.startsWith('--')
-          ? '--against needs a git ref after it'
-          : `--against needs a git ref that resolves, but "${ref}" does not`,
-    }
-  }
-  const shown = git('show', `${ref}:${BASELINE_FILE}`)
-  if (shown.status !== 0) return { skills: undefined }
+  const at = fileAtRef(root, ref, BASELINE_FILE)
+  if (at.error || at.text === undefined) return { error: at.error, skills: undefined }
   const problems = []
-  const skills = parseBaseline(shown.stdout, `${BASELINE_FILE} at ${ref}`, problems)
+  const skills = parseBaseline(at.text, `${BASELINE_FILE} at ${ref}`, problems)
   return problems.length ? { error: problems[0] } : { skills }
 }
 

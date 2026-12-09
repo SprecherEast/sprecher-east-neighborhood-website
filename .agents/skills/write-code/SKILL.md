@@ -71,9 +71,11 @@ Moving an existing area onto its ports is a refactor of its own, with its own or
 ## 3. Follow the dependency rules
 
 The rules live in [record section 2](../../../docs/architecture/decisions/0026-architecture-model.md#2-dependency-rules), each with an id (G between groups, L
-between layers, D for data) and a status (E enforced, P partly, N new). Two checks apply them:
-`npm run lint` ([`eslint.boundaries.config.mjs`](../../../eslint.boundaries.config.mjs)) fails on
-what is enforced, and `npm run knowledge:map` lists every connection to remove with its rule, file
+between layers, D for data) and a status (E enforced, B enforced with a baseline, P partly, N new).
+Two checks apply them: `npm run lint` ([`eslint.boundaries.config.mjs`](../../../eslint.boundaries.config.mjs))
+fails on what is enforced, in every area; the breaks a B rule had when it was switched on wait in
+the [lint baseline](../../../docs/architecture/README.md#the-baseline), which only shrinks (fix one,
+then run `npx eslint . --prune-suppressions`), and `npm run knowledge:map` lists every connection to remove with its rule, file
 and replacement (the `findings` in the knowledge graph it builds, not committed). The map never fails;
 its ratchet ([record 2.4](../../../docs/architecture/decisions/0026-architecture-model.md#24-how-they-are-enforced)) is not built yet, so the reviews ask about
 each new connection to remove.

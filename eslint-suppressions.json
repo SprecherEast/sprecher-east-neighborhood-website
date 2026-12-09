@@ -1,0 +1,332 @@
+{
+  "src/app/(frontend)/[slug]/page.tsx": {
+    "boundaries/dependencies": {
+      "count": 1
+    }
+  },
+  "src/app/(frontend)/next/preview/route.ts": {
+    "boundaries/dependencies": {
+      "count": 2
+    }
+  },
+  "src/app/(frontend)/next/seed/route.ts": {
+    "boundaries/dependencies": {
+      "count": 3
+    }
+  },
+  "src/app/sitemap.ts": {
+    "boundaries/dependencies": {
+      "count": 1
+    }
+  },
+  "src/modules/accounts/actions.ts": {
+    "boundaries/dependencies": {
+      "count": 1
+    }
+  },
+  "src/modules/accounts/application/addPasskey.ts": {
+    "boundaries/dependencies": {
+      "count": 9
+    }
+  },
+  "src/modules/accounts/application/changeOwnPassword.ts": {
+    "boundaries/dependencies": {
+      "count": 3
+    }
+  },
+  "src/modules/accounts/application/connectGoogle.ts": {
+    "boundaries/dependencies": {
+      "count": 6
+    }
+  },
+  "src/modules/accounts/application/disconnectGoogle.ts": {
+    "boundaries/dependencies": {
+      "count": 5
+    }
+  },
+  "src/modules/accounts/application/getAccountSummary.ts": {
+    "boundaries/dependencies": {
+      "count": 3
+    }
+  },
+  "src/modules/accounts/application/getVerificationLinkStatus.ts": {
+    "boundaries/dependencies": {
+      "count": 2
+    }
+  },
+  "src/modules/accounts/application/guardPublicRequest.ts": {
+    "boundaries/dependencies": {
+      "count": 1
+    }
+  },
+  "src/modules/accounts/application/removePasskey.ts": {
+    "boundaries/dependencies": {
+      "count": 5
+    }
+  },
+  "src/modules/accounts/application/requestPasswordReset.ts": {
+    "boundaries/dependencies": {
+      "count": 3
+    }
+  },
+  "src/modules/accounts/application/requireUser.ts": {
+    "boundaries/dependencies": {
+      "count": 3
+    }
+  },
+  "src/modules/accounts/application/resetPasswordFromLink.ts": {
+    "boundaries/dependencies": {
+      "count": 3
+    }
+  },
+  "src/modules/accounts/application/signInWithPasskey.ts": {
+    "boundaries/dependencies": {
+      "count": 8
+    }
+  },
+  "src/modules/accounts/application/signInWithPassword.ts": {
+    "boundaries/dependencies": {
+      "count": 3
+    }
+  },
+  "src/modules/accounts/application/signUpResident.ts": {
+    "boundaries/dependencies": {
+      "count": 4
+    }
+  },
+  "src/modules/accounts/application/socialSignIn.ts": {
+    "boundaries/dependencies": {
+      "count": 5
+    }
+  },
+  "src/modules/accounts/application/verifyAccountFromLink.ts": {
+    "boundaries/dependencies": {
+      "count": 3
+    }
+  },
+  "src/modules/accounts/data/authCookies.ts": {
+    "boundaries/dependencies": {
+      "count": 1
+    }
+  },
+  "src/modules/accounts/data/session.ts": {
+    "boundaries/dependencies": {
+      "count": 2
+    }
+  },
+  "src/modules/accounts/domain/signedValue.ts": {
+    "boundaries/dependencies": {
+      "count": 1
+    }
+  },
+  "src/modules/accounts/server.ts": {
+    "boundaries/dependencies": {
+      "count": 1
+    }
+  },
+  "src/modules/accounts/ui/AccountMenu.client.tsx": {
+    "boundaries/dependencies": {
+      "count": 1
+    }
+  },
+  "src/modules/agents/actions.ts": {
+    "boundaries/dependencies": {
+      "count": 1
+    }
+  },
+  "src/modules/agents/application/oauth/beginAuthorization.ts": {
+    "boundaries/dependencies": {
+      "count": 2
+    }
+  },
+  "src/modules/agents/application/oauth/checkAuthorization.ts": {
+    "boundaries/dependencies": {
+      "count": 3
+    }
+  },
+  "src/modules/agents/application/oauth/decideConsent.ts": {
+    "boundaries/dependencies": {
+      "count": 3
+    }
+  },
+  "src/modules/agents/application/oauth/exchangeToken.ts": {
+    "boundaries/dependencies": {
+      "count": 2
+    }
+  },
+  "src/modules/agents/application/oauth/oauthServer.ts": {
+    "boundaries/dependencies": {
+      "count": 4
+    }
+  },
+  "src/modules/agents/data/oauth/viewer.ts": {
+    "boundaries/dependencies": {
+      "count": 1
+    }
+  },
+  "src/modules/agents/domain/oauth/consent.ts": {
+    "boundaries/dependencies": {
+      "count": 1
+    }
+  },
+  "src/modules/agents/domain/oauth/secrets.ts": {
+    "boundaries/dependencies": {
+      "count": 1
+    }
+  },
+  "src/modules/agents/server.ts": {
+    "boundaries/dependencies": {
+      "count": 1
+    }
+  },
+  "src/modules/contact/ui/FormBlock.client.tsx": {
+    "boundaries/dependencies": {
+      "count": 2
+    }
+  },
+  "src/modules/contact/ui/FormBuilderField.client.tsx": {
+    "boundaries/dependencies": {
+      "count": 1
+    }
+  },
+  "src/modules/contact/ui/Message.tsx": {
+    "boundaries/dependencies": {
+      "count": 1
+    }
+  },
+  "src/modules/contact/ui/formSchema.ts": {
+    "boundaries/dependencies": {
+      "count": 1
+    }
+  },
+  "src/modules/directory/server.ts": {
+    "boundaries/dependencies": {
+      "count": 1
+    }
+  },
+  "src/modules/news/actions.ts": {
+    "boundaries/dependencies": {
+      "count": 1
+    }
+  },
+  "src/modules/news/application/findArchivePosts.ts": {
+    "boundaries/dependencies": {
+      "count": 3
+    }
+  },
+  "src/modules/news/application/findRecentPosts.ts": {
+    "boundaries/dependencies": {
+      "count": 2
+    }
+  },
+  "src/modules/news/application/getPostBySlug.ts": {
+    "boundaries/dependencies": {
+      "count": 4
+    }
+  },
+  "src/modules/news/application/listPostPageNumbers.ts": {
+    "boundaries/dependencies": {
+      "count": 2
+    }
+  },
+  "src/modules/news/server.ts": {
+    "boundaries/dependencies": {
+      "count": 2
+    }
+  },
+  "src/modules/roadmap/application/getMission.ts": {
+    "boundaries/dependencies": {
+      "count": 1
+    }
+  },
+  "src/modules/roadmap/application/getPlan.ts": {
+    "boundaries/dependencies": {
+      "count": 4
+    }
+  },
+  "src/modules/roadmap/application/getPlanIssue.ts": {
+    "boundaries/dependencies": {
+      "count": 1
+    }
+  },
+  "src/modules/roadmap/application/planIssueMetadata.ts": {
+    "boundaries/dependencies": {
+      "count": 3
+    }
+  },
+  "src/modules/site/application/getForumUrl.ts": {
+    "boundaries/dependencies": {
+      "count": 2
+    }
+  },
+  "src/modules/site/application/getPageBySlug.ts": {
+    "boundaries/dependencies": {
+      "count": 8
+    }
+  },
+  "src/modules/site/application/getRedirectTarget.ts": {
+    "boundaries/dependencies": {
+      "count": 4
+    }
+  },
+  "src/modules/site/data/documents.ts": {
+    "boundaries/dependencies": {
+      "count": 1
+    }
+  },
+  "src/modules/site/data/globals.ts": {
+    "boundaries/dependencies": {
+      "count": 1
+    }
+  },
+  "src/modules/site/data/redirects.ts": {
+    "boundaries/dependencies": {
+      "count": 1
+    }
+  },
+  "src/modules/site/server.ts": {
+    "boundaries/dependencies": {
+      "count": 1
+    }
+  },
+  "src/modules/site/ui/SiteFooter.tsx": {
+    "boundaries/dependencies": {
+      "count": 2
+    }
+  },
+  "src/modules/site/ui/SiteHeader.tsx": {
+    "boundaries/dependencies": {
+      "count": 2
+    }
+  },
+  "src/modules/verification/application/getConfirmationLinkStatus.ts": {
+    "boundaries/dependencies": {
+      "count": 2
+    }
+  },
+  "src/platform/lib/cn.ts": {
+    "boundaries/dependencies": {
+      "count": 2
+    }
+  },
+  "src/platform/lib/sha256.ts": {
+    "boundaries/dependencies": {
+      "count": 1
+    }
+  },
+  "src/platform/ui/AdminBar.client.tsx": {
+    "boundaries/dependencies": {
+      "count": 3
+    }
+  },
+  "src/platform/ui/LivePreviewListener.client.tsx": {
+    "boundaries/dependencies": {
+      "count": 1
+    }
+  },
+  "src/proxy.ts": {
+    "boundaries/dependencies": {
+      "count": 1
+    }
+  }
+}

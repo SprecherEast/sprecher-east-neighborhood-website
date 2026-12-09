@@ -17,14 +17,16 @@ const imported = (file, specifier, resolved = null) =>
 const ids = (fact) => rulesBroken(fact).map((rule) => rule.id)
 
 describe('the rule matchers (record 3.3, steps 3 and 4)', () => {
-  it('gives every new rule a matcher and no enforced rule one', () => {
+  it('gives every new or baselined rule a matcher and no enforced rule one', () => {
     const matched = RULES.filter((rule) => rule.match).map((rule) => rule.id)
-    expect(matched).toEqual(RULES.filter((rule) => rule.status === 'new').map((rule) => rule.id))
+    expect(matched).toEqual(
+      RULES.filter((rule) => rule.status !== 'enforced').map((rule) => rule.id),
+    )
   })
 
-  it('marks each rule as the record does: E enforced, P partly, N new', () => {
+  it('marks each rule as the record does: E enforced, B baselined, P partly, N new', () => {
     const mark = (id) => markOf(RULES.find((rule) => rule.id === id))
-    expect([mark('G1'), mark('G6'), mark('L6')]).toEqual(['E', 'P', 'N'])
+    expect([mark('G1'), mark('G6'), mark('L7'), mark('L8')]).toEqual(['E', 'B', 'P', 'N'])
   })
 
   it('leaves out local files the compiler could not resolve', () => {

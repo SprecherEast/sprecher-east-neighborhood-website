@@ -106,10 +106,10 @@ describe('the to-remove findings, one match and one near miss per new rule', () 
     expect(of('G9')).toEqual(['src/platform/seo/meta.ts -> src/payload-types.ts'])
   })
 
-  it('has a test above for every new rule', () => {
+  it('has a test above for every new or baselined rule', () => {
     const tested = new Set(findings.map((f) => f.rule))
     expect(
-      RULES.filter((r) => r.status === 'new')
+      RULES.filter((r) => r.status !== 'enforced')
         .map((r) => r.id)
         .filter((id) => !tested.has(id)),
     ).toEqual([])
@@ -118,7 +118,7 @@ describe('the to-remove findings, one match and one near miss per new rule', () 
   it('gives each finding its mark, replacement, location and detail', () => {
     expect(findings.find((f) => f.rule === 'L4')).toEqual({
       rule: 'L4',
-      mark: 'P',
+      mark: 'B',
       file: 'src/modules/news/application/getPost.ts',
       target: 'src/modules/news/data/queries.ts',
       detail: 'import',
@@ -129,7 +129,7 @@ describe('the to-remove findings, one match and one near miss per new rule', () 
       replacement: RULES.find((r) => r.id === 'L4').replacement,
     })
     expect(findings.find((f) => f.rule === 'G6')).toMatchObject({
-      mark: 'P',
+      mark: 'B',
       group: 'kernel',
       area: 'lib',
     })

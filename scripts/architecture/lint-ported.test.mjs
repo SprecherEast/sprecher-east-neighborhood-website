@@ -7,9 +7,9 @@ import { RAW_DATA } from '../../eslint.boundaries.config.mjs'
 import { PORTED_AREAS } from './model.mjs'
 
 /*
- * An area whose use cases reach storage only through their port (PORTED_AREAS; Events is the pilot,
- * #1777) is held to L3, L4 and L12 by lint, with no exceptions: lint is run on small sources at real
- * paths, so each test fails if its rule stops firing.
+ * Every area is held to L3, L4 and L12 by lint (#1820); an area whose use cases reach storage only
+ * through their port (PORTED_AREAS; Events is the pilot, #1777) has no entry in the baseline, so no
+ * exceptions. Lint is run on small sources at real paths, so each test fails if its rule stops firing.
  */
 const eslint = new ESLint({ cwd: process.cwd() })
 
@@ -45,9 +45,11 @@ describe('L4: a ported area’s use case reaches storage only through its port',
     ).toEqual([])
   })
 
-  it('still lets an area not yet on its port import data/', async () => {
+  it('holds an area not yet on its port too: its old breaks are in the baseline, a new one fails', async () => {
     const source = "import { findPost } from '../data/queries'"
-    expect(await messagesFor('src/modules/news/application/example.ts', source)).toEqual([])
+    expect(await messagesFor('src/modules/news/application/example.ts', source)).toEqual([
+      expect.stringContaining('(L4)'),
+    ])
   })
 })
 
@@ -62,7 +64,7 @@ describe('L3: a ported area’s use case imports no framework and no adapter', (
     "import { PUBLISHED } from '@/platform/payload/published'",
     "import { RichText } from '@/platform/richtext/RichText'",
   ])('fails %s', async (source) => {
-    expect(await messagesFor(USE_CASE, source)).toEqual([expect.stringContaining('(L3)')])
+    expect(await messagesFor(USE_CASE, source)).toEqual([expect.stringContaining('L3')])
   })
 
   it('lets it use the kernel and platform/service', async () => {

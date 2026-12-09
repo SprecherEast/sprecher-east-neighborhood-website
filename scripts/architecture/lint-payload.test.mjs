@@ -72,7 +72,7 @@ describe('one definition of Payload', () => {
     return r.messages.some((m) => m.ruleId === 'boundaries/dependencies')
   }
   it.each(['lexical', '@lexical/react', '@payloadcms/ui', 'payload', '@payload-config'])(
-    'refuses a runtime import of %s in a page and in a module’s ui/, not a type',
+    'refuses a runtime import of %s in a page and in a module’s ui/; a type only in ui/ (L10)',
     async (name) => {
       for (const path of [
         'src/app/(frontend)/example/page.tsx',
@@ -81,9 +81,9 @@ describe('one definition of Payload', () => {
         expect(await fails(path, `import { v } from '${name}'\nconsole.warn(v)`), path).toBe(true)
       }
       if (name !== '@payload-config') {
-        expect(
-          await fails('src/modules/news/ui/Example.tsx', `import type { T } from '${name}'`),
-        ).toBe(false)
+        const type = `import type { T } from '${name}'`
+        expect(await fails('src/app/(frontend)/example/page.tsx', type)).toBe(false)
+        expect(await fails('src/modules/news/ui/Example.tsx', type)).toBe(true)
       }
     },
   )

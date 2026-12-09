@@ -1,4 +1,4 @@
-// How the scanner sees each new dependency rule of decision record 0026 (record 3.3, steps 3 and 4).
+// How the scanner sees each new or baselined dependency rule of decision record 0026 (record 3.3, steps 3 and 4).
 // A matcher takes one fact and says whether it breaks the rule. The facts:
 //
 // - `import`: `{ kind, from, to }`, one import of a source file (`importFact` builds it).
@@ -12,7 +12,8 @@
 //
 // `from` and `to` are `{ path, group, area, layer }` from `classify`; `to` also has `family`, the
 // package family of a package (and of the `@payload-config` alias), else null. Enforced rules have
-// no matcher: lint refuses their breaks.
+// no matcher: lint refuses their breaks. Baselined rules keep theirs, so the map still shows the
+// breaks the lint baseline holds until they are fixed.
 
 import { classify } from './classify.mjs'
 import {

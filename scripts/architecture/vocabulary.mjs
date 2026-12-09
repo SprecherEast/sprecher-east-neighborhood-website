@@ -89,8 +89,9 @@ export const ADAPTER_FILE = 'data/adapter.ts'
 
 /**
  * The areas whose use cases reach storage only through their port (decision 0026 §3.2): lint holds
- * L3, L4 and L12 for them, with no exceptions, so a new break fails the pull request. Events is the
- * pilot (#1776, #1777); an area joins once its own count is zero.
+ * every rule in every area since #1820, and these may have no entry in its baseline either, so they
+ * meet L3, L4 and L12 with no exceptions (`lint-baseline.mjs` checks it in CI). Events is the pilot
+ * (#1776, #1777); an area joins once its own count is zero.
  */
 export const PORTED_AREAS = ['events']
 

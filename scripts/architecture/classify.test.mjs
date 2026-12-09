@@ -160,11 +160,12 @@ const ROWS_1_6 = [
   ['developer/', 'delivery', ['developer/app/page.tsx', 'developer/config.test.ts']],
   ['intelligence/', 'delivery', ['intelligence/pipeline.yaml', 'intelligence/runner/index.ts']],
   [
-    'eslint*.mjs, tsconfig.json, package.json, knip.jsonc, lint-staged.config.mjs, components.json, dotfiles',
+    'eslint*.mjs, eslint-suppressions.json, tsconfig.json, package.json, knip.jsonc, lint-staged.config.mjs, components.json, dotfiles',
     'delivery',
     [
       'eslint.config.mjs',
       'eslint.boundaries.config.mjs',
+      'eslint-suppressions.json',
       'tsconfig.json',
       'package.json',
       'knip.jsonc',
