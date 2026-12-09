@@ -24,6 +24,10 @@
       "models": ["sonnet", "opus"],
       "reason": "The chief of staff (Opus) uses it throughout grooming, claims and closing, and reviewers on both tiers are sent to it by pr-review, so its evals run on both."
     },
+    "refactor-to-ports": {
+      "models": ["sonnet", "opus"],
+      "reason": "Workers carry out refactors on the standard tier (Sonnet), and the chief of staff plans the refactor issues and reviewers check them on the strongest tier (Opus), so its evals run on both."
+    },
     "self-review": {
       "models": ["sonnet"],
       "reason": "Only the standard tier runs it here (workers, the reviewer and main sessions, on Sonnet), so its evals run there; no run uses the smallest tier."

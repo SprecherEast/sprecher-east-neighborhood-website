@@ -65,6 +65,8 @@ Most areas are not on their storage port yet: follow
 which pattern new code uses. Every case is in the
 [where does it go? table](../../../docs/architecture/README.md#where-does-it-go); a new feature, a
 new area, two areas meeting, moving code: [`references/placement.md`](references/placement.md).
+Moving an existing area onto its ports is a refactor of its own, with its own order of work:
+[`refactor-to-ports`](../refactor-to-ports/SKILL.md).
 
 ## 3. Follow the dependency rules
 
@@ -87,6 +89,10 @@ To read a finding:
    file, use case or port it names; the finding's replacement says where it ends up. Never switch
    off a rule or widen an exception to pass, because it hides the break from everyone: if the
    rule looks wrong, say so on the issue.
+
+A file you change may already have findings from before. Compare with the same
+`npm run knowledge:map` run on `main`: only findings `main` lacks are yours to fix or explain, and
+a file you only moved brings its old findings with it, which are not new.
 
 No check sees [rules 7 to 9](../../../docs/architecture/README.md#dependency-rules) fully, so check
 them yourself: every Local API call sets `overrideAccess`, use cases return the area's own types,
