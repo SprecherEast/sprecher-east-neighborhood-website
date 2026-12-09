@@ -8,6 +8,7 @@ const modules = vi.hoisted(() => ({
   findArchivePosts: vi.fn(),
   PostGrid: () => null,
   FormBlock: () => null,
+  toContactFormBlock: vi.fn(),
   ArchiveBlock: () => null,
   CallToActionBlock: () => null,
   ContentBlock: () => null,
@@ -23,7 +24,10 @@ vi.mock('@/modules/news/server', () => ({
   toTopIssuesBlockProps: modules.toTopIssuesBlockProps,
   TopIssuesBlock: modules.TopIssuesBlock,
 }))
-vi.mock('@/modules/contact/server', () => ({ FormBlock: modules.FormBlock }))
+vi.mock('@/modules/contact/server', () => ({
+  FormBlock: modules.FormBlock,
+  toContactFormBlock: modules.toContactFormBlock,
+}))
 vi.mock('@/modules/events/server', () => ({
   findEventsThisWeek: modules.findEventsThisWeek,
   EventsThisWeek: modules.EventsThisWeek,
@@ -43,7 +47,6 @@ describe('pageBlocks', () => {
   it('draws each block type with its module’s component', () => {
     expect(pageBlocks.content).toBe(modules.ContentBlock)
     expect(pageBlocks.cta).toBe(modules.CallToActionBlock)
-    expect(pageBlocks.formBlock).toBe(modules.FormBlock)
     expect(pageBlocks.mediaBlock).toBe(MediaBlock)
     expect(pageBlocks.mapBlock).toBe(modules.MapBlock)
   })
@@ -128,5 +131,39 @@ describe('pageBlocks', () => {
     modules.toTopIssuesBlockProps.mockReturnValue(null)
 
     expect(drawTopIssues()).toBeNull()
+  })
+
+  const formBlock: ComponentProps<PageBlockComponents['formBlock']> = {
+    blockType: 'formBlock',
+    id: 'f1',
+    form: 7,
+    enableIntro: true,
+    introContent: null,
+    blockName: 'Contact us',
+    disableInnerContainer: true,
+  }
+  const drawForm = () =>
+    (pageBlocks.formBlock as (b: typeof formBlock) => unknown)(formBlock) as ReactElement | null
+
+  it('draws the contact form with the props contact maps from the stored block (#1771)', () => {
+    const props = { form: { id: 7 }, intro: null }
+    modules.toContactFormBlock.mockReturnValue(props)
+
+    const element = drawForm()
+
+    expect(modules.toContactFormBlock).toHaveBeenCalledWith({
+      blockType: 'formBlock',
+      form: 7,
+      enableIntro: true,
+      introContent: null,
+    })
+    expect(element?.type).toBe(modules.FormBlock)
+    expect(element?.props).toEqual(props)
+  })
+
+  it('draws nothing for a form block whose form contact cannot show', () => {
+    modules.toContactFormBlock.mockReturnValue(null)
+
+    expect(drawForm()).toBeNull()
   })
 })

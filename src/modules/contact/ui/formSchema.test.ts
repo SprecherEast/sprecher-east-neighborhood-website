@@ -1,25 +1,37 @@
-import type { FormFieldBlock } from '@payloadcms/plugin-form-builder/types'
 import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
 
+import type { ContactField } from '../domain/form'
 import { toDefaultValues, toFormSchema } from './formSchema'
 
-const fields = [
-  { blockType: 'text', name: 'name', label: 'Name', required: true },
-  { blockType: 'email', name: 'email', label: 'Email', required: true },
-  { blockType: 'email', name: 'altEmail', label: 'Other email' },
-  { blockType: 'textarea', name: 'message', label: 'Message', defaultValue: 'Hi' },
-  { blockType: 'checkbox', name: 'agree', label: 'I agree', required: true },
-  { blockType: 'checkbox', name: 'news', label: 'Newsletter' },
+const base = { required: false, width: 'full' } as const
+
+const fields: ContactField[] = [
+  { ...base, kind: 'text', name: 'name', label: 'Name', required: true, defaultValue: null },
+  { ...base, kind: 'email', name: 'email', label: 'Email', required: true, defaultValue: null },
+  { ...base, kind: 'email', name: 'altEmail', label: 'Other email', defaultValue: null },
+  { ...base, kind: 'textarea', name: 'message', label: 'Message', defaultValue: 'Hi' },
   {
-    blockType: 'select',
+    ...base,
+    kind: 'checkbox',
+    name: 'agree',
+    label: 'I agree',
+    required: true,
+    defaultValue: null,
+  },
+  { ...base, kind: 'checkbox', name: 'news', label: 'Newsletter', defaultValue: null },
+  {
+    ...base,
+    kind: 'select',
     name: 'subject',
     label: 'Subject',
     required: true,
+    placeholder: null,
     options: [{ label: 'General', value: 'general' }],
+    defaultValue: null,
   },
-  { blockType: 'message', message: {} },
-] as FormFieldBlock[]
+  { kind: 'message', message: null },
+]
 
 const valid = {
   name: 'Ada',
@@ -75,5 +87,15 @@ describe('toDefaultValues', () => {
       news: false,
       subject: '',
     })
+  })
+
+  it('starts a number field with its default as text, and a state or country list empty', () => {
+    expect(
+      toDefaultValues([
+        { ...base, kind: 'number', name: 'age', label: 'Age', defaultValue: 30 },
+        { ...base, kind: 'state', name: 'state', label: 'State' },
+        { ...base, kind: 'country', name: 'country', label: 'Country' },
+      ]),
+    ).toEqual({ age: '30', state: '', country: '' })
   })
 })
