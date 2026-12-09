@@ -32,8 +32,8 @@ the one before:
    its types are Payload's.
 2. **The storage port** (clears L3, L4, L12).
 3. **Shared traits** such as categories, through the content base (clears D2, D3).
-4. **Hooks** (L7, L8): the Content changed port already exists and most areas announce through it,
-   so what is usually left is a hook that holds a flow of its own; it calls a use case instead.
+4. **Hooks** (L8): areas whose saves refresh pages already announce through the Content changed
+   port, so what is usually left is a hook that holds a flow of its own; it calls a use case instead.
 
 Skip a step the area doesn't need. Record on the epic what the port promises (for example "only
 what a visitor may see") before code, so every step builds on the same contract. Settle technical
