@@ -20,6 +20,12 @@ beforeAll(() => eslint.lintText('', { filePath: 'src/modules/news/domain/x.ts' }
 describe.each([
   ['G6', 'src/platform/lib/example.ts', "import { clsx } from 'clsx'", "import { z } from 'zod'"],
   [
+    'G6',
+    'src/platform/lib/example.ts',
+    "import { Slot } from '@radix-ui/react-slot'",
+    "import { z } from 'zod'",
+  ],
+  [
     'G7',
     'src/platform/ui/Example.tsx',
     "import { PUBLISHED } from '@/platform/payload/published'",
@@ -47,6 +53,12 @@ describe.each([
     'L1',
     'src/modules/news/domain/example.ts',
     "import { createHash } from 'node:crypto'",
+    "import { z } from 'zod'",
+  ],
+  [
+    'L1',
+    'src/modules/news/domain/example.ts',
+    "import { Slot } from '@radix-ui/react-slot'",
     "import { z } from 'zod'",
   ],
   [

@@ -131,7 +131,8 @@ const NOT_PURE = (alsoGuard) => ({
   to: {
     module: {
       origin: ['external', 'core'],
-      source: alsoGuard ? '!zod' : `!(zod|${BUILD_GUARDS.join('|')})`,
+      // A plain negated list: an extglob `!(a|b)` never matches a scoped name like `@scope/pkg`
+      source: alsoGuard ? '!zod' : `!{zod,${BUILD_GUARDS.join(',')}}`,
     },
   },
 })

@@ -7,11 +7,11 @@
  *
  *   node scripts/architecture/lint-baseline.mjs --against origin/main
  */
-import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
+import { fileAtRef } from '../file-at-ref.mjs'
 import { PORTED_AREAS } from './model.mjs'
 
 export const BASELINE_FILE = 'eslint-suppressions.json'
@@ -34,12 +34,8 @@ export const portedEntries = (baseline, areas = PORTED_AREAS) =>
 
 /** The baseline at `ref`: `{ baseline }`, `{ baseline: undefined }` when it had none, or `{ error }`. */
 function baselineAt(root, ref) {
-  const git = (...args) => spawnSync('git', args, { cwd: root, encoding: 'utf8' })
-  if (!ref || ref.startsWith('--')) return { error: '--against needs a git ref after it' }
-  if (git('rev-parse', '--verify', '--quiet', `${ref}^{commit}`).status !== 0)
-    return { error: `--against needs a git ref that resolves, but "${ref}" does not` }
-  const shown = git('show', `${ref}:${BASELINE_FILE}`)
-  return { baseline: shown.status === 0 ? JSON.parse(shown.stdout) : undefined }
+  const at = fileAtRef(root, ref, BASELINE_FILE)
+  return at.error ? at : { baseline: at.text === undefined ? undefined : JSON.parse(at.text) }
 }
 
 /** Runs the check in `root` and returns the exit code. */
