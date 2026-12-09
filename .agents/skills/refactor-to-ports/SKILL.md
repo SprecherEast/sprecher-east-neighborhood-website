@@ -78,12 +78,14 @@ gives the exact shape of each.
 
 ## 6. Switch the rules on
 
-Add the area to `PORTED_AREAS` in `scripts/architecture/vocabulary.mjs`, so lint holds it to its
-rules with no exceptions, and extend `scripts/architecture/lint-ported.test.mjs`, which proves a
-forbidden import fails. When lint objects, change the code, not the rule: an exception would let
-the next change undo the work unseen. Run `npm run knowledge:map` again and put the before and
-after counts, by rule, in the pull request. The ratchet's baseline (record 2.4) is not built yet;
-once it is, remove the area's cleared connections from it in the same pull request.
+Clear the area's entries from the [lint baseline](../../../docs/architecture/README.md#the-baseline)
+(`npx eslint . --prune-suppressions` once its breaks are fixed), then add the area to
+`PORTED_AREAS` in `scripts/architecture/vocabulary.mjs`, so CI refuses any baseline entry for it and
+lint holds it to its rules with no exceptions, and extend `scripts/architecture/lint-ported.test.mjs`,
+which proves a forbidden import fails. When lint objects, change the code, not the rule: an
+exception would let the next change undo the work unseen. Run `npm run knowledge:map` again and put
+the before and after counts, by rule, in the pull request. The exact ratchet (record 2.4) is not
+built yet; once it is, remove the area's cleared connections from it in the same pull request.
 Update the area's note and the record's counts and status in the same pull request.
 
 ## 7. Small pull requests
