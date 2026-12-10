@@ -108,6 +108,7 @@
       "src/platform/ui/badges/**",
       "src/platform/ui/Badge.*",
       "src/platform/ui/CertaintyBadge.*",
+      "src/platform/ui/DateBadge.*",
       "src/platform/ui/CancelledBadge.*"
     ]
   },

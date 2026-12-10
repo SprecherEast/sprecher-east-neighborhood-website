@@ -121,6 +121,15 @@
   --picture-width-md: 50%;
   --picture-width-lg: 33.333%;
 
+  /* The type size of an event's date badge over its picture (`DateBadge`, #1829); every size of the
+     badge is in `em` of it. An event's picture leaves its top-left corner empty for the badge:
+     CLEAR_ZONE in scripts/illustrations/settings.py reaches 420 of the canvas's 1600 (W). The
+     badge reaches 4.75em from that corner (0.75em in, 4em square); 4.8 leaves a sliver for
+     rounding. So the badge never passes the empty corner, whatever the picture's width (the event
+     page's picture on a laptop is narrower than a card), and never grows past its card size
+     (1rem, reached from about 293px wide). `cqw` is the picture's box, a size container. */
+  --picture-badge-scale: min(1rem, 100cqw * 420 / 1600 / 4.8);
+
   /* How wide a chart's drawing runs as a thumbnail in the page and enlarged in its dialog (#681).
      20rem is the drawing's own 320-unit width at 1:1. Classes: platform/ui/layoutSizes.ts */
   --chart-small-width: 20rem;

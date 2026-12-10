@@ -77,8 +77,8 @@ export const COMPONENT_GROUPS = [
     slug: 'badges',
     title: 'Badges',
     intro:
-      'Short labels, some of them buttons (`onPress`): a category, a cancelled event, how sure we are.',
-    components: ['Badge', 'BadgeList', 'CancelledBadge', 'CertaintyBadge'],
+      'Short labels, some of them buttons (`onPress`): a category, a cancelled event, how sure we are, the day of an event.',
+    components: ['Badge', 'BadgeList', 'CancelledBadge', 'CertaintyBadge', 'DateBadge'],
   },
   {
     slug: 'sections',

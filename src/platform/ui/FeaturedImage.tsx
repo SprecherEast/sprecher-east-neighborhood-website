@@ -13,12 +13,15 @@ import { ImageCredit } from './ImageCredit'
  * shared `Figure` (the article figure's float and wrap) without its zoom, so there is no Enlarge
  * button and the picture starts on the text's first line, loading early because it is the first
  * image seen. Its credit shows under it. With no picture it draws nothing, so no gap is left.
+ * `overlay` is drawn over the picture's top-left corner: an event's date badge, as on its card (#1829).
  */
 export function FeaturedImage({
   image,
+  overlay,
   className,
 }: {
   image: ImageRef | null | undefined
+  overlay?: React.ReactNode
   className?: string
 }) {
   if (!image) return null
@@ -30,6 +33,7 @@ export function FeaturedImage({
       title={image.alt?.trim() || 'Picture for this article'}
       size="half-then-third"
       zoom={false}
+      overlay={overlay}
       priority
       caption={credit}
       // The bar above already leaves its space, and the text's first line is the picture's top

@@ -22,8 +22,9 @@ illustration in place, never the category's default picture
 
 1. **Keep clear what the layout draws over the image.** Find the component that overlays it (a date
    badge, a title, a gradient) and leave that area empty; put text where the overlay isn't. Read the
-   component for the position, don't assume. Only the event card overlays a date badge, in the
-   top-left corner, so an event picture keeps that corner empty by composing around it: the subject
+   component for the position, don't assume. Only an event's picture has a date badge over it, in
+   the top-left corner, on its card and on its page (`DateBadge`, #1829), so an event picture keeps
+   that corner empty by composing around it: the subject
    fills the centre at full size and only the corner stays clear, never the whole scene shrunk away
    from it (the owner's direction, 2026-12-08, chat). A post card puts nothing over its
    picture, so a post picture uses the whole canvas and leaves no space unused for a badge it

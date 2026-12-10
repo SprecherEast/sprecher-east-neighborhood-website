@@ -12,6 +12,7 @@ import { articleToc } from '@/platform/richtext/articleToc'
 import { RichText } from '@/platform/richtext/RichText'
 import { richTextBlocks } from '@/platform/richtext/richTextBlocks'
 import { ArticlePage } from '@/platform/ui/ArticlePage'
+import { DateBadge } from '@/platform/ui/DateBadge'
 import { SidebarCTA } from '@/platform/ui/SidebarCTA'
 import {
   eventByline,
@@ -66,6 +67,8 @@ export default async function EventPage({ params: paramsPromise }: Args) {
       redirects={<PayloadRedirects disableNotFound url={url} />}
       draft={draft}
       image={event.image}
+      // The date badge the card lays over the picture, kept on the page too (#1829)
+      imageOverlay={<DateBadge date={event.date} size="lg" placement="picture" />}
       header={eventHeaderProps(event)}
       // No text width: what sits under the bar (the Location panel, the notices) runs the column's
       // full width, so the bar's groove does too

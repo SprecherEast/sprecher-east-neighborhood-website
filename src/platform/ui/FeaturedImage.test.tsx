@@ -84,6 +84,24 @@ describe('FeaturedImage (#1013, #1023, #1055)', () => {
     expect(container.querySelector('figcaption')).toBeNull()
   })
 
+  it('draws what it is given over the picture’s top-left corner, not over the credit (#1829)', () => {
+    const { container } = render(
+      <FeaturedImage image={picture} overlay={<span data-testid="mark">Mar 3</span>} />,
+    )
+
+    const box = screen.getByTestId('mark').parentElement as HTMLElement
+    // The picture's own box: placed for the mark, and the size container the mark measures
+    expect(box.className.split(' ')).toEqual(expect.arrayContaining(['relative', '@container']))
+    expect(box.querySelector('img')).toBeTruthy()
+    expect(box.contains(container.querySelector('figcaption'))).toBe(false)
+  })
+
+  it('adds no box round the picture when nothing goes over it', () => {
+    const { container } = render(<FeaturedImage image={picture} />)
+
+    expect(container.querySelector('.\\@container')).toBeNull()
+  })
+
   it('draws nothing, and leaves no gap, without a picture', () => {
     for (const image of [null, undefined]) {
       const { container } = render(<FeaturedImage image={image} />)

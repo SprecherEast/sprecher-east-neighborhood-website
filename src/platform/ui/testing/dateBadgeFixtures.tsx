@@ -1,0 +1,25 @@
+import React from 'react'
+
+import { DateBadge, type DateBadgeProps } from '../DateBadge'
+
+/** A day for the badge's story and its gallery entry */
+export const BADGE_DAY = '2026-12-12T00:00:00.000Z'
+
+const PICTURE_BOX = '@container relative aspect-video rounded-xl border border-border bg-surface'
+
+/**
+ * The badge over two empty pictures, for its story and its gallery entry (#1829): one wide enough
+ * for its full card size, and a narrower one, where it shrinks to stay in the empty corner.
+ */
+export function DateBadgeOnPictures(props: Omit<DateBadgeProps, 'placement'>) {
+  return (
+    <div className="flex flex-wrap items-start gap-6">
+      <div className={`${PICTURE_BOX} w-80`}>
+        <DateBadge {...props} placement="picture" />
+      </div>
+      <div className={`${PICTURE_BOX} w-52`}>
+        <DateBadge {...props} placement="picture" />
+      </div>
+    </div>
+  )
+}
