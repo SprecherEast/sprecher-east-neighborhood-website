@@ -51,8 +51,11 @@ preview. Name any intended difference in the pull request, with its reason.
 
 Write the port from what the use cases call today, and nothing more. Keep Payload's vocabulary
 out of it (filters, sort, depth, draft fields, collection slugs, stored relation shapes), because
-that vocabulary is exactly what the port is there to hide. Values the core hands back to the store,
-such as a paging bookmark, are opaque and checked by the core.
+that vocabulary is exactly what the port is there to hide. That covers what comes back too: paging
+results use the kernel's `FeedPage` and `FeedMore` (`items`, `total`, `pageCount`), never Payload's
+`docs` or `totalDocs`, and ids are the kernel's opaque `ItemId`, never the number the database
+generates; the adapter translates both at the edge. Values the core hands back to the store, such
+as a paging bookmark or an id, are opaque, and a store treats one it never gave as naming nothing.
 
 State who may see what as a rule in `domain/` (record 1.8) and make it a promise of the port;
 Payload's access check stays as a second lock, never the only one.
