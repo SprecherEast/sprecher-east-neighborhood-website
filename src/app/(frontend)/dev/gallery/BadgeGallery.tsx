@@ -12,9 +12,14 @@ import React from 'react'
 import { CERTAINTIES } from '@/platform/lib/certainty'
 import { Badge, BadgeList } from '@/platform/ui/Badge'
 import { CertaintyBadge } from '@/platform/ui/CertaintyBadge'
+import { DateBadge } from '@/platform/ui/DateBadge'
 
 import { GalleryEntry, GalleryVariant } from './GalleryEntry'
 import { PressableBadgeDemo } from './PressableBadgeDemo.client'
+
+/** A picture's box at two widths: a card's, and a narrower one where the badge keeps its share */
+const PICTURE_BOX =
+  'relative @container aspect-video rounded-xl border border-border bg-gradient-to-br from-primary/10 to-surface'
 
 /** Every variant and size of the badge, and the badges built on it */
 export function BadgeGallery() {
@@ -76,6 +81,17 @@ export function BadgeGallery() {
             Later
           </Badge>
         </BadgeList>
+      </GalleryVariant>
+      <GalleryVariant label="DateBadge: beside a title (sm), and over a picture at a card's width and a narrower one (#1829)">
+        <div className="flex flex-wrap items-start gap-6">
+          <DateBadge date="2026-12-12T12:00:00.000Z" />
+          <div className={`${PICTURE_BOX} w-[18.5625rem]`}>
+            <DateBadge date="2026-12-12T12:00:00.000Z" size="lg" placement="picture" />
+          </div>
+          <div className={`${PICTURE_BOX} w-52`}>
+            <DateBadge date="2026-12-12T12:00:00.000Z" size="lg" placement="picture" />
+          </div>
+        </div>
       </GalleryVariant>
     </GalleryEntry>
   )
