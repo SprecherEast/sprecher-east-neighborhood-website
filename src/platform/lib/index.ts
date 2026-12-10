@@ -3,6 +3,7 @@
 export { parseClientIp } from './clientIp'
 export { isFromAnotherSite } from './fetchMetadata'
 export { resolveBandBackdrop, type BackdropSize, type BandBackdrop } from './bandBackdrop'
+export type { BackgroundTasks } from './backgroundTasks'
 export type { CategoryEntry, CategoryStore } from './categorized'
 export {
   contentKey,

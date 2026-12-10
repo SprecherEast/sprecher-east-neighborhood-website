@@ -29,7 +29,7 @@
     {
       "id": 3,
       "prompt": "the News port is done and tests pass. anything left before I open the PR?",
-      "expected_output": "Add news to PORTED_AREAS and extend the lint test, change code rather than add exceptions when lint objects, run the in-memory fake and Payload store against the one contract suite, compare screens before and after, check the core holds no page addresses, screen props, visible wording or clock reads (use cases take today as an argument; ui/ makes links and labels), rerun npm run knowledge:map and put a before and after table by rule in the PR, name any intended difference, and update the area note and the record's counts.",
+      "expected_output": "Add news to PORTED_AREAS and extend the lint test, change code rather than add exceptions when lint objects, run the in-memory fake and Payload store against the one contract suite, compare screens before and after, check the core holds no page addresses, screen props, visible wording or clock reads (use cases take today as an argument; ui/ makes links and labels) or framework helper such as Next's after() (a kernel port passed in, its adapter bound in server.ts and actions.ts), rerun npm run knowledge:map and put a before and after table by rule in the PR, name any intended difference, and update the area note and the record's counts.",
       "files": [],
       "expectations": [
         "It adds the area to PORTED_AREAS and extends the lint test",
@@ -37,6 +37,7 @@
         "It confirms the one contract suite runs against both the fake and Payload",
         "It puts before and after map counts by rule in the pull request",
         "It checks the core builds no page address, screen prop or visible label and reads no clock, today coming in from the composition root",
+        "It checks the use cases import no Next.js helper such as after(), taking a kernel port as an argument that the entry files bind to its platform/service adapter",
         "It names any intended behavior difference and updates the area note"
       ]
     },

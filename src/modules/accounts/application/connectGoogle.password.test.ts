@@ -1,8 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import {
+  queuedBackgroundTasks,
+  type QueuedBackgroundTasks,
+} from '@/platform/lib/testing/queuedBackgroundTasks'
+
 vi.mock('server-only', () => ({}))
-// `after` runs its callback at once, so what is sent after the answer can be read
-vi.mock('next/server', () => ({ after: (fn: () => unknown) => void fn() }))
 
 const data = vi.hoisted(() => ({
   sendEmailToAccount: vi.fn(),
@@ -49,11 +52,13 @@ const recent = () => ({
 
 // Each test is a different connection, so the limit counts each on its own
 let connection = 0
+let background: QueuedBackgroundTasks
 const connect = (password = 'right', ip = `10.1.0.${++connection}`) =>
-  connectGoogleWithPassword({ password }, ip)
+  connectGoogleWithPassword({ password }, ip, background)
 
 beforeEach(() => {
   for (const fn of Object.values(data)) fn.mockReset()
+  background = queuedBackgroundTasks()
   vi.stubEnv('GOOGLE_CLIENT_ID', 'google-id')
   vi.stubEnv('GOOGLE_CLIENT_SECRET', 'google-secret')
   vi.spyOn(console, 'error').mockImplementation(() => {})
@@ -75,6 +80,10 @@ describe('connectGoogleWithPassword (the password step at sign-in)', () => {
     expect(data.isPasswordFor).toHaveBeenCalledWith('ana@example.com', 'right')
     expect(data.linkSubject).toHaveBeenCalledWith(7, 'google', 'g-1')
     expect(data.startSessionFor).toHaveBeenCalledWith(7)
+    // The note goes out after the answer
+    expect(data.sendEmailToAccount).not.toHaveBeenCalled()
+    expect(background.queued).toEqual(['Google connected note'])
+    await background.runAll()
     expect(data.sendEmailToAccount).toHaveBeenCalledOnce()
   })
 
@@ -91,7 +100,7 @@ describe('connectGoogleWithPassword (the password step at sign-in)', () => {
     expect(await connect('wrong')).toEqual({ ok: false, failure: 'failed' })
     expect(data.linkSubject).not.toHaveBeenCalled()
     expect(data.startSessionFor).not.toHaveBeenCalled()
-    expect(data.sendEmailToAccount).not.toHaveBeenCalled()
+    expect(background.queued).toEqual([])
   })
 
   it('uses the record up on every try: the cookie and the row are taken once, a wrong password included', async () => {
@@ -138,7 +147,7 @@ describe('connectGoogleWithPassword (the password step at sign-in)', () => {
     data.linkSubject.mockResolvedValue(false)
     expect(await connect()).toEqual({ ok: false, failure: 'failed' })
     expect(data.startSessionFor).not.toHaveBeenCalled()
-    expect(data.sendEmailToAccount).not.toHaveBeenCalled()
+    expect(background.queued).toEqual([])
   })
 
   it('turns any failure on our side into the same one failure, logged', async () => {

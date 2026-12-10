@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import {
+  queuedBackgroundTasks,
+  type QueuedBackgroundTasks,
+} from '@/platform/lib/testing/queuedBackgroundTasks'
+
 import { RECENT_SIGN_IN_WINDOW_MS } from '../domain/signInSession'
 import type { StoredPasskey } from '../domain/passkeys'
 
@@ -12,9 +17,7 @@ const data = vi.hoisted(() => ({
   deleteOwnPasskey: vi.fn(),
   listPasskeys: vi.fn(),
   sendEmailToAccount: vi.fn(),
-  after: [] as Array<() => unknown>,
 }))
-vi.mock('next/server', () => ({ after: (run: () => unknown) => data.after.push(run) }))
 vi.mock('../data/session', () => ({ getSignInSession: data.getSignInSession }))
 vi.mock('../data/passkeys', () => ({
   findPasskeyById: data.findPasskeyById,
@@ -26,6 +29,7 @@ vi.mock('../data/accountEmail', () => ({ sendEmailToAccount: data.sendEmailToAcc
 import { getOwnPasskeys, removePasskey } from './removePasskey'
 
 const NOW = new Date('2026-11-20T12:00:00.000Z')
+let background: QueuedBackgroundTasks
 const session = {
   accountId: 7,
   email: 'ada@example.com',
@@ -50,7 +54,7 @@ beforeEach(() => {
   vi.useFakeTimers({ now: NOW, toFake: ['Date'] })
   vi.spyOn(console, 'error').mockImplementation(() => {})
   for (const fn of Object.values(data)) if (typeof fn === 'function') fn.mockReset()
-  data.after.length = 0
+  background = queuedBackgroundTasks()
   data.getSignInSession.mockResolvedValue(session)
   data.findPasskeyById.mockResolvedValue(stored())
   data.deleteOwnPasskey.mockResolvedValue(true)
@@ -62,10 +66,11 @@ afterEach(() => {
 
 describe('removePasskey', () => {
   it('removes the session’s own passkey, then sends the note after the response', async () => {
-    expect(await removePasskey({ passkeyId: 12 })).toEqual({ ok: true })
+    expect(await removePasskey({ passkeyId: 12 }, background)).toEqual({ ok: true })
     expect(data.deleteOwnPasskey).toHaveBeenCalledExactlyOnceWith(7, 12)
     expect(data.sendEmailToAccount).not.toHaveBeenCalled()
-    await data.after[0]?.()
+    expect(background.queued).toEqual(['Passkey removed note'])
+    await background.runAll()
     const [to, email] = data.sendEmailToAccount.mock.calls[0] ?? []
     expect(to).toBe('ada@example.com')
     expect(email.text).toContain('“My phone”')
@@ -74,16 +79,25 @@ describe('removePasskey', () => {
 
   it('refuses another account’s passkey with the same failure as a missing one, and leaves it', async () => {
     data.findPasskeyById.mockResolvedValue(stored({ accountId: 8 }))
-    expect(await removePasskey({ passkeyId: 12 })).toEqual({ ok: false, failure: 'failed' })
+    expect(await removePasskey({ passkeyId: 12 }, background)).toEqual({
+      ok: false,
+      failure: 'failed',
+    })
     data.findPasskeyById.mockResolvedValue(null)
-    expect(await removePasskey({ passkeyId: 12 })).toEqual({ ok: false, failure: 'failed' })
+    expect(await removePasskey({ passkeyId: 12 }, background)).toEqual({
+      ok: false,
+      failure: 'failed',
+    })
     expect(data.deleteOwnPasskey).not.toHaveBeenCalled()
-    expect(data.after).toHaveLength(0)
+    expect(background.queued).toEqual([])
   })
 
   it('refuses when nobody is signed in, before reading the passkey', async () => {
     data.getSignInSession.mockResolvedValue(null)
-    expect(await removePasskey({ passkeyId: 12 })).toEqual({ ok: false, failure: 'sign-in-again' })
+    expect(await removePasskey({ passkeyId: 12 }, background)).toEqual({
+      ok: false,
+      failure: 'sign-in-again',
+    })
     expect(data.findPasskeyById).not.toHaveBeenCalled()
     expect(data.deleteOwnPasskey).not.toHaveBeenCalled()
   })
@@ -93,32 +107,42 @@ describe('removePasskey', () => {
       ...session,
       signedInAt: new Date(NOW.getTime() - RECENT_SIGN_IN_WINDOW_MS - 1),
     })
-    expect(await removePasskey({ passkeyId: 12 })).toEqual({ ok: false, failure: 'sign-in-again' })
+    expect(await removePasskey({ passkeyId: 12 }, background)).toEqual({
+      ok: false,
+      failure: 'sign-in-again',
+    })
     expect(data.deleteOwnPasskey).not.toHaveBeenCalled()
-    expect(data.after).toHaveLength(0)
+    expect(background.queued).toEqual([])
   })
 
   it('sends no note when the delete finds nothing, such as a second click after the first went through', async () => {
     data.deleteOwnPasskey.mockResolvedValue(false)
-    expect(await removePasskey({ passkeyId: 12 })).toEqual({ ok: false, failure: 'failed' })
-    expect(data.after).toHaveLength(0)
+    expect(await removePasskey({ passkeyId: 12 }, background)).toEqual({
+      ok: false,
+      failure: 'failed',
+    })
+    expect(background.queued).toEqual([])
   })
 
   it('answers failed, never a throw, when the data layer breaks, and sends nothing', async () => {
     data.deleteOwnPasskey.mockRejectedValue(new Error('db down'))
-    expect(await removePasskey({ passkeyId: 12 })).toEqual({ ok: false, failure: 'failed' })
-    expect(data.after).toHaveLength(0)
+    expect(await removePasskey({ passkeyId: 12 }, background)).toEqual({
+      ok: false,
+      failure: 'failed',
+    })
+    expect(background.queued).toEqual([])
   })
 
   it('a failed note never undoes the removal', async () => {
     data.sendEmailToAccount.mockRejectedValue(new Error('smtp down'))
-    expect(await removePasskey({ passkeyId: 12 })).toEqual({ ok: true })
-    await expect(data.after[0]?.()).resolves.toBeUndefined()
+    expect(await removePasskey({ passkeyId: 12 }, background)).toEqual({ ok: true })
+    await background.runAll()
+    expect(background.failed).toEqual(['Passkey removed note'])
   })
 
   it('lets the last passkey go: email and password remain', async () => {
     data.listPasskeys.mockResolvedValue([])
-    expect(await removePasskey({ passkeyId: 12 })).toEqual({ ok: true })
+    expect(await removePasskey({ passkeyId: 12 }, background)).toEqual({ ok: true })
   })
 })
 

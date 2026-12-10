@@ -34,7 +34,7 @@ Notes load when the work reads, writes or edits their files ([0019](../architect
 - [Site pages](../../src/modules/site/README.md): CMS pages, blocks, layout (header: Site navigation).
 - [Payload adapter kit](../../src/platform/payload/README.md): roles, drafts, queue, jobs, link, site-address helpers, keyset paging.
 - [Shared kernel](../../src/platform/lib/README.md): dates, money, page numbers, emails, chart rules, bill math.
-- [Platform services](../../src/platform/service/README.md): email, robot check, analytics, metadata, runUseCase.
+- [Platform services](../../src/platform/service/README.md): email, robot check, analytics, metadata, runUseCase, background tasks.
 - [Preview copy](../../src/platform/payload/previewCopy/README.md): what previews copy.
 - [Rich-text adapter](../../src/platform/richtext/README.md): article text, blocks, Markdown tags.
 - [Whole tax bill](../../src/platform/richtext/editorial/README.md): tax-bill tab: counting, notes, notices, limits.

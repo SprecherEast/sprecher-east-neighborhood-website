@@ -9,6 +9,8 @@ vi.mock('@payload-config', () => ({ default: {} }))
 vi.mock('payload', async (importActual) => ({ ...(await importActual<object>()) }))
 vi.mock('@payloadcms/next/auth', () => ({ login: vi.fn() }))
 
+import { nextBackgroundTasks } from '@/platform/service'
+
 import { addPasskey, getPasskeyOptions } from './actions'
 
 const answer = {
@@ -42,10 +44,10 @@ describe('addPasskey', () => {
   it('parses the input again and passes on only the answer and the label', async () => {
     const result = await addPasskey({ answer: { ...answer, extra: 1 }, label: 'My phone' })
     expect(result).toEqual({ ok: true })
-    expect(useCases.finishAddPasskey).toHaveBeenCalledExactlyOnceWith({
-      answer: { ...answer, authenticatorAttachment: undefined },
-      label: 'My phone',
-    })
+    expect(useCases.finishAddPasskey).toHaveBeenCalledExactlyOnceWith(
+      { answer: { ...answer, authenticatorAttachment: undefined }, label: 'My phone' },
+      nextBackgroundTasks,
+    )
   })
 
   it.each([

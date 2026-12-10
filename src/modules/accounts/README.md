@@ -38,7 +38,8 @@ Six account pages (sign-up, log in, verify, forgot and reset password, `/account
 
 ## Shared pieces it uses
 
-- `SlidingWindowCounter`, `HumanVerifier`, `ROLES` from `src/platform/lib`; `TurnstileVerifier` (`src/platform/turnstile`); role checks and `serverOnlyFieldAccess` (`src/platform/payload/roles.ts`); `runAction`, `runUseCase` (`src/platform/service`); `NOT_INDEXED` (`src/platform/seo`); the UI kit's `Form`, `Button` and `Field`.
+- `SlidingWindowCounter`, `HumanVerifier`, `BackgroundTasks`, `ROLES` from `src/platform/lib`; `TurnstileVerifier` (`src/platform/turnstile`); role checks and `serverOnlyFieldAccess` (`src/platform/payload/roles.ts`); `runAction`, `runUseCase`, `nextBackgroundTasks` (`src/platform/service`); `NOT_INDEXED` (`src/platform/seo`); the UI kit's `Form`, `Button` and `Field`.
+- **Mail after the answer** (#1835): the use cases that send a note or a link once the answer has gone out (forgot password, a repeat sign-up, adding or removing a passkey, connecting or disconnecting Google) take the kernel's Background tasks port as an argument and import no Next.js; `server.ts` and `actions.ts` pass `nextBackgroundTasks`, which runs the work with Next's `after()`, logging a failure under the task's name. Their tests pass the queued double and run the work themselves.
 - Where it meets other business areas (decision 0008): pages in `src/app/`, the collection, `noVerifyMutation` and the retention task in `src/payload.config.ts`, redirects in `src/proxy.ts`.
 
 ## Rules and the tests that protect them
@@ -69,7 +70,7 @@ Six account pages (sign-up, log in, verify, forgot and reset password, `/account
 - The account always comes from the session, never from a form or a caller.
 - **May rely on:** its own layers; the shared kernel, the design system and platform services; another business area only through the app shell, never by import. The model is in [0026](../../../docs/architecture/decisions/0026-architecture-model.md) (the area, §1.3; the layers, §1.4 and §2.2).
 - **Must not rely on:** another business area's code, Payload outside `data/` and `cms/`, or Next.js and React in the core (domain, application and shared kernel). Which of these lint enforces today is marked in [0026](../../../docs/architecture/decisions/0026-architecture-model.md) §2 (E enforced, B enforced with a baseline, P partly, N new); the rest is planned.
-- **To remove** (planned, [0026](../../../docs/architecture/decisions/0026-architecture-model.md) §3.1, items by number): Payload vocabulary in a domain file (item 6); `node:crypto` in `domain/signedValue.ts` (7), to be allowed or moved behind a small hashing port; Next.js `after`, `redirect` and `notFound` in use cases (8) and the adapter kit's role check (11); use cases reaching their own `data/` (12) and entry files reaching raw `data/` (14); the adapter kit's admin address in `AccountMenu` (17); Payload request code in 9 `cms/` files, hooks, retention tasks, a keeper and a shared helper (18); Next.js and React in the session and cookie code (19).
+- **To remove** (planned, [0026](../../../docs/architecture/decisions/0026-architecture-model.md) §3.1, items by number): Payload vocabulary in a domain file (item 6); `node:crypto` in `domain/signedValue.ts` (7), to be allowed or moved behind a small hashing port; Next.js `redirect` and `notFound` in use cases (8; `after` goes through the Background tasks port since #1835) and the adapter kit's role check (11); use cases reaching their own `data/` (12) and entry files reaching raw `data/` (14); the adapter kit's admin address in `AccountMenu` (17); Payload request code in 9 `cms/` files, hooks, retention tasks, a keeper and a shared helper (18); Next.js and React in the session and cookie code (19).
 
 ## Decisions
 

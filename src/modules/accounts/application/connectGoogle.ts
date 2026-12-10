@@ -1,7 +1,6 @@
 import 'server-only'
 
-import { after } from 'next/server'
-
+import type { BackgroundTasks } from '@/platform/lib'
 import { logServerFailure, runUseCase } from '@/platform/service'
 
 import { sendEmailToAccount } from '../data/accountEmail'
@@ -95,6 +94,7 @@ export async function finishGoogleLink(
   flowAccountId: number,
   profile: SocialProfile,
   now: Date,
+  background: BackgroundTasks,
 ): Promise<string> {
   try {
     const session = await getSignInSession()
@@ -111,7 +111,7 @@ export async function finishGoogleLink(
     if (!(await linkSubject(session.accountId, profile.provider, profile.subject))) {
       return toAccount('failed')
     }
-    notifyConnected(session.email)
+    notifyConnected(session.email, background)
     return toAccount('linked')
   } catch (error) {
     logServerFailure(`${profile.provider} connect`, error)
@@ -142,10 +142,11 @@ export async function hasPendingGoogleLink(): Promise<boolean> {
 export function connectGoogleWithPassword(
   { password }: ConnectGoogleValues,
   ip: string | null,
+  background: BackgroundTasks,
 ): Promise<ActionResult<ConnectGoogleFailure>> {
   return runUseCase<ActionResult<ConnectGoogleFailure>>(
     'Google connect',
-    () => connect(password, ip),
+    () => connect(password, ip, background),
     FAILED,
   )
 }
@@ -153,6 +154,7 @@ export function connectGoogleWithPassword(
 async function connect(
   password: string,
   ip: string | null,
+  background: BackgroundTasks,
 ): Promise<ActionResult<ConnectGoogleFailure>> {
   if (await passwordGuard({ token: null, ip }, NO_ROBOT_CHECK)) {
     return { ok: false, failure: 'too-many' }
@@ -169,18 +171,17 @@ async function connect(
   if (!(await linkSubject(account.id, pending.provider, pending.subject))) return FAILED
 
   await startSessionFor(account.id)
-  notifyConnected(pending.email)
+  notifyConnected(pending.email, background)
   return { ok: true }
 }
 
-/** The note to the account's address, after the link is stored: a failed send is only logged. */
-function notifyConnected(to: string): void {
+/**
+ * The note to the account's address, after the link is stored, as a background task once the
+ * answer has gone out: a failed send is only logged.
+ */
+function notifyConnected(to: string, background: BackgroundTasks): void {
   const at = new Date()
-  after(() =>
-    runUseCase(
-      'Google connected note',
-      () => sendEmailToAccount(to, toGoogleConnectedEmail({ at })),
-      undefined,
-    ),
+  background.run('Google connected note', () =>
+    sendEmailToAccount(to, toGoogleConnectedEmail({ at })),
   )
 }

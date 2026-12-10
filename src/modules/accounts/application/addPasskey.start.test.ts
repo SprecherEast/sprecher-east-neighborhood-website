@@ -8,7 +8,6 @@ import { data, NOW, relyingParty, resetFakes, session } from '../testing/addPass
 // The first step of adding a passkey against fakes of the data layer: who may ask for options and
 // what each refusal answers. The second step is `addPasskey.finish.test.ts`.
 
-vi.mock('next/server', async () => (await import('../testing/addPasskeyFakes')).modules.next)
 vi.mock(
   '../data/passkeySettings',
   async () => (await import('../testing/addPasskeyFakes')).modules.settings,

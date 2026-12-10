@@ -1,5 +1,6 @@
 import 'server-only'
 
+import type { BackgroundTasks } from '@/platform/lib'
 import { getServerSideURL } from '@/platform/lib/getURL'
 import { logServerFailure } from '@/platform/service'
 
@@ -91,11 +92,13 @@ export async function startSocialSignIn(
  * (`decideSocialSignIn`). Answers where to send the person: their account when they're signed in,
  * otherwise `/login` with a fixed message. A failure is logged as the error's class name only (it
  * comes from `openid-client` for a protocol failure), never Google's text, and never shown.
+ * Connecting Google sends its note as a background task (`background`), after the answer.
  */
 export async function finishSocialSignIn(
   provider: SocialProvider,
   search: string,
   ip: string | null,
+  background: BackgroundTasks,
 ): Promise<string> {
   const now = new Date()
   // The cookie is read and cleared first so a refusal goes back to the page that started the
@@ -115,7 +118,9 @@ export async function finishSocialSignIn(
     logServerFailure(`${provider} sign-in`, error)
     return failureTo(link, 'failed')
   }
-  if (flow.linkAccountId !== null) return finishGoogleLink(flow.linkAccountId, profile, now)
+  if (flow.linkAccountId !== null) {
+    return finishGoogleLink(flow.linkAccountId, profile, now, background)
+  }
 
   try {
     const bySubject = await findAccountBySubject(provider, profile.subject)

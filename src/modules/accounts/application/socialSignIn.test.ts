@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { queuedBackgroundTasks } from '@/platform/lib/testing/queuedBackgroundTasks'
+
 import type { SocialProfile } from '../domain/socialSignIn'
 
 vi.mock('server-only', () => ({}))
@@ -58,8 +60,10 @@ const guest = { id: 7, role: 'guest', verified: true, lockedUntil: null }
 
 // Each test is a different connection, so the new-account limit counts each on its own
 let connection = 0
+const background = queuedBackgroundTasks()
 const finish = (ip = `10.0.0.${++connection}`) =>
-  finishSocialSignIn('google', '?code=c&state=s', ip)
+  finishSocialSignIn('google', '?code=c&state=s', ip, background)
+const startLink = (ip: string) => startSocialSignIn('google', ip, { link: true })
 
 beforeEach(() => {
   for (const fn of Object.values(data)) fn.mockReset()
@@ -105,14 +109,14 @@ describe('startSocialSignIn', () => {
     data.findAccountBySubject.mockResolvedValue(guest)
     // Each from its own connection: the limits count per connection, with no shared budget
     for (let i = 0; i < 700; i++) await startSocialSignIn('google', `10.50.${i >> 8}.${i & 255}`)
-    expect(await finishSocialSignIn('google', '?code=c&state=s', '10.60.0.1')).toBe('/account')
+    expect(await finish('10.60.0.1')).toBe('/account')
   })
 
   it('starts a link from the account page bound to the session’s account', async () => {
     data.beginGoogleLink.mockResolvedValue({ ok: true, accountId: 7 })
     data.newSocialFlow.mockReturnValue({ ...flow, linkAccountId: 7 })
     data.authorizationUrl.mockResolvedValue(new URL('https://accounts.google.com/o/oauth2/auth?x'))
-    await startSocialSignIn('google', '10.2.2.2', { link: true })
+    await startLink('10.2.2.2')
     expect(data.beginGoogleLink.mock.calls[0]?.[2]).toEqual({ fromAnotherSite: false })
     expect(data.newSocialFlow).toHaveBeenCalledWith('google', 7)
     expect(data.saveSocialFlow).toHaveBeenCalledOnce()
@@ -125,18 +129,14 @@ describe('startSocialSignIn', () => {
 
   it('sends a link start that is refused where the module says, starting nothing', async () => {
     data.beginGoogleLink.mockResolvedValue({ ok: false, to: '/account?social=sign-in-again' })
-    expect(await startSocialSignIn('google', '10.2.2.3', { link: true })).toBe(
-      '/account?social=sign-in-again',
-    )
+    expect(await startLink('10.2.2.3')).toBe('/account?social=sign-in-again')
     expect(data.saveSocialFlow).not.toHaveBeenCalled()
     expect(data.authorizationUrl).not.toHaveBeenCalled()
   })
 
   it('answers the account page, not the log-in page, when a link can’t start', async () => {
     vi.stubEnv('GOOGLE_CLIENT_SECRET', '')
-    expect(await startSocialSignIn('google', '10.2.2.4', { link: true })).toBe(
-      '/account?social=failed',
-    )
+    expect(await startLink('10.2.2.4')).toBe('/account?social=failed')
   })
 
   it('never starts a plain sign-in bound to an account', async () => {
@@ -238,7 +238,7 @@ describe('finishSocialSignIn', () => {
     data.takeSocialFlow.mockResolvedValue({ ...flow, linkAccountId: 7 })
     data.finishGoogleLink.mockResolvedValue('/account?social=linked')
     expect(await finish()).toBe('/account?social=linked')
-    expect(data.finishGoogleLink).toHaveBeenCalledWith(7, profile(), expect.any(Date))
+    expect(data.finishGoogleLink).toHaveBeenCalledWith(7, profile(), expect.any(Date), background)
     expect(data.startSessionFor).not.toHaveBeenCalled()
     expect(data.createVerifiedAccount).not.toHaveBeenCalled()
   })

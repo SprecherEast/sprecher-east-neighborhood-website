@@ -1,7 +1,6 @@
 import 'server-only'
 
-import { after } from 'next/server'
-
+import type { BackgroundTasks } from '@/platform/lib'
 import { runUseCase } from '@/platform/service'
 
 import { sendEmailToAccount } from '../data/accountEmail'
@@ -21,13 +20,22 @@ const FAILED = { ok: false, failure: 'failed' } as const
 
 /**
  * Clears the session's account's Google link, in one conditional write, and sends the account's
- * address a note with the time and no link, after the link is gone. A failed note is only logged.
+ * address a note with the time and no link, after the link is gone, as a background task once the
+ * answer has gone out. A failed note is only logged.
  */
-export function disconnectGoogle(): Promise<ActionResult<DisconnectGoogleFailure>> {
-  return runUseCase<ActionResult<DisconnectGoogleFailure>>('Google disconnect', disconnect, FAILED)
+export function disconnectGoogle(
+  background: BackgroundTasks,
+): Promise<ActionResult<DisconnectGoogleFailure>> {
+  return runUseCase<ActionResult<DisconnectGoogleFailure>>(
+    'Google disconnect',
+    () => disconnect(background),
+    FAILED,
+  )
 }
 
-async function disconnect(): Promise<ActionResult<DisconnectGoogleFailure>> {
+async function disconnect(
+  background: BackgroundTasks,
+): Promise<ActionResult<DisconnectGoogleFailure>> {
   const session = await getSignInSession()
   const now = new Date()
   if (!session || !isRecentSignIn(session.signedInAt, now)) {
@@ -35,12 +43,8 @@ async function disconnect(): Promise<ActionResult<DisconnectGoogleFailure>> {
   }
   if (!(await unlinkSubject(session.accountId, 'google'))) return FAILED
 
-  after(() =>
-    runUseCase(
-      'Google disconnected note',
-      () => sendEmailToAccount(session.email, toGoogleDisconnectedEmail({ at: now })),
-      undefined,
-    ),
+  background.run('Google disconnected note', () =>
+    sendEmailToAccount(session.email, toGoogleDisconnectedEmail({ at: now })),
   )
   return { ok: true }
 }

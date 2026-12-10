@@ -1,6 +1,12 @@
 // Server-only entry: who is signed in and what they may open, and the components pages and the
-// layout render.
+// layout render. It binds the Next.js adapter of the Background tasks port to the use cases that
+// send work after the answer (decision 0026 §3.2).
 import 'server-only'
+
+import { nextBackgroundTasks } from '@/platform/service'
+
+import type { SocialProvider } from './domain/socialSignIn'
+import * as socialSignIn from './application/socialSignIn'
 
 export { getCurrentUser } from './data/session'
 export { arePasskeysOn } from './application/addPasskey'
@@ -8,11 +14,11 @@ export { getGoogleConnection, hasPendingGoogleLink } from './application/connect
 export { getOwnPasskeys } from './application/removePasskey'
 export { getVerificationLinkStatus } from './application/getVerificationLinkStatus'
 export { requireRole, requireUser } from './application/requireUser'
-export {
-  finishSocialSignIn,
-  getEnabledSocialProviders,
-  startSocialSignIn,
-} from './application/socialSignIn'
+export { getEnabledSocialProviders, startSocialSignIn } from './application/socialSignIn'
+
+/** Finishes a provider sign-in; a note it sends goes out after the answer. */
+export const finishSocialSignIn = (provider: SocialProvider, search: string, ip: string | null) =>
+  socialSignIn.finishSocialSignIn(provider, search, ip, nextBackgroundTasks)
 
 export { AccountMenu } from './ui/AccountMenu.client'
 export { AccountOffer } from './ui/AccountOffer.client'

@@ -1,9 +1,6 @@
 import 'server-only'
 
-import { after } from 'next/server'
-
-import type { HumanVerifier } from '@/platform/lib'
-import { runUseCase } from '@/platform/service'
+import type { BackgroundTasks, HumanVerifier } from '@/platform/lib'
 
 import { sendResetLink } from '../data/passwordReset'
 import type { ForgotPasswordValues } from '../domain/credentials'
@@ -16,18 +13,19 @@ const guard = createRequestGuard('Password reset request', RESET_REQUEST_LIMITS)
 /**
  * Emails a reset link if an account uses the email (#269). First the limits and the robot check
  * (#282); none of them depends on the email. Then the answer comes back at once and Payload runs
- * after the response (Next's `after()`), so an existing and an unknown email answer in the same
- * time, and the same way even when sending fails (docs/guidelines/security-access.md). A failure is
- * logged instead.
+ * after it, as a background task (`background`), so an existing and an unknown email answer in the
+ * same time, and the same way even when sending fails (docs/guidelines/security-access.md). A
+ * failure is logged instead.
  */
 export async function requestPasswordReset(
   values: ForgotPasswordValues,
   request: PublicRequest,
   verifier: HumanVerifier,
+  background: BackgroundTasks,
 ): Promise<ActionResult<ForgotPasswordFailure>> {
   const blocked = await guard(request, verifier)
   if (blocked) return { ok: false, failure: blocked }
 
-  after(() => runUseCase('Password reset request', () => sendResetLink(values), undefined))
+  background.run('Password reset request', () => sendResetLink(values))
   return { ok: true }
 }
