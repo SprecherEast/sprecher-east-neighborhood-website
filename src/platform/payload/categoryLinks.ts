@@ -23,8 +23,12 @@ type DataLink = {
  * The declared links. The scan reads this list from the file's text
  * (`scripts/knowledge-map/dataLinks.mjs`), so it stays plain string literals; a test checks it
  * reads exactly this list and that each row names a real relation field to its type. An area adds
- * its row when it moves onto the categorized trait (decision 0026 §3.2).
+ * its row when it moves onto the categorized trait (decision 0026 §3.2). A block one area defines
+ * inside another area's content type is declared here too, from the content type that stores it:
+ * the base owns the target, so it declares every link to it, whoever's code made the field.
  */
 export const DATA_LINKS = [
   { from: 'events', field: 'categories', to: 'categories' },
+  // Events' "this week" block, stored in Site pages' layout (#1828)
+  { from: 'pages', field: 'layout{eventsThisWeek}.rows[].category', to: 'categories' },
 ] as const satisfies readonly DataLink[]
