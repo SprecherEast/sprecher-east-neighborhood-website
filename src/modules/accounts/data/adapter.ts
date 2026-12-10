@@ -1,0 +1,38 @@
+import 'server-only'
+
+import type { AccountsAdapter } from '../domain/ports'
+import {
+  orRefusal,
+  passwordChangeRefusal,
+  resetRefusal,
+  signInRefusal,
+} from './failures'
+import { sendResetLink, setPasswordFromLink } from './passwordReset'
+import { setOwnPassword, startSession } from './session'
+
+/*
+ * The Payload adapter, as the composition root binds it (decision 0026 §1.4 and §3.2, rule L12):
+ * the one data/ file `actions.ts` and `server.ts` may import, exporting one value of the port's
+ * `AccountsAdapter` type and nothing else. Payload's auth does the work (hashing, sessions, the
+ * lockout, reset tokens, 0026 §5); here its refusals become the port's outcomes (`failures.ts`),
+ * and any other failure is thrown on for the use case to answer as a server error.
+ */
+export const accountsAdapter: AccountsAdapter = {
+  accounts: {
+    sendResetLink: (email) => sendResetLink({ email }),
+
+    setPasswordFromLink: (link) =>
+      orRefusal(async () => {
+        await setPasswordFromLink(link)
+        return 'set' as const
+      }, resetRefusal),
+
+    signIn: (credentials) =>
+      orRefusal(async () => {
+        await startSession(credentials)
+        return 'signed-in' as const
+      }, signInRefusal),
+
+    changeOwnPassword: (change) => orRefusal(() => setOwnPassword(change), passwordChangeRefusal),
+  },
+}

@@ -1,0 +1,50 @@
+import type { AccountStore } from '../../domain/ports'
+import type { SeedAccount } from '../accountStoreContract'
+
+/** The accounts the contract's cases use. */
+export const ADA = { email: 'ada@example.com', password: 'ada-password-for-contract' }
+export const GRACE = { email: 'grace@example.com', password: 'grace-password-for-contract' }
+/** An account whose address was never confirmed. */
+export const UNCONFIRMED = {
+  email: 'unconfirmed@example.com',
+  password: 'unconfirmed-password-for-contract',
+}
+export const NOBODY = 'nobody@example.com'
+
+/** Ada, Grace and the unconfirmed account. */
+export const ACCOUNTS: SeedAccount[] = [ADA, GRACE, { ...UNCONFIRMED, confirmed: false }]
+
+export const NEW_PASSWORD = 'a-brand-new-password-1'
+const WRONG_PASSWORD = 'not-the-password-at-all'
+
+/** Wrong passwords enough to lock any account, and more. */
+const MANY_TRIES = 10
+
+/** Signs in with a password and no "Keep me signed in". */
+export const signIn = (store: AccountStore, email: string, password: string) =>
+  store.signIn({ email, password, rememberMe: false })
+
+/**
+ * Whether anyone is signed in in this browser, asked the one way the port can answer it without
+ * changing anything: a password change with a wrong current password. It counts as one wrong
+ * password, so a case asks it at most twice per account.
+ */
+export async function isSignedInHere(store: AccountStore): Promise<boolean> {
+  const outcome = await store.changeOwnPassword({
+    currentPassword: WRONG_PASSWORD,
+    newPassword: NEW_PASSWORD,
+  })
+  return outcome !== 'signed-out'
+}
+
+/** Tries wrong passwords on `email` until the store must have locked it. */
+export async function lockOut(store: AccountStore, email: string): Promise<void> {
+  for (let i = 0; i < MANY_TRIES; i++) await signIn(store, email, WRONG_PASSWORD)
+}
+
+/** The reset link the store mailed to `email`, which the case expects it to have mailed. */
+export function mailedLink(lastResetLink: (email: string) => string | null, email: string) {
+  const token = lastResetLink(email)
+  if (!token) throw new Error(`No reset link was mailed to ${email}`)
+  return token
+}

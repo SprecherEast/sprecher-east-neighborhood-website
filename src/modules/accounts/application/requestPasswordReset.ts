@@ -1,9 +1,7 @@
-import 'server-only'
-
 import type { BackgroundTasks, HumanVerifier } from '@/platform/lib'
 
-import { sendResetLink } from '../data/passwordReset'
 import type { ForgotPasswordValues } from '../domain/credentials'
+import type { AccountStore } from '../domain/ports'
 import { RESET_REQUEST_LIMITS } from '../domain/requestLimits'
 import type { ActionResult, ForgotPasswordFailure } from '../domain/types'
 import { createRequestGuard, type PublicRequest } from './guardPublicRequest'
@@ -12,13 +10,14 @@ const guard = createRequestGuard('Password reset request', RESET_REQUEST_LIMITS)
 
 /**
  * Emails a reset link if an account uses the email (#269). First the limits and the robot check
- * (#282); none of them depends on the email. Then the answer comes back at once and Payload runs
- * after it, as a background task (`background`), so an existing and an unknown email answer in the
- * same time, and the same way even when sending fails (docs/guidelines/security-access.md). A
- * failure is logged instead.
+ * (#282); none of them depends on the email. Then the answer comes back at once and the store
+ * sends the link after it, as a background task (`background`), so an existing and an unknown
+ * email answer in the same time, and the same way even when sending fails
+ * (docs/guidelines/security-access.md). A failure is logged instead.
  */
 export async function requestPasswordReset(
-  values: ForgotPasswordValues,
+  accounts: AccountStore,
+  { email }: ForgotPasswordValues,
   request: PublicRequest,
   verifier: HumanVerifier,
   background: BackgroundTasks,
@@ -26,6 +25,6 @@ export async function requestPasswordReset(
   const blocked = await guard(request, verifier)
   if (blocked) return { ok: false, failure: blocked }
 
-  background.run('Password reset request', () => sendResetLink(values))
+  background.run('Password reset request', () => accounts.sendResetLink(email))
   return { ok: true }
 }

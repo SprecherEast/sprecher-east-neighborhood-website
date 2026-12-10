@@ -18,6 +18,7 @@ import type { User } from '@/payload-types'
 
 import type { PasswordChangeValues, SignInValues } from '../domain/credentials'
 import { CURRENT_PASSWORD_CONFIRMED } from '../domain/passwordConfirmation'
+import type { PasswordChangeOutcome } from '../domain/ports'
 import { sessionStartedAt } from '../domain/signInSession'
 import type { CurrentUser } from '../domain/types'
 import { USERS } from '../domain/usersCollection'
@@ -152,13 +153,11 @@ export async function endSession(): Promise<void> {
   }
 }
 
-/** How a password change ended, when it didn't throw. */
-export type PasswordChangeOutcome = 'changed' | 'signed-out' | 'wrong-password'
-
 /**
  * Sets a new password on the signed-in account only, once its current password is confirmed
  * (#233): the account comes from the session, and the users collection's access rules still
- * apply (`isAdminOrSelf`). Throws Payload's error when it refuses the new password.
+ * apply (`isAdminOrSelf`). Throws Payload's error when it refuses the new password (the adapter
+ * answers it as `rejected` or `signed-out`).
  *
  * Payload keeps only this request's session when a password changes, so the browser stays signed
  * in and every other session ends, including the one the check below records.
@@ -166,7 +165,9 @@ export type PasswordChangeOutcome = 'changed' | 'signed-out' | 'wrong-password'
 export async function setOwnPassword({
   currentPassword,
   newPassword,
-}: Pick<PasswordChangeValues, 'currentPassword' | 'newPassword'>): Promise<PasswordChangeOutcome> {
+}: Pick<PasswordChangeValues, 'currentPassword' | 'newPassword'>): Promise<
+  Exclude<PasswordChangeOutcome, 'rejected'>
+> {
   const user = await getSessionPayloadUser()
   if (!user) return 'signed-out'
   const payload = await getPayload({ config: configPromise })
