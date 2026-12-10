@@ -1,10 +1,13 @@
 // Server-only entry: the composition root. It binds the use cases to the Payload adapter and
 // exports them, and the components pages render (decision 0026 §1.4 and §3.2). React's per-request
-// memo and Next.js's draft mode stay here, at the edge, out of the use cases.
+// memo, Next.js's draft mode and the clock (today in the site timezone) stay here, at the edge, out
+// of the use cases; so do the screens' props, made from what the use cases return (#1827).
 import 'server-only'
 
 import { draftMode } from 'next/headers'
 import { cache, createElement, type ComponentProps } from 'react'
+
+import { startOfToday } from '@/platform/lib/timezone'
 
 import type { EventStore, EventWindow } from './domain/ports'
 import { eventsAdapter } from './data/adapter'
@@ -13,6 +16,7 @@ import * as eventPage from './application/findEventPage'
 import * as thisWeek from './application/findEventsThisWeek'
 import * as upcoming from './application/findUpcomingEvents'
 import { EventListPage as EventList } from './ui/EventListPage'
+import { toEventsThisWeekProps } from './ui/thisWeekProps'
 
 const { events: store, preview, categories, toThisWeekRequest } = eventsAdapter
 
@@ -34,19 +38,24 @@ const windowKey = (query: EventWindow) =>
 const events: EventStore = { ...store, findInWindow: (query) => windowOnce(windowKey(query)) }
 
 /** The filter row, read once per request: the layout, the page and its metadata share it. */
-export const findEventFilterMenu = cache(() => filterMenu.findEventFilterMenu(events, categories))
+export const findEventFilterMenu = cache(() =>
+  filterMenu.findEventFilterMenu(events, categories, startOfToday()),
+)
 
 export const findEventCategory = (slug: unknown) =>
   filterMenu.findEventCategory(findEventFilterMenu, slug)
 
-export const findEventPage = (...args: DropFirst<Parameters<typeof eventPage.findEventPage>>) =>
-  eventPage.findEventPage(events, ...args)
+export const findEventPage = (...args: AfterToday<Parameters<typeof eventPage.findEventPage>>) =>
+  eventPage.findEventPage(events, startOfToday(), ...args)
 
-export const findEventsThisWeek = (block: Parameters<typeof toThisWeekRequest>[0]) =>
-  thisWeek.findEventsThisWeek(events, toThisWeekRequest(block))
+/** A page's "this week" strip, ready to draw. */
+export const findEventsThisWeek = async (block: Parameters<typeof toThisWeekRequest>[0]) =>
+  toEventsThisWeekProps(
+    await thisWeek.findEventsThisWeek(events, startOfToday(), toThisWeekRequest(block)),
+  )
 
-export const findUpcomingEvents = (options?: Parameters<typeof upcoming.findUpcomingEvents>[1]) =>
-  upcoming.findUpcomingEvents(events, options)
+export const findUpcomingEvents = (options?: Parameters<typeof upcoming.findUpcomingEvents>[2]) =>
+  upcoming.findUpcomingEvents(events, startOfToday(), options)
 
 /**
  * The event at `slug`, or `null`, read once per request (the page and its metadata): in draft
@@ -65,10 +74,12 @@ export async function EventListPage(props: Omit<ComponentProps<typeof EventList>
   return createElement(EventList, { ...props, events: page })
 }
 
-type DropFirst<T extends unknown[]> = T extends [unknown, ...infer Rest] ? Rest : never
+/** A use case's arguments after the store and today, which the root supplies. */
+type AfterToday<T extends unknown[]> = T extends [unknown, string, ...infer Rest] ? Rest : never
 
 export { eventByline, eventHeaderProps } from './ui/eventHeader'
 export { eventJsonLd } from './ui/eventJsonLd'
+export { eventListTitle } from './ui/listingLabels'
 export { EventFilters } from './ui/EventFilters.client'
 export { EventLocation } from './ui/EventLocation'
 export { EventsOverview } from './ui/EventsOverview'

@@ -14,7 +14,8 @@ import type { EventDetail, EventSitemapEntry, EventSummary } from './types'
  *
  * Dates: `today` (and a window's bounds) are the site-timezone date at midnight UTC
  * (`startOfToday()`); an event's `date` falls on its day in UTC (the admin's date picker saves
- * noon). So an event stays upcoming until midnight in Madison.
+ * noon). So an event stays upcoming until midnight in Madison. The use cases take `today` as an
+ * argument and never read the clock: the composition root (`server.ts`, `actions.ts`) does (#1827).
  *
  * Ids (an event's, a category's) are the kernel's opaque `ItemId`: the use cases only hand back an
  * id a store gave, and a store treats an id it never gave as naming nothing, never as an error.

@@ -1,5 +1,4 @@
 import type { CategoryStore, ItemId } from '@/platform/lib'
-import { startOfToday } from '@/platform/lib/timezone'
 
 import { toEventFilterMenu } from '../domain/filterMenu'
 import {
@@ -11,15 +10,15 @@ import {
 import type { EventStore } from '../domain/ports'
 
 /**
- * The filter row of /events: the categories with events and every count, as of today in the site
- * timezone. The events give their category ids; the categories are the shared content base's
- * (decision 0026 §1.7). The composition root memoizes it per request, so the layout, the page and
+ * The filter row of /events: the categories with events and every count, as of `today`. The
+ * events give their category ids; the categories are the shared content base's (decision 0026
+ * §1.7). The composition root memoizes it per request, so the layout, the page and
  * its metadata read it once.
  */
 export async function findEventFilterMenu(
   events: Pick<EventStore, 'listCategoryIds'>,
   categories: Pick<CategoryStore, 'findByIds'>,
-  today: string = startOfToday(),
+  today: string,
 ): Promise<EventFilterMenu> {
   const [upcoming, past] = await Promise.all([
     events.listCategoryIds({ scope: 'upcoming', today }),

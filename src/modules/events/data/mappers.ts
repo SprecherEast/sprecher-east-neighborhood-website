@@ -13,7 +13,6 @@ import { eventPlace } from '../domain/place'
 import {
   clampWhole,
   THIS_WEEK_LIMITS,
-  thisWeekSeeAll,
   type ThisWeekRequest,
   type WindowRowQuery,
 } from '../domain/thisWeek'
@@ -114,7 +113,7 @@ export function toWindowRowQuery({ source, category, limit }: StoredRow): Window
     : null
 }
 
-/** The stored "this week" block as the use case asks it (#122): each row's query and link. */
+/** The stored "this week" block as the use case asks it (#122): each row's query and category. */
 export function toThisWeekRequest({
   id,
   heading,
@@ -128,12 +127,11 @@ export function toThisWeekRequest({
     rows: (rows ?? []).map((row) => ({
       title: row.title,
       query: toWindowRowQuery(row),
-      // A category row links to its category's page when the category is loaded
-      seeAll: thisWeekSeeAll(
+      // A category row names its category when the category is loaded
+      category:
         row.source === 'category' && typeof row.category === 'object' && row.category
-          ? row.category
+          ? { slug: row.category.slug, title: row.category.title }
           : null,
-      ),
     })),
   }
 }

@@ -4,9 +4,9 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 import { expectAccessible } from '@/platform/ui/testing/expectAccessible'
 
-import type { EventsThisWeekProps } from '../domain/thisWeek'
 import type { EventSummary } from '../domain/types'
 import { EventsThisWeek } from './EventsThisWeek'
+import type { EventsThisWeekProps } from './thisWeekProps'
 
 afterEach(cleanup)
 

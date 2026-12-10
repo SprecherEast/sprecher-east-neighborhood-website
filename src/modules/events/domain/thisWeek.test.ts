@@ -3,8 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   clampWhole,
   THIS_WEEK_LIMITS,
-  thisWeekSeeAll,
-  toEventsThisWeekProps,
+  toThisWeekEvents,
   windowEnd,
   type ThisWeekRequest,
 } from './thisWeek'
@@ -54,75 +53,57 @@ const summary = (slug: string): EventSummary => ({
   image: null,
 })
 
-const ALL_EVENTS = { href: '/events', label: 'See all events' }
+const FAMILY = { slug: 'family', title: 'Family' }
 const request: ThisWeekRequest = {
   id: 'b1',
   heading: 'This week in Sprecher East',
   rows: [
-    { title: 'Coming up', query: { source: 'all', limit: 3 }, seeAll: thisWeekSeeAll(null) },
-    { title: 'Civic and official', query: { source: 'official', limit: 3 }, seeAll: ALL_EVENTS },
+    { title: 'Coming up', query: { source: 'all', limit: 3 }, category: null },
+    { title: 'Civic and official', query: { source: 'official', limit: 3 }, category: null },
     {
       title: 'Family',
       query: { source: 'category', categoryId: '4', limit: 3 },
-      seeAll: thisWeekSeeAll({ slug: 'family', title: 'Family' }),
+      category: FAMILY,
     },
   ],
 }
 
-describe('toEventsThisWeekProps (#122)', () => {
-  it('keeps the rows with events, in order, each with its "See all" link', () => {
-    const props = toEventsThisWeekProps(request, [
+describe('toThisWeekEvents (#122, #1827)', () => {
+  it('keeps the rows with events, in order, each with the category it lists', () => {
+    const strip = toThisWeekEvents(request, [
       [summary('potluck')],
       [summary('council')],
       [summary('storytime')],
     ])
 
-    expect(props).toEqual({
+    expect(strip).toEqual({
       id: 'b1',
       heading: 'This week in Sprecher East',
-      allEventsHref: '/events',
       rows: [
-        { title: 'Coming up', events: [summary('potluck')], seeAll: ALL_EVENTS },
-        { title: 'Civic and official', events: [summary('council')], seeAll: ALL_EVENTS },
-        {
-          title: 'Family',
-          events: [summary('storytime')],
-          seeAll: { href: '/events/category/family', label: 'See all Family events' },
-        },
+        { title: 'Coming up', category: null, events: [summary('potluck')] },
+        { title: 'Civic and official', category: null, events: [summary('council')] },
+        { title: 'Family', category: FAMILY, events: [summary('storytime')] },
       ],
     })
   })
 
   it('hides a row with no events', () => {
-    const props = toEventsThisWeekProps(request, [[summary('potluck')], [], [summary('storytime')]])
-    expect(props.rows.map(({ title }) => title)).toEqual(['Coming up', 'Family'])
+    const strip = toThisWeekEvents(request, [[summary('potluck')], [], [summary('storytime')]])
+    expect(strip.rows.map(({ title }) => title)).toEqual(['Coming up', 'Family'])
   })
 
   it('has no rows when every row is empty, so the strip shows its empty state', () => {
-    expect(toEventsThisWeekProps(request, [[], [], []]).rows).toEqual([])
-    expect(toEventsThisWeekProps({ ...request, rows: [] }, []).rows).toEqual([])
+    expect(toThisWeekEvents(request, [[], [], []]).rows).toEqual([])
+    expect(toThisWeekEvents({ ...request, rows: [] }, []).rows).toEqual([])
   })
 
   it('falls back to the default heading when the editor cleared it', () => {
-    expect(toEventsThisWeekProps({ ...request, heading: '  ' }, []).heading).toBe(
+    expect(toThisWeekEvents({ ...request, heading: '  ' }, []).heading).toBe(
       'This week in Sprecher East',
     )
   })
-})
 
-describe('thisWeekSeeAll (#122)', () => {
-  it('links a category row to its category’s page', () => {
-    expect(thisWeekSeeAll({ slug: 'family', title: 'Family' })).toEqual({
-      href: '/events/category/family',
-      label: 'See all Family events',
-    })
-    expect(thisWeekSeeAll({ slug: 'family', title: '' }).label).toBe(
-      'See all Untitled category events',
-    )
-  })
-
-  it('links to /events without a category, or when its slug can’t be a URL', () => {
-    expect(thisWeekSeeAll(null)).toEqual(ALL_EVENTS)
-    expect(thisWeekSeeAll({ slug: 'Not A Slug', title: 'Family' })).toEqual(ALL_EVENTS)
+  it('leaves out an id the block doesn’t have', () => {
+    expect(toThisWeekEvents({ ...request, id: null }, [])).not.toHaveProperty('id')
   })
 })

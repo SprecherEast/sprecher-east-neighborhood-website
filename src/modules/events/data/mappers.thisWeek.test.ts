@@ -13,7 +13,7 @@ const rows: EventsThisWeekBlock['rows'] = [
 ]
 
 describe('toThisWeekRequest (#122)', () => {
-  it('asks each row for its events and links it to its listing', () => {
+  it('asks each row for its events, naming a category row’s category', () => {
     expect(toThisWeekRequest({ id: 'b1', heading: 'This week', days: 5, rows })).toEqual({
       id: 'b1',
       heading: 'This week',
@@ -22,31 +22,29 @@ describe('toThisWeekRequest (#122)', () => {
         {
           title: 'Coming up',
           query: { source: 'all', limit: 3 },
-          seeAll: { href: '/events', label: 'See all events' },
+          category: null,
         },
         {
           title: 'Civic and official',
           query: { source: 'official', limit: 6 },
-          seeAll: { href: '/events', label: 'See all events' },
+          category: null,
         },
         {
           title: 'Family',
           query: { source: 'category', categoryId: '4', limit: 3 },
-          seeAll: { href: '/events/category/family', label: 'See all Family events' },
+          category: { slug: 'family', title: 'Family' },
         },
       ],
     })
   })
 
-  it('links a category row to /events when its category isn’t loaded or its slug can’t be a URL', () => {
-    for (const category of [4, { ...family, slug: 'Not A Slug' }]) {
-      const request = toThisWeekRequest({
-        heading: 'This week',
-        days: 7,
-        rows: [{ title: 'Family', source: 'category', category, limit: 3 }],
-      })
-      expect(request.rows[0]?.seeAll).toEqual({ href: '/events', label: 'See all events' })
-    }
+  it('names no category when a category row’s category isn’t loaded', () => {
+    const request = toThisWeekRequest({
+      heading: 'This week',
+      days: 7,
+      rows: [{ title: 'Family', source: 'category', category: 4, limit: 3 }],
+    })
+    expect(request.rows[0]?.category).toBeNull()
   })
 
   it('has no rows when the block has none', () => {

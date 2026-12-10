@@ -16,7 +16,6 @@ const DAY_MS = 86_400_000
 const day = (offset: number) => new Date(Date.parse(TODAY) + offset * DAY_MS).toISOString()
 
 const FAMILY = { id: '4', title: 'Family' }
-const SEE_ALL = { href: '/events', label: 'See all events' }
 
 // Today is day 0; with 7 days the window holds days 0 to 6
 const events = inMemoryEventStore({
@@ -41,10 +40,10 @@ const events = inMemoryEventStore({
 const row = (title: string, query: ThisWeekRowRequest['query']): ThisWeekRowRequest => ({
   title,
   query,
-  seeAll: SEE_ALL,
+  category: null,
 })
 const strip = (rows: ThisWeekRowRequest[], days = 7, today = TODAY) =>
-  findEventsThisWeek(events, { id: 'b1', heading: 'This week', days, rows }, today)
+  findEventsThisWeek(events, today, { id: 'b1', heading: 'This week', days, rows })
 const slugsByRow = async (rows: ThisWeekRowRequest[], days?: number) =>
   Object.fromEntries(
     (await strip(rows, days)).rows.map(({ title, events: listed }) => [
@@ -104,15 +103,32 @@ describe('the "this week" strip (#122)', () => {
       days: 99,
       rows: [1, 2, 3, 4, 5].map((n) => row(`Row ${n}`, { source: 'all', limit: 1 })),
     }
-    await findEventsThisWeek(
-      events,
-      { ...request, rows: [row('Unpicked', null), ...request.rows] },
-      TODAY,
-    )
+    await findEventsThisWeek(events, TODAY, {
+      ...request,
+      rows: [row('Unpicked', null), ...request.rows],
+    })
 
     // At most 4 rows, the hidden one among them, and 31 days at most
     expect(spy).toHaveBeenCalledTimes(3)
     expect(spy).toHaveBeenCalledWith({ from: TODAY, until: day(31), source: 'all', limit: 1 })
+  })
+
+  it('gives each row the category it lists, for its link', async () => {
+    const family = { slug: 'family', title: 'Family' }
+    const { rows } = await strip([
+      {
+        title: 'Family',
+        query: { source: 'category', categoryId: FAMILY.id, limit: 6 },
+        category: family,
+      },
+    ])
+    expect(rows).toEqual([
+      {
+        title: 'Family',
+        category: family,
+        events: [expect.objectContaining({ slug: 'storytime' })],
+      },
+    ])
   })
 
   it('has no rows when nothing falls in the window', async () => {

@@ -7,14 +7,16 @@ import { Link } from '@/platform/ui/Link'
 import { Section } from '@/platform/ui/Section'
 import { Text } from '@/platform/ui/Text'
 
+import { EventCard } from './EventCard'
 import {
+  SEE_ALL_EVENTS,
   THIS_WEEK_EMPTY_MESSAGE,
   type EventsThisWeekProps,
   type EventsThisWeekRow,
-} from '../domain/thisWeek'
-import { EventCard } from './EventCard'
+  type SeeAllLink,
+} from './thisWeekProps'
 
-function SeeAll({ href, label }: EventsThisWeekRow['seeAll']) {
+function SeeAll({ href, label }: SeeAllLink) {
   return (
     <Link variant="action" href={href} icon={<ArrowRight aria-hidden="true" />} iconPosition="end">
       {label}
@@ -70,7 +72,7 @@ export function EventsThisWeek({ id, heading, rows, allEventsHref }: EventsThisW
         <EmptyState
           title={THIS_WEEK_EMPTY_MESSAGE}
           description="New events are added often. Browse everything that’s coming up."
-          action={<SeeAll href={allEventsHref} label="See all events" />}
+          action={<SeeAll href={allEventsHref} label={SEE_ALL_EVENTS.label} />}
         />
       )}
     </Section>

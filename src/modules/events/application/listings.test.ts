@@ -10,9 +10,9 @@ import { findEventsAfter } from './findEventsAfter'
 import { findUpcomingEvents } from './findUpcomingEvents'
 
 /**
- * The listings' use cases on the in-memory store: each asks as of today in the site timezone,
- * with the listing's page size, and the filter row and its lookups refuse a malformed slug before
- * any read. The store's own behavior is held to the real one by the contract tests.
+ * The listings' use cases on the in-memory store: each asks as of the day it is given (the
+ * composition root passes today in the site timezone), with the listing's page size, and the
+ * filter row and its lookups refuse a malformed slug before any read. The store's own behavior is held to the real one by the contract tests.
  */
 
 const TODAY = '2026-06-15T00:00:00.000Z'
@@ -37,21 +37,10 @@ const events = inMemoryEventStore({
     ),
 })
 
-/** Runs `read` with the clock at noon on TODAY in Madison. */
-async function onToday<T>(read: () => Promise<T>): Promise<T> {
-  vi.useFakeTimers({ toFake: ['Date'] })
-  vi.setSystemTime(new Date('2026-06-15T17:00:00.000Z'))
-  try {
-    return await read()
-  } finally {
-    vi.useRealTimers()
-  }
-}
-
 describe('the listings (#122, #125)', () => {
   it('give a numbered page as of today, at the listing’s page size', async () => {
-    const upcoming = await onToday(() => findEventPage(events, 'upcoming', 1))
-    const past = await onToday(() => findEventPage(events, 'past', 2))
+    const upcoming = await findEventPage(events, TODAY, 'upcoming', 1)
+    const past = await findEventPage(events, TODAY, 'past', 2)
 
     expect(upcoming).toMatchObject({ page: 1, pageSize: 12, total: 14, pageCount: 2 })
     expect(upcoming.items[0]?.date).toBe(TODAY)
@@ -61,44 +50,44 @@ describe('the listings (#122, #125)', () => {
 
   it('keep a category’s filter on a page and after a bookmark', async () => {
     const civic = { ...CIVIC, counts: { upcoming: 7, past: 5 } }
-    const first = await onToday(() => findEventPage(events, 'past', 1, civic))
+    const first = await findEventPage(events, TODAY, 'past', 1, civic)
     expect(first.total).toBe(5)
 
     // "Load more" after the first civic event on screen
     const [shown] = first.items
     const after = toEventBookmark(`${shown?.date}|${shown?.id}`)
     if (!after) throw new Error('The first event should make a bookmark')
-    const more = await onToday(() => findEventsAfter(events, 'past', after, CIVIC.id))
+    const more = await findEventsAfter(events, TODAY, 'past', after, CIVIC.id)
     expect(more.items).toEqual(first.items.slice(1))
     expect(more).toMatchObject({ nextCursor: null, total: 5 })
   })
 
   it('load what follows a bookmark, page-size events at a time', async () => {
-    const first = await onToday(() => findEventPage(events, 'upcoming', 1))
+    const first = await findEventPage(events, TODAY, 'upcoming', 1)
     const after = toEventBookmark(first.nextCursor)
     if (!after) throw new Error('Page 1 should have a bookmark')
 
-    const more = await onToday(() => findEventsAfter(events, 'upcoming', after))
+    const more = await findEventsAfter(events, TODAY, 'upcoming', after)
     expect(more.items.map(({ date }) => date)).toEqual([day(12), day(13)])
     expect(more.total).toBe(14)
   })
 
   it('give the sidebar the next three upcoming events, leaving out the one shown', async () => {
-    const next = await onToday(() => findUpcomingEvents(events, { excludeId: '1' }))
+    const next = await findUpcomingEvents(events, TODAY, { excludeId: '1' })
     expect(next.map(({ id }) => id)).toEqual(['2', '3', '4'])
   })
 })
 
 describe('the filter row (#122)', () => {
   it('offers the categories with events, with every count', async () => {
-    expect(await onToday(() => findEventFilterMenu(events, categories))).toEqual({
+    expect(await findEventFilterMenu(events, categories, TODAY)).toEqual({
       all: { upcoming: 14, past: 10 },
       categories: [{ ...CIVIC, counts: { upcoming: 7, past: 5 } }],
     })
   })
 
   it('finds a filter by its slug, refusing a malformed one before reading the menu', async () => {
-    const menu = vi.fn(() => onToday(() => findEventFilterMenu(events, categories)))
+    const menu = vi.fn(() => findEventFilterMenu(events, categories, TODAY))
 
     expect(await findEventCategory(menu, 'civic')).toMatchObject({ id: CIVIC.id })
     expect(await findEventCategory(menu, 'unused')).toBeNull()

@@ -4,10 +4,12 @@ import React from 'react'
 import type { FeedPage } from '@/platform/lib'
 import { PageHeader } from '@/platform/ui/PageHeader'
 
-import { eventListTitle, eventsHref, type EventCategoryFilter } from '../domain/filters'
+import type { EventCategoryFilter } from '../domain/filters'
 import type { EventScope } from '../domain/scope'
 import type { EventSummary } from '../domain/types'
+import { eventsHref } from './eventsHref'
 import { EventsFeed } from './EventsFeed.client'
+import { eventListTitle } from './listingLabels'
 import { PAGE_SHELL } from '@/platform/ui/layoutSizes'
 
 type EventListPageProps = {

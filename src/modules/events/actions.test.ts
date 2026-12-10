@@ -15,6 +15,9 @@ const { eventStore, categoryStore } = vi.hoisted(() => ({
 vi.mock('./data/adapter', () => ({
   eventsAdapter: { events: eventStore, categories: categoryStore },
 }))
+// Today in the site timezone, read by the action at the edge and handed to the use case (#1827)
+const TODAY = vi.hoisted(() => '2026-10-20T00:00:00.000Z')
+vi.mock('@/platform/lib/timezone', () => ({ startOfToday: () => TODAY }))
 const { findAfter, listCategoryIds } = eventStore
 const { findIdBySlug: findCategoryIdBySlug, findByIds } = categoryStore
 
@@ -26,9 +29,15 @@ beforeEach(() => {
   vi.clearAllMocks()
 })
 
-/** What the store was asked for: the listing after the bookmark, in the right category. */
+/** What the store was asked: the listing after the bookmark, as of today, in the right category. */
 const asked = (scope: string, categoryId?: string) =>
-  expect.objectContaining({ scope, after: CURSOR, categoryId, limit: scope === 'past' ? 9 : 12 })
+  expect.objectContaining({
+    scope,
+    today: TODAY,
+    after: CURSOR,
+    categoryId,
+    limit: scope === 'past' ? 9 : 12,
+  })
 
 describe('loadMoreEvents', () => {
   it('passes a valid scope and bookmark to the store', async () => {
