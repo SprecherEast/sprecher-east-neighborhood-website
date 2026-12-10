@@ -25,7 +25,7 @@ type EventListPageProps = {
  * A page past the end is not found.
  */
 export function EventListPage({ scope, page, category = null, events }: EventListPageProps) {
-  if (page > 1 && page > events.totalPages) notFound()
+  if (page > 1 && page > events.pageCount) notFound()
 
   return (
     <div className={PAGE_SHELL}>

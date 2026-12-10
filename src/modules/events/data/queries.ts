@@ -3,9 +3,15 @@ import 'server-only'
 import configPromise from '@payload-config'
 import { getPayload } from 'payload'
 
-import { cursorAfterLast, parseCursor, type FeedMore, type FeedPage } from '@/platform/lib'
-import { afterCursor, keysetSort } from '@/platform/payload/keyset'
+import {
+  parseCursor,
+  type FeedMore,
+  type FeedPage,
+  type ItemId,
+} from '@/platform/lib'
+import { afterCursor, keysetSort, toFeedPage } from '@/platform/payload/keyset'
 import { PUBLISHED } from '@/platform/payload/published'
+import { toStoredId } from '@/platform/payload/storedId'
 
 import type { EventBookmark } from '../domain/bookmark'
 import type { EventListing } from '../domain/ports'
@@ -18,7 +24,8 @@ import { inScope } from './scope'
 /*
  * The Events read port's queries on Payload (decision 0026 §3.2): only published events, read
  * with the visitor's access (`overrideAccess: false`), the one exception being the editor's
- * preview (`findEventDraftBySlug`).
+ * preview (`findEventDraftBySlug`). Results cross in the kernel's words: `FeedPage` and `FeedMore`
+ * for paging, the opaque `ItemId` for ids (`toItemId` and `toStoredId`, #1826).
  */
 
 /**
@@ -29,7 +36,7 @@ import { inScope } from './scope'
 async function findListingPage(
   { scope, today, categoryId }: EventListing,
   { limit, page, after }: { limit: number; page?: number; after?: EventBookmark },
-) {
+): Promise<FeedPage<EventSummary>> {
   const payload = await getPayload({ config: configPromise })
   const order = EVENT_SCOPE_ORDER[scope]
   const where = inListing(scope, today, categoryId)
@@ -47,29 +54,16 @@ async function findListingPage(
     select: SUMMARY_FIELDS,
   })
 
-  return {
-    ...result,
-    docs: result.docs.map(toEventSummary),
-    nextCursor: cursorAfterLast(result.docs, (doc) => doc.date, result.hasNextPage),
-  }
+  return toFeedPage(result, { pageSize: limit, sortKey: (doc) => doc.date, map: toEventSummary })
 }
 
 /** One numbered page of a listing, for the first page and the no-JavaScript pages. */
-export async function findEventPage({
+export function findEventPage({
   page,
   limit,
   ...listing
 }: EventListing & { page: number; limit: number }): Promise<FeedPage<EventSummary>> {
-  const result = await findListingPage(listing, { page, limit })
-
-  return {
-    docs: result.docs,
-    page: result.page ?? page,
-    totalPages: result.totalPages,
-    totalDocs: result.totalDocs,
-    limit,
-    nextCursor: result.nextCursor,
-  }
+  return findListingPage(listing, { page, limit })
 }
 
 /**
@@ -91,10 +85,13 @@ export async function findEventsAfter({
     }),
   ])
 
-  return { docs: result.docs, nextCursor: result.nextCursor, totalDocs: total.totalDocs }
+  return { items: result.items, nextCursor: result.nextCursor, total: total.totalDocs }
 }
 
-/** The next published upcoming events, soonest first (id as tie-break), leaving out `excludeId`. */
+/**
+ * The next published upcoming events, soonest first (id as tie-break), leaving out `excludeId`;
+ * an id that names no stored event leaves out nothing.
+ */
 export async function findUpcomingEvents({
   today,
   limit,
@@ -102,9 +99,10 @@ export async function findUpcomingEvents({
 }: {
   today: string
   limit: number
-  excludeId?: number
+  excludeId?: ItemId
 }): Promise<EventSummary[]> {
   const payload = await getPayload({ config: configPromise })
+  const excluded = excludeId === undefined ? null : toStoredId(excludeId)
 
   const result = await payload.find({
     collection: 'events',
@@ -116,7 +114,7 @@ export async function findUpcomingEvents({
       and: [
         PUBLISHED,
         inScope('upcoming', today),
-        ...(excludeId === undefined ? [] : [{ id: { not_equals: excludeId } }]),
+        ...(excluded === null ? [] : [{ id: { not_equals: excluded } }]),
       ],
     },
     select: SUMMARY_FIELDS,

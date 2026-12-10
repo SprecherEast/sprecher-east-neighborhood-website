@@ -1,4 +1,4 @@
-import type { FeedMore } from '@/platform/lib'
+import type { FeedMore, ItemId } from '@/platform/lib'
 import { startOfToday } from '@/platform/lib/timezone'
 
 import type { EventBookmark } from '../domain/bookmark'
@@ -14,7 +14,7 @@ export function findEventsAfter(
   events: Pick<EventStore, 'findAfter'>,
   scope: EventScope,
   after: EventBookmark,
-  categoryId?: number,
+  categoryId?: ItemId,
 ): Promise<FeedMore<EventSummary>> {
   return events.findAfter({
     scope,

@@ -28,14 +28,14 @@ export function EventsOverview({ upcoming, past, category = null }: EventsOvervi
         <Text variant="section" id="upcoming-heading" className="mb-8">
           Upcoming Events
         </Text>
-        {upcoming.totalDocs > 0 ? (
+        {upcoming.total > 0 ? (
           <EventsFeed scope="upcoming" initial={upcoming} category={category} />
         ) : (
           <EmptyState
             title={`No upcoming ${which} are posted right now.`}
             description={
               // Point to past events only when the page shows some (#206)
-              past.totalDocs > 0
+              past.total > 0
                 ? 'Check back soon, or browse past events below to see what neighbors have been up to.'
                 : 'Check back soon.'
             }
@@ -43,7 +43,7 @@ export function EventsOverview({ upcoming, past, category = null }: EventsOvervi
         )}
       </section>
 
-      {past.totalDocs > 0 && (
+      {past.total > 0 && (
         <section aria-labelledby="past-heading" className="border-t border-border bg-surface py-16">
           <div className="container">
             <Text variant="section" id="past-heading" className="mb-8">

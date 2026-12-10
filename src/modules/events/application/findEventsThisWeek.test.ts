@@ -15,26 +15,26 @@ const TODAY = '2026-06-15T00:00:00.000Z'
 const DAY_MS = 86_400_000
 const day = (offset: number) => new Date(Date.parse(TODAY) + offset * DAY_MS).toISOString()
 
-const FAMILY = { id: 4, title: 'Family' }
+const FAMILY = { id: '4', title: 'Family' }
 const SEE_ALL = { href: '/events', label: 'See all events' }
 
 // Today is day 0; with 7 days the window holds days 0 to 6
 const events = inMemoryEventStore({
   events: [
-    fakeEvent({ id: 1, slug: 'yesterday', date: day(-1), officialBody: 'city' }),
-    fakeEvent({ id: 2, slug: 'today', date: day(0) }),
-    fakeEvent({ id: 3, slug: 'council', date: day(1), officialBody: 'city' }),
+    fakeEvent({ id: '1', slug: 'yesterday', date: day(-1), officialBody: 'city' }),
+    fakeEvent({ id: '2', slug: 'today', date: day(0) }),
+    fakeEvent({ id: '3', slug: 'council', date: day(1), officialBody: 'city' }),
     fakeEvent({
-      id: 4,
+      id: '4',
       slug: 'board-cancelled',
       date: day(2),
       officialBody: 'county',
       cancelled: true,
     }),
-    fakeEvent({ id: 5, slug: 'storytime', date: day(3), categories: [FAMILY] }),
-    fakeEvent({ id: 6, slug: 'garden', date: day(5) }),
-    fakeEvent({ id: 7, slug: 'last-day', date: day(6) }),
-    fakeEvent({ id: 8, slug: 'family-next-week', date: day(7), categories: [FAMILY] }),
+    fakeEvent({ id: '5', slug: 'storytime', date: day(3), categories: [FAMILY] }),
+    fakeEvent({ id: '6', slug: 'garden', date: day(5) }),
+    fakeEvent({ id: '7', slug: 'last-day', date: day(6) }),
+    fakeEvent({ id: '8', slug: 'family-next-week', date: day(7), categories: [FAMILY] }),
   ],
 })
 
@@ -86,7 +86,7 @@ describe('the "this week" strip (#122)', () => {
     expect(
       await slugsByRow([
         row('Coming up', { source: 'all', limit: 1 }),
-        row('Civic', { source: 'category', categoryId: 999, limit: 3 }),
+        row('Civic', { source: 'category', categoryId: '999', limit: 3 }),
         row('Unpicked', null),
       ]),
     ).toEqual({ 'Coming up': ['today'] })

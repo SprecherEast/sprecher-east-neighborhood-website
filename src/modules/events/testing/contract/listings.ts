@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 
+import type { ItemId } from '@/platform/lib'
 import { startOfToday } from '@/platform/lib/timezone'
 
 import type { EventScope } from '../../domain/scope'
@@ -33,16 +34,16 @@ export function describeListings(harness: () => EventStoreHarness) {
       const upcoming = await store.findPage({ scope: 'upcoming', today: TODAY, page: 1, limit: 9 })
       const past = await store.findPage({ scope: 'past', today: TODAY, page: 1, limit: 9 })
 
-      expect(slugs(upcoming.docs)).toEqual(['fair'])
-      expect(upcoming.totalDocs).toBe(1)
-      expect(past.docs).toEqual([])
-      expect(past.totalDocs).toBe(0)
+      expect(slugs(upcoming.items)).toEqual(['fair'])
+      expect(upcoming.total).toBe(1)
+      expect(past.items).toEqual([])
+      expect(past.total).toBe(0)
       expect(slugs(await store.findUpcoming({ today: TODAY, limit: 9 }))).toEqual(['fair'])
       const week = { from: TODAY, until: midnight(7), limit: 6 }
       for (const source of ['all', 'official'] as const) {
         expect(slugs(await store.findInWindow({ ...week, source }))).toEqual(['fair'])
       }
-      const civic = { source: 'category', categoryId: categoryIds.civic ?? 0 } as const
+      const civic = { source: 'category', categoryId: categoryIds.civic ?? '' } as const
       expect(slugs(await store.findInWindow({ ...week, ...civic }))).toEqual(['fair'])
     })
 
@@ -73,10 +74,10 @@ export function describeListings(harness: () => EventStoreHarness) {
       })
       const page = (scope: EventScope) => store.findPage({ scope, today: TODAY, page: 1, limit: 9 })
 
-      expect((await page('upcoming')).docs.map(({ title, date }) => [title, date])).toEqual([
+      expect((await page('upcoming')).items.map(({ title, date }) => [title, date])).toEqual([
         ['fair', day(1)],
       ])
-      expect((await page('past')).totalDocs).toBe(0)
+      expect((await page('past')).total).toBe(0)
       expect((await store.findUpcoming({ today: TODAY, limit: 3 }))[0]?.title).toBe('fair')
       const week = { from: TODAY, until: midnight(7), source: 'all', limit: 6 } as const
       expect(slugs(await store.findInWindow(week))).toEqual(['fair'])
@@ -93,11 +94,11 @@ export function describeListings(harness: () => EventStoreHarness) {
       })
       const page = await store.findPage({ scope: 'upcoming', today: TODAY, page: 1, limit: 9 })
 
-      expect(page.docs.map(({ slug, cancelled }) => [slug, cancelled])).toEqual([
+      expect(page.items.map(({ slug, cancelled }) => [slug, cancelled])).toEqual([
         ['picnic-called-off', true],
         ['picnic', false],
       ])
-      expect(page.totalDocs).toBe(2)
+      expect(page.total).toBe(2)
       expect((await store.findUpcoming({ today: TODAY, limit: 3 }))[0]?.cancelled).toBe(true)
       expect((await store.getBySlug('picnic-called-off'))?.cancelled).toBe(true)
     })
@@ -118,13 +119,13 @@ export function describeListings(harness: () => EventStoreHarness) {
 
   describe('order', () => {
     it.each<EventScope>(['upcoming', 'past'])(
-      'runs the %s listing by date, then id, in its direction',
+      'runs the %s listing by date, then the order events were stored, in its direction',
       async (scope) => {
-        const { store, eventIds } = await harness().seed({ events: SHUFFLED })
+        const { store } = await harness().seed({ events: SHUFFLED })
         const inScope = SHUFFLED.filter(({ date }) => (scope === 'upcoming') === date >= TODAY)
         const page = await store.findPage({ scope, today: TODAY, page: 1, limit: 12 })
 
-        expect(slugs(page.docs)).toEqual(inOrder(inScope, eventIds, scope))
+        expect(slugs(page.items)).toEqual(inOrder(inScope, scope))
       },
     )
 
@@ -133,8 +134,8 @@ export function describeListings(harness: () => EventStoreHarness) {
       const upcoming = await store.findPage({ scope: 'upcoming', today: TODAY, page: 1, limit: 2 })
       const past = await store.findPage({ scope: 'past', today: TODAY, page: 1, limit: 1 })
 
-      expect(slugs(upcoming.docs)).toEqual(['today', 'tomorrow'])
-      expect(slugs(past.docs)).toEqual(['yesterday'])
+      expect(slugs(upcoming.items)).toEqual(['today', 'tomorrow'])
+      expect(slugs(past.items)).toEqual(['yesterday'])
     })
 
     it('lists the next upcoming events soonest first, leaving one out', async () => {
@@ -142,7 +143,6 @@ export function describeListings(harness: () => EventStoreHarness) {
       const next = await store.findUpcoming({ today: TODAY, limit: 3, excludeId: eventIds.today })
       const sameDay = inOrder(
         SHUFFLED.filter(({ date }) => date === day(3)),
-        eventIds,
         'upcoming',
       )
 
@@ -158,10 +158,10 @@ export function describeListings(harness: () => EventStoreHarness) {
       const upcoming = await store.findPage({ scope: 'upcoming', today: TODAY, page: 1, limit: 2 })
       const past = await store.findPage({ scope: 'past', today: TODAY, page: 1, limit: 9 })
 
-      expect(slugs(upcoming.docs)).toEqual(['today-at-midnight', 'today'])
-      expect(upcoming.totalDocs).toBe(7)
-      expect(slugs(past.docs)[0]).toBe('yesterday')
-      expect(past.totalDocs).toBe(3)
+      expect(slugs(upcoming.items)).toEqual(['today-at-midnight', 'today'])
+      expect(upcoming.total).toBe(7)
+      expect(slugs(past.items)[0]).toBe('yesterday')
+      expect(past.total).toBe(3)
     })
 
     it('keeps today’s event upcoming until midnight in Madison, not midnight UTC', async () => {
@@ -174,7 +174,7 @@ export function describeListings(harness: () => EventStoreHarness) {
 
       expect(today).toBe(TODAY)
       const first = async (scope: EventScope, on: string) =>
-        (await store.findPage({ scope, today: on, page: 1, limit: 1 })).docs[0]?.slug
+        (await store.findPage({ scope, today: on, page: 1, limit: 1 })).items[0]?.slug
       expect(await first('upcoming', today)).toBe('today')
       expect(await first('past', today)).toBe('yesterday')
 
@@ -193,10 +193,9 @@ export function describeListings(harness: () => EventStoreHarness) {
         { slug: 'day-three-at-midnight', date: midnight(3) },
         { slug: 'day-ten-at-midnight', date: midnight(10) },
       ]
-      const { store, eventIds } = await harness().seed({ events: [...SHUFFLED, ...onBounds] })
+      const { store } = await harness().seed({ events: [...SHUFFLED, ...onBounds] })
       const sameDay = inOrder(
         SHUFFLED.filter(({ date }) => date === day(3)),
-        eventIds,
         'upcoming',
       )
 
@@ -227,15 +226,15 @@ export function describeListings(harness: () => EventStoreHarness) {
         ],
       })
       const week = { from: TODAY, until: midnight(7), limit: 6 }
-      const inCategory = (categoryId: number) =>
+      const inCategory = (categoryId: ItemId) =>
         store.findInWindow({ ...week, source: 'category', categoryId })
 
       expect(slugs(await store.findInWindow({ ...week, source: 'official' }))).toEqual([
         'council',
         'board',
       ])
-      expect(slugs(await inCategory(categoryIds.family ?? 0))).toEqual(['storytime'])
-      expect(await inCategory(999_999)).toEqual([])
+      expect(slugs(await inCategory(categoryIds.family ?? ''))).toEqual(['storytime'])
+      expect(await inCategory('999999')).toEqual([])
     })
   })
 }

@@ -1,4 +1,4 @@
-import { cursorAfterLast, parseCursor } from '@/platform/lib'
+import { cursorAfterLast, parseCursor, type ItemId } from '@/platform/lib'
 
 import type { EventListing, EventStore } from '../domain/ports'
 import { eventPlace } from '../domain/place'
@@ -8,7 +8,8 @@ import type { EventDetail, EventSummary } from '../domain/types'
 /**
  * An in-memory store of events, for tests of the use cases: it holds only events a visitor may
  * see, as the port promises, and the contract tests (`eventStoreContract.ts`) hold it to the real
- * store's behavior.
+ * store's behavior. Like the real store, it gives ids as whole numbers written as text and orders
+ * events on the same day by that number; an id it never gave names nothing.
  */
 
 /** An event as the fake holds it: what its page shows, and when it was last edited. */
@@ -52,13 +53,26 @@ function toSummary(event: StoredFakeEvent): EventSummary {
   }
 }
 
+/** The number this store keeps behind an id it gave. */
+const stored = (id: ItemId) => Number(id)
+
+type Position = Pick<EventSummary, 'id' | 'date'>
+
 /** Date, then id, both in `order`: the total order every listing runs in. */
-const compare = (order: 'asc' | 'desc') => (a: EventSummary, b: EventSummary) => {
+const compare = (order: 'asc' | 'desc') => (a: Position, b: Position) => {
   const sign = order === 'asc' ? 1 : -1
-  return sign * (a.date === b.date ? a.id - b.id : a.date < b.date ? -1 : 1)
+  return sign * (a.date === b.date ? stored(a.id) - stored(b.id) : a.date < b.date ? -1 : 1)
 }
 
-const inCategory = (event: StoredFakeEvent, categoryId?: number) =>
+/** The bookmark after the last of `items`, in the kernel's cursor form, when more follow. */
+const bookmarkAfter = (items: readonly EventSummary[], hasMore: boolean) =>
+  cursorAfterLast(
+    items.map(({ id, date }) => ({ id: stored(id), date })),
+    (item) => item.date,
+    hasMore,
+  )
+
+const inCategory = (event: StoredFakeEvent, categoryId?: ItemId) =>
   categoryId === undefined || event.categories.some(({ id }) => id === categoryId)
 
 /**
@@ -80,16 +94,15 @@ export function inMemoryEventStore({
   return {
     async findPage({ page, limit, ...query }) {
       const all = listing(query)
-      const docs = all.slice((page - 1) * limit, page * limit)
-      const hasMore = page * limit < all.length
+      const items = all.slice((page - 1) * limit, page * limit)
       return {
-        docs,
+        items,
         page,
         // An empty listing still has its one, empty, page
-        totalPages: Math.max(1, Math.ceil(all.length / limit)),
-        totalDocs: all.length,
-        limit,
-        nextCursor: cursorAfterLast(docs, (doc) => doc.date, hasMore),
+        pageCount: Math.max(1, Math.ceil(all.length / limit)),
+        total: all.length,
+        pageSize: limit,
+        nextCursor: bookmarkAfter(items, page * limit < all.length),
       }
     },
 
@@ -98,11 +111,10 @@ export function inMemoryEventStore({
       if (!cursor) throw new Error('Not a bookmark this store made')
       const all = listing(query)
       const order = compare(EVENT_SCOPE_ORDER[query.scope])
-      const mark = { id: cursor.id, date: cursor.key ?? '' } as EventSummary
+      const mark = { id: String(cursor.id), date: cursor.key ?? '' }
       const rest = all.filter((event) => order(event, mark) > 0)
-      const docs = rest.slice(0, limit)
-      const nextCursor = cursorAfterLast(docs, (doc) => doc.date, rest.length > limit)
-      return { docs, nextCursor, totalDocs: all.length }
+      const items = rest.slice(0, limit)
+      return { items, nextCursor: bookmarkAfter(items, rest.length > limit), total: all.length }
     },
 
     async findUpcoming({ today, limit, excludeId }) {

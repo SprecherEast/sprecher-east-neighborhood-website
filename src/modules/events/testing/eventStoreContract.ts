@@ -1,5 +1,7 @@
 import { afterEach, beforeAll, describe, vi } from 'vitest'
 
+import type { ItemId } from '@/platform/lib'
+
 import type { OfficialBody } from '../domain/officialMeetings'
 import type { EventStore } from '../domain/ports'
 import { describeListings } from './contract/listings'
@@ -42,9 +44,9 @@ export type SeedEvent = {
 export type Seeded = {
   store: EventStore
   /** The id the store gave each event, by slug (hidden ones too) */
-  eventIds: Record<string, number>
+  eventIds: Record<string, ItemId>
   /** The id the store gave each category, by key */
-  categoryIds: Record<string, number>
+  categoryIds: Record<string, ItemId>
 }
 
 /** A store under test: `seed` replaces every event and category it holds with these. */

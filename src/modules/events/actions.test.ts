@@ -1,14 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-// One category, Civic (id 3), in stores whose reads are watched; the action looks a slug up in the
+// One category, Civic (id '3'), in stores whose reads are watched; the action looks a slug up in the
 // content base's categories directly, never through the whole filter row
 const { eventStore, categoryStore } = vi.hoisted(() => ({
   eventStore: {
-    findAfter: vi.fn(async () => ({ docs: [], nextCursor: null, totalDocs: 0 })),
+    findAfter: vi.fn(async () => ({ items: [], nextCursor: null, total: 0 })),
     listCategoryIds: vi.fn(),
   },
   categoryStore: {
-    findIdBySlug: vi.fn(async (slug: string) => (slug === 'civic' ? 3 : null)),
+    findIdBySlug: vi.fn(async (slug: string) => (slug === 'civic' ? '3' : null)),
     findByIds: vi.fn(),
   },
 }))
@@ -27,7 +27,7 @@ beforeEach(() => {
 })
 
 /** What the store was asked for: the listing after the bookmark, in the right category. */
-const asked = (scope: string, categoryId?: number) =>
+const asked = (scope: string, categoryId?: string) =>
   expect.objectContaining({ scope, after: CURSOR, categoryId, limit: scope === 'past' ? 9 : 12 })
 
 describe('loadMoreEvents', () => {
@@ -44,7 +44,7 @@ describe('loadMoreEvents', () => {
 
   it('keeps the filter: passes the id of the category found for its slug (#122)', async () => {
     await loadMoreEvents('upcoming', CURSOR, 'civic')
-    expect(findAfter).toHaveBeenCalledWith(asked('upcoming', 3))
+    expect(findAfter).toHaveBeenCalledWith(asked('upcoming', '3'))
     // One lookup of the slug, not the whole filter row, on every click
     expect(findCategoryIdBySlug).toHaveBeenCalledOnce()
     expect(listCategoryIds).not.toHaveBeenCalled()
@@ -66,6 +66,7 @@ describe('loadMoreEvents', () => {
   it.each<[string, unknown]>([
     ['a slug no category has', 'family'],
     ['a category id', 3],
+    ['a category id as text', '3'],
     ['a Payload query', { in: [3] }],
     ['an undefined filter sent explicitly as a string', 'undefined'],
   ])('refuses a filter that is %s', async (_label, category) => {

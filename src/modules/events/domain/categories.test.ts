@@ -6,8 +6,8 @@ describe('formatEventCategories', () => {
   it('names every category in order', () => {
     expect(
       formatEventCategories([
-        { id: 2, title: 'Parks' },
-        { id: 5, title: 'Volunteer' },
+        { id: '2', title: 'Parks' },
+        { id: '5', title: 'Volunteer' },
       ]),
     ).toBe('Parks, Volunteer')
   })

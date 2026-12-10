@@ -5,6 +5,7 @@ import {
 } from '@/platform/lib/testing/categoryStoreContract'
 
 import { payloadCategoryStore } from './categoryStore'
+import { toItemId } from './storedId'
 
 /** The Payload store against the categorized trait's contract, on in-memory SQLite. */
 async function payloadHarness(): Promise<CategoryStoreHarness> {
@@ -15,9 +16,10 @@ async function payloadHarness(): Promise<CategoryStoreHarness> {
   return {
     async seed(categories) {
       await payload.delete({ collection: 'categories', where: { id: { exists: true } }, ...write })
-      const ids: Record<string, number> = {}
+      const ids: Record<string, string> = {}
       for (const data of categories) {
-        ids[data.slug] = (await payload.create({ collection: 'categories', data, ...write })).id
+        const { id } = await payload.create({ collection: 'categories', data, ...write })
+        ids[data.slug] = toItemId(id)
       }
       return { store, ids }
     },

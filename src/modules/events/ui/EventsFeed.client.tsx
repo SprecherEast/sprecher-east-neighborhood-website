@@ -42,7 +42,7 @@ export const EventsFeed: React.FC<{
         noun={noun}
         shownCount={feed.items.length}
         firstItemNumber={feed.firstItemNumber}
-        totalDocs={feed.totalDocs}
+        total={feed.total}
         hasMore={feed.hasMore}
         status={feed.status}
         autoLoad={feed.autoLoad}

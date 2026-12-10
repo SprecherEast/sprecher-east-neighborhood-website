@@ -7,26 +7,29 @@
 export const MAX_PAGE = 500
 
 /**
- * One numbered page of a listing: what a page renders first. `nextCursor` is where "Load more"
- * continues from (#125), or `null` on the last page.
+ * One numbered page of a listing, in the site's own words (#1826): what a page renders first.
+ * `items` are the page's items, `page` its number, `pageCount` how many pages the listing has
+ * (an empty listing still has its one, empty, page), `total` how many items the whole listing
+ * holds and `pageSize` how many a page holds. `nextCursor` is where "Load more" continues from
+ * (#125), or `null` on the last page. A store translates its own result into this at its edge.
  */
 export type FeedPage<T> = {
-  docs: T[]
+  items: T[]
   page: number
-  totalPages: number
-  totalDocs: number
-  limit: number
+  pageCount: number
+  total: number
+  pageSize: number
   nextCursor: string | null
 }
 
 /**
  * What "Load more" fetches: the items after a cursor, the cursor after them (`null` when none
- * are left) and how many items the whole listing has now.
+ * are left) and how many items the whole listing holds now.
  */
 export type FeedMore<T> = {
-  docs: T[]
+  items: T[]
   nextCursor: string | null
-  totalDocs: number
+  total: number
 }
 
 /** Validates a page number coming from a URL or a client request. */
@@ -42,7 +45,7 @@ export function parsePageNumber(value: unknown): number | null {
   return Number.isInteger(page) && page >= 1 && page <= MAX_PAGE ? page : null
 }
 
-/** The page numbers a listing of `totalDocs` items needs at `pageSize` per page: 1, 2, … */
-export function toPageNumbers(totalDocs: number, pageSize: number): number[] {
-  return Array.from({ length: Math.ceil(totalDocs / pageSize) }, (_, index) => index + 1)
+/** The page numbers a listing of `total` items needs at `pageSize` per page: 1, 2, … */
+export function toPageNumbers(total: number, pageSize: number): number[] {
+  return Array.from({ length: Math.ceil(total / pageSize) }, (_, index) => index + 1)
 }

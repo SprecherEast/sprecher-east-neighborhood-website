@@ -11,7 +11,7 @@ import { EventsThisWeek } from './EventsThisWeek'
 afterEach(cleanup)
 
 const event = (slug: string, title: string, extra: Partial<EventSummary> = {}): EventSummary => ({
-  id: slug.length * 10 + title.length,
+  id: String(slug.length * 10 + title.length),
   slug,
   title,
   date: '2026-10-29T00:00:00.000Z',

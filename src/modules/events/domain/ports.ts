@@ -1,4 +1,4 @@
-import type { CategoryStore, FeedMore, FeedPage } from '@/platform/lib'
+import type { CategoryStore, FeedMore, FeedPage, ItemId } from '@/platform/lib'
 
 import type { EventBookmark } from './bookmark'
 import type { EventScope } from './scope'
@@ -15,13 +15,17 @@ import type { EventDetail, EventSitemapEntry, EventSummary } from './types'
  * Dates: `today` (and a window's bounds) are the site-timezone date at midnight UTC
  * (`startOfToday()`); an event's `date` falls on its day in UTC (the admin's date picker saves
  * noon). So an event stays upcoming until midnight in Madison.
+ *
+ * Ids (an event's, a category's) are the kernel's opaque `ItemId`: the use cases only hand back an
+ * id a store gave, and a store treats an id it never gave as naming nothing, never as an error.
+ * Paging results are the kernel's `FeedPage` and `FeedMore`, in the site's own words (#1826).
  */
 
 /** A listing: the upcoming or past events as of `today`, in one category when `categoryId` is given. */
 export type EventListing = {
   scope: EventScope
   today: string
-  categoryId?: number
+  categoryId?: ItemId
 }
 
 /** A "this week" row's question: its window, and which events it lists (#122). */
@@ -29,8 +33,9 @@ export type EventWindow = { from: string; until: string } & WindowRowQuery
 
 export type EventStore = {
   /**
-   * Page `page` of a listing, `limit` a page. Upcoming runs soonest first, past most recent
-   * first, and events on the same day by id in the same direction, so the order is total.
+   * Page `page` of a listing, `limit` a page (its `pageSize`). Upcoming runs soonest first, past
+   * most recent first, and events on the same day in the order they were added, in the same
+   * direction, so the order is total.
    */
   findPage(query: EventListing & { page: number; limit: number }): Promise<FeedPage<EventSummary>>
 
@@ -44,7 +49,7 @@ export type EventStore = {
   ): Promise<FeedMore<EventSummary>>
 
   /** The next `limit` upcoming events as of `today`, soonest first, leaving out `excludeId`. */
-  findUpcoming(query: { today: string; limit: number; excludeId?: number }): Promise<EventSummary[]>
+  findUpcoming(query: { today: string; limit: number; excludeId?: ItemId }): Promise<EventSummary[]>
 
   /**
    * At most `limit` events dated from `from` up to, not including, `until`, soonest first: every
@@ -62,7 +67,7 @@ export type EventStore = {
    * The filter menu's input: each event in the listing, as the ids of its categories. The
    * categories themselves are the shared content base's, read through its `CategoryStore`.
    */
-  listCategoryIds(listing: EventListing): Promise<number[][]>
+  listCategoryIds(listing: EventListing): Promise<ItemId[][]>
 }
 
 /**

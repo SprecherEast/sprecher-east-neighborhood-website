@@ -37,6 +37,17 @@ export function encodeCursor(key: string | null | undefined, id: number): string
 }
 
 /**
+ * The id `value` writes: a positive whole number in plain digits, as `encodeCursor` writes it
+ * (no sign, leading zero, decimal point or exponent), or `null` for anything else. The id is the
+ * store's own, so its adapter reads the core's ids with the same rule (`storedId.ts`, #1826).
+ */
+export function parseCursorId(value: string): number | null {
+  if (!ID.test(value)) return null
+  const id = Number(value)
+  return Number.isSafeInteger(id) ? id : null
+}
+
+/**
  * Validates a cursor coming from a client request: a string of at most `MAX_CURSOR_LENGTH`
  * characters, made of an exact UTC timestamp (or nothing) and a positive integer id, and nothing
  * else. Returns `null` for anything else, so no client value reaches a query unchecked.
@@ -48,9 +59,8 @@ export function parseCursor(value: unknown): SortCursor | null {
   if (parts.length !== 2) return null
   const [key, id] = parts as [string, string]
 
-  if (!ID.test(id)) return null
-  const numericId = Number(id)
-  if (!Number.isSafeInteger(numericId)) return null
+  const numericId = parseCursorId(id)
+  if (numericId === null) return null
 
   if (key === '') return { key: null, id: numericId }
   // The round trip rejects dates that don't exist, like February 30

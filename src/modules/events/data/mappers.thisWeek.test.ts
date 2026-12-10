@@ -31,7 +31,7 @@ describe('toThisWeekRequest (#122)', () => {
         },
         {
           title: 'Family',
-          query: { source: 'category', categoryId: 4, limit: 3 },
+          query: { source: 'category', categoryId: '4', limit: 3 },
           seeAll: { href: '/events/category/family', label: 'See all Family events' },
         },
       ],
@@ -70,7 +70,7 @@ describe('toWindowRowQuery (#122)', () => {
     for (const category of [family, family.id]) {
       expect(toWindowRowQuery({ title: 'a', source: 'category', category, limit: 2 })).toEqual({
         source: 'category',
-        categoryId: 4,
+        categoryId: '4',
         limit: 2,
       })
     }

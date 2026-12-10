@@ -11,8 +11,8 @@ import {
 
 const COUNTS = { upcoming: 1, past: 2 }
 const FILTERS = [
-  { id: 3, slug: 'civic', title: 'Civic', counts: COUNTS },
-  { id: 7, slug: 'parks-and-rec', title: 'Parks and Rec', counts: COUNTS },
+  { id: '3', slug: 'civic', title: 'Civic', counts: COUNTS },
+  { id: '7', slug: 'parks-and-rec', title: 'Parks and Rec', counts: COUNTS },
 ]
 
 describe('isCategorySlug', () => {

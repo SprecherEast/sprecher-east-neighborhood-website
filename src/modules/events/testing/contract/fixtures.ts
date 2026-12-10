@@ -22,14 +22,17 @@ export const day = (offset: number) =>
 export const slugs = (events: readonly Pick<EventSummary, 'slug'>[]) =>
   events.map(({ slug }) => slug)
 
-/** The events in a listing's order, by slug: date, then id, both in the scope's direction. */
-export function inOrder(events: SeedEvent[], ids: Record<string, number>, scope: EventScope) {
+/**
+ * The events in a listing's order, by slug: date, then the order they were stored in (`events`
+ * gives them in that order), both in the scope's direction. Ids are opaque, so the order is read
+ * from the seed, not from them.
+ */
+export function inOrder(events: SeedEvent[], scope: EventScope) {
   const sign = scope === 'upcoming' ? 1 : -1
-  return [...events]
+  return events
+    .map((event, stored) => ({ ...event, stored }))
     .sort((a, b) =>
-      a.date === b.date
-        ? sign * ((ids[a.slug] ?? 0) - (ids[b.slug] ?? 0))
-        : sign * (a.date < b.date ? -1 : 1),
+      a.date === b.date ? sign * (a.stored - b.stored) : sign * (a.date < b.date ? -1 : 1),
     )
     .map(({ slug }) => slug)
 }
@@ -37,12 +40,12 @@ export function inOrder(events: SeedEvent[], ids: Record<string, number>, scope:
 /** Every page of a listing: page 1, then "Load more" from each bookmark until none is left. */
 export async function readAll(store: EventStore, listing: EventListing, limit: number) {
   const first = await store.findPage({ ...listing, page: 1, limit })
-  const seen = [...first.docs]
+  const seen = [...first.items]
   let bookmark: EventBookmark | null = toEventBookmark(first.nextCursor)
   while (bookmark) {
     const more = await store.findAfter({ ...listing, after: bookmark, limit })
-    expect(more.totalDocs).toBe(first.totalDocs)
-    seen.push(...more.docs)
+    expect(more.total).toBe(first.total)
+    seen.push(...more.items)
     bookmark = toEventBookmark(more.nextCursor)
   }
   return seen

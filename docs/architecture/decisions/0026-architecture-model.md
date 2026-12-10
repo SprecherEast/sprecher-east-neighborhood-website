@@ -9,6 +9,7 @@
 - **Amended:** 2026-12-07, step 4 of the Events pilot (#1776, #1765), on the owner's decision of 2026-12-06 recorded on #1765: `next/cache` in a `cms/` hook breaks L7 as written, so the scan counts Next.js and React in `cms/` under L7 (item 20), not L8, and L7 becomes partly enforced; the coupling includes the route patterns the hooks knew, so the hooks only announce through the Content changed port and the route knowledge moves to its Next.js adapter at the app edge; §3.2 says how.
 - **Amended:** 2026-12-09, the owner's decision of 2026-12-08 to switch the boundary lint on across the whole site before more refactoring (#1820): the import rules G6, G7, G9, G10, L1, L3, L4, L6, L10 and L12 become **B**, enforced in every area with a tracked baseline of today's breaks that may only shrink (2.4, lint side); L10 now covers server components reading `data/`, as written; L1 refuses Node built-ins. The exact ratchet of 2.4 stays a later step.
 - **Amended:** 2026-12-10, from the Events and categories review (#1818, #1828), within the same decisions: a data link to the content base is declared by the base, from the content type that stores the field, whichever area's code made it, so the "this week" block's row category (Events' block, stored in Site pages' layout) is a row of `DATA_LINKS`; §3.2 says so.
+- **Amended:** 2026-12-10, from the Events and categories review (#1818, #1826), within the same decisions: a port carries no Payload result shape or storage-generated id either, so the kernel's paging results (`FeedPage`, `FeedMore`) use the site's own names and ids cross ports as the kernel's opaque `ItemId`; §3.2 says so.
 - **Issues and PRs:** [the decision-record issue](https://github.com/SprecherEast/sprecher-east-neighborhood-website/issues/1693) (the draft, the review it rests on and the owner's answers are on it).
 
 ## Context
@@ -408,7 +409,12 @@ files import, and it exports one value, the area's adapter, typed by an adapter 
 `domain/ports.ts`: its stores (Events: the visitor's store and the editor's preview store) and the
 translators of stored content the root wires in. `server.ts` binds it to the use cases, with
 React's per-request memo (keyed by value) and Next.js's draft mode choosing the preview store, and
-exports the bound functions. An in-memory fake in `testing/` and one contract suite,
+exports the bound functions. What crosses the port back is in the kernel's words too (#1826):
+paging results are `FeedPage` and `FeedMore` (`items`, `page`, `pageCount`, `total`, `pageSize`,
+`nextCursor`), and ids are the kernel's `ItemId` (`src/platform/lib/itemId.ts`), text the core
+only hands back and compares, never a number it can do arithmetic on. The adapter translates at
+the edge (`toItemId` and `toStoredId` in the adapter kit's `storedId.ts`), and an id that is no
+stored id names nothing rather than failing. An in-memory fake in `testing/` and one contract suite,
 run against both, prove the two stores agree. The area then clears its entries from the lint
 baseline (2.4) and joins `PORTED_AREAS`, so CI refuses any baseline entry for it: lint holds it to
 L3, L4 and L12 with no exceptions.

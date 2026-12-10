@@ -39,7 +39,7 @@ describe('clampWhole', () => {
 })
 
 const summary = (slug: string): EventSummary => ({
-  id: slug.length,
+  id: String(slug.length),
   slug,
   title: slug,
   date: '2026-10-28T00:00:00.000Z',
@@ -63,7 +63,7 @@ const request: ThisWeekRequest = {
     { title: 'Civic and official', query: { source: 'official', limit: 3 }, seeAll: ALL_EVENTS },
     {
       title: 'Family',
-      query: { source: 'category', categoryId: 4, limit: 3 },
+      query: { source: 'category', categoryId: '4', limit: 3 },
       seeAll: thisWeekSeeAll({ slug: 'family', title: 'Family' }),
     },
   ],

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
 const findPostsAfter = vi.hoisted(() =>
-  vi.fn(async () => ({ docs: [], nextCursor: null, totalDocs: 0 })),
+  vi.fn(async () => ({ items: [], nextCursor: null, total: 0 })),
 )
 vi.mock('./data/queries', () => ({ findPostsAfter }))
 

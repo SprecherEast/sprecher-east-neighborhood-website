@@ -1,3 +1,5 @@
+import type { ItemId } from '@/platform/lib'
+
 import { categoryTitle } from './categories'
 import { eventsHref, isCategorySlug } from './filters'
 import type { EventSummary } from './types'
@@ -29,7 +31,7 @@ export type ThisWeekSource = (typeof THIS_WEEK_SOURCES)[number]
 /** What one row asks the store for (#122). */
 export type WindowRowQuery =
   | { source: Exclude<ThisWeekSource, 'category'>; limit: number }
-  | { source: 'category'; categoryId: number; limit: number }
+  | { source: 'category'; categoryId: ItemId; limit: number }
 
 /** Where a row's "See all" link goes. */
 export type SeeAllLink = { href: string; label: string }

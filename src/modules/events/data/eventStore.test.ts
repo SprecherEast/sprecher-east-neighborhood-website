@@ -1,5 +1,6 @@
 import type { Payload } from 'payload'
 
+import { toItemId, toStoredId } from '@/platform/payload/storedId'
 import { bootPayload, NO_REVALIDATE } from '@/platform/payload/testing/inMemoryPayload'
 
 import {
@@ -22,12 +23,13 @@ async function payloadHarness(): Promise<EventStoreHarness> {
       for (const collection of ['events', 'categories'] as const) {
         await payload.delete({ collection, where: { id: { exists: true } }, ...write })
       }
-      const categoryIds: Record<string, number> = {}
+      const categoryIds: Record<string, string> = {}
       for (const { key, title } of categories) {
         const data = { title, slug: key }
-        categoryIds[key] = (await payload.create({ collection: 'categories', data, ...write })).id
+        const { id } = await payload.create({ collection: 'categories', data, ...write })
+        categoryIds[key] = toItemId(id)
       }
-      const eventIds: Record<string, number> = {}
+      const eventIds: Record<string, string> = {}
       for (const event of events) {
         const data = {
           title: event.slug,
@@ -35,11 +37,11 @@ async function payloadHarness(): Promise<EventStoreHarness> {
           date: event.date,
           cancelled: event.cancelled ?? false,
           officialBody: event.officialBody ?? null,
-          categories: (event.categories ?? []).map((key) => categoryIds[key] ?? 0),
+          categories: (event.categories ?? []).flatMap((key) => toStoredId(categoryIds[key] ?? '') ?? []),
           _status: event.hidden ? ('draft' as const) : ('published' as const),
         }
         const { id } = await payload.create({ collection: 'events', data, ...write })
-        eventIds[event.slug] = id
+        eventIds[event.slug] = toItemId(id)
         // A later edit saved as a draft, not published
         if (event.unpublishedEdit) {
           const edit = { ...event.unpublishedEdit, _status: 'draft' as const }

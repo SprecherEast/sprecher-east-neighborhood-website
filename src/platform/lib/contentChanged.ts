@@ -12,7 +12,7 @@ export type ContentChange = {
   readonly area: string
   /** The kind of content inside that area (`event`). */
   readonly type: string
-  /** Which item: its slug where it has its own address, else its stored id. */
+  /** Which item: its slug where it has its own address, else its id as text (an `ItemId`). */
   readonly id: string
   /** The identifier visitors knew before this save, when the save changed it. */
   readonly previousId?: string

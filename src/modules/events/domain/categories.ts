@@ -1,6 +1,8 @@
+import type { ItemId } from '@/platform/lib'
+
 /** A category an event belongs to, from the category tree it shares with posts (#362). */
 export type EventCategoryRef = {
-  id: number
+  id: ItemId
   title: string
 }
 
