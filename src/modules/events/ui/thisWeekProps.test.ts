@@ -1,24 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
 import type { ThisWeekEvents } from '../domain/thisWeek'
-import type { EventSummary } from '../domain/types'
+import { fakeEvent } from '../testing/inMemoryEventStore'
 import { thisWeekSeeAll, toEventsThisWeekProps } from './thisWeekProps'
 
-const summary = (slug: string): EventSummary => ({
-  id: String(slug.length),
-  slug,
-  title: slug,
-  date: '2026-10-28T00:00:00.000Z',
-  timeStart: null,
-  timeEnd: null,
-  cancelled: false,
-  officialBody: null,
-  categories: [],
-  description: null,
-  locationName: null,
-  place: { kind: 'unconfirmed', label: 'Location to be confirmed' },
-  image: null,
-})
+const event = (slug: string) =>
+  fakeEvent({ id: String(slug.length), slug, date: '2026-10-28T00:00:00.000Z' })
 
 const ALL_EVENTS = { href: '/events', label: 'See all events' }
 
@@ -28,11 +15,11 @@ describe('toEventsThisWeekProps (#122, #1827)', () => {
       id: 'b1',
       heading: 'This week in Sprecher East',
       rows: [
-        { title: 'Coming up', category: null, events: [summary('potluck')] },
+        { title: 'Coming up', category: null, events: [event('potluck')] },
         {
           title: 'Family',
           category: { slug: 'family', title: 'Family' },
-          events: [summary('storytime')],
+          events: [event('storytime')],
         },
       ],
     }
@@ -42,10 +29,10 @@ describe('toEventsThisWeekProps (#122, #1827)', () => {
       heading: 'This week in Sprecher East',
       allEventsHref: '/events',
       rows: [
-        { title: 'Coming up', events: [summary('potluck')], seeAll: ALL_EVENTS },
+        { title: 'Coming up', events: [event('potluck')], seeAll: ALL_EVENTS },
         {
           title: 'Family',
-          events: [summary('storytime')],
+          events: [event('storytime')],
           seeAll: { href: '/events/category/family', label: 'See all Family events' },
         },
       ],
