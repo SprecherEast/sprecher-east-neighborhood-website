@@ -11,12 +11,22 @@ describe('inListing', () => {
     })
   })
 
-  it('also keeps only the category given', () => {
-    expect(inListing('past', TODAY, 7)).toEqual({
+  it('also keeps only the category given, by its stored id', () => {
+    expect(inListing('past', TODAY, '7')).toEqual({
       and: [
         { _status: { equals: 'published' } },
         { date: { less_than: TODAY } },
         { categories: { in: [7] } },
+      ],
+    })
+  })
+
+  it('keeps no event for a category id that is no stored id (#1826)', () => {
+    expect(inListing('past', TODAY, 'civic')).toEqual({
+      and: [
+        { _status: { equals: 'published' } },
+        { date: { less_than: TODAY } },
+        { id: { exists: false } },
       ],
     })
   })

@@ -40,7 +40,7 @@ const bodyBySlug = (docs: { slug: string; officialBody: string | null }[]) =>
 describe('official meetings (#122)', () => {
   it('carry their body to the upcoming listing and the sidebar', async () => {
     const listing = { scope: 'upcoming', today: TODAY, page: 1, limit: 12 } as const
-    expect(bodyBySlug((await events.findPage(listing)).docs)).toEqual({
+    expect(bodyBySlug((await events.findPage(listing)).items)).toEqual({
       council: 'city',
       potluck: null,
     })

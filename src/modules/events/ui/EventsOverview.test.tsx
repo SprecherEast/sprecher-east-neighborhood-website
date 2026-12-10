@@ -15,12 +15,12 @@ import { EventsOverview } from './EventsOverview'
 
 afterEach(cleanup)
 
-const listOf = (totalDocs: number): FeedPage<EventSummary> => ({
-  docs: [],
+const listOf = (total: number): FeedPage<EventSummary> => ({
+  items: [],
   page: 1,
-  totalPages: totalDocs > 0 ? 1 : 0,
-  totalDocs,
-  limit: 12,
+  pageCount: total > 0 ? 1 : 0,
+  total,
+  pageSize: 12,
   nextCursor: null,
 })
 

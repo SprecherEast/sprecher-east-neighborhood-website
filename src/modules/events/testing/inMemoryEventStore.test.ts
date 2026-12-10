@@ -7,21 +7,23 @@ import { fakeEvent, inMemoryEventStore } from './inMemoryEventStore'
  */
 const harness: EventStoreHarness = {
   async seed({ events, categories = [] }) {
-    const categoryIds = Object.fromEntries(categories.map(({ key }, index) => [key, index + 1]))
-    const eventIds = Object.fromEntries(events.map(({ slug }, index) => [slug, index + 1]))
+    const categoryIds = Object.fromEntries(
+      categories.map(({ key }, index) => [key, String(index + 1)]),
+    )
+    const eventIds = Object.fromEntries(events.map(({ slug }, index) => [slug, String(index + 1)]))
     const store = inMemoryEventStore({
       events: events
         .filter(({ hidden }) => !hidden)
         .map(({ slug, date, cancelled = false, officialBody = null, categories: keys = [] }) =>
           fakeEvent({
-            id: eventIds[slug] ?? 0,
+            id: eventIds[slug] ?? '',
             slug,
             date,
             cancelled,
             officialBody,
             categories: categories
               .filter(({ key }) => keys.includes(key))
-              .map(({ key, title }) => ({ id: categoryIds[key] ?? 0, title })),
+              .map(({ key, title }) => ({ id: categoryIds[key] ?? '', title })),
           }),
         ),
     })

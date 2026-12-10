@@ -3,6 +3,9 @@ import 'server-only'
 import configPromise from '@payload-config'
 import { getPayload } from 'payload'
 
+import type { ItemId } from '@/platform/lib'
+import { toItemId } from '@/platform/payload/storedId'
+
 import type { EventListing } from '../domain/ports'
 import { inListing } from './listing'
 
@@ -22,7 +25,7 @@ export async function listCategoryIds({
   scope,
   today,
   categoryId,
-}: EventListing): Promise<number[][]> {
+}: EventListing): Promise<ItemId[][]> {
   const payload = await getPayload({ config: configPromise })
   const { docs } = await payload.find({
     collection: 'events',
@@ -34,7 +37,7 @@ export async function listCategoryIds({
   })
   return docs.map((doc) =>
     (doc.categories ?? []).map((category) =>
-      typeof category === 'object' ? category.id : category,
+      toItemId(typeof category === 'object' ? category.id : category),
     ),
   )
 }

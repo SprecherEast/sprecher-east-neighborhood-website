@@ -24,7 +24,13 @@ export const POSTS_PAGE_SIZE = 12
 const ORDER = 'desc'
 
 /** One page of the news listing: page `page`, or the page after `after`. */
-async function findListingPage({ page, after }: { page?: number; after?: SortCursor }) {
+async function findListingPage({
+  page,
+  after,
+}: {
+  page?: number
+  after?: SortCursor
+}): Promise<FeedPage<PostSummary>> {
   const payload = await getPayload({ config: configPromise })
 
   const result = await payload.find({
@@ -38,25 +44,20 @@ async function findListingPage({ page, after }: { page?: number; after?: SortCur
     select: SUMMARY_FIELDS,
   })
 
+  // Payload's paginated result, in the kernel's words (#1826)
   return {
-    ...result,
-    docs: result.docs.map(toPostSummary),
+    items: result.docs.map(toPostSummary),
+    page: result.page ?? page ?? 1,
+    pageCount: result.totalPages,
+    total: result.totalDocs,
+    pageSize: POSTS_PAGE_SIZE,
     nextCursor: cursorAfterLast(result.docs, (doc) => doc.publishedAt, result.hasNextPage),
   }
 }
 
 /** One numbered page of published posts, newest first: the first page and the no-JS pages. */
-export async function findPostPage(page: number): Promise<FeedPage<PostSummary>> {
-  const result = await findListingPage({ page })
-
-  return {
-    docs: result.docs,
-    page: result.page ?? page,
-    totalPages: result.totalPages,
-    totalDocs: result.totalDocs,
-    limit: POSTS_PAGE_SIZE,
-    nextCursor: result.nextCursor,
-  }
+export function findPostPage(page: number): Promise<FeedPage<PostSummary>> {
+  return findListingPage({ page })
 }
 
 /**
@@ -64,12 +65,12 @@ export async function findPostPage(page: number): Promise<FeedPage<PostSummary>>
  * shown, not for page n, means a post removed in between skips nothing (#125).
  */
 export async function findPostsAfter(cursor: SortCursor): Promise<FeedMore<PostSummary>> {
-  const [result, totalDocs] = await Promise.all([
+  const [result, total] = await Promise.all([
     findListingPage({ after: cursor }),
     countPublishedPosts(),
   ])
 
-  return { docs: result.docs, nextCursor: result.nextCursor, totalDocs }
+  return { items: result.items, nextCursor: result.nextCursor, total }
 }
 
 /**

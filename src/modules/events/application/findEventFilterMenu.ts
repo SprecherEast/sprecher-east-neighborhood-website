@@ -1,4 +1,4 @@
-import type { CategoryStore } from '@/platform/lib'
+import type { CategoryStore, ItemId } from '@/platform/lib'
 import { startOfToday } from '@/platform/lib/timezone'
 
 import { toEventFilterMenu } from '../domain/filterMenu'
@@ -50,7 +50,7 @@ export async function findEventCategory(
 export async function findEventCategoryId(
   categories: Pick<CategoryStore, 'findIdBySlug'>,
   slug: unknown,
-): Promise<number | null> {
+): Promise<ItemId | null> {
   // A malformed slug is refused before any read
   if (!isCategorySlug(slug)) return null
   return categories.findIdBySlug(slug)

@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 
 import type { CategoryStore } from '../categorized'
+import type { ItemId } from '../itemId'
 
 /*
  * The categorized trait's contract (decision 0026 §1.7, #1778): one suite, run against every store
@@ -14,7 +15,7 @@ export type SeedCategory = { slug: string; title: string }
 
 /** A store under test: `seed` replaces every category it holds with these. */
 export type CategoryStoreHarness = {
-  seed(categories: SeedCategory[]): Promise<{ store: CategoryStore; ids: Record<string, number> }>
+  seed(categories: SeedCategory[]): Promise<{ store: CategoryStore; ids: Record<string, ItemId> }>
 }
 
 const CATEGORIES: SeedCategory[] = [
@@ -37,7 +38,7 @@ export function describeCategoryStoreContract(
 
     it('finds the categories with these ids, with their slug and title', async () => {
       const { store, ids } = await harness.seed(CATEGORIES)
-      const found = await store.findByIds([ids.parks ?? 0, ids.civic ?? 0])
+      const found = await store.findByIds([ids.parks ?? '', ids.civic ?? ''])
       const bySlug = (a: { slug: string }, b: { slug: string }) => a.slug.localeCompare(b.slug)
 
       expect(found.sort(bySlug)).toEqual([
@@ -49,10 +50,19 @@ export function describeCategoryStoreContract(
     it('leaves out an id no category has, and finds none for no ids', async () => {
       const { store, ids } = await harness.seed(CATEGORIES)
 
-      expect(await store.findByIds([ids.civic ?? 0, 999_999])).toEqual([
+      expect(await store.findByIds([ids.civic ?? '', '999999'])).toEqual([
         { id: ids.civic, slug: 'civic', title: 'Civic' },
       ])
       expect(await store.findByIds([])).toEqual([])
+    })
+
+    it('finds nothing for an id the store never gave, and does not fail on it', async () => {
+      const { store, ids } = await harness.seed(CATEGORIES)
+
+      // Ids are opaque: text that is no id of this store names no category
+      expect(await store.findByIds(['', 'parks', '-1', '1.5', ids.parks ?? ''])).toEqual([
+        { id: ids.parks, slug: 'parks', title: 'Parks' },
+      ])
     })
 
     it('finds a category’s id by its exact slug, and none for a slug no category has', async () => {

@@ -4,6 +4,7 @@ import type { Event, EventsThisWeekBlock } from '@/payload-types'
 import { toBandBackdrop } from '@/platform/payload/bandBackdrop'
 import { toImageRef } from '@/platform/payload/imageRef'
 import { toRichTextValue } from '@/platform/payload/richTextValue'
+import { toItemId } from '@/platform/payload/storedId'
 
 import { categoryTitle, type EventCategoryRef } from '../domain/categories'
 import { toMapsHref } from '../domain/maps'
@@ -40,7 +41,7 @@ type SummaryDoc = Pick<Event, 'id' | keyof typeof SUMMARY_FIELDS>
 function toCategories(values: Event['categories']): EventCategoryRef[] {
   return (values ?? []).flatMap((category) =>
     typeof category === 'object' && category !== null
-      ? [{ id: category.id, title: categoryTitle(category.title) }]
+      ? [{ id: toItemId(category.id), title: categoryTitle(category.title) }]
       : [],
   )
 }
@@ -48,7 +49,7 @@ function toCategories(values: Event['categories']): EventCategoryRef[] {
 /** An event document as a card or list item shows it. */
 export function toEventSummary(doc: SummaryDoc): EventSummary {
   return {
-    id: doc.id,
+    id: toItemId(doc.id),
     slug: doc.slug,
     title: doc.title,
     date: doc.date,
@@ -108,7 +109,9 @@ export function toWindowRowQuery({ source, category, limit }: StoredRow): Window
   const bounded = clampWhole(limit, THIS_WEEK_LIMITS.limit)
   if (source !== 'category') return { source, limit: bounded }
   const categoryId = typeof category === 'object' ? category?.id : category
-  return typeof categoryId === 'number' ? { source, categoryId, limit: bounded } : null
+  return typeof categoryId === 'number'
+    ? { source, categoryId: toItemId(categoryId), limit: bounded }
+    : null
 }
 
 /** The stored "this week" block as the use case asks it (#122): each row's query and link. */

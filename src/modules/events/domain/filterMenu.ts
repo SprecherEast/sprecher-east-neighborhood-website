@@ -1,14 +1,14 @@
 import { categoryTitle } from './categories'
 import { isCategorySlug, type EventCounts, type EventFilterMenu } from './filters'
-import type { CategoryEntry } from '@/platform/lib'
+import type { CategoryEntry, ItemId } from '@/platform/lib'
 import { EVENT_SCOPES, type EventScope } from './scope'
 
 /** Each event in each listing, as the ids of its categories: what the filter row is counted from. */
-export type CategoryIdsByScope = Record<EventScope, readonly (readonly number[])[]>
+export type CategoryIdsByScope = Record<EventScope, readonly (readonly ItemId[])[]>
 
 /** How many events of each listing each category id has. */
-export function countByCategory(byScope: CategoryIdsByScope): Map<number, EventCounts> {
-  const counts = new Map<number, EventCounts>()
+export function countByCategory(byScope: CategoryIdsByScope): Map<ItemId, EventCounts> {
+  const counts = new Map<ItemId, EventCounts>()
   for (const scope of EVENT_SCOPES) {
     for (const ids of byScope[scope]) {
       for (const id of ids) {

@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
+import type { ItemId } from '@/platform/lib'
+
 import type { EventScope } from '../../domain/scope'
 import type { EventStoreHarness } from '../eventStoreContract'
-import { day, inOrder, readAll, SHUFFLED, slugs, TODAY } from './fixtures'
+import { day, inOrder, midnight, readAll, SHUFFLED, slugs, TODAY } from './fixtures'
 
 /** The contract's cases on paging, one event by its address, and the filter row's categories. */
 export function describePagingAndLookups(harness: () => EventStoreHarness) {
@@ -13,11 +15,11 @@ export function describePagingAndLookups(harness: () => EventStoreHarness) {
       const first = await store.findPage({ ...listing, page: 1, limit: 2 })
       const last = await store.findPage({ ...listing, page: 3, limit: 2 })
 
-      expect(first).toMatchObject({ page: 1, totalPages: 3, totalDocs: 6, limit: 2 })
-      expect(first.docs).toHaveLength(2)
+      expect(first).toMatchObject({ page: 1, pageCount: 3, total: 6, pageSize: 2 })
+      expect(first.items).toHaveLength(2)
       expect(first.nextCursor).not.toBeNull()
-      expect(last).toMatchObject({ page: 3, totalPages: 3, totalDocs: 6, limit: 2 })
-      expect(last.docs).toHaveLength(2)
+      expect(last).toMatchObject({ page: 3, pageCount: 3, total: 6, pageSize: 2 })
+      expect(last.items).toHaveLength(2)
       expect(last.nextCursor).toBeNull()
     })
 
@@ -25,11 +27,11 @@ export function describePagingAndLookups(harness: () => EventStoreHarness) {
       const { store } = await harness().seed({ events: [] })
 
       expect(await store.findPage({ scope: 'past', today: TODAY, page: 1, limit: 9 })).toEqual({
-        docs: [],
+        items: [],
         page: 1,
-        totalPages: 1,
-        totalDocs: 0,
-        limit: 9,
+        pageCount: 1,
+        total: 0,
+        pageSize: 9,
         nextCursor: null,
       })
     })
@@ -38,11 +40,11 @@ export function describePagingAndLookups(harness: () => EventStoreHarness) {
       const { store } = await harness().seed({ events: SHUFFLED })
 
       expect(await store.findPage({ scope: 'upcoming', today: TODAY, page: 9, limit: 2 })).toEqual({
-        docs: [],
+        items: [],
         page: 9,
-        totalPages: 3,
-        totalDocs: 6,
-        limit: 2,
+        pageCount: 3,
+        total: 6,
+        pageSize: 2,
         nextCursor: null,
       })
     })
@@ -53,11 +55,11 @@ export function describePagingAndLookups(harness: () => EventStoreHarness) {
     ])(
       'loads the rest of the %s listing from each bookmark, every event once',
       async (scope, limit) => {
-        const { store, eventIds } = await harness().seed({ events: SHUFFLED })
+        const { store } = await harness().seed({ events: SHUFFLED })
         const inScope = SHUFFLED.filter(({ date }) => (scope === 'upcoming') === date >= TODAY)
 
         expect(slugs(await readAll(store, { scope, today: TODAY }, limit))).toEqual(
-          inOrder(inScope, eventIds, scope),
+          inOrder(inScope, scope),
         )
       },
     )
@@ -66,7 +68,7 @@ export function describePagingAndLookups(harness: () => EventStoreHarness) {
       const events = SHUFFLED.map((event, index) =>
         index % 2 === 0 ? { ...event, categories: ['civic'] } : event,
       )
-      const { store, eventIds, categoryIds } = await harness().seed({
+      const { store, categoryIds } = await harness().seed({
         events,
         categories: [{ key: 'civic', title: 'Civic' }],
       })
@@ -75,7 +77,7 @@ export function describePagingAndLookups(harness: () => EventStoreHarness) {
       )
       const listing = { scope: 'upcoming', today: TODAY, categoryId: categoryIds.civic } as const
 
-      expect(slugs(await readAll(store, listing, 1))).toEqual(inOrder(civic, eventIds, 'upcoming'))
+      expect(slugs(await readAll(store, listing, 1))).toEqual(inOrder(civic, 'upcoming'))
     })
   })
 
@@ -115,8 +117,8 @@ export function describePagingAndLookups(harness: () => EventStoreHarness) {
           { slug: 'parks-only', date: day(-2), categories: ['parks'] },
         ],
       })
-      const { civic = 0, parks = 0 } = categoryIds
-      const sorted = (lists: number[][]) => lists.map((ids) => [...ids].sort()).sort()
+      const { civic = '', parks = '' } = categoryIds
+      const sorted = (lists: ItemId[][]) => lists.map((ids) => [...ids].sort()).sort()
 
       expect(sorted(await store.listCategoryIds({ scope: 'upcoming', today: TODAY }))).toEqual(
         sorted([[civic, parks], []]),
@@ -125,6 +127,46 @@ export function describePagingAndLookups(harness: () => EventStoreHarness) {
       expect(
         await store.listCategoryIds({ scope: 'upcoming', today: TODAY, categoryId: civic }),
       ).toHaveLength(1)
+    })
+  })
+
+  describe('an id the store never gave (#1826)', () => {
+    // Ids are opaque text: one that is no id of this store names nothing, and is no error
+    const NOT_IDS = ['not-an-id', '', '-1', '1.5', '999999']
+
+    it.each(NOT_IDS)('lists no event in the category %j', async (categoryId) => {
+      const { store } = await harness().seed({
+        categories: [{ key: 'civic', title: 'Civic' }],
+        events: [
+          { slug: 'fair', date: day(1), categories: ['civic'] },
+          { slug: 'picnic', date: day(2) },
+        ],
+      })
+      const listing = { scope: 'upcoming', today: TODAY, categoryId } as const
+      const week = {
+        from: TODAY,
+        until: midnight(7),
+        source: 'category',
+        categoryId,
+        limit: 6,
+      } as const
+
+      expect(await store.findPage({ ...listing, page: 1, limit: 9 })).toMatchObject({
+        items: [],
+        total: 0,
+        nextCursor: null,
+      })
+      expect(await store.listCategoryIds(listing)).toEqual([])
+      expect(await store.findInWindow(week)).toEqual([])
+    })
+
+    it.each(NOT_IDS)('leaves out no upcoming event for %j', async (excludeId) => {
+      const { store } = await harness().seed({ events: SHUFFLED })
+
+      expect(slugs(await store.findUpcoming({ today: TODAY, limit: 2, excludeId }))).toEqual([
+        'today',
+        'tomorrow',
+      ])
     })
   })
 }

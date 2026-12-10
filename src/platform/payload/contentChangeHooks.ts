@@ -2,6 +2,8 @@ import type { CollectionAfterChangeHook, CollectionAfterDeleteHook, PayloadReque
 
 import type { ContentChange, ContentChanged, ContentKind } from '@/platform/lib/contentChanged'
 
+import { toItemId } from './storedId'
+
 type Stored = { id?: number | string; slug?: string | null; _status?: string | null }
 
 /** A collection's `afterChange` and `afterDelete` hooks that announce, to spread into its `hooks`. */
@@ -57,10 +59,11 @@ export function announcePublishedChanges(
 
 /**
  * Hooks for content listed on one page (a question, a resource): every save and delete is
- * announced by its stored id, drafts included, since the listing is refreshed either way.
+ * announced by its id as the core names it (`toItemId`), drafts included, since the listing is
+ * refreshed either way.
  */
 export function announceEveryChange(port: ContentChanged, kind: ContentKind): ContentChangeHooks {
-  const change = (doc: Stored): ContentChange => ({ ...kind, id: String(doc.id ?? '') })
+  const change = (doc: Stored): ContentChange => ({ ...kind, id: toItemId(doc.id ?? '') })
   const announceSave: CollectionAfterChangeHook = ({ doc, req }) => {
     if (!quiet(req)) announceAll(port, req, [change(doc)])
     return doc

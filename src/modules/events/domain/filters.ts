@@ -1,3 +1,5 @@
+import type { ItemId } from '@/platform/lib'
+
 import type { EventScope } from './scope'
 
 /**
@@ -11,7 +13,7 @@ export type EventCounts = Record<EventScope, number>
 
 /** A category /events can be filtered by, with how many published events it has. */
 export type EventCategoryFilter = {
-  id: number
+  id: ItemId
   slug: string
   title: string
   counts: EventCounts
