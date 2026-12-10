@@ -53,20 +53,25 @@ test.describe('the date badge over an event picture', () => {
     })
   }
 
-  test('sits in the corner of the card’s picture on the events page', async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 900 })
-    await page.goto('/events')
-    const card = page.locator('article', { hasText: 'Picture event check' }).first()
-    await expect(card).toBeVisible()
-    const m = await card.evaluate((article) => {
-      const box = article.querySelector('.\\@container') as Element
-      const badge = box.querySelector('[aria-hidden="true"]') as Element
-      const b = box.getBoundingClientRect()
-      const d = badge.getBoundingClientRect()
-      return { width: b.width, right: d.right - b.left, bottom: d.bottom - b.top }
-    })
+  // A phone's card can be narrower than 297px, where the badge shrinks with it
+  for (const width of [320, 1280]) {
+    test(`sits in the corner of the card’s picture on the events page at ${width}px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 900 })
+      await page.goto('/events')
+      const card = page.locator('article', { hasText: 'Picture event check' }).first()
+      await expect(card).toBeVisible()
+      const m = await card.evaluate((article) => {
+        const box = article.querySelector('.\\@container') as Element
+        const badge = box.querySelector('[aria-hidden="true"]') as Element
+        const b = box.getBoundingClientRect()
+        const d = badge.getBoundingClientRect()
+        return { width: b.width, right: d.right - b.left, bottom: d.bottom - b.top }
+      })
 
-    expect(m.right).toBeLessThanOrEqual(CORNER * m.width)
-    expect(m.bottom).toBeLessThanOrEqual(CORNER * m.width)
-  })
+      expect(m.right).toBeLessThanOrEqual(CORNER * m.width)
+      expect(m.bottom).toBeLessThanOrEqual(CORNER * m.width)
+    })
+  }
 })

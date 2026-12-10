@@ -12,8 +12,8 @@ import { formatDateBadge } from '@/platform/lib/formatDateTime'
 const badgeVariants = cva('flex shrink-0 flex-col items-center justify-center', {
   variants: {
     size: {
-      sm: 'size-[3.5em] rounded-[0.5em]',
-      lg: 'size-[4em] rounded-[0.75em]',
+      sm: 'size-[3.5em] rounded-lg',
+      lg: 'size-[4em] rounded-xl',
     },
     placement: {
       inline: 'bg-surface text-base',

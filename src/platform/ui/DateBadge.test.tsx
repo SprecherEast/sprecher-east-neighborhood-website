@@ -40,6 +40,15 @@ describe('DateBadge (#1829)', () => {
     expect(large).toContain('size-[4em]')
   })
 
+  it('rounds its corners with the theme’s radius, as the card’s badge did', () => {
+    const small = classesOf(badgeOf(render(<DateBadge date={DAY} />).container))
+    cleanup()
+    const large = classesOf(badgeOf(render(<DateBadge date={DAY} size="lg" />).container))
+
+    expect(small).toContain('rounded-lg')
+    expect(large).toContain('rounded-xl')
+  })
+
   it('sits in the flow on a plain tile at the type’s own size, beside a title', () => {
     const classes = classesOf(badgeOf(render(<DateBadge date={DAY} />).container))
 

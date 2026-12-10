@@ -18,8 +18,7 @@ import { GalleryEntry, GalleryVariant } from './GalleryEntry'
 import { PressableBadgeDemo } from './PressableBadgeDemo.client'
 
 /** A picture's box at two widths: a card's, and a narrower one where the badge keeps its share */
-const PICTURE_BOX =
-  'relative @container aspect-video rounded-xl border border-border bg-gradient-to-br from-primary/10 to-surface'
+const PICTURE_BOX = 'relative @container aspect-video rounded-xl border border-border bg-surface'
 
 /** Every variant and size of the badge, and the badges built on it */
 export function BadgeGallery() {
