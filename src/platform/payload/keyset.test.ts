@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { afterCursor, keysetSort } from './keyset'
+import { afterCursor, keysetSort, toFeedPage } from './keyset'
 
 const DAY = '2026-10-19T00:00:00.000Z'
 
@@ -44,5 +44,43 @@ describe('afterCursor', () => {
     expect(afterCursor('publishedAt', 'desc', { key: null, id: 5 })).toEqual({
       and: [{ publishedAt: { exists: false } }, { id: { less_than: 5 } }],
     })
+  })
+})
+
+describe('toFeedPage', () => {
+  const found = (docs: { id: number; date: string | null }[], hasNextPage: boolean) => ({
+    docs,
+    page: 2,
+    totalPages: 3,
+    totalDocs: 7,
+    hasNextPage,
+  })
+
+  it("names Payload's paginated result in the kernel's words, each item mapped", () => {
+    const result = found([{ id: 5, date: DAY }], false)
+    expect(
+      toFeedPage(result, { pageSize: 3, sortKey: (doc) => doc.date, map: (doc) => doc.id }),
+    ).toEqual({
+      items: [5],
+      page: 2,
+      pageCount: 3,
+      total: 7,
+      pageSize: 3,
+      nextCursor: null,
+    })
+  })
+
+  it('continues after the last item when there is more', () => {
+    const page = toFeedPage(found([{ id: 5, date: DAY }], true), {
+      pageSize: 1,
+      sortKey: (doc) => doc.date,
+      map: (doc) => doc.id,
+    })
+    expect(page.nextCursor).toEqual(expect.any(String))
+  })
+
+  it('counts a result with no page number as the first page', () => {
+    const result = { ...found([], false), page: undefined }
+    expect(toFeedPage(result, { pageSize: 3, sortKey: () => null, map: (doc) => doc }).page).toBe(1)
   })
 })

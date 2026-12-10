@@ -4,13 +4,12 @@ import configPromise from '@payload-config'
 import { getPayload } from 'payload'
 
 import {
-  cursorAfterLast,
   parseCursor,
   type FeedMore,
   type FeedPage,
   type ItemId,
 } from '@/platform/lib'
-import { afterCursor, keysetSort } from '@/platform/payload/keyset'
+import { afterCursor, keysetSort, toFeedPage } from '@/platform/payload/keyset'
 import { PUBLISHED } from '@/platform/payload/published'
 import { toStoredId } from '@/platform/payload/storedId'
 
@@ -55,15 +54,7 @@ async function findListingPage(
     select: SUMMARY_FIELDS,
   })
 
-  // Payload's paginated result, in the kernel's words
-  return {
-    items: result.docs.map(toEventSummary),
-    page: result.page ?? page ?? 1,
-    pageCount: result.totalPages,
-    total: result.totalDocs,
-    pageSize: limit,
-    nextCursor: cursorAfterLast(result.docs, (doc) => doc.date, result.hasNextPage),
-  }
+  return toFeedPage(result, { pageSize: limit, sortKey: (doc) => doc.date, map: toEventSummary })
 }
 
 /** One numbered page of a listing, for the first page and the no-JavaScript pages. */

@@ -3,8 +3,8 @@ import 'server-only'
 import configPromise from '@payload-config'
 import { getPayload } from 'payload'
 
-import { cursorAfterLast, type FeedMore, type FeedPage, type SortCursor } from '@/platform/lib'
-import { afterCursor, keysetSort } from '@/platform/payload/keyset'
+import type { FeedMore, FeedPage, SortCursor } from '@/platform/lib'
+import { afterCursor, keysetSort, toFeedPage } from '@/platform/payload/keyset'
 import { PUBLISHED } from '@/platform/payload/published'
 
 import type { PostDetail, PostSitemapEntry, PostSummary } from '../domain/types'
@@ -44,15 +44,11 @@ async function findListingPage({
     select: SUMMARY_FIELDS,
   })
 
-  // Payload's paginated result, in the kernel's words (#1826)
-  return {
-    items: result.docs.map(toPostSummary),
-    page: result.page ?? page ?? 1,
-    pageCount: result.totalPages,
-    total: result.totalDocs,
+  return toFeedPage(result, {
     pageSize: POSTS_PAGE_SIZE,
-    nextCursor: cursorAfterLast(result.docs, (doc) => doc.publishedAt, result.hasNextPage),
-  }
+    sortKey: (doc) => doc.publishedAt,
+    map: toPostSummary,
+  })
 }
 
 /** One numbered page of published posts, newest first: the first page and the no-JS pages. */
