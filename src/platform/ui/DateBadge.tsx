@@ -36,9 +36,9 @@ export type DateBadgeProps = {
   size?: 'sm' | 'lg'
   /**
    * `inline` sits in the flow on a plain tile. `picture` sits over the top-left corner of a picture
-   * whose box is placed (`relative`) and a size container (`@container`): it keeps the share of the
-   * picture it has on the narrowest event card, never bigger than that card's badge, so it stays in
-   * the corner an event's picture leaves empty for it (#1829).
+   * whose box is placed (`relative`) and a size container (`@container`): its size follows the
+   * picture's width (`--picture-badge-scale`), so it stays in the corner an event's picture leaves
+   * empty for it, and is never bigger than the card's badge (#1829).
    */
   placement?: 'inline' | 'picture'
   className?: string
