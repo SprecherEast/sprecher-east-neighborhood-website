@@ -1,10 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import {
+  queuedBackgroundTasks,
+  type QueuedBackgroundTasks,
+} from '@/platform/lib/testing/queuedBackgroundTasks'
+
 import type { SocialProfile } from '../domain/socialSignIn'
 
 vi.mock('server-only', () => ({}))
-// `after` runs its callback at once, so what is sent after the answer can be read
-vi.mock('next/server', () => ({ after: (fn: () => unknown) => void fn() }))
 
 const data = vi.hoisted(() => ({
   sendEmailToAccount: vi.fn(),
@@ -43,6 +46,7 @@ const { beginGoogleLink, finishGoogleLink, getGoogleConnection, hasPendingGoogle
   await import('./connectGoogle')
 
 const now = new Date()
+let background: QueuedBackgroundTasks
 const profile: SocialProfile = {
   provider: 'google',
   subject: 'g-1',
@@ -60,6 +64,7 @@ const recent = () => ({
 
 beforeEach(() => {
   for (const fn of Object.values(data)) fn.mockReset()
+  background = queuedBackgroundTasks()
   vi.stubEnv('GOOGLE_CLIENT_ID', 'google-id')
   vi.stubEnv('GOOGLE_CLIENT_SECRET', 'google-secret')
   vi.spyOn(console, 'error').mockImplementation(() => {})
@@ -116,8 +121,13 @@ describe('beginGoogleLink (from the account page)', () => {
 
 describe('finishGoogleLink (from the account page)', () => {
   it('attaches Google to the session’s account and notes it, with no link in the note', async () => {
-    expect(await finishGoogleLink(7, profile, new Date())).toBe('/account?social=linked')
+    expect(await finishGoogleLink(7, profile, new Date(), background)).toBe(
+      '/account?social=linked',
+    )
     expect(data.linkSubject).toHaveBeenCalledWith(7, 'google', 'g-1')
+    expect(data.sendEmailToAccount).not.toHaveBeenCalled()
+    expect(background.queued).toEqual(['Google connected note'])
+    await background.runAll()
     expect(data.sendEmailToAccount).toHaveBeenCalledOnce()
     const [to, email] = data.sendEmailToAccount.mock.calls[0]
     expect(to).toBe('ana@example.com')
@@ -129,51 +139,65 @@ describe('finishGoogleLink (from the account page)', () => {
       ...recent(),
       signedInAt: new Date(Date.now() - 6 * 60_000),
     })
-    expect(await finishGoogleLink(7, profile, new Date())).toBe('/account?social=sign-in-again')
+    expect(await finishGoogleLink(7, profile, new Date(), background)).toBe(
+      '/account?social=sign-in-again',
+    )
     expect(data.linkSubject).not.toHaveBeenCalled()
   })
 
   it('refuses a Google email Google didn’t verify, linking and noting nothing', async () => {
-    expect(await finishGoogleLink(7, { ...profile, emailVerified: false }, new Date())).toBe(
-      '/account?social=failed',
-    )
+    expect(
+      await finishGoogleLink(7, { ...profile, emailVerified: false }, new Date(), background),
+    ).toBe('/account?social=failed')
     expect(data.linkSubject).not.toHaveBeenCalled()
-    expect(data.sendEmailToAccount).not.toHaveBeenCalled()
+    expect(background.queued).toEqual([])
   })
 
   it('refuses a flow that belongs to another account than the session', async () => {
-    expect(await finishGoogleLink(8, profile, new Date())).toBe('/account?social=failed')
+    expect(await finishGoogleLink(8, profile, new Date(), background)).toBe(
+      '/account?social=failed',
+    )
     expect(data.linkSubject).not.toHaveBeenCalled()
-    expect(data.sendEmailToAccount).not.toHaveBeenCalled()
+    expect(background.queued).toEqual([])
   })
 
   it('refuses with no session at all', async () => {
     data.getSignInSession.mockResolvedValue(null)
-    expect(await finishGoogleLink(7, profile, new Date())).toBe('/account?social=sign-in-again')
+    expect(await finishGoogleLink(7, profile, new Date(), background)).toBe(
+      '/account?social=sign-in-again',
+    )
     expect(data.linkSubject).not.toHaveBeenCalled()
   })
 
   it('refuses a Google identity already on any account, and changes nothing', async () => {
     data.findAccountBySubject.mockResolvedValue({ ...guest, id: 9 })
-    expect(await finishGoogleLink(7, profile, new Date())).toBe('/account?social=taken')
+    expect(await finishGoogleLink(7, profile, new Date(), background)).toBe('/account?social=taken')
     expect(data.linkSubject).not.toHaveBeenCalled()
   })
 
   it('answers failed, and sends no note, when the link isn’t written (the account already has one)', async () => {
     data.linkSubject.mockResolvedValue(false)
-    expect(await finishGoogleLink(7, profile, new Date())).toBe('/account?social=failed')
-    expect(data.sendEmailToAccount).not.toHaveBeenCalled()
+    expect(await finishGoogleLink(7, profile, new Date(), background)).toBe(
+      '/account?social=failed',
+    )
+    expect(background.queued).toEqual([])
   })
 
   it('logs a failure as the fixed message only', async () => {
     data.linkSubject.mockRejectedValue(new Error('db down: secret detail'))
-    expect(await finishGoogleLink(7, profile, new Date())).toBe('/account?social=failed')
+    expect(await finishGoogleLink(7, profile, new Date(), background)).toBe(
+      '/account?social=failed',
+    )
     expect(console.error).toHaveBeenCalled()
   })
 
   it('never lets a failed note undo the link', async () => {
     data.sendEmailToAccount.mockRejectedValue(new Error('smtp down'))
-    expect(await finishGoogleLink(7, profile, new Date())).toBe('/account?social=linked')
+    expect(await finishGoogleLink(7, profile, new Date(), background)).toBe(
+      '/account?social=linked',
+    )
+    await background.runAll()
+    expect(background.failed).toEqual(['Google connected note'])
   })
 })
 

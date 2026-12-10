@@ -80,7 +80,9 @@ answers in the area's own types, and `ui/` makes the links, labels and props, be
 front end brings its own and no lint check sees them. Bind the adapter in `server.ts` through
 `data/adapter.ts`, with per-request memo, draft mode and the clock there, at the edge. Thin `cms/`
 hooks to read input, call a use case or announce through a port, and return. §3.2 of the record
-gives the exact shape of each.
+gives the exact shape of each. A Next.js helper a use case calls itself, like `after()`, becomes a
+kernel port it takes as an argument, with the adapter in `platform/service` passed by the entry
+files and a double in the kernel's `testing/` (#1835).
 
 ## 6. Switch the rules on
 

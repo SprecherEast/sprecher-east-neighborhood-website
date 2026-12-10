@@ -100,9 +100,15 @@ export const PORTS = [
     key: 'background-tasks',
     name: 'Background tasks ("after the response")',
     home: KERNEL,
-    usedBy: { text: 'Accounts use cases', fromFindings: true },
+    file: `${KERNEL}/backgroundTasks.ts`,
+    // the use cases take it as an argument (#1835), so their folder draws the line once its finding is gone
+    usedBy: {
+      text: 'Accounts use cases',
+      paths: ['src/modules/accounts/application'],
+      fromFindings: true,
+    },
     implementedBy: {
-      text: 'A Next.js adapter in `platform/service`',
+      text: 'The Next.js adapter in `platform/service` (`nextBackgroundTasks`, #1835)',
       paths: ['src/platform/service'],
     },
     replaces: [8],

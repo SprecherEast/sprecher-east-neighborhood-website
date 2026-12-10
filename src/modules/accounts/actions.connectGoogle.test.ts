@@ -9,6 +9,8 @@ vi.mock('@payload-config', () => ({ default: {} }))
 vi.mock('payload', async (importActual) => ({ ...(await importActual<object>()) }))
 vi.mock('@payloadcms/next/auth', () => ({ login: vi.fn() }))
 
+import { nextBackgroundTasks } from '@/platform/service'
+
 import { connectGoogle } from './actions'
 
 beforeEach(() => {
@@ -22,6 +24,7 @@ describe('connectGoogle (#1338)', () => {
     expect(useCases.connectGoogleWithPassword).toHaveBeenCalledExactlyOnceWith(
       { password: ' pass ' },
       '203.0.113.9',
+      nextBackgroundTasks,
     )
   })
 

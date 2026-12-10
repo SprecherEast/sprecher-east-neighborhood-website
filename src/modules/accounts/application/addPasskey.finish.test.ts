@@ -15,7 +15,6 @@ import {
 // The second step of adding a passkey against fakes of the data layer: the order of the checks,
 // and what each refusal answers. The first step is `addPasskey.start.test.ts`.
 
-vi.mock('next/server', async () => (await import('../testing/addPasskeyFakes')).modules.next)
 vi.mock(
   '../data/passkeySettings',
   async () => (await import('../testing/addPasskeyFakes')).modules.settings,
@@ -54,7 +53,7 @@ afterEach(() => {
 })
 
 describe('finishAddPasskey', () => {
-  const finish = (label?: string) => finishAddPasskey({ answer, label })
+  const finish = (label?: string) => finishAddPasskey({ answer, label }, data.background)
 
   it('saves a good answer for the session’s account only, then sends the note after the response', async () => {
     expect(await finish('My phone')).toEqual({ ok: true })
@@ -66,7 +65,8 @@ describe('finishAddPasskey', () => {
       label: 'My phone',
     })
     expect(data.sendEmailToAccount).not.toHaveBeenCalled()
-    await data.after[0]?.()
+    expect(data.background.queued).toEqual(['Passkey added note'])
+    await data.background.runAll()
     expect(data.sendEmailToAccount).toHaveBeenCalledOnce()
     const [to, email] = data.sendEmailToAccount.mock.calls[0] ?? []
     expect(to).toBe('ada@example.com')
@@ -80,12 +80,11 @@ describe('finishAddPasskey', () => {
     expect(data.savePasskey.mock.calls[1]?.[0].label).toBe('Ada’s laptop')
   })
 
-  it('still adds when the note can’t be sent, logging only the error’s class', async () => {
+  it('still adds when the note can’t be sent: the failure stays in the background task', async () => {
     data.sendEmailToAccount.mockRejectedValue(new Error('smtp ada@example.com down'))
     expect(await finish()).toEqual({ ok: true })
-    await data.after[0]?.()
-    expect(console.error).toHaveBeenCalledWith('Passkey added note failed on the server (Error)')
-    expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toContain('ada@')
+    await data.background.runAll()
+    expect(data.background.failed).toEqual(['Passkey added note'])
   })
 
   it('is refused with the one failure when the switch is off, taking nothing', async () => {
@@ -173,7 +172,7 @@ describe('finishAddPasskey', () => {
     data.verifyNewPasskey.mockResolvedValue(null)
     expect(await finish()).toEqual({ ok: false, failure: 'failed' })
     expect(data.savePasskey).not.toHaveBeenCalled()
-    expect(data.sendEmailToAccount).not.toHaveBeenCalled()
+    expect(data.background.queued).toEqual([])
   })
 
   it('gives the one failure when anything throws, logging only the error’s class', async () => {

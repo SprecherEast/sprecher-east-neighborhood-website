@@ -1,7 +1,6 @@
 import 'server-only'
 
-import { after } from 'next/server'
-
+import type { BackgroundTasks } from '@/platform/lib'
 import { runUseCase } from '@/platform/service'
 
 import { sendEmailToAccount } from '../data/accountEmail'
@@ -33,20 +32,25 @@ export async function getOwnPasskeys(accountId: number): Promise<PasskeyListItem
  * Removes one of the session's account's passkeys. The session must be a recent sign-in and the
  * passkey must be the account's; then the delete carries the account in its own conditions too,
  * so the passkey is deleted once. Two requests at the same moment may both answer ok and both send a note; that has no security effect. A good removal sends the account's address
- * the label and time, with no link, after the passkey is gone. Removing the last passkey is
+ * the label and time, with no link, after the passkey is gone, as a background task once the
+ * answer has gone out. Removing the last passkey is
  * allowed: email and password, and forgot password, remain, and no account is made from a passkey.
  */
-export function removePasskey({
-  passkeyId,
-}: RemovePasskeyInput): Promise<ActionResult<RemovePasskeyFailure>> {
+export function removePasskey(
+  { passkeyId }: RemovePasskeyInput,
+  background: BackgroundTasks,
+): Promise<ActionResult<RemovePasskeyFailure>> {
   return runUseCase<ActionResult<RemovePasskeyFailure>>(
     'Passkey remove',
-    () => remove(passkeyId),
+    () => remove(passkeyId, background),
     FAILED,
   )
 }
 
-async function remove(passkeyId: number): Promise<ActionResult<RemovePasskeyFailure>> {
+async function remove(
+  passkeyId: number,
+  background: BackgroundTasks,
+): Promise<ActionResult<RemovePasskeyFailure>> {
   const session = await getSignInSession()
   if (!session) return { ok: false, failure: 'sign-in-again' }
   const now = new Date()
@@ -61,13 +65,8 @@ async function remove(passkeyId: number): Promise<ActionResult<RemovePasskeyFail
     return decision.reason === 'not-yours' ? FAILED : { ok: false, failure: 'sign-in-again' }
   if (!passkey || !(await deleteOwnPasskey(session.accountId, passkey.id))) return FAILED
 
-  after(() =>
-    runUseCase(
-      'Passkey removed note',
-      () =>
-        sendEmailToAccount(session.email, toPasskeyRemovedEmail({ label: passkey.label, at: now })),
-      undefined,
-    ),
+  background.run('Passkey removed note', () =>
+    sendEmailToAccount(session.email, toPasskeyRemovedEmail({ label: passkey.label, at: now })),
   )
   return { ok: true }
 }

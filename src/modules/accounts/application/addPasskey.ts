@@ -1,7 +1,6 @@
 import 'server-only'
 
-import { after } from 'next/server'
-
+import type { BackgroundTasks } from '@/platform/lib'
 import { runUseCase } from '@/platform/service'
 
 import { sendEmailToAccount } from '../data/accountEmail'
@@ -103,23 +102,24 @@ async function start(ip: string | null): Promise<StartAddPasskeyResult> {
  * and an old sign-in, uses it up. The challenge must belong to the session's account, and the session must still be
  * a recent sign-in now, so the challenge's lifetime can't stretch the window. The cap is counted
  * again right before saving, since two adds at the same moment can both pass the first count.
- * A good add sends the account's address a note, after the passkey is stored.
+ * A good add sends the account's address a note, after the passkey is stored, as a background
+ * task once the answer has gone out.
  */
-export function finishAddPasskey({
-  answer,
-  label,
-}: AddPasskeyInput): Promise<ActionResult<AddPasskeyFailure>> {
+export function finishAddPasskey(
+  { answer, label }: AddPasskeyInput,
+  background: BackgroundTasks,
+): Promise<ActionResult<AddPasskeyFailure>> {
   return runUseCase<ActionResult<AddPasskeyFailure>>(
     'Passkey add',
-    () => finish({ answer, label }),
+    () => finish({ answer, label }, background),
     FAILED,
   )
 }
 
-async function finish({
-  answer,
-  label,
-}: AddPasskeyInput): Promise<ActionResult<AddPasskeyFailure>> {
+async function finish(
+  { answer, label }: AddPasskeyInput,
+  background: BackgroundTasks,
+): Promise<ActionResult<AddPasskeyFailure>> {
   const relyingParty = getPasskeyRelyingParty()
   if (!relyingParty) return FAILED
   const now = new Date()
@@ -146,12 +146,8 @@ async function finish({
   const saved = await savePasskey({ accountId: session.accountId, ...verified, label: chosen })
   if (!saved.saved) return FAILED
 
-  after(() =>
-    runUseCase(
-      'Passkey added note',
-      () => sendEmailToAccount(session.email, toPasskeyAddedEmail({ label: chosen, at: addedAt })),
-      undefined,
-    ),
+  background.run('Passkey added note', () =>
+    sendEmailToAccount(session.email, toPasskeyAddedEmail({ label: chosen, at: addedAt })),
   )
   return { ok: true }
 }

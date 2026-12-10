@@ -70,7 +70,10 @@ export const nextHeadersWithEdges = () => ({
 
 export const nextAuthWithEdges = () => ({ login: edges.signInHelper })
 
-/** Work a use case gave Next's `after()`, to run once the response is sent: see `runAfterTasks` */
+/**
+ * Work the use cases handed to the background tasks port, which the actions bind to the Next.js
+ * adapter: it reaches Next's `after()` here, to run once the response is sent (`runAfterTasks`)
+ */
 export const afterTasks: Array<() => unknown> = []
 
 export const nextServerWithEdges = (actual: object) => ({

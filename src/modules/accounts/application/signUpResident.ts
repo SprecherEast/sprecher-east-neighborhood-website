@@ -1,8 +1,6 @@
 import 'server-only'
 
-import { after } from 'next/server'
-
-import type { HumanVerifier } from '@/platform/lib'
+import type { BackgroundTasks, HumanVerifier } from '@/platform/lib'
 import { logServerFailure, runUseCase } from '@/platform/service'
 
 import { isRefusal } from '../data/failures'
@@ -22,12 +20,13 @@ const guard = createRequestGuard('Sign-up', SIGN_UP_LIMITS)
  * so no answer says whether an account exists (docs/guidelines/security-access.md).
  *
  * When that account isn't verified yet, its link is sent again, up to the resend cap (#289),
- * after the answer, so the reply takes no longer for it.
+ * after the answer, as a background task (`background`), so the reply takes no longer for it.
  */
 export async function signUpResident(
   values: SignUpValues,
   request: PublicRequest,
   verifier: HumanVerifier,
+  background: BackgroundTasks,
 ): Promise<ActionResult<SignUpFailure>> {
   const blocked = await guard(request, verifier)
   if (blocked) return { ok: false, failure: blocked }
@@ -39,7 +38,7 @@ export async function signUpResident(
     // A refusal is an account that already uses the email: nothing to log or undo, but if it
     // isn't verified yet, its owner may have lost the first link
     if (isRefusal(error)) {
-      after(() => resendLostLink(values.email))
+      background.run('Sign-up verification resend', () => resendLostLink(values.email))
       return { ok: true }
     }
     logServerFailure('Sign-up', error)
@@ -69,6 +68,7 @@ function resendLostLink(email: string): Promise<void> {
   return next
 }
 
+// Logs its own failure and never throws, so a failed resend doesn't stop the next one in the chain
 async function resendOnce(email: string): Promise<void> {
   const outcome = await runUseCase(
     'Sign-up verification resend',
