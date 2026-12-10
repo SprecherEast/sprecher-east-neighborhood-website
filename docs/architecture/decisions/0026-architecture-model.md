@@ -10,6 +10,7 @@
 - **Amended:** 2026-12-09, the owner's decision of 2026-12-08 to switch the boundary lint on across the whole site before more refactoring (#1820): the import rules G6, G7, G9, G10, L1, L3, L4, L6, L10 and L12 become **B**, enforced in every area with a tracked baseline of today's breaks that may only shrink (2.4, lint side); L10 now covers server components reading `data/`, as written; L1 refuses Node built-ins. The exact ratchet of 2.4 stays a later step.
 - **Amended:** 2026-12-10, from the Events and categories review (#1818, #1828), within the same decisions: a data link to the content base is declared by the base, from the content type that stores the field, whichever area's code made it, so the "this week" block's row category (Events' block, stored in Site pages' layout) is a row of `DATA_LINKS`; §3.2 says so.
 - **Amended:** 2026-12-10, from the Events and categories review (#1818, #1826), within the same decisions: a port carries no Payload result shape or storage-generated id either, so the kernel's paging results (`FeedPage`, `FeedMore`) use the site's own names and ids cross ports as the kernel's opaque `ItemId`; §3.2 says so.
+- **Amended:** 2026-12-10, from the Events and categories review (#1818, #1827), within the same decisions: the core holds no page address, screen prop, visible wording or clock read either, so a use case takes `today` as an argument from the composition root and answers in the area's own types, and `ui/` makes the links, labels and props; §3.2 says so.
 - **Issues and PRs:** [the decision-record issue](https://github.com/SprecherEast/sprecher-east-neighborhood-website/issues/1693) (the draft, the review it rests on and the owner's answers are on it).
 
 ## Context
@@ -414,7 +415,10 @@ paging results are `FeedPage` and `FeedMore` (`items`, `page`, `pageCount`, `tot
 `nextCursor`), and ids are the kernel's `ItemId` (`src/platform/lib/itemId.ts`), text the core
 only hands back and compares, never a number it can do arithmetic on. The adapter translates at
 the edge (`toItemId` and `toStoredId` in the adapter kit's `storedId.ts`), and an id that is no
-stored id names nothing rather than failing. An in-memory fake in `testing/` and one contract suite,
+stored id names nothing rather than failing. The core builds no page address, screen prop or visible label and reads
+no clock either (#1827): a use case takes `today` as an argument, which the composition root
+(`server.ts`, `actions.ts`) reads, and answers in the area's own types, from which `ui/` makes the
+links, labels and props. An in-memory fake in `testing/` and one contract suite,
 run against both, prove the two stores agree. The area then clears its entries from the lint
 baseline (2.4) and joins `PORTED_AREAS`, so CI refuses any baseline entry for it: lint holds it to
 L3, L4 and L12 with no exceptions.

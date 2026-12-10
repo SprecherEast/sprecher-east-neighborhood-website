@@ -34,6 +34,8 @@ the pattern; copy the shape, not the names.
 | Suite on the fake      | `testing/inMemoryEventStore.test.ts`                                              |
 | Suite on Payload       | `data/eventStore.test.ts`, on an in-memory database                               |
 | Binding                | `server.ts`: per-request memo, and draft mode choosing the preview store          |
+| Links, labels, props   | `ui/eventsHref.ts`, `ui/listingLabels.ts`, `ui/thisWeekProps.ts`                  |
+| Today                  | read in `server.ts` and `actions.ts`, passed to every use case                    |
 
 The shared category trait is `src/platform/lib/categorized.ts` (the port and its rules) with its
 Payload side in `src/platform/payload/categoryStore.ts`, and the declared data links (rule D2) in
