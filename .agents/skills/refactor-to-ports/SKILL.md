@@ -74,8 +74,11 @@ store, and passing the suite is the proof that a second store could stand in.
 ## 5. Move the use cases, bind at the edge
 
 Each use case takes the port as its first argument and imports nothing from `data/`, Next.js,
-React or `server-only`; pure rules it held move to `domain/`. Bind the adapter in `server.ts`
-through `data/adapter.ts`, with per-request memo and draft mode there, at the edge. Thin `cms/`
+React or `server-only`; pure rules it held move to `domain/`. Keep page addresses, screen props,
+visible wording and the clock out of the core too: a use case takes `today` as an argument and
+answers in the area's own types, and `ui/` makes the links, labels and props, because another
+front end brings its own and no lint check sees them. Bind the adapter in `server.ts` through
+`data/adapter.ts`, with per-request memo, draft mode and the clock there, at the edge. Thin `cms/`
 hooks to read input, call a use case or announce through a port, and return. §3.2 of the record
 gives the exact shape of each.
 

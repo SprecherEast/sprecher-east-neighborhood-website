@@ -3,8 +3,8 @@ import type { Metadata } from 'next/types'
 import { notFound } from 'next/navigation'
 import React from 'react'
 
-import { eventListTitle, isEventScope } from '@/modules/events'
-import { EventListPage, findEventCategory } from '@/modules/events/server'
+import { isEventScope } from '@/modules/events'
+import { EventListPage, eventListTitle, findEventCategory } from '@/modules/events/server'
 import { parsePageNumber } from '@/platform/lib'
 
 export const revalidate = 600
