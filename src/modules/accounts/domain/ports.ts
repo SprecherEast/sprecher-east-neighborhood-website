@@ -12,10 +12,11 @@ import type { SignInValues } from './credentials'
  * - No answer tells whether an address has an account. Sending a reset link answers the same for
  *   every address, and a sign-in has one refusal, whichever check failed.
  * - Every answer is an outcome in these words, never the store's error. A store throws only when it
- *   fails on its own side; the use case answers that as a server error, the one failure it logs.
+ *   fails on its own side: a use case answers that as a server error, the one failure it logs, and
+ *   forgot password, which sends after its answer has gone out, logs it from the background task.
  *
- * "This browser" is the one the request comes from: the store keeps its sign-in (Payload's auth
- * cookie), and a sign-in in one browser is not one in another.
+ * "This browser" is the one the request comes from: the store keeps its sign-in, and a sign-in in
+ * one browser is not one in another.
  */
 
 /** How a password sign-in ended. `refused` never says which check failed. */
