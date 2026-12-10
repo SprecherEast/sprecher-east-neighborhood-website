@@ -53,7 +53,7 @@ test.describe('the date badge over an event picture', () => {
     })
   }
 
-  // A phone's card can be narrower than 297px, where the badge shrinks with it
+  // A phone's card can be narrow enough for the badge to shrink with it
   for (const width of [320, 1280]) {
     test(`sits in the corner of the card’s picture on the events page at ${width}px`, async ({
       page,

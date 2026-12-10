@@ -57,7 +57,7 @@ describe('DateBadge (#1829)', () => {
     expect(classes).not.toContain('absolute')
   })
 
-  it('over a picture, sits in its top-left corner and keeps the share of the picture it has on the narrowest card', () => {
+  it('over a picture, sits in its top-left corner and takes its size from the picture, so it stays in the empty corner', () => {
     const classes = classesOf(
       badgeOf(render(<DateBadge date={DAY} size="lg" placement="picture" />).container),
     )

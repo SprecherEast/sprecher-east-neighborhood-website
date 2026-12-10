@@ -1,12 +1,13 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 
 import { DateBadge } from './DateBadge'
+import { BADGE_DAY, DateBadgeOnPictures } from './testing/dateBadgeFixtures'
 
 const meta = {
   title: 'Status/DateBadge',
   component: DateBadge,
   tags: ['autodocs'],
-  args: { date: '2026-12-12T00:00:00.000Z' },
+  args: { date: BADGE_DAY },
   argTypes: {
     date: { description: 'The day the event is on, as Payload stores it' },
     size: { description: '`sm` beside a title (compact card), `lg` over a picture' },
@@ -24,17 +25,8 @@ export const Playground: Story = {}
 
 export const Large: Story = { args: { size: 'lg' } }
 
-/** Over a picture as wide as the narrowest card (297px), then over a narrower one, where it shrinks to keep its share */
+/** Over a picture wide enough for its card size, then over a narrower one, where it shrinks to stay in the empty corner */
 export const OverAPicture: Story = {
-  args: { size: 'lg', placement: 'picture' },
-  render: (args) => (
-    <div className="flex flex-wrap items-start gap-6">
-      <div className="@container relative aspect-video w-[18.5625rem] rounded-xl border border-border bg-surface">
-        <DateBadge {...args} />
-      </div>
-      <div className="@container relative aspect-video w-52 rounded-xl border border-border bg-surface">
-        <DateBadge {...args} />
-      </div>
-    </div>
-  ),
+  args: { size: 'lg' },
+  render: ({ date, size }) => <DateBadgeOnPictures date={date} size={size} />,
 }
