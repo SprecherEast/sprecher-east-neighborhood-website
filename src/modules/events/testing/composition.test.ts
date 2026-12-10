@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 
-import type { ThisWeekRequest } from './domain/thisWeek'
+import type { ThisWeekRequest } from '../domain/thisWeek'
 
 /**
  * The composition root (#1827): it reads today in the site timezone and hands it to every use
@@ -27,8 +27,8 @@ const REQUEST: ThisWeekRequest = {
   ],
 }
 
-vi.mock('./data/adapter', async () => {
-  const { fakeEvent, inMemoryEventStore } = await import('./testing/inMemoryEventStore')
+vi.mock('../data/adapter', async () => {
+  const { fakeEvent, inMemoryEventStore } = await import('./inMemoryEventStore')
   const { inMemoryCategoryStore } = await import('@/platform/lib/testing/inMemoryCategoryStore')
   const family = [{ id: FAMILY.id, title: FAMILY.title }]
   const events = inMemoryEventStore({
@@ -48,7 +48,7 @@ vi.mock('./data/adapter', async () => {
 })
 
 const { findEventFilterMenu, findEventPage, findEventsThisWeek, findUpcomingEvents } =
-  await import('./server')
+  await import('../server')
 
 const slugs = (items: readonly { slug: string }[]) => items.map(({ slug }) => slug)
 

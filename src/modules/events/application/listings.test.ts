@@ -12,7 +12,8 @@ import { findUpcomingEvents } from './findUpcomingEvents'
 /**
  * The listings' use cases on the in-memory store: each asks as of the day it is given (the
  * composition root passes today in the site timezone), with the listing's page size, and the
- * filter row and its lookups refuse a malformed slug before any read. The store's own behavior is held to the real one by the contract tests.
+ * filter row and its lookups refuse a malformed slug before any read. The store's own behavior
+ * is held to the real one by the contract tests.
  */
 
 const TODAY = '2026-06-15T00:00:00.000Z'
