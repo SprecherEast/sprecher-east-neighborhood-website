@@ -72,6 +72,19 @@ describe('Link', () => {
     )
   })
 
+  it('leaves a link to a part of another page to the browser, and routes the rest (#1844)', () => {
+    render(
+      <>
+        <Link href="/posts/the-budget#tab-your-share">Your share</Link>
+        <Link href="/posts/the-budget">The budget</Link>
+      </>,
+    )
+
+    const link = (name: string) => screen.getByRole('link', { name })
+    expect(link('Your share').hasAttribute('data-next-link')).toBe(false)
+    expect(link('The budget').hasAttribute('data-next-link')).toBe(true)
+  })
+
   it('has no accessibility violations in any variant', async () => {
     const { container } = render(
       <nav aria-label="Examples">

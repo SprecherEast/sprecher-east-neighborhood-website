@@ -99,6 +99,14 @@ describe('Button', () => {
     expect(link.hasAttribute('data-next-link')).toBe(false)
   })
 
+  it('leaves a link to a part of another page to the browser, so the part is never dropped (#1844)', () => {
+    render(<Button href="/posts/the-budget#tab-your-share">Estimate your tax split</Button>)
+
+    const link = screen.getByRole('link', { name: 'Estimate your tax split' })
+    expect(link.getAttribute('href')).toBe('/posts/the-budget#tab-your-share')
+    expect(link.hasAttribute('data-next-link')).toBe(false)
+  })
+
   it('routes other links through next/link', () => {
     render(<Button href="/contact">Contact us</Button>)
 

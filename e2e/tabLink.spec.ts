@@ -116,7 +116,8 @@ for (const arrival of ARRIVALS) {
         await button.scrollIntoViewIfNeeded()
         await button.click()
 
-        await page.waitForURL(`**${TAX_BUTTON_HREF}`)
+        // Not the whole test's time: a round that lands without the tab's part fails at once
+        await page.waitForURL(`**${TAX_BUTTON_HREF}`, { timeout: 15_000 })
         const tab = page.getByRole('tab', { name: /Your share/ })
         await expect(tab).toHaveAttribute('aria-selected', 'true')
         await expect(
