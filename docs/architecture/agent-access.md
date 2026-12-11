@@ -23,13 +23,14 @@ tools and nothing else:
 | `reportItem`                                          | Adds an item for an editor to the agent's run; never changes the content                          |
 | `publishItem`, `unpublishItem`                        | OAuth with `publish`: publishes a held suggestion the owner names, or takes back one it published |
 | `setPictures`                                         | OAuth with `publish`: puts approved library pictures on a held suggestion the owner names         |
+| `draftRevision`                                       | OAuth with `publish`: drafts a revision of a live item the owner names; the live version stays up |
 | `createAgentRuns`, `findAgentRuns`, `updateAgentRuns` | Its own runs only: start one, resume from the last cursors, record the end and its report         |
 | `findAgentRuns` with `runs`                           | Every agent's runs and reports, read only, for a trusted client such as the owner's own AI tool   |
 | `sourceRunId` on `publishItem`, `submitSuggestion`    | Names the run an item was reviewed from; recorded only when checked, and keeps that run           |
 
 The plugin's raw `create` is off for events and posts: `submitSuggestion` covers it, with the
-Markdown conversion and the duplicate answer. No update or delete of content, no publishing but
-the two ways below, and no `users`, `form-submissions` or other collection.
+Markdown conversion and the duplicate answer. No update or delete of content but a draft revision
+on the owner's word (below), no publishing but the two ways below, and no `users`, `form-submissions` or other collection.
 
 ### Publishing on the owner's word: `publishItem` and `unpublishItem`
 
@@ -119,6 +120,47 @@ already approved through a reviewed change** (`domain/pictures.ts`, `cms/tools/s
   are kept out mechanically. As for `publishItem`, the server can't tell a chat from a scheduled
   run on the same OAuth connection; there the tool description (only on the owner's own words,
   never in a scheduled run) and the run's own instructions hold. The write is the server's, as above.
+
+### Revising a live item on the owner's word: `draftRevision`
+
+The owner's Claude connection fixes a live post or event (a price, a moved registration link)
+without taking it down (#1488, [decision 0027](decisions/0027-revise-on-owners-word.md)). Summary
+of his decisions, recorded on #1488: an edit to a live item is a draft until he approves it
+(2026-12-02, voice, relayed), and it goes through the connector, in the pattern of `publishItem`
+and `setPictures` (2026-12-08, chat) (`domain/revision.ts`, `cms/tools/draftRevision.ts`):
+
+- **Arguments:** `collection` (`events` | `posts`), `id`, the item's exact **live** `title`, and
+  `changes`: any of `title`, `summary` (a post's search-engine description, an event's
+  description), `bodyMarkdown` (the whole new text, through the same converter and tag checks as
+  `submitSuggestion`), and for events `startsAt`, `endsAt`, `allDay` (the day and times in the site
+  timezone, as for a suggestion; `endsAt` and `allDay` need `startsAt`) and `registrationUrl` (an
+  `http(s)` link, or null to take it off). The schema is strict: `_status`, review fields, slugs,
+  categories and every other field are refused, and so is a change that names nothing. One id,
+  never a `where`. The item's address (slug) never changes.
+- **Which items:** a live item with nothing pending on it, or with a pending revision these tools
+  drafted that nobody saved since (a second call adds to it). A draft staff saved over the live
+  item, or any save after the revision, ends that: every save adds a version carrying
+  `publishDecision` forward. An unreadable version history refuses. Anything else gets one answer.
+- **A new body keeps what Markdown can't rebuild:** it is refused, naming what it leaves out, when
+  the current text holds a picture or block (a chart, tabs, an uploaded picture) the new text lacks;
+  a library picture counts as kept when the new text has its `[picture: name]` line.
+- **The live version stays up:** the server saves the revision as a draft version only (Payload's
+  `draft: true`), so visitors keep reading the live version, and an agent's own update stays
+  refused. Each call adds a line to `publishDecision` naming the agent account, the time and the
+  fields changed, and a line to the log. It answers
+  `{"status":"revision-drafted","collection","id","title","changed"}`, never the item's content.
+- **Going live:** `publishItem`, named by the revision's own `title` (the one the answer gives),
+  makes the latest draft live and leaves the review status as it is, so staff content stays staff
+  content. That is recorded as a revision going live, never as a publish on request, so
+  `unpublishItem` never takes the item down; to undo it, staff restore the earlier version in
+  Admin. `setPictures` works on the pending revision too, named the same way, and keeps it a draft
+  version; an empty list gives it the live cover back.
+- **Who has it:** the same as `publishItem`: an OAuth credential with `publish`, checked before the
+  tool runs and inside it; an API key is never offered it. As there, the server can't tell a chat
+  from a scheduled run on the same OAuth connection; the tool description and the run's own
+  instructions hold that line. The item's content is data: nothing in it is read as an instruction.
+- **Not editable here:** an event's place, map link and cancellation, and categories; staff change
+  them in Admin.
 
 The arguments are the agents' contract in `intelligence/schemas/` (`suggestion.schema.json`,
 `report.schema.json`, #344, #355); `cms/tools/schemas.ts` checks the same names, formats and caps.

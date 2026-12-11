@@ -30,8 +30,9 @@ that supersedes the old one; don't edit history.
 | [0022](0022-knowledge-note-structure.md)                     | Notes have front matter and fixed sections, defined once, checked   | 2026-11-24 | Accepted; supersedes part of 0019 §2.1 and §3    |
 | [0023](0023-mcp-oauth-sign-in.md)                            | OAuth sign-in for MCP clients on `@node-oauth/oauth2-server`        | 2026-11-26 | Proposed                                         |
 | [0024](0024-agent-publish-rule.md)                           | The server decides when an AI agent's item is published             | 2026-12-01 | Proposed; points 6 and 7 superseded by 0025      |
-| [0025](0025-publish-on-owners-word.md)                       | Two OAuth-only tools publish a held suggestion the owner names      | 2026-12-02 | Proposed; supersedes 0024 points 6 and 7         |
+| [0025](0025-publish-on-owners-word.md)                       | Two OAuth-only tools publish a held suggestion the owner names      | 2026-12-02 | Proposed; point 1 extended by 0027               |
 | [0026](0026-architecture-model.md)                           | The architecture model: groups, layers, rules, core free of Payload | 2026-12-04 | Accepted; supersedes part of 0002                |
+| [0027](0027-revise-on-owners-word.md)                        | An OAuth-only tool drafts a revision of a live item the owner names | 2026-12-11 | Proposed; extends 0025 point 1                   |
 
 Template for a new record: **Context** (the problem and the forces), **Decision**, **Consequences**
 (what gets easier, what gets harder), **Links** (issues, PRs, sources).

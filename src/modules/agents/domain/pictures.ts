@@ -67,7 +67,8 @@ export const markerText = (name: string) => `[picture: ${name}]`
 const MARKER = /^\[picture:\s*([a-z0-9]+(?:-[a-z0-9]+)*)\s*\]$/
 
 type Node = Record<string, unknown>
-const isNode = (value: unknown): value is Node => typeof value === 'object' && value !== null
+/** Whether a value is an object, as every Lexical node and group field is. */
+export const isNode = (value: unknown): value is Node => typeof value === 'object' && value !== null
 const childrenOf = (node: Node): unknown[] => (Array.isArray(node.children) ? node.children : [])
 
 /** The text of a paragraph made only of text, or null. */

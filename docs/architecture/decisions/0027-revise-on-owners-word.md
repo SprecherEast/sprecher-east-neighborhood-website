@@ -1,0 +1,83 @@
+# 0027: Revising a live item on the owner's word: a draft revision beside the live version
+
+- **Date:** 2026-12-11
+- **Status:** Proposed. It becomes Accepted when the owner has had a real revision drafted and published through the Claude connection, end to end.
+- **Issues and PRs:** #1488; builds on #1659 and #1671 (decision 0025, `publishItem` and `setPictures`), #1499 (scopes) and #1501 (OAuth sign-in, decision 0023). Supersedes, in part, point 1 of decision 0025 and the content-agent role first planned on #1488 and #552.
+
+## Context
+
+Live posts and events go stale: last year's prices, an event's registration link that moved. The
+owner wants his AI tool to fix them, with each change going live only on his word. Summary of his
+decisions, recorded on #1488: an agent's edit to a live item is saved as a draft and the live
+version stays as it is until he approves it (2026-12-02, voice, relayed); site content goes through
+the Sprecher East connector only, a missing capability is added to the connector rather than done in
+a browser, and the edit follows the pattern of `publishItem` and `setPictures`: a tool on his OAuth
+connection, named by collection, id and exact title (2026-12-08, chat). Pictures come only from the
+approved library through `setPictures` (2026-12-02, chat, recorded on #1671), and nothing here is for
+scheduled scouts or API keys.
+
+The plan first written on #1488 (a content-agent role with its own key and a hook forcing its saves
+to drafts, for posts, events and pages) is replaced by that pattern: a key has no person behind its
+calls, so a key-run job never edits live content.
+
+## What we considered
+
+- **Native:** Payload's drafts do exactly what is needed. An update with `draft: true` on a
+  published document saves a new draft version and leaves the published row untouched; publishing
+  then makes the latest draft live, as Publish in Admin does. Used as it is.
+- **Official plugin:** the MCP plugin's collection `update` would allow any field, `_status`
+  included, and many documents at once (`where`). Not offered to any client.
+- **Third party:** nothing applies; this is a site rule over Payload's drafts. No package.
+- **A role and key that edit drafts (the first plan):** refused by the decisions above.
+
+## Decision
+
+1. **`draftRevision`, for OAuth with `publish` only,** like `publishItem` and `setPictures`: an API
+   key is never offered it, whatever its scopes, and a call is a `403`; the scope and credential are
+   checked before the tool runs and again inside it.
+2. **One live item, named by collection, id and its exact live title.** The item must be live and
+   have nothing pending on it but a revision these tools drafted and nobody saved since (every save
+   adds a version that carries `publishDecision` forward, so a staff draft or a later staff save
+   ends it; an unreadable version history refuses). A second call adds to the same revision. Anything
+   else gets one answer and nothing changes.
+3. **Only named fields change:** title, card text (a post's search-engine description, an event's
+   description), the body as Markdown through the same converter and tag checks as
+   `submitSuggestion`, an event's day and times from `startsAt`, `endsAt` and `allDay`, and an
+   event's `registrationUrl` (an `http(s)` address, or null to take it off). The schema is strict,
+   so `_status`, review fields, slugs, categories, authors and every other field are refused; only
+   `posts` and `events` are named; one id, never a `where`. An argument the tool does not define is
+   dropped by the MCP server before the handler, as for every tool.
+4. **A body may not drop what Markdown can't rebuild:** a new body is refused when the current text
+   holds a picture or block (a chart, tabs, an uploaded picture) the new one lacks. A library picture
+   counts as kept when the new text has its `[picture: name]` line, which `setPictures` fills.
+5. **The live version stays up.** The server writes the revision as a draft version only (no user on
+   the write, after the rules decide), so an agent's own update stays refused by collection access
+   and `holdSuggestions`. Its line in `publishDecision` names the agent account, the time and the
+   fields changed.
+6. **`publishItem` makes a pending revision live** when the owner names it by the revision's own
+   title (this extends 0025 point 1); the review status is left as it is, so staff content stays
+   staff content. That publish is recorded as a revision going live, never as a publish on request,
+   so `unpublishItem` never takes a live item down because its revision went live.
+7. **`setPictures` works on a pending revision too,** saved as a draft version the same way; with an
+   empty list a revision gets the live cover back.
+
+## Consequences
+
+- He fixes a live item by naming it in chat; a wrong call changes at most one item's draft, which
+  nobody sees until he names it for `publishItem`. After it goes live, staff restore the earlier
+  version in Admin; no tool takes a revision back.
+- **What only words hold,** as in 0025: the server can't tell his chat from a scheduled run or from
+  content his AI tool read on the same OAuth connection. The tool description, the run's own
+  instructions and his AI tool's confirmation rules hold that line.
+- **A read-then-write window,** as in 0025: a staff save landing in the same instant as the tool's
+  is not seen, since the database runs without transactions.
+- **Field gaps:** an event's place and map link, a cancellation and categories are not editable
+  here; staff change them in Admin. Adding one is a change to this record.
+- The migration adds only the plugin's key box for the tool, which keys never use; no scope changes,
+  since the Claude client already holds `publish`.
+
+## Links
+
+#1488, #1659, #1671, #1499, #1501, #1846; decisions [0023](0023-mcp-oauth-sign-in.md),
+[0025](0025-publish-on-owners-word.md); [agent access](../agent-access.md#revising-a-live-item-on-the-owners-word-draftrevision),
+[security: access](../../guidelines/security-access.md).
