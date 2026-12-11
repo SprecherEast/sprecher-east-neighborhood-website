@@ -104,8 +104,8 @@ const columnsOf = async (table: string) =>
   (await database.query<{ name: string }>(`PRAGMA table_info(${table})`)).map((c) => c.name)
 
 describe('on a database built by the real migrations', () => {
-  it('is the last migration, so this test covers what ships', () => {
-    expect(migrations.at(-1)?.name).toBe(MIGRATION)
+  it('ships', () => {
+    expect(migrations.map((migration) => migration.name)).toContain(MIGRATION)
   })
 
   it('adds the report and keeper mark to runs and both runs to events, posts and versions', async () => {

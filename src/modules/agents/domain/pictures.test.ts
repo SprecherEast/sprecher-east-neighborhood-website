@@ -2,10 +2,12 @@ import { describe, expect, it } from 'vitest'
 
 import {
   libraryManifest,
+  markerLinesIn,
   markersIn,
   markerText,
   NOT_A_HELD_DRAFT,
   picturesDecision,
+  placedMediaIn,
   placedOf,
   placePictures,
   planProblem,
@@ -92,6 +94,31 @@ describe('markersIn', () => {
   it('reads nothing from content that is not rich text', () => {
     expect(markersIn(null)).toEqual([])
     expect(markersIn({ root: 'x' })).toEqual([])
+  })
+})
+
+describe('markerLinesIn and placedMediaIn', () => {
+  const placed = placePictures(
+    content(paragraph('[picture: rink]'), paragraph('[picture: board]')),
+    new Map([['rink', 7]]),
+    ids(),
+  )
+
+  it('reads only the lines still waiting for their picture', () => {
+    expect(markerLinesIn(placed)).toEqual(['board'])
+    expect(markerLinesIn(content(paragraph('Words.')))).toEqual([])
+  })
+
+  it('reads the media each placed picture shows, by name', () => {
+    expect(placedMediaIn(placed)).toEqual(new Map([['rink', 7]]))
+    expect(placedMediaIn(null)).toEqual(new Map())
+  })
+
+  it('puts a kept picture back with its media when a new text marks its place', () => {
+    const rewritten = content(paragraph('New words.'), paragraph('[picture: rink]'))
+    const back = placePictures(rewritten, placedMediaIn(placed), ids())
+    expect(placedMediaIn(back)).toEqual(new Map([['rink', 7]]))
+    expect(markerLinesIn(back)).toEqual([])
   })
 })
 
