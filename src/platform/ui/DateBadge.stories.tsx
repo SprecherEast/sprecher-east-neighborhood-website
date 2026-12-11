@@ -25,7 +25,7 @@ export const Playground: Story = {}
 
 export const Large: Story = { args: { size: 'lg' } }
 
-/** Over a picture wide enough for its card size, then over a narrower one, where it shrinks to stay in the empty corner */
+/** Over a picture wide enough for its card size, a narrower one, where it shrinks to stay in the empty corner, and one too small for it, where it isn't drawn (#1840) */
 export const OverAPicture: Story = {
   args: { size: 'lg' },
   render: ({ date, size }) => <DateBadgeOnPictures date={date} size={size} />,
