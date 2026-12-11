@@ -61,6 +61,13 @@ export type VerifyAccountFailure =
 export type { ActionResult } from '@/platform/lib'
 
 /**
+ * The failure for a store that failed on its own side rather than answering: `runAction`'s
+ * `toFailure` for a use case whose refusals all come back as the store's outcomes. The only
+ * failure it logs.
+ */
+export const serverError = (): 'server-error' => 'server-error'
+
+/**
  * Where a verification link stands when its page opens (#391), read without changing anything:
  * `pending` still needs the Confirm button; the others show their message and no button.
  */

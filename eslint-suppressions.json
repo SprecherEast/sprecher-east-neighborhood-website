@@ -29,11 +29,6 @@
       "count": 8
     }
   },
-  "src/modules/accounts/application/changeOwnPassword.ts": {
-    "boundaries/dependencies": {
-      "count": 3
-    }
-  },
   "src/modules/accounts/application/connectGoogle.ts": {
     "boundaries/dependencies": {
       "count": 5
@@ -64,17 +59,7 @@
       "count": 4
     }
   },
-  "src/modules/accounts/application/requestPasswordReset.ts": {
-    "boundaries/dependencies": {
-      "count": 2
-    }
-  },
   "src/modules/accounts/application/requireUser.ts": {
-    "boundaries/dependencies": {
-      "count": 3
-    }
-  },
-  "src/modules/accounts/application/resetPasswordFromLink.ts": {
     "boundaries/dependencies": {
       "count": 3
     }
@@ -82,11 +67,6 @@
   "src/modules/accounts/application/signInWithPasskey.ts": {
     "boundaries/dependencies": {
       "count": 8
-    }
-  },
-  "src/modules/accounts/application/signInWithPassword.ts": {
-    "boundaries/dependencies": {
-      "count": 3
     }
   },
   "src/modules/accounts/application/signUpResident.ts": {
