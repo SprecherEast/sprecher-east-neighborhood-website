@@ -76,6 +76,14 @@ export function canRevise(item: RevisionState | null, title: string): boolean {
 export const canPublishRevision = (item: RevisionState | null, title: string): boolean =>
   item !== null && sameTitle(item.title, title) && hasPendingRevision(item)
 
+/**
+ * Whether a search or link-preview text should follow a change to the text it came from: it was
+ * empty, so the old text stood in for it, or the same as the old text (the SEO tab's Generate
+ * button copies it). One staff wrote on purpose is left as it is.
+ */
+export const followsOld = (stored: unknown, old: unknown): boolean =>
+  typeof stored !== 'string' || stored.trim() === '' || sameTitle(old, stored)
+
 type Node = Record<string, unknown>
 
 const words = (name: string) => name.replace(/([A-Z])/g, ' $1').toLowerCase()

@@ -23,10 +23,6 @@ export async function findOwnRun(req: PayloadRequest, runId: string): Promise<Ag
   return docs[0]
 }
 
-/** A stored group field (an item's `meta`, say) as an object to spread; anything else is empty. */
-export const objectOf = (value: unknown): Record<string, unknown> =>
-  typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {}
-
 /** A tool's answer: one line of JSON the agent can read. */
 export const toToolAnswer = (result: Record<string, unknown>) => ({
   content: [{ type: 'text' as const, text: JSON.stringify(result) }],

@@ -49,17 +49,24 @@ calls, so a key-run job never edits live content.
    dropped by the MCP server before the handler, as for every tool.
 4. **A body may not drop what Markdown can't rebuild:** a new body is refused when the current text
    holds a picture or block (a chart, tabs, an uploaded picture) the new one lacks. A library picture
-   counts as kept when the new text has its `[picture: name]` line, which `setPictures` fills.
-5. **The live version stays up.** The server writes the revision as a draft version only (no user on
+   is kept when the new text has its `[picture: name]` line: the server puts it back there with the
+   media it had. **Nothing goes live with a picture line in its text:** `publishItem` refuses, on
+   both paths, while any `[picture: name]` line is left, so a line is never published as text.
+5. **Search and preview text stay in step:** a new title also becomes the SEO title, and an event's
+   new card text also becomes its link-preview description, when that text was empty or the same as
+   the old one (the SEO tab's Generate button copies it); one staff wrote on purpose stays. A new
+   start with no end keeps the stored end time.
+6. **The live version stays up.** The server writes the revision as a draft version only (no user on
    the write, after the rules decide), so an agent's own update stays refused by collection access
    and `holdSuggestions`. Its line in `publishDecision` names the agent account, the time and the
    fields changed.
-6. **`publishItem` makes a pending revision live** when the owner names it by the revision's own
+7. **`publishItem` makes a pending revision live** when the owner names it by the revision's own
    title (this extends 0025 point 1); the review status is left as it is, so staff content stays
-   staff content. That publish is recorded as a revision going live, never as a publish on request,
-   so `unpublishItem` never takes a live item down because its revision went live.
-7. **`setPictures` works on a pending revision too,** saved as a draft version the same way; with an
-   empty list a revision gets the live cover back.
+   staff content, and the run it came from (`sourceRunId`) is not overwritten. That publish is
+   recorded as a revision going live, never as a publish on request, so `unpublishItem` never takes
+   a live item down because its revision went live.
+8. **`setPictures` works on a pending revision too,** saved as a draft version the same way; with an
+   empty list a revision gets the live cover and the live link-preview picture back.
 
 ## Consequences
 
@@ -71,6 +78,10 @@ calls, so a key-run job never edits live content.
   instructions and his AI tool's confirmation rules hold that line.
 - **A read-then-write window,** as in 0025: a staff save landing in the same instant as the tool's
   is not seen, since the database runs without transactions.
+- **Scheduled publishing, a known gap:** posts and events can be scheduled to publish in Admin
+  (decision 0011). A publish staff scheduled on a live item would make a pending revision live
+  without the owner's word. It is unlikely, since a revision is refused while a staff draft is
+  pending, and the job's target can't be read reliably from its stored input to refuse it here.
 - **Field gaps:** an event's place and map link, a cancellation and categories are not editable
   here; staff change them in Admin. Adding one is a change to this record.
 - The migration adds only the plugin's key box for the tool, which keys never use; no scope changes,

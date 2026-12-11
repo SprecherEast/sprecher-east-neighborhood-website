@@ -5,6 +5,7 @@ import { ON_REQUEST_PREFIX } from './publishOnRequest'
 import {
   canPublishRevision,
   canRevise,
+  followsOld,
   hasPendingRevision,
   lostFromText,
   REVISION_PREFIX,
@@ -150,5 +151,17 @@ describe('lostFromText', () => {
 
   it('reads an unreadable old text as holding nothing', () => {
     expect(lostFromText(null, text(paragraph('New.')))).toEqual([])
+  })
+})
+
+describe('followsOld', () => {
+  it('keeps a search or preview text in step when it was empty or the same as the old text', () => {
+    expect(followsOld(null, 'Old title')).toBe(true)
+    expect(followsOld('', 'Old title')).toBe(true)
+    expect(followsOld(' Old title ', 'Old title')).toBe(true)
+  })
+
+  it('leaves one staff wrote on purpose', () => {
+    expect(followsOld('A title for search', 'Old title')).toBe(false)
   })
 })

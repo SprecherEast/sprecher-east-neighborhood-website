@@ -24,7 +24,8 @@ import {
   requireOwnersConnection,
   writeAsServer,
 } from './publishItem'
-import { objectOf, toToolAnswer } from './runs'
+import { toToolAnswer } from './runs'
+import { objectOf } from './storedFields'
 import { categoryImage } from './submitSuggestion'
 
 /**
@@ -56,6 +57,9 @@ const numberIds = (value: unknown): number[] =>
   Array.isArray(value)
     ? value.flatMap((entry) => relationId(entry as Relation) ?? []).filter(Number.isInteger)
     : []
+
+/** The live version's link-preview picture, by id. */
+const livePreview = (live: { meta?: unknown }) => numberIds([objectOf(live.meta).image])[0] ?? null
 
 export async function setPictures(req: PayloadRequest, args: PicturesInput) {
   requireOwnersConnection(req)
@@ -94,8 +98,12 @@ export async function setPictures(req: PayloadRequest, args: PicturesInput) {
     _status: 'draft',
     heroImage: coverId,
     content: placePictures(latest.content, inText, () => randomBytes(12).toString('hex')),
-    // Posts and events both build their link preview from the SEO tab's image
-    meta: { ...objectOf(latest.meta), image: coverId },
+    // Posts and events both build their link preview from the SEO tab's image; with no cover, a
+    // revision gets the live one back, which staff may have chosen apart from the cover
+    meta: {
+      ...objectOf(latest.meta),
+      image: cover || !revision ? coverId : livePreview(read.live),
+    },
     publishDecision: appendDecision(read.state.publishDecision, decision),
   }
   // On a revision only the draft version changes; the live version stays up

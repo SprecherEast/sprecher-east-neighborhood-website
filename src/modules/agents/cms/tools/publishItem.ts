@@ -22,6 +22,7 @@ import {
   revisionPublishedDecision,
   type RevisionState,
 } from '../../domain/revision'
+import { markerLinesIn, PICTURE_LINES_LEFT } from '../../domain/pictures'
 import { SUGGESTION_CAPS, SUGGESTION_COLLECTIONS } from '../../domain/suggestion'
 import { credentialOfRequest, notAllowed, scopesOfRequest } from '../scopes'
 import { checkSourceRun, SOURCE_RUN_HELP } from '../sourceRun'
@@ -167,6 +168,8 @@ export async function publishItem(req: PayloadRequest, { sourceRunId, ...args }:
   // A held suggestion, or a live item's revision drafted by `draftRevision` (#1488)
   const revision = item !== null && canPublishRevision(item.state, args.title)
   if (!item || (!revision && !canPublish(item.state, args.title))) throw refuse(NOT_PUBLISHABLE)
+  // A picture line would go live as text (#1488)
+  if (markerLinesIn(item.latest.content).length > 0) throw refuse(PICTURE_LINES_LEFT)
   // A run the caller may not name refuses the publish with the same answer; the item stays held
   const cited = await checkSourceRun(req, sourceRunId)
   if (cited === 'refuse') throw refuse(NOT_PUBLISHABLE)
@@ -180,7 +183,8 @@ export async function publishItem(req: PayloadRequest, { sourceRunId, ...args }:
     // A revision keeps the item's review status: staff content stays staff content
     ...(revision ? {} : { moderationStatus: 'approved' }),
     publishDecision: appendDecision(item.state.publishDecision, decision),
-    ...(cited === 'record' ? { sourceRunId } : {}),
+    // A revision keeps where the item came from
+    ...(cited === 'record' && !revision ? { sourceRunId } : {}),
   }
   const slug = (await writeAsServer(req, args, data, decision)).slug ?? item.slug
   req.payload.logger.info(

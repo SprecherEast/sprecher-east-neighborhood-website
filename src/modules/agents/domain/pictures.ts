@@ -107,6 +107,27 @@ const rootChildren = (content: unknown): unknown[] =>
 export const markersIn = (content: unknown): string[] =>
   rootChildren(content).flatMap((node) => markerOf(node) ?? placedOf(node) ?? [])
 
+/** The `[picture: name]` lines still waiting for their picture, in order. */
+export const markerLinesIn = (content: unknown): string[] =>
+  rootChildren(content).flatMap((node) => markerOf(node) ?? [])
+
+/** The media each picture this tool placed shows, by its name: what a rewritten text puts back. */
+export function placedMediaIn(content: unknown): Map<string, number | string> {
+  const media = new Map<string, number | string>()
+  for (const node of rootChildren(content)) {
+    const name = placedOf(node)
+    const fields = isNode(node) && isNode(node.fields) ? node.fields : {}
+    const value = isNode(fields.media) ? fields.media.id : fields.media
+    if (name && (typeof value === 'number' || typeof value === 'string')) media.set(name, value)
+  }
+  return media
+}
+
+/** The answer when an item's text still has a picture line, so it would go live showing the line. */
+export const PICTURE_LINES_LEFT =
+  'Nothing was published: the text still has a [picture: name] line. Put its picture in place ' +
+  'with setPictures, or take the line out, first.'
+
 const markerParagraph = (name: string): Node => p(markerText(name))
 
 const pictureBlock = (name: string, mediaId: number | string, id: string): Node =>

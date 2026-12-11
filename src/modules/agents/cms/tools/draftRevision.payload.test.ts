@@ -98,6 +98,57 @@ describe('draftRevision', () => {
     expect((await live('events', item.id)).date).toBe('2026-12-20T00:00:00.000Z')
   })
 
+  it('keeps the start’s end time when only the start moves, on the same day', async () => {
+    const item = await liveItem('events', { timeEnd: '8:00 PM' })
+    await h.answerOf('draftRevision', {
+      ...item,
+      changes: { startsAt: '2026-12-20T19:00:00-06:00' },
+    })
+    expect(await latest('events', item.id)).toMatchObject({
+      timeStart: '7:00 PM',
+      timeEnd: '8:00 PM',
+    })
+  })
+
+  it('keeps search and link-preview text in step unless staff wrote their own', async () => {
+    const post = await liveItem('posts')
+    const custom = await liveItem('posts')
+    const event = await liveItem('events')
+    await h.payload.update({
+      collection: 'posts',
+      id: post.id,
+      data: { meta: { title: post.title } },
+      ...asStaff(),
+    })
+    await h.payload.update({
+      collection: 'posts',
+      id: custom.id,
+      data: { meta: { title: 'For search' } },
+      ...asStaff(),
+    })
+    await h.payload.update({
+      collection: 'events',
+      id: event.id,
+      data: { meta: { description: 'A talk about the data center plan.' } },
+      ...asStaff(),
+    })
+    for (const item of [post, custom]) {
+      await h.answerOf('draftRevision', {
+        ...item,
+        changes: { title: `${item.title} this winter` },
+      })
+    }
+    await h.answerOf('draftRevision', { ...event, changes: { summary: 'A talk, now online.' } })
+    expect((await latest('posts', post.id)).meta).toMatchObject({
+      title: `${post.title} this winter`,
+    })
+    expect((await latest('posts', custom.id)).meta).toMatchObject({ title: 'For search' })
+    expect(await latest('events', event.id)).toMatchObject({
+      description: 'A talk, now online.',
+      meta: { description: 'A talk, now online.' },
+    })
+  })
+
   it('builds a second call on its own pending revision, named by the live title', async () => {
     const item = await liveItem('events')
     await h.answerOf('draftRevision', { ...item, changes: { title: `${item.title}, moved` } })

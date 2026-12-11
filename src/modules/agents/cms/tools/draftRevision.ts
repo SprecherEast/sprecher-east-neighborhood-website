@@ -1,13 +1,22 @@
+import { randomBytes } from 'node:crypto'
 import type { PayloadRequest } from 'payload'
 import { z } from 'zod'
 
 import { SITE_TIMEZONE } from '@/platform/lib/timezone'
 
 import { appendDecision } from '../../domain/publishOnRequest'
-import { canRevise, lostFromText, NOT_REVISABLE, revisionDecision } from '../../domain/revision'
+import { placedMediaIn, placePictures } from '../../domain/pictures'
+import {
+  canRevise,
+  followsOld,
+  lostFromText,
+  NOT_REVISABLE,
+  revisionDecision,
+} from '../../domain/revision'
 import { SUGGESTION_CAPS as CAPS, toEventSchedule } from '../../domain/suggestion'
 import { itemShape, readItem, refuse, requireOwnersConnection, writeAsServer } from './publishItem'
-import { objectOf, toToolAnswer } from './runs'
+import { toToolAnswer } from './runs'
+import { objectOf } from './storedFields'
 import { dateTime, text, webAddress } from './schemas'
 import { markdownToContent } from './submitSuggestion'
 
@@ -35,7 +44,11 @@ const changesShape = z
           'text has must be in the new one too, and a [picture: name] line marks where setPictures ' +
           'puts a library picture.',
       ),
-    startsAt: dateTime.optional().describe('Events: a new start, a date-time with a zone.'),
+    startsAt: dateTime
+      .optional()
+      .describe(
+        'Events: a new start, a date-time with a zone. Without endsAt the stored end time stays.',
+      ),
     endsAt: dateTime.nullable().optional().describe('Events, with startsAt.'),
     allDay: z.boolean().optional().describe('Events, with startsAt.'),
     registrationUrl: webAddress
@@ -66,37 +79,71 @@ const input = z
   )
 type RevisionInput = z.infer<typeof input>
 type Changes = RevisionInput['changes']
+type Collection = RevisionInput['collection']
+
+/**
+ * The new text, with each library picture the live text shows put back where the new text keeps
+ * its `[picture: name]` line, with the media it had (`setPictures` placed it). Refused when it
+ * leaves out a picture or block the current text holds.
+ */
+function toContent(req: PayloadRequest, collection: Collection, markdown: string, old: unknown) {
+  const kept = placedMediaIn(old)
+  const id = () => randomBytes(12).toString('hex')
+  const content = placePictures(markdownToContent(req, collection, markdown), kept, id)
+  const lost = lostFromText(old, content)
+  if (lost.length > 0) {
+    throw refuse(
+      `Nothing was changed: the new text leaves out ${lost.join(', ')} from the current text. ` +
+        'Keep them in, or ask staff to change it in Admin.',
+    )
+  }
+  return content
+}
+
+/**
+ * The title and card text, with the search and link-preview texts kept in step when they were
+ * empty or the same as the old text (`followsOld`); one staff wrote on purpose stays.
+ */
+function toWords(collection: Collection, changes: Changes, latest: Record<string, unknown>) {
+  const data: Record<string, unknown> = {}
+  const meta = { ...objectOf(latest.meta) }
+  if (changes.title !== undefined) {
+    data.title = changes.title
+    if (followsOld(meta.title, latest.title)) meta.title = changes.title
+  }
+  if (changes.summary !== undefined) {
+    // A post's card shows its search-engine description; an event's shows its own description
+    if (collection === 'events') data.description = changes.summary
+    if (collection === 'posts' || followsOld(meta.description, latest.description)) {
+      meta.description = changes.summary
+    }
+  }
+  return changes.title === undefined && changes.summary === undefined ? data : { ...data, meta }
+}
+
+/** An event's day and times; an end left out keeps the stored end time, unless it is all day. */
+function toSchedule(changes: Changes & { startsAt: string }, latest: Record<string, unknown>) {
+  const schedule = toEventSchedule(changes, SITE_TIMEZONE)
+  if (changes.endsAt !== undefined || changes.allDay) return schedule
+  return { ...schedule, timeEnd: typeof latest.timeEnd === 'string' ? latest.timeEnd : null }
+}
 
 /** The fields to save, built only from the changes this tool allows. */
 function toData(
   req: PayloadRequest,
-  { collection }: RevisionInput,
-  changes: Changes,
-  latest: { content?: unknown; meta?: unknown },
+  { collection, changes }: RevisionInput,
+  latest: Record<string, unknown>,
 ): Record<string, unknown> {
-  const data: Record<string, unknown> = {}
-  if (changes.title !== undefined) data.title = changes.title
-  if (changes.bodyMarkdown !== undefined) {
-    data.content = markdownToContent(req, collection, changes.bodyMarkdown)
-    const lost = lostFromText(latest.content, data.content)
-    if (lost.length > 0) {
-      throw refuse(
-        `Nothing was changed: the new text leaves out ${lost.join(', ')} from the current text. ` +
-          'Keep them in, or ask staff to change it in Admin.',
-      )
-    }
+  return {
+    ...toWords(collection, changes, latest),
+    ...(changes.bodyMarkdown !== undefined
+      ? { content: toContent(req, collection, changes.bodyMarkdown, latest.content) }
+      : {}),
+    ...(changes.startsAt !== undefined
+      ? toSchedule({ ...changes, startsAt: changes.startsAt }, latest)
+      : {}),
+    ...(changes.registrationUrl !== undefined ? { registrationUrl: changes.registrationUrl } : {}),
   }
-  if (changes.summary !== undefined) {
-    // Cards show a post's search-engine description and an event's description
-    if (collection === 'posts')
-      data.meta = { ...objectOf(latest.meta), description: changes.summary }
-    else data.description = changes.summary
-  }
-  if (changes.startsAt !== undefined) {
-    Object.assign(data, toEventSchedule({ ...changes, startsAt: changes.startsAt }, SITE_TIMEZONE))
-  }
-  if (changes.registrationUrl !== undefined) data.registrationUrl = changes.registrationUrl
-  return data
 }
 
 export async function draftRevision(req: PayloadRequest, args: RevisionInput) {
@@ -108,7 +155,7 @@ export async function draftRevision(req: PayloadRequest, args: RevisionInput) {
   const agentId = req.user?.id ?? 'unknown'
   const decision = revisionDecision(agentId, new Date(), changed)
   const data = {
-    ...toData(req, args, args.changes, read.latest),
+    ...toData(req, args, objectOf(read.latest)),
     _status: 'draft',
     publishDecision: appendDecision(read.state.publishDecision, decision),
   }

@@ -47,7 +47,8 @@ cannot hear the chat, so the tools are kept to the narrowest thing that serves t
   nothing of it live: never staff content, an approved or rejected item, or a live item. It makes
   the latest draft live, as Publish in Admin does, adds a line to `publishDecision` naming the agent
   account and the time (what the publish rule recorded stays above it), logs it, and answers
-  `{"status":"published","collection","id","url"}`. It never creates, edits or deletes anything.
+  `{"status":"published","collection","id","url"}`. While the text still has a `[picture: name]`
+  line it refuses with its own answer, so the line never goes live as text (#1488). It never creates, edits or deletes anything.
 - **`unpublishItem`** takes back only an item whose newest decision is a publish on request and
   that nobody has saved since, to the held `suggested` draft, and records that; the item can then
   be published again. Every save adds a version that carries the record forward, so any save
@@ -143,18 +144,25 @@ and `setPictures` (2026-12-08, chat) (`domain/revision.ts`, `cms/tools/draftRevi
   `publishDecision` forward. An unreadable version history refuses. Anything else gets one answer.
 - **A new body keeps what Markdown can't rebuild:** it is refused, naming what it leaves out, when
   the current text holds a picture or block (a chart, tabs, an uploaded picture) the new text lacks;
-  a library picture counts as kept when the new text has its `[picture: name]` line.
+  a library picture is kept when the new text has its `[picture: name]` line, and the server puts
+  it back there with the media it had. `publishItem` refuses, for a revision and a suggestion alike,
+  while a `[picture: name]` line is left in the text, so a line never goes live as text.
+- **Search and preview text follow:** a new title also becomes the SEO title, and an event's new
+  card text its link-preview description, when that text was empty or the same as the old one; one
+  staff wrote stays. A new `startsAt` without `endsAt` keeps the stored end time.
 - **The live version stays up:** the server saves the revision as a draft version only (Payload's
   `draft: true`), so visitors keep reading the live version, and an agent's own update stays
   refused. Each call adds a line to `publishDecision` naming the agent account, the time and the
   fields changed, and a line to the log. It answers
   `{"status":"revision-drafted","collection","id","title","changed"}`, never the item's content.
 - **Going live:** `publishItem`, named by the revision's own `title` (the one the answer gives),
-  makes the latest draft live and leaves the review status as it is, so staff content stays staff
-  content. That is recorded as a revision going live, never as a publish on request, so
+  makes the latest draft live and leaves the review status and `sourceRunId` as they are, so staff
+  content stays staff content. That is recorded as a revision going live, never as a publish on request, so
   `unpublishItem` never takes the item down; to undo it, staff restore the earlier version in
   Admin. `setPictures` works on the pending revision too, named the same way, and keeps it a draft
-  version; an empty list gives it the live cover back.
+  version; an empty list gives it the live cover and link-preview picture back.
+- **Scheduled publishing** is a known gap: a publish staff scheduled in Admin on a live item would
+  make a pending revision live ([decision 0027](decisions/0027-revise-on-owners-word.md)).
 - **Who has it:** the same as `publishItem`: an OAuth credential with `publish`, checked before the
   tool runs and inside it; an API key is never offered it. As there, the server can't tell a chat
   from a scheduled run on the same OAuth connection; the tool description and the run's own
