@@ -16,8 +16,10 @@ const SHADOW = Number(
     css,
   )?.[1],
 )
-// Narrower than 18rem, the badge would be too small to read, so it isn't drawn (#1840)
-const SMALLEST_PICTURE = 18 * 16
+// Its month stays at the site's smallest label size; narrower than 20rem, the tile is too small for
+// that month, so the badge isn't drawn (#1840)
+const SMALLEST_PICTURE = 20 * 16
+const MONTH_PX = 12
 
 const WIDTHS = [320, 430, 768, 1024, 1280, 1920]
 
@@ -35,7 +37,11 @@ const measure = (page: Page, picture: string) =>
       top: d.top - b.top,
       right: d.right - b.left,
       bottom: d.bottom - b.top,
-      month: getComputedStyle(badge.firstElementChild as Element).fontSize,
+      month: parseFloat(getComputedStyle(badge.firstElementChild as Element).fontSize),
+      monthInside: (() => {
+        const t = (badge.firstElementChild as Element).getBoundingClientRect()
+        return t.left >= d.left && t.right <= d.right && t.top >= d.top && t.bottom <= d.bottom
+      })(),
     }
   }, picture)
 
@@ -71,8 +77,9 @@ test.describe('the date badge over an event picture', () => {
       expect(m.left, `${width}px: in from the left edge`).toBeGreaterThan(0)
       expect(m.top, `${width}px: in from the top edge`).toBeGreaterThan(0)
       expectInCorner(m, `${width}px`)
-      // Never bigger than the card's badge: its month is at most the type's 12px
-      expect(parseFloat(m.month)).toBeLessThanOrEqual(12)
+      // Its month stays readable and inside the tile, at the site's smallest label size
+      expect(m.month, `${width}px: month size`).toBe(MONTH_PX)
+      expect(m.monthInside, `${width}px: month inside the tile`).toBe(true)
     })
   }
 
@@ -90,18 +97,25 @@ test.describe('the date badge over an event picture', () => {
         const badge = box.querySelector('[aria-hidden="true"]') as Element
         const b = box.getBoundingClientRect()
         const d = badge.getBoundingClientRect()
+        const t = (badge.firstElementChild as Element).getBoundingClientRect()
         return {
           width: b.width,
           shown: getComputedStyle(badge).display !== 'none',
           right: d.right - b.left,
           bottom: d.bottom - b.top,
+          month: parseFloat(getComputedStyle(badge.firstElementChild as Element).fontSize),
+          monthInside:
+            t.left >= d.left && t.right <= d.right && t.top >= d.top && t.bottom <= d.bottom,
         }
       })
 
       expect(m.shown, `${width}px card: drawn on a ${m.width}px picture`).toBe(
         m.width >= SMALLEST_PICTURE,
       )
-      if (m.shown) expectInCorner(m, `${width}px card`)
+      if (!m.shown) return
+      expectInCorner(m, `${width}px card`)
+      expect(m.month, `${width}px card: month size`).toBe(MONTH_PX)
+      expect(m.monthInside, `${width}px card: month inside the tile`).toBe(true)
     })
   }
 })

@@ -10,7 +10,7 @@ const PICTURE_BOX = '@container relative aspect-video rounded-xl border border-b
 /**
  * The badge over three empty pictures, for its story and its gallery entry (#1829, #1840): one wide
  * enough for its full card size, a narrower one, where it shrinks to stay in the empty corner, and
- * one narrower than 18rem, where it would be too small to read and isn't drawn.
+ * one narrower than 20rem, too small for its month to be read, where it isn't drawn.
  */
 export function DateBadgeOnPictures(props: Omit<DateBadgeProps, 'placement'>) {
   return (
@@ -18,7 +18,7 @@ export function DateBadgeOnPictures(props: Omit<DateBadgeProps, 'placement'>) {
       <div className={`${PICTURE_BOX} w-108`}>
         <DateBadge {...props} placement="picture" />
       </div>
-      <div className={`${PICTURE_BOX} w-80`}>
+      <div className={`${PICTURE_BOX} w-88`}>
         <DateBadge {...props} placement="picture" />
       </div>
       <div className={`${PICTURE_BOX} w-52`}>

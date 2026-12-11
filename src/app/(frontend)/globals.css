@@ -127,9 +127,10 @@
      in use leaves at least 17.8% of its width empty there (the oldest ones, drawn before the
      generator's 26% corner, CLEAR_ZONE in scripts/illustrations/settings.py), so 16% clears them
      all. The badge reaches 4em (0.5em in, a 3.5em tile) and its small shadow (`shadow-sm`) 4px
-     more. It never grows past its card size (1rem, from about 425px wide), and on a picture
-     narrower than 18rem it isn't drawn (`DateBadge`): it would be too small to read there. `cqw` is
-     the picture's box, a size container. The browser test reads both numbers from here. */
+     more: the 4px is that shadow's reach, so if `shadow-sm` changes, change it here too. It never
+     grows past its card size (1rem, from about 425px wide); its month stays at 12px, and on a picture
+     narrower than 20rem it isn't drawn (`DateBadge`): the tile is too small there for that month.
+     `cqw` is the picture's box, a size container. The browser test reads both numbers from here. */
   --picture-badge-reach: 0.16;
   --picture-badge-scale: min(1rem, (100cqw * var(--picture-badge-reach) - 4px) / 4);
 

@@ -46,6 +46,14 @@ describe('DateBadge (#1829)', () => {
     expect(largeDay).toContain('text-[1.5em]')
   })
 
+  it('keeps its month at the site’s smallest label size wherever it is drawn, so it stays readable when the badge shrinks (#1840)', () => {
+    const month = badgeOf(render(<DateBadge date={DAY} size="lg" placement="picture" />).container)
+      .firstElementChild as HTMLElement
+
+    expect(classesOf(month)).toContain('text-xs')
+    expect(classesOf(month)).not.toContain('text-[0.75em]')
+  })
+
   it('rounds its corners with the theme’s radius, as the card’s badge did', () => {
     const small = classesOf(badgeOf(render(<DateBadge date={DAY} />).container))
     cleanup()
@@ -77,7 +85,9 @@ describe('DateBadge (#1829)', () => {
     // The small shadow: a large one reaches past the corner on a small picture (#1840)
     expect(classes).toContain('shadow-sm')
     expect(classes).not.toContain('shadow-lg')
-    // On a picture narrower than 18rem it would be too small to read, so it isn't drawn (#1840)
-    expect(classes).toContain('@max-2xs:hidden')
+    // On a picture narrower than 20rem its tile is too small for a readable month, so it isn't
+    // drawn there (#1840)
+    expect(classes).toContain('@max-xs:hidden')
+    expect(classes).not.toContain('@max-2xs:hidden')
   })
 })
