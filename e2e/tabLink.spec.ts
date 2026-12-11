@@ -7,7 +7,7 @@ import { expect, test } from './support/test'
 // A link to a tab (the Home page's "Estimate your tax split" button, #1283) opens that tab and
 // brings the tabs into view, whether the visitor arrives by a fresh load or by a link on the site
 // (a soft navigation, where the framework also scrolls)
-const YOUR_SHARE = `${POST}#tab-your-share`
+const YOUR_SHARE = TAX_BUTTON_HREF
 
 declare global {
   interface Window {
@@ -125,7 +125,9 @@ for (const arrival of ARRIVALS) {
         ).toBeVisible()
         await expect(page.locator('[role="tabpanel"]:visible')).toHaveCount(1)
         await expect(tab).toBeInViewport()
-        expect(new URL(page.url()).hash, 'the address still names the tab').toBe('#tab-your-share')
+        expect(new URL(page.url()).hash, 'the address still names the tab').toBe(
+          new URL(TAX_BUTTON_HREF, page.url()).hash,
+        )
       })
     }
   })
