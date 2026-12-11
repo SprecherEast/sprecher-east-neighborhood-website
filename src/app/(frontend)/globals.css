@@ -122,13 +122,16 @@
   --picture-width-lg: 33.333%;
 
   /* The type size of an event's date badge over its picture (`DateBadge`, #1829); every size of the
-     badge is in `em` of it. An event's picture leaves its top-left corner empty for the badge:
-     CLEAR_ZONE in scripts/illustrations/settings.py reaches 420 of the canvas's 1600 (W). The
-     badge reaches 4.75em from that corner (0.75em in, 4em square); 4.8 leaves a sliver for
-     rounding. So the badge never passes the empty corner, whatever the picture's width (the event
-     page's picture on a laptop is narrower than a card), and never grows past its card size
-     (1rem, reached from about 293px wide). `cqw` is the picture's box, a size container. */
-  --picture-badge-scale: min(1rem, 100cqw * 420 / 1600 / 4.8);
+     badge is in `em` of it. The badge and its shadow stay within `--picture-badge-reach` of the
+     picture's width from its top-left corner (#1840): measured on 2026-12-11, every event drawing
+     in use leaves at least 17.8% of its width empty there (the oldest ones, drawn before the
+     generator's 26% corner, CLEAR_ZONE in scripts/illustrations/settings.py), so 16% clears them
+     all. The badge reaches 4em (0.5em in, a 3.5em tile) and its small shadow (`shadow-sm`) 4px
+     more. It never grows past its card size (1rem, from about 425px wide), and on a picture
+     narrower than 18rem it isn't drawn (`DateBadge`): it would be too small to read there. `cqw` is
+     the picture's box, a size container. The browser test reads both numbers from here. */
+  --picture-badge-reach: 0.16;
+  --picture-badge-scale: min(1rem, (100cqw * var(--picture-badge-reach) - 4px) / 4);
 
   /* How wide a chart's drawing runs as a thumbnail in the page and enlarged in its dialog (#681).
      20rem is the drawing's own 320-unit width at 1:1. Classes: platform/ui/layoutSizes.ts */

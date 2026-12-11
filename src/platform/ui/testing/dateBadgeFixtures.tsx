@@ -8,12 +8,16 @@ export const BADGE_DAY = '2026-12-12T00:00:00.000Z'
 const PICTURE_BOX = '@container relative aspect-video rounded-xl border border-border bg-surface'
 
 /**
- * The badge over two empty pictures, for its story and its gallery entry (#1829): one wide enough
- * for its full card size, and a narrower one, where it shrinks to stay in the empty corner.
+ * The badge over three empty pictures, for its story and its gallery entry (#1829, #1840): one wide
+ * enough for its full card size, a narrower one, where it shrinks to stay in the empty corner, and
+ * one narrower than 18rem, where it would be too small to read and isn't drawn.
  */
 export function DateBadgeOnPictures(props: Omit<DateBadgeProps, 'placement'>) {
   return (
     <div className="flex flex-wrap items-start gap-6">
+      <div className={`${PICTURE_BOX} w-108`}>
+        <DateBadge {...props} placement="picture" />
+      </div>
       <div className={`${PICTURE_BOX} w-80`}>
         <DateBadge {...props} placement="picture" />
       </div>

@@ -31,13 +31,19 @@ describe('DateBadge (#1829)', () => {
     await expectAccessible(container)
   })
 
-  it('has the compact card’s size by default and the card picture’s size at lg', () => {
-    const small = classesOf(badgeOf(render(<DateBadge date={DAY} />).container))
+  it('is one tile for both sizes, with a larger day at lg, so it fits the corner a picture leaves (#1840)', () => {
+    const small = render(<DateBadge date={DAY} />).container
+    const smallClasses = classesOf(badgeOf(small))
+    const smallDay = classesOf(badgeOf(small).lastElementChild as HTMLElement)
     cleanup()
-    const large = classesOf(badgeOf(render(<DateBadge date={DAY} size="lg" />).container))
+    const large = render(<DateBadge date={DAY} size="lg" />).container
+    const largeClasses = classesOf(badgeOf(large))
+    const largeDay = classesOf(badgeOf(large).lastElementChild as HTMLElement)
 
-    expect(small).toContain('size-[3.5em]')
-    expect(large).toContain('size-[4em]')
+    expect(smallClasses).toContain('size-[3.5em]')
+    expect(largeClasses).toContain('size-[3.5em]')
+    expect(smallDay).toContain('text-[1.125em]')
+    expect(largeDay).toContain('text-[1.5em]')
   })
 
   it('rounds its corners with the theme’s radius, as the card’s badge did', () => {
@@ -57,16 +63,21 @@ describe('DateBadge (#1829)', () => {
     expect(classes).not.toContain('absolute')
   })
 
-  it('over a picture, sits in its top-left corner and takes its size from the picture, so it stays in the empty corner', () => {
+  it('over a picture, sits close to its top-left corner and takes its size from the picture, so it stays in the empty corner', () => {
     const classes = classesOf(
       badgeOf(render(<DateBadge date={DAY} size="lg" placement="picture" />).container),
     )
 
     expect(classes).toContain('absolute')
-    expect(classes).toContain('top-[0.75em]')
-    expect(classes).toContain('left-[0.75em]')
+    expect(classes).toContain('top-[0.5em]')
+    expect(classes).toContain('left-[0.5em]')
     // Every size is in `em` of this one size, which follows the picture's width (a size container)
     expect(classes).toContain('text-[length:var(--picture-badge-scale)]')
     expect(classes).toContain('bg-card/95')
+    // The small shadow: a large one reaches past the corner on a small picture (#1840)
+    expect(classes).toContain('shadow-sm')
+    expect(classes).not.toContain('shadow-lg')
+    // On a picture narrower than 18rem it would be too small to read, so it isn't drawn (#1840)
+    expect(classes).toContain('@max-2xs:hidden')
   })
 })
