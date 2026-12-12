@@ -1,13 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
+import { lastDecision } from '../decisionRecord'
 import type { SuggestedItem } from '../suggestions'
-import {
-  FILING,
-  PUBLISHING,
-  lastLine,
-  storedFirst,
-  type SuggestionsHarness,
-} from './suggestionsContractKit'
+import { FILING, PUBLISHING, storedFirst, type SuggestionsHarness } from './suggestionsContractKit'
 
 /* The suggestion contract's second part (#1870): an item the owner names, and the run log. */
 
@@ -70,7 +65,7 @@ export function describeDeskContract<
         latestStatus: 'published',
         moderationStatus: 'approved',
       })
-      expect(lastLine(item?.state.publishDecision ?? null)).toBe('Published on request.')
+      expect(lastDecision(item?.state.publishDecision)).toBe('Published on request.')
       expect(await store.published.fromRuns(['run-9'])).toEqual([
         expect.objectContaining({ id, agentRunId: 'run-1', sourceRunId: 'run-9' }),
       ])
@@ -101,7 +96,7 @@ export function describeDeskContract<
         latestStatus: 'draft',
         moderationStatus: 'suggested',
       })
-      expect(lastLine(item?.state.publishDecision ?? null)).toBe('Taken back.')
+      expect(lastDecision(item?.state.publishDecision)).toBe('Taken back.')
       expect(await store.published.among([answer.id])).toEqual([])
     })
 
@@ -116,7 +111,35 @@ export function describeDeskContract<
 
       expect(answer).toMatchObject({ status: 'saved', refreshed: true })
       expect(item?.draft.title).toBe('A better title')
-      expect(lastLine(item?.state.publishDecision ?? null)).toBe('Edited.')
+      expect(lastDecision(item?.state.publishDecision)).toBe('Edited.')
+    })
+
+    it('refuses a full save on a live item and changes nothing', async () => {
+      const store = await harness.create()
+      const suggestion = harness.suggestion(1)
+      const answer = await store.intake.store(suggestion, PUBLISHING)
+      if (answer.status !== 'stored') throw new Error('not stored')
+      const full = { decision: 'Edited.', versionOnly: false }
+
+      const live = await store.desk.saveDraft(answer.id, harness.retitle('Changed live'), full)
+      await store.desk.saveDraft(answer.id, harness.retitle('A revision'), {
+        decision: 'Revision drafted.',
+        versionOnly: true,
+      })
+      const waiting = await store.desk.saveDraft(answer.id, harness.retitle('Changed again'), full)
+      const item = await store.desk.read(answer.id)
+
+      expect(live).toEqual({ status: 'refused' })
+      expect(waiting).toEqual({ status: 'refused' })
+      expect(item?.state).toMatchObject({
+        liveStatus: 'published',
+        title: 'A revision',
+        liveTitle: suggestion.title,
+      })
+      expect(lastDecision(item?.state.publishDecision)).toBe('Revision drafted.')
+      expect(await store.published.among([answer.id])).toEqual([
+        { id: answer.id, title: suggestion.title },
+      ])
     })
 
     it('leaves the live version as it was when it saves a version only', async () => {

@@ -104,7 +104,7 @@ export type ReviewState = {
   /** The latest version's title, and the live version's. */
   title: string
   liveTitle: string
-  /** What was recorded for staff on the latest version, one decision per line. */
+  /** What was recorded for staff on the latest version, one decision per line (`decisionRecord.ts`). */
   publishDecision: string | null
   /** The record of the version saved just before the latest, `null` when none is known. */
   previousDecision: string | null
@@ -170,7 +170,9 @@ export type ReviewDesk<Draft, Changes> = {
 
   /**
    * Saves changes to the latest draft. With `versionOnly`, the live version stays as it was and
-   * only a draft version is saved: a revision waiting to go live.
+   * only a draft version is saved: a revision waiting to go live. Without it, the item must not be
+   * live: a full save on a live item answers `refused` and changes nothing, so a save can never
+   * put a change on the site or take the item off it (take it back, or save a version only).
    */
   saveDraft(
     id: ItemId,

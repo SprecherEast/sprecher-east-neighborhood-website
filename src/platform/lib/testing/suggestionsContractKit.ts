@@ -42,6 +42,3 @@ export async function storedFirst<
   if (answer.status !== 'stored') throw new Error(`not stored: ${answer.status}`)
   return { store, id: answer.id, answer }
 }
-
-/** The last line of a recorded decision: the newest one. */
-export const lastLine = (record: string | null) => (record ?? '').trimEnd().split('\n').at(-1)

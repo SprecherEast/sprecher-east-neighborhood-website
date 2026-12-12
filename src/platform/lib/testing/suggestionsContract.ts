@@ -1,13 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
+import { lastDecision } from '../decisionRecord'
 import type { SuggestedItem } from '../suggestions'
-import {
-  FILING,
-  PUBLISHING,
-  lastLine,
-  storedFirst,
-  type SuggestionsHarness,
-} from './suggestionsContractKit'
+import { FILING, PUBLISHING, storedFirst, type SuggestionsHarness } from './suggestionsContractKit'
 import { describeDeskContract } from './suggestionsDeskContract'
 
 /*
@@ -169,7 +164,7 @@ export function describeSuggestionsContract<
           latestStatus: 'draft',
           moderationStatus: 'suggested',
         })
-        expect(lastLine(item?.state.publishDecision ?? null)).toBe('Held: a step failed.')
+        expect(lastDecision(item?.state.publishDecision)).toBe('Held: a step failed.')
         expect(await store.published.among([answer.id])).toEqual([])
       })
 
