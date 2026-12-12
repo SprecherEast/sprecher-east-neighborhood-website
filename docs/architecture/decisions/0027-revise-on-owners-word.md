@@ -2,7 +2,7 @@
 
 - **Date:** 2026-12-11
 - **Status:** Proposed. It becomes Accepted when the owner has had a real revision drafted and published through the Claude connection, end to end.
-- **Issues and PRs:** #1488; builds on #1659 and #1671 (decision 0025, `publishItem` and `setPictures`), #1499 (scopes) and #1501 (OAuth sign-in, decision 0023). Supersedes, in part, point 1 of decision 0025 and the content-agent role first planned on #1488 and #552.
+- **Issues and PRs:** #1488, #1943; builds on #1659 and #1671 (decision 0025, `publishItem` and `setPictures`), #1499 (scopes) and #1501 (OAuth sign-in, decision 0023). Supersedes, in part, point 1 of decision 0025 and the content-agent role first planned on #1488 and #552.
 
 ## Context
 
@@ -47,6 +47,15 @@ calls, so a key-run job never edits live content.
    so `_status`, review fields, slugs, categories, authors and every other field are refused; only
    `posts` and `events` are named; one id, never a `where`. An argument the tool does not define is
    dropped by the MCP server before the handler, as for every tool.
+   **Replace links (#1943):** a list of `{ from, to, text? }` changes only the links of the current
+   text whose address is exactly `from`, wherever they sit: an editor link node (`fields.url`, its
+   words the node's text) or a block's `linkUrl` with its `linkLabel`. Every other node is saved as
+   it was, so a text holding blocks Markdown can't express can be fixed without sending it again. A
+   `from` that matches nothing refuses the whole call, naming its position, and changes nothing.
+   `to` is a full `http(s)` address or a site path, by the one rule for link addresses
+   (`isLinkAddress`: no script, protocol-relative or backslash form, no spaces); at most 20 per call;
+   not together with `bodyMarkdown`. It takes the same scope, connection, title and pending-revision
+   rules as every other change; the decision line names `replaceLinks`.
 4. **A body may not drop what Markdown can't rebuild:** a new body is refused when the current text
    holds a picture or block (a chart, tabs, an uploaded picture) the new one lacks. A library picture
    is kept when the new text has its `[picture: name]` line: the server puts it back there with the
