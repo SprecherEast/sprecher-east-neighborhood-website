@@ -19,8 +19,6 @@
     "src/modules/accounts/server.ts": ["exports"],
     // Every export is an example, read by name by the showcase and the tests (#1532)
     "src/platform/{ui,richtext}/**/*.examples{,.client}.tsx": ["exports"],
-    // Kept on purpose: the suggestion bindings wait for the agent tools to move onto them (#1869, step 3)
-    "src/modules/{news,events}/cms.ts": ["exports"],
     // The example the server test must refuse
     "src/platform/ui/testing/handlerFixture.tsx": ["exports"],
   },

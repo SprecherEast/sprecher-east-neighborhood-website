@@ -10,7 +10,8 @@ import {
   toEventSchedule,
   toSuggestionSlug,
 } from '../../domain/suggestion'
-import { createSuggestion, findStoredId, isUniqueRefusal } from './createSuggestion'
+import { findStoredId, isUniqueRefusal } from '@/platform/payload/suggestionRecord'
+import { createSuggestion } from './createSuggestion'
 import { findOwnRun, toToolAnswer } from './runs'
 import { submitSuggestionInput, submitSuggestionShape, type SubmitSuggestionInput } from './schemas'
 
@@ -155,7 +156,7 @@ async function toData(
 
 /** The item already stored with this source ID or fingerprint, if any. */
 const findDuplicate = (req: PayloadRequest, input: SubmitSuggestionInput) =>
-  findStoredId(req, input, {
+  findStoredId(req, input.collection, {
     or: [
       { externalId: { equals: input.externalId } },
       { contentHash: { equals: input.contentHash } },

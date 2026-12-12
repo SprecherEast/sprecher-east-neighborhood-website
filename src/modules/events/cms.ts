@@ -3,4 +3,5 @@
 // Next.js.
 export { createEvents } from './cms/events'
 export { EventsThisWeekBlock } from './cms/eventsThisWeekBlock'
+/** @public Kept for the agent tools, which move onto it (#1872 to #1874). */
 export { eventSuggestions } from './cms/suggestions'

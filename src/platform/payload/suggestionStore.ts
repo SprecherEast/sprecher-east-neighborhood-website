@@ -1,9 +1,4 @@
-import {
-  type PayloadRequest,
-  type RequiredDataFromCollectionSlug,
-  ValidationError,
-  type Where,
-} from 'payload'
+import { type PayloadRequest, type RequiredDataFromCollectionSlug, ValidationError } from 'payload'
 
 import type {
   BodyReading,
@@ -23,7 +18,16 @@ import { issuePublishTicket, spendPublishTicket } from './publishTicket'
 import { toRichTextValue } from './richTextValue'
 import { toItemId, toStoredId } from './storedId'
 import type { StoredDoc } from './suggestionFields'
-import { type Collection, findPublished, readStored, writeAsServer } from './suggestionRecord'
+import {
+  type Collection,
+  findPublished,
+  findStoredId,
+  holdAsServer,
+  isUniqueRefusal,
+  readStored,
+  sourceIdWhere,
+  writeAsServer,
+} from './suggestionRecord'
 
 /*
  * The suggestion contract's store on Payload (decision 0026 §3.2, #1871): the one place AI agent
@@ -33,6 +37,10 @@ import { type Collection, findPublished, readStored, writeAsServer } from './sug
  * access applied, under the publish rule's ticket; a find that only needs an id, a hold, a read
  * and a write the owner's word allows bypass access, and the write is the server's own, with no
  * user, since an agent's own update is refused by collection access and by `holdSuggestions`.
+ * The store does no authorization of its own: `desk.*` and `intake.hold` write as the server with
+ * access bypassed, so a caller must check the owner's connection and scope (and the source run)
+ * before every `desk` call and `hold`; the store is never the boundary. The `refused` answer
+ * carries the original error only on the answer object, so a caller that copies it loses the cause.
  * Ids cross as the kernel's `ItemId` (`storedId.ts`): an id that is no stored id names nothing.
  */
 
@@ -64,13 +72,8 @@ const refusedBy = (error?: unknown): StoreAnswer => {
   return answer
 }
 
-/** The database refusing a second item with the same source ID or fingerprint. */
-const isUniqueRefusal = (error: unknown) =>
-  error instanceof ValidationError &&
-  error.data.errors.some((e) => e.path === 'externalId' || e.path === 'contentHash')
-
-/** The review rules' answer for an id that names nothing. */
-const REFUSED: SaveAnswer = { status: 'refused' }
+/** The review rules' answer for an id that names nothing: a fresh one each time, so no caller can change another's. */
+const refused = (): SaveAnswer => ({ status: 'refused' })
 
 /**
  * The store over the request's Payload. The request's user is the caller of `store`; everything
@@ -87,33 +90,9 @@ export function payloadSuggestions<
     const { payload } = req
 
     /** The id of the item stored with this source id, or this fingerprint when one is given. */
-    const findStored = async ({
-      externalId,
-      contentHash,
-    }: {
-      externalId: string
-      contentHash?: string
-    }) => {
-      const where: Where =
-        contentHash === undefined
-          ? { externalId: { equals: externalId } }
-          : {
-              or: [
-                { externalId: { equals: externalId } },
-                { contentHash: { equals: contentHash } },
-              ],
-            }
-      // Read with access bypassed: suggestions are drafts the agent can't read, and only the id is used
-      const { docs } = await payload.find({
-        collection,
-        where,
-        limit: 1,
-        depth: 0,
-        select: {},
-        overrideAccess: true,
-      })
-      const found = docs[0]
-      return found ? toItemId(found.id) : null
+    const findStored = async (source: { externalId: string; contentHash?: string }) => {
+      const found = await findStoredId(req, collection, sourceIdWhere(source))
+      return found === null ? null : toItemId(found)
     }
 
     return {
@@ -183,18 +162,13 @@ export function payloadSuggestions<
 
         /**
          * Holds an item a failed publish attempt stored anyway: an unpublished `suggested` draft,
-         * with the reason. The server writes it, since an agent can't update.
+         * with the reason, which replaces the item's decision record (the fake does the same, and the
+         * contract suite pins it). The server writes it, since an agent can't update.
          */
         async hold(id, decision) {
           const stored = toStoredId(id)
           if (stored === null) throw new Error(`No item to hold: ${id}`)
-          await payload.update({
-            collection,
-            id: stored,
-            data: { _status: 'draft', moderationStatus: 'suggested', publishDecision: decision },
-            depth: 0,
-            overrideAccess: true,
-          })
+          await holdAsServer(req, collection, stored, decision)
         },
       },
 
@@ -217,7 +191,7 @@ export function payloadSuggestions<
 
         async publish(id, { decision, approve, sourceRunId }) {
           const item = await readStored(req, collection, id)
-          if (!item) return REFUSED
+          if (!item) return refused()
           const data = {
             _status: 'published',
             ...(approve ? { moderationStatus: 'approved' } : {}),
@@ -228,7 +202,7 @@ export function payloadSuggestions<
 
         async takeBack(id, { decision }) {
           const item = await readStored(req, collection, id)
-          if (!item) return REFUSED
+          if (!item) return refused()
           const data = { _status: 'draft', moderationStatus: 'suggested' }
           return writeAsServer(req, collection, item, data, decision)
         },
@@ -236,9 +210,9 @@ export function payloadSuggestions<
         async saveDraft(id, changes, { decision, versionOnly }) {
           const item = await readStored(req, collection, id)
           // A full save is for an item that is not live: on a live one it would change the site
-          if (!item || (!versionOnly && item.state.liveStatus === 'published')) return REFUSED
+          if (!item || (!versionOnly && item.state.liveStatus === 'published')) return refused()
           const own = binding.toStoredChanges(changes, item.latest)
-          if (own === null) return REFUSED
+          if (own === null) return refused()
           // A revision of a live item is a draft version only; the live row is not written
           return writeAsServer(req, collection, item, { ...own, _status: 'draft' }, decision, {
             draft: versionOnly,

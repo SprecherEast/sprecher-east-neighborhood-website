@@ -1,4 +1,4 @@
-import type { PayloadRequest, Where } from 'payload'
+import { type PayloadRequest, ValidationError, type Where } from 'payload'
 
 import {
   appendDecision,
@@ -14,7 +14,11 @@ import { textOf, type StoredDoc } from './suggestionFields'
 /*
  * What the suggestion store reads and writes of one item the owner names (#1871): the item as the
  * review rules need it, and the server's own write. Both bypass access, as the tools did before:
- * agents can't read drafts, and nothing read here goes back to the caller.
+ * agents can't read drafts, and nothing read here goes back to the caller. The store and the AI
+ * agent tools share these, so each Payload call is written once.
+ *
+ * None of it authorizes anything: a caller checks the owner's connection and scope (and the source
+ * run) first, then calls it.
  */
 
 export type Collection = 'posts' | 'events'
@@ -132,4 +136,57 @@ export async function findPublished<Field extends 'title' | 'agentRunId' | 'sour
     req,
   })
   return docs
+}
+
+/** The database refusing a second item with the same source ID or fingerprint. */
+export const isUniqueRefusal = (error: unknown) =>
+  error instanceof ValidationError &&
+  error.data.errors.some((e) => e.path === 'externalId' || e.path === 'contentHash')
+
+/** Matches the item with this source id, or this fingerprint when one is given. */
+export const sourceIdWhere = ({
+  externalId,
+  contentHash,
+}: {
+  externalId: string
+  contentHash?: string
+}): Where =>
+  contentHash === undefined
+    ? { externalId: { equals: externalId } }
+    : { or: [{ externalId: { equals: externalId } }, { contentHash: { equals: contentHash } }] }
+
+/**
+ * The stored id of the item `where` matches, if any. Read with access bypassed: suggestions are
+ * drafts the agent can't read, and only the id is used.
+ */
+export async function findStoredId(req: PayloadRequest, collection: Collection, where: Where) {
+  const { docs } = await req.payload.find({
+    collection,
+    where,
+    limit: 1,
+    depth: 0,
+    select: {},
+    overrideAccess: true,
+  })
+  return docs[0]?.id ?? null
+}
+
+/**
+ * Holds an item a failed publish attempt stored anyway (a hook failed after the write, with no
+ * transaction to undo it): an unpublished `suggested` draft, with the reason as its whole decision
+ * record. The server writes it, since an agent can't update.
+ */
+export async function holdAsServer(
+  req: PayloadRequest,
+  collection: Collection,
+  id: number,
+  decision: string,
+) {
+  await req.payload.update({
+    collection,
+    id,
+    data: { _status: 'draft', moderationStatus: 'suggested', publishDecision: decision },
+    depth: 0,
+    overrideAccess: true,
+  })
 }

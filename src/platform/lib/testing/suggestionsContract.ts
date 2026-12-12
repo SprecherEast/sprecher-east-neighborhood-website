@@ -168,6 +168,17 @@ export function describeSuggestionsContract<
         expect(await store.published.among([answer.id])).toEqual([])
       })
 
+      it('replaces the decision record with the reason', async () => {
+        const store = await harness.create()
+        const answer = await store.intake.store(harness.suggestion(1), PUBLISHING)
+        if (answer.status !== 'stored') throw new Error('not stored')
+
+        await store.intake.hold(answer.id, 'Held: a step failed.')
+        const item = await store.desk.read(answer.id)
+
+        expect(item?.state.publishDecision).toBe('Held: a step failed.')
+      })
+
       it('rejects for an id the store never gave', async () => {
         const store = await harness.create()
 
