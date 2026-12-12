@@ -31,4 +31,6 @@ export const DATA_LINKS = [
   { from: 'events', field: 'categories', to: 'categories' },
   // Events' "this week" block, stored in Site pages' layout (#1828)
   { from: 'pages', field: 'layout{eventsThisWeek}.rows[].category', to: 'categories' },
+  // Site pages' archive block, whose posts News loads
+  { from: 'pages', field: 'layout{archive}.categories', to: 'categories' },
 ] as const satisfies readonly DataLink[]
