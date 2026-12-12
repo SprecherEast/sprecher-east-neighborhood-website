@@ -13,17 +13,22 @@ import { ROLES, type Role } from './roles'
  *   see the admin link.
  * - `suggestContent`: create content held for review.
  */
-export const PERMISSIONS = {
-  administer: [ROLES.admin],
-  editContent: [ROLES.admin, ROLES.editor],
-  suggestContent: [ROLES.admin, ROLES.editor, ROLES.agent],
-} as const satisfies Record<string, readonly Role[]>
+export const PERMISSIONS = Object.freeze({
+  administer: Object.freeze([ROLES.admin]),
+  editContent: Object.freeze([ROLES.admin, ROLES.editor]),
+  suggestContent: Object.freeze([ROLES.admin, ROLES.editor, ROLES.agent]),
+} as const satisfies Record<string, readonly Role[]>)
 
 export type Permission = keyof typeof PERMISSIONS
 
-/** Whether a role may do a thing. No role, or a value that is not a listed role, may do nothing. */
+/**
+ * Whether a role may do a thing. No role, a value that is not a listed role, or a permission that
+ * is not listed (only reachable through a cast) may do nothing.
+ */
 export const roleMay = (role: Role | null | undefined, permission: Permission): boolean =>
-  typeof role === 'string' && (PERMISSIONS[permission] as readonly string[]).includes(role)
+  typeof role === 'string' &&
+  Object.hasOwn(PERMISSIONS, permission) &&
+  (PERMISSIONS[permission] as readonly string[]).includes(role)
 
 /** Whether a value is a staff role (admin or editor). Takes any value, so untyped data can be checked. */
 export const isStaffRole = (value: unknown): boolean =>

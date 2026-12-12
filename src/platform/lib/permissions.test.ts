@@ -42,6 +42,21 @@ describe('roleMay', () => {
   })
 })
 
+describe('roleMay with an unknown permission name', () => {
+  it('is false, never a throw, for names that are not permissions', () => {
+    for (const name of ['nope', 'constructor', 'toString', '__proto__', 'hasOwnProperty', '']) {
+      for (const role of roles) expect(roleMay(role, name as Permission)).toBe(false)
+    }
+  })
+})
+
+describe('PERMISSIONS', () => {
+  it('cannot change at run time, the table or any list in it', () => {
+    expect(Object.isFrozen(PERMISSIONS)).toBe(true)
+    for (const list of Object.values(PERMISSIONS)) expect(Object.isFrozen(list)).toBe(true)
+  })
+})
+
 describe('isStaffRole', () => {
   it('is true for admin and editor only', () => {
     expect(isStaffRole('admin')).toBe(true)

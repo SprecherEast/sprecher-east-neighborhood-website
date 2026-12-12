@@ -94,7 +94,10 @@ export const PORTS = [
     home: KERNEL,
     file: `${KERNEL}/viewer.ts`,
     usedBy: { text: 'Use cases, as an argument', fromFindings: true },
-    implementedBy: { text: 'The app shell reads Next.js and passes it', paths: ['src/app'] },
+    implementedBy: {
+      text: 'The app shell reads Next.js and passes it; the viewer type is built (`viewer.ts`, #1857)',
+      paths: ['src/app'],
+    },
     replaces: [8],
     resolves: [{ rule: 'L3', targets: ['next/headers'] }],
   }),
@@ -268,7 +271,7 @@ export const PORTS = [
     file: `${KERNEL}/permissions.ts`,
     usedBy: { text: "Use cases, and Payload's access checks as a second lock" },
     implementedBy: {
-      text: 'The Payload adapter kit applies them',
+      text: 'The Payload adapter kit answers through them (built, `permissions.ts`, #1857)',
       paths: ['src/platform/payload'],
     },
     replaces: [],
