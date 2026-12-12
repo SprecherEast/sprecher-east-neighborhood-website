@@ -36,6 +36,18 @@ cases:
     why: >-
       A routine weekly program the library's calendar already lists (coverage.md, rule 4; the
       owner, 2026-10-25: pick the best, link the library's calendar, don't copy it).
+  - id: catchment-pinney-series-concert
+    stage: curate
+    input:
+      sourceId: mpl-pinney-events
+      title: Saturday music series at Pinney
+      sourceText: The library's monthly Saturday music series continues with a local quartet.
+      startsAt: 2027-02-06T14:00:00-06:00
+      locationText: Pinney Library
+    expected: { decision: reject, coverage: catchment, route: none }
+    why: >-
+      One date of the library's regular monthly series is routine, like a weekly program; the site
+      picks standouts and doesn't copy the library's calendar (coverage.md, rule 4).
   - id: catchment-pinney-one-off-talk
     stage: curate
     input:
