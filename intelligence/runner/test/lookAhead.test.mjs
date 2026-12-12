@@ -40,8 +40,8 @@ const scout = (source, body, lookAheadDays = days) =>
   })
 
 describe('the look-ahead', () => {
-  it('is at least two months by default (the owner’s decision, 2026-11-23)', () => {
-    assert.ok(days >= 60, `${days} days`)
+  it('is about ten weeks by default (the owner’s decision, 2026-12-12)', () => {
+    assert.ok(days >= 70, `${days} days`)
   })
 
   it('fills {to} with today plus the default, or the source’s own setting', () => {
