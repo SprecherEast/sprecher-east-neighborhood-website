@@ -18,7 +18,7 @@ This note is the signpost. Each component, or small group of components, has its
 - **Sizes live once:** `layoutSizes.ts` and `scrollMargin.ts` hold Tailwind classes that read CSS variables from `src/app/(frontend)/globals.css` (`--reading-width`, `--header-clearance`, `--anchor-offset`, the chart widths and the home hero's `--hero-*` values), so a number two files must agree on has one definition (#616; `layoutSizes.test.ts`, `scrollMargin.test.ts`).
 - **Libraries doing real work:** Radix (dialog, popover, tabs, select, checkbox, switch, toast), `class-variance-authority` for variants, `react-hook-form` for forms, `lucide-react` for icons.
 - **Charts** and the data displays built like them have their own note: [Charts and data displays](chart/README.md). Theme tokens: [Theme](../theme/README.md).
-- **`testing/` holds shared test helpers and fixtures** (axe, server rendering, handler and tabs fixtures). One fixture is also drawn outside tests: `dateBadgeFixtures.tsx`, the date badge over two pictures, shared by its story and the dev gallery so neither repeats the other (#1829).
+- **`testing/` holds shared test helpers and fixtures** (axe, server rendering, handler and tabs fixtures). One fixture is also drawn outside tests: `dateBadgeFixtures.tsx`, the date badge over three pictures (full size, shrunk, and too small to draw it), shared by its story and the dev gallery so neither repeats the other (#1829, #1840).
 - **The showcase** (Storybook and the native showcase built from each component's examples file) has its own note: [Showcase](showcase/README.md).
 
 ## Behaviors and events

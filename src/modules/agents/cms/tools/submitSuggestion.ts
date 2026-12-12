@@ -18,20 +18,27 @@ import { submitSuggestionInput, submitSuggestionShape, type SubmitSuggestionInpu
 type Outcome =
   { status: 'created'; id: number; published: boolean } | { status: 'duplicate'; id: number }
 
-/** The collection's rich-text `content`, in its own editor's nodes, from Markdown. */
-function toContent(req: PayloadRequest, input: SubmitSuggestionInput) {
-  const field = req.payload.collections[input.collection].config.flattenedFields.find(
+/**
+ * The collection's rich-text `content`, in its own editor's nodes, from Markdown: what
+ * `submitSuggestion` stores and `draftRevision` (#1488) puts in a revision.
+ */
+export function markdownToContent(
+  req: PayloadRequest,
+  collection: SubmitSuggestionInput['collection'],
+  markdown: string,
+) {
+  const field = req.payload.collections[collection].config.flattenedFields.find(
     (f): f is RichTextField => f.name === 'content' && f.type === 'richText',
   )
-  if (!field) throw new APIError(`${input.collection} has no content field`, 500)
+  if (!field) throw new APIError(`${collection} has no content field`, 500)
   const editorConfig = editorConfigFactory.fromField({ field })
   // A malformed <Chart>, <FactTabs> or <SectionTabs> tag is refused with its reasons, so the agent can fix it
   const { value, refusals } = collectTagRefusals(() =>
-    convertMarkdownToLexical({ editorConfig, markdown: input.bodyMarkdown }),
+    convertMarkdownToLexical({ editorConfig, markdown }),
   )
   if (refusals.length > 0) throw new APIError(refusals.join(' '), 400, null, true)
   // A tag Payload can't find the end of is dropped with the whole body, and nothing says so
-  const unread = unreadTags(input.bodyMarkdown, value, refusals)
+  const unread = unreadTags(markdown, value, refusals)
   if (unread.length > 0) {
     const which = unread.map(({ name, count }) => `${count} <${name}> tag(s)`).join(' and ')
     throw new APIError(
@@ -128,7 +135,7 @@ async function toData(
   const shared = {
     title: input.title,
     slug: toSuggestionSlug(input.title, input.contentHash),
-    content: toContent(req, input),
+    content: markdownToContent(req, input.collection, input.bodyMarkdown),
     categories: ids,
     heroImage: imageId,
     _status: 'draft',

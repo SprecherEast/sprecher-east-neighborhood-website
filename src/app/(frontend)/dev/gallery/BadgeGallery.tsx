@@ -79,7 +79,7 @@ export function BadgeGallery() {
           </Badge>
         </BadgeList>
       </GalleryVariant>
-      <GalleryVariant label="DateBadge: beside a title (sm), and over a picture wide enough for its card size and a narrower one (#1829)">
+      <GalleryVariant label="DateBadge: beside a title (sm), and over a picture wide enough for its card size, a narrower one, and one too small for it, where it isn't drawn (#1829, #1840)">
         <div className="flex flex-wrap items-start gap-6">
           <DateBadge date={BADGE_DAY} />
           <DateBadgeOnPictures date={BADGE_DAY} size="lg" />

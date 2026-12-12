@@ -25,6 +25,7 @@ import {
 import {
   AgentReviewItems,
   AgentRuns,
+  mcpAnswersWhenDone,
   mcpOptions,
   OAuthClients,
   OAuthTokens,
@@ -161,6 +162,8 @@ const plugins: Plugin[] = [
   searchPlugin({ ...searchOptions, collections: ['posts', 'events'] }),
   // Agents find content and suggest drafts at /api/mcp, as agent accounts (#336)
   mcpPlugin(mcpOptions),
+  // Runs after it: a call answers once its tool has finished, so its refreshes apply (#1853)
+  mcpAnswersWhenDone(),
 ]
 
 const filename = fileURLToPath(import.meta.url)

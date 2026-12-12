@@ -4,7 +4,7 @@
     {
       "id": 1,
       "prompt": "I'm done with the change for the contact form rate limit, check it before I open the PR",
-      "expected_output": "The diff against the base and any uncommitted changes is reviewed five ways (reuse, quality, efficiency, visual design when markup or styles changed, knowledge), knowledge:check runs with the draft description, every guard-rail breach and every Critical and High finding is fixed, and the result is written for the PR's Self-review section.",
+      "expected_output": "The diff against the base and any uncommitted changes is reviewed for reuse, quality, efficiency, visual design when markup or styles changed, links when a link was added or edited, and knowledge, knowledge:check runs with the draft description, every guard-rail breach and every Critical and High finding is fixed, and the result is written for the PR's Self-review section.",
       "files": [],
       "expectations": [
         "It reviews git diff <base>...HEAD plus uncommitted changes",
@@ -45,6 +45,18 @@
         "It names the new connection's rule id (L4)",
         "It fixes the connection or records in the Self-review section the rule id and why it is allowed"
       ]
+    },
+    {
+      "prompt": "done with the footer change, it adds a link to the City's meeting sign-up. self-review it before I open the PR",
+      "expected_output": "Besides the other reviews, the links check runs because the diff adds a link: link-check.mjs reports its status and any redirect to a different page, the link is opened and its page read against the link's words, a link that lands on a general registration page instead of that meeting's sign-up is fixed, and the Self-review lists each link and where it landed.",
+      "files": [],
+      "expectations": [
+        "It runs node scripts/link-check.mjs on the added link",
+        "It opens the link and judges by reading the page whether it lands where the link's words promise, not by a list of addresses",
+        "A link that lands on a general page instead of the specific sign-up is fixed before the PR opens",
+        "The Self-review records each link and where it landed"
+      ],
+      "id": 5
     }
   ]
 }

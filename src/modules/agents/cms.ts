@@ -6,6 +6,7 @@
 export { AgentReviewItems } from './cms/agentReviewItems'
 export { AgentRuns } from './cms/agentRuns'
 export { mcpOptions } from './cms/mcp'
+export { mcpAnswersWhenDone } from './cms/mcpWholeAnswer'
 export { OAuthClients } from './cms/oauth/oauthClients'
 export { OAuthTokens } from './cms/oauth/oauthTokens'
 export { PublishRuleSettings } from './cms/publishRuleSettings'

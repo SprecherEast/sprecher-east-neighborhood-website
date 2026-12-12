@@ -25,7 +25,7 @@ export const appendDecision = (previous: unknown, decision: string): string =>
   typeof previous === 'string' && previous.trim() ? `${previous.trimEnd()}\n${decision}` : decision
 
 /** The newest decision in an item's record. */
-const lastDecision = (record: unknown): string =>
+export const lastDecision = (record: unknown): string =>
   typeof record === 'string' ? (record.trimEnd().split('\n').at(-1) ?? '') : ''
 
 /** Whether an item's record ends with this decision: the save that wrote it went through. */
@@ -70,7 +70,8 @@ export const NOT_SAVED =
 export const NOT_YET_REFRESHED =
   'Taken back, but the site’s pages or search may still show the item until they next refresh.'
 
-const sameTitle = (stored: unknown, named: string) =>
+/** Whether a stored title is exactly the one named, spaces at the ends aside. */
+export const sameTitle = (stored: unknown, named: string) =>
   typeof stored === 'string' && stored.trim() === named.trim()
 
 /**

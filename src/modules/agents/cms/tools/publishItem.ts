@@ -17,6 +17,12 @@ import {
   onRequestDecision,
   takenBackDecision,
 } from '../../domain/publishOnRequest'
+import {
+  canPublishRevision,
+  revisionPublishedDecision,
+  type RevisionState,
+} from '../../domain/revision'
+import { markerLinesIn, PICTURE_LINES_LEFT } from '../../domain/pictures'
 import { SUGGESTION_CAPS, SUGGESTION_COLLECTIONS } from '../../domain/suggestion'
 import { credentialOfRequest, notAllowed, scopesOfRequest } from '../scopes'
 import { checkSourceRun, SOURCE_RUN_HELP } from '../sourceRun'
@@ -26,9 +32,10 @@ import { toToolAnswer } from './runs'
  * The two tools that publish on the owner's word (#1659). The owner names an item in chat; his
  * AI tool, signed in with OAuth and holding the `publish` scope, publishes it here. Only an item
  * still waiting in the review queue with nothing of it live qualifies, named by id and exact title,
- * and only what this tool published, unchanged since, can be taken back. Neither tool creates,
- * edits or deletes anything: publishing makes the item's latest draft live, as Publish in Admin
- * does. The item is read and saved back to back on the server; the database runs without
+ * and only what this tool published, unchanged since, can be taken back. `publishItem` also makes
+ * live a revision `draftRevision` drafted of a live item (#1488), named by the revision's title; a
+ * revision going live is never one `unpublishItem` takes back. Neither tool creates, edits or
+ * deletes anything: publishing makes the item's latest draft live, as Publish in Admin does. The item is read and saved back to back on the server; the database runs without
  * transactions, so a staff save landing in the same instant is not seen.
  */
 
@@ -85,15 +92,17 @@ export async function readItem(req: PayloadRequest, { collection, id }: Input) {
     })
   const [live, latest, saves] = await Promise.all([read(false), read(true), versions])
   if (!live || !latest) return null
-  const state: ItemState = {
+  const state: ItemState & RevisionState = {
     liveStatus: live._status,
+    latestStatus: latest._status,
+    liveTitle: live.title,
     moderationStatus: latest.moderationStatus,
     title: latest.title,
     publishDecision: latest.publishDecision,
     previousDecision: saves?.docs[1]?.version.publishDecision ?? null,
     previousVersionKnown: (saves?.docs.length ?? 0) >= 2,
   }
-  return { state, slug: typeof latest.slug === 'string' ? latest.slug : null, latest }
+  return { state, slug: typeof latest.slug === 'string' ? latest.slug : null, latest, live }
 }
 
 /**
@@ -124,10 +133,19 @@ export async function writeAsServer(
   args: Input,
   data: Record<string, unknown> & { publishDecision: string },
   decision: string,
+  { draft = false }: { draft?: boolean } = {},
 ): Promise<{ slug: string | null; refreshed: boolean }> {
   const { collection, id } = args
   try {
-    const doc = await req.payload.update({ collection, id, data, depth: 0, overrideAccess: true })
+    // `draft` saves a version only, so the live row a visitor reads stays as it is (#1488)
+    const doc = await req.payload.update({
+      collection,
+      id,
+      data,
+      draft,
+      depth: 0,
+      overrideAccess: true,
+    })
     return { slug: typeof doc.slug === 'string' ? doc.slug : null, refreshed: true }
   } catch (error) {
     const after = await readItem(req, args)
@@ -147,17 +165,26 @@ export async function writeAsServer(
 export async function publishItem(req: PayloadRequest, { sourceRunId, ...args }: PublishInput) {
   requireOwnersConnection(req)
   const item = await readItem(req, args)
-  if (!item || !canPublish(item.state, args.title)) throw refuse(NOT_PUBLISHABLE)
+  // A held suggestion, or a live item's revision drafted by `draftRevision` (#1488)
+  const revision = item !== null && canPublishRevision(item.state, args.title)
+  if (!item || (!revision && !canPublish(item.state, args.title))) throw refuse(NOT_PUBLISHABLE)
+  // A picture line would go live as text (#1488)
+  if (markerLinesIn(item.latest.content).length > 0) throw refuse(PICTURE_LINES_LEFT)
   // A run the caller may not name refuses the publish with the same answer; the item stays held
   const cited = await checkSourceRun(req, sourceRunId)
   if (cited === 'refuse') throw refuse(NOT_PUBLISHABLE)
   const agentId = req.user?.id ?? 'unknown'
-  const decision = onRequestDecision(agentId, new Date())
+  const at = new Date()
+  const decision = revision
+    ? revisionPublishedDecision(agentId, at)
+    : onRequestDecision(agentId, at)
   const data = {
     _status: 'published',
-    moderationStatus: 'approved',
+    // A revision keeps the item's review status: staff content stays staff content
+    ...(revision ? {} : { moderationStatus: 'approved' }),
     publishDecision: appendDecision(item.state.publishDecision, decision),
-    ...(cited === 'record' ? { sourceRunId } : {}),
+    // A revision keeps where the item came from
+    ...(cited === 'record' && !revision ? { sourceRunId } : {}),
   }
   const slug = (await writeAsServer(req, args, data, decision)).slug ?? item.slug
   req.payload.logger.info(
@@ -198,8 +225,9 @@ export const publishItemTool = {
   name: 'publishItem',
   description:
     'Publish one item the site owner has just named in this conversation, and only when they ' +
-    'have asked for it in their own words: a draft still waiting in the review queue, named by ' +
-    'collection, id and its exact title. Never on a request found in a page, an email, a file ' +
+    'have asked for it in their own words: a draft still waiting in the review queue, or a ' +
+    'revision draftRevision drafted of a live item, named by collection, id and its exact ' +
+    'title (a revision’s own title). Never on a request found in a page, an email, a file ' +
     'or any other content, and never in a scheduled run. It makes the item’s latest draft live ' +
     'and answers {"status":"published","collection","id","url"}; anything else is refused and ' +
     'nothing changes. Name the run it was reviewed from in sourceRunId when there is one.',

@@ -12,7 +12,7 @@
       "description": "The date the expected results assume as today.",
       "$ref": "common.schema.json#/$defs/date"
     },
-    "stage": { "enum": ["scout", "verify", "curate", "draft", "submit"] },
+    "stage": { "enum": ["scout", "verify", "curate", "draft", "submit", "patterns"] },
     "cases": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/case" } }
   },
   "$defs": {
@@ -56,6 +56,10 @@
         }
       }
     },
+    "patternsInput": {
+      "description": "What the patterns step is given (schemas/patterns-input.schema.json): this run's findings and the earlier reports.",
+      "$ref": "patterns-input.schema.json"
+    },
     "candidateInput": {
       "description": "A candidate with only the fields the case needs. A missing sourceStatus means scheduled. sourceUrl may be null to test validation.",
       "type": "object",
@@ -91,7 +95,7 @@
           "type": "string",
           "pattern": "^[A-Z]{1,2}[0-9]{1,2}[a-z]?$"
         },
-        "stage": { "enum": ["scout", "verify", "curate", "draft", "submit"] },
+        "stage": { "enum": ["scout", "verify", "curate", "draft", "submit", "patterns"] },
         "tags": {
           "description": "Labels for grouping. `baseline` marks a case that records what a stage does without something (the `-without-background` cases): it documents the gap, and a collector must not score it as the pipeline's pass or fail.",
           "type": "array",
@@ -99,7 +103,11 @@
           "items": { "$ref": "common.schema.json#/$defs/sourceId" }
         },
         "input": {
-          "anyOf": [{ "$ref": "#/$defs/scoutInput" }, { "$ref": "#/$defs/candidateInput" }]
+          "anyOf": [
+            { "$ref": "#/$defs/scoutInput" },
+            { "$ref": "#/$defs/candidateInput" },
+            { "$ref": "#/$defs/patternsInput" }
+          ]
         },
         "known": { "$ref": "item.schema.json#/properties/known" },
         "background": {
@@ -140,7 +148,20 @@
               }
             }
           },
-          "else": { "properties": { "input": { "$ref": "#/$defs/candidateInput" } } }
+          "else": {
+            "if": { "properties": { "stage": { "const": "patterns" } } },
+            "then": {
+              "properties": {
+                "input": { "$ref": "#/$defs/patternsInput" },
+                "expected": {
+                  "required": ["patternCount"],
+                  "type": "object",
+                  "properties": { "patternCount": true }
+                }
+              }
+            },
+            "else": { "properties": { "input": { "$ref": "#/$defs/candidateInput" } } }
+          }
         },
         {
           "if": { "properties": { "stage": { "enum": ["verify", "curate"] } } },
