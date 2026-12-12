@@ -171,6 +171,9 @@ export function feedsHttp(feeds = FEEDS, { etag = '"v1"' } = {}) {
     'www.i399094project.wisconsindot.gov': () => feeds['wisdot-i39-90-94'],
     // The Sylvee's calendar: an empty list unless a test gives one, so it adds no items
     'thesylvee.com': () => feeds['the-sylvee'] ?? '<main class="events"></main>',
+    // Isthmus (#1850): an empty feed unless a test gives one, so it adds no items
+    'isthmus.com': () =>
+      feeds['isthmus-news'] ?? '<rss><channel><title>Isthmus</title></channel></rss>',
   }
   const requested = []
   const http = async (url, init = {}) => {
