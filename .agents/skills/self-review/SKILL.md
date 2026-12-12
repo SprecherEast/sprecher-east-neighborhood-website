@@ -80,8 +80,8 @@ changed UI files against
 
 ### Links
 
-Only when the diff adds or edits a link a neighbor can follow (in a page, a component, seed or
-content, an email): this is the first of the
+Check every link a neighbor can follow that the diff adds or edits (in a page, a component, seed
+or content, an email). This is the first of the
 [two checks every link gets](../../../docs/guidelines/content-marketing.md#every-link-lands-where-its-text-promises),
 because a link that loads but opens a general page instead of what its words promise still fails
 the neighbor.

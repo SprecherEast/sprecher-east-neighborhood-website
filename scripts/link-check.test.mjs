@@ -105,6 +105,11 @@ describe('extractLinks', () => {
     ])
   })
 
+  it('skips an unparsable href instead of stopping the page', () => {
+    const html = '<main><a href="http://[bad">Bad</a><a href="https://ok.org/">Ok</a></main>'
+    expect(extractLinks(html, page).map((l) => l.url)).toEqual(['https://ok.org/'])
+  })
+
   it('falls back to the whole body when the page has no main element', () => {
     expect(extractLinks('<body><a href="https://a.org">A</a></body>', page)).toEqual([
       { text: 'A', url: 'https://a.org/' },
@@ -254,6 +259,27 @@ describe('main', () => {
       'redirected    200  "Apply"  https://a.org/form -> https://a.org/',
     )
     expect(out.join('\n')).not.toContain('/home')
+  })
+
+  it('exits 1 when the page itself answers outside 2xx, and does not read its body', async () => {
+    const { out, write } = lines()
+    const code = await main(['node', 'x', '--page', 'https://site.org/missing'], {
+      fetch: fakeFetch({
+        'https://site.org/missing': {
+          status: 404,
+          html: '<main><a href="https://a.org/">A</a></main>',
+        },
+      }),
+      write,
+    })
+    expect(code).toBe(1)
+    expect(out.join('\n')).toContain('could not read: the page answered 404')
+  })
+
+  it('exits 1 for a page that does not answer at all', async () => {
+    const { write } = lines()
+    const fetch = fakeFetch({ 'https://gone.example/p': { error: 'ENOTFOUND' } })
+    expect(await main(['node', 'x', '--page', 'https://gone.example/p'], { fetch, write })).toBe(1)
   })
 
   it('exits 2 and explains the use when given nothing to check', async () => {

@@ -11,7 +11,8 @@
  *
  * Verdicts: ok (2xx, same page), redirected (ended on a different page), broken (4xx or 5xx),
  * check by hand (the site refused a script: 401, 403, 429), error (no answer).
- * Exit 0: every link is ok. Exit 1: at least one is not. Exit 2: bad arguments.
+ * Exit 0: every link is ok. Exit 1: at least one is not, or a `--page` address does not answer 2xx.
+ * Exit 2: bad arguments.
  * http to https, www, a trailing slash, a fragment and query order count as the same page.
  */
 import { fileURLToPath } from 'node:url'
@@ -21,6 +22,7 @@ import { JSDOM } from 'jsdom'
 const TIMEOUT_MS = 15_000
 const CONCURRENCY = 6
 const USER_AGENT = 'Mozilla/5.0 (compatible; link-check)'
+const REQUEST_HEADERS = { 'user-agent': USER_AGENT, accept: 'text/html,*/*' }
 const REFUSES_SCRIPTS = new Set([401, 403, 429])
 const VERDICT_WIDTH = 14
 const USAGE =
@@ -68,8 +70,17 @@ export function extractLinks(html, pageUrl, { outbound = false } = {}) {
   return [...root.querySelectorAll('a[href]')]
     .filter((a) => !a.getAttribute('href').trim().startsWith('#'))
     .map((a) => ({ text: linkText(a), url: a.href }))
-    .filter(({ url }) => /^https?:$/.test(new URL(url).protocol))
+    .filter(({ url }) => isHttp(url))
     .filter(({ url }) => !outbound || bareHost(url) !== host)
+}
+
+/** True for a well-formed http(s) address; an unparsable href is skipped so it can't stop the page. */
+function isHttp(address) {
+  try {
+    return /^https?:$/.test(new URL(address).protocol)
+  } catch {
+    return false
+  }
 }
 
 /** Fetch one address, following redirects, and read only the status and where it ended. */
@@ -78,7 +89,7 @@ async function checkOne(url, fetchImpl) {
     const res = await fetchImpl(url, {
       redirect: 'follow',
       signal: AbortSignal.timeout(TIMEOUT_MS),
-      headers: { 'user-agent': USER_AGENT, accept: 'text/html,*/*' },
+      headers: REQUEST_HEADERS,
     })
     await res.body?.cancel()
     return { status: res.status, finalUrl: res.url || url }
@@ -152,7 +163,16 @@ export async function main(
   const sections = []
   for (const page of opts.pages) {
     try {
-      const res = await fetchImpl(page, { signal: AbortSignal.timeout(TIMEOUT_MS) })
+      const res = await fetchImpl(page, {
+        redirect: 'follow',
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+        headers: REQUEST_HEADERS,
+      })
+      if (res.status < 200 || res.status >= 300) {
+        await res.body?.cancel()
+        sections.push({ page, error: `the page answered ${res.status}`, results: [] })
+        continue
+      }
       const links = extractLinks(await res.text(), res.url || page, { outbound: opts.outbound })
       sections.push({ page, results: await checkLinks(links, { fetch: fetchImpl }) })
     } catch (err) {
