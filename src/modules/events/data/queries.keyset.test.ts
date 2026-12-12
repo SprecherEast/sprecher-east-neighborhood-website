@@ -1,21 +1,24 @@
 import type { Payload } from 'payload'
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
-import { parseCursor } from '@/platform/lib'
+import type { ItemId } from '@/platform/lib'
+import { toItemId } from '@/platform/payload/storedId'
 import { bootPayload, NO_REVALIDATE } from '@/platform/payload/testing/inMemoryPayload'
 import { expectEveryItemOnce, readListing } from '@/platform/payload/testing/readListing'
 
-import type * as Queries from './queries'
-
+import type { EventStore } from '../domain/ports'
 import type { EventScope } from '../domain/scope'
+import { listingReader } from '../testing/listingReader'
 
 /**
  * "Load more" on /events pages by cursor, not by offset (#125): content that changes between two
  * loads skips and repeats nothing else, in both listings. Payload runs on in-memory SQLite.
  */
 
+const { firstPage, pageAfter } = listingReader(() => events)
+
 let payload: Payload
-let queries: typeof Queries
+let events: EventStore
 
 const TODAY = '2026-06-15T00:00:00.000Z'
 const DAY_MS = 86_400_000
@@ -33,7 +36,7 @@ const DRAFT_DAYS = [10, 13, -8, -13]
 
 beforeAll(async () => {
   ;({ payload } = await bootPayload())
-  queries = await import('./queries')
+  events = (await import('./adapter')).eventsAdapter.events
 }, 60_000)
 
 let created = 0
@@ -79,34 +82,30 @@ async function listingNow(scope: EventScope, today = TODAY) {
     select: {},
     overrideAccess: true,
   })
-  return docs.map((doc) => doc.id)
+  return docs.map((doc) => toItemId(doc.id))
 }
 
 /** Reads the listing as a visitor, running `between` while page 1 is on screen. */
 function read(
   scope: EventScope,
-  between?: (onScreen: number[]) => Promise<void>,
+  between?: (onScreen: ItemId[]) => Promise<void>,
   todayLater = TODAY,
 ) {
   return readListing({
-    first: () => queries.findEventPage(scope, 1, TODAY),
-    after: (cursor) => {
-      const parsed = parseCursor(cursor)
-      if (!parsed) throw new Error(`The server returned a bad cursor: ${cursor}`)
-      return queries.findEventsAfter(scope, parsed, todayLater)
-    },
+    first: () => firstPage(scope, TODAY),
+    after: (cursor) => pageAfter(scope, cursor, todayLater),
     between,
   })
 }
 
 /** The id at `index` on screen. */
-function onScreenAt(onScreen: number[], index: number): number {
+function onScreenAt(onScreen: ItemId[], index: number): ItemId {
   const id = onScreen[index]
   if (id === undefined) throw new Error(`Nothing at position ${index} on screen`)
   return id
 }
 
-const update = (id: number, data: Record<string, unknown>) =>
+const update = (id: ItemId | number, data: Record<string, unknown>) =>
   payload.update({ collection: 'events', id, data, overrideAccess: true, context: NO_REVALIDATE })
 
 describe.each<EventScope>(['upcoming', 'past'])('the %s events listing', (scope) => {
@@ -117,64 +116,65 @@ describe.each<EventScope>(['upcoming', 'past'])('the %s events listing', (scope)
   })
 
   it('shows events on the same day across a page boundary exactly once', async () => {
-    const first = await queries.findEventPage(scope, 1, TODAY)
-    const cursor = parseCursor(first.nextCursor)
-    if (!cursor) throw new Error('Page 1 should have a next cursor')
-    const second = await queries.findEventsAfter(scope, cursor, TODAY)
+    const first = await firstPage(scope, TODAY)
+    const second = await pageAfter(scope, first.nextCursor, TODAY)
     // The shared day really spans the boundary
-    expect(first.docs.at(-1)?.date).toBe(second.docs[0]?.date)
+    expect(first.items.at(-1)?.date).toBe(second.items[0]?.date)
 
     expectEveryItemOnce(await read(scope), await listingNow(scope))
   })
 
   it('loads only its own published events after a cursor from outside the list', async () => {
     // A forged cursor dated a month into the other list: the scope still holds
-    const outside = { key: scope === 'upcoming' ? day(-30) : day(30), id: 1 }
-    const { docs } = await queries.findEventsAfter(scope, outside, TODAY)
+    const outside = `${scope === 'upcoming' ? day(-30) : day(30)}|1`
+    const { items } = await pageAfter(scope, outside, TODAY)
     const listing = await listingNow(scope)
 
-    expect(docs.length).toBeGreaterThan(0)
-    expect(docs.map((doc) => doc.id)).toEqual(listing.slice(0, docs.length))
+    expect(items.length).toBeGreaterThan(0)
+    expect(items.map((item) => item.id)).toEqual(listing.slice(0, items.length))
   })
 
-  it.each<[string, (onScreen: number[]) => Promise<number>]>([
+  it.each<[string, (onScreen: ItemId[]) => Promise<ItemId>]>([
     [
       'unpublishing an event on screen',
-      async (onScreen) => (await update(onScreenAt(onScreen, 2), { _status: 'draft' })).id,
+      async (onScreen) =>
+        toItemId((await update(onScreenAt(onScreen, 2), { _status: 'draft' })).id),
     ],
     [
       'deleting an event on screen',
       async (onScreen) =>
-        (
-          await payload.delete({
-            collection: 'events',
-            id: onScreenAt(onScreen, 2),
-            overrideAccess: true,
-            context: NO_REVALIDATE,
-          })
-        ).id,
+        toItemId(
+          (
+            await payload.delete({
+              collection: 'events',
+              id: onScreenAt(onScreen, 2),
+              overrideAccess: true,
+              context: NO_REVALIDATE,
+            })
+          ).id,
+        ),
     ],
     [
       're-dating an event on screen to later in the list',
-      async (onScreen) => (await update(onScreenAt(onScreen, 1), { date: later })).id,
+      async (onScreen) => toItemId((await update(onScreenAt(onScreen, 1), { date: later })).id),
     ],
     [
       'publishing a new event among those not loaded yet',
-      async () => (await createEvent('New', scope === 'upcoming' ? day(15) : day(-15))).id,
+      async () => toItemId((await createEvent('New', scope === 'upcoming' ? day(15) : day(-15))).id),
     ],
     [
       'publishing a new event among those on screen',
-      async () => (await createEvent('New', scope === 'upcoming' ? day(1) : day(-1))).id,
+      async () => toItemId((await createEvent('New', scope === 'upcoming' ? day(1) : day(-1))).id),
     ],
     [
       'publishing a draft',
       async () => {
         const draft = await createEvent('Draft', scope === 'upcoming' ? day(13) : day(-13), false)
-        return (await update(draft.id, { _status: 'published' })).id
+        return toItemId((await update(draft.id, { _status: 'published' })).id)
       },
     ],
   ])('skips and repeats nothing else after %s', async (_label, change) => {
-    let changed: number | undefined
+    let changed: ItemId | undefined
     const seen = await read(scope, async (onScreen) => {
       changed = await change(onScreen)
     })

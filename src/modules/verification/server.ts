@@ -2,4 +2,4 @@
 import 'server-only'
 
 export { ConfirmEmail } from './ui/ConfirmEmail.client'
-export { getConfirmationLinkStatus } from './use-cases/getConfirmationLinkStatus'
+export { getConfirmationLinkStatus } from './application/getConfirmationLinkStatus'

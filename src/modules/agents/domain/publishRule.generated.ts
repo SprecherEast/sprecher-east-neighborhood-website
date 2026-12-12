@@ -97,6 +97,14 @@ export const TRUSTED_SOURCES: readonly { id: string; locations: readonly SourceL
   },
   { id: 'mpo-events', locations: [{ host: 'cityofmadison.com', path: '/mpo' }] },
   { id: 'nws-api', locations: [{ host: 'weather.gov', path: '/documentation' }] },
+  { id: 'overture-center', locations: [{ host: 'overture.org', path: '/events' }] },
+  {
+    id: 'the-sylvee',
+    locations: [
+      { host: 'thesylvee.com', path: '/calendar' },
+      { host: 'thesylvee.com', path: '/event' },
+    ],
+  },
   { id: 'wisconsin-511-events-api', locations: [{ host: '511wi.gov', path: '/developers' }] },
   {
     id: 'wisdot-i39-90-94',

@@ -4,7 +4,7 @@ import type { AuthenticationAnswer } from '../domain/signInWithPasskey'
 
 /**
  * Fakes of the data layer for the two steps of signing in with a passkey (#1315), for
- * `use-cases/signInWithPasskey.test.ts`. The test names the modules with
+ * `application/signInWithPasskey.test.ts`. The test names the modules with
  * `vi.mock(path, async () => (await import('../testing/passkeySignInFakes')).modules.<name>)`, then
  * calls `resetFakes()` before each test. The real library and real Payload are in
  * `signInWithPasskey.payload.test.ts`.

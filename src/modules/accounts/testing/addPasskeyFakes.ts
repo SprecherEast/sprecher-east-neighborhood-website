@@ -1,10 +1,12 @@
 import { vi } from 'vitest'
 
+import { queuedBackgroundTasks } from '@/platform/lib/testing/queuedBackgroundTasks'
+
 import type { RegistrationAnswer } from '../domain/addPasskey'
 
 /**
  * Fakes of the data layer for the two steps of adding a passkey (#1314), shared by
- * `use-cases/addPasskey.start.test.ts` and `use-cases/addPasskey.finish.test.ts`. Each test file
+ * `application/addPasskey.start.test.ts` and `application/addPasskey.finish.test.ts`. Each test file
  * names the modules with `vi.mock(path, async () => (await import(...)).modules.<name>)`, then
  * calls `resetFakes()` before each test. The real library and real Payload are in
  * `addPasskey.payload.test.ts`.
@@ -23,12 +25,12 @@ export const data = {
   makeRegistrationOptions: vi.fn(),
   verifyNewPasskey: vi.fn(),
   sendEmailToAccount: vi.fn(),
-  after: [] as Array<() => unknown>,
+  /** The background tasks port the use case is given: the note waits here until the answer is out */
+  background: queuedBackgroundTasks(),
 }
 
 /** The module replacements, by the data module they stand for. */
 export const modules = {
-  next: { after: (run: () => unknown) => data.after.push(run) },
   settings: { getPasskeyRelyingParty: data.relyingParty },
   session: { getSignInSession: data.getSignInSession },
   passkeys: {
@@ -69,7 +71,7 @@ export const verified = {
 /** Everything works: a recent session, a good challenge for it, a verified answer. */
 export function resetFakes(): void {
   for (const fn of Object.values(data)) if (typeof fn === 'function') fn.mockReset()
-  data.after.length = 0
+  data.background = queuedBackgroundTasks()
   data.relyingParty.mockReturnValue(relyingParty)
   data.getSignInSession.mockResolvedValue(session)
   data.countPasskeys.mockResolvedValue(0)

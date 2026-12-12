@@ -1,7 +1,7 @@
 import { Button } from '@/platform/ui'
 import { Text } from '@/platform/ui/Text'
 
-import type { Continuing } from '../use-cases/oauth/beginAuthorization'
+import type { Continuing } from '../application/oauth/beginAuthorization'
 import { ConnectionCard } from './ConnectionCard'
 
 type Props = { view: Extract<Continuing, { kind: 'continue' }> }

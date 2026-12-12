@@ -3,8 +3,8 @@ import 'server-only'
 import configPromise from '@payload-config'
 import { getPayload } from 'payload'
 
-import { cursorAfterLast, type FeedMore, type FeedPage, type SortCursor } from '@/platform/lib'
-import { afterCursor, keysetSort } from '@/platform/payload/keyset'
+import type { FeedMore, FeedPage, SortCursor } from '@/platform/lib'
+import { afterCursor, keysetSort, toFeedPage } from '@/platform/payload/keyset'
 import { PUBLISHED } from '@/platform/payload/published'
 
 import type { PostDetail, PostSitemapEntry, PostSummary } from '../domain/types'
@@ -24,7 +24,13 @@ export const POSTS_PAGE_SIZE = 12
 const ORDER = 'desc'
 
 /** One page of the news listing: page `page`, or the page after `after`. */
-async function findListingPage({ page, after }: { page?: number; after?: SortCursor }) {
+async function findListingPage({
+  page,
+  after,
+}: {
+  page?: number
+  after?: SortCursor
+}): Promise<FeedPage<PostSummary>> {
   const payload = await getPayload({ config: configPromise })
 
   const result = await payload.find({
@@ -38,25 +44,16 @@ async function findListingPage({ page, after }: { page?: number; after?: SortCur
     select: SUMMARY_FIELDS,
   })
 
-  return {
-    ...result,
-    docs: result.docs.map(toPostSummary),
-    nextCursor: cursorAfterLast(result.docs, (doc) => doc.publishedAt, result.hasNextPage),
-  }
+  return toFeedPage(result, {
+    pageSize: POSTS_PAGE_SIZE,
+    sortKey: (doc) => doc.publishedAt,
+    map: toPostSummary,
+  })
 }
 
 /** One numbered page of published posts, newest first: the first page and the no-JS pages. */
-export async function findPostPage(page: number): Promise<FeedPage<PostSummary>> {
-  const result = await findListingPage({ page })
-
-  return {
-    docs: result.docs,
-    page: result.page ?? page,
-    totalPages: result.totalPages,
-    totalDocs: result.totalDocs,
-    limit: POSTS_PAGE_SIZE,
-    nextCursor: result.nextCursor,
-  }
+export function findPostPage(page: number): Promise<FeedPage<PostSummary>> {
+  return findListingPage({ page })
 }
 
 /**
@@ -64,12 +61,12 @@ export async function findPostPage(page: number): Promise<FeedPage<PostSummary>>
  * shown, not for page n, means a post removed in between skips nothing (#125).
  */
 export async function findPostsAfter(cursor: SortCursor): Promise<FeedMore<PostSummary>> {
-  const [result, totalDocs] = await Promise.all([
+  const [result, total] = await Promise.all([
     findListingPage({ after: cursor }),
     countPublishedPosts(),
   ])
 
-  return { docs: result.docs, nextCursor: result.nextCursor, totalDocs }
+  return { items: result.items, nextCursor: result.nextCursor, total }
 }
 
 /**

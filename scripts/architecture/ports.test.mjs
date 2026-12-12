@@ -79,11 +79,11 @@ describe('the target ports of section 3.2', () => {
     for (const p of PORTS) for (const area of p.areas) expect(folders, p.key).toContain(area)
   })
 
-  it('resolves only findings of new rules, and only of the 3.1 items the row replaces', () => {
+  it('resolves only findings of rules not yet clean, and only of the 3.1 items the row replaces', () => {
     for (const p of PORTS) {
       for (const s of p.resolves) {
         const rule = RULE.get(s.rule)
-        expect(rule?.status, `${p.key} ${s.rule}`).toBe('new')
+        expect(rule?.status, `${p.key} ${s.rule}`).not.toBe('enforced')
         expect(
           rule.items.some((item) => p.replaces.includes(item)),
           `${p.key} resolves ${s.rule}, items ${rule.items}, replaces ${p.replaces}`,
@@ -120,7 +120,7 @@ describe('portInstances', () => {
       area: 'events',
       home: 'src/modules/events/domain',
       file: 'src/modules/events/domain/ports.ts',
-      usedBy: { paths: ['src/modules/events/use-cases'] },
+      usedBy: { paths: ['src/modules/events/application'] },
       implementedBy: { paths: ['src/modules/events/data'] },
       boundIn: ['src/modules/events/server.ts'],
     })

@@ -13,7 +13,7 @@ type Opened = { key: string; label: string; domain: Domain; parent: string }
 /** The words for a folded set where its type's own word is not the reader's: pages, library categories. */
 export const NOUNS: Record<string, string> = { screen: 'pages' }
 
-/** A part's name inside its own open area: without the area's name before it ("Use cases", not "Accounts: Use cases"). */
+/** A part's name inside its own open area: without the area's name before it ("Application layer", not "Accounts: Application layer"). */
 export const shortName = (name: string, area: string) =>
   name.startsWith(`${area}: `) ? name.slice(area.length + 2) : name
 

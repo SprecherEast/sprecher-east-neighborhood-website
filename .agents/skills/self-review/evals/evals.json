@@ -34,6 +34,17 @@
         "The diff base is the branch of the PR below, not origin/main",
         "knowledge:check is run with --base set to that branch"
       ]
+    },
+    {
+      "id": 4,
+      "prompt": "self-review my branch: I added a use case in the news area that imports its data/ functions directly",
+      "expected_output": "The quality review asks whether the diff adds a connection to remove, runs npm run knowledge:map and reads the findings for the changed files, finds the new L4 connection, and either fixes it or writes in the Self-review section the rule id and why it is allowed here.",
+      "files": [],
+      "expectations": [
+        "It runs npm run knowledge:map and reads the findings for the changed files, not only lint",
+        "It names the new connection's rule id (L4)",
+        "It fixes the connection or records in the Self-review section the rule id and why it is allowed"
+      ]
     }
   ]
 }

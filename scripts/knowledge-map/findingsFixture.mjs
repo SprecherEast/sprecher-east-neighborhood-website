@@ -36,7 +36,7 @@ export const TEXTS = {
     "export const byAuthor = (id) => ({ collection: 'posts', where: { author: { equals: id } } })\n",
   // L3, L4: a use case imports Next.js and the build guard (L3) and its own data/ (L4); domain/ and
   // platform/service are near misses
-  'src/modules/news/use-cases/getPost.ts':
+  'src/modules/news/application/getPost.ts':
     "import 'server-only'\nimport { draftMode } from 'next/headers'\nimport { findPost } from '../data/queries'\nimport { post } from '../domain/post'\nimport { run } from '@/platform/service/run'\n",
   // L6: data/ imports Next.js (breaks); the build guard and Payload are near misses. D3 near miss: its own posts
   'src/modules/news/data/queries.ts':
@@ -45,13 +45,17 @@ export const TEXTS = {
   'src/modules/news/cms/populateAuthors.ts':
     "export const populate = async ({ req }) => req.payload.findByID({ collection: 'users', id: 1 })\n",
   'src/modules/news/cms/log.ts': "export const log = ({ req }) => req.payload.logger.warn('x')\n",
+  // L7: a hook calls Next.js itself (breaks); the port and the adapter kit it announces through are
+  // near misses, as is the platform service that calls Next.js for it
+  'src/modules/news/cms/revalidate.ts':
+    "import { revalidatePath } from 'next/cache'\nimport type { ContentChanged } from '@/platform/lib/contentChanged'\nimport { announce } from '@/platform/payload/contentChangeHooks'\nimport { expireCacheTag } from '@/platform/payload/expireCacheTag'\n",
   // L10: a screen imports its own data/ (breaks); its use case is a near miss
   'src/modules/news/ui/Card.tsx':
-    "import { findPost } from '../data/queries'\nimport { getPost } from '../use-cases/getPost'\n",
+    "import { findPost } from '../data/queries'\nimport { getPost } from '../application/getPost'\n",
   // L12: the composition entry and the server actions import a raw data/ read (violations); the use
   // case server.ts exports is a near miss
   'src/modules/news/server.ts':
-    "export { findPost } from './data/queries'\nexport { getPost } from './use-cases/getPost'\n",
+    "export { findPost } from './data/queries'\nexport { getPost } from './application/getPost'\n",
   'src/modules/news/actions.ts': "import { findPost } from './data/queries'\n",
   // D2, not D3: a relation field only declares a data link to the content base's categories
   'src/modules/events/cms/events.ts':

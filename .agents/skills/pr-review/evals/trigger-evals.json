@@ -24,6 +24,10 @@
     "should_trigger": true
   },
   {
+    "query": "review PR 1731 and tell me if it adds any connection the dependency rules forbid",
+    "should_trigger": true
+  },
+  {
     "query": "review my own change before I open the PR",
     "should_trigger": false
   },
@@ -45,6 +49,10 @@
   },
   {
     "query": "design review the new header at all widths",
+    "should_trigger": false
+  },
+  {
+    "query": "check my own diff for new to-remove connections before I push",
     "should_trigger": false
   }
 ]

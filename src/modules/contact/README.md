@@ -52,7 +52,7 @@ What happens when a neighbor sends a form on the site: the checks it passes, why
 
 - Entry files: `cms.ts` (block, plugin options, listener, retention task and keeper, never server-only) and `server.ts` (`FormBlock`). It imports no other business area; lint enforces it.
 - **May rely on:** its own layers; the shared kernel, the design system and platform services; another business area only through the app shell, never by import. The model is in [0026](../../../docs/architecture/decisions/0026-architecture-model.md) (the area, §1.3; the layers, §1.4 and §2.2).
-- **Must not rely on:** another business area's code, Payload outside `data/` and `cms/`, or Next.js and React in the core (domain rules and use cases). Which of these lint enforces today is marked in [0026](../../../docs/architecture/decisions/0026-architecture-model.md) §2 (E enforced, P partly, N new); the rest is planned.
+- **Must not rely on:** another business area's code, Payload outside `data/` and `cms/`, or Next.js and React in the core (domain, application and shared kernel). Which of these lint enforces today is marked in [0026](../../../docs/architecture/decisions/0026-architecture-model.md) §2 (E enforced, B enforced with a baseline, P partly, N new); the rest is planned.
 - **To remove** (planned, [0026](../../../docs/architecture/decisions/0026-architecture-model.md) §3.1, items by number): The form-builder plugin and Lexical types in four screen files (item 16); Payload request code in hooks (18), planned to become use cases behind storage ports. Contact forms has no use cases or `data/` yet.
 
 ## Decisions

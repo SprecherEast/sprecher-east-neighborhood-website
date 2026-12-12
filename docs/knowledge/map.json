@@ -59,8 +59,8 @@
       "src/modules/site/ui/Logo.tsx",
       "src/modules/site/ui/ForumPrompt.tsx",
       "src/modules/site/ui/PayloadRedirects.tsx",
-      "src/modules/site/use-cases/getForumUrl.ts",
-      "src/modules/site/use-cases/getRedirectTarget.ts"
+      "src/modules/site/application/getForumUrl.ts",
+      "src/modules/site/application/getRedirectTarget.ts"
     ]
   },
   {
@@ -108,6 +108,7 @@
       "src/platform/ui/badges/**",
       "src/platform/ui/Badge.*",
       "src/platform/ui/CertaintyBadge.*",
+      "src/platform/ui/DateBadge.*",
       "src/platform/ui/CancelledBadge.*"
     ]
   },
@@ -268,7 +269,7 @@
       "src/modules/site/cms/hero.ts",
       "src/modules/site/cms/layoutBlocks.ts",
       "src/modules/site/cms/*Block.ts",
-      "src/modules/site/cms/revalidatePage.ts",
+      "src/modules/site/domain/contentKind.ts",
       "src/modules/site/data/pages.ts",
       "src/modules/site/data/mappers.ts",
       "src/modules/site/domain/blocks.ts",
@@ -278,7 +279,7 @@
       "src/modules/site/ui/PageHero.tsx",
       "src/modules/site/ui/RenderBlocks.tsx",
       "src/modules/site/ui/testing/**",
-      "src/modules/site/use-cases/getPageBySlug.ts",
+      "src/modules/site/application/getPageBySlug.ts",
       "src/modules/site/index.ts",
       "src/modules/site/server.ts",
       "src/modules/site/cms.ts",

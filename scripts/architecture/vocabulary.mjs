@@ -60,7 +60,7 @@ export const AREAS = [
 /** The layers inside an area and its entry files (record 1.4). `folder` is what `classify` returns. */
 export const LAYERS = [
   { folder: 'domain/', name: 'Domain rules', role: 'core' },
-  { folder: 'use-cases/', name: 'Use cases', role: 'core' },
+  { folder: 'application/', name: 'Application layer', role: 'core' },
   { folder: 'data/', name: 'Data access', role: 'adapter' },
   { folder: 'cms/', name: 'CMS schema', role: 'adapter' },
   { folder: 'ui/', name: 'Screens', role: 'adapter' },
@@ -79,6 +79,21 @@ export const ENTRY_FILE_NAMES = LAYERS.filter((l) => l.folder.endsWith('.ts')).m
 export const LAYER_FOLDER_NAMES = LAYERS.filter((l) => l.folder.endsWith('/')).map((l) =>
   l.folder.slice(0, -1),
 )
+
+/**
+ * The one `data/` file an area's entry files may import (rule L12): the adapter as the composition
+ * root binds it to the area's ports, offering the store and the translators it wires into the use
+ * cases, never a raw query. Relative to the area's folder.
+ */
+export const ADAPTER_FILE = 'data/adapter.ts'
+
+/**
+ * The areas whose use cases reach storage only through their port (decision 0026 §3.2): lint holds
+ * every rule in every area since #1820, and these may have no entry in its baseline either, so they
+ * meet L3, L4 and L12 with no exceptions (`lint-baseline.mjs` checks it in CI). Events is the pilot
+ * (#1776, #1777); an area joins once its own count is zero.
+ */
+export const PORTED_AREAS = ['events']
 
 /** The generated Payload types: the file, and the alias code imports it by (rule G9). */
 export const GENERATED_TYPES_FILE = 'src/payload-types.ts'
@@ -100,13 +115,19 @@ export const BUILD_GUARDS = ['server-only']
 
 /**
  * The shared content base (record 1.7, decision 2): the content types no area owns, whatever area's
- * code defines them today. `key` is the owner the data rules (D2, D3) see.
+ * code defines them today. `key` is the owner the data rules (D2, D3) see. `dataLinks` is the file
+ * whose `DATA_LINKS` list holds the base's declared data links (D2): the Payload adapter kit's, since
+ * the rows name collection slugs and stored field paths, which stay out of the kernel.
  */
 export const CONTENT_BASE = {
   key: 'content-base',
   name: 'Shared content base',
   types: ['categories'],
+  dataLinks: 'src/platform/payload/categoryLinks.ts',
 }
+
+/** The name of the list an owner's contract declares its data links in (rule D2). */
+export const DATA_LINKS_EXPORT = 'DATA_LINKS'
 
 /**
  * The operations of Payload's Local API (record 3.3, step 4: L8 and D3), as the installed `payload`

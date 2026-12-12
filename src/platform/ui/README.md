@@ -18,6 +18,7 @@ This note is the signpost. Each component, or small group of components, has its
 - **Sizes live once:** `layoutSizes.ts` and `scrollMargin.ts` hold Tailwind classes that read CSS variables from `src/app/(frontend)/globals.css` (`--reading-width`, `--header-clearance`, `--anchor-offset`, the chart widths and the home hero's `--hero-*` values), so a number two files must agree on has one definition (#616; `layoutSizes.test.ts`, `scrollMargin.test.ts`).
 - **Libraries doing real work:** Radix (dialog, popover, tabs, select, checkbox, switch, toast), `class-variance-authority` for variants, `react-hook-form` for forms, `lucide-react` for icons.
 - **Charts** and the data displays built like them have their own note: [Charts and data displays](chart/README.md). Theme tokens: [Theme](../theme/README.md).
+- **`testing/` holds shared test helpers and fixtures** (axe, server rendering, handler and tabs fixtures). One fixture is also drawn outside tests: `dateBadgeFixtures.tsx`, the date badge over three pictures (full size, shrunk, and too small to draw it), shared by its story and the dev gallery so neither repeats the other (#1829, #1840).
 - **The showcase** (Storybook and the native showcase built from each component's examples file) has its own note: [Showcase](showcase/README.md).
 
 ## Behaviors and events
@@ -38,7 +39,7 @@ This note is the signpost. Each component, or small group of components, has its
 
 - **May rely on:** the [Shared kernel](../lib/README.md), [Theme](../theme/README.md) tokens and its own UI libraries (Radix, `cva`, `react-hook-form`, `lucide-react`, `@visx/*` under `chart/adapters/` only). Rule G7 in [0026](../../../docs/architecture/decisions/0026-architecture-model.md) §2.1 (status N, not enforced yet).
 - **Must not rely on:** any business area (lint enforces it, G3), Payload, generated types or platform services (G7 is new, not enforced yet).
-- **To remove** (planned, 0026 §3.1, items by number): the admin bar and the live-preview listener knowing Payload packages and the Payload adapter kit, planned to move to the adapter kit,; `Media` stays here and already takes the kernel's own `ImageRef` (`mediaProps.ts`, #1697) (24); the generated showcase registry importing rich-text files, the one edge to the Rich-text adapter (25). `cn` is planned to move here from the kernel (4).
+- **To remove** (planned, 0026 §3.1, items by number): the admin bar and the live-preview listener knowing Payload packages and the Payload adapter kit, planned to move to the adapter kit; `Media` stays here and already takes the kernel's own `ImageRef` (`mediaProps.ts`, #1697) (24); the generated showcase registry importing rich-text files, the one edge to the Rich-text adapter (25). `cn` is planned to move here from the kernel (4).
 
 ## Decisions
 

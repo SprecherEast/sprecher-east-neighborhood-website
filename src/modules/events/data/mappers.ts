@@ -4,19 +4,17 @@ import type { Event, EventsThisWeekBlock } from '@/payload-types'
 import { toBandBackdrop } from '@/platform/payload/bandBackdrop'
 import { toImageRef } from '@/platform/payload/imageRef'
 import { toRichTextValue } from '@/platform/payload/richTextValue'
+import { toItemId } from '@/platform/payload/storedId'
 
-import type { EventCategoryRef } from '../domain/categories'
-import { eventsHref, isCategorySlug } from '../domain/filters'
+import { categoryTitle, type EventCategoryRef } from '../domain/categories'
 import { toMapsHref } from '../domain/maps'
 import { isAgendaUrl, isOfficialBody } from '../domain/officialMeetings'
 import { eventPlace } from '../domain/place'
 import {
   clampWhole,
-  THIS_WEEK_DEFAULT_HEADING,
   THIS_WEEK_LIMITS,
-  type EventsThisWeekProps,
-  type EventsThisWeekRow,
-  type ThisWeekSource,
+  type ThisWeekRequest,
+  type WindowRowQuery,
 } from '../domain/thisWeek'
 import type { EventDetail, EventSummary } from '../domain/types'
 
@@ -42,7 +40,7 @@ type SummaryDoc = Pick<Event, 'id' | keyof typeof SUMMARY_FIELDS>
 function toCategories(values: Event['categories']): EventCategoryRef[] {
   return (values ?? []).flatMap((category) =>
     typeof category === 'object' && category !== null
-      ? [{ id: category.id, title: category.title || 'Untitled category' }]
+      ? [{ id: toItemId(category.id), title: categoryTitle(category.title) }]
       : [],
   )
 }
@@ -50,7 +48,7 @@ function toCategories(values: Event['categories']): EventCategoryRef[] {
 /** An event document as a card or list item shows it. */
 export function toEventSummary(doc: SummaryDoc): EventSummary {
   return {
-    id: doc.id,
+    id: toItemId(doc.id),
     slug: doc.slug,
     title: doc.title,
     date: doc.date,
@@ -94,12 +92,7 @@ export function toEventDetail(doc: Event): EventDetail {
   }
 }
 
-/** What one row of the "this week" strip asks for (#122). */
-export type WindowRowQuery =
-  | { source: Exclude<ThisWeekSource, 'category'>; limit: number }
-  | { source: 'category'; categoryId: number; limit: number }
-
-/** The stored "this week" block as the use case reads it: its heading, days and rows (#617). */
+/** The stored "this week" block as the adapter reads it: its heading, days and rows (#617). */
 export type StoredEventsThisWeekBlock = Pick<
   EventsThisWeekBlock,
   'id' | 'heading' | 'days' | 'rows'
@@ -115,36 +108,30 @@ export function toWindowRowQuery({ source, category, limit }: StoredRow): Window
   const bounded = clampWhole(limit, THIS_WEEK_LIMITS.limit)
   if (source !== 'category') return { source, limit: bounded }
   const categoryId = typeof category === 'object' ? category?.id : category
-  return typeof categoryId === 'number' ? { source, categoryId, limit: bounded } : null
+  return typeof categoryId === 'number'
+    ? { source, categoryId: toItemId(categoryId), limit: bounded }
+    : null
 }
 
-const SEE_ALL_EVENTS = { href: eventsHref(), label: 'See all events' }
-
-/** Where a row's "See all" goes: its category's page, or /events for every other row. */
-function toSeeAll({ source, category }: StoredRow) {
-  if (source !== 'category' || typeof category !== 'object' || !category) return { ...SEE_ALL_EVENTS }
-  if (!isCategorySlug(category.slug)) return { ...SEE_ALL_EVENTS }
-  const title = category.title || 'Untitled category'
-  return { href: eventsHref(category.slug), label: `See all ${title} events` }
-}
-
-/**
- * The "this week" strip as it draws (#122), from the stored block and each row's events, in the
- * rows' order. A row with no events is left out; with none left, the strip shows its empty state.
- */
-export function toEventsThisWeekProps(
-  { id, heading, rows }: Pick<StoredEventsThisWeekBlock, 'id' | 'heading' | 'rows'>,
-  eventsByRow: readonly (readonly EventSummary[])[],
-): EventsThisWeekProps {
+/** The stored "this week" block as the use case asks it (#122): each row's query and category. */
+export function toThisWeekRequest({
+  id,
+  heading,
+  days,
+  rows,
+}: StoredEventsThisWeekBlock): ThisWeekRequest {
   return {
-    ...(id && { id }),
-    heading: heading?.trim() || THIS_WEEK_DEFAULT_HEADING,
-    rows: (rows ?? []).flatMap((row, index): EventsThisWeekRow[] => {
-      const events = eventsByRow[index] ?? []
-      return events.length > 0
-        ? [{ title: row.title, events: [...events], seeAll: toSeeAll(row) }]
-        : []
-    }),
-    allEventsHref: SEE_ALL_EVENTS.href,
+    id,
+    heading,
+    days,
+    rows: (rows ?? []).map((row) => ({
+      title: row.title,
+      query: toWindowRowQuery(row),
+      // A category row names its category when the category is loaded
+      category:
+        row.source === 'category' && typeof row.category === 'object' && row.category
+          ? { slug: row.category.slug, title: row.category.title }
+          : null,
+    })),
   }
 }

@@ -3,8 +3,8 @@
 import 'server-only'
 
 export { getViewer } from './data/oauth/viewer'
-export { beginAuthorization, continueAuthorization } from './use-cases/oauth/beginAuthorization'
-export { exchangeToken } from './use-cases/oauth/exchangeToken'
+export { beginAuthorization, continueAuthorization } from './application/oauth/beginAuthorization'
+export { exchangeToken } from './application/oauth/exchangeToken'
 export { ConnectionPage, type ConnectionPageProps } from './ui/ConnectionPage'
 export { ConnectionNotice } from './ui/ConnectionNotice'
 export { ConsentCard } from './ui/ConsentCard'

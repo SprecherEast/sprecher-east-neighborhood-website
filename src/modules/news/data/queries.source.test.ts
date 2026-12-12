@@ -58,8 +58,8 @@ describe('the post source in queries (#483)', () => {
   })
 
   it('reaches the cards of the news listing, and only the post that has one', async () => {
-    const { docs } = await queries.findPostPage(1)
-    const sources = Object.fromEntries(docs.map((doc) => [doc.slug, doc.source]))
+    const { items } = await queries.findPostPage(1)
+    const sources = Object.fromEntries(items.map((item) => [item.slug, item.source]))
     expect(sources).toEqual({ 'council-recap': expected, 'own-news': null })
   })
 

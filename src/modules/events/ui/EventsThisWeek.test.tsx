@@ -4,14 +4,14 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 import { expectAccessible } from '@/platform/ui/testing/expectAccessible'
 
-import type { EventsThisWeekProps } from '../domain/thisWeek'
 import type { EventSummary } from '../domain/types'
 import { EventsThisWeek } from './EventsThisWeek'
+import type { EventsThisWeekProps } from './thisWeekProps'
 
 afterEach(cleanup)
 
 const event = (slug: string, title: string, extra: Partial<EventSummary> = {}): EventSummary => ({
-  id: slug.length * 10 + title.length,
+  id: String(slug.length * 10 + title.length),
   slug,
   title,
   date: '2026-10-29T00:00:00.000Z',

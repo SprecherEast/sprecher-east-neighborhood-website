@@ -121,7 +121,7 @@ const ROWS = [
   {
     key: 'tooling-config',
     group: 'delivery',
-    test: /^(eslint[^/]*\.mjs|tsconfig\.json|package\.json|package-lock\.json|knip\.jsonc|lint-staged\.config\.mjs|components\.json|\.[^/]+)$/,
+    test: /^(eslint[^/]*\.mjs|eslint-suppressions\.json|tsconfig\.json|package\.json|package-lock\.json|knip\.jsonc|lint-staged\.config\.mjs|components\.json|\.[^/]+)$/,
   },
   { key: 'tool-settings', group: 'delivery', test: /^\.claude\/(settings|launch)\.json$/ },
 

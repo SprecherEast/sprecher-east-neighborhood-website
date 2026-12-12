@@ -56,6 +56,12 @@ export type FigureProps = Pick<MediaProps, 'resource' | 'src' | 'alt'> & {
   priority?: boolean
   /** False draws only the picture and its caption: no expand icon, no dialog (the article's own picture) */
   zoom?: boolean
+  /**
+   * Drawn over the small picture's top-left corner, not over its caption: an event's date badge
+   * (`DateBadge` placed over a picture, #1829). The picture's box is then placed and a size
+   * container, so the mark can size itself from the picture's width.
+   */
+  overlay?: React.ReactNode
   className?: string
 }
 
@@ -74,6 +80,7 @@ export function Figure({
   size,
   priority,
   zoom = true,
+  overlay,
   className,
   resource,
   src,
@@ -91,9 +98,17 @@ export function Figure({
   )
   const hasAside = items.length > 0 || Boolean(longCaption) || Boolean(label)
 
-  const small = picture(
+  const plain = picture(
     size === 'half-then-third' ? SMALL_SIZES_HALF_THEN_THIRD : SMALL_SIZES,
     priority,
+  )
+  const small = overlay ? (
+    <div className="@container relative">
+      {plain}
+      {overlay}
+    </div>
+  ) : (
+    plain
   )
   const captionBlock = (label || caption) && (
     <figcaption className="mt-2 flex flex-col items-start gap-2">

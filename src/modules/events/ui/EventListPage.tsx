@@ -1,12 +1,15 @@
 import { notFound } from 'next/navigation'
 import React from 'react'
 
+import type { FeedPage } from '@/platform/lib'
 import { PageHeader } from '@/platform/ui/PageHeader'
 
-import { eventListTitle, eventsHref, type EventCategoryFilter } from '../domain/filters'
+import type { EventCategoryFilter } from '../domain/filters'
 import type { EventScope } from '../domain/scope'
-import { findEventPage } from '../use-cases/findEventPage'
+import type { EventSummary } from '../domain/types'
+import { eventsHref } from './eventsHref'
 import { EventsFeed } from './EventsFeed.client'
+import { eventListTitle } from './listingLabels'
 import { PAGE_SHELL } from '@/platform/ui/layoutSizes'
 
 type EventListPageProps = {
@@ -14,6 +17,8 @@ type EventListPageProps = {
   page: number
   /** The filter the list keeps (#122), or `null` for every event */
   category?: EventCategoryFilter | null
+  /** The page's events (`findEventPage`) */
+  events: FeedPage<EventSummary>
 }
 
 /**
@@ -21,9 +26,8 @@ type EventListPageProps = {
  * page load more as you scroll, and their "Load more" links here when JavaScript is unavailable.
  * A page past the end is not found.
  */
-export async function EventListPage({ scope, page, category = null }: EventListPageProps) {
-  const events = await findEventPage(scope, page, category)
-  if (page > 1 && page > events.totalPages) notFound()
+export function EventListPage({ scope, page, category = null, events }: EventListPageProps) {
+  if (page > 1 && page > events.pageCount) notFound()
 
   return (
     <div className={PAGE_SHELL}>

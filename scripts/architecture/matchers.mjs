@@ -1,4 +1,4 @@
-// How the scanner sees each new dependency rule of decision record 0026 (record 3.3, steps 3 and 4).
+// How the scanner sees each new or baselined dependency rule of decision record 0026 (record 3.3, steps 3 and 4).
 // A matcher takes one fact and says whether it breaks the rule. The facts:
 //
 // - `import`: `{ kind, from, to }`, one import of a source file (`importFact` builds it).
@@ -7,13 +7,17 @@
 // - `content-access`: `{ kind, from, owner }`, a Payload operation on a content type that `owner`
 //   (an area folder, or the shared content base's key) owns, its type read by the compiler.
 // - `reference`: `{ kind, fromOwner, toOwner }`, a relation field between two content types.
+// - `adapter-export`: `{ kind, from }`, an export of an area's adapter file other than its typed
+//   adapter (`readAdapterExports`).
 //
 // `from` and `to` are `{ path, group, area, layer }` from `classify`; `to` also has `family`, the
 // package family of a package (and of the `@payload-config` alias), else null. Enforced rules have
-// no matcher: lint refuses their breaks.
+// no matcher: lint refuses their breaks. Baselined rules keep theirs, so the map still shows the
+// breaks the lint baseline holds until they are fixed.
 
 import { classify } from './classify.mjs'
 import {
+  ADAPTER_FILE,
   BUILD_GUARDS,
   COMPOSITION_ROOT,
   GENERATED_TYPES_FILE,
@@ -30,6 +34,7 @@ export const FACT = {
   payloadCall: 'payload-call',
   contentAccess: 'content-access',
   reference: 'reference',
+  adapterExport: 'adapter-export',
 }
 
 const place = (path) => ({ path, ...classify(path) })
@@ -102,21 +107,34 @@ export const MATCHERS = {
   // platform/service and the listed pure libraries
   L3: (f) =>
     anyImport(f) &&
-    inLayer(f.from, 'use-cases/') &&
-    !ownArea(f, 'domain/', 'use-cases/', 'data/') &&
+    inLayer(f.from, 'application/') &&
+    !ownArea(f, 'domain/', 'application/', 'data/') &&
     !isKernel(f.to) &&
     !(f.to.group === 'services' && f.to.area === 'service') &&
     !isPure(f.to),
-  L4: (f) => isImport(f) && inLayer(f.from, 'use-cases/') && ownArea(f, 'data/'),
+  L4: (f) => isImport(f) && inLayer(f.from, 'application/') && ownArea(f, 'data/'),
   L6: (f) => isImport(f) && inLayer(f.from, 'data/') && isFramework(f.to),
+  // Lint refuses our own folders; the scan sees a framework a hook calls itself (#1765)
+  L7: (f) => isImport(f) && inLayer(f.from, 'cms/') && isFramework(f.to),
   L8: (f) => f.kind === FACT.payloadCall && inLayer(f.from, 'cms/'),
   L10: (f) =>
     isImport(f) &&
     inLayer(f.from, 'ui/') &&
     (ownArea(f, 'data/') || f.to.family === 'payload' || isAdapterKit(f.to)),
-  L12: (f) => isImport(f) && inLayer(f.from, 'server.ts', 'actions.ts') && ownArea(f, 'data/'),
+  // Binding the adapter is the entry files' job (record 1.4): its one file is not a raw data/ read
+  // ...and that file exports only the area's adapter, so the exemption passes no raw read through
+  L12: (f) =>
+    (f.kind === FACT.adapterExport && inLayer(f.from, 'data/')) ||
+    (isImport(f) &&
+      inLayer(f.from, 'server.ts', 'actions.ts') &&
+      ownArea(f, 'data/') &&
+      f.to.path !== `src/modules/${f.to.area}/${ADAPTER_FILE}`),
+  // A link the target's owner declares in its contract is allowed (`readDataLinks`)
   D2: (f) =>
-    f.kind === FACT.reference && Boolean(f.fromOwner && f.toOwner) && f.fromOwner !== f.toOwner,
+    f.kind === FACT.reference &&
+    Boolean(f.fromOwner && f.toOwner) &&
+    f.fromOwner !== f.toOwner &&
+    !f.declared,
   D3: (f) =>
     f.kind === FACT.contentAccess &&
     inLayer(f.from, 'data/', 'cms/') &&

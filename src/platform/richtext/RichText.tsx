@@ -158,7 +158,7 @@ const withHeadingIds =
 type Props = {
   /**
    * The document: the core's `RichTextValue`, or a Lexical document as Payload stores it, for a block
-   * still typed by Payload (the contact form's messages, decision 0026 §1.5). Both are the same
+   * still typed by Payload (the contact form's messages, decision 0026 §1.5, until #1771). Both are the same
    * document; the renderer is the one place that reads it.
    */
   data: RichTextValue | DefaultTypedEditorState

@@ -54,6 +54,33 @@ cases:
         targetId: 41,
       }
     why: Same ID, new start time; the editor gets an update, not a second event.
+  - id: update-inside-lead-time
+    stage: curate
+    input:
+      sourceId: mpl-pinney-events
+      externalId: mpl-pinney-events:f893db74-0646-428d-8d98-4568227a4399
+      contentHash: eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+      title: Silent Book Club
+      startsAt: 2026-10-26T18:00:00-05:00
+      locationText: Pinney Library
+      change: updated
+    known:
+      collection: events
+      id: 41
+      externalId: 'mpl-pinney-events:f893db74-0646-428d-8d98-4568227a4399'
+      contentHash: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+      status: active
+    expected:
+      {
+        decision: update,
+        coverage: catchment,
+        route: reportItem,
+        targetCollection: events,
+        targetId: 41,
+      }
+    why: >-
+      An event already on the site, moved to two days out: minLeadDays covers only new events, so
+      the editor still gets the update.
   - id: cancellation-board-of-health
     stage: curate
     input:

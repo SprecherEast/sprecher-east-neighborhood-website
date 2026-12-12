@@ -12,6 +12,8 @@ import React from 'react'
 import { CERTAINTIES } from '@/platform/lib/certainty'
 import { Badge, BadgeList } from '@/platform/ui/Badge'
 import { CertaintyBadge } from '@/platform/ui/CertaintyBadge'
+import { DateBadge } from '@/platform/ui/DateBadge'
+import { BADGE_DAY, DateBadgeOnPictures } from '@/platform/ui/testing/dateBadgeFixtures'
 
 import { GalleryEntry, GalleryVariant } from './GalleryEntry'
 import { PressableBadgeDemo } from './PressableBadgeDemo.client'
@@ -76,6 +78,12 @@ export function BadgeGallery() {
             Later
           </Badge>
         </BadgeList>
+      </GalleryVariant>
+      <GalleryVariant label="DateBadge: beside a title (sm), and over a picture wide enough for its card size, a narrower one, and one too small for it, where it isn't drawn (#1829, #1840)">
+        <div className="flex flex-wrap items-start gap-6">
+          <DateBadge date={BADGE_DAY} />
+          <DateBadgeOnPictures date={BADGE_DAY} size="lg" />
+        </div>
       </GalleryVariant>
     </GalleryEntry>
   )
