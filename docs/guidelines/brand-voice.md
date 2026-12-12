@@ -202,7 +202,7 @@ Every piece passes all ten, or it waits. For money, taxes and politics, a second
 5. **Length.** Within the budget above; the first sentence works alone.
 6. **Inclusive and private.** No private person named; holidays inclusive; nobody is the joke.
 7. **Accessible.** Every image and chart has alt text, and every chart has its facts in text or a
-   table; links say where they go.
+   table; links say where they go and land there: a registration, application or document link opens that exact item, never a general page.
 8. **One call to action**, and it's clear.
 9. **Honest about us.** Says we're unofficial and that AI helps and neighbors review, where needed.
 10. **Numbers re-checked** against the source, by year, right before publishing; computed numbers
