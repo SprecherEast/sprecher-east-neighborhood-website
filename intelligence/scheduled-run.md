@@ -99,6 +99,17 @@ an update, a cancellation or a duplicate, not new.
 - When an issue already tracks the topic, read its confirmed facts first and treat them as known.
   Check only what is still open.
 
+## Checking where a link lands
+
+A link must land where its text promises ([brand voice](../docs/guidelines/brand-voice.md), check 7),
+because a neighbor who clicks "register" or "apply" and meets a general page has to hunt for the
+real one, and the site's own button labels promise the specific item.
+
+- Before proposing a link, open it and confirm it lands on that exact item. A registration,
+  application or document link opens that item, never a general, index or search page.
+- When the item doesn't exist yet, leave the registration link empty rather than substituting a
+  nearby page, and say so in the report so the owner can add it when it appears.
+
 ## Watch items
 
 A watch item is a standing question the owner adds to the schedule for a while. Each one names its
