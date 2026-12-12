@@ -90,6 +90,49 @@ describe('replaceLinksIn', () => {
     expect(JSON.stringify(content)).not.toContain(OLD)
   })
 
+  it('reaches a chart source, a bill share note and a link inside a section tab or banner text', () => {
+    const inTabs = block({
+      blockType: 'sectionTabs',
+      tabs: [{ label: 'A', content: doc(paragraph(link(OLD, 'tab link'))) }],
+    })
+    const banner = block({ blockType: 'banner', content: doc(paragraph(link(OLD, 'banner link'))) })
+    const chart = block({
+      blockType: 'chart',
+      sources: [{ id: 'c1', linkLabel: 'Source', linkUrl: OLD }],
+    })
+    const bill = block({
+      blockType: 'billShare',
+      notes: [{ id: 'n1', linkLabel: 'Note', linkUrl: OLD }],
+    })
+    const { content, unmatched } = replaceLinksIn(doc(inTabs, banner, chart, bill), [
+      { from: OLD, to: NEW },
+    ])
+    expect(unmatched).toEqual([])
+    expect(JSON.stringify(content)).not.toContain(OLD)
+    expect(JSON.stringify(content).split(NEW)).toHaveLength(5)
+  })
+
+  it('returns a figure, a media block and an upload node as the same objects', () => {
+    const figure = block({ blockType: 'figure', image: 12, caption: 'A view' })
+    const media = block({ blockType: 'mediaBlock', media: 7 })
+    const upload = { type: 'upload', value: 3, relationTo: 'media' }
+    const { content } = replaceLinksIn(doc(figure, media, paragraph(link(OLD, 'x')), upload), [
+      { from: OLD, to: NEW },
+    ])
+    const [f, m, , u] = (content as ReturnType<typeof doc>).root.children
+    expect(f).toBe(figure)
+    expect(m).toBe(media)
+    expect(u).toBe(upload)
+  })
+
+  it('shows the new address on an autolink unless new words are given', () => {
+    const auto = { ...link(OLD, OLD), type: 'autolink' }
+    const kept = replaceLinksIn(doc(paragraph(auto)), [{ from: OLD, to: NEW }]).content
+    expect(kept).toEqual(doc(paragraph({ ...link(NEW, NEW), type: 'autolink' })))
+    const worded = replaceLinksIn(doc(paragraph(auto)), [{ from: OLD, to: NEW, text: 'Here' }])
+    expect(JSON.stringify(worded.content)).toContain('"text":"Here"')
+  })
+
   it('does not touch an address that appears as plain text, in another field or only in part', () => {
     const content = doc(
       paragraph(text(OLD)),

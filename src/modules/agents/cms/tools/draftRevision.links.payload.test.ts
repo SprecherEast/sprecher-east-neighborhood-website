@@ -10,14 +10,14 @@ import {
 import { PUBLISHER } from '../../testing/publishRuleHarness'
 import { revisionFixtures } from '../../testing/revisionFixtures'
 
-// A save refreshes the site's pages, which needs Next.js; here it only records the call
+// A save refreshes the pages, which needs Next.js; here it only records the call
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }))
 
 /**
  * Fixing a link in a live post without sending its text again (#1943), over real MCP requests to
  * Payload on in-memory SQLite: only the named links change, in the text and inside blocks, every
  * other node is saved as it was, and the rules of `draftRevision` (owner's OAuth connection,
- * exact title, a draft only) hold. Wrong links are refused with the item untouched.
+ * exact title, a draft only) hold. Wrong links are refused, the item untouched.
  */
 
 let h: PublishOnRequestHarness
@@ -155,11 +155,11 @@ describe('draftRevision: replaceLinks', () => {
     })
     await h.answerOf('draftRevision', {
       ...item,
-      changes: { replaceLinks: [{ from: KEEP, to: '/parks/find-a-park/door-creek' }] },
+      changes: { replaceLinks: [{ from: KEEP, to: '/events' }] },
     })
     const draft = await latest('posts', item.id)
     expect(JSON.stringify(draft.content)).not.toContain(`"url":"${KEEP}"`)
-    expect(JSON.stringify(draft.content)).toContain('"url":"/parks/find-a-park/door-creek"')
+    expect(JSON.stringify(draft.content)).toContain('"url":"/events"')
     expect(JSON.stringify(draft.content)).toContain(NEW)
     expect((draft.meta as Record<string, unknown>).description).toBe('New card text.')
   })
@@ -206,10 +206,23 @@ describe('draftRevision: replaceLinks', () => {
     ['an empty list', { replaceLinks: [] }],
     [
       'too many links',
-      { replaceLinks: Array.from({ length: 21 }, () => ({ from: OLD, to: NEW })) },
+      { replaceLinks: Array.from({ length: 21 }, (_, i) => ({ from: `${OLD}${i}`, to: NEW })) },
     ],
     ['a field it does not define', { replaceLinks: [{ from: OLD, to: NEW, newTab: false }] }],
     ['a new body with it', { replaceLinks: [{ from: OLD, to: NEW }], bodyMarkdown: 'Other.' }],
+    [
+      'the same address twice',
+      {
+        replaceLinks: [
+          { from: OLD, to: NEW },
+          { from: OLD, to: KEEP },
+        ],
+      },
+    ],
+    [
+      'a new address over the tightest stored limit',
+      { replaceLinks: [{ from: OLD, to: `${NEW}/${'a'.repeat(500)}` }] },
+    ],
     ['empty words', { replaceLinks: [{ from: OLD, to: NEW, text: ' ' }] }],
   ])('refuses %s', async (_, changes) => {
     const item = await liveItem('posts', { content: richText() })

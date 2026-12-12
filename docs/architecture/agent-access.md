@@ -137,8 +137,8 @@ and `setPictures` (2026-12-08, chat) (`domain/revision.ts`, `cms/tools/draftRevi
   timezone, as for a suggestion; `endsAt` and `allDay` need `startsAt`) and `registrationUrl` (an
   `http(s)` link, or null to take it off). `replaceLinks` (#1943) takes up to 20 `{ from, to, text? }`
   and changes only the links of the current text with that exact address, in the text and inside
-  blocks, saving every other node as it was; `to` is an `http(s)` address or a site path, a `from`
-  that matches nothing refuses the call, and it isn't sent with `bodyMarkdown`. The schema is strict: `_status`, review fields, slugs,
+  blocks, saving every other node as it was; `to` is an `http(s)` address (500 characters at most) or a site path, an autolink then shows its new address, a `from`
+  that matches nothing, or named twice, refuses the call, and it isn't sent with `bodyMarkdown`. The schema is strict: `_status`, review fields, slugs,
   categories and every other field are refused, and so is a change that names nothing. One id,
   never a `where`. The item's address (slug) never changes.
 - **Which items:** a live item with nothing pending on it, or with a pending revision these tools

@@ -63,10 +63,12 @@ export function replaceLinksIn(
 
     const address = addressOf(value)
     const hit = address === null ? null : find(address)
+    const words = hit ? (hit.text ?? (value.type === 'autolink' ? hit.to : undefined)) : undefined
     if (hit) {
       set({
         fields: { ...(value.fields as Node), url: hit.to },
-        ...(hit.text === undefined ? {} : { children: withWords(value.children, hit.text) }),
+        // An autolink shows its address, so without new words it shows the new address
+        ...(words === undefined ? {} : { children: withWords(value.children, words) }),
       })
     }
     if (typeof value.linkUrl === 'string') {

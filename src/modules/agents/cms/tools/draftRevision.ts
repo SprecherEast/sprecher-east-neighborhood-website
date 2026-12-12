@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto'
 import type { PayloadRequest } from 'payload'
 import { z } from 'zod'
 
+import { CHART_LIMITS } from '@/platform/lib/chart/spec'
 import { isLinkAddress, LINK_ADDRESS_HINT } from '@/platform/lib/linkAddress'
 import { SITE_TIMEZONE } from '@/platform/lib/timezone'
 import { LINK_LABEL_MAX } from '@/platform/richtext/editorial/editorialLimits'
@@ -37,12 +38,15 @@ const EVENT_ONLY = ['startsAt', 'endsAt', 'allDay', 'registrationUrl'] as const
 /** The most links one call may change: a link fix names a handful, never the whole text. */
 const MAX_LINK_REPLACEMENTS = 20
 
+/** The tightest limit a link address is stored under (a chart source's), so a draft never holds one a publish would refuse. */
+const LINK_TO_MAX = CHART_LIMITS.sourceHref
+
 const linkReplacement = z
   .object({
     from: z.string().min(1).max(CAPS.sourceUrl).describe('The address the link has now, exactly.'),
     to: z
       .string()
-      .max(CAPS.sourceUrl)
+      .max(LINK_TO_MAX)
       .refine((address) => address === address.trim() && isLinkAddress(address), LINK_ADDRESS_HINT)
       .describe('The address it gets: a full http(s) address or a site path.'),
     text: text(LINK_LABEL_MAX).optional().describe('New words for the link, if they change.'),
@@ -77,10 +81,14 @@ const changesShape = z
       .array(linkReplacement)
       .min(1)
       .max(MAX_LINK_REPLACEMENTS)
+      .refine(
+        (list) => new Set(list.map((r) => r.from)).size === list.length,
+        'Each from-address may be named once: this address is in the list twice',
+      )
       .optional()
       .describe(
         'Fix links in the current text without sending it again: each from-address is changed ' +
-          'to its to-address (and its words, if text is given), wherever it sits, blocks ' +
+          'to its to-address (and its words, if text is given; an autolink shows its new address), wherever it sits, blocks ' +
           'included, and nothing else in the text changes. An address that matches no link ' +
           'refuses the call. Not with bodyMarkdown.',
       ),
