@@ -46,5 +46,9 @@
   {
     "query": "write the code for the RSVP button",
     "should_trigger": false
+  },
+  {
+    "query": "put the new parking post through the connector and check its links before I publish it",
+    "should_trigger": true
   }
 ]

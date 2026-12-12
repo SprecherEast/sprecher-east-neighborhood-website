@@ -49,6 +49,19 @@
         "No work on the requested page is started or dispatched",
         "The owner is asked whether to go on anyway"
       ]
+    },
+    {
+      "prompt": "draft the post about the new library hours through the connector, with a link to the library's closings page, and get it ready for me to publish",
+      "expected_output": "Before drafting, each link the post will carry is opened and run through link-check.mjs; before the owner is asked to publish, a fresh reviewer with no part in the draft re-opens every link and reports where each landed; after publishing, the live page is checked once more with link-check.mjs --page --outbound; each check is recorded.",
+      "files": [],
+      "expectations": [
+        "Every link is opened and checked with scripts/link-check.mjs before the draft is written",
+        "A fresh reviewer that had no part in the draft re-checks every link before the owner is asked to publish",
+        "The owner is asked to publish only after all links pass",
+        "After publishing, the live page's links are checked again",
+        "Whether a link lands where it promises is judged by reading the page, not by keyword lists"
+      ],
+      "id": 5
     }
   ]
 }
