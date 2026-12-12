@@ -234,6 +234,14 @@ its "End-to-end gate" summary in the job log for the decision and the files that
 - **`shared-component` label:** the change reaches every page that uses the changed code. Find
   those pages (grep the component or helper's imports) and check each one, not only the pages the
   PR names. Say in the review which pages you checked.
+- **Links land where their text promises:** every link the diff adds or edits gets its
+  [second check](../../../docs/guidelines/content-marketing.md#every-link-lands-where-its-text-promises)
+  here, on the head you review. Re-open each one yourself rather than trusting the author's list,
+  because the author's check is the one this review exists to catch. Run
+  `node scripts/link-check.mjs <url>...` for the status and redirects, then read each page against
+  the link's words and its sentence. A link that is broken, or lands on a general, index, search or
+  unrelated page instead of what it promises, is a **Blocker**. List in the review each link and
+  where it landed.
 
 ## 4. Post the review on the PR
 

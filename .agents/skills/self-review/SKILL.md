@@ -19,9 +19,9 @@ git diff HEAD            # plus anything not committed yet
 
 If there are no changes, review the files you edited in this session.
 
-## 2. Review it five ways
+## 2. Review it
 
-Give each review the full diff. If your tool can run sub-agents, run the five in parallel, one
+Give each review the full diff. If your tool can run sub-agents, run them in parallel, one
 each; otherwise do them one after another.
 
 ### Reuse
@@ -77,6 +77,22 @@ Only when the diff touches CSS, Tailwind classes, HTML structure, component mark
 treatment: follow [`visual-design-review`](../visual-design-review/SKILL.md), and check the
 changed UI files against
 [`vercel-web-interface-guidelines`](../vercel-web-interface-guidelines/SKILL.md).
+
+### Links
+
+Only when the diff adds or edits a link a neighbor can follow (in a page, a component, seed or
+content, an email): this is the first of the
+[two checks every link gets](../../../docs/guidelines/content-marketing.md#every-link-lands-where-its-text-promises),
+because a link that loads but opens a general page instead of what its words promise still fails
+the neighbor.
+
+1. Run `node scripts/link-check.mjs <url>...` on each link; it reports the status and flags a
+   redirect to a different page. Fix a broken link and look at every flagged one.
+2. Open each link and read the page against the link's words and its sentence: an "apply" link
+   opens the form, a named document opens that document. Fix one that lands on a general, index,
+   search or unrelated page, or point it at the section's anchor.
+3. Write in the Self-review which links you opened and where each landed, so the reviewer can
+   re-check them independently.
 
 ### Knowledge
 
