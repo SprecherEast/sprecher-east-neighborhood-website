@@ -52,7 +52,7 @@ describe('the Planner Board workflow', () => {
 })
 
 describe('pull requests (#1959)', () => {
-  it('skips the job that moves a card when the event is for a pull request, which has no card', () => {
+  it('skips the job that moves a card when the event is for a pull request, such as one that was milestoned, which has no card', () => {
     const condition = job('board').match(/\n {4}if: (.*)\n/)[1]
     expect(condition).toContain('!github.event.issue.pull_request')
   })

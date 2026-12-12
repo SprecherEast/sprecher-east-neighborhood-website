@@ -1,8 +1,8 @@
 name: Planner Board
 
 # Keeps the organization board in step with the work (#941, #1089, #1435), signed in as the "Sprecher
-# East Planner" app. GitHub also sends the `issues` event for a pull request (labeled, assigned…);
-# a pull request has no card, so the job skips it (#1959). When an event concerns an issue (opened,
+# East Planner" app. GitHub also sends the `issues` event (action milestoned, say) when a pull request gets a
+# milestone; a pull request has no card, so the job skips it (#1959). When an event concerns an issue (opened,
 # reopened, assigned, labeled, unlabeled, edited, milestoned, demilestoned), the app reads that issue's facts, works out the status the one
 # status rule gives (docs/process/board-status-rule.md) and sets that issue's card to it. A move to an
 # earlier column is held for the owner unless the planner set the card's current status; a manual run
