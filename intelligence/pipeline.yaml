@@ -102,3 +102,11 @@ stages:
     input: schemas/item.schema.json
     output: schemas/submission.schema.json
     model: none
+# Steps of the scheduled scout's report, not of the daily runner (scheduled-run.md): the Patterns
+# section, drawn from the scout's earlier reports (#1854). Checked like a stage; never run by the runner.
+reportSteps:
+  - id: patterns
+    prompt: prompts/patterns.md
+    input: schemas/patterns-input.schema.json
+    output: schemas/patterns.schema.json
+    model: medium
