@@ -20,6 +20,7 @@ export { message } from './messages'
 export { isSingleAddress, parseEmailAddress } from './emailAddress'
 export { escapeMarkup } from './escapeMarkup'
 export { toEmailHtml, type OutgoingEmail } from './emailLayout'
+export { appendDecision, lastDecision } from './decisionRecord'
 export { cursorAfterLast, parseCursor, type SortCursor, type SortOrder } from './cursor'
 export { MAX_PAGE, parsePageNumber, toPageNumbers, type FeedMore, type FeedPage } from './paging'
 export { RETENTION, toConfirmedCutoff, toUnconfirmedCutoff } from './retention'
@@ -28,4 +29,25 @@ export { ACCOUNTS_COLLECTION, ROLES, type Role } from './roles'
 export { relationId, type Relation } from './relationId'
 export { SlidingWindowCounter } from './slidingWindow'
 export type { HumanVerifier } from './humanCheck'
+export type {
+  BodyProblems,
+  BodyReading,
+  EventChanges,
+  EventDraft,
+  Filing,
+  PostChanges,
+  PostDraft,
+  PublishedByRun,
+  PublishedItem,
+  PublishedItems,
+  ReviewDesk,
+  ReviewedItem,
+  ReviewState,
+  SaveAnswer,
+  StoreAnswer,
+  SuggestedEvent,
+  SuggestedItem,
+  SuggestionIntake,
+  Suggestions,
+} from './suggestions'
 export type { ActionResult } from './actionResult'

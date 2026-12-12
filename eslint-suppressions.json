@@ -229,11 +229,6 @@
       "count": 1
     }
   },
-  "src/modules/roadmap/application/planIssueMetadata.ts": {
-    "boundaries/dependencies": {
-      "count": 3
-    }
-  },
   "src/modules/site/application/getForumUrl.ts": {
     "boundaries/dependencies": {
       "count": 2
