@@ -12,19 +12,31 @@ import { AlphaClock } from './specForce'
 import { togglePin } from './pins'
 import { useStage2D } from './useStage2D'
 import { drawLine, type LineInput } from './flow2d'
+import { bendOf, controlPoint } from './lineSpec'
 import { Fade } from './fade'
 import { drawGrid, worldOf } from './gridSpec'
+import type { Rect } from './fitView'
+import type { Bounds } from './labelPlace'
 import { degreeOf, drawLabels, parentsOf } from './labels2d'
-import { drawRank } from './nodeSpec'
+import { cullLayerBadges, drawRank } from './nodeSpec'
 import { drawNode } from './paint2d'
 import { capWindowPixelRatio } from './pixelRatio'
 import type { ViewLink, ViewNode } from './view'
+import { layerMarks } from './paintLayers'
 
 type Methods = ForceGraphMethods<ViewNode, ViewLink>
 
 const EMPTY = { nodes: [], links: [] }
 /** How far past a part's edge the pointer still finds it, in CSS pixels: a mouse 5, a finger 14. */
 const slop = () => (window.matchMedia?.('(pointer: coarse)').matches ? 14 : 5)
+
+/** The free room on screen (`Look.room`) in graph units, for the names to stay inside; none before the graph is made. */
+function worldRoom(g: Methods | undefined, room: Rect | undefined): Bounds | undefined {
+  if (!g || !room || room.w <= 0 || room.h <= 0) return undefined
+  const a = g.screen2GraphCoords(room.x, room.y)
+  const b = g.screen2GraphCoords(room.x + room.w, room.y + room.h)
+  return { x0: a.x, y0: a.y, x1: b.x, y1: b.y }
+}
 
 /** The flat map, drawn by react-force-graph-2d on one canvas: glossy spheres, quiet curved lines, names that never pile up. */
 export default function Graph2D(props: GraphProps) {
@@ -140,6 +152,8 @@ export default function Graph2D(props: GraphProps) {
         const now = performance.now()
         const ap = (id: string) => entrance.appearance(id, now)
         // tables and endpoints first, then parts, areas, domains and the centre
+        const marks = layerMarks(data.links as ViewLink[], k)
+        cullLayerBadges(data.nodes, k, marks)
         for (const node of [...data.nodes].sort((x, y) => drawRank(x) - drawRank(y)))
           drawNode(ctx, node, k, look, {
             now,
@@ -153,6 +167,8 @@ export default function Graph2D(props: GraphProps) {
           ap,
           degree,
           parentOf,
+          obstacles: marks,
+          room: worldRoom(fg.current, look.room?.()),
         })
       }}
       // every line is drawn to the agreed spec, curved by its own bend (`drawLine`)
@@ -202,6 +218,21 @@ export default function Graph2D(props: GraphProps) {
       }}
       onNodeHover={(node) => latest.current.onHover(node)}
       onBackgroundClick={() => latest.current.onBackgroundClick()}
+      // A layer line can be picked for its details, along the curve it is drawn on
+      onLinkClick={(link) => latest.current.onLinkClick?.(link)}
+      linkPointerAreaPaint={(link, colour, ctx, k) => {
+        const [a, b] = [link.source, link.target]
+        if (typeof a === 'string' || typeof b === 'string' || !link.edges) return
+        const from = { x: a.x ?? 0, y: a.y ?? 0 }
+        const to = { x: b.x ?? 0, y: b.y ?? 0 }
+        const c = controlPoint(from, to, bendOf({ tree: link.tree }))
+        ctx.strokeStyle = colour
+        ctx.lineWidth = 10 / k
+        ctx.beginPath()
+        ctx.moveTo(from.x, from.y)
+        ctx.quadraticCurveTo(c.x, c.y, to.x, to.y)
+        ctx.stroke()
+      }}
       // a part dragged brings every part under it that is not pinned along, 0.92 of the same step
       onNodeDrag={(node, step) => {
         clock.current.hold(true)

@@ -10,7 +10,7 @@ import { redirect } from 'next/navigation'
 import { CONNECTION_REFUSED } from './domain/oauth/constants'
 import { consentInputSchema } from './domain/oauth/consentInput'
 import { getViewer } from './data/oauth/viewer'
-import { decideConsent } from './use-cases/oauth/decideConsent'
+import { decideConsent } from './application/oauth/decideConsent'
 
 /** What the page's form hands the approval: its earlier refusal, if any, and the pressed button. */
 export type DecideAction = (

@@ -21,7 +21,9 @@ import prettier from 'prettier'
 
 import { renderCatalog } from './catalog.mjs'
 import { writeExtras, runCommand } from './extras.mjs'
+import { findingsReport } from './findingsReport.mjs'
 import { scanGraph } from './scan.mjs'
+import { targetReport } from './targetReport.mjs'
 
 export const GRAPH_FILE = 'docs/knowledge/graph.json'
 export const CATALOG_FILE = 'docs/knowledge/catalog.md'
@@ -70,6 +72,8 @@ export async function execute({ argv, root, load, log = console.log, run = runCo
     return 1
   }
   printGaps(graph, log)
+  // the to-remove layer is information, never a failure: the ratchet comes in phase two (decision 0026)
+  for (const line of [...findingsReport(graph.findings), ...targetReport(graph)]) log(line)
   if (argv.includes('--check')) {
     log(
       `The system map scan succeeded (${graph.nodes.length} nodes, ${graph.edges.length} relationships).`,

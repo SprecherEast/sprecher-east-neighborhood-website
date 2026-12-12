@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { Category, Media, Post, Search } from '@/payload-types'
+import { toImageRef } from '@/platform/payload/imageRef'
 
 import {
   type SEARCH_RESULT_FIELDS,
@@ -59,7 +60,7 @@ describe('toPostSummary', () => {
         { id: 2, title: 'City Updates' },
       ],
       description: 'Public hearings.',
-      image,
+      image: toImageRef(image),
       source: null,
     })
   })
@@ -113,7 +114,7 @@ describe('toPostDetail', () => {
     expect(toPostDetail({ ...doc, backdrop: { desktop: crop, phone: 12 } }).backdrop).toEqual({
       phone: null,
       tablet: null,
-      desktop: crop,
+      desktop: toImageRef(crop),
     })
     expect(toPostDetail(doc).backdrop).toBeNull()
     expect(toPostDetail({ ...doc, backdrop: { phone: 12 } }).backdrop).toBeNull()
@@ -187,7 +188,7 @@ describe('toSearchResult', () => {
         { id: 2, title: 'Untitled category' },
       ],
       description: 'Public hearings.',
-      image,
+      image: toImageRef(image),
       source: null,
       cancelled: false,
     })

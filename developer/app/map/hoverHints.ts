@@ -1,10 +1,12 @@
+import { plural } from './disclosure'
+import { FOUNDATION_ID } from './foundation'
 import { typeTag } from './kinds'
 import { connections } from './links'
 import type { MapModel } from './model'
 import type { ViewNode } from './view'
 
 const WHAT_IS_INSIDE: Record<ViewNode['level'], string> = {
-  root: 'domain',
+  root: 'group',
   module: 'area',
   cluster: 'part',
   part: 'part',
@@ -14,6 +16,9 @@ const counted = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 
 /** The short hints the hover card joins under the summary with " · ". */
 export function hoverHints(model: MapModel, node: ViewNode): string[] {
+  // the foundation lists its libraries in its details; it never opens on the map
+  if (node.id === FOUNDATION_ID)
+    return [`${node.size} ${node.size === 1 ? 'library' : plural('library')}`, 'click for the list']
   if (node.part < 0)
     return [
       `${counted(node.size, WHAT_IS_INSIDE[node.level])} inside`,
@@ -37,7 +42,7 @@ export const hoverSummary = (summary: string) =>
 /** The card's first line: what it is and the domain it belongs to. */
 export function hoverKind(node: ViewNode, domain: string): string {
   if (node.level === 'root') return 'Centre'
-  if (node.level === 'module') return 'Domain'
+  if (node.level === 'module') return 'Group'
   const kind = node.level === 'cluster' ? 'Area' : typeTag(node.type ?? node.kind)
   return domain ? `${kind} · ${domain}` : kind
 }

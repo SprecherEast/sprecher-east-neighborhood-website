@@ -26,7 +26,7 @@ export default async function Page({ params: paramsPromise }: Args) {
   if (page === null) notFound()
 
   const posts = await findPostPage(page)
-  if (page > 1 && page > posts.totalPages) notFound()
+  if (page > 1 && page > posts.pageCount) notFound()
 
   return (
     <div className={PAGE_SHELL}>

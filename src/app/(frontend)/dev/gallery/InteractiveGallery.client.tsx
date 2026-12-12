@@ -144,7 +144,7 @@ function SampleLoadMore() {
       noun="posts"
       shownCount={12}
       firstItemNumber={1}
-      totalDocs={30}
+      total={30}
       hasMore
       status={status}
       // No scrolling loads in the gallery: the button is the only trigger

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { Event, Media } from '@/payload-types'
+import { toImageRef } from '@/platform/payload/imageRef'
 
 import { SUMMARY_FIELDS, toEventDetail, toEventSummary } from './mappers'
 
@@ -30,8 +31,9 @@ const doc: Event = {
 
 describe('toEventSummary', () => {
   it('keeps what a card shows and names the image', () => {
+    // The stored ids cross as the kernel's opaque text (#1826)
     expect(toEventSummary(doc)).toEqual({
-      id: 7,
+      id: '7',
       slug: 'potluck',
       title: 'Fall potluck',
       date: '2026-11-02T00:00:00.000Z',
@@ -39,11 +41,11 @@ describe('toEventSummary', () => {
       timeEnd: '8:00 PM',
       cancelled: false,
       officialBody: null,
-      categories: [{ id: 3, title: 'Social' }],
+      categories: [{ id: '3', title: 'Social' }],
       description: 'Bring a dish.',
       locationName: 'Park shelter',
       place: { kind: 'venue', label: 'Park shelter' },
-      image,
+      image: toImageRef(image),
     })
   })
 
@@ -120,7 +122,7 @@ describe('toEventDetail', () => {
     const crop = { id: 11, alt: 'Field', url: '/api/media/file/field.jpg' } as Media
     expect(toEventDetail({ ...doc, backdrop: { tablet: crop } }).backdrop).toEqual({
       phone: null,
-      tablet: crop,
+      tablet: toImageRef(crop),
       desktop: null,
     })
     expect(toEventDetail(doc).backdrop).toBeNull()

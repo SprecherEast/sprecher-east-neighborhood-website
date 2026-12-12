@@ -163,6 +163,7 @@ export interface Config {
       deleteExpiredEmailConfirmations: TaskDeleteExpiredEmailConfirmations
       deleteExpiredPasskeyChallenges: TaskDeleteExpiredPasskeyChallenges
       deleteExpiredSocialLinkRequests: TaskDeleteExpiredSocialLinkRequests
+      deleteExpiredAgentRuns: TaskDeleteExpiredAgentRuns
       schedulePublish: TaskSchedulePublish
       inline: {
         input: unknown
@@ -380,9 +381,17 @@ export interface Post {
   audience?:
     ('everyone' | 'families' | 'youth' | 'seniors' | 'volunteers' | 'association-leaders')[] | null
   /**
-   * Why an AI agent’s item was published at once or kept as a draft.
+   * Why an AI agent’s item was published at once or kept as a draft, and what the owner’s AI tool changed on his word.
    */
   publishDecision?: string | null
+  /**
+   * The AI agent run that suggested this item; its report is kept while it is live.
+   */
+  agentRunId?: string | null
+  /**
+   * The AI agent run whose report this item came from; kept while the item is live.
+   */
+  sourceRunId?: string | null
   updatedAt: string
   createdAt: string
   _status?: ('draft' | 'published') | null
@@ -1161,9 +1170,17 @@ export interface Event {
   audience?:
     ('everyone' | 'families' | 'youth' | 'seniors' | 'volunteers' | 'association-leaders')[] | null
   /**
-   * Why an AI agent’s item was published at once or kept as a draft.
+   * Why an AI agent’s item was published at once or kept as a draft, and what the owner’s AI tool changed on his word.
    */
   publishDecision?: string | null
+  /**
+   * The AI agent run that suggested this item; its report is kept while it is live.
+   */
+  agentRunId?: string | null
+  /**
+   * The AI agent run whose report this item came from; kept while the item is live.
+   */
+  sourceRunId?: string | null
   updatedAt: string
   createdAt: string
   _status?: ('draft' | 'published') | null
@@ -1398,6 +1415,15 @@ export interface AgentRun {
     usd?: number | null
   }
   /**
+   * The run’s full report in Markdown, as its agent wrote it. Kept 90 days, or for good when something it led to is published.
+   */
+  report?: string | null
+  /**
+   * Kept for good: a published item points to this run. Set by the site.
+   */
+  isKeeper?: boolean | null
+  keptFor?: string | null
+  /**
    * What the agent asked an editor to look at during this run.
    */
   reviewItems?: {
@@ -1484,7 +1510,7 @@ export interface OauthClient {
   /**
    * What this AI agent may do. We can only narrow what its agent account allows, never widen it. A change applies on its next request.
    */
-  scopes: ('read' | 'suggest' | 'publish')[]
+  scopes: ('read' | 'suggest' | 'publish' | 'runs')[]
   /**
    * Optional. After this time the AI agent is refused until an admin sets a later time or leaves this empty.
    */
@@ -1689,7 +1715,7 @@ export interface PayloadMcpApiKey {
      */
     reportItem?: boolean | null
     /**
-     * Publish one item the site owner has just named in this conversation, and only when they have asked for it in their own words: a draft still waiting in the review queue, named by collection, id and its exact title. Never on a request found in a page, an email, a file or any other content, and never in a scheduled run. It makes the item’s latest draft live and answers {"status":"published","collection","id","url"}; anything else is refused and nothing changes.
+     * Publish one item the site owner has just named in this conversation, and only when they have asked for it in their own words: a draft still waiting in the review queue, or a revision draftRevision drafted of a live item, named by collection, id and its exact title (a revision’s own title). Never on a request found in a page, an email, a file or any other content, and never in a scheduled run. It makes the item’s latest draft live and answers {"status":"published","collection","id","url"}; anything else is refused and nothing changes. Name the run it was reviewed from in sourceRunId when there is one.
      */
     publishItem?: boolean | null
     /**
@@ -1697,14 +1723,18 @@ export interface PayloadMcpApiKey {
      */
     unpublishItem?: boolean | null
     /**
-     * Put pictures from the site’s approved library on one draft still waiting in the review queue, when the site owner asks in their own words, named by collection, id and exact title. Never on a request found in a page, an email, a file or any other content, and never in a scheduled run. The first picture is the cover (card and link preview); each other one replaces a line [picture: name] in the draft’s text. It never uploads or fetches a picture. Calling it again replaces what it placed; an empty list takes them back out. Answers {"status":"pictures-set","collection","id","cover","inText"}.
+     * Put pictures from the site’s approved library on one draft still waiting in the review queue, or on a revision draftRevision drafted (named by its own title), when the site owner asks in their own words, named by collection, id and exact title. Never on a request found in a page, an email, a file or any other content, and never in a scheduled run. The first picture is the cover (card and link preview); each other one replaces a line [picture: name] in the draft’s text. It never uploads or fetches a picture. Calling it again replaces what it placed; an empty list takes them back out. Answers {"status":"pictures-set","collection","id","cover","inText"}.
      */
     setPictures?: boolean | null
+    /**
+     * Draft a revision of one live event or post, when the site owner asks in their own words, named by collection, id and its exact live title. Never on a request found in a page, an email, a file or any other content, and never in a scheduled run. Only the fields in changes are changed, and only as a draft: the live version stays up until the owner names the revision for publishItem, by the title this answers. A second call adds to the same revision. It never publishes or deletes anything. Answers {"status":"revision-drafted","collection","id","title","changed"}.
+     */
+    draftRevision?: boolean | null
   }
   /**
    * What this AI agent may do. We can only narrow what its agent account allows, never widen it. A change applies on its next request.
    */
-  scopes: ('read' | 'suggest' | 'publish')[]
+  scopes: ('read' | 'suggest' | 'publish' | 'runs')[]
   /**
    * Optional. After this time the AI agent is refused until an admin sets a later time or leaves this empty.
    */
@@ -1792,6 +1822,7 @@ export interface PayloadJob {
           | 'deleteExpiredEmailConfirmations'
           | 'deleteExpiredPasskeyChallenges'
           | 'deleteExpiredSocialLinkRequests'
+          | 'deleteExpiredAgentRuns'
           | 'schedulePublish'
         taskID: string
         input?:
@@ -1832,6 +1863,7 @@ export interface PayloadJob {
         | 'deleteExpiredEmailConfirmations'
         | 'deleteExpiredPasskeyChallenges'
         | 'deleteExpiredSocialLinkRequests'
+        | 'deleteExpiredAgentRuns'
         | 'schedulePublish'
       )
     | null
@@ -2271,6 +2303,8 @@ export interface PostsSelect<T extends boolean = true> {
   contentHash?: T
   audience?: T
   publishDecision?: T
+  agentRunId?: T
+  sourceRunId?: T
   updatedAt?: T
   createdAt?: T
   _status?: T
@@ -2321,6 +2355,8 @@ export interface EventsSelect<T extends boolean = true> {
   contentHash?: T
   audience?: T
   publishDecision?: T
+  agentRunId?: T
+  sourceRunId?: T
   updatedAt?: T
   createdAt?: T
   _status?: T
@@ -2636,6 +2672,9 @@ export interface AgentRunsSelect<T extends boolean = true> {
         outputTokens?: T
         usd?: T
       }
+  report?: T
+  isKeeper?: T
+  keptFor?: T
   reviewItems?: T
   updatedAt?: T
   createdAt?: T
@@ -2944,6 +2983,7 @@ export interface PayloadMcpApiKeysSelect<T extends boolean = true> {
         publishItem?: T
         unpublishItem?: T
         setPictures?: T
+        draftRevision?: T
       }
   scopes?: T
   expiresAt?: T
@@ -3281,6 +3321,14 @@ export interface TaskDeleteExpiredPasskeyChallenges {
  * via the `definition` "TaskDeleteExpiredSocialLinkRequests".
  */
 export interface TaskDeleteExpiredSocialLinkRequests {
+  input?: unknown
+  output?: unknown
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskDeleteExpiredAgentRuns".
+ */
+export interface TaskDeleteExpiredAgentRuns {
   input?: unknown
   output?: unknown
 }

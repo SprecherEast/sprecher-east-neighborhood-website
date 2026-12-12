@@ -15,6 +15,7 @@ import type {
 } from '@/payload-types'
 import { toGoogleMapsEmbedUrl } from '@/platform/lib/googleMapsEmbed'
 import { toImageRef } from '@/platform/payload/imageRef'
+import { toRichTextValue } from '@/platform/payload/richTextValue'
 import { resolveLink } from '@/platform/payload/resolveLink'
 
 import type {
@@ -103,7 +104,7 @@ function toContentColumn({
   const bar = toShareBar(shareBar)
   return {
     size: size ?? 'full',
-    ...(richText && { body: richText }),
+    ...(richText && { body: toRichTextValue(richText) }),
     ...(bar && { shareBar: bar }),
     ...(resolved && { link: resolved }),
     ...(resolved && (linkAlign === 'end' || linkAlign === 'beside') && { linkAlign }),
@@ -115,7 +116,7 @@ function toCardGroups(columns: StoredColumn[]): ContentCardGroup[] {
   const groups: ContentCardGroup[] = []
   for (const column of columns) {
     if (isTitleOnly(column)) {
-      groups.push({ title: column.richText ?? undefined, cards: [] })
+      groups.push({ title: toRichTextValue(column.richText) ?? undefined, cards: [] })
     } else if (groups.length === 0) {
       groups.push({ cards: [toContentColumn(column)] })
     } else {
@@ -138,7 +139,7 @@ export function toCallToActionBlockProps({
   links,
 }: Pick<CallToActionBlock, 'richText' | 'links'>): CallToActionBlockProps {
   return {
-    ...(richText && { body: richText }),
+    ...(richText && { body: toRichTextValue(richText) }),
     links: (links ?? []).flatMap(({ link }) => resolveLink(link) ?? []),
   }
 }
@@ -149,7 +150,7 @@ export function toArchiveBlockProps({
 }: Pick<ArchiveBlock, 'id' | 'introContent'>): ArchiveBlockProps {
   return {
     ...(id && { id }),
-    ...(introContent && { intro: introContent }),
+    ...(introContent && { intro: toRichTextValue(introContent) }),
   }
 }
 
@@ -228,7 +229,7 @@ export function toPageHeroProps({
   links,
 }: Page['hero']): PageHeroProps | null {
   if (type === 'none') return null
-  const body = richText ?? undefined
+  const body = toRichTextValue(richText) ?? undefined
   const variant = HERO_VARIANTS[type]
   if (variant === 'low') return body ? { variant, body } : null
 

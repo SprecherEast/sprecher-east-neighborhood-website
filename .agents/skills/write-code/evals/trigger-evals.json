@@ -1,0 +1,70 @@
+[
+  {
+    "query": "add a field and a use case for event capacity in the events module",
+    "should_trigger": true
+  },
+  {
+    "query": "where does a helper shared by contact and directory go?",
+    "should_trigger": true
+  },
+  {
+    "query": "refactor the long PostCard component into smaller files",
+    "should_trigger": true
+  },
+  {
+    "query": "build the server action for the newsletter signup",
+    "should_trigger": true
+  },
+  {
+    "query": "I'm about to write a rate limiter for the contact form, anything to check first?",
+    "should_trigger": true
+  },
+  {
+    "query": "move the date helpers out of the events module so news can use them",
+    "should_trigger": true
+  },
+  {
+    "query": "review the code in PR 1712 for module boundaries and layering",
+    "should_trigger": true
+  },
+  {
+    "query": "lint says L4 on a use case in the events area: a use case reaches storage through the port. how do I fix it?",
+    "should_trigger": true
+  },
+  {
+    "query": "does a new hook that sends the welcome email belong in cms/ or application/ in the accounts area?",
+    "should_trigger": true
+  },
+  {
+    "query": "write a post about the farmers market",
+    "should_trigger": false
+  },
+  {
+    "query": "write the release notes for this week's merges",
+    "should_trigger": false
+  },
+  {
+    "query": "the deploy failed, check the logs",
+    "should_trigger": false
+  },
+  {
+    "query": "set up a stack for my dependent PRs",
+    "should_trigger": false
+  },
+  {
+    "query": "update the README note for the events module after my change",
+    "should_trigger": false
+  },
+  {
+    "query": "what's the difference between DDD aggregates and entities, in general?",
+    "should_trigger": false
+  },
+  {
+    "query": "update decision record 0026's context map table with the owner's answer from yesterday",
+    "should_trigger": false
+  },
+  {
+    "query": "redraw the system map diagram on the developer site in a darker style",
+    "should_trigger": false
+  }
+]

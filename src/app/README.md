@@ -1,21 +1,22 @@
 ---
-name: 'Site shell'
+name: 'App shell'
 type: feature
 summary: 'layout, sitemap, proxy (bounded paging), headers, Payload config.'
 aliases: ['app shell', 'composition root', 'payload config', 'proxy']
 relationships: []
 ---
 
-# Site shell
+# App shell
 
-The files that put the modules together. The root layout, home page, error and not-found pages and the version and preview routes under `src/app/(frontend)/`; `sitemap.ts`, `robots.ts` and `global-error.tsx` under `src/app/`; the proxy (`src/proxy.ts`); and the Payload config (`src/payload.config.ts`), where every collection, global, plugin and job is listed. Modules never import each other, so this is the one place they meet (decision 0008). Each page's own note is its module's; the list of screens is the [screens reference](../../docs/reference/routes.md) (build it with `npm run docs:generate`), the addresses the [endpoints reference](../../docs/reference/endpoints.md).
+The files that put the business areas together. The root layout, home page, error and not-found pages and the version and preview routes under `src/app/(frontend)/`; `sitemap.ts`, `robots.ts` and `global-error.tsx` under `src/app/`; the proxy (`src/proxy.ts`); and the Payload config (`src/payload.config.ts`), where every collection, global, plugin and job is listed. Business areas never import each other, so this is the one place they meet (decision 0008). Each page's own note is its business area's; the list of screens is the [screens reference](../../docs/reference/routes.md) (build it with `npm run docs:generate`), the addresses the [endpoints reference](../../docs/reference/endpoints.md).
 
 ## How the pieces link
 
-- **The config** lists the collections of [events](../modules/events/README.md), [news](../modules/news/README.md), [directory](../modules/directory/README.md), [accounts](../modules/accounts/README.md), [verification](../modules/verification/README.md), [agents](../modules/agents/README.md), [site](../modules/site/README.md) and `media`, the globals (header and footer from site, the publish rule's settings from agents), the plugins (SEO, redirects, nested docs, search, form builder, MCP), the SQLite adapter, the email adapter, the jobs and their access, and the GraphQL rule that refuses the account verify mutation (`src/payload.config.ts`). It then restricts edit locks and job stats ([Shared Payload code](../platform/payload/README.md)).
-- **The layout** joins the header and footer, the account slots, the theme (`InitTheme`, `Providers`, `ThemeDecoration`), the visit counter and `VersionCheck` ([theme](../platform/theme/README.md), [platform services](../platform/service/README.md), [UI kit](../platform/ui/README.md)); the page-builder's block registry is `[slug]/pageBlocks.tsx` ([site](../modules/site/README.md)).
-- **The sitemap** reads each module's slug list under its own cache tag and leaves out account pages (`sitemap.ts`).
-- **Response headers** come from `next.config.js`: the `/api/` ones are in the [Payload routes note](<(payload)/README.md>), the pages that refuse framing in the [accounts note](../modules/accounts/README.md).
+- **The config** lists the collections of [Events](../modules/events/README.md), [News](../modules/news/README.md), [Directory](../modules/directory/README.md), [Accounts](../modules/accounts/README.md), [Email verification](../modules/verification/README.md), [AI agent access](../modules/agents/README.md), [Site pages](../modules/site/README.md) and `media`, the globals (header and footer from Site pages, the publish rule's settings from AI agent access), the plugins (SEO, redirects, nested docs, search, form builder, MCP), the SQLite adapter, the email adapter, the jobs and their access (the hourly retention tasks of Contact forms, Email verification, Accounts and the AI agent access run log, #1698), and the GraphQL rule that refuses the account verify mutation (`src/payload.config.ts`). It then restricts edit locks and job stats ([Payload adapter kit](../platform/payload/README.md)).
+- **The layout** joins the header and footer, the account slots, the theme (`InitTheme`, `Providers`, `ThemeDecoration`), the visit counter and `VersionCheck` ([Theme](../platform/theme/README.md), [Platform services](../platform/service/README.md), [UI kit](../platform/ui/README.md)); the page-builder's block registry is `[slug]/pageBlocks.tsx` ([Site pages](../modules/site/README.md)).
+- **Saves refresh pages through the Content changed port** (decision 0026 §3.2, #1765): the config binds the Next.js adapter (`nextContentChanged.ts`) and passes it to the events, posts, pages, FAQ and resources collections, whose hooks only announce what changed. The adapter is the one place that knows which addresses, route patterns (with their route groups) and cache tags show each kind of content; it takes `documentHref` and `expireCacheTag` from the config, so it imports no adapter kit. Its test pins each kind's refreshes and checks each route pattern names a real page (`nextContentChanged.test.ts`).
+- **The sitemap** reads each business area's slug list under its own cache tag and leaves out account pages (`sitemap.ts`).
+- **Response headers** come from `next.config.js`: the `/api/` ones are in the [Payload routes](<(payload)/README.md>), the pages that refuse framing in [Accounts](../modules/accounts/README.md).
 - **Libraries doing real work:** Next.js (routing, caching, metadata) and Payload.
 
 ## Behaviors and events
@@ -24,23 +25,25 @@ The files that put the modules together. The root layout, home page, error and n
 - **The sitemap is rendered on request** and each list stays in the data cache until a save expires its tag, or 10 minutes, since a scheduled publish runs outside a request and cannot expire tags (`sitemap.ts`, decision 0011, #141).
 - **`next build` skips the type check** (`typescript.ignoreBuildErrors` in `next.config.js`; CI's `tsc --noEmit` does it), so a green build proves nothing about types; stated in [project gotchas](../../docs/project/gotchas-site.md).
 - **The home page re-renders every 10 minutes** (`page.tsx`); a failure of the layout itself shows `global-error.tsx`, which brings its own `<html>` and shows no error text (#521).
-- **The OAuth discovery documents answer under `/.well-known/`** through `rewrites` in `next.config.js` (the routes live under `/oauth/discovery/`, owned by the [agents](../modules/agents/README.md) note), and the config lists the OAuth clients and tokens collections (`next.config.js`; `src/app/wellKnownRewrites.test.ts`). Only the protected-resource document's path for the MCP address is served (RFC 9728 ties a document to the resource whose path it carries). The two connection pages, `/oauth/authorize` (reads no session) and `/oauth/approve`, and `/oauth/token` are the agents note's too (`src/app/(frontend)/oauth/`).
+- **The OAuth discovery documents answer under `/.well-known/`** through `rewrites` in `next.config.js` (the routes live under `/oauth/discovery/`, owned by [AI agent access](../modules/agents/README.md)), and the config lists the OAuth clients and tokens collections (`next.config.js`; `src/app/wellKnownRewrites.test.ts`). Only the protected-resource document's path for the MCP address is served (RFC 9728 ties a document to the resource whose path it carries). The two connection pages, `/oauth/authorize` (reads no session) and `/oauth/approve`, and `/oauth/token` are AI agent access's too (`src/app/(frontend)/oauth/`).
 - **The developer pages are not part of this app** (#1530): `dev.sprechereast.com` serves the static export of the separate project in `developer/` (its own `next.config.mjs`, `output: 'export'`, built by `npm run developer:build` from the UI kit, theme and fonts), so this app holds no route for them (nothing on `sprechereast.com` serves them; a preview carries a built copy of them as static files under `/developer-preview/` when its change touches them, #1463); they cannot read Payload; how they are built and published is in [`ops/developer-site.md`](../../ops/developer-site.md).
 - **`/api/version`** answers the build's id for `VersionCheck`; `/next/preview` and `/next/exit-preview` start and end draft mode for the admin's preview (`preview` needs `PREVIEW_SECRET`); `/next/seed` runs the demo seed for an admin where it is on ([Seed and preview accounts](../endpoints/seed/README.md)).
 
 ## Shared pieces it uses
 
-- Every module's public entries, `src/platform/` (theme, UI kit, SEO, payload helpers), and `getServerSideURL()` for the site address.
+- Every business area's public entries, `src/platform/` (theme, UI kit, SEO, payload helpers), and `getServerSideURL()` for the site address.
 
 ## Rules and the tests that protect them
 
 - **Paging addresses are a bounded set:** page 1 to the maximum, two event scopes, a category slug with a valid shape (`src/proxy.ts`, `src/platform/lib/paging.ts`; `src/proxy.test.ts`).
-- **The config wires every module once and no one can skip a rule:** roles, protected fields, row counts, review queue and scheduled publishing are each tested against the real config (`src/payload.config.test.ts`, `src/payload.config.roles.test.ts`, `src/payload.config.protectedFields.test.ts`, `src/payload.config.scheduledPublishing.test.ts`, `src/payload.config.rowCounts.test.ts`).
+- **The config wires every business area once and no one can skip a rule:** roles, protected fields, row counts, review queue and scheduled publishing are each tested against the real config (`src/payload.config.test.ts`, `src/payload.config.roles.test.ts`, `src/payload.config.protectedFields.test.ts`, `src/payload.config.scheduledPublishing.test.ts`, `src/payload.config.rowCounts.test.ts`).
 - **Account pages stay out of the sitemap and search results** (`sitemap.test.ts`, `src/app/(frontend)/notIndexed.test.ts`); the layout's metadata and counter: `src/app/(frontend)/layout.test.tsx`, `src/app/nextConfigEnv.test.ts`; the developer pages stay out of this app and out of its sitemap: `developer/isolation.test.ts`; error pages: `src/app/global-error.test.tsx`, `src/app/(frontend)/error.test.tsx`; icons and critical hints: `src/app/icons.test.ts`, `src/app/criticalHint.test.ts`.
 
 ## Boundaries
 
-- This is the only layer that may import several modules; the lint rules (`eslint.boundaries.config.mjs`) keep modules from importing each other and pages from reaching into a module's inside.
+- **May rely on:** every business area through its entry files, the [Shared kernel](../platform/lib/README.md), the [UI kit](../platform/ui/README.md) and the Theme, and [Platform services](../platform/service/README.md). Payload only in `payload.config.ts` and in the preview and seed routes, the two exceptions lint allows. The model is [0026](../../docs/architecture/decisions/0026-architecture-model.md) (§1.2; rules G2 and G5 in §2.1).
+- **Must not rely on:** an area's inner folders (G2) or any other Payload code (G5), both enforced by lint (`eslint.boundaries.config.mjs`); nor the [Payload adapter kit](../platform/payload/README.md) (G10, planned: nothing enforces it yet).
+- **To remove** (planned, 0026 §3.1, items by number): the preview route's Payload queries and generated types, which go through Site pages and News (28); the imports of the adapter kit's `documentHref`, `roles`, `isSeedEnabled` and `adminRoutes`, in the sitemap, the page for any address, the preview and seed routes and the proxy, whose pure parts move to the kernel (29).
 
 ## Decisions
 

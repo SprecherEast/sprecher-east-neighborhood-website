@@ -3,3 +3,4 @@
 // collections and search options are in cms.ts.
 export { POSTS_SITEMAP_CACHE_TAG } from './domain/cacheTags'
 export { parseSearchQuery } from './domain/search'
+export { POST_CONTENT } from './domain/contentKind'

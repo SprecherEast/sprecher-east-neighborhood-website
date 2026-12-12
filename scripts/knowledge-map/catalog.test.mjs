@@ -30,6 +30,21 @@ describe('renderCatalog', () => {
     expect(text).toContain('Weekday scout')
   })
 
+  it('counts the connections to remove per rule and per area, pointing at the graph for each one (#1696)', () => {
+    expect(text).toContain('## To remove (decision 0026)')
+    expect(text).toContain('- To remove: 2 violations at 1 location in 1 file')
+    expect(text).toMatch(/^- L8 \(N\) 1 violation at 1 location in 1 file: /m)
+    expect(text).toContain('- By area: AI agent access 2 violations at 1 location in 1 file')
+    expect(text).toContain('`findings`')
+  })
+
+  it('counts the ports to build and the findings they replace, pointing at the graph (#1707)', () => {
+    expect(text).toContain('## To build (decision 0026)')
+    expect(text).toMatch(/^- To build: \d+ ports/m)
+    expect(text).toMatch(/^- By area: /m)
+    expect(text).toContain('`targets`')
+  })
+
   it('lists how we work by kind', () => {
     expect(text).toContain('## How we work')
     expect(text).toContain('`wrapped`')

@@ -1,19 +1,20 @@
 ---
 name: 'Platform services'
 type: platform-area
-summary: 'email, robot check, analytics, metadata, runUseCase.'
-aliases: ['turnstile', 'umami', 'seo', 'runUseCase']
+summary: 'email, robot check, analytics, metadata, runUseCase, background tasks.'
+aliases: ['turnstile', 'umami', 'seo', 'runUseCase', 'nextBackgroundTasks', 'after']
 relationships: []
 ---
 
 # Platform services
 
-Five small shared areas that talk to the outside or shape what a page says about itself: `email/` (SMTP), `turnstile/` (the robot check), `analytics/` (the visit counter), `seo/` (metadata and search-engine rules) and `service/` (the wrapper every use case and action runs in). No CMS content; their settings are environment variables. Pure helpers are in [shared helpers](../lib/README.md). Read next: [shared Payload code](../payload/README.md) for access and hooks, and [architecture](../../../docs/architecture/README.md) for where use cases and actions live.
+The Platform services group of the [architecture model](../../../docs/architecture/decisions/0026-architecture-model.md) (§1.2, §1.6) beyond the Payload adapter kit and the Rich-text adapter: five small shared areas that talk to the outside or shape what a page says about itself: `email/` (SMTP), `turnstile/` (the robot check), `analytics/` (the visit counter), `seo/` (metadata and search-engine rules) and `service/` (the wrapper every use case and action runs in, and the Next.js adapter for work after the answer). No CMS content; their settings are environment variables. Pure helpers are in the [Shared kernel](../lib/README.md). Read next: the [Payload adapter kit](../payload/README.md) for access and hooks, and [architecture](../../../docs/architecture/README.md) for where use cases and actions live.
 
 ## How the pieces link
 
 - **Libraries doing real work:** Nodemailer through `@payloadcms/email-nodemailer`; Cloudflare Turnstile; self-hosted Umami; Next.js's metadata API.
-- **Who uses them:** [contact](../../modules/contact/README.md) and [accounts](../../modules/accounts/README.md) use the robot check; every module's use cases use `runUseCase` and `runAction`; the public layout mounts the counter (`src/app/(frontend)/layout.tsx`); pages and `generateMeta` use `seo/`.
+- **The Background tasks adapter** (`service/nextBackgroundTasks.ts`, #1835) implements the kernel's Background tasks port (decision 0026 §3.2): Next's `after()` runs the work once the answer has gone out, through `runUseCase`, so a failure is logged under the task's name and never thrown. [Accounts](../../modules/accounts/README.md)' `server.ts` and `actions.ts` pass it to the use cases that send mail.
+- **Who uses them:** [Contact forms](../../modules/contact/README.md) and [Accounts](../../modules/accounts/README.md) use the robot check; every business area's use cases use `runUseCase` and `runAction`; the public layout mounts the counter (`src/app/(frontend)/layout.tsx`); pages and `generateMeta` use `seo/`.
 
 ## Behaviors and events
 
@@ -23,7 +24,7 @@ Five small shared areas that talk to the outside or shape what a page says about
 
 ## Shared pieces it uses
 
-- `src/platform/lib` (`humanCheck`, `getURL`, `escapeMarkup`) and Payload's types; the SEO tab fields come from `seoTab` in [Shared Payload code](../payload/README.md).
+- `src/platform/lib` (`humanCheck`, `getURL`, `escapeMarkup`) and Payload's types; the SEO tab fields come from `seoTab` in the [Payload adapter kit](../payload/README.md).
 
 ## Rules and the tests that protect them
 
@@ -32,10 +33,13 @@ Five small shared areas that talk to the outside or shape what a page says about
 - **The counter is cookie-free and off in the admin** (`analytics/umami.test.ts`, `analytics/UmamiScript.test.tsx`, `src/app/nextConfigEnv.test.ts`).
 - **A tab title shows the site name once:** the title is the SEO title, else the document's own, else the site name set as the whole title, since the layout's template adds the name after any other (`seo/generateMeta.ts`, `seo/siteName.ts`, #1011; `seo/generateMeta.test.ts`). Defaults call Sprecher East an unofficial site, never an association (`seo/organizationJsonLd.ts`, #1010).
 - **A failure never logs personal data:** `runUseCase` catches, logs only the error's class name and returns the fallback; `runAction` turns a throw into a failure code and logs it only for `server-error` (`service/runUseCase.ts`, #521; `service/runUseCase.test.ts`, `seo/privateAddress.test.ts`).
+- **Work after the answer waits for it and never throws:** the Background tasks adapter runs nothing until Next's `after()` does, and a failure logs only the task's name and the error's class (`service/nextBackgroundTasks.ts`, #1835; `service/nextBackgroundTasks.test.ts`).
 
 ## Boundaries
 
-- No module is imported (`eslint.boundaries.config.mjs`); modules import these through `src/platform/`.
+- **May rely on:** the [Shared kernel](../lib/README.md), and the outside service each folder wraps. Only `email/` among these folders imports Payload packages, and lint enforces it (G8 in [0026](../../../docs/architecture/decisions/0026-architecture-model.md) §2.1).
+- **Must not rely on:** any business area or the app shell (lint enforces it, G3); business areas import these through `src/platform/`.
+- **To remove** (planned, 0026 §3.1, items by number): `seo/generateMeta.ts` importing the generated types (not allowed by G9) and typed by the stored documents, and `documentHref` read from the [Payload adapter kit](../payload/README.md), planned to take our own metadata input type (27). The background tasks adapter arrived (#1835); still planned to arrive here: the per-request memo's adapter (§3.2, item 9) and the email sender port's adapter (item 18).
 
 ## Decisions
 

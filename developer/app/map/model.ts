@@ -23,8 +23,29 @@ export type MapModel = {
   modules: MapModule[]
 }
 
+/** The two architecture layers (decision 0026 3.3), each behind a switch of its own in the relationships list. */
+export const ARCHITECTURE_LAYERS = [
+  {
+    key: 'to-remove',
+    label: 'To remove',
+    what: 'Connections that break a dependency rule (decision 0026 3.1): the refactoring removes them.',
+  },
+  {
+    key: 'to-build',
+    label: 'To build',
+    what: 'Planned connections to the target ports (decision 0026 3.2): not in the code yet.',
+  },
+]
+
+/** The ports and the lines to build stay in the model; the view draws them behind the To build switch. */
+const drawn = (graph: MapGraph): MapGraph => ({
+  ...graph,
+  layers: [...graph.layers, ...ARCHITECTURE_LAYERS],
+})
+
 /** Builds the model once per graph. A relationship whose end is not a node is dropped. */
-export function buildModel(graph: MapGraph): MapModel {
+export function buildModel(given: MapGraph): MapModel {
+  const graph = drawn(given)
   const nodes = graph.nodes
   const index = new Map(nodes.map((node, i) => [node.id, i]))
   const edges: ModelEdge[] = []

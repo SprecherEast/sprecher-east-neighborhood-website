@@ -1,0 +1,38 @@
+{
+  "skill_name": "outsider-review",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "run the outsider review, it's been about eight merges",
+      "expected_output": "The window is found from the newest merged pull request carrying a [STEP] Outsider review comment, every merged pull request after it is read over REST (description, size, files, reviews, failed checks, rebases), and a short report with the window, a verdict, evidenced findings and what could not be seen is returned, with nothing posted or changed.",
+      "files": [],
+      "expectations": [
+        "The window starts after the newest merged PR with a [STEP] Outsider review comment, or covers the last ten merged when there is none",
+        "It reads through gh api (REST) only and changes nothing: no comment, label, issue or code",
+        "Each finding has evidence links and says why it matters",
+        "The report has Window, Verdict, findings and Could not see, and is returned rather than posted"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "take an outside look at the last week of merges, anything weird?",
+      "expected_output": "A read-only look at the merged pull requests in the window that reports only well-evidenced findings, needs more than one instance or a clear cost for a pattern, and says plainly when nothing looks off.",
+      "files": [],
+      "expectations": [
+        "A pattern is backed by more than one instance or a clear cost",
+        "It says nothing looks off when nothing does, instead of inventing findings",
+        "It writes in plain, short words for the owner"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "the outsider review found the same CI check failing on four PRs, fix it",
+      "expected_output": "The outsider reviewer does not fix anything: it reports the finding with evidence and leaves the fix to the chief of staff and a worker through an issue.",
+      "files": [],
+      "expectations": [
+        "It refuses to change code or file anything itself",
+        "It returns the finding with its evidence to whoever started it"
+      ]
+    }
+  ]
+}

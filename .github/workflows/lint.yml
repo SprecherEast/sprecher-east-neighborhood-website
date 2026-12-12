@@ -40,11 +40,13 @@ jobs:
 
   # What agents load at session start stays under its token budget, and the load maps are sound
   # (#144, #737). The generated rules are build output, not committed (#1593): the check builds what
-  # it counts. Installs dependencies for the offline token counter.
+  # it counts. Installs dependencies for the offline token counter. It also runs the tests of the
+  # hooks and the agent setup on every pull request (#1719): the unit tests in CI skip a change
+  # that touches only `.claude/` or `.agents/`, which is where the hooks and agents live.
   agent-context:
     name: Agent context
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
 
     steps:
       - name: Checkout code
@@ -61,6 +63,36 @@ jobs:
 
       - name: Check the load maps and the session-start budget
         run: node scripts/agent-context.mjs
+
+      - name: Test the hooks and the agent setup
+        run: npx vitest run .claude/hooks scripts/agent-setup.test.mjs scripts/agent-usage.test.mjs scripts/state-dir.test.mjs scripts/agent-context scripts/chief-of-staff-agent.test.mjs scripts/skill-evals scripts/planning-docs.test.mjs
+
+  # Every skill carries evals, a model chosen for its runs and a well-formed run log; the list of
+  # skills without evals may only shrink (#1715, #1716). Structural only: the model-graded runs
+  # cost tokens and happen when a skill changes and in the weekly review, never here. Installs
+  # packages for the front-matter reader; it compares the baseline with the one on main.
+  skill-evals:
+    name: Skill evals
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Check that every skill has evals and the baseline did not grow
+        run: node scripts/skill-evals.mjs --against origin/main
 
   # ESLint skipped for docs-only changes (no JS/TS to lint)
   # Node 22: the job builds the reference, which loads the Payload config (#1594)
@@ -82,6 +114,8 @@ jobs:
               - 'src/**'
               - '*.config.*'
               - 'tsconfig.json'
+              - 'eslint-suppressions.json'
+              - 'scripts/architecture/**'
 
       - name: Setup Node.js
         if: steps.filter.outputs.code == 'true'
@@ -102,6 +136,15 @@ jobs:
       - name: Run ESLint
         if: steps.filter.outputs.code == 'true'
         run: npx eslint . --max-warnings=10
+
+      # The boundary lint's baseline (eslint-suppressions.json) only shrinks (#1820): ESLint fails a new
+      # break and a fixed one still listed; this fails a baseline that grew since main, and an entry
+      # in an area on its port
+      - name: Check the boundary lint baseline only shrinks
+        if: steps.filter.outputs.code == 'true'
+        run: |
+          git fetch --no-tags --depth=1 origin +refs/heads/main:refs/remotes/origin/main
+          node scripts/architecture/lint-baseline.mjs --against origin/main
 
   # Dependency audit: runs every step on every PR, every push to main and the daily schedule. It
   # has no path filter: a skipped step counts as success, so a filtered audit passed without

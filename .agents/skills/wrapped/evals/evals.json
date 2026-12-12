@@ -1,0 +1,41 @@
+{
+  "skill_name": "wrapped",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "ok both PRs for the footer links issue are merged, wrap it up",
+      "expected_output": "The merges are verified from the API rather than assumed, the deploy for the merge commit is found and its annotations read, the live site is checked for the changed behavior, the linked issues are checked, local main is synced and a short report names what merged, what deployed and what is still open.",
+      "files": [],
+      "expectations": [
+        "Each PR's merged_at and merge commit are read from the API before anything is called merged",
+        "The CI run or the Deploy check runs for the merge commit are located and their annotations read",
+        "The deploy result is reported from the annotations, not guessed",
+        "The live site is opened to check the behavior the PRs changed",
+        "Local main is synced with a fast-forward only pull",
+        "The final report is short and says what merged, what deployed and what is still open"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "I just merged the docs-only PR, anything to check?",
+      "expected_output": "The merge is verified, the preflight annotation is read and reports that nothing deploys for a docs-only change, so the skipped build and deploy jobs are reported as the expected result rather than as a failure.",
+      "files": [],
+      "expectations": [
+        "The Deploy / Preflight annotation is read",
+        "A skipped Build release and Deploy are reported as the expected result for docs only",
+        "No manual deploy is started"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "one of the PRs in the stack shows no merged_at but I thought we were done, wrapped?",
+      "expected_output": "The unmerged PR is reported as not merged and the skill stops there for it, while the merged ones are still wrapped up, and the rebase of the PRs above it is left to GitHub.",
+      "files": [],
+      "expectations": [
+        "The empty merged_at is reported as not merged",
+        "Nothing is said to have deployed for the unmerged PR",
+        "The merged PRs of the stack are still verified and reported"
+      ]
+    }
+  ]
+}

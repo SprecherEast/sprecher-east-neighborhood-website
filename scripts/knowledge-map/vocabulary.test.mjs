@@ -14,6 +14,8 @@ describe('vocabulary', () => {
     }
     expect(vocab.nodeTypes['page-cluster'].group).toBe('product')
     expect(vocab.nodeTypes.skill.group).toBe('how-we-work')
+    expect(vocab.nodeTypes['architecture-group']).toBeDefined()
+    expect(vocab.nodeTypes.port.group).toBe('product')
   })
 
   it('holds every relationship type of the schema, and adds only new ones', () => {
@@ -23,6 +25,9 @@ describe('vocabulary', () => {
     ]
     for (const key of named) expect(vocab.edgeTypes[key]).toBeDefined()
     expect(vocab.edgeTypes.references).toBeDefined()
+    // the two line kinds decision 0026 section 4 adds (#1707)
+    expect(vocab.edgeTypes.implements).toMatch(/adapter/)
+    expect(vocab.edgeTypes.binds).toMatch(/port/)
   })
 
   it('refuses an extra type that the schema already defines', () => {
@@ -47,6 +52,9 @@ describe('vocabulary', () => {
 describe('layerOf', () => {
   const cases = [
     [{ type: 'contains', fromType: 'module', toType: 'collection' }, 'structure'],
+    [{ type: 'implements', fromType: 'layer', toType: 'port' }, 'code'],
+    [{ type: 'binds', fromType: 'layer', toType: 'port' }, 'code'],
+    [{ type: 'uses', fromType: 'platform-area', toType: 'port' }, 'code'],
     [{ type: 'uses', fromType: 'module', toType: 'library' }, 'libraries'],
     [{ type: 'renders', fromType: 'screen', toType: 'shared-component' }, 'ui'],
     [{ type: 'writes', fromType: 'mcp-tool', toType: 'collection' }, 'mcp'],

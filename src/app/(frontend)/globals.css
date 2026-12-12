@@ -121,6 +121,19 @@
   --picture-width-md: 50%;
   --picture-width-lg: 33.333%;
 
+  /* The type size of an event's date badge over its picture (`DateBadge`, #1829); every size of the
+     badge is in `em` of it. The badge and its shadow stay within `--picture-badge-reach` of the
+     picture's width from its top-left corner (#1840): measured on 2026-12-11, every event drawing
+     in use leaves at least 17.8% of its width empty there (the oldest ones, drawn before the
+     generator's 26% corner, CLEAR_ZONE in scripts/illustrations/settings.py), so 16% clears them
+     all. The badge reaches 4em (0.5em in, a 3.5em tile) and its small shadow (`shadow-sm`) 4px
+     more: the 4px is that shadow's reach, so if `shadow-sm` changes, change it here too. It never
+     grows past its card size (1rem, from about 425px wide); its month stays at 12px, and on a picture
+     narrower than 20rem it isn't drawn (`DateBadge`): the tile is too small there for that month.
+     `cqw` is the picture's box, a size container. The browser test reads both numbers from here. */
+  --picture-badge-reach: 0.16;
+  --picture-badge-scale: min(1rem, (100cqw * var(--picture-badge-reach) - 4px) / 4);
+
   /* How wide a chart's drawing runs as a thumbnail in the page and enlarged in its dialog (#681).
      20rem is the drawing's own 320-unit width at 1:1. Classes: platform/ui/layoutSizes.ts */
   --chart-small-width: 20rem;

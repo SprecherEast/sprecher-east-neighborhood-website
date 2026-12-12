@@ -1,0 +1,42 @@
+[
+  {
+    "query": "run the outsider review on the recent merges",
+    "should_trigger": true
+  },
+  {
+    "query": "ten PRs merged since the last outside look, do one",
+    "should_trigger": true
+  },
+  {
+    "query": "look over this week's merged pull requests from the outside and tell me if anything looks off",
+    "should_trigger": true
+  },
+  {
+    "query": "as a newcomer, does anything about the last batch of merges seem wasteful or repeated?",
+    "should_trigger": true
+  },
+  {
+    "query": "is anything going wrong across our recent PRs? read-only, just report",
+    "should_trigger": true
+  },
+  {
+    "query": "review PR 1730 before it merges",
+    "should_trigger": false
+  },
+  {
+    "query": "run the weekly review and post it on the issue",
+    "should_trigger": false
+  },
+  {
+    "query": "which checks failed most this week? count them by name",
+    "should_trigger": false
+  },
+  {
+    "query": "audit the skills and docs for overlaps and retire the stale ones",
+    "should_trigger": false
+  },
+  {
+    "query": "the last merge broke the events page, find and fix the cause",
+    "should_trigger": false
+  }
+]

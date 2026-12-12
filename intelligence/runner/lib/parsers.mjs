@@ -10,6 +10,7 @@ import {
 import { parseIcs } from './ics.mjs'
 import { parseIncidentReports } from './incidents.mjs'
 import { parseClock, zonedIso } from './time.mjs'
+import { parseSylveeCalendar } from './venues.mjs'
 
 // One parser per source format (scout.md step 4). Each answers raw items: the source's own ID and
 // the candidate fields as the source gives them. Scout adds provenance, hashing and change.
@@ -110,6 +111,8 @@ export const PARSERS = {
   'door-creek-park-ice': parseParkStatus,
   // The police feed's own layout: the block address, and the report's page as its identity (#993)
   'madison-police-incident-reports': parseIncidentReports,
+  // Big venues around town: only their standout shows go on (coverage.md, rule 4)
+  'the-sylvee': parseSylveeCalendar,
 }
 
 /** The parser for a source: by id when it has its own, else by format. HTML needs its own. */

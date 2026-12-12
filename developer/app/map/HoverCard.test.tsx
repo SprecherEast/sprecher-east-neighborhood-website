@@ -16,7 +16,7 @@ const clusters = buildClusters(model)
 const tree = buildHierarchy(model, clusters)
 const view = buildView(model, clusters, tree, {
   rootOpen: true,
-  modulesOpen: new Set(['site', 'tools']),
+  modulesOpen: new Set(['business', 'shell']),
   open: new Set(['module:events']),
   hidden: new Set(),
   layersOn: new Set(['structure', 'data', 'code']),
@@ -30,14 +30,14 @@ describe('the hover card', () => {
     const { container } = render(
       <HoverCard model={model} node={part} nodes={view.nodes} x={100} y={100} />,
     )
-    expect(screen.getByText('table · Site features')).toBeTruthy()
+    expect(screen.getByText('table · Business areas')).toBeTruthy()
     expect(screen.getByText(part.label).className).toContain('font-bold')
     expect(container.textContent).toMatch(/\d+ links?/)
     const card = container.firstElementChild as HTMLElement
     expect(card.style.left).toBe('118px')
     expect(card.style.maxWidth).toBe('320px')
     expect(card.className).toContain('w-max')
-    const kind = screen.getByText('table · Site features')
+    const kind = screen.getByText('table · Business areas')
     expect(kind.className).toContain('uppercase')
     expect(kind.className).toContain('tracking-[0.7px]')
     expect(kind.className).toContain('text-muted-foreground')

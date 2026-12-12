@@ -6,7 +6,8 @@ import type { RequestContext } from 'payload'
  * accepts it only when it is a ticket issued here, for that collection and that source id. A
  * ticket is an object held in a module-private set, so nothing a caller sends (a tool argument,
  * a REST body, item text) can make one: JSON has no way to name an object in this set. Each
- * ticket also carries the decision, so a draft records why it was held.
+ * ticket also carries the decision, so a draft records why it was held, and the run the item came
+ * from, so the run behind a published item is kept (#1698).
  */
 
 export type PublishTicket = Readonly<{
@@ -14,6 +15,10 @@ export type PublishTicket = Readonly<{
   externalId: string
   publish: boolean
   decision: string
+  /** The AI agent run the item came from, recorded on it so its trail outlives retention (#1698). */
+  agentRunId?: string | null
+  /** The run the caller says the item was reviewed from, already checked by the server (#1698). */
+  sourceRunId?: string | null
 }>
 
 const issued = new WeakSet<object>()

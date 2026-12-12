@@ -130,7 +130,7 @@ describe('summaryOf: what the job prints', () => {
 describe('e2eDecision: code the suite walks through', () => {
   it.each([
     'src/modules/accounts/actions.ts',
-    'src/modules/accounts/use-cases/signUp.ts',
+    'src/modules/accounts/application/signUp.ts',
     'src/modules/contact/domain/limits.ts',
     'src/modules/verification/cms/emailConfirmations.ts',
     'src/payload.config.ts',

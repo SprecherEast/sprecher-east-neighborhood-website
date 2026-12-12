@@ -16,7 +16,7 @@ const pkg = JSON.parse(read('package.json'))
 const ci = yaml.load(read('.github/workflows/ci.yml'))
 const stepsOf = (job) => ci.jobs[job].steps.map((step) => step.run ?? '')
 
-const REGISTRY = 'src/platform/ui/showcaseRegistry.ts'
+const REGISTRY = 'developer/app/showcase/showcaseRegistry.ts'
 const ENSURE = 'node scripts/ensure-reference.mjs'
 
 const trackedFiles = () => {

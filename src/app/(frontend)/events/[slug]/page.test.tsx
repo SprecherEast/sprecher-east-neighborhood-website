@@ -6,7 +6,7 @@ const mockEvent = vi.hoisted(() => ({
   id: 1,
   slug: 'leaf-raking',
   title: 'Leaf raking',
-  image: null as null,
+  image: null as null | Record<string, unknown>,
   date: '2026-11-07T00:00:00.000Z',
   cancelled: false,
   registrationUrl: 'https://example.com/register' as string | null,
@@ -37,6 +37,7 @@ beforeEach(() => {
   mockEvent.date = '2026-11-07T00:00:00.000Z'
   mockEvent.cancelled = false
   mockEvent.registrationUrl = 'https://example.com/register'
+  mockEvent.image = null
 })
 
 afterEach(() => {
@@ -112,5 +113,37 @@ describe('/events/[slug]', () => {
 
     const bar = screen.getByText('When').closest('dl')?.parentElement?.parentElement
     expect(bar?.className).not.toMatch(/max-w|mx-0/)
+  })
+})
+
+describe('/events/[slug] date badge on the picture (#1829)', () => {
+  const open = async () =>
+    render(await EventPage({ params: Promise.resolve({ slug: 'leaf-raking' }) }))
+
+  it('lays the card’s date badge over the event’s picture, as on its card', async () => {
+    mockEvent.image = {
+      id: 1,
+      alt: 'Neighbors raking leaves',
+      url: '/api/media/file/leaves.webp',
+      width: 1670,
+      height: 941,
+      mimeType: 'image/webp',
+      updatedAt: '2026-10-01T12:00:00.000Z',
+      createdAt: '2026-10-01T12:00:00.000Z',
+    }
+    const { container } = await open()
+
+    const figure = screen.getByRole('img', { name: 'Neighbors raking leaves' }).closest('figure')
+    const badge = figure?.querySelector('[aria-hidden="true"]') as HTMLElement
+    expect(badge.textContent).toBe('Nov7')
+    expect(badge.className).toContain('absolute')
+    expect(container.querySelectorAll('figure')).toHaveLength(1)
+  })
+
+  it('draws no badge on an event without a picture', async () => {
+    const { container } = await open()
+
+    expect(container.querySelector('figure')).toBeNull()
+    expect(screen.queryByText('Nov')).toBeNull()
   })
 })

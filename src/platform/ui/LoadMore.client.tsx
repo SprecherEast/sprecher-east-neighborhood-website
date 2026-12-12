@@ -24,9 +24,9 @@ export function useLoadMore<T extends { id: number | string }>(
   initial: FeedPage<T>,
   load: (cursor: string) => Promise<FeedMore<T>>,
 ) {
-  const [items, setItems] = useState<T[]>(initial.docs)
+  const [items, setItems] = useState<T[]>(initial.items)
   const [nextCursor, setNextCursor] = useState(initial.nextCursor)
-  const [totalDocs, setTotalDocs] = useState(initial.totalDocs)
+  const [total, setTotal] = useState(initial.total)
   const [status, setStatus] = useState<Status>('idle')
   const [pagesLoaded, setPagesLoaded] = useState(1)
   const inFlight = useRef(false)
@@ -45,10 +45,10 @@ export function useLoadMore<T extends { id: number | string }>(
       setItems((prev) => {
         // An item can come back between requests (an event moved to a later date); skip repeats.
         const seen = new Set(prev.map((item) => item.id))
-        return [...prev, ...next.docs.filter((item) => !seen.has(item.id))]
+        return [...prev, ...next.items.filter((item) => !seen.has(item.id))]
       })
       setNextCursor(next.nextCursor)
-      setTotalDocs(next.totalDocs)
+      setTotal(next.total)
       setPagesLoaded((n) => n + 1)
       setStatus('idle')
     } catch {
@@ -63,8 +63,8 @@ export function useLoadMore<T extends { id: number | string }>(
     hasMore: nextCursor !== null,
     status,
     loadMore,
-    totalDocs,
-    firstItemNumber: (initial.page - 1) * initial.limit + 1,
+    total,
+    firstItemNumber: (initial.page - 1) * initial.pageSize + 1,
     /** The numbered page after what's loaded (for the no-JavaScript "next page" link). */
     nextPage: initial.page + pagesLoaded,
     autoLoad: pagesLoaded < AUTO_LOAD_PAGES,
@@ -76,7 +76,8 @@ type LoadMoreFooterProps = {
   noun: string
   shownCount: number
   firstItemNumber: number
-  totalDocs: number
+  /** How many items the whole listing holds */
+  total: number
   hasMore: boolean
   status: Status
   autoLoad: boolean
@@ -90,7 +91,7 @@ export const LoadMoreFooter: React.FC<LoadMoreFooterProps> = ({
   noun,
   shownCount,
   firstItemNumber,
-  totalDocs,
+  total,
   hasMore,
   status,
   autoLoad,
@@ -136,15 +137,15 @@ export const LoadMoreFooter: React.FC<LoadMoreFooterProps> = ({
     return () => observer.disconnect()
   }, [autoLoad, hasMore, startLoad, status])
 
-  if (totalDocs === 0) return null
+  if (total === 0) return null
 
   const lastItemNumber = firstItemNumber + shownCount - 1
   const range = firstItemNumber > 1 ? `${firstItemNumber}–${lastItemNumber}` : `${lastItemNumber}`
   const statusText = hasMore
-    ? `Showing ${range} of ${totalDocs} ${noun}`
+    ? `Showing ${range} of ${total} ${noun}`
     : firstItemNumber > 1
-      ? `Showing ${range} of ${totalDocs} ${noun} — that's the end of the list`
-      : `That's all ${totalDocs} ${noun}`
+      ? `Showing ${range} of ${total} ${noun} — that's the end of the list`
+      : `That's all ${total} ${noun}`
 
   return (
     <div className={cn('mt-10 flex flex-col items-center gap-4 text-center', className)}>

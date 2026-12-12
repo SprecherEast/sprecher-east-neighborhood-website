@@ -62,12 +62,14 @@ describe('the agreed line spec: other lines', () => {
     expect(lineWidthOf('other', 7)).toBeCloseTo(1.1 + 0.9 * 3)
   })
 
-  it('has alpha by type: mention 0.28, data 0.3, uses 0.42, applies 0.26, else 0.48', () => {
+  it('has alpha by type: mention 0.28, data 0.3, uses 0.42, applies 0.26, the two layers 1, else 0.48', () => {
     expect(lineAlpha('mention')).toBe(0.28)
     expect(lineAlpha('data')).toBe(0.3)
     expect(lineAlpha('uses')).toBe(0.42)
     expect(lineAlpha('applies')).toBe(0.26)
-    for (const t of ['flow', 'shares', 'todo', 'other'] as const) expect(lineAlpha(t)).toBe(0.48)
+    for (const t of ['flow', 'shares', 'other'] as const) expect(lineAlpha(t)).toBe(0.48)
+    // a line to remove or to build is read at full strength: the refactoring is sized from it
+    for (const t of ['violation', 'todo'] as const) expect(lineAlpha(t)).toBe(1)
   })
 
   it('takes 0.6 of its alpha for a reference line', () => {

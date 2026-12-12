@@ -5,8 +5,9 @@ import { plainGraph } from './plain'
 import type { MapGraph } from './types'
 
 /** Where the scanner writes the graph (`npm run knowledge:map`); never committed, so every build makes it first. */
+/** The version of the scanner's graph the map reads (scripts/knowledge-map/graph.mjs): 2, with the eight group nodes. */
+export const GRAPH_VERSION = 2
 export const GRAPH_PATH = 'docs/knowledge/graph.json'
-const KNOWN_VERSION = 1
 const REQUIRED = [
   'repository',
   'layers',
@@ -39,9 +40,9 @@ export function readGraphFile(root: string): MapGraph {
         `${GRAPH_PATH} has no \`${key}\`: it is not the scanner's graph. Run \`npm run knowledge:map\`.`,
       )
   }
-  if (data.version !== KNOWN_VERSION) {
+  if (data.version !== GRAPH_VERSION) {
     throw new Error(
-      `${GRAPH_PATH} is version ${String(data.version)}; the map reads version ${KNOWN_VERSION}.`,
+      `${GRAPH_PATH} is version ${String(data.version)}; the map reads version ${GRAPH_VERSION}. Run \`npm run knowledge:map\` to write it again.`,
     )
   }
   return plainGraph(data as unknown as MapGraph)

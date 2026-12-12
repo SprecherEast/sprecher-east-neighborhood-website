@@ -96,7 +96,15 @@ export const PREVIEW_COPY: Readonly<Record<string, PreviewCopyEntry>> = {
     {
       // `authors` points at accounts, which are never copied; the review queue's own fields are
       // internal bookkeeping (and `externalId` and `contentHash` are unique keys)
-      clear: ['authors', 'moderationStatus', 'externalId', 'contentHash', 'publishDecision'],
+      clear: [
+        'authors',
+        'moderationStatus',
+        'externalId',
+        'contentHash',
+        'publishDecision',
+        'agentRunId',
+        'sourceRunId',
+      ],
     },
   ),
   events: copied(
@@ -128,7 +136,16 @@ export const PREVIEW_COPY: Readonly<Record<string, PreviewCopyEntry>> = {
       'sourceUrl',
       'audience',
     ],
-    { clear: ['moderationStatus', 'externalId', 'contentHash', 'publishDecision'] },
+    {
+      clear: [
+        'moderationStatus',
+        'externalId',
+        'contentHash',
+        'publishDecision',
+        'agentRunId',
+        'sourceRunId',
+      ],
+    },
   ),
   categories: copied(
     'The shared category tree posts and events point at.',

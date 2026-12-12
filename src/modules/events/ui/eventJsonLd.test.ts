@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type { Media } from '@/payload-types'
+import type { ImageRef } from '@/platform/lib'
 
 import type { EventDetail } from '../domain/types'
 import { eventJsonLd } from './eventJsonLd'
 
 const event: EventDetail = {
-  id: 7,
+  id: '7',
   slug: 'potluck',
   title: 'Fall potluck',
   date: '2026-11-02T00:00:00.000Z',
@@ -14,7 +14,7 @@ const event: EventDetail = {
   timeEnd: null,
   cancelled: false,
   officialBody: null,
-  categories: [{ id: 1, title: 'Social' }],
+  categories: [{ id: '1', title: 'Social' }],
   description: 'Bring a dish.',
   locationName: 'Park shelter',
   place: { kind: 'venue', label: 'Park shelter' },
@@ -80,7 +80,7 @@ describe('eventJsonLd', () => {
   })
 
   it('links the photo by its absolute URL, and leaves out a place it does not know', () => {
-    const image = { id: 4, url: '/api/media/file/park.jpg' } as Media
+    const image = { id: 4, url: '/api/media/file/park.jpg' } as ImageRef
     const jsonLd = eventJsonLd({ ...event, image, locationName: null, locationAddress: null })
     expect(jsonLd.image).toBe('https://sprechereast.example/api/media/file/park.jpg')
     expect(jsonLd).not.toHaveProperty('location')

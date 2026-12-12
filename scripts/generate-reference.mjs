@@ -14,7 +14,7 @@
  * the timed GitHub workflows; the owner of each content type is the module that defines it.
  *
  * The showcase (#1532) also gets `docs/reference/showcase-index.json` and the import map
- * `src/platform/ui/showcaseRegistry.ts`, from the same run and checked by the same command.
+ * `developer/app/showcase/showcaseRegistry.ts`, from the same run and checked by the same command.
  *
  * Run through `tsx`, which resolves the `@payload-config` alias from tsconfig.json and loads the
  * TypeScript config.

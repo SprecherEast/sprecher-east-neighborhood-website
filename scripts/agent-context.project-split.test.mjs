@@ -85,7 +85,7 @@ const INSTRUCTIONS = {
     'its rules (#137). The Payload website',
     'generated files) are listed in',
     'src/',
-    'app/ Next.js App Router: routes and',
+    'routes and composition only in `src/app/`',
     '(frontend)/ Public routes (home, posts,',
     '(payload)/ Payload admin and API routes',
     'modules/ One folder per business area',
@@ -98,7 +98,7 @@ const INSTRUCTIONS = {
     'roadmap/ The public plan page, read from',
     'site/ CMS pages, page-builder blocks,',
     'verification/ Email confirmation by link,',
-    'platform/ Shared by every module; imports',
+    'shared code in `src/platform/`',
     'analytics/ The Umami visit counter and the',
     'email/ SMTP settings for password-reset and',
     'lib/ Pure helpers: paging, roles, dates and',
@@ -307,7 +307,7 @@ const WORK = {
     loads: [
       'src/modules/news/cms/posts.ts',
       'src/modules/news/data/posts.ts',
-      'src/modules/accounts/use-cases/signUpResident.ts',
+      'src/modules/accounts/application/signUpResident.ts',
       'src/payload.config.ts',
       'src/platform/payload/roles.ts',
       'src/modules/events/server.ts',
@@ -317,7 +317,7 @@ const WORK = {
   'project/gotchas-dates.md': {
     loads: [
       'src/modules/events/domain/thisWeek.ts',
-      'src/modules/events/use-cases/findEventsThisWeek.ts',
+      'src/modules/events/application/findEventsThisWeek.ts',
       'src/modules/events/data/queries.ts',
       'src/modules/accounts/domain/emailWhen.ts',
       'src/modules/roadmap/domain/stats.ts',

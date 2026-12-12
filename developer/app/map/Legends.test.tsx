@@ -43,13 +43,30 @@ describe('the compact legend', () => {
         .getAllByRole('listitem')
         .map((li) => li.textContent?.replace('→', '')),
     ).toEqual([
-      'Cluster',
+      'Group or area',
       'Screen',
       'Collapsed',
       'Has watch-outs',
       'Opens',
       'Thicker line: more links',
     ])
+  })
+
+  it('adds the marks of the To remove and To build layers only while each is on', () => {
+    render(
+      <Legends
+        model={model}
+        styles={styles}
+        vocabulary={vocabulary([])}
+        layersOn={new Set(['to-remove'])}
+        layout="compact"
+      />,
+    )
+    const items = within(screen.getByRole('list'))
+      .getAllByRole('listitem')
+      .map((li) => li.textContent)
+    expect(items).toEqual(expect.arrayContaining(['Line to remove', 'Violations to remove']))
+    expect(items).not.toContain('Planned use')
   })
 
   it('shows a thin and a thick sample of the line beside that note, the widths the line spec gives', () => {

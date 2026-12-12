@@ -172,6 +172,19 @@ describe('ArticlePage', () => {
       expect(screen.getByText('The article').parentElement?.className).toContain('max-w-[40rem]')
     })
 
+    it('draws what the page lays over the picture, such as an event’s date, on the picture (#1829)', () => {
+      renderArticle({ image: picture, imageOverlay: <span>Mar 3</span> })
+
+      const figure = screen.getByRole('img', { name: picture.alt ?? '' }).closest('figure')
+      expect(figure?.contains(screen.getByText('Mar 3'))).toBe(true)
+    })
+
+    it('draws no overlay on a page without a picture', () => {
+      renderArticle({ image: null, imageOverlay: <span>Mar 3</span> })
+
+      expect(screen.queryByText('Mar 3')).toBeNull()
+    })
+
     it('draws nothing, and leaves no gap, on a page without a picture', () => {
       const { container } = renderArticle({ image: null })
 

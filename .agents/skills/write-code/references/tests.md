@@ -30,5 +30,5 @@ Read this when you add a rule, a guard or a mapper, or change one. The rules are
 
 ```bash
 npm test                            # the whole suite, as CI runs it
-npx vitest run src/modules/events   # one module while you work
+npx vitest run src/modules/events   # one business area while you work
 ```

@@ -1,0 +1,58 @@
+[
+  {
+    "query": "I'm done with the change, review it myself before opening the PR",
+    "should_trigger": true
+  },
+  {
+    "query": "clean up my change before I commit it: reuse, quality, efficiency",
+    "should_trigger": true
+  },
+  {
+    "query": "run the self-review on my branch, then fix what it finds",
+    "should_trigger": true
+  },
+  {
+    "query": "before I push the update to my PR, check my diff for duplicated helpers and N+1 queries",
+    "should_trigger": true
+  },
+  {
+    "query": "does my change still match the module notes? check before the PR",
+    "should_trigger": true
+  },
+  {
+    "query": "I pushed a fix after review, run the self-review again on the final diff",
+    "should_trigger": true
+  },
+  {
+    "query": "before I open my PR, check whether my diff adds any connections the dependency rules forbid",
+    "should_trigger": true
+  },
+  {
+    "query": "review PR 1712, I didn't write it",
+    "should_trigger": false
+  },
+  {
+    "query": "design audit of the home page",
+    "should_trigger": false
+  },
+  {
+    "query": "write the code for the new RSVP feature",
+    "should_trigger": false
+  },
+  {
+    "query": "what do the guard rails say about raw HTML tags?",
+    "should_trigger": false
+  },
+  {
+    "query": "merge my PR now that it's approved",
+    "should_trigger": false
+  },
+  {
+    "query": "simplify this paragraph of the about page text",
+    "should_trigger": false
+  },
+  {
+    "query": "list every to-remove connection in the repo, counted by business area",
+    "should_trigger": false
+  }
+]

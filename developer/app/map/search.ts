@@ -13,11 +13,18 @@ const RANK: Record<SearchMatch, number> = { name: 0, alias: 1, field: 2, path: 3
  * Finds nodes whose name, alias, path, field name or detail, fact (a route, an address) or type contains
  * every word of the query. Exact names first, then names that start with the query, then the rest.
  */
-export function searchNodes(model: MapModel, query: string, limit = 50): SearchResult[] {
+export function searchNodes(
+  model: MapModel,
+  query: string,
+  limit = 50,
+  /** Nodes left out of the results: those the map does not draw on their own */
+  skip: (node: number) => boolean = () => false,
+): SearchResult[] {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean)
   if (words.length === 0) return []
   const scored: { node: number; matched: SearchMatch; score: number }[] = []
   model.nodes.forEach((node, i) => {
+    if (skip(i)) return
     const haystacks: [SearchMatch, string][] = [
       ['name', node.name.toLowerCase()],
       ['alias', node.aliases.join('\n').toLowerCase()],

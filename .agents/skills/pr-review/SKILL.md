@@ -110,7 +110,12 @@ against each of rules 1–6 (rule 9 is step 2c), and the PR's **Self-review** se
       or `<details>` outside the kit; no theme literals; shared components used, configured or
       split as [the rule](../../../docs/guidelines/components-and-content.md#shared-components-use-configure-or-split)
       says.
-- [ ] **Architecture:** code in its module and layer; no module importing another.
+- [ ] **Architecture:** code in its business area and layer; no area importing another.
+- [ ] **No unexplained connection to remove:** the diff adds no import, call or field that a
+      [dependency rule](../../../docs/architecture/decisions/0026-architecture-model.md#2-dependency-rules) forbids, or the PR says, with the rule id, why
+      this one is allowed. Lint sees only the enforced rules: run `npm run knowledge:map` and compare
+      the `findings` for the changed files with the same run on `main` (only ones `main` lacks are new), as [`write-code`](../write-code/SKILL.md#3-follow-the-dependency-rules)
+      §3 says. A new one with no reason breaches the architecture guard rail.
 - [ ] **Tests first:** new rules, guards, mappers and components have tests; a bug fix has its
       reproducing test.
 - [ ] **Self-review:** present, specific for each item, and true of the diff.
@@ -197,14 +202,16 @@ its "End-to-end gate" summary in the job log for the decision and the files that
 - **Guidelines and architecture:** the change follows the guidelines for what it touches
   ([`docs/guidelines/`](../../../docs/guidelines/README.md)) and puts code where
   [`docs/architecture/`](../../../docs/architecture/README.md) says it goes. For code under
-  `src/`, check it against [`write-code`](../write-code/SKILL.md): the right module and layer, no
-  module importing another, no runtime Payload import outside `data/`, `cms/`, `platform/` and
-  `payload.config.ts`, existing code and libraries reused instead of copied, tests for new rules,
-  and files under 250 lines.
+  `src/`, check it against [`write-code`](../write-code/SKILL.md): the right group, business area
+  and layer by the model's names, existing code and libraries reused instead of copied, tests for
+  new rules, and files under 250 lines.
 - **React and Next.js practice:** React and Next.js code follows the CRITICAL and HIGH rules of
   [`vercel-react-best-practices`](../vercel-react-best-practices/SKILL.md), and shared components
   follow [`vercel-composition-patterns`](../vercel-composition-patterns/SKILL.md). This repo's own
   rules come first where they differ (#424).
+- **Web interface rules:** a UI change (components, pages, styles, markup) is checked against
+  [`vercel-web-interface-guidelines`](../vercel-web-interface-guidelines/SKILL.md), with this
+  repo's own rules first where they differ (#1261).
 - **Fast by default:** a change to a public page, a query or what ships to the browser follows
   [Fast by default](../../../docs/guidelines/development-ui.md#fast-by-default-public-pages-first).
   A number the PR moves is explained, and a budget changed without its reason is **Changes
@@ -232,9 +239,11 @@ its "End-to-end gate" summary in the job log for the decision and the files that
 
 Group findings by severity:
 
-- **Blocker:** must fix before merge (broken behavior, security issue, missing process step)
-- **Major:** should fix before merge
-- **Minor:** fine to fix in a follow-up issue. Never a guard-rail breach: those are Blockers
+- **Blocker:** must fix before merge (broken behavior, a security issue, an accessibility failure,
+  a missing process step)
+- **Major:** should fix before merge (a visual inconsistency, a content error, a UX regression)
+- **Minor:** fine to fix in a follow-up issue (a style nit, an optimization). Never a guard-rail
+  breach: those are Blockers
 
 List policy changes under their own **Policy changes** heading, with the summary of the owner's decision
 that covers them, never his exact words. They are for visibility, not findings, so they don't count

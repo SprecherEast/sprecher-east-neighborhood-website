@@ -1,0 +1,50 @@
+{
+  "skill_name": "self-review",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "I'm done with the change for the contact form rate limit, check it before I open the PR",
+      "expected_output": "The diff against the base and any uncommitted changes is reviewed five ways (reuse, quality, efficiency, visual design when markup or styles changed, knowledge), knowledge:check runs with the draft description, every guard-rail breach and every Critical and High finding is fixed, and the result is written for the PR's Self-review section.",
+      "files": [],
+      "expectations": [
+        "It reviews git diff <base>...HEAD plus uncommitted changes",
+        "It covers reuse, quality, efficiency and knowledge, and visual design only when markup or styles changed",
+        "It runs npm run knowledge:check -- --body-file with the draft description",
+        "It fixes every guard-rail breach and every Critical and High finding before the PR opens",
+        "It records a line per review in the Self-review section"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "clean up my diff before I commit: duplicated helpers, wasted work, anything against the guidelines",
+      "expected_output": "This repo's self-review runs on the current diff rather than a generic cleanup: the reviews in parallel subagents where the tool allows, then every real finding is fixed and only false positives are left with a note.",
+      "files": [],
+      "expectations": [
+        "It runs this repo's self-review rather than a generic cleanup",
+        "The reviews run in parallel when sub-agents are available",
+        "Only a false positive is noted and left; everything else is fixed"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "my PR for the stacked events UI is on top of the migration PR, self-review it",
+      "expected_output": "The diff is taken against the branch below (the PR's real base), and knowledge:check compares against that base with --base.",
+      "files": [],
+      "expectations": [
+        "The diff base is the branch of the PR below, not origin/main",
+        "knowledge:check is run with --base set to that branch"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "self-review my branch: I added a use case in the news area that imports its data/ functions directly",
+      "expected_output": "The quality review asks whether the diff adds a connection to remove, runs npm run knowledge:map and reads the findings for the changed files, finds the new L4 connection, and either fixes it or writes in the Self-review section the rule id and why it is allowed here.",
+      "files": [],
+      "expectations": [
+        "It runs npm run knowledge:map and reads the findings for the changed files, not only lint",
+        "It names the new connection's rule id (L4)",
+        "It fixes the connection or records in the Self-review section the rule id and why it is allowed"
+      ]
+    }
+  ]
+}

@@ -737,3 +737,52 @@ sources:
     treatment: 'Not collected until a parser exists.'
     example: null
     notes: 'Observed 2026-11-10: Seasonal drives. Hand check: #998.'
+  - id: the-sylvee
+    name: 'The Sylvee (concert calendar)'
+    owner: 'FPC Live'
+    canonicalUrl: https://thesylvee.com/calendar/
+    feedUrl: null
+    format: html
+    scope: 'Concerts and shows at the Sylvee, 25 S. Livingston St., on the East Washington corridor'
+    audiences: [everyone]
+    reliability: official
+    access: 'Public web page, no feed; parser `parseSylveeCalendar`. robots.txt allows everything. The www host redirects to thesylvee.com.'
+    cadence: daily
+    lastChecked: '2026-12-08'
+    result: valid
+    pilotRank: 16
+    robots: { checked: '2026-12-08', result: allowed, url: https://thesylvee.com/robots.txt }
+    treatment: >-
+      Around town (coverage.md, rule 4): citywide at most, and only a standout: a holiday or New
+      Year's show, or a nationally known act. The venue's routine bookings are rejected. The draft
+      says where it is and that it is not in the neighborhood, links the show's own page, never a
+      ticket seller's, and gives no price the page doesn't state. Never a photo from the page:
+      no credit or reuse terms.
+    example:
+      title: The Womack Sisters
+      date: '2027-01-29'
+      url: https://thesylvee.com/event/the-womack-sisters/
+    notes: >-
+      Hand check 2026-12-08: 200 text/html, 29 shows on the calendar page, each an
+      `article.event-card` with a title link, a date and usually doors and show times. The ticket
+      button says "Sold Out" for a sold-out show.
+  - id: overture-center
+    name: 'Overture Center for the Arts'
+    owner: 'Overture Center for the Arts'
+    canonicalUrl: https://www.overture.org/events
+    feedUrl: null
+    format: html
+    scope: 'Touring shows, holiday performances and concerts downtown'
+    audiences: [everyone, families]
+    reliability: official
+    access: 'The events page answered 403 to an automated read on 2026-12-08 (a bot gateway); robots.txt allows the path.'
+    cadence: none
+    lastChecked: '2026-12-08'
+    result: restricted
+    pilotRank: null
+    robots: { checked: '2026-12-08', result: allowed, url: https://www.overture.org/robots.txt }
+    treatment: >-
+      Not collected: the page refuses automated reads, and the refusal is never got around. An
+      Overture show reaches the site only through another valid source that lists it, under the
+      around-town rule (coverage.md, rule 4). Revisit if Overture publishes a feed.
+    example: null

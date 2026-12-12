@@ -5,7 +5,9 @@ import React from 'react'
 
 import { Button } from '@/platform/ui'
 
-import { describeEventCounts, eventsHref, type EventFilterMenu } from '../domain/filters'
+import type { EventFilterMenu } from '../domain/filters'
+import { eventsHref } from './eventsHref'
+import { describeEventCounts } from './listingLabels'
 
 /**
  * The category filters of /events (#122): plain links to `/events` and `/events/category/<slug>`,

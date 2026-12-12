@@ -23,6 +23,7 @@ import { requireConfirmedEmailChange } from './requireConfirmedEmailChange'
 import { requireCurrentPassword } from './requireCurrentPassword'
 import { guestOnlyFromProviders } from './guestOnlyFromProviders'
 import { deletePasskeysWithAccount } from './deletePasskeysWithAccount'
+import { passwordResetNote } from './passwordResetNote'
 
 /** The reset email for a token Payload just made: its link opens the site's reset page. */
 const resetEmailFor = (token = '') =>
@@ -92,6 +93,9 @@ export const Users: CollectionConfig = {
     // email isn't verified yet (#187). The site-only check runs first, so a refused request never
     // reaches the account lookup.
     beforeOperation: [forgotPasswordFromSiteOnly, noResetEmailWhileUnverified],
+    // After a reset, a note to the account listing what can still log in: a reset keeps a
+    // connected Google login and the passkeys (#1353)
+    afterOperation: [passwordResetNote],
   },
   fields: [
     {

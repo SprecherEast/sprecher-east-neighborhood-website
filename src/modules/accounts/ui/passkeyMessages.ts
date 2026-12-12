@@ -4,18 +4,15 @@ import { FORM_MESSAGES } from '@/platform/ui'
 import type { AddPasskeyFailure } from '../domain/addPasskey'
 import type { RemovePasskeyFailure } from '../domain/removePasskey'
 import type { PasskeySignInFailure } from '../domain/signInWithPasskey'
+import type { AccountNoticeValue } from './AccountNotice.client'
 import { GUARD_MESSAGES } from './guardMessages'
 
 /** How the add-a-passkey card ended, for the message under its button. */
 export type AddPasskeyOutcome =
   AddPasskeyFailure | 'added' | 'cancelled' | 'already-here' | 'offline'
 
-/** What the card shows: the message, its tone, and whether it offers to log in again. */
-export type PasskeyNotice = {
-  tone: 'success' | 'info' | 'warning' | 'error'
-  text: string
-  logInAgain: boolean
-}
+/** What the card shows: the shared account notice. */
+export type PasskeyNotice = AccountNoticeValue
 
 const notice = (tone: PasskeyNotice['tone'], text: string, logInAgain = false): PasskeyNotice => ({
   tone,

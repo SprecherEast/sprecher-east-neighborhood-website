@@ -1,20 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type { Media } from '@/payload-types'
+import type { ImageRef } from '@/platform/lib'
 
 import { generateMeta } from './generateMeta'
 
 const SITE = 'https://sprechereast.example'
 
-const image = (url: string, ogUrl?: string): Media =>
-  ({
-    id: 1,
-    alt: 'Park',
-    url,
-    sizes: ogUrl ? { og: { url: ogUrl } } : {},
-    updatedAt: '',
-    createdAt: '',
-  }) satisfies Media
+const image = (url: string, ogUrl?: string): ImageRef => ({
+  id: 1,
+  alt: 'Park',
+  url,
+  sizes: ogUrl ? { og: { url: ogUrl, width: 1200, height: 630 } } : {},
+})
 
 describe('generateMeta', () => {
   beforeEach(() => {

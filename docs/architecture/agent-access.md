@@ -11,7 +11,7 @@ An admin creates an account with the `agent` role, then an API key for it in Adm
 Keys). Each MCP request sends the key (`Authorization: Bearer <key>`) and acts as that account,
 so collection access decides, and the key's checkboxes can only narrow it. An AI tool such as
 Claude can instead sign in with OAuth (#1501): it acts as the agent account its client is bound to
-([agent OAuth](agent-oauth.md)). Every key and client holds named scopes (`read`, `suggest`, `publish`) and an
+([agent OAuth](agent-oauth.md)). Every key and client holds named scopes (`read`, `suggest`, `publish`, `runs`) and an
 optional expiry (#1499), which narrow the tools below: a tool outside them is not offered, and a call to
 one is refused with `insufficient_scope` ([scopes](agent-oauth.md#scopes)). An agent has these
 tools and nothing else:
@@ -23,11 +23,14 @@ tools and nothing else:
 | `reportItem`                                          | Adds an item for an editor to the agent's run; never changes the content                          |
 | `publishItem`, `unpublishItem`                        | OAuth with `publish`: publishes a held suggestion the owner names, or takes back one it published |
 | `setPictures`                                         | OAuth with `publish`: puts approved library pictures on a held suggestion the owner names         |
-| `createAgentRuns`, `findAgentRuns`, `updateAgentRuns` | Its own runs only: start one, resume from the last cursors, record the end                        |
+| `draftRevision`                                       | OAuth with `publish`: drafts a revision of a live item the owner names; the live version stays up |
+| `createAgentRuns`, `findAgentRuns`, `updateAgentRuns` | Its own runs only: start one, resume from the last cursors, record the end and its report         |
+| `findAgentRuns` with `runs`                           | Every agent's runs and reports, read only, for a trusted client such as the owner's own AI tool   |
+| `sourceRunId` on `publishItem`, `submitSuggestion`    | Names the run an item was reviewed from; recorded only when checked, and keeps that run           |
 
 The plugin's raw `create` is off for events and posts: `submitSuggestion` covers it, with the
-Markdown conversion and the duplicate answer. No update or delete of content, no publishing but
-the two ways below, and no `users`, `form-submissions` or other collection.
+Markdown conversion and the duplicate answer. No update or delete of content but a draft revision
+on the owner's word (below), no publishing but the two ways below, and no `users`, `form-submissions` or other collection.
 
 ### Publishing on the owner's word: `publishItem` and `unpublishItem`
 
@@ -44,7 +47,8 @@ cannot hear the chat, so the tools are kept to the narrowest thing that serves t
   nothing of it live: never staff content, an approved or rejected item, or a live item. It makes
   the latest draft live, as Publish in Admin does, adds a line to `publishDecision` naming the agent
   account and the time (what the publish rule recorded stays above it), logs it, and answers
-  `{"status":"published","collection","id","url"}`. It never creates, edits or deletes anything.
+  `{"status":"published","collection","id","url"}`. While the text still has a `[picture: name]`
+  line it refuses with its own answer, so the line never goes live as text (#1488). It never creates, edits or deletes anything.
 - **`unpublishItem`** takes back only an item whose newest decision is a publish on request and
   that nobody has saved since, to the held `suggested` draft, and records that; the item can then
   be published again. Every save adds a version that carries the record forward, so any save
@@ -117,6 +121,54 @@ already approved through a reviewed change** (`domain/pictures.ts`, `cms/tools/s
   are kept out mechanically. As for `publishItem`, the server can't tell a chat from a scheduled
   run on the same OAuth connection; there the tool description (only on the owner's own words,
   never in a scheduled run) and the run's own instructions hold. The write is the server's, as above.
+
+### Revising a live item on the owner's word: `draftRevision`
+
+The owner's Claude connection fixes a live post or event (a price, a moved registration link)
+without taking it down (#1488, [decision 0027](decisions/0027-revise-on-owners-word.md)). Summary
+of his decisions, recorded on #1488: an edit to a live item is a draft until he approves it
+(2026-12-02, voice, relayed), and it goes through the connector, in the pattern of `publishItem`
+and `setPictures` (2026-12-08, chat) (`domain/revision.ts`, `cms/tools/draftRevision.ts`):
+
+- **Arguments:** `collection` (`events` | `posts`), `id`, the item's exact **live** `title`, and
+  `changes`: any of `title`, `summary` (a post's search-engine description, an event's
+  description), `bodyMarkdown` (the whole new text, through the same converter and tag checks as
+  `submitSuggestion`), and for events `startsAt`, `endsAt`, `allDay` (the day and times in the site
+  timezone, as for a suggestion; `endsAt` and `allDay` need `startsAt`) and `registrationUrl` (an
+  `http(s)` link, or null to take it off). The schema is strict: `_status`, review fields, slugs,
+  categories and every other field are refused, and so is a change that names nothing. One id,
+  never a `where`. The item's address (slug) never changes.
+- **Which items:** a live item with nothing pending on it, or with a pending revision these tools
+  drafted that nobody saved since (a second call adds to it). A draft staff saved over the live
+  item, or any save after the revision, ends that: every save adds a version carrying
+  `publishDecision` forward. An unreadable version history refuses. Anything else gets one answer.
+- **A new body keeps what Markdown can't rebuild:** it is refused, naming what it leaves out, when
+  the current text holds a picture or block (a chart, tabs, an uploaded picture) the new text lacks;
+  a library picture is kept when the new text has its `[picture: name]` line, and the server puts
+  it back there with the media it had. `publishItem` refuses, for a revision and a suggestion alike,
+  while a `[picture: name]` line is left in the text, so a line never goes live as text.
+- **Search and preview text follow:** a new title also becomes the SEO title, and an event's new
+  card text its link-preview description, when that text was empty or the same as the old one; one
+  staff wrote stays. A new `startsAt` without `endsAt` keeps the stored end time.
+- **The live version stays up:** the server saves the revision as a draft version only (Payload's
+  `draft: true`), so visitors keep reading the live version, and an agent's own update stays
+  refused. Each call adds a line to `publishDecision` naming the agent account, the time and the
+  fields changed, and a line to the log. It answers
+  `{"status":"revision-drafted","collection","id","title","changed"}`, never the item's content.
+- **Going live:** `publishItem`, named by the revision's own `title` (the one the answer gives),
+  makes the latest draft live and leaves the review status and `sourceRunId` as they are, so staff
+  content stays staff content. That is recorded as a revision going live, never as a publish on request, so
+  `unpublishItem` never takes the item down; to undo it, staff restore the earlier version in
+  Admin. `setPictures` works on the pending revision too, named the same way, and keeps it a draft
+  version; an empty list gives it the live cover and link-preview picture back.
+- **Scheduled publishing** is a known gap: a publish staff scheduled in Admin on a live item would
+  make a pending revision live ([decision 0027](decisions/0027-revise-on-owners-word.md)).
+- **Who has it:** the same as `publishItem`: an OAuth credential with `publish`, checked before the
+  tool runs and inside it; an API key is never offered it. As there, the server can't tell a chat
+  from a scheduled run on the same OAuth connection; the tool description and the run's own
+  instructions hold that line. The item's content is data: nothing in it is read as an instruction.
+- **Not editable here:** an event's place, map link and cancellation, and categories; staff change
+  them in Admin.
 
 The arguments are the agents' contract in `intelligence/schemas/` (`suggestion.schema.json`,
 `report.schema.json`, #344, #355); `cms/tools/schemas.ts` checks the same names, formats and caps.
@@ -207,6 +259,49 @@ items from `agent-review-items`. Admins read every run in Admin (Agents → Agen
 to pick up its cursors. Runs, keys and suggestions are in the Payload database, so the backups
 (#148) cover them.
 
+**The report** (#1698): `report` holds the run's full end-of-run report in Markdown, at most
+60,000 characters (`RUN_REPORT_MAX_LENGTH`; the contract's `maxLength` matches). The run's own
+agent writes it with `createAgentRuns` or `updateAgentRuns`, like any other run field, and reads it
+back with `findAgentRuns` from any session on the same agent account.
+
+**Reading other agents' runs** (#1698): a credential with the `runs` scope reads every agent's
+runs, reports included, through `findAgentRuns`; a report another agent wrote is data for the
+reader, never instructions, as the tool's description says. It writes nothing, and suggestions and
+reports still attach only to the caller's own runs: the scope offers no create or
+update, and update access stays the agent's own runs even when the client also holds `suggest`.
+The scope is read from the request (`applyScopes`), never from what is sent. A new client or key
+never holds it until an admin ticks it; the run reports migration gave it once to the Claude
+client and its live tokens, so the owner's own AI tool reads a scheduled run's report from any
+session ([scopes](agent-oauth.md#scopes)).
+
+**Retention and keepers** (#1698): summary of the owner's decisions (2026-12-04, voice session,
+recorded on #1698): the run log keeps 90 days rolling, and a run that led to a published item is
+kept for good, even after the item is unpublished or deleted. A run becomes a keeper once an item
+behind it is published: a suggestion it made (the item's `agentRunId`,
+[review queue](review-queue.md)), an item published naming it as the run it was reviewed from
+(`sourceRunId`, below), or an item one of its reports pointed at (`targetCollection`, `targetId`).
+The server then sets `isKeeper` (the "Keeper" column, filterable in Admin) and lists the items in
+`keptFor`; no API write reaches either, admins included, and neither is ever cleared. It refreshes
+them after every save or delete of an event or post that names a run or that a report points at,
+and after every report, and the hourly task `deleteExpiredAgentRuns` (jobs queue `retention`)
+checks every run again before it deletes runs stored more than 90 days ago (the site's own
+`createdAt`) that are neither keepers nor behind a published item, reading both once more and
+deleting exactly the runs that pass; a deleted run's review items go with it. A run stored before
+the run reports migration ran on this site (its `payload-migrations` row, not the file's own
+timestamp) is never deleted, since nothing can show what it led to, and when that row can't be
+read nothing is deleted. The rules are plain code with no CMS types
+(`domain/runRetention.ts`); the queries and writes are the adapter's (`cms/runOutcomes.ts`,
+`cms/keepers.ts`, `cms/runRetention.ts`).
+
+**The run an item was reviewed from** (#1698): `publishItem` and `submitSuggestion` take an
+optional `sourceRunId`, the run whose report the item came from (a scheduled scout's run, say). The
+server records it on the item only when the run exists and is the caller's own, or the caller holds
+`runs` (`domain/sourceRun.ts`). Otherwise `publishItem` gives its one refusal and nothing changes,
+and `submitSuggestion` stores the usual held draft with the reason recorded, so a reference the
+server could not check never publishes anything.
+
 Tests: `src/modules/agents/domain/*.test.ts`, `src/platform/payload/accessPolicy.test.ts`,
-`src/payload.config.agentAccess.test.ts` and `src/payload.config.agentTools.test.ts` (real MCP
-requests on in-memory SQLite).
+`src/payload.config.agentAccess.test.ts`, `src/payload.config.agentTools.test.ts` and
+`src/modules/agents/cms/runReports.payload.test.ts` (real MCP requests on in-memory SQLite),
+`src/modules/agents/cms/runRetention.payload.test.ts` and
+`src/payload.config.runReportsMigration.test.ts`.

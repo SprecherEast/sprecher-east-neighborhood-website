@@ -10,21 +10,21 @@
       "label": "Sprecher East",
       "kind": "area",
       "tone": 0,
-      "size": 4,
+      "size": 8,
       "collapsed": false,
       "radius": 30
     },
     {
-      "id": "m:site",
+      "id": "m:business",
       "level": "module",
       "part": -1,
       "cluster": "",
-      "module": "site",
-      "group": "site",
-      "label": "Site features",
+      "module": "business",
+      "group": "business",
+      "label": "Business areas",
       "kind": "area",
       "tone": 0,
-      "size": 10,
+      "size": 9,
       "collapsed": false,
       "radius": 22
     },
@@ -33,12 +33,12 @@
       "level": "cluster",
       "part": -1,
       "cluster": "module:accounts",
-      "module": "site",
+      "module": "business",
       "group": "module:accounts",
       "label": "Accounts",
       "kind": "area",
       "tone": 0,
-      "size": 55,
+      "size": 41,
       "collapsed": true,
       "radius": 13
     },
@@ -47,12 +47,12 @@
       "level": "cluster",
       "part": -1,
       "cluster": "module:agents",
-      "module": "site",
+      "module": "business",
       "group": "module:agents",
-      "label": "Agents",
+      "label": "AI agent access",
       "kind": "area",
       "tone": 0,
-      "size": 49,
+      "size": 36,
       "collapsed": true,
       "radius": 13
     },
@@ -61,26 +61,12 @@
       "level": "cluster",
       "part": -1,
       "cluster": "module:site",
-      "module": "site",
+      "module": "business",
       "group": "module:site",
       "label": "Site pages",
       "kind": "area",
       "tone": 0,
-      "size": 39,
-      "collapsed": true,
-      "radius": 13
-    },
-    {
-      "id": "c:module:contact",
-      "level": "cluster",
-      "part": -1,
-      "cluster": "module:contact",
-      "module": "site",
-      "group": "module:contact",
-      "label": "Contact",
-      "kind": "area",
-      "tone": 0,
-      "size": 24,
+      "size": 27,
       "collapsed": true,
       "radius": 13
     },
@@ -89,12 +75,26 @@
       "level": "cluster",
       "part": -1,
       "cluster": "module:news",
-      "module": "site",
+      "module": "business",
       "group": "module:news",
       "label": "News",
       "kind": "area",
       "tone": 0,
-      "size": 23,
+      "size": 20,
+      "collapsed": true,
+      "radius": 13
+    },
+    {
+      "id": "c:module:contact",
+      "level": "cluster",
+      "part": -1,
+      "cluster": "module:contact",
+      "module": "business",
+      "group": "module:contact",
+      "label": "Contact forms",
+      "kind": "area",
+      "tone": 0,
+      "size": 19,
       "collapsed": true,
       "radius": 13
     },
@@ -103,12 +103,12 @@
       "level": "cluster",
       "part": -1,
       "cluster": "module:events",
-      "module": "site",
+      "module": "business",
       "group": "module:events",
       "label": "Events",
       "kind": "area",
       "tone": 0,
-      "size": 19,
+      "size": 16,
       "collapsed": true,
       "radius": 13
     },
@@ -117,12 +117,12 @@
       "level": "cluster",
       "part": -1,
       "cluster": "module:directory",
-      "module": "site",
+      "module": "business",
       "group": "module:directory",
       "label": "Directory",
       "kind": "area",
       "tone": 0,
-      "size": 17,
+      "size": 14,
       "collapsed": true,
       "radius": 13
     },
@@ -131,26 +131,12 @@
       "level": "cluster",
       "part": -1,
       "cluster": "module:roadmap",
-      "module": "site",
+      "module": "business",
       "group": "module:roadmap",
       "label": "Roadmap",
       "kind": "area",
       "tone": 0,
-      "size": 16,
-      "collapsed": true,
-      "radius": 13
-    },
-    {
-      "id": "c:site:sprecher-east",
-      "level": "cluster",
-      "part": -1,
-      "cluster": "site:sprecher-east",
-      "module": "site",
-      "group": "site:sprecher-east",
-      "label": "Site-wide",
-      "kind": "area",
-      "tone": 0,
-      "size": 15,
+      "size": 12,
       "collapsed": true,
       "radius": 13
     },
@@ -159,26 +145,97 @@
       "level": "cluster",
       "part": -1,
       "cluster": "module:verification",
-      "module": "site",
+      "module": "business",
       "group": "module:verification",
-      "label": "Verification",
+      "label": "Email verification",
       "kind": "area",
       "tone": 0,
-      "size": 12,
+      "size": 11,
       "collapsed": true,
       "radius": 13
     },
     {
-      "id": "m:platform",
+      "id": "m:shell",
       "level": "module",
       "part": -1,
       "cluster": "",
-      "module": "platform",
-      "group": "platform",
-      "label": "Platform",
+      "module": "shell",
+      "group": "shell",
+      "label": "App shell",
       "kind": "area",
       "tone": 1,
-      "size": 13,
+      "size": 3,
+      "collapsed": false,
+      "radius": 22
+    },
+    {
+      "id": "c:feature:app",
+      "level": "cluster",
+      "part": -1,
+      "cluster": "feature:app",
+      "module": "shell",
+      "group": "feature:app",
+      "label": "Routes and layouts",
+      "kind": "area",
+      "tone": 1,
+      "size": 17,
+      "collapsed": true,
+      "radius": 13
+    },
+    {
+      "id": "c:site:sprecher-east|shell",
+      "level": "cluster",
+      "part": -1,
+      "cluster": "site:sprecher-east|shell",
+      "module": "shell",
+      "group": "site:sprecher-east|shell",
+      "label": "Site-wide routes",
+      "kind": "area",
+      "tone": 1,
+      "size": 7,
+      "collapsed": true,
+      "radius": 13
+    },
+    {
+      "id": "p620",
+      "level": "part",
+      "part": 620,
+      "cluster": "feature:endpoints/seed",
+      "module": "shell",
+      "group": "feature:endpoints/seed|kind:doc",
+      "label": "Seed (note)",
+      "kind": "doc",
+      "tone": 1,
+      "size": 1,
+      "collapsed": false,
+      "radius": 8,
+      "parent": "m:shell"
+    },
+    {
+      "id": "m:kernel",
+      "level": "module",
+      "part": -1,
+      "cluster": "",
+      "module": "kernel",
+      "group": "kernel",
+      "label": "Shared kernel",
+      "kind": "area",
+      "tone": 2,
+      "size": 1,
+      "collapsed": false,
+      "radius": 22
+    },
+    {
+      "id": "m:design",
+      "level": "module",
+      "part": -1,
+      "cluster": "",
+      "module": "design",
+      "group": "design",
+      "label": "Design system",
+      "kind": "area",
+      "tone": 3,
+      "size": 2,
       "collapsed": false,
       "radius": 22
     },
@@ -187,26 +244,55 @@
       "level": "cluster",
       "part": -1,
       "cluster": "platform-area:ui",
-      "module": "platform",
+      "module": "design",
       "group": "platform-area:ui",
       "label": "UI kit",
       "kind": "area",
-      "tone": 1,
-      "size": 155,
+      "tone": 3,
+      "size": 127,
       "collapsed": true,
       "radius": 13
+    },
+    {
+      "id": "p637",
+      "level": "part",
+      "part": 637,
+      "cluster": "platform-area:theme",
+      "module": "design",
+      "group": "platform-area:theme|kind:doc",
+      "label": "Theme (note)",
+      "kind": "doc",
+      "tone": 3,
+      "size": 1,
+      "collapsed": false,
+      "radius": 8,
+      "parent": "m:design"
+    },
+    {
+      "id": "m:services",
+      "level": "module",
+      "part": -1,
+      "cluster": "",
+      "module": "services",
+      "group": "services",
+      "label": "Platform services",
+      "kind": "area",
+      "tone": 4,
+      "size": 8,
+      "collapsed": false,
+      "radius": 22
     },
     {
       "id": "c:platform-area:richtext",
       "level": "cluster",
       "part": -1,
       "cluster": "platform-area:richtext",
-      "module": "platform",
+      "module": "services",
       "group": "platform-area:richtext",
-      "label": "Rich text",
+      "label": "Rich-text adapter",
       "kind": "area",
-      "tone": 1,
-      "size": 46,
+      "tone": 4,
+      "size": 32,
       "collapsed": true,
       "radius": 13
     },
@@ -215,96 +301,41 @@
       "level": "cluster",
       "part": -1,
       "cluster": "platform-area:payload",
-      "module": "platform",
+      "module": "services",
       "group": "platform-area:payload",
-      "label": "Shared Payload code",
+      "label": "Payload adapter kit",
       "kind": "area",
-      "tone": 1,
-      "size": 38,
+      "tone": 4,
+      "size": 21,
       "collapsed": true,
       "radius": 13
     },
     {
-      "id": "c:feature:app",
-      "level": "cluster",
-      "part": -1,
-      "cluster": "feature:app",
-      "module": "platform",
-      "group": "feature:app",
-      "label": "Site shell",
-      "kind": "area",
-      "tone": 1,
-      "size": 24,
-      "collapsed": true,
-      "radius": 13
-    },
-    {
-      "id": "c:platform-area:lib",
-      "level": "cluster",
-      "part": -1,
-      "cluster": "platform-area:lib",
-      "module": "platform",
-      "group": "platform-area:lib",
-      "label": "Shared helpers",
-      "kind": "area",
-      "tone": 1,
-      "size": 14,
-      "collapsed": true,
-      "radius": 13
-    },
-    {
-      "id": "c:feature:developer/app/map",
-      "level": "cluster",
-      "part": -1,
-      "cluster": "feature:developer/app/map",
-      "module": "platform",
-      "group": "feature:developer/app/map",
-      "label": "System map",
-      "kind": "area",
-      "tone": 1,
-      "size": 12,
-      "collapsed": true,
-      "radius": 13
-    },
-    {
-      "id": "c:platform-area:theme",
-      "level": "cluster",
-      "part": -1,
-      "cluster": "platform-area:theme",
-      "module": "platform",
-      "group": "platform-area:theme",
-      "label": "Theme",
-      "kind": "area",
-      "tone": 1,
-      "size": 8,
-      "collapsed": true,
-      "radius": 13
-    },
-    {
-      "id": "c:platform-area:service",
-      "level": "cluster",
-      "part": -1,
+      "id": "p636",
+      "level": "part",
+      "part": 636,
       "cluster": "platform-area:service",
-      "module": "platform",
-      "group": "platform-area:service",
-      "label": "Platform services",
-      "kind": "area",
-      "tone": 1,
-      "size": 7,
-      "collapsed": true,
-      "radius": 13
+      "module": "services",
+      "group": "platform-area:service|kind:doc",
+      "label": "Platform services (note)",
+      "kind": "doc",
+      "tone": 4,
+      "size": 1,
+      "collapsed": false,
+      "radius": 8,
+      "parent": "m:services"
     },
     {
-      "id": "c:feature:endpoints/seed",
+      "id": "c:site:sprecher-east|services",
       "level": "cluster",
       "part": -1,
-      "cluster": "feature:endpoints/seed",
-      "module": "platform",
-      "group": "feature:endpoints/seed",
-      "label": "Seed",
+      "cluster": "site:sprecher-east|services",
+      "module": "services",
+      "group": "site:sprecher-east|services",
+      "label": "Site-wide API endpoints",
       "kind": "area",
-      "tone": 1,
-      "size": 5,
+      "tone": 4,
+      "size": 7,
       "collapsed": true,
       "radius": 13
     },
@@ -313,12 +344,12 @@
       "level": "cluster",
       "part": -1,
       "cluster": "platform-area:analytics",
-      "module": "platform",
+      "module": "services",
       "group": "platform-area:analytics",
       "label": "Analytics",
       "kind": "area",
-      "tone": 1,
-      "size": 1,
+      "tone": 4,
+      "size": 0,
       "collapsed": true,
       "radius": 13
     },
@@ -327,12 +358,12 @@
       "level": "cluster",
       "part": -1,
       "cluster": "platform-area:email",
-      "module": "platform",
+      "module": "services",
       "group": "platform-area:email",
       "label": "Email",
       "kind": "area",
-      "tone": 1,
-      "size": 1,
+      "tone": 4,
+      "size": 0,
       "collapsed": true,
       "radius": 13
     },
@@ -341,12 +372,12 @@
       "level": "cluster",
       "part": -1,
       "cluster": "platform-area:seo",
-      "module": "platform",
+      "module": "services",
       "group": "platform-area:seo",
       "label": "SEO",
       "kind": "area",
-      "tone": 1,
-      "size": 1,
+      "tone": 4,
+      "size": 0,
       "collapsed": true,
       "radius": 13
     },
@@ -355,396 +386,590 @@
       "level": "cluster",
       "part": -1,
       "cluster": "platform-area:turnstile",
-      "module": "platform",
+      "module": "services",
       "group": "platform-area:turnstile",
       "label": "Turnstile",
       "kind": "area",
-      "tone": 1,
-      "size": 1,
+      "tone": 4,
+      "size": 0,
       "collapsed": true,
       "radius": 13
     },
     {
-      "id": "m:work",
+      "id": "m:external",
       "level": "module",
       "part": -1,
       "cluster": "",
-      "module": "work",
-      "group": "work",
-      "label": "Team and AI agents",
+      "module": "external",
+      "group": "external",
+      "label": "External systems and libraries",
       "kind": "area",
-      "tone": 2,
-      "size": 1,
+      "tone": 5,
+      "size": 18,
+      "collapsed": true,
+      "radius": 22
+    },
+    {
+      "id": "m:governance",
+      "level": "module",
+      "part": -1,
+      "cluster": "",
+      "module": "governance",
+      "group": "governance",
+      "label": "Governance",
+      "kind": "area",
+      "tone": 6,
+      "size": 3,
       "collapsed": false,
       "radius": 22
     },
     {
-      "id": "c:group:how-we-work",
+      "id": "c:group:guidelines",
       "level": "cluster",
       "part": -1,
-      "cluster": "group:how-we-work",
-      "module": "work",
-      "group": "group:how-we-work",
-      "label": "How we work",
+      "cluster": "group:guidelines",
+      "module": "governance",
+      "group": "group:guidelines",
+      "label": "Guidelines",
       "kind": "area",
-      "tone": 2,
-      "size": 154,
+      "tone": 6,
+      "size": 31,
       "collapsed": true,
       "radius": 13
     },
     {
-      "id": "m:tools",
+      "id": "c:group:decisions",
+      "level": "cluster",
+      "part": -1,
+      "cluster": "group:decisions",
+      "module": "governance",
+      "group": "group:decisions",
+      "label": "Decision records",
+      "kind": "area",
+      "tone": 6,
+      "size": 26,
+      "collapsed": true,
+      "radius": 13
+    },
+    {
+      "id": "p699",
+      "level": "part",
+      "part": 699,
+      "cluster": "group:rules",
+      "module": "governance",
+      "group": "group:rules|kind:rule",
+      "label": "Claude Code setup notes",
+      "kind": "rule",
+      "tone": 6,
+      "size": 1,
+      "collapsed": false,
+      "radius": 11.341229182759271,
+      "parent": "m:governance"
+    },
+    {
+      "id": "m:delivery",
       "level": "module",
       "part": -1,
       "cluster": "",
-      "module": "tools",
-      "group": "tools",
-      "label": "Libraries and jobs",
+      "module": "delivery",
+      "group": "delivery",
+      "label": "Delivery",
       "kind": "area",
-      "tone": 3,
-      "size": 2,
+      "tone": 7,
+      "size": 7,
       "collapsed": false,
       "radius": 22
     },
     {
-      "id": "c:group:libraries",
+      "id": "c:group:ci",
       "level": "cluster",
       "part": -1,
-      "cluster": "group:libraries",
-      "module": "tools",
-      "group": "group:libraries",
-      "label": "Libraries",
+      "cluster": "group:ci",
+      "module": "delivery",
+      "group": "group:ci",
+      "label": "CI workflows",
       "kind": "area",
-      "tone": 3,
-      "size": 45,
+      "tone": 7,
+      "size": 46,
       "collapsed": true,
       "radius": 13
+    },
+    {
+      "id": "c:group:process",
+      "level": "cluster",
+      "part": -1,
+      "cluster": "group:process",
+      "module": "delivery",
+      "group": "group:process",
+      "label": "Process documents",
+      "kind": "area",
+      "tone": 7,
+      "size": 16,
+      "collapsed": true,
+      "radius": 13
+    },
+    {
+      "id": "c:group:skills",
+      "level": "cluster",
+      "part": -1,
+      "cluster": "group:skills",
+      "module": "delivery",
+      "group": "group:skills",
+      "label": "Agent skills",
+      "kind": "area",
+      "tone": 7,
+      "size": 13,
+      "collapsed": true,
+      "radius": 13
+    },
+    {
+      "id": "c:group:roles",
+      "level": "cluster",
+      "part": -1,
+      "cluster": "group:roles",
+      "module": "delivery",
+      "group": "group:roles",
+      "label": "Role guides",
+      "kind": "area",
+      "tone": 7,
+      "size": 13,
+      "collapsed": true,
+      "radius": 13
+    },
+    {
+      "id": "p616",
+      "level": "part",
+      "part": 616,
+      "cluster": "feature:developer/app/map",
+      "module": "delivery",
+      "group": "feature:developer/app/map|kind:doc",
+      "label": "System map (note)",
+      "kind": "doc",
+      "tone": 7,
+      "size": 1,
+      "collapsed": false,
+      "radius": 8,
+      "parent": "m:delivery"
     },
     {
       "id": "c:group:scheduled-tasks",
       "level": "cluster",
       "part": -1,
       "cluster": "group:scheduled-tasks",
-      "module": "tools",
+      "module": "delivery",
       "group": "group:scheduled-tasks",
       "label": "Scheduled tasks",
       "kind": "area",
-      "tone": 3,
+      "tone": 7,
       "size": 5,
+      "collapsed": true,
+      "radius": 13
+    },
+    {
+      "id": "c:group:subagents",
+      "level": "cluster",
+      "part": -1,
+      "cluster": "group:subagents",
+      "module": "delivery",
+      "group": "group:subagents",
+      "label": "AI agents",
+      "kind": "area",
+      "tone": 7,
+      "size": 4,
       "collapsed": true,
       "radius": 13
     }
   ],
   "links": [
     {
-      "key": "root|m:site|tree",
+      "key": "root|m:business|tree",
       "source": "root",
-      "target": "m:site",
+      "target": "m:business",
       "layer": "structure",
       "count": 1,
       "tree": true
     },
     {
-      "key": "m:site|c:module:accounts|tree",
-      "source": "m:site",
+      "key": "m:business|c:module:accounts|tree",
+      "source": "m:business",
       "target": "c:module:accounts",
       "layer": "structure",
       "count": 1,
       "tree": true
     },
     {
-      "key": "m:site|c:module:agents|tree",
-      "source": "m:site",
+      "key": "m:business|c:module:agents|tree",
+      "source": "m:business",
       "target": "c:module:agents",
       "layer": "structure",
       "count": 1,
       "tree": true
     },
     {
-      "key": "m:site|c:module:site|tree",
-      "source": "m:site",
+      "key": "m:business|c:module:site|tree",
+      "source": "m:business",
       "target": "c:module:site",
       "layer": "structure",
       "count": 1,
       "tree": true
     },
     {
-      "key": "m:site|c:module:contact|tree",
-      "source": "m:site",
-      "target": "c:module:contact",
-      "layer": "structure",
-      "count": 1,
-      "tree": true
-    },
-    {
-      "key": "m:site|c:module:news|tree",
-      "source": "m:site",
+      "key": "m:business|c:module:news|tree",
+      "source": "m:business",
       "target": "c:module:news",
       "layer": "structure",
       "count": 1,
       "tree": true
     },
     {
-      "key": "m:site|c:module:events|tree",
-      "source": "m:site",
+      "key": "m:business|c:module:contact|tree",
+      "source": "m:business",
+      "target": "c:module:contact",
+      "layer": "structure",
+      "count": 1,
+      "tree": true
+    },
+    {
+      "key": "m:business|c:module:events|tree",
+      "source": "m:business",
       "target": "c:module:events",
       "layer": "structure",
       "count": 1,
       "tree": true
     },
     {
-      "key": "m:site|c:module:directory|tree",
-      "source": "m:site",
+      "key": "m:business|c:module:directory|tree",
+      "source": "m:business",
       "target": "c:module:directory",
       "layer": "structure",
       "count": 1,
       "tree": true
     },
     {
-      "key": "m:site|c:module:roadmap|tree",
-      "source": "m:site",
+      "key": "m:business|c:module:roadmap|tree",
+      "source": "m:business",
       "target": "c:module:roadmap",
       "layer": "structure",
       "count": 1,
       "tree": true
     },
     {
-      "key": "m:site|c:site:sprecher-east|tree",
-      "source": "m:site",
-      "target": "c:site:sprecher-east",
-      "layer": "structure",
-      "count": 1,
-      "tree": true
-    },
-    {
-      "key": "m:site|c:module:verification|tree",
-      "source": "m:site",
+      "key": "m:business|c:module:verification|tree",
+      "source": "m:business",
       "target": "c:module:verification",
       "layer": "structure",
       "count": 1,
       "tree": true
     },
     {
-      "key": "root|m:platform|tree",
+      "key": "root|m:shell|tree",
       "source": "root",
-      "target": "m:platform",
+      "target": "m:shell",
       "layer": "structure",
       "count": 1,
       "tree": true
     },
     {
-      "key": "m:platform|c:platform-area:ui|tree",
-      "source": "m:platform",
-      "target": "c:platform-area:ui",
-      "layer": "structure",
-      "count": 1,
-      "tree": true
-    },
-    {
-      "key": "m:platform|c:platform-area:richtext|tree",
-      "source": "m:platform",
-      "target": "c:platform-area:richtext",
-      "layer": "structure",
-      "count": 1,
-      "tree": true
-    },
-    {
-      "key": "m:platform|c:platform-area:payload|tree",
-      "source": "m:platform",
-      "target": "c:platform-area:payload",
-      "layer": "structure",
-      "count": 1,
-      "tree": true
-    },
-    {
-      "key": "m:platform|c:feature:app|tree",
-      "source": "m:platform",
+      "key": "m:shell|c:feature:app|tree",
+      "source": "m:shell",
       "target": "c:feature:app",
       "layer": "structure",
       "count": 1,
       "tree": true
     },
     {
-      "key": "m:platform|c:platform-area:lib|tree",
-      "source": "m:platform",
-      "target": "c:platform-area:lib",
+      "key": "m:shell|c:site:sprecher-east|shell|tree",
+      "source": "m:shell",
+      "target": "c:site:sprecher-east|shell",
       "layer": "structure",
       "count": 1,
       "tree": true
     },
     {
-      "key": "m:platform|c:feature:developer/app/map|tree",
-      "source": "m:platform",
-      "target": "c:feature:developer/app/map",
+      "key": "m:shell|p620|tree",
+      "source": "m:shell",
+      "target": "p620",
       "layer": "structure",
       "count": 1,
       "tree": true
     },
     {
-      "key": "m:platform|c:platform-area:theme|tree",
-      "source": "m:platform",
-      "target": "c:platform-area:theme",
+      "key": "root|m:kernel|tree",
+      "source": "root",
+      "target": "m:kernel",
       "layer": "structure",
       "count": 1,
       "tree": true
     },
     {
-      "key": "m:platform|c:platform-area:service|tree",
-      "source": "m:platform",
-      "target": "c:platform-area:service",
+      "key": "root|m:design|tree",
+      "source": "root",
+      "target": "m:design",
       "layer": "structure",
       "count": 1,
       "tree": true
     },
     {
-      "key": "m:platform|c:feature:endpoints/seed|tree",
-      "source": "m:platform",
-      "target": "c:feature:endpoints/seed",
+      "key": "m:design|c:platform-area:ui|tree",
+      "source": "m:design",
+      "target": "c:platform-area:ui",
       "layer": "structure",
       "count": 1,
       "tree": true
     },
     {
-      "key": "m:platform|c:platform-area:analytics|tree",
-      "source": "m:platform",
+      "key": "m:design|p637|tree",
+      "source": "m:design",
+      "target": "p637",
+      "layer": "structure",
+      "count": 1,
+      "tree": true
+    },
+    {
+      "key": "root|m:services|tree",
+      "source": "root",
+      "target": "m:services",
+      "layer": "structure",
+      "count": 1,
+      "tree": true
+    },
+    {
+      "key": "m:services|c:platform-area:richtext|tree",
+      "source": "m:services",
+      "target": "c:platform-area:richtext",
+      "layer": "structure",
+      "count": 1,
+      "tree": true
+    },
+    {
+      "key": "m:services|c:platform-area:payload|tree",
+      "source": "m:services",
+      "target": "c:platform-area:payload",
+      "layer": "structure",
+      "count": 1,
+      "tree": true
+    },
+    {
+      "key": "m:services|p636|tree",
+      "source": "m:services",
+      "target": "p636",
+      "layer": "structure",
+      "count": 1,
+      "tree": true
+    },
+    {
+      "key": "m:services|c:site:sprecher-east|services|tree",
+      "source": "m:services",
+      "target": "c:site:sprecher-east|services",
+      "layer": "structure",
+      "count": 1,
+      "tree": true
+    },
+    {
+      "key": "m:services|c:platform-area:analytics|tree",
+      "source": "m:services",
       "target": "c:platform-area:analytics",
       "layer": "structure",
       "count": 1,
       "tree": true
     },
     {
-      "key": "m:platform|c:platform-area:email|tree",
-      "source": "m:platform",
+      "key": "m:services|c:platform-area:email|tree",
+      "source": "m:services",
       "target": "c:platform-area:email",
       "layer": "structure",
       "count": 1,
       "tree": true
     },
     {
-      "key": "m:platform|c:platform-area:seo|tree",
-      "source": "m:platform",
+      "key": "m:services|c:platform-area:seo|tree",
+      "source": "m:services",
       "target": "c:platform-area:seo",
       "layer": "structure",
       "count": 1,
       "tree": true
     },
     {
-      "key": "m:platform|c:platform-area:turnstile|tree",
-      "source": "m:platform",
+      "key": "m:services|c:platform-area:turnstile|tree",
+      "source": "m:services",
       "target": "c:platform-area:turnstile",
       "layer": "structure",
       "count": 1,
       "tree": true
     },
     {
-      "key": "root|m:work|tree",
+      "key": "root|m:external|tree",
       "source": "root",
-      "target": "m:work",
+      "target": "m:external",
       "layer": "structure",
       "count": 1,
       "tree": true
     },
     {
-      "key": "m:work|c:group:how-we-work|tree",
-      "source": "m:work",
-      "target": "c:group:how-we-work",
-      "layer": "structure",
-      "count": 1,
-      "tree": true
-    },
-    {
-      "key": "root|m:tools|tree",
+      "key": "root|m:governance|tree",
       "source": "root",
-      "target": "m:tools",
+      "target": "m:governance",
       "layer": "structure",
       "count": 1,
       "tree": true
     },
     {
-      "key": "m:tools|c:group:libraries|tree",
-      "source": "m:tools",
-      "target": "c:group:libraries",
+      "key": "m:governance|c:group:guidelines|tree",
+      "source": "m:governance",
+      "target": "c:group:guidelines",
       "layer": "structure",
       "count": 1,
       "tree": true
     },
     {
-      "key": "m:tools|c:group:scheduled-tasks|tree",
-      "source": "m:tools",
+      "key": "m:governance|c:group:decisions|tree",
+      "source": "m:governance",
+      "target": "c:group:decisions",
+      "layer": "structure",
+      "count": 1,
+      "tree": true
+    },
+    {
+      "key": "m:governance|p699|tree",
+      "source": "m:governance",
+      "target": "p699",
+      "layer": "structure",
+      "count": 1,
+      "tree": true
+    },
+    {
+      "key": "root|m:delivery|tree",
+      "source": "root",
+      "target": "m:delivery",
+      "layer": "structure",
+      "count": 1,
+      "tree": true
+    },
+    {
+      "key": "m:delivery|c:group:ci|tree",
+      "source": "m:delivery",
+      "target": "c:group:ci",
+      "layer": "structure",
+      "count": 1,
+      "tree": true
+    },
+    {
+      "key": "m:delivery|c:group:process|tree",
+      "source": "m:delivery",
+      "target": "c:group:process",
+      "layer": "structure",
+      "count": 1,
+      "tree": true
+    },
+    {
+      "key": "m:delivery|c:group:skills|tree",
+      "source": "m:delivery",
+      "target": "c:group:skills",
+      "layer": "structure",
+      "count": 1,
+      "tree": true
+    },
+    {
+      "key": "m:delivery|c:group:roles|tree",
+      "source": "m:delivery",
+      "target": "c:group:roles",
+      "layer": "structure",
+      "count": 1,
+      "tree": true
+    },
+    {
+      "key": "m:delivery|p616|tree",
+      "source": "m:delivery",
+      "target": "p616",
+      "layer": "structure",
+      "count": 1,
+      "tree": true
+    },
+    {
+      "key": "m:delivery|c:group:scheduled-tasks|tree",
+      "source": "m:delivery",
       "target": "c:group:scheduled-tasks",
       "layer": "structure",
       "count": 1,
       "tree": true
     },
     {
-      "key": "c:module:agents|c:group:libraries|libraries",
+      "key": "m:delivery|c:group:subagents|tree",
+      "source": "m:delivery",
+      "target": "c:group:subagents",
+      "layer": "structure",
+      "count": 1,
+      "tree": true
+    },
+    {
+      "key": "c:module:agents|m:external|libraries",
       "source": "c:module:agents",
-      "target": "c:group:libraries",
+      "target": "m:external",
       "layer": "libraries",
-      "count": 58
+      "count": 108
     },
     {
-      "key": "c:module:news|c:group:libraries|libraries",
+      "key": "c:module:news|m:external|libraries",
       "source": "c:module:news",
-      "target": "c:group:libraries",
+      "target": "m:external",
       "layer": "libraries",
-      "count": 34
+      "count": 41
     },
     {
-      "key": "c:module:verification|c:group:libraries|libraries",
+      "key": "c:module:verification|m:external|libraries",
       "source": "c:module:verification",
-      "target": "c:group:libraries",
+      "target": "m:external",
       "layer": "libraries",
-      "count": 15
+      "count": 27
     },
     {
-      "key": "c:module:events|c:group:libraries|libraries",
+      "key": "c:module:events|m:external|libraries",
       "source": "c:module:events",
-      "target": "c:group:libraries",
+      "target": "m:external",
       "layer": "libraries",
-      "count": 48
+      "count": 55
     },
     {
-      "key": "c:module:directory|c:group:libraries|libraries",
+      "key": "c:module:directory|m:external|libraries",
       "source": "c:module:directory",
-      "target": "c:group:libraries",
+      "target": "m:external",
       "layer": "libraries",
-      "count": 16
+      "count": 23
     },
     {
-      "key": "c:module:contact|c:group:libraries|libraries",
+      "key": "c:module:contact|m:external|libraries",
       "source": "c:module:contact",
-      "target": "c:group:libraries",
+      "target": "m:external",
       "layer": "libraries",
-      "count": 26
+      "count": 44
     },
     {
-      "key": "c:platform-area:payload|c:group:libraries|libraries",
+      "key": "c:platform-area:payload|m:external|libraries",
       "source": "c:platform-area:payload",
-      "target": "c:group:libraries",
+      "target": "m:external",
       "layer": "libraries",
-      "count": 50
+      "count": 45
     },
     {
-      "key": "c:module:site|c:group:libraries|libraries",
+      "key": "c:module:site|m:external|libraries",
       "source": "c:module:site",
-      "target": "c:group:libraries",
+      "target": "m:external",
       "layer": "libraries",
-      "count": 60
+      "count": 70
     },
     {
-      "key": "c:module:accounts|c:group:libraries|libraries",
+      "key": "c:module:accounts|m:external|libraries",
       "source": "c:module:accounts",
-      "target": "c:group:libraries",
+      "target": "m:external",
       "layer": "libraries",
-      "count": 136
+      "count": 178
     },
     {
-      "key": "c:feature:app|c:group:libraries|libraries",
+      "key": "c:feature:app|m:external|libraries",
       "source": "c:feature:app",
-      "target": "c:group:libraries",
+      "target": "m:external",
       "layer": "libraries",
-      "count": 139
+      "count": 25
     },
     {
       "key": "c:feature:app|c:module:accounts|code",
@@ -817,9 +1042,9 @@
       "count": 2
     },
     {
-      "key": "c:feature:app|c:platform-area:lib|code",
+      "key": "c:feature:app|m:kernel|code",
       "source": "c:feature:app",
-      "target": "c:platform-area:lib",
+      "target": "m:kernel",
       "layer": "code",
       "count": 29
     },
@@ -845,9 +1070,9 @@
       "count": 25
     },
     {
-      "key": "c:feature:app|c:platform-area:theme|code",
+      "key": "c:feature:app|p637|code",
       "source": "c:feature:app",
-      "target": "c:platform-area:theme",
+      "target": "p637",
       "layer": "code",
       "count": 4
     },
@@ -856,14 +1081,14 @@
       "source": "c:feature:app",
       "target": "c:platform-area:ui",
       "layer": "code",
-      "count": 146
+      "count": 148
     },
     {
       "key": "c:feature:app|c:platform-area:ui|ui",
       "source": "c:feature:app",
       "target": "c:platform-area:ui",
       "layer": "ui",
-      "count": 92
+      "count": 95
     },
     {
       "key": "c:feature:app|c:platform-area:richtext|ui",
@@ -873,46 +1098,67 @@
       "count": 7
     },
     {
-      "key": "c:feature:endpoints/seed|c:group:libraries|libraries",
-      "source": "c:feature:endpoints/seed",
-      "target": "c:group:libraries",
+      "key": "p620|m:external|libraries",
+      "source": "p620",
+      "target": "m:external",
       "layer": "libraries",
       "count": 15
     },
     {
-      "key": "c:feature:endpoints/seed|c:module:directory|code",
-      "source": "c:feature:endpoints/seed",
+      "key": "p620|c:module:directory|code",
+      "source": "p620",
       "target": "c:module:directory",
       "layer": "code",
       "count": 3
     },
     {
-      "key": "c:feature:endpoints/seed|c:module:roadmap|code",
-      "source": "c:feature:endpoints/seed",
+      "key": "p620|c:module:roadmap|code",
+      "source": "p620",
       "target": "c:module:roadmap",
       "layer": "code",
       "count": 1
     },
     {
-      "key": "c:feature:endpoints/seed|c:module:site|code",
-      "source": "c:feature:endpoints/seed",
+      "key": "p620|c:module:site|code",
+      "source": "p620",
       "target": "c:module:site",
       "layer": "code",
       "count": 1
     },
     {
-      "key": "c:feature:endpoints/seed|c:platform-area:lib|code",
-      "source": "c:feature:endpoints/seed",
-      "target": "c:platform-area:lib",
+      "key": "p620|m:kernel|code",
+      "source": "p620",
+      "target": "m:kernel",
       "layer": "code",
       "count": 3
     },
     {
-      "key": "c:platform-area:ui|c:platform-area:theme|code",
+      "key": "c:platform-area:ui|p637|code",
       "source": "c:platform-area:ui",
-      "target": "c:platform-area:theme",
+      "target": "p637",
       "layer": "code",
-      "count": 4
+      "count": 5
+    },
+    {
+      "key": "c:module:agents|c:module:events|jobs",
+      "source": "c:module:agents",
+      "target": "c:module:events",
+      "layer": "jobs",
+      "count": 1
+    },
+    {
+      "key": "c:module:agents|c:platform-area:payload|jobs",
+      "source": "c:module:agents",
+      "target": "c:platform-area:payload",
+      "layer": "jobs",
+      "count": 1
+    },
+    {
+      "key": "c:module:agents|c:module:news|jobs",
+      "source": "c:module:agents",
+      "target": "c:module:news",
+      "layer": "jobs",
+      "count": 1
     },
     {
       "key": "c:module:verification|c:module:contact|jobs",
@@ -927,6 +1173,286 @@
       "target": "c:module:accounts",
       "layer": "jobs",
       "count": 1
+    },
+    {
+      "key": "c:module:accounts|m:kernel|code",
+      "source": "c:module:accounts",
+      "target": "m:kernel",
+      "layer": "code",
+      "count": 84
+    },
+    {
+      "key": "c:module:accounts|c:platform-area:payload|code",
+      "source": "c:module:accounts",
+      "target": "c:platform-area:payload",
+      "layer": "code",
+      "count": 18
+    },
+    {
+      "key": "c:module:accounts|c:platform-area:turnstile|code",
+      "source": "c:module:accounts",
+      "target": "c:platform-area:turnstile",
+      "layer": "code",
+      "count": 14
+    },
+    {
+      "key": "c:module:accounts|c:platform-area:ui|code",
+      "source": "c:module:accounts",
+      "target": "c:platform-area:ui",
+      "layer": "code",
+      "count": 110
+    },
+    {
+      "key": "c:module:accounts|p636|code",
+      "source": "c:module:accounts",
+      "target": "p636",
+      "layer": "code",
+      "count": 26
+    },
+    {
+      "key": "c:module:agents|m:kernel|code",
+      "source": "c:module:agents",
+      "target": "m:kernel",
+      "layer": "code",
+      "count": 40
+    },
+    {
+      "key": "c:module:agents|c:platform-area:payload|code",
+      "source": "c:module:agents",
+      "target": "c:platform-area:payload",
+      "layer": "code",
+      "count": 26
+    },
+    {
+      "key": "c:module:agents|c:platform-area:richtext|code",
+      "source": "c:module:agents",
+      "target": "c:platform-area:richtext",
+      "layer": "code",
+      "count": 2
+    },
+    {
+      "key": "c:module:agents|c:platform-area:ui|code",
+      "source": "c:module:agents",
+      "target": "c:platform-area:ui",
+      "layer": "code",
+      "count": 26
+    },
+    {
+      "key": "c:module:contact|m:kernel|code",
+      "source": "c:module:contact",
+      "target": "m:kernel",
+      "layer": "code",
+      "count": 26
+    },
+    {
+      "key": "c:module:contact|c:platform-area:payload|code",
+      "source": "c:module:contact",
+      "target": "c:platform-area:payload",
+      "layer": "code",
+      "count": 22
+    },
+    {
+      "key": "c:module:contact|c:platform-area:turnstile|code",
+      "source": "c:module:contact",
+      "target": "c:platform-area:turnstile",
+      "layer": "code",
+      "count": 6
+    },
+    {
+      "key": "c:module:contact|c:platform-area:richtext|code",
+      "source": "c:module:contact",
+      "target": "c:platform-area:richtext",
+      "layer": "code",
+      "count": 4
+    },
+    {
+      "key": "c:module:contact|c:platform-area:ui|code",
+      "source": "c:module:contact",
+      "target": "c:platform-area:ui",
+      "layer": "code",
+      "count": 10
+    },
+    {
+      "key": "c:module:directory|c:platform-area:payload|code",
+      "source": "c:module:directory",
+      "target": "c:platform-area:payload",
+      "layer": "code",
+      "count": 18
+    },
+    {
+      "key": "c:module:directory|m:kernel|code",
+      "source": "c:module:directory",
+      "target": "m:kernel",
+      "layer": "code",
+      "count": 4
+    },
+    {
+      "key": "c:module:directory|c:platform-area:richtext|code",
+      "source": "c:module:directory",
+      "target": "c:platform-area:richtext",
+      "layer": "code",
+      "count": 4
+    },
+    {
+      "key": "c:module:directory|c:platform-area:ui|code",
+      "source": "c:module:directory",
+      "target": "c:platform-area:ui",
+      "layer": "code",
+      "count": 12
+    },
+    {
+      "key": "c:module:events|c:platform-area:payload|code",
+      "source": "c:module:events",
+      "target": "c:platform-area:payload",
+      "layer": "code",
+      "count": 26
+    },
+    {
+      "key": "c:module:events|c:platform-area:richtext|code",
+      "source": "c:module:events",
+      "target": "c:platform-area:richtext",
+      "layer": "code",
+      "count": 2
+    },
+    {
+      "key": "c:module:events|m:kernel|code",
+      "source": "c:module:events",
+      "target": "m:kernel",
+      "layer": "code",
+      "count": 38
+    },
+    {
+      "key": "c:module:events|c:platform-area:ui|code",
+      "source": "c:module:events",
+      "target": "c:platform-area:ui",
+      "layer": "code",
+      "count": 64
+    },
+    {
+      "key": "c:module:news|c:platform-area:payload|code",
+      "source": "c:module:news",
+      "target": "c:platform-area:payload",
+      "layer": "code",
+      "count": 36
+    },
+    {
+      "key": "c:module:news|c:platform-area:richtext|code",
+      "source": "c:module:news",
+      "target": "c:platform-area:richtext",
+      "layer": "code",
+      "count": 2
+    },
+    {
+      "key": "c:module:news|m:kernel|code",
+      "source": "c:module:news",
+      "target": "m:kernel",
+      "layer": "code",
+      "count": 18
+    },
+    {
+      "key": "c:module:news|c:platform-area:ui|code",
+      "source": "c:module:news",
+      "target": "c:platform-area:ui",
+      "layer": "code",
+      "count": 40
+    },
+    {
+      "key": "c:module:roadmap|m:external|libraries",
+      "source": "c:module:roadmap",
+      "target": "m:external",
+      "layer": "libraries",
+      "count": 24
+    },
+    {
+      "key": "c:module:roadmap|m:kernel|code",
+      "source": "c:module:roadmap",
+      "target": "m:kernel",
+      "layer": "code",
+      "count": 16
+    },
+    {
+      "key": "c:module:roadmap|c:platform-area:ui|code",
+      "source": "c:module:roadmap",
+      "target": "c:platform-area:ui",
+      "layer": "code",
+      "count": 66
+    },
+    {
+      "key": "c:module:roadmap|c:platform-area:seo|code",
+      "source": "c:module:roadmap",
+      "target": "c:platform-area:seo",
+      "layer": "code",
+      "count": 2
+    },
+    {
+      "key": "c:module:roadmap|p636|code",
+      "source": "c:module:roadmap",
+      "target": "p636",
+      "layer": "code",
+      "count": 2
+    },
+    {
+      "key": "c:module:site|m:kernel|code",
+      "source": "c:module:site",
+      "target": "m:kernel",
+      "layer": "code",
+      "count": 28
+    },
+    {
+      "key": "c:module:site|c:platform-area:payload|code",
+      "source": "c:module:site",
+      "target": "c:platform-area:payload",
+      "layer": "code",
+      "count": 46
+    },
+    {
+      "key": "c:module:site|c:platform-area:richtext|code",
+      "source": "c:module:site",
+      "target": "c:platform-area:richtext",
+      "layer": "code",
+      "count": 16
+    },
+    {
+      "key": "c:module:site|c:platform-area:ui|code",
+      "source": "c:module:site",
+      "target": "c:platform-area:ui",
+      "layer": "code",
+      "count": 68
+    },
+    {
+      "key": "c:module:verification|m:kernel|code",
+      "source": "c:module:verification",
+      "target": "m:kernel",
+      "layer": "code",
+      "count": 30
+    },
+    {
+      "key": "c:module:verification|c:platform-area:payload|code",
+      "source": "c:module:verification",
+      "target": "c:platform-area:payload",
+      "layer": "code",
+      "count": 14
+    },
+    {
+      "key": "c:module:verification|c:platform-area:turnstile|code",
+      "source": "c:module:verification",
+      "target": "c:platform-area:turnstile",
+      "layer": "code",
+      "count": 6
+    },
+    {
+      "key": "c:module:verification|c:platform-area:ui|code",
+      "source": "c:module:verification",
+      "target": "c:platform-area:ui",
+      "layer": "code",
+      "count": 8
+    },
+    {
+      "key": "c:module:verification|p636|code",
+      "source": "c:module:verification",
+      "target": "p636",
+      "layer": "code",
+      "count": 2
     },
     {
       "key": "c:module:agents|c:module:news|mcp",
@@ -950,74 +1476,11 @@
       "count": 2
     },
     {
-      "key": "c:module:accounts|c:platform-area:lib|code",
-      "source": "c:module:accounts",
-      "target": "c:platform-area:lib",
-      "layer": "code",
-      "count": 39
-    },
-    {
-      "key": "c:module:accounts|c:platform-area:payload|code",
-      "source": "c:module:accounts",
-      "target": "c:platform-area:payload",
-      "layer": "code",
-      "count": 9
-    },
-    {
-      "key": "c:module:accounts|c:platform-area:service|code",
-      "source": "c:module:accounts",
-      "target": "c:platform-area:service",
-      "layer": "code",
-      "count": 12
-    },
-    {
-      "key": "c:module:accounts|c:platform-area:turnstile|code",
-      "source": "c:module:accounts",
-      "target": "c:platform-area:turnstile",
-      "layer": "code",
-      "count": 7
-    },
-    {
-      "key": "c:module:accounts|c:platform-area:ui|code",
-      "source": "c:module:accounts",
-      "target": "c:platform-area:ui",
-      "layer": "code",
-      "count": 50
-    },
-    {
       "key": "c:module:accounts|c:platform-area:ui|ui",
       "source": "c:module:accounts",
       "target": "c:platform-area:ui",
       "layer": "ui",
-      "count": 86
-    },
-    {
-      "key": "c:module:agents|c:platform-area:lib|code",
-      "source": "c:module:agents",
-      "target": "c:platform-area:lib",
-      "layer": "code",
-      "count": 20
-    },
-    {
-      "key": "c:module:agents|c:platform-area:payload|code",
-      "source": "c:module:agents",
-      "target": "c:platform-area:payload",
-      "layer": "code",
-      "count": 12
-    },
-    {
-      "key": "c:module:agents|c:platform-area:richtext|code",
-      "source": "c:module:agents",
-      "target": "c:platform-area:richtext",
-      "layer": "code",
-      "count": 1
-    },
-    {
-      "key": "c:module:agents|c:platform-area:ui|code",
-      "source": "c:module:agents",
-      "target": "c:platform-area:ui",
-      "layer": "code",
-      "count": 13
+      "count": 89
     },
     {
       "key": "c:module:agents|c:platform-area:ui|ui",
@@ -1034,41 +1497,6 @@
       "count": 1
     },
     {
-      "key": "c:module:contact|c:platform-area:lib|code",
-      "source": "c:module:contact",
-      "target": "c:platform-area:lib",
-      "layer": "code",
-      "count": 13
-    },
-    {
-      "key": "c:module:contact|c:platform-area:payload|code",
-      "source": "c:module:contact",
-      "target": "c:platform-area:payload",
-      "layer": "code",
-      "count": 11
-    },
-    {
-      "key": "c:module:contact|c:platform-area:richtext|code",
-      "source": "c:module:contact",
-      "target": "c:platform-area:richtext",
-      "layer": "code",
-      "count": 2
-    },
-    {
-      "key": "c:module:contact|c:platform-area:turnstile|code",
-      "source": "c:module:contact",
-      "target": "c:platform-area:turnstile",
-      "layer": "code",
-      "count": 3
-    },
-    {
-      "key": "c:module:contact|c:platform-area:ui|code",
-      "source": "c:module:contact",
-      "target": "c:platform-area:ui",
-      "layer": "code",
-      "count": 5
-    },
-    {
       "key": "c:module:contact|c:platform-area:ui|ui",
       "source": "c:module:contact",
       "target": "c:platform-area:ui",
@@ -1081,34 +1509,6 @@
       "target": "c:platform-area:richtext",
       "layer": "ui",
       "count": 2
-    },
-    {
-      "key": "c:module:directory|c:platform-area:lib|code",
-      "source": "c:module:directory",
-      "target": "c:platform-area:lib",
-      "layer": "code",
-      "count": 2
-    },
-    {
-      "key": "c:module:directory|c:platform-area:payload|code",
-      "source": "c:module:directory",
-      "target": "c:platform-area:payload",
-      "layer": "code",
-      "count": 9
-    },
-    {
-      "key": "c:module:directory|c:platform-area:richtext|code",
-      "source": "c:module:directory",
-      "target": "c:platform-area:richtext",
-      "layer": "code",
-      "count": 2
-    },
-    {
-      "key": "c:module:directory|c:platform-area:ui|code",
-      "source": "c:module:directory",
-      "target": "c:platform-area:ui",
-      "layer": "code",
-      "count": 6
     },
     {
       "key": "c:module:directory|c:platform-area:ui|ui",
@@ -1129,35 +1529,7 @@
       "source": "c:module:events",
       "target": "c:module:news",
       "layer": "code",
-      "count": 1
-    },
-    {
-      "key": "c:module:events|c:platform-area:lib|code",
-      "source": "c:module:events",
-      "target": "c:platform-area:lib",
-      "layer": "code",
-      "count": 19
-    },
-    {
-      "key": "c:module:events|c:platform-area:payload|code",
-      "source": "c:module:events",
-      "target": "c:platform-area:payload",
-      "layer": "code",
-      "count": 13
-    },
-    {
-      "key": "c:module:events|c:platform-area:richtext|code",
-      "source": "c:module:events",
-      "target": "c:platform-area:richtext",
-      "layer": "code",
-      "count": 1
-    },
-    {
-      "key": "c:module:events|c:platform-area:ui|code",
-      "source": "c:module:events",
-      "target": "c:platform-area:ui",
-      "layer": "code",
-      "count": 32
+      "count": 2
     },
     {
       "key": "c:module:events|c:platform-area:ui|ui",
@@ -1167,34 +1539,6 @@
       "count": 42
     },
     {
-      "key": "c:module:news|c:platform-area:lib|code",
-      "source": "c:module:news",
-      "target": "c:platform-area:lib",
-      "layer": "code",
-      "count": 9
-    },
-    {
-      "key": "c:module:news|c:platform-area:payload|code",
-      "source": "c:module:news",
-      "target": "c:platform-area:payload",
-      "layer": "code",
-      "count": 18
-    },
-    {
-      "key": "c:module:news|c:platform-area:richtext|code",
-      "source": "c:module:news",
-      "target": "c:platform-area:richtext",
-      "layer": "code",
-      "count": 1
-    },
-    {
-      "key": "c:module:news|c:platform-area:ui|code",
-      "source": "c:module:news",
-      "target": "c:platform-area:ui",
-      "layer": "code",
-      "count": 20
-    },
-    {
       "key": "c:module:news|c:platform-area:ui|ui",
       "source": "c:module:news",
       "target": "c:platform-area:ui",
@@ -1202,74 +1546,11 @@
       "count": 30
     },
     {
-      "key": "c:module:roadmap|c:group:libraries|libraries",
-      "source": "c:module:roadmap",
-      "target": "c:group:libraries",
-      "layer": "libraries",
-      "count": 32
-    },
-    {
-      "key": "c:module:roadmap|c:platform-area:lib|code",
-      "source": "c:module:roadmap",
-      "target": "c:platform-area:lib",
-      "layer": "code",
-      "count": 8
-    },
-    {
-      "key": "c:module:roadmap|c:platform-area:seo|code",
-      "source": "c:module:roadmap",
-      "target": "c:platform-area:seo",
-      "layer": "code",
-      "count": 1
-    },
-    {
-      "key": "c:module:roadmap|c:platform-area:service|code",
-      "source": "c:module:roadmap",
-      "target": "c:platform-area:service",
-      "layer": "code",
-      "count": 1
-    },
-    {
-      "key": "c:module:roadmap|c:platform-area:ui|code",
-      "source": "c:module:roadmap",
-      "target": "c:platform-area:ui",
-      "layer": "code",
-      "count": 33
-    },
-    {
       "key": "c:module:roadmap|c:platform-area:ui|ui",
       "source": "c:module:roadmap",
       "target": "c:platform-area:ui",
       "layer": "ui",
       "count": 38
-    },
-    {
-      "key": "c:module:site|c:platform-area:lib|code",
-      "source": "c:module:site",
-      "target": "c:platform-area:lib",
-      "layer": "code",
-      "count": 14
-    },
-    {
-      "key": "c:module:site|c:platform-area:payload|code",
-      "source": "c:module:site",
-      "target": "c:platform-area:payload",
-      "layer": "code",
-      "count": 23
-    },
-    {
-      "key": "c:module:site|c:platform-area:richtext|code",
-      "source": "c:module:site",
-      "target": "c:platform-area:richtext",
-      "layer": "code",
-      "count": 8
-    },
-    {
-      "key": "c:module:site|c:platform-area:ui|code",
-      "source": "c:module:site",
-      "target": "c:platform-area:ui",
-      "layer": "code",
-      "count": 34
     },
     {
       "key": "c:module:site|c:platform-area:ui|ui",
@@ -1286,41 +1567,6 @@
       "count": 4
     },
     {
-      "key": "c:module:verification|c:platform-area:lib|code",
-      "source": "c:module:verification",
-      "target": "c:platform-area:lib",
-      "layer": "code",
-      "count": 15
-    },
-    {
-      "key": "c:module:verification|c:platform-area:payload|code",
-      "source": "c:module:verification",
-      "target": "c:platform-area:payload",
-      "layer": "code",
-      "count": 7
-    },
-    {
-      "key": "c:module:verification|c:platform-area:service|code",
-      "source": "c:module:verification",
-      "target": "c:platform-area:service",
-      "layer": "code",
-      "count": 1
-    },
-    {
-      "key": "c:module:verification|c:platform-area:turnstile|code",
-      "source": "c:module:verification",
-      "target": "c:platform-area:turnstile",
-      "layer": "code",
-      "count": 3
-    },
-    {
-      "key": "c:module:verification|c:platform-area:ui|code",
-      "source": "c:module:verification",
-      "target": "c:platform-area:ui",
-      "layer": "code",
-      "count": 4
-    },
-    {
       "key": "c:module:verification|c:platform-area:ui|ui",
       "source": "c:module:verification",
       "target": "c:platform-area:ui",
@@ -1328,53 +1574,53 @@
       "count": 3
     },
     {
-      "key": "c:platform-area:analytics|c:group:libraries|libraries",
+      "key": "c:platform-area:analytics|m:kernel|code",
       "source": "c:platform-area:analytics",
-      "target": "c:group:libraries",
-      "layer": "libraries",
-      "count": 2
-    },
-    {
-      "key": "c:platform-area:analytics|c:platform-area:lib|code",
-      "source": "c:platform-area:analytics",
-      "target": "c:platform-area:lib",
+      "target": "m:kernel",
       "layer": "code",
       "count": 1
     },
     {
-      "key": "c:platform-area:email|c:group:libraries|libraries",
+      "key": "c:platform-area:email|m:external|libraries",
       "source": "c:platform-area:email",
-      "target": "c:group:libraries",
+      "target": "m:external",
       "layer": "libraries",
       "count": 1
     },
     {
-      "key": "c:platform-area:lib|c:group:libraries|libraries",
-      "source": "c:platform-area:lib",
-      "target": "c:group:libraries",
+      "key": "c:platform-area:email|m:kernel|code",
+      "source": "c:platform-area:email",
+      "target": "m:kernel",
+      "layer": "code",
+      "count": 1
+    },
+    {
+      "key": "m:kernel|m:external|libraries",
+      "source": "m:kernel",
+      "target": "m:external",
       "layer": "libraries",
       "count": 5
     },
     {
-      "key": "c:platform-area:payload|c:platform-area:lib|code",
-      "source": "c:platform-area:payload",
-      "target": "c:platform-area:lib",
+      "key": "m:kernel|c:platform-area:payload|code",
+      "source": "m:kernel",
+      "target": "c:platform-area:payload",
       "layer": "code",
-      "count": 7
+      "count": 10
     },
     {
-      "key": "c:platform-area:richtext|c:group:libraries|libraries",
+      "key": "m:kernel|c:platform-area:richtext|code",
+      "source": "m:kernel",
+      "target": "c:platform-area:richtext",
+      "layer": "code",
+      "count": 74
+    },
+    {
+      "key": "c:platform-area:richtext|m:external|libraries",
       "source": "c:platform-area:richtext",
-      "target": "c:group:libraries",
+      "target": "m:external",
       "layer": "libraries",
-      "count": 67
-    },
-    {
-      "key": "c:platform-area:richtext|c:platform-area:lib|code",
-      "source": "c:platform-area:richtext",
-      "target": "c:platform-area:lib",
-      "layer": "code",
-      "count": 73
+      "count": 35
     },
     {
       "key": "c:platform-area:richtext|c:platform-area:payload|code",
@@ -1398,16 +1644,9 @@
       "count": 47
     },
     {
-      "key": "c:platform-area:seo|c:group:libraries|libraries",
+      "key": "c:platform-area:seo|m:kernel|code",
       "source": "c:platform-area:seo",
-      "target": "c:group:libraries",
-      "layer": "libraries",
-      "count": 4
-    },
-    {
-      "key": "c:platform-area:seo|c:platform-area:lib|code",
-      "source": "c:platform-area:seo",
-      "target": "c:platform-area:lib",
+      "target": "m:kernel",
       "layer": "code",
       "count": 3
     },
@@ -1419,74 +1658,53 @@
       "count": 1
     },
     {
-      "key": "c:platform-area:service|c:group:libraries|libraries",
-      "source": "c:platform-area:service",
-      "target": "c:group:libraries",
+      "key": "p636|m:external|libraries",
+      "source": "p636",
+      "target": "m:external",
       "layer": "libraries",
       "count": 2
     },
     {
-      "key": "c:platform-area:service|c:platform-area:lib|code",
-      "source": "c:platform-area:service",
-      "target": "c:platform-area:lib",
+      "key": "p636|m:kernel|code",
+      "source": "p636",
+      "target": "m:kernel",
       "layer": "code",
       "count": 1
     },
     {
-      "key": "c:platform-area:theme|c:group:libraries|libraries",
-      "source": "c:platform-area:theme",
-      "target": "c:group:libraries",
-      "layer": "libraries",
-      "count": 6
-    },
-    {
-      "key": "c:platform-area:theme|c:platform-area:ui|code",
-      "source": "c:platform-area:theme",
-      "target": "c:platform-area:ui",
-      "layer": "code",
-      "count": 1
-    },
-    {
-      "key": "c:platform-area:theme|c:platform-area:ui|ui",
-      "source": "c:platform-area:theme",
+      "key": "p637|c:platform-area:ui|ui",
+      "source": "p637",
       "target": "c:platform-area:ui",
       "layer": "ui",
       "count": 1
     },
     {
-      "key": "c:platform-area:turnstile|c:group:libraries|libraries",
+      "key": "c:platform-area:turnstile|m:kernel|code",
       "source": "c:platform-area:turnstile",
-      "target": "c:group:libraries",
-      "layer": "libraries",
-      "count": 3
-    },
-    {
-      "key": "c:platform-area:turnstile|c:platform-area:lib|code",
-      "source": "c:platform-area:turnstile",
-      "target": "c:platform-area:lib",
+      "target": "m:kernel",
       "layer": "code",
       "count": 3
     },
     {
-      "key": "c:platform-area:turnstile|c:platform-area:theme|code",
+      "key": "c:platform-area:turnstile|p637|code",
       "source": "c:platform-area:turnstile",
-      "target": "c:platform-area:theme",
+      "target": "p637",
       "layer": "code",
       "count": 1
     },
     {
-      "key": "c:platform-area:ui|c:group:libraries|libraries",
+      "key": "c:platform-area:ui|m:external|libraries",
       "source": "c:platform-area:ui",
-      "target": "c:group:libraries",
+      "target": "m:external",
       "layer": "libraries",
-      "count": 157
+      "count": 58
     },
     {
-      "key": "c:platform-area:ui|c:platform-area:lib|code",
+      "key": "c:platform-area:ui|m:kernel|code",
       "source": "c:platform-area:ui",
-      "target": "c:platform-area:lib",
+      "target": "m:kernel",
       "layer": "code",
-      "count": 103
+      "count": 104
     },
     {
       "key": "c:platform-area:ui|c:platform-area:payload|code",
@@ -1496,13 +1714,6 @@
       "count": 1
     },
     {
-      "key": "c:platform-area:ui|c:platform-area:richtext|code",
-      "source": "c:platform-area:ui",
-      "target": "c:platform-area:richtext",
-      "layer": "code",
-      "count": 26
-    },
-    {
       "key": "c:module:accounts|c:module:verification|code",
       "source": "c:module:accounts",
       "target": "c:module:verification",
@@ -1510,8 +1721,8 @@
       "count": 1
     },
     {
-      "key": "c:site:sprecher-east|c:platform-area:ui|ui",
-      "source": "c:site:sprecher-east",
+      "key": "c:site:sprecher-east|shell|c:platform-area:ui|ui",
+      "source": "c:site:sprecher-east|shell",
       "target": "c:platform-area:ui",
       "layer": "ui",
       "count": 3
@@ -1535,21 +1746,7 @@
       "source": "c:module:accounts",
       "target": "c:module:agents",
       "layer": "code",
-      "count": 1
-    },
-    {
-      "key": "c:module:agents|c:module:accounts|code",
-      "source": "c:module:agents",
-      "target": "c:module:accounts",
-      "layer": "code",
-      "count": 1
-    },
-    {
-      "key": "c:module:news|c:module:events|code",
-      "source": "c:module:news",
-      "target": "c:module:events",
-      "layer": "code",
-      "count": 1
+      "count": 2
     },
     {
       "key": "c:module:news|c:module:site|code",
@@ -1566,11 +1763,205 @@
       "count": 1
     },
     {
-      "key": "c:site:sprecher-east|c:group:libraries|libraries",
-      "source": "c:site:sprecher-east",
-      "target": "c:group:libraries",
+      "key": "root|m:external|libraries",
+      "source": "root",
+      "target": "m:external",
       "layer": "libraries",
       "count": 52
     }
-  ]
+  ],
+  "opened": {
+    "none": {
+      "root Sprecher East": 8,
+      "m:business Business areas": 9,
+      "c:module:accounts Accounts": 8,
+      "c:module:agents AI agent access": 8,
+      "c:module:site Site pages": 9,
+      "c:module:news News": 9,
+      "c:module:contact Contact forms": 6,
+      "c:module:events Events": 8,
+      "c:module:directory Directory": 8,
+      "c:module:roadmap Roadmap": 7,
+      "c:module:verification Email verification": 7,
+      "m:shell App shell": 3,
+      "c:feature:app Routes and layouts": 3,
+      "c:site:sprecher-east|shell Site-wide routes": 2,
+      "m:design Design system": 2,
+      "c:platform-area:ui UI kit": 12,
+      "m:services Platform services": 8,
+      "c:platform-area:richtext Rich-text adapter": 11,
+      "c:platform-area:payload Payload adapter kit": 4,
+      "m:external External systems and libraries": 12,
+      "m:governance Governance": 3,
+      "c:group:guidelines Guidelines": 12,
+      "c:group:decisions Decision records": 12,
+      "m:delivery Delivery": 7,
+      "c:group:ci CI workflows": 12,
+      "c:group:process Process documents": 12,
+      "c:group:skills Agent skills": 12,
+      "c:group:roles Role guides": 12,
+      "c:group:scheduled-tasks Scheduled tasks": 5,
+      "c:group:subagents AI agents": 4
+    },
+    "all": {
+      "root Sprecher East": 8,
+      "m:business Business areas": 9,
+      "c:module:accounts Accounts": 12,
+      "c:module:agents AI agent access": 10,
+      "c:module:site Site pages": 11,
+      "c:module:news News": 11,
+      "c:module:contact Contact forms": 9,
+      "c:module:events Events": 9,
+      "c:module:directory Directory": 11,
+      "c:module:roadmap Roadmap": 7,
+      "c:module:verification Email verification": 8,
+      "m:shell App shell": 3,
+      "c:feature:app Routes and layouts": 12,
+      "c:site:sprecher-east|shell Site-wide routes": 7,
+      "m:design Design system": 2,
+      "c:platform-area:ui UI kit": 12,
+      "m:services Platform services": 8,
+      "c:platform-area:richtext Rich-text adapter": 11,
+      "c:platform-area:payload Payload adapter kit": 7,
+      "c:site:sprecher-east|services Site-wide API endpoints": 7,
+      "m:external External systems and libraries": 12,
+      "m:governance Governance": 3,
+      "c:group:guidelines Guidelines": 12,
+      "c:group:decisions Decision records": 12,
+      "m:delivery Delivery": 7,
+      "c:group:ci CI workflows": 12,
+      "c:group:process Process documents": 12,
+      "c:group:skills Agent skills": 12,
+      "c:group:roles Role guides": 12,
+      "c:group:scheduled-tasks Scheduled tasks": 5,
+      "c:group:subagents AI agents": 4
+    }
+  },
+  "groups": {
+    "business": {
+      "parts": 196,
+      "listed": 0,
+      "links": [
+        "External systems and libraries",
+        "Design system",
+        "Platform services",
+        "Shared kernel",
+        "App shell",
+        "Governance"
+      ]
+    },
+    "shell": {
+      "parts": 25,
+      "listed": 1,
+      "links": [
+        "Design system",
+        "External systems and libraries",
+        "Business areas",
+        "Platform services",
+        "Shared kernel",
+        "Governance",
+        "Delivery"
+      ]
+    },
+    "kernel": {
+      "parts": 1,
+      "listed": 1,
+      "links": [
+        "Business areas",
+        "Design system",
+        "Platform services",
+        "App shell",
+        "Governance",
+        "External systems and libraries"
+      ]
+    },
+    "design": {
+      "parts": 128,
+      "listed": 1,
+      "links": [
+        "Business areas",
+        "App shell",
+        "External systems and libraries",
+        "Platform services",
+        "Shared kernel",
+        "Governance"
+      ]
+    },
+    "services": {
+      "parts": 61,
+      "listed": 1,
+      "links": [
+        "Business areas",
+        "External systems and libraries",
+        "Design system",
+        "Shared kernel",
+        "App shell",
+        "Governance"
+      ]
+    },
+    "external": {
+      "parts": 18,
+      "listed": 62,
+      "links": [
+        "Business areas",
+        "Design system",
+        "App shell",
+        "Platform services",
+        "Shared kernel"
+      ]
+    },
+    "governance": {
+      "parts": 58,
+      "listed": 1,
+      "links": [
+        "Delivery",
+        "Business areas",
+        "Design system",
+        "Platform services",
+        "Shared kernel",
+        "App shell"
+      ]
+    },
+    "delivery": {
+      "parts": 98,
+      "listed": 1,
+      "links": ["Governance", "App shell"]
+    }
+  },
+  "areas": {
+    "platform-area:ui": 127,
+    "group:libraries": 18,
+    "module:accounts": 41,
+    "module:agents": 36,
+    "group:ci": 46,
+    "platform-area:richtext": 32,
+    "module:site": 27,
+    "platform-area:payload": 21,
+    "group:guidelines": 31,
+    "module:news": 20,
+    "module:contact": 19,
+    "group:decisions": 26,
+    "module:events": 16,
+    "feature:app": 17,
+    "module:directory": 14,
+    "module:roadmap": 12,
+    "module:verification": 11,
+    "group:process": 16,
+    "group:skills": 13,
+    "group:roles": 13,
+    "platform-area:lib": 1,
+    "feature:developer/app/map": 1,
+    "platform-area:theme": 1,
+    "platform-area:service": 1,
+    "site:sprecher-east|services": 7,
+    "site:sprecher-east|shell": 7,
+    "group:scheduled-tasks": 5,
+    "group:subagents": 4,
+    "feature:endpoints/seed": 1,
+    "group:rules": 1,
+    "platform-area:analytics": 0,
+    "platform-area:email": 0,
+    "platform-area:seo": 0,
+    "platform-area:turnstile": 0
+  }
 }

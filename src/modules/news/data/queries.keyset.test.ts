@@ -112,7 +112,7 @@ describe('the news listing', () => {
     if (!cursor) throw new Error('Page 1 should have a next cursor')
     const second = await queries.findPostsAfter(cursor)
     // The shared time really spans the boundary
-    expect(first.docs.at(-1)?.publishedAt).toBe(second.docs[0]?.publishedAt)
+    expect(first.items.at(-1)?.publishedAt).toBe(second.items[0]?.publishedAt)
 
     expectEveryItemOnce(await read(), await listingNow())
   })

@@ -22,6 +22,7 @@ import { BREADCRUMB_FLOATS } from './panelFrame'
 import type { MapGraph } from './types'
 import { useFraming } from './useFraming'
 import { useMapKeyboard } from './useMapKeyboard'
+import { PHONE_PX } from './useMediaQuery'
 import { useMapState } from './useMapState'
 import { COARSE_TARGET } from './touch'
 import { drillKey } from './mapState'
@@ -99,6 +100,13 @@ export function SystemMap({ graph, builtAt, rebuildCommand }: SystemMapProps) {
         onNodeClick={m.pickNode}
         onNodeDoubleClick={m.openNode}
         onBackgroundClick={m.clearSelection}
+        onLinkClick={(link) => {
+          // A layer line shows its rules and files in the details
+          if (!link.edges) return
+          m.clearSelection()
+          m.setPicked(`l:${link.key}`)
+          m.setDetailsOpen(true)
+        }}
         onHover={m.setHovered}
         onPinnedCount={m.setPinnedCount}
         onReady={() => m.setReady(true)}
@@ -138,9 +146,10 @@ export function SystemMap({ graph, builtAt, rebuildCommand }: SystemMapProps) {
           model={model}
           styles={m.styles}
           vocabulary={m.vocabulary}
+          layersOn={m.layersOn}
           left={dockLeft}
           // the overview sits at the bottom right of a flat map from 48rem: the legend keeps clear of it
-          right={dockRight + (m.dimension === '2d' && rootWidth >= 768 ? MINIMAP_REACH : 0)}
+          right={dockRight + (m.dimension === '2d' && rootWidth >= PHONE_PX ? MINIMAP_REACH : 0)}
         />
       ) : null}
 

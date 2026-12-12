@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest'
 
 import { recorder } from './canvasRecorder.testkit'
 import { badgeHits, obbOverlaps } from './labelPlace'
-import { degreeOf, drawLabels, placeLabels } from './labels2d'
-import { badgeCentre, badgeRadius } from './nodeSpec'
+import { placeLabels } from './labelPlacing'
+import { degreeOf, drawLabels } from './labels2d'
+import { badgeCentre, badgeRadius, RING } from './nodeSpec'
 import type { Look } from './paint2d'
 import { palette } from './paint2d.testkit'
 import type { ViewNode } from './view'
@@ -44,6 +45,14 @@ describe('drawLabels, to the agreed spec', () => {
     expect(ctx.ops.some((o) => o.name === 'rotate')).toBe(false)
   })
 
+  it('sets the selected node’s name below its ring, not touching it', () => {
+    const ctx = recorder()
+    drawLabels(ctx, [node('Cache', 'part', 40, { y: 20 })], 2, look({ selected: 'Cache' }), input)
+    const fill = ctx.ops.find((o) => o.name === 'fillText')
+    // the ring is drawn at r + RING.gap, RING.width / sqrt(k) wide: the name starts past it
+    expect(fill?.args[2]).toBeCloseTo(20 + 10 + RING.gap + RING.width / Math.sqrt(2) + 2.5)
+  })
+
   it('draws every name with no letter spacing, whatever the canvas had been given', () => {
     const ctx = recorder() as CanvasRenderingContext2D & { letterSpacing: string }
     ctx.letterSpacing = '4px'
@@ -51,6 +60,39 @@ describe('drawLabels, to the agreed spec', () => {
     expect(ctx.letterSpacing).toBe('0px')
     expect(ctx.fontKerning).toBe('normal')
     expect(ctx.textRendering).toBe('geometricPrecision')
+  })
+
+  it('sets an area’s name nearer its own node than another area’s, and names no node outside the room', () => {
+    // B sits just under A: A's name under its node would read as B's, so it goes elsewhere
+    const a = node('A', 'cluster', 0, { y: 0, collapsed: true, size: 3, label: 'Alpha area' })
+    const b = node('B', 'cluster', 0, { y: 42, collapsed: true, size: 3, label: 'Beta area' })
+    const placed = placeLabels([a, b], 2, look(), input, (_n, size, t) => t.length * size * 0.6)
+    const boxOf = (id: string) => placed.find((p) => p.node.id === id)?.box
+    const box = boxOf('A')
+    expect(box).toBeDefined()
+    const d = (n: ViewNode) => Math.hypot((box?.cx ?? 0) - (n.x ?? 0), (box?.cy ?? 0) - (n.y ?? 0))
+    expect(d(a)).toBeLessThan(d(b))
+    const room = { x0: -50, y0: -50, x1: 50, y1: 50 }
+    const far = node('Far', 'module', 400)
+    const inRoom = placeLabels(
+      [far, a],
+      2,
+      look(),
+      { ...input, room },
+      (_n, s, t) => t.length * s * 0.6,
+    )
+    expect(inRoom.map((p) => p.node.id)).not.toContain('Far')
+  })
+
+  it('sets an open area’s name on a plate in the page’s colour, drawn before its text, and a closed one’s on none', () => {
+    const open = recorder()
+    drawLabels(open, [node('Area', 'cluster', 0, { collapsed: false })], 1, look(), input)
+    const at = (name: string) => open.ops.findIndex((o) => o.name === name)
+    expect(at('roundRect')).toBeGreaterThanOrEqual(0)
+    expect(at('roundRect')).toBeLessThan(at('fillText'))
+    const closed = recorder()
+    drawLabels(closed, [node('Area', 'cluster', 0, { collapsed: true })], 1, look(), input)
+    expect(closed.ops.some((o) => o.name === 'roundRect')).toBe(false)
   })
 
   it('sets size and weight by kind, in world units', () => {
@@ -62,8 +104,9 @@ describe('drawLabels, to the agreed spec', () => {
       look(),
       input,
     )
+    // the domain's name is placed first, then the centre's, then the area's
     const fonts = ctx.ops.filter((o) => o.name === 'fillText').map((o) => o.font)
-    expect(fonts).toEqual(['700 17px sans-serif', '700 15px sans-serif', '600 12.5px sans-serif'])
+    expect(fonts).toEqual(['700 15px sans-serif', '700 17px sans-serif', '600 12.5px sans-serif'])
   })
 
   it('shows only what the zoom rules allow', () => {
@@ -110,9 +153,9 @@ describe('drawLabels, to the agreed spec', () => {
   })
 
   it('leaves out a name with no free place, even the centre’s, a domain’s or the selected one’s', () => {
-    // seven names on one spot: the first is set, and the rest find a place or none, never on another
+    // seven names in a tight row: some are set, the rest find a place or none, never on another
     const nodes = ['Root', 'Dom', 'Sel', 'Hov', 'A', 'B', 'C'].map((id, i) =>
-      node(id, i === 0 ? 'root' : i === 1 ? 'module' : 'part', 0, { label: id.repeat(6) }),
+      node(id, i === 0 ? 'root' : i === 1 ? 'module' : 'part', i * 24, { label: id.repeat(6) }),
     )
     const placed = placeLabels(
       nodes,
@@ -127,7 +170,7 @@ describe('drawLabels, to the agreed spec', () => {
         expect(obbOverlaps(placed[i].box, placed[j].box), `${i} ${j}`).toBe(false)
   })
 
-  it('never draws a name past 45 degrees from flat, whichever way it is turned, nor upside down', () => {
+  it('never turns a name: every name is level (the owner’s rule, 2026-12-06 on #1753)', () => {
     // a ring of nodes round a parent, close enough that names must move off their flat place
     const parent = node('P', 'module', 0, { y: 0 })
     const ring = Array.from({ length: 24 }, (_, i) => {
@@ -144,7 +187,19 @@ describe('drawLabels, to the agreed spec', () => {
       parentOf: () => ({ x: 0, y: 0 }),
     })
     const turns = ctx.ops.filter((o) => o.name === 'rotate').map((o) => o.args[0] as number)
-    for (const turn of turns) expect(Math.abs(turn)).toBeLessThanOrEqual(Math.PI / 4 + 1e-9)
+    for (const turn of turns) expect(turn).toBe(0)
+    const placed = placeLabels(
+      [parent, ...ring],
+      2,
+      look(),
+      {
+        ...input,
+        parentOf: () => ({ x: 0, y: 0 }),
+      },
+      (_n, size, t) => t.length * size * 0.6,
+    )
+    expect(placed.length).toBeGreaterThan(0)
+    for (const label of placed) expect(label.box.angle, label.text).toBe(0)
   })
 
   it('keeps a name off a count badge', () => {

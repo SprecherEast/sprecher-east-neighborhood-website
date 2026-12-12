@@ -3,14 +3,14 @@ import { MigrateUpArgs, MigrateDownArgs, sql } from '@payloadcms/db-sqlite'
 type Db = MigrateUpArgs['db']
 
 /** Clients with a redirect address on claude.ai or claude.com. */
-const WITH_CLAUDE_REDIRECT = sql`SELECT \`_parent_id\` FROM \`oauth_clients_redirect_uris\`
+export const WITH_CLAUDE_REDIRECT = sql`SELECT \`_parent_id\` FROM \`oauth_clients_redirect_uris\`
   WHERE \`uri\` LIKE 'https://claude.ai/%' OR \`uri\` LIKE 'https://claude.com/%'`
 
 /**
  * The OAuth clients registered for Claude: switched on, with a redirect address on claude.ai or
  * claude.com. Local Scout and any other API key are not OAuth clients, so they are never here.
  */
-const CLAUDE_CLIENTS = sql`SELECT \`id\` FROM \`oauth_clients\` WHERE \`enabled\` = 1 AND \`id\` IN (${WITH_CLAUDE_REDIRECT})`
+export const CLAUDE_CLIENTS = sql`SELECT \`id\` FROM \`oauth_clients\` WHERE \`enabled\` = 1 AND \`id\` IN (${WITH_CLAUDE_REDIRECT})`
 
 /**
  * Publishing on the owner's word (#1659). The owner approved this change in place of signing in

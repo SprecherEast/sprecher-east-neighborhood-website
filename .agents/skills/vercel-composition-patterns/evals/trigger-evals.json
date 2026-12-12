@@ -1,0 +1,42 @@
+[
+  {
+    "query": "this component has six boolean props for its modes, refactor it",
+    "should_trigger": true
+  },
+  {
+    "query": "design a compound component API for an accordion we'll reuse everywhere",
+    "should_trigger": true
+  },
+  {
+    "query": "should this shared component use render props or children?",
+    "should_trigger": true
+  },
+  {
+    "query": "how should state be shared between the parts of our Tabs component?",
+    "should_trigger": true
+  },
+  {
+    "query": "we're on React 19, do we still need forwardRef in our UI kit?",
+    "should_trigger": true
+  },
+  {
+    "query": "the events page loads slowly because of a waterfall of fetches, fix it",
+    "should_trigger": false
+  },
+  {
+    "query": "add a new color token to the theme",
+    "should_trigger": false
+  },
+  {
+    "query": "write the server action for the contact form",
+    "should_trigger": false
+  },
+  {
+    "query": "design review the cards at six widths",
+    "should_trigger": false
+  },
+  {
+    "query": "explain JavaScript closures to a beginner",
+    "should_trigger": false
+  }
+]

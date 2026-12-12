@@ -1,6 +1,6 @@
 ---
 name: qa-reviewer
-description: Quality assurance reviewer for cross-agent work review, visual consistency audits, accessibility testing, link validation, content accuracy checks, and regression detection. Use after any agent completes work to validate quality, consistency, and correctness before merging.
+description: Reviews one pull request it did not write, as the independent review before merge, following the pr-review skill and the QA checklists in its role guide, and posts findings by severity with a verdict. The chief of staff or the author's session starts a fresh one per pull request.
 tools: Read, Grep, Glob, Bash
 model: sonnet
 effort: medium

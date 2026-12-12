@@ -8,7 +8,7 @@ relationships: []
 
 # Whole tax bill
 
-The one fact-tab panel that works out what a neighbor's property-tax bill might be. A reader types a home value, picks a tax year, and the panel redraws the City's tax, its increase, each taxing body's share of the whole bill and the rates behind it, all in the browser. It is a block an editor places inside a fact tab ([rich text](../README.md)); its text, notes and notices are fields of that block, not code. The arithmetic is in [shared helpers](../../lib/README.md) (`billShare.ts`); the receipt and bars are drawn by the [charts](../../ui/chart/README.md).
+The one fact-tab panel that works out what a neighbor's property-tax bill might be. A reader types a home value, picks a tax year, and the panel redraws the City's tax, its increase, each taxing body's share of the whole bill and the rates behind it, all in the browser. It is a block an editor places inside a fact tab ([Rich-text adapter](../README.md)); its text, notes and notices are fields of that block, not code. The arithmetic is in [Shared kernel](../../lib/README.md) (`billShare.ts`); the receipt and bars are drawn by the [charts](../../ui/chart/README.md).
 
 ## How the pieces link
 
@@ -27,7 +27,7 @@ The one fact-tab panel that works out what a neighbor's property-tax bill might 
 
 ## Shared pieces it uses
 
-- `Field.Money`, `SegmentedControl`, `Card`, `Disclosure`, `Toast`, `ShareBill`, `ScaledBreakdown`, `Badge` from the [UI kit](../../ui/README.md); `billShare.ts`, `money.ts` and `chart/scale.ts` from [shared helpers](../../lib/README.md).
+- `Field.Money`, `SegmentedControl`, `Card`, `Disclosure`, `Toast`, `ShareBill`, `ScaledBreakdown`, `Badge` from the [UI kit](../../ui/README.md); `billShare.ts`, `money.ts` and `chart/scale.ts` from [Shared kernel](../../lib/README.md).
 
 ## Rules and the tests that protect them
 

@@ -56,6 +56,12 @@
       "minLength": 1,
       "maxLength": 100
     },
+    "sourceRunId": {
+      "description": "Optional (#1698): the runId of the run whose report this item was reviewed from. The server records it only when the run exists and the caller may read it.",
+      "type": ["string", "null"],
+      "minLength": 1,
+      "maxLength": 100
+    },
     "judgment": {
       "description": "Optional (#1502). The caller's structured judgment of the item against safety.yaml's meaning: { verdict: routine | safety | uncertain, reason, definition (safety.yaml's version), stages: [{ stage, verdict, reason }], topics: [] or money / politics, flags }. Any value is accepted here: the server's publish rule reads it, and only a complete routine judgment, with every other condition, lets a client with the publish scope publish a new item; anything else is a draft. The scout sends none and keeps drafting."
     }

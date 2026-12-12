@@ -12,7 +12,7 @@ How the kit draws the roadmap's activity: the area chart, the heat map and the c
 
 ## How the pieces link
 
-- **Roadmap:** `AreaChart`, `HeatMap` and `PeriodNav` draw the plan's activity ([roadmap](../../../../modules/roadmap/README.md)).
+- **Roadmap:** `AreaChart`, `HeatMap` and `PeriodNav` draw the plan's activity ([Roadmap](../../../../modules/roadmap/README.md)).
 
 ## Behaviors and events
 
@@ -23,7 +23,7 @@ How the kit draws the roadmap's activity: the area chart, the heat map and the c
 
 ## Shared pieces it uses
 
-- `smoothPath.ts` and the chart helpers in [shared helpers](../../../lib/README.md); `Button` for a selectable day ([buttons and links](../../actions/README.md)).
+- `smoothPath.ts` and the chart helpers in [Shared kernel](../../../lib/README.md); `Button` for a selectable day ([buttons and links](../../actions/README.md)).
 
 ## Rules and the tests that protect them
 
@@ -32,7 +32,7 @@ How the kit draws the roadmap's activity: the area chart, the heat map and the c
 
 ## Boundaries
 
-- It imports only from `src/platform/` and no module (decision 0008); chart libraries stay under the chart folder's `adapters/` ([charts](../README.md)).
+- It imports only from `src/platform/` and no business area (decision 0008); chart libraries stay under the chart folder's `adapters/` ([charts](../README.md)).
 
 ## Decisions
 

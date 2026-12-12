@@ -169,6 +169,8 @@ export function feedsHttp(feeds = FEEDS, { etag = '"v1"' } = {}) {
     'madison365.com': () => feeds['madison365-news'],
     'www.cityofmadison.com': (url) => feeds[cityPages[new URL(url).pathname]],
     'www.i399094project.wisconsindot.gov': () => feeds['wisdot-i39-90-94'],
+    // The Sylvee's calendar: an empty list unless a test gives one, so it adds no items
+    'thesylvee.com': () => feeds['the-sylvee'] ?? '<main class="events"></main>',
   }
   const requested = []
   const http = async (url, init = {}) => {

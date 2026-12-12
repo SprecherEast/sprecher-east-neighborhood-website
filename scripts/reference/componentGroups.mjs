@@ -77,8 +77,8 @@ export const COMPONENT_GROUPS = [
     slug: 'badges',
     title: 'Badges',
     intro:
-      'Short labels, some of them buttons (`onPress`): a category, a cancelled event, how sure we are.',
-    components: ['Badge', 'BadgeList', 'CancelledBadge', 'CertaintyBadge'],
+      'Short labels, some of them buttons (`onPress`): a category, a cancelled event, how sure we are, the day of an event.',
+    components: ['Badge', 'BadgeList', 'CancelledBadge', 'CertaintyBadge', 'DateBadge'],
   },
   {
     slug: 'sections',
@@ -109,13 +109,16 @@ export const COMPONENT_GROUPS = [
   {
     slug: 'navigation',
     title: 'Navigation and page tools',
-    intro: 'Breadcrumbs, the table of contents, paging and the helpers that run beside a page.',
+    intro:
+      'Breadcrumbs, the table of contents, paging, the popover menu and the helpers that run beside a page.',
     components: [
       'Breadcrumbs',
       'OnThisPage',
       'LoadMoreFooter',
       'PeriodNav',
       'NavMenu',
+      'PopoverMenu',
+      'PopoverMenuItem',
       'RelatedLinks',
       'AdminBar',
       'LivePreviewListener',

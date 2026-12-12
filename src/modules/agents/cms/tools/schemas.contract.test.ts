@@ -6,7 +6,12 @@ import { describe, expect, it } from 'vitest'
 
 import { AUDIENCES, TITLE_MAX_LENGTH } from '@/platform/lib'
 
-import { FETCH_USED, RUN_STATUSES, SOURCE_CHECK_STATUSES } from '../../domain/runs'
+import {
+  FETCH_USED,
+  RUN_REPORT_MAX_LENGTH,
+  RUN_STATUSES,
+  SOURCE_CHECK_STATUSES,
+} from '../../domain/runs'
 import { REVIEW_FLAGS, REVIEW_ITEM_KINDS } from '../../domain/suggestion'
 import { AgentRuns } from '../agentRuns'
 import { reportItemInput, submitSuggestionInput } from './schemas'
@@ -44,6 +49,7 @@ const runSchema = schemas['agent-run.schema.json'] as unknown as {
   properties: Record<string, { items?: { properties: Record<string, { enum?: string[] }> } }> & {
     status: { enum: string[] }
     counts: { properties: Record<string, unknown> }
+    report: { maxLength: number }
   }
 }
 
@@ -206,13 +212,18 @@ describe('the lists of values', () => {
       fields.flatMap((f) => (f && typeof f === 'object' && 'name' in f ? [String(f.name)] : []))
     const field = (name: string) =>
       AgentRuns.fields.find((f) => 'name' in f && f.name === name) as { fields: unknown[] }
-    // `agent` and `reviewItems` are the site's own, on top of the contract
-    const own = named(AgentRuns.fields).filter((n) => !['agent', 'reviewItems'].includes(n))
+    // `agent`, `reviewItems` and the keeper mark are the site's own, on top of the contract
+    const siteOwn = ['agent', 'reviewItems', 'isKeeper', 'keptFor']
+    const own = named(AgentRuns.fields).filter((n) => !siteOwn.includes(n))
     expect(own.sort()).toEqual(Object.keys(runSchema.properties).sort())
     expect(named(field('sourcesChecked').fields).sort()).toEqual(Object.keys(checked()).sort())
     expect(named(field('counts').fields).sort()).toEqual(
       Object.keys(runSchema.properties.counts.properties).sort(),
     )
+  })
+
+  it('cap a run’s report at the same length (#1698)', () => {
+    expect(runSchema.properties.report.maxLength).toBe(RUN_REPORT_MAX_LENGTH)
   })
 })
 

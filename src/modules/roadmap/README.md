@@ -8,7 +8,7 @@ relationships: []
 
 # Roadmap
 
-The public plan page: milestones (missions), then epics (projects), then issues, read from GitHub on a schedule. There is no collection and nothing in the CMS: GitHub is the only source, so nothing can drift. The pages are static and refresh hourly; the screens are in the [screens reference](../../../docs/reference/routes.md) (build it with `npm run docs:generate`). Read next: the [activity maps](../../platform/ui/chart/activity/README.md) that draw it, and the [site note](../site/README.md) for how a page is put together.
+The public plan page: milestones (missions), then epics (projects), then issues, read from GitHub on a schedule. There is no collection and nothing in the CMS: GitHub is the only source, so nothing can drift. The pages are static and refresh hourly; the screens are in the [screens reference](../../../docs/reference/routes.md) (build it with `npm run docs:generate`). Read next: the [activity maps](../../platform/ui/chart/activity/README.md) that draw it, and the [Site pages](../site/README.md) for how a page is put together.
 
 ## Screens
 
@@ -24,7 +24,7 @@ The public plan page: milestones (missions), then epics (projects), then issues,
 - **One read, three views.** `getPlan`, `getMission` and `getPlanIssue` all read the same plan from `data/github.ts` (GitHub's REST API; `GITHUB_READ_TOKEN`, read-only, lifts the 60 reads an hour of an unauthenticated call). The pure rules in `domain/` turn it into what each screen shows.
 - **The dialog and the page share `IssueDetail`;** the dialog is an intercepting route (`src/app/(frontend)/roadmap/@modal`), so a direct visit, a refresh or a shared link shows the issue's own page. Both get their title and "do not index" rule from `planIssueMetadata`.
 - **Libraries doing real work:** `markdown-to-jsx` draws the issue text (`ui/IssueMarkdown.tsx`); GitHub supplies the data.
-- **Charts and maps** are the shared kit's `AreaChart`, `HeatMap` and `PeriodNav` ([charts note](../../platform/ui/chart/README.md)); this module only prepares their numbers (`domain/series.ts`, `domain/stats.ts`, `domain/mapWindow.ts`).
+- **Charts and maps** are the shared kit's `AreaChart`, `HeatMap` and `PeriodNav` ([Charts and data displays](../../platform/ui/chart/README.md)); this business area only prepares their numbers (`domain/series.ts`, `domain/stats.ts`, `domain/mapWindow.ts`).
 
 ## Behaviors and events
 
@@ -37,12 +37,12 @@ The public plan page: milestones (missions), then epics (projects), then issues,
 ## Shared pieces it uses
 
 - Kit: `Card`, `Disclosure`, `ProgressBar`, `Badge`, `EmptyState`, `Button`, `Link`, `Text`, `AreaChart`, `HeatMap`, `PeriodNav`; `formatDateTime` and the site timezone from `src/platform/lib`; `notIndexed` from `src/platform/seo`.
-- Where it meets other modules: none. The routes in `src/app/(frontend)/roadmap/` compose it.
+- Where it meets other business areas: none. The routes in `src/app/(frontend)/roadmap/` compose it.
 
 ## Rules and the tests that protect them
 
 - **What is screened out, and never counted as shown:** issues labeled `infra` or `needs owner`, and any whose title or text holds a server address, an email address or a plug-and-play plan. A screened epic takes its sub-issues with it; a milestone left with no shown epic is not listed and returns by itself; a milestone whose title or description fails the screen shows as "Milestone N" with no description; label names are screened too, in any case. It is best effort (IPv4 and plain email addresses, not every spelling) and the page says how many issues are not shown (`domain/screen.ts`, `domain/plan.ts`; `domain/screen.test.ts`, `domain/plan.test.ts`).
-- **A screened, unknown or malformed number answers 404,** so a screened issue cannot be reached by its address (`use-cases/getPlanIssue.ts`; `domain/paths.test.ts`).
+- **A screened, unknown or malformed number answers 404,** so a screened issue cannot be reached by its address (`application/getPlanIssue.ts`; `domain/paths.test.ts`).
 - **Mission order follows the latest activity:** the latest of an issue's close and its last change on GitHub, across the mission's issues, most recent first; missions with no dates last (`domain/activity.ts`, #1125; `domain/activity.test.ts`). Activity is counted in weeks while at least half of the last 8 weeks are busy (3 or more finished issues across the plan), then months over 6, then years over 3.
 - **Daily figures:** issues finished per day, the running total done, and how many were open when each day ended, for the whole plan or any group; days are the site's calendar, a quiet day is zero, issues closed as not planned are in none of them, and an issue with no open date counts as open from before the first day (`domain/series.ts`, `domain/stats.ts`, #1189; `domain/series.test.ts`, `domain/stats.test.ts`).
 - **Month browsing:** the activity map starts on the last four weeks; arrows step a whole calendar month back, as far as the first activity, and forward again; the three graphs stay on four weeks and days chosen stay chosen (`domain/mapWindow.ts`, #1218; `domain/mapWindow.test.ts`).
@@ -52,11 +52,14 @@ The public plan page: milestones (missions), then epics (projects), then issues,
 
 ## Boundaries
 
-- Entry files: `index.ts` (types and pure rules, safe for clients and scripts) and `server.ts` (reads and components). Layers: `domain/`, `use-cases/`, `data/`, `ui/`; it imports no other module (`eslint.boundaries.config.mjs`).
+- Entry files: `index.ts` (types and pure rules, safe for clients and scripts) and `server.ts` (reads and components). Layers: `domain/`, `application/`, `data/`, `ui/`; it imports no other business area (`eslint.boundaries.config.mjs`).
+- **May rely on:** its own layers; the shared kernel, the design system and platform services; another business area only through the app shell, never by import. The model is in [0026](../../../docs/architecture/decisions/0026-architecture-model.md) (the area, §1.3; the layers, §1.4 and §2.2).
+- **Must not rely on:** another business area's code, Payload outside `data/` and `cms/`, or Next.js and React in the core (domain, application and shared kernel). Which of these lint enforces today is marked in [0026](../../../docs/architecture/decisions/0026-architecture-model.md) §2 (E enforced, B enforced with a baseline, P partly, N new); the rest is planned.
+- **To remove** (planned, [0026](../../../docs/architecture/decisions/0026-architecture-model.md) §3.1, items by number): Next.js in use cases (item 8) and React `cache` (9); the SEO service in `planIssueMetadata` (11); a use case reaching its own `data/` (12), planned to become a plan-source port.
 
 ## Decisions
 
-[0008](../../../docs/architecture/decisions/0008-compose-modules-at-the-app-level.md) (the app composes modules); the page's design history is on issues #946, #1082, #1125, #1189, #1192, #1193, #1204, #1218.
+[0008](../../../docs/architecture/decisions/0008-compose-modules-at-the-app-level.md) (the app composes business areas); the page's design history is on issues #946, #1082, #1125, #1189, #1192, #1193, #1204, #1218.
 
 ## Known gaps
 

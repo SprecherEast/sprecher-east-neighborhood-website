@@ -4,13 +4,13 @@ The rules every code change meets are below. The rest are split by topic and loa
 touches their files (the load map in [`README.md`](README.md)); open one by hand when your task
 needs it and it has not loaded:
 
-| Topic                                                     | Holds                                                                                                                                                          |
-| --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [Access control and sign-in](security-access.md)          | Sessions, roles, collection access, sign-up, password reset, social and passkey sign-in, agent access, its scopes and the publish rule, robot check and limits |
-| [Dependencies](security-dependencies.md)                  | The four layers against vulnerable dependencies, transitive fixes, GitHub's security features                                                                  |
-| [Server](security-server.md)                              | The VPS, Caddy and PM2 rules, and what each automated script may change                                                                                        |
-| [Pull request previews](security-previews.md)             | How previews are kept off production: accounts, secrets, copy of content, workflow, sign-in                                                                    |
-| [Agents and the rules that bind them](security-agents.md) | Agents never change their own guardrails; code-owner review; coordinating agents                                                                               |
+| Topic                                                     | Holds                                                                                                                                                                                     |
+| --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Access control and sign-in](security-access.md)          | Sessions, roles, collection access, sign-up, password reset, social and passkey sign-in, agent access, its scopes, the publish rule and edits on the owner's word, robot check and limits |
+| [Dependencies](security-dependencies.md)                  | The four layers against vulnerable dependencies, transitive fixes, GitHub's security features                                                                                             |
+| [Server](security-server.md)                              | The VPS, Caddy and PM2 rules, and what each automated script may change                                                                                                                   |
+| [Pull request previews](security-previews.md)             | How previews are kept off production: accounts, secrets, copy of content, workflow, sign-in                                                                                               |
+| [Agents and the rules that bind them](security-agents.md) | Agents never change their own guardrails; code-owner review; coordinating agents                                                                                                          |
 
 ## Agent Security Rules (MUST follow during development)
 

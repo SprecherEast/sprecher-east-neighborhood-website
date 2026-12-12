@@ -32,7 +32,7 @@ PR. Where things go is in the [architecture map](README.md).
 
 ### Types that cross a boundary
 
-Data functions return the module's own types, not Payload documents:
+Data functions return the business area's own types, not Payload documents:
 
 - `…Summary`: what a list or card needs (`EventSummary`).
 - `…Detail`: what a detail page needs (`EventDetail`).
@@ -46,43 +46,45 @@ A `to…` mapper in `data/` builds them from Payload documents. When generated P
 - `index.ts` exports types and pure rules from `domain/`, nothing else. Any code may import it:
   the proxy (`src/proxy.ts`), client components and scripts get no React, Payload or server-only
   code with it.
-- `server.ts` starts with `import 'server-only'` and re-exports the module's use cases (from
-  `use-cases/`), its plain reads (straight from `data/`, #521) and the components pages render (from `ui/`).
+- `server.ts` starts with `import 'server-only'` and re-exports the business area's use cases (from
+  `application/`), its plain reads (straight from `data/`, #521) and the components pages render (from `ui/`).
 - `actions.ts` starts with `'use server'` and exports server actions; each one validates its
   input and calls a use case or a plain `data/` read.
 - `cms.ts` exports the area's collection and global configs, blocks and plugin options for
   `payload.config.ts`. Nothing it reaches may be server-only, because the Payload CLI loads it
   outside Next.js.
-- Nothing outside a module imports from its inner folders, and nothing inside it imports its own
-  entry files, except that `ui/` may import its module's `actions.ts` (server actions must live in a
+- Nothing outside a business area imports from its inner folders, and nothing inside it imports its own
+  entry files, except that `ui/` may import its business area's `actions.ts` (server actions must live in a
   `'use server'` file). Any component that imports an `actions.ts` is exported from `server.ts`. If
   something is missing from an entry file, add it there.
 
 ## Interfaces and adapters
 
-Add an interface only where it pays:
+The model ([0026](decisions/0026-architecture-model.md), sections 1.4 and 4) calls an interface the
+core owns a **port**, and code that implements or calls one an **adapter**: a driving adapter (a
+page, a hook, a server action) calls the core; a driven adapter (Payload, SMTP, Turnstile) is called
+by the core through a port. Name the port after the capability and the adapter after the provider:
+`HumanVerifier`, `TurnstileVerifier`.
 
-- the code talks to an outside service (Cloudflare Turnstile, Mailgun, a city calendar feed), or
-- there are, or soon will be, two implementations, or
-- a test needs to replace a real dependency.
+**Target.** Every area declares its ports in `domain/`, including for its own storage, and
+`server.ts` binds each use case to its adapters (rule L4 and L12 in the record). The adapter goes
+in an outer layer, never the core: `data/` for storage, `cms/` for a Payload hook, because the Payload CLI
+loads hooks outside Next.js, where `server-only` code can't run. Once two areas use a port, the
+port moves to the shared kernel (`lib/`) and the adapter to a folder of its own in platform
+services (`HumanVerifier` and `platform/turnstile/`, used by `contact`, `accounts` and `verification`).
 
-Name the interface after the capability and the adapter after the provider: `HumanVerifier`,
-`TurnstileVerifier`. The interface goes in the module's `domain/`; the adapter goes in the layer
-that calls it. A Payload hook's adapter sits in `cms/`, because the Payload CLI loads hooks
-outside Next.js, where `server-only` code can't run. Once two modules use them, both move to
-`platform/`: the interface to `lib/`, the adapter to a folder of its own (`HumanVerifier` and
-`platform/turnstile/`, used by `contact` and `accounts`).
-
-Don't wrap Payload collections in repository interfaces; the typed Local API plus a module's
-`data/` functions is the boundary ([decision 0002](decisions/0002-no-repository-layer.md)).
-Values that change between environments come from env vars read in one place, never literals in
-code.
+**Today** there are two ports: `HumanVerifier` (an outside service, the robot check; in the shared kernel, `platform/lib/`) and `ChartAdapter` (swappable chart libraries; in the design system, `platform/ui/chart/`). Ports in `domain/` are the target. Storage has none: use cases import
+their own `data/` functions directly, and `server.ts` re-exports them
+([decision 0002](decisions/0002-no-repository-layer.md), superseded in part by 0026). New code that
+touches an outside service declares a port. As the team's working rule (not an owner decision), new
+storage code follows the target when its area has begun it, and otherwise today's practice. Values that change between environments come from env
+vars read in one place, never literals in code.
 
 ## One rule, one place
 
 Every rule, list and query exists once and is imported everywhere it's needed. Before writing
 logic, search for it. When the same logic appears a second time, move it to the right shared place
-(the module's `domain/` or `src/platform/`), test it there, and replace the copy in the same PR.
+(the business area's `domain/` or `src/platform/`), test it there, and replace the copy in the same PR.
 
 ## Size
 

@@ -49,6 +49,6 @@ describe('renderShowcaseRegistry', () => {
   })
 
   it('lives beside the kit', () => {
-    expect(SHOWCASE_REGISTRY_FILE).toBe('src/platform/ui/showcaseRegistry.ts')
+    expect(SHOWCASE_REGISTRY_FILE).toBe('developer/app/showcase/showcaseRegistry.ts')
   })
 })

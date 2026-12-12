@@ -7,6 +7,7 @@
 import { describeComponents, findUsers } from '../reference/components.mjs'
 import { loadFacts } from '../reference/loadFacts.mjs'
 import { componentSourceFiles, createSourceProgram } from '../reference/sourceProgram.mjs'
+import { readPayloadUses } from './payloadUses.mjs'
 import { readRepository } from './reader.mjs'
 
 /** The inputs of `scanGraph` for the repository at `root`. */
@@ -20,8 +21,11 @@ export async function loadInputs(root) {
   )
   const componentUsers = findUsers(source.program, root, components)
   const facts = await loadFacts({ root, program: source.program })
+  // the content types each Payload call names, read from their types with the same program (#1696)
+  const payloadUses = readPayloadUses({ ...repository, program: source.program, root })
   return {
     ...repository,
+    payloadUses,
     facts,
     components: components.map(({ symbol, ...rest }) => rest),
     componentUsers,

@@ -72,12 +72,26 @@ function WatchOutSection({ items }: { items: string[] }) {
 }
 
 /** The sections of a part's details, in the reference's order; a section with nothing in it is not shown. */
-export function PartBody({ d, a }: { d: PartDetails; a: BodyActions }) {
+export function PartBody({
+  d,
+  a,
+  layers,
+  contents,
+}: {
+  d: PartDetails
+  a: BodyActions
+  /** The To remove and To build sections of the part, or of the area it is the note of */
+  layers?: React.ReactNode
+  /** What the part holds, listed instead of drawn (a note's sections, a category's libraries) */
+  contents?: React.ReactNode
+}) {
   return (
     <>
       <Section title="At a glance">
         <GlanceRows rows={d.glance} onSelect={a.onSelect} />
       </Section>
+      {layers}
+      {contents}
       {d.stats.length > 0 ? (
         <Section title="Size">
           <StatTiles stats={d.stats} />
@@ -163,19 +177,33 @@ export function PartBody({ d, a }: { d: PartDetails; a: BodyActions }) {
 }
 
 /** The sections of the root's, a domain's or an area's details; a section with nothing in it is not shown. */
-export function HubBody({ d, a }: { d: HubDetails; a: BodyActions }) {
+export function HubBody({
+  d,
+  a,
+  layers,
+  contents,
+}: {
+  d: HubDetails
+  a: BodyActions
+  /** The To remove and To build sections, after the size */
+  layers?: React.ReactNode
+  /** What an area opens to (its layers, notes, pages, groups), grouped */
+  contents?: React.ReactNode
+}) {
   return (
     <>
       <Section title="Size">
         <StatTiles stats={d.stats} />
       </Section>
+      {layers}
+      {contents}
       {d.hubs.items.length > 0 ? (
         <Section title={d.hubs.title} count={d.hubs.items.length}>
           <HubList items={d.hubs.items} colours={a.colours} onOpen={a.onOpen} />
         </Section>
       ) : null}
       {d.links.length > 0 ? (
-        <Section title="Links to other domains">
+        <Section title="Links to other groups">
           <HubList items={d.links} colours={a.colours} onOpen={a.onOpen} />
         </Section>
       ) : null}

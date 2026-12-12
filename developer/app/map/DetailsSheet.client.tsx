@@ -1,20 +1,24 @@
 'use client'
 
 import { Crosshair, GitBranch, Minimize2, Route as RouteIcon, SquareCode } from 'lucide-react'
-import React, { useEffect, useMemo, useRef } from 'react'
+import React, { useEffect, useRef } from 'react'
 
+import { cn } from '@/platform/lib/cn'
 import { Badge } from '@/platform/ui/Badge'
 import { Button } from '@/platform/ui/Button'
+import { Disclosure } from '@/platform/ui/Disclosure'
+import { Text } from '@/platform/ui/Text'
 
+import { NodeContents } from './NodeContents'
 import { HubBody, PartBody, type BodyActions } from './DetailsBody'
-import { partDetails } from './details'
-import { areaDetails, domainDetails, rootDetails } from './detailsHubs'
 import { FloatingPanel } from './FloatingPanel.client'
+import { LayerDetails, LineDetails } from './LayerDetails'
 import { Legends } from './Legends.client'
 import { editorUrl, githubUrl } from './links'
 import { DETAILS_WIDTH, PANEL_GAP } from './panelFrame'
 import { COARSE_TARGET } from './touch'
 import type { MapState } from './useMapState'
+import { useShown } from './useShown'
 import { ROOT_ID } from './view'
 
 const chip = {
@@ -22,21 +26,6 @@ const chip = {
   size: 'sm',
   className: `rounded-full px-[9px] py-[5px] text-xs ${COARSE_TARGET}`,
 } as const
-
-/** What the panel shows: the selected part, else the picked root, domain or area. */
-function useShown(m: MapState) {
-  const { model, clusters, tree, selected, picked } = m
-  return useMemo(() => {
-    if (selected >= 0)
-      return { kind: 'part' as const, d: partDetails(model, clusters, tree, selected) }
-    if (picked === ROOT_ID) return { kind: 'hub' as const, d: rootDetails(model, clusters, tree) }
-    if (picked?.startsWith('m:'))
-      return { kind: 'hub' as const, d: domainDetails(model, clusters, tree, picked.slice(2)) }
-    if (picked?.startsWith('c:'))
-      return { kind: 'hub' as const, d: areaDetails(model, clusters, tree, picked.slice(2)) }
-    return null
-  }, [model, clusters, tree, selected, picked])
-}
 
 /**
  * The details panel, its sections by what is shown (`details.ts`, `detailsHubs.ts`): chips for its kind and
@@ -77,6 +66,23 @@ export function DetailsSheet({ m, legend }: { m: MapState; legend: boolean }) {
     issueUrl: (n) => `https://github.com/${repo.owner}/${repo.name}/issues/${n}`,
     colours: m.areaColours,
   }
+  const listed = (
+    <NodeContents m={m} kind={shown.kind} members={shown.kind === 'fold' ? shown.members : []} />
+  )
+  // an area's own part, reached through the search, shows its area's layer sections
+  const ownArea = selected >= 0 ? m.clusters.clusterOf[selected] : ''
+  const layerId =
+    selected >= 0
+      ? m.tree.areaPart.get(ownArea) === selected
+        ? `c:${ownArea}`
+        : `p${selected}`
+      : (picked ?? ROOT_ID)
+  // a node drawn with what is folded inside it counts that too
+  const covers =
+    shown.kind === 'fold' ? shown.covers : m.shown.nodes.find((n) => n.id === layerId)?.covers
+  const layers = (
+    <LayerDetails m={m} covers={covers} id={layerId} onSelect={m.select} onOpen={actions.onOpen} />
+  )
   return (
     <FloatingPanel
       key="details"
@@ -98,7 +104,7 @@ export function DetailsSheet({ m, legend }: { m: MapState; legend: boolean }) {
       startReduced={m.desktop && !m.wide}
       onClose={() => m.setDetailsOpen(false)}
       reserveBottom="2.75rem"
-      className={m.desktop ? 'map-details-in' : 'bottom-10 max-h-[46%]'}
+      className={m.desktop ? 'map-details-in' : 'bottom-10 max-h-[60%]'}
     >
       <div ref={top} className="flex flex-col gap-5 px-[18px] pt-3 pb-[18px]">
         <header className="flex flex-col gap-2.5">
@@ -118,7 +124,13 @@ export function DetailsSheet({ m, legend }: { m: MapState; legend: boolean }) {
           {shown.d.summary ? (
             <p className="text-sm leading-relaxed text-foreground">{shown.d.summary}</p>
           ) : null}
-          <div className="flex flex-wrap gap-2">
+          <div
+            className={cn(
+              'flex flex-wrap gap-2',
+              (shown.kind === 'fold' || shown.kind === 'foundation' || shown.kind === 'line') &&
+                'hidden',
+            )}
+          >
             <Button
               {...chip}
               iconStart={<Crosshair aria-hidden="true" />}
@@ -137,7 +149,7 @@ export function DetailsSheet({ m, legend }: { m: MapState; legend: boolean }) {
             )}
             {checkout ? (
               <Button {...chip} href={checkout} iconStart={<SquareCode aria-hidden="true" />}>
-                Open in editor
+                Open in VS Code
               </Button>
             ) : null}
             {file ? (
@@ -147,20 +159,44 @@ export function DetailsSheet({ m, legend }: { m: MapState; legend: boolean }) {
                 external
                 iconStart={<GitBranch aria-hidden="true" />}
               >
-                GitHub
+                Open in GitHub
               </Button>
+            ) : null}
+            {file && !checkout ? (
+              // where the VS Code link will be, and how to get it
+              <Text variant="small" className="basis-full text-muted-foreground">
+                To open files in VS Code, save your checkout folder under Editor links.
+              </Text>
             ) : null}
           </div>
         </header>
-        {shown.kind === 'part' ? (
-          <PartBody d={shown.d} a={actions} />
+        {shown.kind === 'line' ? (
+          <LineDetails m={m} linkKey={shown.key} />
+        ) : shown.kind === 'fold' || shown.kind === 'foundation' ? (
+          <>
+            {layers}
+            {listed}
+          </>
+        ) : shown.kind === 'part' ? (
+          <PartBody d={shown.d} a={actions} layers={layers} contents={listed} />
         ) : (
-          <HubBody d={shown.d} a={actions} />
+          <HubBody d={shown.d} a={actions} layers={layers} contents={listed} />
         )}
       </div>
       {legend ? (
-        <div className="sticky bottom-0 border-t border-border/50 bg-card px-4 py-2">
-          <Legends model={model} styles={m.styles} vocabulary={m.vocabulary} layout="compact" />
+        <div className="sticky bottom-0 border-t border-border/50 bg-card px-4">
+          {/* folded by default, so the legend never covers the findings */}
+          <Disclosure variant="link" summary="Legend">
+            <div className="pb-2">
+              <Legends
+                model={model}
+                styles={m.styles}
+                vocabulary={m.vocabulary}
+                layersOn={m.layersOn}
+                layout="compact"
+              />
+            </div>
+          </Disclosure>
         </div>
       ) : null}
     </FloatingPanel>

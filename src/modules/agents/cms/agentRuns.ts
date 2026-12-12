@@ -8,8 +8,16 @@ import type {
 
 import { hasAdmin, hasAgent, isAdmin } from '@/platform/payload/roles'
 
-import { FETCH_USED, RUN_IDENTITY, RUN_STATUSES, SOURCE_CHECK_STATUSES } from '../domain/runs'
+import {
+  FETCH_USED,
+  RUN_IDENTITY,
+  RUN_REPORT_MAX_LENGTH,
+  RUN_STATUSES,
+  SOURCE_CHECK_STATUSES,
+} from '../domain/runs'
+import { readsEveryRun } from '../domain/scopes'
 import { SUGGESTION_CAPS as CAPS } from '../domain/suggestion'
+import { scopesOfRequest } from './scopes'
 
 /**
  * The run history of the neighborhood agents (#336, #255): one document per run, with the fields
@@ -30,6 +38,18 @@ const adminOrOwnRuns: Access = ({ req: { user } }) => {
 }
 
 /**
+ * Reading adds one case to that (#1698): an agent whose credential holds the `runs` scope reads
+ * every agent's runs, so a trusted client (the owner's own AI tool) can read a scheduled run's
+ * report from another session. The scope is recorded on the request by `applyScopes`, never sent
+ * by the caller, and writes still reach only the agent's own runs.
+ */
+const adminOwnOrEveryRun: Access = (args) => {
+  const { user } = args.req
+  if (user && hasAgent(user) && readsEveryRun(scopesOfRequest(args.req))) return true
+  return adminOrOwnRuns(args)
+}
+
+/**
  * The run's agent is whoever created it, set by the server and never changed afterwards. Its
  * identity (`RUN_IDENTITY`: run id, agent name, pipeline version, commit, start) is written once:
  * an agent's later updates keep the stored values, so a run log can't be rewritten after the fact.
@@ -43,6 +63,9 @@ const recordRunAgent: CollectionBeforeChangeHook = ({ data, operation, originalD
     : Object.fromEntries(RUN_IDENTITY.map((field) => [field, originalDoc?.[field]]))
   return { ...data, ...kept, agent: originalDoc?.agent ?? null }
 }
+
+/** Worked out by the server from the retention rule (`cms/keepers.ts`): no one writes it, admins included. */
+const markedByServer = { create: () => false, update: () => false }
 
 const COMMIT = /^[a-f0-9]{40}$/
 const SOURCE_ID = /^[a-z0-9]+(-[a-z0-9]+)*$/
@@ -67,14 +90,14 @@ export const AgentRuns: CollectionConfig = {
   slug: AGENT_RUNS,
   access: {
     create: isAdminOrAgent,
-    read: adminOrOwnRuns,
+    read: adminOwnOrEveryRun,
     update: adminOrOwnRuns,
     delete: isAdmin,
   },
   admin: {
     group: 'Agents',
     useAsTitle: 'runId',
-    defaultColumns: ['runId', 'agentName', 'status', 'startedAt', 'counts.proposed'],
+    defaultColumns: ['runId', 'agentName', 'status', 'startedAt', 'isKeeper', 'counts.proposed'],
     description: 'What each neighborhood agent run checked, suggested and asks editors to review.',
   },
   defaultSort: '-startedAt',
@@ -128,6 +151,38 @@ export const AgentRuns: CollectionConfig = {
         count('outputTokens'),
         { name: 'usd', type: 'number', min: 0, admin: { description: 'In US dollars.' } },
       ],
+    },
+    {
+      // The run's full end-of-run report in Markdown, written by the run's own agent (#1698)
+      name: 'report',
+      type: 'textarea',
+      maxLength: RUN_REPORT_MAX_LENGTH,
+      admin: {
+        description:
+          'The run’s full report in Markdown, as its agent wrote it. Kept 90 days, or for good ' +
+          'when something it led to is published.',
+      },
+    },
+    {
+      // A keeper is a run the retention rule keeps for good: a published item points to it
+      name: 'isKeeper',
+      type: 'checkbox',
+      label: 'Keeper',
+      defaultValue: false,
+      index: true,
+      access: markedByServer,
+      admin: {
+        readOnly: true,
+        position: 'sidebar',
+        description: 'Kept for good: a published item points to this run. Set by the site.',
+      },
+    },
+    {
+      name: 'keptFor',
+      type: 'textarea',
+      label: 'Published items it led to',
+      access: markedByServer,
+      admin: { readOnly: true, position: 'sidebar', condition: (data) => Boolean(data?.isKeeper) },
     },
     {
       name: 'reviewItems',

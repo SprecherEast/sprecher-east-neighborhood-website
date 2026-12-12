@@ -13,7 +13,7 @@ export function ModulesSection({ m }: LeftPanelProps) {
   return (
     <section aria-labelledby="map-modules">
       <Text variant="label" as="h3" className={HEADING} id="map-modules">
-        Domains{' '}
+        Groups{' '}
         <span className="font-normal tracking-normal normal-case">
           · Shift-click to show one alone
         </span>

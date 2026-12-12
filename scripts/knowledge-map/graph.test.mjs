@@ -8,9 +8,15 @@ const vocab = vocabulary(JSON.parse(fs.readFileSync('docs/knowledge/note-schema.
 const exists = (file) => ['a.ts', 'b.ts', 'c.md'].includes(file)
 
 const mod = (name, path = 'a.ts') =>
-  makeNode({ id: nodeId('module', name), type: 'module', name, path })
+  makeNode({ id: nodeId('module', name), type: 'module', name, path, group: 'business' })
 const col = (name, path = 'b.ts') =>
-  makeNode({ id: nodeId('collection', name), type: 'collection', name, path })
+  makeNode({
+    id: nodeId('collection', name),
+    type: 'collection',
+    name,
+    path,
+    group: 'business',
+  })
 
 describe('makeNode and makeEdge', () => {
   it('fills the defaults so every node has the same fields in the same order', () => {
@@ -22,6 +28,7 @@ describe('makeNode and makeEdge', () => {
       'summary',
       'path',
       'module',
+      'group',
       'aliases',
       'fields',
       'facts',
@@ -29,6 +36,18 @@ describe('makeNode and makeEdge', () => {
       'links',
     ])
     expect(node.fields).toEqual([])
+  })
+
+  it('keeps a rank only when one is given (a group node’s place in the model), last', () => {
+    const node = makeNode({
+      id: 'g:x',
+      type: 'architecture-group',
+      name: 'X',
+      path: 'a.md',
+      rank: 0,
+    })
+    expect(node.rank).toBe(0)
+    expect(Object.keys(node).at(-1)).toBe('rank')
   })
 
   it('refuses a node with no id, type, name or path', () => {
@@ -121,6 +140,26 @@ describe('assemble', () => {
     expect(reads[0]).toMatchObject({ count: 3, via: ['x', 'y'] })
   })
 
+  it('merges type-only flags as "all type-only", and a missing flag counts as not type-only', () => {
+    const typeOnlyOf = (...flags) => {
+      const { graph } = run([
+        placed('module:a', 'collection:z'),
+        {
+          nodes: [mod('a'), col('z')],
+          edges: flags.map((typeOnly) =>
+            makeEdge({ from: 'module:a', to: 'collection:z', type: 'reads', typeOnly }),
+          ),
+        },
+      ])
+      return graph.edges.find((e) => e.type === 'reads').typeOnly
+    }
+    expect(typeOnlyOf(true, true)).toBe(true)
+    expect(typeOnlyOf(true, false)).toBe(false)
+    expect(typeOnlyOf(undefined, true)).toBe(false)
+    expect(typeOnlyOf(true, undefined)).toBe(false)
+    expect(typeOnlyOf(undefined, undefined)).toBeUndefined()
+  })
+
   it('sorts and dedupes the reasons of an edge seen once', () => {
     const { graph } = run([
       placed('module:a', 'collection:z'),
@@ -142,7 +181,13 @@ describe('assemble', () => {
   })
 
   it('fails on two nodes with one id, an unknown node type and an unknown relationship type', () => {
-    const odd = makeNode({ id: 'thing:x', type: 'thing', name: 'x', path: 'a.ts' })
+    const odd = makeNode({
+      id: 'thing:x',
+      type: 'thing',
+      name: 'x',
+      path: 'a.ts',
+      group: 'business',
+    })
     const { errors } = run([
       placed('module:a', 'thing:x'),
       {
@@ -200,7 +245,7 @@ describe('assemble', () => {
     expect(graph.nodeTypes.module).toMatchObject({ group: 'product' })
     expect(graph.edgeTypes.reads.layers).toEqual(['data'])
     expect(graph.layers.map((l) => l.key)).toContain('data')
-    expect(graph.version).toBe(1)
+    expect(graph.version).toBe(2)
   })
 
   it('fails, naming the node, when a node other than the site has no contains parent', () => {

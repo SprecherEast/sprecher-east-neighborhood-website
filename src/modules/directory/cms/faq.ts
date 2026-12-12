@@ -1,15 +1,19 @@
 import type { CollectionConfig } from 'payload'
 
 import { draftContentAccess } from '@/platform/payload/draftContentAccess'
-import { populatePublishedAt } from '@/platform/payload/populatePublishedAt'
+import type { ContentChanged } from '@/platform/lib'
 
 import { FAQ_CATEGORIES } from '../domain/categories'
+import { FAQ_CONTENT } from '../domain/contentKind'
+import { listedEntry } from './listedEntry'
 import { orderField } from './orderField'
-import { revalidateListPage } from './revalidateListPage'
 
-const revalidate = revalidateListPage('faq')
-
-export const FAQ: CollectionConfig<'faq'> = {
+/** The FAQ collection; `payload.config.ts` passes the port its saves are announced through. */
+export const createFaq = ({
+  contentChanged,
+}: {
+  contentChanged: ContentChanged
+}): CollectionConfig<'faq'> => ({
   slug: 'faq',
   defaultSort: 'order',
   access: draftContentAccess,
@@ -41,12 +45,5 @@ export const FAQ: CollectionConfig<'faq'> = {
       admin: { position: 'sidebar' },
     },
   ],
-  hooks: {
-    afterChange: [revalidate.afterChange],
-    beforeChange: [populatePublishedAt],
-    afterDelete: [revalidate.afterDelete],
-  },
-  versions: {
-    drafts: true,
-  },
-}
+  ...listedEntry(contentChanged, FAQ_CONTENT),
+})

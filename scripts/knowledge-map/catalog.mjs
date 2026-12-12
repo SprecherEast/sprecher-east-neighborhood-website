@@ -3,6 +3,9 @@
  * demand and never loaded at session start. Made from the graph alone, so it cannot drift from it.
  */
 
+import { findingsReport } from './findingsReport.mjs'
+import { targetReport } from './targetReport.mjs'
+
 const AREA_LABEL = { module: 'module', 'platform-area': 'shared area', feature: 'feature' }
 
 const SENTENCE_LIMIT = 140
@@ -113,6 +116,16 @@ export function renderCatalog(graph) {
       ...(counted.length ? [`- Also: ${counted.join(', ')}.`] : []),
     ]),
     ...section('Libraries the source imports', libraries.length ? [libraries.join(', ')] : []),
+    ...section('To remove (decision 0026)', [
+      "Connections that break a new dependency rule; each one, with its file and replacement, is in the graph's `findings`.",
+      '',
+      ...findingsReport(graph.findings).map((text) => `- ${text.trim()}`),
+    ]),
+    ...section('To build (decision 0026)', [
+      "The target ports and the lines that will join them; each port, with the findings it replaces, is in the graph's `targets`, and each finding names its ports in `resolvedBy`.",
+      '',
+      ...targetReport(graph).map((text) => `- ${text.trim()}`),
+    ]),
   ]
     .join('\n')
     .replace(/\n+$/, '\n')

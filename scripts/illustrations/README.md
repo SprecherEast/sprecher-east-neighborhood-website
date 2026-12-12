@@ -15,6 +15,7 @@ rules are in [Images made for the site](../../docs/guidelines/images.md).
 | `measure.py`  | Measures text with the Poppins file, so parts centre what they hold by its ink.                                                                    |
 | `scenes/`     | One function per picture, registered in `scenes/__init__.py`.                                                                                      |
 | `build.py`    | Builds SVGs, checks every panel, exports JPGs.                                                                                                     |
+| `boards/`     | Price boards and other pictures that hold no drawn place, each built on its own (`python3 scripts/illustrations/boards/NAME.py OUT.svg`).          |
 
 ```
 python3 -m scripts.illustrations.build --check                 # every scene has a panel and it fits

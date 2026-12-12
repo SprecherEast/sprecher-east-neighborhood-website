@@ -6,9 +6,9 @@ aliases: ['pages', 'page builder', 'hero']
 relationships: []
 ---
 
-# Site: pages and the page builder
+# Site pages
 
-How CMS pages are drawn: the hero, each page-builder block, and what a save refreshes. In the CMS: the `pages` collection (drafts, scheduled publish, a `backdrop` photo and an optional hero) and its blocks; the `header`, `footer` and redirects have their own note, [navigation](navigation/README.md). Not in the CMS: the block drawing, the hero geometry and the choice of which module's block fills a slot. Fields, access and hooks: [pages content type](../../../docs/reference/content-types/pages.md) (build it with `npm run docs:generate`); the routes `/` and `/[slug]`: [screens](../../../docs/reference/routes.md); the kit pieces: [sections](../../../docs/reference/components/sections.md).
+How CMS pages are drawn: the hero, each page-builder block, and what a save refreshes. In the CMS: the `pages` collection (drafts, scheduled publish, a `backdrop` photo and an optional hero) and its blocks; the `header`, `footer` and redirects have their own note, [navigation](navigation/README.md). Not in the CMS: the block drawing, the hero geometry and the choice of which business area's block fills a slot. Fields, access and hooks: [pages content type](../../../docs/reference/content-types/pages.md) (build it with `npm run docs:generate`); the routes `/` and `/[slug]`: [screens](../../../docs/reference/routes.md); the kit pieces: [sections](../../../docs/reference/components/sections.md).
 
 ## Screens
 
@@ -18,26 +18,26 @@ How CMS pages are drawn: the hero, each page-builder block, and what a save refr
 
 ## How the pieces link
 
-- **Blocks:** the pages collection holds the site's own blocks (content, call to action, section, map, archive) and takes other modules' (form from [contact](../contact/README.md), "this week" from [events](../events/README.md), "top issues" and the archive's posts from [news](../news/README.md)) from `src/payload.config.ts`; `src/app/(frontend)/[slug]/pageBlocks.tsx` draws those, so site imports no module (0008; `cms/pages.ts`, `ui/RenderBlocks.tsx`).
-- **Mappers:** the site's own blocks reach `ui/` as plain props, other modules' as stored (0013, `data/mappers.ts`). A block type the mapper or `RenderBlocks` does not know draws nothing, and a new type without a case fails `tsc`.
-- **The archive block** stores `populateBy`, `categories`, `limit` and `selectedDocs`; the mapper passes them as `postQuery` and news loads the posts (`src/modules/news/use-cases/findArchivePosts.ts`).
-- **Libraries doing real work:** Payload's own pages collection with its SEO and redirects plugins (see the [shared Payload note](../../platform/payload/README.md)); the rich text is [Lexical](../../platform/richtext/README.md).
-- **Other notes:** [directory](../directory/README.md) (a page save never refreshes `/faq`, so a renamed page shows there within 10 minutes), [UI kit](../../platform/ui/README.md).
+- **Blocks:** the pages collection holds the site's own blocks (content, call to action, section, map, archive) and takes other business areas' (form from [Contact forms](../contact/README.md), "this week" from [Events](../events/README.md), "top issues" and the archive's posts from [News](../news/README.md)) from `src/payload.config.ts`; `src/app/(frontend)/[slug]/pageBlocks.tsx` draws those, so Site pages imports no business area (0008; `cms/pages.ts`, `ui/RenderBlocks.tsx`).
+- **Mappers:** the site's own blocks reach `ui/` as plain props, other business areas' as stored (0013, `data/mappers.ts`). A block type the mapper or `RenderBlocks` does not know draws nothing, and a new type without a case fails `tsc`.
+- **The archive block** stores `populateBy`, `categories`, `limit` and `selectedDocs`; the mapper passes them as `postQuery` and News loads the posts (`src/modules/news/application/findArchivePosts.ts`).
+- **Libraries doing real work:** Payload's own pages collection with its SEO and redirects plugins (see the [Payload adapter kit](../../platform/payload/README.md)); the rich text is Lexical, in the [Rich-text adapter](../../platform/richtext/README.md).
+- **Other notes:** [Directory](../directory/README.md) (a page save never refreshes `/faq`, so a renamed page shows there within 10 minutes), [UI kit](../../platform/ui/README.md).
 
 ## Behaviors and events
 
-- **A save refreshes** a published page's path, `/`, every CMS page and the pages sitemap tag; unpublishing or deleting refreshes the same set; a save with `disableRevalidate` (the seed) refreshes nothing (`cms/revalidatePage.ts`). Events and news saves refresh every CMS page too.
-- **Visitors get the published version;** editors in draft mode get the latest draft with access rules skipped; the page is read once per request so the page and its metadata share a query (`data/pages.ts`, `use-cases/getPageBySlug.ts`).
+- **A save refreshes** a published page's path, `/`, every CMS page and the pages sitemap tag; unpublishing or deleting refreshes the same set; a save with `disableRevalidate` (the seed) refreshes nothing. The collection's hooks only announce the change through the Content changed port (`PAGE_CONTENT` in `domain/contentKind.ts`, `cms/pages.ts`); the Next.js adapter at the app edge refreshes the pages (`src/app/nextContentChanged.ts`, #1765). Events and News saves refresh every CMS page too.
+- **Visitors get the published version;** editors in draft mode get the latest draft with access rules skipped; the page is read once per request so the page and its metadata share a query (`data/pages.ts`, `application/getPageBySlug.ts`).
 - **The page re-renders every 10 minutes** (`revalidate = 600`, 0011), so a scheduled publish shows within 10 minutes; `generateStaticParams` and the sitemap skip unpublished pages (`listPageSlugs` in `data/pages.ts`).
 - **`publishedAt` is filled with now** when the save has none (`src/platform/payload/populatePublishedAt.ts`).
-- **A page's `backdrop` photo** is drawn faded behind its hero and blocks (`use-cases/getPageBySlug.ts`, `src/platform/ui/PageBackdrop.tsx`, #777).
+- **A page's `backdrop` photo** is drawn faded behind its hero and blocks (`application/getPageBySlug.ts`, `src/platform/ui/PageBackdrop.tsx`, #777).
 - **Map blocks** draw a picture made by `scripts/map-preview/`; a tap on the picture (mouse and touch only), or on the expand icon over its top-right corner (#1426) or the text button (the keyboard's two stops), opens the live map in a dialog (`ui/MapBlock.tsx`, `src/platform/ui/MapEmbed.client.tsx`, #764, #1419).
 
 ## Shared pieces it uses
 
-- Collection helpers from `src/platform/payload/`: `draftVersions`, `previewAdmin`, `titleField`, `draftContentAccess`, `seoTab`, `imagesOnly`, `link`, `headingsEditor`.
+- Collection helpers from `src/platform/payload/`: `draftVersions`, `previewAdmin`, `titleField`, `draftContentAccess`, `seoTab`, `imagesOnly`, `link`, `headingsEditor`, `contentChangeHooks`; the Content changed port from the kernel (`src/platform/lib/contentChanged.ts`).
 - Kit and rich text: `Section`, `Card`, `CardGrid`, `Button`, `LinkButton`, `Media`, `Text`, `MapEmbed`, `GlassPanel`, `PageBackdrop`, `RichText`, `splitHeadingFromBody`.
-- Where it meets other modules (0008): `src/payload.config.ts` and `pageBlocks.tsx`.
+- Where it meets other business areas (0008): `src/payload.config.ts` and `pageBlocks.tsx`.
 
 ## Rules and the tests that protect them
 
@@ -49,11 +49,14 @@ How CMS pages are drawn: the hero, each page-builder block, and what a save refr
 - **A share bar draws only when its four percents are all set and add up to 100** (`shareBar` in `data/mappers.ts`, `ui/ContentBlock.tsx`, #1266).
 - **A section is a 12-column row** whose items have their own width, alignment, vertical position and phone order, all set in Admin (the options are the selects in `cms/sectionBlock.ts`, typed in `domain/blocks.ts`); reading and tab order follow the listed order from `lg` up (`cms/sectionBlock.ts`, `ui/SectionBlock.tsx`, `ui/columnSpan.ts`, #884).
 - **Only a Google map embed address is stored or drawn:** a pasted iframe is cut to its `src`, and the address is checked again when mapped and drawn (`cms/mapBlock.ts`, `src/platform/lib/googleMapsEmbed.ts`; `cms/mapBlock.test.ts`, `data/mapBlockMapper.test.ts`, `ui/MapBlock.test.tsx`).
-- **A save or delete refreshes the right routes and tags** (`cms/revalidatePage.test.ts`, `cms/pages.test.ts`); blocks draw in order and unknown types are skipped (`ui/RenderBlocks.test.tsx`); the backdrop is an image or none (`use-cases/getPageBySlug.test.ts`).
+- **A save or delete announces the right change** (`cms/pages.test.ts`), and the adapter refreshes the right routes and tags (`src/app/nextContentChanged.test.ts`); blocks draw in order and unknown types are skipped (`ui/RenderBlocks.test.tsx`); the backdrop is an image or none (`application/getPageBySlug.test.ts`).
 
 ## Boundaries
 
-- Entry files: `index.ts` (types and pure rules), `server.ts` (use cases and components pages render), `cms.ts` (collection and blocks, never server-only). Layers: `domain/`, `use-cases/`, `data/`, `cms/`, `ui/`; no other module is imported (`eslint.boundaries.config.mjs`).
+- Entry files: `index.ts` (types and pure rules), `server.ts` (use cases and components pages render), `cms.ts` (collection and blocks, never server-only). Layers: `domain/`, `application/`, `data/`, `cms/`, `ui/`; no other business area is imported (`eslint.boundaries.config.mjs`).
+- **May rely on:** its own layers; the shared kernel, the design system and platform services; another business area only through the app shell, never by import. The model is in [0026](../../../docs/architecture/decisions/0026-architecture-model.md) (the area, §1.3; the layers, §1.4 and §2.2).
+- **Must not rely on:** another business area's code, Payload outside `data/` and `cms/`, or Next.js and React in the core (domain, application and shared kernel). Which of these lint enforces today is marked in [0026](../../../docs/architecture/decisions/0026-architecture-model.md) §2 (E enforced, B enforced with a baseline, P partly, N new); the rest is planned.
+- **To remove** (planned, [0026](../../../docs/architecture/decisions/0026-architecture-model.md) §3.1, items by number): Kernel content types in domain files (item 5); Next.js draft mode (8) and React `cache` (9) in `getPageBySlug`, which returns the stored page shape (10); the adapter kit (`imageRef`, `documentHref`) in use cases (11); use cases reaching their own `data/` (12) and the entry file reaching raw `data/` (14); `SiteHeader` and `SiteFooter` reaching `data/` (15); Next.js and React in 3 `data/` files (19); the archive block's `categories` and `selectedDocs` (to `posts`) relations (21).
 
 ## Decisions
 
@@ -61,6 +64,6 @@ How CMS pages are drawn: the hero, each page-builder block, and what a save refr
 
 ## Known gaps
 
-- The archive's `limit` starts at 10 in the editor (`cms/archiveBlock.ts`), but news uses 3 when it is empty or zero (`DEFAULT_LIMIT` in `findArchivePosts.ts`).
-- Changing the slug of a published page does not name the old path; only the refresh of every CMS page covers it (`cms/revalidatePage.ts`).
+- The archive's `limit` starts at 10 in the editor (`cms/archiveBlock.ts`), but News uses 3 when it is empty or zero (`DEFAULT_LIMIT` in `findArchivePosts.ts`).
+- Changing the slug of a published page does not name the old path; only the refresh of every CMS page covers it (`src/app/nextContentChanged.ts`, #838).
 - `domain/hero.ts` says the title is the first heading for every look; only the high hero splits it.

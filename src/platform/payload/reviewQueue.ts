@@ -87,8 +87,10 @@ export const REVIEW_QUEUE_FIELDS: Field[] = [
     admin: SIDEBAR,
   },
   {
-    // Set by `holdSuggestions` from the publish rule's ticket (#1502), never from what is sent:
-    // no API write reaches it, staff's included, and field access is checked before the hook runs
+    // Set by `holdSuggestions` from the publish rule's ticket (#1502), and added to by the server
+    // writes of the tools that act on the owner's word (publishing, pictures and revisions: #1659,
+    // #1671, #1488), never from what is sent: no API write reaches it, staff's included, and field
+    // access is checked before the hook runs
     name: 'publishDecision',
     type: 'textarea',
     label: 'Publish rule',
@@ -97,7 +99,40 @@ export const REVIEW_QUEUE_FIELDS: Field[] = [
     admin: {
       ...SIDEBAR,
       readOnly: true,
-      description: 'Why an AI agent’s item was published at once or kept as a draft.',
+      description:
+        'Why an AI agent’s item was published at once or kept as a draft, and what the owner’s AI tool changed on his word.',
+    },
+  },
+  {
+    // Set by `holdSuggestions` from the same ticket (#1698), never from what is sent. The run
+    // log keeps the run behind a published item for good, and finds it by this id
+    name: 'agentRunId',
+    type: 'text',
+    label: 'AI agent run',
+    index: true,
+    access: { ...serverOnlyFieldAccess, read: isAdminOrEditorFieldAccess },
+    hooks: { beforeDuplicate: [notCopied] },
+    admin: {
+      ...SIDEBAR,
+      readOnly: true,
+      description:
+        'The AI agent run that suggested this item; its report is kept while it is live.',
+    },
+  },
+  {
+    // The run whose report this item was reviewed from, named by the caller that published it and
+    // checked by the server first (#1698); never from what is sent through an API write
+    name: 'sourceRunId',
+    type: 'text',
+    label: 'Reviewed from AI agent run',
+    index: true,
+    access: { ...serverOnlyFieldAccess, read: isAdminOrEditorFieldAccess },
+    hooks: { beforeDuplicate: [notCopied] },
+    admin: {
+      ...SIDEBAR,
+      readOnly: true,
+      description:
+        'The AI agent run whose report this item came from; kept while the item is live.',
     },
   },
 ]
@@ -138,8 +173,8 @@ export const SUGGESTIONS_FILTER = '@/platform/payload/admin/SuggestionsFilter'
  *
  * One exception (#1502): a create carrying a ticket the publish rule issued for this very item
  * (`publishTicket.ts`) is published when the rule allowed it, recorded as approved by the rule.
- * The ticket is set by the server, never sent, and only ever on a create; its decision is recorded
- * on the item either way.
+ * The ticket is set by the server, never sent, and only ever on a create; its decision, and the AI
+ * agent run the item came from (#1698), are recorded on the item either way.
  */
 export const holdSuggestions: CollectionBeforeChangeHook = ({
   collection,
@@ -158,13 +193,13 @@ export const holdSuggestions: CollectionBeforeChangeHook = ({
     throw new ValidationError({ collection: collection.slug, errors: held.problems, req })
   }
   const ticket = readPublishTicket(context, collection.slug, held.data)
-  if (!ticket) return { ...held.data, publishDecision: null }
+  if (!ticket) return { ...held.data, publishDecision: null, agentRunId: null, sourceRunId: null }
+  const recorded = {
+    publishDecision: ticket.decision,
+    agentRunId: ticket.agentRunId ?? null,
+    sourceRunId: ticket.sourceRunId ?? null,
+  }
   return ticket.publish
-    ? {
-        ...held.data,
-        _status: 'published',
-        moderationStatus: 'approved',
-        publishDecision: ticket.decision,
-      }
-    : { ...held.data, publishDecision: ticket.decision }
+    ? { ...held.data, _status: 'published', moderationStatus: 'approved', ...recorded }
+    : { ...held.data, ...recorded }
 }

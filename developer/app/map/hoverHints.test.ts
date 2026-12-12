@@ -4,6 +4,7 @@ import { buildClusters } from './clusters'
 import { buildHierarchy } from './domains'
 import { FIXTURE_GRAPH, indexIn } from './fixture'
 import { CARD_MAX_WIDTH, cardPlacement, hoverHints, hoverKind, hoverSummary } from './hoverHints'
+import { FOUNDATION_ID } from './foundation'
 import { buildModel } from './model'
 import { buildView, clusterId, partId } from './view'
 
@@ -12,7 +13,7 @@ const clusters = buildClusters(model)
 const tree = buildHierarchy(model, clusters)
 const view = buildView(model, clusters, tree, {
   rootOpen: true,
-  modulesOpen: new Set(['site', 'tools']),
+  modulesOpen: new Set(['business', 'shell']),
   open: new Set(['module:events']),
   hidden: new Set(),
   layersOn: new Set(['structure', 'data', 'code']),
@@ -25,6 +26,16 @@ const node = (id: string) => {
 }
 
 describe('hoverHints', () => {
+  it('tells the foundation how many libraries it holds and that a click lists them, never that it opens', () => {
+    const foundation = {
+      ...node(clusterId('module:events')),
+      id: FOUNDATION_ID,
+      level: 'part' as const,
+      size: 3,
+    }
+    expect(hoverHints(model, foundation)).toEqual(['3 libraries', 'click for the list'])
+  })
+
   it('tells a closed group how many are inside and how to open it, an open one how to collapse it', () => {
     const closed = hoverHints(model, { ...node(clusterId('module:events')), collapsed: true })
     expect(closed).toHaveLength(2)
@@ -32,7 +43,7 @@ describe('hoverHints', () => {
     expect(closed[1]).toBe('click to open')
     const open = hoverHints(model, { ...node(clusterId('module:events')), collapsed: false })
     expect(open[1]).toBe('double-click to collapse')
-    expect(hoverHints(model, node('root'))[0]).toMatch(/domains? inside$/)
+    expect(hoverHints(model, node('root'))[0]).toMatch(/groups? inside$/)
   })
 
   it('counts a part’s links, fields and watch-outs, and only what it has', () => {
@@ -54,11 +65,11 @@ describe('hoverSummary', () => {
 describe('hoverKind', () => {
   it('names the kind and the domain, "Kind · domain"', () => {
     expect(hoverKind(node('root'), 'Site')).toBe('Centre')
-    expect(hoverKind(node(clusterId('module:events')), 'Site features')).toBe(
-      'Area · Site features',
+    expect(hoverKind(node(clusterId('module:events')), 'Business areas')).toBe(
+      'Area · Business areas',
     )
-    expect(hoverKind(node(partId(indexIn(model, 'collection:events'))), 'Site features')).toBe(
-      'table · Site features',
+    expect(hoverKind(node(partId(indexIn(model, 'collection:events'))), 'Business areas')).toBe(
+      'table · Business areas',
     )
   })
 })

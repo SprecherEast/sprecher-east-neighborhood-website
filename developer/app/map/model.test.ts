@@ -15,7 +15,7 @@ describe('buildModel', () => {
   it('reads the tree from the contains relationships', () => {
     expect(model.parent[at('site:s')]).toBe(-1)
     expect(model.parent[at('collection:events')]).toBe(at('module:events'))
-    expect(model.depth[at('collection:events')]).toBe(2)
+    expect(model.depth[at('collection:events')]).toBe(3)
     expect(model.children[at('module:events')].sort()).toEqual(
       [at('collection:events'), at('collection:venues'), at('screen:/events')].sort(),
     )
@@ -29,8 +29,11 @@ describe('buildModel', () => {
 
   it('lists the modules that have nodes, named by the module node, with counts', () => {
     expect(model.modules).toEqual([
+      { key: 'group:decisions', label: 'Decision records', count: 3 },
       { key: 'module:events', label: 'Events', count: 4 },
-      { key: 'module:news', label: 'News', count: 2 },
+      { key: 'group:guidelines', label: 'Guidelines', count: 3 },
+      { key: 'module:news', label: 'News', count: 3 },
+      { key: 'site:s', label: 'Sprecher East', count: 2 },
     ])
   })
 
@@ -44,6 +47,35 @@ describe('buildModel', () => {
     })
     expect(broken.edges).toHaveLength(FIXTURE_GRAPH.edges.length)
     expect(broken.edges.every((e) => e.to >= 0)).toBe(true)
+  })
+
+  it('keeps the target ports and the lines still to build, for the To build layer, and adds the two layers', () => {
+    const port = { ...FIXTURE_GRAPH.nodes[2], id: 'port:storage:news', type: 'port' }
+    const line = { from: 'site:s', to: 'module:news', type: 'uses', layer: 'code', count: 1 }
+    const withTargets = buildModel({
+      ...FIXTURE_GRAPH,
+      nodes: [...FIXTURE_GRAPH.nodes, port],
+      edges: [
+        ...FIXTURE_GRAPH.edges,
+        { ...line, via: [], status: 'to-build' },
+        { ...line, via: ['x'], status: 'allowed' },
+        {
+          from: 'module:news',
+          to: 'port:storage:news',
+          type: 'contains',
+          layer: 'code',
+          count: 1,
+          via: [],
+        },
+      ],
+    })
+    expect(withTargets.nodes.map((n) => n.id)).toEqual([
+      ...FIXTURE_GRAPH.nodes.map((n) => n.id),
+      'port:storage:news',
+    ])
+    expect(withTargets.edges.filter((e) => e.status === 'to-build')).toHaveLength(1)
+    expect(withTargets.edges).toHaveLength(FIXTURE_GRAPH.edges.length + 3)
+    expect(withTargets.graph.layers.map((l) => l.key).slice(-2)).toEqual(['to-remove', 'to-build'])
   })
 })
 

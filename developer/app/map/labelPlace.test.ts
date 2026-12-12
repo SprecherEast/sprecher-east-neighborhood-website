@@ -2,6 +2,11 @@ import { describe, expect, it } from 'vitest'
 
 import {
   badgeHits,
+  leaderCrosses,
+  leaderLength,
+  leaderPlacements,
+  leadersCross,
+  leaderTo,
   MAX_TILT,
   obbOverlaps,
   placements,
@@ -106,5 +111,49 @@ describe('placements', () => {
   it('never lays a place over its own node', () => {
     for (const p of placements(node, size, { x: 0, y: 0 }))
       expect(badgeHits(p, { x: node.x, y: node.y, r: node.radius - 0.5 })).toBe(false)
+  })
+})
+
+describe('the places a name that must show takes away from its node, with a leader line', () => {
+  it('covers the whole free room on a grid, level, every place inside it', () => {
+    const room = { x0: 0, y0: 0, x1: 100, y1: 40 }
+    const spots = leaderPlacements(
+      { x: 50, y: 20, radius: 5 },
+      { w: 40, h: 10, k: 1 },
+      { room, rings: 3 },
+    )
+    expect(spots.length).toBeGreaterThan(20)
+    for (const s of spots) {
+      expect(s.angle).toBe(0)
+      expect(s.cx - s.w / 2).toBeGreaterThanOrEqual(0)
+      expect(s.cx + s.w / 2).toBeLessThanOrEqual(100)
+      expect(s.cy - s.h / 2).toBeGreaterThanOrEqual(0)
+      expect(s.cy + s.h / 2).toBeLessThanOrEqual(40)
+    }
+  })
+
+  it('with no room, tries rings a name’s height apart round the node, below first, never on the node', () => {
+    const spots = leaderPlacements({ x: 0, y: 0, radius: 5 }, { w: 40, h: 10, k: 1 }, { rings: 2 })
+    expect(spots).toHaveLength(24)
+    expect(spots[0].cx).toBeCloseTo(0)
+    expect(spots[0].cy).toBeGreaterThan(0)
+    for (const s of spots) expect(badgeHits(s, { x: 0, y: 0, r: 5 })).toBe(false)
+  })
+
+  it('runs the leader from the node’s edge to the nearest point of the name, and tells when it crosses a box', () => {
+    const line = leaderTo({ x: 0, y: 0, radius: 5 }, box(0, 50, 40, 10))
+    expect(line).toEqual({ x0: 0, y0: 5, x1: 0, y1: 45 })
+    expect(leaderCrosses(line, box(0, 25, 20, 6))).toBe(true)
+    expect(leaderCrosses(line, box(40, 25, 20, 6))).toBe(false)
+  })
+})
+
+describe('leader lines against each other', () => {
+  it('tells two crossing lines from two apart, and measures a line', () => {
+    const across = { x0: -10, y0: 0, x1: 10, y1: 0 }
+    expect(leadersCross(across, { x0: 0, y0: -10, x1: 0, y1: 10 })).toBe(true)
+    expect(leadersCross(across, { x0: 20, y0: -10, x1: 20, y1: 10 })).toBe(false)
+    expect(leadersCross(across, { x0: -10, y0: 5, x1: 10, y1: 5 })).toBe(false)
+    expect(leaderLength({ x0: 0, y0: 0, x1: 3, y1: 4 })).toBe(5)
   })
 })

@@ -14,7 +14,8 @@ import type { Focus } from './focus'
 import type { GraphHandle, GraphProps } from './graphTypes'
 import { HoverCard } from './HoverCard'
 import type { MapModel } from './model'
-import { freeRoomNow } from './roomNow'
+import { freeRoomNow, sideFadeStyle } from './roomNow'
+import { useDrawingSize } from './useDrawingSize'
 import { HoverGate } from './hoverGate'
 import { Minimap } from './Minimap.client'
 import type { Palette } from './palette'
@@ -29,7 +30,7 @@ import type { Dimension } from './useMapState'
 import { carryPositions } from './carry'
 import { ClickTracker } from './clickTracker'
 import { pinnedCount } from './pins'
-import type { View, ViewNode } from './view'
+import type { View, ViewLink, ViewNode } from './view'
 
 // The graph needs the browser (a canvas, the window), so it is drawn on the client only; the 3D one, with
 // three.js, is fetched only when the reader picks 3D
@@ -76,6 +77,8 @@ export type MapViewProps = {
   /** A node clicked twice: a group opens or closes; the camera zooms to a part or the centre */
   onNodeDoubleClick: (node: ViewNode) => void
   onBackgroundClick: () => void
+  /** A layer line clicked */
+  onLinkClick?: (link: ViewLink) => void
   onHover: (id: string | null) => void
   /** How many nodes are pinned where they were dropped */
   onPinnedCount: (count: number) => void
@@ -89,7 +92,7 @@ export function MapView(props: MapViewProps) {
   const box = useRef<HTMLDivElement>(null)
   const graph = useRef<GraphHandle | null>(null)
   const { palette, areas } = props
-  const [size, setSize] = useState({ width: 0, height: 0 })
+  const size = useDrawingSize(box)
   const [hover, setHover] = useState<{ node: ViewNode; x: number; y: number } | null>(null)
   // the minimap redraws when the camera or the layout moves
   const { subscribe, notify } = useWatchers()
@@ -97,19 +100,6 @@ export function MapView(props: MapViewProps) {
   const gate = useRef(new HoverGate())
   // the graph library reports single clicks only: two close together make a double-click
   const clicks = useRef(new ClickTracker())
-
-  useEffect(() => {
-    const el = box.current
-    if (!el) return
-    const measure = () => {
-      const rect = el.getBoundingClientRect()
-      setSize({ width: Math.round(rect.width), height: Math.round(rect.height) })
-    }
-    const observer = new ResizeObserver(measure)
-    observer.observe(el)
-    measure()
-    return () => observer.disconnect()
-  }, [])
 
   // positions carry over from what was drawn before, so the map changes in place instead of starting again
   const drawn = useRef(new Map<string, ViewNode>())
@@ -226,6 +216,10 @@ export function MapView(props: MapViewProps) {
           props.onNodeDoubleClick(node)
           if (node.part >= 0 || node.level === 'root') camera.zoomTo(node.id)
         },
+        onLinkClick: (link) => {
+          gate.current.clicked()
+          props.onLinkClick?.(link)
+        },
         onBackgroundClick: () => {
           gate.current.clicked()
           if (clicks.current.click(null, Date.now())) return camera.fitAll()
@@ -255,7 +249,7 @@ export function MapView(props: MapViewProps) {
       <div
         ref={box}
         aria-hidden="true"
-        style={insets}
+        style={{ ...insets, ...sideFadeStyle(size.page || size.width) }}
         className="map-drawing absolute touch-none"
         onPointerMove={(e) => gate.current.pointer(e.pointerType, e.clientX, e.clientY)}
         onPointerDown={(e) => gate.current.pointer(e.pointerType, e.clientX, e.clientY)}

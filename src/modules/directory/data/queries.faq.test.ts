@@ -1,7 +1,8 @@
 import type { Payload } from 'payload'
 import { beforeAll, describe, expect, it } from 'vitest'
 
-import type { RichTextValue } from '@/platform/lib'
+import type { Faq } from '@/payload-types'
+import { toEditorState } from '@/platform/richtext/lexicalTree'
 import { richTextLinkHref } from '@/platform/richtext/RichText'
 import { bootPayload, NO_REVALIDATE } from '@/platform/payload/testing/inMemoryPayload'
 
@@ -18,7 +19,7 @@ let payload: Payload
 let queries: typeof Queries
 
 /** An answer that is one paragraph holding one internal link, as the editor saves it */
-const answerLinking = (relationTo: 'pages' | 'posts', id: number): RichTextValue => ({
+const answerLinking = (relationTo: 'pages' | 'posts', id: number): Faq['answer'] => ({
   root: {
     type: 'root',
     format: '',
@@ -62,7 +63,7 @@ const faq = (question: string, answer: ReturnType<typeof answerLinking>) =>
 /** Where the answer's one link goes, as the FAQ page renders it */
 async function linkOf(question: string) {
   const entry = (await queries.findFaqEntries()).find((e) => e.question === question)
-  const paragraph = entry?.answer.root.children[0] as { children: { fields: LinkFields }[] }
+  const paragraph = (entry && toEditorState(entry.answer).root.children[0]) as { children: { fields: LinkFields }[] }
   return richTextLinkHref(paragraph.children[0].fields)
 }
 

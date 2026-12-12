@@ -40,9 +40,11 @@ change follows these five steps:
    labeled `needs owner` when it's filed, and waits for him.
 4. **Everything green.** All required checks pass before merge: `Type-check & Build`, `Prettier`,
    `ESLint`, `Dependency Audit`, `PR Policy` (steps 1–2, and the knowledge note: decision 0019
-   §6), `Knowledge sync` and `Agent context` (the session-start token budget, #737). Never bypass
+   §6), `Knowledge sync`, `Agent context` (the session-start token budget, #737) and `Skill evals`
+   (every skill has evals and a model for its runs, #1716). Never bypass
    a failing or missing check. The deploy waits for the same set, except `PR Policy`, which runs on
-   pull requests only. In a stack, every PR must be green on its own. Dependabot PRs are exempt from
+   pull requests only, and `Skill evals`, which checks only the agent instructions
+   (`.github/scripts/require-checks.sh` holds the deploy's list). In a stack, every PR must be green on its own. Dependabot PRs are exempt from
    the issue and description rules only; they still need green checks and a review, and whoever
    picks one up (usually the ops lead) owns and merges it.
 5. **Merge, then CI/CD takes over.** The agent that owns the PR squash-merges it once every required

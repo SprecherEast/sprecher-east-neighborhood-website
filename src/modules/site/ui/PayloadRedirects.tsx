@@ -1,7 +1,7 @@
 import { notFound, redirect } from 'next/navigation'
 import type React from 'react'
 
-import { getRedirectTarget } from '../use-cases/getRedirectTarget'
+import { getRedirectTarget } from '../application/getRedirectTarget'
 
 interface Props {
   disableNotFound?: boolean

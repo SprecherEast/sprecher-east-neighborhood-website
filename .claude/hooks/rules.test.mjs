@@ -64,6 +64,51 @@ describe('forbidden commands', () => {
     expect(reason(command)).toBeNull()
   })
 
+  it.each([
+    'claude -p "do it" --dangerously-skip-permissions',
+    'claude --allow-dangerously-skip-permissions -p x',
+    'claude -p x --permission-mode bypassPermissions',
+    'claude -p x --permission-mode=bypassPermissions',
+    '/usr/local/bin/claude -p x --dangerously-skip-permissions',
+    'npx @anthropic-ai/claude-code -p x --dangerously-skip-permissions',
+    'cd wt && claude -p x --dangerously-skip-permissions',
+    'npx -y @anthropic-ai/claude-code -p x --dangerously-skip-permissions',
+    'npx @anthropic-ai/claude-code@latest --dangerously-skip-permissions',
+    'npx --package=@anthropic-ai/claude-code@2 claude -p x --dangerously-skip-permissions',
+    'time claude -p x --dangerously-skip-permissions',
+    'time -p claude -p x --dangerously-skip-permissions',
+    'npx --yes --package @anthropic-ai/claude-code claude -p x --dangerously-skip-permissions',
+    'FOO=1 claude -p x --dangerously-skip-permissions',
+    'env claude -p x --dangerously-skip-permissions',
+    'env -u HOME FOO=1 claude -p x --dangerously-skip-permissions',
+    'timeout 600 claude -p x --dangerously-skip-permissions',
+    'timeout -k 5 -s KILL 10m claude -p x --dangerously-skip-permissions',
+    'nohup claude -p x --dangerously-skip-permissions',
+    'exec claude -p x --dangerously-skip-permissions',
+    'command claude -p x --dangerously-skip-permissions',
+    'nice -n 5 claude -p x --dangerously-skip-permissions',
+    'bash -c "claude -p x --dangerously-skip-permissions"',
+    `sh -lc 'cd wt && claude -p x --permission-mode bypassPermissions'`,
+  ])('refuses a run that skips the permission checks: %s', (command) => {
+    expect(reason(command)).toMatch(/permission/)
+  })
+
+  it.each([
+    'claude -p x --permission-mode dontAsk --allowedTools "Read"',
+    'grep -rn -- --dangerously-skip-permissions docs',
+    'git commit -m "never use --dangerously-skip-permissions"',
+    'echo "claude --dangerously-skip-permissions"',
+    'claude-code-router -p x --dangerously-skip-permissions',
+    'npx claude-code-router -p x --dangerously-skip-permissions',
+    'npx @anthropic-ai/claude-code-router@1 --dangerously-skip-permissions',
+    'toString claude -p x --dangerously-skip-permissions',
+    'constructor claude -p x --dangerously-skip-permissions',
+    'timeout 600 claude -p x --permission-mode dontAsk',
+    'bash -c "echo claude --dangerously-skip-permissions"',
+  ])('allows %s', (command) => {
+    expect(reason(command)).toBeNull()
+  })
+
   it('leaves a push that names no branch to the caller, which checks the current one', () => {
     expect(inspect('git push').barePush).toBe(true)
     expect(inspect('git push -u origin').barePush).toBe(true)

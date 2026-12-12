@@ -25,6 +25,19 @@ describe('readGraphFile', () => {
     expect(graph.nodes).toHaveLength(FIXTURE_GRAPH.nodes.length)
   })
 
+  it('reads version 2 as it is, with its group nodes and each node’s group', () => {
+    const graph = readGraphFile(repoWith(JSON.stringify(FIXTURE_GRAPH)))
+    expect(graph.version).toBe(2)
+    expect(graph.nodes.filter((n) => n.type === 'architecture-group')).toHaveLength(3)
+    expect(graph.nodes.find((n) => n.id === 'module:events')?.group).toBe('business')
+  })
+
+  it('refuses version 1, which has no group nodes, and says to scan again', () => {
+    expect(() => readGraphFile(repoWith(JSON.stringify({ ...FIXTURE_GRAPH, version: 1 })))).toThrow(
+      /version 1; the map reads version 2.*knowledge:map/,
+    )
+  })
+
   it('says to run the scanner when the file is not there', () => {
     expect(() => readGraphFile(repoWith())).toThrow(/npm run knowledge:map/)
   })

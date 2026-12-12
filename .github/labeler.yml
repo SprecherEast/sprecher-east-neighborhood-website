@@ -57,3 +57,61 @@ shared-component:
             'src/modules/site/ui/SiteFooter*',
             'src/modules/site/ui/Logo*',
           ]
+
+infra:
+  - changed-files:
+      - any-glob-to-any-file: ['ops/**']
+
+intelligence:
+  - changed-files:
+      - any-glob-to-any-file: ['intelligence/**']
+
+visualization:
+  - changed-files:
+      - any-glob-to-any-file: ['developer/**']
+
+tooling:
+  - changed-files:
+      - any-glob-to-any-file: ['scripts/**']
+
+architecture:
+  - changed-files:
+      - any-glob-to-any-file: ['docs/architecture/**', 'scripts/architecture/**']
+
+# The business areas of the architecture model (decision record 0026, 1.3): one label each, named as
+# the record names the area, set from the area's folder
+events:
+  - changed-files:
+      - any-glob-to-any-file: ['src/modules/events/**']
+
+news:
+  - changed-files:
+      - any-glob-to-any-file: ['src/modules/news/**']
+
+ai agent access:
+  - changed-files:
+      - any-glob-to-any-file: ['src/modules/agents/**']
+
+site pages:
+  - changed-files:
+      - any-glob-to-any-file: ['src/modules/site/**']
+
+directory:
+  - changed-files:
+      - any-glob-to-any-file: ['src/modules/directory/**']
+
+contact forms:
+  - changed-files:
+      - any-glob-to-any-file: ['src/modules/contact/**']
+
+roadmap:
+  - changed-files:
+      - any-glob-to-any-file: ['src/modules/roadmap/**']
+
+accounts:
+  - changed-files:
+      - any-glob-to-any-file: ['src/modules/accounts/**']
+
+email verification:
+  - changed-files:
+      - any-glob-to-any-file: ['src/modules/verification/**']

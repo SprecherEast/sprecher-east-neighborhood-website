@@ -5,9 +5,9 @@ Notes load when the work reads, writes or edits their files ([0019](../architect
 ## Notes
 
 - [Events](../../src/modules/events/README.md): calendar, listings, this week, official meetings.
-- [Contact](../../src/modules/contact/README.md): form checks, held emails, retention.
-- [Agents](../../src/modules/agents/README.md): MCP access, drafts, runs.
-- [Verification](../../src/modules/verification/README.md): email confirmation links, retention.
+- [Contact forms](../../src/modules/contact/README.md): form checks, held emails, retention.
+- [AI agent access](../../src/modules/agents/README.md): MCP access, drafts, runs.
+- [Email verification](../../src/modules/verification/README.md): email confirmation links, retention.
 - [Directory](../../src/modules/directory/README.md): FAQ, resources, groups, portraits.
 - [Theme](../../src/platform/theme/README.md): tokens, light and dark, theme options.
 - [Roadmap](../../src/modules/roadmap/README.md): public plan page.
@@ -18,7 +18,7 @@ Notes load when the work reads, writes or edits their files ([0019](../architect
 - [Article pages](../../src/platform/ui/article-pages/README.md): post and event page header, meta bar, featured image, breadcrumbs, related links.
 - [Badges](../../src/platform/ui/badges/README.md): badge sizes, press behavior, certainty and cancelled marks.
 - [Cards and layout](../../src/platform/ui/cards-layout/README.md): cards, sections, text styles, empty state and plain layout parts.
-- [Dialogs and menus](../../src/platform/ui/dialogs/README.md): dialog, route dialog and header menu.
+- [Dialogs and menus](../../src/platform/ui/dialogs/README.md): dialog, route dialog, popover menu and header menu.
 - [Disclosure](../../src/platform/ui/disclosure/README.md): the open-and-close box, its looks and its scrolling.
 - [Form fields](../../src/platform/ui/form-fields/README.md): fields, form, money input, shared control box.
 - [Maps, figures and zoom](../../src/platform/ui/maps-figures-zoom/README.md): pictures, captions, credits, enlarge dialog and the map embed.
@@ -32,14 +32,14 @@ Notes load when the work reads, writes or edits their files ([0019](../architect
 - [Share bill and strip](../../src/platform/ui/chart/shares/README.md): the bill receipt, share strip and bar track.
 - [Activity maps](../../src/platform/ui/chart/activity/README.md): area chart, heat map and period navigation.
 - [Site pages](../../src/modules/site/README.md): CMS pages, blocks, layout (header: Site navigation).
-- [Shared Payload code](../../src/platform/payload/README.md): roles, drafts, queue, jobs, link, site-address helpers, keyset paging.
-- [Shared helpers](../../src/platform/lib/README.md): dates, money, page numbers, emails, chart rules, bill math.
-- [Platform services](../../src/platform/service/README.md): email, robot check, analytics, metadata, runUseCase.
+- [Payload adapter kit](../../src/platform/payload/README.md): roles, drafts, queue, jobs, link, site-address helpers, keyset paging.
+- [Shared kernel](../../src/platform/lib/README.md): dates, money, page numbers, emails, chart rules, bill math.
+- [Platform services](../../src/platform/service/README.md): email, robot check, analytics, metadata, runUseCase, background tasks.
 - [Preview copy](../../src/platform/payload/previewCopy/README.md): what previews copy.
-- [Rich text](../../src/platform/richtext/README.md): article text, blocks, Markdown tags.
+- [Rich-text adapter](../../src/platform/richtext/README.md): article text, blocks, Markdown tags.
 - [Whole tax bill](../../src/platform/richtext/editorial/README.md): tax-bill tab: counting, notes, notices, limits.
 - [News](../../src/modules/news/README.md): posts, bylines, search, categories, top issues.
-- [Site shell](../../src/app/README.md): layout, sitemap, proxy (bounded paging), headers, Payload config.
+- [App shell](../../src/app/README.md): layout, sitemap, proxy (bounded paging), headers, Payload config.
 - [System map](../../developer/app/map/README.md): interactive map of the application and how we work, on the developer site.
 - [Payload routes](<../../src/app/(payload)/README.md>): admin, REST, GraphQL, access, API headers.
 - [Component gallery](<../../src/app/(frontend)/dev/README.md>): dev-only page.

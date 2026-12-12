@@ -8,7 +8,7 @@ import {
 } from '@/platform/payload/testing/inMemoryPayload'
 
 import type { PasskeyRequestOptions } from '../domain/signInWithPasskey'
-import type * as Flow from '../use-cases/signInWithPasskey'
+import type * as Flow from '../application/signInWithPasskey'
 import {
   newSoftwareCredential,
   softwareAssertion,
@@ -58,7 +58,7 @@ export async function boot(): Promise<Site> {
   const { payload } = await bootPayload()
   return {
     payload,
-    flow: await import('../use-cases/signInWithPasskey'),
+    flow: await import('../application/signInWithPasskey'),
     ada: await createAccount(payload, 'guest', 'ada'),
     bob: await createAccount(payload, 'resident', 'bob'),
   }

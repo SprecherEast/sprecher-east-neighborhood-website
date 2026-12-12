@@ -17,7 +17,7 @@ const tree = buildHierarchy(model, clusters)
 const viewOf = (open: ReadonlySet<string>, layersOn: ReadonlySet<string>) =>
   buildView(model, clusters, tree, {
     rootOpen: true,
-    modulesOpen: new Set(['site', 'tools']),
+    modulesOpen: new Set(['business', 'shell']),
     open,
     hidden: new Set(),
     layersOn,
@@ -111,7 +111,7 @@ describe('resolveFocus', () => {
   it('lets a traced path replace the hover and the selection while it is shown', () => {
     const route = shortestPath(model, at('screen:/events'), at('collection:venues'))
     if (!route) throw new Error('the fixture has a path from /events to venues')
-    const trace = routeFocus(clusters, links, route, drawn)
+    const trace = routeFocus(clusters, tree, links, route, drawn)
     const focus = resolveFocus({ ...base, selected: events, hovered: venues, trace })
     expect(focus).toBe(trace)
     expect(focus?.traced).toBe(true)
@@ -127,6 +127,16 @@ describe('framingFocus', () => {
     expect(framed?.nodes.has('root')).toBe(false)
     expect(framed?.nodes.has(partId(at('collection:events')))).toBe(true)
     expect(resolveFocus({ ...base, drawn: new Set(), hovered: null })?.nodes.has('root')).toBe(true)
+  })
+
+  it('is an opened node and what it opened alone, never its other lines to far nodes', () => {
+    const area = clusterId('module:events')
+    const framed = framingFocus({ ...base, selected: area })
+    const children = openEvents.links
+      .filter((l) => l.tree && (typeof l.source === 'string' ? l.source : l.source.id) === area)
+      .map((l) => (typeof l.target === 'string' ? l.target : l.target.id))
+    expect(children.length).toBeGreaterThan(1)
+    expect([...(framed?.nodes ?? [])].sort()).toEqual([area, ...children].sort())
   })
 
   it('is nothing without a selection, and a traced path while one shows', () => {
