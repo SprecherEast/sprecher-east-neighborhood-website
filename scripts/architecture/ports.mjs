@@ -8,7 +8,8 @@
 // change without a new record:
 //
 // - `label`: a short name for the map, when the record's is long.
-// - `areas`: the business areas that each get their own copy of the port; none means one port.
+// - `areas`: the business areas that each get their own copy of the port; none means one port. A
+//   kernel port used by several areas (the Suggestion intake) is declared once and bound by each.
 // - `home`: the folder the port lives in. `{area}` stands for each area. A port with no area lives in
 //   the shared kernel when code outside the business areas implements it (rule G3: platform
 //   services import no area) or several areas use it.
@@ -232,7 +233,8 @@ export const PORTS = [
     key: 'suggestion-intake',
     name: 'Suggestion intake (Events and News contracts)',
     areas: ['events', 'news'],
-    home: DOMAIN,
+    home: KERNEL,
+    file: `${KERNEL}/suggestions.ts`,
     usedBy: { text: 'AI agent access', fromFindings: true },
     implementedBy: { text: 'Events, News', paths: [AREA] },
     replaces: [23],

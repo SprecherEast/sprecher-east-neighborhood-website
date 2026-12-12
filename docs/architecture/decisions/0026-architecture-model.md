@@ -14,6 +14,7 @@
 - **Amended:** 2026-12-10, step 1 of the Accounts epic (#1834, #1835), within the same decisions: the Background tasks port is built, a kernel type (`src/platform/lib/backgroundTasks.ts`) that a use case takes as an argument, with its Next.js adapter in Platform services (`src/platform/service/nextBackgroundTasks.ts`), bound by Accounts' `server.ts` and `actions.ts`, and a queued double for tests; the six Accounts use cases that sent mail with Next's `after()` no longer import `next/server`, so L3 counts 6 fewer; §3.2 says how.
 - **Amended:** 2026-12-12, step 2 of the Port epic (#1856, #1858), within the same decisions: the Per-request memo adapter is built in Platform services (`src/platform/service/requestMemo.ts`) and Events' `server.ts` uses it in place of React's `cache`; News, Site pages and Roadmap move their `cache` calls to their own `server.ts` with it; §3.2 says how.
 - **Amended:** 2026-12-12, Roadmap's plan source port (#1910, step 2 of #1905), within the same decisions: Roadmap's use cases read the plan through `PlanSource`, bound in `server.ts` with the per-request memo, the clock and the build-phase choice; the area joins `PORTED_AREAS`; items 8, 9, 11 and 12 and the L3 and L4 counts follow, and two wording slips left by #1907 are fixed.
+- **Amended:** 2026-12-10, from the Events and News epic for AI agent access (#1869, #1870), within the same decisions: the Suggestion intake port is declared once in the shared kernel (`src/platform/lib/suggestions.ts`), not in each area, because Events and News each bind the same contract; it has no caller yet, so no count changes; §3.2 says how.
 - **Issues and PRs:** [the decision-record issue](https://github.com/SprecherEast/sprecher-east-neighborhood-website/issues/1693) (the draft, the review it rests on and the owner's answers are on it).
 
 ## Context
@@ -471,6 +472,16 @@ function of one plain object, keyed by its JSON, so two equal questions share on
 `src/platform/service/requestMemo.ts`, imported only by an entry file (`server.ts`). Events binds
 its filter menu, its event by address and its window read this way; the use cases stay plain
 functions that a test calls without a request.
+
+**How AI agent access files a suggestion, as the Suggestion intake port says (#1870).** The port is a
+kernel file (`src/platform/lib/suggestions.ts`), not one per area: Events and News each bind the
+same contract, and AI agent access takes it as an argument and writes no `events` or `posts` row
+itself (D3). It has three parts in the site's words: the intake for new items (`readBody`,
+`findStored`, `store`, `hold`), the review desk for an item the owner names (`read`, `publish`,
+`takeBack`, `saveDraft`) and the published items the run log reads (`fromRuns`, `among`). The rules
+that decide whether to publish, take back or revise stay in AI agent access's `domain/`. One suite
+(`src/platform/lib/testing/suggestionsContract.ts`) holds every store to the port, and the in-memory
+fake (`testing/inMemorySuggestions.ts`) runs it.
 
 #### 3.3 How the scanner derives the two layers
 

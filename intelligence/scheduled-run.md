@@ -22,8 +22,9 @@ From `main`: the [README](README.md), [`pipeline.yaml`](pipeline.yaml),
 [`sources.yaml`](sources.yaml), [`sources.md`](sources.md) (including
 [trust](sources.md#trust-reach-is-not-trust)), [`images.md`](images.md), the stage prompts in
 [`prompts/`](prompts/) (including [`patterns.md`](prompts/patterns.md), the report's own step), the [`schemas/`](schemas/) they name for each stage's output shape and the
-site's [brand voice](../docs/guidelines/brand-voice.md). Draft copy follows the brand voice from
-the first draft.
+site's [brand voice](../docs/guidelines/brand-voice.md) and
+[content marketing](../docs/guidelines/content-marketing.md). Draft copy follows the brand voice
+from the first draft.
 
 ## Running the stages by hand
 
@@ -99,6 +100,21 @@ an update, a cancellation or a duplicate, not new.
   the finding goes under "could not verify", not under "updates and cancellations".
 - When an issue already tracks the topic, read its confirmed facts first and treat them as known.
   Check only what is still open.
+
+## Checking where a link lands
+
+A link must land where its text promises
+([every link lands where its text promises](../docs/guidelines/content-marketing.md#every-link-lands-where-its-text-promises)),
+because a neighbor who clicks "register" or "apply" and meets a general page has to hunt for the
+real one. The scout's check comes first, before the drafter's and the reviewer's checks, so the
+rule's two checks still happen without repeating it here.
+
+- Before proposing a link, open it and confirm it lands on that exact item. A registration,
+  application or document link opens that item, never a general, index or search page.
+- When the item doesn't exist yet, leave the registration page out rather than substituting a
+  nearby page, and say so in the report so the owner can add it when it appears. A specific page
+  that isn't the registration, such as the meeting's own page, can still be linked under words
+  that say what it is.
 
 ## Watch items
 

@@ -1,3 +1,5 @@
+import 'server-only'
+
 import type { RoadmapAdapter } from '../domain/ports'
 import { fetchRawPlan } from './github'
 
