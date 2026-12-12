@@ -69,7 +69,7 @@ describe('refreshesFor, the pages each announcement refreshes', () => {
       ['tag', 'faq'],
     ])
     expect(at('directory', 'resource', '9')).toEqual([
-      ['route', '/resources/[group]'],
+      ['route', '/(frontend)/resources/[group]'],
       ['tag', 'resources'],
     ])
   })
@@ -118,10 +118,7 @@ describe('the route patterns', () => {
     .flat()
     .filter(([kind]) => kind === 'route')
     .map(([, pattern]) => pattern)
-  // Main's pattern for the resources group pages leaves out the (frontend) group (#1792)
-  const KNOWN_MISSING = ['/resources/[group]']
-
-  it.each(routes.filter((route) => !KNOWN_MISSING.includes(route)))('%s has a page', (route) => {
+  it.each(routes)('%s has a page', (route) => {
     expect(existsSync(path.join(process.cwd(), 'src/app', route, 'page.tsx'))).toBe(true)
   })
 })

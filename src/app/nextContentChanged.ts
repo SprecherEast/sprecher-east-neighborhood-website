@@ -67,7 +67,7 @@ const SHOWN_ON: Record<string, (id: string, site: SiteServices) => Refresh[]> = 
     ['tag', 'faq'],
   ],
   [contentKey(RESOURCE_CONTENT)]: () => [
-    ['route', '/resources/[group]'],
+    ['route', '/(frontend)/resources/[group]'],
     ['tag', 'resources'],
   ],
 }
