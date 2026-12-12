@@ -1,10 +1,13 @@
+import type { Page } from '@playwright/test'
+
 import { BILL_POST_PATH as POST } from './support/billRows'
+import { TAX_BUTTON, TAX_BUTTON_HREF } from './support/taxButton'
 import { expect, test } from './support/test'
 
 // A link to a tab (the Home page's "Estimate your tax split" button, #1283) opens that tab and
 // brings the tabs into view, whether the visitor arrives by a fresh load or by a link on the site
 // (a soft navigation, where the framework also scrolls)
-const YOUR_SHARE = `${POST}#tab-your-share`
+const YOUR_SHARE = TAX_BUTTON_HREF
 
 declare global {
   interface Window {
@@ -71,3 +74,61 @@ test('after a tab link opened its tab, another tab can still be chosen', async (
     page.locator(`[role="tabpanel"][aria-labelledby="${await first.getAttribute('id')}"]`),
   ).toBeVisible()
 })
+
+// The Home page's real tax button (#1844), pressed again and again: whether the Home page was just
+// loaded, was reached by a link on the site, or was opened before the latest release went out. The
+// last is the owner's phone: a tab kept open for days while the site deploys several times a day.
+// There the framework finds the page's build out of date and loads the next page in full, and it
+// dropped the `#…` part on the way, so the article opened on its first tab.
+const ROUNDS = 20
+
+const ARRIVALS = [
+  'a freshly loaded Home page',
+  'Home reached by a link',
+  'a Home page from an earlier release',
+] as const
+
+/** The server answers the page's in-site requests as a newer release would, as it does after a deploy */
+const answerAsNewerRelease = (page: Page) =>
+  page.route('**/*', async (route) => {
+    if (route.request().headers()['rsc'] !== '1') return route.fallback()
+    const response = await route.fetch()
+    await route.fulfill({
+      response,
+      headers: { ...response.headers(), 'x-nextjs-deployment-id': 'a-newer-release' },
+    })
+  })
+
+for (const arrival of ARRIVALS) {
+  test(`the Home tax button opens "Your share" every time, from ${arrival}`, async ({ page }) => {
+    test.setTimeout(ROUNDS * 15_000)
+    if (arrival === 'a Home page from an earlier release') await answerAsNewerRelease(page)
+
+    for (let round = 1; round <= ROUNDS; round += 1) {
+      await test.step(`round ${round}`, async () => {
+        if (arrival === 'Home reached by a link') {
+          await page.goto(POST)
+          await page.locator('header').getByRole('link', { name: 'Sprecher East' }).click()
+          await page.waitForURL((url) => url.pathname === '/')
+        } else await page.goto('/')
+
+        const button = page.getByRole('link', { name: TAX_BUTTON })
+        await button.scrollIntoViewIfNeeded()
+        await button.click()
+
+        // Not the whole test's time: a round that lands without the tab's part fails at once
+        await page.waitForURL(`**${TAX_BUTTON_HREF}`, { timeout: 15_000 })
+        const tab = page.getByRole('tab', { name: /Your share/ })
+        await expect(tab).toHaveAttribute('aria-selected', 'true')
+        await expect(
+          page.locator(`[role="tabpanel"][aria-labelledby="${await tab.getAttribute('id')}"]`),
+        ).toBeVisible()
+        await expect(page.locator('[role="tabpanel"]:visible')).toHaveCount(1)
+        await expect(tab).toBeInViewport()
+        expect(new URL(page.url()).hash, 'the address still names the tab').toBe(
+          new URL(TAX_BUTTON_HREF, page.url()).hash,
+        )
+      })
+    }
+  })
+}

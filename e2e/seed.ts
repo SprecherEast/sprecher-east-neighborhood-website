@@ -16,6 +16,7 @@ import { billPost } from './support/billPage'
 import { EDGES_EVENT_SLUG } from './support/alignmentSlug'
 import { CONNECT } from './support/connection'
 import { pictureCardsPost, pictureEvent, picturePost } from './support/featuredPicturePages'
+import { homePage } from './support/homePage'
 
 const payload = await getPayload({ config })
 const context = { disableRevalidate: true }
@@ -31,6 +32,15 @@ await payload.create({
   collection: 'pages',
   depth: 0,
   data: contact({ contactForm: form }),
+  context,
+  overrideAccess: true, // test setup, no user
+})
+
+// The Home page with its tax button, a link to a tab of another page (#1844)
+await payload.create({
+  collection: 'pages',
+  depth: 0,
+  data: homePage,
   context,
   overrideAccess: true, // test setup, no user
 })
@@ -187,6 +197,6 @@ await payload.updateGlobal({
 })
 
 payload.logger.info(
-  'e2e: seeded the contact form and page, the alignment post, an event and the AI tool',
+  'e2e: seeded the contact form and page, the Home page, the alignment post, an event and the AI tool',
 )
 process.exit(0)
