@@ -121,7 +121,7 @@ export const PORTS = [
     file: 'src/platform/service/requestMemo.ts',
     usedBy: { text: 'Applied in `server.ts`' },
     implementedBy: {
-      text: 'A React adapter in `platform/service`',
+      text: 'A React adapter in `platform/service` (`requestMemo`, #1858)',
       paths: ['src/platform/service'],
     },
     boundIn: [`${AREA}/server.ts`],
