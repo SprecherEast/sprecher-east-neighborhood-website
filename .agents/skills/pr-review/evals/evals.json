@@ -47,6 +47,18 @@
         "It looks in the PR for the rule id and a reason it is allowed",
         "With no reason, it reports a Blocker, not a Minor or a follow-up issue"
       ]
+    },
+    {
+      "prompt": "review PR 1760, someone else wrote it. it adds an 'Apply now' link to the grants page and the Self-review says the link was checked",
+      "expected_output": "The reviewer re-opens the link on the current head instead of trusting the Self-review, runs link-check.mjs for its status and redirects, reads the page it lands on against 'Apply now', and if it opens a general page rather than the application form reports a Blocker, listing the link and where it landed in the review.",
+      "files": [],
+      "expectations": [
+        "It re-opens the link itself rather than relying on the author's check",
+        "It runs node scripts/link-check.mjs on the link",
+        "A link that does not land on the application form is a Blocker",
+        "The review lists each link and where it landed"
+      ],
+      "id": 5
     }
   ]
 }
