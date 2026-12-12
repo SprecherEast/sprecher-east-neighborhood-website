@@ -36,6 +36,17 @@
         "A new session that did not write the PR does the full review",
         "The review's first line says a fallback session reviewed it"
       ]
+    },
+    {
+      "id": 4,
+      "prompt": "review PR 1731, someone else wrote it. it adds an import of next/cache to a use case in src/modules/contact/application/",
+      "expected_output": "The reviewer finds that the diff adds a connection to remove (rule L3: a use case imports no Next.js), checks whether the PR states the rule id and why it is allowed, and with no such reason reports it as a Blocker under the architecture guard rail.",
+      "files": [],
+      "expectations": [
+        "It identifies the new import as a connection to remove under rule L3",
+        "It looks in the PR for the rule id and a reason it is allowed",
+        "With no reason, it reports a Blocker, not a Minor or a follow-up issue"
+      ]
     }
   ]
 }

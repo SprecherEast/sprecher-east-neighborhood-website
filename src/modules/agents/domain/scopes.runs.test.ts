@@ -19,6 +19,7 @@ const CEILING = {
     publishItem: true,
     unpublishItem: true,
     setPictures: true,
+    draftRevision: true,
   },
 }
 

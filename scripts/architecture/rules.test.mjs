@@ -3,30 +3,30 @@ import { describe, expect, it } from 'vitest'
 import { RULES } from './model.mjs'
 
 describe('the rules of section 2', () => {
-  // Status as the record's section 2 states it: E is enforced; P (partly) and N are new.
+  // Status as the record's section 2 states it: E is enforced; B is baselined; P (partly) and N are new.
   const EXPECTED = {
     G1: 'enforced',
     G2: 'enforced',
     G3: 'enforced',
     G4: 'enforced',
     G5: 'enforced',
-    G6: 'new',
-    G7: 'new',
+    G6: 'baselined',
+    G7: 'baselined',
     G8: 'enforced',
-    G9: 'new',
-    G10: 'new',
-    L1: 'new',
+    G9: 'baselined',
+    G10: 'baselined',
+    L1: 'baselined',
     L2: 'new',
-    L3: 'new',
-    L4: 'new',
+    L3: 'baselined',
+    L4: 'baselined',
     L5: 'enforced',
-    L6: 'new',
-    L7: 'enforced',
+    L6: 'baselined',
+    L7: 'new',
     L8: 'new',
     L9: 'enforced',
-    L10: 'new',
+    L10: 'baselined',
     L11: 'enforced',
-    L12: 'new',
+    L12: 'baselined',
     L13: 'enforced',
     D1: 'enforced',
     D2: 'new',
@@ -48,15 +48,15 @@ describe('the rules of section 2', () => {
     }
   })
 
-  it('gives every new rule a replacement, and no enforced rule one', () => {
+  it('gives every new or baselined rule a replacement, and no enforced rule one', () => {
     for (const r of RULES) {
-      if (r.status === 'new') expect(r.replacement?.length, r.id).toBeGreaterThan(10)
+      if (r.status !== 'enforced') expect(r.replacement?.length, r.id).toBeGreaterThan(10)
       else expect(r.replacement, r.id).toBeNull()
     }
   })
 
   it('marks the partly enforced rules', () => {
-    expect(RULES.filter((r) => r.partly).map((r) => r.id)).toEqual(['G6', 'L1', 'L3', 'L10'])
+    expect(RULES.filter((r) => r.partly).map((r) => r.id)).toEqual(['L7'])
   })
 
   it('does not list the rich-text adapter item (26) on G9, since the adapter is an allowed place', () => {

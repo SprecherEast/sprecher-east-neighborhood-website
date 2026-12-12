@@ -1,5 +1,5 @@
 import { ESLint } from 'eslint'
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
 
 /*
  * The dependency rules of decision 0026 that had no breaks when they became errors (G8, L1 with
@@ -7,6 +7,9 @@ import { describe, expect, it } from 'vitest'
  * sources placed at real paths, so each test fails if its rule stops firing.
  */
 const eslint = new ESLint({ cwd: process.cwd() })
+
+// The first run loads the whole config; warm it up outside the 5-second limit of each test.
+beforeAll(() => eslint.lintText('', { filePath: 'src/platform/seo/Example.ts' }), 60_000)
 
 async function messagesFor(filePath, source) {
   const [result] = await eslint.lintText(`${source}\nexport const x = 1\n`, { filePath })
@@ -46,10 +49,11 @@ describe('L1: domain/ imports no framework, type-only included', () => {
     expect(await fires(path, `import type { T } from '${name}'`, 'L1'), 'type').toBe(true)
     expect(await fires(path, `import { v } from '${name}'`, 'L1'), 'value').toBe(true)
   })
-  it('still allows Node built-ins and listed pure libraries', async () => {
+  it('allows the listed pure libraries, and refuses other packages and Node built-ins (#1820)', async () => {
     const path = 'src/modules/news/domain/example.ts'
-    expect(await messagesFor(path, "import { createHash } from 'node:crypto'")).toEqual([])
     expect(await messagesFor(path, "import { z } from 'zod'")).toEqual([])
+    expect(await fires(path, "import { createHash } from 'node:crypto'", 'L1')).toBe(true)
+    expect(await fires(path, "import { clsx } from 'clsx'", 'L1')).toBe(true)
   })
   it('refuses the config alias as a type too', async () => {
     const path = 'src/modules/news/domain/example.ts'

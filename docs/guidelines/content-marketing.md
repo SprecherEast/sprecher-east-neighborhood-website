@@ -124,6 +124,20 @@ agent and person who writes content.
 - The independent reviewer checks sources before anything goes live
   ([`pr-review`](../../.agents/skills/pr-review/SKILL.md) for code; the editor's own check for content).
 
+## How an agent publishes
+
+Summary of the owner's decision (2026-12-08, chief of staff chat): site content always goes
+through the site's AI connector, and nothing is published without its illustration.
+
+- **Through the connector, end to end.** An agent drafts, places pictures and publishes through the
+  site's MCP tools ([MCP tools](../reference/mcp-tools.md), built with `npm run docs:generate`), so each step is checked by the server
+  and logged on the run. It never does content work in the admin screens in a browser; setting up the site in the
+  admin (keys, users, settings) stays a person's job. A step the connector
+  can't do yet is filed as an issue to extend the connector, not done another way.
+- **Never without its illustration.** Every event and post has its own approved illustration
+  ([images](images.md)), placed with `setPictures` before it is published, so the card, the page
+  and the link preview show it from the first moment it is live.
+
 ## Agent Coordination
 
 | Agent       | Role in Content Workflow                                                                                                             |

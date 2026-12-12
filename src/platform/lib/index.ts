@@ -3,7 +3,16 @@
 export { parseClientIp } from './clientIp'
 export { isFromAnotherSite } from './fetchMetadata'
 export { resolveBandBackdrop, type BackdropSize, type BandBackdrop } from './bandBackdrop'
+export type { BackgroundTasks } from './backgroundTasks'
+export type { CategoryEntry, CategoryStore } from './categorized'
+export {
+  contentKey,
+  type ContentChange,
+  type ContentChanged,
+  type ContentKind,
+} from './contentChanged'
 export type { ImageRef, ImageVersion, ResolvedLink, RichTextValue } from './content'
+export type { ItemId } from './itemId'
 export { TITLE_MAX_LENGTH } from './contentLimits'
 export { formatDuration } from './formatDuration'
 export { CONFIRMATION_LINK_LIFETIME_MS } from './linkLifetimes'

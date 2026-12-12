@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
+import { readAdapterExports } from './adapterExports.mjs'
 import { buildFindings } from './findings.mjs'
 import { readRepository } from './reader.mjs'
 import { isGenerated, isSourceFile, readSourceImports } from './sourceImports.mjs'
@@ -17,7 +18,12 @@ const root = path.resolve(import.meta.dirname, '../..')
 const RECORD = 'docs/architecture/decisions/0026-architecture-model.md'
 const repo = readRepository(root)
 const sources = readSourceImports(repo)
-const findings = buildFindings({ sources, payloadUses: [], contentTypes: { nodes: [], edges: [] } })
+const findings = buildFindings({
+  sources,
+  payloadUses: [],
+  contentTypes: { nodes: [], edges: [] },
+  adapterExports: readAdapterExports(repo),
+})
 const record = fs.readFileSync(path.join(root, RECORD), 'utf8')
 
 /** The last cell of the record's row for a rule: what it counts today. */
@@ -30,7 +36,7 @@ const IMPORTS = /(\d+) imports/
 const FILES = /(\d+)(?: of \d+)? (?:entry |use-case )?files/
 
 describe('the import counts in decision 0026 match the scan', () => {
-  it.each(['G6', 'G7', 'G10', 'L3', 'L4', 'L6', 'L12'])('%s', (id) => {
+  it.each(['G6', 'G7', 'G10', 'L3', 'L4', 'L6', 'L7', 'L12'])('%s', (id) => {
     const own = findings.filter((f) => f.rule === id)
     const text = today(id)
     expect(number(text, IMPORTS), text).toBe(own.length)

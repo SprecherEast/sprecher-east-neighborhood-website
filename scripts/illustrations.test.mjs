@@ -938,7 +938,7 @@ print(json.dumps([new, b.build(new)[1]]))`,
       )
       expect(r.stderr).toBe('')
       const [names, problems] = JSON.parse(r.stdout)
-      expect(names).toHaveLength(4)
+      expect(names).toHaveLength(12)
       expect(problems).toEqual([])
     })
 
@@ -950,6 +950,36 @@ print(json.dumps([new, b.build(new)[1]]))`,
       )
       expect(r.status).toBe(1)
       expect(r.stdout).toMatch(/FAIL dropoff: parts do not share one scale/)
+    })
+  })
+
+  describe('the Door Creek rental board', () => {
+    it('draws every rental price and the staffed hours as the City lists them, portrait for the post text', () => {
+      const r = spawnSync('python3', ['scripts/illustrations/boards/door_creek_rentals.py', '-'], {
+        encoding: 'utf8',
+        cwd: process.cwd(),
+      })
+      expect(r.stderr).toBe('')
+      const svg = r.stdout
+      expect(svg).toMatch(/^<svg [^>]*width="1200" height="1640"/)
+      for (const text of [
+        'Ice skates',
+        'Ski set',
+        'Ski permit',
+        '>$7<',
+        '>$4<',
+        '>$2<',
+        '>$9<',
+        '>$5<',
+        '>$13<',
+        '>$30<',
+        'Youth, 15 and under',
+        'Needed from age 16 on the groomed trails',
+        'as early as Sat., Dec. 19',
+      ])
+        expect(svg, text).toContain(text)
+      // every opened element is closed, so the board renders
+      expect(svg.match(/<g[ >]/g)?.length).toBe(svg.match(/<\/g>/g)?.length)
     })
   })
 })

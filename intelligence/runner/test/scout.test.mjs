@@ -94,6 +94,7 @@ describe('scout', () => {
       'door-creek-park-ski',
       'door-creek-park-ice',
       'city-traffic-engineering-news',
+      'the-sylvee',
     ])
   })
 

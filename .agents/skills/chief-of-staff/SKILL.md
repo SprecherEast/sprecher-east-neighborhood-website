@@ -52,7 +52,9 @@ Five things, in this order, in one reply. Nothing here waits for the owner befor
 
 3. **The next batch.** Ready issues only ([`project-tracking`](../project-tracking/SKILL.md) §1),
    in the order the [flow](../../../docs/process/planning-model.md#flow) section gives for the active
-   milestones. Run the overlap check (§3) on the
+   milestones. A milestone whose description has a `**Next after:**` line is the owner's next one:
+   name it first, with what it waits on. When he starts other new work before it, stop and remind
+   him of it before anything else, since he asked to be held to it; go on only once he says so. Run the overlap check (§3) on the
    proposed set and drop what clashes. Offer the batch with one line each and why.
 
 4. **Weekly review due?** Check as [When one is due](../../../docs/process/weekly-review.md#when-one-is-due)

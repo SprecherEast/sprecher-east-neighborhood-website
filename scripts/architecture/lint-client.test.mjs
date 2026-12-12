@@ -1,17 +1,20 @@
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import { ESLint } from 'eslint'
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
 
 /*
  * Browser code never imports a use case (the owner's decision of 2026-12-06, #1766). Use cases
  * stop carrying the `server-only` build guard (decision 0026, phase three), so this lint limit is
  * what keeps them out of the browser bundle; the guard stays in data/ and server.ts. "Business
- * layer" is read as use-cases/ (decision 0026, Amended): domain rules and types stay open to the
+ * layer" is read as application/ (decision 0026, Amended): domain rules and types stay open to the
  * browser, because they are plain TypeScript with no framework (L1) that client forms validate with.
  */
 const eslint = new ESLint({ cwd: process.cwd() })
-const LIMIT = 'never imports data/ or use-cases/'
+
+// The first run loads the whole config; warm it up outside the 5-second limit of each test.
+beforeAll(() => eslint.lintText('', { filePath: 'src/modules/news/ui/Example.tsx' }), 60_000)
+const LIMIT = 'never imports data/ or application/'
 
 async function messagesFor(filePath, source) {
   const [result] = await eslint.lintText(`${source}\nexport const x = 1\n`, { filePath })
@@ -19,7 +22,7 @@ async function messagesFor(filePath, source) {
 }
 
 // by alias, so the same line resolves from any folder under ui/
-const USE_CASE = "import { getPostBySlug } from '@/modules/news/use-cases/getPostBySlug'"
+const USE_CASE = "import { getPostBySlug } from '@/modules/news/application/getPostBySlug'"
 const DATA = "import { findPost } from '@/modules/news/data/queries'"
 const DOMAIN = "import { toSearchHref } from '../domain/search'"
 
@@ -35,8 +38,9 @@ describe('client code imports no use case and no data/', () => {
   })
 
   it('fails a client file that imports data/', async () => {
+    // L10 refuses data/ in every ui/ file, so its message is the one shown
     const file = 'src/modules/news/ui/Example.client.tsx'
-    expect(await messagesFor(file, DATA)).toEqual([expect.stringContaining(LIMIT)])
+    expect(await messagesFor(file, DATA)).toEqual([expect.stringContaining('(L10)')])
   })
 
   it('lets a server component call a use case, and client code use domain rules', async () => {

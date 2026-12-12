@@ -16,7 +16,7 @@ const Bar = ({ event: e }: { event: EventDetail }) => <MetaBar items={eventBylin
 afterEach(cleanup)
 
 const event: EventDetail = {
-  id: 7,
+  id: '7',
   slug: 'potluck',
   title: 'Fall potluck',
   date: '2026-11-02T00:00:00.000Z',
@@ -24,7 +24,7 @@ const event: EventDetail = {
   timeEnd: '8:00 PM',
   cancelled: false,
   officialBody: null,
-  categories: [{ id: 1, title: 'Social' }],
+  categories: [{ id: '1', title: 'Social' }],
   description: 'Bring a dish.',
   locationName: 'Park shelter',
   place: { kind: 'venue', label: 'Park shelter' },

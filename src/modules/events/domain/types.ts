@@ -1,4 +1,4 @@
-import type { BandBackdrop, ImageRef, RichTextValue } from '@/platform/lib'
+import type { BandBackdrop, ImageRef, ItemId, RichTextValue } from '@/platform/lib'
 
 import type { EventCategoryRef } from './categories'
 import type { EventLocationType } from './locationTypes'
@@ -7,10 +7,14 @@ import type { EventPlace } from './place'
 
 /** What an event card or list item shows. */
 export type EventSummary = {
-  id: number
+  /** The store's id, opaque (`ItemId`) */
+  id: ItemId
   slug: string
   title: string
-  /** Day-only date, stored as midnight UTC */
+  /**
+   * Day-only date: an instant on the event's day in UTC (the admin's date picker saves noon UTC;
+   * imports and the seed may save midnight). Compared with `startOfToday()`, midnight UTC.
+   */
   date: string
   /** Free text in site time, for example "6:00 PM" */
   timeStart: string | null

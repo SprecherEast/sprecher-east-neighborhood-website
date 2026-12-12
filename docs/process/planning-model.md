@@ -106,6 +106,11 @@ process, by showing the work, controlling how much is in progress and managing h
   assigns work ahead of capacity. **Active milestones** are the open outcome milestones: priority
   decides across all of them, the nearest due date breaks a tie, and the Backlog catch-all
   comes last.
+- **The owner's next milestone goes first.** When the owner names a milestone as the next one, its
+  work comes before every other milestone's once the work it waits on is done, and no new work from
+  other milestones starts in between. The milestone's description holds a `**Next after:**` line
+  naming what it waits on, with when and where he decided it; the line comes off when he changes
+  his mind or the milestone closes.
 
 - **Limit work in progress by the overlap check,** not by a number: a new item starts only when its
   files and blockers do not collide with what is already in progress

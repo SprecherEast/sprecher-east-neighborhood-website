@@ -62,6 +62,20 @@ function importFindings(sources) {
   )
 }
 
+/** An adapter file's export that isn't its typed adapter (`readAdapterExports`, rule L12). */
+function adapterFindings(adapterExports) {
+  return adapterExports.flatMap(({ file, line, name }) => {
+    const fact = fileFact(FACT.adapterExport, file)
+    return findingsOf(fact, {
+      file,
+      target: `export ${name}`,
+      detail: `line ${line}`,
+      location: `${file}:${line}`,
+      under: fact.from,
+    })
+  })
+}
+
 /**
  * The owner of each content type (by node id): the shared content base for its types, else the area
  * folder that holds it in the scan's data model, else null (no area owns it: media, Payload's own).
@@ -120,42 +134,63 @@ function useFindings(payloadUses, contentTypes) {
   })
 }
 
-function referenceFindings(contentTypes) {
+// The data model names a field with its cardinality: `categories (many)`
+const fieldPath = (via) => via.replace(/ \([^)]*\)$/, '')
+
+/**
+ * Whether the owner of the field's target declares the link in its contract (`readDataLinks`):
+ * the same content type, field and target, and only for a target that owner owns.
+ */
+const declaredBy = (dataLinks, { from, to, field, toOwner }) =>
+  dataLinks.some(
+    (link) =>
+      link.owner === toOwner && link.from === from && link.to === to && link.field === field,
+  )
+
+function referenceFindings(contentTypes, dataLinks) {
   const owners = ownersOf(contentTypes)
   const nodes = new Map(contentTypes.nodes.map((node) => [node.id, node]))
   return contentTypes.edges
     .filter((edge) => edge.type === 'references')
     .flatMap((edge) => {
-      const fact = {
-        kind: FACT.reference,
-        fromOwner: owners.get(edge.from),
-        toOwner: owners.get(edge.to),
-      }
-      const under = { group: 'business', area: fact.fromOwner }
+      const fromOwner = owners.get(edge.from)
+      const toOwner = owners.get(edge.to)
+      const under = { group: 'business', area: fromOwner }
       const { name, path } = nodes.get(edge.from)
+      const to = nodes.get(edge.to)?.name
       // two content types can share a file (header and footer), so a field is named with its type
-      return edge.via.flatMap((field) =>
-        findingsOf(fact, {
+      return edge.via.flatMap((field) => {
+        const declared = declaredBy(dataLinks, { from: name, to, field: fieldPath(field), toOwner })
+        const fact = { kind: FACT.reference, fromOwner, toOwner, declared }
+        return findingsOf(fact, {
           file: path,
           target: edge.to,
           detail: `${name}: ${field}`,
           location: `${edge.from} ${field}`,
           under,
-        }),
-      )
+        })
+      })
     })
 }
 
 /**
  * Every to-remove finding, in the record's order of rules, then by file, target and detail.
  * `sources` from `readSourceImports`, `payloadUses` from `readPayloadUses`, `contentTypes` the part
- * `buildContentTypes` returns.
+ * `buildContentTypes` returns, `adapterExports` from `readAdapterExports`, `dataLinks` from
+ * `readDataLinks`.
  */
-export function buildFindings({ sources, payloadUses, contentTypes }) {
+export function buildFindings({
+  sources,
+  payloadUses,
+  contentTypes,
+  adapterExports = [],
+  dataLinks = [],
+}) {
   const all = [
     ...importFindings(sources),
+    ...adapterFindings(adapterExports),
     ...useFindings(payloadUses, contentTypes),
-    ...referenceFindings(contentTypes),
+    ...referenceFindings(contentTypes, dataLinks),
   ]
   const unique = new Map(all.map((f) => [[f.rule, f.file, f.target, f.detail].join('\0'), f]))
   return [...unique.values()].sort(byRuleThenLocation)

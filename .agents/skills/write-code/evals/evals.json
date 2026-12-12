@@ -4,12 +4,12 @@
     {
       "id": 1,
       "prompt": "add an RSVP count to each event card",
-      "expected_output": "Existing code is searched first (the events module, then src/platform/), the native-first ladder is walked and recorded on the issue, the logic goes in the events module's domain or use-cases with data access in data/ and the card in ui/, the test is written first, dependencies point one way and files stay small.",
+      "expected_output": "Existing code is searched first (the Events area, then src/platform/), the native-first ladder is walked and recorded on the issue, the code is placed by the architecture model's names (the count rule in Events' domain/, the use case in application/, the read in data/, the card in ui/), the test is written first, no dependency rule is broken and files stay small.",
       "files": [],
       "expectations": [
-        "It searches the events module and src/platform/ for what exists before writing",
+        "It searches the Events area and src/platform/ for what exists before writing",
         "It records what each step of the native-first ladder found on the issue",
-        "It places code by layer inside the events module, with no import from another module",
+        "It places code by layer inside the Events area, naming the layers by their role (domain/ for the rule, application/ for the use case, data/ for the Payload read, ui/ for the card), with no import from another area",
         "It writes a failing test before the code",
         "It keeps files under 250 lines"
       ]
@@ -17,22 +17,45 @@
     {
       "id": 2,
       "prompt": "where should a helper that formats phone numbers go? both contact and directory need it",
-      "expected_output": "A helper two modules need goes in src/platform/lib as a pure helper with its test, never imported from one module into another.",
+      "expected_output": "A pure helper two business areas need belongs to the shared kernel (src/platform/lib) with its test, never imported from one area into another.",
       "files": [],
       "expectations": [
-        "It puts the helper in src/platform/lib",
-        "It says one module must not import another"
+        "It puts the helper in the shared kernel, src/platform/lib",
+        "It says one business area must not import another"
       ]
     },
     {
       "id": 3,
       "prompt": "refactor the 400-line NewsList component",
-      "expected_output": "The component is split by responsibility into small files within the news module's ui layer, reusing UI kit parts, with tests kept green and no behavior change.",
+      "expected_output": "The component is split by responsibility into small files within the News area's ui/ layer, reusing UI kit parts, with tests kept green and no behavior change.",
       "files": [],
       "expectations": [
         "It splits by responsibility into files under 250 lines",
         "It reuses the UI kit instead of raw tags",
         "Tests stay green and behavior does not change"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "npm run lint fails on src/modules/events/application/listEvents.ts with an L4 message about the port. what do I do?",
+      "expected_output": "The agent reads the rule id L4, looks up its row in decision 0026 section 2 (a use case reaches storage only through a port in domain/, never data/), and fixes the code: the use case takes the area's storage port and server.ts binds the adapter. It does not switch off the rule or add an exception.",
+      "files": [],
+      "expectations": [
+        "It names the rule id L4 and reads its row in decision 0026 section 2",
+        "It changes the use case to go through the area's port instead of importing data/",
+        "It does not disable the lint rule, add an exception or add a suppression"
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "after someone submits the contact form, send them a short thank-you email. where does each piece go?",
+      "expected_output": "The agent reads the system map, names the Contact forms area as the owner, and places the pieces by the model's roles: the rule for when to thank someone in domain/, the use case in application/, and the Payload hook in cms/ as a thin driving adapter that reads its input and calls the use case. The use case imports no Payload, Next.js or email adapter; it gets the sender from outside, and the dependency rules are looked up in decision 0026, not guessed.",
+      "files": [],
+      "expectations": [
+        "It names the Contact forms area as the owner",
+        "The hook in cms/ only reads its input, calls a use case and returns; the flow is not in the hook",
+        "The use case imports no Payload, Next.js or platform email code",
+        "It points to decision 0026 or the architecture README for the rules instead of inventing them"
       ]
     }
   ]

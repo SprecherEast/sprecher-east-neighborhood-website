@@ -5,7 +5,7 @@ changes it, human or AI agent.
 
 Split by topic so a task loads only the part its files need (#1590). This entry is what every code change meets; the parts load by themselves when a file they govern is read, written or edited (for work that opens no file, run `npm run agent-context -- --for <file>`, [why](writing-rules.md#loading-caveat)), and any of them can be read by hand:
 
-- [Saving, validating and failing](development-server-code.md): persist before side effects, validate at boundaries, fail explicitly. For use-cases, domain, data, CMS, routes, shared platform code and scripts.
+- [Saving, validating and failing](development-server-code.md): persist before side effects, validate at boundaries, fail explicitly. For application, domain, data, CMS, routes, shared platform code and scripts.
 - [Props, visual checks and speed](development-ui.md): prefer props over re-fetching, visual QA and browser tests for UI changes, fast by default. For components, pages, styles, data reads and the browser tests.
 - [Documentation](development-docs.md): documentation is code, and documentation follows behavior. For guidelines, role guides, skills, notes, the pull request template and other docs.
 
@@ -28,7 +28,7 @@ order and stop at the first step that does the job:
    [security](security.md#before-adding-any-new-package). Prefer one that does more than we need
    over a narrow one we'd have to extend.
 4. **Our own code**, only when nothing above fits because the need is specific to this site. It
-   goes in the owning module's `domain/` and `use-cases/`
+   goes in the owning module's `domain/` and `application/`
    ([architecture](../architecture/README.md)).
 
 **Write the findings down** before writing custom code: on the issue, one line per step saying

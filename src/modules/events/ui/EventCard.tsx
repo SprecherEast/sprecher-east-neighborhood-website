@@ -5,41 +5,13 @@ import { Media } from '@/platform/ui/Media'
 import { cn } from '@/platform/lib/cn'
 import { Badge, BadgeList } from '@/platform/ui/Badge'
 import { Card, CardBody, CardFooter, CardMedia, CardTitle } from '@/platform/ui/Card'
-import { formatDateBadge } from '@/platform/lib/formatDateTime'
+import { DateBadge } from '@/platform/ui/DateBadge'
 import { DateTime } from '@/platform/ui/DateTime'
 import { MetaList, type IconMetaItem } from '@/platform/ui/MetaList'
 import { Text } from '@/platform/ui/Text'
 
 import type { EventSummary } from '../domain/types'
 import { EventTitleLabels } from './EventTitleLabels'
-
-const DateBadge: React.FC<{
-  date: string
-  size?: 'sm' | 'lg'
-  className?: string
-}> = ({ date, size = 'sm', className = '' }) => {
-  const { month, day } = formatDateBadge(date)
-  return (
-    <div
-      aria-hidden="true"
-      className={cn(
-        'flex shrink-0 flex-col items-center justify-center',
-        size === 'lg' ? 'h-16 w-16 rounded-xl' : 'h-14 w-14 rounded-lg',
-        className,
-      )}
-    >
-      <span className="text-xs leading-none font-bold text-primary-strong uppercase">{month}</span>
-      <span
-        className={cn(
-          'leading-tight font-bold text-foreground',
-          size === 'lg' ? 'text-2xl' : 'text-lg',
-        )}
-      >
-        {day}
-      </span>
-    </div>
-  )
-}
 
 /** A place on one line, cut with an ellipsis, so cards in a row stay level (#873); the event page has it in full. */
 const PlaceLabel: React.FC<{ label: string; className?: string }> = ({ label, className }) => (
@@ -63,7 +35,7 @@ export const EventCard: React.FC<{
   if (compact) {
     return (
       <Card as="article" padding="sm" interactive className="flex items-start gap-4">
-        <DateBadge date={date} className="bg-surface text-center" />
+        <DateBadge date={date} />
         <div className="min-w-0">
           <DateTime value={date} className="text-xs text-muted-foreground" />
           <CardTitle as={headingLevel} href={href} className="text-base">
@@ -82,8 +54,8 @@ export const EventCard: React.FC<{
 
   return (
     <Card as="article" padding="none" interactive>
-      {/* Image area with date badge overlay */}
-      <CardMedia>
+      {/* Image area with date badge overlay; a size container, so the badge keeps its share (#1829) */}
+      <CardMedia className="@container">
         {image ? (
           <Media
             resource={image}
@@ -95,11 +67,7 @@ export const EventCard: React.FC<{
             <Calendar aria-hidden="true" className="h-12 w-12 text-muted-foreground/20" />
           </div>
         )}
-        <DateBadge
-          date={date}
-          size="lg"
-          className="absolute top-3 left-3 bg-card/95 shadow-lg backdrop-blur-sm"
-        />
+        <DateBadge date={date} size="lg" placement="picture" />
       </CardMedia>
 
       <CardBody>

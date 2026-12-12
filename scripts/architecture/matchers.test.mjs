@@ -17,14 +17,16 @@ const imported = (file, specifier, resolved = null) =>
 const ids = (fact) => rulesBroken(fact).map((rule) => rule.id)
 
 describe('the rule matchers (record 3.3, steps 3 and 4)', () => {
-  it('gives every new rule a matcher and no enforced rule one', () => {
+  it('gives every new or baselined rule a matcher and no enforced rule one', () => {
     const matched = RULES.filter((rule) => rule.match).map((rule) => rule.id)
-    expect(matched).toEqual(RULES.filter((rule) => rule.status === 'new').map((rule) => rule.id))
+    expect(matched).toEqual(
+      RULES.filter((rule) => rule.status !== 'enforced').map((rule) => rule.id),
+    )
   })
 
-  it('marks each rule as the record does: E enforced, P partly, N new', () => {
+  it('marks each rule as the record does: E enforced, B baselined, P partly, N new', () => {
     const mark = (id) => markOf(RULES.find((rule) => rule.id === id))
-    expect([mark('G1'), mark('G6'), mark('L4')]).toEqual(['E', 'P', 'N'])
+    expect([mark('G1'), mark('G6'), mark('L7'), mark('L8')]).toEqual(['E', 'B', 'P', 'N'])
   })
 
   it('leaves out local files the compiler could not resolve', () => {
@@ -32,14 +34,14 @@ describe('the rule matchers (record 3.3, steps 3 and 4)', () => {
   })
 
   it('counts a build guard for L3 only, which phase three takes out of use cases', () => {
-    expect(ids(imported('src/modules/events/use-cases/list.ts', 'server-only'))).toEqual(['L3'])
+    expect(ids(imported('src/modules/events/application/list.ts', 'server-only'))).toEqual(['L3'])
     expect(ids(imported('src/modules/events/data/queries.ts', 'server-only'))).toEqual([])
     expect(ids(imported('src/modules/events/data/queries.ts', 'next/cache'))).toEqual(['L6'])
   })
 
   it('reads a resolved file as its place in the model, and a package as its family', () => {
     const fact = imported(
-      'src/modules/events/use-cases/a.ts',
+      'src/modules/events/application/a.ts',
       '../data/queries',
       'src/modules/events/data/queries.ts',
     )
@@ -55,6 +57,46 @@ describe('the rule matchers (record 3.3, steps 3 and 4)', () => {
     ).toBe('payload')
   })
 
+  it('lets the entry files bind the adapter, and counts any other data/ import for L12', () => {
+    const from = (entry, target) =>
+      ids(imported(`src/modules/events/${entry}`, `./${target}`, `src/modules/events/${target}`))
+    expect(from('server.ts', 'data/adapter.ts')).toEqual([])
+    expect(from('actions.ts', 'data/adapter.ts')).toEqual([])
+    expect(from('server.ts', 'data/queries.ts')).toEqual(['L12'])
+    expect(from('actions.ts', 'data/categories.ts')).toEqual(['L12'])
+    // Another area's file of the same name is no help to a use case
+    expect(
+      ids(
+        imported(
+          'src/modules/news/application/a.ts',
+          '../data/adapter',
+          'src/modules/news/data/adapter.ts',
+        ),
+      ),
+    ).toEqual(['L4'])
+  })
+
+  // L7: a CMS hook that calls Next.js or React itself, instead of announcing through a port (#1765)
+  it('counts a Next.js or React import in cms/ for L7', () => {
+    const cms = 'src/modules/events/cms/revalidateEvent.ts'
+    expect(ids(imported(cms, 'next/cache'))).toEqual(['L7'])
+    expect(ids(imported(cms, 'react'))).toEqual(['L7'])
+  })
+
+  it('leaves the places L7 allows, and other layers’ framework imports, to their own rules', () => {
+    const cms = 'src/modules/events/cms/events.ts'
+    const at = (specifier, resolved) => ids(imported(cms, specifier, resolved))
+    expect(at('payload')).toEqual([])
+    expect(at('@/platform/lib/contentChanged', 'src/platform/lib/contentChanged.ts')).toEqual([])
+    // a platform service may call Next.js itself: the hook only reaches it through the service
+    expect(
+      at('@/platform/payload/expireCacheTag', 'src/platform/payload/expireCacheTag.ts'),
+    ).toEqual([])
+    expect(at('../domain/cacheTags', 'src/modules/events/domain/cacheTags.ts')).toEqual([])
+    expect(ids(imported('src/modules/events/data/queries.ts', 'next/cache'))).toEqual(['L6'])
+    expect(ids(imported('src/app/(frontend)/events/page.tsx', 'next/cache'))).toEqual([])
+  })
+
   it('counts nothing from the seed, the permanent exception', () => {
     expect(
       ids(imported('src/endpoints/seed/home.ts', '@/payload-types', 'src/payload-types.ts')),
@@ -63,7 +105,7 @@ describe('the rule matchers (record 3.3, steps 3 and 4)', () => {
 
   it('names every rule a connection breaks, not only the first', () => {
     const fact = imported(
-      'src/modules/site/use-cases/getPageBySlug.ts',
+      'src/modules/site/application/getPageBySlug.ts',
       '@/payload-types',
       'src/payload-types.ts',
     )

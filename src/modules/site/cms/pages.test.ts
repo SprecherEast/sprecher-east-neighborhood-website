@@ -1,16 +1,17 @@
 import type { Block, Field, PayloadRequest } from 'payload'
 import { describe, expect, it, vi } from 'vitest'
 
-vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
-
 import { draftContentAccess } from '@/platform/payload/draftContentAccess'
 import { populatePublishedAt } from '@/platform/payload/populatePublishedAt'
 
-import { createPagesCollection } from './pages'
-import { revalidateDelete, revalidatePage } from './revalidatePage'
+import { announcementsOf, NOWHERE } from '@/platform/payload/testing/announcements'
+
+import { createPagesCollection as createWith } from './pages'
 import { SITE_LAYOUT_BLOCKS } from './layoutBlocks'
 
 const block = (slug: string): Block => ({ slug, fields: [] })
+const createPagesCollection = (options: { layoutBlocks: Block[] }) =>
+  createWith({ ...options, contentChanged: NOWHERE })
 
 /** The `layout` blocks field inside the Pages collection's tabs. */
 const layoutField = (fields: Field[]) => {
@@ -36,12 +37,26 @@ describe('createPagesCollection', () => {
     expect(createPagesCollection({ layoutBlocks: [] }).access).toBe(draftContentAccess)
   })
 
-  it('sets the publish date and refreshes the page and the sitemap when saved or deleted', () => {
-    const { hooks } = createPagesCollection({ layoutBlocks: [] })
+  it('sets the publish date', () => {
+    expect(createPagesCollection({ layoutBlocks: [] }).hooks?.beforeChange).toEqual([
+      populatePublishedAt,
+    ])
+  })
 
-    expect(hooks?.beforeChange).toEqual([populatePublishedAt])
-    expect(hooks?.afterChange).toEqual([revalidatePage])
-    expect(hooks?.afterDelete).toEqual([revalidateDelete])
+  // The adapter at the app edge turns these into the page, every CMS page and the sitemap (#1765)
+  it('announces a published save, a take-back and a delete as a site page, by slug', () => {
+    const announced = announcementsOf((contentChanged) =>
+      createWith({ layoutBlocks: [], contentChanged }),
+    )
+
+    expect(announced).toEqual({
+      published: [{ area: 'site', type: 'page', id: 'potluck' }],
+      renamed: [{ area: 'site', type: 'page', id: 'potluck', previousId: 'old-potluck' }],
+      takenBack: [{ area: 'site', type: 'page', id: 'potluck' }],
+      draft: [],
+      seed: [],
+      deleted: [{ area: 'site', type: 'page', id: 'potluck' }],
+    })
   })
 
   // The page draws it faded behind its content (#777); it is never required, so a page without one is unchanged

@@ -31,8 +31,9 @@ const doc: Event = {
 
 describe('toEventSummary', () => {
   it('keeps what a card shows and names the image', () => {
+    // The stored ids cross as the kernel's opaque text (#1826)
     expect(toEventSummary(doc)).toEqual({
-      id: 7,
+      id: '7',
       slug: 'potluck',
       title: 'Fall potluck',
       date: '2026-11-02T00:00:00.000Z',
@@ -40,7 +41,7 @@ describe('toEventSummary', () => {
       timeEnd: '8:00 PM',
       cancelled: false,
       officialBody: null,
-      categories: [{ id: 3, title: 'Social' }],
+      categories: [{ id: '3', title: 'Social' }],
       description: 'Bring a dish.',
       locationName: 'Park shelter',
       place: { kind: 'venue', label: 'Park shelter' },

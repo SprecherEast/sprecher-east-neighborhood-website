@@ -145,6 +145,10 @@ own standard: [Editorial integrity](editorial-integrity.md). This file decides h
    to what to notice. Every picture has alt text and the same facts in a table or sentence.
 6. **Say what we don't know**, in its own short list, and when we'll check again.
 7. **Show the year and source next to every number**, and end with one action.
+8. **Dates in order go on a timeline.** Closures, schedule changes and anything else that happens
+   over days or weeks are shown with the site's timeline (fact tabs whose panels hold a timeline),
+   one row per date, so a neighbor sees the days at a glance (the owner's direction, 2026-12-08,
+   chat).
 
 ## Words
 

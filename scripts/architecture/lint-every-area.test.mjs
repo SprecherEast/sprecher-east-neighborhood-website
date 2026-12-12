@@ -1,0 +1,124 @@
+import { ESLint } from 'eslint'
+import { beforeAll, describe, expect, it } from 'vitest'
+
+/*
+ * The import rules lint enforces in every area since #1820 (decision 0026 section 2.4): one failing
+ * and one passing sample each, at real paths in an area not on its port, so a test fails if its rule
+ * stops firing. Lint and the scan agreeing on the real code is lint-scan-agree.test.mjs.
+ */
+const eslint = new ESLint({ cwd: process.cwd() })
+
+async function messagesFor(filePath, source) {
+  const [result] = await eslint.lintText(`${source}\nexport const x = 1\n`, { filePath })
+  return result.messages.filter((m) => m.ruleId === 'boundaries/dependencies').map((m) => m.message)
+}
+const fails = async (filePath, source, id) =>
+  (await messagesFor(filePath, source)).some((m) => m.includes(id))
+
+beforeAll(() => eslint.lintText('', { filePath: 'src/modules/news/domain/x.ts' }), 60_000)
+
+describe.each([
+  ['G6', 'src/platform/lib/example.ts', "import { clsx } from 'clsx'", "import { z } from 'zod'"],
+  [
+    'G6',
+    'src/platform/lib/example.ts',
+    "import { Slot } from '@radix-ui/react-slot'",
+    "import { z } from 'zod'",
+  ],
+  [
+    'G7',
+    'src/platform/ui/Example.tsx',
+    "import { PUBLISHED } from '@/platform/payload/published'",
+    "import { cn } from '@/platform/lib/cn'",
+  ],
+  [
+    'G9',
+    'src/modules/news/ui/Example.tsx',
+    "import type { Post } from '@/payload-types'",
+    "import type { NewsItem } from '../domain/types'",
+  ],
+  [
+    'G9',
+    'src/app/(frontend)/example/page.tsx',
+    "import type { Post } from '@/payload-types'",
+    "import { findRecentPosts } from '@/modules/news/server'",
+  ],
+  [
+    'G10',
+    'src/app/(frontend)/example/page.tsx',
+    "import { PUBLISHED } from '@/platform/payload/published'",
+    "import { generateMeta } from '@/platform/seo/generateMeta'",
+  ],
+  [
+    'L1',
+    'src/modules/news/domain/example.ts',
+    "import { createHash } from 'node:crypto'",
+    "import { z } from 'zod'",
+  ],
+  [
+    'L1',
+    'src/modules/news/domain/example.ts',
+    "import { Slot } from '@radix-ui/react-slot'",
+    "import { z } from 'zod'",
+  ],
+  [
+    'L3',
+    'src/modules/news/application/example.ts',
+    "import { cache } from 'react'",
+    "import type { NewsItem } from '../domain/types'",
+  ],
+  [
+    'L3',
+    'src/modules/accounts/application/example.ts',
+    "import 'server-only'",
+    "import { runUseCase } from '@/platform/service/runUseCase'",
+  ],
+  [
+    'L4',
+    'src/modules/accounts/application/example.ts',
+    "import { x } from '../data/accountEmail'",
+    "import { x } from '../domain/credentials'",
+  ],
+  [
+    'L6',
+    'src/modules/site/data/example.ts',
+    "import { cookies } from 'next/headers'",
+    "import type { Payload } from 'payload'",
+  ],
+  [
+    'L10',
+    'src/modules/news/ui/Example.tsx',
+    "import { findPost } from '../data/queries'",
+    "import { findRecentPosts } from '../application/findRecentPosts'",
+  ],
+  [
+    'L10',
+    'src/modules/news/ui/Example.tsx',
+    "import { toImageRef } from '@/platform/payload/imageRef'",
+    "import { Badge } from '@/platform/ui/Badge'",
+  ],
+  [
+    'L12',
+    'src/modules/news/server.ts',
+    "export { findPost } from './data/queries'",
+    "export type { NewsItem } from './domain/types'",
+  ],
+])('%s in %s', (id, file, broken, allowed) => {
+  it(`fails ${broken}`, async () => {
+    expect(await fails(file, broken, id)).toBe(true)
+  })
+  it(`allows ${allowed}`, async () => {
+    expect(await messagesFor(file, allowed)).toEqual([])
+  })
+})
+
+describe('tests, stories and testing/ stay out, as in the scan', () => {
+  it.each([
+    'src/modules/news/application/example.test.ts',
+    'src/modules/news/ui/Example.stories.tsx',
+    'src/app/(frontend)/example/page.test.tsx',
+    'src/payload.config.example.test.ts',
+  ])('%s may use a framework or the generated types', async (file) => {
+    expect(await messagesFor(file, "import type { Post } from '@/payload-types'")).toEqual([])
+  })
+})

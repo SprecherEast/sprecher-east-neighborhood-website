@@ -36,6 +36,8 @@ export type ArticlePageProps = {
    * article's `RichText` takes `besideFloat`. Without a picture, nothing is drawn.
    */
   image?: ImageRef | null
+  /** Drawn over the picture's top-left corner: an event's date badge, as on its card (#1829) */
+  imageOverlay?: React.ReactNode
   /**
    * What opens the article ahead of the picture: a row of cards, which runs the whole column and
    * can't sit beside a floated picture (`splitLeadingWideBlocks`, #1023). The picture then starts
@@ -76,6 +78,7 @@ export function ArticlePage({
   redirects,
   draft,
   image,
+  imageOverlay,
   lead,
   header,
   breadcrumbs,
@@ -108,7 +111,7 @@ export function ArticlePage({
           {image ? (
             <div className={cn(BESIDE_PICTURE, textClassName)}>
               {lead}
-              <FeaturedImage image={image} />
+              <FeaturedImage image={image} overlay={imageOverlay} />
               {children}
             </div>
           ) : (

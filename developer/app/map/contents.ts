@@ -93,7 +93,7 @@ export function byType(
   model: MapModel,
   parts: readonly number[],
   prefix = '',
-  /** The open area's name, left off its parts' names ("Use cases", not "Accounts: Use cases") */
+  /** The open area's name, left off its parts' names ("Application layer", not "Accounts: Application layer") */
   area = '',
 ): ContentGroup[] {
   const groups = new Map<string, number[]>()

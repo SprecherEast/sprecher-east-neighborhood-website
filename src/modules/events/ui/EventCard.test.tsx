@@ -11,7 +11,7 @@ import { SidebarEvents } from './SidebarEvents'
 afterEach(cleanup)
 
 const event: EventSummary = {
-  id: 7,
+  id: '7',
   slug: 'potluck',
   title: 'Fall potluck',
   date: '2026-11-02T00:00:00.000Z',
@@ -19,7 +19,7 @@ const event: EventSummary = {
   timeEnd: null,
   cancelled: false,
   officialBody: null,
-  categories: [{ id: 1, title: 'Social' }],
+  categories: [{ id: '1', title: 'Social' }],
   description: 'Bring a dish.',
   locationName: 'Park shelter',
   place: { kind: 'venue', label: 'Park shelter' },
@@ -117,7 +117,7 @@ describe('SidebarEvents, with a cancelled event (#122)', () => {
   it('lists it with its "Cancelled" label, next to one that goes ahead', async () => {
     const { container } = render(
       <SidebarEvents
-        events={[cancelled, { ...event, id: 8, slug: 'cleanup', title: 'Cleanup' }]}
+        events={[cancelled, { ...event, id: '8', slug: 'cleanup', title: 'Cleanup' }]}
       />,
     )
 
@@ -174,7 +174,7 @@ describe('SidebarEvents, with an official meeting (#122)', () => {
       <SidebarEvents
         events={[
           council,
-          { ...council, id: 9, slug: 'board', title: 'County Board', cancelled: true },
+          { ...council, id: '9', slug: 'board', title: 'County Board', cancelled: true },
           event,
         ]}
       />,

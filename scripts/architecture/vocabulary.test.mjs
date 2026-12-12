@@ -38,7 +38,7 @@ describe('the tables', () => {
   it('has the five layers and the four entry files', () => {
     expect(LAYERS.map((l) => l.folder)).toEqual([
       'domain/',
-      'use-cases/',
+      'application/',
       'data/',
       'cms/',
       'ui/',

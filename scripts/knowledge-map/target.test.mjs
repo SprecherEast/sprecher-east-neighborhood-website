@@ -9,11 +9,11 @@ import { buildTargets } from './target.mjs'
 const FILES = [
   'src/modules/news/domain/ports.ts',
   'src/modules/news/data/queries.ts',
-  'src/modules/news/use-cases/getPost.ts',
+  'src/modules/news/application/getPost.ts',
   'src/modules/news/server.ts',
   'src/modules/events/domain/rules.ts',
   'src/modules/events/data/queries.ts',
-  'src/modules/events/use-cases/getEvent.ts',
+  'src/modules/events/application/getEvent.ts',
   'src/modules/events/server.ts',
   'src/platform/lib/index.ts',
   'src/modules/agents/cms/tools.ts',
@@ -25,7 +25,7 @@ const SOURCES = [
     imports: [local('', 'src/modules/news/domain/ports.ts')],
   },
   {
-    file: 'src/modules/news/use-cases/getPost.ts',
+    file: 'src/modules/news/application/getPost.ts',
     imports: [local('', 'src/modules/news/data/queries.ts')],
   },
   {
@@ -33,7 +33,7 @@ const SOURCES = [
     imports: [local('', 'src/modules/news/data/queries.ts')],
   },
   {
-    file: 'src/modules/events/use-cases/getEvent.ts',
+    file: 'src/modules/events/application/getEvent.ts',
     imports: [local('', 'src/modules/events/data/queries.ts')],
   },
 ]
@@ -58,17 +58,17 @@ const finding = (rule, file, target, area, extra = {}) => ({
 const FINDINGS = [
   finding(
     'L4',
-    'src/modules/news/use-cases/getPost.ts',
+    'src/modules/news/application/getPost.ts',
     'src/modules/news/data/queries.ts',
     'news',
   ),
   finding(
     'L4',
-    'src/modules/events/use-cases/getEvent.ts',
+    'src/modules/events/application/getEvent.ts',
     'src/modules/events/data/queries.ts',
     'events',
   ),
-  finding('L3', 'src/modules/events/use-cases/getEvent.ts', 'next/headers', 'events'),
+  finding('L3', 'src/modules/events/application/getEvent.ts', 'next/headers', 'events'),
   finding('L1', 'src/modules/events/domain/rules.ts', 'node:crypto', 'events'),
 ]
 
@@ -110,7 +110,7 @@ describe('buildTargets: the to-build layer (#1707, decision 0026 3.3 steps 5 and
 
   it('derives the lines of a to-remove finding: the use cases use the port, data access implements it, the composition binds it', () => {
     for (const [from, type] of [
-      ['layer:events/use-cases', 'uses'],
+      ['layer:events/application', 'uses'],
       ['layer:events/data', 'implements'],
       ['layer:events/entry', 'binds'],
     ])
@@ -121,7 +121,7 @@ describe('buildTargets: the to-build layer (#1707, decision 0026 3.3 steps 5 and
     expect(line(result, 'layer:news/data', 'port:storage:news', 'implements')).not.toHaveProperty(
       'planned',
     )
-    expect(line(result, 'layer:news/use-cases', 'port:storage:news', 'uses')).toMatchObject({
+    expect(line(result, 'layer:news/application', 'port:storage:news', 'uses')).toMatchObject({
       planned: true,
     })
   })
@@ -130,12 +130,12 @@ describe('buildTargets: the to-build layer (#1707, decision 0026 3.3 steps 5 and
     const barrel = 'src/modules/news/domain/index.ts'
     const sources = [
       ...SOURCES,
-      { file: 'src/modules/news/use-cases/listPosts.ts', imports: [local('', barrel)] },
+      { file: 'src/modules/news/application/listPosts.ts', imports: [local('', barrel)] },
     ]
     const uses = (text) =>
       line(
         build(FINDINGS, { sources, read: (file) => (file === barrel ? text : '') }),
-        'layer:news/use-cases',
+        'layer:news/application',
         'port:storage:news',
         'uses',
       )
@@ -159,7 +159,7 @@ describe('buildTargets: the to-build layer (#1707, decision 0026 3.3 steps 5 and
   })
 
   it('adds the parts holding the findings as users of a port that takes them from its findings', () => {
-    expect(line(result, 'layer:events/use-cases', 'port:request-context', 'uses')).toMatchObject({
+    expect(line(result, 'layer:events/application', 'port:request-context', 'uses')).toMatchObject({
       planned: true,
     })
   })

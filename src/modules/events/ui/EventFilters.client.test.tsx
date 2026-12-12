@@ -17,8 +17,8 @@ import { EventFilters } from './EventFilters.client'
 const MENU: EventFilterMenu = {
   all: { upcoming: 8, past: 12 },
   categories: [
-    { id: 3, slug: 'civic', title: 'Civic', counts: { upcoming: 4, past: 5 } },
-    { id: 7, slug: 'parks', title: 'Parks', counts: { upcoming: 1, past: 0 } },
+    { id: '3', slug: 'civic', title: 'Civic', counts: { upcoming: 4, past: 5 } },
+    { id: '7', slug: 'parks', title: 'Parks', counts: { upcoming: 1, past: 0 } },
   ],
 }
 

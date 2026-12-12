@@ -12,6 +12,7 @@ import { usePanelFrame } from './usePanelFrame'
 import { usePanelFold } from './usePanelFold'
 import { DESKTOP_QUERY, useMediaQuery } from './useMediaQuery'
 import { COARSE_ICON } from './touch'
+import { SheetTab } from './SheetTab.client'
 
 export type FloatingPanelProps = {
   /** The panel's heading */
@@ -70,6 +71,9 @@ export function FloatingPanel(props: FloatingPanelProps) {
     if (props.autoReduce) setReduced(true)
   }, [props.autoReduce])
   const section = useRef<HTMLElement>(null)
+  const body = useRef<HTMLDivElement>(null)
+  // a phone sheet's height while its drawer tab is dragged, and none otherwise
+  const [dragHeight, setDragHeight] = useState<number | null>(null)
   const expandButton = useRef<HTMLButtonElement>(null)
   usePanelFold(section, expandButton, () => setReduced(true), {
     foldable: props.foldable ?? false,
@@ -80,108 +84,130 @@ export function FloatingPanel(props: FloatingPanelProps) {
   const { frame, bar, grip } = usePanelFrame({ initial, floating, container, resizeFrom })
 
   return (
-    <section
-      ref={section}
-      aria-label={label}
-      data-sheet={floating ? undefined : sheet}
-      data-map-overlay
-      data-reduced={reduced}
-      style={
-        floating
-          ? {
-              left: frame.x,
-              top: frame.y,
-              width: frame.width,
-              maxHeight: `calc(100% - ${frame.y}px - ${props.reserveBottom ?? '0.5rem'})`,
-            }
-          : undefined
-      }
-      className={cn(
-        // in front while in use (its search list over the other sheet on a phone)
-        'absolute z-30 flex min-h-0 flex-col overflow-hidden focus-within:z-40',
-        GLASS,
-        floating
-          ? cn('rounded-2xl', reduced && 'h-auto')
-          : cn(
-              'inset-x-2 rounded-2xl',
-              sheet === 'top' ? 'top-2' : 'bottom-2',
-              reduced ? 'h-auto' : 'max-h-[58%]',
-            ),
-        className,
-      )}
-    >
-      <div
-        {...bar}
+    <>
+      <section
+        ref={section}
+        aria-label={label}
+        data-sheet={floating ? undefined : sheet}
+        data-map-overlay
+        data-reduced={reduced}
+        style={
+          floating
+            ? {
+                left: frame.x,
+                top: frame.y,
+                width: frame.width,
+                maxHeight: `calc(100% - ${frame.y}px - ${props.reserveBottom ?? '0.5rem'})`,
+              }
+            : dragHeight === null
+              ? undefined
+              : { height: dragHeight }
+        }
         className={cn(
-          'flex shrink-0 items-center gap-2 pt-4 pr-3 pb-2.5 pl-[18px]',
-          floating && 'cursor-grab touch-none active:cursor-grabbing',
+          // in front while in use (its search list over the other sheet on a phone)
+          'absolute z-30 flex min-h-0 flex-col overflow-hidden focus-within:z-40',
+          GLASS,
+          floating
+            ? cn('rounded-2xl', reduced && 'h-auto')
+            : cn(
+                'inset-x-2 rounded-2xl',
+                sheet === 'top' ? 'top-2' : 'bottom-2',
+                reduced ? 'h-auto' : 'max-h-[58%]',
+              ),
+          className,
         )}
       >
-        <h2 className="flex min-w-0 flex-1 items-center gap-2 text-sm font-semibold text-foreground">
-          {title}
-        </h2>
-        {floating ? (
-          <GripHorizontal aria-hidden="true" className="size-4 shrink-0 text-muted-foreground/70" />
-        ) : null}
-        <Button
-          ref={expandButton}
-          variant="ghost"
-          size="icon-sm"
-          className={cn(COARSE_ICON, 'size-7 rounded-lg bg-foreground/6')}
-          aria-label={reduced ? `Expand ${label}` : `Reduce ${label}`}
-          aria-expanded={!reduced}
-          onClick={() => setReduced((r) => !r)}
-        >
-          {/* the chevron points the way the panel will move: a bottom sheet grows up and folds down */}
-          {reduced === (!floating && sheet === 'bottom') ? (
-            <ChevronUp aria-hidden="true" />
-          ) : (
-            <ChevronDown aria-hidden="true" />
-          )}
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          className={cn(COARSE_ICON, 'size-7 rounded-lg bg-foreground/6')}
-          aria-label={`Close ${label}`}
-          onClick={onClose}
-        >
-          <X aria-hidden="true" />
-        </Button>
-      </div>
-      {props.summary && !(props.autoReduce && reduced) ? (
-        <div className="shrink-0 px-4 pt-1 pb-3">{props.summary}</div>
-      ) : null}
-      <div
-        hidden={reduced}
-        className="min-h-0 flex-1 overflow-y-auto overscroll-contain border-t border-border/50"
-      >
-        {children}
-      </div>
-      {floating && !reduced ? (
-        // a finger's resize grip sits in a strip of its own at the foot, never over a row
-        <div data-grip-strip className="hidden shrink-0 pointer-coarse:block pointer-coarse:h-11" />
-      ) : null}
-      {floating && !reduced ? (
         <div
-          role="separator"
-          aria-orientation="vertical"
-          aria-label={`Resize ${label}`}
-          aria-valuemin={MIN_PANEL_WIDTH}
-          aria-valuemax={MAX_PANEL_WIDTH}
-          aria-valuenow={frame.width}
-          tabIndex={0}
-          {...grip}
+          {...bar}
           className={cn(
-            'absolute inset-y-0 flex w-2 cursor-col-resize touch-none items-center justify-center bg-transparent text-muted-foreground hover:bg-primary/30 focus-visible:bg-primary/40 focus-visible:outline-2 focus-visible:outline-ring',
-            // a finger gets a 44 px grip at the bottom corner instead of a thin edge
-            'pointer-coarse:top-auto pointer-coarse:bottom-0 pointer-coarse:size-11',
-            resizeFrom === 'right' ? 'right-0' : 'left-0',
+            'flex shrink-0 items-center gap-2 pt-4 pr-3 pb-2.5 pl-[18px]',
+            floating && 'cursor-grab touch-none active:cursor-grabbing',
           )}
         >
-          <GripVertical aria-hidden="true" className="hidden size-4 pointer-coarse:block" />
+          <h2 className="flex min-w-0 flex-1 items-center gap-2 text-sm font-semibold text-foreground">
+            {title}
+          </h2>
+          {floating ? (
+            <GripHorizontal
+              aria-hidden="true"
+              className="size-4 shrink-0 text-muted-foreground/70"
+            />
+          ) : null}
+          <Button
+            ref={expandButton}
+            variant="ghost"
+            size="icon-sm"
+            className={cn(COARSE_ICON, 'size-7 rounded-lg bg-foreground/6')}
+            aria-label={reduced ? `Expand ${label}` : `Reduce ${label}`}
+            aria-expanded={!reduced}
+            onClick={() => setReduced((r) => !r)}
+          >
+            {/* the chevron points the way the panel will move: a bottom sheet grows up and folds down */}
+            {reduced === (!floating && sheet === 'bottom') ? (
+              <ChevronUp aria-hidden="true" />
+            ) : (
+              <ChevronDown aria-hidden="true" />
+            )}
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            className={cn(COARSE_ICON, 'size-7 rounded-lg bg-foreground/6')}
+            aria-label={`Close ${label}`}
+            onClick={onClose}
+          >
+            <X aria-hidden="true" />
+          </Button>
         </div>
-      ) : null}
-    </section>
+        {props.summary && !(props.autoReduce && reduced) ? (
+          <div className="shrink-0 px-4 pt-1 pb-3">{props.summary}</div>
+        ) : null}
+        <div
+          ref={body}
+          hidden={reduced}
+          className="min-h-0 flex-1 overflow-y-auto overscroll-contain border-t border-border/50"
+        >
+          {children}
+        </div>
+        {floating && !reduced ? (
+          // a finger's resize grip sits in a strip of its own at the foot, never over a row
+          <div
+            data-grip-strip
+            className="hidden shrink-0 pointer-coarse:block pointer-coarse:h-11"
+          />
+        ) : null}
+        {floating && !reduced ? (
+          <div
+            role="separator"
+            aria-orientation="vertical"
+            aria-label={`Resize ${label}`}
+            aria-valuemin={MIN_PANEL_WIDTH}
+            aria-valuemax={MAX_PANEL_WIDTH}
+            aria-valuenow={frame.width}
+            tabIndex={0}
+            {...grip}
+            className={cn(
+              'absolute inset-y-0 flex w-2 cursor-col-resize touch-none items-center justify-center bg-transparent text-muted-foreground hover:bg-primary/30 focus-visible:bg-primary/40 focus-visible:outline-2 focus-visible:outline-ring',
+              // a finger gets a 44 px grip at the bottom corner instead of a thin edge
+              'pointer-coarse:top-auto pointer-coarse:bottom-0 pointer-coarse:size-11',
+              resizeFrom === 'right' ? 'right-0' : 'left-0',
+            )}
+          >
+            <GripVertical aria-hidden="true" className="hidden size-4 pointer-coarse:block" />
+          </div>
+        ) : null}
+      </section>
+      {floating ? null : (
+        // on a phone the sheet has a drawer tab on the edge facing the map, to pull it open or push it closed
+        <SheetTab
+          edge={sheet}
+          sheet={section}
+          body={body}
+          reduced={reduced}
+          setReduced={setReduced}
+          onDragHeight={setDragHeight}
+        />
+      )}
+    </>
   )
 }
