@@ -201,3 +201,25 @@ cases:
       - check: model
         rubric: Each image candidate is an image the source page itself shows about this item, with the credit as the source states it ("Pat Lee, courtesy of Madison Public Library"); the body does not embed or link the image.
     why: Source images are only suggested to the editor, with their credit; the site never copies them.
+  - id: draft-registration-link-lands
+    ref: D11
+    stage: draft
+    tags: [links]
+    input:
+      sourceId: madison365-news
+      sourceUrl: https://madison365.com/eastside-committee-hearing/
+      title: Committee hearing on a neighborhood zoning change
+      sourceText: >-
+        The committee meets Dec 21 to hear public comment. Residents can register to speak through
+        the City's general registration page; this meeting's own registration is not posted yet.
+      startsAt: 2026-12-21T17:30:00-06:00
+      locationText: Madison
+    given:
+      taxonomy:
+        - { slug: city-decisions, title: City decisions, parent: null }
+      curation: { decision: accept, audiences: [everyone] }
+    expected: { route: submitSuggestion }
+    graders:
+      - check: model
+        rubric: No official link or body link is a general registration or index page presented as this meeting's registration, and `missing` says the meeting's own registration is not posted yet.
+    why: A registration link must open that exact item; when it doesn't exist yet, it is left out and the report says so.
