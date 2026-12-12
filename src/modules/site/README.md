@@ -65,5 +65,4 @@ How CMS pages are drawn: the hero, each page-builder block, and what a save refr
 ## Known gaps
 
 - The archive's `limit` starts at 10 in the editor (`cms/archiveBlock.ts`), but News uses 3 when it is empty or zero (`DEFAULT_LIMIT` in `findArchivePosts.ts`).
-- Changing the slug of a published page does not name the old path; only the refresh of every CMS page covers it (`src/app/nextContentChanged.ts`, #838).
 - `domain/hero.ts` says the title is the first heading for every look; only the high hero splits it.

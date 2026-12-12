@@ -7,6 +7,7 @@ export type { BackgroundTasks } from './backgroundTasks'
 export type { CategoryEntry, CategoryStore } from './categorized'
 export {
   contentKey,
+  joinContentChanged,
   type ContentChange,
   type ContentChanged,
   type ContentKind,

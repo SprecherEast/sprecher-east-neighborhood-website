@@ -4,11 +4,13 @@ import configPromise from '@payload-config'
 import { unstable_cache } from 'next/cache'
 import { getPayload } from 'payload'
 
+import { documentCacheTag } from '../domain/cacheTags'
+
 /** The collections a redirect may point at. */
-type Target = 'pages' | 'posts'
+type Target = 'pages' | 'posts' | 'events'
 
 /**
- * A page or post by ID, as a visitor may see it: access rules apply, so a draft or a document the
+ * A page, post or event by ID, as a visitor may see it: access rules apply, so a draft or a document the
  * visitor can't read comes back as null instead of leaking through a redirect. Cached for 10
  * minutes.
  */
@@ -27,8 +29,8 @@ export const getDocumentById = <T extends Target>(collection: T, id: number) =>
     },
     [collection, String(id)],
     {
-      tags: [`${collection}_${id}`],
-      // Nothing revalidates these tags yet, so a published or renamed target shows up within 10 minutes
+      tags: [documentCacheTag(collection, id)],
+      // A rename expires the tag (`rememberOldAddresses`); other edits show up within 10 minutes
       revalidate: 600,
     },
   )()

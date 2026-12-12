@@ -74,10 +74,18 @@ const SHOWN_ON: Record<string, (id: string, site: SiteServices) => Refresh[]> = 
 
 /**
  * The refreshes one announcement needs, in order; none for content no page shows. A renamed item
- * refreshes its new address only, as before the port (#838): `previousId` is not read yet.
+ * also refreshes the address visitors knew, so its cached page goes away (#838): what that
+ * address shows beyond the new one's refreshes is already in the list, so only the rest is added.
  */
 export function refreshesFor(change: ContentChange, site: SiteServices): Refresh[] {
-  return SHOWN_ON[contentKey(change)]?.(change.id, site) ?? []
+  const shownOn = SHOWN_ON[contentKey(change)]
+  if (!shownOn) return []
+  const now = shownOn(change.id, site)
+  if (change.previousId === undefined) return now
+  const before = shownOn(change.previousId, site).filter(
+    ([kind, target]) => !now.some(([k, t]) => k === kind && t === target),
+  )
+  return [...now, ...before]
 }
 
 /** The Content changed port, refreshing through Next.js. A refresh that fails throws. */

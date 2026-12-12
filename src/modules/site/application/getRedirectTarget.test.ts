@@ -46,6 +46,16 @@ describe('getRedirectTarget', () => {
     expect(await getRedirectTarget('/old')).toBe('/posts/park-cleanup')
   })
 
+  it('sends a redirect to an event to the event’s address', async () => {
+    data.listRedirects.mockResolvedValue([
+      redirect('/events/old', { type: 'reference', reference: { relationTo: 'events', value: 4 } }),
+    ])
+    data.getDocumentById.mockResolvedValue({ id: 4, slug: 'block-party' })
+
+    expect(await getRedirectTarget('/events/old')).toBe('/events/block-party')
+    expect(data.getDocumentById).toHaveBeenCalledWith('events', 4)
+  })
+
   it('looks a target given by ID up as a visitor, and sends the redirect to its address', async () => {
     data.listRedirects.mockResolvedValue([
       redirect('/old', { type: 'reference', reference: { relationTo: 'pages', value: 5 } }),

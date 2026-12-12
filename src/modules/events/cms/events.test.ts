@@ -11,7 +11,7 @@ describe('createEvents', () => {
 
     expect(announcementsOf((contentChanged) => createEvents({ contentChanged }))).toEqual({
       published: [{ ...event, id: 'potluck' }],
-      renamed: [{ ...event, id: 'potluck', previousId: 'old-potluck' }],
+      renamed: [{ ...event, id: 'potluck', previousId: 'old-potluck', itemId: '7' }],
       takenBack: [{ ...event, id: 'potluck' }],
       draft: [],
       seed: [],

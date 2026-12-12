@@ -49,20 +49,52 @@ const remove = (
   })
 
 describe('announcePublishedChanges', () => {
-  it('announces a published save at its slug, and returns the document', () => {
+  it('announces a published save at its slug, and returns the document', async () => {
     const { heard, port } = listen()
     const now = doc('potluck', 'published')
 
-    expect(save(announcePublishedChanges(port, KIND), now, doc('potluck', 'draft'))).toBe(now)
+    expect(await save(announcePublishedChanges(port, KIND), now, doc('potluck', 'draft'))).toBe(now)
     expect(heard).toEqual([{ ...KIND, id: 'potluck' }])
   })
 
-  it('names the earlier slug when a published item is renamed', () => {
+  it('names the earlier slug and the item when a published item is renamed', async () => {
     const { heard, port } = listen()
 
-    save(announcePublishedChanges(port, KIND), doc('new', 'published'), doc('old', 'published'))
+    await save(
+      announcePublishedChanges(port, KIND),
+      doc('new', 'published'),
+      doc('old', 'published'),
+    )
 
-    expect(heard).toEqual([{ ...KIND, id: 'new', previousId: 'old' }])
+    expect(heard).toEqual([{ ...KIND, id: 'new', previousId: 'old', itemId: '7' }])
+  })
+
+  it('hands the request to the listener, so it can store in the same transaction', async () => {
+    const asked: unknown[] = []
+    const port = {
+      announce: (_change: ContentChange, request?: unknown) => void asked.push(request),
+    }
+    const saved = req()
+
+    await announcePublishedChanges(port, KIND).afterChange[0]({
+      doc: doc('new', 'published'),
+      previousDoc: doc('old', 'published'),
+      req: saved,
+      collection: {} as never,
+      context: {},
+      data: {},
+      operation: 'update',
+    })
+
+    expect(asked).toEqual([saved])
+  })
+
+  it('waits for a listener that is still working, and lets its failure through', async () => {
+    const port = { announce: () => Promise.reject(new Error('The address was not saved.')) }
+
+    await expect(
+      save(announcePublishedChanges(port, KIND), doc('new', 'published'), doc('old', 'published')),
+    ).rejects.toThrow('not saved')
   })
 
   it('does not name a slug visitors never saw', () => {

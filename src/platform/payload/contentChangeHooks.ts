@@ -27,13 +27,21 @@ function publishedChanges(
   const before = isPublished(previous) && previous ? slugOf(previous) : null
   if (!isPublished(doc)) return before === null ? [] : [{ ...kind, id: before }]
   const id = slugOf(doc)
-  return [{ ...kind, id, ...(before !== null && before !== id && { previousId: before }) }]
+  const renamed = before !== null && before !== id
+  return [
+    {
+      ...kind,
+      id,
+      ...(renamed && { previousId: before, itemId: toItemId(doc.id ?? '') }),
+    },
+  ]
 }
 
-function announceAll(port: ContentChanged, req: PayloadRequest, changes: ContentChange[]) {
+// The request goes along, so a listener that stores something does it in the save's transaction
+async function announceAll(port: ContentChanged, req: PayloadRequest, changes: ContentChange[]) {
   for (const change of changes) {
     req.payload.logger.info(`Content changed: ${change.area} ${change.type} ${change.id}`)
-    port.announce(change)
+    await port.announce(change, req)
   }
 }
 
@@ -46,12 +54,12 @@ export function announcePublishedChanges(
   port: ContentChanged,
   kind: ContentKind,
 ): ContentChangeHooks {
-  const announceSave: CollectionAfterChangeHook = ({ doc, previousDoc, req }) => {
-    if (!quiet(req)) announceAll(port, req, publishedChanges(kind, doc, previousDoc))
+  const announceSave: CollectionAfterChangeHook = async ({ doc, previousDoc, req }) => {
+    if (!quiet(req)) await announceAll(port, req, publishedChanges(kind, doc, previousDoc))
     return doc
   }
-  const announceDelete: CollectionAfterDeleteHook = ({ doc, req }) => {
-    if (!quiet(req)) port.announce({ ...kind, id: slugOf(doc) })
+  const announceDelete: CollectionAfterDeleteHook = async ({ doc, req }) => {
+    if (!quiet(req)) await port.announce({ ...kind, id: slugOf(doc) }, req)
     return doc
   }
   return { afterChange: [announceSave], afterDelete: [announceDelete] }
@@ -64,12 +72,12 @@ export function announcePublishedChanges(
  */
 export function announceEveryChange(port: ContentChanged, kind: ContentKind): ContentChangeHooks {
   const change = (doc: Stored): ContentChange => ({ ...kind, id: toItemId(doc.id ?? '') })
-  const announceSave: CollectionAfterChangeHook = ({ doc, req }) => {
-    if (!quiet(req)) announceAll(port, req, [change(doc)])
+  const announceSave: CollectionAfterChangeHook = async ({ doc, req }) => {
+    if (!quiet(req)) await announceAll(port, req, [change(doc)])
     return doc
   }
-  const announceDelete: CollectionAfterDeleteHook = ({ doc, req }) => {
-    if (!quiet(req)) port.announce(change(doc))
+  const announceDelete: CollectionAfterDeleteHook = async ({ doc, req }) => {
+    if (!quiet(req)) await port.announce(change(doc), req)
     return doc
   }
   return { afterChange: [announceSave], afterDelete: [announceDelete] }

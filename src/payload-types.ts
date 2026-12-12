@@ -1567,6 +1567,10 @@ export interface Redirect {
           relationTo: 'posts'
           value: number | Post
         } | null)
+      | ({
+          relationTo: 'events'
+          value: number | Event
+        } | null)
     url?: string | null
   }
   updatedAt: string
