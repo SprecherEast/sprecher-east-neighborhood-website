@@ -27,6 +27,10 @@ describe('the ported areas', () => {
   it('include Events, the pilot', () => {
     expect(PORTED_AREAS).toContain('events')
   })
+
+  it('include Email verification (#1887)', () => {
+    expect(PORTED_AREAS).toContain('verification')
+  })
 })
 
 describe('L4: a ported area’s use case reaches storage only through its port', () => {
@@ -91,6 +95,23 @@ describe('L12: a ported area’s entry files reach data/ only by binding its ada
     expect(await messagesFor(`src/modules/events/${entry}`, source)).toEqual([
       expect.stringContaining('(L12)'),
     ])
+  })
+})
+
+describe('Email verification’s use case is held to L3 and L4 too (#1887)', () => {
+  const CASE = 'src/modules/verification/application/example.ts'
+
+  it.each([
+    ["import 'server-only'", 'L3'],
+    ["import { payloadConfirmationStore } from '../data/confirmationStore'", '(L4)'],
+  ])('fails %s', async (source, rule) => {
+    expect(await messagesFor(CASE, source)).toEqual([expect.stringContaining(rule)])
+  })
+
+  it('lets it use its port', async () => {
+    expect(
+      await messagesFor(CASE, "import type { ConfirmationStore } from '../domain/ports'"),
+    ).toEqual([])
   })
 })
 
