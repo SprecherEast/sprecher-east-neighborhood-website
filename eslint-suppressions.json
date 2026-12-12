@@ -294,11 +294,6 @@
       "count": 2
     }
   },
-  "src/modules/verification/application/getConfirmationLinkStatus.ts": {
-    "boundaries/dependencies": {
-      "count": 2
-    }
-  },
   "src/platform/lib/cn.ts": {
     "boundaries/dependencies": {
       "count": 2
