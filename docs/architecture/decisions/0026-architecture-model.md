@@ -12,6 +12,7 @@
 - **Amended:** 2026-12-10, from the Events and categories review (#1818, #1826), within the same decisions: a port carries no Payload result shape or storage-generated id either, so the kernel's paging results (`FeedPage`, `FeedMore`) use the site's own names and ids cross ports as the kernel's opaque `ItemId`; §3.2 says so.
 - **Amended:** 2026-12-10, from the Events and categories review (#1818, #1827), within the same decisions: the core holds no page address, screen prop, visible wording or clock read either, so a use case takes `today` as an argument from the composition root and answers in the area's own types, and `ui/` makes the links, labels and props; §3.2 says so.
 - **Amended:** 2026-12-10, step 1 of the Accounts epic (#1834, #1835), within the same decisions: the Background tasks port is built, a kernel type (`src/platform/lib/backgroundTasks.ts`) that a use case takes as an argument, with its Next.js adapter in Platform services (`src/platform/service/nextBackgroundTasks.ts`), bound by Accounts' `server.ts` and `actions.ts`, and a queued double for tests; the six Accounts use cases that sent mail with Next's `after()` no longer import `next/server`, so L3 counts 6 fewer; §3.2 says how.
+- **Amended:** 2026-12-12, step 2 of the Port epic (#1856, #1858), within the same decisions: the Per-request memo adapter is built in Platform services (`src/platform/service/requestMemo.ts`) and Events' `server.ts` uses it in place of React's `cache`; News, Site pages and Roadmap move their `cache` calls to their own `server.ts` with it; §3.2 says how.
 - **Issues and PRs:** [the decision-record issue](https://github.com/SprecherEast/sprecher-east-neighborhood-website/issues/1693) (the draft, the review it rests on and the owner's answers are on it).
 
 ## Context
@@ -380,7 +381,7 @@ Every area gets ports, including the small ones.
 | Plan source (Roadmap)                                                                                                        | Roadmap use cases                                              | `data/github.ts`                                                          | 12            |
 | Request context: draft flag, who is asking                                                                                   | Use cases, as an argument                                      | The app shell reads Next.js and passes it                                 | 8             |
 | Background tasks ("after the response")                                                                                      | Accounts use cases                                             | The Next.js adapter in `platform/service` (`nextBackgroundTasks`, #1835)  | 8             |
-| Per-request memo                                                                                                             | Applied in `server.ts`                                         | A React adapter in `platform/service`                                     | 9             |
+| Per-request memo                                                                                                             | Applied in `server.ts`                                         | A React adapter in `platform/service` (`requestMemo`, #1858)              | 9             |
 | Content changed                                                                                                              | Storage adapters and hooks announce; the cache adapter listens | A Next.js adapter                                                         | 20            |
 | Session and cookies                                                                                                          | Accounts use cases                                             | A web adapter split from `data/`                                          | 19            |
 | Authorization server                                                                                                         | AI agent access use cases                                      | The OAuth library adapter                                                 | 13            |
@@ -461,6 +462,14 @@ argument, beside the robot check, and imports no `next/server`; the entry files 
 `after()` and runs the work through `runUseCase`. Use-case tests pass the queued double
 (`src/platform/lib/testing/queuedBackgroundTasks.ts`), which holds the work until the test runs it,
 so they still prove what happens before and after the answer.
+
+**How a use case's read is shared within a request (#1858).** React's `cache` is a framework
+feature, so a use case never calls it. The Per-request memo is applied where the use case is bound:
+`oncePerRequest` (a function of no argument or of plain values) and `oncePerRequestByValue` (a
+function of one plain object, keyed by its JSON, so two equal questions share one read) in
+`src/platform/service/requestMemo.ts`, imported only by an entry file (`server.ts`). Events binds
+its filter menu, its event by address and its window read this way; the use cases stay plain
+functions that a test calls without a request.
 
 #### 3.3 How the scanner derives the two layers
 
