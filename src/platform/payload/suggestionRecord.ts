@@ -1,4 +1,4 @@
-import type { PayloadRequest } from 'payload'
+import type { PayloadRequest, Where } from 'payload'
 
 import {
   appendDecision,
@@ -110,4 +110,26 @@ export async function writeAsServer(
     req.payload.logger.warn({ err: error }, `Not saved on request: ${collection} ${stored}`)
     return { status: 'refused' }
   }
+}
+
+/**
+ * The published items of a collection that match `where`, with the fields named, read with access
+ * bypassed: the run log reads titles and run ids, never shown to an agent.
+ */
+export async function findPublished<Field extends 'title' | 'agentRunId' | 'sourceRunId'>(
+  req: PayloadRequest,
+  collection: Collection,
+  where: Where,
+  fields: readonly Field[],
+) {
+  const { docs } = await req.payload.find({
+    collection,
+    where: { and: [where, { _status: { equals: 'published' } }] },
+    select: Object.fromEntries(fields.map((field) => [field, true])),
+    pagination: false,
+    depth: 0,
+    overrideAccess: true,
+    req,
+  })
+  return docs
 }

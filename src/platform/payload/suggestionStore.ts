@@ -23,7 +23,7 @@ import { issuePublishTicket, spendPublishTicket } from './publishTicket'
 import { toRichTextValue } from './richTextValue'
 import { toItemId, toStoredId } from './storedId'
 import type { StoredDoc } from './suggestionFields'
-import { type Collection, readStored, writeAsServer } from './suggestionRecord'
+import { type Collection, findPublished, readStored, writeAsServer } from './suggestionRecord'
 
 /*
  * The suggestion contract's store on Payload (decision 0026 §3.2, #1871): the one place AI agent
@@ -68,8 +68,6 @@ const refusedBy = (error?: unknown): StoreAnswer => {
 const isUniqueRefusal = (error: unknown) =>
   error instanceof ValidationError &&
   error.data.errors.some((e) => e.path === 'externalId' || e.path === 'contentHash')
-
-const PUBLISHED: Where = { _status: { equals: 'published' } }
 
 /** The review rules' answer for an id that names nothing. */
 const REFUSED: SaveAnswer = { status: 'refused' }
@@ -251,20 +249,13 @@ export function payloadSuggestions<
       published: {
         async fromRuns(runIds): Promise<PublishedByRun[]> {
           if (runIds.length === 0) return []
-          const { docs } = await payload.find({
-            collection,
-            where: {
-              and: [
-                { or: [{ agentRunId: { in: [...runIds] } }, { sourceRunId: { in: [...runIds] } }] },
-                PUBLISHED,
-              ],
-            },
-            select: { title: true, agentRunId: true, sourceRunId: true },
-            pagination: false,
-            depth: 0,
-            overrideAccess: true,
+          const named = [...runIds]
+          const docs = await findPublished(
             req,
-          })
+            collection,
+            { or: [{ agentRunId: { in: named } }, { sourceRunId: { in: named } }] },
+            ['title', 'agentRunId', 'sourceRunId'],
+          )
           return docs.map((doc) => ({
             id: toItemId(doc.id),
             title: doc.title,
@@ -276,15 +267,7 @@ export function payloadSuggestions<
         async among(ids) {
           const stored = ids.flatMap((id) => toStoredId(id) ?? [])
           if (stored.length === 0) return []
-          const { docs } = await payload.find({
-            collection,
-            where: { and: [{ id: { in: stored } }, PUBLISHED] },
-            select: { title: true },
-            pagination: false,
-            depth: 0,
-            overrideAccess: true,
-            req,
-          })
+          const docs = await findPublished(req, collection, { id: { in: stored } }, ['title'])
           return docs.map((doc) => ({ id: toItemId(doc.id), title: doc.title }))
         },
       },

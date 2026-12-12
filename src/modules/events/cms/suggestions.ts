@@ -1,3 +1,5 @@
+import type { PayloadRequest } from 'payload'
+
 import type { EventChanges, EventDraft, SuggestedEvent } from '@/platform/lib'
 import { payloadSuggestions } from '@/platform/payload/suggestionStore'
 import {
@@ -8,13 +10,19 @@ import {
   textOf,
 } from '@/platform/payload/suggestionFields'
 
+import type { EventSuggestions } from '../domain/ports'
+
 /*
  * Events's binding of the suggestion store (decision 0026 §3.2, #1871): how a suggested event maps
  * onto the `events` collection, in one place. An event's card text is its description and its
  * link-preview text its search-engine description; the day, the times, the place and the
  * registration link are its own fields.
  */
-export const eventSuggestions = payloadSuggestions<SuggestedEvent, EventDraft, EventChanges>({
+export const eventSuggestions: (req: PayloadRequest) => EventSuggestions = payloadSuggestions<
+  SuggestedEvent,
+  EventDraft,
+  EventChanges
+>({
   collection: 'events',
 
   toStored(suggestion) {

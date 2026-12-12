@@ -1,3 +1,5 @@
+import type { PayloadRequest } from 'payload'
+
 import type { PostChanges, PostDraft, SuggestedItem } from '@/platform/lib'
 import { payloadSuggestions } from '@/platform/payload/suggestionStore'
 import {
@@ -8,13 +10,19 @@ import {
   textOf,
 } from '@/platform/payload/suggestionFields'
 
+import type { PostSuggestions } from '../domain/ports'
+
 /*
  * News's binding of the suggestion store (decision 0026 §3.2, #1871): how a suggested post maps
  * onto the `posts` collection, in one place. A post's card text and its link-preview text are
  * both its search-engine description, its cover is its hero image, and its link-preview picture
  * is the search-engine image; a new suggestion gets its category's picture as both.
  */
-export const postSuggestions = payloadSuggestions<SuggestedItem, PostDraft, PostChanges>({
+export const postSuggestions: (req: PayloadRequest) => PostSuggestions = payloadSuggestions<
+  SuggestedItem,
+  PostDraft,
+  PostChanges
+>({
   collection: 'posts',
 
   toStored(suggestion) {
