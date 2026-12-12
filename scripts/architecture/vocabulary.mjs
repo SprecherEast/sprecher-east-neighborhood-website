@@ -93,7 +93,7 @@ export const ADAPTER_FILE = 'data/adapter.ts'
  * meet L3, L4 and L12 with no exceptions (`lint-baseline.mjs` checks it in CI). Events is the pilot
  * (#1776, #1777); an area joins once its own count is zero.
  */
-export const PORTED_AREAS = ['events']
+export const PORTED_AREAS = ['events', 'roadmap']
 
 /** The generated Payload types: the file, and the alias code imports it by (rule G9). */
 export const GENERATED_TYPES_FILE = 'src/payload-types.ts'

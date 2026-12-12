@@ -1,35 +1,27 @@
-import 'server-only'
-
-import { cache } from 'react'
-import { PHASE_PRODUCTION_BUILD } from 'next/constants'
-
 import { logServerFailure } from '@/platform/service'
 
-import { fetchRawPlan } from '../data/github'
 import { buildPlan } from '../domain/plan'
+import type { PlanSource } from '../domain/ports'
 import type { Plan } from '../domain/types'
 
-const emptyPlan = (): Plan => ({
-  generatedAt: new Date().toISOString(),
-  milestones: [],
-  unscheduled: [],
-  hiddenCount: 0,
-})
+/** What to do when the source can't be read: pass the failure on, or give an empty plan. */
+export type IfUnreadable = 'fail' | 'empty-plan'
 
 /**
- * The public plan. At run time a failed read throws, so Next keeps the last good page and tries
- * again at the next visit. While building, it gives an empty plan instead, so a deploy never fails
- * because GitHub was out of reach: the page fills in at its first visit.
+ * The public plan, as of `now` (an ISO time, so the page can say how fresh it is). With `fail`, an
+ * unreadable source throws, so Next keeps the last good page and tries again at the next visit. With
+ * `empty-plan`, the failure is logged and the plan is empty, so a deploy never fails because the
+ * source was out of reach: the page fills in at its first visit.
  */
-export async function loadPlan(): Promise<Plan> {
+export async function loadPlan(
+  source: PlanSource,
+  { now, ifUnreadable }: { now: string; ifUnreadable: IfUnreadable },
+): Promise<Plan> {
   try {
-    return buildPlan({ ...(await fetchRawPlan()), generatedAt: new Date().toISOString() })
+    return buildPlan({ ...(await source.read()), generatedAt: now })
   } catch (error) {
-    if (process.env.NEXT_PHASE !== PHASE_PRODUCTION_BUILD) throw error
-    logServerFailure('Reading the plan from GitHub', error)
-    return emptyPlan()
+    if (ifUnreadable === 'fail') throw error
+    logServerFailure('Reading the plan', error)
+    return { generatedAt: now, milestones: [], unscheduled: [], hiddenCount: 0 }
   }
 }
-
-/** One read per request, shared by the page and its metadata */
-export const getPlan = cache(loadPlan)

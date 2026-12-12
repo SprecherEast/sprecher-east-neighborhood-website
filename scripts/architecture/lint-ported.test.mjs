@@ -8,7 +8,7 @@ import { PORTED_AREAS } from './model.mjs'
 
 /*
  * Every area is held to L3, L4 and L12 by lint (#1820); an area whose use cases reach storage only
- * through their port (PORTED_AREAS; Events is the pilot, #1777) has no entry in the baseline, so no
+ * through their port (PORTED_AREAS; Events is the pilot, #1777; Roadmap follows, #1910) has no entry in the baseline, so no
  * exceptions. Lint is run on small sources at real paths, so each test fails if its rule stops firing.
  */
 const eslint = new ESLint({ cwd: process.cwd() })
@@ -24,8 +24,8 @@ const USE_CASE = 'src/modules/events/application/example.ts'
 beforeAll(() => eslint.lintText('', { filePath: USE_CASE }), 60_000)
 
 describe('the ported areas', () => {
-  it('include Events, the pilot', () => {
-    expect(PORTED_AREAS).toContain('events')
+  it('include Events, the pilot, and Roadmap', () => {
+    expect(PORTED_AREAS).toEqual(expect.arrayContaining(['events', 'roadmap']))
   })
 })
 
@@ -74,6 +74,31 @@ describe('L3: a ported area’s use case imports no framework and no adapter', (
     ]) {
       expect(await messagesFor(USE_CASE, source), source).toEqual([])
     }
+  })
+})
+
+describe('Roadmap is held to the same rules', () => {
+  const ROADMAP_USE_CASE = 'src/modules/roadmap/application/example.ts'
+
+  it.each([
+    ["import { fetchRawPlan } from '../data/github'", 'L4'],
+    ["import 'server-only'", 'L3'],
+    ["import { cache } from 'react'", 'L3'],
+    ["import { PHASE_PRODUCTION_BUILD } from 'next/constants'", 'L3'],
+  ])('fails %s', async (source, rule) => {
+    expect(await messagesFor(ROADMAP_USE_CASE, source)).toEqual([expect.stringContaining(rule)])
+  })
+
+  it('lets its use case use the port, and its entry file bind the adapter', async () => {
+    expect(
+      await messagesFor(ROADMAP_USE_CASE, "import type { PlanSource } from '../domain/ports'"),
+    ).toEqual([])
+    expect(
+      await messagesFor(
+        'src/modules/roadmap/server.ts',
+        "import { roadmapAdapter } from './data/adapter'",
+      ),
+    ).toEqual([])
   })
 })
 
