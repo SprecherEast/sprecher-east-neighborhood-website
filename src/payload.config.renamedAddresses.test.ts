@@ -4,55 +4,166 @@ import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { bootPayload, paragraph } from '@/platform/payload/testing/inMemoryPayload'
 
 /**
- * Renaming a published post keeps its old addresses working (#838), through the real config: the
- * post's hook announces, and site's listener saves redirects to the post itself, in the same
- * request, on in-memory SQLite.
+ * A published page, post or event keeps its old addresses working (#838), through the real
+ * config: the item's hook announces, and site's listener saves redirects to the item itself, in
+ * the same request, on in-memory SQLite. An address belongs to the item published at it.
  */
 
 // A save refreshes the site's pages, which needs Next.js; here it only records the call
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }))
 
 let payload: Payload
-let postId: number
 
 beforeAll(async () => {
   ;({ payload } = await bootPayload())
-  const post = await payload.create({
-    collection: 'posts',
-    data: { title: 'Potluck', slug: 'one', content: paragraph('Join us.'), _status: 'published' },
-    overrideAccess: true,
-  })
-  postId = post.id
 }, 60_000)
 
-const rename = (slug: string) =>
+const publishPost = async (slug: string) =>
+  (
+    await payload.create({
+      collection: 'posts',
+      data: { title: `Post ${slug}`, slug, content: paragraph('Join us.'), _status: 'published' },
+      overrideAccess: true,
+    })
+  ).id
+
+const rename = (id: number, slug: string) =>
   payload.update({
     collection: 'posts',
-    id: postId,
+    id,
     data: { slug, _status: 'published' },
     overrideAccess: true,
   })
 
-const redirects = async () =>
-  (await payload.find({ collection: 'redirects', limit: 0, depth: 0, sort: 'id' })).docs.map(
-    ({ from, to }) => [from, to?.type, to?.reference?.relationTo, to?.reference?.value],
-  )
+/** The redirects that start at one of `addresses`, as [from, collection, item id]. */
+const redirectsFrom = async (...addresses: string[]) =>
+  (
+    await payload.find({
+      collection: 'redirects',
+      where: { from: { in: addresses } },
+      limit: 0,
+      depth: 0,
+      sort: 'id',
+    })
+  ).docs.map(({ from, to }) => [from, to?.type, to?.reference?.relationTo, to?.reference?.value])
 
 describe('renaming a published post', () => {
   it('sends every earlier address to the post, and removes the one it returns to', async () => {
-    await rename('two')
-    expect(await redirects()).toEqual([['/posts/one', 'reference', 'posts', postId]])
+    const post = await publishPost('one')
+    const at = ['/posts/one', '/posts/two', '/posts/three']
 
-    await rename('three')
-    expect(await redirects()).toEqual([
-      ['/posts/one', 'reference', 'posts', postId],
-      ['/posts/two', 'reference', 'posts', postId],
+    await rename(post, 'two')
+    expect(await redirectsFrom(...at)).toEqual([['/posts/one', 'reference', 'posts', post]])
+
+    await rename(post, 'three')
+    expect(await redirectsFrom(...at)).toEqual([
+      ['/posts/one', 'reference', 'posts', post],
+      ['/posts/two', 'reference', 'posts', post],
     ])
 
-    await rename('one')
-    expect(await redirects()).toEqual([
-      ['/posts/two', 'reference', 'posts', postId],
-      ['/posts/three', 'reference', 'posts', postId],
+    await rename(post, 'one')
+    expect(await redirectsFrom(...at)).toEqual([
+      ['/posts/two', 'reference', 'posts', post],
+      ['/posts/three', 'reference', 'posts', post],
     ])
   })
+
+  it('swaps two posts through a spare slug without a loop', async () => {
+    const a = await publishPost('swap-a')
+    const b = await publishPost('swap-b')
+
+    await rename(a, 'swap-spare')
+    await rename(b, 'swap-a')
+    await rename(a, 'swap-b')
+
+    expect(await redirectsFrom('/posts/swap-a', '/posts/swap-b', '/posts/swap-spare')).toEqual([
+      ['/posts/swap-spare', 'reference', 'posts', a],
+    ])
+  })
+
+  it('gives a freed slug to the new post published at it', async () => {
+    const c = await publishPost('freed')
+    await rename(c, 'freed-2')
+    expect(await redirectsFrom('/posts/freed')).toEqual([['/posts/freed', 'reference', 'posts', c]])
+
+    await publishPost('freed')
+
+    expect(await redirectsFrom('/posts/freed')).toEqual([])
+  })
+
+  it('remembers a rename made in Admin: an autosaved slug, then Publish', async () => {
+    const post = await publishPost('admin-one')
+
+    await payload.update({
+      collection: 'posts',
+      id: post,
+      data: { slug: 'admin-two' },
+      draft: true,
+      autosave: true,
+      overrideAccess: true,
+    })
+    expect(await redirectsFrom('/posts/admin-one')).toEqual([])
+
+    const published = await payload.update({
+      collection: 'posts',
+      id: post,
+      data: { _status: 'published' },
+      overrideAccess: true,
+    })
+
+    expect(published.slug).toBe('admin-two')
+    expect(await redirectsFrom('/posts/admin-one')).toEqual([
+      ['/posts/admin-one', 'reference', 'posts', post],
+    ])
+  })
+})
+
+describe('a slug saved on an existing item', () => {
+  const UNSAFE = ['/x', '\\x', '../x', '//x']
+
+  it.each(UNSAFE)(
+    'refuses %j for a page, a post and an event, and stores no redirect',
+    async (slug) => {
+      const page = await payload.create({
+        collection: 'pages',
+        data: {
+          title: 'About',
+          slug: `about-${UNSAFE.indexOf(slug)}`,
+          hero: { type: 'none' },
+          layout: [{ blockType: 'cta' }],
+          _status: 'published',
+        },
+        overrideAccess: true,
+      })
+      const post = await publishPost(`safe-${UNSAFE.indexOf(slug)}`)
+      const event = await payload.create({
+        collection: 'events',
+        data: {
+          title: 'Potluck',
+          slug: `potluck-${UNSAFE.indexOf(slug)}`,
+          date: '2026-12-20',
+          _status: 'published',
+        },
+        overrideAccess: true,
+      })
+
+      const before = (await payload.count({ collection: 'redirects' })).totalDocs
+
+      for (const [collection, id] of [
+        ['pages', page.id],
+        ['posts', post],
+        ['events', event.id],
+      ] as const) {
+        await expect(
+          payload.update({
+            collection,
+            id,
+            data: { slug, _status: 'published' },
+            overrideAccess: true,
+          }),
+        ).rejects.toThrow(/slug/i)
+      }
+      expect((await payload.count({ collection: 'redirects' })).totalDocs).toBe(before)
+    },
+  )
 })

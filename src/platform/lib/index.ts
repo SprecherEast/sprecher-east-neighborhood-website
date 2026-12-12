@@ -1,5 +1,6 @@
 // Pure helpers and shared content types, with no framework (docs/architecture/README.md).
 // A module's domain may import these and nothing else from platform/.
+export { isAddressSegment } from './addressSegment'
 export { parseClientIp } from './clientIp'
 export { isFromAnotherSite } from './fetchMetadata'
 export { resolveBandBackdrop, type BackdropSize, type BandBackdrop } from './bandBackdrop'

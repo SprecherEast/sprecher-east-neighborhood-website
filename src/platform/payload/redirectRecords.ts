@@ -1,9 +1,17 @@
 import type { PayloadRequest } from 'payload'
 
-/** The collections a redirect may point at: what the redirects plugin is given. */
-const COLLECTIONS = ['pages', 'posts', 'events'] as const
-const isCollection = (value: string): value is (typeof COLLECTIONS)[number] =>
-  (COLLECTIONS as readonly string[]).includes(value)
+/**
+ * The collections a redirect may point at, written once: the redirects plugin is given this list,
+ * and the site's look-up of a target and the rule that remembers old addresses take their types
+ * from it (#838).
+ */
+export const REDIRECT_TARGETS = ['pages', 'posts', 'events'] as const
+
+/** A collection a redirect may point at. */
+export type RedirectTarget = (typeof REDIRECT_TARGETS)[number]
+
+const isRedirectTarget = (value: string): value is RedirectTarget =>
+  (REDIRECT_TARGETS as readonly string[]).includes(value)
 
 /** A redirect that starts at an address, and the item it points at, if it is one. */
 export type RedirectRecord = {
@@ -49,7 +57,7 @@ export function redirectRecords(req: PayloadRequest) {
 
     /** Makes `from` lead to the item: a new redirect, or the existing one pointed at it. */
     async sendTo(from: string, { kind, id }: { kind: string; id: number }): Promise<void> {
-      if (!isCollection(kind)) throw new Error(`A redirect cannot point at ${kind}.`)
+      if (!isRedirectTarget(kind)) throw new Error(`A redirect cannot point at ${kind}.`)
       const data = {
         from,
         to: { type: 'reference' as const, reference: { relationTo: kind, value: id }, url: null },

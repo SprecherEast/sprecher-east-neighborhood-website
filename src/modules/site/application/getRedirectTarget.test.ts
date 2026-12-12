@@ -56,6 +56,18 @@ describe('getRedirectTarget', () => {
     expect(data.getDocumentById).toHaveBeenCalledWith('events', 4)
   })
 
+  it.each(['/evil.com', '\\evil.com', '../admin', '//evil.com'])(
+    'follows no redirect to an item whose slug %j is not one safe part of an address',
+    async (slug) => {
+      data.listRedirects.mockResolvedValue([
+        redirect('/old', { type: 'reference', reference: { relationTo: 'pages', value: 5 } }),
+      ])
+      data.getDocumentById.mockResolvedValue({ id: 5, slug })
+
+      expect(await getRedirectTarget('/old')).toBeNull()
+    },
+  )
+
   it('looks a target given by ID up as a visitor, and sends the redirect to its address', async () => {
     data.listRedirects.mockResolvedValue([
       redirect('/old', { type: 'reference', reference: { relationTo: 'pages', value: 5 } }),

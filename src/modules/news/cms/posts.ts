@@ -1,5 +1,10 @@
-import { slugField, type CollectionConfig } from 'payload'
-import { draftVersions, previewAdmin, titleField } from '@/platform/payload/contentCollection'
+import type { CollectionConfig } from 'payload'
+import {
+  addressSlugField,
+  draftVersions,
+  previewAdmin,
+  titleField,
+} from '@/platform/payload/contentCollection'
 import { TITLE_HEADINGS, articleEditor } from '@/platform/payload/headingsEditor'
 
 import { suggestibleContentAccess } from '@/platform/payload/draftContentAccess'
@@ -154,7 +159,7 @@ export const createPosts = ({
         },
       ],
     },
-    slugField(),
+    addressSlugField(),
     ...REVIEW_QUEUE_FIELDS,
   ],
   hooks: {

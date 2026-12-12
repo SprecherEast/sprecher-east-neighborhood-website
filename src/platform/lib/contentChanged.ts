@@ -16,7 +16,10 @@ export type ContentChange = {
   readonly id: string
   /** The identifier visitors knew before this save, when the save changed it. */
   readonly previousId?: string
-  /** With `previousId`: the item itself, as an `ItemId`, so a listener can follow it by its id. */
+  /**
+   * When this save put the item at `id` (its first publish, or a rename with `previousId`): the
+   * item itself, as an `ItemId`, so a listener can follow it by its id.
+   */
   readonly itemId?: string
 }
 

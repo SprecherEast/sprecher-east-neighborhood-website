@@ -82,11 +82,7 @@ const contentChanged = joinContentChanged(
     pageHref: (slug) => documentHref('pages', slug),
     expireTag: expireCacheTag,
   }),
-  rememberOldAddresses([
-    { kind: PAGE_CONTENT, collection: 'pages' },
-    { kind: POST_CONTENT, collection: 'posts' },
-    { kind: EVENT_CONTENT, collection: 'events' },
-  ]),
+  rememberOldAddresses({ pages: PAGE_CONTENT, posts: POST_CONTENT, events: EVENT_CONTENT }),
 )
 // Modules meet here (0008): contact's form, events' "this week" strip (#122) and news's top
 // issues (#484) join site's blocks
@@ -124,8 +120,8 @@ const generateURL: GenerateURL<Post | Page | Event> = ({ doc, collectionConfig }
 
 // Plugins are composed here too: several modules each bring their own options (0008)
 const plugins: Plugin[] = [
-  // Which collections a redirect may point at is named here; the rest is site's (#838)
-  redirectsPlugin(createRedirectsOptions(['pages', 'posts', 'events'])),
+  // A redirect may point at the collections in `REDIRECT_TARGETS` (#838)
+  redirectsPlugin(createRedirectsOptions()),
   nestedDocsPlugin({
     collections: ['categories'],
     generateURL: (docs) => docs.reduce((url, doc) => `${url}/${doc.slug}`, ''),

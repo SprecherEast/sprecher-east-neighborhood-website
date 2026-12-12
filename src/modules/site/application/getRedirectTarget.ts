@@ -1,5 +1,6 @@
 import 'server-only'
 
+import { isAddressSegment } from '@/platform/lib'
 import { documentHref } from '@/platform/payload/documentHref'
 
 import { getDocumentById } from '../data/documents'
@@ -7,8 +8,9 @@ import { listRedirects } from '../data/redirects'
 
 /**
  * Where a request for `url` goes, from the redirects editors set: the custom URL, or the address
- * of the page or post it points at. `null` when no redirect starts at `url`, or when its target
- * isn't published, so a redirect never reveals a draft.
+ * of the page, post or event it points at. `null` when no redirect starts at `url`, when its
+ * target isn't published, so a redirect never reveals a draft, or when the target's slug isn't one
+ * safe part of an address, so a redirect to an item never leads off the site (#838).
  */
 export async function getRedirectTarget(url: string): Promise<string | null> {
   const redirects = await listRedirects()
@@ -26,5 +28,5 @@ export async function getRedirectTarget(url: string): Promise<string | null> {
       ? await getDocumentById(reference.relationTo, reference.value)
       : reference.value
 
-  return target?.slug ? documentHref(reference.relationTo, target.slug) : null
+  return isAddressSegment(target?.slug) ? documentHref(reference.relationTo, target.slug) : null
 }

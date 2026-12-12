@@ -12,3 +12,10 @@ export const PAGES_SITEMAP_CACHE_TAG = 'pages-sitemap'
 
 /** The tag of a cached page, post or event a redirect points at, by its stored id. */
 export const documentCacheTag = (collection: string, id: number): string => `${collection}_${id}`
+
+/**
+ * How long, in seconds, a cached redirect look-up is kept at most. A save expires its tag inside
+ * its transaction, before the change is committed, and Payload offers no hook after the commit; a
+ * visit in that moment could cache the old answer, so this bounds how long it can last (#838).
+ */
+export const LOOKUP_CACHE_SECONDS = 600

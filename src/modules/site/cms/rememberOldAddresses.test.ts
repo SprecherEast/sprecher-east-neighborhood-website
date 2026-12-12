@@ -41,11 +41,7 @@ function payloadWith(start: Row[] = []) {
 const PAGE: ContentKind = { area: 'site', type: 'page' }
 const POST: ContentKind = { area: 'news', type: 'post' }
 const EVENT: ContentKind = { area: 'events', type: 'event' }
-const listener = rememberOldAddresses([
-  { kind: PAGE, collection: 'pages' },
-  { kind: POST, collection: 'posts' },
-  { kind: EVENT, collection: 'events' },
-])
+const listener = rememberOldAddresses({ pages: PAGE, posts: POST, events: EVENT })
 
 const rename = (kind: ContentKind, from: string, to: string, itemId = '7'): ContentChange => ({
   ...kind,
@@ -93,7 +89,7 @@ describe('rememberOldAddresses', () => {
     expect(cache.expireCacheTag.mock.calls).toEqual([['posts_7'], ['redirects']])
   })
 
-  it('keeps another item’s redirect from the address, and retargets a custom one', async () => {
+  it('takes the address from another item’s redirect, and retargets a custom one', async () => {
     const { req, redirects, payload } = payloadWith([
       {
         id: 1,
@@ -106,10 +102,37 @@ describe('rememberOldAddresses', () => {
     await listener.announce(rename(POST, 'old', 'one'), req)
 
     expect(payload.create).not.toHaveBeenCalled()
-    expect(redirects()).toEqual([
-      ['/posts/one', 'posts', 9],
-      ['/posts/old', 'posts', 7],
+    expect(redirects()).toEqual([['/posts/old', 'posts', 7]])
+  })
+
+  it('gives a first publish its address, away from the item that had it before', async () => {
+    const { req, redirects } = payloadWith([
+      {
+        id: 1,
+        from: '/posts/c',
+        to: { type: 'reference', reference: { relationTo: 'posts', value: 3 } },
+      },
     ])
+
+    await listener.announce({ ...POST, id: 'c', itemId: '4' }, req)
+
+    expect(redirects()).toEqual([])
+    expect(cache.expireCacheTag.mock.calls).toEqual([['posts_4'], ['redirects']])
+  })
+
+  it.each([
+    ['a slug that leaves the site', 'old', '/evil.com'],
+    ['a backslash', 'old', '\\x'],
+    ['a climb out of the path', 'old', '../x'],
+    ['a protocol-relative address', 'old', '//x'],
+    ['an earlier slug that was never safe', '/x', 'new'],
+  ])('stores no redirect for %s', async (_case, from, to) => {
+    const { req, payload } = payloadWith()
+
+    await listener.announce(rename(PAGE, from, to), req)
+
+    expect(payload.find).not.toHaveBeenCalled()
+    expect(payload.create).not.toHaveBeenCalled()
   })
 
   it('does nothing for a save that kept its address, content it does not know, or no request', async () => {

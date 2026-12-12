@@ -71,8 +71,8 @@ describe('rememberOldAddress', () => {
     expect(forgotten.at(-1)).toEqual([post, true])
   })
 
-  it('leaves another item’s or a custom redirect from the address alone', async () => {
-    const { store, redirects } = memoryStore([
+  it('takes the address from another item’s redirect, and leaves a custom one alone', async () => {
+    const { store, redirects, forgotten } = memoryStore([
       ['/posts/two', { kind: 'posts', id: 9 }],
       ['/posts/three', null],
     ])
@@ -81,10 +81,42 @@ describe('rememberOldAddress', () => {
     await rememberOldAddress(rename('one', 'three'), store)
 
     expect(redirects()).toEqual([
-      ['/posts/two', 9],
       ['/posts/three', null],
       ['/posts/one', 7],
     ])
+    expect(forgotten).toEqual([
+      [post, true],
+      [post, false],
+    ])
+  })
+
+  it('swaps two items through a spare address without a loop', async () => {
+    const { store, redirects } = memoryStore()
+    const a: ItemRef = { kind: 'posts', id: 1 }
+    const b: ItemRef = { kind: 'posts', id: 2 }
+    const move = (item: ItemRef, earlier: string, now: string) =>
+      rememberOldAddress(
+        { item, address: `/posts/${now}`, earlierAddress: `/posts/${earlier}` },
+        store,
+      )
+
+    await move(a, 'a', 'spare')
+    await move(b, 'b', 'a')
+    await move(a, 'spare', 'b')
+
+    expect(redirects()).toEqual([['/posts/spare', 1]])
+  })
+
+  it('gives a first publish its address, with no earlier one to remember', async () => {
+    const { store, redirects, forgotten } = memoryStore([
+      ['/posts/c', { kind: 'posts', id: 3 }],
+      ['/posts/other', { kind: 'posts', id: 3 }],
+    ])
+
+    await rememberOldAddress({ item: post, address: '/posts/c' }, store)
+
+    expect(redirects()).toEqual([['/posts/other', 3]])
+    expect(forgotten).toEqual([[post, true]])
   })
 
   it('points an earlier address that redirected elsewhere at the item', async () => {

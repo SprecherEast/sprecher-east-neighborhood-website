@@ -50,7 +50,7 @@ describe('createPagesCollection', () => {
     )
 
     expect(announced).toEqual({
-      published: [{ area: 'site', type: 'page', id: 'potluck' }],
+      published: [{ area: 'site', type: 'page', id: 'potluck', itemId: '7' }],
       renamed: [
         { area: 'site', type: 'page', id: 'potluck', previousId: 'old-potluck', itemId: '7' },
       ],

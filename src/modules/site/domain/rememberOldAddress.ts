@@ -1,24 +1,25 @@
 import type { AddressStore, ItemRef } from './addressStore'
 
-/** A published item that was renamed: where it is now, and where visitors knew it. */
-export type Rename = { item: ItemRef; address: string; earlierAddress: string }
-
-const sameItem = (a: ItemRef | null, b: ItemRef) => a?.kind === b.kind && a.id === b.id
+/**
+ * A published item that has just taken an address: its first publish, or a rename, with the
+ * address visitors knew before.
+ */
+export type Arrival = { item: ItemRef; address: string; earlierAddress?: string }
 
 /**
- * Keeps shared and bookmarked links working after a rename (#838): the earlier address now leads
- * to the item itself, so every address it ever had follows it, however often it is renamed.
- * An address the item returns to loses its redirect to the item, so it can't loop. A redirect that
- * sends visitors to another item or a custom address stays, unless the item takes that address
- * itself, and the earlier address is always the item's.
+ * Keeps shared and bookmarked links working (#838). The address an item takes is the item's
+ * alone, so every redirect from it to an item (this one or another) goes: an item that takes a
+ * freed address is shown there, and two items that swap addresses can't loop. A custom redirect
+ * an admin set stays. After a rename, the earlier address leads to the item itself, so every
+ * address it ever had follows it, however often it is renamed.
  */
 export async function rememberOldAddress(
-  { item, address, earlierAddress }: Rename,
+  { item, address, earlierAddress }: Arrival,
   store: AddressStore,
 ): Promise<void> {
-  const loops = (await store.startingAt(address)).filter(({ target }) => sameItem(target, item))
-  for (const { id } of loops) await store.remove(id)
+  const taken = (await store.startingAt(address)).filter(({ target }) => target !== null)
+  for (const { id } of taken) await store.remove(id)
 
-  await store.sendTo(earlierAddress, item)
-  store.forgetCached(item, loops.length > 0)
+  if (earlierAddress !== undefined) await store.sendTo(earlierAddress, item)
+  store.forgetCached(item, taken.length > 0)
 }

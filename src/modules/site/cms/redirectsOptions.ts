@@ -1,5 +1,6 @@
 import type { redirectsPlugin } from '@payloadcms/plugin-redirects'
 
+import { REDIRECT_TARGETS } from '@/platform/payload/redirectRecords'
 import { isAdmin } from '@/platform/payload/roles'
 
 import { revalidateRedirects } from './revalidateRedirects'
@@ -7,14 +8,12 @@ import { revalidateRedirects } from './revalidateRedirects'
 type RedirectsOptions = Parameters<typeof redirectsPlugin>[0]
 
 /**
- * The redirects plugin's setup: admin-only access, a note on the `from` field, and the site's
- * cache of redirects expired when one is saved. `payload.config.ts` names the collections a
- * redirect may point at, since site imports no other module (0008).
+ * The redirects plugin's setup: the collections a redirect may point at (`REDIRECT_TARGETS`,
+ * written once), admin-only access, a note on the `from` field, and the site's cache of redirects
+ * expired when one is saved.
  */
-export const createRedirectsOptions = (
-  collections: NonNullable<RedirectsOptions['collections']>,
-): RedirectsOptions => ({
-  collections,
+export const createRedirectsOptions = (): RedirectsOptions => ({
+  collections: [...REDIRECT_TARGETS],
   overrides: {
     access: {
       create: isAdmin,
@@ -29,7 +28,8 @@ export const createRedirectsOptions = (
           return {
             ...field,
             admin: {
-              description: 'You will need to rebuild the website when changing this field.',
+              description:
+                'The address to send visitors from, starting with /. The site follows the change once you save.',
             },
           }
         }

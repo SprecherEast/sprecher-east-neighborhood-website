@@ -1,9 +1,9 @@
-import type { PayloadRequest } from 'payload'
+import type { PayloadRequest, RowField, TextField } from 'payload'
 import { describe, expect, it } from 'vitest'
 
 import { TITLE_MAX_LENGTH } from '@/platform/lib'
 
-import { draftVersions, previewAdmin, titleField } from './contentCollection'
+import { addressSlugField, draftVersions, previewAdmin, titleField } from './contentCollection'
 
 const req = {} as PayloadRequest
 const preview = (collection: 'posts' | 'events' | 'pages', data: Record<string, unknown>) =>
@@ -58,5 +58,43 @@ describe('titleField', () => {
     expect(field.maxLength).toBe(TITLE_MAX_LENGTH)
     expect(field.admin?.description).toContain(String(TITLE_MAX_LENGTH))
     expect(field.admin?.description).toMatch(/breadcrumb/i)
+  })
+})
+
+describe('addressSlugField', () => {
+  const slugOf = (row: RowField) =>
+    row.fields.find((field) => 'name' in field && field.name === 'slug') as TextField
+  const validate = (value: unknown, row = addressSlugField()) =>
+    slugOf(row).validate?.(
+      value as never,
+      {
+        required: true,
+        req: { payload: { config: {} }, t: (key: string) => key },
+      } as never,
+    )
+
+  it('keeps Payload’s slug field: generated from the title, unique and indexed', () => {
+    const slug = slugOf(addressSlugField())
+
+    expect(slug).toMatchObject({ type: 'text', unique: true, index: true, required: true })
+  })
+
+  it('accepts a slug that is one safe part of an address', () => {
+    expect(validate('block-party')).toBe(true)
+  })
+
+  it.each(['/x', '\\x', '../x', '//x', 'a/b', '..'])(
+    'refuses %j on any save, with a note the editor can act on',
+    (slug) => {
+      expect(validate(slug)).toMatch(/letters, numbers/)
+    },
+  )
+
+  it('still asks for a slug that is missing', () => {
+    expect(validate('')).toBe('validation:required')
+  })
+
+  it('passes Payload’s own options through', () => {
+    expect(slugOf(addressSlugField({ disableUnique: true })).unique).toBe(false)
   })
 })
