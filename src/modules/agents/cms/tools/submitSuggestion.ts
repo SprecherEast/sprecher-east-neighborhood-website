@@ -1,8 +1,7 @@
-import { convertMarkdownToLexical, editorConfigFactory } from '@payloadcms/richtext-lexical'
-import { APIError, type PayloadRequest, type RichTextField, type Where } from 'payload'
+import { APIError, type PayloadRequest, type Where } from 'payload'
 
 import { SITE_TIMEZONE } from '@/platform/lib/timezone'
-import { collectTagRefusals, unreadTags } from '@/platform/richtext/editorial/editorialTag'
+import { readMarkdownContent } from '@/platform/payload/markdownContent'
 
 import {
   type CategoryNode,
@@ -20,35 +19,29 @@ type Outcome =
 
 /**
  * The collection's rich-text `content`, in its own editor's nodes, from Markdown: what
- * `submitSuggestion` stores and `draftRevision` (#1488) puts in a revision.
+ * `submitSuggestion` stores and `draftRevision` (#1488) puts in a revision. The kit reads it
+ * (`readMarkdownContent`); a body it can't read is refused here, with the reasons in words the
+ * agent can act on.
  */
 export function markdownToContent(
   req: PayloadRequest,
   collection: SubmitSuggestionInput['collection'],
   markdown: string,
 ) {
-  const field = req.payload.collections[collection].config.flattenedFields.find(
-    (f): f is RichTextField => f.name === 'content' && f.type === 'richText',
-  )
-  if (!field) throw new APIError(`${collection} has no content field`, 500)
-  const editorConfig = editorConfigFactory.fromField({ field })
+  const reading = readMarkdownContent(req.payload, collection, markdown)
+  if (reading.ok) return reading.value
+  const { refused, unread } = reading.problems
   // A malformed <Chart>, <FactTabs> or <SectionTabs> tag is refused with its reasons, so the agent can fix it
-  const { value, refusals } = collectTagRefusals(() =>
-    convertMarkdownToLexical({ editorConfig, markdown }),
-  )
-  if (refusals.length > 0) throw new APIError(refusals.join(' '), 400, null, true)
-  // A tag Payload can't find the end of is dropped with the whole body, and nothing says so
-  const unread = unreadTags(markdown, value, refusals)
-  if (unread.length > 0) {
-    const which = unread.map(({ name, count }) => `${count} <${name}> tag(s)`).join(' and ')
-    throw new APIError(
-      `${which} could not be read, so nothing was stored. Check that every tag ends with /> (a <SectionTabs> ends with </SectionTabs>) and that a quote, brace or bracket inside text is written as \\u0022, \\u007b, \\u007d, \\u005b or \\u005d.`,
-      400,
-      null,
-      true,
-    )
+  if (refused.length > 0) {
+    throw new APIError(refused.map(({ reason }) => reason).join(' '), 400, null, true)
   }
-  return value
+  const which = unread.map(({ tag, count }) => `${count} <${tag}> tag(s)`).join(' and ')
+  throw new APIError(
+    `${which} could not be read, so nothing was stored. Check that every tag ends with /> (a <SectionTabs> ends with </SectionTabs>) and that a quote, brace or bracket inside text is written as \\u0022, \\u007b, \\u007d, \\u005b or \\u005d.`,
+    400,
+    null,
+    true,
+  )
 }
 
 const idOf = (value: unknown): number | null => {

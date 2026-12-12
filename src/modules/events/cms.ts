@@ -3,3 +3,4 @@
 // Next.js.
 export { createEvents } from './cms/events'
 export { EventsThisWeekBlock } from './cms/eventsThisWeekBlock'
+export { eventSuggestions } from './cms/suggestions'
