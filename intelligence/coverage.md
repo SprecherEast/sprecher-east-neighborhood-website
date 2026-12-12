@@ -107,8 +107,10 @@ Accept an item for an editor's review only when all of these hold:
 4. **It's not noise.** Reject routine citywide meetings with nothing about the area, repeated
    announcements, general news and sports, and advertising. The site doesn't copy a calendar:
    reject a venue's routine recurring programs (weekly storytimes, clubs, groups, open studios),
-   which its own calendar already lists. Accept only its best: a one-off, a talk, performance or
-   festival, or something about the neighborhood; the draft links the venue's calendar. A big
+   which its own calendar already lists, and each date of a venue's regular series, such as a
+   monthly concert, is routine too. Accept only its best: a one-off that neighbors would make a
+   point of going to (a visiting performer, a holiday program, a festival) or something about the
+   neighborhood, a couple a month at most from any one venue; the draft links the venue's calendar. A big
    venue elsewhere in the city is around town: accept only a standout (a holiday show or a widely
    known act), a few a month at most so the neighborhood stays first, tiered `citywide` and
    saying where it is.
