@@ -35,10 +35,11 @@ One item with `$.candidate`, `$.taxonomy` (the site's category tree), `$.verific
    the America/Chicago offset) from `$.candidate`, and `$.venue` and `$.address` from
    `$.verification.location`. For posts, those are null.
 4. Copy `$.curation.audiences` into `$.audience`. Put the official pages in `$.officialLinks` (at
-   most three, primary sources first, a registration page when the source gives one and
-   `$.verification.evidence` shows it opened that exact item) and link them in the body too. Never
-   use a general, index or search page as a registration link: leave the registration page out and
-   say so in `$.missing`. A specific page that isn't the registration, such as the meeting's own
+   most three, primary sources first, a registration, application or document link when the
+   source gives one and `$.verification.evidence` shows it opened that exact item) and link them
+   in the body too. Never use a general, index or search page as a registration, application or
+   document link: leave it out and say so in `$.missing`. A specific page that isn't the
+   registration, such as the meeting's own
    page, can be linked under words that say what it is. For an event at a venue in `coverage.md`,
    "Known venues", one of them is the venue's official page, so readers find its other programs
    there.

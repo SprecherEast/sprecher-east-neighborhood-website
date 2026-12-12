@@ -74,8 +74,9 @@ Other sources (`established-media`, `community`) still need a primary source for
    the repeated autumn hour (01:00 to 02:00) either is right. A wrong one gets `wrong-offset`.
 5. **Evidence.** List up to five pages you relied on in `$.evidence`, each with what it says in
    one line. Only pages you actually read. When the source offers a registration, application or
-   document link, open it and record what it opened (the exact item, or a general page). A link
-   that doesn't open that exact item goes in `$.unknowns` ("registration page not posted yet").
+   document link and you can open it (the scout's hand run can; a stage with no tools cannot),
+   open it and record what it opened (the exact item, or a general page). A link you did not open
+   is unconfirmed: record nothing for it and never describe a page you did not read.
 6. **Gaps.** Put every fact you couldn't confirm in `$.unknowns`, and add the matching flag
    (`missing-date`, `missing-time`, `missing-location`, `ambiguous-location`, `unverified-claim`,
    `conflicting-sources`).
