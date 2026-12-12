@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sprechereast.com/intelligence/schemas/patterns.schema.json",
+  "title": "Patterns step output: what keeps coming up across runs",
+  "description": "The scout report's Patterns section, for the owner only. It has no field for a draft, a title or copy, so a pattern can never become a post by itself; an editor decides what, if anything, to do with it.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["ownerOnly", "patterns"],
+  "properties": {
+    "ownerOnly": {
+      "description": "Always true: the section is read by the owner and never drafted as a post or suggestion.",
+      "const": true
+    },
+    "patterns": {
+      "description": "Empty when nothing recurs; the report then leaves the section out. At most five, most runs first.",
+      "type": "array",
+      "maxItems": 5,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["subject", "kind", "runCount", "firstSeen", "lastSeen", "summary", "evidence"],
+        "properties": {
+          "subject": {
+            "description": "A short plain name for the place, problem or topic.",
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 120
+          },
+          "kind": { "enum": ["place", "problem", "topic"] },
+          "runCount": {
+            "description": "In how many different runs it came up, this run included. Never fewer than two.",
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 15
+          },
+          "firstSeen": { "$ref": "common.schema.json#/$defs/date" },
+          "lastSeen": { "$ref": "common.schema.json#/$defs/date" },
+          "summary": {
+            "description": "One plain sentence on what came up. It says what was reported, never a cause or a trend.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "evidence": {
+            "description": "Where it came up: the run's date and what the report said there.",
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 5,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["runDate", "note"],
+              "properties": {
+                "runDate": { "$ref": "common.schema.json#/$defs/date" },
+                "note": { "type": "string", "minLength": 1, "maxLength": 200 }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
