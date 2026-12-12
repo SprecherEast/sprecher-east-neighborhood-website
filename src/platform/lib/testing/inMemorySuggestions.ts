@@ -1,8 +1,6 @@
-import type { RichTextValue } from '../content'
 import type { ItemId } from '../itemId'
 import type { ModerationStatus } from '../reviewQueue'
 import type {
-  BodyReading,
   EventChanges,
   EventDraft,
   Filing,
@@ -14,6 +12,7 @@ import type {
   SuggestedItem,
   Suggestions,
 } from '../suggestions'
+import { readMarkdown } from './inMemoryBodyReader'
 
 /** What the fake keeps of one version of an item. */
 type Version<Draft> = {
@@ -73,26 +72,6 @@ export const eventDraftOf = (suggestion: SuggestedEvent): EventDraft => ({
 const appended = (record: string | null, decision: string) =>
   record?.trim() ? `${record.trimEnd()}\n${decision}` : decision
 
-// A body is opaque to the core: the fake keeps the Markdown it was read from
-const asBody = (markdown: string) => ({ markdown }) as unknown as RichTextValue
-
-/** The fake's reader: a `<Refused>` tag is refused with a reason, an `<Unclosed>` tag is unread. */
-function readMarkdown(markdown: string): BodyReading {
-  const refused = [...markdown.matchAll(/<Refused\b/g)].map(() => ({
-    tag: 'Refused',
-    reason: 'This tag is not allowed.',
-  }))
-  const unclosed = [...markdown.matchAll(/<Unclosed\b/g)].length
-  if (refused.length === 0 && unclosed === 0) return { ok: true, body: asBody(markdown) }
-  return {
-    ok: false,
-    problems: {
-      refused,
-      unread: unclosed > 0 ? [{ tag: 'Unclosed', count: unclosed }] : [],
-    },
-  }
-}
-
 /**
  * A store of suggestions for use-case tests; `testing/suggestionsContract.ts` holds it to the real
  * one. Ids are numbers as text, in the order the items were stored.
@@ -113,7 +92,11 @@ export function inMemorySuggestions<
 > {
   const items = new Map<ItemId, Stored<Draft>>()
 
-  const latestOf = (item: Stored<Draft>) => item.versions[item.versions.length - 1]!
+  const latestOf = (item: Stored<Draft>) => {
+    const latest = item.versions.at(-1)
+    if (!latest) throw new Error('an item always has a version')
+    return latest
+  }
 
   /** Saves a new version of the item, with the decision added to its record. */
   function save(
@@ -135,7 +118,7 @@ export function inMemorySuggestions<
     const item = items.get(id)
     if (!item) return null
     const latest = latestOf(item)
-    const before = item.versions.length >= 2 ? item.versions[item.versions.length - 2]! : null
+    const before = item.versions.at(-2) ?? null
     const live = item.live
     const pictures = (live?.draft ?? {}) as Partial<PostDraft>
     return {
@@ -164,7 +147,10 @@ export function inMemorySuggestions<
     return item ? change(item) : { status: 'refused' }
   }
 
-  const publishedNow = () => [...items.values()].filter((item) => item.live?.status === 'published')
+  const publishedNow = () =>
+    [...items.values()].flatMap((item) =>
+      item.live?.status === 'published' ? [{ item, title: item.live.draft.title }] : [],
+    )
 
   return {
     intake: {
@@ -263,13 +249,13 @@ export function inMemorySuggestions<
       async fromRuns(runIds) {
         return publishedNow()
           .filter(
-            (item) =>
+            ({ item }) =>
               runIds.includes(item.agentRunId) ||
               (item.sourceRunId !== null && runIds.includes(item.sourceRunId)),
           )
-          .map((item) => ({
+          .map(({ item, title }) => ({
             id: item.id,
-            title: item.live!.draft.title,
+            title,
             agentRunId: item.agentRunId,
             sourceRunId: item.sourceRunId,
           }))
@@ -277,8 +263,8 @@ export function inMemorySuggestions<
 
       async among(ids) {
         return publishedNow()
-          .filter((item) => ids.includes(item.id))
-          .map((item) => ({ id: item.id, title: item.live!.draft.title }))
+          .filter(({ item }) => ids.includes(item.id))
+          .map(({ item, title }) => ({ id: item.id, title }))
       },
     },
   }
