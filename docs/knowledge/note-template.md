@@ -14,12 +14,21 @@ Put the note next to the code it describes (`src/modules/<name>/README.md`, a sh
 `npm run knowledge:structure -- --write-index` to make its line in the [index](index.md). Why it
 looks like this: decision [0022](../architecture/decisions/0022-knowledge-note-structure.md).
 
+## When a note is needed
+
+[`development-docs.md`](../guidelines/development-docs.md#documentation-follows-behavior) says when a
+change must update a note, and [the component rule](../ui/component-set.md#rules-every-component-follows)
+says a shared component always has one. This page is only how to write it.
+
 ## What to write
 
 - Write only what the code doesn't show quickly. Field lists, props, routes, endpoints, tools and
   schedules are in the generated reference (`docs/reference/`): link it, never copy it.
 - Front matter holds the facts a program reads. `relationships` lists only what code and the
   reference cannot show; the scanner derives the rest from imports, links and the map.
+- Open with what the part holds, then link the note or file to read next (a Markdown link in the
+  paragraph under the title); a model that lands on the note learns where to go from it, and the
+  check fails a note whose opening links nowhere.
 - Every claim names the file or test it comes from, so a reader can check it and a reviewer can see
   when it goes stale. A path that doesn't exist is reported by the check (whether that fails the
   run is the state of its rule in the schema's `rules`).

@@ -11,8 +11,8 @@ import { OAUTH_CLIENTS } from '../domain/oauth/constants'
 import { mcpResource } from '../domain/oauth/resource'
 import type { Viewer } from '../domain/oauth/types'
 import { SCOPES, type Scope } from '../domain/scopes'
-import type { beginAuthorization } from '../use-cases/oauth/beginAuthorization'
-import type { decideConsent } from '../use-cases/oauth/decideConsent'
+import type { beginAuthorization } from '../application/oauth/beginAuthorization'
+import type { decideConsent } from '../application/oauth/decideConsent'
 
 /**
  * Helpers for the tests that run the OAuth sign-in against Payload on an in-memory database
@@ -26,7 +26,7 @@ export const begin = async (
   viewer: Viewer,
   headers = new Headers(),
 ) =>
-  (await import('../use-cases/oauth/beginAuthorization')).beginAuthorization(
+  (await import('../application/oauth/beginAuthorization')).beginAuthorization(
     params,
     headers,
     viewer,
@@ -34,9 +34,10 @@ export const begin = async (
 export const continueFrom = async (
   params: Parameters<typeof beginAuthorization>[0],
   headers = new Headers(),
-) => (await import('../use-cases/oauth/beginAuthorization')).continueAuthorization(params, headers)
+) =>
+  (await import('../application/oauth/beginAuthorization')).continueAuthorization(params, headers)
 export const decide = async (...args: Parameters<typeof decideConsent>) =>
-  (await import('../use-cases/oauth/decideConsent')).decideConsent(...args)
+  (await import('../application/oauth/decideConsent')).decideConsent(...args)
 
 export const REDIRECT = 'https://claude.ai/api/mcp/auth_callback'
 export const RESOURCE = mcpResource(getServerSideURL())
@@ -70,8 +71,8 @@ export async function registerClient(
       name: over.name ?? 'Claude',
       agent: agent.id,
       enabled: over.enabled ?? true,
-      // Every scope unless a test narrows it, so the flow tests see what a key has
-      scopes: over.scopes ?? [...SCOPES],
+      // What a key has unless a test names others; publish (#1502) only where a test asks for it
+      scopes: over.scopes ?? ['read', 'suggest'],
       expiresAt: over.expiresAt,
       redirectUris: (over.redirectUris ?? [REDIRECT]).map((uri) => ({ uri })),
     },
@@ -128,7 +129,7 @@ export const exchange = async (
   form: Record<string, string | string[]>,
   headers = new Headers(),
 ) => {
-  const { exchangeToken } = await import('../use-cases/oauth/exchangeToken')
+  const { exchangeToken } = await import('../application/oauth/exchangeToken')
   const answer = await exchangeToken(form, headers)
   return { ...answer, body: answer.body as TokenBody }
 }

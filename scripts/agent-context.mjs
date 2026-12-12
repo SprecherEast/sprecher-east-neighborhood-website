@@ -15,6 +15,7 @@
  *
  *   node scripts/agent-context.mjs            check: the maps are sound, the budget holds
  *   node scripts/agent-context.mjs --write    build the copies, then check
+ *   node scripts/agent-context.mjs --for FILE  what loads when the work touches FILE, and its size
  */
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -22,6 +23,7 @@ import { fileURLToPath } from 'node:url'
 import { Tiktoken } from 'js-tiktoken/lite'
 import o200kBase from 'js-tiktoken/ranks/o200k_base'
 
+import { limitProblems, skillFrontmatterProblems } from './agent-context-limits.mjs'
 import { globToRegExp, parseKnowledgeMap, parseLoadMap } from './agent-context-maps.mjs'
 import {
   buildRules,
@@ -32,7 +34,7 @@ import {
   trackedFiles,
   writeRules,
 } from './agent-context-rules.mjs'
-import { frontmatterText } from './frontmatter.mjs'
+import { frontmatterText, parseFrontmatter } from './frontmatter.mjs'
 
 // The parsers live in a module with no packages, so `PR Policy` can import them (#737)
 export { globToRegExp, parseKnowledgeMap, parseLoadMap }
@@ -42,9 +44,10 @@ export { renderRule, rootLinks, ruleName }
  * The most tokens that session start may load (#737, #799). It keeps what every session pays for
  * small: current need plus modest headroom, enough for one short index line per knowledge note.
  * It is our own ceiling, not a vendor limit, and the owner may raise or lower it. It is the only
- * place the number lives; the check prints the live count.
+ * place the number lives; the check prints the live count. The published limits, which this check
+ * also enforces, are in `agent-context-limits.mjs`; the guideline on writing rules says which is which.
  */
-export const BUDGET_TOKENS = 6500
+export const BUDGET_TOKENS = 1725
 
 /** Whether a Markdown file starts with frontmatter that has a `paths` field. */
 export function hasPaths(markdown) {
@@ -102,6 +105,20 @@ export function startupFiles(read, rules) {
 }
 
 /**
+ * The path-scoped rules that load when the work touches `file`, with their token counts, largest
+ * first (#1590). `rules` is the Map `buildRules` returns. This is what a task pays beyond the first
+ * layer, so a split of a large guideline can be measured, not estimated.
+ */
+export function loadedFor(rules, file) {
+  return [...rules]
+    .filter(([, text]) =>
+      (parseFrontmatter(text).paths ?? []).some((glob) => globToRegExp(glob).test(file)),
+    )
+    .map(([rule, text]) => ({ rule, tokens: countTokens(text) }))
+    .sort((a, b) => b.tokens - a.tokens)
+}
+
+/**
  * All problems with the load maps and the budget, as messages. Writes the rules if asked. The rules
  * are build output (#1593): nothing compares them with a committed copy, and the budget counts the
  * rules the maps produce, whether or not they are on disk yet.
@@ -120,12 +137,35 @@ export function run(root, { write = false, budgetTokens = BUDGET_TOKENS } = {}) 
       `session start loads ${total} tokens (approximate), over the budget of ${budgetTokens}`,
     )
   }
+  const skills = new Map(
+    tracked
+      .filter((file) => /^\.agents\/skills\/[^/]+\/SKILL\.md$/.test(file))
+      .map((file) => [file, readFile(root, file) ?? '']),
+  )
+  problems.push(...limitProblems({ rules: built, skills, startup: loaded, countTokens }))
+  problems.push(
+    ...skillFrontmatterProblems(
+      new Map([...skills].map(([file, text]) => [file, parseFrontmatter(text)])),
+    ),
+  )
   return { problems, loaded, total, lines }
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
   const write = process.argv.includes('--write')
+  const forFile = process.argv.indexOf('--for')
+  if (forFile !== -1) {
+    const { rules } = buildRules(root)
+    const files = process.argv.slice(forFile + 1).filter((arg) => !arg.startsWith('--'))
+    for (const file of files) {
+      const loads = loadedFor(rules, file)
+      for (const { rule, tokens } of loads) console.log(`${String(tokens).padStart(6)}  ${rule}`)
+      const total = loads.reduce((sum, { tokens }) => sum + tokens, 0)
+      console.log(`${String(total).padStart(6)} tokens loaded for ${file}`)
+    }
+    process.exit(0)
+  }
   const { problems, loaded, total, lines } = run(root, { write })
   const row = (tokens, lineCount, label) =>
     console.log(

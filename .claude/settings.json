@@ -3,6 +3,7 @@
   "model": "opusplan",
   "effortLevel": "medium",
   "permissions": {
+    "disableBypassPermissionsMode": "disable",
     "allow": [
       "Bash(*)",
       "Read(*)",
@@ -63,6 +64,28 @@
             "type": "command",
             "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/after-edit.mjs\"",
             "timeout": 60
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/usage.mjs\"",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/usage.mjs\"",
+            "timeout": 10
           }
         ]
       }

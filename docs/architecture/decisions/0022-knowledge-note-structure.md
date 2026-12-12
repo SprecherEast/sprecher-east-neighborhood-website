@@ -38,8 +38,8 @@ its cap. Owner direction this rests on (recorded on #1446 and #1460):
    from each note's name and summary, in map order; the check fails when they differ. The
    [0019](0019-knowledge-layer.md) §2.1 sentence that caps the index at 25 lines is **replaced**
    by the index's share of the always-loaded token budget, which the `Agent context` check
-   already enforces. The rest of §2.1 stands: one line per note and per reference section, loaded
-   every session, imported by `CLAUDE.md`.
+   already enforces. The rest of §2.1 stands: one line per note and per reference section, read
+   on demand: `AGENTS.md` points to it, and `CLAUDE.md` no longer imports it.
 4. **What of 0019 §3 is replaced and what stands.** Replaced: "what" a note holds is the sections
    of the schema (not the template's prose), and a part too big for one note (the example of
    `site`) gets a feature note next to its code with its own map entry. Stands: where notes live,
@@ -52,7 +52,9 @@ its cap. Owner direction this rests on (recorded on #1446 and #1460):
    file belongs to one note. The sync check, the Claude Code hook and the generated path-scoped
    rules all honour it. Claude Code's `paths` has no exclude, so a parent's generated rule lists
    the folders and files it keeps; adding a file to such a parent's folder means running
-   `npm run agent-context -- --write`.
+   `npm run agent-context -- --write`. Where a parent would keep a whole folder, it lists only the
+   files it keeps instead of `**` plus excludes, so adding a note edits no other entry: the UI kit
+   does this, with one feature note per component or small group (#1602).
 6. **The check** (`scripts/knowledge-structure/`, a step of the `Knowledge sync` job, required
    without a ruleset change) enforces the schema and the rules in its `rules` list, each with a
    state. A relationship target is an exact repository-relative path. A link or a backticked
@@ -60,6 +62,8 @@ its cap. Owner direction this rests on (recorded on #1446 and #1460):
    `/` (a link only) from the repository root. A bare link such as `[x](page.tsx)` is treated like
    an abbreviation, and a link to a folder or to a file with no known extension is not examined. A
    backticked `/x` or `@/x` is a route or an alias and is not checked.
+   The purpose paragraph under the title must hold a Markdown link to a file, the note or file to
+   read next (#1590); a link in a comment or under a section does not count.
    An HTML comment, on one line or across several, is not text a reader sees: a line of only
    comments is not a purpose paragraph, text next to a comment is, and a heading inside one is not a
    section. The body still starts with the level 1 title: a comment before it is not allowed.

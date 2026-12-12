@@ -28,6 +28,9 @@ import {
   mcpOptions,
   OAuthClients,
   OAuthTokens,
+  PublishRuleSettings,
+  runRetentionTask,
+  withRunKeepers,
 } from '@/modules/agents/cms'
 import {
   contactRetentionTask,
@@ -36,9 +39,9 @@ import {
   keepSendersWithMessages,
   markSubmissionsConfirmed,
 } from '@/modules/contact/cms'
-import { FAQ, Resources, TeamMembers } from '@/modules/directory/cms'
-import { Events, EventsThisWeekBlock } from '@/modules/events/cms'
-import { Categories, Posts, searchOptions, TopIssuesBlock } from '@/modules/news/cms'
+import { createFaq, createResources, TeamMembers } from '@/modules/directory/cms'
+import { createEvents, EventsThisWeekBlock } from '@/modules/events/cms'
+import { Categories, createPosts, searchOptions, TopIssuesBlock } from '@/modules/news/cms'
 import {
   createPagesCollection,
   Footer,
@@ -67,11 +70,20 @@ import { restrictEditLocks } from '@/platform/payload/restrictEditLocks'
 import { restrictJobStats } from '@/platform/payload/restrictJobStats'
 import { ADMIN_FORGOT_ROUTE, ADMIN_ROUTE } from '@/platform/payload/adminRoutes'
 import { JOB_RUNNERS } from '@/platform/payload/jobRunners'
+import { documentHref } from '@/platform/payload/documentHref'
+import { expireCacheTag } from '@/platform/payload/expireCacheTag'
+import { nextContentChanged } from '@/app/nextContentChanged'
 
+// A save announces what changed; the Next.js adapter refreshes the pages that show it (#1765)
+const contentChanged = nextContentChanged({
+  pageHref: (slug) => documentHref('pages', slug),
+  expireTag: expireCacheTag,
+})
 // Modules meet here (0008): contact's form, events' "this week" strip (#122) and news's top
 // issues (#484) join site's blocks
 const Pages = createPagesCollection({
   layoutBlocks: [...SITE_LAYOUT_BLOCKS, FormBlock, EventsThisWeekBlock, TopIssuesBlock],
+  contentChanged,
 })
 // Email confirmation by link (#183): once an address is confirmed, its contact messages are too
 const EmailConfirmations = createEmailConfirmations({ onConfirmed: [markSubmissionsConfirmed] })
@@ -201,11 +213,12 @@ export default buildConfig({
   }),
   collections: [
     Pages,
-    Posts,
-    Events,
+    // The run log marks the runs a published item keeps (#1698): agents refresh it on each save
+    withRunKeepers(createPosts({ contentChanged })),
+    withRunKeepers(createEvents({ contentChanged })),
     TeamMembers,
-    Resources,
-    FAQ,
+    createResources({ contentChanged }),
+    createFaq({ contentChanged }),
     Media,
     Categories,
     Users,
@@ -219,7 +232,7 @@ export default buildConfig({
     OAuthTokens,
   ],
   cors: [getServerSideURL()].filter(Boolean),
-  globals: [Header, Footer],
+  globals: [Header, Footer, PublishRuleSettings],
   folders: {
     // Media folders are staff-only: Payload's default would let any signed-in account create,
     // rename or delete them through the API (#140).
@@ -243,12 +256,13 @@ export default buildConfig({
     // Payload's default lets any signed-in account run, queue or cancel jobs (#140). Editors
     // queue and cancel scheduled publishes from Admin; only admins may run the queue by hand.
     access: { cancel: isAdminOrEditorBoolean, queue: isAdminOrEditorBoolean, run: isAdminBoolean },
-    // The owner's retention rules (#274), scheduled every hour
+    // The owner's retention rules (#274, #1698), scheduled every hour
     tasks: [
       contactRetentionTask,
       confirmationRetentionTask,
       passkeyChallengeRetentionTask,
       socialLinkRetentionTask,
+      runRetentionTask,
     ],
     // Runs the retention queue (#274) and scheduled publishing (#141) inside the app's one PM2
     // process: no separate worker

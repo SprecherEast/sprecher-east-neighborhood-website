@@ -2,12 +2,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 // The use case is replaced: this tests what the action does with its input and the request
 const useCases = vi.hoisted(() => ({ connectGoogleWithPassword: vi.fn() }))
-vi.mock('./use-cases/connectGoogle', () => useCases)
+vi.mock('./application/connectGoogle', () => useCases)
 const request = vi.hoisted(() => ({ headers: new Headers() }))
 vi.mock('next/headers', () => ({ headers: async () => request.headers }))
 vi.mock('@payload-config', () => ({ default: {} }))
 vi.mock('payload', async (importActual) => ({ ...(await importActual<object>()) }))
 vi.mock('@payloadcms/next/auth', () => ({ login: vi.fn() }))
+
+import { nextBackgroundTasks } from '@/platform/service'
 
 import { connectGoogle } from './actions'
 
@@ -22,6 +24,7 @@ describe('connectGoogle (#1338)', () => {
     expect(useCases.connectGoogleWithPassword).toHaveBeenCalledExactlyOnceWith(
       { password: ' pass ' },
       '203.0.113.9',
+      nextBackgroundTasks,
     )
   })
 

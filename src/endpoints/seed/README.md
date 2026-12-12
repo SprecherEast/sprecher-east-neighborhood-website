@@ -8,11 +8,11 @@ relationships: []
 
 # Seed
 
-Two things that fill an empty database: the demo seed (pages, posts, events, FAQ, resources, a contact form, placeholder pictures) that an admin runs in development, and the throwaway accounts of a pull request preview. In the CMS: it writes the same collections editors use, as a one-off; none of it is live content. A preview also copies the published site ([Preview copy](../../platform/payload/previewCopy/README.md)); the seed is what the rest of a preview starts from.
+Two things that fill an empty database: the demo seed (pages, posts, events, FAQ, resources, a contact form, placeholder pictures) that an admin runs in development, and the throwaway accounts of a pull request preview. In the CMS: it writes the same collections editors use, as a one-off; none of it is live content. A preview also copies the published site ([Preview copy](../../platform/payload/previewCopy/README.md)); the seed is what the rest of a preview starts from. Read next: [preview sign-in](../../../docs/process/preview-sign-in.md) for how a preview account is used, and [Accounts](../../modules/accounts/README.md).
 
 ## How the pieces link
 
-- **Demo seed:** `index.ts` clears nearly everything, then writes the home, about, get-involved, contact, privacy and association pages, three posts, events, categories, FAQ and resources, with pictures from the files beside it; copy lives in the `*-page.ts` and `data/` files and the rich text is built by `helpers/lexical.ts`. It writes with `disableRevalidate`, so no page refreshes (see [site](../../modules/site/README.md)).
+- **Demo seed:** `index.ts` clears nearly everything, then writes the home, about, get-involved, contact, privacy and association pages, three posts, events, categories, FAQ and resources, with pictures from the files beside it; copy lives in the `*-page.ts` and `data/` files and the rich text is built by `helpers/lexical.ts`, which re-exports the shared Lexical builders in `src/platform/lib/lexicalNodes.ts` (#1671). It writes with `disableRevalidate`, so no page refreshes (see [Site pages](../../modules/site/README.md)).
 - **Run from:** the admin dashboard's seed button (`src/platform/payload/admin/SeedButton.client.tsx`) calling `/next/seed` ([the app shell](../../app/README.md)); `isSeedEnabled` decides whether it exists.
 - **Preview accounts:** `preview-accounts.ts` names one account per role that signs in with a password, `preview-database.ts` makes or refreshes them and `run-preview-seed.ts` is the script the deploy runs; the passwords come from the deploy's private file (`ops/preview-accounts.sh`), never from here ([`ops/previews.md`](../../../ops/previews.md#the-workflow-1075)).
 - **Libraries doing real work:** Payload's Local API and database adapter.
@@ -25,7 +25,7 @@ Two things that fill an empty database: the demo seed (pages, posts, events, FAQ
 
 ## Shared pieces it uses
 
-- `ROLES` from `src/platform/lib`; the modules' public entries for fixed paths and defaults (`@/modules/directory`, `@/modules/site`); a seed is the one place allowed to import several modules.
+- `ROLES` from `src/platform/lib`; the business areas' entry files for fixed paths and defaults (`@/modules/directory`, `@/modules/site`, `@/modules/roadmap`).
 
 ## Rules and the tests that protect them
 
@@ -35,7 +35,9 @@ Two things that fill an empty database: the demo seed (pages, posts, events, FAQ
 
 ## Boundaries
 
-- Never runs in production (`isSeedEnabled`). A seed imports module entries only; no module imports it.
+- **May rely on:** Payload and the generated types (G9 lists the seed), the [Shared kernel](../../platform/lib/README.md) and business areas' entry files. The model is [0026](../../../docs/architecture/decisions/0026-architecture-model.md) (§1.6: App shell, a permanent, listed exception that talks to Payload directly).
+- **Must not rely on:** the demo seed in production (`isSeedEnabled` guards only the `/next/seed` route; preview accounts are seeded in a production build, behind `PREVIEW_NUMBER` and the deploy's preview check) or a business area's inner folders (G2); lint skips the seed's own imports, so a person checks. No business area or platform code may import the seed, and lint enforces that.
+- **To remove:** nothing; §3.1 leaves the seed out on purpose.
 
 ## Decisions
 

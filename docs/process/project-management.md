@@ -41,6 +41,7 @@ Rules:
 
 The allowed labels are in [`.github/label-policy.json`](../../.github/label-policy.json):
 
+- **Two kinds of area:** most name the kind of work; nine name a [business area](../architecture/decisions/0026-architecture-model.md#13-the-nine-business-areas-bounded-contexts), set from its `src/modules/` folder.
 - **Required on every issue:** exactly one type, at least one area, and one priority. The
   `PR Policy` check enforces this for the issue a pull request closes
   ([the gate](issue-and-pr-checks.md#the-pull-request-gate)).
@@ -64,8 +65,8 @@ The allowed labels are in [`.github/label-policy.json`](../../.github/label-poli
   - `proposed-close`: an agent thinks the issue is obsolete, or duplicates another idea. It waits
     for the owner; an agent never closes an old idea by itself. (Duplicate bugs are the exception
     set out in the [agent operating model](agent-operating-model.md#4-how-an-issue-moves).)
-  - `shared-component`: a "watch out" flag on a PR that changes shared code many pages use (the
-    labeler sets it from the changed paths); its reviewer checks every page that uses the code.
+  - `shared-component` (and `watch out`, the owner's name for it, kept alongside): a flag on a PR
+    changing shared code many pages use (set from the changed paths); its reviewer checks each one.
   - `preview`: builds a pull request preview at `pr-<number>.dev.sprechereast.com`, from a weekly
     certificate budget production shares. The AI agent that made a visual change asks the owner and
     adds it once he says yes. Never on a fork or Dependabot pull request.

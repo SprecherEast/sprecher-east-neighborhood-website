@@ -4,7 +4,7 @@ import configPromise from '@payload-config'
 import { getPayload } from 'payload'
 
 import { OFFICIAL_BODIES } from '../domain/officialMeetings'
-import type { ThisWeekSource } from '../domain/thisWeek'
+import type { EventWindow } from '../domain/ports'
 import type { EventSummary } from '../domain/types'
 import { inListing } from './listing'
 import { SUMMARY_FIELDS, toEventSummary } from './mappers'
@@ -12,21 +12,14 @@ import { SUMMARY_FIELDS, toEventSummary } from './mappers'
 const OFFICIAL_BODY_VALUES = OFFICIAL_BODIES.map(({ value }) => value)
 
 /**
- * One row's events: published events dated from `today` up to, not including, `until`, soonest
+ * One row's events: published events dated from `from` up to, not including, `until`, soonest
  * first, at most `limit`; official meetings only for `official`, and only category `categoryId`'s
  * events for `category`. It uses the listing's own filter (`inListing`), so a row never shows what
- * /events wouldn't; cancelled events stay, with their label. Plain arguments, so a use case can
- * cache it per request.
+ * /events wouldn't; cancelled events stay, with their label.
  */
-export async function findEventsInWindow(
-  today: string,
-  until: string,
-  source: ThisWeekSource,
-  limit: number,
-  categoryId?: number,
-): Promise<EventSummary[]> {
-  // A category row needs its category: without one it lists nothing rather than everything
-  if (source === 'category' && categoryId === undefined) return []
+export async function findEventsInWindow(query: EventWindow): Promise<EventSummary[]> {
+  const { from, until, source, limit } = query
+  const categoryId = query.source === 'category' ? query.categoryId : undefined
   const payload = await getPayload({ config: configPromise })
 
   const { docs } = await payload.find({
@@ -37,7 +30,7 @@ export async function findEventsInWindow(
     overrideAccess: false,
     where: {
       and: [
-        inListing('upcoming', today, source === 'category' ? categoryId : undefined),
+        inListing('upcoming', from, categoryId),
         { date: { less_than: until } },
         // A known body, as `isOfficialBody` reads it, so the row and the card's label agree
         ...(source === 'official' ? [{ officialBody: { in: OFFICIAL_BODY_VALUES } }] : []),

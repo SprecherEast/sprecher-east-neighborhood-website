@@ -5,24 +5,31 @@
  */
 import { parseKnowledgeMap } from '../agent-context-maps.mjs'
 import { buildApi } from './api.mjs'
+import { readPayload } from './payloads.mjs'
 import { buildAreas, SITE_ID } from './areas.mjs'
 import { buildComponents } from './components.mjs'
 import { buildContentTypes } from './contentTypes.mjs'
+import { readAdapterExports } from './adapterExports.mjs'
+import { readDataLinks } from './dataLinks.mjs'
+import { buildFindings, lineRulesOf, withDataRules } from './findings.mjs'
 import { assemble, nodeId } from './graph.mjs'
+import { placeInGroups } from './groups.mjs'
 import { buildImports } from './imports.mjs'
+import { buildLayers, placeInLayers } from './layers.mjs'
 import { buildJobs } from './jobs.mjs'
 import { readNote } from './notes.mjs'
 import { resolvePathTargets } from './paths.mjs'
 import { buildProcess, classify } from './process.mjs'
 import { buildScheduledTasks } from './scheduled.mjs'
 import { buildScreens } from './screens.mjs'
+import { buildTargets } from './target.mjs'
+import { readSourceImports } from './sourceImports.mjs'
 import { buildTools } from './tools.mjs'
 import { vocabulary } from './vocabulary.mjs'
 import { buildWorkflows } from './workflows.mjs'
 
 const SCHEDULED_PAGE = 'docs/knowledge/scheduled-tasks.md'
 const WORKFLOWS = /^\.github\/workflows\/[^/]+\.ya?ml$/
-const SOURCE = /^src\/.*\.(ts|tsx)$/
 
 const groupId = (key) => nodeId('group', key)
 
@@ -41,12 +48,16 @@ const existsIn = (files) => {
 }
 
 /**
- * `{ graph, errors }`. `inputs`: `schema`, `files` (every repository file), `read(file)`, `mapJson`,
- * `facts` ({ models, api, mcp, scheduled }), `components`, `componentUsers`, `routes`, `packageJson`.
+ * `{ graph, errors }`. `inputs`: `schema`, `files` (every repository file), `ignored` (those of them git
+ * ignores, which the scan reads but never counts as code), `read(file)`, `mapJson`,
+ * `facts` ({ models, api, mcp, scheduled }), `components`, `componentUsers`, `routes`, `packageJson`,
+ * `payloadUses` (`readPayloadUses`). The graph's `findings` are the to-remove layer (#1696), each
+ * naming the ports that replace it, and its `targets` the to-build layer's ports (#1707).
  */
 export function scanGraph(inputs) {
   const { schema, read, facts } = inputs
   const files = [...inputs.files].sort()
+  const exists = existsIn(files)
   const mapEntries = parseKnowledgeMap(inputs.mapJson)
   const missingNotes = mapEntries
     .filter((entry) => !files.includes(entry.source))
@@ -78,7 +89,16 @@ export function scanGraph(inputs) {
     contentTypeIds: typeIds,
     siteId: SITE_ID,
   })
-  const api = buildApi({ api: facts.api, contentTypes: typeNodes, ownerOf, siteId: SITE_ID })
+  // what each endpoint takes and answers, read from its source; a file that is not there reads as nothing
+  const known = new Set(files)
+  const readKnown = (file) => (known.has(file) ? read(file) : '')
+  const api = buildApi({
+    api: facts.api,
+    contentTypes: typeNodes,
+    ownerOf,
+    siteId: SITE_ID,
+    payloadOf: (file, name) => readPayload(file, name, readKnown),
+  })
   const holderId = ownerOf(facts.mcp.auth.file)?.top ?? SITE_ID
   const tools = buildTools({
     mcp: facts.mcp,
@@ -98,12 +118,31 @@ export function scanGraph(inputs) {
     ownerOf,
     screenByFile: screens.screenByFile,
   })
+  const layers = buildLayers({ files, ownerOf })
+  const sources = readSourceImports({ files, read, ignored: inputs.ignored })
+  const findings = buildFindings({
+    sources,
+    payloadUses: inputs.payloadUses,
+    contentTypes,
+    adapterExports: readAdapterExports({ files, read }),
+    dataLinks: readDataLinks({ files, read }),
+  })
+  const target = buildTargets({
+    findings,
+    sources,
+    read,
+    exists,
+    ownerOf,
+    layerIdOf: layers.layerIdOf,
+  })
   const imports = buildImports({
-    sources: files.filter((f) => SOURCE.test(f)).map((file) => ({ file, text: read(file) })),
+    sources,
+    rulesOf: lineRulesOf(findings),
     dependencies,
     ownerOf,
     areaIds,
     siteId: SITE_ID,
+    layerIdOf: layers.layerIdOf,
   })
   const docs = files
     .filter((f) => f.endsWith('.md') && classify(f))
@@ -119,19 +158,36 @@ export function scanGraph(inputs) {
     groupId: groupId('scheduled-tasks'),
   })
 
-  const parts = resolvePathTargets([
-    { nodes: [], edges: [], gaps: missingNotes },
-    areas,
-    contentTypes,
-    screens,
-    api,
-    tools,
-    jobs,
-    components,
-    imports,
-    process,
-    workflows,
-    scheduled,
-  ])
-  return assemble(parts, { exists: existsIn(files), vocab: vocabulary(schema) })
+  const parts = placeInGroups(
+    placeInLayers(
+      resolvePathTargets(
+        withDataRules(
+          [
+            { nodes: [], edges: [], gaps: missingNotes },
+            areas,
+            contentTypes,
+            screens,
+            api,
+            tools,
+            jobs,
+            components,
+            layers,
+            imports,
+            process,
+            workflows,
+            scheduled,
+            target,
+          ],
+          findings,
+        ),
+      ),
+      layers.layerIdOf,
+    ),
+    SITE_ID,
+  )
+  const { graph, errors } = assemble(parts, { exists, vocab: vocabulary(schema) })
+  return {
+    graph: { ...graph, findings: target.findings, targets: target.targets },
+    errors: [...errors, ...target.errors],
+  }
 }

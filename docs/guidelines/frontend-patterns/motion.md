@@ -1,7 +1,7 @@
 # Frontend patterns: motion
 
 Part of the [frontend pattern library](README.md): scroll reveals and parallax. Snippets are templates: adapt
-them to the component, and hold them to [the same standards as production code](../development.md#documentation-is-code).
+them to the component, and hold them to [the same standards as production code](../development-docs.md#documentation-is-code).
 
 ## Scroll Animations
 

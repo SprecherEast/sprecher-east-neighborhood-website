@@ -9,6 +9,7 @@ import type { MediaBlock as MediaBlockProps } from '@/payload-types'
 import { Caption, CAPTION_RICH_TEXT } from '@/platform/ui/Caption'
 import { FIGURE_GAP } from '@/platform/ui/layoutSizes'
 import { Media } from '@/platform/ui/Media'
+import { toImageRef } from '@/platform/payload/imageRef'
 
 type Props = MediaBlockProps & {
   /**
@@ -38,8 +39,8 @@ export const MediaBlock: React.FC<Props> = (props) => {
   } = props
   const inline = placement === 'inline'
 
-  let caption
-  if (media && typeof media === 'object') caption = media.caption
+  const image = toImageRef(media)
+  const caption = image?.caption
 
   return (
     <figure className={cn(inline ? FIGURE_GAP : 'container py-10 md:py-14', className)}>
@@ -48,7 +49,7 @@ export const MediaBlock: React.FC<Props> = (props) => {
           // Only the image opts out of `prose`: the caption below is rich text and keeps it
           className={cn(inline && 'not-prose')}
           imgClassName={cn('border border-border rounded-[0.8rem]', imgClassName)}
-          resource={media}
+          resource={image}
           src={staticImage}
         />
       )}

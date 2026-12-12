@@ -82,7 +82,7 @@ describe('insufficientScopeChallenge', () => {
 describe('bearerChallenge', () => {
   it('names every scope and points at the protected-resource metadata for the MCP address', () => {
     expect(bearerChallenge(ORIGIN)).toBe(
-      'Bearer scope="read suggest", resource_metadata="https://sprechereast.com/.well-known/oauth-protected-resource/api/mcp"',
+      'Bearer scope="read suggest publish runs", resource_metadata="https://sprechereast.com/.well-known/oauth-protected-resource/api/mcp"',
     )
   })
 })

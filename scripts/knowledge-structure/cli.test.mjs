@@ -50,6 +50,7 @@ describe('skeleton', () => {
     const text = skeleton(schema, 'module')
     const errors = errorsOf(checkNote({ schema: strict, path: NOTE_PATH, text, files: [] }))
     expect(errors.map((f) => f.message)).toEqual([
+      'the purpose paragraph must link to the note or file to read next',
       'section "Behaviors and events" is empty: write what belongs under it',
     ])
   })

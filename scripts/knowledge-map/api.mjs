@@ -13,15 +13,26 @@ const COVERED = new Set(['/api/[...slug]', '/api/graphql'])
 const graphQLOn = (type) =>
   type.facts.some((fact) => fact.label === 'GraphQL' && fact.value === 'yes')
 
-/** `{ nodes, edges }`; `contentTypes` are the collection and global nodes, `ownerOf(file)` the area of a file. */
-export function buildApi({ api, contentTypes, ownerOf, siteId }) {
+/** No source to read: an endpoint whose payload is not known. */
+const NO_PAYLOAD = () => ({ fields: [], answers: '' })
+
+/**
+ * `{ nodes, edges }`; `contentTypes` are the collection and global nodes, `ownerOf(file)` the area
+ * of a file, and `payloadOf(file, name)` what an endpoint in a source file takes and answers
+ * (`payloads.mjs`). Every endpoint names its HTTP verbs (`Methods`).
+ */
+export function buildApi({ api, contentTypes, ownerOf, siteId, payloadOf = NO_PAYLOAD }) {
   const nodes = []
   const edges = []
   const typeBySlug = new Map(contentTypes.map((type) => [type.id.split(':')[1], type]))
   const holder = (file) => ownerOf(file)?.top ?? siteId
 
-  const add = (node, parent, exposes = []) => {
-    nodes.push(makeNode({ ...node, module: parent }))
+  const add = (node, parent, exposes = [], handler = '') => {
+    const payload = node.path.startsWith('src/') ? payloadOf(node.path, handler) : NO_PAYLOAD()
+    const facts = payload.answers
+      ? [...node.facts, { label: 'Answers', value: payload.answers }]
+      : node.facts
+    nodes.push(makeNode({ ...node, facts, fields: payload.fields, module: parent }))
     edges.push(makeEdge({ from: parent, to: node.id, type: 'contains' }))
     for (const target of exposes)
       edges.push(makeEdge({ from: node.id, to: target, type: 'exposes' }))
@@ -38,7 +49,10 @@ export function buildApi({ api, contentTypes, ownerOf, siteId }) {
         summary: `The REST API of ${entry.slug}: find, create, update and delete over HTTP.`,
         path: CATCH_ALL,
         links: [type.path],
-        facts: [{ label: 'Address', value: entry.path }],
+        facts: [
+          { label: 'Address', value: entry.path },
+          { label: 'Methods', value: 'GET, POST, PATCH, DELETE' },
+        ],
       },
       type.module,
       [type.id],
@@ -52,7 +66,10 @@ export function buildApi({ api, contentTypes, ownerOf, siteId }) {
       name: api.graphQL.path,
       summary: 'The GraphQL API Payload builds from the content types.',
       path: GRAPHQL_FILE,
-      facts: [{ label: 'Address', value: api.graphQL.path }],
+      facts: [
+        { label: 'Address', value: api.graphQL.path },
+        { label: 'Methods', value: 'POST' },
+      ],
     },
     nodeId('platform-area', 'payload'),
     contentTypes.filter(graphQLOn).map((type) => type.id),
@@ -72,12 +89,13 @@ export function buildApi({ api, contentTypes, ownerOf, siteId }) {
         path: file,
         facts: [
           { label: 'Address', value: entry.path },
-          { label: 'Method', value: entry.method },
+          { label: 'Methods', value: entry.method },
           ...(entry.guard ? [{ label: 'Guard', value: entry.guard }] : []),
         ],
       },
       entry.file.startsWith('src/') ? holder(entry.file) : (owner?.module ?? siteId),
       owner ? [owner.id] : [],
+      entry.name,
     )
   }
 
@@ -106,9 +124,14 @@ export function buildApi({ api, contentTypes, ownerOf, siteId }) {
         name: action.name,
         summary: 'A server action: a POST endpoint the browser calls by itself.',
         path: action.file,
-        facts: [{ label: 'Kind', value: 'server action' }],
+        facts: [
+          { label: 'Kind', value: 'server action' },
+          { label: 'Methods', value: 'POST' },
+        ],
       },
       holder(action.file),
+      [],
+      action.name,
     )
   }
 
@@ -123,6 +146,7 @@ export function buildApi({ api, contentTypes, ownerOf, siteId }) {
       facts: [
         { label: 'Address', value: api.mcp.path },
         { label: 'Key check', value: api.mcp.auth.name },
+        { label: 'Methods', value: 'POST' },
       ],
     },
     holder(api.mcp.auth.file),
@@ -136,7 +160,10 @@ export function buildApi({ api, contentTypes, ownerOf, siteId }) {
         name: file.url,
         summary: 'A file Next.js serves by name.',
         path: file.file,
-        facts: [{ label: 'Address', value: file.url }],
+        facts: [
+          { label: 'Address', value: file.url },
+          { label: 'Methods', value: 'GET' },
+        ],
       },
       siteId,
     )

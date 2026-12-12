@@ -168,6 +168,11 @@
           "minimum": 0
         }
       }
+    },
+    "report": {
+      "description": "The run's full end-of-run report in Markdown (#1698). Optional; kept 90 days, or for good when something the run led to is published.",
+      "type": "string",
+      "maxLength": 60000
     }
   }
 }

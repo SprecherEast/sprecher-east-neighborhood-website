@@ -65,4 +65,20 @@ describe('SegmentedControl', () => {
     )
     await expectAccessible(container)
   })
+
+  it('has a comfortable size with options 44 px tall below the desktop width and 36 px from there up', () => {
+    render(
+      <SegmentedControl
+        label="Years"
+        options={OPTIONS}
+        selected={0}
+        onSelect={() => {}}
+        size="comfortable"
+      />,
+    )
+    const group = screen.getByRole('group')
+    expect(group.className).toContain('h-[calc(2.75rem+2px)]')
+    expect(group.className).toContain('lg:h-9')
+    expect(group.className).not.toMatch(/(^| )h-9( |$)/)
+  })
 })

@@ -17,6 +17,7 @@ import {
   SAMPLE_BREADCRUMBS_LONG,
   SAMPLE_BREADCRUMBS_TIGHT,
   SAMPLE_CAPTION_RICH_TEXT,
+  SAMPLE_CAPTION_STORED,
   SAMPLE_IMAGE,
   SAMPLE_LEGEND_ITEMS,
   SAMPLE_LEGEND_SWATCHES,
@@ -219,7 +220,7 @@ export function HeadersGallery() {
             media={{
               id: 0,
               alt: 'A sample diagram',
-              caption: SAMPLE_CAPTION_RICH_TEXT,
+              caption: SAMPLE_CAPTION_STORED,
               createdAt: '',
               updatedAt: '',
             }}

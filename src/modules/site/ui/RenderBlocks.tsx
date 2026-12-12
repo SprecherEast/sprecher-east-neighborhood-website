@@ -1,6 +1,6 @@
 import React, { type ComponentType, type ReactNode } from 'react'
 
-import type { PageLayoutBlock as LayoutBlock } from '../use-cases/getPageBySlug'
+import type { PageLayoutBlock as LayoutBlock } from '../application/getPageBySlug'
 import { SectionBlock } from './SectionBlock'
 
 type BlockOf<T extends LayoutBlock['blockType']> = Extract<LayoutBlock, { blockType: T }>

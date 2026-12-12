@@ -1,6 +1,7 @@
 import type { Sort, Where } from 'payload'
 
-import type { SortCursor, SortOrder } from '@/platform/lib/cursor'
+import { cursorAfterLast, type SortCursor, type SortOrder } from '@/platform/lib/cursor'
+import type { FeedPage } from '@/platform/lib/paging'
 
 /**
  * Keyset paging (#125): a listing sorted by one date field with the id as tie-break, and the
@@ -38,5 +39,40 @@ export function afterCursor(field: string, order: SortOrder, cursor: SortCursor)
       // Descending: the empty ones come after every dated item
       ...(order === 'desc' ? [isEmpty] : []),
     ],
+  }
+}
+
+/** What `toFeedPage` reads of Payload's paginated result. */
+type FoundPage<Doc> = {
+  docs: Doc[]
+  page?: number
+  totalPages: number
+  totalDocs: number
+  hasNextPage: boolean
+}
+
+/**
+ * Payload's paginated result as the kernel's `FeedPage` (#1826): each item `map`ped, and "Load
+ * more" continuing after the last one by `sortKey`, the listing's `keysetSort` field.
+ */
+export function toFeedPage<Doc extends { id: number }, Item>(
+  result: FoundPage<Doc>,
+  {
+    pageSize,
+    sortKey,
+    map,
+  }: {
+    pageSize: number
+    sortKey: (doc: Doc) => string | null | undefined
+    map: (doc: Doc) => Item
+  },
+): FeedPage<Item> {
+  return {
+    items: result.docs.map(map),
+    page: result.page ?? 1,
+    pageCount: result.totalPages,
+    total: result.totalDocs,
+    pageSize,
+    nextCursor: cursorAfterLast(result.docs, sortKey, result.hasNextPage),
   }
 }

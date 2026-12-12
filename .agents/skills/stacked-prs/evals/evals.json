@@ -1,0 +1,37 @@
+{
+  "skill_name": "stacked-prs",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "I have a PR adding the events table migration and another that builds the RSVP UI on top of it, set them up so they merge in order",
+      "expected_output": "The UI branch is based on the migration branch, both PRs are created with the upper one targeting the lower one's branch, a native GitHub stack is created from them, each description starts with the stack line, and each layer closes its own sub-issue.",
+      "files": [],
+      "expectations": [
+        "The upper PR's base is the lower PR's branch, not main",
+        "A native stack is created through the stacks REST API, not a merge order written in prose",
+        "Each PR closes its own sub-issue",
+        "Each layer must be green on its own"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "the bottom PR in my stack got review changes pushed, what do I do with the one above",
+      "expected_output": "The upper branch is rebased onto the updated lower branch and pushed, the stack stays as it is, and the upper PR needs a new short review against what changed below even if its own diff did not change.",
+      "files": [],
+      "expectations": [
+        "The upper branch is rebased onto the lower branch and pushed",
+        "It says the upper PR needs a new review because the layer below changed"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "both PRs in the stack are approved, merge them",
+      "expected_output": "The stack merges one layer at a time from the bottom: merge the lowest open layer, wait for GitHub to retarget and rebase the next, wait for its checks and any deploy, then merge it.",
+      "files": [],
+      "expectations": [
+        "It merges only the lowest open layer first",
+        "It waits for the next layer's checks on its rebased head, and for any deploy, before merging it"
+      ]
+    }
+  ]
+}

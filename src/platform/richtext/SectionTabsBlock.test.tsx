@@ -6,6 +6,7 @@ import type { RichTextValue } from '@/platform/lib'
 import { expectAccessible } from '@/platform/ui/testing/expectAccessible'
 
 import { headingAnchors } from './headingAnchors'
+import { lexicalRoot } from './lexicalTree'
 import { RichText } from './RichText'
 import { richTextBlocks } from './richTextBlocks'
 
@@ -66,7 +67,7 @@ describe('the section tabs block in an article (#1333)', () => {
   })
 
   it('gives the same ids when the article is drawn in parts, as a post with a picture does', () => {
-    const rest = doc(...(article.root.children.slice(1) as unknown as object[]))
+    const rest = doc(...((lexicalRoot(article)?.children ?? []).slice(1) as unknown as object[]))
     const { container } = render(
       <RichText data={rest} anchorSource={article} blocks={richTextBlocks} />,
     )

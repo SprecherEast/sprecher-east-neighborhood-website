@@ -1,6 +1,6 @@
 ---
 name: write-code
-description: How to write, move or refactor code in this repo so it stays modular and easy to read — where it goes (module and layer), reusing what exists, Payload and established libraries before custom code, the dependency rules, tests first, and small files. Use before writing or changing any code under src/, and when reviewing code.
+description: How to write, move or refactor code in this repo so it stays modular and easy to read — where it goes (group, business area and layer, by the architecture model), reusing what exists, Payload and established libraries before custom code, the dependency rules and how to read a lint or map finding, tests first, and small files. Use before writing or changing any code under src/, and when reviewing code.
 ---
 
 # write-code (pointer)

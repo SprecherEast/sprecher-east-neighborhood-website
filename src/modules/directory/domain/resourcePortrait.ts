@@ -31,7 +31,7 @@ export function checkPhotoCredit(credit: string | null | undefined, photo: unkno
 export function resourcePortrait(resource: ResourceSummary): ImageRef | null {
   const { photo, photoCredit, photoSourceUrl, category, title } = resource
   const credit = photoCredit?.trim()
-  if (category !== PORTRAIT_CATEGORY || !photo || typeof photo !== 'object' || !credit) return null
+  if (category !== PORTRAIT_CATEGORY || !photo || !credit) return null
 
   return {
     ...photo,

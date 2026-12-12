@@ -27,12 +27,14 @@ architecture, test-driven development and similar bounds.
    theme, and both light and dark checked.
 4. **Domain-driven, clean architecture.** Code lives in its module and layer
    ([`docs/architecture/`](../architecture/README.md)): rules in `domain/`, orchestration in
-   `use-cases/`, Payload only where the architecture allows it (`data/`, `cms/`, `platform/`, `payload.config.ts`), plain props from mappers into `ui/`,
+   `application/`, Payload only where the architecture allows it (`data/`, `cms/`, `platform/`, `payload.config.ts`), plain props from mappers into `ui/`,
    dependencies pointing inward, no module importing another. Shared code goes to `platform/`.
 5. **Test first.** A rule, guard, mapper, hook or component behaviour starts as a failing test,
    then the code ([`write-code`](../../.agents/skills/write-code/SKILL.md) §4). A bug fix starts
    with the test that reproduces it. A new shared component comes with its test, an axe check, its
-   gallery entry and its row in `docs/ui/component-set.md`.
+   examples and story ([showcase](../../src/platform/ui/showcase/README.md)), its gallery entry
+   ([gallery](<../../src/app/(frontend)/dev/README.md>)) and its note, or its group's
+   ([the component rule](../ui/component-set.md#rules-every-component-follows)).
 6. **Self-review before every PR.** Run the [`self-review`](../../.agents/skills/self-review/SKILL.md)
    skill on the final diff, and again after any later push. Record it in the PR's
    **Self-review** section: for reuse, quality, efficiency, guidelines and visual design, what was
@@ -48,7 +50,7 @@ architecture, test-driven development and similar bounds.
    don't follow the process. If a rule seems to block the task, stop, say which rule and why, and
    ask. A breach found after merge is fixed first, in its own PR, before other work.
 9. **Documentation follows behavior, anywhere in the repository.** A change in what a visitor, an
-   editor or an agent gets changes the note, guideline or generated reference that describes it,
+   editor or an agent gets changes the note or guideline that describes it,
    in the same PR; where `docs/knowledge/map.json` names a note for the code, that note. A PR that
    truly changes nothing (tests, comments, formatting, docs, lockfile patches are exempt by
    themselves) declares `Behavior change: none` with a reason of 20+ characters, and when the
@@ -57,15 +59,15 @@ architecture, test-driven development and similar bounds.
 
 ## What enforces them
 
-| Rule                  | Enforced by                                                                                                                                                                    |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Theme (3)             | ESLint (`eslint.theme.config.mjs`), the theme contract test                                                                                                                    |
-| Raw tags (2)          | ESLint ban on raw `a`, `button`, `input`, `select`, `textarea`, `details`, `summary` and `img` outside the kit (#465, #609, #610)                                              |
-| Architecture (4)      | ESLint boundaries (`eslint.boundaries.config.mjs`); knip reports unused code (not a required check yet)                                                                        |
-| Duplication (1)       | `Duplicate code (jscpd)` fails a repeated block of 12+ lines (#611, #622; not a required check yet), then review for what a tool can't see: the same logic written differently |
-| Documentation (9)     | `PR Policy` (the whole repository, `scripts/behavior-change.mjs`) and `Knowledge sync` in CI; the reviewer lists every behavior change and finds its sentence                  |
-| Self-review (6)       | `PR Policy` requires the Self-review section, then the reviewer checks it                                                                                                      |
-| Tests (5), violations | Required CI (tests, axe), then the reviewer. These two rest on the reviewer's diligence                                                                                        |
+| Rule                  | Enforced by                                                                                                                                                                         |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Theme (3)             | ESLint (`eslint.theme.config.mjs`), the theme contract test                                                                                                                         |
+| Raw tags (2)          | ESLint ban on raw `a`, `button`, `input`, `select`, `textarea`, `details`, `summary` and `img` outside the kit (#465, #609, #610)                                                   |
+| Architecture (4)      | ESLint boundaries (`eslint.boundaries.config.mjs`); new map findings (`npm run knowledge:map`) asked in self-review and review; knip reports unused code (not a required check yet) |
+| Duplication (1)       | `Duplicate code (jscpd)` fails a repeated block of 12+ lines (#611, #622; not a required check yet), then review for what a tool can't see: the same logic written differently      |
+| Documentation (9)     | `PR Policy` (the whole repository, `scripts/behavior-change.mjs`) and `Knowledge sync` in CI; the reviewer lists every behavior change and finds its sentence                       |
+| Self-review (6)       | `PR Policy` requires the Self-review section, then the reviewer checks it                                                                                                           |
+| Tests (5), violations | Required CI (tests, axe), then the reviewer. These two rest on the reviewer's diligence                                                                                             |
 
 Checks catch what a machine can. The rest depends on the author doing the work and the reviewer
 looking at the diff, which is why a breach is a Blocker and cannot be waived.

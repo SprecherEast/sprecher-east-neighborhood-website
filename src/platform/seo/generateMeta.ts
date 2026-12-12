@@ -1,14 +1,14 @@
 import type { Metadata } from 'next'
 
-import type { Media, Page, Post, Event, Config } from '@/payload-types'
+import type { ImageRef } from '@/platform/lib'
 
 import { mergeOpenGraph } from './mergeOpenGraph'
 import { toAbsoluteURL } from '@/platform/lib/getURL'
 import { SITE_NAME } from './siteName'
 import { documentHref } from '@/platform/payload/documentHref'
 
-const getImageURL = (image?: Media | Config['db']['defaultIDType'] | null) => {
-  if (image && typeof image === 'object' && 'url' in image) {
+const getImageURL = (image?: ImageRef | null) => {
+  if (image) {
     const url = image.sizes?.og?.url || image.url
     if (url) return toAbsoluteURL(url)
   }
@@ -16,8 +16,12 @@ const getImageURL = (image?: Media | Config['db']['defaultIDType'] | null) => {
   return toAbsoluteURL('/images/photo.jpeg')
 }
 
-/** What the metadata reads from a page, post or event; a page's layout may already be mapped */
-type DocWithMeta = Partial<Pick<Page | Post | Event, 'meta' | 'slug' | 'title'>>
+/** What the metadata reads from a page, post or event, as its module maps it */
+type DocWithMeta = {
+  slug?: string | null
+  title?: string | null
+  meta?: { title?: string | null; description?: string | null; image?: ImageRef | null } | null
+}
 
 export const generateMeta = async (args: { doc: DocWithMeta | null }): Promise<Metadata> => {
   const { doc } = args

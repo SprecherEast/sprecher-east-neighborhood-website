@@ -5,28 +5,29 @@ import type { RichTextValue } from '@/platform/lib'
 import type { FaqEntry } from '../domain/types'
 import { faqJsonLd } from './faqJsonLd'
 
-const paragraph = (text: string): RichTextValue => ({
-  root: {
-    type: 'root',
-    direction: null,
-    format: '',
-    indent: 0,
-    version: 1,
-    children: [
-      {
-        type: 'paragraph',
-        direction: 'ltr',
-        format: '',
-        indent: 0,
-        textFormat: 0,
-        version: 1,
-        children: [
-          { type: 'text', text, version: 1, mode: 'normal', style: '', format: 0, detail: 0 },
-        ],
-      },
-    ],
-  },
-})
+const paragraph = (text: string): RichTextValue =>
+  ({
+    root: {
+      type: 'root',
+      direction: null,
+      format: '',
+      indent: 0,
+      version: 1,
+      children: [
+        {
+          type: 'paragraph',
+          direction: 'ltr',
+          format: '',
+          indent: 0,
+          textFormat: 0,
+          version: 1,
+          children: [
+            { type: 'text', text, version: 1, mode: 'normal', style: '', format: 0, detail: 0 },
+          ],
+        },
+      ],
+    },
+  }) as unknown as RichTextValue
 
 const entries: FaqEntry[] = [
   { id: 2, question: 'How do I join?', answer: paragraph('Just show up.'), category: 'membership' },

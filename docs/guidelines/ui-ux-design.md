@@ -131,7 +131,7 @@ Baseline every agent follows without being told. Summary of the owner's directio
 ## Card Design
 
 Cards are the primary content container pattern. Build them with the `Card` component
-([component set](../ui/component-set.md#display)), whose variants keep today's looks (the owner's
+([cards and layout note](../../src/platform/ui/cards-layout/README.md)), whose variants keep today's looks (the owner's
 choice, 2026-10-26, Claude Code session, recorded on #426):
 
 - **Variants**: `elevated` (`bg-card`, `border border-border`, `shadow-sm`) for content cards;

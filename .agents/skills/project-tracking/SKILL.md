@@ -1,6 +1,6 @@
 ---
 name: project-tracking
-description: Keep the project's plan on GitHub. Before starting work, read the issue's epic, milestone, blockers and latest handoff comment; when filing new work, put it at the right level with labels, parent, milestone and dependencies; answer "what's next?" and "what got done this week?" from GitHub, not from memory. Use when picking up, filing or reporting work.
+description: Keep the project's plan on GitHub — read the issue's epic, milestone, blockers and latest handoff comment before starting; when filing new work, set labels, parent, milestone and dependencies; answer "what's next?" and "what got done this week?" from GitHub, not memory. Use when you pick up, file, claim, plan or report work.
 ---
 
 # Project tracking
@@ -50,7 +50,7 @@ For each issue:
 
 1. Give it a plain summary, acceptance criteria, a milestone, and an epic only for multi-part work
    ([the rule](../../../AGENTS.md#one-issue-one-pull-request)), the type, area and `priority:` labels (§3), and its **Files likely touched** and
-   **Must not touch** (`None` when nothing), which the overlap check in §4 reads.
+   **Must not touch** (`None` when nothing), which the overlap check in [`chief-of-staff`](../chief-of-staff/SKILL.md#3-overlap-check) §3 reads.
 2. Set its size as the native **Effort** field: Low (S), Medium (M) or High (L). If it is bigger,
    split it into sub-issues. Set the native **Priority** field to match the `priority:` label. Both
    are fields on the issue, written with a repository call that works in cloud sessions too; the
@@ -151,7 +151,7 @@ For each issue:
 5. **Needs the owner?** Only if he alone can do it (a login, a payment), it needs his decision on
    a genuine product trade-off, a meaningful cost, a legal or privacy commitment, or a decision
    established best practice can't reasonably resolve, or it changes policy he didn't ask for
-   ([`AGENTS.md`](../../../AGENTS.md) step 3). A choice between technically valid approaches
+   ([`change-workflow`](../change-workflow/SKILL.md#the-path-to-main), step 3). A choice between technically valid approaches
    isn't one: decide it, record why on the issue, and carry on. If it does:
    - label it `needs owner`
    - add it to the checklist in the owner-actions epic (#169); its parent stays its own epic
@@ -175,22 +175,11 @@ For each issue:
 
 ## 4. While working
 
-- **Claim the issue first.** The dispatcher (the chief of staff) does this, in order; a worker started by it only checks that the claim
-  names its branch and never claims anything itself
-  ([the record on the issue](../../../docs/process/project-management.md#the-record-on-the-issue)). First look for changes other sessions made since your last look
-  ([chief of staff §8](../chief-of-staff/SKILL.md#8-look-for-changes-made-elsewhere)); a task
-  another session has claimed is never started. Then:
-  1. Overlap check, if anything is already In progress: list it with
-     `gh project item-list 1 --owner SprecherEast --limit 1000 --format json --jq '.items[]|select(.status=="In progress")|.content.number'`
-     (`--limit` matters: the default stops at 30 items). Read each one's **Files likely touched**
-     and compare with this issue's and with the shared hot spots. A shared file or hot spot, or a
-     blocker between them, means wait.
-  2. Check it isn't already claimed: not In progress, and no `### [STEP]` claim comment. All
-     agents use the owner's login, so the assignee can't tell them apart. An agent the chief of
-     staff started has already been handed the issue; it never picks another.
-  3. Post a `### [STEP]` comment with the branch name and assign the issue
-     (`gh issue edit <n> --add-assignee <login>`), then set **In progress** (below). Only now
-     start the first commit.
+- **The issue is claimed before the first commit.** The dispatcher (the chief of staff) claims it
+  after the overlap check, as its [skill](../chief-of-staff/SKILL.md#3-overlap-check) says; a
+  worker it started checks that the claim names its branch and never claims anything itself, and a
+  task another session has claimed is never started
+  ([the record on the issue](../../../docs/process/project-management.md#the-record-on-the-issue)).
 - Post a progress comment as work happens: claimed, started, PR opened, review done, merged
   ([triggers](../../../docs/process/grooming-playbook.md#triggers)).
 - Keep the issue current with the comment headers in the record on the issue: `[DECISION]` for

@@ -70,7 +70,7 @@ export const GOOD_FIELDS = {
 
 export const GOOD_BODY = `# Demo
 
-The demo module, for a test. See \`domain/rule.ts\`.
+The demo module, for a test. See \`domain/rule.ts\`. Read next: [the index](../../../docs/knowledge/index.md).
 
 ## Behaviors and events
 

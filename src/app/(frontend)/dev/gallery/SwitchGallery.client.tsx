@@ -34,6 +34,12 @@ export function SwitchGallery() {
         <Switch label="Disabled off" disabled />
         <Switch label="Disabled on" disabled defaultChecked />
       </GalleryVariant>
+      <GalleryVariant label="in a colour (colour), off and on">
+        <Switch colour="var(--chart-2)" label="Blue" />
+        <Switch colour="var(--chart-2)" label="Blue on" defaultChecked />
+        <Switch colour="var(--chart-5)" label="Gold" defaultChecked />
+        <Switch colour="var(--chart-6)" label="Pink" defaultChecked />
+      </GalleryVariant>
       <GalleryVariant label="held by the page (checked, onCheckedChange)" className="block">
         <Held />
       </GalleryVariant>

@@ -19,6 +19,7 @@ export function SegmentedControl({
   options,
   selected,
   onSelect,
+  size = 'default',
   className,
 }: {
   /** What the group is, for screen readers; leave out when a visible label names it (`labelledBy`) */
@@ -29,6 +30,8 @@ export function SegmentedControl({
   /** The index of the picked option */
   selected: number
   onSelect: (index: number) => void
+  /** `comfortable` is with options 44 px tall below the desktop width (a touch screen) and 36 px from there up */
+  size?: 'default' | 'comfortable'
   className?: string
 }) {
   return (
@@ -37,7 +40,8 @@ export function SegmentedControl({
       aria-label={label}
       aria-labelledby={labelledBy}
       className={cn(
-        'inline-flex h-9 shrink-0 self-center rounded-lg border border-accent-dark bg-background',
+        'inline-flex shrink-0 self-center rounded-lg border border-accent-dark bg-background',
+        size === 'comfortable' ? 'h-[calc(2.75rem+2px)] lg:h-9' : 'h-9',
         className,
       )}
     >

@@ -9,7 +9,7 @@ const mocks = vi.hoisted(() => ({
     throw new Error('NEXT_NOT_FOUND')
   }),
 }))
-vi.mock('../use-cases/getRedirectTarget', () => ({ getRedirectTarget: mocks.getRedirectTarget }))
+vi.mock('../application/getRedirectTarget', () => ({ getRedirectTarget: mocks.getRedirectTarget }))
 vi.mock('next/navigation', () => ({ redirect: mocks.redirect, notFound: mocks.notFound }))
 
 import { PayloadRedirects } from './PayloadRedirects'

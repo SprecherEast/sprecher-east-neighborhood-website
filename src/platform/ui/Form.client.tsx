@@ -41,7 +41,7 @@ export type FormProps<Input extends FieldValues, Output> = {
 }
 
 /**
- * A form (docs/ui/component-set.md): react-hook-form with a Zod schema. It shows the fixed
+ * A form: react-hook-form with a Zod schema. It shows the fixed
  * success or error message for `status`, hides it again as soon as a field changes, and lays the
  * fields out in a grid. The caller places the submit `Button` (`loading` while submitting).
  */

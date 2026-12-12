@@ -21,6 +21,12 @@ import { bootPayload, createAccount } from '@/platform/payload/testing/inMemoryP
  * lasts. The guard below fails if transactions are turned on; then the timeout would need WAL or
  * to be set on every new connection (#1326). The lock holder is another process, because libsql
  * waits synchronously and would block its own releaser.
+ *
+ * The lock holder takes the lock with `transaction('write')` (which runs `BEGIN IMMEDIATE`) and
+ * keeps that transaction open until `commit()`. A bare `execute('BEGIN IMMEDIATE')` is not enough:
+ * from `@libsql/client` 0.18 the local client keeps a pool of connections, and each `execute()`
+ * returns its connection afterwards, rolling back any transaction still open, so the lock would be
+ * gone before the write started (#1653). A transaction keeps its own connection on every version.
  */
 
 const HOLD_MS = 1500
@@ -34,9 +40,9 @@ function holdWriteLock(): Promise<void> {
   const script = `
     const { createClient } = require('@libsql/client')
     const db = createClient({ url: 'file:' + process.argv[1] })
-    db.execute('BEGIN IMMEDIATE').then(() => {
+    db.transaction('write').then((tx) => {
       console.log('locked')
-      setTimeout(() => db.execute('COMMIT').then(() => process.exit(0)), ${HOLD_MS})
+      setTimeout(() => tx.commit().then(() => process.exit(0)), ${HOLD_MS})
     })
   `
   return new Promise((resolve, reject) => {

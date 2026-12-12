@@ -52,7 +52,9 @@ Five things, in this order, in one reply. Nothing here waits for the owner befor
 
 3. **The next batch.** Ready issues only ([`project-tracking`](../project-tracking/SKILL.md) §1),
    in the order the [flow](../../../docs/process/planning-model.md#flow) section gives for the active
-   milestones. Run the overlap check (§3) on the
+   milestones. A milestone whose description has a `**Next after:**` line is the owner's next one:
+   name it first, with what it waits on. When he starts other new work before it, stop and remind
+   him of it before anything else, since he asked to be held to it; go on only once he says so. Run the overlap check (§3) on the
    proposed set and drop what clashes. Offer the batch with one line each and why.
 
 4. **Weekly review due?** Check as [When one is due](../../../docs/process/weekly-review.md#when-one-is-due)
@@ -94,29 +96,39 @@ then the [Backlog to Ready criteria](../../../docs/process/grooming-playbook.md#
 Before every claim, after [looking for changes made elsewhere](#8-look-for-changes-made-elsewhere)
 (a task another session has claimed is never started), with the candidate and every issue In progress:
 
-1. Collect them into a JSON list (one entry per issue, the body is enough):
+1. List the issues In progress (`--limit` matters: the default stops at 30 items), then collect
+   them and the candidate into a JSON list (one entry per issue, the body is enough):
 
    ```bash
+   gh project item-list 1 --owner SprecherEast --limit 1000 --format json --jq '.items[]|select(.status=="In progress")|.content.number'
    gh api repos/{owner}/{repo}/issues/<n> -q '{number, body}'
    ```
 
    Add `"blockedBy": [<numbers>]` from `issues/<n>/dependencies/blocked_by` when there are any.
 
 2. Run `node scripts/overlap-check.mjs issues.json --candidate <n>`.
-3. Exit 0: claim it. Exit 1: the lines name each clash (shared files, a shared hot spot, a
+3. Exit 0: claim it (step 5). Exit 1: the lines name each clash (shared files, a shared hot spot, a
    blocker, an issue that declared nothing). Wait, regroom the issue to narrow its files, or take
    another. Exit 2: the input is wrong (the candidate is missing from the list, an empty list, a
    malformed entry); fix it and run again, it is never a pass. When in doubt, wait.
 4. The written rule is followed literally: two issues that each touch any shared hot spot overlap,
    even in different lines. The hot spots are listed once, in `scripts/overlap-hot-spots.mjs`, and
    a test keeps that list and the rule in `project-management.md` in step.
+5. **Claim**, in this order, so two sessions can't win the same issue
+   ([the rule](../../../docs/process/project-management.md#the-record-on-the-issue)): check it isn't
+   already claimed (not In progress, and no `### [STEP]` claim comment; every agent uses the owner's
+   login, so the assignee can't tell them apart); post a `### [STEP]` comment naming the worker's
+   branch; then assign the issue
+   (`gh api -X POST repos/{owner}/{repo}/issues/<n>/assignees -f 'assignees[]=<login>'`). Assigning
+   moves its card to In progress through the planner app
+   ([`project-tracking`](../project-tracking/SKILL.md) §4 says what to do when it does not).
 
 ## 4. Review depth
 
 Look the level up in the [scrutiny table](../../../docs/process/agent-operating-model.md#6-how-much-scrutiny-a-change-gets).
 It is a lookup, not an agent: take the highest level any row matches. **The levels do not take
 effect yet** (#1450 does that). Until then review depth follows the model and
-effort rule in [`CLAUDE.md`](../../../CLAUDE.md), and the level you look up is only a proposal in
+effort rule in [`claude-code-setup.md`](../../../.claude/rules/claude-code-setup.md), and the level you look up is only a proposal in
 the brief, which no one is bound by. Start the reviewer as a new subagent that gets only the pull
 request and its issue.
 

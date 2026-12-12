@@ -1,7 +1,7 @@
 # Frontend patterns: heroes and images
 
 Part of the [frontend pattern library](README.md): hero layouts and keeping text readable on photos. Snippets are templates: adapt
-them to the component, and hold them to [the same standards as production code](../development.md#documentation-is-code).
+them to the component, and hold them to [the same standards as production code](../development-docs.md#documentation-is-code).
 
 ## Hero Patterns
 

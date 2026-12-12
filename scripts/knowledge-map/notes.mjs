@@ -31,6 +31,14 @@ export function bulletsOf(text) {
   return items.map(clean).filter((item) => item && !NONE.test(item))
 }
 
+/** The issue numbers a text cites (`#123`, not inside a word or a link anchor), in order, once each. */
+export function issuesIn(text) {
+  const found = [...text.replace(COMMENT, '').matchAll(/(?<![\w/#&])#(\d{1,6})\b/g)].map(([, n]) =>
+    Number(n),
+  )
+  return [...new Set(found)].sort((a, b) => a - b)
+}
+
 /** The text of each level 2 section of a parsed note, by heading. */
 function sectionTexts(note) {
   const lines = note.body.replace(/^\n+/, '').replace(/\n$/, '').split('\n')
@@ -76,7 +84,8 @@ const SCHEMA_PATHS = {
 
 /**
  * A note as the map needs it: `{ path, name, type, summary, aliases, relationships, title,
- * sections, rules, watchOuts, decisions, links, names }`; `names` counts the paths the text names. A field a note lacks is empty, never missing.
+ * sections, rules, watchOuts, decisions, links, issues, names }`; `names` counts the paths the text names,
+ * `issues` are the issue numbers it cites (`#123`), in order. A field a note lacks is empty, never missing.
  */
 export function readNote(notePath, text, { schema, files }) {
   const note = parseNote(text)
@@ -112,6 +121,7 @@ export function readNote(notePath, text, { schema, files }) {
     watchOuts: bulletsOf(texts['Known gaps'] ?? ''),
     decisions: decisionLinks.filter((link) => link.includes('/decisions/')),
     links,
+    issues: issuesIn(note.body),
     names: pathReferences(note.body, schema).length,
   }
 }

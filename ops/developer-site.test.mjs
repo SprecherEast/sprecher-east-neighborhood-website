@@ -60,7 +60,7 @@ function makeRelease(name, { live = true, pages = true, storybook = true } = {})
   const html = `<!doctype html><title>${name}</title>\n`
   if (pages) {
     const dest = path.join(code, 'developer-site/pages')
-    for (const f of ['index.html', '404.html', 'showcase/index.html'])
+    for (const f of ['index.html', '404.html', 'showcase/index.html', 'map/index.html'])
       write(path.join(dest, f), html)
     write(path.join(dest, '_next/static/chunks/page.js'), `console.log("${name}")\n`)
     writePagesFonts(dest)
@@ -140,7 +140,7 @@ beforeEach(() => {
       'fi',
       '[ "$served" = yes ] || { [ "$mode" = status ] && echo 000; exit 1; }',
       'code=404; file=""',
-      'case "$path" in / ) code=200; file=index.html ;; /showcase/) code=200; file=showcase/index.html ;; /storybook/index.html) code=200; file=storybook/index.html ;; /robots.txt) code=200 ;; esac',
+      'case "$path" in / ) code=200; file=index.html ;; /showcase/) code=200; file=showcase/index.html ;; /map/) code=200; file=map/index.html ;; /storybook/index.html) code=200; file=storybook/index.html ;; /robots.txt) code=200 ;; esac',
       '[ -z "$STUB_LEAK" ] || case " $STUB_LEAK " in *" $path "*) code=200 ;; esac',
       '[ -z "$STUB_BAD_PATHS" ] || case " $STUB_BAD_PATHS " in *" $path "*) code=500 ;; esac',
       'if [ "$mode" = status ]; then echo "$code"; exit 0; fi',
@@ -213,6 +213,7 @@ describe('developer-site.sh: the first publish', () => {
       '404.html',
       '_next',
       'index.html',
+      'map',
       'showcase',
       'storybook',
     ])
@@ -258,6 +259,7 @@ describe('developer-site.sh: the first publish', () => {
     for (const path of [
       '/',
       '/showcase/',
+      '/map/',
       '/storybook/index.html',
       '/robots.txt',
       '/api/version',
@@ -1056,6 +1058,7 @@ describe('developer-site.sh: leftovers, the folder being served, and what is kep
       '404.html',
       '_next',
       'index.html',
+      'map',
       'showcase',
       'storybook',
     ])

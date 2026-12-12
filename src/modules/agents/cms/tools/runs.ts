@@ -5,13 +5,15 @@ import type { AgentRun } from '@/payload-types'
 import { AGENT_RUNS } from '../agentRuns'
 
 /**
- * The calling agent's own run with this `runId`, or "not found": run access shows an agent only
- * its own runs, so another agent's run is not found either.
+ * The calling agent's own run with this `runId`, or "not found". It filters on the run's owner
+ * itself, so a client that may read every agent's runs (`runs`) still attaches its suggestions
+ * and reports only to its own (#1698).
  */
 export async function findOwnRun(req: PayloadRequest, runId: string): Promise<AgentRun> {
+  if (typeof req.user?.id !== 'number') throw new NotFound(req.t)
   const { docs } = await req.payload.find({
     collection: AGENT_RUNS,
-    where: { runId: { equals: runId } },
+    where: { and: [{ runId: { equals: runId } }, { agent: { equals: req.user.id } }] },
     limit: 1,
     depth: 0,
     overrideAccess: false,

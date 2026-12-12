@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  callsRefusedTool,
   effectiveScopes,
   firstMissingScope,
   grantFor,
@@ -11,7 +12,6 @@ import {
   requiredScope,
   scopeList,
   scopesOf,
-  RESERVED_SCOPES,
   SCOPES,
   toolCallNames,
 } from './scopes'
@@ -22,7 +22,22 @@ const CEILING = {
   posts: { find: true, create: true, update: true, delete: true },
   categories: { find: true, create: true, update: true, delete: true },
   agentRuns: { find: true, create: true, update: true, delete: true },
-  'payload-mcp-tool': { submitSuggestion: true, reportItem: true },
+  'payload-mcp-tool': {
+    submitSuggestion: true,
+    reportItem: true,
+    publishItem: true,
+    unpublishItem: true,
+    setPictures: true,
+    draftRevision: true,
+  },
+}
+const NO_TOOLS = {
+  submitSuggestion: false,
+  reportItem: false,
+  publishItem: false,
+  unpublishItem: false,
+  setPictures: false,
+  draftRevision: false,
 }
 const NOW = new Date('2026-11-27T12:00:00Z')
 
@@ -33,12 +48,16 @@ describe('narrowAccess', () => {
     expect(access.posts).toMatchObject({ find: true, create: false })
     expect(access.categories).toMatchObject({ find: true, create: false })
     expect(access.agentRuns).toEqual({ find: false, create: false, update: false, delete: false })
-    expect(access['payload-mcp-tool']).toEqual({ submitSuggestion: false, reportItem: false })
+    expect(access['payload-mcp-tool']).toEqual(NO_TOOLS)
   })
 
   it('suggest gives the two tools and the run log they attach to, and reads nothing else', () => {
     const access = narrowAccess(CEILING, ['suggest'])
-    expect(access['payload-mcp-tool']).toEqual({ submitSuggestion: true, reportItem: true })
+    expect(access['payload-mcp-tool']).toEqual({
+      ...NO_TOOLS,
+      submitSuggestion: true,
+      reportItem: true,
+    })
     expect(access.agentRuns).toEqual({ find: true, create: true, update: true, delete: false })
     expect(access.events).toMatchObject({ find: false })
   })
@@ -57,11 +76,46 @@ describe('narrowAccess', () => {
     }
     const access = narrowAccess(ceiling, [...SCOPES])
     expect(access.events).toMatchObject({ find: false })
-    expect(access['payload-mcp-tool']).toEqual({ submitSuggestion: false, reportItem: true })
+    expect(access['payload-mcp-tool']).toEqual({ ...NO_TOOLS, reportItem: true })
+  })
+
+  it('publish offers an OAuth client its tools on the owner’s word and no collection box (#1502, #1659, #1671)', () => {
+    const access = narrowAccess(CEILING, ['publish'], 'oauth')
+    expect(access['payload-mcp-tool']).toEqual({
+      ...NO_TOOLS,
+      publishItem: true,
+      unpublishItem: true,
+      setPictures: true,
+      draftRevision: true,
+    })
+    const { 'payload-mcp-tool': _tools, ...collections } = access
+    expect(Object.values(collections).flatMap((value) => Object.values(value))).not.toContain(true)
+  })
+
+  it('never offers an API key the tools on the owner’s word, whatever its scopes (#1659)', () => {
+    expect(narrowAccess(CEILING, [...SCOPES], 'key')['payload-mcp-tool']).toMatchObject({
+      publishItem: false,
+      unpublishItem: false,
+      setPictures: false,
+      draftRevision: false,
+      submitSuggestion: true,
+    })
+    expect(narrowAccess(CEILING, [...SCOPES])['payload-mcp-tool']).toMatchObject({
+      publishItem: false,
+    })
+  })
+
+  it('refuses an API key’s call to them outright, and nothing else (#1659)', () => {
+    expect(callsRefusedTool(['publishItem'], 'key')).toBe(true)
+    expect(callsRefusedTool(['findPosts', 'unpublishItem'], 'key')).toBe(true)
+    expect(callsRefusedTool(['setPictures'], 'key')).toBe(true)
+    expect(callsRefusedTool(['draftRevision'], 'key')).toBe(true)
+    expect(callsRefusedTool(['submitSuggestion'], 'key')).toBe(false)
+    expect(callsRefusedTool(['publishItem'], 'oauth')).toBe(false)
   })
 
   it('never lets any scope create, change or delete events, posts or categories', () => {
-    for (const scopes of [[...SCOPES], [...RESERVED_SCOPES], ['read'], ['suggest']] as string[][]) {
+    for (const scopes of [[...SCOPES], ['publish'], ['read'], ['suggest']] as string[][]) {
       const access = narrowAccess(CEILING, scopes)
       for (const key of ['events', 'posts', 'categories'] as const) {
         expect(access[key]).toMatchObject({ create: false, update: false, delete: false })
@@ -69,8 +123,8 @@ describe('narrowAccess', () => {
     }
   })
 
-  it('ignores a scope it does not know, and the reserved publish name grants nothing', () => {
-    for (const unknown of ['mcp', 'admin', 'publish', '']) {
+  it('ignores a scope it does not know', () => {
+    for (const unknown of ['mcp', 'admin', 'Publish', '']) {
       const access = narrowAccess(CEILING, [unknown])
       expect(Object.values(access).flatMap((value) => Object.values(value))).not.toContain(true)
     }
@@ -90,6 +144,8 @@ describe('requiredScope and firstMissingScope', () => {
     expect(requiredScope('findCategories')).toBe('read')
     expect(requiredScope('submitSuggestion')).toBe('suggest')
     expect(requiredScope('createAgentRuns')).toBe('suggest')
+    expect(requiredScope('publishItem')).toBe('publish')
+    expect(requiredScope('unpublishItem')).toBe('publish')
   })
 
   it('knows no scope for an unknown tool or a content write the site never offers', () => {
@@ -125,9 +181,10 @@ describe('parseRequestedScopes', () => {
     }
   })
 
-  it('accepts the reserved publish name, so a later rule can use it, but it is never granted', () => {
-    expect(parseRequestedScopes('read publish')).toEqual({ ok: true, scopes: ['read', 'publish'] })
+  it('reads publish like any scope, granted only when the client record holds it', () => {
+    expect(parseRequestedScopes('publish read')).toEqual({ ok: true, scopes: ['read', 'publish'] })
     expect(grantFor(['read', 'publish'], ['read', 'suggest'])).toEqual(['read'])
+    expect(grantFor(['read', 'publish'], ['read', 'publish'])).toEqual(['read', 'publish'])
   })
 })
 
@@ -139,7 +196,7 @@ describe('grantFor', () => {
   })
 
   it('ignores record values that are not scopes', () => {
-    expect(grantFor(['read'], ['read', 'mcp', 'publish'])).toEqual(['read'])
+    expect(grantFor(['read'], ['read', 'mcp', 'admin'])).toEqual(['read'])
   })
 })
 
@@ -152,7 +209,8 @@ describe('recordAllows', () => {
 
   it('refuses an empty request and a name that is not a scope', () => {
     expect(recordAllows([], ['read'])).toBe(false)
-    expect(recordAllows(['read', 'publish'], ['read', 'publish'])).toBe(false)
+    expect(recordAllows(['read', 'mcp'], ['read', 'mcp'])).toBe(false)
+    expect(recordAllows(['read', 'publish'], ['read'])).toBe(false)
   })
 })
 
@@ -173,7 +231,8 @@ describe('effectiveScopes', () => {
   })
 
   it('never produces a name that is not a scope', () => {
-    expect(effectiveScopes(['mcp', 'publish'], ['mcp', 'publish'])).toEqual([])
+    expect(effectiveScopes(['mcp', 'admin'], ['mcp', 'admin'])).toEqual([])
+    expect(effectiveScopes(['read'], ['read', 'publish'])).toEqual(['read'])
   })
 })
 

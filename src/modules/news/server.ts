@@ -1,11 +1,11 @@
 // Server-only entry: the use cases pages call, and the components pages render.
 import 'server-only'
 
-export { findArchivePosts } from './use-cases/findArchivePosts'
+export { findArchivePosts } from './application/findArchivePosts'
 export { findPostPage, findSearchResults, listPostSlugs } from './data/queries'
-export { findRecentPosts } from './use-cases/findRecentPosts'
-export { getPostBySlug } from './use-cases/getPostBySlug'
-export { listPostPageNumbers } from './use-cases/listPostPageNumbers'
+export { findRecentPosts } from './application/findRecentPosts'
+export { getPostBySlug } from './application/getPostBySlug'
+export { listPostPageNumbers } from './application/listPostPageNumbers'
 export { toTopIssuesBlockProps } from './data/mappers'
 
 export { PostGrid } from './ui/PostGrid'

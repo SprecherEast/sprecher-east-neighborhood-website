@@ -3,6 +3,9 @@
 # gate (runner/lib/gate.mjs) holds an item for a person when its source is listed here, or when a
 # stage didn't clear it. The gate reads no item text. A safety item is never accepted without a
 # person: coverage.md, "Review passes". Nothing in an item can remove a hold.
+# The site's publish rule (#1502) reads the same definition through a generated copy
+# (src/modules/agents/domain/publishRule.generated.ts); after a change, run
+# `npm run generate:publish-rule`, or a test fails.
 version: 1
 meaning: >-
   An item is a safety item when its subject is harm to people, danger or an emergency, whether

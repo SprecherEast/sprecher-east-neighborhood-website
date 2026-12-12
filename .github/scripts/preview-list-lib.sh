@@ -9,9 +9,9 @@
 
 LIST_LINE_PATTERN='^preview=([0-9]+) commit=([0-9a-f]{40}|none) idle=([0-9]+) folder=(yes|no) block=(yes|no) process=(online|stopped|none)$'
 
-# Prints the server's list; fails when the server doesn't answer.
-preview_list() {
-  ssh -o ConnectTimeout=30 -o ConnectionAttempts=1 vps list
+# Prints the server's list; fails when the server doesn't answer. Extra ssh options (`-v`) go before the rest.
+preview_list() { # [ssh option...]
+  ssh "$@" -o ConnectTimeout=30 -o ConnectionAttempts=1 vps list
 }
 
 # Splits one line into LIST_NUMBER, LIST_COMMIT, LIST_IDLE, LIST_FOLDER, LIST_BLOCK and LIST_PROCESS; fails when

@@ -14,7 +14,7 @@ import { PostGrid } from './PostGrid'
 export const PostsFeed: React.FC<{ initial: FeedPage<PostSummary> }> = ({ initial }) => {
   const feed = useLoadMore(initial, loadMorePosts)
 
-  if (feed.totalDocs === 0) {
+  if (feed.total === 0) {
     return (
       <div className="container">
         <EmptyState title="No news posts yet." description="Check back soon." />
@@ -29,7 +29,7 @@ export const PostsFeed: React.FC<{ initial: FeedPage<PostSummary> }> = ({ initia
         noun="posts"
         shownCount={feed.items.length}
         firstItemNumber={feed.firstItemNumber}
-        totalDocs={feed.totalDocs}
+        total={feed.total}
         hasMore={feed.hasMore}
         status={feed.status}
         autoLoad={feed.autoLoad}

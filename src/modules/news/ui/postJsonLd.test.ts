@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import type { RichTextValue } from '@/platform/lib'
+
 import type { PostDetail } from '../domain/types'
 import { postJsonLd } from './postJsonLd'
 
@@ -17,7 +19,7 @@ const post: PostDetail = {
   backdrop: null,
   content: {
     root: { type: 'root', children: [], direction: null, format: '', indent: 0, version: 1 },
-  },
+  } as unknown as RichTextValue,
   authors: [],
   relatedPosts: [],
   createdAt: '2026-09-30T12:00:00.000Z',

@@ -5,21 +5,49 @@
  * address's options offer, and the agent account's collection access decides the rest.
  */
 
-/** The scopes an admin can give a client. `suggest` includes the client's own run log, because both of its tools attach to a run. */
-export const SCOPES = ['read', 'suggest'] as const
-export type Scope = (typeof SCOPES)[number]
-
 /**
- * Named for the gated publish rule of #1502 and granting nothing here: it cannot be given to a
- * client, and no mapping below produces a write to events, posts or categories.
+ * The scopes an admin can give a client. `suggest` includes the client's own run log, because both
+ * of its tools attach to a run. `publish` does two things: it lets `submitSuggestion` publish a new
+ * item when the publish rule allows it (#1502, `domain/publishRule.ts`), and to an OAuth client it
+ * offers the two tools that publish an item waiting for review, or take it back, on the owner's
+ * word (#1659, `domain/publishOnRequest.ts`), and the one that puts approved library pictures on
+ * such an item (#1671, `domain/pictures.ts`), and the one that drafts a revision of a live item
+ * he names (#1488, `domain/revision.ts`). It offers no collection write. `runs` reads every
+ * agent's run log, reports included, and writes nothing (#1698): for a trusted client, such as
+ * the owner's own AI tool, to read what a scheduled run found from another session. Like
+ * `publish`, a new client's record never holds it until an admin ticks it.
  */
-export const RESERVED_SCOPES = ['publish'] as const
+export const SCOPES = ['read', 'suggest', 'publish', 'runs'] as const
+export type Scope = (typeof SCOPES)[number]
 
 /** What each scope lets an AI agent do, in the words an admin reads in Admin and on the approval page. */
 export const SCOPE_LABELS: Record<Scope, string> = {
   read: 'Read published events, posts and categories',
   suggest: 'Suggest drafts and items for us to review, and keep its own run log',
+  publish: 'Publish or revise what the owner names, and routine items the publish rule allows',
+  runs: 'Read every AI agent’s run log and reports, without changing them',
 }
+
+/**
+ * How a credential signed in: OAuth, where a person signs in and approves the connection, or an
+ * API key, which runs unattended with no one to ask (Local Scout's scheduled runs).
+ */
+export type Credential = 'oauth' | 'key'
+
+/**
+ * The tools that act on the owner's word (#1659). They are offered only to an OAuth credential,
+ * whatever scopes an API key holds, because a key has no person behind each call.
+ */
+export const OAUTH_ONLY_TOOLS: readonly string[] = [
+  'publishItem',
+  'unpublishItem',
+  'setPictures',
+  'draftRevision',
+]
+
+/** Whether a call names a tool this credential is never offered, so it is refused outright. */
+export const callsRefusedTool = (toolNames: readonly string[], credential: Credential): boolean =>
+  credential === 'key' && toolNames.some((name) => OAUTH_ONLY_TOOLS.includes(name))
 
 /** The set a client gets when it asks for none, and the default of a new client's record. */
 export const MINIMAL_SCOPES: readonly Scope[] = ['read']
@@ -40,6 +68,13 @@ const GRANTS: Record<
     collections: { agentRuns: ['find', 'create', 'update'] },
     tools: ['submitSuggestion', 'reportItem'],
   },
+  // The publish rule also reads this scope inside submitSuggestion
+  publish: {
+    collections: {},
+    tools: ['publishItem', 'unpublishItem', 'setPictures', 'draftRevision'],
+  },
+  // Read only: collection access lets it read every agent's runs (`cms/agentRuns.ts`)
+  runs: { collections: { agentRuns: ['find'] }, tools: [] },
 }
 
 const COLLECTIONS = [...new Set(Object.values(GRANTS).flatMap((g) => Object.keys(g.collections)))]
@@ -51,10 +86,7 @@ const collectionToolName = (op: Op, key: string) =>
   `${op}${key.charAt(0).toUpperCase()}${key.slice(1)}`
 
 const isScope = (value: string): value is Scope => (SCOPES as readonly string[]).includes(value)
-const isKnown = (value: string) =>
-  isScope(value) || (RESERVED_SCOPES as readonly string[]).includes(value)
-const inOrder = (values: readonly string[]) =>
-  [...SCOPES, ...RESERVED_SCOPES].filter((s) => values.includes(s))
+const inOrder = (values: readonly string[]) => SCOPES.filter((s) => values.includes(s))
 
 /** The access boxes as the plugin reads them: a collection's operations, and the custom tools. */
 export type Access = Record<string, Record<string, boolean>>
@@ -65,9 +97,13 @@ const ticked = (box: unknown, name: string): boolean =>
 /**
  * What a client may do: every box the ceiling ticks that one of the scopes grants, and nothing
  * else, with each box written out so no leftover setting decides anything. A scope this file does
- * not know grants nothing.
+ * not know grants nothing, and an API key never gets the tools that act on the owner's word.
  */
-export function narrowAccess(ceiling: Record<string, unknown>, scopes: readonly string[]): Access {
+export function narrowAccess(
+  ceiling: Record<string, unknown>,
+  scopes: readonly string[],
+  credential: Credential = 'key',
+): Access {
   const held = SCOPES.filter((scope) => scopes.includes(scope))
   const access: Access = {}
   for (const key of COLLECTIONS) {
@@ -81,23 +117,29 @@ export function narrowAccess(ceiling: Record<string, unknown>, scopes: readonly 
   access[TOOL_ACCESS_KEY] = Object.fromEntries(
     TOOLS.map((tool) => [
       tool,
-      ticked(ceiling[TOOL_ACCESS_KEY], tool) && held.some((s) => GRANTS[s].tools.includes(tool)),
+      ticked(ceiling[TOOL_ACCESS_KEY], tool) &&
+        held.some((s) => GRANTS[s].tools.includes(tool)) &&
+        !callsRefusedTool([tool], credential),
     ]),
   )
   return access
 }
 
-/** The scope a tool belongs to, or null for a tool no scope offers. */
-export function requiredScope(toolName: string): Scope | null {
-  for (const scope of SCOPES) {
+/** Every scope that offers a tool, in order; none for a tool no scope offers. */
+export function scopesGranting(toolName: string): Scope[] {
+  return SCOPES.filter((scope) => {
     const { collections, tools } = GRANTS[scope]
-    if (tools.includes(toolName)) return scope
-    for (const [key, ops] of Object.entries(collections)) {
-      if (ops.some((op) => collectionToolName(op, key) === toolName)) return scope
-    }
-  }
-  return null
+    return (
+      tools.includes(toolName) ||
+      Object.entries(collections).some(([key, ops]) =>
+        ops.some((op) => collectionToolName(op, key) === toolName),
+      )
+    )
+  })
 }
+
+/** The first scope that offers a tool, or null for a tool no scope offers. */
+export const requiredScope = (toolName: string): Scope | null => scopesGranting(toolName)[0] ?? null
 
 /** The scope a call needs that the client lacks (the first one), or null when it may go ahead. */
 export function firstMissingScope(
@@ -105,8 +147,11 @@ export function firstMissingScope(
   held: readonly string[],
 ): Scope | null {
   for (const name of toolNames) {
-    const needed = requiredScope(name)
-    if (needed && !held.includes(needed)) return needed
+    // A tool two scopes offer (`findAgentRuns`) needs either one
+    const offeredBy = scopesGranting(name)
+    if (offeredBy.length > 0 && !offeredBy.some((scope) => held.includes(scope))) {
+      return offeredBy[0] ?? null
+    }
   }
   return null
 }
@@ -117,7 +162,7 @@ export function parseRequestedScopes(
 ): { ok: true; scopes: string[] } | { ok: false } {
   const asked = scopeList(raw)
   if (asked.length === 0) return { ok: true, scopes: [...MINIMAL_SCOPES] }
-  return asked.every(isKnown) ? { ok: true, scopes: inOrder(asked) } : { ok: false }
+  return asked.every(isScope) ? { ok: true, scopes: inOrder(asked) } : { ok: false }
 }
 
 /** The names in a space-separated scope value (RFC 6749 section 3.3), as stored and as sent. */
@@ -160,3 +205,6 @@ export function isExpired(expiresAt: Date | string | null | undefined, now: Date
   const time = new Date(expiresAt).getTime()
   return Number.isNaN(time) || time <= now.getTime()
 }
+
+/** Whether a credential with these scopes reads every agent's runs, not only its own (#1698). */
+export const readsEveryRun = (scopes: readonly string[]): boolean => scopes.includes('runs')

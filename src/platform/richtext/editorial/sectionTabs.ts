@@ -2,6 +2,8 @@ import type { SectionTabsBlock } from '@/payload-types'
 
 import type { RichTextValue } from '@/platform/lib'
 
+import { toRichTextValue } from '@/platform/payload/richTextValue'
+
 import { lexicalRoot } from '../lexicalTree'
 
 /** The section tabs block's fields, as stored */
@@ -38,7 +40,7 @@ export function pairsFigureWithBlock(panel: RichTextValue | null | undefined): b
 export function toSectionTabsProps(stored: StoredSectionTabs): SectionTabsProps {
   const tabs = (stored.tabs ?? []).flatMap((tab): SectionTabProps[] => {
     const label = tab.label?.trim()
-    const panel = tab.panel as RichTextValue | null | undefined
+    const panel = toRichTextValue(tab.panel)
     const hasContent = (lexicalRoot(panel)?.children?.length ?? 0) > 0
     return label && panel && hasContent ? [{ label, panel }] : []
   })

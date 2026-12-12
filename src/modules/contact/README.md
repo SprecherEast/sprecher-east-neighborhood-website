@@ -1,14 +1,14 @@
 ---
-name: 'Contact'
+name: 'Contact forms'
 type: module
 summary: 'form checks, held emails, retention.'
 aliases: ['forms', 'form submissions']
 relationships: [{ 'type': 'depends-on', 'target': 'src/modules/verification/README.md' }]
 ---
 
-# Contact
+# Contact forms
 
-What happens when a neighbor sends a form on the site: the checks it passes, why its emails wait for the sender to confirm their address, who gets which email, and when messages are deleted. The forms and submissions are the form-builder plugin's; this module adds the hooks. The confirmation link itself belongs to the [verification module](../verification/README.md). Fields, access and hook names: [forms](../../../docs/reference/content-types/forms.md) and [form submissions](../../../docs/reference/content-types/form-submissions.md).
+What happens when a neighbor sends a form on the site: the checks it passes, why its emails wait for the sender to confirm their address, who gets which email, and when messages are deleted. The forms and submissions are the form-builder plugin's; this business area adds the hooks. The confirmation link itself belongs to the [Email verification](../verification/README.md). Fields, access and hook names: [forms](../../../docs/reference/content-types/forms.md) (build it with `npm run docs:generate`) and [form submissions](../../../docs/reference/content-types/form-submissions.md).
 
 ## Screens
 
@@ -18,16 +18,16 @@ What happens when a neighbor sends a form on the site: the checks it passes, why
 
 ## How the pieces link
 
-- **In the CMS:** the `forms` and `form-submissions` collections and the `formBlock` block (a page-builder block that points at a form); the form builder plugin (`@payloadcms/plugin-form-builder`) does the real work and this module adds the hooks. Not in the CMS: the limits and the confirm step.
-- **[Verification](../verification/README.md):** `src/payload.config.ts` hands this module the confirmer and takes out the `markSubmissionsConfirmed` listener (`onConfirmed`) and the `keepSendersWithMessages` keeper; both modules take their periods from `src/platform/lib/retention.ts`.
+- **In the CMS:** the `forms` and `form-submissions` collections and the `formBlock` block (a page-builder block that points at a form); the form builder plugin (`@payloadcms/plugin-form-builder`) does the real work and this business area adds the hooks. Not in the CMS: the limits and the confirm step.
+- **[Email verification](../verification/README.md):** `src/payload.config.ts` hands this business area the confirmer and takes out the `markSubmissionsConfirmed` listener (`onConfirmed`) and the `keepSendersWithMessages` keeper; both business areas take their periods from `src/platform/lib/retention.ts`.
 - `guardFormEmails` matches each formatted email to the form's own `emails` setting by position (`cms/guardFormEmails.ts`).
 - A form field's `width` of 50 or less shares a row from 640 px, otherwise it is full width (`ui/FormBuilderField.client.tsx`).
 
 ## Behaviors and events
 
 - **A submission runs cheapest check first** (`cms/formBuilder.ts`): size, rate limit, robot check, sender lookup, the plugin's email step (`guardFormEmails`), then `requestSenderConfirmation` and `acknowledgeConfirmedSender`. The plugin's email step runs right after the save, before our two after-save hooks (`@payloadcms/plugin-form-builder`).
-- **Emails wait for the sender.** `guardFormEmails` leaves the form builder's emails in the request context; `requestSenderConfirmation` stores them in `heldEmails`; when the link is clicked verification calls `markSubmissionsConfirmed`, which sends them (`cms/heldEmails.ts`, `cms/senderEmail.ts`).
-- **A sender confirmed before** gets a fixed "we received your message" email; a first-time sender gets verification's welcome email after the click, so nobody gets both; it counts toward the hourly email cap, and a failed send is logged, never thrown (`cms/acknowledgeSender.ts`).
+- **Emails wait for the sender.** `guardFormEmails` leaves the form builder's emails in the request context; `requestSenderConfirmation` stores them in `heldEmails`; when the link is clicked Email verification calls `markSubmissionsConfirmed`, which sends them (`cms/heldEmails.ts`, `cms/senderEmail.ts`).
+- **A sender confirmed before** gets a fixed "we received your message" email; a first-time sender gets the Email verification welcome email after the click, so nobody gets both; it counts toward the per-address limit and the hourly email cap, and a failed send is logged, never thrown (`cms/acknowledgeSender.ts`).
 - **Retention runs hourly** (`cms/retention.ts`, `domain/retention.ts`): see the rule below; the job is in the [jobs reference](../../../docs/reference/jobs.md).
 - **Access:** forms are public to read, the `emails` setting stays staff-only; anyone may create a submission, only admins read, change or delete one (`cms/formBuilder.ts`).
 - **The page never shows the server's message:** it maps the status to a fixed text, and a form that asks for an email adds the same "check your email" note for every sender (`ui/submitErrorMessage.ts`, `ui/confirmEmailNote.ts`).
@@ -35,12 +35,12 @@ What happens when a neighbor sends a form on the site: the checks it passes, why
 ## Shared pieces it uses
 
 - `Form`, `Field`, `Button`, `Card` from `src/platform/ui/`; the robot check from `src/platform/turnstile/` and `src/platform/lib/humanCheck.ts`; `src/platform/lib/retention.ts`; the confirmer types in `src/platform/payload/emailConfirmer.ts`.
-- Where it meets [verification](../verification/README.md) (decision 0008): `src/payload.config.ts` passes the confirmer in and the listener and keeper out; the confirmer's contract, and the shared retention periods are in the [shared Payload note](../../platform/payload/README.md).
+- Where it meets [Email verification](../verification/README.md) (decision 0008): `src/payload.config.ts` passes the confirmer in and the listener and keeper out; the confirmer's contract, and the shared retention periods are in the [Payload adapter kit](../../platform/payload/README.md).
 
 ## Rules and the tests that protect them
 
 - **Size:** over 50 rows, or a name, value or total over its limit, is refused with 413; rows that are not text, number or true/false get 400. Staff are held to it too (`cms/limitSubmissionSize.ts`, `domain/submissionSize.ts`; `domain/submissionSize.test.ts`).
-- **Rate:** 5 submissions an hour per connection, then 429, counted in memory (one process); with no known IP it does not apply. Emails also pass a site-wide cap of 30 an hour; past it they are dropped, the submission is kept and one warning an hour is logged (`cms/rateLimits.ts`, `domain/rateLimits.ts`; `cms/rateLimits.test.ts`).
+- **Rate:** 5 submissions an hour per connection, then 429, counted in memory (one process); with no known IP it does not apply. Emails also pass a site-wide cap of 30 an hour; past it they are dropped, the submission is kept and one warning an hour is logged. One address gets at most 3 form emails (the confirmation request or the thank-you) in a sliding 24 hours, checked before the site-wide cap; past that only that email is skipped (held emails wait for an earlier link), the submission and the answer are unchanged, and one warning per address and window is logged without the address. Aliases of one inbox (`name+tag@`) share the count, while each email still goes to the address as typed. The count is in memory, keyed by a SHA-256 of the address as stored without its `+tag`, for the 10,000 most recent addresses (#1663) (`cms/rateLimits.ts`, `domain/rateLimits.ts`; `cms/rateLimits.test.ts`, `cms/acknowledgeSender.test.ts`).
 - **Robot check:** a missing or wrong token is refused with 400 and only the log says why. It is off while Turnstile keys are unset (a production deploy refuses to go out without them unless `ALLOW_NO_ROBOT_CHECK` is set). Admins and editors skip the rate limit and the robot check, not the size check (`cms/verifyHumanSubmission.ts`; `cms/verifyHumanSubmission.test.ts`).
 - **Only staff-chosen recipients get mail:** an email whose to, cc or bcc comes from the submission is dropped, so is one with no matching setting; a Reply-To is kept only as one plain address, and a From built from submitted data is blanked (`domain/formEmails.ts`; `domain/formEmails.test.ts`, `cms/deliveryToRecipient.test.ts`).
 - **A message reaches the team only after its sender confirms:** unconfirmed is held; confirmed before, or a form with no email field, is sent at once; a form that asks for an email but got no valid one sends nothing. Each sent email ends with a "Sender's email: confirmed." line, held emails are cleared before sending, so a repeated click sends nothing twice and one failure stops no other (`domain/senderEmail.ts` `toEmailDelivery`, `cms/heldEmails.ts`; `domain/senderEmail.test.ts`, `cms/deliveryToRecipient.test.ts`).
@@ -50,7 +50,10 @@ What happens when a neighbor sends a form on the site: the checks it passes, why
 
 ## Boundaries
 
-- Entry files: `cms.ts` (block, plugin options, listener, retention task and keeper, never server-only) and `server.ts` (`FormBlock`). It imports no other module; lint enforces it.
+- Entry files: `cms.ts` (block, plugin options, listener, retention task and keeper, never server-only) and `server.ts` (`FormBlock`). It imports no other business area; lint enforces it.
+- **May rely on:** its own layers; the shared kernel, the design system and platform services; another business area only through the app shell, never by import. The model is in [0026](../../../docs/architecture/decisions/0026-architecture-model.md) (the area, §1.3; the layers, §1.4 and §2.2).
+- **Must not rely on:** another business area's code, Payload outside `data/` and `cms/`, or Next.js and React in the core (domain, application and shared kernel). Which of these lint enforces today is marked in [0026](../../../docs/architecture/decisions/0026-architecture-model.md) §2 (E enforced, B enforced with a baseline, P partly, N new); the rest is planned.
+- **To remove** (planned, [0026](../../../docs/architecture/decisions/0026-architecture-model.md) §3.1, items by number): The form-builder plugin and Lexical types in four screen files (item 16); Payload request code in hooks (18), planned to become use cases behind storage ports. Contact forms has no use cases or `data/` yet.
 
 ## Decisions
 

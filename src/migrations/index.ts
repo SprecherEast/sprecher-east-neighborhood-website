@@ -35,6 +35,11 @@ import * as migration_20261120_170903_social_link_requests from './20261120_1709
 import * as migration_20261126_203500_foreign_key_delete_rules from './20261126_203500_foreign_key_delete_rules'
 import * as migration_20261127_130000_mcp_oauth_sign_in from './20261127_130000_mcp_oauth_sign_in'
 import * as migration_20261128_023421_client_scopes from './20261128_023421_client_scopes'
+import * as migration_20261202_012042_publish_rule from './20261202_012042_publish_rule'
+import * as migration_20261202_075615_publish_on_request from './20261202_075615_publish_on_request'
+import * as migration_20261202_234124_set_pictures from './20261202_234124_set_pictures'
+import * as migration_20261205_034752_run_reports from './20261205_034752_run_reports'
+import * as migration_20261211_211302_draft_revision from './20261211_211302_draft_revision'
 
 export const migrations = [
   {
@@ -221,5 +226,30 @@ export const migrations = [
     up: migration_20261128_023421_client_scopes.up,
     down: migration_20261128_023421_client_scopes.down,
     name: '20261128_023421_client_scopes',
+  },
+  {
+    up: migration_20261202_012042_publish_rule.up,
+    down: migration_20261202_012042_publish_rule.down,
+    name: '20261202_012042_publish_rule',
+  },
+  {
+    up: migration_20261202_075615_publish_on_request.up,
+    down: migration_20261202_075615_publish_on_request.down,
+    name: '20261202_075615_publish_on_request',
+  },
+  {
+    up: migration_20261202_234124_set_pictures.up,
+    down: migration_20261202_234124_set_pictures.down,
+    name: '20261202_234124_set_pictures',
+  },
+  {
+    up: migration_20261205_034752_run_reports.up,
+    down: migration_20261205_034752_run_reports.down,
+    name: '20261205_034752_run_reports',
+  },
+  {
+    up: migration_20261211_211302_draft_revision.up,
+    down: migration_20261211_211302_draft_revision.down,
+    name: '20261211_211302_draft_revision',
   },
 ]

@@ -122,6 +122,8 @@ export function checkNote({ schema, path: notePath, text, files }) {
   if (note.title === null) add('NOTE-TITLE', 'the body must start with a level 1 title')
   else if (note.purposeLines === 0)
     add('NOTE-TITLE', 'the title needs a purpose paragraph before the first section')
+  else if (!pathReferences(note.purpose, schema).some(({ kind }) => kind === 'link'))
+    add('NOTE-TITLE', 'the purpose paragraph must link to the note or file to read next')
   const type = note.data[keyOfKind(schema, 'noteType')]
   if (typeof type === 'string' && Object.hasOwn(schema.noteTypes, type))
     sectionFindings(add, schema, note)

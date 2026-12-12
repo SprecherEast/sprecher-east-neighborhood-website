@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 
-import { execute, listFiles } from './cli.mjs'
+import { RELEASE_FILES, execute, listFiles } from './cli.mjs'
 import { GOOD_FIELDS, NOTE_PATH, fixture, goodNote, removeFixtures, schema } from './testkit.mjs'
 
 describe('listFiles', () => {
@@ -25,6 +25,27 @@ describe('listFiles', () => {
     execFileSync('git', ['add', '-A'], { cwd: root })
     fs.rmSync(path.join(root, 'src/modules/demo/domain/rule.ts'))
     expect(listFiles(root)).not.toContain('src/modules/demo/domain/rule.ts')
+  })
+
+  // The reference is built, not committed (#1594): git ignores it, but the notes link into it and the
+  // checks that read the file list must find it where it was built
+  it('lists the built reference and the showcase import map though git ignores them', () => {
+    const root = fixture()
+    fs.writeFileSync(
+      path.join(root, '.gitignore'),
+      '/docs/reference/\n/developer/app/showcase/showcaseRegistry.ts\n',
+    )
+    fs.mkdirSync(path.join(root, 'docs/reference/components'), { recursive: true })
+    fs.writeFileSync(path.join(root, 'docs/reference/routes.md'), 'x')
+    fs.writeFileSync(path.join(root, 'docs/reference/components/media.md'), 'x')
+    fs.mkdirSync(path.join(root, 'developer/app/showcase'), { recursive: true })
+    fs.writeFileSync(path.join(root, 'developer/app/showcase/showcaseRegistry.ts'), 'x')
+    execFileSync('git', ['add', '-A'], { cwd: root })
+    const files = listFiles(root)
+    expect(files).toContain('developer/app/showcase/showcaseRegistry.ts')
+    expect(files).toContain('docs/reference/routes.md')
+    expect(files).toContain('docs/reference/components/media.md')
+    expect(new Set(files).size).toBe(files.length)
   })
 
   it('lists a repository whose file list is longer than a megabyte', () => {
@@ -92,5 +113,32 @@ describe('the job summary on a clean run', () => {
     expect(fs.readFileSync(summary, 'utf8')).toBe(
       'earlier\nKnowledge structure: 0 errors, 0 warnings\n',
     )
+  })
+
+  // A release is built from `git archive` in a folder with no .git (ops/build-release.sh, #1463): the
+  // files git would list are written next to the code at that point, and the scanner reads them
+  describe('in a folder with no git repository (a release)', () => {
+    const withoutGit = () => {
+      const root = fixture()
+      fs.rmSync(path.join(root, '.git'), { recursive: true, force: true })
+      return root
+    }
+
+    it('lists the files named in the release file list, those that exist, once each', () => {
+      const root = withoutGit()
+      fs.writeFileSync(
+        path.join(root, RELEASE_FILES),
+        [NOTE_PATH, 'gone.txt', NOTE_PATH, ''].join('\0'),
+      )
+      const files = listFiles(root)
+      expect(files).toContain(NOTE_PATH)
+      expect(files).not.toContain('gone.txt')
+      expect(files).not.toContain('')
+      expect(new Set(files).size).toBe(files.length)
+    })
+
+    it('says what to do when there is neither a repository nor a file list', () => {
+      expect(() => listFiles(withoutGit())).toThrow(/not a git repository.*\.release-files/s)
+    })
   })
 })

@@ -4,7 +4,34 @@ import { APIError, type PayloadRequest } from 'payload'
 import { getServerSideURL } from '@/platform/lib/getURL'
 
 import { insufficientScopeChallenge } from '../domain/oauth/metadata'
-import { firstMissingScope, narrowAccess, toolCallNames, type Scope } from '../domain/scopes'
+import {
+  callsRefusedTool,
+  type Credential,
+  firstMissingScope,
+  narrowAccess,
+  type Scope,
+  toolCallNames,
+} from '../domain/scopes'
+
+/**
+ * The scopes each MCP request's credential holds and how it signed in, set here once the
+ * credential is checked and read by the publish rule (#1502) and by the tools that publish on the
+ * owner's word (#1659). Keyed by the request object itself, which the plugin hands on to the
+ * tools, so nothing a caller sends can set or widen it, and it ends with the request.
+ */
+const held = new WeakMap<PayloadRequest, { scopes: readonly Scope[]; credential: Credential }>()
+
+/** The scopes this request's credential holds; none when it did not pass `applyScopes`. */
+export const scopesOfRequest = (req: PayloadRequest): readonly Scope[] =>
+  held.get(req)?.scopes ?? []
+
+/** How this request's credential signed in; null when it did not pass `applyScopes`. */
+export const credentialOfRequest = (req: PayloadRequest): Credential | null =>
+  held.get(req)?.credential ?? null
+
+/** The one answer to a call the credential may not make. */
+export const notAllowed = () =>
+  new APIError('This AI agent is not allowed to do that.', 403, null, true)
 
 /** The tools a request calls, read from a copy of its body so the plugin still gets the original. */
 async function toolsCalledBy(req: PayloadRequest): Promise<string[]> {
@@ -22,23 +49,29 @@ async function toolsCalledBy(req: PayloadRequest): Promise<string[]> {
  * settings are rebuilt as the overlap of the scopes and the key's own boxes or the address's
  * options, so a tool outside the scopes is never offered or run; and a call to a tool the scopes
  * do not cover is answered `403` with `insufficient_scope` naming the scope it needs (RFC 6750,
- * MCP scope challenge), instead of the plugin's plain "unknown tool".
+ * MCP scope challenge), instead of the plugin's plain "unknown tool". An API key's call to a tool
+ * that acts on the owner's word is refused whatever its scopes (#1659).
  */
 export async function applyScopes(
   req: PayloadRequest,
   settings: MCPAccessSettings,
   scopes: readonly Scope[],
+  credential: Credential,
 ): Promise<MCPAccessSettings> {
-  const missing = firstMissingScope(await toolsCalledBy(req), scopes)
+  const called = await toolsCalledBy(req)
+  // No scope would change this answer, so it carries no scope challenge
+  if (callsRefusedTool(called, credential)) throw notAllowed()
+  const missing = firstMissingScope(called, scopes)
   if (missing) {
     const headers = new Headers(req.responseHeaders)
     headers.set('WWW-Authenticate', insufficientScopeChallenge(getServerSideURL(), missing))
     req.responseHeaders = headers
-    throw new APIError('This AI agent is not allowed to do that.', 403, null, true)
+    throw notAllowed()
   }
+  held.set(req, { scopes: [...scopes], credential })
   return {
     id: settings.id,
     user: settings.user,
-    ...narrowAccess(settings as Record<string, unknown>, scopes),
+    ...narrowAccess(settings as Record<string, unknown>, scopes, credential),
   } as MCPAccessSettings
 }

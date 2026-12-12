@@ -154,4 +154,40 @@ describe('buildApi', () => {
     expect(edge('module:events', 'endpoint:rest:/api/events', 'contains')).toBeDefined()
     expect(edge('site:sprecher-east', 'endpoint:route:/api/version', 'contains')).toBeDefined()
   })
+
+  it('names the HTTP verbs of every endpoint, so the map can show them', () => {
+    const verbs = (id) => byId(id).facts.find((f) => f.label === 'Methods')?.value
+    expect(verbs('endpoint:rest:/api/events')).toBe('GET, POST, PATCH, DELETE')
+    expect(verbs('endpoint:custom:POST /api/email-confirmations/confirm')).toBe('POST')
+    expect(verbs('endpoint:route:/api/version')).toBe('GET')
+    expect(verbs('endpoint:action:src/modules/accounts/actions.ts#addPasskey')).toBe('POST')
+    expect(verbs('endpoint:graphql:/api/graphql')).toBe('POST')
+  })
+
+  it('keeps what an endpoint takes and answers, read from its source', () => {
+    const payloadOf = (file, name) =>
+      name === 'addPasskey'
+        ? {
+            fields: [
+              {
+                name: 'credential',
+                type: 'object',
+                required: true,
+                detail: '',
+                notes: ['request'],
+              },
+            ],
+            answers: 'ActionResult<AddPasskeyFailure>',
+          }
+        : { fields: [], answers: '' }
+    const read = buildApi({ api, contentTypes, ownerOf, siteId: 'site:sprecher-east', payloadOf })
+    const action = read.nodes.find(
+      (n) => n.id === 'endpoint:action:src/modules/accounts/actions.ts#addPasskey',
+    )
+    expect(action.fields.map((f) => f.name)).toEqual(['credential'])
+    expect(action.facts).toContainEqual({
+      label: 'Answers',
+      value: 'ActionResult<AddPasskeyFailure>',
+    })
+  })
 })

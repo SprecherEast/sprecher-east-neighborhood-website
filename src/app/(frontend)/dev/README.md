@@ -12,9 +12,11 @@ One page, `/dev/gallery`, that draws each shared component, variant and state be
 
 ## How the pieces link
 
-- **One list drives it:** `galleryComponents.ts` lists the components shown; `page.tsx` composes the sections (`ActionsGallery`, `BadgeGallery`, `ChartGallery`, `FieldsGallery`, `ProgressGallery`, `SwitchGallery`, `TabsGallery` and the rest), each in its own file, with sample data in `sampleData.ts`, `blocksPostSample.ts` and `sectionTabsSample.ts`.
-- **Actions section:** shows `Button`, `ButtonRow` (both alignments) and `Link` (`ActionsGallery.client.tsx`; `galleryComponents.ts`).
-- **What it shows:** the [UI kit](../../../platform/ui/README.md), the [charts](../../../platform/ui/chart/README.md) and the [rich-text](../../../platform/richtext/README.md) renderers, with the chart fixtures from `src/platform/lib/chart/fixtures.ts`; `docs/ui/component-set.md` and the generated components reference point readers to it.
+- **One list drives it:** `galleryComponents.ts` lists the components shown; `page.tsx` composes the sections (`ActionsGallery`, `BadgeGallery`, `ChartGallery`, `FieldsGallery`, `ProgressGallery`, `SwitchGallery`, with its coloured switches, `TabsGallery` and the rest), each in its own file, with sample data in `sampleData.ts`, `blocksPostSample.ts` and `sectionTabsSample.ts`.
+- **Menus:** `NavMenuGallery` shows the header menu in both layouts, and `PopoverMenuGallery.client.tsx` the kit's `PopoverMenu` in its `menu` and `glass` surfaces (not yet in `galleryComponents.ts`, like `NavMenu`).
+- **Badges section:** `BadgeGallery` shows `Badge`, `CertaintyBadge` and `DateBadge`, the last beside a title and over three pictures, one wide enough for its full size, a narrower one where it shrinks and one under 20rem where it isn't drawn (`testing/dateBadgeFixtures.tsx`, shared with its story, #1829, #1840).
+- **Actions section:** shows `Button`, `ButtonRow` (both alignments), `Link` and `SegmentedControl` in its default and comfortable sizes (`ActionsGallery.client.tsx`; `galleryComponents.ts`).
+- **What it shows:** the [UI kit](../../../platform/ui/README.md), the [charts](../../../platform/ui/chart/README.md) and the [Rich-text adapter](../../../platform/richtext/README.md) renderers, with the chart fixtures from `src/platform/lib/chart/fixtures.ts`; `docs/ui/component-set.md` and the generated components reference point readers to it.
 
 ## Behaviors and events
 

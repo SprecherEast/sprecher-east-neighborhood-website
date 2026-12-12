@@ -26,6 +26,16 @@ export default function DeveloperHomePage() {
               </CardBody>
             </Card>
           </CardGridItem>
+          <CardGridItem>
+            <Card interactive padding="none">
+              <CardBody>
+                <CardTitle href="/map/">System map</CardTitle>
+                <Text variant="small">
+                  How the application and our way of working fit together.
+                </Text>
+              </CardBody>
+            </Card>
+          </CardGridItem>
         </CardGrid>
       </div>
     </div>

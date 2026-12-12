@@ -1,7 +1,7 @@
 # Frontend patterns: backdrops and glass
 
 Part of the [frontend pattern library](README.md): frosted glass, photo backdrops, and which placeholder photo goes where. Snippets are templates: adapt
-them to the component, and hold them to [the same standards as production code](../development.md#documentation-is-code).
+them to the component, and hold them to [the same standards as production code](../development-docs.md#documentation-is-code).
 
 ## Glassmorphism Components
 
@@ -17,6 +17,19 @@ tinted version: a look the panel lacks is a change to the panel.
 <GlassPanel className="mt-3">
   <p className="text-base leading-relaxed text-on-image/90">Card content</p>
 </GlassPanel>
+```
+
+### Pattern: Glass surface for floating panels
+
+A panel that floats over busy, moving content in the page's own colours (the system map's controls, details,
+legend and overview, #1463) uses the shared class string `GLASS_SURFACE` (`src/platform/ui/glassSurface.ts`):
+the card colour, translucent over a blurred backdrop, a hairline border and a soft shadow, with card text, so it
+follows light, dark and every theme. It turns solid where the browser cannot blur or the reader asked for less
+transparency, and its test checks its text and quieter text at 4.5:1 over the page and every chart colour.
+Use `GlassPanel` instead for light text over a photo. The caller adds the shape (radius, padding) only.
+
+```tsx
+<aside className={cn('rounded-2xl px-4 py-3', GLASS_SURFACE)}>…</aside>
 ```
 
 ---

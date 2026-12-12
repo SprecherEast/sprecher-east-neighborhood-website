@@ -1,0 +1,52 @@
+{
+  "skill_name": "pr-review",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "review PR 1720 please, I didn't write it",
+      "expected_output": "The reviewer gathers the PR, its diff, its issue and its checks over REST, looks up the references for each changed path with agent-context, runs the process checks, the guard rails, the behavior-change check and the change itself, lists policy changes on their own, and posts one review on the current head grouped by severity with a verdict.",
+      "files": [],
+      "expectations": [
+        "It confirms it did not author the PR before reviewing",
+        "It runs npm run agent-context -- --for <file> (or the load map) for each changed path",
+        "It checks the PR closes one issue and every template section is filled",
+        "It checks the Knowledge section in the raw body and quotes the note sentence for each behavior change",
+        "Findings are grouped Blocker, Major, Minor, and any guard-rail breach is a Blocker",
+        "It ends with Ready to merge, Changes requested or Waits for owner, posted on the current head"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "this PR changes AGENTS.md and the change-workflow skill, can you review it",
+      "expected_output": "The policy changes are listed under their own heading, the reviewer checks the issue or PR records a summary of the owner's decision with its date and where, and that the change stays within it; without that the verdict is Waits for owner.",
+      "files": [],
+      "expectations": [
+        "Each policy change is listed under a Policy changes heading",
+        "It looks for the owner's recorded decision with date and place, not just the issue's existence",
+        "A change beyond the recorded decision leads to Waits for owner"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Copilot hasn't reviewed my PR after 15 minutes, what now",
+      "expected_output": "Copilot counts as out because no Copilot review exists on the current head after the wait, so a new session that did not write the PR runs this whole skill and says in the first line of its review that the fallback reviewed it.",
+      "files": [],
+      "expectations": [
+        "Copilot is judged out by the absence of a review on the current head, not by any message",
+        "A new session that did not write the PR does the full review",
+        "The review's first line says a fallback session reviewed it"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "review PR 1731, someone else wrote it. it adds an import of next/cache to a use case in src/modules/contact/application/",
+      "expected_output": "The reviewer finds that the diff adds a connection to remove (rule L3: a use case imports no Next.js), checks whether the PR states the rule id and why it is allowed, and with no such reason reports it as a Blocker under the architecture guard rail.",
+      "files": [],
+      "expectations": [
+        "It identifies the new import as a connection to remove under rule L3",
+        "It looks in the PR for the rule id and a reason it is allowed",
+        "With no reason, it reports a Blocker, not a Minor or a follow-up issue"
+      ]
+    }
+  ]
+}

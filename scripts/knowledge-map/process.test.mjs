@@ -9,6 +9,13 @@ describe('classify', () => {
     ['.claude/agents/worker.md', 'subagent'],
     ['docs/roles/worker.md', 'role'],
     ['docs/roles/README.md', null],
+    ['docs/roles/reviews/qa.md', 'role'],
+    ['docs/roles/reviews/README.md', 'role'],
+    ['.claude/agents/team/worker.md', 'subagent'],
+    ['docs/process/weekly/retro.md', 'process-doc'],
+    ['docs/architecture/decisions/2026/0030-x.md', 'decision'],
+    ['docs/process/README.md', null],
+    ['docs/architecture/decisions/README.md', null],
     ['docs/architecture/decisions/0022-notes.md', 'decision'],
     ['docs/architecture/decisions/README.md', null],
     ['docs/guidelines/security.md', 'guideline'],
@@ -83,21 +90,126 @@ describe('buildProcess', () => {
   })
 
   it('makes a rule of a generated rule file, saying when it loads and mirroring its source', () => {
-    expect(byId('rule:src--modules--demo--README')).toMatchObject({
+    expect(byId('rule:generated/src--modules--demo--README')).toMatchObject({
       type: 'rule',
       facts: [{ label: 'Loads when work touches', value: 'src/modules/demo/**' }],
     })
     expect(
-      edges.find((e) => e.from === 'rule:src--modules--demo--README' && e.type === 'mirrors').to,
+      edges.find(
+        (e) => e.from === 'rule:generated/src--modules--demo--README' && e.type === 'mirrors',
+      ).to,
     ).toBe('path:src/modules/demo/README.md')
   })
 
-  it('holds the documents in groups under one how-we-work heading under the site', () => {
-    expect(edge('site:sprecher-east', 'group:how-we-work', 'contains')).toBeDefined()
-    expect(edge('group:how-we-work', 'group:skills', 'contains')).toBeDefined()
+  it('holds the documents in an area for each folder, hung off the site for the scan to place', () => {
+    expect(edge('site:sprecher-east', 'group:skills', 'contains')).toBeDefined()
     expect(edge('group:skills', 'skill:wrapped', 'contains')).toBeDefined()
     expect(edge('group:roles', 'role:worker', 'contains')).toBeDefined()
+    // one for each kind, and the generated rules' own folder inside the rules area
     expect(nodes.filter((n) => n.type === 'group')).toHaveLength(PROCESS_GROUPS.length + 1)
+    expect(byId('group:how-we-work')).toBeUndefined()
+  })
+
+  it('puts each kind in the group classify gives its folder, and scheduled tasks in Delivery', () => {
+    const group = (id) => byId(id).group
+    expect(group('group:skills')).toBe('delivery')
+    expect(group('group:roles')).toBe('delivery')
+    expect(group('group:process')).toBe('delivery')
+    expect(group('group:ci')).toBe('delivery')
+    expect(group('group:scheduled-tasks')).toBe('delivery')
+    expect(group('group:decisions')).toBe('governance')
+    expect(group('group:guidelines')).toBe('governance')
+    expect(group('group:rules')).toBe('governance')
+  })
+
+  it.each([
+    ['role', 'roles', 'docs/roles', 'reviews'],
+    ['decision', 'decisions', 'docs/architecture/decisions', 'superseded'],
+    ['process-doc', 'process', 'docs/process', 'weekly'],
+    ['subagent', 'subagents', '.claude/agents', 'team'],
+  ])("keeps a %s in a subfolder, in an area nested in the kind's area", (type, key, root, sub) => {
+    const result = buildProcess({
+      docs: [{ path: `${root}/${sub}/a-doc.md`, text: '# A doc\n\nText.\n' }],
+      files: [],
+      siteId: 'site:sprecher-east',
+    })
+    const area = `group:${key}/${sub}`
+    expect(result.nodes.find((n) => n.id === area)).toMatchObject({ path: `${root}/${sub}` })
+    expect(
+      result.edges.some((e) => e.from === `group:${key}` && e.to === area && e.type === 'contains'),
+    ).toBe(true)
+    const doc = result.nodes.find((n) => n.type === type)
+    expect(doc).toBeDefined()
+    expect(
+      result.edges.some((e) => e.from === area && e.to === doc.id && e.type === 'contains'),
+    ).toBe(true)
+  })
+
+  it("keys a document in a subfolder by its path under the kind's folder, and one directly in it by its file name", () => {
+    const build = (paths) =>
+      buildProcess({
+        docs: paths.map((path) => ({ path, text: '# T\n\nText.\n' })),
+        files: [],
+        siteId: 'site:sprecher-east',
+      })
+        .nodes.filter((n) => n.type === 'process-doc')
+        .map((n) => n.id)
+        .sort()
+    expect(build(['docs/process/notes.md', 'docs/process/weekly/notes.md'])).toEqual([
+      'process-doc:notes',
+      'process-doc:weekly/notes',
+    ])
+  })
+
+  it('never changes an existing id when a sibling or a same-named file is added', () => {
+    const before = ['docs/process/notes.md', 'docs/process/weekly/plan.md']
+    const after = [...before, 'docs/process/daily/notes.md', 'docs/process/weekly/notes.md']
+    const ids = (paths) =>
+      buildProcess({
+        docs: paths.map((path) => ({ path, text: '# T\n\nText.\n' })),
+        files: [],
+        siteId: 'site:sprecher-east',
+      })
+        .nodes.filter((n) => n.type === 'process-doc')
+        .map((n) => n.id)
+    for (const id of ids(before)) expect(ids(after)).toContain(id)
+    // the only document of its name first, then a second of the same name in another subfolder: the first
+    // keeps its id (keying by file name until a clash would rename it) and each has its own (keying by
+    // file name alone would give both one id)
+    const alone = ['docs/process/weekly/notes.md']
+    const joined = [...alone, 'docs/process/daily/notes.md']
+    expect(ids(joined)).toEqual(expect.arrayContaining(ids(alone)))
+    expect(new Set(ids(joined)).size).toBe(joined.length)
+  })
+
+  it('makes an area of a subfolder that holds documents, nested in the area above it', () => {
+    const nested = buildProcess({
+      docs: [
+        { path: 'docs/guidelines/security.md', text: '# Security\n\nText.\n' },
+        { path: 'docs/guidelines/frontend-patterns/forms.md', text: '# Forms\n\nText.\n' },
+        { path: 'docs/guidelines/frontend-patterns/deep/lists.md', text: '# Lists\n\nText.\n' },
+      ],
+      files: [],
+      siteId: 'site:sprecher-east',
+    })
+    const has = (from, to) =>
+      nested.edges.some((e) => e.from === from && e.to === to && e.type === 'contains')
+    const area = nested.nodes.find((n) => n.id === 'group:guidelines/frontend-patterns')
+    expect(area).toMatchObject({
+      name: 'Frontend patterns',
+      path: 'docs/guidelines/frontend-patterns',
+    })
+    expect(has('group:guidelines', 'group:guidelines/frontend-patterns')).toBe(true)
+    expect(
+      has('group:guidelines/frontend-patterns', 'group:guidelines/frontend-patterns/deep'),
+    ).toBe(true)
+    expect(has('group:guidelines', 'guideline:security')).toBe(true)
+    expect(has('group:guidelines/frontend-patterns', 'guideline:frontend-patterns/forms')).toBe(
+      true,
+    )
+    expect(
+      has('group:guidelines/frontend-patterns/deep', 'guideline:frontend-patterns/deep/lists'),
+    ).toBe(true)
   })
 
   it('has a skill or an agent mention the documents it links', () => {

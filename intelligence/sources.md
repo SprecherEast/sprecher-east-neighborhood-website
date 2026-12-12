@@ -56,6 +56,8 @@ Only `valid` sources are ever fetched automatically.
 | City streets holiday collection | HTML     | pending    | no    |
 | United Way volunteer listings   | HTML     | pending    | no    |
 | Goodman Community Center        | HTML     | pending    | no    |
+| The Sylvee (around town)        | HTML     | valid      | 16    |
+| Overture Center (around town)   | HTML     | restricted | no    |
 
 Older lists ([content-marketing guideline](../docs/guidelines/content-marketing.md)) named
 madison.com, Capital Times, Channel 3000, Dane County and the City planning page as RSS feeds. On

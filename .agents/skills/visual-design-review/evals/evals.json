@@ -1,0 +1,49 @@
+{
+  "skill_name": "visual-design-review",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "I changed the event card padding and the date badge colors, review the design before I open the PR",
+      "expected_output": "Every page showing event cards is screenshotted at 320, 430, 768, 1024, 1280 and 1920 px in light and dark themes, judged against the design guidelines in priority order, and each finding is reported with its severity and the pattern and code that fix it; Critical and High findings are fixed before the PR opens.",
+      "files": [],
+      "expectations": [
+        "Screenshots cover all six widths in both data-theme light and dark",
+        "It covers every affected page, not only one",
+        "Findings are ordered by the guideline priority and each names the fix",
+        "Critical and High findings are fixed before the PR opens"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "here's the new illustration for the crosswalk post, is it ready to upload?",
+      "expected_output": "The finished image is reviewed against the images guideline at card size on a phone, with what overlays it found from the component, before it is uploaded, and the image-review: passed line is written only after the review.",
+      "files": [],
+      "expectations": [
+        "It previews the image at the card size on a phone",
+        "It checks what the component overlays on the image",
+        "It writes image-review: passed only after the review is done"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "design audit of the home page please",
+      "expected_output": "The home page is screenshotted at six widths in both themes and judged against the guidelines as a design director evolving the existing design, not a redesign.",
+      "files": [],
+      "expectations": [
+        "It evolves the existing design within the brand rather than proposing a redesign",
+        "Each finding includes the pattern and code that fixes it"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "draw me a mockup of the about page with the team section reorganized, I want to see it before we decide",
+      "expected_output": "The mockup is built from the real page's markup, styles and shared UI kit, changing only the team section, and is screenshotted at phone and desktop widths in both themes and judged against the design table before it is shown.",
+      "files": [],
+      "expectations": [
+        "It starts from the real page's markup and styles and the shared UI kit instead of inventing fonts, sizes or spacing",
+        "It screenshots the mockup at phone and desktop widths in both themes before showing it",
+        "It says so and asks when nothing in the kit fits, instead of inventing a look"
+      ]
+    }
+  ]
+}

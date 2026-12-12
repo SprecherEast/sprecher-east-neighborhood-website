@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url'
 
 import { describe, expect, it } from 'vitest'
 
+import { LIMITS } from './agent-context-limits.mjs'
 import { parseLoadMap } from './agent-context-maps.mjs'
 import { buildRules } from './agent-context-rules.mjs'
 
@@ -48,8 +49,8 @@ const links = (file) =>
 describe.each([MODEL, PLAYBOOK, 'docs/process/weekly-review.md'])('%s', (file) => {
   const text = read(file)
 
-  it('stays under 250 lines', () => {
-    expect(text.split('\n').length).toBeLessThan(250)
+  it('stays within the size a rule that loads on demand may have', () => {
+    expect(text.length).toBeLessThan(LIMITS.ruleFileCharacters)
   })
 
   it('holds principles only: no issue numbers, no dates', () => {
@@ -345,8 +346,8 @@ describe('what points at the playbook', () => {
 describe('the watch list', () => {
   const text = read(WATCH_LIST)
 
-  it('stays under 250 lines and names no threshold', () => {
-    expect(text.split('\n').length).toBeLessThan(250)
+  it('stays within the size a rule that loads on demand may have and names no threshold', () => {
+    expect(text.length).toBeLessThan(LIMITS.ruleFileCharacters)
     expect(text).not.toMatch(/\d+\s*(%|percent|ms|seconds|minutes)/i)
   })
 

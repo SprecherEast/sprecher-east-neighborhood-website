@@ -11,11 +11,18 @@ import {
 } from '@/platform/payload/reviewQueue'
 import { bandBackdropField } from '@/platform/payload/bandBackdrop'
 import { seoTab } from '@/platform/payload/seoTab'
+import type { ContentChanged } from '@/platform/lib'
+import { announcePublishedChanges } from '@/platform/payload/contentChangeHooks'
 
 import { populateAuthors } from './populateAuthors'
-import { revalidateDelete, revalidatePost } from './revalidatePost'
+import { POST_CONTENT } from '../domain/contentKind'
 
-export const Posts: CollectionConfig<'posts'> = {
+/** The posts collection; `payload.config.ts` passes the port its saves are announced through. */
+export const createPosts = ({
+  contentChanged,
+}: {
+  contentChanged: ContentChanged
+}): CollectionConfig<'posts'> => ({
   slug: 'posts',
   defaultSort: '-publishedAt',
   access: suggestibleContentAccess,
@@ -151,10 +158,9 @@ export const Posts: CollectionConfig<'posts'> = {
     ...REVIEW_QUEUE_FIELDS,
   ],
   hooks: {
-    afterChange: [revalidatePost],
+    ...announcePublishedChanges(contentChanged, POST_CONTENT),
     beforeChange: [holdSuggestions],
     afterRead: [populateAuthors],
-    afterDelete: [revalidateDelete],
   },
   versions: draftVersions(50),
-}
+})

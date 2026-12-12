@@ -8,12 +8,12 @@ relationships: []
 
 # Preview copy
 
-What a pull request's preview copies from the published site, so a preview looks like the real site without any private data. `classification.ts` is the only place that says so (#1395, #1077); the export and the import read it and none repeats it. Not content an editor writes: the allowlist is code, reviewed like code.
+What a pull request's preview copies from the published site, so a preview looks like the real site without any private data. `classification.ts` is the only place that says so (#1395, #1077); the export and the import read it and none repeats it. Not content an editor writes: the allowlist is code, reviewed like code. Read next: [Payload adapter kit](../README.md) for the helpers around it, and the [security rules for previews](../../../../docs/guidelines/security-previews.md) for what a preview may hold.
 
 ## How the pieces link
 
 - **The allowlist:** every collection and global of the config, plugin ones included, is `copied`, `rebuilt` (search, built again from the copied documents) or `excluded`, with a one-line reason; one not listed is excluded, so a new one copies nothing until someone decides. A copied entry lists the top-level fields it keeps and clears, and whether it reads the `published` version only (every collection with drafts must) or `all`; never version tables.
-- **Copied:** pages, posts, events, categories, team members (email cleared), resources, FAQ, media (only records copied documents point at), forms (recipients and templates cleared), header and footer. **Never copied:** accounts, passkeys and challenges, pending Google links, email confirmations, form submissions, agent keys, OAuth clients and tokens, runs and review items, preferences, edit locks, jobs, the key-value store, migrations, redirects and media folders.
+- **Copied:** pages, posts, events, categories, team members (email cleared), resources, FAQ, media (only records copied documents point at), forms (recipients and templates cleared), header and footer. **Never copied:** accounts, passkeys and challenges, pending Google links, email confirmations, form submissions, agent keys, OAuth clients and tokens, runs and review items, the publish rule's settings (and the staff-only `publishDecision`, `agentRunId` and `sourceRunId` fields on posts and events are cleared), preferences, edit locks, jobs, the key-value store, migrations, redirects and media folders.
 - **Two halves, split by who may read what** (#1396): the export runs from production's current release on a snapshot made by `ops/backup-db.mjs` (`e2e/previewCopyExport.ts`) and writes one private file, `PREVIEW_COPY_FILE`; the import runs from the pull request's own tree after its migrations (`e2e/previewCopyImport.ts`) and reads only that file. `ops/preview-copy.sh` runs both ([`ops/previews.md`](../../../../ops/previews.md#production-content-in-a-preview-1397), #1397).
 
 ## Behaviors and events
@@ -25,7 +25,7 @@ What a pull request's preview copies from the published site, so a preview looks
 
 ## Shared pieces it uses
 
-- Payload's Local API and the search plugin's reindex; the config and its field types (`schema.ts`, `editorBlocks.ts`); `ops/backup-db.mjs` for the snapshot. Part of [Shared Payload code](../README.md).
+- Payload's Local API and the search plugin's reindex; the config and its field types (`schema.ts`, `editorBlocks.ts`); `ops/backup-db.mjs` for the snapshot. Part of [Payload adapter kit](../README.md).
 
 ## Rules and the tests that protect them
 

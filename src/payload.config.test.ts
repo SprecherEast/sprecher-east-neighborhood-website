@@ -138,10 +138,11 @@ describe('the redirects collection', () => {
 })
 
 describe('the globals', () => {
-  it('are the site’s header and footer, plus the job stats Payload adds for scheduled tasks', () => {
+  it('are the site’s header and footer, the publish rule’s settings (#1502), plus the job stats Payload adds for scheduled tasks', () => {
     expect(config.globals.map((global) => global.slug)).toEqual([
       'header',
       'footer',
+      'publish-rule-settings',
       'payload-jobs-stats',
     ])
   })

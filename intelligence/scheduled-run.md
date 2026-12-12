@@ -33,6 +33,8 @@ The scout is the pipeline's runtime for one run, with a model doing every stage.
   the checks in [`coverage.md`](coverage.md), the scores, the promotion guard, the outcomes
   (accept, needs review, update, cancel, reject, duplicate), the hard rejects and the flags.
 - Draft only what curate accepts.
+- Give curate what the runner's code would put in `$.run`: the run's date in the site's time zone
+  and `minLeadDays` from [`pipeline.yaml`](pipeline.yaml), so the lead-time reject has its number.
 - Keep within the per-run limits under `budgets` in [`pipeline.yaml`](pipeline.yaml) that a hand
   run can count: items read per source (`maxItemsPerSource`), items sent through the model stages
   (`maxModelItemsPerRun`), drafts (`maxDraftsPerRun`) and minutes (`maxMinutesPerRun`). The money
@@ -71,8 +73,9 @@ The scout is the pipeline's runtime for one run, with a model doing every stage.
 
 The scout reads and reports. It never writes to the CMS, issues, pull requests or any other
 service, and it publishes nothing. It posts nothing and sends nothing, except the one
-[owner notification](#notifying-the-owner). Its only output is the report, and the owner reviews
-the report before any site update is made. An item that is a safety or police matter
+[owner notification](#notifying-the-owner) and [saving its report](#saving-the-report) into its
+own run in the site's run log, the one CMS write it makes. Its only output is the report, and the
+owner reviews the report before any site update is made. An item that is a safety or police matter
 ([`safety.yaml`](safety.yaml)) is only reported, for the owner's review, never drafted as a
 suggestion.
 
@@ -84,8 +87,9 @@ owner as a suggestion, with its tier and what it could prove, before anything de
 
 ## Duplicates
 
-Before proposing anything, look for the same topic on the live site and other public pages. The
-scout never calls the CMS or its MCP endpoint and holds no key for them. An item already there is
+Before proposing anything, look for the same topic on the live site and other public pages. Apart
+from [saving its report](#saving-the-report), the scout never calls the CMS or its MCP endpoint,
+and it holds no key for them. An item already there is
 an update, a cancellation or a duplicate, not new.
 
 ## Checking a fact the site already states
@@ -125,6 +129,20 @@ is the report of a disabled pipeline, which is the run header alone.
 7. **Could not verify:** claims with no primary record, and why.
 8. **Suggested sites:** sites found beyond the registry, with their tier.
 9. **Suggested next step:** the one to three items to discuss first.
+
+## Saving the report
+
+The full report is kept in the site's run log, so any later session can read it through the site's
+connector instead of the owner carrying it by hand (#1698).
+
+- Before finishing, save the complete report, exactly as written, into this run's own entry in the
+  run log, through the connector's run tools: one run per scheduled run, with its header facts, its
+  status and the report. Only a report longer than the run log allows is cut, at the end of a
+  section, and its run header then says so.
+- The run log is the only thing the scout writes to the CMS: no suggestion, review item, publish or
+  picture, whatever tools the connector offers.
+- When the report can't be saved, the run still ends normally, and the notification says the
+  report is not in the run log.
 
 ## Notifying the owner
 

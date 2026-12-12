@@ -2,7 +2,7 @@
 
 Some tasks run on a schedule in the owner's cloud account, not in this repository, so no file here
 defines them. This page lists them. What runs inside the application and in GitHub is generated,
-in [`docs/reference/jobs.md`](../reference/jobs.md).
+in [`docs/reference/jobs.md`](../reference/jobs.md) (build it with `npm run docs:generate`).
 
 **This page is written by hand and updated by hand whenever one of these tasks changes.** The
 facts below were read from the owner's account on 2026-11-24, except the Instructions bullet,
@@ -17,7 +17,7 @@ text, secrets or personal details: the repository is public.
   [`intelligence/scheduled-run.md`](../../intelligence/scheduled-run.md), plus one temporary watch
   item set by the owner, which is stored in the schedule, not in the repository. The file holds the
   run rules: what to set up and read first, how to run the stages by hand, fetching, the read-only
-  rule, duplicates, watch items, the report layout and when to notify the owner. Where the prompt
+  rule, duplicates, watch items, the report layout, saving the report and when to notify the owner. Where the prompt
   and the file differ, the file wins, except that the read-only rule always holds.
 - **What it reads:** a fresh read-only checkout of `main`: the pipeline's settings and
   instructions (the README, `pipeline.yaml`, coverage, area, sources, images, the schemas and the
@@ -26,10 +26,12 @@ text, secrets or personal details: the repository is public.
   report. It judges duplicates from the live site and other public pages. It never calls the City's
   address locator, so it does not test addresses against the boundary and says so in the report.
 - **May not:** write anything outside its own report, apart from the one push notification to the
-  owner. It makes no CMS call and holds no key for the CMS or its MCP endpoint, opens no issue or
-  pull request and publishes nothing.
+  owner and saving that report into its own run in the site's run log through the connector's run
+  tools (#1698). It makes no other CMS call and holds no key for the CMS or its MCP endpoint, opens
+  no issue or pull request and publishes nothing.
 - **Ends with:** a report for the owner, who reviews it before any site update is made, in the
-  layout the file sets. A push notification goes out only when the run found something to know
+  layout the file sets, saved in the run log, where any session reads it through the connector for
+  90 days, or for good when something it led to is published. A push notification goes out only when the run found something to know
   now, could not read its sources, or found the pipeline disabled.
 
 ## Not covered here

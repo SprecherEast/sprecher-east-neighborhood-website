@@ -129,6 +129,22 @@ export async function linkSubject(
 }
 
 /**
+ * Removes the provider's identity from the account, only while it has one: one conditional
+ * UPDATE, so two disconnects at once write once (#1353, decision 0020). True when this call
+ * cleared it. The caller has already checked who may disconnect.
+ */
+export async function unlinkSubject(accountId: number, provider: SocialProvider): Promise<boolean> {
+  const payload = await payloadClient()
+  const field = SOCIAL_SUBJECT_FIELDS[provider]
+  const written = await payload.db.updateOne({
+    collection: USERS,
+    where: { and: [{ id: { equals: accountId } }, { [field]: { exists: true } }] },
+    data: { [field]: null, updatedAt: new Date().toISOString() },
+  })
+  return written !== null
+}
+
+/**
  * A new guest account for a sign-in, already verified, since Google verified the email:
  * Payload sends no verification email. The role is forced to guest by the collection too.
  */

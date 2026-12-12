@@ -5,6 +5,7 @@
  */
 import path from 'node:path'
 
+import { describes } from '../agent-context-maps.mjs'
 import { makeEdge, makeNode, nodeId } from './graph.mjs'
 
 export const SITE_ID = nodeId('site', 'sprecher-east')
@@ -60,6 +61,12 @@ function featureAreas(notes) {
     })
 }
 
+/** The issues a note cites, as one fact, or none. */
+const issueFacts = (note) =>
+  note?.issues?.length
+    ? [{ label: 'Issues', value: note.issues.map((n) => `#${n}`).join(', ') }]
+    : []
+
 function areaNode(area, note, top) {
   return makeNode({
     id: area.id,
@@ -69,7 +76,7 @@ function areaNode(area, note, top) {
     path: note ? note.path : area.folder,
     module: top,
     aliases: note?.aliases ?? [],
-    facts: [{ label: 'Folder', value: area.folder }],
+    facts: [{ label: 'Folder', value: area.folder }, ...issueFacts(note)],
     watchOuts: note?.watchOuts ?? [],
   })
 }
@@ -93,9 +100,21 @@ export function buildAreas({ files, notes, mapEntries }) {
     const parent = parentOf(area)
     return parent ? top(parent) : area
   }
+  // a feature whose note map.json says describes files beside its folder (a family of the UI kit, whose
+  // components sit in the kit's root) holds them, when it lies inside the area that holds them by folder
+  const families = features.flatMap((feature) => {
+    const entry = mapEntries.find((e) => e.source === noteByFolder.get(feature.folder)?.path)
+    return entry ? [{ feature, entry }] : []
+  })
   const ownerOf = (file) => {
-    const area = byLength.find((candidate) => file.startsWith(`${candidate.folder}/`))
-    return area ? { id: area.id, top: top(area).id } : null
+    const byFolder = byLength.find((candidate) => file.startsWith(`${candidate.folder}/`))
+    if (!byFolder) return null
+    const family = families.find(
+      ({ feature, entry }) =>
+        feature.folder.startsWith(`${byFolder.folder}/`) && describes(entry, file),
+    )
+    const area = family ? family.feature : byFolder
+    return { id: area.id, top: top(area).id }
   }
 
   const nodes = [
@@ -104,7 +123,7 @@ export function buildAreas({ files, notes, mapEntries }) {
       type: 'site',
       name: 'Sprecher East',
       summary:
-        'The Sprecher East neighborhood website: its modules, shared code and how the work is done.',
+        'The Sprecher East neighborhood website: its business areas, shared code and how the work is done.',
       path: SITE_PATH,
     }),
   ]
@@ -155,6 +174,7 @@ export function buildAreas({ files, notes, mapEntries }) {
         aliases: note.aliases,
         facts: [
           { label: 'Sections', value: note.sections.join(', ') },
+          ...issueFacts(note),
           ...(entry ? [{ label: 'Describes', value: entry.paths.join(', ') }] : []),
         ],
       }),

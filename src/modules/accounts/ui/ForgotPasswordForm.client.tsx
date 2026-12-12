@@ -16,7 +16,7 @@ import { toForgotPasswordErrorMessage } from './resetErrorMessages'
 
 /**
  * Asks for a reset link (#269). The answer never says whether an account uses the email: the
- * same text shows for every request (docs/guidelines/security.md).
+ * same text shows for every request (docs/guidelines/security-access.md).
  */
 export const FORGOT_PASSWORD_SENT = message('accounts.forgotPassword.sent', {
   linkLifetime: formatDuration(RESET_LINK_LIFETIME_MS),

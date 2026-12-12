@@ -7,10 +7,11 @@ import { CardGrid, CardGridItem } from '@/platform/ui/CardGrid'
 import type { FeedPage } from '@/platform/lib'
 
 import { loadMoreEvents } from '../actions'
-import { eventsListHref, type EventCategoryFilter } from '../domain/filters'
+import type { EventCategoryFilter } from '../domain/filters'
 import type { EventScope } from '../domain/scope'
 import type { EventSummary } from '../domain/types'
 import { EventCard } from './EventCard'
+import { eventsListHref } from './eventsHref'
 
 /**
  * Upcoming or past events grid that loads more events as the reader scrolls. With a `category`,
@@ -42,7 +43,7 @@ export const EventsFeed: React.FC<{
         noun={noun}
         shownCount={feed.items.length}
         firstItemNumber={feed.firstItemNumber}
-        totalDocs={feed.totalDocs}
+        total={feed.total}
         hasMore={feed.hasMore}
         status={feed.status}
         autoLoad={feed.autoLoad}

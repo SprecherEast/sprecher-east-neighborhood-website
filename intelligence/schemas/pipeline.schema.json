@@ -59,6 +59,12 @@
       "minimum": 60,
       "maximum": 365
     },
+    "minLeadDays": {
+      "description": "Fewest days between the run and the start of a new one-time event for curate to propose it; recurring series and updates are exempt.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 30
+    },
     "lowWater": {
       "type": "object",
       "required": ["upcomingEvents"],

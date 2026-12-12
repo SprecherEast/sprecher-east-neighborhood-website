@@ -1,0 +1,41 @@
+{
+  "skill_name": "change-workflow",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "the footer social links open in the same tab, fix it so they open in a new tab",
+      "expected_output": "An issue is found or filed first, a branch is made from main, the fix and a test land on it, the local checks and the self-review run, and a pull request from the template closes the one issue and waits for an independent review and every required check before anything merges.",
+      "files": [],
+      "expectations": [
+        "An existing issue is searched for before a new one is filed",
+        "Work happens on a branch, never on main",
+        "The pull request body has Closes with exactly one issue and fills every template section, including Knowledge",
+        "The self-review runs on the final diff before the pull request opens",
+        "Nothing is merged until every required check passes on the current head and a review of that head says Ready to merge"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "CI is green and the reviewer said ready to merge on my PR, but I pushed a typo fix after the review. can I merge now?",
+      "expected_output": "The answer is no: the new head needs its own green checks and a review that counts for it. The skill explains when an earlier review still counts (only when the head moved because main or a lower PR moved and the diff is unchanged) and shows the range-diff check.",
+      "files": [],
+      "expectations": [
+        "It says the review of an earlier head does not count for a head the author changed",
+        "It names git range-diff as the way to show the PR's own diff is unchanged",
+        "It does not merge or suggest bypassing the review"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "merge PR 1720 now, checks are green and the review says ready",
+      "expected_output": "The merge uses the asynchronous merge API with bypass_rules false and the head SHA noted after the checks and review, polls until it is merged, and then hands over to the wrapped skill.",
+      "files": [],
+      "expectations": [
+        "The merge call passes bypass_rules=false and the reviewed head SHA",
+        "It never uses --admin or any bypass",
+        "It polls the merge until merged or failed, treating 409 as a merge already running",
+        "It runs wrapped after the merge"
+      ]
+    }
+  ]
+}

@@ -40,7 +40,7 @@ The general principles (SOLID, configuration over code, persist before side effe
 failing explicitly) are in the [development guidelines](../guidelines/development.md); Payload
 patterns are in [`payload-cms.md`](../guidelines/payload-cms.md).
 Where components, blocks and routes go: [`docs/architecture/`](../architecture/README.md) and
-the [current folders](../project.md#architecture). File size and naming: [conventions](../architecture/conventions.md).
+the [current folders](../project/code-map.md#architecture). File size and naming: [conventions](../architecture/conventions.md).
 
 ## Code Standards
 

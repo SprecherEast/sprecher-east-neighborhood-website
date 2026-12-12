@@ -189,24 +189,36 @@ describe('the nightly sweep', () => {
     expect(job.uses).toBeUndefined()
   })
 
-  it('checks out the default branch’s scripts and runs the sweep script only', () => {
+  it('checks out the default branch’s scripts and runs the plan, then the sweep, and nothing else', () => {
     const checkout = job.steps.find((s) => String(s.uses ?? '').startsWith('actions/checkout@'))
     expect(checkout.with.ref).toBe('${{ github.event.repository.default_branch }}')
     expect(checkout.with['persist-credentials']).toBe(false)
     const runs = job.steps.map((s) => s.run).filter((run) => run?.startsWith('bash '))
-    expect(runs).toEqual(['bash .github/scripts/preview-sweep.sh'])
+    expect(runs).toEqual([
+      'bash .github/scripts/preview-sweep-plan.sh',
+      'bash .github/scripts/preview-sweep.sh',
+    ])
+  })
+
+  it('asks GitHub before the key is set up, and sets it up only when the plan says to look (#1676)', () => {
+    const index = (pred) => job.steps.findIndex(pred)
+    const plan = job.steps[index((s) => s.id === 'plan')]
+    const gate = index((s) => s.uses === './.github/actions/preview-ssh')
+    expect(index((s) => s.id === 'plan')).toBeLessThan(gate)
+    expect(plan.env).toEqual({ GH_TOKEN: '${{ github.token }}' })
+    expect(job.steps[gate].if).toBe("steps.plan.outputs.look == 'true'")
   })
 
   it('does nothing, and does not fail, while the environment lacks a connection value: it uses the shared gate', () => {
     const gate = job.steps.find((s) => s.uses === './.github/actions/preview-ssh')
     expect(gate.id).toBe('ssh')
-    const run = job.steps.find((s) => s.run?.startsWith('bash '))
+    const run = job.steps.find((s) => s.run === 'bash .github/scripts/preview-sweep.sh')
     expect(run.if).toBe("steps.ssh.outputs.ready == 'true'")
   })
 
-  it('can read pull requests and write nothing', () => {
+  it('can read pull requests and its own runs, and write nothing', () => {
     expect(sweep.permissions).toEqual({ contents: 'read' })
-    expect(job.permissions).toEqual({ contents: 'read', 'pull-requests': 'read' })
+    expect(job.permissions).toEqual({ contents: 'read', 'pull-requests': 'read', actions: 'read' })
   })
 
   it('is one at a time and never cancelled in the middle of its ssh calls', () => {
@@ -367,5 +379,27 @@ describe('the component showcase in a pull request preview (#1459)', () => {
   it('the comment learns whether to link it from the gate', () => {
     expect(reportEnv().SHOWCASE).toBe('${{ needs.gate.outputs.showcase }}')
     expect(JSON.stringify(steps('report'))).toContain('showcase: process.env.SHOWCASE')
+  })
+})
+
+describe('the developer pages in a pull request preview (#1463)', () => {
+  const buildEnv = () => steps('build').find((s) => s.name === 'Build').env
+
+  it('the gate passes on whether the change touches them', () => {
+    expect(jobs.gate.outputs.developer).toContain('steps.plan.outputs.developer')
+  })
+
+  it('the build names a folder in public/ and the matching base path only when the gate said so', () => {
+    expect(buildEnv().DEVELOPER_PAGES_DEST).toBe(
+      "${{ needs.gate.outputs.developer == 'true' && 'public/developer-preview' || '' }}",
+    )
+    expect(buildEnv().DEVELOPER_BASE_PATH).toBe(
+      "${{ needs.gate.outputs.developer == 'true' && '/developer-preview' || '' }}",
+    )
+    expect(buildEnv()).not.toHaveProperty('DEVELOPER_PAGES_OPTIONAL')
+  })
+
+  it('the comment learns whether to link the map from the gate', () => {
+    expect(JSON.stringify(steps('report'))).toContain('developer: process.env.DEVELOPER')
   })
 })

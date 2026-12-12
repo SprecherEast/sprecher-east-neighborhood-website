@@ -1,3 +1,5 @@
+import type { DefaultTypedEditorState } from '@payloadcms/richtext-lexical'
+
 import type { RichTextValue } from '@/platform/lib'
 
 import { SECTION_TABS_BLOCK_TYPE } from './editorial/blockTypes'
@@ -11,9 +13,22 @@ export type LexicalNode = {
   children?: LexicalNode[]
 }
 
+/**
+ * The Lexical document a rich-text value carries. `RichTextValue` is opaque to the core; the
+ * renderer is the one reader of its shape (the Payload adapter kit's `toRichTextValue` builds it).
+ */
+export const toEditorState = (data: RichTextValue): DefaultTypedEditorState =>
+  data as unknown as DefaultTypedEditorState
+
 /** The root of a rich-text value, when it has one */
 export const lexicalRoot = (data: RichTextValue | null | undefined): LexicalNode | undefined =>
   (data as unknown as { root?: LexicalNode } | null | undefined)?.root
+
+/** A copy of the document holding only these top-level nodes; the nodes themselves are not copied */
+export const withRootChildren = (data: RichTextValue, children: LexicalNode[]): RichTextValue => {
+  const root = lexicalRoot(data)
+  return { ...data, root: { ...root, children } } as unknown as RichTextValue
+}
 
 /**
  * What a node holds, in reading order: its children and, for a section tabs block, the content of

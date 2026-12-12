@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// PreToolUse hook on Bash (#446): refuses the commands AGENTS.md forbids before they run, and a
-// commit whose `src/payload-types.ts` change is only `next dev` reformatting it. A real schema
+// PreToolUse hook on Bash (#446): refuses the commands AGENTS.md forbids before they run, a Claude
+// Code run with its permission checks off (#1719), and a commit whose `src/payload-types.ts` change is only `next dev` reformatting it. A real schema
 // change to that file still commits. Git questions go to the directory the command runs in (the
 // hook input's `cwd`), so a worktree is judged by its own branch and index. Exit 2 blocks the
 // command and shows Claude why; anything unexpected lets the command run.

@@ -16,6 +16,7 @@ import { createLocator } from '../content-types/locate.mjs'
 import { describeApi } from './endpoints.mjs'
 import { describeJobs, jobRoutes, tasksReaching } from './jobs.mjs'
 import { customChecks } from './inputSchema.mjs'
+import { loadSources } from './loadSources.mjs'
 import { describeMcp, toolNamesByCollection } from './mcpTools.mjs'
 import { pluginDefining } from './pluginSlugs.mjs'
 import { collectAppFiles, publicEntries } from './metadataRoutes.mjs'
@@ -179,12 +180,19 @@ function describeEndpointPages(config, models, mcp, { program, root, locate }) {
 }
 
 /** Everything read from the loaded config and the source, for the pages and the content types. */
-export async function loadFacts({ root, program }) {
+export async function loadFacts({ root, program, step = () => {} }) {
   // Fixed, so the output never depends on the machine's environment (see environment.mjs)
   pinEnvironment()
-  const { loadConfig } = await import('../../src/platform/payload/testing/accessHarness.ts')
-  const { mcpOptions } = await import('../../src/modules/agents/cms.ts')
-  const config = await loadConfig()
+  // The order of these loads matters on Node 20: see loadSources.mjs
+  const { config, mcpOptions } = await loadSources({
+    step,
+    importConfig: async () => {
+      const { loadConfig } = await import('../../src/platform/payload/testing/accessHarness.ts')
+      return loadConfig()
+    },
+    importAgents: () => import('../../src/modules/agents/cms.ts'),
+  })
+  step('describing the content types, AI agent tools, jobs and endpoints')
   const { locate, close } = createLocator(root)
   try {
     const context = { program, root, locate }

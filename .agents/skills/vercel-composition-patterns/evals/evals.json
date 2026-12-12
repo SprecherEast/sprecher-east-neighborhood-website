@@ -1,0 +1,37 @@
+{
+  "skill_name": "vercel-composition-patterns",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "our Card component has isCompact, isFeatured, hasImage and isEvent props now, it's getting messy, refactor it",
+      "expected_output": "The boolean props are replaced with explicit variants or compound parts as the architecture rules say, with this repo's UI kit and rules taking precedence where they differ.",
+      "files": [],
+      "expectations": [
+        "It replaces boolean-prop modes with explicit variants or compound components",
+        "It reads the rule files in rules/ for the patterns it applies",
+        "It keeps the repo's own rules first where they differ"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "design an API for a reusable Tabs component that other modules will use",
+      "expected_output": "A compound component with shared context and a clear interface is proposed, children over render props, no forwardRef on React 19.",
+      "files": [],
+      "expectations": [
+        "It proposes compound parts with a context provider",
+        "It prefers children over render props",
+        "It uses React 19 ref-as-prop rather than forwardRef"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "review the component API of the new Dialog in this diff",
+      "expected_output": "The Dialog's API is judged against the HIGH architecture rules first, then state and implementation patterns, with each finding naming the rule.",
+      "files": [],
+      "expectations": [
+        "Findings start with the HIGH-priority architecture rules",
+        "Each finding names the rule it comes from"
+      ]
+    }
+  ]
+}

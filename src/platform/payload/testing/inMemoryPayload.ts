@@ -2,6 +2,7 @@ import type { Payload, SanitizedConfig } from 'payload'
 import { vi } from 'vitest'
 
 import type { User } from '@/payload-types'
+import { p, root } from '@/platform/lib/lexicalNodes'
 
 /**
  * Shared by the tests that send real requests to Payload booted on an in-memory SQLite database:
@@ -64,25 +65,4 @@ export async function signIn(payload: Payload, account: Account): Promise<string
 }
 
 /** A one-paragraph rich text, as the editor saves it. */
-export const paragraph = (text: string) => ({
-  root: {
-    type: 'root',
-    format: '' as const,
-    indent: 0,
-    version: 1,
-    direction: null,
-    children: [
-      {
-        type: 'paragraph',
-        format: '',
-        indent: 0,
-        version: 1,
-        direction: null,
-        textFormat: 0,
-        children: [
-          { type: 'text', text, format: 0, style: '', mode: 'normal', detail: 0, version: 1 },
-        ],
-      },
-    ],
-  },
-})
+export const paragraph = (text: string) => root([p(text)])

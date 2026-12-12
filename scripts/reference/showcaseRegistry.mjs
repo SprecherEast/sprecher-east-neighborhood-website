@@ -8,7 +8,13 @@
 /** `src/platform/ui/Button.tsx` as the path code imports it by: `@/platform/ui/Button`. */
 const importPath = (file) => file.replace(/^src\//, '@/').replace(/\.tsx?$/, '')
 
-export const SHOWCASE_REGISTRY_FILE = 'src/platform/ui/showcaseRegistry.ts'
+// Beside the showcase that loads it, not in the UI kit: it imports every shared component, the
+// rich-text ones too, which the design system itself may not (owner, 2026-12-06, #1766)
+export const SHOWCASE_REGISTRY_FILE = 'developer/app/showcase/showcaseRegistry.ts'
+
+/** Where the reference is built (not in git, #1594) and the showcase index inside it. */
+export const REFERENCE_DIR = 'docs/reference'
+export const SHOWCASE_INDEX_FILE = `${REFERENCE_DIR}/showcase-index.json`
 
 /** The text of `showcaseRegistry.ts` for an index (the generator formats it). */
 export function renderShowcaseRegistry(index) {

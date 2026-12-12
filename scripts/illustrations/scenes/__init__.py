@@ -15,6 +15,14 @@ from .youth import scene_youth
 from .library import scene_thanksgiving_library
 from .unloading import scene_dropoff_unload
 from .garden import scene_youth_garden
+from .holidays import scene_holiday_curb
+from .nutcracker import scene_nutcracker
+from .countdown import scene_countdown
+from .winter_hours import scene_winter_hours
+from .booksale import scene_book_sale
+from .library_holidays import scene_library_holidays
+from .pathways import scene_pathways
+from .sylvee_shows import scene_atmosphere, scene_needtobreathe
 
 SCENES = {
     "school": scene_school,
@@ -33,4 +41,13 @@ SCENES = {
     "thanksgiving_library": scene_thanksgiving_library,
     "dropoff_unload": scene_dropoff_unload,
     "youth_garden": scene_youth_garden,
+    "holiday_curb": scene_holiday_curb,
+    "nutcracker": scene_nutcracker,
+    "countdown": scene_countdown,
+    "winter_hours": scene_winter_hours,
+    "book_sale": scene_book_sale,
+    "library_holidays": scene_library_holidays,
+    "pathways": scene_pathways,
+    "atmosphere": scene_atmosphere,
+    "needtobreathe": scene_needtobreathe,
 }

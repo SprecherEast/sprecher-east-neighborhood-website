@@ -45,6 +45,7 @@ jobs:
     outputs:
       build: ${{ steps.plan.outputs.build }}
       showcase: ${{ steps.plan.outputs.showcase }} # also build the component showcase into the preview (#1459)
+      developer: ${{ steps.plan.outputs.developer }} # also build the developer pages, with the system map, into the preview (#1463)
     steps:
       - uses: actions/checkout@v7
         with:
@@ -129,6 +130,11 @@ jobs:
           # /showcase/index.html, behind the same noindex headers, and it goes with the preview's folder.
           # Required: a showcase that does not build fails this build and says so in the comment.
           SHOWCASE_DEST: ${{ needs.gate.outputs.showcase == 'true' && 'public/showcase' || '' }}
+          # A pull request that changes the developer pages or the scanner gets the pages built into public/
+          # developer-preview (#1463), their address and assets starting with that folder: the owner opens
+          # /developer-preview/map/index.html. Required, like the showcase.
+          DEVELOPER_PAGES_DEST: ${{ needs.gate.outputs.developer == 'true' && 'public/developer-preview' || '' }}
+          DEVELOPER_BASE_PATH: ${{ needs.gate.outputs.developer == 'true' && '/developer-preview' || '' }}
           OUT: ${{ runner.temp }}/release.tar.gz
         run: |
           set -euo pipefail
@@ -225,6 +231,7 @@ jobs:
           CAP: ${{ needs.deploy.outputs.cap }}
           HOLDERS: ${{ needs.deploy.outputs.holders }}
           SHOWCASE: ${{ needs.gate.outputs.showcase }}
+          DEVELOPER: ${{ needs.gate.outputs.developer }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         with:
           script: |
@@ -246,6 +253,7 @@ jobs:
               cap: process.env.CAP,
               holders: process.env.HOLDERS,
               showcase: process.env.SHOWCASE,
+              developer: process.env.DEVELOPER,
               time: utcMinutes(new Date()),
               runUrl: `${process.env.GITHUB_SERVER_URL}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`,
             });

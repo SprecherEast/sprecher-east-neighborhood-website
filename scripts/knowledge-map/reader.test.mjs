@@ -33,13 +33,21 @@ describe('readRepository', () => {
     'src/app/(frontend)/events/page.tsx': PAGE,
     'src/modules/events/README.md': '# Events\n',
     '.env.local': 'SECRET=1',
-    '.gitignore': '.env*\n',
+    'docs/reference/routes.md': '# Routes\n',
+    '.gitignore': '.env*\n/docs/reference/\n',
   })
   const repo = readRepository(root)
 
   it('lists the files git tracks or would, leaving out an ignored one', () => {
     expect(repo.files).toContain('src/modules/events/README.md')
     expect(repo.files).not.toContain('.env.local')
+  })
+
+  // The built reference is listed though git ignores it (the notes link into it); the scan is told
+  // which files those are, so it never counts them as code (#1766)
+  it('names the files it lists that git ignores', () => {
+    expect(repo.files).toContain('docs/reference/routes.md')
+    expect(repo.ignored).toEqual(['docs/reference/routes.md'])
   })
 
   it('reads a file by its repository path, and says nothing for a missing one', () => {

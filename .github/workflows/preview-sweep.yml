@@ -9,6 +9,11 @@ name: Pull request preview sweep
 # copy of the branch it is given, which could reach the `preview` environment's key: the server is the boundary
 # (the key runs only the wrapper's actions, ops/previews.md), as for preview-sign-in.yml.
 # No job names `production`, none calls another workflow, and the read token cannot write anything.
+#
+# It connects only when something may need cleaning (#1676): a first step asks GitHub, never the server, and the
+# rest is skipped when no preview pull request closed since the last successful sweep and none open is old enough
+# to be idle (by hand, once a week and after a failed night it always looks). When it connects, the first read of the
+# server's list is tried three times, and a last failure names the runner's public address.
 
 on:
   schedule:
@@ -31,6 +36,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: read # the list of open pull requests, and nothing else
+      actions: read # when this workflow last succeeded (the plan step), and nothing else
     steps:
       # the default branch's scripts, never another branch's (this job holds the key)
       - uses: actions/checkout@v7
@@ -38,9 +44,17 @@ jobs:
           ref: ${{ github.event.repository.default_branch }}
           persist-credentials: false
 
+      # GitHub only, no key: does anything need a look at the server tonight? `look=false` ends the job green.
+      - name: Decide whether the server needs a look
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/preview-sweep-plan.sh
+
       # Without every connection value there is nothing to sweep (previews are unavailable): no failure to report.
       - uses: ./.github/actions/preview-ssh
         id: ssh
+        if: steps.plan.outputs.look == 'true'
         with:
           host: ${{ secrets.PREVIEW_SSH_HOST }}
           user: ${{ secrets.PREVIEW_SSH_USER }}

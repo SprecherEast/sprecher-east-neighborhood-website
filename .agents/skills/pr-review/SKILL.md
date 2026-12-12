@@ -1,11 +1,11 @@
 ---
 name: pr-review
-description: Independent review of a pull request in this repo before it merges — checks the linked issue, PR description, scope, correctness, security, and CI, then posts findings on the PR by severity. Use when asked to review a PR; never review a PR you authored.
+description: Independent review of a pull request before it merges — checks the linked issue, PR description, scope, correctness, security and CI, then posts findings by severity. Use when you are asked to review a PR, start a fresh reviewer for one, or check whether a review still counts; never review a PR you authored.
 ---
 
 # PR review
 
-You are the independent reviewer required by [`AGENTS.md`](../../../AGENTS.md) step 3.
+You are the independent reviewer required by [`change-workflow`](../change-workflow/SKILL.md#the-path-to-main), step 3.
 Review the change as someone who didn't write it. If you wrote any part of this PR, stop and
 say so.
 
@@ -35,15 +35,15 @@ the current head after the wait means Copilot is out, whatever any message says 
 What to do then:
 
 - **Start a new session for each PR.** Never the session that wrote the PR, and never one that already reviewed
-  a different PR. In Claude Code that is a new subagent or a new session on the
-  `sonnet` alias (the latest Sonnet) at `medium` effort, with the largest context, `sonnet[1m]`
-  (1 million tokens), so the whole diff and the guidelines fit.
+  a different PR. Give it the largest context available, so the whole diff and the guidelines fit;
+  the model and effort for the fallback reviewer are in the tool's adapter
+  ([`claude-code-setup.md`](../../../.claude/rules/claude-code-setup.md), models and effort).
 - **Run this whole skill.** It is the full review, not a skim: the process checks, the guard rails
   (2b), behavior changes (2c) and the change itself (3), against every guideline the diff touches.
 - **Post it on the PR's current head** as step 4 says, and say in its first line that Copilot's
   review agent wasn't available and a fallback session reviewed it.
-- A PR that raises the scrutiny level ([`CLAUDE.md`](../../../CLAUDE.md), models and effort) keeps
-  its rule: `opus` at `high`.
+- A PR that raises the scrutiny level keeps its stronger reviewer rule, which the same adapter note
+  states.
 
 ## 1. Gather context
 
@@ -54,6 +54,28 @@ gh issue view <linked-issue-number>
 gh pr checks <number>
 gh api "repos/{owner}/{repo}/stacks?pull_request=<number>" -H 'X-GitHub-Api-Version: 2026-03-10'
 ```
+
+`gh pr` and `gh issue` subcommands use GraphQL, which some sandboxes block (cloud sessions). Use the
+REST forms there, as [`project-tracking`](../project-tracking/SKILL.md) does:
+
+```bash
+gh api repos/{owner}/{repo}/pulls/<number> -q '{title, body, user: .user.login, labels: [.labels[].name], head: .head.sha}'
+gh api repos/{owner}/{repo}/pulls/<number>/files --jq '.[].filename'   # add &page=N past 100 files
+gh api repos/{owner}/{repo}/pulls/<number> -H 'Accept: application/vnd.github.diff'
+gh api repos/{owner}/{repo}/issues/<linked-issue-number> -q '{title, body, labels: [.labels[].name]}'
+gh api repos/{owner}/{repo}/commits/<head sha>/check-runs -q '.check_runs[] | "\(.name) \(.conclusion // .status)"'
+```
+
+**Look up the references for each changed path.** You work from the diff and may never open a
+source file, so no path rule loads by itself. For every changed path, run
+`npm run agent-context -- --for <file>` (or read the load map in
+[`docs/guidelines/README.md`](../../../docs/guidelines/README.md)) and read what it lists: the
+guidelines, notes and project facts for that area. For the security checks in step 3, read the
+topic file that matches the change: [access control and sign-in](../../../docs/guidelines/security-access.md),
+[dependencies](../../../docs/guidelines/security-dependencies.md), [the server](../../../docs/guidelines/security-server.md),
+[pull request previews](../../../docs/guidelines/security-previews.md), or
+[agents and the rules that bind them](../../../docs/guidelines/security-agents.md); the
+[index](../../../docs/guidelines/security.md) covers packages, input and secrets.
 
 ## 2. Check the process (blockers if missing)
 
@@ -67,13 +89,9 @@ gh api "repos/{owner}/{repo}/stacks?pull_request=<number>" -H 'X-GitHub-Api-Vers
       GitHub stack ([`stacked-prs`](../stacked-prs/SKILL.md)): the base is the branch of the PR
       below, the description starts with the stack line, and nothing outside the stack is
       needed. A merge order written only in prose is a **Blocker**.
-- [ ] **Policy changes are flagged.** If the diff touches `AGENTS.md`, `.agents/`,
-      `.github/` (workflows, templates, label policy), `docs/guidelines/`, `docs/roles/`,
-      `docs/knowledge/map.json` (it names the note for a path), `scripts/behavior-change.mjs` (the
-      classifier of what the sync check enforces), `scripts/ui-change.mjs` (what counts as a UI change), or the
-      Claude Code adapter (`CLAUDE.md`, `.claude/`), or changes how the team works in
-      `docs/process/` (the flow rules, Ready or Done, levels, the board's columns and fields, but
-      not wording, link or fact fixes), list each such change under
+- [ ] **Policy changes are flagged.** If the diff touches anything that
+      [`change-workflow`](../change-workflow/SKILL.md#the-path-to-main) (step 3) calls a policy
+      change, list each such change under
       **Policy changes** in the review. Then check the owner asked for it. Agents file issues
       through his account, so an issue alone isn't proof: the issue or PR must record a short
       summary of what he decided, with the date and where he decided it. Check the change stays
@@ -92,7 +110,12 @@ against each of rules 1–6 (rule 9 is step 2c), and the PR's **Self-review** se
       or `<details>` outside the kit; no theme literals; shared components used, configured or
       split as [the rule](../../../docs/guidelines/components-and-content.md#shared-components-use-configure-or-split)
       says.
-- [ ] **Architecture:** code in its module and layer; no module importing another.
+- [ ] **Architecture:** code in its business area and layer; no area importing another.
+- [ ] **No unexplained connection to remove:** the diff adds no import, call or field that a
+      [dependency rule](../../../docs/architecture/decisions/0026-architecture-model.md#2-dependency-rules) forbids, or the PR says, with the rule id, why
+      this one is allowed. Lint sees only the enforced rules: run `npm run knowledge:map` and compare
+      the `findings` for the changed files with the same run on `main` (only ones `main` lacks are new), as [`write-code`](../write-code/SKILL.md#3-follow-the-dependency-rules)
+      §3 says. A new one with no reason breaches the architecture guard rail.
 - [ ] **Tests first:** new rules, guards, mappers and components have tests; a bug fix has its
       reproducing test.
 - [ ] **Self-review:** present, specific for each item, and true of the diff.
@@ -114,7 +137,11 @@ change: [decision 0019](../../../docs/architecture/decisions/0019-knowledge-laye
    scripts, workflows, config and `ops/` too. Quote it in the review. Also judge what the check
    skipped (comment-only, formatting-only, tests, lockfile patches): a "formatting" diff that
    moves logic is a **Blocker**. A change with no matching sentence is a
-   **Blocker**, except in a module with no note yet: say so, no Blocker.
+   **Blocker**. Code the map lists no note for follows the
+   [no-mapped-note rule](../../../docs/guidelines/development-docs.md#documentation-follows-behavior):
+   the doc that describes it must change, or the declaration must be true; `Knowledge sync` accepts
+   any changed doc, so judge that it is the relevant one. A new shared component without its note
+   is a **Blocker** ([the component rule](../../../docs/ui/component-set.md#rules-every-component-follows)).
 3. Read the Knowledge section in the raw description (`gh pr view --json body`), not the rendered
    page. `Behavior change: none` needs a true reason as written. A reason hidden from readers (a
    Markdown link-reference comment such as `[//]: # (…)`, an HTML comment), a stock phrase, or a
@@ -122,12 +149,12 @@ change: [decision 0019](../../../docs/architecture/decisions/0019-knowledge-laye
 4. A change to `docs/knowledge/map.json` is a behavior-change surface and a policy change: list it
    under **Policy changes**. Check every entry it adds points to a note that exists, and every
    entry it drops or narrows has a stated reason. Otherwise **Blocker**.
-5. Run `npm run docs:check` for a change to a content type (routes and components once #718 lands).
+5. Run `npm run docs:generate` for a change to a content type, to read its page. It is built, not committed: it never appears in the diff, so the note or declaration is what the diff must show.
 
 ## 2d. Check the browser tests (UI changes)
 
 The `End-to-end tests` job runs on a UI change by itself
-([`development.md`](../../../docs/guidelines/development.md#visual-qa-is-mandatory-for-uiux-changes)); read
+([`development-ui.md`](../../../docs/guidelines/development-ui.md#visual-qa-is-mandatory-for-uiux-changes)); read
 its "End-to-end gate" summary in the job log for the decision and the files that counted.
 
 1. **Exemption.** If the description holds `End-to-end exemption: <reason>` (anything but `none` or
@@ -175,16 +202,18 @@ its "End-to-end gate" summary in the job log for the decision and the files that
 - **Guidelines and architecture:** the change follows the guidelines for what it touches
   ([`docs/guidelines/`](../../../docs/guidelines/README.md)) and puts code where
   [`docs/architecture/`](../../../docs/architecture/README.md) says it goes. For code under
-  `src/`, check it against [`write-code`](../write-code/SKILL.md): the right module and layer, no
-  module importing another, no runtime Payload import outside `data/`, `cms/`, `platform/` and
-  `payload.config.ts`, existing code and libraries reused instead of copied, tests for new rules,
-  and files under 250 lines.
+  `src/`, check it against [`write-code`](../write-code/SKILL.md): the right group, business area
+  and layer by the model's names, existing code and libraries reused instead of copied, tests for
+  new rules, and files under 250 lines.
 - **React and Next.js practice:** React and Next.js code follows the CRITICAL and HIGH rules of
   [`vercel-react-best-practices`](../vercel-react-best-practices/SKILL.md), and shared components
   follow [`vercel-composition-patterns`](../vercel-composition-patterns/SKILL.md). This repo's own
   rules come first where they differ (#424).
+- **Web interface rules:** a UI change (components, pages, styles, markup) is checked against
+  [`vercel-web-interface-guidelines`](../vercel-web-interface-guidelines/SKILL.md), with this
+  repo's own rules first where they differ (#1261).
 - **Fast by default:** a change to a public page, a query or what ships to the browser follows
-  [Fast by default](../../../docs/guidelines/development.md#fast-by-default-public-pages-first).
+  [Fast by default](../../../docs/guidelines/development-ui.md#fast-by-default-public-pages-first).
   A number the PR moves is explained, and a budget changed without its reason is **Changes
   requested**. A performance check that fires gets a verdict in the review: right, false alarm, or
   a miss when a speed change was not flagged.
@@ -210,9 +239,11 @@ its "End-to-end gate" summary in the job log for the decision and the files that
 
 Group findings by severity:
 
-- **Blocker:** must fix before merge (broken behavior, security issue, missing process step)
-- **Major:** should fix before merge
-- **Minor:** fine to fix in a follow-up issue. Never a guard-rail breach: those are Blockers
+- **Blocker:** must fix before merge (broken behavior, a security issue, an accessibility failure,
+  a missing process step)
+- **Major:** should fix before merge (a visual inconsistency, a content error, a UX regression)
+- **Minor:** fine to fix in a follow-up issue (a style nit, an optimization). Never a guard-rail
+  breach: those are Blockers
 
 List policy changes under their own **Policy changes** heading, with the summary of the owner's decision
 that covers them, never his exact words. They are for visibility, not findings, so they don't count
@@ -225,7 +256,7 @@ gh pr review <number> --comment --body-file review.md
 
 For a specific line, add inline comments in the web UI or with `gh api`. Post the review on the PR's
 current head, so its `commit_id` records the head you reviewed. A later head needs a new review
-unless this one still counts ([`AGENTS.md`](../../../AGENTS.md) step 5).
+unless this one still counts ([`change-workflow`](../change-workflow/SKILL.md#the-path-to-main), step 5).
 
 End the review with a verdict. When a PR has findings to fix and also waits for the owner, the
 verdict is **Changes requested**: it's fixed first, so he gets a clean PR.

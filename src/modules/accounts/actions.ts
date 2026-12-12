@@ -7,10 +7,15 @@
 import { headers } from 'next/headers'
 
 import { parseClientIp } from '@/platform/lib'
+import { nextBackgroundTasks } from '@/platform/service'
 import { TurnstileVerifier } from '@/platform/turnstile/turnstileVerifier'
 
 import { addPasskeySchema } from './domain/addPasskey'
-import { connectGoogleSchema, type ConnectGoogleFailure } from './domain/googleLink'
+import {
+  connectGoogleSchema,
+  type ConnectGoogleFailure,
+  type DisconnectGoogleFailure,
+} from './domain/googleLink'
 import {
   forgotPasswordSchema,
   passwordChangeSchema,
@@ -37,18 +42,19 @@ import type {
   VerifyAccountFailure,
 } from './domain/types'
 import { endSession } from './data/session'
-import { finishAddPasskey, startAddPasskey } from './use-cases/addPasskey'
-import { removePasskey as removeOwnPasskey } from './use-cases/removePasskey'
-import { changeOwnPassword } from './use-cases/changeOwnPassword'
-import { connectGoogleWithPassword } from './use-cases/connectGoogle'
-import { getAccountSummary } from './use-cases/getAccountSummary'
-import type { PublicRequest } from './use-cases/guardPublicRequest'
-import { requestPasswordReset } from './use-cases/requestPasswordReset'
-import { resetPasswordFromLink } from './use-cases/resetPasswordFromLink'
-import { signInWithPassword } from './use-cases/signInWithPassword'
-import { finishPasskeySignIn, startPasskeySignIn } from './use-cases/signInWithPasskey'
-import { signUpResident } from './use-cases/signUpResident'
-import { verifyAccountFromLink } from './use-cases/verifyAccountFromLink'
+import { finishAddPasskey, startAddPasskey } from './application/addPasskey'
+import { removePasskey as removeOwnPasskey } from './application/removePasskey'
+import { changeOwnPassword } from './application/changeOwnPassword'
+import { connectGoogleWithPassword } from './application/connectGoogle'
+import { disconnectGoogle as disconnectOwnGoogle } from './application/disconnectGoogle'
+import { getAccountSummary } from './application/getAccountSummary'
+import type { PublicRequest } from './application/guardPublicRequest'
+import { requestPasswordReset } from './application/requestPasswordReset'
+import { resetPasswordFromLink } from './application/resetPasswordFromLink'
+import { signInWithPassword } from './application/signInWithPassword'
+import { finishPasskeySignIn, startPasskeySignIn } from './application/signInWithPasskey'
+import { signUpResident } from './application/signUpResident'
+import { verifyAccountFromLink } from './application/verifyAccountFromLink'
 
 // The robot check on the public forms that send email (decision 0003)
 const robotCheck = new TurnstileVerifier()
@@ -97,7 +103,7 @@ export async function getPasskeyOptions(): Promise<StartAddPasskeyResult> {
 export async function addPasskey(input: unknown): Promise<ActionResult<AddPasskeyFailure>> {
   const parsed = addPasskeySchema.safeParse(input)
   if (!parsed.success) return { ok: false, failure: 'failed' }
-  return finishAddPasskey(parsed.data)
+  return finishAddPasskey(parsed.data, nextBackgroundTasks)
 }
 
 /**
@@ -109,7 +115,7 @@ export async function addPasskey(input: unknown): Promise<ActionResult<AddPasske
 export async function removePasskey(input: unknown): Promise<ActionResult<RemovePasskeyFailure>> {
   const parsed = removePasskeySchema.safeParse(input)
   if (!parsed.success) return { ok: false, failure: 'failed' }
-  return removeOwnPasskey(parsed.data)
+  return removeOwnPasskey(parsed.data, nextBackgroundTasks)
 }
 
 /**
@@ -143,7 +149,15 @@ export async function logInWithPasskey(
 export async function connectGoogle(input: unknown): Promise<ActionResult<ConnectGoogleFailure>> {
   const parsed = connectGoogleSchema.safeParse(input)
   if (!parsed.success) return { ok: false, failure: 'failed' }
-  return connectGoogleWithPassword(parsed.data, parseClientIp(await headers()))
+  return connectGoogleWithPassword(parsed.data, parseClientIp(await headers()), nextBackgroundTasks)
+}
+
+/**
+ * Disconnects Google from the signed-in account (#1353). Takes no input: the account comes from the
+ * session, which must be a recent sign-in. Fixed failure codes only.
+ */
+export async function disconnectGoogle(): Promise<ActionResult<DisconnectGoogleFailure>> {
+  return disconnectOwnGoogle(nextBackgroundTasks)
 }
 
 /**
@@ -157,7 +171,12 @@ export async function forgotPassword(
 ): Promise<ActionResult<ForgotPasswordFailure>> {
   const parsed = forgotPasswordSchema.safeParse(input)
   if (!parsed.success) return { ok: false, failure: 'rejected' }
-  return requestPasswordReset(parsed.data, await toPublicRequest(robotCheckToken), robotCheck)
+  return requestPasswordReset(
+    parsed.data,
+    await toPublicRequest(robotCheckToken),
+    robotCheck,
+    nextBackgroundTasks,
+  )
 }
 
 /** Sets a new password from a reset link's token. Input that doesn't parse is refused. */
@@ -179,7 +198,12 @@ export async function signUp(
 ): Promise<ActionResult<SignUpFailure>> {
   const parsed = signUpSchema.safeParse(input)
   if (!parsed.success) return { ok: false, failure: 'rejected' }
-  return signUpResident(parsed.data, await toPublicRequest(robotCheckToken), robotCheck)
+  return signUpResident(
+    parsed.data,
+    await toPublicRequest(robotCheckToken),
+    robotCheck,
+    nextBackgroundTasks,
+  )
 }
 
 /**

@@ -1,9 +1,16 @@
-import type { Access, CollectionBeforeChangeHook, CollectionConfig, TextField } from 'payload'
+import {
+  type Access,
+  type CollectionBeforeChangeHook,
+  type CollectionConfig,
+  NotFound,
+  type TextField,
+} from 'payload'
 
 import { hasAdmin, hasAdminOrEditor, hasAgent, isAdmin } from '@/platform/payload/roles'
 
 import { REVIEW_FLAGS, REVIEW_ITEM_KINDS, SUGGESTION_CAPS as CAPS } from '../domain/suggestion'
 import { AGENT_REVIEW_ITEMS, AGENT_RUNS } from './agentRuns'
+import { refreshAfterReport } from './keepers'
 
 /**
  * What an agent asks an editor to look at (#336), one document per report so two reports never
@@ -34,13 +41,15 @@ const recordReporter: CollectionBeforeChangeHook = async ({
 }) => {
   if (operation !== 'create') return { ...data, agent: originalDoc?.agent ?? null }
   if (!hasAgent(req.user)) return data
-  await req.payload.findByID({
+  // The agent's own run only, by its owner: reading every run (`runs`) never lets it report on one
+  const { docs } = await req.payload.find({
     collection: AGENT_RUNS,
-    id: data.run,
+    where: { and: [{ id: { equals: data.run } }, { agent: { equals: req.user?.id } }] },
+    limit: 1,
     depth: 0,
-    overrideAccess: false,
-    user: req.user,
+    overrideAccess: true,
   })
+  if (!docs[0]) throw new NotFound(req.t)
   return { ...data, agent: req.user?.id }
 }
 
@@ -67,7 +76,8 @@ export const AgentReviewItems: CollectionConfig = {
     description: 'What the agents ask an editor to look at. They never changed the content.',
   },
   defaultSort: '-createdAt',
-  hooks: { beforeChange: [recordReporter] },
+  // A report on a published item makes its run a keeper (#1698)
+  hooks: { beforeChange: [recordReporter], afterChange: [refreshAfterReport] },
   fields: [
     {
       name: 'run',

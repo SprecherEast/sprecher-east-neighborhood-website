@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://sprechereast.com/intelligence/schemas/suggestion.schema.json",
   "title": "submitSuggestion arguments (#336)",
-  "description": "Creates one suggested draft. The server converts bodyMarkdown with Payload's converter, stores summary as the card text, links the categories by slug (an unknown slug is refused), gives the draft the first category's default image (or its parent's), forces an unpublished draft with moderationStatus suggested, and refuses a duplicate externalId or contentHash. It answers { id, status: created | duplicate }.",
+  "description": "Creates one suggested draft. The server converts bodyMarkdown with Payload's converter, stores summary as the card text, links the categories by slug (an unknown slug is refused), gives the draft the first category's default image (or its parent's), forces an unpublished draft with moderationStatus suggested (unless the publish rule of #1502 allows a client with the publish scope to publish it), and refuses a duplicate externalId or contentHash. It answers { id, status: created | duplicate }.",
   "type": "object",
   "additionalProperties": false,
   "properties": {
@@ -55,6 +55,15 @@
       "type": "string",
       "minLength": 1,
       "maxLength": 100
+    },
+    "sourceRunId": {
+      "description": "Optional (#1698): the runId of the run whose report this item was reviewed from. The server records it only when the run exists and the caller may read it.",
+      "type": ["string", "null"],
+      "minLength": 1,
+      "maxLength": 100
+    },
+    "judgment": {
+      "description": "Optional (#1502). The caller's structured judgment of the item against safety.yaml's meaning: { verdict: routine | safety | uncertain, reason, definition (safety.yaml's version), stages: [{ stage, verdict, reason }], topics: [] or money / politics, flags }. Any value is accepted here: the server's publish rule reads it, and only a complete routine judgment, with every other condition, lets a client with the publish scope publish a new item; anything else is a draft. The scout sends none and keeps drafting."
     }
   },
   "required": [

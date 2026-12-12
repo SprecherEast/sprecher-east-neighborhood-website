@@ -1,7 +1,8 @@
 /** A small repository, as the scanner's inputs, for the tests of the whole scan (never run in production). */
 import fs from 'node:fs'
 
-import { jobsExtras } from '../reference/pagesFixture.mjs'
+import { FACTS, ROUTES } from './fixtureFacts.mjs'
+import { readPayloadUses } from './payloadUses.mjs'
 
 export const SCHEMA = JSON.parse(fs.readFileSync('docs/knowledge/note-schema.json', 'utf8'))
 
@@ -67,12 +68,34 @@ description: Post-merge wrap-up.
 See [AGENTS](../../../AGENTS.md).
 `
 
+/** The project's `tsconfig.json` as the scanner reads it: the aliases, the `react` type shim and the resolver options. */
+export const TSCONFIG = JSON.stringify({
+  compilerOptions: {
+    baseUrl: '.',
+    moduleResolution: 'bundler',
+    module: 'esnext',
+    resolveJsonModule: true,
+    paths: {
+      '@payload-config': ['./src/payload.config.ts'],
+      react: ['./node_modules/@types/react'],
+      '@/*': ['./src/*'],
+    },
+  },
+})
+
+/** A `read` over `texts` (a file to its text) that also serves the tsconfig; a file not listed reads as empty. */
+export const readWith = (texts) => (file) =>
+  file === 'tsconfig.json' ? TSCONFIG : typeof texts === 'string' ? texts : (texts[file] ?? '')
+
 const TEXTS = {
   'src/modules/events/README.md': EVENTS_NOTE,
   'src/platform/ui/README.md': UI_NOTE,
   'src/modules/events/cms/events.ts':
     "import { z } from 'zod'\nimport { Button } from '@/platform/ui/Button'\n",
   'src/modules/events/cms/events.test.ts': '',
+  // the Events storage port exists in code and data/ implements it; no use case uses it yet (#1707)
+  'src/modules/events/domain/ports.ts': 'export type EventStore = { find: () => [] }\n',
+  'src/modules/events/data/queries.ts': "import type { EventStore } from '../domain/ports'\n",
   'src/platform/ui/Button.tsx': '',
   'src/platform/payload/anyone.ts': '',
   'src/platform/payload/README.md': '',
@@ -81,11 +104,16 @@ const TEXTS = {
   'src/app/(payload)/api/[...slug]/route.ts': '',
   'src/app/(payload)/api/graphql/route.ts': '',
   'src/app/(payload)/admin/[[...segments]]/page.tsx': '',
-  'src/modules/agents/cms/mcp.ts': '',
+  // a Payload operation in a hook (L8) on another area's content type (D3)
+  'src/modules/agents/cms/mcp.ts':
+    "export const tool = ({ req }) => req.payload.find({ collection: 'events' })\n",
   'src/payload.config.ts': "import { sqliteAdapter } from '@payloadcms/db-sqlite'\n",
   'docs/project.md': '# Project\n',
   'AGENTS.md': '# Agents\n',
   'package.json': '{}',
+  'scripts/architecture/purposes.mjs': '',
+  'docs/architecture/decisions/0026-architecture-model.md': '# 0026: The architecture model\n',
+  'docs/guidelines/frontend-patterns/forms.md': '# Forms\n\nOne way to build a form.\n',
   'docs/architecture/decisions/0001-start.md':
     '# 0001: Start\n\n- **Date:** 2026-01-01\n- **Status:** Accepted\n\n## Context\n\nWhy.\n',
   '.agents/skills/wrapped/SKILL.md': SKILL,
@@ -106,6 +134,7 @@ const TEXTS = {
   'ops/install-cron.sh': '',
   'intelligence/pipeline.yaml': '',
   '.github/dependabot.yml': '',
+  'tsconfig.json': TSCONFIG,
 }
 
 export const FILES = Object.keys(TEXTS).sort()
@@ -114,122 +143,6 @@ export const MAP_JSON = JSON.stringify([
   { note: 'src/modules/events/README.md', paths: ['src/modules/events/**'] },
   { note: 'src/platform/ui/README.md', paths: ['src/platform/ui/**'] },
 ])
-
-const row = (path, type, over = {}) => ({
-  path,
-  type,
-  required: 'no',
-  detail: '',
-  link: null,
-  unique: false,
-  indexed: false,
-  notes: [],
-  section: '',
-  access: [],
-  hooks: [],
-  ...over,
-})
-
-export const FACTS = {
-  models: [
-    {
-      slug: 'events',
-      kind: 'collection',
-      title: 'Events',
-      purpose: 'Neighborhood events.',
-      versions: [],
-      access: [],
-      hooks: [],
-      graphQL: true,
-      rest: true,
-      tools: ['findEvents'],
-      jobs: [],
-      owner: { owner: 'module `events`', file: 'src/modules/events/cms/events.ts' },
-      fields: [
-        row('title', 'text', { required: 'yes' }),
-        row('heroImage', 'upload', { detail: '→ media', link: { to: ['media'], many: false } }),
-      ],
-    },
-    {
-      slug: 'media',
-      kind: 'collection',
-      title: 'Media',
-      purpose: '',
-      versions: [],
-      access: [],
-      hooks: [],
-      graphQL: true,
-      rest: true,
-      tools: [],
-      jobs: [],
-      owner: { owner: 'a plugin or Payload', file: '' },
-      fields: [],
-    },
-  ],
-  api: {
-    rest: [
-      { slug: 'events', kind: 'collection', path: '/api/events', enabled: true, graphQL: true },
-    ],
-    graphQL: { path: '/api/graphql', playground: '/api/graphql-playground' },
-    custom: [],
-    routeHandlers: [
-      { url: '/api/[...slug]', file: 'src/app/(payload)/api/[...slug]/route.ts', methods: ['GET'] },
-      { url: '/api/graphql', file: 'src/app/(payload)/api/graphql/route.ts', methods: ['POST'] },
-    ],
-    serverActions: [],
-    appFiles: [],
-    adminPages: [
-      { url: '/admin/[[...segments]]', file: 'src/app/(payload)/admin/[[...segments]]/page.tsx' },
-    ],
-    mcp: {
-      path: '/api/mcp',
-      auth: { name: 'checkAgentKey', file: 'src/modules/agents/cms/mcp.ts' },
-    },
-  },
-  mcp: {
-    auth: { name: 'checkAgentKey', file: 'src/modules/agents/cms/mcp.ts' },
-    collectionTools: [
-      {
-        name: 'findEvents',
-        operation: 'find',
-        target: 'events',
-        description: 'Published events.',
-        access: { name: 'anyone', file: 'src/platform/payload/anyone.ts' },
-      },
-    ],
-    customTools: [],
-  },
-  scheduled: {
-    jobs: { tasks: [], runners: [] },
-    workflows: [],
-    extras: jobsExtras,
-  },
-}
-
-export const ROUTES = [
-  {
-    url: '/events',
-    kind: 'page',
-    file: 'src/app/(frontend)/events/page.tsx',
-    entries: ['@/modules/events/server'],
-    rendering: 'not stated',
-    revalidate: '600',
-    staticParams: false,
-    metadata: 'x',
-    methods: [],
-  },
-  {
-    url: '/events/[slug]',
-    kind: 'page',
-    file: 'src/app/(frontend)/events/[slug]/page.tsx',
-    entries: ['@/modules/events'],
-    rendering: 'not stated',
-    revalidate: '',
-    staticParams: true,
-    metadata: 'x',
-    methods: [],
-  },
-]
 
 export const COMPONENTS = [
   {
@@ -252,5 +165,6 @@ export const inputs = () => ({
   components: COMPONENTS,
   componentUsers: COMPONENT_USERS,
   routes: ROUTES,
+  payloadUses: readPayloadUses({ files: FILES, read }),
   packageJson: { dependencies: { zod: '^4.0.0', '@payloadcms/db-sqlite': '3.91.0' } },
 })

@@ -9,10 +9,10 @@ Collection configs live in the owning module's `cms/` folder (for example
 `src/platform/payload/media.ts` ([architecture](../architecture/README.md#where-does-it-go)).
 Every collection with public content uses:
 
-- `access: draftContentAccess` from `src/platform/payload/draftContentAccess.ts` (published-only reads for non-staff, staff-only writes and version history; see [`security.md`](security.md))
+- `access: draftContentAccess` from `src/platform/payload/draftContentAccess.ts` (published-only reads for non-staff, staff-only writes and version history; see [`security-access.md`](security-access.md))
 - `versions: { drafts: true }` for draft/publish workflow (adds `_status` field)
 - `defaultPopulate` to limit fields returned in relationship queries (e.g., `{ title: true, slug: true }`)
-- `hooks.afterChange` for revalidation (pattern: check `context.disableRevalidate` guard first)
+- `hooks.afterChange` and `hooks.afterDelete` that announce the change through the Content changed port (`announcePublishedChanges` or `announceEveryChange` from `src/platform/payload/contentChangeHooks.ts`, which check `context.disableRevalidate`); the collection is a factory taking the port, bound in `payload.config.ts`
 
 Slug fields use Payload's built-in `slugField()` (`import { slugField } from 'payload'`).
 
@@ -93,13 +93,13 @@ Shared server-side hooks are in `src/platform/payload/`:
 
 - `populatePublishedAt.ts` — Sets `publishedAt` on create if not set
 
-Collection-specific hooks (e.g., `revalidatePage`, `revalidatePost`, `revalidateRedirects`) live in the owning module's `cms/` folder.
+Collection-specific hooks (e.g., `revalidateRedirects`, `populateAuthors`) live in the owning module's `cms/` folder.
 
 **Hook rules**:
 
 - Always accept and pass `req` from hook args
 - Guard revalidation with `if (context.disableRevalidate) return` to prevent loops
-- Use `revalidatePath()` for paths, and expire cache tags with `expireCacheTag()` from `src/platform/payload/expireCacheTag.ts` rather than `revalidateTag()` (`docs/project.md`, Known Gotchas)
+- A content hook never calls Next.js: it announces what changed through the Content changed port, and the Next.js adapter (`src/app/nextContentChanged.ts`) knows which pages and tags to refresh (decision 0026 L7, #1765; lint refuses Next.js and React in `cms/`). A new kind of content gets its kind in the area's `domain/contentKind.ts` and its pages in that adapter
 
 ## Fields
 

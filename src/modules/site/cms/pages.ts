@@ -6,18 +6,23 @@ import { populatePublishedAt } from '@/platform/payload/populatePublishedAt'
 import { draftContentAccess } from '@/platform/payload/draftContentAccess'
 import { imagesOnly } from '@/platform/payload/imagesOnly'
 import { seoTab } from '@/platform/payload/seoTab'
+import type { ContentChanged } from '@/platform/lib'
+import { announcePublishedChanges } from '@/platform/payload/contentChangeHooks'
 
+import { PAGE_CONTENT } from '../domain/contentKind'
 import { hero } from './hero'
-import { revalidateDelete, revalidatePage } from './revalidatePage'
 
 /**
  * The Pages collection. `payload.config.ts` passes in the page-builder blocks: the site's own
- * (`SITE_LAYOUT_BLOCKS`) and other modules' (the contact form), so site imports no module (0008).
+ * (`SITE_LAYOUT_BLOCKS`) and other modules' (the contact form), so site imports no module (0008),
+ * and the port its saves are announced through.
  */
 export const createPagesCollection = ({
   layoutBlocks,
+  contentChanged,
 }: {
   layoutBlocks: Block[]
+  contentChanged: ContentChanged
 }): CollectionConfig<'pages'> => ({
   slug: 'pages',
   access: draftContentAccess,
@@ -80,9 +85,8 @@ export const createPagesCollection = ({
     slugField(),
   ],
   hooks: {
-    afterChange: [revalidatePage],
+    ...announcePublishedChanges(contentChanged, PAGE_CONTENT),
     beforeChange: [populatePublishedAt],
-    afterDelete: [revalidateDelete],
   },
   versions: draftVersions(50),
 })

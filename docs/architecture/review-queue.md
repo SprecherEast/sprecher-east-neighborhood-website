@@ -9,14 +9,21 @@ until an editor or admin publishes it.
 Posts and events share these sidebar fields (`REVIEW_QUEUE_FIELDS` in
 `src/platform/payload/reviewQueue.ts`; the option lists in `src/platform/lib/reviewQueue.ts`):
 
-| Field              | Type                  | Notes                                                                           |
-| ------------------ | --------------------- | ------------------------------------------------------------------------------- |
-| `moderationStatus` | select, indexed       | `suggested`, `approved`, `rejected`. Empty for content staff write themselves   |
-| `sourceName`       | text                  | Who published it first, for example a city calendar. Required on a suggestion   |
-| `sourceUrl`        | text                  | An absolute http(s) link. Required on a suggestion                              |
-| `externalId`       | text, unique, indexed | The source's own ID                                                             |
-| `contentHash`      | text, unique, indexed | A fingerprint of the content, computed by whoever suggests it                   |
-| `audience`         | select, many          | `everyone`, `families`, `youth`, `seniors`, `volunteers`, `association-leaders` |
+| Field              | Type                  | Notes                                                                            |
+| ------------------ | --------------------- | -------------------------------------------------------------------------------- |
+| `moderationStatus` | select, indexed       | `suggested`, `approved`, `rejected`. Empty for content staff write themselves    |
+| `sourceName`       | text                  | Who published it first, for example a city calendar. Required on a suggestion    |
+| `sourceUrl`        | text                  | An absolute http(s) link. Required on a suggestion                               |
+| `externalId`       | text, unique, indexed | The source's own ID                                                              |
+| `contentHash`      | text, unique, indexed | A fingerprint of the content, computed by whoever suggests it                    |
+| `audience`         | select, many          | `everyone`, `families`, `youth`, `seniors`, `volunteers`, `association-leaders`  |
+| `agentRunId`       | text, indexed         | The AI agent run a suggestion came from; set by the server, staff read it        |
+| `sourceRunId`      | text, indexed         | The run an item was reviewed from, named on publishing and checked by the server |
+
+`agentRunId` (#1698) comes from the same server-made ticket as the publish rule's decision, never
+from what is sent, so no API write reaches it. The run log keeps the run behind a published item
+for good and finds it by this id ([run history](agent-access.md#run-history-agent-runs)).
+`sourceRunId` is written only by the server after it checks the run a publishing caller named.
 
 Events also have `cancelled` (checkbox, default false). Showing it on the site is #122.
 

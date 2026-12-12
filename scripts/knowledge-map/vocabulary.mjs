@@ -12,9 +12,15 @@ const EXTRA_NODE_TYPES = {
     'page-cluster': 'Screens that share the first part of their address (all of /events, say).',
     'business-rule': 'One rule a note states, with the tests that protect it.',
     library: 'An outside package the application depends on.',
+    layer:
+      'One of the layers inside a business area (decision 0026 1.4), or its entry files: the folder the area keeps those parts in.',
+    port: 'An interface the core owns, describing what it needs from outside (decision 0026 3.2): one that exists, or one to build.',
   },
   'how-we-work': {
-    group: 'A heading the scanner makes to hold a kind of thing (all skills, all roles).',
+    'architecture-group':
+      'One of the eight groups of the architecture model (decision 0026): the site holds them, and each part sits under one.',
+    group:
+      'An area the scanner makes to hold a kind of thing (all skills, one folder of guidelines, the libraries).',
     rule: 'A rule file Claude Code loads when the work touches matching files.',
     'process-doc': 'A document under docs/process/ on how work is planned and tracked.',
   },
@@ -27,6 +33,8 @@ const EXTRA_EDGE_TYPES = {
   hooks: 'A hook written in one area runs when a content type of another area changes.',
   edits: 'An Admin screen where editors change a content type.',
   mirrors: 'A generated rule file that is a copy of a note or a guideline.',
+  implements: 'An adapter fulfils a port (decision 0026 section 4).',
+  binds: 'An entry file or composition root joins a port to an adapter (decision 0026 section 4).',
 }
 
 /** The layers of relationships, in the order a reader switches them: one plain sentence each. */
@@ -37,7 +45,7 @@ export const LAYERS = [
   {
     key: 'structure',
     label: 'Structure',
-    what: 'What contains what: the site, its modules, groups and parts.',
+    what: 'What contains what: the site, its groups, areas and parts.',
   },
   {
     key: 'docs',
@@ -47,7 +55,7 @@ export const LAYERS = [
   {
     key: 'code',
     label: 'Code dependencies',
-    what: 'Which module or screen builds on which shared area, or another part.',
+    what: 'Which business area or screen builds on which shared area, or another part.',
   },
   {
     key: 'ui',

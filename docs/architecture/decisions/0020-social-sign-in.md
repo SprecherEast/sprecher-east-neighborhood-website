@@ -1,10 +1,10 @@
 # 0020: Sign in with Google through our own routes and `openid-client`
 
 - **Date:** 2026-10-27, revised 2026-11-19 for Google only, and 2026-11-20 for connecting Google to
-  an existing account (#1338)
+  an existing account (#1338), and 2026-12-05 for disconnecting it and the note after a reset (#1353)
 - **Status:** Proposed (becomes Accepted when the owner confirms the approach, see Context)
 - **Issues and PRs:** #188 and PR #505 (the build), #312 (the owner's Google app), #309 and #908
-  (epics), #1338 (connecting Google to an account that has a password); the evaluation and its two reviews are on PR #261, which proposed this as record 0010
+  (epics), #1338 (connecting Google to an account that has a password), #1353 (disconnecting it, and the note after a reset); the evaluation and its two reviews are on PR #261, which proposed this as record 0010
   (that number was taken since). The first version of this record took 0016, also taken since.
 
 ## Context
@@ -61,8 +61,10 @@ confirmed this approach, so the record stays Proposed until he does.
   `getFieldsToSign`) and Payload's cookie (`generatePayloadCookie`). Payload's `local-jwt` then
   reads it; no strategy is added. The callback answers a small page of ours that moves on to
   `/account` (a meta refresh and a link, no script) rather than a redirect: the provider's
-  return is a cross-site navigation, and a redirect would carry that on, so Payload's CSRF check
-  (`Sec-Fetch-Site`) would ignore the new cookie on the account page.
+  return is a cross-site navigation, and a redirect would carry that on. Up to Payload 3.91,
+  Payload's CSRF check (`Sec-Fetch-Site`) then ignored the new cookie on the account page; from
+  3.94 it accepts it, and the page is kept so the next request is same-origin and no cross-site
+  rule can drop the new sign-in (2026-11-28, #1579).
 - **Google is on only when both its keys are set** (`GOOGLE_CLIENT_ID` and
   `GOOGLE_CLIENT_SECRET`). Without them the button doesn't show and the routes send the person
   back to `/login`.
@@ -156,11 +158,36 @@ again when it finishes. At the callback Google must have verified the email (the
 started the flow, and the Google identity must be on no account; otherwise nothing changes and
 `/account` shows a fixed message.
 
+_Note (2026-11-28, #1597):_ the start ignores the session on a request from another site
+(`isFromAnotherSite`), because from Payload 3.94 Payload reads the cookie on a top-level visit from
+another site. The finish relies on that same change: on Google's return, a cross-site visit, 3.91
+gave no session, so the connect answered "sign in again"; from 3.94 it is read.
+
 **Afterwards** the Google button signs that neighbor in to the same account, `/account` says
 Google is connected, and a note goes to the account's address with the time and no link
-(`toGoogleConnectedEmail`), like the passkey note. There is no way to disconnect yet (#1353); the note
-says to change the password and tell us through the contact form. `/auth/google/connect` sends `frame-ancestors 'none'`
-like `/login` and `/account`.
+(`toGoogleConnectedEmail`), like the passkey note. The note says that if it wasn't them, to set a
+new password with "Forgot your password?" and then disconnect Google. `/auth/google/connect` sends
+`frame-ancestors 'none'` like `/login` and `/account`.
+
+**Disconnecting, and what a reset keeps** (2026-12-05, #1353). A password reset ends every session
+but never touched `googleSub` or the passkeys, so someone who got in with a stolen password and
+connected their own Google kept a way in after the owner reset it. The owner chose (2026-12-05,
+voice call with Claude Code, recorded on #1353) to keep the reset as it is, so it never removes a
+way in the owner set up, and to add two controls instead:
+
+- **A note after every reset** listing what can still log in besides the new password: each
+  connected provider and each passkey with the day it was added, no link. It comes from the users
+  collection's `afterOperation` hook, so the site's reset page, Payload's REST route and the admin
+  reset page all send it; a failed note is logged by class name and never undoes the reset. A
+  Google login is listed even while Google sign-in is switched off, because it logs in again as
+  soon as it is on; while it is off, the note's contact form is the way to have it removed.
+- **"Disconnect Google"** on `/account`, after a confirmation, with a recent sign-in (the rule
+  connecting Google uses). The account comes from the session; one conditional update clears the
+  subject only while the account has one; a note with the time and no link goes to the account's
+  address. The password and forgot password stay, so an account Google created can still get in,
+  and the same Google account can be connected again later.
+
+An admin way to clear a Google link from `/admin` is a separate follow-up.
 
 **Owner trade-off kept short:** a wrong password uses up the record, so a typo means one more
 click on "Continue with Google". It bounds guessing to one try per round trip to Google, on top

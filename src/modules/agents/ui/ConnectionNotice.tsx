@@ -1,7 +1,7 @@
 import { Alert } from '@/platform/ui/Alert'
 import { Button } from '@/platform/ui'
 
-import type { Beginning } from '../use-cases/oauth/beginAuthorization'
+import type { Beginning } from '../application/oauth/beginAuthorization'
 
 type Notice = Exclude<Beginning, { kind: 'consent' | 'redirect' }>
 

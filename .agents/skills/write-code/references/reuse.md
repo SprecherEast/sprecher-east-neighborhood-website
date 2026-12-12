@@ -7,7 +7,7 @@ Read this before writing a helper, a component or a query, and when you find a d
 In this order (the [DRY search order](../../../../docs/guidelines/development.md#dry--dont-repeat-yourself)
 says what each shared folder holds):
 
-1. The module you're in: all its folders, imported directly.
+1. The business area you're in: all its folders, imported directly.
 2. `src/platform/`: `lib/`, `ui/`, `payload/`, `email/`, `seo/`, `richtext/`, `theme/`.
 
 ```bash
@@ -28,7 +28,7 @@ step found on the issue, as the ladder says.
 
 ## When the same thing appears twice
 
-- Move it to its owner: a rule into the module's `domain/`, something two modules use into
+- Move it to its owner: a rule into the area's `domain/`, something two areas use into
   `src/platform/`.
 - Test it there, replace every copy in the same PR, and delete the copies.
 - Don't build a shared version for a single use. Wait for the second use.

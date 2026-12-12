@@ -161,6 +161,54 @@ describe('Switch', () => {
   })
 })
 
+describe('Switch in a colour', () => {
+  it('keeps the default size and look when no colour is given', () => {
+    render(<Switch label="Dark mode" />)
+    const control = screen.getByRole('switch')
+
+    expect(control.className).toContain('h-6 w-11')
+    expect(control.getAttribute('style')).toBeNull()
+  })
+
+  it('takes the colour it is given as its on track, border and all, with a white thumb', () => {
+    render(<Switch label="Uses" colour="#2b6cc4" />)
+    const control = screen.getByRole('switch')
+
+    expect(control.style.getPropertyValue('--switch-on')).toBe('#2b6cc4')
+    expect(control.className).toContain('h-6 w-11')
+    expect(control.className).toContain('data-[state=checked]:bg-(--switch-on)')
+    expect(control.className).toContain('data-[state=checked]:border-(--switch-on)')
+    expect((control.firstElementChild as HTMLElement).className).toContain(
+      'data-[state=checked]:bg-on-image',
+    )
+  })
+
+  it('outlines its thumb on a coloured track, so the thumb shows against a light colour', () => {
+    render(<Switch label="Uses" colour="#ffb27a" defaultChecked />)
+    const thumb = screen.getByRole('switch').firstElementChild as HTMLElement
+
+    expect(thumb.className).toContain('data-[state=checked]:ring-1')
+    expect(thumb.className).toContain('data-[state=checked]:ring-scrim/45')
+    expect(thumb.className).toContain('size-5')
+  })
+
+  it('has no size option: the switch is one size', () => {
+    render(<Switch label="Dark mode" />)
+    expect(screen.getByRole('switch').className).not.toContain('h-4 w-7')
+  })
+
+  it('has no accessibility violations, coloured, on and off', async () => {
+    const { container } = render(
+      <>
+        <Switch label="Uses" colour="#2b6cc4" defaultChecked />
+        <Switch label="Data" colour="#8f6a00" />
+      </>,
+    )
+
+    await expectAccessible(container)
+  })
+})
+
 describe('Field.Switch', () => {
   it('lays out inline and turns on from the field label', async () => {
     const onCheckedChange = vi.fn()

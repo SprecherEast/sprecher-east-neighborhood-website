@@ -14,6 +14,8 @@ import {
   SUGGESTION_CAPS as CAPS,
   SUGGESTION_COLLECTIONS,
 } from '../../domain/suggestion'
+import { JUDGMENT_HELP } from '../../domain/publishRule'
+import { SOURCE_RUN_HELP } from '../sourceRun'
 
 /**
  * The arguments of the agents' two MCP tools (#336), as `intelligence/schemas/suggestion.schema.json`
@@ -21,10 +23,10 @@ import {
  * them before the handler runs; the handler parses them again, with the cross-field rules.
  */
 
-const text = (max: number) => z.string().trim().min(1).max(max)
+export const text = (max: number) => z.string().trim().min(1).max(max)
 const optional = <T extends z.ZodType>(schema: T) => schema.nullable().optional()
-const webAddress = z.string().max(CAPS.sourceUrl).regex(HTTP_URL)
-const dateTime = z.string().regex(DATE_TIME)
+export const webAddress = z.string().max(CAPS.sourceUrl).regex(HTTP_URL)
+export const dateTime = z.string().regex(DATE_TIME)
 const externalId = z.string().max(CAPS.externalId).regex(EXTERNAL_ID)
 const values = <T extends string>(options: readonly { value: T }[]) =>
   options.map((option) => option.value) as [T, ...T[]]
@@ -61,6 +63,11 @@ export const submitSuggestionShape = {
     .max(AUDIENCES.length)
     .refine(unique, 'Each audience once'),
   runId,
+  // Checked by the server before it is recorded (#1698, `cms/sourceRun.ts`)
+  sourceRunId: optional(text(CAPS.runId)).describe(SOURCE_RUN_HELP),
+  // Any value is let through: the publish rule reads it and treats anything unreadable as a draft,
+  // so a malformed judgment is never an error that invites a retry in other words (#1502)
+  judgment: z.unknown().optional().describe(JUDGMENT_HELP),
 }
 
 const evidence = z.object({
