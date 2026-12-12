@@ -21,7 +21,6 @@ vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }
  */
 
 let h: PublishOnRequestHarness
-
 beforeAll(async () => {
   h = await bootPublishOnRequest()
 }, 60_000)
@@ -30,13 +29,12 @@ beforeEach(async () => {
   await h.setSwitch(false)
   await h.setClientScopes(['read', 'suggest', 'publish'])
 })
-
 const { liveItem, live, latest, revise } = revisionFixtures(() => h)
 
 const OLD = 'https://example.com/old'
 const KEEP = 'https://example.com/keep'
 const NEW = 'https://example.com/new'
-
+const swap = (from: string, to: string) => ({ from, to })
 const link = (url: string, label: string) => ({
   type: 'link',
   version: 3,
@@ -54,7 +52,6 @@ const block = (blockType: string, fields: Record<string, unknown>) => ({
   format: '',
   fields: { id: `${blockType}-1`, blockName: '', blockType, ...fields },
 })
-
 /** A text with a link in a paragraph and in each kind of block that holds one, and blocks that hold none. */
 function richText() {
   const content = paragraph('Intro.')
@@ -210,18 +207,10 @@ describe('draftRevision: replaceLinks', () => {
     ],
     ['a field it does not define', { replaceLinks: [{ from: OLD, to: NEW, newTab: false }] }],
     ['a new body with it', { replaceLinks: [{ from: OLD, to: NEW }], bodyMarkdown: 'Other.' }],
+    ['the same address twice', { replaceLinks: [swap(OLD, NEW), swap(OLD, KEEP)] }],
     [
-      'the same address twice',
-      {
-        replaceLinks: [
-          { from: OLD, to: NEW },
-          { from: OLD, to: KEEP },
-        ],
-      },
-    ],
-    [
-      'a new address over the tightest stored limit',
-      { replaceLinks: [{ from: OLD, to: `${NEW}/${'a'.repeat(500)}` }] },
+      'an address over the stored limit',
+      { replaceLinks: [swap(OLD, `${NEW}/${'a'.repeat(500)}`)] },
     ],
     ['empty words', { replaceLinks: [{ from: OLD, to: NEW, text: ' ' }] }],
   ])('refuses %s', async (_, changes) => {
