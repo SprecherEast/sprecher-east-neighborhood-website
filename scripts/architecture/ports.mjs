@@ -92,6 +92,7 @@ export const PORTS = [
     key: 'request-context',
     name: 'Request context: draft flag, who is asking',
     home: KERNEL,
+    file: `${KERNEL}/viewer.ts`,
     usedBy: { text: 'Use cases, as an argument', fromFindings: true },
     implementedBy: { text: 'The app shell reads Next.js and passes it', paths: ['src/app'] },
     replaces: [8],
@@ -264,6 +265,7 @@ export const PORTS = [
     key: 'permissions',
     name: 'Permission rules: what each role may do (1.8)',
     home: KERNEL,
+    file: `${KERNEL}/permissions.ts`,
     usedBy: { text: "Use cases, and Payload's access checks as a second lock" },
     implementedBy: {
       text: 'The Payload adapter kit applies them',

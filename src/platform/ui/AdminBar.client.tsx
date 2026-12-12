@@ -9,7 +9,7 @@ import { useRouter, useSelectedLayoutSegments } from 'next/navigation'
 
 import './AdminBar.scss'
 
-import { isStaffRole } from '@/platform/payload/roles'
+import { isStaffRole } from '@/platform/lib/permissions'
 import { getClientSideURL } from '@/platform/lib/getURL'
 
 const baseClass = 'admin-bar'

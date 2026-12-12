@@ -2,6 +2,7 @@ import type { Access, AccessArgs, FieldAccess, TypedUser } from 'payload'
 
 import type { User } from '@/payload-types'
 
+import { roleMay } from '../lib/permissions'
 import { ACCOUNTS_COLLECTION, ROLES, type Role } from '../lib/roles'
 
 /** Who a request acts as: an account, an MCP API key authenticating as itself, or nobody. */
@@ -21,13 +22,10 @@ const getRole = (user: Principal): Role | null => {
 }
 
 /** Check if user has admin role (also used by routes that only admins may call) */
-export const hasAdmin = (user: Principal): boolean => getRole(user) === ROLES.admin
-
-/** Whether a role is staff (admin or editor). Takes any value, so untyped data can be checked */
-export const isStaffRole = (role: unknown): boolean => role === ROLES.admin || role === ROLES.editor
+export const hasAdmin = (user: Principal): boolean => roleMay(getRole(user), 'administer')
 
 /** Check if user has admin or editor role (also used by hooks that exempt staff) */
-export const hasAdminOrEditor = (user: Principal): boolean => isStaffRole(getRole(user))
+export const hasAdminOrEditor = (user: Principal): boolean => roleMay(getRole(user), 'editContent')
 
 /** Check if user is an agent account: suggests content through MCP, publishes nothing (#336) */
 export const hasAgent = (user: Principal): boolean => getRole(user) === ROLES.agent
@@ -46,7 +44,7 @@ export const isAdminOrEditor: Access = ({ req: { user } }) => hasAdminOrEditor(u
 
 /** Staff or an agent: who may create suggestible content (events, posts), held for review */
 export const isStaffOrAgent: Access = ({ req: { user } }) =>
-  hasAdminOrEditor(user) || hasAgent(user)
+  roleMay(getRole(user), 'suggestContent')
 
 /**
  * Admin or editor — for the `admin` collection access field.
