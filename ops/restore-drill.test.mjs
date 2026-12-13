@@ -135,6 +135,8 @@ beforeEach(async () => {
   write(path.join(release, '.next/server/app/index.segments/_tree.segment.rsc'), 'production page')
   write(path.join(release, '.next/server/app/page.js'), 'page code')
   write(path.join(release, '.next/server/route-cache/app-page/abc/$/index.html'), 'production page')
+  // Unreadable, so a copy that touched it would fail.
+  fs.chmodSync(path.join(release, '.next/server/route-cache/app-page/abc/$/index.html'), 0)
   write(path.join(release, 'package.json'), '{}')
   write(path.join(release, 'public/logo.svg'), '<svg/>')
   write(path.join(release, 'node_modules/.bin/next'), fakeNext(p('seen.json'), p('flags')), 0o755)
@@ -355,9 +357,7 @@ describe('restore-drill.sh', () => {
       p('backups/restore-drill-status'),
       `result=ok\ntime=${new Date().toISOString().slice(0, 19)}Z\narchive=a.tar.gz\ndetail=x; the archive has no settings file; y\n`,
     )
-    expect((await run('deploy')).out).toContain(
-      '::warning title=Server::WARNING: the last restore drill (',
-    )
+    expect((await run('deploy')).out).toContain('passed, but the archive has no settings file')
     write(
       p('backups/restore-drill-status'),
       'result=ok\ntime=2020-01-01T00:00:00Z\narchive=a.tar.gz\ndetail=fine\n',
@@ -445,6 +445,9 @@ describe('restore-drill.sh', () => {
     await makeArchive()
     const { child, done } = start('run', { RESTORE_DRILL_UP_SECONDS: '60' }, ['slow-up'])
     await until(() => fs.existsSync(p('seen.json')))
+    // The fake app writes seen.json just before it listens.
+    for (let i = 0; i < 100 && !(await listening()); i++)
+      await new Promise((r) => setTimeout(r, 100))
     child.kill('SIGKILL')
     await done
     expect(scratchLeft()).toHaveLength(1)

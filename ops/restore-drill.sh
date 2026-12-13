@@ -71,7 +71,7 @@ if [ "$MODE" = deploy ]; then
   if [ "$result" != ok ]; then
     report "WARNING: the last restore drill ($time, $archive) failed: $detail"
   elif [[ "$detail" == *"the archive has no settings file"* ]]; then
-    report "WARNING: the last restore drill ($time, $archive) passed, but the archive has no settings file: $detail"
+    report "WARNING: the last restore drill ($time, $archive, $age_days days ago) passed, but the archive has no settings file: $detail"
   elif [ "$age_days" -gt "$RESTORE_DRILL_MAX_AGE_DAYS" ]; then
     report "WARNING: the last restore drill passed but is $age_days days old (the limit is $RESTORE_DRILL_MAX_AGE_DAYS); the weekly job may not be running"
   else
@@ -108,7 +108,7 @@ skip() { # <fixed reason>; nothing is recorded: the drill did not happen
 work=""
 app_pid=""
 step_pid=""
-locked=no""
+locked=no
 # Each long step runs in the background while the script waits for it, so a signal to the drill is handled at once
 # (bash runs a trap only after a foreground command ends), and the trap can stop the step. No step keeps the lock.
 step() { # <command...>; its status
@@ -292,19 +292,25 @@ for entry in "$release/public"/*; do
   [ "${entry##*/}" = media ] || ln -s -- "$entry" "$work/app/public/${entry##*/}"
 done
 ln -s -- "$work/backup/media" "$work/app/public/media"
-mkdir "$work/app/.next"
+# Next.js keeps the pages it saves outside .next/cache: those made at build time beside the code in .next/server/app,
+# and those it refreshes while the site runs (from production's live database, so they change during the copy) in
+# .next/server/route-cache. The copy leaves out .next/cache and .next/server/route-cache, and the saved pages in
+# .next/server/app are removed from it, so the scratch app renders each page from the restored database; the check
+# also refuses a page answered from a saved copy.
+mkdir -p "$work/app/.next/server"
 build=()
+server=()
 for entry in "$release/.next"/*; do
-  [ "${entry##*/}" = cache ] || build+=("$entry")
+  case "${entry##*/}" in
+    cache) ;;
+    server) for part in "$entry"/*; do [ "${part##*/}" = route-cache ] || server+=("$part"); done ;;
+    *) build+=("$entry") ;;
+  esac
 done
 shopt -u dotglob nullglob
-[ "${#build[@]}" = 0 ] || step timeout -k 10 "$(time_left)" cp -a -- "${build[@]}" "$work/app/.next/" ||
+{ [ "${#build[@]}" = 0 ] || step timeout -k 10 "$(time_left)" cp -a -- "${build[@]}" "$work/app/.next/"; } &&
+  { [ "${#server[@]}" = 0 ] || step timeout -k 10 "$(time_left)" cp -a -- "${server[@]}" "$work/app/.next/server/"; } ||
   fail "the build could not be copied"
-# Next.js keeps the pages it saves outside .next/cache: those made at build time beside the code in .next/server/app,
-# and those it refreshes while the site runs (from production's live database) in .next/server/route-cache. Without
-# them the scratch app renders each page from the restored database; the check also refuses a page answered from a
-# saved copy.
-rm -rf -- "$work/app/.next/server/route-cache"
 if [ -d "$work/app/.next/server/app" ]; then
   find "$work/app/.next/server/app" -depth \( -type d -name '*.segments' -exec rm -rf -- {} + \) -o \
     \( -type f \( -name '*.html' -o -name '*.rsc' -o -name '*.meta' -o -name '*.body' \) -delete \) ||
