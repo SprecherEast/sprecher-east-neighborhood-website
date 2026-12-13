@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test'
 
 import { BILL_POST_PATH as POST } from './support/billRows'
+import { slowConnection } from './support/slowConnection'
 import { TAX_BUTTON, TAX_BUTTON_HREF } from './support/taxButton'
 import { expect, test } from './support/test'
 
@@ -129,6 +130,74 @@ for (const arrival of ARRIVALS) {
           new URL(TAX_BUTTON_HREF, page.url()).hash,
         )
       })
+    }
+  })
+}
+
+// A slow first load (#1844): on a weak signal the browser shows the article while it is still
+// arriving, long before the page's script runs. From the first frame that holds the tabs to the
+// moment the script takes over, "Your share" must be the one panel shown, in every engine, whether
+// the visitor opens a shared link or presses the Home tax button.
+const SLOW_ROUNDS = 3
+
+/**
+ * Notes, on every frame the browser draws, which panels of the tabs holding `anchor` are shown, and
+ * whether the script has taken over; a change is added to `window.tabFrames`. It runs in every page
+ * the visit opens, before the page's own HTML, so the first frame with the tabs is in it.
+ */
+function recordTabFrames(anchor: string) {
+  const frames: string[] = []
+  Object.assign(window, { tabFrames: frames })
+  const look = () => {
+    const root = document.getElementById(anchor)?.closest('[data-tab-names]')
+    if (root) {
+      const shown = [...root.querySelectorAll(':scope > [role="tabpanel"]')]
+        .filter((panel) => getComputedStyle(panel).display !== 'none')
+        .map((panel) => panel.getAttribute('data-tab-index'))
+        .join(',')
+      const frame = `${shown}${root.hasAttribute('data-tabs-ready') ? ' ready' : ''}`
+      if (frames.at(-1) !== frame) frames.push(frame)
+    }
+    requestAnimationFrame(look)
+  }
+  requestAnimationFrame(look)
+}
+
+for (const arrival of ['a shared link', 'the Home tax button'] as const) {
+  test(`on a slow first load "Your share" is the only panel shown from the first frame, from ${arrival}`, async ({
+    page,
+  }) => {
+    test.setTimeout(SLOW_ROUNDS * 90_000)
+    const anchor = new URL(TAX_BUTTON_HREF, 'http://x').hash.slice(1)
+    await page.addInitScript(recordTabFrames, anchor)
+    const slow = await slowConnection()
+    try {
+      for (let round = 1; round <= SLOW_ROUNDS; round += 1) {
+        await test.step(`round ${round}`, async () => {
+          if (arrival === 'a shared link') await page.goto(`${slow.origin}${TAX_BUTTON_HREF}`)
+          else {
+            await page.goto(`${slow.origin}/`)
+            await page.getByRole('link', { name: TAX_BUTTON }).click()
+          }
+          await page.waitForURL(`**${TAX_BUTTON_HREF}`, { timeout: 60_000 })
+          const tab = page.getByRole('tab', { name: /Your share/ })
+          await expect(tab).toHaveAttribute('aria-selected', 'true', { timeout: 60_000 })
+          await page.locator('[data-tabs-ready]').first().waitFor({ timeout: 60_000 })
+
+          const index = await tab.getAttribute('data-tab-index')
+          const frames = await page.evaluate(
+            () => (window as unknown as { tabFrames: string[] }).tabFrames,
+          )
+          expect(frames.length, 'the tabs were drawn').toBeGreaterThan(0)
+          expect(
+            frames.filter((frame) => frame.split(' ')[0] !== index),
+            `every frame shows only panel ${index} (frames seen: ${frames.join(' | ')})`,
+          ).toEqual([])
+          await expect(tab).toBeInViewport()
+        })
+      }
+    } finally {
+      await slow.close()
     }
   })
 }
