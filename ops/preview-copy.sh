@@ -163,16 +163,17 @@ cleanup() {
 trap cleanup EXIT
 trap 'exit 130' HUP INT TERM
 
-# A run that was killed left its folder here; nothing else runs while this one holds the lock.
-find "$PREVIEW_COPY_TMP" -mindepth 1 -maxdepth 1 -name 'run.*' -exec rm -rf -- {} +
-
-# The unpack, the migration and the export share one time limit, PREVIEW_COPY_SECONDS from here, so the shared
-# lock is held little past it whichever source is used. Each step is given what is left (at least a second).
+# The clean-up of a killed run, the unpack, the migration and the export share one time limit, PREVIEW_COPY_SECONDS
+# from here, so the shared lock is held little past it whichever source is used. Each step is given what is left
+# (at least a second).
 deadline=$((SECONDS + PREVIEW_COPY_SECONDS))
 time_left() {
   local left=$((deadline - SECONDS))
   echo $((left > 0 ? left : 1))
 }
+
+# A run that was killed left its folder here; nothing else runs while this one holds the lock.
+find "$PREVIEW_COPY_TMP" -mindepth 1 -maxdepth 1 -name 'run.*' -exec rm -rf -- {} +
 
 if [ -n "$archive" ]; then
   # What the archive unpacks to, and the export's file, which is smaller than the database, above production's floor.

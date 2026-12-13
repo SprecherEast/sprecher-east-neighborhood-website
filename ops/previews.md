@@ -298,7 +298,7 @@ the snapshot (2026-11-11, recorded on #1077).
   the source's files. From a backup, the source is the unpacked copy, which is deleted after the step, so each preview
   then keeps its own copy of its listed media on disk (counted against the floor when it is copied; a link into the
   run folder costs nothing more, since the run folder's name goes). From a live snapshot, the source is production's own
-  files, linked by the root step, made by the root step into an empty staging folder (`.copy-media`) that the wrapper moves to
+  files. Either way the links are made by the root step into an empty staging folder (`.copy-media`) that the wrapper moves to
   `public/media` after a successful copy. A link shares its source's inode (production's, from a live snapshot), owner and mode, so the preview reads the
   file and can't change it in place, and deleting a link removes only the preview's name. Ubuntu's `protected_hardlinks`
   stops an unprivileged account linking a file it doesn't own, so only root can make them. A file is linked only when

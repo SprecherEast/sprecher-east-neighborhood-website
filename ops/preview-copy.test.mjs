@@ -490,6 +490,11 @@ describe('preview-copy.sh: content from the newest daily backup (#1987)', () => 
       'the newest daily backup could not be unpacked',
     ],
     [
+      'production’s release has no migrations',
+      () => fs.rmSync(p('prod/releases/r1/src/migrations'), { recursive: true }),
+      'production’s current release does not have its migrations'.replace('’', "'"),
+    ],
+    [
       'the archive has no database',
       () => buildArchive('sprecher-east-2026-12-14T0815Z.tar.gz', null),
       'the newest daily backup has no database',
@@ -520,6 +525,25 @@ describe('preview-copy.sh: content from the newest daily backup (#1987)', () => 
     expect(stderr).not.toContain(SECRET_DB)
     expect(log()).not.toContain('payload run')
     expect(entries(p('copytmp'))).toEqual([])
+  })
+
+  it('refuses a backup folder path with characters it does not accept', async () => {
+    prepare()
+    const { code, stderr } = await run({ BACKUP_ROOT: p('back ups') })
+    expect(code).toBe(1)
+    expect(stderr).toContain('a folder path has characters this step does not accept')
+    expect(log()).not.toContain('backup true')
+  })
+
+  it('takes the live snapshot when the daily folder is there but holds no backup files yet', async () => {
+    prepare()
+    fs.mkdirSync(p('backups/daily'), { recursive: true, mode: 0o755 })
+    fs.chmodSync(p('backups/daily'), 0o755)
+    fs.writeFileSync(p('backups/daily/README'), 'not a backup')
+    const { code, stderr } = await run()
+    expect(code, stderr).toBe(0)
+    expect(log()).toContain('backup true')
+    expect(stderr).toContain('content from a snapshot of production')
   })
 
   it('stops a migration that runs past the shared time limit, even one that ignores the stop', async () => {
