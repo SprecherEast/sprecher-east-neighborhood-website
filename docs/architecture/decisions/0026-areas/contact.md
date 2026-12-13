@@ -12,4 +12,5 @@ once, in its section 3.4, and is not edited for this area's progress. [How this 
 Oldest first. Add one entry at the end for each step that changes what the record says about this
 area or moves its work on, in the shape the [README](README.md) gives.
 
-None yet.
+- **Amended:** 2026-12-13, step 1 of #1807 (#1771), within the same decisions: Contact forms has its own form types (`domain/form.ts`), mapped from the form builder in `data/formBlock.ts` and bound in `server.ts`, so its screens import no Payload, plugin or Lexical type; the record's context map row and §3.1 item 16 say so.
+- **Amended:** 2026-12-13, step 2 of #1807 (#1808), within the same decisions: the shared kernel's email sender port exists (`src/platform/lib/emailSender.ts`), with its Payload adapter `payloadEmailSender` bound in `payload.config.ts`; Contact forms' thank-you hook sends through it, and the record's §3.2 Email sender row names the adapter. The held emails keep their from, reply-to, cc and bcc, which this port can't carry, so #1882 gives them a port of their own.
