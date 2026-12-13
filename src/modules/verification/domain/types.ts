@@ -49,6 +49,17 @@ export type ConfirmResult =
   | { outcome: Extract<ConfirmOutcome, 'expired' | 'invalid'> }
 
 /**
+ * What one Confirm click got: the link's answer, or a refusal before the link was read. Too many
+ * tries from one connection, or a robot check that didn't pass (`reason` is for the log only, never
+ * shown to the person).
+ */
+export type ConfirmAttemptResult =
+  ConfirmResult | { refused: 'too-many-tries' } | { refused: 'robot-check'; reason: string }
+
+/** How many records one retention run deleted. */
+export type ConfirmationsDeleted = { unconfirmed: number; confirmed: number }
+
+/**
  * Where a link stands when its page opens (#391), read without changing anything: `pending` still
  * needs the Confirm button; the others are final, so the page shows their message and no button.
  */

@@ -1,0 +1,197 @@
+import type { Endpoint, PayloadRequest, TaskHandler } from 'payload'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+import type { HumanVerifier } from '@/platform/lib/humanCheck'
+
+import { createEmailVerification } from './cms'
+import { newConfirmationToken } from './cms/token'
+import { confirmPost as post, fakeRequest } from './testing/fakeRequest'
+
+/*
+ * The composition root (#1889): the endpoint, the confirmer and the retention task, as `cms.ts`
+ * binds them to today's flows in `cms/`, on a fake Payload request. Their own tests prove how each
+ * maps what the flows answer; these prove the binding hands the flows the right parts.
+ */
+
+/** A robot check that is off: most tests are about the link, not the check. */
+const checkOff: HumanVerifier = { isEnabled: () => false, verify: async () => ({ ok: true }) }
+
+/** A robot check that is on and passes only the token "human". */
+const checkOn: HumanVerifier = {
+  isEnabled: () => true,
+  verify: async (token) => (token === 'human' ? { ok: true } : { ok: false, reason: 'bad' }),
+}
+
+/** A keeper that still needs these addresses. */
+const keeping = (...emails: string[]) => vi.fn(async () => new Set(emails))
+
+/** Email verification put together, with no listener or keeper unless a test gives one. */
+const verification = (more: Partial<Parameters<typeof createEmailVerification>[0]> = {}) =>
+  createEmailVerification({ onConfirmed: [], keepers: [], humanVerifier: checkOff, ...more })
+
+/** The collection's confirm endpoint, with a tries counter of its own. */
+function confirmEndpoint(humanVerifier: HumanVerifier = checkOff): Endpoint {
+  const { collection } = verification({ humanVerifier })
+  const endpoint = collection.endpoints ? collection.endpoints[0] : undefined
+  if (!endpoint) throw new Error('no confirm endpoint')
+  return endpoint
+}
+
+beforeEach(() => {
+  vi.stubEnv('NEXT_PUBLIC_SERVER_URL', 'https://sprechereast.com')
+})
+
+describe('the confirm endpoint, as cms.ts binds it', () => {
+  it('answers "invalid" for a missing, unknown or unreadable token', async () => {
+    const endpoint = confirmEndpoint()
+    for (const body of [{ token: 'x' }, {}, null, 'not json']) {
+      const response = await endpoint.handler(post(body))
+      expect(response.status).toBe(200)
+      expect(await response.json()).toEqual({ outcome: 'invalid' })
+    }
+  })
+
+  it('allows 20 tries an hour from one connection, then answers 429', async () => {
+    const endpoint = confirmEndpoint()
+    for (let i = 0; i < 20; i++) await endpoint.handler(post({ token: 'x' }))
+    expect((await endpoint.handler(post({ token: 'x' }))).status).toBe(429)
+  })
+
+  it('confirms nothing without a robot-check token that passes, and reads no record (#303)', async () => {
+    const endpoint = confirmEndpoint(checkOn)
+    const fake = fakeRequest()
+    for (const robotToken of [undefined, 'bot']) {
+      const response = await endpoint.handler(post({ token: 'a'.repeat(43) }, fake, robotToken))
+      expect(response.status).toBe(400)
+      expect(await response.json()).toEqual({ error: 'robot-check' })
+    }
+    expect(fake.payload.find).not.toHaveBeenCalled()
+  })
+
+  it('follows the link once the robot check passes', async () => {
+    const response = await confirmEndpoint(checkOn).handler(
+      post({ token: 'x' }, fakeRequest(), 'human'),
+    )
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({ outcome: 'invalid' })
+  })
+
+  it('answers 500 with a fixed message when the database fails', async () => {
+    const fake = fakeRequest()
+    fake.payload.find.mockRejectedValueOnce(new Error('SQLITE_BUSY'))
+    const response = await confirmEndpoint().handler(post({ token: 'a'.repeat(43) }, fake))
+    expect(response.status).toBe(500)
+    expect(await response.json()).toEqual({ error: 'Something went wrong.' })
+  })
+})
+
+describe('the confirmer, as cms.ts binds it', () => {
+  it('is confirmed only for an address whose link was clicked, in any letter case', async () => {
+    const { docs, req } = fakeRequest()
+    docs.push(
+      { id: 1, email: 'ana@example.com', confirmedAt: '2026-10-21T00:00:00.000Z' },
+      { id: 2, email: 'ben@example.com', confirmedAt: null },
+    )
+    const { emailConfirmer } = verification()
+    expect(await emailConfirmer.isConfirmed('Ana@Example.com', req)).toBe(true)
+    expect(await emailConfirmer.isConfirmed('ben@example.com', req)).toBe(false)
+    expect(await emailConfirmer.isConfirmed('cy@example.com', req)).toBe(false)
+    expect(await emailConfirmer.isConfirmed('not an address', req)).toBe(false)
+  })
+
+  it('counts as unconfirmed when the database fails, logging no address', async () => {
+    const { payload, req } = fakeRequest()
+    payload.find.mockRejectedValueOnce(new TypeError('SELECT … ana@example.com'))
+    expect(await verification().emailConfirmer.isConfirmed('ana@example.com', req)).toBe(false)
+    expect(payload.logger.error).toHaveBeenCalledWith(
+      'Checking an email confirmation failed (TypeError)',
+    )
+  })
+
+  it('sends a link and logs nothing', async () => {
+    const { payload, sent, req } = fakeRequest()
+    await verification().emailConfirmer.request('ana@example.com', req)
+    expect(sent).toHaveLength(1)
+    expect(payload.logger.warn).not.toHaveBeenCalled()
+  })
+
+  it('logs why nothing was sent, without the address', async () => {
+    const { payload, req } = fakeRequest()
+    await verification().emailConfirmer.request('not an address', req)
+    expect(payload.logger.warn).toHaveBeenCalledWith('No confirmation email sent: invalid-address')
+  })
+
+  it('never throws when the email fails, so the message that asked is kept', async () => {
+    const { payload, req } = fakeRequest()
+    payload.sendEmail.mockRejectedValueOnce(new Error('SMTP down for ana@example.com'))
+    await expect(
+      verification().emailConfirmer.request('ana@example.com', req),
+    ).resolves.toBeUndefined()
+    expect(payload.logger.error).toHaveBeenCalledWith(
+      'Requesting an email confirmation failed (Error)',
+    )
+  })
+
+  it('never passes the caller’s transaction to its own reads and writes', async () => {
+    const { payload, req } = fakeRequest()
+    req.transactionID = 'caller-tx'
+    const { emailConfirmer } = verification()
+
+    await emailConfirmer.isConfirmed('ana@example.com', req)
+    await emailConfirmer.request('ana@example.com', req)
+
+    const calls = [payload.find, payload.create, payload.delete].flatMap((fn) => fn.mock.calls)
+    expect(calls.length).toBeGreaterThan(0)
+    for (const [args] of calls) {
+      expect((args as { req: { transactionID?: unknown } }).req.transactionID).toBeUndefined()
+    }
+    expect(req.transactionID).toBe('caller-tx')
+  })
+})
+
+describe('the confirmation listeners, as cms.ts binds them', () => {
+  it('runs each listener once with the confirmed address, in the confirming request', async () => {
+    const listener = vi.fn(async (_email: string, _req: PayloadRequest) => {})
+    const { collection } = verification({ onConfirmed: [listener] })
+    const endpoint = collection.endpoints ? collection.endpoints[0] : undefined
+    const fake = fakeRequest()
+    const { token, tokenHash } = newConfirmationToken()
+    fake.docs.push({
+      id: 1,
+      email: 'ana@example.com',
+      confirmedAt: null,
+      tokenHash,
+      tokenExpiresAt: new Date(Date.now() + 60_000).toISOString(),
+    })
+
+    const req = post({ token }, fake)
+    const response = await endpoint?.handler(req)
+
+    expect(await response?.json()).toEqual({ outcome: 'confirmed', email: 'ana@example.com' })
+    expect(listener).toHaveBeenCalledExactlyOnceWith('ana@example.com', req)
+    expect(fake.sent.map((email) => email.to)).toEqual(['ana@example.com'])
+  })
+})
+
+describe('the retention task, as cms.ts binds it', () => {
+  it('deletes what the rules and keepers no longer keep, and logs counts only', async () => {
+    const keeper = keeping('kept@example.com')
+    const { retentionTask } = verification({ keepers: [keeper] })
+
+    const { docs, payload, req } = fakeRequest()
+    const longAgo = new Date(0).toISOString()
+    docs.push(
+      { id: 1, email: 'old@example.com', confirmedAt: longAgo, lastSentAt: null },
+      { id: 2, email: 'kept@example.com', confirmedAt: longAgo, lastSentAt: null },
+    )
+    const handler = retentionTask.handler as TaskHandler<{ input: object; output: object }>
+    expect(await handler({ req } as Parameters<typeof handler>[0])).toEqual({
+      output: { unconfirmed: 0, confirmed: 1 },
+    })
+    expect(docs.map((doc) => doc.email)).toEqual(['kept@example.com'])
+    expect(keeper).toHaveBeenCalledWith(['old@example.com', 'kept@example.com'], req)
+    expect(payload.logger.info).toHaveBeenCalledWith(
+      'Retention: deleted 0 unconfirmed and 1 confirmed email confirmations',
+    )
+  })
+})

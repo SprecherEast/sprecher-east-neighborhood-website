@@ -1,12 +1,10 @@
 import type { CollectionConfig } from 'payload'
 
-import type { HumanVerifier } from '@/platform/lib/humanCheck'
-import type { EmailConfirmedListener } from '@/platform/payload/emailConfirmer'
 import { isAdmin, serverOnlyFieldAccess } from '@/platform/payload/roles'
-import { TurnstileVerifier } from '@/platform/turnstile/turnstileVerifier'
 
 import { EMAIL_CONFIRMATIONS } from '../domain/paths'
 import { confirmEndpoint } from './confirmEndpoint'
+import type { ConfirmationFlowsFor } from './flows'
 
 /** Set by the server only: shown in Admin, never edited there. */
 const readOnly = { readOnly: true, position: 'sidebar' } as const
@@ -14,19 +12,16 @@ const readOnly = { readOnly: true, position: 'sidebar' } as const
 /**
  * Email addresses people typed into a public form, and whether they confirmed them by link
  * (#183). Kept apart from accounts (`users`). Only admins can see or change it: it is personal
- * data, and the server writes it with access bypassed. `onConfirmed` runs once per address when
- * its link is clicked; `payload.config.ts` passes in what other modules need (decision 0008).
- * `humanVerifier` is the robot check the Confirm button must pass (#303); Turnstile by default.
+ * data, and the server writes it with access bypassed. Its confirm endpoint follows a link through
+ * the flows `cms.ts` binds (`flowsFor`), with the listeners and the robot check it chose.
  */
 export const createEmailConfirmations = ({
-  onConfirmed = [],
-  humanVerifier = new TurnstileVerifier(),
+  flowsFor,
 }: {
-  onConfirmed?: readonly EmailConfirmedListener[]
-  humanVerifier?: HumanVerifier
-} = {}): CollectionConfig => ({
+  flowsFor: ConfirmationFlowsFor
+}): CollectionConfig => ({
   slug: EMAIL_CONFIRMATIONS,
-  endpoints: [confirmEndpoint(onConfirmed, humanVerifier)],
+  endpoints: [confirmEndpoint(flowsFor)],
   access: {
     read: isAdmin,
     create: isAdmin,
