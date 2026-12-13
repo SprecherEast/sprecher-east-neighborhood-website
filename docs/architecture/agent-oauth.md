@@ -46,6 +46,7 @@ What the owner does at connect time: register the client, give the tool its ID a
 | Rules: redirect addresses, audience, token checks | `domain/oauth/redirectUri.ts`, `resource.ts`, `tokens.ts`, `queries.ts`              |
 | The request, the ticket, the documents            | `domain/oauth/authorizeRequest.ts`, `consent.ts`, `metadata.ts`                      |
 | Hashing and generating credentials                | `domain/oauth/secrets.ts` (Node `crypto`: random bytes and HMAC-SHA256)              |
+| Signing the approval's ticket (#1927)             | `data/oauth/consentTickets.ts` (HMAC-SHA256 with the site secret)                    |
 | Storage the OAuth library asks for                | `data/oauth/model.ts`, `credentials.ts`, `clients.ts`                                |
 | The OAuth library, behind its port (#1926)        | `data/oauth/authorizationServer.ts`; the port in `domain/ports.ts`                   |
 | The two pages, approval and token address         | `application/oauth/*.ts`, `actions.ts`, `ui/Co*.tsx`, `src/app/(frontend)/oauth/`    |
