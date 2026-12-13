@@ -2,23 +2,7 @@
 
 - **Date:** 2026-12-04
 - **Status:** Accepted. Supersedes decision 0002 in part (the accepted cost of no repository layer); 0016 stands.
-- **Amended:** 2026-12-06, the owner's decisions recorded on #1709 and #1753 (#1766): the scan counts no generated or git-ignored file, so the showcase registry (item 25) is generated beside the showcase instead; `server-only` in use cases is an L3 violation tagged as a quick fix, and lint keeps client and browser code from importing a module's `application/` or `data/`, while `domain/` stays open to client code, because it is plain TypeScript with no framework and no guard to replace, and client forms validate with its schemas (this reading was confirmed by the owner on 2026-12-06, #1766); L12 covers `actions.ts`; counts are given as violations at locations.
-- **Amended:** 2026-12-07, the owner's decision of 2026-12-06 recorded on #1780: the layer called "use cases" is the **application layer** (its industry-standard name), the folder `application/` in each area; each file in it is still a use case named for what it does. A rename only: rule IDs keep their numbers and the core is still domain, application and the shared kernel.
-- **Amended:** 2026-12-07, the Events pilot (#1776, #1777), on the owner's decisions of 2026-12-06 recorded on the epic (a small port in the use cases' terms, a thin translator, "events a visitor may see", editor preview and caching at the edge, lint on for Events with no exceptions, the pattern written here): §3.2 says how an area moves onto its storage port; L4 and L12 become partly enforced (Events); L12 lets the entry files import the area's one adapter file, which exports only the adapter typed by its ports, and lint and the scan check it.
-- **Amended:** 2026-12-07, step 3 of the Events pilot (#1776, #1778), within the same decisions: the categorized trait's read port is a kernel file (`src/platform/lib/categorized.ts`) the Payload adapter kit implements; D2's "the owner lists it in its contract" is read from the `DATA_LINKS` list the adapter kit keeps beside that store (`src/platform/payload/categoryLinks.ts`), not from the kernel, because the rows name collection slugs and stored field paths (item 3); §3.2 says how an area moves onto the trait.
-- **Amended:** 2026-12-07, step 4 of the Events pilot (#1776, #1765), on the owner's decision of 2026-12-06 recorded on #1765: `next/cache` in a `cms/` hook breaks L7 as written, so the scan counts Next.js and React in `cms/` under L7 (item 20), not L8, and L7 becomes partly enforced; the coupling includes the route patterns the hooks knew, so the hooks only announce through the Content changed port and the route knowledge moves to its Next.js adapter at the app edge; §3.2 says how.
-- **Amended:** 2026-12-09, the owner's decision of 2026-12-08 to switch the boundary lint on across the whole site before more refactoring (#1820): the import rules G6, G7, G9, G10, L1, L3, L4, L6, L10 and L12 become **B**, enforced in every area with a tracked baseline of today's breaks that may only shrink (2.4, lint side); L10 now covers server components reading `data/`, as written; L1 refuses Node built-ins. The exact ratchet of 2.4 stays a later step.
-- **Amended:** 2026-12-10, from the Events and categories review (#1818, #1828), within the same decisions: a data link to the content base is declared by the base, from the content type that stores the field, whichever area's code made it, so the "this week" block's row category (Events' block, stored in Site pages' layout) is a row of `DATA_LINKS`; §3.2 says so.
-- **Amended:** 2026-12-10, from the Events and categories review (#1818, #1826), within the same decisions: a port carries no Payload result shape or storage-generated id either, so the kernel's paging results (`FeedPage`, `FeedMore`) use the site's own names and ids cross ports as the kernel's opaque `ItemId`; §3.2 says so.
-- **Amended:** 2026-12-10, from the Events and categories review (#1818, #1827), within the same decisions: the core holds no page address, screen prop, visible wording or clock read either, so a use case takes `today` as an argument from the composition root and answers in the area's own types, and `ui/` makes the links, labels and props; §3.2 says so.
-- **Amended:** 2026-12-10, step 1 of the Accounts epic (#1834, #1835), within the same decisions: the Background tasks port is built, a kernel type (`src/platform/lib/backgroundTasks.ts`) that a use case takes as an argument, with its Next.js adapter in Platform services (`src/platform/service/nextBackgroundTasks.ts`), bound by Accounts' `server.ts` and `actions.ts`, and a queued double for tests; the six Accounts use cases that sent mail with Next's `after()` no longer import `next/server`, so L3 counts 6 fewer; §3.2 says how.
-- **Amended:** 2026-12-10, step 2 of the Accounts epic (#1834, #1838), within the same decisions: Accounts' storage port is built for its four password flows (forgot password, reset from a link, password sign-in, changing your own password), in `domain/ports.ts`; a port answers with outcomes in the core's words and the adapter translates the store's errors into them, so a store throws only when it fails on its side; the account a change acts on is the session's own, read by the store. The four use cases take the port first and import no `data/` or `server-only`, so L4 counts 7 fewer and L3 4 fewer; §3.2 says how.
-- **Amended:** 2026-12-12, step 2 of the Port epic (#1856, #1858), within the same decisions: the Per-request memo adapter is built in Platform services (`src/platform/service/requestMemo.ts`) and Events' `server.ts` uses it in place of React's `cache`; News, Site pages and Roadmap move their `cache` calls to their own `server.ts` with it; §3.2 says how.
-- **Amended:** 2026-12-10, from the Events and News epic for AI agent access (#1869, #1870), within the same decisions: the Suggestion intake port is declared once in the shared kernel (`src/platform/lib/suggestions.ts`), not in each area, because Events and News each bind the same contract; it has no caller yet, so no count changes; §3.2 says how.
-- **Amended:** 2026-12-12, step 1 of the Email verification epic (#1885, #1887), within the same decisions: its storage port is built (`ConfirmationStore`, one read for now) with a Payload store and a fake held to one contract suite, bound in `server.ts`; the confirm page's use case no longer imports `server-only` or `data/`, so L3 and L4 count 1 fewer each, and lint holds the area with no baseline entry.
-- **Amended:** 2026-12-12 (#1955), no rule or decision changed: the live violation counts leave the record for the generated catalog, so section 2's last column says what the scan counts and section 3.1 says what and where, with progress as a status, and refactoring pull requests stop editing the same lines.
-- **Amended:** 2026-12-12, the permission rules and the viewer are built in the kernel (#1857, within the decisions of 1.8): `permissions.ts` and `viewer.ts` hold what each role may do, the adapter kit's role checks answer through them, and the design system and Accounts no longer import the adapter kit for a role check; §3.2 says so.
-- **Amended:** 2026-12-12, Roadmap's plan source port (#1910, step 2 of #1905), within the same decisions: Roadmap's use cases read the plan through `PlanSource`, bound in `server.ts` with the per-request memo, the clock and the build-phase choice; the area joins `PORTED_AREAS`; items 8 and 11 follow, and two wording slips left by #1907 are fixed.
+- **Amended:** each change since 2026-12-06, with its date and issue, is in the file of the area it belongs to, under [`0026-areas/`](0026-areas/README.md), listed in [3.4](#34-each-areas-file).
 - **Issues and PRs:** [the decision-record issue](https://github.com/SprecherEast/sprecher-east-neighborhood-website/issues/1693) (the draft, the review it rests on and the owner's answers are on it).
 
 ## Context
@@ -545,6 +529,26 @@ list.
 The only hand-written part is the handful of ports with no import behind them yet (content changed,
 request context), kept in the model file. Hidden couplings that no rule can see
 (item 3) go in the note's existing `depends-on` relationships.
+
+#### 3.4 Each area's file
+
+Each area's details, changes and progress live in its own file, so pull requests that refactor
+different areas never edit the same lines (the owner's decision of 2026-12-13, #1962). This list
+names each file once and does not change as the work goes on. A step adds an entry to its own area's
+file only. It edits this record only when it changes the model itself (a rule, a reason, a row of
+3.1 or 3.2) and says so in its pull request; a new decision gets its own numbered record.
+[How the folder works](0026-areas/README.md).
+
+- [Shared code and the model](0026-areas/shared.md)
+- [Events](0026-areas/events.md)
+- [News](0026-areas/news.md)
+- [AI agent access](0026-areas/agents.md)
+- [Site pages](0026-areas/site.md)
+- [Directory](0026-areas/directory.md)
+- [Contact forms](0026-areas/contact.md)
+- [Roadmap](0026-areas/roadmap.md)
+- [Accounts](0026-areas/accounts.md)
+- [Email verification](0026-areas/verification.md)
 
 ---
 
