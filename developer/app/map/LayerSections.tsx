@@ -16,7 +16,8 @@ import type { MapFinding, MapTarget } from './types'
  * The To remove and To build sections of the details. To remove: the violations, their locations, files and rules,
  * and how many are quick fixes, then one row per rule (its short name; a rule whose violations sit inside one part,
  * with no line on the map, says so), each opening to its full rule, what replaces it, its files (each with its GitHub
- * and VS Code buttons) and the locations in each, a quick fix tagged and the port that replaces it named. To build: the ports, each with the violations it replaces here and elsewhere.
+ * and VS Code buttons) and the locations in each, a quick fix tagged and the port that replaces it named. To build:
+ * the ports, each with the violations it replaces here and elsewhere.
  */
 
 /** A section heading with the layer's mark (the cross or the plus) and its count with its unit. */

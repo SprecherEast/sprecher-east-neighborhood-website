@@ -62,7 +62,9 @@ function FileList({
             <ul className="mt-1 flex flex-col gap-0.5 border-l-2 border-destructive/60 pl-2">
               {own.map((f) => (
                 <li key={`${f.rule}|${f.location}|${f.target}|${f.detail}`} className="min-w-0">
-                  <span className="flex min-w-0 items-center gap-1.5 font-mono text-xs text-foreground">
+                  <span
+                    className="flex min-w-0 items-center gap-1.5 font-mono text-xs text-foreground"
+                  >
                     <span className="min-w-0 truncate">{violationText(f)}</span>
                     {f.quickFix ? (
                       <Badge variant="outline" size="xs" className="shrink-0 font-sans">
@@ -85,7 +87,10 @@ function FileList({
   )
 }
 
-/** A row that opens to its rule, what replaces it, and its files: a rule id (or a name) in a chip, its short name, a note, and its count. */
+/**
+ * A row that opens to its rule, what replaces it, and its files: a rule id (or a name) in a chip, its short name, a
+ * note, and its count.
+ */
 export function ViolationGroup({
   chip,
   name,
