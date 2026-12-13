@@ -1,11 +1,8 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from '@testing-library/react'
-import type { ComponentProps } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('next/link', () => ({
-  default: ({ href, ...props }: ComponentProps<'a'>) => <a href={href} {...props} />,
-}))
+vi.mock('next/link', async () => (await import('./testing/nextLinkDouble')).nextLinkDouble)
 
 import type { ImageRef } from '@/platform/lib/content'
 

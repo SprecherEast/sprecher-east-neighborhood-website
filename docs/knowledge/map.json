@@ -191,6 +191,7 @@
       "src/platform/ui/Toast.*",
       "src/platform/ui/Alert.*",
       "src/platform/ui/ProgressBar.*",
+      "src/platform/ui/PagePlaceholder.*",
       "src/platform/ui/Dismissible.*",
       "src/platform/ui/ConfirmedEmail.*"
     ]
@@ -202,7 +203,10 @@
       "src/platform/ui/VersionCheck.*",
       "src/platform/ui/LoadMore.*",
       "src/platform/ui/AdminBar.*",
-      "src/platform/ui/LivePreviewListener.*"
+      "src/platform/ui/LivePreviewListener.*",
+      "src/platform/ui/NavigationProgress.*",
+      "src/platform/ui/navigationPending.*",
+      "src/platform/ui/LinkPending.*"
     ]
   },
   {

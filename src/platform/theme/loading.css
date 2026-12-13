@@ -1,0 +1,24 @@
+/*
+ * How the site shows that a page is loading (#1966). Imported next to `tailwind.css` in
+ * `globals.css`, so that file stays small.
+ */
+
+/*
+ * `nav-progress-grow`: the page-move bar (`NavigationProgress.client.tsx`) creeps from a sliver toward
+ * the end, quickly at first and ever slower, so it never reaches the end before the page has arrived.
+ * A reader who asked for less motion gets the bar still and full width while the page loads.
+ */
+@keyframes nav-progress-grow {
+  from {
+    transform: scaleX(0.08);
+  }
+  to {
+    transform: scaleX(0.92);
+  }
+}
+
+@utility nav-progress-grow {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: nav-progress-grow 8s cubic-bezier(0.1, 0.8, 0.3, 1) forwards;
+  }
+}

@@ -89,9 +89,11 @@ export default [
   },
 
   // ─── 4b. One font definition (#1447): the site's fonts are defined in one file and imported ──────
+  // Links go through the kit's AppLink (#1966): it carries the page-move progress bar's signal, so a
+  // `next/link` imported anywhere else would load its page with no feedback. Type imports stay allowed.
   {
     files: ['src/**/*.{ts,tsx}', '.storybook/**/*.{ts,tsx}', 'developer/**/*.{ts,tsx}'],
-    ignores: ['src/platform/theme/fonts.ts', '**/*.test.{ts,tsx}'],
+    ignores: ['src/platform/theme/fonts.ts', 'src/platform/ui/AppLink.tsx', '**/*.test.{ts,tsx}'],
     rules: {
       'no-restricted-imports': [
         'error',
@@ -100,6 +102,13 @@ export default [
             {
               group: ['next/font/*'],
               message: 'Define fonts in src/platform/theme/fonts.ts and import them from there',
+            },
+            {
+              group: ['next/link'],
+              importNames: ['default'],
+              allowTypeImports: true,
+              message:
+                'Use Link, Button or AppLink from src/platform/ui, so the link shows the page-move progress bar (#1966)',
             },
             {
               // The developer pages import the site, never the other way round (#1530)

@@ -1,6 +1,6 @@
-import Link from 'next/link'
 import React from 'react'
 
+import { AppLink } from '@/platform/ui/AppLink'
 import { Media } from '@/platform/ui/Media'
 import { Text } from '@/platform/ui/Text'
 
@@ -21,7 +21,7 @@ export const SidebarPosts: React.FC<{
       <ul className="space-y-4">
         {posts.map((post) => (
           <li key={post.slug}>
-            <Link href={post.href} className="group flex gap-3">
+            <AppLink href={post.href} className="group flex gap-3">
               <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-md bg-surface">
                 {post.image ? (
                   <Media
@@ -39,7 +39,7 @@ export const SidebarPosts: React.FC<{
               <span className="text-sm leading-snug font-medium text-foreground group-hover:text-primary">
                 {post.title}
               </span>
-            </Link>
+            </AppLink>
           </li>
         ))}
       </ul>
