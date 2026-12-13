@@ -240,9 +240,10 @@ jobs:
         if: steps.gate.outputs.run != 'false'
         run: npm ci
 
-      - name: Install the browser
+      # WebKit for the tab-link test on an iPhone, the browser the owner's phone uses (#1844)
+      - name: Install the browsers
         if: steps.gate.outputs.run != 'false'
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install --with-deps chromium webkit
 
       - name: Run the flows
         if: steps.gate.outputs.run != 'false'

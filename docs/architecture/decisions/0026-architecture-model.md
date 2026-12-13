@@ -12,6 +12,7 @@
 - **Amended:** 2026-12-10, from the Events and categories review (#1818, #1826), within the same decisions: a port carries no Payload result shape or storage-generated id either, so the kernel's paging results (`FeedPage`, `FeedMore`) use the site's own names and ids cross ports as the kernel's opaque `ItemId`; §3.2 says so.
 - **Amended:** 2026-12-10, from the Events and categories review (#1818, #1827), within the same decisions: the core holds no page address, screen prop, visible wording or clock read either, so a use case takes `today` as an argument from the composition root and answers in the area's own types, and `ui/` makes the links, labels and props; §3.2 says so.
 - **Amended:** 2026-12-10, step 1 of the Accounts epic (#1834, #1835), within the same decisions: the Background tasks port is built, a kernel type (`src/platform/lib/backgroundTasks.ts`) that a use case takes as an argument, with its Next.js adapter in Platform services (`src/platform/service/nextBackgroundTasks.ts`), bound by Accounts' `server.ts` and `actions.ts`, and a queued double for tests; the six Accounts use cases that sent mail with Next's `after()` no longer import `next/server`, so L3 counts 6 fewer; §3.2 says how.
+- **Amended:** 2026-12-10, step 2 of the Accounts epic (#1834, #1838), within the same decisions: Accounts' storage port is built for its four password flows (forgot password, reset from a link, password sign-in, changing your own password), in `domain/ports.ts`; a port answers with outcomes in the core's words and the adapter translates the store's errors into them, so a store throws only when it fails on its side; the account a change acts on is the session's own, read by the store. The four use cases take the port first and import no `data/` or `server-only`, so L4 counts 7 fewer and L3 4 fewer; §3.2 says how.
 - **Amended:** 2026-12-12, step 2 of the Port epic (#1856, #1858), within the same decisions: the Per-request memo adapter is built in Platform services (`src/platform/service/requestMemo.ts`) and Events' `server.ts` uses it in place of React's `cache`; News, Site pages and Roadmap move their `cache` calls to their own `server.ts` with it; §3.2 says how.
 - **Amended:** 2026-12-10, from the Events and News epic for AI agent access (#1869, #1870), within the same decisions: the Suggestion intake port is declared once in the shared kernel (`src/platform/lib/suggestions.ts`), not in each area, because Events and News each bind the same contract; it has no caller yet, so no count changes; §3.2 says how.
 - **Amended:** 2026-12-12, step 1 of the Email verification epic (#1885, #1887), within the same decisions: its storage port is built (`ConfirmationStore`, one read for now) with a Payload store and a fake held to one contract suite, bound in `server.ts`; the confirm page's use case no longer imports `server-only` or `data/`, so L3 and L4 count 1 fewer each, and lint holds the area with no baseline entry.
@@ -473,6 +474,16 @@ argument, beside the robot check, and imports no `next/server`; the entry files 
 `after()` and runs the work through `runUseCase`. Use-case tests pass the queued double
 (`src/platform/lib/testing/queuedBackgroundTasks.ts`), which holds the work until the test runs it,
 so they still prove what happens before and after the answer.
+
+**How a port answers, as Accounts' password flows did (#1838).** A port's methods answer with
+outcomes in the core's words (`signed-in` or `refused`, `set` or `invalid-link`), never the
+store's error, so a use case never reads Payload's errors or statuses. The adapter translates them
+at the edge (Accounts: `data/failures.ts`, used by `data/adapter.ts`) and throws on only a failure
+on its own side, which the use case answers as a server error, the one failure it logs. Where the
+store's engine keeps sessions (Payload's auth: hashing, sessions, the lockout, reset tokens, §5),
+the port says whose account a step acts on, the session's own, and the store reads it, never the
+caller. The contract suite runs each browser's sign-in as its own, so the fake keeps sessions per
+browser as Payload keeps its auth cookie.
 
 **How a use case's read is shared within a request (#1858).** React's `cache` is a framework
 feature, so a use case never calls it. The Per-request memo is applied where the use case is bound:

@@ -7,14 +7,20 @@ import {
   UnverifiedEmail,
   ValidationError,
 } from 'payload'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
-import { isRefusal, toPasswordFailure, toResetPasswordFailure, toSignInFailure } from './failures'
+import {
+  isRefusal,
+  orRefusal,
+  passwordChangeRefusal,
+  resetRefusal,
+  signInRefusal,
+} from './failures'
 
 const invalid = () =>
   new ValidationError({ collection: 'users', errors: [{ message: 'Bad', path: 'password' }] })
 
-describe('toSignInFailure', () => {
+describe('signInRefusal', () => {
   it('gives one answer for a wrong password, an unknown email, a locked or unverified account', () => {
     for (const error of [
       new AuthenticationError(),
@@ -23,14 +29,14 @@ describe('toSignInFailure', () => {
       invalid(),
       new APIError('Too many', 429),
     ]) {
-      expect(toSignInFailure(error)).toBe('wrong-credentials')
+      expect(signInRefusal(error)).toBe('refused')
     }
   })
 
-  it('tells a failure on our side apart', () => {
-    expect(toSignInFailure(new APIError('Database down', 500))).toBe('server-error')
-    expect(toSignInFailure(new Error('Email is required.'))).toBe('server-error')
-    expect(toSignInFailure('not an error')).toBe('server-error')
+  it('is no answer for a failure on our side', () => {
+    expect(signInRefusal(new APIError('Database down', 500))).toBeNull()
+    expect(signInRefusal(new Error('Email is required.'))).toBeNull()
+    expect(signInRefusal('not an error')).toBeNull()
   })
 })
 
@@ -53,36 +59,55 @@ describe('isRefusal', () => {
   })
 })
 
-describe('toPasswordFailure', () => {
+describe('passwordChangeRefusal', () => {
   it('asks to sign in again when Payload no longer knows or allows the account', () => {
-    expect(toPasswordFailure(new UnauthorizedError())).toBe('signed-out')
-    expect(toPasswordFailure(new Forbidden())).toBe('signed-out')
+    expect(passwordChangeRefusal(new UnauthorizedError())).toBe('signed-out')
+    expect(passwordChangeRefusal(new Forbidden())).toBe('signed-out')
   })
 
   it('says the password was refused when Payload rejects the value', () => {
-    expect(toPasswordFailure(invalid())).toBe('rejected')
+    expect(passwordChangeRefusal(invalid())).toBe('rejected')
   })
 
-  it('treats anything else as a failure on our side', () => {
-    expect(toPasswordFailure(new APIError('Database down', 500))).toBe('server-error')
-    expect(toPasswordFailure(new APIError('Locked', 423))).toBe('server-error')
-    expect(toPasswordFailure(new Error('boom'))).toBe('server-error')
+  it('is no answer for anything else: a failure on our side', () => {
+    expect(passwordChangeRefusal(new APIError('Database down', 500))).toBeNull()
+    expect(passwordChangeRefusal(new APIError('Locked', 423))).toBeNull()
+    expect(passwordChangeRefusal(new Error('boom'))).toBeNull()
   })
 })
 
-describe('toResetPasswordFailure', () => {
+describe('resetRefusal', () => {
   it('reads Payload’s refusal of the token as a dead link', () => {
-    expect(
-      toResetPasswordFailure(new APIError('Token is either invalid or has expired.', 403)),
-    ).toBe('invalid-link')
+    expect(resetRefusal(new APIError('Token is either invalid or has expired.', 403))).toBe(
+      'invalid-link',
+    )
   })
 
   it('says the password was refused when Payload rejects the value', () => {
-    expect(toResetPasswordFailure(invalid())).toBe('rejected')
+    expect(resetRefusal(invalid())).toBe('rejected')
   })
 
-  it('treats anything else as a failure on our side', () => {
-    expect(toResetPasswordFailure(new APIError('Database down', 500))).toBe('server-error')
-    expect(toResetPasswordFailure(new Error('boom'))).toBe('server-error')
+  it('is no answer for anything else: a failure on our side', () => {
+    expect(resetRefusal(new APIError('Database down', 500))).toBeNull()
+    expect(resetRefusal(new APIError('Too many', 429))).toBeNull()
+    expect(resetRefusal(new Error('boom'))).toBeNull()
+  })
+})
+
+describe('orRefusal', () => {
+  const refusal = (error: unknown) => (isRefusal(error) ? 'refused' : null)
+
+  it('answers what the step answers', async () => {
+    expect(await orRefusal(async () => 'done', refusal)).toBe('done')
+  })
+
+  it('answers Payload’s refusal as the outcome it names', async () => {
+    const step = vi.fn().mockRejectedValue(new AuthenticationError())
+    expect(await orRefusal(step, refusal)).toBe('refused')
+  })
+
+  it('throws any other failure on, the error itself', async () => {
+    const down = new APIError('Database down', 500)
+    await expect(orRefusal(vi.fn().mockRejectedValue(down), refusal)).rejects.toBe(down)
   })
 })

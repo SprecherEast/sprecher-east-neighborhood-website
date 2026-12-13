@@ -6,14 +6,17 @@ import { RouteLink } from './RouteLink.client'
 type AppLinkProps = ComponentProps<typeof NextLink> & { href: string }
 
 /**
- * `next/link` for routes, a plain `<a>` for in-page `#` links. next/link scrolls to a fragment
- * without moving focus, so a skip link through it would leave keyboard users where they were.
- * Every route link is a `RouteLink`, so the page-move progress bar shows while its page loads
- * (#1966). `Button`, `Link`, a card's title and the logo render through this; a lint rule keeps
+ * A `RouteLink` for routes, so the page-move progress bar shows while the next page loads (#1966),
+ * and a plain `<a>` for any link with a `#` part, which the browser follows itself. In the page:
+ * next/link scrolls to a fragment without moving focus, so a skip link through it would leave
+ * keyboard users where they were. To another page, such as a tab of an article: when the open page
+ * is from an earlier release, next/link loads the next one in full and drops the `#` part, so the
+ * article opens on its first tab (#1844); the browser always keeps it, and shows its own loading
+ * indicator. `Button`, `Link`, a card's title and the logo render through this; a lint rule keeps
  * every other `next/link` import out.
  */
 export function AppLink({ children, ...props }: AppLinkProps) {
-  if (!props.href.startsWith('#')) return <RouteLink {...props}>{children}</RouteLink>
+  if (!props.href.includes('#')) return <RouteLink {...props}>{children}</RouteLink>
 
   // Router-only options mean nothing to the browser; keep them off the <a>
   const {

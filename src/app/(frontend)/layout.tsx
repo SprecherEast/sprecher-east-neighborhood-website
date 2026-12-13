@@ -23,6 +23,7 @@ import { draftMode } from 'next/headers'
 import './globals.css'
 import { getServerSideURL } from '@/platform/lib/getURL'
 import { Button } from '@/platform/ui'
+import { TabLinkScript } from '@/platform/theme/TabLinkScript'
 
 // The page's main content: the skip link jumps to it, and it is marked busy while a page loads
 const MAIN_ID = 'main-content'
@@ -40,6 +41,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     >
       <head>
         <InitTheme />
+        {/* Before the body, so the tab a link names shows from the first frame (#1844) */}
+        <TabLinkScript />
         <JsonLd data={organizationJsonLd()} />
       </head>
       <body>
