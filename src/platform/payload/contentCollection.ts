@@ -7,7 +7,7 @@ import {
 } from 'payload'
 import { text } from 'payload/shared'
 
-import { isAddressSegment, TITLE_MAX_LENGTH } from '@/platform/lib'
+import { isAddressSegment, SLUG_MAX_LENGTH, TITLE_MAX_LENGTH } from '@/platform/lib'
 
 import { generatePreviewPath } from './generatePreviewPath'
 
@@ -78,7 +78,7 @@ export const addressSlugField = (args?: SlugFieldArgs): RowField => {
     ...row,
     fields: row.fields.map((field) =>
       field.type === 'text' && field.name === (args?.name ?? 'slug') && field.hasMany !== true
-        ? { ...field, validate: validateSlug }
+        ? { ...field, maxLength: SLUG_MAX_LENGTH, validate: validateSlug }
         : field,
     ),
   }

@@ -1,6 +1,7 @@
 import type { Payload } from 'payload'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 
+import { SLUG_MAX_LENGTH } from '@/platform/lib'
 import { bootPayload, paragraph } from '@/platform/payload/testing/inMemoryPayload'
 
 /**
@@ -118,7 +119,39 @@ describe('renaming a published post', () => {
   })
 })
 
+describe('a custom redirect an admin set at the address an item leaves', () => {
+  it('stays, and the rename adds nothing over it', async () => {
+    const post = await publishPost('leave')
+    const custom = await payload.create({
+      collection: 'redirects',
+      data: { from: '/posts/leave', to: { type: 'custom', url: 'https://example.org/x' } },
+      overrideAccess: true,
+    })
+
+    await rename(post, 'arrive')
+
+    const [kept] = (
+      await payload.find({
+        collection: 'redirects',
+        where: { from: { equals: '/posts/leave' } },
+        depth: 0,
+        limit: 0,
+      })
+    ).docs
+    expect(kept).toMatchObject({ id: custom.id, to: { type: 'custom', url: 'https://example.org/x' } })
+  })
+})
+
 describe('a slug saved on an existing item', () => {
+  it('refuses a slug longer than the limit, and stores no redirect', async () => {
+    const post = await publishPost('short-one')
+    const before = (await payload.count({ collection: 'redirects' })).totalDocs
+
+    await expect(rename(post, 'a'.repeat(SLUG_MAX_LENGTH + 1))).rejects.toThrow(/slug/i)
+    await expect(rename(post, 'a'.repeat(SLUG_MAX_LENGTH))).resolves.toBeDefined()
+    expect((await payload.count({ collection: 'redirects' })).totalDocs).toBe(before + 1)
+  })
+
   const UNSAFE = ['/x', '\\x', '../x', '//x']
 
   it.each(UNSAFE)(

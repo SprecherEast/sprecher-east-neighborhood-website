@@ -35,6 +35,14 @@ const rename = (earlier: string, now: string) => ({
 })
 
 describe('rememberOldAddress', () => {
+  it('leaves a custom redirect at the address the item leaves alone', async () => {
+    const { store, redirects } = memoryStore([['/posts/one', null]])
+
+    await rememberOldAddress(rename('one', 'two'), store)
+
+    expect(redirects()).toEqual([['/posts/one', null]])
+  })
+
   it('sends the earlier address to the item itself', async () => {
     const { store, redirects } = memoryStore()
 
@@ -117,14 +125,6 @@ describe('rememberOldAddress', () => {
 
     expect(redirects()).toEqual([['/posts/other', 3]])
     expect(forgotten).toEqual([[post, true]])
-  })
-
-  it('points an earlier address that redirected elsewhere at the item', async () => {
-    const { store, redirects } = memoryStore([['/posts/one', null]])
-
-    await rememberOldAddress(rename('one', 'two'), store)
-
-    expect(redirects()).toEqual([['/posts/one', 7]])
   })
 
   it('tells the store to forget what it cached about the item, not the list when none was removed', async () => {

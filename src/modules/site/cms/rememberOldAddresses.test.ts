@@ -89,7 +89,7 @@ describe('rememberOldAddresses', () => {
     expect(cache.expireCacheTag.mock.calls).toEqual([['posts_7'], ['redirects']])
   })
 
-  it('takes the address from another item’s redirect, and retargets a custom one', async () => {
+  it('takes the address from another item’s redirect, and leaves a custom one at the earlier address', async () => {
     const { req, redirects, payload } = payloadWith([
       {
         id: 1,
@@ -102,7 +102,7 @@ describe('rememberOldAddresses', () => {
     await listener.announce(rename(POST, 'old', 'one'), req)
 
     expect(payload.create).not.toHaveBeenCalled()
-    expect(redirects()).toEqual([['/posts/old', 'posts', 7]])
+    expect(redirects()).toEqual([['/posts/old', undefined, undefined]])
   })
 
   it('gives a first publish its address, away from the item that had it before', async () => {

@@ -15,7 +15,7 @@ export {
 } from './contentChanged'
 export type { ImageRef, ImageVersion, ResolvedLink, RichTextValue } from './content'
 export type { ItemId } from './itemId'
-export { TITLE_MAX_LENGTH } from './contentLimits'
+export { SLUG_MAX_LENGTH, TITLE_MAX_LENGTH } from './contentLimits'
 export { formatDuration } from './formatDuration'
 export { CONFIRMATION_LINK_LIFETIME_MS } from './linkLifetimes'
 export { message } from './messages'

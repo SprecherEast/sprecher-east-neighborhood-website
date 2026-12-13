@@ -1,7 +1,7 @@
 import type { PayloadRequest, RowField, TextField } from 'payload'
 import { describe, expect, it } from 'vitest'
 
-import { TITLE_MAX_LENGTH } from '@/platform/lib'
+import { SLUG_MAX_LENGTH, TITLE_MAX_LENGTH } from '@/platform/lib'
 
 import { addressSlugField, draftVersions, previewAdmin, titleField } from './contentCollection'
 
@@ -89,6 +89,10 @@ describe('addressSlugField', () => {
       expect(validate(slug)).toMatch(/letters, numbers/)
     },
   )
+
+  it('has a maximum length from the one shared limit', () => {
+    expect(slugOf(addressSlugField()).maxLength).toBe(SLUG_MAX_LENGTH)
+  })
 
   it('still asks for a slug that is missing', () => {
     expect(validate('')).toBe('validation:required')

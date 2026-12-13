@@ -35,6 +35,29 @@ describe('getRedirectTarget', () => {
     expect(await getRedirectTarget('/old')).toBe('/new')
   })
 
+  it('follows no redirect that leads back to the address asked for', async () => {
+    data.listRedirects.mockResolvedValue([
+      redirect('/posts/ok', {
+        type: 'reference',
+        reference: { relationTo: 'posts', value: { id: 3, slug: 'ok' } as never },
+      }),
+    ])
+
+    expect(await getRedirectTarget('/posts/ok')).toBeNull()
+  })
+
+  it('goes by the redirect’s type, so a leftover URL on a reference is not followed', async () => {
+    data.listRedirects.mockResolvedValue([
+      redirect('/old', {
+        type: 'reference',
+        url: 'https://example.org/stale',
+        reference: { relationTo: 'posts', value: { id: 3, slug: 'park-cleanup' } as never },
+      }),
+    ])
+
+    expect(await getRedirectTarget('/old')).toBe('/posts/park-cleanup')
+  })
+
   it('sends a redirect to a post to the post’s address', async () => {
     data.listRedirects.mockResolvedValue([
       redirect('/old', {
