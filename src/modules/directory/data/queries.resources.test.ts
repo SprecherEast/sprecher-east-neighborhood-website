@@ -4,7 +4,9 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { bootPayload, NO_REVALIDATE } from '@/platform/payload/testing/inMemoryPayload'
 
-import type * as Queries from './queries'
+import type { DirectoryStore } from '../domain/ports'
+
+import { payloadDirectoryStore } from './queries'
 
 /**
  * An official's portrait and extra links on a resource (#393), saved through the real collection
@@ -12,7 +14,7 @@ import type * as Queries from './queries'
  */
 
 let payload: Payload
-let queries: typeof Queries
+let store: DirectoryStore
 
 const uploadMedia = async (name: string, mimetype: string, data: Buffer) =>
   payload.create({
@@ -55,7 +57,7 @@ afterAll(async () => {
 
 beforeAll(async () => {
   ;({ payload } = await bootPayload())
-  queries = await import('./queries')
+  store = payloadDirectoryStore(async () => payload)
   const png = await sharp({
     create: { width: 4, height: 4, channels: 3, background: { r: 0, g: 0, b: 0 } },
   })
@@ -114,7 +116,7 @@ describe('the resources collection (#393)', () => {
   })
 })
 
-describe('findResources (#393)', () => {
+describe('the Payload store’s resources (#393)', () => {
   it('returns the portrait loaded and the extra links', async () => {
     await resource({
       title: 'Alder with photo',
@@ -123,7 +125,7 @@ describe('findResources (#393)', () => {
       links: [{ label: 'Alder blog', url: 'https://example.com/blog' }],
     })
 
-    const found = (await queries.findResources()).find(({ title }) => title === 'Alder with photo')
+    const found = (await store.listResources()).find(({ title }) => title === 'Alder with photo')
 
     expect(found?.photoCredit).toBe('City of Madison')
     expect(found?.links?.map(({ label, url }) => ({ label, url }))).toEqual([

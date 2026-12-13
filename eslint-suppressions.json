@@ -159,11 +159,6 @@
       "count": 1
     }
   },
-  "src/modules/directory/server.ts": {
-    "boundaries/dependencies": {
-      "count": 1
-    }
-  },
   "src/modules/news/actions.ts": {
     "boundaries/dependencies": {
       "count": 1

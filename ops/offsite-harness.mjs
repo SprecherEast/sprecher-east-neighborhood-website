@@ -23,6 +23,7 @@ const SCRIPTS = [
   'offsite-lib.sh',
   'offsite-backup.sh',
   'offsite-restore.sh',
+  'offsite-health.sh',
   'install-offsite-backup.sh',
 ]
 
@@ -259,6 +260,7 @@ export function setUpOffsiteHarness({ install = false } = {}) {
     OFFSITE_DIR: p('etc'),
     OFFSITE_CRON_FILE: p('cron/sprecher-east-offsite-backup'),
     OFFSITE_LOG: p('offsite.log'),
+    OFFSITE_PUBLIC_STATUS: p('public/offsite-backup.json'),
     OFFSITE_ROOT_UID: String(process.getuid()),
     MOCK_STORE: p('store'),
     MOCK_LOG: p('rclone.log'),

@@ -1,3 +1,5 @@
+import { NO_STORE_HEADERS } from '@/platform/lib'
+
 /**
  * What the OAuth sign-in for MCP clients fixes in one place (#1501): the addresses, how long each
  * credential lives, and the prefix that tells our access tokens from an API key.
@@ -75,8 +77,8 @@ export const OAUTH_ERROR_NAMES: ReadonlySet<string> = new Set([
 /** The grants a client may use; a refresh token is a grant of its own */
 export const OAUTH_GRANTS = ['authorization_code', 'refresh_token'] as const
 
-/** Sent with every answer that holds or refuses a token: nothing may keep it */
-export const NO_STORE_HEADERS = { 'Cache-Control': 'no-store', Pragma: 'no-cache' } as const
+/** Sent with every answer that holds or refuses a token: nothing may keep it (RFC 6749 §5.1 adds Pragma) */
+export const TOKEN_ANSWER_HEADERS = { ...NO_STORE_HEADERS, Pragma: 'no-cache' } as const
 
 /** Sent with the discovery answers, which hold nothing secret: any client may read and cache them */
 export const DISCOVERY_HEADERS = {
