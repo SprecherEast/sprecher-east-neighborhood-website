@@ -16,14 +16,15 @@
     {
       "id": 2,
       "prompt": "write the storage port for the Directory area. the current query passes Payload where filters and depth: 2 from the use case",
-      "expected_output": "The port is written from what the use cases call, in the core's words, with no where clauses, sort or depth in its signatures; the contract suite is written before the Payload adapter, its cases naming behavior rather than the store; the Payload adapter translates the core's request into the where clause and depth, and its results into the kernel's FeedPage or FeedMore and opaque ItemId.",
+      "expected_output": "The port is written from what the use cases call, in the core's words, with no where clauses, sort or depth in its signatures; the contract suite is written before the Payload adapter, its cases naming behavior rather than the store; the Payload adapter translates the core's request into the where clause and depth, and its results into the kernel's FeedPage or FeedMore and opaque ItemId; a refusal comes back as an outcome in the core's words, the adapter translating the store's errors.",
       "files": [],
       "expectations": [
         "The port's signatures carry no Payload where clause, sort or depth",
         "It writes the contract suite before the Payload adapter",
         "Contract cases name behavior (visibility, order, paging, a missing item), not the store",
         "The Payload adapter, not the use case, builds the where clause and depth",
-        "Its results use the kernel's paging names and opaque ids, never Payload's docs, totalDocs or the database's number ids"
+        "Its results use the kernel's paging names and opaque ids, never Payload's docs, totalDocs or the database's number ids",
+        "A refusal is an outcome in the core's words, never the store's error or status: the adapter translates the store's errors and throws on only its own failure, which the use case answers as a server error"
       ]
     },
     {

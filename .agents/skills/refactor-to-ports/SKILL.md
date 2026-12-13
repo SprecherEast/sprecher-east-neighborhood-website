@@ -55,7 +55,10 @@ that vocabulary is exactly what the port is there to hide. That covers what come
 results use the kernel's `FeedPage` and `FeedMore` (`items`, `total`, `pageCount`), never Payload's
 `docs` or `totalDocs`, and ids are the kernel's opaque `ItemId`, never the number the database
 generates; the adapter translates both at the edge. Values the core hands back to the store, such
-as a paging bookmark or an id, are opaque, and a store treats one it never gave as naming nothing.
+as a paging bookmark or an id, are opaque, and a store treats one it never gave as naming nothing. Failures
+are outcomes too: a method answers in the core's words (`refused`, `invalid-link`), never the
+store's error or status; the adapter translates them and throws on only its own failure, which the
+use case answers as a server error (#1838).
 
 State who may see what as a rule in `domain/` (record 1.8) and make it a promise of the port;
 Payload's access check stays as a second lock, never the only one.

@@ -41,6 +41,7 @@ import type {
   SignUpFailure,
   VerifyAccountFailure,
 } from './domain/types'
+import { accountsAdapter } from './data/adapter'
 import { endSession } from './data/session'
 import { finishAddPasskey, startAddPasskey } from './application/addPasskey'
 import { removePasskey as removeOwnPasskey } from './application/removePasskey'
@@ -59,6 +60,9 @@ import { verifyAccountFromLink } from './application/verifyAccountFromLink'
 // The robot check on the public forms that send email (decision 0003)
 const robotCheck = new TurnstileVerifier()
 
+// The store of accounts the password flows use: Payload's, through its adapter (decision 0026 §3.2)
+const { accounts } = accountsAdapter
+
 /** The robot-check token the form sent (anything else is none) and the connection's IP. */
 async function toPublicRequest(robotCheckToken: unknown): Promise<PublicRequest> {
   const token = typeof robotCheckToken === 'string' ? robotCheckToken : null
@@ -69,7 +73,7 @@ async function toPublicRequest(robotCheckToken: unknown): Promise<PublicRequest>
 export async function signIn(input: unknown): Promise<ActionResult<SignInFailure>> {
   const parsed = signInSchema.safeParse(input)
   if (!parsed.success) return { ok: false, failure: 'wrong-credentials' }
-  return signInWithPassword(parsed.data)
+  return signInWithPassword(accounts, parsed.data)
 }
 
 /** Signs out of this session and clears the auth cookie. */
@@ -84,7 +88,7 @@ export async function signOut(): Promise<void> {
 export async function changePassword(input: unknown): Promise<ActionResult<PasswordFailure>> {
   const parsed = passwordChangeSchema.safeParse(input)
   if (!parsed.success) return { ok: false, failure: 'rejected' }
-  return changeOwnPassword(parsed.data)
+  return changeOwnPassword(accounts, parsed.data)
 }
 
 /**
@@ -172,6 +176,7 @@ export async function forgotPassword(
   const parsed = forgotPasswordSchema.safeParse(input)
   if (!parsed.success) return { ok: false, failure: 'rejected' }
   return requestPasswordReset(
+    accounts,
     parsed.data,
     await toPublicRequest(robotCheckToken),
     robotCheck,
@@ -183,7 +188,7 @@ export async function forgotPassword(
 export async function resetPassword(input: unknown): Promise<ActionResult<ResetPasswordFailure>> {
   const parsed = resetPasswordSchema.safeParse(input)
   if (!parsed.success) return { ok: false, failure: 'rejected' }
-  return resetPasswordFromLink(parsed.data)
+  return resetPasswordFromLink(accounts, parsed.data)
 }
 
 /**
