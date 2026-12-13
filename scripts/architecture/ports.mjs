@@ -184,7 +184,10 @@ export const PORTS = [
         'src/modules/contact/cms/acknowledgeSender.ts',
       ],
     },
-    implementedBy: { text: 'The email adapter', paths: ['src/platform/email'] },
+    implementedBy: {
+      text: 'The email adapter (`payloadEmailSender`, #1808)',
+      paths: ['src/platform/email'],
+    },
     boundIn: ['src/payload.config.ts'],
     replaces: [18],
     resolves: [{ rule: 'L8', targets: ['payload.sendEmail'] }],
