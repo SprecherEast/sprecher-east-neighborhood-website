@@ -39,7 +39,10 @@ const args = process.argv.slice(2)
 const port = Number(args[args.indexOf('-p') + 1])
 const app = args[1]
 const backup = path.join(app, '..', 'backup')
+const built = path.join(app, '.next', 'server', 'app')
+const listed = (d) => fs.readdirSync(d, { recursive: true }).map(String).sort()
 fs.writeFileSync(${JSON.stringify(seenFile)}, JSON.stringify({
+  builtApp: fs.existsSync(built) ? listed(built) : [],
   args, cwd: process.cwd(), env: process.env,
   settingsFiles: [path.join(app, '.env.local'), path.join(backup, 'env.local')].filter((f) => fs.existsSync(f)),
 }))
@@ -52,6 +55,10 @@ http.createServer((req, res) => {
   if (url.pathname === '/api/version') {
     if (flag('slow-up')) return setTimeout(() => send(res, 200, { buildId: 'not-yet' }), 60000)
     return send(res, 200, { buildId: '${BUILD}' })
+  }
+  if (url.pathname === '/' && flag('saved-page')) {
+    res.writeHead(200, { 'Content-Type': 'text/html', 'x-nextjs-cache': 'HIT' })
+    return res.end('saved')
   }
   if (url.pathname === '/' || url.pathname === '/admin/login') return send(res, 200, 'ok', 'text/html')
   if (url.pathname === '/api/posts') return send(res, 200, { docs: flag('no-posts') ? [] : [{ slug: 'secret-post-slug' }], totalDocs: 3 })
@@ -120,6 +127,11 @@ beforeEach(async () => {
   write(path.join(release, '.next/BUILD_ID'), BUILD)
   write(path.join(release, '.next/server/page.js'), 'built page')
   write(path.join(release, '.next/cache/fetch'), 'production cache')
+  // Pages production saved from the live database, beside the code.
+  write(path.join(release, '.next/server/app/index.html'), 'production page')
+  write(path.join(release, '.next/server/app/index.rsc'), 'production page')
+  write(path.join(release, '.next/server/app/index.segments/_tree.segment.rsc'), 'production page')
+  write(path.join(release, '.next/server/app/page.js'), 'page code')
   write(path.join(release, 'package.json'), '{}')
   write(path.join(release, 'public/logo.svg'), '<svg/>')
   write(path.join(release, 'node_modules/.bin/next'), fakeNext(p('seen.json'), p('flags')), 0o755)
@@ -242,6 +254,9 @@ describe('restore-drill.sh', () => {
     expect(s.env.DATABASE_URI).toMatch(/\/scratch\/run\.[^/]+\/backup\/payload\.db$/)
     expect(s.env.NEXT_PUBLIC_SERVER_URL).toBe('https://sprechereast.com')
     expect(s.env.STUB_LOG).toBeUndefined()
+    // The pages production saved are not in the copy; the code is.
+    expect(s.builtApp).toEqual(['page.js'])
+    expect(fs.existsSync(p('app/releases/r1/.next/server/app/index.html'))).toBe(true)
     // Production's build cache was never shared or touched.
     expect(fs.readFileSync(p('app/releases/r1/.next/cache/fetch'), 'utf8')).toBe('production cache')
   })
@@ -254,6 +269,21 @@ describe('restore-drill.sh', () => {
     expect(status()).toMatch(/^result=failed$/m)
     expect(scratchLeft()).toEqual([])
     expect(await listening()).toBe(false)
+  })
+
+  it('fails when a page comes from a saved copy rather than the restored database', async () => {
+    await makeArchive()
+    const { code, out } = await run('run', {}, ['saved-page'])
+    expect(code).toBe(1)
+    expect(out).toContain('the home page came from a saved copy, not the restored database')
+  })
+
+  it('warns when the archive has no settings file, and keeps tools’ error output out of its own', async () => {
+    await makeArchive({ env: false })
+    const { code, out } = await run()
+    expect(code).toBe(0)
+    expect(out).toContain('::warning title=Server::WARNING: the newest daily backup')
+    expect(fs.statSync(p('drill.log')).mode & 0o777).toBe(0o600)
   })
 
   it('fails when the backup has no published post', async () => {

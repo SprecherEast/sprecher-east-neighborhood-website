@@ -31,7 +31,11 @@ async function get(pathname) {
     redirect: 'manual',
     signal: AbortSignal.timeout(60_000),
   })
-  return { status: response.status, body: Buffer.from(await response.arrayBuffer()) }
+  return {
+    status: response.status,
+    cache: response.headers.get('x-nextjs-cache'),
+    body: Buffer.from(await response.arrayBuffer()),
+  }
 }
 
 async function json(pathname, what) {
@@ -58,9 +62,12 @@ async function waitUntilUp() {
   fail(`the restored site did not answer with its build within ${upSeconds} s`)
 }
 
+// A page must be rendered from the restored database, not answered from a copy Next.js saved earlier.
 async function page(pathname, what) {
-  const { status } = await get(pathname)
+  const { status, cache } = await get(pathname)
   if (status !== 200) fail(`${what} answered ${status}`)
+  if (cache === 'HIT' || cache === 'STALE')
+    fail(`${what} came from a saved copy, not the restored database`)
 }
 
 // The newest published document of a collection, and how many there are. Anonymous reads see published ones only;

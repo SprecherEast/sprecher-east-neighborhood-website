@@ -180,7 +180,6 @@ unpack_backup() { # <archive> <folder> <seconds>
   [ -f "$2/payload.db" ] && [ ! -L "$2/payload.db" ] || return 2
   if [ -e "$media" ] || [ -L "$media" ]; then
     [ -d "$media" ] && [ ! -L "$media" ] || return 3
-    find "$media" -mindepth 1 ! -type f ! -type d -delete
-    find "$media" -type f -links +1 -delete
+    find "$media" -mindepth 1 ! -type f ! -type d -delete && find "$media" -type f -links +1 -delete || return 3
   fi
 }

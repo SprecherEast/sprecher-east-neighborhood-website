@@ -15,8 +15,9 @@
 #   1. The newest archive in $BACKUP_ROOT/daily is unpacked, without its copy of .env.local, into a new folder inside a
 #      root-only one (RESTORE_DRILL_DIR). The database copy must pass SQLite's integrity check.
 #   2. A scratch app folder holds links to production's current release (main's reviewed code), except for what must
-#      be the drill's own: a copy of the build (.next, which Next.js writes its page cache into, so the drill never
-#      touches production's), public/ with the archive's media, and no settings file at all.
+#      be the drill's own: a copy of the build (.next without its cache, and without the pages production saved, so
+#      every page is rendered from the restored database and production's are never touched), public/ with the
+#      archive's media, and no settings file at all.
 #   3. The release's migrations run on the scratch database, then `next start` serves it on 127.0.0.1 at
 #      RESTORE_DRILL_PORT, with a minimal environment: random secrets, no SMTP_HOST (mail is only logged), Cloudflare's
 #      Turnstile test keys and no analytics, GitHub or sign-in keys. It holds no key of production's and sends no mail,
@@ -149,6 +150,10 @@ cleanup() {
       { echo "== $(date -u +%Y-%m-%dT%H:%M:%SZ) ${archive_name:-}"; tail -n 200 "$work/app.log"; } >>"$RESTORE_DRILL_LOG" 2>/dev/null || true
   fi
   [ -z "$work" ] || rm -rf -- "$work"
+  # The log keeps the last runs only.
+  if [ -f "$RESTORE_DRILL_LOG" ] && [ "$(wc -l <"$RESTORE_DRILL_LOG")" -gt 5000 ]; then
+    tail -n 2000 "$RESTORE_DRILL_LOG" >"$RESTORE_DRILL_LOG.tmp" 2>/dev/null && mv -f "$RESTORE_DRILL_LOG.tmp" "$RESTORE_DRILL_LOG" || true
+  fi
 }
 trap cleanup EXIT
 # A signal, or a lost link to whoever reads this output (the deploy's ssh: a write then raises SIGPIPE), ends the run
@@ -161,6 +166,13 @@ on_unexpected_error() {
   fail "stopped unexpectedly at line $1 of restore-drill.sh"
 }
 trap 'on_unexpected_error $LINENO' ERR
+
+# Error output from the tools the drill runs (a path, a media file's name) goes to the root-only log, not to the deploy
+# log, which is public.
+if mkdir -p "$(dirname "$RESTORE_DRILL_LOG")" 2>/dev/null && touch "$RESTORE_DRILL_LOG" 2>/dev/null &&
+  chmod 600 "$RESTORE_DRILL_LOG" 2>/dev/null; then
+  exec 2>>"$RESTORE_DRILL_LOG"
+fi
 
 # Production comes first: the drill and everything it starts run at the lowest CPU and disk priority and are the
 # first the kernel stops when memory runs out. Children inherit all three.
@@ -237,7 +249,7 @@ mkdir -p "$work/backup" "$work/app/public" "$work/home" "$work/tmp"
 step measure_backup "$here" "$archive" "$BACKUP_MAX_UNPACKED_BYTES" "$(time_left)" >"$work/size" ||
   fail "the newest daily backup could not be measured, or is too big"
 unpacked=$(cat "$work/size")
-build_bytes=$(du -sb --exclude=cache -- "$release/.next" | cut -f1)
+build_bytes=$(du -sb --exclude="$release/.next/cache" -- "$release/.next" | cut -f1)
 enough_disk "$RESTORE_DRILL_DIR" $((unpacked + build_bytes)) ||
   skip "there is not enough free disk to unpack the backup and keep production's floor"
 
@@ -284,6 +296,14 @@ done
 shopt -u dotglob nullglob
 [ "${#build[@]}" = 0 ] || step timeout -k 10 "$(time_left)" cp -a -- "${build[@]}" "$work/app/.next/" ||
   fail "the build could not be copied"
+# Next.js keeps the pages it saved, which production keeps refreshing from the live database, beside the code in
+# .next/server/app (not in .next/cache). Without them the scratch app renders each page from the restored database;
+# the check also refuses a page answered from a saved copy.
+if [ -d "$work/app/.next/server/app" ]; then
+  find "$work/app/.next/server/app" -depth \( -type d -name '*.segments' -exec rm -rf -- {} + \) -o \
+    \( -type f \( -name '*.html' -o -name '*.rsc' -o -name '*.meta' -o -name '*.body' \) -delete \) ||
+    fail "the build's saved pages could not be removed"
+fi
 
 # ---- 3. Migrate and start, with a minimal environment. ----
 
@@ -328,7 +348,11 @@ case "$offsite_result:$offsite_file" in
   ok:?*) offsite="the newest off-site copy in Google Drive was sealed from an earlier archive" ;;
   *) offsite="the last off-site run did not record a copy, so which archive Google Drive holds is not known" ;;
 esac
-settings=$([ "$has_env" = yes ] && echo "the archive holds the settings file" || echo "WARNING: the archive has no settings file")
+settings="the archive holds the settings file"
+if [ "$has_env" != yes ]; then
+  settings="the archive has no settings file"
+  report "WARNING: the newest daily backup ($archive_name) has no settings file, so a restore from it would need the settings made again"
+fi
 detail="restored and served in $(($(date -u +%s) - start_s)) s from production's current release; ${check_line#restore drill checks passed: }; $settings; $offsite"
 write_status ok "$detail"
 report "restore drill ok ($archive_name): $detail"

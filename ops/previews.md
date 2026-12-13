@@ -59,9 +59,9 @@ caddy`. The folder path is defined once, in `environment.sh`; the headers file p
   a caller's `APP_DIR`, `APP_NAME`, `APP_PORT`, `SITE_URL` or `CADDY_SITE_FILE`; the root, domain,
   port range and number of releases kept can be set. A number that isn't a pull request number, a
   root that resolves (symlinks and `..` included) into production's folder, or a port range that
-  holds production's or Umami's port stops the script.
+  holds production's or Umami's port, or the restore drill's (3150), stops the script.
 - **Preview ports.** One range, 3200 to 3999 (`PREVIEW_PORT_MIN` and `PREVIEW_PORT_MAX`), outside
-  production's 3000 and Umami's 3100; a preview's port is 3200 plus its number modulo 800, so a
+  production's 3000, Umami's 3100 and the restore drill's 3150; a preview's port is 3200 plus its number modulo 800, so a
   preview keeps its port on every redeploy. A new preview stops when its port is in use, which can
   only happen between two open pull requests 800 numbers apart. A preview PM2 still lists
   (stopped, say) skips that check, so it keeps its port. The deploy workflow's port check
