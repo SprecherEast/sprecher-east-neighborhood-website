@@ -1,7 +1,9 @@
 import 'server-only'
 
+import { may, type Viewer } from '@/platform/lib'
+
 import { readAuthorizeRequest, toAuthorizeParams } from '../../domain/oauth/authorizeRequest'
-import { verifyConsent, type ConsentRequest } from '../../domain/oauth/consent'
+import type { ConsentRequest } from '../../domain/oauth/consent'
 import {
   CONNECTION_REFUSED,
   OAUTH_ERROR_NAMES,
@@ -9,7 +11,8 @@ import {
 } from '../../domain/oauth/constants'
 import { redirectBack, redirectError } from '../../domain/oauth/redirects'
 import { clientAccepts } from '../../domain/oauth/redirectUri'
-import type { Grantee, Viewer } from '../../domain/oauth/types'
+import type { Grantee } from '../../domain/oauth/types'
+import type { ConsentTickets } from '../../domain/ports'
 import { recordAllows, scopeList } from '../../domain/scopes'
 import { findOAuthClient } from '../../data/oauth/clients'
 import { getOAuthContext } from '../../data/oauth/context'
@@ -25,20 +28,21 @@ const REFUSED: Decided = { kind: 'refused', message: CONNECTION_REFUSED }
  * button press is a request anyone could forge: the viewer must be a signed-in admin right now,
  * the ticket must be this admin's, unexpired and for exactly this request, and the client and
  * its redirect address must still be registered. Only then does the OAuth library make a code,
- * bound to the PKCE challenge, the redirect address and the MCP address.
+ * bound to the PKCE challenge, the redirect address and the MCP address. The ticket is checked by
+ * `tickets`, which hold the signing (#1925); the rest of its storage moves onto the ports with the
+ * authorization server (#1926).
  */
 export async function decideConsent(
+  tickets: ConsentTickets,
   request: ConsentRequest,
   ticket: string,
   decision: Decision,
-  viewer: Viewer,
+  viewer: Viewer | null,
 ): Promise<Decided> {
-  if (!viewer?.isAdmin) return REFUSED
+  if (!viewer || !may(viewer, 'administer')) return REFUSED
   const { payload, origin, resource } = await getOAuthContext()
   const now = new Date()
-  if (!verifyConsent(ticket, request, { adminId: viewer.id, now, secret: payload.secret })) {
-    return REFUSED
-  }
+  if (!tickets.accepts(ticket, request, viewer.id, now)) return REFUSED
   const client = await findOAuthClient(payload, request.clientId)
   if (!clientAccepts(client, request.redirectUri, now)) {
     return REFUSED
@@ -59,8 +63,7 @@ export async function decideConsent(
     }
   }
 
-  // The viewer's id becomes the kernel's opaque id when the viewer does (#1925)
-  const grantee: Grantee = { agentId: client.agentId, consentedBy: String(viewer.id), resource }
+  const grantee: Grantee = { agentId: client.agentId, consentedBy: viewer.id, resource }
   const response = new OAuthResponse()
   try {
     const code = await createOAuthServer(payload, resource).authorize(

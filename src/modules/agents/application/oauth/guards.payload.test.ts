@@ -83,7 +83,7 @@ describe('an admin who is no longer one when the button is pressed', () => {
     if (begun.kind !== 'consent') throw new Error('expected the approval')
     const { request, ticket } = begun.view
     // Pressed by the same account (the ticket is theirs), no longer an admin
-    const demoted = { id: admin.id, isAdmin: false }
+    const demoted = { ...viewerOf(admin), role: 'editor' } as const
     expect((await decide(request, ticket, 'approve', demoted)).kind).toBe('refused')
     expect((await decide(request, ticket, 'deny', demoted)).kind).toBe('refused')
     expect((await decide(request, ticket, 'approve', null)).kind).toBe('refused')

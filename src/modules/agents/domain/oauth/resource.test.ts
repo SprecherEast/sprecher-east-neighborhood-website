@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { mcpResource, resourceMatches, siteOrigin } from './resource'
+import { mcpResource, resourceMatches, siteAddressesOf, siteOrigin } from './resource'
 
 describe('mcpResource', () => {
   it('is the MCP address on the site origin', () => {
@@ -53,5 +53,23 @@ describe('siteOrigin', () => {
 
   it('keeps a slash that is not at the end', () => {
     expect(siteOrigin('https://sprechereast.com/a/b/')).toBe('https://sprechereast.com/a/b')
+  })
+})
+
+describe('siteAddressesOf', () => {
+  it.each([
+    ['https://sprechereast.com', 'https://sprechereast.com'],
+    ['https://sprechereast.com/', 'https://sprechereast.com'],
+    ['https://sprechereast.com///', 'https://sprechereast.com'],
+  ])('reads %s as the origin %s and the MCP address on it', (serverUrl, origin) => {
+    expect(siteAddressesOf(serverUrl)).toEqual({ origin, resource: `${origin}/api/mcp` })
+  })
+
+  it('agrees with siteOrigin and mcpResource, so both callers see one pair', () => {
+    const serverUrl = 'http://localhost:3000/'
+    expect(siteAddressesOf(serverUrl)).toEqual({
+      origin: siteOrigin(serverUrl),
+      resource: mcpResource(siteOrigin(serverUrl)),
+    })
   })
 })

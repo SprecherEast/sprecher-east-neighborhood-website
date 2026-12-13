@@ -202,6 +202,9 @@ describe('the approval page, opened from this site', () => {
 })
 
 describe('pressing a button on the approval page', () => {
+  /** The admin as the approval page sees them signed in */
+  const asAdmin = () => ({ id: String(admin.id), role: 'admin' }) as const
+
   /** The form's fields as the browser sends them: the pressed button's name and value */
   const pressed = (decision: string) => {
     const form = new FormData()
@@ -212,7 +215,7 @@ describe('pressing a button on the approval page', () => {
   /** The page's server action, as the browser calls it from this site with the session cookie */
   const press = async (decision: 'approve' | 'deny') => {
     const { beginAuthorization } = await import('@/modules/agents/server')
-    const begun = await beginAuthorization(query(), new Headers(), { id: admin.id, isAdmin: true })
+    const begun = await beginAuthorization(query(), new Headers(), asAdmin())
     if (begun.kind !== 'consent') throw new Error('expected the approval')
     const { decideConnectionForm } = await import('@/modules/agents/actions')
     open('fromThisSite', cookie)
@@ -242,7 +245,7 @@ describe('pressing a button on the approval page', () => {
 
   it('is refused from another site, where the session is not read', async () => {
     const { beginAuthorization } = await import('@/modules/agents/server')
-    const begun = await beginAuthorization(query(), new Headers(), { id: admin.id, isAdmin: true })
+    const begun = await beginAuthorization(query(), new Headers(), asAdmin())
     if (begun.kind !== 'consent') throw new Error('expected the approval')
     const { decideConnectionForm } = await import('@/modules/agents/actions')
     open('fromTheTool', cookie)
