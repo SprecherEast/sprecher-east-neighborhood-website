@@ -2,7 +2,7 @@ import { readFileSync } from 'fs'
 import { join } from 'path'
 import { NextResponse } from 'next/server'
 
-import { NO_STORE_HEADERS } from '../noStore'
+import { NO_STORE_HEADERS } from '@/platform/lib'
 
 let cachedBuildId: string | null = null
 

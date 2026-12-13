@@ -102,7 +102,8 @@ numbers up against the step's limit).
   each time. The staging file is removed when the run ends, and the next run removes one a killed run left behind.
 - It installs rclone **1.76.0** from rclone's `.deb` after its SHA-256 matches the one in `offsite-lib.sh` (`dpkg -i`;
   an installed 1.76.0 is left alone), makes the log root-only, tries the credential **once per credential and key**
-  with a small made-up file, and **only after that passes** installs the weekly job (`umask 077` in its line). A
+  with a small made-up file, and **only after that passes** installs the weekly job and a check every 6 hours
+  (`umask 077` in their lines). A
   credential that fails its first try is never scheduled on a first install. `curl` runs with `-q`, so no `.curlrc`
   changes it.
 - Until the key and the credential both exist it installs nothing, uploads nothing and says which is missing.
@@ -113,8 +114,8 @@ numbers up against the step's limit).
 
 ## The signal on each deploy
 
-Every deploy runs `offsite-backup.sh check` (through `offsite-health.sh`) and shows the state as **warning annotations** on its run, and the deploy
-**stays green**: the age of the newest copy, how the last weekly run went, and any problem with the credential or
+Every deploy runs `offsite-backup.sh check` (through `offsite-health.sh`) and shows the state as **warning
+annotations** on its run, and the deploy **stays green**: the age of the newest copy, how the last weekly run went, and any problem with the credential or
 the first try. A failed or stale backup never stalls a merge.
 
 ## The alert
@@ -126,20 +127,30 @@ must reach him quickly, leaving the method to the agents. It needs no secret and
 - **On the server**, `offsite-health.sh` runs the same read-only `check` and writes a public summary with two values,
   `{"state":"ok|failed|not-set-up","checked":"<UTC time>"}`, to `OFFSITE_PUBLIC_STATUS`
   (`/var/lib/sprecher-east-status/offsite-backup.json`, mode 644). Nothing else leaves the check: no copy's name, hash,
-  reason or path. It runs right after the weekly run, every day at 10:15 UTC and at every deploy (step 6 above).
+  reason or path. It runs right after the weekly run, every 6 hours (00:15, 06:15, 12:15 and 18:15 UTC) and at every
+  deploy (see "The signal on each deploy"). When the deploy finds no key or no credential, it writes `not-set-up`
+  without checking.
 - **On the site**, `/api/status/backup` answers that summary, rebuilt from its two values, or `{"state":"unknown"}`
   when there is none (`src/app/(frontend)/api/status/backup/`).
 - **On GitHub**, `.github/workflows/backup-watch.yml` reads that address every hour, three tries 30 seconds apart. The
-  run fails when the state is not `ok`, the last check is more than 26 hours old (the server's jobs stopped), or the
-  site doesn't answer. GitHub emails a failed scheduled run to the person who last changed its schedule (the owner,
+  run fails when the state is not `ok`, the last check is more than 8 hours old (one interval and two hours of slack:
+  the server's jobs stopped), the check time is ahead of now (the server's clock is wrong), or the site doesn't
+  answer. GitHub emails a failed scheduled run to the person who last changed its schedule (the owner,
   who merges it), as long as his GitHub notification settings send Actions failures by email, the default. The run's
   summary says what was found and points here.
 
 **When it fires:** a failed run, a copy older than the limit or no copy says why on the next deploy's warning and in
-the server's off-site log (`OFFSITE_LOG`); fix that, and the next daily check, or a deploy, clears it. A check more
-than a day old means the server's cron or the job itself stopped. The email repeats every hour until the backup is ok
-again. To silence it on purpose (for example after emptying the secret to undo the backup), disable the workflow in
-the repository's Actions tab.
+the server's off-site log (`OFFSITE_LOG`); fix that, and the next check, at most 6 hours later, or a deploy, clears
+it. A passing Drive error clears the same way. "Not set up" means the key or the credential is missing, also after
+the secret was emptied on purpose. A check more than 8 hours old means the server's cron stopped, or a deploy took the
+job away because the key could no longer be used (that deploy's warning says why). The email repeats every hour until
+the backup is ok again. To silence it on purpose (for example after emptying the secret to undo the backup), disable
+the workflow in the repository's Actions tab.
+
+Two limits. Until the first weekly copy exists, `check` counts no copy as ok for 8 days after the job's cron file was
+last written, and a deploy that changes that file starts those 8 days again, so the watch stays green then. GitHub
+turns off a scheduled workflow in a public repository after 60 days with no activity in the repository; it emails a
+warning first, and "Enable workflow" in the Actions tab turns it back on.
 
 ## Changes to the server and how to undo them
 

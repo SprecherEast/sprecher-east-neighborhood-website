@@ -9,14 +9,20 @@
 import { appendFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 
+import { isBackupState, isCheckedTime } from '../../src/platform/lib/offsiteBackupSummary.js'
+
 export const STATUS_URL = 'https://sprechereast.com/api/status/backup'
-/** The server checks once a day (10:15 UTC), after the weekly run and at every deploy: a day and two hours of slack. */
-export const MAX_AGE_HOURS = 26
+/**
+ * The server checks every 6 hours (00:15, 06:15, 12:15 and 18:15 UTC), after the weekly run and at every
+ * deploy: one interval and two hours of slack. A test ties it to the installer's cron line.
+ */
+export const MAX_AGE_HOURS = 8
+/** A check time further ahead than this means the server's clock is wrong, so the summary can't be trusted. */
+export const CLOCK_SLACK_MINUTES = 10
 export const TRIES = 3
 const WAIT_MS = 30_000
 const TIMEOUT_MS = 20_000
 
-const UTC_SECOND = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/
 const RUNBOOK = 'ops/offsite-backup.md, "The alert"'
 const UNKNOWN_STATE = "so the backup's state is unknown."
 const NO_SUMMARY =
@@ -36,10 +42,14 @@ export function judge(answer, now = new Date()) {
     return fail(`The site answered the backup status address with HTTP ${status}, ${UNKNOWN_STATE}`)
   }
   const body = answer.body && typeof answer.body === 'object' ? answer.body : {}
-  const checked = UTC_SECOND.test(String(body.checked)) ? body.checked : null
-  const checkedAt = checked ? Date.parse(checked) : NaN
-  if (Number.isNaN(checkedAt)) {
+  if (!isBackupState(body.state) || !isCheckedTime(body.checked)) {
     return fail(NO_SUMMARY)
+  }
+  const checked = body.checked
+  const hoursAgo = (now.getTime() - Date.parse(checked)) / 3_600_000
+  if (hoursAgo < -CLOCK_SLACK_MINUTES / 60) {
+    const ahead = `which is ahead of now: its clock is wrong.`
+    return fail(`The server's last off-site check says ${checked}, ${ahead}`)
   }
   if (body.state === 'failed') {
     return fail(`The off-site backup check failed at ${checked}.`)
@@ -47,11 +57,8 @@ export function judge(answer, now = new Date()) {
   if (body.state === 'not-set-up') {
     return fail(`The off-site backup is not set up on the server (checked at ${checked}).`)
   }
-  if (body.state !== 'ok') {
-    return fail(NO_SUMMARY)
-  }
-  if ((now.getTime() - checkedAt) / 3_600_000 > MAX_AGE_HOURS) {
-    const late = `more than ${MAX_AGE_HOURS} hours ago: its daily check has stopped.`
+  if (hoursAgo > MAX_AGE_HOURS) {
+    const late = `more than ${MAX_AGE_HOURS} hours ago: its regular check has stopped.`
     return fail(`The server last checked the off-site backup at ${checked}, ${late}`)
   }
   return { ok: true, message: `The off-site backup is ok (checked at ${checked}).` }

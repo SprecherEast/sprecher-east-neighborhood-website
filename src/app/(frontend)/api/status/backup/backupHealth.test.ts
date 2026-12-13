@@ -3,7 +3,9 @@ import path from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
-import { BACKUP_HEALTH_FILE, BACKUP_STATES, parseBackupHealth } from './backupHealth'
+import { BACKUP_STATES } from '@/platform/lib/offsiteBackupSummary'
+
+import { BACKUP_HEALTH_FILE, parseBackupHealth } from './backupHealth'
 
 const ROOT = path.resolve(__dirname, '../../../../../..')
 const CHECKED = '2026-12-13T18:01:00Z'

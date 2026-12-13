@@ -1,7 +1,7 @@
 import { readFile } from 'fs/promises'
 import { NextResponse } from 'next/server'
 
-import { NO_STORE_HEADERS } from '../../noStore'
+import { NO_STORE_HEADERS } from '@/platform/lib'
 import { BACKUP_HEALTH_FILE, parseBackupHealth } from './backupHealth'
 
 // read on every request: the server rewrites the file after each check

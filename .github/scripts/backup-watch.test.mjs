@@ -6,7 +6,14 @@ import { fileURLToPath } from 'node:url'
 import yaml from 'js-yaml'
 import { describe, expect, it } from 'vitest'
 
-import { judge, MAX_AGE_HOURS, STATUS_URL, TRIES, watch } from './backup-watch.mjs'
+import {
+  CLOCK_SLACK_MINUTES,
+  judge,
+  MAX_AGE_HOURS,
+  STATUS_URL,
+  TRIES,
+  watch,
+} from './backup-watch.mjs'
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 const NOW = new Date('2026-12-13T19:00:00Z')
@@ -26,7 +33,24 @@ describe('judge', () => {
     expect(inside.ok).toBe(true)
     const late = judge(answer({ state: 'ok', checked: hoursBefore(MAX_AGE_HOURS + 0.1) }), NOW)
     expect(late.ok).toBe(false)
-    expect(late.message).toContain('daily check has stopped')
+    expect(late.message).toContain('regular check has stopped')
+  })
+
+  it('passes a check a little ahead of now, and fails one far ahead (a server clock gone wrong)', () => {
+    const slack = CLOCK_SLACK_MINUTES / 60
+    const near = judge(answer({ state: 'ok', checked: hoursBefore(-slack / 2) }), NOW)
+    expect(near.ok).toBe(true)
+    const far = judge(answer({ state: 'ok', checked: hoursBefore(-24) }), NOW)
+    expect(far.ok).toBe(false)
+    expect(far.message).toContain('clock is wrong')
+  })
+
+  it('allows one interval of the server check and some slack, never less (ops/install-offsite-backup.sh)', () => {
+    const installer = fs.readFileSync(path.join(ROOT, 'ops/install-offsite-backup.sh'), 'utf8')
+    const every = Number(/^15 \*\/(\d+) \* \* \* root .*\$HEALTH_SCRIPT/m.exec(installer)?.[1])
+    expect(every).toBeGreaterThan(0)
+    expect(MAX_AGE_HOURS).toBeGreaterThanOrEqual(every + 1)
+    expect(MAX_AGE_HOURS).toBeLessThanOrEqual(every + 4)
   })
 
   it('fails a failed backup and says when it was checked', () => {
@@ -87,6 +111,18 @@ describe('watch', () => {
     expect(STATUS_URL).toBe('https://sprechereast.com/api/status/backup')
   })
 
+  it('fails an answer that is not JSON, as no readable summary', async () => {
+    const fetchImpl = async () => ({
+      status: 200,
+      json: async () => {
+        throw new SyntaxError('Unexpected token <')
+      },
+    })
+    const verdict = await watch(options(fetchImpl))
+    expect(verdict.ok).toBe(false)
+    expect(verdict.message).toContain('no readable off-site backup summary')
+  })
+
   it(`tries ${TRIES} times before it fails, so a restart for a deploy is not an alert`, async () => {
     const { calls, fetchImpl } = site(['down'])
     const verdict = await watch(options(fetchImpl))
@@ -118,5 +154,18 @@ describe('backup-watch.yml', () => {
     const checkout = job.steps.find((step) => String(step.uses).startsWith('actions/checkout@'))
     expect(checkout.with['persist-credentials']).toBe(false)
     expect(job.steps.at(-1).run).toBe('node .github/scripts/backup-watch.mjs')
+  })
+
+  it('checks out every file of the repository that the script imports', () => {
+    const checkout = job.steps.find((step) => String(step.uses).startsWith('actions/checkout@'))
+    const listed = checkout.with['sparse-checkout'].trim().split('\n')
+    const script = fs.readFileSync(path.join(ROOT, '.github/scripts/backup-watch.mjs'), 'utf8')
+    const imported = [...script.matchAll(/from '(\.[^']+)'/g)].map(([, file]) =>
+      path.relative(ROOT, path.resolve(ROOT, '.github/scripts', file)),
+    )
+    expect(imported.length).toBeGreaterThan(0)
+    for (const file of ['package.json', '.github/scripts/backup-watch.mjs', ...imported]) {
+      expect(listed).toContain(`/${file}`)
+    }
   })
 })

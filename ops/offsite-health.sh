@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Writes the public summary of the off-site backup's health (#1577, ops/offsite-backup.md, "The alert"). Run as root
-# by the off-site job's cron lines (right after the weekly run, and once a day) and by every deploy
-# (ops/install-offsite-backup.sh), so the summary is never older than a day while the server's jobs run.
+# by the off-site job's cron lines (right after the weekly run, and every 6 hours) and by every deploy
+# (ops/install-offsite-backup.sh), so the summary is never older than 6 hours while the server's jobs run.
 #
-# Usage: bash ops/offsite-health.sh
+# Usage: bash ops/offsite-health.sh [not-set-up]
+#   not-set-up  writes that state without checking: the installer, when the key or the credential is missing
 #
 # It runs the read-only check (offsite-backup.sh check), whose messages it passes through unchanged, and writes
 # OFFSITE_PUBLIC_STATUS as one line of JSON with two values only:
@@ -18,7 +19,11 @@ set -Eeuo pipefail
 . "$(dirname "$0")/offsite-lib.sh"
 
 check_status=0
-timeout "$OFFSITE_CHECK_TOTAL_SECONDS" bash "$(dirname "$0")/offsite-backup.sh" check || check_status=$?
+if [ "${1:-}" = not-set-up ]; then
+  check_status=78
+else
+  timeout "$OFFSITE_CHECK_TOTAL_SECONDS" bash "$(dirname "$0")/offsite-backup.sh" check || check_status=$?
+fi
 case "$check_status" in
   0) state=ok ;;
   78) state=not-set-up ;;

@@ -74,11 +74,18 @@ fi
 # Takes the weekly job away: with the key or the credential gone, nothing may keep running.
 remove_job() { rm -f "$OFFSITE_CRON_FILE"; }
 
+# Not set up (no key or no credential): no job, a notice, and the public summary says so, so the hourly watch (#1577)
+# names the real cause instead of a check that stopped.
+not_set_up() { # <notice>
+  remove_job
+  report "$1"
+  bash "$HEALTH_SCRIPT" not-set-up || true
+  exit 0
+}
+
 # --- 1. the public key
 if ! offsite_cert_present "$OFFSITE_CERT"; then
-  remove_job
-  report "off-site backup is not set up: ops/offsite-backup-cert.pem (the owner's public key) is not in the repository yet"
-  exit 0
+  not_set_up "off-site backup is not set up: ops/offsite-backup-cert.pem (the owner's public key) is not in the repository yet"
 fi
 if problem=$(offsite_cert_problem "$OFFSITE_CERT"); then :; else
   remove_job
@@ -113,9 +120,7 @@ if [ -n "$staging" ]; then
 elif [ -f "$OFFSITE_RCLONE_CONF" ]; then
   candidate="$OFFSITE_RCLONE_CONF"
 else
-  remove_job
-  report "off-site backup is not set up: the Drive credential (the OFFSITE_BACKUP_RCLONE_CONF secret) has not been set yet"
-  exit 0
+  not_set_up "off-site backup is not set up: the Drive credential (the OFFSITE_BACKUP_RCLONE_CONF secret) has not been set yet"
 fi
 
 # --- 3. rclone, pinned and checked
@@ -185,8 +190,9 @@ else
 fi
 
 # --- 5. the weekly job: Sunday 09:30 UTC, after the daily backup of 08:15 and the Umami dump. Only after the first try passed.
-# Right after it, and every day at 10:15 UTC, the check refreshes the public summary (offsite-health.sh), so the hourly
-# watch (#1577) learns of a failed run at once and of a server whose jobs stopped within a day.
+# Right after it, and every 6 hours, the check refreshes the public summary (offsite-health.sh), so the hourly watch
+# (#1577) learns of a failed run at once, a passing Drive error clears within 6 hours, and a server whose jobs stopped
+# shows within MAX_AGE_HOURS (.github/scripts/backup-watch.mjs; a test ties the two).
 cron_text=$(
   cat <<EOF
 # Weekly off-site backup of the Sprecher East site (#1332): the newest daily archive, sealed to the owner's public key, to Google Drive.
@@ -194,7 +200,7 @@ cron_text=$(
 SHELL=/bin/bash
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 30 9 * * 0 root umask 077; bash $BACKUP_SCRIPT run >> $OFFSITE_LOG 2>&1; bash $HEALTH_SCRIPT >> $OFFSITE_LOG 2>&1
-15 10 * * * root umask 077; bash $HEALTH_SCRIPT >> $OFFSITE_LOG 2>&1
+15 */6 * * * root umask 077; bash $HEALTH_SCRIPT >> $OFFSITE_LOG 2>&1
 EOF
 )
 if [ ! -f "$OFFSITE_CRON_FILE" ] || [ "$(cat "$OFFSITE_CRON_FILE")" != "$cron_text" ]; then
@@ -203,7 +209,7 @@ if [ ! -f "$OFFSITE_CRON_FILE" ] || [ "$(cat "$OFFSITE_CRON_FILE")" != "$cron_te
   install -m 644 "$tmp" "$OFFSITE_CRON_FILE"
   rm -f "$tmp"
   tmp=""
-  report "off-site backup: weekly job installed (Sunday 09:30 UTC), with a daily check at 10:15 UTC"
+  report "off-site backup: weekly job installed (Sunday 09:30 UTC), with a check every 6 hours"
 fi
 
 # --- 6. the signal: every deploy shows the state of the copies in Drive. A copy older than the limit, or a weekly run

@@ -56,6 +56,8 @@ const mode = (...parts) => (fs.statSync(h.p(...parts)).mode & 0o777).toString(8)
 const install = (env = {}, config = GOOD) =>
   h.run('install-offsite-backup.sh', ['--config-stdin'], { ...stubs(), ...env }, config)
 const seedDrive = (daysOld) => h.putRemote(NAME, 'x', daysOld)
+/** The public summary the hourly watch reads (#1577) */
+const publicSummary = () => JSON.parse(fs.readFileSync(h.p('public/offsite-backup.json'), 'utf8'))
 
 describe('install-offsite-backup.sh while something is missing', () => {
   it('says the public key is missing, changes nothing and succeeds', async () => {
@@ -66,6 +68,7 @@ describe('install-offsite-backup.sh while something is missing', () => {
     expect(fs.existsSync(cronFile())).toBe(false)
     expect(fs.existsSync(h.p('etc'))).toBe(false) // nothing is made before the key and the credential both exist
     expect(stubLog()).not.toContain('curl')
+    expect(publicSummary().state).toBe('not-set-up') // the watch names the real cause (#1577)
   })
 
   it('says the credential is missing, installs nothing and succeeds', async () => {
@@ -75,6 +78,7 @@ describe('install-offsite-backup.sh while something is missing', () => {
     expect(fs.existsSync(cronFile())).toBe(false)
     expect(fs.existsSync(h.p('etc'))).toBe(false)
     expect(stubLog()).not.toContain('curl')
+    expect(publicSummary().state).toBe('not-set-up')
   })
 
   it('takes the job away when the public key is removed later', async () => {
@@ -330,6 +334,7 @@ describe('the credential', () => {
     expect(fs.existsSync(h.p('etc/offsite-rclone.conf'))).toBe(false)
     expect(fs.existsSync(h.p('etc/offsite-tried'))).toBe(false)
     expect(fs.existsSync(cronFile())).toBe(false)
+    expect(publicSummary().state).toBe('not-set-up')
   })
 
   it('leaves no copy of the credential behind when the run is killed while it is being put in place', async () => {
@@ -448,23 +453,21 @@ describe('the weekly job and the first try', () => {
     expect(out).toContain('off-site backup job in place')
   })
 
-  it('checks every day and after the weekly run, and writes the public summary at the deploy (#1577)', async () => {
+  it('checks every 6 hours and after the weekly run, and writes the public summary at the deploy (#1577)', async () => {
     seedDrive(1)
     const { code } = await install()
     expect(code).toBe(0)
     expect(fs.readFileSync(cronFile(), 'utf8')).toMatch(
-      /^15 10 \* \* \* root umask 077; bash .*\/current\/ops\/offsite-health\.sh >> .*offsite\.log 2>&1$/m,
+      /^15 \*\/6 \* \* \* root umask 077; bash .*\/current\/ops\/offsite-health\.sh >> .*offsite\.log 2>&1$/m,
     )
-    const summary = JSON.parse(fs.readFileSync(h.p('public/offsite-backup.json'), 'utf8'))
-    expect(summary.state).toBe('ok')
+    expect(publicSummary().state).toBe('ok')
   })
 
   it('writes failed to the public summary when the check fails, and the deploy stays green (#1577)', async () => {
     seedDrive(20)
     const { code } = await install()
     expect(code).toBe(0)
-    const summary = JSON.parse(fs.readFileSync(h.p('public/offsite-backup.json'), 'utf8'))
-    expect(summary.state).toBe('failed')
+    expect(publicSummary().state).toBe('failed')
   })
 
   it('does nothing twice: same cron file, no second download, no second test upload', async () => {
