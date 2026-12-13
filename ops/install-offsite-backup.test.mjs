@@ -56,6 +56,8 @@ const mode = (...parts) => (fs.statSync(h.p(...parts)).mode & 0o777).toString(8)
 const install = (env = {}, config = GOOD) =>
   h.run('install-offsite-backup.sh', ['--config-stdin'], { ...stubs(), ...env }, config)
 const seedDrive = (daysOld) => h.putRemote(NAME, 'x', daysOld)
+/** The public summary the hourly watch reads (#1577) */
+const publicSummary = () => JSON.parse(fs.readFileSync(h.p('public/offsite-backup.json'), 'utf8'))
 
 describe('install-offsite-backup.sh while something is missing', () => {
   it('says the public key is missing, changes nothing and succeeds', async () => {
@@ -66,6 +68,7 @@ describe('install-offsite-backup.sh while something is missing', () => {
     expect(fs.existsSync(cronFile())).toBe(false)
     expect(fs.existsSync(h.p('etc'))).toBe(false) // nothing is made before the key and the credential both exist
     expect(stubLog()).not.toContain('curl')
+    expect(publicSummary().state).toBe('not-set-up') // the watch names the real cause (#1577)
   })
 
   it('says the credential is missing, installs nothing and succeeds', async () => {
@@ -75,6 +78,7 @@ describe('install-offsite-backup.sh while something is missing', () => {
     expect(fs.existsSync(cronFile())).toBe(false)
     expect(fs.existsSync(h.p('etc'))).toBe(false)
     expect(stubLog()).not.toContain('curl')
+    expect(publicSummary().state).toBe('not-set-up')
   })
 
   it('takes the job away when the public key is removed later', async () => {
@@ -330,6 +334,7 @@ describe('the credential', () => {
     expect(fs.existsSync(h.p('etc/offsite-rclone.conf'))).toBe(false)
     expect(fs.existsSync(h.p('etc/offsite-tried'))).toBe(false)
     expect(fs.existsSync(cronFile())).toBe(false)
+    expect(publicSummary().state).toBe('not-set-up')
   })
 
   it('leaves no copy of the credential behind when the run is killed while it is being put in place', async () => {
@@ -440,12 +445,29 @@ describe('the weekly job and the first try', () => {
     expect(code).toBe(0)
     const cron = fs.readFileSync(cronFile(), 'utf8')
     expect(cron).toMatch(
-      /^30 9 \* \* 0 root umask 077; bash .*\/current\/ops\/offsite-backup\.sh run >> .*offsite\.log 2>&1$/m,
+      /^30 9 \* \* 0 root umask 077; bash .*\/current\/ops\/offsite-backup\.sh run >> .*offsite\.log 2>&1; bash .*\/current\/ops\/offsite-health\.sh >> .*offsite\.log 2>&1$/m,
     )
     expect(cron).toContain('Managed by ops/install-offsite-backup.sh')
     expect(out).toContain('off-site backup test ok')
     expect(h.remoteNames().some((n) => n.startsWith('sprecher-east-test-'))).toBe(true)
     expect(out).toContain('off-site backup job in place')
+  })
+
+  it('checks every 6 hours and after the weekly run, and writes the public summary at the deploy (#1577)', async () => {
+    seedDrive(1)
+    const { code } = await install()
+    expect(code).toBe(0)
+    expect(fs.readFileSync(cronFile(), 'utf8')).toMatch(
+      /^15 \*\/6 \* \* \* root umask 077; bash .*\/current\/ops\/offsite-health\.sh >> .*offsite\.log 2>&1$/m,
+    )
+    expect(publicSummary().state).toBe('ok')
+  })
+
+  it('writes failed to the public summary when the check fails, and the deploy stays green (#1577)', async () => {
+    seedDrive(20)
+    const { code } = await install()
+    expect(code).toBe(0)
+    expect(publicSummary().state).toBe('failed')
   })
 
   it('does nothing twice: same cron file, no second download, no second test upload', async () => {
@@ -556,6 +578,7 @@ describe('the weekly job file and its log', () => {
     expect(code).toBe(0)
     expect(out).toContain('the weekly job was taken away')
     expect(fs.existsSync(cronFile())).toBe(false)
+    expect(publicSummary().state).toBe('failed') // the watch alerts at once, not once the summary is stale
   })
 
   it('keeps a job that is already installed when a later first try fails (a Drive outage must not stop the backups)', async () => {
@@ -706,6 +729,19 @@ describe('a credential that is new is tried from a staging file and promoted onl
     expect(staged()).toEqual([])
     expect(fs.existsSync(cronFile())).toBe(false)
     expect(fs.existsSync(h.p('etc/offsite-tried'))).toBe(false)
+    expect(publicSummary().state).toBe('failed') // a secret was set and refused (#1577)
+  })
+
+  it('stored credential, scope refused on a new try: it and the job are removed, and the summary says failed', async () => {
+    seedDrive(1)
+    expect((await install()).code).toBe(0)
+    fs.copyFileSync(h.otherKeys.cert, h.p('code/ops/offsite-backup-cert.pem')) // a new key: the stored one is tried again
+    const { code, out } = await h.run('install-offsite-backup.sh', [], { ...stubs(), ...WIDE })
+    expect(code).toBe(0)
+    expect(out).toContain('the stored credential was refused')
+    expect(fs.existsSync(h.p('etc/offsite-rclone.conf'))).toBe(false)
+    expect(fs.existsSync(cronFile())).toBe(false)
+    expect(publicSummary().state).toBe('failed')
   })
 
   it('rotation, scope refused: the working credential and job stay, the refused one is gone', async () => {
@@ -748,6 +784,7 @@ describe('a credential that is new is tried from a staging file and promoted onl
     expect(fs.existsSync(h.p('etc/offsite-rclone.conf'))).toBe(false)
     expect(staged()).toEqual([])
     expect(fs.existsSync(cronFile())).toBe(false)
+    expect(publicSummary().state).toBe('failed')
   })
 
   it('removes a staging file an earlier run left behind (a killed run cannot clean up after itself)', async () => {
