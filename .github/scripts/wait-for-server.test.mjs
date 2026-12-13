@@ -33,6 +33,21 @@ esac
 `,
     { mode: 0o755 },
   )
+  // `timeout` gives no answer for the first $FAKE_SILENT_TRIES connections, then runs the real one.
+  const realTimeout = spawnSync('bash', ['-c', 'command -v timeout'], {
+    encoding: 'utf8',
+  }).stdout.trim()
+  fs.writeFileSync(
+    path.join(dir, 'timeout'),
+    `#!/usr/bin/env bash
+if [ -n "\${FAKE_SILENT_TRIES:-}" ]; then
+  n=$(( $(cat "$SLEEPS.tries" 2>/dev/null || echo 0) + 1 )); echo "$n" > "$SLEEPS.tries"
+  [ "$n" -gt "$FAKE_SILENT_TRIES" ] || exit 124
+fi
+exec ${realTimeout} "$@"
+`,
+    { mode: 0o755 },
+  )
   server = net.createServer((socket) => socket.end())
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
   openPort = server.address().port
@@ -117,5 +132,19 @@ describe('wait-for-server.sh', () => {
   it('refuses a try count that is not a small number', () => {
     expect(run({ PORT: String(openPort), TRIES: '0' }).status).toBe(2)
     expect(run({ PORT: String(openPort), TRIES: 'x' }).status).toBe(2)
+  })
+
+  it('says on which try the server answered when it took more than one', () => {
+    const r = run({ PORT: String(openPort), TRIES: '5', FAKE_SILENT_TRIES: '2' })
+    expect(r.status).toBe(0)
+    expect(r.sleeps).toEqual(['15', '30'])
+    expect(r.output).toContain('reachable=true')
+    expect(r.stdout).toContain('::notice title=SSH::the server answered on try 3 of 5')
+  })
+
+  it('refuses a port that is not a number, and says nothing about reaching the server', () => {
+    const r = run({ PORT: '22; echo', TRIES: '2' })
+    expect(r.status).toBe(2)
+    expect(r.output).toBe('')
   })
 })

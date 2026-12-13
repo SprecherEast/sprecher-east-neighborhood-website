@@ -57,6 +57,14 @@ describe('deploy-handoff.sh', () => {
     )
   })
 
+  it('tells the next run whether the first was started by hand, so a redeploy stays one', () => {
+    expect(run({}).called).toContain('inputs[by_hand]=false')
+    expect(run({ BY_HAND: 'true' }).called).toContain('inputs[by_hand]=true')
+    const bad = run({ BY_HAND: 'yes' })
+    expect(bad.status).toBe(1)
+    expect(bad.called).toBeNull()
+  })
+
   it('counts on from the run it is in', () => {
     expect(run({ ATTEMPT: '2' }).called).toContain('inputs[attempt]=3')
   })
@@ -95,9 +103,26 @@ describe('the deploy workflow wiring of the hand-off', () => {
       const handoff = steps.find((s) => String(s.run ?? '').includes('deploy-handoff.sh'))
       expect(handoff.if).toBe("failure() && steps.ssh.outputs.reachable == 'false'")
       expect(handoff.env.ATTEMPT).toContain('inputs.attempt')
+      expect(handoff.env.BY_HAND).toContain("github.event_name == 'workflow_dispatch'")
+      expect(handoff.env.BY_HAND).toContain("inputs.by_hand == 'true'")
       expect(permissions.actions).toBe('write')
     },
   )
+
+  it('a hand-off plans as a redeploy only when the first run was started by hand', () => {
+    const plan = deploy.jobs.preflight.steps.find((s) => s.id === 'plan')
+    expect(plan.env.EVENT).toBe(
+      "${{ (inputs.attempt || '1') == '1' && github.event_name || (inputs.by_hand == 'true' && 'workflow_dispatch' || 'push') }}",
+    )
+  })
+
+  it('gives the server report a time limit, so it never holds up the deploy', () => {
+    const report = deploy.jobs.preflight.steps.find((s) =>
+      String(s.run ?? '').includes('server-network-facts.sh'),
+    )
+    expect(report['continue-on-error']).toBe(true)
+    expect(report['timeout-minutes']).toBeLessThanOrEqual(5)
+  })
 
   it('the build job, which runs npm install scripts, cannot start runs', () => {
     expect(deploy.jobs.build.permissions).toEqual({ contents: 'read' })

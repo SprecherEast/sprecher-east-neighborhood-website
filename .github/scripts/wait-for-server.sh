@@ -7,10 +7,13 @@
 # runners use shared cloud addresses, so a runner can start out on an address that is already
 # listed. A short block clears with time, which the waits here cover. A listed address doesn't, so
 # after the last try the script names the runner's public address and whether the server's web port
-# answers it (a block on the address silences every port), for checking against the abuse lists, and the workflow hands the deploy to a fresh runner.
+# answers it (a block on the address silences every port), for checking against the abuse lists,
+# and the workflow hands the deploy to a fresh runner.
 #
 # Only a TCP connection is opened, never a login, so it works for every account the vps-ssh action
-# serves (the preview account runs a fixed command).
+# serves (the preview account runs a fixed command). sshd logs such a connection as closed before
+# login; fail2ban's sshd filter counts those only in its aggressive or ddos mode, so if the server
+# report (ops/server-network-facts.sh) ever shows fail2ban running, check that its mode is normal.
 #
 # Environment: HOST, PORT (default 22), TRIES (default 1), WAITS (seconds before tries 2, 3...;
 # default "15 30 60 120", the last one repeats), CONNECT_SECONDS (default 20), WEB_URL (default

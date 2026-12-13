@@ -62,11 +62,12 @@ runs:
           StrictHostKeyChecking $strict
           ServerAliveInterval 30
           ServerAliveCountMax 10
+          # A dropped connection otherwise waits for the client's whole retry window, over two minutes.
           ConnectTimeout 20
           ConnectionAttempts 3
         EOF
 
-    # A dropped connection otherwise waits for the client's whole retry window, over two minutes, before failing.
+    # Waits for the SSH port (.github/scripts/wait-for-server.sh); `reachable` says whether it answered.
     - id: wait
       shell: bash
       env:

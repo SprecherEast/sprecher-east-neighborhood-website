@@ -40,7 +40,7 @@ Part of the [project facts](../project.md), split by topic so a task loads only 
   waits for the server's SSH port, five tries over about five minutes
   (`.github/scripts/wait-for-server.sh`), and names the runner's address and whether the web port
   answered when it gives up. It then starts the deploy again on a fresh runner, at most three runs in
-  all (`.github/scripts/deploy-handoff.sh`). Preflight also reports the server's own ban tools
+  all (`.github/scripts/deploy-handoff.sh`); the new run plans like the first one, so a redeploy started by hand stays a redeploy. Preflight also reports the server's own ban tools
   (`ops/server-network-facts.sh`). A private connection for deploys would remove the cause; that
   choice waits for the owner.
   The server scripts are in [`ops/`](../../ops/README.md)

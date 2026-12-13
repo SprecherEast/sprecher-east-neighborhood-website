@@ -7,7 +7,8 @@ name: Deploy to VPS
 # only runs from `main`, so a workflow on any other branch can't read them (#1071). The jobs that read
 # them, Preflight and Deploy, name it; Build release names none and reads no secret.
 # A runner that can't reach the server hands the deploy to a fresh run, `attempt` one higher (#1825,
-# .github/scripts/deploy-handoff.sh); a hand-off deploys main's head with a push's rules.
+# .github/scripts/deploy-handoff.sh); a hand-off plans like the run that started the first one: a
+# push's rules, or a redeploy when that run was started by hand.
 on:
   workflow_call:
     inputs:
@@ -22,6 +23,11 @@ on:
         type: string
         required: false
         default: '1'
+      by_hand:
+        description: Leave empty. Set by a hand-off, so a redeploy started by hand stays one.
+        type: string
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -76,12 +82,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           ATTEMPT: ${{ inputs.attempt || '1' }}
+          BY_HAND: ${{ inputs.by_hand == 'true' || ((inputs.attempt || '1') == '1' && github.event_name == 'workflow_dispatch') }}
         run: bash .github/scripts/deploy-handoff.sh
 
       # Read only, states and counts (ops/server-network-facts.sh): whether anything on the server could drop a runner.
       - name: Report the server's firewall and ban tools (#1825)
         if: steps.checks.outputs.cancelled != 'true'
         continue-on-error: true
+        timeout-minutes: 2 # a stuck tool on the server never holds up the deploy
         run: ssh vps 'bash -s' < ops/server-network-facts.sh
 
       # Public values only (ops/server-facts.sh); each one is checked before it is used.
@@ -117,8 +125,8 @@ jobs:
         env:
           DEPLOYED: ${{ steps.facts.outputs.deployed }}
           SHA: ${{ github.sha }}
-          # A hand-off from a run that couldn't reach the server follows a push's rules, not a redeploy by hand.
-          EVENT: ${{ (inputs.attempt || '1') != '1' && 'push' || github.event_name }}
+          # A hand-off (#1825) plans like the first run: a redeploy when that one was started by hand, else a push.
+          EVENT: ${{ (inputs.attempt || '1') == '1' && github.event_name || (inputs.by_hand == 'true' && 'workflow_dispatch' || 'push') }}
           RUN_ID: ${{ github.run_id }}
         run: bash .github/scripts/plan-deploy.sh
 
@@ -206,6 +214,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           ATTEMPT: ${{ inputs.attempt || '1' }}
+          BY_HAND: ${{ inputs.by_hand == 'true' || ((inputs.attempt || '1') == '1' && github.event_name == 'workflow_dispatch') }}
         run: bash .github/scripts/deploy-handoff.sh
 
       # Another deploy may have finished while this one waited for its turn.
