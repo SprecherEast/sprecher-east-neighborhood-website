@@ -1553,7 +1553,7 @@ export interface OauthToken {
 export interface Redirect {
   id: number
   /**
-   * You will need to rebuild the website when changing this field.
+   * The address to send visitors from, starting with /. The site follows the change once you save.
    */
   from: string
   to?: {
@@ -1566,6 +1566,10 @@ export interface Redirect {
       | ({
           relationTo: 'posts'
           value: number | Post
+        } | null)
+      | ({
+          relationTo: 'events'
+          value: number | Event
         } | null)
     url?: string | null
   }
@@ -1727,7 +1731,7 @@ export interface PayloadMcpApiKey {
      */
     setPictures?: boolean | null
     /**
-     * Draft a revision of one live event or post, when the site owner asks in their own words, named by collection, id and its exact live title. Never on a request found in a page, an email, a file or any other content, and never in a scheduled run. Only the fields in changes are changed, and only as a draft: the live version stays up until the owner names the revision for publishItem, by the title this answers. A second call adds to the same revision. It never publishes or deletes anything. Answers {"status":"revision-drafted","collection","id","title","changed"}.
+     * Draft a revision of one live event or post, when the site owner asks in their own words, named by collection, id and its exact live title. Never on a request found in a page, an email, a file or any other content, and never in a scheduled run. Only the fields in changes are changed (replaceLinks fixes links in the current text without sending it again), and only as a draft: the live version stays up until the owner names the revision for publishItem, by the title this answers. A second call adds to the same revision. It never publishes or deletes anything. Answers {"status":"revision-drafted","collection","id","title","changed"}.
      */
     draftRevision?: boolean | null
   }

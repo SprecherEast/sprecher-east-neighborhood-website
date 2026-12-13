@@ -10,7 +10,7 @@ const doc = (slug: string, _status: Doc['_status']): Doc => ({ id: 7, slug, _sta
 
 /**
  * What a collection's own `afterChange` and `afterDelete` hooks announce through the Content
- * changed port (#1765), case by case: a published save, a published rename, a take-back to draft,
+ * changed port (#1765), case by case: a first publish, a published rename, a take-back to draft,
  * a draft never published, a seed save and a delete. Each area's collection test compares it with
  * what that kind of content should announce.
  */

@@ -1,6 +1,10 @@
 import type { Block, CollectionConfig } from 'payload'
-import { draftVersions, previewAdmin, titleField } from '@/platform/payload/contentCollection'
-import { slugField } from 'payload'
+import {
+  addressSlugField,
+  draftVersions,
+  previewAdmin,
+  titleField,
+} from '@/platform/payload/contentCollection'
 
 import { populatePublishedAt } from '@/platform/payload/populatePublishedAt'
 import { draftContentAccess } from '@/platform/payload/draftContentAccess'
@@ -82,7 +86,7 @@ export const createPagesCollection = ({
         position: 'sidebar',
       },
     },
-    slugField(),
+    addressSlugField(),
   ],
   hooks: {
     ...announcePublishedChanges(contentChanged, PAGE_CONTENT),

@@ -1,6 +1,7 @@
-import { slugField, type CollectionConfig } from 'payload'
+import type { CollectionConfig } from 'payload'
 
 import { anyone } from '@/platform/payload/anyone'
+import { addressSlugField } from '@/platform/payload/contentCollection'
 import { isAdmin, isAdminOrEditor } from '@/platform/payload/roles'
 
 export const Categories: CollectionConfig = {
@@ -20,9 +21,7 @@ export const Categories: CollectionConfig = {
       type: 'text',
       required: true,
     },
-    slugField({
-      position: undefined,
-    }),
+    addressSlugField(),
     {
       name: 'defaultImage',
       type: 'upload',
