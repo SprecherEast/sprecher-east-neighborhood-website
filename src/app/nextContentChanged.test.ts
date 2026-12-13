@@ -137,7 +137,7 @@ describe('nextContentChanged', () => {
     expect(expireTag.mock.calls).toEqual([['pages-sitemap']])
   })
 
-  it('lets a failed refresh throw, as the hook’s own call did', () => {
+  it('tries every refresh when one fails, then throws that failure', () => {
     next.revalidatePath.mockImplementationOnce(() => {
       throw new Error('The pages could not be refreshed.')
     })
@@ -145,5 +145,7 @@ describe('nextContentChanged', () => {
     expect(() =>
       nextContentChanged(site).announce({ area: 'news', type: 'post', id: 'a' }),
     ).toThrow('could not be refreshed')
+    expect(next.revalidatePath).toHaveBeenCalledTimes(5)
+    expect(expireTag.mock.calls).toEqual([['posts-sitemap']])
   })
 })

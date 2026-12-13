@@ -55,11 +55,12 @@ export const NOT_SAVED =
   'Nothing was changed: the site would not save this item as it stands. Staff can see why in Admin.'
 
 /**
- * Added to a take-back's answer when the item was saved but refreshing the site afterwards failed:
- * the change stands, and the site catches up on its next refresh.
+ * Added to a take-back's answer when the item was saved but a step Payload runs after saving
+ * failed: the change stands, and the search index may still list the item until it is next saved.
+ * A failed page refresh alone no longer gets here: it is logged and the later steps run (#1670).
  */
 export const NOT_YET_REFRESHED =
-  'Taken back, but the site’s pages or search may still show the item until they next refresh.'
+  'Taken back, but a step after saving failed, so site search may still list the item until it is saved again.'
 
 /** Whether a stored title is exactly the one named, spaces at the ends aside. */
 export const sameTitle = (stored: unknown, named: string) =>

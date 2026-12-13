@@ -1723,7 +1723,7 @@ export interface PayloadMcpApiKey {
      */
     publishItem?: boolean | null
     /**
-     * Take back an item that publishItem published, when the site owner asks in their own words: it goes back to the review queue as a draft. Named by collection, id and exact title. Answers {"status":"unpublished","collection","id"}, with a "note" when the site has not refreshed yet; it never touches anything else.
+     * Take back an item that publishItem published, when the site owner asks in their own words: it goes back to the review queue as a draft. Named by collection, id and exact title. Answers {"status":"unpublished","collection","id"}, with a "note" when a step after saving failed; it never touches anything else.
      */
     unpublishItem?: boolean | null
     /**

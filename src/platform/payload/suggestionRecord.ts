@@ -81,8 +81,8 @@ export type Stored = NonNullable<Awaited<ReturnType<typeof readStored>>>
 /**
  * Writes the change as the server, not as the caller: no `req` is passed, so `holdSuggestions` sees
  * no user and lets this one write through; the caller's rules have already decided it. A step
- * after saving (refreshing the site's pages) can fail once the row is already written, as the
- * database keeps no transactions, so a failed save is read back: when the item's record ends with
+ * Payload runs after saving can fail once the row is already written, as the database keeps no
+ * transactions, so a failed save is read back: when the item's record ends with
  * this very decision, the change went through and is answered as saved, not refreshed. Anything
  * else is refused, and the reason stays in the log, not with the caller.
  */
