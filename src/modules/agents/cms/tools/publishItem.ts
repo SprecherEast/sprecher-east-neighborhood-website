@@ -177,8 +177,8 @@ export const unpublishItemTool = {
   description:
     'Take back an item that publishItem published, when the site owner asks in their own words: ' +
     'it goes back to the review queue as a draft. Named by collection, id and exact title. ' +
-    'Answers {"status":"unpublished","collection","id"}, with a "note" when the site has not ' +
-    'refreshed yet; it never touches anything else.',
+    'Answers {"status":"unpublished","collection","id"}, with a "note" when a step after saving ' +
+    'failed; it never touches anything else.',
   parameters: itemShape,
   handler: async (args: Record<string, unknown>, req: PayloadRequest) =>
     toToolAnswer(await unpublishItem(req, input.parse(args))),

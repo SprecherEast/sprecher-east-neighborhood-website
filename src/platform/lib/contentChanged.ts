@@ -34,14 +34,34 @@ export type ContentChanged = {
   /**
    * `request` is the framework's own request for the save, for a listener that stores something
    * in the same transaction; a listener that doesn't need it ignores it. A listener that fails
-   * throws (or rejects), as any step after the save does.
+   * throws (or rejects); the hooks that announce log it and let the save's later steps run (#1670).
    */
   announce(change: ContentChange, request?: unknown): void | Promise<void>
 }
 
-/** Several listeners as one: each hears the change in turn, and the next waits for it to finish. */
+/**
+ * Throws what failed, once every step was tried: the one error itself, or all of them together.
+ * Steps after a save are independent, so one that fails must not skip the rest (#1670).
+ */
+export function throwFailures(failures: unknown[]): void {
+  if (failures.length === 1) throw failures[0]
+  if (failures.length > 1) throw new AggregateError(failures, `${failures.length} steps failed`)
+}
+
+/**
+ * Several listeners as one: each hears the change in turn, and the next waits for it to finish.
+ * A listener that fails doesn't stop the others; the failures are thrown once all have heard it.
+ */
 export const joinContentChanged = (...listeners: ContentChanged[]): ContentChanged => ({
   async announce(change, request) {
-    for (const listener of listeners) await listener.announce(change, request)
+    const failures: unknown[] = []
+    for (const listener of listeners) {
+      try {
+        await listener.announce(change, request)
+      } catch (error) {
+        failures.push(error)
+      }
+    }
+    throwFailures(failures)
   },
 })
