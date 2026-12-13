@@ -1,0 +1,15 @@
+# Decision 0026: News
+
+This file is the part of [decision 0026](../0026-architecture-model.md) for News: what this
+area's refactoring changed in what the record says, and how its work moved on. The record names this file
+once, in its section 3.4, and is not edited for this area's progress. [How this folder works](README.md).
+
+- **Covers:** `src/modules/news`, and the suggestion contract Events and News share
+- **Epic:** #1869
+
+## Changes
+
+Oldest first. Add one entry at the end for each step that changes what the record says about this
+area or moves its work on, in the shape the [README](README.md) gives.
+
+- **Amended:** 2026-12-10, from the Events and News epic for AI agent access (#1869, #1870), within the same decisions: the Suggestion intake port is declared once in the shared kernel (`src/platform/lib/suggestions.ts`), not in each area, because Events and News each bind the same contract; it has no caller yet, so no count changes; §3.2 says how.
