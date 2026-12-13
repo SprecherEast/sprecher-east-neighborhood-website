@@ -82,13 +82,13 @@ export const createFormBuilderOptions = ({
       beforeChange: [
         rateLimitSubmissions,
         verifyHumanSubmission(new TurnstileVerifier()),
-        recordSenderEmail(emailConfirmer),
+        recordSenderEmail(emailConfirmer, flowsFor),
       ],
       // After the plugin's own email step, which held an unconfirmed sender's emails: stores
       // them and asks the sender to confirm. The owner gets the message once they do (#274, #287).
       // A sender confirmed before gets the "we received your message" email instead (#274)
       afterChange: [
-        requestSenderConfirmation(emailConfirmer),
+        requestSenderConfirmation(emailConfirmer, flowsFor),
         acknowledgeConfirmedSender(emailSenderFor),
       ],
     },

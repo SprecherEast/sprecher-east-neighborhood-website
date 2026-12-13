@@ -16,6 +16,7 @@ const emailSender = recordingEmailSender()
 const flows = inMemoryContact({
   '1': { emails: [{ emailTo: 'info@example.org' }] },
   '2': { emails: [{ emailTo: '{{email}}' }] },
+  '3': { fields: [{ blockType: 'email', name: 'email' }] },
 })
 const flowsFor = vi.fn(() => flows)
 const formBuilderOptions = createFormBuilderOptions({
@@ -69,11 +70,10 @@ describe('formBuilderOptions: safeguards', () => {
   })
 
   it('records the sender last, and asks them to confirm after the owner is notified', async () => {
-    const findByID = vi.fn(async () => ({ fields: [{ blockType: 'email', name: 'email' }] }))
     const data = await beforeChange[2]?.({
-      data: { form: 1, submissionData: [{ field: 'email', value: 'ana@example.com' }] },
+      data: { form: 3, submissionData: [{ field: 'email', value: 'ana@example.com' }] },
       operation: 'create',
-      req: { payload: { findByID } },
+      req: { payload: {} },
     } as unknown as Parameters<CollectionBeforeChangeHook>[0])
     expect(data).toMatchObject({ senderEmail: 'ana@example.com', emailConfirmed: false })
 

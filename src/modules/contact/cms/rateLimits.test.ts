@@ -7,6 +7,7 @@ import { recordingEmailSender } from '@/platform/lib/testing/recordingEmailSende
 
 import { RATE_LIMITS } from '../domain/rateLimits'
 import { fakeSubmissions } from '../testing/fakeSubmissions'
+import { inMemoryContact } from '../testing/inMemoryContact'
 
 /** The limits keep per-process counters, so every test loads a fresh copy. */
 async function loadGuards() {
@@ -231,7 +232,7 @@ describe('the per-address limit in the hooks that email the sender (#1663)', () 
   const heldEmail = { to: 'info@example.org', subject: 'Website message', html: '<p>Hi</p>' }
 
   /** Fresh copies of both hooks, sharing one fresh count, and a confirmer that records requests. */
-  async function loadHooks() {
+  async function loadHooks(flows = inMemoryContact()) {
     vi.resetModules()
     vi.stubEnv('NEXT_PUBLIC_SERVER_URL', 'https://sprechereast.com')
     const confirmer = { isConfirmed: vi.fn(async () => false), request: vi.fn(async () => {}) }
@@ -241,21 +242,20 @@ describe('the per-address limit in the hooks that email the sender (#1663)', () 
     return {
       confirmer,
       sent: sender.sent,
-      requestConfirmation: requestSenderConfirmation(confirmer),
+      requestConfirmation: requestSenderConfirmation(confirmer, () => flows),
       acknowledgeConfirmedSender: acknowledgeConfirmedSender(() => sender),
     }
   }
 
   it('asks one address at most the allowed number of times, and still holds every message’s emails', async () => {
-    const { confirmer, requestConfirmation } = await loadHooks()
     const total = RATE_LIMITS.emailsPerAddress + 2
-    const { docs, payload, req } = fakeSubmissions(
-      Array.from({ length: total }, (_, i) => ({ id: i + 1, heldEmails: null })),
-    )
+    const data = { senderEmail: 'ana@example.com', emailConfirmed: false, heldEmails: null }
+    const messages = Array.from({ length: total }, (_, i) => ({ ...data, id: `${i + 1}` }))
+    const { confirmer, requestConfirmation } = await loadHooks(inMemoryContact({}, { messages }))
+    const { payload, req } = fakeSubmissions()
     const answers: Array<[unknown, unknown]> = []
-    for (const doc of docs) {
+    for (const doc of messages) {
       req.context.heldFormEmails = [heldEmail]
-      const data = { senderEmail: 'ana@example.com', emailConfirmed: false }
       answers.push([
         await requestConfirmation({ data, doc, operation: 'create', req } as unknown as AfterArgs),
         doc,
@@ -264,7 +264,7 @@ describe('the per-address limit in the hooks that email the sender (#1663)', () 
     expect(confirmer.request).toHaveBeenCalledTimes(RATE_LIMITS.emailsPerAddress)
     // Same answer and same stored message whether or not the email was skipped
     for (const [answer, doc] of answers) expect(answer).toBe(doc)
-    expect(docs.map((doc) => doc.heldEmails)).toEqual(Array(total).fill([heldEmail]))
+    expect(messages.map((message) => message.heldEmails)).toEqual(Array(total).fill([heldEmail]))
     expect(payload.logger.warn).toHaveBeenCalledOnce()
     expect(JSON.stringify(payload.logger.warn.mock.calls)).not.toContain('ana@example.com')
   })

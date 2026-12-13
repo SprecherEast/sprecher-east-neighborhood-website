@@ -77,7 +77,8 @@ export const PORTS = [
     // Payload's composition root binds the hooks' flows (#1881); server.ts the screens' reads
     boundIn: [`${AREA}/server.ts`, `${AREA}/cms.ts`],
     replaces: [18],
-    resolves: [{ rule: 'L8', exceptTargets: ['payload.sendEmail'] }],
+    // Its held emails go out through its own `FormEmailSender` (#1882), so the area's sends count too
+    resolves: [{ rule: 'L8' }],
   }),
   port({
     key: 'plan-source',
@@ -194,7 +195,8 @@ export const PORTS = [
     },
     boundIn: ['src/payload.config.ts'],
     replaces: [18],
-    resolves: [{ rule: 'L8', targets: ['payload.sendEmail'] }],
+    // Contact forms' held emails carry from, reply-to, cc and bcc, so they have a port of their own
+    resolves: [{ rule: 'L8', targets: ['payload.sendEmail'], areas: ['accounts', 'verification'] }],
   }),
   port({
     key: 'human-verifier',

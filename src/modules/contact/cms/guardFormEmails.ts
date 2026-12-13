@@ -4,9 +4,10 @@ import type { FormSubmission } from '@/payload-types'
 import { toItemId } from '@/platform/payload/storedId'
 
 import { toSafeFormEmail } from '../domain/formEmails'
+import { withSenderNote } from '../domain/heldEmail'
 import { toEmailDelivery } from '../domain/senderEmail'
 import type { ContactFlowsFor } from './flows'
-import { HELD_EMAILS, withSenderNote } from './heldEmails'
+import { HELD_EMAILS } from './heldEmails'
 import { capFormEmails } from './rateLimits'
 
 /**
