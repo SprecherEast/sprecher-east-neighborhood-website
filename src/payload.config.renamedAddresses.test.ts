@@ -138,7 +138,10 @@ describe('a custom redirect an admin set at the address an item leaves', () => {
         limit: 0,
       })
     ).docs
-    expect(kept).toMatchObject({ id: custom.id, to: { type: 'custom', url: 'https://example.org/x' } })
+    expect(kept).toMatchObject({
+      id: custom.id,
+      to: { type: 'custom', url: 'https://example.org/x' },
+    })
   })
 })
 
