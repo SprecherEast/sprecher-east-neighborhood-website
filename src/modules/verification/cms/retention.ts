@@ -4,10 +4,9 @@ import { toConfirmedCutoff, toUnconfirmedCutoff } from '@/platform/lib'
 import type { ConfirmedEmailKeeper } from '@/platform/payload/emailConfirmer'
 import { RETENTION_SCHEDULE, withoutPersonalData } from '@/platform/payload/retentionJobs'
 
+import type { ConfirmationsDeleted } from '../domain/types'
+import type { ConfirmationFlowsFor } from './flows'
 import { deleteConfirmations, deleteUnconfirmedBefore, findConfirmedBefore } from './store'
-
-/** How many records one run deleted. */
-export type ConfirmationsDeleted = { unconfirmed: number; confirmed: number }
 
 /**
  * Applies the owner's retention rules to the confirmed and unconfirmed addresses (#274):
@@ -45,20 +44,19 @@ export async function deleteExpiredConfirmations(
 export const CONFIRMATION_RETENTION_TASK = 'deleteExpiredEmailConfirmations'
 
 /**
- * The hourly retention task for this collection, for `payload.config.ts` to register with the
- * keepers the other modules bring (decision 0008). It logs counts only, never an address.
+ * The hourly retention task for this collection, for `payload.config.ts` to register (decision
+ * 0008). It applies the rules through the flows of its own request (`flowsFor`, bound in `cms.ts`
+ * with the keepers the other modules bring) and logs counts only, never an address.
  */
-export const createConfirmationRetentionTask = ({
-  keepers,
-}: {
-  keepers: readonly ConfirmedEmailKeeper[]
-}): TaskConfig<{ input: object; output: ConfirmationsDeleted }> => ({
+export const confirmationRetentionTask = (
+  flowsFor: ConfirmationFlowsFor,
+): TaskConfig<{ input: object; output: ConfirmationsDeleted }> => ({
   slug: CONFIRMATION_RETENTION_TASK,
   label: 'Delete expired email confirmations',
   schedule: RETENTION_SCHEDULE,
   handler: async ({ req }) => {
     const deleted = await withoutPersonalData(CONFIRMATION_RETENTION_TASK, () =>
-      deleteExpiredConfirmations(req, keepers),
+      flowsFor(req).deleteExpired(),
     )
     req.payload.logger.info(
       `Retention: deleted ${deleted.unconfirmed} unconfirmed and ${deleted.confirmed} confirmed email confirmations`,

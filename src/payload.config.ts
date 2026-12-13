@@ -51,11 +51,7 @@ import {
   rememberOldAddresses,
   SITE_LAYOUT_BLOCKS,
 } from '@/modules/site/cms'
-import {
-  createConfirmationRetentionTask,
-  createEmailConfirmations,
-  emailConfirmer,
-} from '@/modules/verification/cms'
+import { createEmailVerification } from '@/modules/verification/cms'
 import { Media } from '@/platform/payload/media'
 import { defaultLexical } from '@/platform/payload/defaultLexical'
 import { SQLITE_BUSY_TIMEOUT_MS } from '@/platform/payload/sqliteBusyTimeout'
@@ -91,11 +87,15 @@ const Pages = createPagesCollection({
   layoutBlocks: [...SITE_LAYOUT_BLOCKS, FormBlock, EventsThisWeekBlock, TopIssuesBlock],
   contentChanged,
 })
-// Email confirmation by link (#183): once an address is confirmed, its contact messages are too
-const EmailConfirmations = createEmailConfirmations({ onConfirmed: [markSubmissionsConfirmed] })
+// Email confirmation by link (#183): once an address is confirmed, its contact messages are too.
 // Retention (#274): a confirmed address stays while a message from it is kept, or an account
 // uses it
-const confirmationRetentionTask = createConfirmationRetentionTask({
+const {
+  collection: EmailConfirmations,
+  emailConfirmer,
+  retentionTask: confirmationRetentionTask,
+} = createEmailVerification({
+  onConfirmed: [markSubmissionsConfirmed],
   keepers: [keepSendersWithMessages, keepAccountEmails],
 })
 
