@@ -125,6 +125,15 @@ describe('portInstances', () => {
       boundIn: ['src/modules/events/server.ts'],
     })
   })
+
+  it('draws the authorization server where it is declared, implemented and bound (#1926)', () => {
+    expect(instances.find((i) => i.id === 'port:authorization-server:agents')).toMatchObject({
+      file: 'src/modules/agents/domain/ports.ts',
+      usedBy: { paths: ['src/modules/agents/application'] },
+      implementedBy: { paths: ['src/modules/agents/data/oauth/authorizationServer.ts'] },
+      boundIn: ['src/modules/agents/server.ts', 'src/modules/agents/actions.ts'],
+    })
+  })
 })
 
 describe('selects', () => {

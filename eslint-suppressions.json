@@ -109,21 +109,6 @@
       "count": 1
     }
   },
-  "src/modules/agents/application/oauth/decideConsent.ts": {
-    "boundaries/dependencies": {
-      "count": 3
-    }
-  },
-  "src/modules/agents/application/oauth/exchangeToken.ts": {
-    "boundaries/dependencies": {
-      "count": 2
-    }
-  },
-  "src/modules/agents/application/oauth/oauthServer.ts": {
-    "boundaries/dependencies": {
-      "count": 4
-    }
-  },
   "src/modules/agents/domain/oauth/consent.ts": {
     "boundaries/dependencies": {
       "count": 1

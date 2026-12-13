@@ -47,12 +47,16 @@ What the owner does at connect time: register the client, give the tool its ID a
 | The request, the ticket, the documents            | `domain/oauth/authorizeRequest.ts`, `consent.ts`, `metadata.ts`                      |
 | Hashing and generating credentials                | `domain/oauth/secrets.ts` (Node `crypto`: random bytes and HMAC-SHA256)              |
 | Storage the OAuth library asks for                | `data/oauth/model.ts`, `credentials.ts`, `clients.ts`                                |
+| The OAuth library, behind its port (#1926)        | `data/oauth/authorizationServer.ts`; the port in `domain/ports.ts`                   |
 | The two pages, approval and token address         | `application/oauth/*.ts`, `actions.ts`, `ui/Co*.tsx`, `src/app/(frontend)/oauth/`    |
 | Collections and the MCP check                     | `cms/oauth/oauthClients.ts`, `oauthTokens.ts`, `authenticateBearer.ts`, `cms/mcp.ts` |
 
 `@node-oauth/oauth2-server` 5.3.1 does the protocol: it validates the code, the PKCE verifier (S256
 only, 43 to 128 characters), the redirect address, the state and the client, spends the code before
-it checks the verifier, and builds the error and token answers. We supply storage, the checks it
+it checks the verifier, and builds the error and token answers. It sits behind the area's
+authorization-server port (`issueCode`, `exchange`): only `data/oauth/authorizationServer.ts` imports
+it, and the use cases hear a code or tokens, a standard OAuth error name or `server_error`, never its
+messages (#1926). We supply storage, the checks it
 leaves to a model, and everything it does not do: discovery, the resource, consent, audience
 checks on every call.
 

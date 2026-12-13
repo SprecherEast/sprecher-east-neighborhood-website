@@ -128,20 +128,6 @@ const clientId = async () => {
   return docs[0]?.clientId
 }
 
-describe('getOAuthContext', () => {
-  it('names this site without trailing slashes, the same way in the issuer and in every `iss`', async () => {
-    const { getOAuthContext } = await import('./context')
-    vi.stubEnv('NEXT_PUBLIC_SERVER_URL', 'https://sprechereast.test//')
-    try {
-      const { origin, resource } = await getOAuthContext()
-      expect(origin).toBe('https://sprechereast.test')
-      expect(resource).toBe('https://sprechereast.test/api/mcp')
-    } finally {
-      vi.unstubAllEnvs()
-    }
-  })
-})
-
 describe("an agent account's display name on Payload", () => {
   const accounts = async () => (await adapter()).oauthStores(payload).accounts
 

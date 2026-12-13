@@ -8,8 +8,11 @@
 import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 
+import { getServerSideURL } from '@/platform/lib/getURL'
+
 import { CONNECTION_REFUSED } from './domain/oauth/constants'
 import { consentInputSchema } from './domain/oauth/consentInput'
+import { siteAddressesOf } from './domain/oauth/resource'
 import { agentsAdapter } from './data/adapter'
 import { decideConsent } from './application/oauth/decideConsent'
 
@@ -30,8 +33,13 @@ async function decideConnection(input: unknown): Promise<{ message: string }> {
   const { request, ticket, decision } = parsed.data
   const storage = await agentsAdapter.storage()
   const viewer = await agentsAdapter.viewers(storage).viewerOf(await headers())
-  const tickets = agentsAdapter.consentTickets(storage)
-  const decided = await decideConsent(tickets, request, ticket, decision, viewer)
+  const site = siteAddressesOf(getServerSideURL())
+  const ports = {
+    clients: agentsAdapter.oauthStores(storage).clients,
+    tickets: agentsAdapter.consentTickets(storage),
+    authorizationServer: agentsAdapter.authorizationServer(storage, site.resource),
+  }
+  const decided = await decideConsent(ports, site, request, ticket, decision, viewer, new Date())
   if (decided.kind === 'redirect') redirect(decided.url)
   return { message: decided.message }
 }

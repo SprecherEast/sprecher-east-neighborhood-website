@@ -88,7 +88,7 @@ describe('bearerChallenge', () => {
 })
 
 describe('an origin configured with a trailing slash', () => {
-  // The issuer here and the `iss` on every redirect back (`getOAuthContext`) are compared by the
+  // The issuer here and the `iss` on every redirect back (`siteAddressesOf`) are compared by the
   // client, so both are spelled from `siteOrigin` and neither may keep the slash
   const slashed = `${ORIGIN}/`
 

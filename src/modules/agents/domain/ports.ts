@@ -1,7 +1,7 @@
 import type { ItemId, Viewer } from '@/platform/lib'
 
 import type { ConsentRequest } from './oauth/consent'
-import type { Credential, NewCredential, OAuthClient } from './oauth/types'
+import type { Credential, Grantee, NewCredential, OAuthClient } from './oauth/types'
 
 /*
  * The sign-in's storage ports (decision 0026 §3.2, #1924): what the OAuth sign-in asks of the
@@ -93,17 +93,61 @@ export type Viewers = {
   viewerOf(headers: Headers): Promise<Viewer | null>
 }
 
+/** What the authorization server issued for a grant: never stored by the core, only answered. */
+export type IssuedTokens = {
+  accessToken: string
+  /** When the access token stops working, as the server set it; `null` when it set none */
+  accessExpiresAt: Date | null
+  /** A new refresh token, when the grant gave one */
+  refreshToken?: string
+  scope: string[]
+}
+
+/**
+ * A code for an approved request: the code, or the standard OAuth error name the server refused it
+ * with (one of `OAUTH_ERROR_NAMES`), and `server_error` for anything else. Never the server's own
+ * message, which can name internals.
+ */
+export type CodeIssued = { ok: true; code: string } | { ok: false; error: string }
+
+/**
+ * A grant traded for tokens: the tokens; a refusal with its HTTP status and standard OAuth error
+ * name (one of `OAUTH_ERROR_NAMES`); or, for anything unexpected, only the class name of what
+ * failed (`failure`), for the log and never for the client.
+ */
+export type Exchanged =
+  | { ok: true; tokens: IssuedTokens }
+  | { ok: false; status: number; error: string }
+  | { ok: false; failure: string }
+
+/**
+ * The OAuth protocol engine (decision 0026 §3.2, the authorization-server row, #1926), in the
+ * sign-in's own words: issue a code for a request an admin approved, and trade a code or refresh
+ * token for tokens. It checks the request as the protocol requires (PKCE S256, the state, the
+ * redirect address, the client), spends a code or refresh token once and ends a replayed family,
+ * through the stores above. The core decides who may approve and what may be asked; the engine
+ * only runs the protocol.
+ */
+export type AuthorizationServer = {
+  /** A code bound to the request's PKCE challenge, redirect address and resource, for `grantee`. */
+  issueCode(request: ConsentRequest, grantee: Grantee): Promise<CodeIssued>
+  /**
+   * Trades the token request's form (each field sent once; a field may be named with no value) for
+   * tokens.
+   */
+  exchange(form: Readonly<Record<string, string | undefined>>): Promise<Exchanged>
+}
+
 /**
  * What a storage adapter offers the composition root (decision 0026, rule L12): the store itself
- * for this request (`storage`), the sign-in's stores, tickets and viewers on it, and, until the
- * authorization server has its own port (#1926), the OAuth library's model (`Model`) answered from
- * those stores for the MCP address `resource`. `data/adapter.ts` exports exactly one value of this
- * type, and nothing else.
+ * for this request (`storage`), the sign-in's stores, tickets and viewers on it, and the
+ * authorization server on those stores for the MCP address `resource` (#1926). `data/adapter.ts`
+ * exports exactly one value of this type, and nothing else.
  */
-export type AgentsAdapter<Storage, Model> = {
+export type AgentsAdapter<Storage> = {
   storage(): Promise<Storage>
   oauthStores(storage: Storage): OAuthStores
-  oauthModel(storage: Storage, resource: string): Model
+  authorizationServer(storage: Storage, resource: string): AuthorizationServer
   consentTickets(storage: Storage): ConsentTickets
   viewers(storage: Storage): Viewers
 }
