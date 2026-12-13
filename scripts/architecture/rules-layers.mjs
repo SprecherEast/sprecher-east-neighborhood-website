@@ -76,7 +76,7 @@ export const LAYERS_RULES = [
   ),
   rule(
     'L7',
-    'cms/ imports only domain/, the kernel, platform services and Payload',
+    'cms/ imports only domain/, the kernel, platform services and Payload; cms.ts, which binds them, may also import application/ and data/adapter.ts',
     'new',
     'cms/',
     'everything else',
@@ -90,7 +90,7 @@ export const LAYERS_RULES = [
   ),
   rule(
     'L8',
-    'A hook, endpoint or MCP tool in cms/ holds no flow of its own: it reads its input, calls a use case or a domain rule, and returns',
+    "A hook, endpoint or MCP tool in cms/ holds no flow of its own: it reads its input, calls a use case or a domain rule through the area's flows port, which cms.ts binds, and returns",
     'new',
     'cms/',
     'Payload operations',
@@ -132,9 +132,9 @@ export const LAYERS_RULES = [
   ),
   rule(
     'L12',
-    "The entry files reach data/ only through use cases: server.ts binds and exports use cases and screens, actions.ts calls a use case; neither imports a raw data/ function. They may import one data/ file, data/adapter.ts, to bind it: it exports only the area's adapter, a constant typed by the adapter type in domain/ports.ts (its stores and translators), never a query or a re-export",
+    "The entry files reach data/ only through use cases: server.ts binds and exports use cases and screens, cms.ts binds the hooks' flows, actions.ts calls a use case; none imports any raw data/ function. They may import one data/ file, data/adapter.ts, to bind it: it exports only the area's adapter, a constant typed by its port type in domain/ports.ts, never a query or a re-export",
     'baselined',
-    'server.ts, actions.ts',
+    'server.ts, actions.ts, cms.ts',
     'raw data/ functions',
     'import',
     {

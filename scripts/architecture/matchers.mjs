@@ -126,7 +126,7 @@ export const MATCHERS = {
   L12: (f) =>
     (f.kind === FACT.adapterExport && inLayer(f.from, 'data/')) ||
     (isImport(f) &&
-      inLayer(f.from, 'server.ts', 'actions.ts') &&
+      inLayer(f.from, 'server.ts', 'actions.ts', 'cms.ts') &&
       ownArea(f, 'data/') &&
       f.to.path !== `src/modules/${f.to.area}/${ADAPTER_FILE}`),
   // A link the target's owner declares in its contract is allowed (`readDataLinks`)

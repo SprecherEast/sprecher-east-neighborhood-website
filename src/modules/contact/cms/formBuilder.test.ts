@@ -5,17 +5,23 @@ import { recordingEmailSender } from '@/platform/lib/testing/recordingEmailSende
 import { anyone } from '@/platform/payload/anyone'
 import { isAdmin, isAdminOrEditor } from '@/platform/payload/roles'
 
+import { inMemoryContact } from '../testing/inMemoryContact'
 import { createFormBuilderOptions } from './formBuilder'
-import { guardFormEmails } from './guardFormEmails'
 import { limitSubmissionSize } from './limitSubmissionSize'
 import { rateLimitSubmissions } from './rateLimits'
 
 // The safeguards are only as good as their wiring: each must be registered, in this order.
 const emailConfirmer = { isConfirmed: vi.fn(async () => false), request: vi.fn(async () => {}) }
 const emailSender = recordingEmailSender()
+const flows = inMemoryContact({
+  '1': { emails: [{ emailTo: 'info@example.org' }] },
+  '2': { emails: [{ emailTo: '{{email}}' }] },
+})
+const flowsFor = vi.fn(() => flows)
 const formBuilderOptions = createFormBuilderOptions({
   emailConfirmer,
   emailSenderFor: () => emailSender,
+  flowsFor,
 })
 const submissions = formBuilderOptions.formSubmissionOverrides
 const beforeChange = submissions?.hooks?.beforeChange ?? []
@@ -29,8 +35,28 @@ const runAnonymous = (hook: CollectionBeforeChangeHook | undefined) =>
   } as unknown as Parameters<CollectionBeforeChangeHook>[0])
 
 describe('formBuilderOptions: safeguards', () => {
-  it('sends every form email through guardFormEmails', () => {
-    expect(formBuilderOptions.beforeEmail).toBe(guardFormEmails)
+  it('sends every form email through guardFormEmails, with the flows of the hook’s own request', async () => {
+    const email = {
+      to: 'info@example.org',
+      from: '',
+      subject: 'Website message',
+      html: '<p>Hi</p>',
+      replyTo: 'ana@example.com',
+    }
+    const req = { context: {}, payload: { logger: { warn: vi.fn() } } }
+    const beforeEmail = formBuilderOptions.beforeEmail
+    const sent = await beforeEmail?.([email], {
+      data: { form: 1, emailConfirmed: true },
+      req,
+    } as never)
+    expect(sent).toEqual([email])
+    expect(flowsFor).toHaveBeenCalledWith(req)
+    // A setting that names the visitor's own address is refused: the guard's rules ran
+    const visitorCopy = await beforeEmail?.([{ ...email, to: 'ana@example.com' }], {
+      data: { form: 2 },
+      req,
+    } as never)
+    expect(visitorCopy).toEqual([])
   })
 
   it('checks the size before anything else', () => {

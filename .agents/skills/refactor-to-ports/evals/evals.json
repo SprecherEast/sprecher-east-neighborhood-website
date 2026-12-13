@@ -53,6 +53,15 @@
         "It moves the improvement to a separate issue",
         "It says any intended difference is named in the pull request"
       ]
+    },
+    {
+      "id": 5,
+      "prompt": "the Accounts sign-up hook runs payload.find itself. how do I make it thin?",
+      "expected_output": "The hook asks a small flows port in Accounts's domain/ports.ts, in the area's words, for the flows of its own request; cms.ts, Payload's composition root, binds that port to the use cases and data/adapter.ts for each request, so the reads stay in the hook's transaction. The hook imports neither application/ nor data/, the data/ files cms.ts loads carry no server-only guard, and the fake and the Payload store pass one contract suite for the new flow.",
+      "files": [],
+      "expectations": [
+        "The hook knows only a flows port in domain/ports.ts, which cms.ts binds to the use cases and data/adapter.ts for each request, and the hook imports neither application/ nor data/"
+      ]
     }
   ]
 }
