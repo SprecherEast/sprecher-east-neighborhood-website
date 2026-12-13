@@ -6,8 +6,8 @@ import { Disclosure } from '@/platform/ui/Disclosure'
 
 import { counted } from './disclosure'
 import { FileLinkButtons } from './FileLinkButtons'
-import type { FileLinks } from './links'
-import type { MapFinding } from './types'
+import { fileLinks, type FileLinks } from './links'
+import type { MapFinding, MapGraph } from './types'
 
 /**
  * The rows of the findings list: a rule, what replaces it, its files (each opening in GitHub and VS Code) and their
@@ -16,6 +16,18 @@ import type { MapFinding } from './types'
 
 /** What the rows need from the map: a file's links, and a port's name by its id. */
 export type FindingLinks = { links: FileLinks; portName: (id: string) => string }
+
+/** What the findings list opens and names: each file on GitHub and in VS Code, each port by its name. */
+export function findingLinks(
+  graph: Pick<MapGraph, 'repository' | 'targets'>,
+  checkout: string,
+): FindingLinks {
+  const names = new Map((graph.targets ?? []).map((t) => [t.id, t.name]))
+  return {
+    links: fileLinks(graph.repository, checkout),
+    portName: (id) => names.get(id) ?? id,
+  }
+}
 
 /** A file the violation imports, shown from the folder it shares with the importing file, so it fits on one line. */
 function relative(target: string, file: string): string {
@@ -54,7 +66,7 @@ function FileList({
               <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
                 {counted(own.length, 'violation')}
               </span>
-              <FileLinkButtons file={file} links={links} name={file.slice(cut + 1)} />
+              <FileLinkButtons file={file} links={links} name={file} />
             </div>
             <div className="truncate font-mono text-xs text-muted-foreground">
               {file.slice(0, cut + 1)}
