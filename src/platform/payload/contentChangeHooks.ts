@@ -105,11 +105,29 @@ function knownBefore(req: PayloadRequest, collection: string, doc: Stored, previ
   return published
 }
 
-// The request goes along, so a listener that stores something does it in the save's transaction
-async function announceAll(port: ContentChanged, req: PayloadRequest, changes: ContentChange[]) {
+/**
+ * Announces each change, the request going along so a listener that stores something does it in
+ * the save's own request. A listener that fails is logged as a warning, not thrown: the database
+ * keeps no transactions, so the save already stands, and a throw here would only stop the steps
+ * Payload runs after this hook, the search plugin's sync among them, leaving search showing old
+ * or withdrawn text (#1670).
+ */
+async function announceAll(
+  port: ContentChanged,
+  req: PayloadRequest,
+  collection: string,
+  changes: ContentChange[],
+) {
   for (const change of changes) {
     req.payload.logger.info(`Content changed: ${change.area} ${change.type} ${change.id}`)
-    await port.announce(change, req)
+    try {
+      await port.announce(change, req)
+    } catch (error) {
+      req.payload.logger.warn(
+        { err: error, collection, id: change.id },
+        `Content changed but the site was not fully refreshed: ${collection} ${change.id}`,
+      )
+    }
   }
 }
 
@@ -126,11 +144,12 @@ export function announcePublishedChanges(
 ): PublishedChangeHooks {
   const announceSave: CollectionAfterChangeHook = async ({ collection, doc, previousDoc, req }) => {
     const before = knownBefore(req, collection?.slug, doc, previousDoc)
-    if (!quiet(req)) await announceAll(port, req, publishedChanges(kind, doc, before))
+    const changes = publishedChanges(kind, doc, before)
+    if (!quiet(req)) await announceAll(port, req, collection?.slug, changes)
     return doc
   }
-  const announceDelete: CollectionAfterDeleteHook = async ({ doc, req }) => {
-    if (!quiet(req)) await port.announce({ ...kind, id: slugOf(doc) }, req)
+  const announceDelete: CollectionAfterDeleteHook = async ({ collection, doc, req }) => {
+    if (!quiet(req)) await announceAll(port, req, collection?.slug, [{ ...kind, id: slugOf(doc) }])
     return doc
   }
   return {
@@ -147,12 +166,12 @@ export function announcePublishedChanges(
  */
 export function announceEveryChange(port: ContentChanged, kind: ContentKind): ContentChangeHooks {
   const change = (doc: Stored): ContentChange => ({ ...kind, id: toItemId(doc.id ?? '') })
-  const announceSave: CollectionAfterChangeHook = async ({ doc, req }) => {
-    if (!quiet(req)) await announceAll(port, req, [change(doc)])
+  const announceSave: CollectionAfterChangeHook = async ({ collection, doc, req }) => {
+    if (!quiet(req)) await announceAll(port, req, collection?.slug, [change(doc)])
     return doc
   }
-  const announceDelete: CollectionAfterDeleteHook = async ({ doc, req }) => {
-    if (!quiet(req)) await port.announce(change(doc), req)
+  const announceDelete: CollectionAfterDeleteHook = async ({ collection, doc, req }) => {
+    if (!quiet(req)) await announceAll(port, req, collection?.slug, [change(doc)])
     return doc
   }
   return { afterChange: [announceSave], afterDelete: [announceDelete] }

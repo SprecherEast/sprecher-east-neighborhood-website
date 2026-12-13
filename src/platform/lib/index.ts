@@ -9,6 +9,7 @@ export type { CategoryEntry, CategoryStore } from './categorized'
 export {
   contentKey,
   joinContentChanged,
+  throwFailures,
   type ContentChange,
   type ContentChanged,
   type ContentKind,
@@ -24,6 +25,7 @@ export { isSingleAddress, parseEmailAddress } from './emailAddress'
 export { escapeMarkup } from './escapeMarkup'
 export { toEmailHtml, type OutgoingEmail } from './emailLayout'
 export { appendDecision, lastDecision } from './decisionRecord'
+export type { AddressedEmail, EmailSender } from './emailSender'
 export { cursorAfterLast, parseCursor, type SortCursor, type SortOrder } from './cursor'
 export { MAX_PAGE, parsePageNumber, toPageNumbers, type FeedMore, type FeedPage } from './paging'
 export { RETENTION, toConfirmedCutoff, toUnconfirmedCutoff } from './retention'

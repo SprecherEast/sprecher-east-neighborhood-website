@@ -17,7 +17,10 @@ function listen() {
 }
 
 const req = (context: Record<string, unknown> = {}, payload: Record<string, unknown> = {}) =>
-  ({ payload: { logger: { info: vi.fn() }, ...payload }, context }) as unknown as PayloadRequest
+  ({
+    payload: { logger: { info: vi.fn(), warn: vi.fn() }, ...payload },
+    context,
+  }) as unknown as PayloadRequest
 
 type Doc = { id?: number; slug?: string | null; _status?: 'draft' | 'published' | null }
 const doc = (slug: string, _status: Doc['_status']): Doc => ({ id: 7, slug, _status })
@@ -101,12 +104,49 @@ describe('announcePublishedChanges', () => {
     expect(asked).toEqual([saved])
   })
 
-  it('waits for a listener that is still working, and lets its failure through', async () => {
-    const port = { announce: () => Promise.reject(new Error('The address was not saved.')) }
+  it('waits for a listener that is still working', async () => {
+    const heard: string[] = []
+    const port = {
+      announce: async () => {
+        await Promise.resolve()
+        heard.push('done')
+      },
+    }
 
-    await expect(
-      save(announcePublishedChanges(port, KIND), doc('new', 'published'), doc('old', 'published')),
-    ).rejects.toThrow('not saved')
+    await save(announcePublishedChanges(port, KIND), doc('a', 'published'), doc('a', 'published'))
+
+    expect(heard).toEqual(['done'])
+  })
+
+  // A throw would stop the hooks Payload runs after this one, the search sync among them (#1670)
+  it('logs a listener that fails as a warning and still hands back the document', async () => {
+    const error = new Error('The pages could not be refreshed.')
+    const port = { announce: () => Promise.reject(error) }
+    const saved = req()
+    const now = doc('potluck', 'published')
+
+    const back = await announcePublishedChanges(port, KIND).afterChange[0]({
+      doc: now,
+      previousDoc: doc('potluck', 'published'),
+      req: saved,
+      collection: { slug: 'events' } as never,
+      context: {},
+      data: {},
+      operation: 'update',
+    })
+
+    expect(back).toBe(now)
+    expect(saved.payload.logger.warn).toHaveBeenCalledWith(
+      { err: error, collection: 'events', id: 'potluck' },
+      expect.stringContaining('events potluck'),
+    )
+  })
+
+  it('logs a failed announcement of a delete too, and still hands back the document', async () => {
+    const port = { announce: () => Promise.reject(new Error('The pages could not be refreshed.')) }
+    const gone = doc('potluck', 'published')
+
+    expect(await remove(announcePublishedChanges(port, KIND), gone)).toBe(gone)
   })
 
   it('does not name a slug visitors never saw', () => {

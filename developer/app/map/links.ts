@@ -27,6 +27,23 @@ export function editorUrl(checkout: string, path: string): string | null {
   return `vscode://file/${encode(folder.replace(/^\//, ''))}/${encode(path)}`
 }
 
+/** The links of one file: on GitHub always, in VS Code once the checkout folder is saved. */
+export type FileLinks = (file: string) => { github: string; editor: string | null }
+
+/**
+ * The one builder of a file's links, for every list that opens files (contents, findings). A path may carry a
+ * heading after `#`: the GitHub link opens at it, the VS Code link opens the file.
+ */
+export function fileLinks(repository: MapGraph['repository'], checkout: string): FileLinks {
+  return (path) => {
+    const [file, anchor] = path.split('#')
+    return {
+      github: githubUrl(repository, file) + (anchor ? `#${anchor}` : ''),
+      editor: editorUrl(checkout, file),
+    }
+  }
+}
+
 export type Connection = { edge: number; other: number }
 export type Connections = {
   parent: number

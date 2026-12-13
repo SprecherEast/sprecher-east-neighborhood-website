@@ -1,6 +1,6 @@
 import React from 'react'
 
-import { FormBlock } from '@/modules/contact/server'
+import { FormBlock, toContactFormBlock } from '@/modules/contact/server'
 import { EventsThisWeek, findEventsThisWeek } from '@/modules/events/server'
 import {
   findArchivePosts,
@@ -35,6 +35,12 @@ const EventsThisWeekWithEvents: PageBlockComponents['eventsThisWeek'] = async ({
   rows,
 }) => <EventsThisWeek {...await findEventsThisWeek({ id, heading, days, rows })} />
 
+/** A form built in the CMS (#1771): contact maps the stored block; with no form it draws nothing. */
+const FormFromBlock: PageBlockComponents['formBlock'] = ({ form, enableIntro, introContent }) => {
+  const props = toContactFormBlock({ blockType: 'formBlock', form, enableIntro, introContent })
+  return props && <FormBlock {...props} />
+}
+
 /** "Top issues" (#484): news maps the stored block; with no issue left it draws nothing (0013). */
 const TopIssuesFromBlock: PageBlockComponents['topIssues'] = ({
   id,
@@ -55,9 +61,7 @@ export const pageBlocks: PageBlockComponents = {
   content: ContentBlock,
   cta: CallToActionBlock,
   eventsThisWeek: EventsThisWeekWithEvents,
-  // @ts-expect-error The contact form types its form with the form-builder plugin's `Form`, which
-  // the generated `Form` doesn't match; the page query populates it, as before #135
-  formBlock: FormBlock,
+  formBlock: FormFromBlock,
   mapBlock: MapBlock,
   mediaBlock: MediaBlock,
   topIssues: TopIssuesFromBlock,

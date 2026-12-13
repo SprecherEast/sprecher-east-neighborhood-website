@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { User } from '@/payload-types'
 import { sha256Hex } from '@/platform/lib/sha256'
+import { recordingEmailSender } from '@/platform/lib/testing/recordingEmailSender'
 
 import { RATE_LIMITS } from '../domain/rateLimits'
 import { fakeSubmissions } from '../testing/fakeSubmissions'
@@ -236,10 +237,12 @@ describe('the per-address limit in the hooks that email the sender (#1663)', () 
     const confirmer = { isConfirmed: vi.fn(async () => false), request: vi.fn(async () => {}) }
     const { requestSenderConfirmation } = await import('./senderEmail')
     const { acknowledgeConfirmedSender } = await import('./acknowledgeSender')
+    const sender = recordingEmailSender()
     return {
       confirmer,
+      sent: sender.sent,
       requestConfirmation: requestSenderConfirmation(confirmer),
-      acknowledgeConfirmedSender,
+      acknowledgeConfirmedSender: acknowledgeConfirmedSender(() => sender),
     }
   }
 
@@ -267,8 +270,8 @@ describe('the per-address limit in the hooks that email the sender (#1663)', () 
   })
 
   it('counts the confirmation request and the thank-you together', async () => {
-    const { confirmer, requestConfirmation, acknowledgeConfirmedSender } = await loadHooks()
-    const { sent, req } = fakeSubmissions()
+    const { confirmer, sent, requestConfirmation, acknowledgeConfirmedSender } = await loadHooks()
+    const { req } = fakeSubmissions()
     const send = (hook: CollectionAfterChangeHook, id: number, emailConfirmed: boolean) =>
       hook({
         data: { senderEmail: 'ana@example.com', emailConfirmed },

@@ -1,7 +1,11 @@
 import { revalidatePath } from 'next/cache'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { NO_REVALIDATE, paragraph } from '@/platform/payload/testing/inMemoryPayload'
+import {
+  failAStepAfterSaving,
+  NO_REVALIDATE,
+  paragraph,
+} from '@/platform/payload/testing/inMemoryPayload'
 
 import { NOT_TAKEN_BACK, NOT_YET_REFRESHED } from '../../domain/publishOnRequest'
 import {
@@ -15,8 +19,8 @@ vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }
 /**
  * Publishing on the owner's word (#1659) when other saves land around the tool's own, over real
  * MCP requests to Payload on in-memory SQLite: a staff save right after a publish on request ends
- * the tool's right to take it back, and a step after saving that fails (refreshing the pages)
- * still answers a change that was saved, since the database keeps no transactions; and a version
+ * the tool's right to take it back, and a step after saving that fails still answers a change that
+ * was saved, since the database keeps no transactions; and a version
  * history that can't be read refuses the take-back, since a staff save since can't be ruled out.
  */
 
@@ -71,26 +75,44 @@ describe('a staff save right after a publish on request', () => {
 })
 
 describe('a step after saving that fails', () => {
-  const failOnce = () =>
-    vi.mocked(revalidatePath).mockImplementationOnce(() => {
-      throw new Error('The pages could not be refreshed.')
-    })
+  const failOnce = () => failAStepAfterSaving(h.payload, 'posts')
 
   it('still answers a publish that was saved', async () => {
     const item = await heldDraft()
-    failOnce()
-    expect(await answerOf('publishItem', item)).toMatchObject({ status: 'published' })
+    const restore = failOnce()
+    try {
+      expect(await answerOf('publishItem', item)).toMatchObject({ status: 'published' })
+    } finally {
+      restore()
+    }
     expect(await h.isPublished('posts', item.id)).toBe(true)
   })
 
-  it('still answers a take-back that was saved', async () => {
+  it('still answers a take-back that was saved, with a note that search may lag', async () => {
     const item = await heldDraft()
     await answerOf('publishItem', item)
-    failOnce()
-    expect(await answerOf('unpublishItem', item)).toMatchObject({
-      status: 'unpublished',
-      note: NOT_YET_REFRESHED,
+    const restore = failOnce()
+    try {
+      expect(await answerOf('unpublishItem', item)).toMatchObject({
+        status: 'unpublished',
+        note: NOT_YET_REFRESHED,
+      })
+    } finally {
+      restore()
+    }
+    expect(await h.isPublished('posts', item.id)).toBe(false)
+  })
+
+  // A failed page refresh is logged and the save's later steps, search among them, still run (#1670)
+  it('answers a take-back whose page refresh failed with no note', async () => {
+    const item = await heldDraft()
+    await answerOf('publishItem', item)
+    vi.mocked(revalidatePath).mockImplementationOnce(() => {
+      throw new Error('The pages could not be refreshed.')
     })
+    const answer = await answerOf('unpublishItem', item)
+    expect(answer).toMatchObject({ status: 'unpublished' })
+    expect(answer).not.toHaveProperty('note')
     expect(await h.isPublished('posts', item.id)).toBe(false)
   })
 })
