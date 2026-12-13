@@ -151,6 +151,10 @@ export function Tabs({ label, items, defaultValue, headingAs = 'h3', className }
   return (
     <RadixTabs.Root
       ref={root}
+      // The page's first script may already have written `data-tab-open` here, naming the tab a
+      // link opened (#1844, TabLinkScript.tsx): it is meant to be there, and stops counting once
+      // `data-tabs-ready` is set
+      suppressHydrationWarning
       value={current}
       data-tab-names={names}
       data-tabs-ready={ready || undefined}
@@ -160,7 +164,8 @@ export function Tabs({ label, items, defaultValue, headingAs = 'h3', className }
     >
       {/* The link targets (#1309): the browser follows a link that names a tab to its target on its
           own, before any script, scrolling to the top of the tabs and, with theme/tabs.css, showing
-          the tab. Out of the flow, so they take no room and no gap */}
+          the tab. First inside the tabs, so the page's first script (TabLinkScript.tsx) finds the
+          one a link names before any panel arrives. Out of the flow, so they take no room and no gap */}
       {anchors.map((anchor, index) => (
         <span
           key={anchor}

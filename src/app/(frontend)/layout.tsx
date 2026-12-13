@@ -22,6 +22,7 @@ import { draftMode } from 'next/headers'
 import './globals.css'
 import { getServerSideURL } from '@/platform/lib/getURL'
 import { Button } from '@/platform/ui'
+import { TabLinkScript } from '@/platform/ui/TabLinkScript'
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const { isEnabled } = await draftMode()
@@ -36,6 +37,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     >
       <head>
         <InitTheme />
+        {/* Before the body, so the tab a link names shows from the first frame (#1844) */}
+        <TabLinkScript />
         <JsonLd data={organizationJsonLd()} />
       </head>
       <body>
