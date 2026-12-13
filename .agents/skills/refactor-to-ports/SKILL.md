@@ -96,7 +96,9 @@ the before and after counts, by rule, in the pull request. The exact ratchet (re
 built yet; once it is, remove the area's cleared connections from it in the same pull request.
 Update the area's note and the record's status in the same pull request. Leave the record's counts
 alone: the scan generates them into the catalog, and a typed count makes parallel pull requests
-conflict (#1955).
+conflict (#1955). When the step changes or re-reads a rule or decision of the record, add one file
+to `0026-amendments/` (its README says how), never a line in the record: progress is a status, not an
+amendment, and parallel pull requests then never edit the same line (#1962).
 
 ## 7. Small pull requests
 

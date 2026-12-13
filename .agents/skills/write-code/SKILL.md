@@ -94,7 +94,7 @@ A file you change may already have findings from before. Compare with the same
 `npm run knowledge:map` run on `main`: only findings `main` lacks are yours to fix or explain, and
 a file you only moved brings its old findings with it, which are not new. How many findings each
 rule has is generated into the catalog, never typed into the record, so a change that clears some
-leaves the record's counts alone and parallel pull requests don't conflict there (#1955).
+leaves the record's counts alone and parallel pull requests don't conflict there (#1955). A change to a rule or decision of the record is one new file in `0026-amendments/`, never a line added to the record (#1962).
 
 No check sees [rules 7 to 9](../../../docs/architecture/README.md#dependency-rules) fully, so check
 them yourself: every Local API call sets `overrideAccess`, use cases return the area's own types,
