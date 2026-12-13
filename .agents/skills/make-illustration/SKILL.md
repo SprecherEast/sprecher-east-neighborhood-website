@@ -59,16 +59,16 @@ What it cannot judge (does the scene say the subject?) is the author's critique,
 5. **Agree the look.** Show the owner every mockup beside the current picture at card size, and make
    the final only after he agrees; for a new subject, show each of the two concepts. For a routine
    item that publishes itself, a reviewer that had no part in the picture agrees the look in his
-   place, picks between the two concepts, and judges it at card size and at phone and desktop width
+   place, picks between the two concepts for a new subject, and judges it at card size and at phone and desktop width
    against the rules of the item's kind (news scenes for a post; for an event, its date badge fully
    visible); anything the reviewer is unsure of goes to him
    ([images](../../../docs/guidelines/images.md), rule 27).
 6. **Check.** `python3 -m scripts.illustrations.build --check` must report no problems. Pictures made
    before the rules are skipped until redrawn (`PRE_RULES_SCENES`); `--audit` judges them too.
 7. **Review, publish, verify.** Run [`visual-design-review`](../visual-design-review/SKILL.md) on the
-   finished JPG, then compare every panel line with the published text. An agent adds it to the
-   approved library (`src/modules/agents/pictures/` and its `library.json` entry, with alt text that
-   includes the panel's words) through its own pull request, never an upload
+   finished JPG, then compare every panel line with the item's text. An agent adds it to the
+   approved library (`src/modules/agents/pictures/` and its `library.json` entry, with its license and alt text
+   that includes the panel's words) through its own pull request, never an upload
    ([images](../../../docs/guidelines/images.md)); once merged, the item gets it as both its picture
    and its link-preview picture. Open the live page at phone and desktop width.
 

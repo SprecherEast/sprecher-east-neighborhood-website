@@ -133,15 +133,16 @@ checked by the generator and in the author's written critique before anyone sees
     and the look is agreed before the final is made; a new subject is mocked up with two concepts.
     For a routine item that publishes itself (the owner's decision, 2026-12-13, voice, #1973), a
     reviewer that had no part in the picture agrees the look in his place, so the item isn't held
-    for him. It judges the picture on the item's card and page at phone and desktop widths against
-    these rules and the rules of the item's own kind: a post follows the news scenes (rule 5), and
-    an event keeps its date badge fully visible over a clear corner (rule 1). For a new subject it
-    picks the stronger of the two concepts, and an outline it passes counts as agreed under rule 20
-    until the owner asks for a redraw. The picture then joins the approved library through its own
-    pull request, merged when that review passes and the checks are green. Whatever the reviewer
-    is unsure of, and every picture for an item that is not routine, goes to the owner as above;
-    an item whose picture is unsure stays a draft.
-
+    for him. Before the library pull request merges, it judges the rendered picture at card size and
+    at phone and desktop widths, with the event date badge laid over its corner, against these rules
+    and the rules of the item's own kind: a post follows the news scenes (rule 5), and an event keeps
+    its date badge fully visible over a clear corner (rule 1). For a new subject it picks the
+    stronger of the two concepts, and an outline it passes counts as agreed under rule 20 until the
+    owner asks for a redraw. The picture then joins the approved library through its own pull
+    request, merged when that review passes and the checks are green. Once the picture is placed on
+    the draft, the item's own review checks it again on the card and page. Whatever the reviewer is
+    unsure of, and every picture for an item that is not routine, goes to the owner as above; an
+    item whose picture is unsure stays a draft.
 28. **Text sits centred in its part.** The day on a calendar page, the word on a sign or board, the
     lettering on a building: centred in the area meant for it by the ink the font draws, with even
     clear space, never touching an edge or the header band. Place lettering stays readable at phone
