@@ -3,9 +3,9 @@ import React from 'react'
 import { renderToString } from 'react-dom/server'
 import { afterEach, describe, expect, it } from 'vitest'
 
-import { Tabs } from './Tabs.client'
+import { Tabs } from '@/platform/ui/Tabs.client'
 import { TAB_LINK_SCRIPT, TabLinkScript } from './TabLinkScript'
-import { TAB_ITEMS } from './testing/tabsFixtures'
+import { TAB_ITEMS } from '@/platform/ui/testing/tabsFixtures'
 
 // The page's first script (#1844): it marks the tabs a link names as soon as they arrive, before any
 // panel is drawn, so a slow first load never shows the first tab where the link named another

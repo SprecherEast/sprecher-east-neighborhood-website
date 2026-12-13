@@ -3,7 +3,7 @@
  * see the `#tab-…` part of an address, so it draws the first tab; the script that follows the link
  * only starts once the page's code has loaded, which on a first visit over a phone connection can
  * take many seconds. Two marks name the tab sooner, and these rules read either: `data-tab-open`,
- * which the small script in the page's `<head>` (`ui/TabLinkScript.tsx`) writes on the tabs as
+ * which the small script in the page's `<head>` (`TabLinkScript.tsx`) writes on the tabs as
  * they arrive, before the browser draws them; and the browser's own `:target`, for a page without
  * that script. `:target` alone came too late on a slow first load, in every browser: it is set once
  * enough of the page has arrived, and the first tab showed until then. Once the tabs' script is in

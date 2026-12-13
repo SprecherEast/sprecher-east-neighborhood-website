@@ -22,7 +22,7 @@ import { draftMode } from 'next/headers'
 import './globals.css'
 import { getServerSideURL } from '@/platform/lib/getURL'
 import { Button } from '@/platform/ui'
-import { TabLinkScript } from '@/platform/ui/TabLinkScript'
+import { TabLinkScript } from '@/platform/theme/TabLinkScript'
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const { isEnabled } = await draftMode()
