@@ -89,6 +89,7 @@ if ! offsite_cert_present "$OFFSITE_CERT"; then
 fi
 if problem=$(offsite_cert_problem "$OFFSITE_CERT"); then :; else
   remove_job
+  bash "$HEALTH_SCRIPT" failed || true # the hourly watch alerts within the hour, not once the summary is stale (#1577)
   give_up "$problem; the weekly job was taken away"
 fi
 

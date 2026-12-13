@@ -72,6 +72,14 @@ describe('offsite-health.sh', () => {
     expect(summary().state).toBe('failed')
   }, 20000)
 
+  it('writes the state the installer names without checking: not-set-up or failed', async () => {
+    h.putRemote(NAME, 'x', 1)
+    expect((await h.run('offsite-health.sh', ['not-set-up'])).code).toBe(78)
+    expect(summary().state).toBe('not-set-up')
+    expect((await h.run('offsite-health.sh', ['failed'])).code).toBe(1)
+    expect(summary().state).toBe('failed')
+  })
+
   it('writes not-set-up when there is no credential', async () => {
     fs.rmSync(h.p('etc/offsite-rclone.conf'))
     expect((await health()).code).toBe(78)

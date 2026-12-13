@@ -578,6 +578,7 @@ describe('the weekly job file and its log', () => {
     expect(code).toBe(0)
     expect(out).toContain('the weekly job was taken away')
     expect(fs.existsSync(cronFile())).toBe(false)
+    expect(publicSummary().state).toBe('failed') // the watch alerts at once, not once the summary is stale
   })
 
   it('keeps a job that is already installed when a later first try fails (a Drive outage must not stop the backups)', async () => {

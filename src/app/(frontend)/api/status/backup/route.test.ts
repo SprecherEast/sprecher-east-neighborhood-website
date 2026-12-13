@@ -6,7 +6,9 @@ import { GET } from './route'
 const { readFile } = vi.hoisted(() => ({ readFile: vi.fn() }))
 vi.mock('fs/promises', () => ({ readFile }))
 
-beforeEach(() => readFile.mockReset())
+beforeEach(() => {
+  readFile.mockReset()
+})
 
 describe('GET /api/status/backup', () => {
   it('answers the summary the server wrote, never kept by a cache', async () => {

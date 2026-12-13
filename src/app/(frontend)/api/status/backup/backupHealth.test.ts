@@ -32,6 +32,7 @@ describe('parseBackupHealth', () => {
     ['no time', JSON.stringify({ state: 'ok' })],
     ['a time in another form', JSON.stringify({ state: 'ok', checked: '13 Dec 2026' })],
     ['a time that is no date', JSON.stringify({ state: 'ok', checked: '2026-13-45T99:00:00Z' })],
+    ['a day the month lacks', JSON.stringify({ state: 'ok', checked: '2026-02-30T00:00:00Z' })],
   ])('calls %s unknown', (_, text) => {
     expect(parseBackupHealth(text)).toEqual({ state: 'unknown' })
   })

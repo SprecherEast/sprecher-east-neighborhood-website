@@ -23,10 +23,13 @@ export function isBackupState(value) {
 }
 
 /**
- * A check time as the server writes it: UTC, to the second, and a real date.
+ * A check time as the server writes it: UTC, to the second, and a real date (one that reads back
+ * the same, so 30 February is refused).
  * @param {unknown} value
  * @returns {value is string}
  */
 export function isCheckedTime(value) {
-  return typeof value === 'string' && UTC_SECOND.test(value) && !Number.isNaN(Date.parse(value))
+  if (typeof value !== 'string' || !UTC_SECOND.test(value)) return false
+  const time = Date.parse(value)
+  return !Number.isNaN(time) && new Date(time).toISOString() === value.replace('Z', '.000Z')
 }

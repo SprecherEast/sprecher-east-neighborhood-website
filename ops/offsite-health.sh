@@ -3,8 +3,9 @@
 # by the off-site job's cron lines (right after the weekly run, and every 6 hours) and by every deploy
 # (ops/install-offsite-backup.sh), so the summary is never older than 6 hours while the server's jobs run.
 #
-# Usage: bash ops/offsite-health.sh [not-set-up]
+# Usage: bash ops/offsite-health.sh [not-set-up|failed]
 #   not-set-up  writes that state without checking: the installer, when the key or the credential is missing
+#   failed      writes that state without checking: the installer, when it took the job away over an unusable key
 #
 # It runs the read-only check (offsite-backup.sh check), whose messages it passes through unchanged, and writes
 # OFFSITE_PUBLIC_STATUS as one line of JSON with two values only:
@@ -19,11 +20,11 @@ set -Eeuo pipefail
 . "$(dirname "$0")/offsite-lib.sh"
 
 check_status=0
-if [ "${1:-}" = not-set-up ]; then
-  check_status=78
-else
-  timeout "$OFFSITE_CHECK_TOTAL_SECONDS" bash "$(dirname "$0")/offsite-backup.sh" check || check_status=$?
-fi
+case "${1:-}" in
+  not-set-up) check_status=78 ;;
+  failed) check_status=1 ;;
+  *) timeout "$OFFSITE_CHECK_TOTAL_SECONDS" bash "$(dirname "$0")/offsite-backup.sh" check || check_status=$? ;;
+esac
 case "$check_status" in
   0) state=ok ;;
   78) state=not-set-up ;;

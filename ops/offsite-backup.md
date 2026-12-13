@@ -129,7 +129,7 @@ must reach him quickly, leaving the method to the agents. It needs no secret and
   (`/var/lib/sprecher-east-status/offsite-backup.json`, mode 644). Nothing else leaves the check: no copy's name, hash,
   reason or path. It runs right after the weekly run, every 6 hours (00:15, 06:15, 12:15 and 18:15 UTC) and at every
   deploy (see "The signal on each deploy"). When the deploy finds no key or no credential, it writes `not-set-up`
-  without checking.
+  without checking, and `failed` when it takes the job away over a key it can't use.
 - **On the site**, `/api/status/backup` answers that summary, rebuilt from its two values, or `{"state":"unknown"}`
   when there is none (`src/app/(frontend)/api/status/backup/`).
 - **On GitHub**, `.github/workflows/backup-watch.yml` reads that address every hour, three tries 30 seconds apart. The
@@ -142,10 +142,10 @@ must reach him quickly, leaving the method to the agents. It needs no secret and
 **When it fires:** a failed run, a copy older than the limit or no copy says why on the next deploy's warning and in
 the server's off-site log (`OFFSITE_LOG`); fix that, and the next check, at most 6 hours later, or a deploy, clears
 it. A passing Drive error clears the same way. "Not set up" means the key or the credential is missing, also after
-the secret was emptied on purpose. A check more than 8 hours old means the server's cron stopped, or a deploy took the
-job away because the key could no longer be used (that deploy's warning says why). The email repeats every hour until
-the backup is ok again. To silence it on purpose (for example after emptying the secret to undo the backup), disable
-the workflow in the repository's Actions tab.
+the secret was emptied on purpose. A check more than 8 hours old means the server's cron stopped. A deploy that
+takes the job away because the key can no longer be used writes `failed` (its warning says why). The email repeats
+every hour until the backup is ok again. To silence it on purpose (for example after emptying the secret to undo the
+backup), disable the workflow in the repository's Actions tab.
 
 Two limits. Until the first weekly copy exists, `check` counts no copy as ok for 8 days after the job's cron file was
 last written, and a deploy that changes that file starts those 8 days again, so the watch stays green then. GitHub
