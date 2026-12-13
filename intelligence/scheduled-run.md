@@ -53,7 +53,8 @@ The scout is the pipeline's runtime for one run, with a model doing every stage.
   [Duplicates](#duplicates), and against the previous report when the run can read it.
 - A hand run never depends on the [runner](runner/README.md); its dry-run mode needs the runner
   installed, the model command it names and a local state file.
-- The submit stage does not run. The report replaces it.
+- The runner's submit code does not run. The scout drafts accepted items through the connector
+  itself ([Read-only](#read-only)), and the report lists each one.
 
 ## Fetching
 
@@ -72,14 +73,17 @@ The scout is the pipeline's runtime for one run, with a model doing every stage.
 
 ## Read-only
 
-The scout reads and reports. It never writes to the CMS, issues, pull requests or any other
-service, and it publishes nothing. It posts nothing and sends nothing, except the one
-[owner notification](#notifying-the-owner) and [saving its report](#saving-the-report) into its
-own run in the site's run log, the one CMS write it makes. Reading its earlier reports from the run
-log ([Patterns](#patterns)) changes nothing. Its only output is the report, and the
-owner reviews the report before any site update is made. An item that is a safety or police matter
-([`safety.yaml`](safety.yaml)) is only reported, for the owner's review, never drafted as a
-suggestion.
+The scout reads, drafts and reports. Summary of the owner's decision (2026-12-13, voice, recorded
+on #1973), which replaces his earlier rule that the scout only reports: accepted items may go live
+without his review, once every check passes, through the site's own publisher
+([automatic publishing](README.md#automatic-publishing)). So the scout's writes are three: its
+[report](#saving-the-report) in its own run in the site's run log, the one
+[owner notification](#notifying-the-owner), and a draft of each accepted item through the
+connector's suggestion and picture tools. It never holds or uses the publish scope, never
+publishes, takes back or revises a live item, and never writes to issues, pull requests or any
+other service. Reading its earlier reports from the run log ([Patterns](#patterns)) changes
+nothing. An item that is a safety or police matter ([`safety.yaml`](safety.yaml)) is only
+reported, for the owner's review, never drafted as a suggestion.
 
 ## New sites
 
@@ -90,8 +94,8 @@ owner as a suggestion, with its tier and what it could prove, before anything de
 ## Duplicates
 
 Before proposing anything, look for the same topic on the live site and other public pages. Apart
-from [saving its report](#saving-the-report) and [reading its earlier ones](#patterns), the scout
-never calls the CMS or its MCP endpoint, and it holds no key for them. An item already there is
+from [saving its report](#saving-the-report), [reading its earlier ones](#patterns) and drafting
+accepted items ([Read-only](#read-only)), the scout never calls the CMS or its MCP endpoint. An item already there is
 an update, a cancellation or a duplicate, not new.
 
 ## Checking a fact the site already states
@@ -181,8 +185,9 @@ connector instead of the owner carrying it by hand (#1698).
   run log, through the connector's run tools: one run per scheduled run, with its header facts, its
   status and the report. Only a report longer than the run log allows is cut, at the end of a
   section, and its run header then says so.
-- The run log is the only thing the scout writes to the CMS: no suggestion, review item, publish or
-  picture, whatever tools the connector offers.
+- Besides the run log, the scout writes only the drafts of accepted items and their pictures
+  ([Read-only](#read-only)): never a publish, a take-back or a revision, whatever tools the
+  connector offers.
 - When the report can't be saved, the run still ends normally, and the notification says the
   report is not in the run log.
 

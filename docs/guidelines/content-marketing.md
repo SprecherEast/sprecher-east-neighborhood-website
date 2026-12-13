@@ -141,9 +141,16 @@ the page loads.
   different page. Every link answers 200 (a site that refuses scripts is opened by hand), and a
   redirect gets a look: an official short address that lands on the right page is fine, one that
   lands on a general page is not.
-- **Whether it lands where it promises is read, not matched.** Open the page and compare it with
-  the link's words and the sentence around it. That takes judgment by meaning, never a list of
-  allowed or banned addresses (the owner's rule for AI gates, 2026-11-24).
+- **Whether it lands where it promises is read, not matched.** Open the page, follow every
+  redirect to the page a neighbor ends on, and compare what it shows with the link's words and the
+  sentence around it. That takes judgment by meaning, never a list of allowed or banned addresses
+  (the owner's rule for AI gates, 2026-11-24).
+- **The strictest check, and doubt fails.** Summary of the owner's direction (2026-12-13, voice,
+  #1973): he has met many links that open an invalid page, an unrelated one, a general events
+  listing or something misleading. A link passes only when its page is the very thing promised
+  (a registration link opens that event's own sign-up); a link the checker is unsure of fails like
+  a broken one. An item with a failing or unsure link is never published: the link is fixed, or
+  the item waits as a draft with the reason in the report.
 - **A link to a page section** uses the section's anchor, so it opens at the part the text names.
 
 Who does each check: [`self-review`](../../.agents/skills/self-review/SKILL.md) and
@@ -166,6 +173,12 @@ through the site's AI connector, and nothing is published without its illustrati
   and the link preview show it from the first moment it is live.
 - **Every link checked twice, then once more live,** as
   [Every link lands where its text promises](#every-link-lands-where-its-text-promises) says.
+- **Routine items publish themselves once every check passes.** Summary of the owner's decision
+  (2026-12-13, voice, #1973): a scout item a separate reviewer finds routine against these rules,
+  the [brand voice](brand-voice.md) and the [image rules](images.md) goes live through the
+  site's publisher without waiting for him; an agent never presses publish for it. Safety items,
+  money and politics, anything uncertain and changes to live items still wait for him. How it works
+  and how to switch it off: [automatic publishing](../../intelligence/README.md#automatic-publishing).
 
 ## Agent Coordination
 

@@ -143,6 +143,11 @@ own standard: [Editorial integrity](editorial-integrity.md). This file decides h
 4. **Define a term once, in plain words, where it first appears** (see "Tax term" below).
 5. **A picture beats a paragraph.** A chart, icon row or diagram carries the idea; the words point
    to what to notice. Every picture has alt text and the same facts in a table or sentence.
+   Summary of the owner's direction (2026-12-13, voice, #1973): content is intuitive and engaging
+   before it is complete. Reach first for the site's visual blocks where the story fits one
+   (a timeline for dates, tabs for parallel parts, a chart for numbers, key facts, steps for an
+   action), and keep the words to what the blocks can't say. An item that reads as a wall of
+   text, or explains in sentences what a block would show at a glance, isn't ready to publish.
 6. **Say what we don't know**, in its own short list, and when we'll check again.
 7. **Show the year and source next to every number**, and end with one action.
 8. **Dates in order go on a timeline.** Closures, schedule changes and anything else that happens
