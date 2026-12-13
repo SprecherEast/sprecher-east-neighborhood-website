@@ -159,26 +159,6 @@
       "count": 1
     }
   },
-  "src/modules/contact/ui/FormBlock.client.tsx": {
-    "boundaries/dependencies": {
-      "count": 2
-    }
-  },
-  "src/modules/contact/ui/FormBuilderField.client.tsx": {
-    "boundaries/dependencies": {
-      "count": 1
-    }
-  },
-  "src/modules/contact/ui/Message.tsx": {
-    "boundaries/dependencies": {
-      "count": 1
-    }
-  },
-  "src/modules/contact/ui/formSchema.ts": {
-    "boundaries/dependencies": {
-      "count": 1
-    }
-  },
   "src/modules/directory/server.ts": {
     "boundaries/dependencies": {
       "count": 1

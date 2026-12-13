@@ -1,14 +1,12 @@
 'use client'
-import type { Form as FormType } from '@payloadcms/plugin-form-builder/types'
-
 import { useRouter } from 'next/navigation'
 import React, { useMemo, useState } from 'react'
 import { cn } from '@/platform/lib/cn'
 import { RichText } from '@/platform/richtext/RichText'
 import { Button, Form, type FormStatus } from '@/platform/ui'
 import { Card } from '@/platform/ui/Card'
-import type { DefaultTypedEditorState } from '@payloadcms/richtext-lexical'
 
+import { asksForEmailAddress, type ContactFormBlock, toContactSubmission } from '../domain/form'
 import { postFormSubmission } from './api'
 import { CONFIRM_EMAIL_NOTE } from './confirmEmailNote'
 import { FormBuilderField, type FormValues } from './FormBuilderField.client'
@@ -18,32 +16,9 @@ import { TurnstileWidget } from '@/platform/turnstile/TurnstileWidget.client'
 import { useRobotCheck } from '@/platform/turnstile/useRobotCheck.client'
 import { READING_WIDTH_LG } from '@/platform/ui/layoutSizes'
 
-export type FormBlockType = {
-  blockName?: string
-  blockType?: 'formBlock'
-  enableIntro: boolean
-  form: FormType
-  introContent?: DefaultTypedEditorState
-}
-
-export const FormBlock: React.FC<
-  {
-    id?: string
-  } & FormBlockType
-> = (props) => {
-  const {
-    enableIntro,
-    form: formFromProps,
-    form: {
-      id: formID,
-      confirmationMessage,
-      confirmationType,
-      fields = [],
-      redirect,
-      submitButtonLabel,
-    } = {},
-    introContent,
-  } = props
+/** A form built in the CMS, drawn from the domain's `ContactFormBlock` (decision 0026 item 16). */
+export const FormBlock: React.FC<ContactFormBlock> = ({ form, intro }) => {
+  const { id: formID, confirmation, fields, submitLabel } = form
 
   const schema = useMemo(() => toFormSchema(fields), [fields])
   const defaultValues = useMemo(() => toDefaultValues(fields), [fields])
@@ -68,7 +43,10 @@ export const FormBlock: React.FC<
     setStatus('submitting')
     let succeeded = false
     try {
-      const response = await postFormSubmission(formID, values, robotCheck.token)
+      const response = await postFormSubmission(
+        toContactSubmission(formID, values),
+        robotCheck.token,
+      )
       // The server's own message stays out of the page (#204); the server logs it
       if (!response.ok) {
         fail(toSubmitErrorMessage(response.status))
@@ -76,7 +54,7 @@ export const FormBlock: React.FC<
       }
       succeeded = true
       setStatus('success')
-      if (confirmationType === 'redirect' && redirect?.url) router.push(redirect.url)
+      if (confirmation.kind === 'redirect') router.push(confirmation.url)
     } catch {
       fail(toSubmitErrorMessage(null))
     } finally {
@@ -86,21 +64,19 @@ export const FormBlock: React.FC<
 
   const sent = status === 'success'
   // A message waits for its sender's click (#274), so a form that asks for an email says so
-  const asksForEmail = fields.some((field) => field.blockType === 'email')
+  const asksForEmail = asksForEmailAddress(form)
   const thanks =
-    confirmationType === 'message' && confirmationMessage ? (
-      <RichText data={confirmationMessage} enableGutter={false} enableProse={false} />
+    confirmation.kind === 'message' ? (
+      <RichText data={confirmation.message} enableGutter={false} enableProse={false} />
     ) : null
 
   return (
     <div className={cn('container py-10 md:py-14', READING_WIDTH_LG)}>
-      {enableIntro && introContent && !sent && (
-        <RichText className="mb-8 lg:mb-12" data={introContent} enableGutter={false} />
-      )}
+      {intro && !sent && <RichText className="mb-8 lg:mb-12" data={intro} enableGutter={false} />}
       <Card variant="outline" padding="sm" className="lg:p-6">
         <Form
-          id={formID}
-          aria-label={formFromProps.title || 'Form'}
+          id={String(formID)}
+          aria-label={form.title || 'Form'}
           schema={schema}
           defaultValues={defaultValues}
           onSubmit={onSubmit}
@@ -133,7 +109,7 @@ export const FormBlock: React.FC<
                       size="lg"
                       type="submit"
                     >
-                      {status === 'submitting' ? 'Sending' : submitButtonLabel || 'Send'}
+                      {status === 'submitting' ? 'Sending' : submitLabel || 'Send'}
                     </Button>
                   </div>
                 </div>
