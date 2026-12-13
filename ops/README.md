@@ -68,7 +68,7 @@ or by an agent, within the limits in [`wrapped`](../.agents/skills/wrapped/SKILL
 `gh api -X POST repos/{owner}/{repo}/actions/workflows/deploy.yml/dispatches -f ref=main -F return_run_details=true`.
 
 1. **Preflight** waits until the required checks (`Type-check & Build`, `Prettier`, `ESLint`,
-   `Dependency Audit`, `Knowledge sync`, `Agent context`) have passed on the commit, then reads
+   `Dependency Audit`, `Knowledge sync`, `Agent context`, `Duplicate code (jscpd)`) have passed on the commit, then reads
    the server's facts over SSH. A check that is missing or skipped stops the deploy. `PR Policy`
    runs on pull requests only and the end-to-end tests are not required yet, so the deploy does not
    wait for them. It also stops the deploy when the server's `.env.local` lacks either Turnstile

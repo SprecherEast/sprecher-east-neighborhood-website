@@ -1,7 +1,8 @@
 # Intelligence sources
 
 The approved sources for the neighborhood intelligence agents (#255), checked on **2026-10-24**
-for #271, and extended by a hand sweep on **2026-11-10** (#1001). The machine-readable registry is [`sources.yaml`](sources.yaml): one entry per source,
+for #271, extended by a hand sweep on **2026-11-10** (#1001) and widened on **2026-12-12**
+(#1850, [below](#wider-local-sources-1850)). The machine-readable registry is [`sources.yaml`](sources.yaml): one entry per source,
 with its feed URL, format, owner, scope, audiences, access limits, cadence, result and an example
 item. This page explains the results and what to fix. Change both only through a pull request.
 
@@ -12,9 +13,13 @@ the newest item and its date, IDs for deduplication, and whether items are about
 URLs come from the source's own pages or from search results, never guessed. A URL listed in older
 docs counts only if it answered as a feed that day.
 
-- **valid**: answered with a working feed or API and current items.
+- **valid**: answered with a working feed, API or readable page and current items, on paths
+  robots.txt allows. The daily runner polls a valid source only when it has a `pilotRank`, which
+  needs a parser for it; the [scheduled scout](scheduled-run.md#reading-the-registry) reads every
+  valid source whose cadence is due (the "scout" rows below).
 - **invalid**: the listed URL isn't a feed, or failed.
-- **restricted**: reachable only by paying, signing in, or ignoring the site's robots rules.
+- **restricted**: reachable only by paying, signing in, passing a bot gateway (a Cloudflare or
+  Akamai challenge) or ignoring the site's robots rules. The reason is recorded, never got around.
 - **pending**: a useful source with no feed found yet; not collected.
 
 Only `valid` sources are ever fetched automatically.
@@ -33,9 +38,9 @@ Only `valid` sources are ever fetched automatically.
 | City of Madison news            | HTML     | valid      | 8     |
 | City public information mtgs    | HTML     | valid      | 6     |
 | WisDOT I-39/90/94 meetings      | HTML     | valid      | 5     |
-| Dane County press releases      | HTML     | restricted | no    |
+| Dane County press releases      | HTML     | valid      | scout |
 | madison.com                     | RSS      | restricted | no    |
-| The Capital Times               | RSS      | invalid    | no    |
+| The Capital Times               | RSS      | restricted | no    |
 | Channel 3000                    | HTML     | invalid    | no    |
 | Madison Police incident reports | RSS      | valid      | 9     |
 | City street and lane closures   | HTML     | valid      | 15    |
@@ -49,7 +54,7 @@ Only `valid` sources are ever fetched automatically.
 | Henry Vilas Zoo lights          | HTML     | pending    | no    |
 | Visit Madison holiday guide     | HTML     | pending    | no    |
 | Other alders' weekly roundups   | HTML     | valid      | 12    |
-| MMSD boundary review            | HTML     | pending    | no    |
+| MMSD boundary review            | HTML     | restricted | no    |
 | Metro Transit public hearings   | HTML     | pending    | no    |
 | Metro Transit developer feeds   | HTML     | pending    | no    |
 | National Weather Service API    | JSON API | pending    | no    |
@@ -58,6 +63,20 @@ Only `valid` sources are ever fetched automatically.
 | Goodman Community Center        | HTML     | pending    | no    |
 | The Sylvee (around town)        | HTML     | valid      | 16    |
 | Overture Center (around town)   | HTML     | restricted | no    |
+| Madison Children's Museum       | JSON API | valid      | scout |
+| Children's Theater of Madison   | JSON API | valid      | scout |
+| Aldo Leopold Nature Center      | JSON API | valid      | scout |
+| Clean Lakes Alliance            | JSON API | valid      | scout |
+| Henry Vilas Zoo events          | iCal     | valid      | scout |
+| Dane County Parks events        | HTML     | valid      | scout |
+| DCFM winter market              | HTML     | valid      | scout |
+| Monona Terrace events           | HTML     | valid      | scout |
+| Isthmus                         | RSS      | valid      | 17    |
+| WORT 89.9 FM                    | RSS      | valid      | scout |
+| Cottage Grove agenda center     | HTML     | valid      | scout |
+| Sun Prairie community events    | HTML     | valid      | scout |
+| Olbrich Botanical Gardens       | HTML     | restricted | no    |
+| Visit Madison events calendar   | HTML     | restricted | no    |
 
 Older lists ([content-marketing guideline](../docs/guidelines/content-marketing.md)) named
 madison.com, Capital Times, Channel 3000, Dane County and the City planning page as RSS feeds. On
@@ -223,6 +242,43 @@ source is `valid` and polled, one is `invalid`, one stays `pending` until the ow
   include Transportation lists such as Road Construction, and a Blooming Grove list. A subscription
   needs an email address, so it is the owner's to make; the daily read does not depend on it.
 
+## Wider local sources (#1850)
+
+Hand checks on **2026-12-12**, with a plain GET and each site's robots.txt, no browser, after the
+owner approved widening the sources the same day: family, neighborhood and community events across
+Madison and nearby, official events, a few standouts around town, and no single venue leaned on
+([coverage](coverage.md#range-of-events)). Each entry in `sources.yaml` records its access, robots
+check and what it can prove.
+
+- **Event APIs.** The Madison Children's Museum, the Children's Theater of Madison, the Aldo
+  Leopold Nature Center and the Clean Lakes Alliance all publish WordPress "The Events Calendar"
+  JSON (`/wp-json/tribe/events/v1/events`, windowed by `start_date` and `end_date`), and the
+  Henry Vilas Zoo an iCalendar export. Organizer pages: each proves its own events. Most items are
+  routine programs or the group's own committees, which the relevance rules keep out. The runner
+  has no parser for this JSON yet, so the scheduled scout reads them.
+- **Official pages.** Dane County Parks events, Dane County press releases (robots.txt now
+  disallows only `/Account`, so it is `valid`; the email subscription page needs a County login and
+  stays out), Monona Terrace's public events, the Village of Cottage Grove's agenda center (meetings
+  only, kept when an agenda touches the area) and the City of Sun Prairie's community events pages.
+  The two CivicPlus sites disallow their RSS and iCal paths for every agent and their calendar for
+  named AI crawlers, so only the agenda center and the event pages, allowed for every agent, are
+  read.
+- **Media, secondary.** Isthmus's RSS (polled by the runner at a low rank; its events calendar
+  answered a Cloudflare block) and WORT's RSS (its weekly event picks and City meeting preview are
+  leads). WORT's robots.txt refuses only named training crawlers and signals reference use. Neither
+  proves a fact alone.
+- **Restricted.** Olbrich Botanical Gardens and MMSD answer a Cloudflare challenge on every page,
+  and Visit Madison's events page an Akamai 403; Overture was already restricted. Each is recorded
+  with its reason and never got around.
+- **The Farmers' Market.** The winter market at Garver Feed Mill has its own entry; the holiday
+  market entry stays as it was.
+- **Kept out, as recommended on #1850:** the State Journal and The Capital Times (a paid bot
+  gateway and terms against automated collection), Channel 3000 (an empty feed), WKOW (a stale
+  feed), NBC15 (terms forbid AI agents), and the Wisconsin Examiner, WPR and UW News (little about
+  the area).
+- **Newsletters** need an email address, so they wait for the scout's mailbox (#1423, #1166); the
+  sign-up pages are listed there. Nothing was subscribed to.
+
 ## Trust: reach is not trust
 
 Two questions are kept apart. **Reach** is whether an agent may read a page: any public page the
@@ -250,8 +306,9 @@ still takes the hand check above.
 
 Nextdoor, Facebook groups and pages, X and other social or login-gated sources are not collected
 automatically, and nobody's personal login is used to read them. They stay out until access is
-approved in its own issue. The same goes for paid gateways (madison.com) and pages whose
-robots rules disallow automated reading (Dane County's subscription page).
+approved in its own issue. The same goes for paid gateways (madison.com), bot gateways (Olbrich,
+MMSD, Visit Madison's calendar), pages behind a login (Dane County's press subscriptions) and pages
+whose robots rules disallow automated reading.
 
 ## Next
 

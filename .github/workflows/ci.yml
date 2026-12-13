@@ -146,8 +146,8 @@ jobs:
         run: npm run knip
 
   # Copy-pasted code: a block of 12+ lines repeated anywhere in the code fails the
-  # PR (#611, guard rail 1). Settings and ignore list in `.jscpd.json`. Not a required check yet;
-  # it becomes required once it has stayed green on main for a while.
+  # PR (#611, guard rail 1). Settings and ignore list in `.jscpd.json`. A required check on `main`,
+  # and the deploy waits for it (.github/scripts/require-checks.sh).
   duplication:
     name: Duplicate code (jscpd)
     runs-on: ubuntu-latest
@@ -203,6 +203,12 @@ jobs:
       # vocabulary), and compares nothing against a file.
       - name: Check the system map scan
         run: npm run knowledge:map -- --check
+
+      # The decision record's own rules (#1955, #1962): no typed counts, and each area's changes in
+      # its own file under 0026-areas/. The Unit tests job skips a pull request that changes only
+      # docs, so this job, which always runs, holds them.
+      - name: Check the decision record's counts and area files
+        run: npx vitest run scripts/knowledge-map/recordAreas.test.mjs scripts/knowledge-map/recordCounts.test.mjs
 
   # The account and contact flows as a resident uses them, on a phone and a desktop (#311):
   # Playwright against a production build with a fresh database, emails caught by a local SMTP

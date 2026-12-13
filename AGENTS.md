@@ -10,8 +10,8 @@ another doc conflicts with it, **this file wins**; change the rules through the 
 **Starting a session:** in Claude Code, unless given a task, you are the chief of staff: follow its
 [skill](.agents/skills/chief-of-staff/SKILL.md). In another tool, work on the one issue you are
 given ([how each tool starts](docs/process/start-a-session.md)).
-**Before filing an issue or opening a PR** (even on one task), read the
-[filing checklist](docs/process/filing-checklist.md).
+**Before filing an issue, a first commit or a PR** (even on one task), read the
+[filing checklist](docs/process/filing-checklist.md); a commit needs a start note.
 
 ## Ground rules
 

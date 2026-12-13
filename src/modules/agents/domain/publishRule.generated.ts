@@ -48,6 +48,17 @@ export const TRUSTED_SOURCES: readonly { id: string; locations: readonly SourceL
     locations: [{ host: 'cityofmadison.com', path: '/news' }],
   },
   {
+    id: 'cottage-grove-agendas',
+    locations: [{ host: 'vi.cottagegrove.wi.gov', path: '/agendacenter' }],
+  },
+  {
+    id: 'dane-county-parks-events',
+    locations: [
+      { host: 'danecountyparks.com', path: '/event' },
+      { host: 'danecountyparks.com', path: '/events' },
+    ],
+  },
+  {
     id: 'dane-county-press',
     locations: [
       { host: 'danecounty.gov', path: '/press' },
@@ -57,6 +68,14 @@ export const TRUSTED_SOURCES: readonly { id: string; locations: readonly SourceL
   { id: 'district16-blog', locations: [{ host: 'cityofmadison.com', path: '/council' }] },
   { id: 'door-creek-park-ice', locations: [{ host: 'cityofmadison.com', path: '/parks' }] },
   { id: 'door-creek-park-ski', locations: [{ host: 'cityofmadison.com', path: '/parks' }] },
+  {
+    id: 'henry-vilas-zoo-events',
+    locations: [
+      { host: 'henryvilaszoo.gov', path: '/event' },
+      { host: 'henryvilaszoo.gov', path: '/event-listing' },
+      { host: 'henryvilaszoo.gov', path: '/events' },
+    ],
+  },
   { id: 'henry-vilas-zoo-lights', locations: [{ host: 'henryvilaszoo.gov', path: '/home' }] },
   {
     id: 'legistar-events',
@@ -88,6 +107,7 @@ export const TRUSTED_SOURCES: readonly { id: string; locations: readonly SourceL
   { id: 'metro-developer-feeds', locations: [{ host: 'cityofmadison.com', path: '/metro' }] },
   { id: 'metro-public-hearing-update', locations: [{ host: 'cityofmadison.com', path: '/metro' }] },
   { id: 'mmsd-boundary-review', locations: [{ host: 'madison.k12.wi.us', path: '/about' }] },
+  { id: 'monona-terrace-events', locations: [{ host: 'mononaterrace.com', path: '/events' }] },
   {
     id: 'mpl-pinney-events',
     locations: [
@@ -98,6 +118,13 @@ export const TRUSTED_SOURCES: readonly { id: string; locations: readonly SourceL
   { id: 'mpo-events', locations: [{ host: 'cityofmadison.com', path: '/mpo' }] },
   { id: 'nws-api', locations: [{ host: 'weather.gov', path: '/documentation' }] },
   { id: 'overture-center', locations: [{ host: 'overture.org', path: '/events' }] },
+  {
+    id: 'sun-prairie-community-events',
+    locations: [
+      { host: 'cityofsunprairie.com', path: '/1834' },
+      { host: 'cityofsunprairie.com', path: '/1979' },
+    ],
+  },
   {
     id: 'the-sylvee',
     locations: [

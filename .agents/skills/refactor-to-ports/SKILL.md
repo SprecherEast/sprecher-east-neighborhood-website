@@ -97,8 +97,11 @@ which proves a forbidden import fails. When lint objects, change the code, not t
 exception would let the next change undo the work unseen. Run `npm run knowledge:map` again and put
 the before and after counts, by rule, in the pull request. The exact ratchet (record 2.4) is not
 built yet; once it is, remove the area's cleared connections from it in the same pull request.
-Update the area's note and the record's status in the same pull request. Leave the record's counts
-alone: the scan generates them into the catalog, and a typed count makes parallel pull requests
+Update the area's note in the same pull request, and add one entry to the area's own file in
+[`0026-areas/`](../../../docs/architecture/decisions/0026-areas/README.md), never to the record
+itself or another area's file, so refactors of different areas never edit the same lines (#1962).
+Edit the record only when the model changes (a rule, a reason, a row of 3.1 or 3.2). Leave counts
+out: the scan generates them into the catalog, and a typed count makes parallel pull requests
 conflict (#1955).
 
 ## 7. Small pull requests

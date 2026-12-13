@@ -15,6 +15,7 @@ import {
   issueOfBranch,
   settleCards,
 } from './planner-status.mjs'
+import { issueOfBranch as gateIssueOfBranch } from '../.github/scripts/pr-body.mjs'
 
 const facts = (over = {}) => ({
   state: 'open',
@@ -175,10 +176,21 @@ describe('boardStatus: flags (reported, never acted on)', () => {
   })
 })
 
+describe('one branch pattern for the gate and the board (#1969)', () => {
+  it("reads the issue of a branch with the PR gate's own definition", () => {
+    expect(issueOfBranch).toBe(gateIssueOfBranch)
+  })
+})
+
 describe('issueOfBranch', () => {
   it('reads the issue number from a branch that follows the claim naming pattern', () => {
     expect(issueOfBranch('agent/worker/1435-planner-uses-status-rule')).toBe(1435)
     expect(issueOfBranch('agent/ops-lead/7-x')).toBe(7)
+  })
+
+  it('reads the documented role tags, which are capitalised', () => {
+    expect(issueOfBranch('agent/C-Builder/1853-published-edit-refresh')).toBe(1853)
+    expect(issueOfBranch('agent/E-Ops/1969-rules-gated')).toBe(1969)
   })
 
   it('refuses a name that does not follow the pattern', () => {

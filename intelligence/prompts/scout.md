@@ -19,7 +19,7 @@ The registry, `sources.yaml`. Read only entries whose `$.sources[].result` is `v
 1. For each source, build the request from `$.sources[].feedUrl`, or `$.sources[].canonicalUrl`
    for an HTML page. Replace `{from}` with today's date and `{to}` with today plus the look-ahead:
    `$.sources[].lookAheadDays` when the source sets one, else `lookAheadDays` in `pipeline.yaml`
-   (60 days or more), as `YYYY-MM-DD` in America/Chicago. A calendar feed's repeating events are
+   (the schema's minimum or more), as `YYYY-MM-DD` in America/Chicago. A calendar feed's repeating events are
    walked to the same date. An HTML list shows what it shows, so the look-ahead doesn't cut it;
    a list over several pages (`$.sources[].pages`) is read page by page (`?page=1`, `?page=2`),
    whole every run, and stops at the first empty or failed page, keeping what it has and logging

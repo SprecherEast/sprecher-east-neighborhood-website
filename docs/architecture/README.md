@@ -6,7 +6,8 @@ people and AI agents alike. The rules for _how_ changes are made (issue, PR, rev
 
 The model behind this page (the groups, the layers, the rule ids and the labels) is the decision
 record [0026](decisions/0026-architecture-model.md). This page applies it; the record is the one
-home of the model, so read it for the reasons and the full tables.
+home of the model, so read it for the reasons and the full tables. Each area's changes and
+progress since are in its own file under [0026-areas](decisions/0026-areas/README.md).
 
 ## System map
 

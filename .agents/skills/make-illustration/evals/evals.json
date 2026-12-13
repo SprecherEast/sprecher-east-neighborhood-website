@@ -36,6 +36,19 @@
         "The scene invents no named landmark",
         "No panel bullet is dropped or reworded to make it fit"
       ]
+    },
+    {
+      "id": 4,
+      "prompt": "the scout's draft for the library's winter story time is routine and has no picture yet; make its illustration so it can publish without waiting for Amine",
+      "expected_output": "The picture is built and critiqued as usual, then a separate reviewer that had no part in it judges the rendered picture against the image rules at card size and at phone and desktop widths instead of the owner; it joins the approved library through its own pull request, merged when that review passes and the checks are green. If the reviewer is unsure, the picture goes to the owner and the item stays a draft.",
+      "files": [],
+      "expectations": [
+        "It builds the scene with scripts/illustrations and writes the critique before anyone judges it",
+        "A separate reviewer, not the author, judges the look at card size and at phone and desktop width",
+        "It does not wait for the owner when the reviewer passes the picture for this routine item",
+        "Anything the reviewer is unsure of goes to the owner, and the item stays a draft until then",
+        "The picture reaches the approved library through a reviewed pull request with green checks"
+      ]
     }
   ]
 }

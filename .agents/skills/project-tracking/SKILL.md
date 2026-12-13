@@ -175,11 +175,16 @@ For each issue:
 
 ## 4. While working
 
-- **The issue is claimed before the first commit.** The dispatcher (the chief of staff) claims it
-  after the overlap check, as its [skill](../chief-of-staff/SKILL.md#3-overlap-check) says; a
-  worker it started checks that the claim names its branch and never claims anything itself, and a
-  task another session has claimed is never started
+- **The issue is claimed before the first commit:** a start note, a comment that starts
+  `### [STEP]` with a `Branch:` line naming the branch in backticks, then the assignment.
+  Assigning alone is no start. The dispatcher (the chief of staff) posts it after the overlap
+  check, as its [skill](../chief-of-staff/SKILL.md#3-overlap-check) says, and a worker it started
+  checks that the note names its branch. A session that no dispatcher claimed for, such as a cloud
+  session given a task directly, posts the note itself, naming the branch it will push (a `claude/`
+  branch its platform assigned included). A task another session has claimed is never started
   ([the record on the issue](../../../docs/process/project-management.md#the-record-on-the-issue)).
+  The PR gate fails without the note (`PR-STARTED`) and on a branch outside the
+  [naming pattern](../change-workflow/SKILL.md#2-branch) (`PR-BRANCH`).
 - Post a progress comment as work happens: claimed, started, PR opened, review done, merged
   ([triggers](../../../docs/process/grooming-playbook.md#triggers)).
 - Keep the issue current with the comment headers in the record on the issue: `[DECISION]` for
@@ -188,14 +193,14 @@ For each issue:
   the work moves.
 - New work found along the way becomes a new issue (§3) with the `scope-creep` label, linked
   with a `[SCOPE]` comment on the original. Don't widen the current PR.
-- **Set In progress when work starts, before the first commit.** On the owner's computer, move the
-  board's **Status** (`In progress`; `In review` and Done are automatic) with `gh project item-edit`. It needs the item, project, field and option IDs: get them from
+- **The card moves by itself.** The planner app sets In progress once the start note names a
+  branch and the issue is assigned, and moves the parent epic with it; a pull request that closes
+  the issue moves it to In review, and closing or merging to Done. If the card did not follow,
+  comment which card should move; the fallback, on the owner's computer only and recorded on the
+  issue, is `gh project item-edit` with the IDs from
   `gh project item-list 1 --owner SprecherEast --format json`,
   `gh project field-list 1 --owner SprecherEast --format json` and
-  `gh project view 1 --owner SprecherEast --format json -q .id`. Closing an issue or
-  merging a PR moves the item to Done on its own. Assigning the issue moves its card to In progress
-  by itself (the planner app), so a cloud session only assigns it. If that did not happen, comment
-  which card should move, and the next session on the owner's computer moves it.
+  `gh project view 1 --owner SprecherEast --format json -q .id`.
 - **Read the card after each step** (claim, pull request opened, merge), not only its column:
   `node .github/scripts/card-history.mjs <n>` lists who changed its Status and when, and exits 1
   when a person's login did it. The board moves by itself, so a hand move is a slip unless it is

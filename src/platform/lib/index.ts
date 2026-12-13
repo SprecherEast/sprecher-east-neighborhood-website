@@ -9,6 +9,7 @@ export type { CategoryEntry, CategoryStore } from './categorized'
 export {
   contentKey,
   joinContentChanged,
+  throwFailures,
   type ContentChange,
   type ContentChanged,
   type ContentKind,

@@ -11,8 +11,8 @@ items down, adds detail, order and size, until an item can be finished with one 
 ready to be pulled. Each column's criteria below are a Definition of Ready or Done for that move.
 
 The chief of staff never edits code, pushes or merges. It reads, writes issues and comments, and
-sets issue fields and labels. It does not move cards itself: the `ready` label and assigning an
-issue do, through the planner app, and where that did not happen it comments which card should
+sets issue fields and labels. It does not move cards itself: the `ready` label, and the start note
+naming the branch followed by the assignment, do, through the planner app, and where that did not happen it comments which card should
 move, as [how we work](project-management.md#the-board) says.
 
 ## Modes: apply and propose
@@ -65,8 +65,8 @@ Ready, and refuses while the issue has `needs owner` or fails the issue check.
   it takes another.
 - The overlap check passes against everything In progress, and no open pull request already closes it.
 - It is not claimed: no claim comment and not In progress.
-- A claim comment names the branch, the issue is assigned, and the status is set, in that order,
-  before the first commit ([claiming](project-management.md#the-record-on-the-issue)).
+- A claim comment names the branch and then the issue is assigned, in that order, before the first
+  commit, and the planner moves the card ([claiming](project-management.md#the-record-on-the-issue)).
 
 ### In progress to In review
 

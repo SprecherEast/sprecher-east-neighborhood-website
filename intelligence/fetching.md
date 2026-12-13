@@ -31,10 +31,10 @@ The fallback is one headless, logged-out page load of the same URL, at the same 
 `fetchStrategy`: the last strategy tried (`direct`, or `playwright` after a fallback), or `none`
 when the source wasn't polled. The digest shows how often the fallback runs.
 
-**Hard nos.** No logins, CAPTCHAs or paywalls (madison.com's redirect to `tollbit.madison.com`),
-no path robots.txt disallows (Dane County's press subscription page), no social networks, and no
-source the daily runner polls that isn't `valid` or `pending` in `sources.yaml` (the hand-run
-scout may read other public pages, trusting them by tier). The check refuses
+**Hard nos.** No logins, CAPTCHAs, paywalls or bot gateways (madison.com's redirect to
+`tollbit.madison.com`, a Cloudflare or Akamai challenge), no path robots.txt disallows, no social
+networks, and no source the daily runner polls that isn't `valid` or `pending` in `sources.yaml`
+(the hand-run scout may read other public pages, trusting them by tier). The check refuses
 `direct-then-playwright` on any source without an `allowed` robots.txt result, on a source that
 isn't HTML, or on one that is `restricted` or `invalid`. Agents summarize facts and never
 republish articles. Reading a page and trusting it are

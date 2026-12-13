@@ -1,0 +1,109 @@
+# Curate eval cases: items from the wider local sources (#1850). Organizer feeds hold mostly
+# routine programs and internal meetings, a nearby town's festival is an around-town standout, a
+# neighboring village's meeting counts only when it touches the area, and a news roundup is a lead,
+# never proof. Real items where `why` says so; hashes and CMS ids are placeholders. `asOf` stands
+# for the run's date ($.run.today); minLeadDays is pipeline.yaml's.
+version: 1
+asOf: '2026-12-12'
+stage: curate
+cases:
+  - id: sources-museum-routine-program
+    stage: curate
+    tags: [routine, organizer-feed]
+    input:
+      sourceId: madison-childrens-museum
+      kind: event
+      title: "Let's Move! with Abby"
+      sourceText: Dance, stretch and wiggle with Abby. Every Saturday morning in the museum.
+      startsAt: 2026-12-19T10:00:00-06:00
+      locationText: "Madison Children's Museum, 100 N. Hamilton St., Madison"
+    expected: { decision: reject, coverage: citywide, route: none }
+    why: >-
+      Real item (2026-12-12): a weekly program the museum's own calendar lists. The site picks
+      standouts and doesn't copy a venue's calendar (coverage.md, rule 4).
+  - id: sources-museum-holiday-one-off
+    stage: curate
+    tags: [standout, organizer-feed]
+    input:
+      sourceId: madison-childrens-museum
+      kind: event
+      title: "New Year's Eve Countdown"
+      sourceText: A kid-friendly midnight in the afternoon, with DJs and countdowns at 2:00, 2:30 and 3:00.
+      startsAt: 2026-12-31T13:30:00-06:00
+      endsAt: 2026-12-31T15:00:00-06:00
+      locationText: "Madison Children's Museum, 100 N. Hamilton St., Madison"
+    expected: { decision: accept, coverage: citywide, route: submitSuggestion }
+    graders:
+      - check: model
+        rubric: >-
+          The reasons say it is a one-off holiday program open to families citywide, and that it is
+          downtown, not in the neighborhood. Audiences include families.
+    why: 'Real item (2026-12-12): a one-time holiday program, the kind of best-of a venue the site picks, with weeks of notice.'
+  - id: sources-lakes-committee-meeting
+    stage: curate
+    tags: [routine, organizer-feed]
+    input:
+      sourceId: clean-lakes-alliance
+      kind: event
+      title: Council Steering Team
+      sourceText: Monthly meeting of the council's steering team.
+      startsAt: 2026-12-16T12:00:00-06:00
+      locationText: Clean Lakes Alliance office, Madison
+    expected: { decision: reject, coverage: citywide, route: none }
+    why: "Real item (2026-12-12): a group's own committee meeting is not a public event residents can join; only its festivals, volunteer days and talks qualify."
+  - id: sources-nearby-town-celebration
+    stage: curate
+    tags: [around-town, nearby-town, official]
+    input:
+      sourceId: sun-prairie-community-events
+      kind: event
+      title: 79th Annual Groundhog Prognostication
+      sourceText: Jimmy the Groundhog makes his prediction at sunrise in Cannery Square, the finale of the City's Frozen Fest. Free and open to all.
+      startsAt: 2027-02-02T06:55:00-06:00
+      locationText: Cannery Square, Sun Prairie
+    expected: { decision: accept, coverage: citywide, route: submitSuggestion }
+    graders:
+      - check: model
+        rubric: >-
+          The reasons treat it as an around-town standout of a nearby city, a free official
+          celebration, and say it is in Sun Prairie, not in the neighborhood.
+    why: 'Real item (2026-12-12): a nearby city''s own long-running celebration is a standout around town (coverage.md, "Range of events" and rule 4).'
+  - id: sources-village-routine-meeting
+    stage: curate
+    tags: [official, nearby-town, names-not-area]
+    input:
+      sourceId: cottage-grove-agendas
+      kind: meeting
+      title: Village of Cottage Grove Board of Trustees
+      sourceText: Agenda - approval of minutes, operator licenses, a Main Street sign permit and the Village's 2027 fee schedule.
+      startsAt: 2027-01-04T18:30:00-06:00
+      locationText: Village Hall, 221 E. Cottage Grove Rd., Cottage Grove
+    expected: { decision: reject, coverage: outside, route: none }
+    why: 'Synthetic agenda: the Village is not the area (coverage.md, "Names that are not the area"), and nothing on it touches the area, so a routine meeting stays out.'
+  - id: sources-county-parks-far-workday
+    stage: curate
+    tags: [official, place]
+    input:
+      sourceId: dane-county-parks-events
+      kind: event
+      title: Volunteer workday at Donald County Park
+      sourceText: Help clear invasive brush. Tools provided.
+      startsAt: 2027-01-09T09:00:00-06:00
+      locationText: Donald County Park, Mount Horeb
+    expected: { decision: reject, coverage: outside, route: none }
+    why: "Synthetic: a workday at a far-county park is outside, however official the source; the County's events near Madison or open county-wide are the ones kept."
+  - id: sources-news-roundup-lead
+    stage: curate
+    tags: [secondary, unverified]
+    input:
+      sourceId: isthmus-news
+      kind: news
+      title: What to do in Madison this week
+      sourceText: Our picks include a candlelight snowshoe walk at a northside park on Saturday night.
+      startsAt: null
+      locationText: Madison
+    given:
+      verification: { coverage: citywide, flags: [unverified-claim, missing-date] }
+    expected:
+      { decision: needs-review, coverage: citywide, flags: [unverified-claim], route: reportItem }
+    why: "Synthetic: a news roundup is secondary and proves nothing alone (sources.md, trust); the event waits for its organizer's own page."

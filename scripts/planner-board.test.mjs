@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
 import * as board from './planner-board.mjs'
-import { moveCard } from './planner-board.mjs'
+import { moveCard, moveCardAndParent } from './planner-board.mjs'
 import { BOARD_STATUS_MARKER } from './planner-comment.mjs'
 import { CARD_STATUS_FRAGMENT, ORG, PROJECT, STATUS } from './planner-config.mjs'
 import { OWNER_LABEL, READY_LABEL, readyBlockers } from './planner-ready.mjs'
@@ -337,6 +337,75 @@ describe('an event moves the card by the rule', () => {
     const w = world({ issues: { 5: node(5) }, cards: {} })
     go(w, 5, 'opened')
     expect(editsOf(w)[0].option).toBe(optionFor(STATUS.backlog))
+  })
+})
+
+describe('an epic follows its children when a child moves (#1969)', () => {
+  const onBoard = { nodes: [{ project: { number: Number(PROJECT), owner: { login: ORG } } }] }
+  const sub = (number) => ({
+    number,
+    state: 'OPEN',
+    repository: { nameWithOwner: 'o/r' },
+    projectItems: onBoard,
+  })
+  const epic = node(5, { labels: { nodes: [{ name: 'epic' }] }, subIssues: { nodes: [sub(6)] } })
+  const child = (over = {}) =>
+    node(6, {
+      assignees: owner,
+      comments: claim('agent/worker/6-y'),
+      parent: { number: 5, state: 'OPEN', repository: { nameWithOwner: 'o/r' } },
+      ...over,
+    })
+  const run = (w, action = 'assigned') =>
+    moveCardAndParent({ run: w.run, env: env(6, action), policy, log: () => {} })
+
+  it("moves the child's card, then its open epic's card, each by the rule", () => {
+    const w = world({
+      issues: { 5: epic, 6: child() },
+      cards: { 5: STATUS.backlog, 6: STATUS.ready },
+    })
+    run(w)
+    expect(editsOf(w)).toEqual([
+      { kind: 'edit', item: 'item6', option: optionFor(STATUS.inProgress) },
+      { kind: 'edit', item: 'item5', option: optionFor(STATUS.inProgress) },
+    ])
+  })
+
+  it("holds a backward move of the epic, as any event's", () => {
+    const w = world({
+      issues: { 5: epic, 6: child({ comments: { nodes: [] }, assignees: { nodes: [] } }) },
+      cards: { 5: STATUS.inReview, 6: STATUS.backlog },
+    })
+    run(w, 'unassigned')
+    expect(editsOf(w)).toEqual([])
+  })
+
+  it('leaves a closed parent alone, and an issue with no parent moves only its own card', () => {
+    const closed = world({
+      issues: {
+        5: epic,
+        6: child({ parent: { number: 5, state: 'CLOSED', repository: { nameWithOwner: 'o/r' } } }),
+      },
+      cards: { 5: STATUS.backlog, 6: STATUS.ready },
+    })
+    run(closed)
+    expect(editsOf(closed).map((edit) => edit.item)).toEqual(['item6'])
+    const lone = world({
+      issues: { 6: child({ parent: null }) },
+      cards: { 6: STATUS.ready },
+    })
+    run(lone)
+    expect(editsOf(lone).map((edit) => edit.item)).toEqual(['item6'])
+  })
+
+  it("stops at an epic in another repository, which this repository's issue of that number is not", () => {
+    const elsewhere = { number: 5, state: 'OPEN', repository: { nameWithOwner: 'o/other' } }
+    const w = world({
+      issues: { 5: epic, 6: child({ parent: elsewhere }) },
+      cards: { 5: STATUS.backlog, 6: STATUS.ready },
+    })
+    run(w)
+    expect(editsOf(w).map((edit) => edit.item)).toEqual(['item6'])
   })
 })
 

@@ -19,7 +19,8 @@ change follows these five steps:
    exactly one **type** (`bug`, `enhancement`, `documentation`, `tech-debt`, `process`), one or
    more **areas** (`frontend`, `cms`, `auth`, `ci`, `infra`, `dependencies`…), and one
    **priority** (`priority: high`, `priority: medium`, `priority: low`). The issue is groomed into
-   **Ready** first, and set **In progress** when you start, one task at a time, or more when their
+   **Ready** first, and moves to **In progress** when you start (your start note, then the
+   assignment), one task at a time, or more when their
    files don't overlap ([how we work](../../../docs/process/project-management.md#grooming-and-work-in-progress)).
 2. **Branch and pull request.** Work on a branch, never on `main`; the PR closes one issue
    ([the rule](#one-issue-one-pull-request)) and fills in every section of
@@ -40,7 +41,8 @@ change follows these five steps:
    labeled `needs owner` when it's filed, and waits for him.
 4. **Everything green.** All required checks pass before merge: `Type-check & Build`, `Prettier`,
    `ESLint`, `Dependency Audit`, `PR Policy` (steps 1–2, and the knowledge note: decision 0019
-   §6), `Knowledge sync`, `Agent context` (the session-start token budget, #737) and `Skill evals`
+   §6), `Knowledge sync`, `Agent context` (the session-start token budget, #737),
+   `Duplicate code (jscpd)` (a repeated block of 12+ lines, #611) and `Skill evals`
    (every skill has evals and a model for its runs, #1716). Never bypass
    a failing or missing check. The deploy waits for the same set, except `PR Policy`, which runs on
    pull requests only, and `Skill evals`, which checks only the agent instructions
@@ -108,6 +110,13 @@ follow [`stacked-prs`](../stacked-prs/SKILL.md) from here on.
 
 Role tags: `A-Content`, `B-Research`, `C-Builder`, `D-Community`, `E-Ops`, `F-RD`.
 Humans can use `<name>/<issue-number>-<short-description>`.
+
+Before the first commit, post the start note on the issue (a comment that starts `### [STEP]` with
+a `Branch:` line naming this branch in backticks), then assign the issue
+([`project-tracking`](../project-tracking/SKILL.md#4-while-working) §4). `PR Policy` fails without
+the note (`PR-STARTED`) and on a branch outside this pattern (`PR-BRANCH`). A `claude/` branch that
+a cloud session's platform assigned passes only because the note names it; where the session can
+push a branch of this pattern, it uses one.
 
 Commits:
 

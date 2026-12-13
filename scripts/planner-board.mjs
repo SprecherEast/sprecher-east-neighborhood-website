@@ -2,7 +2,9 @@
  * Keeps the board in step with the work, as the planner app (#941, #1089, #1435). When an event
  * concerns an issue, the app gathers that issue's facts, asks the one status rule
  * (`planner-status.mjs`, the same the report uses) what its card should say, and sets the card to
- * that. Only the issue the event concerns is written: an epic's children are read, never written.
+ * that. Each move writes one issue's card: an epic's children are read, never written. After it,
+ * the issue's open parent epic (and its parent in turn) gets the same treatment as a move of its
+ * own, so an epic follows its children without an event of its own (#1969).
  * Every move writes the reason first, in one "Board status" comment edited in place
  * (`planner-comment.mjs`, fixed sentences only). An event never moves a card backwards unless the
  * planner set the card's current status; it holds the move and says so in the comment, and a manual
@@ -225,9 +227,33 @@ export function moveCard({ run, env, policy, log = console.log }) {
   return changes
 }
 
+/** How many parent epics above the issue one event settles. */
+const MAX_PARENTS = 5
+
+/**
+ * Moves the card of the issue the event concerns, then the card of each open parent above it in this
+ * repository, each as an event of its own (action `child`), so a backward move of a parent is held
+ * like any other. It stops at a parent in another repository.
+ * Returns what happened to the issue's own card.
+ */
+export function moveCardAndParent({ run, env, policy, log = console.log }) {
+  const changes = moveCard({ run, env, policy, log })
+  let number = Number(env.ISSUE)
+  for (let level = 0; level < MAX_PARENTS; level += 1) {
+    const parent = readIssue(run, env.REPO, number).parent
+    if (!parent || parent.state !== 'OPEN') break
+    // An epic in another repository has its own planner: reading it here by number would move an
+    // unrelated issue of this repository
+    if (parent.repository?.nameWithOwner !== env.REPO) break
+    number = parent.number
+    moveCard({ run, env: { ...env, ISSUE: String(number), ACTION: 'child' }, policy, log })
+  }
+  return changes
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const { REPO, ISSUE, ACTION, ORG, PROJECT, PLANNER_APP_SLUG } = process.env
-  moveCard({
+  moveCardAndParent({
     run: runGh,
     env: { REPO, ISSUE, ACTION, ORG, PROJECT, PLANNER_APP_SLUG },
     policy: readPolicy(),

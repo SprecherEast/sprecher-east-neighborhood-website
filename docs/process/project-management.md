@@ -189,7 +189,7 @@ names its branch and doesn't claim anything itself. Agents all act through the o
 show who holds an issue: the `[STEP]` comment and the **In progress** status do. In order: (1)
 check for overlap with whatever is already In progress, after [looking for changes made elsewhere](../../.agents/skills/chief-of-staff/SKILL.md#8-look-for-changes-made-elsewhere); (2) check the issue isn't already
 claimed (not In progress, no `[STEP]` claim comment); (3) post a `[STEP]` comment naming the
-branch and assign the issue; (4) set **In progress**. Then start.
+branch, then assign the issue; (4) the planner moves the card to **In progress** by itself. Then start.
 
 ## Session handoff
 
@@ -243,6 +243,6 @@ the share of its issues that are closed, shown on the milestone page.
 - An issue is the brief. Its acceptance criteria are the definition of done for whoever picks it
   up, person or agent.
 - Before starting, read the issue's epic, milestone, blockers and latest `[STEP]` comment. If it
-  isn't Ready, groom it into Ready first or pick another issue. Then set it In progress.
+  isn't Ready, groom it into Ready first or pick another issue. Then post the start note and assign it.
 - New work found along the way becomes a new issue at the right level, with a parent. Don't widen
   the current PR to cover it.
