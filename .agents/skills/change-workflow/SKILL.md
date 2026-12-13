@@ -41,7 +41,8 @@ change follows these five steps:
    labeled `needs owner` when it's filed, and waits for him.
 4. **Everything green.** All required checks pass before merge: `Type-check & Build`, `Prettier`,
    `ESLint`, `Dependency Audit`, `PR Policy` (steps 1–2, and the knowledge note: decision 0019
-   §6), `Knowledge sync`, `Agent context` (the session-start token budget, #737) and `Skill evals`
+   §6), `Knowledge sync`, `Agent context` (the session-start token budget, #737),
+   `Duplicate code (jscpd)` (a repeated block of 12+ lines, #611) and `Skill evals`
    (every skill has evals and a model for its runs, #1716). Never bypass
    a failing or missing check. The deploy waits for the same set, except `PR Policy`, which runs on
    pull requests only, and `Skill evals`, which checks only the agent instructions
