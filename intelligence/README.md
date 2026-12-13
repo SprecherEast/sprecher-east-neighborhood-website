@@ -112,11 +112,13 @@ run the same folder.
 ## Schedule and budgets
 
 - **Daily pilot** at 06:40 America/Chicago (`schedule` in `pipeline.yaml`), reading the pilot
-  sources of `sources.yaml` (valid, with a rank).
-- **Look-ahead** (`lookAheadDays` in `pipeline.yaml`, #995): scout reads 60 days ahead by default
-  (the owner's decision, 2026-11-23), and a source that publishes earlier sets its own
-  `lookAheadDays`. Each run reads every source again, so an event found far ahead comes back as
-  an update when its details change near its date. The schema refuses a default under 60.
+  sources of `sources.yaml` (valid, with a rank). A valid source without a rank has no parser yet:
+  the [scheduled scout](scheduled-run.md#reading-the-registry) reads it, and the runner does not.
+- **Look-ahead** (`lookAheadDays` in `pipeline.yaml`, #995, #1850): scout reads about ten weeks
+  ahead by default (the owner's decision, 2026-12-12, widening two months set on 2026-11-23), and a
+  source that publishes earlier sets its own `lookAheadDays`. Each run reads every source again, so
+  an event found far ahead comes back as an update when its details change near its date. The
+  schema refuses a default shorter than that.
 - **Lead time** (`minLeadDays` in `pipeline.yaml`): the runtime gives curate the run's date and
   this number in `$.run`, and curate rejects a new one-time event that starts fewer days than
   this after the run, since it would be gone before neighbors saw it on the site. Recurring

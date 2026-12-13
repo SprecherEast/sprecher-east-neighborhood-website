@@ -105,12 +105,17 @@ describe('the review output schema', () => {
       categories: ['parks'],
       allowedCategories: ['parks'],
       sourceName: 'City of Madison',
-      sourceUrl: 'https://www.cityofmadison.com/parks/events/skate-night',
-      externalId: 'unknown-source:1',
+      sourceUrl: 'https://www.cityofmadison.com/events/skate-night',
+      externalId: 'city-public-info-meetings:1',
     }
     const held = decidePublish({ ...facts, judgment: withStage('content', 'uncertain') })
     expect(held.publish).toBe(false)
-    expect(held.reasons).toContain('a stage did not judge it routine')
+    expect(held.reasons).toEqual([
+      'the judgment is not routine',
+      'a stage did not judge it routine',
+    ])
+    const routine = judgment({ verdict: 'routine', stages: STAGES.map((s) => stage(s, 'routine')) })
+    expect(decidePublish({ ...facts, judgment: routine }).publish).toBe(true)
   })
 })
 

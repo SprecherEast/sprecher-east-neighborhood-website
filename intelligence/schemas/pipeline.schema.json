@@ -9,6 +9,7 @@
     "schedule",
     "budgets",
     "lookAheadDays",
+    "discovery",
     "lowWater",
     "sources",
     "coverage",
@@ -56,8 +57,28 @@
     "lookAheadDays": {
       "description": "Days ahead scout reads, for a source that sets no lookAheadDays of its own.",
       "type": "integer",
-      "minimum": 60,
+      "minimum": 70,
       "maximum": 365
+    },
+    "discovery": {
+      "description": "The scheduled scout's broad searches (scheduled-run.md, \"Discovery\"): every kind of event, searched in every reach.",
+      "type": "object",
+      "required": ["kinds", "reaches"],
+      "additionalProperties": false,
+      "properties": {
+        "kinds": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1, "maxLength": 80 }
+        },
+        "reaches": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1, "maxLength": 80 }
+        }
+      }
     },
     "minLeadDays": {
       "description": "Fewest days between the run and the start of a new one-time event for curate to propose it; recurring series and updates are exempt.",
