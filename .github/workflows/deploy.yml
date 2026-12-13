@@ -6,9 +6,22 @@ name: Deploy to VPS
 # The deploy secrets (VPS_*, UMAMI_ADMIN_PASSWORD, OFFSITE_BACKUP_RCLONE_CONF) are secrets of the `production` environment, which
 # only runs from `main`, so a workflow on any other branch can't read them (#1071). The jobs that read
 # them, Preflight and Deploy, name it; Build release names none and reads no secret.
+# A runner that can't reach the server hands the deploy to a fresh run, `attempt` one higher (#1825,
+# .github/scripts/deploy-handoff.sh); a hand-off deploys main's head with a push's rules.
 on:
   workflow_call:
+    inputs:
+      attempt:
+        type: string
+        required: false
+        default: '1'
   workflow_dispatch:
+    inputs:
+      attempt:
+        description: Leave at 1. A run that couldn't reach the server starts the next one itself.
+        type: string
+        required: false
+        default: '1'
 
 permissions:
   contents: read
@@ -20,7 +33,10 @@ jobs:
     if: github.ref == 'refs/heads/main'
     environment: production # reads the VPS_* secrets
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30 # up to 15 waiting for the checks, and about 6 for the server to answer
+    permissions:
+      contents: read
+      actions: write # reads the check results, and starts a fresh run when the server doesn't answer
     outputs:
       deploy: ${{ steps.plan.outputs.deploy }}
       redeploy: ${{ steps.plan.outputs.redeploy }}
@@ -44,6 +60,7 @@ jobs:
         run: bash .github/scripts/require-checks.sh
 
       - uses: ./.github/actions/vps-ssh
+        id: ssh
         if: steps.checks.outputs.cancelled != 'true'
         with:
           host: ${{ secrets.VPS_HOST }}
@@ -51,6 +68,21 @@ jobs:
           port: ${{ secrets.VPS_PORT || '22' }}
           key: ${{ secrets.VPS_SSH_KEY }}
           known-hosts: ${{ secrets.VPS_KNOWN_HOSTS }}
+          tries: '5'
+
+      - name: Hand the deploy to a fresh runner (#1825)
+        if: failure() && steps.ssh.outputs.reachable == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          ATTEMPT: ${{ inputs.attempt || '1' }}
+        run: bash .github/scripts/deploy-handoff.sh
+
+      # Read only, states and counts (ops/server-network-facts.sh): whether anything on the server could drop a runner.
+      - name: Report the server's firewall and ban tools (#1825)
+        if: steps.checks.outputs.cancelled != 'true'
+        continue-on-error: true
+        run: ssh vps 'bash -s' < ops/server-network-facts.sh
 
       # Public values only (ops/server-facts.sh); each one is checked before it is used.
       - name: Read the server's Node version and public settings
@@ -85,7 +117,8 @@ jobs:
         env:
           DEPLOYED: ${{ steps.facts.outputs.deployed }}
           SHA: ${{ github.sha }}
-          EVENT: ${{ github.event_name }}
+          # A hand-off from a run that couldn't reach the server follows a push's rules, not a redeploy by hand.
+          EVENT: ${{ (inputs.attempt || '1') != '1' && 'push' || github.event_name }}
           RUN_ID: ${{ github.run_id }}
         run: bash .github/scripts/plan-deploy.sh
 
@@ -95,6 +128,8 @@ jobs:
     if: needs.preflight.outputs.deploy == 'true'
     runs-on: ubuntu-24.04 # the server runs Ubuntu 24.04 too
     timeout-minutes: 30
+    permissions:
+      contents: read
     # No secrets in this job: it runs npm's install scripts.
     steps:
       - uses: actions/checkout@v7
@@ -137,7 +172,10 @@ jobs:
     needs: [preflight, build]
     environment: production # reads the VPS_*, UMAMI_ADMIN_PASSWORD and OFFSITE_BACKUP_RCLONE_CONF secrets
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30 # about 6 of them for the server to answer (#1825)
+    permissions:
+      contents: read
+      actions: write # starts a fresh run when the server doesn't answer
     concurrency:
       group: deploy-production
       cancel-in-progress: false
@@ -153,12 +191,22 @@ jobs:
           path: ${{ runner.temp }}
 
       - uses: ./.github/actions/vps-ssh
+        id: ssh
         with:
           host: ${{ secrets.VPS_HOST }}
           user: ${{ secrets.VPS_USER }}
           port: ${{ secrets.VPS_PORT || '22' }}
           key: ${{ secrets.VPS_SSH_KEY }}
           known-hosts: ${{ secrets.VPS_KNOWN_HOSTS }}
+          tries: '5'
+
+      - name: Hand the deploy to a fresh runner (#1825)
+        if: failure() && steps.ssh.outputs.reachable == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          ATTEMPT: ${{ inputs.attempt || '1' }}
+        run: bash .github/scripts/deploy-handoff.sh
 
       # Another deploy may have finished while this one waited for its turn.
       - name: Check that a newer commit isn't live already
@@ -214,7 +262,7 @@ jobs:
       # line, file or log; an empty secret removes the stored credential and the job.
       - name: Set up the off-site backup (#1332)
         if: steps.order.outputs.skip != 'true'
-        timeout-minutes: 15 # shorter than the job's 20, so a hung Drive call cannot cancel the port and HTTPS checks after it
+        timeout-minutes: 15 # shorter than the job's 30, so a hung Drive call cannot cancel the port and HTTPS checks after it
         env:
           RELEASE: ${{ needs.preflight.outputs.redeploy == 'true' && format('{0}-run{1}', github.sha, github.run_id) || github.sha }}
           OFFSITE_BACKUP_RCLONE_CONF: ${{ secrets.OFFSITE_BACKUP_RCLONE_CONF }}

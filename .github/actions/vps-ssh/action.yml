@@ -1,7 +1,8 @@
 name: SSH to the VPS
 description: >-
   Sets up `ssh vps` for the rest of the job: the deploy key in a file only this user can read,
-  keep-alives for long steps, and the host key pinned when VPS_KNOWN_HOSTS is set (#245).
+  keep-alives for long steps, and the host key pinned when VPS_KNOWN_HOSTS is set (#245). Then waits
+  until the server answers on the SSH port, and names the runner's address when it never does (#1825).
 
 inputs:
   host:
@@ -17,6 +18,17 @@ inputs:
     description: Lines for known_hosts (`ssh-keyscan` output). Without them the first key seen is trusted.
     required: false
     default: ''
+  tries:
+    description: >-
+      How many times to try the SSH port before giving up, with growing waits between tries
+      (.github/scripts/wait-for-server.sh). One try waits 20 seconds at most.
+    required: false
+    default: '1'
+
+outputs:
+  reachable:
+    description: "'true' when the server answered on the SSH port, 'false' when it never did."
+    value: ${{ steps.wait.outputs.reachable }}
 
 runs:
   using: composite
@@ -50,4 +62,15 @@ runs:
           StrictHostKeyChecking $strict
           ServerAliveInterval 30
           ServerAliveCountMax 10
+          ConnectTimeout 20
+          ConnectionAttempts 3
         EOF
+
+    # A dropped connection otherwise waits for the client's whole retry window, over two minutes, before failing.
+    - id: wait
+      shell: bash
+      env:
+        HOST: ${{ inputs.host }}
+        PORT: ${{ inputs.port }}
+        TRIES: ${{ inputs.tries }}
+      run: bash "$GITHUB_ACTION_PATH/../../scripts/wait-for-server.sh"

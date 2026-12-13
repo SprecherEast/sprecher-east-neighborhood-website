@@ -34,6 +34,15 @@ Part of the [project facts](../project.md), split by topic so a task loads only 
   checks pass: GitHub Actions builds the release with the server's Node version, uploads it to
   `releases/<commit>`, and the VPS backs up, migrates, switches `current`, reloads PM2 and checks
   the site, switching back if it doesn't answer (#245). Rollback by hand: `ops/rollback.sh`.
+  Some GitHub runners get no answer at all from the server, on SSH and the web ports alike, while
+  others in the same minute connect: Hostinger's own network filter, which customers can't see,
+  likely blocks some of the shared addresses GitHub's runners use (#1825). So each deploy job first
+  waits for the server's SSH port, five tries over about five minutes
+  (`.github/scripts/wait-for-server.sh`), and names the runner's address and whether the web port
+  answered when it gives up. It then starts the deploy again on a fresh runner, at most three runs in
+  all (`.github/scripts/deploy-handoff.sh`). Preflight also reports the server's own ban tools
+  (`ops/server-network-facts.sh`). A private connection for deploys would remove the cause; that
+  choice waits for the owner.
   The server scripts are in [`ops/`](../../ops/README.md)
 - **Branches**: GitHub deletes a pull request's branch when the pull request merges (the repository
   setting "Automatically delete head branches", #1358). Turn it off by setting `delete_branch_on_merge`
