@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { isStaffRole } from '@/platform/payload/roles'
+import { isStaffRole } from '@/platform/lib'
 
 import type { AccountSummary } from '../domain/types'
 import { getCurrentUser } from '../data/session'
