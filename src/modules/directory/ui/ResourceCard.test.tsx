@@ -22,7 +22,7 @@ const photo = {
 } as ImageRef
 
 const resource: ResourceSummary = {
-  id: 1,
+  id: '1',
   title: 'Alder — District 16',
   description: 'Our alder.',
   url: 'https://www.cityofmadison.com/council/district16',

@@ -8,7 +8,7 @@ import { PORTED_AREAS } from './model.mjs'
 
 /*
  * Every area is held to L3, L4 and L12 by lint (#1820); an area whose use cases reach storage only
- * through their port (PORTED_AREAS; Events is the pilot, #1777; Roadmap follows, #1910) has no entry in the baseline, so no
+ * through their port (PORTED_AREAS; Events is the pilot, #1777; Roadmap, #1910, and Directory, #1863, follow) has no entry in the baseline, so no
  * exceptions. Lint is run on small sources at real paths, so each test fails if its rule stops firing.
  */
 const eslint = new ESLint({ cwd: process.cwd() })
@@ -30,6 +30,10 @@ describe('the ported areas', () => {
 
   it('include Email verification (#1887)', () => {
     expect(PORTED_AREAS).toContain('verification')
+  })
+
+  it('include Directory (#1863)', () => {
+    expect(PORTED_AREAS).toContain('directory')
   })
 })
 
@@ -120,6 +124,23 @@ describe('L12: a ported area’s entry files reach data/ only by binding its ada
     expect(await messagesFor(`src/modules/events/${entry}`, source)).toEqual([
       expect.stringContaining('(L12)'),
     ])
+  })
+})
+
+describe('Directory’s entry file reaches data/ only by binding its adapter (#1863)', () => {
+  const SERVER = 'src/modules/directory/server.ts'
+
+  it('lets server.ts import the adapter', async () => {
+    const source = "import { directoryAdapter } from './data/adapter'"
+    expect(await messagesFor(SERVER, source)).toEqual([])
+  })
+
+  it.each([
+    "import { payloadDirectoryStore } from './data/queries'",
+    "export { toFaqEntry } from './data/mappers'",
+    "import { findFaqEntries } from '@/modules/directory/data/queries'",
+  ])('fails %s', async (source) => {
+    expect(await messagesFor(SERVER, source)).toEqual([expect.stringContaining('(L12)')])
   })
 })
 

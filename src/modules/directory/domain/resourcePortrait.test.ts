@@ -8,7 +8,7 @@ import type { ResourceSummary } from './types'
 const photo = { id: 3, alt: 'Placeholder', url: '/api/media/file/p.webp' } as ImageRef
 
 const alder: ResourceSummary = {
-  id: 1,
+  id: '1',
   title: 'Alder — District 16',
   category: 'elected-officials',
   photo,
@@ -79,7 +79,7 @@ describe('resourcePortrait', () => {
   it('shows no photo without a loaded image or a credit', () => {
     expect(resourcePortrait({ ...alder, photo: null })).toBeNull()
     expect(resourcePortrait({ ...alder, photoCredit: '  ' })).toBeNull()
-    expect(resourcePortrait({ id: 2, title: 'Library', category: 'community' })).toBeNull()
+    expect(resourcePortrait({ id: '2', title: 'Library', category: 'community' })).toBeNull()
   })
 
   it('shows no photo on a resource that is not an elected official', () => {

@@ -102,6 +102,18 @@ export function describeDirectoryStoreContract(
       expect(await listed(store)).toEqual({ faq: [], resources: [] })
     })
 
+    it('gives each entry an id of its own, as opaque text', async () => {
+      const store = await harness.seed({
+        faq: [faqEntry('One'), faqEntry('Two', 2)],
+        resources: [resource('One'), resource('Two', 2)],
+      })
+      for (const list of await Promise.all([store.listFaqEntries(), store.listResources()])) {
+        const ids = list.map(({ id }) => id)
+        expect(ids.every((id) => typeof id === 'string' && id !== '')).toBe(true)
+        expect(new Set(ids).size).toBe(ids.length)
+      }
+    })
+
     it('gives a resource with no portrait none', async () => {
       const store = await harness.seed({ resources: [resource('No photo')] })
       const [found] = await store.listResources()
