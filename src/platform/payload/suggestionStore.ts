@@ -1,4 +1,4 @@
-import { type PayloadRequest, type RequiredDataFromCollectionSlug, ValidationError } from 'payload'
+import { type PayloadRequest, ValidationError } from 'payload'
 
 import type {
   BodyReading,
@@ -14,12 +14,12 @@ import type {
 } from '@/platform/lib'
 
 import { readMarkdownContent } from './markdownContent'
-import { issuePublishTicket, spendPublishTicket } from './publishTicket'
 import { toRichTextValue } from './richTextValue'
 import { toItemId, toStoredId } from './storedId'
 import type { StoredDoc } from './suggestionFields'
 import {
   type Collection,
+  createWithTicket,
   findPublished,
   findStoredId,
   holdAsServer,
@@ -43,9 +43,6 @@ import {
  * carries the original error only on the answer object, so a caller that copies it loses the cause.
  * Ids cross as the kernel's `ItemId` (`storedId.ts`): an id that is no stored id names nothing.
  */
-
-/** What a create takes: the binding's fields are checked by the collection's own validation. */
-type CreateData = RequiredDataFromCollectionSlug<'events'>
 
 /** How one content type maps onto its collection; the store does the rest. */
 export type SuggestionBinding<
@@ -108,14 +105,14 @@ export function payloadSuggestions<
         async store(suggestion: Suggestion, filing: Filing): Promise<StoreAnswer> {
           const own = binding.toStored(suggestion)
           if (own === null) return refusedBy()
-          const context = issuePublishTicket({
+          const ticket = {
             collection,
             externalId: suggestion.externalId,
             publish: filing.publish,
             decision: filing.decision,
             agentRunId: filing.agentRunId,
             sourceRunId: filing.sourceRunId,
-          })
+          }
           const data: StoredDoc = {
             ...own,
             _status: 'draft',
@@ -126,25 +123,8 @@ export function payloadSuggestions<
             contentHash: suggestion.contentHash,
             audience: suggestion.audience,
           }
-          const common = {
-            collection,
-            depth: 0,
-            overrideAccess: false,
-            user: req.user,
-            context,
-          } as const
           try {
-            const doc = filing.publish
-              ? await payload.create({
-                  ...common,
-                  // A publish runs the collection's full validation too
-                  data: { ...data, _status: 'published' } as unknown as CreateData,
-                })
-              : await payload.create({
-                  ...common,
-                  data: data as unknown as CreateData,
-                  draft: true,
-                })
+            const doc = await createWithTicket(req, collection, data, ticket)
             // What was stored, not what was hoped for: the hook has the last word
             return {
               status: 'stored',
@@ -155,8 +135,6 @@ export function payloadSuggestions<
             if (isUniqueRefusal(error)) return { status: 'duplicate' }
             if (error instanceof ValidationError) return refusedBy(error)
             throw error
-          } finally {
-            spendPublishTicket(context)
           }
         },
 

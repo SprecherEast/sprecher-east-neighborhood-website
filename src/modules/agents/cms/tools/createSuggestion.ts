@@ -1,7 +1,11 @@
-import { type PayloadRequest, type RequiredDataFromCollectionSlug, ValidationError } from 'payload'
+import { type PayloadRequest, ValidationError } from 'payload'
 
-import { issuePublishTicket, spendPublishTicket } from '@/platform/payload/publishTicket'
-import { findStoredId, holdAsServer, isUniqueRefusal } from '@/platform/payload/suggestionRecord'
+import {
+  createWithTicket,
+  findStoredId,
+  holdAsServer,
+  isUniqueRefusal,
+} from '@/platform/payload/suggestionRecord'
 
 import {
   decidePublish,
@@ -45,7 +49,7 @@ async function createWith(
   decision: PublishDecision,
   sourceRunId: string | null,
 ) {
-  const context = issuePublishTicket({
+  return createWithTicket(req, input.collection, data, {
     collection: input.collection,
     externalId: input.externalId,
     publish: decision.publish,
@@ -54,24 +58,6 @@ async function createWith(
     agentRunId: input.runId,
     sourceRunId,
   })
-  const common = {
-    collection: input.collection,
-    depth: 0,
-    overrideAccess: false,
-    user: req.user,
-    context,
-  } as const
-  try {
-    return decision.publish
-      ? await req.payload.create({
-          ...common,
-          // Built and checked by `toData`; a publish runs the collection's full validation too
-          data: { ...data, _status: 'published' } as RequiredDataFromCollectionSlug<'events'>,
-        })
-      : await req.payload.create({ ...common, data, draft: true })
-  } finally {
-    spendPublishTicket(context)
-  }
 }
 
 /**

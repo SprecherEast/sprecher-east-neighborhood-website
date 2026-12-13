@@ -1,4 +1,9 @@
-import { type PayloadRequest, ValidationError, type Where } from 'payload'
+import {
+  type PayloadRequest,
+  type RequiredDataFromCollectionSlug,
+  ValidationError,
+  type Where,
+} from 'payload'
 
 import {
   appendDecision,
@@ -8,6 +13,7 @@ import {
   type SaveAnswer,
 } from '@/platform/lib'
 
+import { issuePublishTicket, type PublishTicket, spendPublishTicket } from './publishTicket'
 import { toItemId, toStoredId } from './storedId'
 import { textOf, type StoredDoc } from './suggestionFields'
 
@@ -189,4 +195,38 @@ export async function holdAsServer(
     depth: 0,
     overrideAccess: true,
   })
+}
+
+/**
+ * Creates an item as the caller, with access applied, under the publish rule's ticket: a publish
+ * runs the collection's full validation, anything else saves a draft. The ticket is spent when the
+ * create is done, however it ends. Returns what was stored, not what was hoped for (the hook has
+ * the last word), or throws the create's own error for the caller to answer.
+ */
+export async function createWithTicket(
+  req: PayloadRequest,
+  collection: Collection,
+  data: StoredDoc,
+  ticket: PublishTicket,
+) {
+  const context = issuePublishTicket(ticket)
+  const common = { collection, depth: 0, overrideAccess: false, user: req.user, context } as const
+  try {
+    return ticket.publish
+      ? await req.payload.create({
+          ...common,
+          // Checked by the binding's mapper; a publish runs the collection's full validation too
+          data: {
+            ...data,
+            _status: 'published',
+          } as unknown as RequiredDataFromCollectionSlug<'events'>,
+        })
+      : await req.payload.create({
+          ...common,
+          data: data as unknown as RequiredDataFromCollectionSlug<'events'>,
+          draft: true,
+        })
+  } finally {
+    spendPublishTicket(context)
+  }
 }
