@@ -7,7 +7,6 @@ import { isLinkAddress, LINK_ADDRESS_HINT } from '@/platform/lib/linkAddress'
 import { SITE_TIMEZONE } from '@/platform/lib/timezone'
 import { LINK_LABEL_MAX } from '@/platform/richtext/editorial/editorialLimits'
 
-import { appendDecision } from '../../domain/publishOnRequest'
 import { placedMediaIn, placePictures } from '../../domain/pictures'
 import {
   canRevise,
@@ -216,10 +215,9 @@ export async function draftRevision(req: PayloadRequest, args: RevisionInput) {
   const data = {
     ...toData(req, args, objectOf(read.latest)),
     _status: 'draft',
-    publishDecision: appendDecision(read.state.publishDecision, decision),
   }
   // A draft version only: the live row a visitor reads is not written
-  await writeAsServer(req, item, data, decision, { draft: true })
+  await writeAsServer(req, item.collection, read, data, decision, { draft: true })
   req.payload.logger.info(
     `Revision drafted on request: ${args.collection} ${args.id} by agent account ${agentId}: ` +
       changed.join(', '),
