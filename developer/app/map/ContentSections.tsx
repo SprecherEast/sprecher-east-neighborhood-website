@@ -1,4 +1,3 @@
-import { GitBranch, SquareCode } from 'lucide-react'
 import React from 'react'
 
 import { cn } from '@/platform/lib/cn'
@@ -6,50 +5,16 @@ import { Button } from '@/platform/ui/Button'
 
 import type { ContentGroup, ContentItem } from './contents'
 import { ROW, Section } from './DetailsBlocks'
+import { FileLinkButtons } from './FileLinkButtons'
 import { kindByKey } from './kinds'
+import type { FileLinks } from './links'
 import { partHover, type HoverPart } from './partHover'
 import { GlowDot, tokenColour } from './Swatches'
-import { COARSE_TARGET } from './touch'
-
-/** The links of one file: on GitHub always, in VS Code once the checkout folder is saved. */
-export type FileLinks = (file: string) => { github: string; editor: string | null }
 
 /** A row takes the room its links leave, so they always stay in view. */
 const FILL = 'w-auto min-w-0 flex-1'
 
 const fileName = (file: string) => file.split('#')[0].split('/').at(-1) ?? file
-
-function Links({ file, links, name }: { file: string; links: FileLinks; name: string }) {
-  const { github, editor } = links(file)
-  const icon = {
-    variant: 'ghost',
-    size: 'sm',
-    className: `size-8 shrink-0 p-0 ${COARSE_TARGET}`,
-  } as const
-  return (
-    <span className="flex shrink-0 items-center">
-      <Button
-        {...icon}
-        href={github}
-        external
-        aria-label={`Open ${name} in GitHub`}
-        title="Open in GitHub"
-      >
-        <GitBranch aria-hidden="true" className="size-4" />
-      </Button>
-      {editor ? (
-        <Button
-          {...icon}
-          href={editor}
-          aria-label={`Open ${name} in VS Code`}
-          title="Open in VS Code"
-        >
-          <SquareCode aria-hidden="true" className="size-4" />
-        </Button>
-      ) : null}
-    </span>
-  )
-}
 
 function Row({
   item,
@@ -104,7 +69,7 @@ function Row({
       ) : (
         <span className={cn(ROW, FILL, 'flex items-center')}>{body}</span>
       )}
-      {shared ? null : <Links file={item.file} links={links} name={item.name} />}
+      {shared ? null : <FileLinkButtons file={item.file} links={links} name={item.name} />}
     </li>
   )
 }
@@ -135,7 +100,7 @@ export function ContentSections({
           {g.file ? (
             <div className="-mt-1 mb-1 flex items-center gap-1 text-[11px] text-muted-foreground">
               <span className="min-w-0 truncate font-mono">{fileName(g.file)}</span>
-              <Links file={g.file} links={links} name={fileName(g.file)} />
+              <FileLinkButtons file={g.file} links={links} name={fileName(g.file)} />
             </div>
           ) : null}
           <ul className="-mx-2 flex flex-col">

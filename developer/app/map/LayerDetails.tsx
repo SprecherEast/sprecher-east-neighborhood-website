@@ -5,6 +5,7 @@ import { Text } from '@/platform/ui/Text'
 import { counted } from './disclosure'
 import { lineFindings } from './layers'
 import { ByAreaList, type AreaRow } from './ByAreaList'
+import { findingLinks } from './FindingRows'
 import { OverallSection, ToBuildSection, ToRemoveSection } from './LayerSections'
 import type { MapFinding } from './types'
 import type { MapState } from './useMapState'
@@ -53,6 +54,7 @@ export function LayerDetails({
           ruleTitles={titles}
           rulesWithLines={layerIndex.rulesWithLines}
           tiles={key !== 'root'}
+          {...findingLinks(m.model.graph, m.editorFolder)}
           byArea={
             key === 'root' || key.startsWith('m:') ? (
               <ByAreaList rows={areaRows(m, findings)} onOpen={onOpen} />
@@ -153,6 +155,7 @@ export function LineDetails({ m, linkKey }: { m: MapState; linkKey: string }) {
           findings={lineFindings(m.model, edges)}
           ruleTitles={m.model.graph.ruleTitles ?? {}}
           rulesWithLines={m.layerIndex.rulesWithLines}
+          {...findingLinks(m.model.graph, m.editorFolder)}
         />
       ) : (
         <section aria-label="Planned connections">
