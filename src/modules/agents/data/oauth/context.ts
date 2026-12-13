@@ -3,7 +3,9 @@ import 'server-only'
 import configPromise from '@payload-config'
 import { getPayload, type Payload } from 'payload'
 
+import type { ItemId } from '@/platform/lib'
 import { getServerSideURL } from '@/platform/lib/getURL'
+import { toStoredId } from '@/platform/payload/storedId'
 
 import { accountById } from '../../domain/oauth/queries'
 import { mcpResource, siteOrigin } from '../../domain/oauth/resource'
@@ -18,8 +20,10 @@ export async function getOAuthContext(): Promise<{
   return { payload: await getPayload({ config: configPromise }), origin, resource: mcpResource(origin) }
 }
 
-/** A person's display name for the consent page, or null (never an email address). */
-export async function findAccountName(payload: Payload, userId: number): Promise<string | null> {
-  const user = await payload.findByID({ ...accountById(userId), select: { name: true } }).catch(() => null)
+/** A person's display name for the consent page, or null (never an email address, nor for an id no account has). */
+export async function findAccountName(payload: Payload, userId: ItemId): Promise<string | null> {
+  const stored = toStoredId(userId)
+  if (stored === null) return null
+  const user = await payload.findByID({ ...accountById(stored), select: { name: true } }).catch(() => null)
   return user?.name ?? null
 }

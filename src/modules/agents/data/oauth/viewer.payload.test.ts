@@ -150,18 +150,19 @@ describe('getOAuthContext', () => {
 describe('findAccountName', () => {
   it('gives the display name of an account, and only that', async () => {
     const { findAccountName } = await import('./context')
-    expect(await findAccountName(payload, agent.id)).toBe(agent.name)
+    expect(await findAccountName(payload, String(agent.id))).toBe(agent.name)
   })
 
-  it('gives null for an account that does not exist', async () => {
+  it('gives null for an account that does not exist, or an id no account could have', async () => {
     const { findAccountName } = await import('./context')
-    expect(await findAccountName(payload, 999_999)).toBeNull()
+    expect(await findAccountName(payload, '999999')).toBeNull()
+    expect(await findAccountName(payload, 'abc')).toBeNull()
   })
 
   it('asks for the name alone, never the whole account', async () => {
     const { findAccountName } = await import('./context')
     const find = vi.spyOn(payload, 'findByID')
-    await findAccountName(payload, agent.id)
+    await findAccountName(payload, String(agent.id))
     expect(find).toHaveBeenCalledWith(expect.objectContaining({ select: { name: true } }))
     find.mockRestore()
   })

@@ -12,4 +12,4 @@ once, in its section 3.4, and is not edited for this area's progress. [How this 
 Oldest first. Add one entry at the end for each step that changes what the record says about this
 area or moves its work on, in the shape the [README](README.md) gives.
 
-None yet.
+- **Amended:** 2026-12-13, step 1 of epic #1923 (#1924), within the same decisions: the OAuth sign-in's storage sits behind three ports of the area's own (`ClientRegistry`, `CredentialStore`, `AgentAccounts`, with `AgentsAdapter`, in `src/modules/agents/domain/ports.ts`), held to one contract suite by the Payload stores and an in-memory fake; the OAuth library's model reaches storage only through them, ids cross as the kernel's `ItemId`, and hashing stays inside the store. The use cases and the MCP credential check are unchanged and move in later steps (#1925, #1926, #1936).

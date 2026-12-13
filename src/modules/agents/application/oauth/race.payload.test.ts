@@ -106,8 +106,9 @@ describe('two exchanges of the same code at once', () => {
 
 describe('saving tokens into a family that ends', () => {
   const saving = async () => {
-    const { createOAuthModel } = await import('../../data/oauth/model')
-    const { revokeFamily } = await import('../../data/oauth/credentials')
+    const { agentsAdapter } = await import('../../data/adapter')
+    const revokeFamily = (on: Payload, family: string) =>
+      agentsAdapter.oauthStores(on).credentials.endFamily(family, new Date())
     const client = onlyDoc(
       await payload.find({
         collection: 'oauth-clients',
@@ -117,7 +118,7 @@ describe('saving tokens into a family that ends', () => {
     )
     const family = `family-${Math.random().toString(36).slice(2)}`
     const save = () =>
-      createOAuthModel(payload, RESOURCE).saveToken?.(
+      agentsAdapter.oauthModel(payload, RESOURCE).saveToken?.(
         {
           accessToken: `sea_${family}`,
           accessTokenExpiresAt: new Date(Date.now() + 60_000),
@@ -125,8 +126,8 @@ describe('saving tokens into a family that ends', () => {
           refreshTokenExpiresAt: new Date(Date.now() + 120_000),
           scope: ['read'],
         },
-        { id: clientId, grants: [], credentialClientId: client.id },
-        { agentId: 1, consentedBy: 1, resource: RESOURCE, family },
+        { id: clientId, grants: [], credentialClientId: String(client.id) },
+        { agentId: '1', consentedBy: '1', resource: RESOURCE, family },
       )
     const rowsOf = async () =>
       (
@@ -215,9 +216,11 @@ describe('a family with one revoked row', () => {
       data: { revokedAt: new Date().toISOString() },
     })
     // The model refuses it before the library goes on to spend it
-    const { createOAuthModel } = await import('../../data/oauth/model')
+    const { agentsAdapter } = await import('../../data/adapter')
     expect(
-      await createOAuthModel(payload, RESOURCE).getRefreshToken?.(issued.refresh_token ?? ''),
+      await agentsAdapter
+        .oauthModel(payload, RESOURCE)
+        .getRefreshToken?.(issued.refresh_token ?? ''),
     ).toBe(false)
     const renewed = await exchange({
       grant_type: 'refresh_token',
