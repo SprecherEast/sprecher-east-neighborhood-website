@@ -1,14 +1,14 @@
-import type { ImageRef, RichTextValue } from '@/platform/lib'
+import type { ImageRef, ItemId, RichTextValue } from '@/platform/lib'
 
 import type { FaqCategory, ResourceCategory } from './categories'
 
-// Read-only lists the pages show nearly as stored, so these mirror the collections' fields (optional
-// fields stay optional); `data/mappers.ts` turns the answer and the portrait into the kernel's own
-// rich-text and image types (#1697).
+// The area's own types for what the FAQ and resources pages show, in the core's words: an id is the
+// kernel's opaque `ItemId`, the answer its rich text and the portrait its image. The Payload adapter
+// maps the stored documents to them (`data/mappers.ts`, decision 0026 §3.2, #1863).
 
 /** A published question and its answer, as the FAQ page shows it. */
 export type FaqEntry = {
-  id: number
+  id: ItemId
   question: string
   answer: RichTextValue
   /** No category means General */
@@ -17,7 +17,7 @@ export type FaqEntry = {
 
 /** A published entry in the resources directory, as its card shows it. */
 export type ResourceSummary = {
-  id: number
+  id: ItemId
   title: string
   description?: string | null
   /** Starts with http:// or https:// (`isResourceUrl`) */

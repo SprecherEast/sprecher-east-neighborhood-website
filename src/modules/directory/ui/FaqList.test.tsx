@@ -43,8 +43,8 @@ const answer = (value: string) =>
   }) as unknown as RichTextValue
 
 const ITEMS: FaqEntry[] = [
-  { id: 1, question: 'Who runs this site?', answer: answer('Neighbors, with AI help.') },
-  { id: 2, question: 'Is it official?', answer: answer('No, it is unofficial.') },
+  { id: '1', question: 'Who runs this site?', answer: answer('Neighbors, with AI help.') },
+  { id: '2', question: 'Is it official?', answer: answer('No, it is unofficial.') },
 ]
 
 describe('FaqList', () => {
