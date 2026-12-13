@@ -4,7 +4,9 @@ import { Text } from '@/platform/ui/Text'
 
 import { counted } from './disclosure'
 import { lineFindings } from './layers'
+import { fileLinks } from './links'
 import { ByAreaList, type AreaRow } from './ByAreaList'
+import type { FindingLinks } from './FindingRows'
 import { OverallSection, ToBuildSection, ToRemoveSection } from './LayerSections'
 import type { MapFinding } from './types'
 import type { MapState } from './useMapState'
@@ -53,6 +55,7 @@ export function LayerDetails({
           ruleTitles={titles}
           rulesWithLines={layerIndex.rulesWithLines}
           tiles={key !== 'root'}
+          {...findingLinks(m)}
           byArea={
             key === 'root' || key.startsWith('m:') ? (
               <ByAreaList rows={areaRows(m, findings)} onOpen={onOpen} />
@@ -101,6 +104,15 @@ function OutsideParts({
       <code className="font-mono text-xs break-all text-foreground">{files.join(', ')}</code>
     </Text>
   )
+}
+
+/** What the findings list opens and names: each file on GitHub and in VS Code, each port by its name. */
+function findingLinks(m: MapState): FindingLinks {
+  const names = new Map((m.model.graph.targets ?? []).map((t) => [t.id, t.name]))
+  return {
+    links: fileLinks(m.model.graph.repository, m.editorFolder),
+    portName: (id) => names.get(id) ?? id,
+  }
 }
 
 /** A planned line's kind, as a reader says it. */
@@ -153,6 +165,7 @@ export function LineDetails({ m, linkKey }: { m: MapState; linkKey: string }) {
           findings={lineFindings(m.model, edges)}
           ruleTitles={m.model.graph.ruleTitles ?? {}}
           rulesWithLines={m.layerIndex.rulesWithLines}
+          {...findingLinks(m)}
         />
       ) : (
         <section aria-label="Planned connections">

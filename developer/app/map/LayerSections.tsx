@@ -7,7 +7,7 @@ import { Text } from '@/platform/ui/Text'
 
 import { ROW, StatTiles } from './DetailsBlocks'
 import { counted } from './disclosure'
-import { ViolationGroup } from './FindingRows'
+import { ViolationGroup, type FindingLinks } from './FindingRows'
 import { groupFindings, measure, RULE_NAMES } from './layers'
 import { HEADING } from './touch'
 import type { MapFinding, MapTarget } from './types'
@@ -15,8 +15,8 @@ import type { MapFinding, MapTarget } from './types'
 /**
  * The To remove and To build sections of the details. To remove: the violations, their locations, files and rules,
  * and how many are quick fixes, then one row per rule (its short name; a rule whose violations sit inside one part,
- * with no line on the map, says so), each opening to its full rule, its files and the locations in each, a quick fix
- * tagged. To build: the ports, each with the violations it replaces here and elsewhere.
+ * with no line on the map, says so), each opening to its full rule, what replaces it, its files (each with its GitHub
+ * and VS Code buttons) and the locations in each, a quick fix tagged and the port that replaces it named. To build: the ports, each with the violations it replaces here and elsewhere.
  */
 
 /** A section heading with the layer's mark (the cross or the plus) and its count with its unit. */
@@ -48,7 +48,9 @@ export function ToRemoveSection({
   rulesWithLines,
   tiles = true,
   byArea,
-}: {
+  links,
+  portName,
+}: FindingLinks & {
   findings: readonly MapFinding[]
   ruleTitles: Record<string, string>
   rulesWithLines: ReadonlySet<string>
@@ -84,7 +86,10 @@ export function ToRemoveSection({
               name={RULE_NAMES[rule] ?? ruleTitles[rule] ?? rule}
               full={ruleTitles[rule] ?? rule}
               note={rulesWithLines.has(rule) ? undefined : 'No line on the map'}
+              replacement={own.find((f) => f.replacement)?.replacement ?? undefined}
               findings={own}
+              links={links}
+              portName={portName}
             />
           ))}
         </ul>
