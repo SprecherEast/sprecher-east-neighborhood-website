@@ -1,5 +1,6 @@
-import type { ItemId } from '@/platform/lib'
+import type { ItemId, Viewer } from '@/platform/lib'
 
+import type { ConsentRequest } from './oauth/consent'
 import type { Credential, NewCredential, OAuthClient } from './oauth/types'
 
 /*
@@ -56,6 +57,12 @@ export type CredentialStore = {
 export type AgentAccounts = {
   /** Whether this account still exists and is an agent: a changed role ends its tokens. */
   isAgent(id: ItemId): Promise<boolean>
+
+  /**
+   * The account's display name, for the approval page to say which agent a tool acts as: never its
+   * email address, and `null` when it has none or no account has this id.
+   */
+  displayName(id: ItemId): Promise<string | null>
 }
 
 /** The three stores the sign-in reads and writes. */
@@ -66,12 +73,37 @@ export type OAuthStores = {
 }
 
 /**
- * What a storage adapter offers the composition root (decision 0026, rule L12): the sign-in's
- * stores on `Storage`, and, until the authorization server has its own port (#1926), the OAuth
- * library's model (`Model`) answered from those stores for the MCP address `resource`.
- * `data/adapter.ts` exports exactly one value of this type, and nothing else.
+ * The tickets the approval page carries to its buttons (CSRF defence, #1501): one signs the admin
+ * and exactly the request shown, and expires. The signing and its secret are the adapter's, so no
+ * use case holds the site secret (#1925).
+ */
+export type ConsentTickets = {
+  /** A ticket for this admin and this request, issued at `now`. */
+  issue(request: ConsentRequest, adminId: ItemId, now: Date): string
+  /** Whether `ticket` was issued for exactly this admin and request, and is unexpired at `now`. */
+  accepts(ticket: string, request: ConsentRequest, adminId: ItemId, now: Date): boolean
+}
+
+/**
+ * Who is signed in on a request to the approval page, from its headers, or `null` for nobody. Only
+ * an account counts, never an API key or token sent as a header, and a request from another site
+ * signs nobody in, whatever the session cookie says.
+ */
+export type Viewers = {
+  viewerOf(headers: Headers): Promise<Viewer | null>
+}
+
+/**
+ * What a storage adapter offers the composition root (decision 0026, rule L12): the store itself
+ * for this request (`storage`), the sign-in's stores, tickets and viewers on it, and, until the
+ * authorization server has its own port (#1926), the OAuth library's model (`Model`) answered from
+ * those stores for the MCP address `resource`. `data/adapter.ts` exports exactly one value of this
+ * type, and nothing else.
  */
 export type AgentsAdapter<Storage, Model> = {
+  storage(): Promise<Storage>
   oauthStores(storage: Storage): OAuthStores
   oauthModel(storage: Storage, resource: string): Model
+  consentTickets(storage: Storage): ConsentTickets
+  viewers(storage: Storage): Viewers
 }

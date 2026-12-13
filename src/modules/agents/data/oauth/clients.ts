@@ -48,7 +48,8 @@ export const payloadClientRegistry = (payload: Payload): ClientRegistry => ({
 
 /**
  * The accounts a client acts as, on Payload (the `AgentAccounts` port): whether one still exists
- * and is an agent, so a changed role ends its tokens. An id that is no stored id is no agent.
+ * and is an agent, so a changed role ends its tokens, and its display name for the approval page,
+ * read alone (never the email address). An id that is no stored id is no agent and has no name.
  */
 export const payloadAgentAccounts = (payload: Payload): AgentAccounts => ({
   async isAgent(id) {
@@ -56,5 +57,13 @@ export const payloadAgentAccounts = (payload: Payload): AgentAccounts => ({
     if (stored === null) return false
     const account = await payload.findByID(accountById(stored)).catch(() => null)
     return account !== null && hasAgent(account)
+  },
+  async displayName(id) {
+    const stored = toStoredId(id)
+    if (stored === null) return null
+    const account = await payload
+      .findByID({ ...accountById(stored), select: { name: true } })
+      .catch(() => null)
+    return account?.name ?? null
   },
 })

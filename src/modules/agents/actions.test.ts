@@ -2,19 +2,34 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
   decideConsent: vi.fn(),
+  headers: new Headers({ 'sec-fetch-site': 'same-origin' }),
   redirect: vi.fn((url: string) => {
     throw new Error(`NEXT_REDIRECT ${url}`)
   }),
 }))
 vi.mock('server-only', () => ({}))
+vi.mock('next/headers', () => ({ headers: async () => mocks.headers }))
 vi.mock('next/navigation', () => ({ redirect: mocks.redirect }))
-vi.mock('./data/oauth/viewer', () => ({ getViewer: async () => ({ id: 1, isAdmin: true }) }))
+vi.mock('./data/adapter', async () => {
+  const { fakeConsentTickets, fakeViewers } = await import('./testing/fakeConsent')
+  const tickets = fakeConsentTickets()
+  return {
+    agentsAdapter: {
+      storage: async () => ({}),
+      viewers: () => fakeViewers({ id: '1', role: 'admin' }),
+      consentTickets: () => tickets,
+    },
+  }
+})
 vi.mock('./application/oauth/decideConsent', () => ({ decideConsent: mocks.decideConsent }))
 
 import { decideConnectionForm } from './actions'
 import { CONNECTION_REFUSED } from './domain/oauth/constants'
 
-/** The approval as a form's action (#1501): the choice is the pressed button's value. */
+/**
+ * The approval as a form's action (#1501): the choice is the pressed button's value, the viewer is
+ * read from the request's own headers and the ticket checked by the adapter's tickets (#1925).
+ */
 
 const input = {
   request: {
@@ -41,10 +56,27 @@ describe('decideConnectionForm', () => {
   it.each(['approve', 'deny'])('decides %s as the pressed button says', async (decision) => {
     await decideConnectionForm(input, null, form(decision))
     expect(mocks.decideConsent).toHaveBeenCalledWith(
+      expect.objectContaining({ accepts: expect.any(Function) }),
       input.request,
       input.ticket,
       decision,
-      expect.objectContaining({ isAdmin: true }),
+      { id: '1', role: 'admin' },
+    )
+  })
+
+  it('reads the viewer from the request, so a press from another site is nobody', async () => {
+    mocks.headers = new Headers({ 'sec-fetch-site': 'cross-site' })
+    try {
+      await decideConnectionForm(input, null, form('approve'))
+    } finally {
+      mocks.headers = new Headers({ 'sec-fetch-site': 'same-origin' })
+    }
+    expect(mocks.decideConsent).toHaveBeenCalledWith(
+      expect.anything(),
+      input.request,
+      input.ticket,
+      'approve',
+      null,
     )
   })
 

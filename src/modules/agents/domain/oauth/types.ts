@@ -80,5 +80,5 @@ export type Grantee = {
   family?: string
 }
 
-/** Who is looking at the consent page: the signed-in account, or nobody. */
-export type Viewer = { id: number; isAdmin: boolean } | null
+/** This site's own address (the issuer of every redirect back) and the MCP address (the audience). */
+export type SiteAddresses = { origin: string; resource: string }

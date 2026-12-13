@@ -12,10 +12,12 @@ import type { OAuthStores } from '../domain/ports'
  * is now. Ids are text it gives in order; one it never gave names nothing.
  */
 
-/** What the fake holds at the start: registered clients and the ids of the agent accounts. */
+/** What the fake holds at the start: registered clients, the ids of the agent accounts, and names. */
 export type OAuthStoresSeed = {
   clients?: OAuthClient[]
   agentIds?: ItemId[]
+  /** Accounts' display names, by id */
+  names?: Record<ItemId, string>
 }
 
 type Kept = Omit<Credential, 'client'> & { clientId: ItemId; secretHash: string }
@@ -39,6 +41,7 @@ export const fakeClient = (over: Partial<OAuthClient> = {}): OAuthClient => ({
 export function inMemoryOAuthStores({
   clients = [],
   agentIds = [],
+  names = {},
 }: OAuthStoresSeed = {}): OAuthStores {
   const credentials = new Map<ItemId, Kept>()
   let lastId = 0
@@ -105,6 +108,9 @@ export function inMemoryOAuthStores({
     accounts: {
       async isAgent(id) {
         return agentIds.includes(id)
+      },
+      async displayName(id) {
+        return Object.hasOwn(names, id) ? (names[id] ?? null) : null
       },
     },
   }

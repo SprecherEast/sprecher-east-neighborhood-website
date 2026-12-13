@@ -109,21 +109,6 @@
       "count": 1
     }
   },
-  "src/modules/agents/actions.ts": {
-    "boundaries/dependencies": {
-      "count": 1
-    }
-  },
-  "src/modules/agents/application/oauth/beginAuthorization.ts": {
-    "boundaries/dependencies": {
-      "count": 2
-    }
-  },
-  "src/modules/agents/application/oauth/checkAuthorization.ts": {
-    "boundaries/dependencies": {
-      "count": 3
-    }
-  },
   "src/modules/agents/application/oauth/decideConsent.ts": {
     "boundaries/dependencies": {
       "count": 3
@@ -139,22 +124,12 @@
       "count": 4
     }
   },
-  "src/modules/agents/data/oauth/viewer.ts": {
-    "boundaries/dependencies": {
-      "count": 1
-    }
-  },
   "src/modules/agents/domain/oauth/consent.ts": {
     "boundaries/dependencies": {
       "count": 1
     }
   },
   "src/modules/agents/domain/oauth/secrets.ts": {
-    "boundaries/dependencies": {
-      "count": 1
-    }
-  },
-  "src/modules/agents/server.ts": {
     "boundaries/dependencies": {
       "count": 1
     }

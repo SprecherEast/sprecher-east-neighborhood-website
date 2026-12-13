@@ -13,7 +13,11 @@ describeOAuthStoreContract('the in-memory fake', async () => {
     expired: client('3', { expiresAt: expiredAt }),
   }
   return {
-    stores: inMemoryOAuthStores({ clients: Object.values(clients), agentIds: [agentId] }),
+    stores: inMemoryOAuthStores({
+      clients: Object.values(clients),
+      agentIds: [agentId],
+      names: { [agentId]: 'scout' },
+    }),
     agentId,
     personId: '11',
     clients,

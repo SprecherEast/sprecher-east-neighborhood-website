@@ -112,6 +112,18 @@ export function describeOAuthStoreContract(name: string, setup: () => Promise<OA
           expect(await f.stores.accounts.isAgent(id)).toBe(false)
         }
       })
+
+      it("gives an account's display name, never its email address", async () => {
+        const name = await f.stores.accounts.displayName(f.agentId)
+        expect(name).toEqual(expect.any(String))
+        expect(name).not.toContain('@')
+      })
+
+      it('gives no name for an id it never gave', async () => {
+        for (const id of ['999999', '0', '-1', 'abc', '']) {
+          expect(await f.stores.accounts.displayName(id)).toBeNull()
+        }
+      })
     })
 
     describe('saving and finding a credential', () => {

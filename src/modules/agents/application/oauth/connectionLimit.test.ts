@@ -28,6 +28,14 @@ describe('createConnectionLimit', () => {
     expect(token(from('203.0.113.1'))).toBe(true)
   })
 
+  it('counts in the time it is given, so a connection goes on once the window has passed', () => {
+    const allows = createConnectionLimit()
+    const start = Date.parse('2026-12-13T12:00:00.000Z')
+    for (let i = 0; i < OAUTH_REQUEST_LIMIT.perConnection; i++) allows(from('203.0.113.1'), start)
+    expect(allows(from('203.0.113.1'), start + OAUTH_REQUEST_LIMIT.windowMs - 1)).toBe(false)
+    expect(allows(from('203.0.113.1'), start + OAUTH_REQUEST_LIMIT.windowMs + 1)).toBe(true)
+  })
+
   it('does not count a request that names no connection', () => {
     const allows = createConnectionLimit()
     const results = Array.from({ length: OAUTH_REQUEST_LIMIT.perConnection * 2 }, () =>
