@@ -169,11 +169,6 @@
       "count": 2
     }
   },
-  "src/modules/site/application/getPageBySlug.ts": {
-    "boundaries/dependencies": {
-      "count": 5
-    }
-  },
   "src/modules/site/application/getRedirectTarget.ts": {
     "boundaries/dependencies": {
       "count": 4
@@ -190,11 +185,6 @@
     }
   },
   "src/modules/site/data/redirects.ts": {
-    "boundaries/dependencies": {
-      "count": 1
-    }
-  },
-  "src/modules/site/server.ts": {
     "boundaries/dependencies": {
       "count": 1
     }
