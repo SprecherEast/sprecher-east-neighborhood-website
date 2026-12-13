@@ -7,9 +7,10 @@ import { parseCommands } from './rules.mjs'
 /** What every session is told first: the process steps that must not rely on being remembered */
 export const SESSION_REMINDER = [
   'Process, every session (AGENTS.md; nothing here replaces it):',
-  '- Before filing an issue read docs/process/filing-checklist.md, search the open and closed issues for duplicates, and file from the form sections, with the result under "Existing work compared". The Bash hook refuses an issue that lacks them.',
-  '- Claim an issue by assigning it, and mark one Ready with the `ready` label. Never move a card by hand: the planner app does (the one exception is the documented fallback when it did not act, recorded on the issue), and a PR that closes the issue moves it to In review, a merge to Done.',
-  '- After a claim, a PR and a merge, read the card: `node .github/scripts/card-history.mjs <issue>` exits 1 on a move made by hand.',
+  '- Before filing read docs/process/filing-checklist.md, search open and closed issues for duplicates, and record it under "Existing work compared".',
+  '- Before the first commit, post a start note on the issue (a comment starting `### [STEP]` with a `Branch:` line naming your branch), then assign it; assigning alone is no start. Branch: `agent/<role-tag>/<issue>-<short-description>`. The PR gate fails without both (PR-STARTED, PR-BRANCH).',
+  '- Never move a card by hand: the planner app does (fallback only when it did not act, recorded on the issue).',
+  '- After a claim, a PR and a merge, read the card: `node .github/scripts/card-history.mjs <issue>`.',
   '- Review by a session that did not write the change; merge only when the checks and that review allow.',
 ].join('\n')
 

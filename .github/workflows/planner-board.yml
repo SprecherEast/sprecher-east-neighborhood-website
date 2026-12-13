@@ -3,12 +3,14 @@ name: Planner Board
 # Keeps the organization board in step with the work (#941, #1089, #1435), signed in as the "Sprecher
 # East Planner" app. GitHub also sends the `issues` event (action milestoned, say) when a pull request gets a
 # milestone; a pull request has no card, so the job skips it (#1959). When an event concerns an issue (opened,
-# reopened, assigned, labeled, unlabeled, edited, milestoned, demilestoned), the app reads that issue's facts, works out the status the one
-# status rule gives (docs/process/board-status-rule.md) and sets that issue's card to it. A move to an
+# reopened, assigned, labeled, unlabeled, edited, milestoned, demilestoned), or a start note is posted on it (a comment that
+# starts "### [STEP]", #1969), the app reads that issue's facts, works out the status the one
+# status rule gives (docs/process/board-status-rule.md) and sets that issue's card to it, then does the same for its open
+# parent epic, so an epic follows its children. A move to an
 # earlier column is held for the owner unless the planner set the card's current status; a manual run
 # for the issue applies it. Every move, and every held move, is written first in one "Board status"
 # comment on the issue, edited in place and built from fixed sentences. It changes no label or
-# assignee and no other card. Label changes made by other workflows start no run (GITHUB_TOKEN), so
+# assignee, and no card but the issue's and its parent epics'. Label changes made by other workflows start no run (GITHUB_TOKEN), so
 # the next event or a manual run catches up. Run it by hand with an issue number to bring one card in
 # line with the rule. It checks out and runs only the repository's own code. Issue text is untrusted:
 # it goes only through the pure rule functions, and the issue number is checked to be digits before it
@@ -21,6 +23,8 @@ name: Planner Board
 on:
   issues:
     types: [opened, reopened, assigned, labeled, unlabeled, edited, milestoned, demilestoned]
+  issue_comment:
+    types: [created]
   workflow_dispatch:
     inputs:
       issue:
@@ -47,7 +51,7 @@ concurrency:
 jobs:
   board:
     name: Move the card
-    if: ${{ !inputs.report && !github.event.issue.pull_request && (github.event_name != 'workflow_dispatch' || inputs.issue != '') }}
+    if: ${{ !inputs.report && !github.event.issue.pull_request && (github.event_name != 'workflow_dispatch' || inputs.issue != '') && (github.event_name != 'issue_comment' || startsWith(github.event.comment.body, '### [STEP]')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

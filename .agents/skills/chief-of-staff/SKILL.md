@@ -193,8 +193,8 @@ Follow the [grooming playbook](../../../docs/process/grooming-playbook.md): the
    the `PUT` that replaces every field). Work is pulled by priority, with no time boxes
    ([flow](../../../docs/process/planning-model.md#flow)).
 6. You still never edit code, push or merge. You never move a card: the `ready` label moves it
-   between Backlog and Ready, and assigning the issue moves it to In progress (the planner app
-   does both); where a card has not followed, say which card moves where.
+   between Backlog and Ready, and the start note plus the assignment move it to In progress (the
+   planner app does both); where a card has not followed, say which card moves where.
 
 ## 7. Weekly review
 

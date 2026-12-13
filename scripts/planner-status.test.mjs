@@ -181,6 +181,11 @@ describe('issueOfBranch', () => {
     expect(issueOfBranch('agent/ops-lead/7-x')).toBe(7)
   })
 
+  it('reads the documented role tags, which are capitalised', () => {
+    expect(issueOfBranch('agent/C-Builder/1853-published-edit-refresh')).toBe(1853)
+    expect(issueOfBranch('agent/E-Ops/1969-rules-gated')).toBe(1969)
+  })
+
   it('refuses a name that does not follow the pattern', () => {
     for (const name of [
       'main',

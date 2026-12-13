@@ -57,6 +57,14 @@ describe('pull requests (#1959)', () => {
     expect(condition).toContain('!github.event.issue.pull_request')
   })
 
+  it('runs on a new start note, and on no other comment (#1969)', () => {
+    expect(workflow).toMatch(/\n {2}issue_comment:\n {4}types: \[created\]\n/)
+    const condition = job('board').match(/\n {4}if: (.*)\n/)[1]
+    expect(condition).toContain(
+      "(github.event_name != 'issue_comment' || startsWith(github.event.comment.body, '### [STEP]'))",
+    )
+  })
+
   it('still runs the job for an issue event and for a manual run', () => {
     const condition = job('board').match(/\n {4}if: (.*)\n/)[1]
     expect(condition).toContain("github.event_name != 'workflow_dispatch'")

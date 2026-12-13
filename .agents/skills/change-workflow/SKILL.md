@@ -109,6 +109,13 @@ follow [`stacked-prs`](../stacked-prs/SKILL.md) from here on.
 Role tags: `A-Content`, `B-Research`, `C-Builder`, `D-Community`, `E-Ops`, `F-RD`.
 Humans can use `<name>/<issue-number>-<short-description>`.
 
+Before the first commit, post the start note on the issue (a comment that starts `### [STEP]` with
+a `Branch:` line naming this branch in backticks), then assign the issue
+([`project-tracking`](../project-tracking/SKILL.md#4-while-working) §4). `PR Policy` fails without
+the note (`PR-STARTED`) and on a branch outside this pattern (`PR-BRANCH`). A `claude/` branch that
+a cloud session's platform assigned passes only because the note names it; where the session can
+push a branch of this pattern, it uses one.
+
 Commits:
 
 - Imperative mood ("Add email adapter"), one logical change per commit.

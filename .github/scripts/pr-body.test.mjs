@@ -14,7 +14,10 @@ import {
   planGaps,
   PRIORITY_PREFIX,
   ruleMessage,
+  branchProblems,
   sectionsOf,
+  startedProblems,
+  startNoteBranches,
   timelineShowsPr,
   withoutComments,
   withRuleId,
@@ -326,5 +329,75 @@ describe('planGaps', () => {
 describe('PRIORITY_PREFIX', () => {
   it('is the start of every priority label, with its space', () => {
     expect(PRIORITY_PREFIX).toBe('priority: ')
+  })
+})
+
+describe('startNoteBranches', () => {
+  const note = (body) => ({ body })
+  it('reads the branch of each start note, oldest first', () => {
+    expect(
+      startNoteBranches([
+        note('### [STEP] Claimed\n\nBranch: `agent/E-Ops/9-a`, from main.'),
+        note('Just a remark naming `agent/E-Ops/9-b`'),
+        note('### [STEP] Moved\n\n**Branch:** `claude/project-thread-x`'),
+      ]),
+    ).toEqual(['agent/E-Ops/9-a', 'claude/project-thread-x'])
+  })
+
+  it('ignores a start note with no plain branch name, and a body that is missing', () => {
+    expect(
+      startNoteBranches([
+        note('### [STEP] Claimed\n\nBranch: `two words`'),
+        note('### [STEP] Claimed, no branch line'),
+        {},
+      ]),
+    ).toEqual([])
+  })
+})
+
+describe('startedProblems (PR-STARTED)', () => {
+  const comments = [{ body: '### [STEP] Claimed\n\nBranch: `agent/C-Builder/7-x`' }]
+  it('passes when a start note names the PR branch', () => {
+    expect(startedProblems(7, comments, 'agent/C-Builder/7-x')).toEqual([])
+  })
+
+  it('fails when no start note names the PR branch, and says how to fix it', () => {
+    const [problem] = startedProblems(7, comments, 'agent/C-Builder/7-y')
+    expect(problem).toMatch(/^PR-STARTED: Issue #7 has no start note naming this branch/)
+    expect(problem).toContain('`agent/C-Builder/7-y`')
+    expect(startedProblems(7, [], 'claude/project-thread-x')[0]).toMatch(/^PR-STARTED/)
+  })
+
+  it('does not count assignment or a branch named outside a start note', () => {
+    const remark = [{ body: 'Working on it in `agent/C-Builder/7-x`' }]
+    expect(startedProblems(7, remark, 'agent/C-Builder/7-x')[0]).toMatch(/^PR-STARTED/)
+  })
+})
+
+describe('branchProblems (PR-BRANCH)', () => {
+  it('passes the documented patterns for the closed issue, and a platform-assigned branch', () => {
+    for (const branch of [
+      'agent/C-Builder/123-date-badge',
+      'agent/worker/123-x',
+      'amine/123-fix',
+      'claude/project-thread-pp51sa',
+    ]) {
+      expect(branchProblems(123, branch), branch).toEqual([])
+    }
+  })
+
+  it('fails a branch with no issue number, the wrong one, or another shape', () => {
+    for (const branch of [
+      'roadmap-plan-source-123',
+      '123-generated-counts',
+      'agent/C-Builder/124-other-issue',
+      'agent/C-Builder/x-123',
+      'feature/fix',
+    ]) {
+      const [problem] = branchProblems(123, branch)
+      expect(problem, branch).toMatch(
+        /^PR-BRANCH: Branch ".+" does not follow the pattern for issue #123/,
+      )
+    }
   })
 })

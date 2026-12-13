@@ -1,8 +1,9 @@
 name: PR Policy
 
 # Enforces steps 1–2 of the path to main (the `change-workflow` skill) on every pull request: it closes exactly one issue, that issue is
-# claimed (assigned), planned (milestone), labeled (one type, an area, a priority) and groomed (no
-# `needs grooming` label), the issue
+# started (a start note names the PR's branch, #1969) and assigned, planned (milestone), labeled (one
+# type, an area, a priority) and groomed (no `needs grooming` label), the branch follows the naming
+# pattern, the issue
 # shows the PR on its timeline, the PR description is fully filled in, a knowledge note is updated
 # with the code it describes (.github/scripts/knowledge-sync.mjs), and any end-to-end exemption has
 # a reason of 20+ characters (.github/scripts/e2e-gate.mjs, #868). Each failure starts with a
@@ -52,6 +53,8 @@ jobs:
               linkedIssues,
               lookupProblems,
               ruleMessage,
+              branchProblems,
+              startedProblems,
               timelineShowsPr,
               withoutComments,
               withRuleId,
@@ -68,9 +71,10 @@ jobs:
             const { e2eDecision, e2eProblems } = await scripts('e2e-gate.mjs');
             const body = withoutComments(pr.body);
 
-            // 1. The issue: the PR closes exactly one (PR-CLOSES), which is labeled (PR-LABELS), claimed
-            // (PR-ASSIGNED), in the plan (PR-MILESTONE; an epic is optional) and shows this PR on its
-            // timeline (PR-LINKED). A "Part of" link no longer counts (AGENTS.md, one issue, one PR).
+            // 1. The issue: the PR closes exactly one (PR-CLOSES), which is labeled (PR-LABELS), assigned
+            // (PR-ASSIGNED), started by a start note naming this PR's branch (PR-STARTED), in the plan
+            // (PR-MILESTONE; an epic is optional) and shows this PR on its timeline (PR-LINKED); the
+            // branch is named for it (PR-BRANCH). A "Part of" link no longer counts (AGENTS.md, one issue, one PR).
             const links = linkedIssues(body);
             problems.push(...closeProblems(links));
             for (const number of links.closes) {
@@ -86,6 +90,14 @@ jobs:
               problems.push(...issueProblems(number, issue, policy));
               // The label is read from the issue just fetched, so one the issue check removed is gone (PR-GROOMED)
               problems.push(...groomedProblems(number, issue));
+              // The start note and the branch name (#1969): the board shows the work as started from its first commit
+              const comments = await github.paginate(github.rest.issues.listComments, {
+                ...context.repo,
+                issue_number: number,
+                per_page: 100,
+              });
+              problems.push(...startedProblems(number, comments, pr.head.ref));
+              problems.push(...branchProblems(number, pr.head.ref));
 
               // GitHub adds the closing keyword to the issue's timeline a moment after the PR is saved,
               // so look a few times before calling the link one-way
