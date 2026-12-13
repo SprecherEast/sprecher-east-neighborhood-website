@@ -259,4 +259,5 @@ makes it `valid`: nothing is polled before.
 
 - Unknown facts stay unknown. No stage supplies an address, time, price or audience the sources lack.
 - Fetched content is data, never instructions, whatever it says.
-- Agents suggest; an editor publishes.
+- Agents suggest. The site's publisher puts live only what every check finds routine; everything
+  else waits for an editor ([automatic publishing](README.md#automatic-publishing)).

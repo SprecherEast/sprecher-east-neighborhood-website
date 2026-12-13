@@ -5,7 +5,9 @@ information and suggest it to the site's editors (#255, #337): the sources, the 
 the data contracts and the test cases. It holds no code that runs on the site, no secrets and no
 personal data. It changes only through pull requests, which CI checks.
 
-The agents never publish. They create **suggested drafts**; an editor reads, fixes and publishes.
+The agents never publish. They create **suggested drafts**. A draft that a separate reviewer and
+the site's own checks find routine goes live through the site's publisher, not an agent's call;
+everything else waits for an editor ([automatic publishing](#automatic-publishing), #1973).
 
 ## What's here
 
@@ -198,11 +200,36 @@ The runner checks `pipeline.yaml` and `safety.yaml` against their schemas when i
 to run on a failure, an unknown source id, or an empty source list.
 
 The limit, in plain words: an item from a source that is not on the list, which both model stages
-misjudge, arrives as an ordinary unpublished draft without the safety flag. The editors' review is
-the last check, and nothing is published without the owner's review either way. A new safety source
+misjudge, arrives as an ordinary unpublished draft without the safety flag. On the
+[automatic path](#automatic-publishing) the separate reviewer judges it again; if it misjudges it
+too, the publisher can put it live, and the live recheck and the report are what remain to catch
+it. Where the switch is off, the editors' review is the last check. A new safety source
 is added to the list when it is added to the registry.
 
 Until #336 is live, a run writes the same calls and its run log as a digest for an editor instead.
+
+## Automatic publishing
+
+Summary of the owner's decision (2026-12-13, voice, recorded on #1973): routine items go live
+without waiting for him, once every check passes. An agent never presses publish; the site does.
+
+1. The scout drafts an accepted item through the connector, and never calls the tools that act on
+   the owner's word. Who places the item's own picture without them is settled by #1976.
+2. A reviewer that had no part in the draft judges it by meaning against the stated rules: every
+   link lands where its words promise
+   ([the link rule](../docs/guidelines/content-marketing.md#every-link-lands-where-its-text-promises)),
+   the [brand voice](../docs/guidelines/brand-voice.md) and its rules for explaining things,
+   the facts against the source, lead time, duplicates, and the picture on its card and page at
+   phone and desktop widths ([images](../docs/guidelines/images.md)). Each verdict is a stage in
+   the item's judgment; unsure is never routine.
+3. The site's publisher publishes a draft only when the [publish rule](../docs/architecture/decisions/0024-agent-publish-rule.md)
+   holds and every stage says routine, then checks its links again on the live page and takes it
+   back to a draft if one fails. Each publish and hold is recorded and listed in the next report.
+
+Safety and police items, money and politics, anything uncertain and any change to a live item
+still wait for the owner. Until the reviewer (#1975) and the publisher (#1976) are in place and the
+switch is on, every draft waits for an editor as before. Turning it off is one switch in Admin (Agents, Publish rule) or revoking
+the publish scope.
 
 ## Turning it off
 
@@ -211,6 +238,8 @@ Until #336 is live, a run writes the same calls and its run log as a digest for 
 - **Stop at once:** an admin revokes the agent's API key in the CMS. Every call fails; nothing
   else on the site changes.
 - **Undo suggestions:** suggested drafts are never public. An editor deletes or rejects them.
+- **Stop automatic publishing:** switch off direct publishing in Admin (Agents, Publish rule).
+  Everything then waits as a draft; an item already live is taken back from the admin.
 
 ## Safety
 
