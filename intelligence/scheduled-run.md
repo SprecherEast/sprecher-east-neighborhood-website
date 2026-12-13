@@ -81,7 +81,9 @@ without his review, once every check passes, through the site's own publisher
 [owner notification](#notifying-the-owner), and a draft of each accepted item through the
 connector's suggestion tool. It never calls the tools that act on the owner's word (publishing,
 taking back, revising, placing pictures), whatever its connection holds, and never writes to
-issues, pull requests or any other service. Reading its earlier reports from the run log ([Patterns](#patterns)) changes
+issues, pull requests or any other service. It sends each draft without a judgment of its own, so
+the publish rule never publishes a draft at the moment the scout files it, whatever its connection
+holds; only the site's publisher can, after the separate reviewer. Reading its earlier reports from the run log ([Patterns](#patterns)) changes
 nothing. An item that is a safety or police matter ([`safety.yaml`](safety.yaml)) is only
 reported, for the owner's review, never drafted as a suggestion.
 

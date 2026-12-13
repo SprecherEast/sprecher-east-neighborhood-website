@@ -168,8 +168,9 @@ through the site's AI connector, and nothing is published without its illustrati
   admin (keys, users, settings) stays a person's job. A step the connector
   can't do yet is filed as an issue to extend the connector, not done another way.
 - **Never without its illustration.** Every event and post has its own approved illustration
-  ([images](images.md)), placed with `setPictures` before it is published, so the card, the page
-  and the link preview show it from the first moment it is live.
+  ([images](images.md)), placed before it is published (with `setPictures` on the owner's word;
+  on the automatic path as #1976 settles), so the card, the page and the link preview show it from
+  the first moment it is live.
 - **Every link checked twice, then once more live,** as
   [Every link lands where its text promises](#every-link-lands-where-its-text-promises) says.
 - **Routine items publish themselves once every check passes.** Summary of the owner's decision

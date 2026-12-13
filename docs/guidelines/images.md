@@ -131,10 +131,11 @@ checked by the generator and in the author's written critique before anyone sees
 27. **Critique first.** The author renders at card size and at phone width, answers rules 23 to 26
     and 28 in writing, and fixes what fails before the owner sees it. The owner sees every mockup,
     and the look is agreed before the final is made; a new subject is mocked up with two concepts.
-    The one exception is a picture for a routine item that publishes itself (the owner's decision,
-    2026-12-13, voice, #1973): there a reviewer that had no part in the picture looks at it on its
-    card and page at phone and desktop widths against these rules, in his place, and a picture it
-    is unsure of keeps the item a draft.
+    For a routine item that publishes itself (the owner's decision, 2026-12-13, voice, #1973), a
+    reviewer that had no part in the picture looks at the item with its picture from the approved
+    library on its card and page at phone and desktop widths against these rules, in his place, and
+    a picture it is unsure of keeps the item a draft. How a new illustration reaches the library on
+    that path is settled by #1979; until then its look is agreed with the owner as above.
 28. **Text sits centred in its part.** The day on a calendar page, the word on a sign or board, the
     lettering on a building: centred in the area meant for it by the ink the font draws, with even
     clear space, never touching an edge or the header band. Place lettering stays readable at phone

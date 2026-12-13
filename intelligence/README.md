@@ -200,8 +200,10 @@ The runner checks `pipeline.yaml` and `safety.yaml` against their schemas when i
 to run on a failure, an unknown source id, or an empty source list.
 
 The limit, in plain words: an item from a source that is not on the list, which both model stages
-misjudge, arrives as an ordinary unpublished draft without the safety flag. The editors' review is
-the last check: such a draft carries no routine judgment, so the publisher never takes it. A new safety source
+misjudge, arrives as an ordinary unpublished draft without the safety flag. On the
+[automatic path](#automatic-publishing) the separate reviewer judges it again; if it misjudges it
+too, the publisher can put it live, and the live recheck and the report are what remain to catch
+it. Where the switch is off, the editors' review is the last check. A new safety source
 is added to the list when it is added to the registry.
 
 Until #336 is live, a run writes the same calls and its run log as a digest for an editor instead.
