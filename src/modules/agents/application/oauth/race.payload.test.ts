@@ -34,6 +34,16 @@ vi.mock('server-only', () => ({}))
 
 const ROUNDS = 6
 
+/**
+ * The library's model on Payload's stores, as the authorization server builds it (#1926), for the
+ * cases that call it directly
+ */
+async function modelOn(on: Payload) {
+  const { agentsAdapter } = await import('../../data/adapter')
+  const { createOAuthModel } = await import('../../data/oauth/model')
+  return createOAuthModel(agentsAdapter.oauthStores(on), RESOURCE, () => new Date())
+}
+
 let payload: Payload
 let config: SanitizedConfig
 let admin: Account
@@ -117,8 +127,9 @@ describe('saving tokens into a family that ends', () => {
       }),
     )
     const family = `family-${Math.random().toString(36).slice(2)}`
+    const model = await modelOn(payload)
     const save = () =>
-      agentsAdapter.oauthModel(payload, RESOURCE).saveToken?.(
+      model.saveToken?.(
         {
           accessToken: `sea_${family}`,
           accessTokenExpiresAt: new Date(Date.now() + 60_000),
@@ -216,12 +227,7 @@ describe('a family with one revoked row', () => {
       data: { revokedAt: new Date().toISOString() },
     })
     // The model refuses it before the library goes on to spend it
-    const { agentsAdapter } = await import('../../data/adapter')
-    expect(
-      await agentsAdapter
-        .oauthModel(payload, RESOURCE)
-        .getRefreshToken?.(issued.refresh_token ?? ''),
-    ).toBe(false)
+    expect(await (await modelOn(payload)).getRefreshToken?.(issued.refresh_token ?? '')).toBe(false)
     const renewed = await exchange({
       grant_type: 'refresh_token',
       client_id: clientId,

@@ -3,28 +3,13 @@ import 'server-only'
 import configPromise from '@payload-config'
 import { getPayload, type Payload } from 'payload'
 
-import { getServerSideURL } from '@/platform/lib/getURL'
 import { toStoredId } from '@/platform/payload/storedId'
 
 import { signConsent, verifyConsent } from '../../domain/oauth/consent'
-import { siteAddressesOf } from '../../domain/oauth/resource'
 import type { ConsentTickets } from '../../domain/ports'
 
 /** The Payload the sign-in runs on. */
 export const getOAuthPayload = (): Promise<Payload> => getPayload({ config: configPromise })
-
-/**
- * What the OAuth requests not yet on the ports need (#1926): Payload, this site's address and the
- * MCP address (the audience).
- */
-export async function getOAuthContext(): Promise<{
-  payload: Payload
-  origin: string
-  resource: string
-}> {
-  const { origin, resource } = siteAddressesOf(getServerSideURL())
-  return { payload: await getOAuthPayload(), origin, resource }
-}
 
 /**
  * The consent tickets on Payload (the `ConsentTickets` port, #1925): signed with the site's

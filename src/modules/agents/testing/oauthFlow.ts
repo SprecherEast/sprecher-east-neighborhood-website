@@ -12,15 +12,15 @@ import type { Account } from '@/platform/payload/testing/inMemoryPayload'
 import type { RawParams } from '../domain/oauth/authorizeRequest'
 import type { ConsentRequest } from '../domain/oauth/consent'
 import { OAUTH_CLIENTS } from '../domain/oauth/constants'
-import { mcpResource } from '../domain/oauth/resource'
+import { mcpResource, siteAddressesOf } from '../domain/oauth/resource'
 import { SCOPES, type Scope } from '../domain/scopes'
 import type { Decision } from '../application/oauth/decideConsent'
 
 /**
  * Helpers for the tests that run the OAuth sign-in against Payload on an in-memory database
  * (#1501): register a client as an admin, ask for a connection as an AI tool would, approve it
- * as an admin, and trade the code for tokens. The pages run as `server.ts` binds them, and the
- * approval with the adapter's tickets, as `actions.ts` binds it (#1925). They are imported when
+ * as an admin, and trade the code for tokens. The pages and the token address run as `server.ts`
+ * binds them, and the approval as `actions.ts` binds it (#1925, #1926). They are imported when
  * called, because the Payload config they reach must load after `bootPayload` has set the test
  * environment.
  */
@@ -36,9 +36,15 @@ export async function decide(
   viewer: Viewer | null,
 ) {
   const { agentsAdapter } = await import('../data/adapter')
-  const tickets = agentsAdapter.consentTickets(await agentsAdapter.storage())
+  const storage = await agentsAdapter.storage()
+  const site = siteAddressesOf(getServerSideURL())
+  const ports = {
+    clients: agentsAdapter.oauthStores(storage).clients,
+    tickets: agentsAdapter.consentTickets(storage),
+    authorizationServer: agentsAdapter.authorizationServer(storage, site.resource),
+  }
   const { decideConsent } = await import('../application/oauth/decideConsent')
-  return decideConsent(tickets, request, ticket, decision, viewer)
+  return decideConsent(ports, site, request, ticket, decision, viewer, new Date())
 }
 
 export const REDIRECT = 'https://claude.ai/api/mcp/auth_callback'
@@ -132,7 +138,7 @@ export const exchange = async (
   form: Record<string, string | string[]>,
   headers = new Headers(),
 ) => {
-  const { exchangeToken } = await import('../application/oauth/exchangeToken')
+  const { exchangeToken } = await import('../server')
   const answer = await exchangeToken(form, headers)
   return { ...answer, body: answer.body as TokenBody }
 }
