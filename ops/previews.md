@@ -254,9 +254,19 @@ the snapshot (2026-11-11, recorded on #1077).
   preview's Admin, and again after each push. A copy that fails changes nothing: the old database and media are replaced only after the root step succeeded. A
   deploy that fails after that point leaves the preview's running release on its new, rebuilt database (empty or
   half imported), so redeploy it; the isolation check still holds.
+- **From the newest daily backup** (#1987, the owner's ask on 2026-12-13 to test the server backup in a preview):
+  when `$BACKUP_ROOT/daily` holds an archive, the root step unpacks the newest one (its database and media; never its
+  settings file, `env.local`) into its run folder and exports that database in place of a live snapshot, so every
+  preview also proves the newest backup restores, and production's database is not read. The archive must be root's,
+  in a folder only root can write, and named as `ops/backup.sh` names it; its unpacked size is measured first
+  (`unpacked_bytes`) and counted against the disk floor. Its media are made readable to all, like production's, and
+  linked like them. A broken or wrongly owned archive fails the copy with a fixed reason (the preview stays as it
+  was); there is no fall back to production then. With no daily archive yet (a new server), the live snapshot below is
+  taken instead. The log names which one was used. So a preview's content is as of the morning's backup (08:15 UTC):
+  something published since then shows only after the next one.
 - **The root step** (`preview-copy.sh`) is `preview-caddy.sh`'s sibling: one sudo rule per script, a number of 1 to 6
   digits, a fixed PATH, bash's privileged mode, no caller environment, the shared Caddy lock (one at a time with
-  production's scripts and every other preview step; the cap stays). Under the lock it makes a
+  production's scripts and every other preview step; the cap stays). Under the lock it unpacks the backup above or makes a
   snapshot with production's own `ops/backup-db.mjs` (`VACUUM INTO`, a consistent copy while the site runs) into a new
   folder inside `PREVIEW_COPY_TMP` (`/var/lib/sprecher-east-preview-copy`, root-only, mode 700, made by the installer),
   runs the export from **production's current release** (`main`'s code; `payload run e2e/previewCopyExport.ts`, with

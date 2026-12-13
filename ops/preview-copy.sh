@@ -5,8 +5,10 @@
 # from an account that runs unreviewed code. It takes one argument, a number, and nothing else from the caller.
 #
 #   1. Under the lock every Caddy-changing script shares (one at a time, with production's own scripts), it
-#      makes a snapshot of production's database with ops/backup-db.mjs, from production's current release,
-#      into a new folder inside a root-only one (PREVIEW_COPY_TMP). The snapshot and everything made from it
+#      unpacks the newest daily backup (#1987: its database and media, never its settings file) into a new folder
+#      inside a root-only one (PREVIEW_COPY_TMP), so every preview also proves that backup restores. With no daily
+#      backup yet, it makes a snapshot of production's database with ops/backup-db.mjs, from production's current
+#      release, there instead. The snapshot and everything made from it
 #      is deleted when the script ends, on success and on every failure, by a trap; a run that was killed
 #      leaves a folder that the next run removes first. The preview account can't read that folder
 #      (ops/preview-isolation-check.sh proves it).
@@ -58,7 +60,7 @@ here=$(cd "${BASH_SOURCE[0]%/*}" && pwd -P)
 refuse_environment_as_root PREVIEW_ROOT PREVIEW_DOMAIN PREVIEW_CADDY_DIR PREVIEW_PORT_MIN PREVIEW_PORT_MAX \
   PREVIEW_MAX_COUNT PREVIEW_ACCESS_DIR PREVIEW_USER PREVIEW_FREE_FLOOR_KB PREVIEW_COPY_TMP \
   PREVIEW_COPY_MAX_BYTES PREVIEW_COPY_SECONDS PREVIEW_ACCESS_ROOT_UID PRODUCTION_DIR_FOR_TESTS CADDYFILE CADDY_LOCK_FILE \
-  CADDY_LOCK_WAIT CODE_DIR APP_DIR
+  CADDY_LOCK_WAIT CODE_DIR APP_DIR BACKUP_ROOT
 
 [ "$#" -eq 1 ] || refuse "one pull request number is required"
 reset_environment "$here"
@@ -114,6 +116,21 @@ database="$production/data/payload.db"
 [ -f "$database" ] && [ ! -L "$database" ] || fail "production's database was not found"
 media_source="$production/public/media"
 
+# The newest daily backup (#1987), when there is one: root's, in root's backup folder, named as ops/backup.sh names
+# it. Its name is a date, so it may be printed.
+ARCHIVE_PATTERN='^sprecher-east-[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{4}Z\.tar\.gz$'
+MAX_BACKUP_BYTES=$((16 * 1024 * 1024 * 1024))
+archive=""
+daily="$BACKUP_ROOT/daily"
+[[ "$daily" =~ ^/[A-Za-z0-9_./-]+$ ]] || fail "a folder path has characters this step does not accept"
+if [ -d "$daily" ] && [ ! -L "$daily" ] && root_only_writable "$daily"; then
+  archive=$(find "$daily" -maxdepth 1 -type f -name 'sprecher-east-*.tar.gz' -print | sort | tail -n 1)
+fi
+if [ -n "$archive" ]; then
+  [[ "${archive##*/}" =~ $ARCHIVE_PATTERN ]] && root_only_writable "$archive" ||
+    fail "the newest daily backup is not root's, or is not named as the backup step names it"
+fi
+
 # One at a time, with production's Caddy scripts and every other preview step.
 take_caddy_lock || fail "another change is running"
 
@@ -139,16 +156,38 @@ trap 'exit 130' HUP INT TERM
 # A run that was killed left its folder here; nothing else runs while this one holds the lock.
 find "$PREVIEW_COPY_TMP" -mindepth 1 -maxdepth 1 -name 'run.*' -exec rm -rf -- {} +
 
-db_bytes=$(stat -c %s -- "$database")
-# The snapshot and the export's file, which is smaller than the database, on top of production's floor.
-enough_disk "$PREVIEW_COPY_TMP" $((2 * db_bytes)) ||
-  fail "there is not enough free disk to take the snapshot and keep production's floor"
+if [ -n "$archive" ]; then
+  # What the archive unpacks to, and the export's file, which is smaller than the database, above production's floor.
+  unpacked=$(unpacked_bytes "$archive" "$MAX_BACKUP_BYTES") || fail "the newest daily backup could not be measured, or is too big"
+  enough_disk "$PREVIEW_COPY_TMP" $((2 * unpacked)) ||
+    fail "there is not enough free disk to unpack the backup and keep production's floor"
+else
+  db_bytes=$(stat -c %s -- "$database")
+  # The snapshot and the export's file, which is smaller than the database, on top of production's floor.
+  enough_disk "$PREVIEW_COPY_TMP" $((2 * db_bytes)) ||
+    fail "there is not enough free disk to take the snapshot and keep production's floor"
+fi
 
 work=$(mktemp -d "$PREVIEW_COPY_TMP/run.XXXXXX")
 mkdir "$work/home" "$work/tmp" "$work/cwd"
 
-"$node" "$release/ops/backup-db.mjs" "$database" "$work/snapshot.db" </dev/null >/dev/null 2>&1 ||
-  fail "the snapshot of production's database could not be made"
+if [ -n "$archive" ]; then
+  # The database and the media, as root's files in the root-only folder; the settings file stays packed. A member
+  # that is not a plain file or folder (a link) is left where it is and never followed: the media loop below takes
+  # regular files only. Media is made readable to all, like production's, so the loop can link it.
+  mkdir "$work/backup"
+  timeout -k 10 "$PREVIEW_COPY_SECONDS" tar -xzf "$archive" -C "$work/backup" --no-same-owner --no-same-permissions \
+    --exclude=env.local --exclude=./env.local </dev/null >/dev/null 2>&1 || fail "the newest daily backup could not be unpacked"
+  [ -f "$work/backup/payload.db" ] && [ ! -L "$work/backup/payload.db" ] || fail "the newest daily backup has no database"
+  mv -- "$work/backup/payload.db" "$work/snapshot.db"
+  media_source="$work/backup/media"
+  [ ! -d "$media_source" ] || [ -L "$media_source" ] || chmod -R go+rX -- "$media_source"
+  note "preview $PREVIEW_NUMBER: content from the daily backup ${archive##*/}"
+else
+  "$node" "$release/ops/backup-db.mjs" "$database" "$work/snapshot.db" </dev/null >/dev/null 2>&1 ||
+    fail "the snapshot of production's database could not be made"
+  note "preview $PREVIEW_NUMBER: content from a snapshot of production's database (no daily backup yet)"
+fi
 
 # ---- The export, from production's release, on the snapshot. ----
 
@@ -195,7 +234,7 @@ linked=0
 copied=0
 left_out=0
 if [ "${#names[@]}" -gt 0 ]; then
-  [ -d "$media_source" ] && [ ! -L "$media_source" ] || fail "production's media folder was not found"
+  [ -d "$media_source" ] && [ ! -L "$media_source" ] || fail "the media folder was not found"
   stage="$COPY_MEDIA_DIR"
   # The trailing `/.` asks for a folder: a pipe or a file put there would otherwise block this open (with the
   # lock held), and now fails at once.

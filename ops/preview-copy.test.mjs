@@ -53,7 +53,8 @@ fs.appendFileSync(e.STUB_LOG, ['payload', process.argv.slice(2).join(' '), 'cwd=
   'prodenv=' + (e.PRODUCTION_ONLY ?? 'unset'),
   'dotenv=' + (['.env', '.env.local', '../.env.local', '../../.env.local'].some((f) => fs.existsSync(require('node:path').join(process.cwd(), f))) ? 'found' : 'none'),
   'tsconfig=' + e.TSX_TSCONFIG_PATH, 'node_env=' + e.NODE_ENV,
-  'workmode=' + (fs.statSync(require('node:path').dirname(snapshot)).mode & 0o777).toString(8)].join(' ') + '\\n')
+  'workmode=' + (fs.statSync(require('node:path').dirname(snapshot)).mode & 0o777).toString(8),
+  'backupenv=' + (fs.existsSync(require('node:path').dirname(snapshot) + '/backup/env.local') ? 'unpacked' : 'none')].join(' ') + '\\n')
 if (e.STUB_EXPORT_DEAF) { process.on('SIGTERM', () => {}); setTimeout(() => {}, 60000) }
 else if (e.STUB_EXPORT_HANGS) setTimeout(() => {}, 60000)
 else if (e.STUB_EXPORT_FAILS) {
@@ -113,6 +114,7 @@ const copyEnv = (extra = {}) => {
   return baseEnv({
     PRODUCTION_DIR_FOR_TESTS: p('prod'),
     PREVIEW_COPY_TMP: p('copytmp'),
+    BACKUP_ROOT: p('backups'),
     PREVIEW_ACCESS_ROOT_UID: UID,
     PREVIEW_USER,
     CADDY_LOCK_FILE: p('caddy/.lock'),
@@ -332,6 +334,90 @@ describe('preview-copy.sh: the snapshot', () => {
   })
 })
 
+const BACKUP_DB = 'DATABASE-FROM-THE-BACKUP-31'
+
+/** A daily archive shaped like ops/backup.sh's: the database, the settings file and the media. */
+function buildArchive(name = 'sprecher-east-2026-12-13T0815Z.tar.gz', db = BACKUP_DB) {
+  const src = p(`archive-src-${name}`)
+  write(path.join(src, 'payload.db'), db)
+  write(path.join(src, 'env.local'), 'PRODUCTION_ONLY=' + SECRET_ENV + '\n')
+  write(path.join(src, 'media/a.jpg'), 'AAA-FROM-BACKUP', 0o600)
+  write(path.join(src, 'media/a-400x300.jpg'), 'AAA-small-FROM-BACKUP', 0o600)
+  fs.mkdirSync(p('backups/daily'), { recursive: true, mode: 0o755 })
+  fs.chmodSync(p('backups/daily'), 0o755)
+  execFileSync('tar', [
+    '-czf',
+    p(`backups/daily/${name}`),
+    '-C',
+    src,
+    'payload.db',
+    'env.local',
+    'media',
+  ])
+  fs.chmodSync(p(`backups/daily/${name}`), 0o600)
+}
+
+describe('preview-copy.sh: content from the newest daily backup (#1987)', () => {
+  it('exports the newest archive’s database and links its media, and never touches production’s database', async () => {
+    prepare()
+    buildArchive('sprecher-east-2026-12-12T0815Z.tar.gz', 'OLDER-BACKUP')
+    buildArchive()
+    const { code, stdout, stderr } = await copy()
+    expect(code, stderr).toBe(0)
+    expect(JSON.parse(stdout).format).toBe(1)
+    const text = log()
+    expect(text).toContain(`snapshot=${BACKUP_DB}`)
+    expect(text).not.toContain('backup true')
+    expect(text).not.toContain('OLDER-BACKUP')
+    expect(stderr).toContain('content from the daily backup sprecher-east-2026-12-13T0815Z.tar.gz')
+    expect(stderr).toContain('2 media files linked, 0 copied, 0 left out')
+    expect(fs.readFileSync(path.join(staging(), 'a.jpg'), 'utf8')).toBe('AAA-FROM-BACKUP')
+    // readable by the preview, writable only by root, like production's media
+    expect((fs.statSync(path.join(staging(), 'a.jpg')).mode & 0o777).toString(8)).toBe('644')
+    expect(entries(p('copytmp'))).toEqual([])
+  })
+
+  it('never unpacks the archive’s settings file, and prints none of the archive’s content', async () => {
+    prepare()
+    buildArchive()
+    const { stderr } = await copy()
+    expect(log()).toContain('backupenv=none')
+    for (const secret of [SECRET_ENV, BACKUP_DB, 'AAA-FROM-BACKUP'])
+      expect(stderr).not.toContain(secret)
+  })
+
+  it('stops with a fixed reason, never falling back to production, when the newest archive is broken', async () => {
+    prepare()
+    buildArchive()
+    fs.writeFileSync(p('backups/daily/sprecher-east-2026-12-14T0815Z.tar.gz'), 'not an archive', {
+      mode: 0o600,
+    })
+    const { code, stdout, stderr } = await copy()
+    expect(code).toBe(1)
+    expect(stdout).toBe('')
+    expect(stderr).toContain('the newest daily backup could not be measured, or is too big')
+    expect(log()).not.toContain('payload run')
+    expect(entries(p('copytmp'))).toEqual([])
+  })
+
+  it('refuses a newest archive that others can write', async () => {
+    prepare()
+    buildArchive()
+    fs.chmodSync(p('backups/daily/sprecher-east-2026-12-13T0815Z.tar.gz'), 0o666)
+    const { code, stderr } = await copy()
+    expect(code).toBe(1)
+    expect(stderr).toContain('is not root’s'.replace('’', "'"))
+  })
+
+  it('takes a snapshot of production’s database when there is no daily backup yet', async () => {
+    prepare()
+    const { code, stderr } = await copy()
+    expect(code, stderr).toBe(0)
+    expect(log()).toContain('backup true')
+    expect(stderr).toContain('content from a snapshot of production')
+  })
+})
+
 describe('preview-copy.sh: the media', () => {
   const inode = (...parts) => fs.statSync(p(...parts)).ino
 
@@ -543,6 +629,7 @@ describe('preview-copy.sh: one number, one at a time, as root', () => {
     'CADDY_LOCK_WAIT',
     'CODE_DIR',
     'APP_DIR',
+    'BACKUP_ROOT',
   ]
   it('keeps its list of refused variables equal to the one these tests cover', () => {
     const text = fs.readFileSync(path.join(OPS, 'preview-copy.sh'), 'utf8')
