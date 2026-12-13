@@ -69,16 +69,33 @@ describe('refreshesFor, the pages each announcement refreshes', () => {
       ['tag', 'faq'],
     ])
     expect(at('directory', 'resource', '9')).toEqual([
-      ['route', '/resources/[group]'],
+      ['route', '/(frontend)/resources/[group]'],
       ['tag', 'resources'],
     ])
   })
 
-  // As on main: a renamed item refreshes its new address, not the one visitors knew (#838)
-  it('refreshes the same pages when the announcement names an earlier slug', () => {
-    expect(at('events', 'event', 'new', 'old')).toEqual(at('events', 'event', 'new'))
-    expect(at('news', 'post', 'new', 'old')).toEqual(at('news', 'post', 'new'))
-    expect(at('site', 'page', 'new', 'old')).toEqual(at('site', 'page', 'new'))
+  // A renamed item also refreshes the address visitors knew, so its cached page goes away (#838)
+  it('also refreshes the earlier address when the announcement names an earlier slug', () => {
+    expect(at('events', 'event', 'new', 'old')).toEqual([
+      ...at('events', 'event', 'new'),
+      ['path', '/events/old'],
+    ])
+    expect(at('news', 'post', 'new', 'old')).toEqual([
+      ...at('news', 'post', 'new'),
+      ['path', '/posts/old'],
+    ])
+    expect(at('site', 'page', 'new', 'old')).toEqual([
+      ...at('site', 'page', 'new'),
+      ['path', '/old'],
+    ])
+  })
+
+  it('refreshes the earlier address once, and nothing more for a listing', () => {
+    expect(at('directory', 'faq', '3', '2')).toEqual(at('directory', 'faq', '3'))
+    expect(at('site', 'page', 'home', 'about')).toEqual([
+      ...at('site', 'page', 'home'),
+      ['path', '/about'],
+    ])
   })
 
   it('refreshes nothing for content it does not know', () => {
@@ -101,10 +118,7 @@ describe('the route patterns', () => {
     .flat()
     .filter(([kind]) => kind === 'route')
     .map(([, pattern]) => pattern)
-  // Main's pattern for the resources group pages leaves out the (frontend) group (#1792)
-  const KNOWN_MISSING = ['/resources/[group]']
-
-  it.each(routes.filter((route) => !KNOWN_MISSING.includes(route)))('%s has a page', (route) => {
+  it.each(routes)('%s has a page', (route) => {
     expect(existsSync(path.join(process.cwd(), 'src/app', route, 'page.tsx'))).toBe(true)
   })
 })

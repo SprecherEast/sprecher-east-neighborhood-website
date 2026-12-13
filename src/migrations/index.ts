@@ -40,6 +40,7 @@ import * as migration_20261202_075615_publish_on_request from './20261202_075615
 import * as migration_20261202_234124_set_pictures from './20261202_234124_set_pictures'
 import * as migration_20261205_034752_run_reports from './20261205_034752_run_reports'
 import * as migration_20261211_211302_draft_revision from './20261211_211302_draft_revision'
+import * as migration_20261212_172552_redirects_events from './20261212_172552_redirects_events'
 
 export const migrations = [
   {
@@ -251,5 +252,10 @@ export const migrations = [
     up: migration_20261211_211302_draft_revision.up,
     down: migration_20261211_211302_draft_revision.down,
     name: '20261211_211302_draft_revision',
+  },
+  {
+    up: migration_20261212_172552_redirects_events.up,
+    down: migration_20261212_172552_redirects_events.down,
+    name: '20261212_172552_redirects_events',
   },
 ]

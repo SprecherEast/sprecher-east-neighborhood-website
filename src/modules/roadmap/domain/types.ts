@@ -3,12 +3,11 @@ export type RawIssue = {
   number: number
   title: string
   body: string
-  state: 'open' | 'closed'
-  /** GitHub's reason for a closed issue; `not_planned` means "we decided not to" */
-  stateReason: string | null
-  /** When it was closed, as GitHub gives it; `null` while open */
+  /** `done` is closed as finished; `not-planned` is closed as "we decided not to" */
+  state: PlanIssueState
   /** When it was opened, as GitHub gives it; `null` if GitHub gave none */
   createdAt: string | null
+  /** When it was closed, as GitHub gives it; `null` while open */
   closedAt: string | null
   /** When it was last changed on GitHub (an edit, a comment, a label, a close); `null` if GitHub gave none */
   updatedAt: string | null
@@ -47,6 +46,9 @@ export type PlanIssue = {
 export type PlanEpic = PlanIssue & { children: PlanIssue[] }
 
 export type PlanMilestone = RawMilestone & { epics: PlanEpic[] }
+
+/** What the use cases are handed to read the plan: the root decides how it is read, once per request */
+export type ReadPlan = () => Promise<Plan>
 
 export type Plan = {
   /** When we read the plan from GitHub (an ISO time), so the page can say how fresh it is */

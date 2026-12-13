@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
+import { appendDecision } from '@/platform/lib'
+
 import {
-  appendDecision,
   canPublish,
   canTakeBack,
   endsWithDecision,
@@ -105,11 +106,5 @@ describe('the recorded decision', () => {
     expect(onRequestDecision(7, at)).toBe(
       `${ON_REQUEST_PREFIX} (agent account 7, 2026-12-02T08:00:00.000Z).`,
     )
-  })
-
-  it('keeps what was recorded before, one decision per line', () => {
-    expect(appendDecision(null, 'B')).toBe('B')
-    expect(appendDecision('  ', 'B')).toBe('B')
-    expect(appendDecision('A\n', 'B')).toBe('A\nB')
   })
 })
