@@ -30,6 +30,7 @@ import type {
   SectionBlockProps,
 } from '../domain/blocks'
 import type { PageHeroProps } from '../domain/hero'
+import type { PageDetail, PageLayoutBlock } from '../domain/page'
 import { type HeaderNavLink, isHeaderButtonPath } from '../domain/nav'
 
 type StoredColumn = NonNullable<ContentBlock['columns']>[number]
@@ -38,25 +39,11 @@ type StoredSize = StoredColumn['size']
 /** What news needs to load an archive block's posts: the stored fields, as the editor set them */
 export type ArchivePostQuery = Pick<ArchiveBlock, 'populateBy' | 'categories' | 'limit' | 'selectedDocs'>
 
-/** A section of the page: its items hold blocks of the same kind (an interface, so the type can refer to itself) */
-export interface SectionLayoutBlock extends SectionBlockProps<PageLayoutBlock> {
-  blockType: 'section'
-}
+/** Other areas' blocks, carried as stored: their owners map them where the areas meet (0013) */
+type StoredGuestBlock = FormBlock | MediaBlock | EventsThisWeekBlock | TopIssuesBlock
 
-/**
- * One block of a page's layout: site's own blocks as plain props (each keeps its `blockType`),
- * and the blocks other modules or `platform/` map as stored (decision 0013, point 4).
- */
-export type PageLayoutBlock =
-  | (ContentBlockProps & { blockType: 'content' })
-  | (CallToActionBlockProps & { blockType: 'cta' })
-  | (ArchiveBlockProps & { blockType: 'archive'; postQuery: ArchivePostQuery })
-  | (MapBlockProps & { blockType: 'mapBlock' })
-  | SectionLayoutBlock
-  | FormBlock
-  | MediaBlock
-  | EventsThisWeekBlock
-  | TopIssuesBlock
+/** One block of a page's layout as the site gets it: its own as plain props, the others as stored */
+type SitePageBlock = PageLayoutBlock<StoredGuestBlock, ArchivePostQuery>
 
 /**
  * The layout a content block's columns call for, from their sizes. A stored column with no size
@@ -174,7 +161,7 @@ export function toMapBlockProps({
 /** The section block as plain props: each item's layout and its blocks, mapped like the page's (#884) */
 export function toSectionBlockProps({
   items,
-}: Pick<SectionBlock, 'items'>): SectionBlockProps<PageLayoutBlock> {
+}: Pick<SectionBlock, 'items'>): SectionBlockProps<SitePageBlock> {
   return {
     items: items.map(({ width, align, verticalAlign, phoneOrder, content }) => ({
       width,
@@ -187,8 +174,8 @@ export function toSectionBlockProps({
 }
 
 /** A page's layout with site's own blocks mapped; a block type the site doesn't know is dropped */
-export function toPageLayout(layout: Page['layout']): PageLayoutBlock[] {
-  return layout.flatMap((block): PageLayoutBlock[] => {
+export function toPageLayout(layout: Page['layout']): SitePageBlock[] {
+  return layout.flatMap((block): SitePageBlock[] => {
     switch (block.blockType) {
       case 'content':
         return [{ blockType: 'content', ...toContentBlockProps(block) }]
@@ -214,6 +201,34 @@ export function toPageLayout(layout: Page['layout']): PageLayoutBlock[] {
         return []
     }
   })
+}
+
+/**
+ * The stored page as the site's own `PageDetail`: the hero, the layout and the photos mapped, and
+ * no other stored field (ids, dates, draft status) carried on.
+ */
+export function toPageDetail({
+  slug,
+  title,
+  hero,
+  layout,
+  backdrop,
+  meta,
+}: Page): PageDetail<SitePageBlock> {
+  return {
+    slug,
+    title,
+    hero: toPageHeroProps(hero),
+    layout: toPageLayout(layout),
+    backdrop: toImageRef(backdrop),
+    meta: meta
+      ? {
+          title: meta.title ?? null,
+          description: meta.description ?? null,
+          image: toImageRef(meta.image),
+        }
+      : null,
+  }
 }
 
 const HERO_VARIANTS = { highImpact: 'high', mediumImpact: 'medium', lowImpact: 'low' } as const

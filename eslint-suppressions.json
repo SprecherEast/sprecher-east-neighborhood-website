@@ -196,7 +196,7 @@
   },
   "src/modules/site/application/getPageBySlug.ts": {
     "boundaries/dependencies": {
-      "count": 8
+      "count": 5
     }
   },
   "src/modules/site/application/getRedirectTarget.ts": {

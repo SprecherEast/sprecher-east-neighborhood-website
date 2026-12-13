@@ -12,40 +12,33 @@ vi.mock('react', async (importOriginal) => ({
 import * as pages from '../data/pages'
 import { getPageBySlug } from './getPageBySlug'
 
+/* The mapping itself is `toPageDetail`'s (data/mappers.pageDetail.test.ts); here, the use case. */
+
 const stored = vi.mocked(pages.getPageBySlug)
-const photo = { id: 7, url: '/api/media/file/dusk.jpg', alt: 'Dusk', width: 1920, height: 983 }
-const page = { id: 1, slug: 'get-involved', hero: { type: 'none' }, layout: [] }
+const page = {
+  id: 1,
+  title: 'Get involved',
+  slug: 'get-involved',
+  hero: { type: 'none' },
+  layout: [],
+  createdAt: '2026-11-01T00:00:00.000Z',
+}
 
 beforeEach(() => vi.clearAllMocks())
 
 describe('getPageBySlug', () => {
-  // #777: the stored upload becomes the plain image the page draws behind its content
-  it('gives the page’s backdrop photo as an image', async () => {
-    stored.mockResolvedValue({ ...page, backdrop: photo } as never)
+  it('gives the published page as the site’s own page type', async () => {
+    stored.mockResolvedValue(page as never)
 
-    expect((await getPageBySlug('get-involved'))?.backdrop).toMatchObject(photo)
-  })
-
-  it('gives the link-preview picture of its search-engine fields as an image', async () => {
-    const meta = {
+    expect(await getPageBySlug('get-involved')).toEqual({
+      slug: 'get-involved',
       title: 'Get involved',
-      description: 'Join us',
-      image: { ...photo, sizes: {}, createdAt: '2026-11-01' },
-    }
-    stored.mockResolvedValue({ ...page, meta } as never)
-
-    const result = await getPageBySlug('get-involved')
-    expect(result?.meta).toMatchObject({ title: 'Get involved', description: 'Join us' })
-    expect(result?.meta?.image).toMatchObject(photo)
-    expect(result?.meta?.image).not.toHaveProperty('createdAt')
-  })
-
-  it('gives none when the page has no photo, or only its id (not loaded)', async () => {
-    stored.mockResolvedValue({ ...page, backdrop: null } as never)
-    expect((await getPageBySlug('get-involved'))?.backdrop).toBeNull()
-
-    stored.mockResolvedValue({ ...page, backdrop: 7 } as never)
-    expect((await getPageBySlug('get-involved'))?.backdrop).toBeNull()
+      hero: null,
+      layout: [],
+      backdrop: null,
+      meta: null,
+    })
+    expect(stored).toHaveBeenCalledWith('get-involved', { draft: false })
   })
 
   it('gives no page when there is none', async () => {

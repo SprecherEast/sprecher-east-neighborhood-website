@@ -49,7 +49,14 @@ export default async function Page({ params: paramsPromise }: Args) {
   const page =
     (await getPageBySlug(decodedSlug)) ??
     (slug === HOME_PAGE_SLUG
-      ? { ...homeStatic, hero: toSiteHero(homeStatic.hero), layout: [], backdrop: null }
+      ? {
+          slug: homeStatic.slug,
+          title: homeStatic.title,
+          hero: toSiteHero(homeStatic.hero),
+          layout: [],
+          backdrop: null,
+          meta: null,
+        }
       : null)
 
   if (!page) {

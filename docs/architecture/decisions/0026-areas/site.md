@@ -12,4 +12,4 @@ once, in its section 3.4, and is not edited for this area's progress. [How this 
 Oldest first. Add one entry at the end for each step that changes what the record says about this
 area or moves its work on, in the shape the [README](README.md) gives.
 
-None yet.
+- **Amended:** 2026-12-13, step 3 of the Site pages epic (#1911, #1914), within the same decisions: §3.1 item 10 is done. `getPageBySlug` gives the area's own `PageDetail` (`domain/page.ts`) instead of the generated `Page`, with other areas' blocks and the archive block's post query carried as type parameters the core never reads; `toPageDetail` in `data/mappers.ts` maps the stored page, `RenderBlocks` is generic over the block union, and `server.ts` fixes `PageBlockComponents` to it. The use case no longer imports generated types or the adapter kit's `imageRef`.
