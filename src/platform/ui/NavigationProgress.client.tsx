@@ -4,12 +4,18 @@ import { useEffect, useState } from 'react'
 
 import { cn } from '@/platform/lib/cn'
 
-import { clearNavigations, useNavigationPending } from './navigationPending.client'
+import {
+  clearNavigations,
+  settleNavigations,
+  useNavigationPending,
+} from './navigationPending.client'
 
 /** How long a page move may take before the bar shows: a quick one shows nothing, so nothing flashes */
 export const NAVIGATION_PROGRESS_DELAY_MS = 150
 /** How long the finished bar stays while it fills and fades */
 const FINISH_MS = 450
+/** How often a move that ends when the address changes is checked, while one is on its way */
+const SETTLE_EVERY_MS = 50
 
 type State = 'idle' | 'loading' | 'done'
 
@@ -23,7 +29,8 @@ const STATE_CLASS: Record<State, string> = {
 
 /**
  * The thin bar along the top of the screen while the next page loads (#1966), for every page move
- * the store knows about (links through `AppLink`). It waits a moment before it shows, creeps toward
+ * the store knows about (links through `AppLink`). While one is on its way, it checks the address
+ * every 50 ms, so a move from a link that left the screen ends when the new page shows. It waits a moment before it shows, creeps toward
  * the end while the page loads, then fills and fades. Screen readers don't see it: while it shows,
  * the page content (`target`, the `<main>` element's id) is marked busy, and Next.js announces the
  * new page. A move left over when the browser restores the page from its back and forward cache is
@@ -39,6 +46,13 @@ export function NavigationProgress({ target }: { target: string }) {
       return () => clearTimeout(timer)
     }
     setState((current) => (current === 'loading' ? 'done' : current))
+  }, [pending])
+
+  useEffect(() => {
+    if (!pending) return
+    const settle = () => settleNavigations(window.location.href, Date.now())
+    const timer = setInterval(settle, SETTLE_EVERY_MS)
+    return () => clearInterval(timer)
   }, [pending])
 
   useEffect(() => {

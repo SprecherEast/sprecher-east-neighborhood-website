@@ -9,55 +9,78 @@ import { expect, test } from './support/test'
 const bar = (page: Page) => page.locator('[data-navigation-progress]')
 const DELAY_MS = 2_000
 
-/** Holds back the page's own content (not its prefetch) for a while, as a slow network would */
-async function slowDown(page: Page, path: string) {
+/**
+ * Holds back the page's own content for a while, as a slow network would. With `prefetch: 'refuse'`
+ * the page's prefetch fails too, as for a link the phone hasn't prefetched yet, so the tap has to
+ * wait for the server. Set it up before the first page loads, so no prefetch slips past.
+ */
+async function slowDown(page: Page, path: string, { prefetch }: { prefetch: 'allow' | 'refuse' }) {
   let release = () => {}
   const released = new Promise<void>((resolve) => (release = resolve))
   await page.route(
     (url) => url.pathname === path,
     async (route) => {
       const headers = route.request().headers()
-      const isPageContent = headers.rsc === '1' && !headers['next-router-prefetch']
-      if (isPageContent) await Promise.race([released, page.waitForTimeout(DELAY_MS)])
-      await route.continue()
+      if (headers.rsc !== '1') return route.continue()
+      if (headers['next-router-prefetch']) {
+        return prefetch === 'refuse' ? route.abort() : route.continue()
+      }
+      await Promise.race([released, page.waitForTimeout(DELAY_MS)])
+      return route.continue()
     },
   )
   return release
 }
 
+const sizes = { phone: { width: 390, height: 844 }, desktop: { width: 1280, height: 800 } }
+
+/** The link with this name, in the header on a desktop and in the opened menu on a phone */
+async function headerLink(page: Page, width: keyof typeof sizes, name: string) {
+  if (width === 'desktop') return page.locator('header').getByRole('link', { name, exact: true })
+  await page.getByRole('button', { name: 'Open menu' }).click()
+  return page.getByRole('dialog').getByRole('link', { name, exact: true })
+}
+
 for (const width of ['phone', 'desktop'] as const) {
-  test(`a slow page shows the bar and its placeholder at once, then the page, on a ${width}`, async ({
+  test(`a slow page move shows the bar until the page is there, on a ${width}`, async ({
     page,
   }) => {
-    await page.setViewportSize(
-      width === 'phone' ? { width: 390, height: 844 } : { width: 1280, height: 800 },
-    )
+    await page.setViewportSize(sizes[width])
+    const release = await slowDown(page, '/contact', { prefetch: 'refuse' })
     await page.goto('/')
-    // The links on screen have had their prefetch, as a resident who looked at the page a moment
     await page.waitForLoadState('networkidle')
-    const release = await slowDown(page, '/search')
 
-    // On a phone the menu's links are prefetched once the menu opens
-    if (width === 'phone') {
-      await page.getByRole('button', { name: 'Open menu' }).click()
-      await page.waitForLoadState('networkidle')
-    }
-    const links = width === 'phone' ? page.getByRole('dialog') : page.locator('header')
-    await links.getByRole('link', { name: 'Search' }).click()
-
+    // On a phone the menu closes as the link is tapped, and the bar still shows
+    await (await headerLink(page, width, 'Contact')).click()
     await expect(bar(page)).toHaveAttribute('data-state', 'loading')
     await expect(page.locator('main')).toHaveAttribute('aria-busy', 'true')
+
+    release()
+    await page.waitForURL((url) => url.pathname === '/contact')
+    await expect(bar(page)).toHaveAttribute('data-state', 'idle')
+    await expect(page.locator('main')).not.toHaveAttribute('aria-busy', /.*/)
+  })
+
+  test(`a page built on each visit shows its placeholder at once, on a ${width}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(sizes[width])
+    const release = await slowDown(page, '/search', { prefetch: 'allow' })
+    await page.goto('/')
+    await page.waitForLoadState('networkidle')
+
+    await (await headerLink(page, width, 'Search')).click()
     await expect(page.locator('[data-page-placeholder="list"]')).toBeVisible()
 
     release()
     await expect(page.getByRole('heading', { level: 1, name: 'Search' })).toBeVisible()
+    await expect(page.locator('[data-page-placeholder]')).toHaveCount(0)
     await expect(bar(page)).toHaveAttribute('data-state', 'idle')
-    await expect(page.locator('main')).not.toHaveAttribute('aria-busy', /.*/)
   })
 }
 
 test('a quick page move shows no bar at all', async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.setViewportSize(sizes.desktop)
   await page.goto('/search')
   await page.waitForLoadState('networkidle')
   // Every state the bar takes is written down, so a flash between two checks is still caught
@@ -79,19 +102,27 @@ test('a quick page move shows no bar at all', async ({ page }) => {
   ).toEqual([])
 })
 
-test('the bar stands still for a reader who asked for less motion', async ({ page }) => {
+test('the bar and the placeholder stand still for a reader who asked for less motion', async ({
+  page,
+}) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.setViewportSize(sizes.desktop)
+  const releaseContact = await slowDown(page, '/contact', { prefetch: 'refuse' })
+  const releaseSearch = await slowDown(page, '/search', { prefetch: 'allow' })
   await page.goto('/')
   await page.waitForLoadState('networkidle')
-  const release = await slowDown(page, '/search')
-  await page.locator('header').getByRole('link', { name: 'Search' }).click()
+
+  await (await headerLink(page, 'desktop', 'Contact')).click()
   await expect(bar(page)).toHaveAttribute('data-state', 'loading')
   const fill = bar(page).locator('div')
   expect(await fill.evaluate((element) => getComputedStyle(element).animationName)).toBe('none')
+  releaseContact()
+  await page.waitForURL((url) => url.pathname === '/contact')
+
+  await (await headerLink(page, 'desktop', 'Search')).click()
   await expect(page.locator('[data-page-placeholder="list"] .bg-muted').first()).toHaveCSS(
     'animation-name',
     'none',
   )
-  release()
+  releaseSearch()
 })

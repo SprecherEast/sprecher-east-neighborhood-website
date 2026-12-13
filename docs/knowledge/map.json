@@ -206,7 +206,8 @@
       "src/platform/ui/LivePreviewListener.*",
       "src/platform/ui/NavigationProgress.*",
       "src/platform/ui/navigationPending.*",
-      "src/platform/ui/LinkPending.*"
+      "src/platform/ui/LinkPending.*",
+      "src/platform/ui/RouteLink.*"
     ]
   },
   {

@@ -93,7 +93,11 @@ export default [
   // `next/link` imported anywhere else would load its page with no feedback. Type imports stay allowed.
   {
     files: ['src/**/*.{ts,tsx}', '.storybook/**/*.{ts,tsx}', 'developer/**/*.{ts,tsx}'],
-    ignores: ['src/platform/theme/fonts.ts', 'src/platform/ui/AppLink.tsx', '**/*.test.{ts,tsx}'],
+    ignores: [
+      'src/platform/theme/fonts.ts',
+      'src/platform/ui/RouteLink.client.tsx',
+      '**/*.test.{ts,tsx}',
+    ],
     rules: {
       'no-restricted-imports': [
         'error',

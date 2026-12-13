@@ -3,24 +3,62 @@
 import { useSyncExternalStore } from 'react'
 
 /*
- * Which page moves are still on their way (#1966): a link that is loading its page, and later a move
- * started from code (#1967), each adds a token here and takes it away when it ends. The progress bar
- * reads one yes or no from it. A token, not a count, so that a move cleared when the browser restores
- * the page from its back and forward cache can end later without pushing the count below zero.
+ * Which page moves are still on their way (#1966): each adds a token here and takes it away when it
+ * ends, and the progress bar reads one yes or no from it. Moves started from code (#1967) will add
+ * to the same store. A token, not a count, so that a move cleared when the browser restores the page
+ * from its back and forward cache can end later without pushing the count below zero.
+ *
+ * Two kinds of move:
+ * - one its starter ends, while it is still on screen (a link reporting Next.js's own status);
+ * - one that ends when the address changes, for a link that leaves the screen as it is tapped (a
+ *   link in the phone menu, which closes at once). Next.js changes the address once the new page is
+ *   ready, so the change is the end. A move whose address never changes (a tap on the page already
+ *   open) ends after `FOLLOW_LIMIT_MS`, so the bar can never stay up for good.
  */
-const pending = new Set<symbol>()
+
+/** The longest a move that ends on an address change can keep the bar up */
+export const FOLLOW_LIMIT_MS = 10_000
+
+type Follow = { from: string; startedAt: number }
+
+const pending = new Map<symbol, Follow | null>()
 const listeners = new Set<() => void>()
 
 const notify = () => listeners.forEach((listener) => listener())
 
+const add = (follow: Follow | null) => {
+  const token = Symbol('navigation')
+  pending.set(token, follow)
+  notify()
+  return token
+}
+
 /** Marks a page move as started; call what it returns when it ends (calling it twice is harmless) */
 export function beginNavigation(): () => void {
-  const token = Symbol('navigation')
-  pending.add(token)
-  notify()
+  const token = add(null)
   return () => {
     if (pending.delete(token)) notify()
   }
+}
+
+/** Marks a page move from `from`, the address when it started, that ends once the address changes */
+export function followNavigation(from: string, now: number) {
+  add({ from, startedAt: now })
+}
+
+/**
+ * Ends every followed move whose address has changed (`href`, the address now) or that has run past
+ * `FOLLOW_LIMIT_MS`. The progress bar calls it while a move is on its way.
+ */
+export function settleNavigations(href: string, now: number) {
+  let changed = false
+  for (const [token, follow] of pending) {
+    if (follow && (follow.from !== href || now - follow.startedAt >= FOLLOW_LIMIT_MS)) {
+      pending.delete(token)
+      changed = true
+    }
+  }
+  if (changed) notify()
 }
 
 /** Forgets every move, for a page the browser brought back as it was left */

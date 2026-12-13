@@ -3,7 +3,7 @@ import { act, cleanup, render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { NAVIGATION_PROGRESS_DELAY_MS, NavigationProgress } from './NavigationProgress.client'
-import { beginNavigation, clearNavigations } from './navigationPending.client'
+import { beginNavigation, clearNavigations, followNavigation } from './navigationPending.client'
 import { expectAccessible } from './testing/expectAccessible'
 
 const bar = () => document.querySelector('[data-navigation-progress]')
@@ -27,6 +27,17 @@ const wait = async (ms: number) => {
 }
 
 describe('NavigationProgress', () => {
+  it('ends a move from a link that left the screen once the address changes', async () => {
+    render(<NavigationProgress target="main-content" />)
+    act(() => followNavigation(window.location.href, Date.now()))
+    await wait(NAVIGATION_PROGRESS_DELAY_MS + 10)
+    expect(bar()?.getAttribute('data-state')).toBe('loading')
+    act(() => window.history.pushState(null, '', '/events'))
+    await wait(100)
+    expect(bar()?.getAttribute('data-state')).toBe('done')
+    window.history.pushState(null, '', '/')
+  })
+
   it('shows nothing for a move that ends before the delay', async () => {
     render(<NavigationProgress target="main-content" />)
     let end = () => {}

@@ -12,7 +12,7 @@ How the kit draws every button and text link, and the small controls built from 
 
 ## How the pieces link
 
-- **Links:** `Button`, `Link`, a card's title link and the logo render through `AppLink` (`next/link` for routes, a plain `<a>` for in-page `#` links so keyboard focus moves). Every route link carries `LinkPending`, so the page-move progress bar shows while its page loads ([page behaviors](../page-behaviors/README.md), #1966); a lint rule refuses a `next/link` import anywhere else (`eslint.config.mjs`, type imports allowed, `AppLink.test.tsx`); `LinkButton` (`CMSLink.tsx`) turns a resolved CMS link into a `Button` (outline becomes `secondary`, `accent` stays orange, anything else `primary`).
+- **Links:** `Button`, `Link`, a card's title link and the logo render through `AppLink` (`next/link` for routes, a plain `<a>` for in-page `#` links so keyboard focus moves). Every route link is a `RouteLink`, so the page-move progress bar shows while its page loads ([page behaviors](../page-behaviors/README.md), #1966); a lint rule refuses a `next/link` import anywhere but `RouteLink.client.tsx` (`eslint.config.mjs`, type imports allowed, `AppLink.test.tsx`); `LinkButton` (`CMSLink.tsx`) turns a resolved CMS link into a `Button` (outline becomes `secondary`, `accent` stays orange, anything else `primary`).
 - **Buttons of one decision:** `ButtonRow` stacks them on a phone and sets them in a row from the wider layout up, with one gap; `align="end"` right-aligns them (`ButtonRow.tsx`; `ButtonRow.test.tsx`, #1501).
 
 ## Behaviors and events

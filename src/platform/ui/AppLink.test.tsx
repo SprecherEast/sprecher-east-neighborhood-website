@@ -19,7 +19,7 @@ afterEach(() => {
 })
 
 describe('AppLink', () => {
-  it('tells the progress bar while its page is loading (#1966)', () => {
+  it('tells the progress bar while its page is loading, through RouteLink (#1966)', () => {
     const { result } = renderHook(() => useNavigationPending())
     status.pending = true
     render(<AppLink href="/events">Events</AppLink>)

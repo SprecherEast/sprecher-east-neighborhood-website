@@ -134,6 +134,7 @@ export const COMPONENT_GROUPS = [
       'VersionCheck',
       'NavigationProgress',
       'LinkPending',
+      'RouteLink',
     ],
   },
   {
