@@ -32,8 +32,8 @@ OPS_DIR="${OPS_DIR:-ops}"
 . "$OPS_DIR/preview-access-lib.sh"
 # shellcheck source=preview-list-lib.sh
 . "${BASH_SOURCE[0]%/*}/preview-list-lib.sh"
-# shellcheck source=runner-address-lib.sh
-. "${BASH_SOURCE[0]%/*}/runner-address-lib.sh"
+# shellcheck source=runner-network-lib.sh
+. "${BASH_SOURCE[0]%/*}/runner-network-lib.sh"
 
 removed=() failed=() skipped=() stopped=()
 kept=0

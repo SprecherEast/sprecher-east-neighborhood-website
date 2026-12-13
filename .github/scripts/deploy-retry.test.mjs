@@ -42,6 +42,7 @@ while [ $# -gt 0 ]; do
 done
 case "$url" in
   */rerun-failed-jobs) exit 0 ;;
+  */commits/main) body=$(jq '{sha: (.main // "abc")}' <<<"$FAKE") ;;
   */jobs*) body=$(jq '{jobs: .jobs}' <<<"$FAKE") ;;
   */check-runs/*/annotations*) id=\${url#*/check-runs/}; id=\${id%%/*}; body=$(jq --arg id "$id" '.annotations[$id]' <<<"$FAKE") ;;
 esac
@@ -70,6 +71,7 @@ function run(fake, env = {}) {
       REPO: 'o/r',
       RUN_ID: '42',
       ATTEMPT: '1',
+      HEAD_SHA: 'abc',
       GH_CALLS: calls,
       FAKE: JSON.stringify(fake),
       ...env,
@@ -84,7 +86,7 @@ describe('deploy-retry.sh', () => {
     const r = run({ jobs: [job(1), job(2, 'success')], annotations: { 1: [NO_ANSWER] } })
     expect(r.status).toBe(0)
     expect(r.made).toContain('api -X POST repos/o/r/actions/runs/42/rerun-failed-jobs')
-    expect(r.made[0]).toContain('repos/o/r/actions/runs/42/attempts/1/jobs')
+    expect(r.made.some((c) => c.includes('repos/o/r/actions/runs/42/attempts/1/jobs'))).toBe(true)
     expect(r.stdout).toContain('::warning title=Deploy retry::')
   })
 
@@ -101,6 +103,13 @@ describe('deploy-retry.sh', () => {
   it('takes no annotation but an SSH error that says the server never answered', () => {
     const lookalike = { ...OTHER, message: NO_ANSWER.message }
     expect(run({ jobs: [job(1)], annotations: { 1: [lookalike] } }).reran).toBe(false)
+  })
+
+  it('re-runs nothing once a newer commit is on main, whose own deploy brings these changes', () => {
+    const r = run({ main: 'def', jobs: [job(1)], annotations: { 1: [NO_ANSWER] } })
+    expect(r.status).toBe(0)
+    expect(r.reran).toBe(false)
+    expect(r.stdout).toContain('a newer commit is on main')
   })
 
   it('re-runs nothing when no job failed', () => {
@@ -156,6 +165,20 @@ describe('deploy-retry.yml', () => {
     expect(workflow.permissions).toEqual({ contents: 'read', actions: 'write', checks: 'read' })
     expect(retry.permissions).toBeUndefined()
     expect(retry.steps[0].with['persist-credentials']).toBe(false)
+  })
+
+  it("passes the run's commit, so a stale run is not re-run", () => {
+    expect(retry.steps.at(-1).env.HEAD_SHA).toBe('${{ github.event.workflow_run.head_sha }}')
+  })
+
+  it('the wait is opt-in, so the preview steps keep their own retries (#1676)', () => {
+    const action = (name) =>
+      yaml.load(fs.readFileSync(path.join(HERE, '..', 'actions', name, 'action.yml'), 'utf8'))
+    expect(action('vps-ssh').inputs.tries.default).toBe('0')
+    const previewSsh = action('preview-ssh').runs.steps.find((s) =>
+      String(s.uses ?? '').includes('vps-ssh'),
+    )
+    expect(previewSsh.with?.tries).toBeUndefined()
   })
 
   it('the deploy jobs wait for the server before they give up', () => {

@@ -40,8 +40,11 @@ if has fail2ban-client && t fail2ban-client ping >/dev/null 2>&1; then
   done
 fi
 if has cscli; then
-  decisions=$(t cscli decisions list -o raw 2>/dev/null | tail -n +2 | count .)
-  add "crowdsec: ${decisions:-?} active decisions"
+  if raw=$(t cscli decisions list -o raw 2>/dev/null); then
+    add "crowdsec: $(tail -n +2 <<<"$raw" | count .) active decisions"
+  else
+    add "crowdsec: decisions can't be read"
+  fi
 fi
 flush "ban tools"
 
@@ -71,8 +74,11 @@ if has sshd && limits=$(t sshd -T 2>/dev/null); then
   add "sshd: $(grep -iE '^(maxstartups|maxauthtries|persourcepenalties) ' <<<"$limits" | tr '\n' ';' | sed 's/;$//')"
 fi
 if has journalctl; then
-  failed=$(t journalctl -q --since '-24h' -u ssh -u sshd 2>/dev/null | count 'Failed password|Invalid user|authentication failure')
-  add "SSH logins refused in the last 24 hours: ${failed:-?}"
+  if journal=$(t journalctl -q --since '-24h' -u ssh -u sshd 2>/dev/null); then
+    add "SSH logins refused in the last 24 hours: $(count 'Failed password|Invalid user|authentication failure' <<<"$journal")"
+  else
+    add "SSH logins refused in the last 24 hours: can't be read"
+  fi
 fi
 flush SSH
 exit 0

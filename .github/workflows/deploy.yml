@@ -240,9 +240,10 @@ jobs:
         env:
           HOST: ${{ secrets.VPS_HOST }}
         run: |
-          reachable() { timeout 5 bash -c "exec 3<>/dev/tcp/$HOST/$1" 2>/dev/null; }
+          . .github/scripts/runner-network-lib.sh
+          reachable() { port_answers "$HOST" "$1" 5; }
           export HOST
-          export -f reachable
+          export -f port_answers reachable
           # 3000 is the app, 3100 Umami (UMAMI_PORT in ops/umami-lib.sh; ops/umami.test.mjs checks they agree)
           for port in 3000 3100; do
             if reachable "$port"; then

@@ -31,10 +31,10 @@ CONNECT_SECONDS="${CONNECT_SECONDS:-20}"
 [[ "$TRIES" =~ ^[1-9][0-9]?$ ]] || { echo "::error title=SSH::TRIES must be a number from 1 to 99"; exit 2; }
 [[ "$PORT" =~ ^[0-9]{1,5}$ ]] || { echo "::error title=SSH::the SSH port is not a number"; exit 2; }
 
-# shellcheck source=runner-address-lib.sh
-. "${BASH_SOURCE[0]%/*}/runner-address-lib.sh"
+# shellcheck source=runner-network-lib.sh
+. "${BASH_SOURCE[0]%/*}/runner-network-lib.sh"
 
-answers() { timeout "$CONNECT_SECONDS" bash -c 'exec 3<>"/dev/tcp/$0/$1"' "$HOST" "$PORT" 2>/dev/null; }
+answers() { port_answers "$HOST" "$PORT" "$CONNECT_SECONDS"; }
 
 started=$SECONDS
 for ((try = 1; try <= TRIES; try++)); do
