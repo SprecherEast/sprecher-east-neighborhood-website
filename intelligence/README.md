@@ -23,7 +23,7 @@ everything else waits for an editor ([automatic publishing](#automatic-publishin
 | [`images.md`](images.md)               | How to choose a story's or event's photo: real, free, on topic, level                            |
 | [`scheduled-run.md`](scheduled-run.md) | The scout that runs on a schedule in Claude: set-up, stages by hand, fetching, report, notifying |
 | [`fetching.md`](fetching.md)           | How the daily runner reads a source: direct first, Playwright as a fallback, the hard nos        |
-| [`prompts/`](prompts/)                 | One prompt per stage, each naming its input and output schema; `patterns.md` is the report's own |
+| [`prompts/`](prompts/)                 | One prompt per stage or scout step, each naming its input and output schema                      |
 | [`schemas/`](schemas/)                 | JSON Schemas for every file and every stage's output                                             |
 | [`evals/`](evals/)                     | Test cases per stage with the result a correct pipeline reaches                                  |
 
@@ -58,15 +58,20 @@ Deterministic steps come first: fetching, parsing and deduplication never use a 
 model handles only relevance, location ambiguity and the write-up, at medium effort, escalating to
 high only for conflicting or ambiguous evidence (`model` in `pipeline.yaml`).
 
-## The scheduled scout's report step (#1854)
+## The scheduled scout's own steps (#1854, #1975)
 
-`reportSteps` in `pipeline.yaml` lists a step of the scheduled scout's report that the daily
-runner never runs: **patterns**, which draws a short section for the owner from the scout's earlier
-reports in the run log (the same place, problem or topic in at least two runs), never a post. It has
-a prompt ([`prompts/patterns.md`](prompts/patterns.md)), an input and an output schema and its own
-evals ([`evals/patterns.yaml`](evals/patterns.yaml)), and `node scripts/check-intelligence.mjs`
-holds them to the same rules as a stage. How the scout uses it is in
-[`scheduled-run.md`](scheduled-run.md#patterns).
+`reportSteps` in `pipeline.yaml` lists the steps of the scheduled scout's run that the daily runner
+never runs:
+
+- **patterns** draws a short section for the owner from the scout's earlier reports in the run log
+  (the same place, problem or topic in at least two runs), never a post
+  ([`scheduled-run.md`](scheduled-run.md#patterns)).
+- **review** is the separate agent that judges each filed draft, one stage per check, for the
+  [automatic path](#automatic-publishing)
+  ([`scheduled-run.md`](scheduled-run.md#reviewing-each-draft)).
+
+Each has a prompt in [`prompts/`](prompts/), an input and an output schema and its own evals, and
+`node scripts/check-intelligence.mjs` holds them to the same rules as a stage.
 
 ## Fetching (#352)
 
@@ -216,9 +221,10 @@ Summary of the owner's decision (2026-12-13, voice, recorded on #1973): routine 
 without waiting for him, once every check passes. An agent never presses publish; the site does.
 
 1. The scout drafts an accepted item through the connector, and never calls the tools that act on
-   the owner's word. Who places the item's own picture without them is settled by #1976.
-2. A reviewer that had no part in the draft judges it by meaning against the stated rules: every
-   link lands where its words promise
+   the owner's word. Placing a picture is one of those tools, so how the item gets its own picture
+   on this path is settled by #1976.
+2. A [reviewer](prompts/review.md) that had no part in the draft judges it by meaning against the
+   stated rules: every link lands where its words promise
    ([the link rule](../docs/guidelines/content-marketing.md#every-link-lands-where-its-text-promises)),
    the [brand voice](../docs/guidelines/brand-voice.md) and its rules for explaining things,
    the facts against the source, lead time, duplicates, and the picture on its card and page at
@@ -229,8 +235,9 @@ without waiting for him, once every check passes. An agent never presses publish
    back to a draft if one fails. Each publish and hold is recorded and listed in the next report.
 
 Safety and police items, money and politics, anything uncertain and any change to a live item
-still wait for the owner. Until the reviewer (#1975) and the publisher (#1976) are in place and the
-switch is on, every draft waits for an editor as before. Turning it off is one switch in Admin (Agents, Publish rule) or revoking
+still wait for the owner. The reviewer runs on every draft, and its stages are recorded in the run's
+report, not sent with the draft, so nothing publishes when the scout files it. Until the publisher
+(#1976) is in place and the switch is on, every draft waits for an editor as before. Turning it off is one switch in Admin (Agents, Publish rule) or revoking
 the publish scope.
 
 ## Turning it off

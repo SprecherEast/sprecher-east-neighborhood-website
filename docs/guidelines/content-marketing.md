@@ -153,9 +153,10 @@ the page loads.
 - **A link to a page section** uses the section's anchor, so it opens at the part the text names.
 
 Who does each check: [`self-review`](../../.agents/skills/self-review/SKILL.md) and
-[`pr-review`](../../.agents/skills/pr-review/SKILL.md) for pull requests, and the
+[`pr-review`](../../.agents/skills/pr-review/SKILL.md) for pull requests, the
 [`chief-of-staff`](../../.agents/skills/chief-of-staff/SKILL.md#9-links-in-content-through-the-connector)
-for content through the connector.
+for content through the connector, and the scout's separate
+[reviewer](../../intelligence/prompts/review.md) for its drafts.
 
 ## How an agent publishes
 
