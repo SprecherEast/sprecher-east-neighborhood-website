@@ -3,6 +3,7 @@ import type { ItemId } from '@/platform/lib'
 import type { ContactFormBlock } from './form'
 import type { FormEmailSetting } from './formEmails'
 import type { HeldEmail } from './heldEmail'
+import type { SubmissionAge } from './retention'
 import type { FormFieldShape, SubmittedRow } from './senderEmail'
 
 /**
@@ -49,6 +50,24 @@ export type SubmissionStore = {
   clearHeldEmails(submission: ItemId): Promise<void>
   /** Marks this sender's messages confirmed; other senders' messages stay as they are. */
   markConfirmed(senderEmail: string): Promise<void>
+  /**
+   * The messages a retention window has passed at `now`, not on hold: unconfirmed ones older than
+   * the unconfirmed window, and any older than the confirmed one (`src/platform/lib/retention.ts`).
+   * Only what the rules read (`SubmissionAge`), never a message's content.
+   */
+  oldEnoughToDelete(now: number): Promise<SubmissionAge[]>
+  /** The forms that ask for an email. */
+  formsAskingForEmail(): Promise<ReadonlySet<ItemId>>
+  /** The addresses that sent a message at or after `cutoff` (an ISO date). */
+  sendersSince(cutoff: string): Promise<ReadonlySet<string>>
+  /**
+   * Deletes those of messages `ids` that `oldEnoughToDelete(now)` would still give, checking again
+   * as it deletes, so a hold or a confirmation made since the read keeps the message; answers how
+   * many went.
+   */
+  deleteStillExpired(ids: readonly ItemId[], now: number): Promise<number>
+  /** Those of these addresses that still have a stored message. */
+  sendersWithMessages(emails: readonly string[]): Promise<ReadonlySet<string>>
 }
 
 /**
@@ -85,4 +104,11 @@ export type ContactFlows = {
    * the messages confirmed (#287).
    */
   confirmSender(senderEmail: string): Promise<void>
+  /** Applies the owner's retention rules to the stored messages at `now` (#274): how many went. */
+  deleteExpiredSubmissions(now: number): Promise<number>
+  /**
+   * Those of these confirmed addresses that a kept message still needs (#274): Email verification
+   * keeps them.
+   */
+  sendersWithMessages(emails: readonly string[]): Promise<ReadonlySet<string>>
 }

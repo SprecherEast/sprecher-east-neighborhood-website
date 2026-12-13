@@ -36,11 +36,16 @@ async function payloadHarness(): Promise<ContactHarness> {
         formIds[key] = toItemId(id)
       }
       const submissionIds: Record<string, string> = {}
-      for (const { key, form, senderEmail, emailConfirmed, heldEmails } of submissions) {
+      for (const { key, form, createdAt, retentionHold = false, ...fields } of submissions) {
         // Stored as the hooks leave a message, without running them again
         const { id } = await payload.db.create({
           collection: 'form-submissions',
-          data: { form: Number(formIds[form]), senderEmail, emailConfirmed, heldEmails },
+          data: {
+            ...fields,
+            form: Number(formIds[form]),
+            retentionHold,
+            ...(createdAt && { createdAt, updatedAt: createdAt }),
+          },
         })
         submissionIds[key] = toItemId(id as number)
       }

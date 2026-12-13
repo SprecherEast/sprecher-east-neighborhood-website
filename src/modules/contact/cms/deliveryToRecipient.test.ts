@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import type { EmailConfirmer } from '@/platform/payload/emailConfirmer'
 
-import { fakeSubmissions } from '../testing/fakeSubmissions'
+import { fakeRequest } from '../testing/fakeRequest'
 import {
   inMemoryContact,
   inMemorySubmissions,
@@ -35,7 +35,7 @@ describe('a verified message reaches the form’s configured recipient (#274)', 
     // Fresh email cap
     vi.resetModules()
     const { capFormEmails } = await import('./rateLimits')
-    const { req } = fakeSubmissions()
+    const { req } = fakeRequest()
     // The flows as cms.ts binds them, on the in-memory store, with the real email cap
     const submissions = inMemorySubmissions({ '1': CONTACT_FORM }, [
       { id: '7', senderEmail: 'ana@example.com', emailConfirmed: false, heldEmails: null },

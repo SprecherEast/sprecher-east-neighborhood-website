@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { recordingEmailSender } from '@/platform/lib/testing/recordingEmailSender'
 
 import { RATE_LIMITS } from '../domain/rateLimits'
-import { fakeSubmissions } from '../testing/fakeSubmissions'
+import { fakeRequest } from '../testing/fakeRequest'
 
 type AfterArgs = Parameters<CollectionAfterChangeHook>[0]
 
@@ -23,7 +23,7 @@ beforeEach(() => {
 
 const run = async (data: Record<string, unknown>, operation = 'create') => {
   const { hook, sent } = await load()
-  const fake = fakeSubmissions()
+  const fake = fakeRequest()
   const doc = { id: 7 }
   const result = await hook({ data, doc, operation, req: fake.req } as unknown as AfterArgs)
   return { ...fake, sent, result, doc }
@@ -52,7 +52,7 @@ describe('acknowledgeConfirmedSender (#274)', () => {
 
   it('logs a failed send without the address, and keeps the message', async () => {
     const { hook, sender, sent } = await load()
-    const { payload, req } = fakeSubmissions()
+    const { payload, req } = fakeRequest()
     sender.failNext(new Error('SMTP down for ana@example.com'))
     const doc = { id: 7 }
     const result = await hook({
@@ -70,7 +70,7 @@ describe('acknowledgeConfirmedSender (#274)', () => {
 
   it('thanks one address at most the per-address number of times, answering the same past it (#1663)', async () => {
     const { hook, sent } = await load()
-    const { payload, req } = fakeSubmissions()
+    const { payload, req } = fakeRequest()
     const answers: Array<[unknown, { id: number }]> = []
     for (let id = 1; id <= RATE_LIMITS.emailsPerAddress + 2; id++) {
       const doc = { id }
@@ -97,7 +97,7 @@ describe('acknowledgeConfirmedSender (#274)', () => {
 
   it('thanks an alias at the address as typed, counting it with its inbox (#1663)', async () => {
     const { hook, sent } = await load()
-    const { req } = fakeSubmissions()
+    const { req } = fakeRequest()
     const send = (senderEmail: string, id: number) =>
       hook({
         data: { senderEmail, emailConfirmed: true },

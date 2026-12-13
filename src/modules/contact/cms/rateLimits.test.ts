@@ -6,7 +6,7 @@ import { sha256Hex } from '@/platform/lib/sha256'
 import { recordingEmailSender } from '@/platform/lib/testing/recordingEmailSender'
 
 import { RATE_LIMITS } from '../domain/rateLimits'
-import { fakeSubmissions } from '../testing/fakeSubmissions'
+import { fakeRequest } from '../testing/fakeRequest'
 import { inMemoryContact } from '../testing/inMemoryContact'
 
 /** The limits keep per-process counters, so every test loads a fresh copy. */
@@ -252,7 +252,7 @@ describe('the per-address limit in the hooks that email the sender (#1663)', () 
     const data = { senderEmail: 'ana@example.com', emailConfirmed: false, heldEmails: null }
     const messages = Array.from({ length: total }, (_, i) => ({ ...data, id: `${i + 1}` }))
     const { confirmer, requestConfirmation } = await loadHooks(inMemoryContact({}, { messages }))
-    const { payload, req } = fakeSubmissions()
+    const { payload, req } = fakeRequest()
     const answers: Array<[unknown, unknown]> = []
     for (const doc of messages) {
       req.context.heldFormEmails = [heldEmail]
@@ -271,7 +271,7 @@ describe('the per-address limit in the hooks that email the sender (#1663)', () 
 
   it('counts the confirmation request and the thank-you together', async () => {
     const { confirmer, sent, requestConfirmation, acknowledgeConfirmedSender } = await loadHooks()
-    const { req } = fakeSubmissions()
+    const { req } = fakeRequest()
     const send = (hook: CollectionAfterChangeHook, id: number, emailConfirmed: boolean) =>
       hook({
         data: { senderEmail: 'ana@example.com', emailConfirmed },

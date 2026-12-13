@@ -5,25 +5,32 @@ import type { ItemId } from '@/platform/lib'
 import { confirmSender } from '../application/confirmSender'
 import type { HeldEmail } from '../domain/heldEmail'
 import type { FormEmailSettings, SubmissionStore } from '../domain/ports'
+import { describeRetentionContract } from './retentionContract'
 
 /*
- * The contract of Contact forms' storage port (decision 0026 §3.2, #1881, #1882): one suite, run
- * against every implementation, so the in-memory fake the hook and use-case tests rely on behaves
- * as the real store does. No case names the store it runs on. Runners:
- * `testing/inMemoryContact.test.ts` (the fake) and `data/forms.test.ts` (the real store). Later
- * steps add their cases here.
+ * The contract of Contact forms' storage port (decision 0026 §3.2, #1881, #1882, #1883): one suite,
+ * run against every implementation, so the in-memory fake the hook and use-case tests rely on
+ * behaves as the real store does. No case names the store it runs on. Runners:
+ * `testing/inMemoryContact.test.ts` (the fake) and `data/forms.test.ts` (the real store). The
+ * retention cases are in `retentionContract.ts`.
  */
 
 /** A form to store: its email settings in order, and its fields (a message block has no name). */
 export type SeedForm = { key: string } & FormEmailSettings
 
-/** A message to store, sent to the form `form` names by its key. */
+/**
+ * A message to store, sent to the form `form` names by its key; `createdAt` (an ISO date) is when it
+ * was sent, now when left out, and `retentionHold` is staff's hold, off when left out. A message
+ * stored before #183 has `null` for `emailConfirmed`.
+ */
 export type SeedSubmission = {
   key: string
   form: string
   senderEmail: string | null
-  emailConfirmed: boolean
+  emailConfirmed: boolean | null
   heldEmails: HeldEmail[] | null
+  createdAt?: string
+  retentionHold?: boolean
 }
 
 /** A store under test: `seed` replaces every form and message it holds with these. */
@@ -216,5 +223,7 @@ export function describeContactContract(name: string, setup: () => Promise<Conta
         expect(await store.waitingFor('bob@example.com')).toHaveLength(1)
       })
     })
+
+    describeRetentionContract(() => harness)
   })
 }

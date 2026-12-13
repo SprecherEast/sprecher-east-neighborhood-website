@@ -8,11 +8,14 @@ import { contactFlows } from './application/contactFlows'
 import type { ContactFlowsFor } from './cms/flows'
 import { createFormBuilderOptions as formBuilderOptions } from './cms/formBuilder'
 import { capFormEmails } from './cms/rateLimits'
+import {
+  contactRetentionTask as retentionTask,
+  keepSendersWithMessages as keepSenders,
+} from './cms/retention'
 import { markSubmissionsConfirmed as releaseOnConfirmation } from './cms/senderEmail'
 import { contactAdapter } from './data/adapter'
 
 export { FormBlock } from './cms/formBlock'
-export { contactRetentionTask, keepSendersWithMessages } from './cms/retention'
 
 /** The flows of one request: the use cases on this area's adapter, the email cap and the log. */
 const flowsFor: ContactFlowsFor = (req) =>
@@ -30,3 +33,9 @@ export const createFormBuilderOptions = (
 
 /** Once an address is confirmed, releases its messages' held emails and marks them confirmed. */
 export const markSubmissionsConfirmed = releaseOnConfirmation(flowsFor)
+
+/** The hourly task that deletes old messages under the owner's retention rules (#274). */
+export const contactRetentionTask = retentionTask(flowsFor)
+
+/** For Email verification's retention: the confirmed addresses a kept message still needs. */
+export const keepSendersWithMessages = keepSenders(flowsFor)

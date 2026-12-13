@@ -6,10 +6,12 @@ import type { HeldEmail } from '../domain/heldEmail'
 import type { FormEmailSender, SubmissionStore } from '../domain/ports'
 import { FORM_SUBMISSIONS } from '../domain/senderEmail'
 import { readFormEmailSettings, readFormFields } from './forms'
+import { retentionStoreFor } from './retention'
 
 /*
- * Contact forms' storage port on Payload (decision 0026 §3.2, #1882): the queries the hooks ran
- * before, inside the hook's own request, so every read and write stays in its transaction. No
+ * Contact forms' storage port on Payload (decision 0026 §3.2, #1882, #1883): the queries the hooks
+ * and the retention task ran before, inside their own request, so every read and write stays in its
+ * transaction; the retention queries are in `retention.ts`. No
  * `server-only` guard: `cms.ts` binds these for `payload.config.ts`, which the Payload command line
  * loads outside Next.js.
  */
@@ -73,6 +75,7 @@ export const submissionStoreFor = (req: PayloadRequest): SubmissionStore => ({
       req,
     })
   },
+  ...retentionStoreFor(req),
 })
 
 /** Sends a message's own emails through Payload's configured transport, headers unchanged. */
