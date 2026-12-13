@@ -211,7 +211,10 @@ const listening = () =>
     socket.on('error', () => resolve(false))
   })
 
-describe('restore-drill.sh', () => {
+// Each test starts the real drill, which unpacks a real archive and starts a site, and some wait real seconds on
+// purpose: up to about 5 s on a fast machine, so vitest's 5 s default is too tight on a loaded CI runner (#2010).
+// A test that sets its own, longer limit keeps it.
+describe('restore-drill.sh', { timeout: 20_000 }, () => {
   it('restores the newest archive, checks the site and media, records the result and leaves nothing behind', async () => {
     await makeArchive({ name: 'sprecher-east-2026-12-12T0815Z.tar.gz' })
     await makeArchive()
