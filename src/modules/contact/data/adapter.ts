@@ -4,7 +4,7 @@ import type { FormBlock } from '@/payload-types'
 
 import type { ContactAdapter } from '../domain/ports'
 import { toContactFormBlock } from './formBlock'
-import { contactFlowsFor } from './forms'
+import { formEmailSenderFor, submissionStoreFor } from './submissions'
 
 /*
  * The Payload adapter, as the composition roots bind it (decision 0026 §1.4 and §3.2, rule L12):
@@ -14,5 +14,6 @@ import { contactFlowsFor } from './forms'
  */
 export const contactAdapter: ContactAdapter<FormBlock, PayloadRequest> = {
   toFormBlock: toContactFormBlock,
-  flowsFor: contactFlowsFor,
+  submissionsFor: submissionStoreFor,
+  formEmailSenderFor,
 }

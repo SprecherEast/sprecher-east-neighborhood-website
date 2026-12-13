@@ -57,7 +57,7 @@ describe('cms.ts binds the hooks; cms/ knows only the port', () => {
 
   it.each([
     ["import { contactAdapter } from '../data/adapter'", 'data/'],
-    ["import { contactFlowsFor } from '../data/forms'", 'data/'],
+    ["import { readFormFields } from '../data/forms'", 'data/'],
   ])('fails %s in a cms/ file', async (source) => {
     expect(await messagesFor(IN_CMS, source)).toEqual([
       expect.stringContaining('cms/ imports only'),
@@ -84,7 +84,7 @@ describe('cms.ts binds the hooks; cms/ knows only the port', () => {
   })
 
   it('refuses cms.ts a raw data/ file (L12)', async () => {
-    expect(await messagesFor(ROOT, "import { contactFlowsFor } from './data/forms'")).toEqual([
+    expect(await messagesFor(ROOT, "import { readFormFields } from './data/forms'")).toEqual([
       expect.stringContaining('(L12)'),
     ])
   })

@@ -167,12 +167,22 @@ describe('selects', () => {
   })
 
   it('leaves out the targets a row excepts', () => {
-    const port = byId.get('port:contact-storage:contact')
+    const port = {
+      area: 'contact',
+      resolves: [{ rule: 'L8', exceptTargets: ['payload.sendEmail'] }],
+    }
     expect(selects(port, finding({ rule: 'L8', area: 'contact', target: 'payload.find' }))).toBe(
       true,
     )
     expect(
       selects(port, finding({ rule: 'L8', area: 'contact', target: 'payload.sendEmail' })),
     ).toBe(false)
+  })
+
+  it('gives Contact forms’ own email sends to its storage ports, not the shared email sender (#1882)', () => {
+    const send = finding({ rule: 'L8', area: 'contact', target: 'payload.sendEmail' })
+    expect(selects(byId.get('port:contact-storage:contact'), send)).toBe(true)
+    expect(selects(byId.get('port:email-sender'), send)).toBe(false)
+    expect(selects(byId.get('port:email-sender'), { ...send, area: 'verification' })).toBe(true)
   })
 })
