@@ -69,9 +69,13 @@ export const PORTS = [
     areas: ['contact'],
     home: DOMAIN,
     file: PORTS_FILE,
-    usedBy: { text: 'New use cases lifted out of its hooks', paths: [`${AREA}/application`] },
+    usedBy: {
+      text: 'Its use cases, which its hooks reach through `ContactFlows`',
+      paths: [`${AREA}/application`, `${AREA}/cms`],
+    },
     implementedBy: { text: 'A new `data/` (Payload)', paths: [`${AREA}/data`] },
-    boundIn: [`${AREA}/server.ts`],
+    // Payload's composition root binds the hooks' flows (#1881); server.ts the screens' reads
+    boundIn: [`${AREA}/server.ts`, `${AREA}/cms.ts`],
     replaces: [18],
     resolves: [{ rule: 'L8', exceptTargets: ['payload.sendEmail'] }],
   }),

@@ -92,10 +92,13 @@ const LAYER_LIMITS = [
     [layers('cms'), entries('index', 'actions', 'cms')],
     'server.ts exports domain/, application/, data/ reads and ui/ only',
   ],
+  // cms.ts is Payload's composition root, as server.ts is Next.js's (the owner's decision of
+  // 2026-12-12, #1809): it binds the hooks to use cases and the area's adapter; which data/ file it
+  // may import is L12's, below
   [
     entries('cms'),
-    [layers('application', 'data', 'ui'), entries('index', 'server', 'actions')],
-    'cms.ts exports cms/ and domain/ only',
+    [layers('ui'), entries('index', 'server', 'actions')],
+    'cms.ts exports cms/ and domain/ and binds application/ and the adapter, never ui/',
   ],
   [
     entries('actions'),
@@ -369,7 +372,7 @@ export const boundariesConfig = {
               'ui/ imports no data/, no Payload or plugin types and no Payload adapter kit: a screen gets what it shows from a use case, in the domain’s types (L10)',
           },
           {
-            from: inArea(entries('server', 'actions')),
+            from: inArea(entries('server', 'actions', 'cms')),
             disallow: {
               to: { element: { type: 'module', fileInternalPath: RAW_DATA } },
               dependency: OWN,

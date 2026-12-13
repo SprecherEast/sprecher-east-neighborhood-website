@@ -82,7 +82,10 @@ visible wording and the clock out of the core too: a use case takes `today` as a
 answers in the area's own types, and `ui/` makes the links, labels and props, because another
 front end brings its own and no lint check sees them. Bind the adapter in `server.ts` through
 `data/adapter.ts`, with per-request memo, draft mode and the clock there, at the edge. Thin `cms/`
-hooks to read input, call a use case or announce through a port, and return. §3.2 of the record
+hooks to read input, call a use case or announce through a port, and return. A hook knows only a
+small flows port in `domain/ports.ts`; `cms.ts`, Payload's composition root, binds it to the use
+cases and `data/adapter.ts` for each request, and the `data/` files it loads carry no `server-only`
+(the owner's decision of 2026-12-12, #1809; Contact forms first, #1881). §3.2 of the record
 gives the exact shape of each. A Next.js helper a use case calls itself, like `after()`, becomes a
 kernel port it takes as an argument, with the adapter in `platform/service` passed by the entry
 files and a double in the kernel's `testing/` (#1835).

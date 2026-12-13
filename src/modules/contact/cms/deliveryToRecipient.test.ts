@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { EmailConfirmer } from '@/platform/payload/emailConfirmer'
 
 import { fakeSubmissions } from '../testing/fakeSubmissions'
+import { inMemoryContact } from '../testing/inMemoryContact'
 
 type AfterArgs = Parameters<CollectionAfterChangeHook>[0]
 
@@ -29,7 +30,9 @@ describe('a verified message reaches the form’s configured recipient (#274)', 
   it('holds it until the click, then sends it to that recipient only, once', async () => {
     // Fresh email cap
     vi.resetModules()
-    const { guardFormEmails } = await import('./guardFormEmails')
+    const guardFormEmails = (await import('./guardFormEmails')).guardFormEmails(() =>
+      inMemoryContact({ '1': CONTACT_FORM }),
+    )
     const { markSubmissionsConfirmed, requestSenderConfirmation } = await import('./senderEmail')
 
     const data = { form: 1, senderEmail: 'ana@example.com', emailConfirmed: false }

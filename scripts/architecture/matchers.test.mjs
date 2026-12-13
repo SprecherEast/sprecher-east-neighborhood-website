@@ -64,6 +64,9 @@ describe('the rule matchers (record 3.3, steps 3 and 4)', () => {
     expect(from('actions.ts', 'data/adapter.ts')).toEqual([])
     expect(from('server.ts', 'data/queries.ts')).toEqual(['L12'])
     expect(from('actions.ts', 'data/categories.ts')).toEqual(['L12'])
+    // cms.ts, Payload's composition root, binds the hooks' flows the same way (#1881)
+    expect(from('cms.ts', 'data/adapter.ts')).toEqual([])
+    expect(from('cms.ts', 'data/queries.ts')).toEqual(['L12'])
     // Another area's file of the same name is no help to a use case
     expect(
       ids(
