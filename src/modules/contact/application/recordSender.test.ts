@@ -14,7 +14,7 @@ describe('recordSender', () => {
     expect(await recordSender(store(), '1', rows)).toBe('ana@example.com')
   })
 
-  it('finds none for a form that is gone, or no form, without asking the store', async () => {
+  it('finds none for a form that is gone, and asks the store nothing when there is no form', async () => {
     const submissions = store()
     const formFields = vi.spyOn(submissions, 'formFields')
     expect(await recordSender(submissions, '2', rows)).toBeNull()
