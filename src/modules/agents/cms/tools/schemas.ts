@@ -23,10 +23,10 @@ import { SOURCE_RUN_HELP } from '../sourceRun'
  * them before the handler runs; the handler parses them again, with the cross-field rules.
  */
 
-const text = (max: number) => z.string().trim().min(1).max(max)
+export const text = (max: number) => z.string().trim().min(1).max(max)
 const optional = <T extends z.ZodType>(schema: T) => schema.nullable().optional()
-const webAddress = z.string().max(CAPS.sourceUrl).regex(HTTP_URL)
-const dateTime = z.string().regex(DATE_TIME)
+export const webAddress = z.string().max(CAPS.sourceUrl).regex(HTTP_URL)
+export const dateTime = z.string().regex(DATE_TIME)
 const externalId = z.string().max(CAPS.externalId).regex(EXTERNAL_ID)
 const values = <T extends string>(options: readonly { value: T }[]) =>
   options.map((option) => option.value) as [T, ...T[]]

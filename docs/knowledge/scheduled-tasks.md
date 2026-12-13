@@ -29,6 +29,9 @@ text, secrets or personal details: the repository is public.
   owner and saving that report into its own run in the site's run log through the connector's run
   tools (#1698). It makes no other CMS call and holds no key for the CMS or its MCP endpoint, opens
   no issue or pull request and publishes nothing.
+- **Patterns:** it reads its own last runs' reports from the run log (read only, at most 14) and
+  adds a short section for the owner on what came up in at least two runs, never a post
+  ([`prompts/patterns.md`](../../intelligence/prompts/patterns.md), #1854).
 - **Ends with:** a report for the owner, who reviews it before any site update is made, in the
   layout the file sets, saved in the run log, where any session reads it through the connector for
   90 days, or for good when something it led to is published. A push notification goes out only when the run found something to know

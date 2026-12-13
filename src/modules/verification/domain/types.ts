@@ -1,3 +1,5 @@
+import type { ItemId } from '@/platform/lib/itemId'
+
 /** One email confirmation as the rules read it: an address, and where its link stands. */
 export type ConfirmationRecord = {
   id: number
@@ -11,6 +13,13 @@ export type ConfirmationRecord = {
   sendWindowStart: string | null
   welcomeSentAt: string | null
 }
+
+/**
+ * One email confirmation as a store hands it over: the record the rules read, with the kernel's
+ * opaque `ItemId` for its id. `ConfirmationRecord` stays for `cms/store.ts` until it moves onto the
+ * port (#1885).
+ */
+export type Confirmation = Omit<ConfirmationRecord, 'id'> & { id: ItemId }
 
 /**
  * What asking for a confirmation link did. For server code and logs only: the person always sees

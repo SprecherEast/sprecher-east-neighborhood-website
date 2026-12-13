@@ -1,4 +1,6 @@
-import type { PayloadRequest, Where } from 'payload'
+import type { PayloadRequest } from 'payload'
+
+import { findPublished } from '@/platform/payload/suggestionRecord'
 
 import type { ItemRef, RunOutcome, StoredRun } from '../domain/runRetention'
 import { AGENT_REVIEW_ITEMS, AGENT_RUNS } from './agentRuns'
@@ -11,8 +13,6 @@ import { AGENT_REVIEW_ITEMS, AGENT_RUNS } from './agentRuns'
 /** The collections an agent's suggestions and reports point at. */
 const ITEM_COLLECTIONS = ['events', 'posts'] as const
 type ItemCollection = (typeof ITEM_COLLECTIONS)[number]
-
-const PUBLISHED: Where = { _status: { equals: 'published' } }
 
 /** A relationship's id, read at depth 0 or populated. */
 const idOf = (value: number | { id: number } | null | undefined): number | null =>
@@ -59,20 +59,12 @@ async function publishedNaming(
 ): Promise<RunOutcome[]> {
   const found = await Promise.all(
     ITEM_COLLECTIONS.map(async (collection) => {
-      const { docs } = await req.payload.find({
-        collection,
-        where: {
-          and: [
-            { or: [{ agentRunId: { in: [...runIds] } }, { sourceRunId: { in: [...runIds] } }] },
-            PUBLISHED,
-          ],
-        },
-        select: { title: true, agentRunId: true, sourceRunId: true },
-        pagination: false,
-        depth: 0,
-        overrideAccess: true,
+      const docs = await findPublished(
         req,
-      })
+        collection,
+        { or: [{ agentRunId: { in: [...runIds] } }, { sourceRunId: { in: [...runIds] } }] },
+        ['title', 'agentRunId', 'sourceRunId'],
+      )
       return docs.flatMap((doc) => {
         const item: ItemRef = { collection, id: doc.id, title: doc.title }
         return [doc.agentRunId, doc.sourceRunId]
@@ -108,15 +100,7 @@ async function reportedItems(
   for (const collection of ITEM_COLLECTIONS) {
     const ids = targets.filter((t) => t.collection === collection).map((t) => t.id)
     if (ids.length === 0) continue
-    const { docs: published } = await req.payload.find({
-      collection,
-      where: { and: [{ id: { in: ids } }, PUBLISHED] },
-      select: { title: true },
-      pagination: false,
-      depth: 0,
-      overrideAccess: true,
-      req,
-    })
+    const published = await findPublished(req, collection, { id: { in: ids } }, ['title'])
     for (const { id, title } of published) {
       live.set(`${collection}:${id}`, { collection, id, title })
     }

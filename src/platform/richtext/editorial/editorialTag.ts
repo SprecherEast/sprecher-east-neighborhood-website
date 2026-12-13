@@ -61,6 +61,10 @@ export type EditorialTagName = (typeof TAGS)[number]['name']
 /** Why a tag was refused always starts like this, so a refusal can be traced to its tag */
 export const refusalPrefix = (name: EditorialTagName) => `Invalid <${name}>:`
 
+/** The tag a refusal's reason was collected for, by its prefix; `tag` for a reason with none. */
+export const refusedTagOf = (reason: string): string =>
+  TAGS.find(({ name }) => reason.startsWith(refusalPrefix(name)))?.name ?? 'tag'
+
 /**
  * For each tag, how many in the Markdown became neither a block nor a refusal. Payload's converter
  * throws when it can't find where a tag ends (a quote that is never closed, a missing `/>`), and

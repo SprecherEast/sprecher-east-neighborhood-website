@@ -3,7 +3,11 @@ import { describe, expect, it, vi } from 'vitest'
 
 import type { ContentChange } from '@/platform/lib/contentChanged'
 
-import { announceEveryChange, announcePublishedChanges } from './contentChangeHooks'
+import {
+  announceEveryChange,
+  announcePublishedChanges,
+  type ContentChangeHooks,
+} from './contentChangeHooks'
 
 const KIND = { area: 'events', type: 'event' } as const
 
@@ -12,14 +16,14 @@ function listen() {
   return { heard, port: { announce: (change: ContentChange) => void heard.push(change) } }
 }
 
-const req = (context: Record<string, unknown> = {}) =>
-  ({ payload: { logger: { info: vi.fn() } }, context }) as unknown as PayloadRequest
+const req = (context: Record<string, unknown> = {}, payload: Record<string, unknown> = {}) =>
+  ({ payload: { logger: { info: vi.fn() }, ...payload }, context }) as unknown as PayloadRequest
 
 type Doc = { id?: number; slug?: string | null; _status?: 'draft' | 'published' | null }
 const doc = (slug: string, _status: Doc['_status']): Doc => ({ id: 7, slug, _status })
 
 function save(
-  hooks: ReturnType<typeof announcePublishedChanges>,
+  hooks: ContentChangeHooks,
   now: Doc,
   before?: Doc,
   context?: Record<string, unknown>,
@@ -35,11 +39,7 @@ function save(
   })
 }
 
-const remove = (
-  hooks: ReturnType<typeof announcePublishedChanges>,
-  gone: Doc,
-  context?: Record<string, unknown>,
-) =>
+const remove = (hooks: ContentChangeHooks, gone: Doc, context?: Record<string, unknown>) =>
   hooks.afterDelete[0]({
     doc: gone,
     id: 7,
@@ -49,20 +49,64 @@ const remove = (
   })
 
 describe('announcePublishedChanges', () => {
-  it('announces a published save at its slug, and returns the document', () => {
+  it('announces a first publish at its slug, with the item, and returns the document', async () => {
     const { heard, port } = listen()
     const now = doc('potluck', 'published')
 
-    expect(save(announcePublishedChanges(port, KIND), now, doc('potluck', 'draft'))).toBe(now)
+    expect(await save(announcePublishedChanges(port, KIND), now, doc('potluck', 'draft'))).toBe(now)
+    expect(heard).toEqual([{ ...KIND, id: 'potluck', itemId: '7' }])
+  })
+
+  it('announces a published item saved again at its slug without the item', async () => {
+    const { heard, port } = listen()
+
+    await save(
+      announcePublishedChanges(port, KIND),
+      doc('potluck', 'published'),
+      doc('potluck', 'published'),
+    )
+
     expect(heard).toEqual([{ ...KIND, id: 'potluck' }])
   })
 
-  it('names the earlier slug when a published item is renamed', () => {
+  it('names the earlier slug and the item when a published item is renamed', async () => {
     const { heard, port } = listen()
 
-    save(announcePublishedChanges(port, KIND), doc('new', 'published'), doc('old', 'published'))
+    await save(
+      announcePublishedChanges(port, KIND),
+      doc('new', 'published'),
+      doc('old', 'published'),
+    )
 
-    expect(heard).toEqual([{ ...KIND, id: 'new', previousId: 'old' }])
+    expect(heard).toEqual([{ ...KIND, id: 'new', previousId: 'old', itemId: '7' }])
+  })
+
+  it('hands the request to the listener, so it can store in the same transaction', async () => {
+    const asked: unknown[] = []
+    const port = {
+      announce: (_change: ContentChange, request?: unknown) => void asked.push(request),
+    }
+    const saved = req()
+
+    await announcePublishedChanges(port, KIND).afterChange[0]({
+      doc: doc('new', 'published'),
+      previousDoc: doc('old', 'published'),
+      req: saved,
+      collection: {} as never,
+      context: {},
+      data: {},
+      operation: 'update',
+    })
+
+    expect(asked).toEqual([saved])
+  })
+
+  it('waits for a listener that is still working, and lets its failure through', async () => {
+    const port = { announce: () => Promise.reject(new Error('The address was not saved.')) }
+
+    await expect(
+      save(announcePublishedChanges(port, KIND), doc('new', 'published'), doc('old', 'published')),
+    ).rejects.toThrow('not saved')
   })
 
   it('does not name a slug visitors never saw', () => {
@@ -70,7 +114,7 @@ describe('announcePublishedChanges', () => {
 
     save(announcePublishedChanges(port, KIND), doc('new', 'published'), doc('old', 'draft'))
 
-    expect(heard).toEqual([{ ...KIND, id: 'new' }])
+    expect(heard).toEqual([{ ...KIND, id: 'new', itemId: '7' }])
   })
 
   it('announces the address visitors knew when a published item goes back to draft', () => {
@@ -90,6 +134,61 @@ describe('announcePublishedChanges', () => {
     remove(hooks, doc('potluck', 'published'), { disableRevalidate: true })
 
     expect(heard).toEqual([])
+  })
+
+  it('compares a publish with the last published slug, not the autosaved draft', async () => {
+    const { heard, port } = listen()
+    const hooks = announcePublishedChanges(port, KIND)
+    const findByID = vi.fn(async () => doc('old', 'published'))
+    const publishing = req({}, { findByID })
+
+    await hooks.beforeOperation[0]({
+      args: { id: 7, data: { _status: 'published' }, req: publishing },
+      collection: { slug: 'events' },
+      operation: 'update',
+      req: publishing,
+    })
+    await hooks.afterChange[0]({
+      doc: doc('new', 'published'),
+      previousDoc: doc('new', 'draft'),
+      req: publishing,
+      collection: { slug: 'events' } as never,
+      context: publishing.context,
+      data: {},
+      operation: 'update',
+    })
+
+    expect(findByID).toHaveBeenCalledWith(
+      expect.objectContaining({ collection: 'events', id: 7, draft: false, req: publishing }),
+    )
+    expect(heard).toEqual([{ ...KIND, id: 'new', previousId: 'old', itemId: '7' }])
+  })
+
+  it('reads nothing ahead of a save that does not publish', async () => {
+    const findByID = vi.fn()
+    const saving = req({}, { findByID })
+    const { port } = listen()
+    const before = announcePublishedChanges(port, KIND).beforeOperation[0]
+
+    for (const args of [
+      { id: 7, data: { _status: 'draft' }, req: saving },
+      { data: { _status: 'published' }, req: saving },
+    ]) {
+      await before({
+        args,
+        collection: { slug: 'events' },
+        operation: 'update',
+        req: saving,
+      })
+    }
+    await before({
+      args: { data: { _status: 'published' }, req: saving },
+      collection: { slug: 'events' },
+      operation: 'create',
+      req: saving,
+    })
+
+    expect(findByID).not.toHaveBeenCalled()
   })
 
   it('announces a delete at its slug, published or not', () => {

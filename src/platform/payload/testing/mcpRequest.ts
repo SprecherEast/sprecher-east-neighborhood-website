@@ -4,6 +4,12 @@ import type { Payload, SanitizedConfig, TypedUser } from 'payload'
 import type { PayloadMcpApiKey } from '@/payload-types'
 
 /**
+ * Runs the moment the handler hands back its answer, before the body is read: that is when Next
+ * applies the page refreshes a route handler asked for, and any asked for later are lost (#1853).
+ */
+type OnAnswer = () => void
+
+/**
  * Sends MCP JSON-RPC requests to Payload's `/api/mcp` with an API key or an OAuth access token (or
  * none, with `null`), as an agent runtime does,
  * through the same REST handler the site's `/api` route uses (#336).
@@ -16,6 +22,7 @@ export function mcpClient(config: SanitizedConfig) {
     params: Record<string, unknown>,
     key: string | null,
     scheme = 'Bearer',
+    onAnswer?: OnAnswer,
   ) {
     const request = new Request('http://localhost:3000/api/mcp', {
       method: 'POST',
@@ -29,6 +36,7 @@ export function mcpClient(config: SanitizedConfig) {
     const response = await REST_POST(Promise.resolve(config))(request, {
       params: Promise.resolve({ slug: ['mcp'] }),
     })
+    onAnswer?.()
     const raw = await response.text()
     // Streamable HTTP may answer as one server-sent event
     const json = raw.startsWith('event:') ? raw.slice(raw.indexOf('data:') + 5) : raw
@@ -40,8 +48,13 @@ export function mcpClient(config: SanitizedConfig) {
   }
 
   /** Calls a tool and answers the text it returned, and whether the server marked it an error. */
-  async function tool(name: string, args: Record<string, unknown>, key: string) {
-    const { body } = await call('tools/call', { name, arguments: args }, key)
+  async function tool(
+    name: string,
+    args: Record<string, unknown>,
+    key: string,
+    onAnswer?: OnAnswer,
+  ) {
+    const { body } = await call('tools/call', { name, arguments: args }, key, 'Bearer', onAnswer)
     const result = body?.result
     const text = String(result?.content?.[0]?.text ?? JSON.stringify(body))
     return { text, isError: Boolean(result?.isError ?? body?.error) }

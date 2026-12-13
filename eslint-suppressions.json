@@ -46,7 +46,7 @@
   },
   "src/modules/accounts/application/getAccountSummary.ts": {
     "boundaries/dependencies": {
-      "count": 3
+      "count": 2
     }
   },
   "src/modules/accounts/application/getVerificationLinkStatus.ts": {
@@ -234,26 +234,6 @@
       "count": 2
     }
   },
-  "src/modules/roadmap/application/getMission.ts": {
-    "boundaries/dependencies": {
-      "count": 1
-    }
-  },
-  "src/modules/roadmap/application/getPlan.ts": {
-    "boundaries/dependencies": {
-      "count": 4
-    }
-  },
-  "src/modules/roadmap/application/getPlanIssue.ts": {
-    "boundaries/dependencies": {
-      "count": 1
-    }
-  },
-  "src/modules/roadmap/application/planIssueMetadata.ts": {
-    "boundaries/dependencies": {
-      "count": 3
-    }
-  },
   "src/modules/site/application/getForumUrl.ts": {
     "boundaries/dependencies": {
       "count": 2
@@ -299,11 +279,6 @@
       "count": 2
     }
   },
-  "src/modules/verification/application/getConfirmationLinkStatus.ts": {
-    "boundaries/dependencies": {
-      "count": 2
-    }
-  },
   "src/platform/lib/cn.ts": {
     "boundaries/dependencies": {
       "count": 2
@@ -316,7 +291,7 @@
   },
   "src/platform/ui/AdminBar.client.tsx": {
     "boundaries/dependencies": {
-      "count": 3
+      "count": 2
     }
   },
   "src/platform/ui/LivePreviewListener.client.tsx": {

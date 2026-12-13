@@ -46,6 +46,11 @@
       "src/modules/site/cms/NavItemRowLabel.client.tsx",
       "src/modules/site/cms/revalidateGlobal.ts",
       "src/modules/site/cms/revalidateRedirects.ts",
+      "src/modules/site/cms/redirectsOptions.ts",
+      "src/modules/site/cms/rememberOldAddresses.ts",
+      "src/modules/site/domain/addressStore.ts",
+      "src/modules/site/domain/rememberOldAddress.ts",
+      "src/platform/payload/redirectRecords.ts",
       "src/modules/site/data/globals.ts",
       "src/modules/site/data/redirects.ts",
       "src/modules/site/data/documents.ts",
@@ -284,7 +289,7 @@
       "src/modules/site/server.ts",
       "src/modules/site/cms.ts",
       "src/app/(frontend)/[slug]/**",
-      "src/modules/site/domain/heroGeometry.ts",
+      "src/modules/site/ui/heroGeometry.ts",
       "src/modules/site/ui/blockStyles.ts",
       "src/modules/site/ui/columnSpan.ts"
     ]

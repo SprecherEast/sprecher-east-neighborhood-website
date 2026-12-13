@@ -2,57 +2,60 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
-import { readAdapterExports } from './adapterExports.mjs'
-import { buildFindings } from './findings.mjs'
 import { readRepository } from './reader.mjs'
 import { isGenerated, isSourceFile, readSourceImports } from './sourceImports.mjs'
 
 /*
- * The figures decision 0026 gives for the import rules are copied from the scan, so this test reads
- * the real repository the way the scan does and holds the record to it (#1766): a change that moves
- * a count fails here until the record says the new one. Rules whose row counts something else
- * (G9's allowed routes, L1's frameworks, L10's kinds) and the data rules, which need the loaded
- * Payload config, are left to `npm run knowledge:map`.
+ * Decision 0026 says what the scan counts for each rule, never how many it finds today: the live
+ * counts are generated, in the catalog's "To remove (decision 0026)" section, which git never
+ * commits (#1581). A count typed into the record went stale with every refactoring pull request and
+ * made parallel ones conflict on the same lines (#1955), so this test keeps the record free of them.
  */
 const root = path.resolve(import.meta.dirname, '../..')
 const RECORD = 'docs/architecture/decisions/0026-architecture-model.md'
 const repo = readRepository(root)
-const sources = readSourceImports(repo)
-const findings = buildFindings({
-  sources,
-  payloadUses: [],
-  contentTypes: { nodes: [], edges: [] },
-  adapterExports: readAdapterExports(repo),
-})
 const record = fs.readFileSync(path.join(root, RECORD), 'utf8')
 
-/** The last cell of the record's row for a rule: what it counts today. */
-const today = (id) => {
-  const row = record.split('\n').find((line) => line.startsWith(`| ${id} `))
-  return row.split('|').at(-2).trim()
-}
-const number = (text, pattern) => Number(text.match(pattern)?.[1])
-const IMPORTS = /(\d+) imports/
-const FILES = /(\d+)(?: of \d+)? (?:entry |use-case )?files/
+/**
+ * What a count cell may hold besides words: code, an issue (`#1955`), a rule (`G5`), an item or a
+ * section (`item 6`, `1.7`) and a decision (`decision 0002`). Any other digit is a count.
+ */
+const REFERENCE =
+  /`[^`]*`|#\d+|\b[GLD]\d+\b|\bitems? \d+(?:(?:, | and )\d+)*|\b\d+\.\d+\b|\bdecision \d+/g
+const countIn = (cell) => cell.replace(REFERENCE, '').match(/\d+/)?.[0]
+const cells = (row) =>
+  row
+    .split('|')
+    .slice(1, -1)
+    .map((cell) => cell.trim())
+const lines = record.split('\n')
+const section = (from, to) => lines.slice(lines.indexOf(from), lines.indexOf(to))
 
-describe('the import counts in decision 0026 match the scan', () => {
-  it.each(['G6', 'G7', 'G10', 'L3', 'L4', 'L6', 'L7', 'L12'])('%s', (id) => {
-    const own = findings.filter((f) => f.rule === id)
-    const text = today(id)
-    expect(number(text, IMPORTS), text).toBe(own.length)
-    expect(number(text, FILES), text).toBe(new Set(own.map((f) => f.file)).size)
+// Section 2: the last column of every rule says what the scan counts
+const ruleCells = lines
+  .filter((line) => /^\| [GLD]\d+ +\|/.test(line))
+  .map((row) => [cells(row)[0], cells(row).at(-1)])
+// Section 3.1: what and where, with progress as a status; the last column is the size estimate
+const removeCells = section('#### 3.1 To remove: connections that exist and should not', '#### 3.2')
+  .filter((line) => /^\| \d+ +\|/.test(line))
+  .flatMap((row) =>
+    cells(row)
+      .slice(1, -1)
+      .map((cell) => [`item ${cells(row)[0]}`, cell]),
+  )
+
+describe('decision 0026 states no live count', () => {
+  it('finds the rule tables and the to-remove table', () => {
+    expect(ruleCells.length).toBeGreaterThan(20)
+    expect(removeCells.length).toBeGreaterThan(80)
   })
 
-  it('L3 names its quick fixes', () => {
-    const quick = findings.filter((f) => f.rule === 'L3' && f.quickFix).length
-    expect(number(today('L3'), /(\d+) of them are the build guard/)).toBe(quick)
+  it.each([...ruleCells, ...removeCells])('%s: %s', (_where, cell) => {
+    expect(countIn(cell)).toBeUndefined()
   })
 
-  it('item 14 counts the L12 imports and files', () => {
-    const row = record.split('\n').find((line) => line.startsWith('| 14 '))
-    const own = findings.filter((f) => f.rule === 'L12')
-    expect(number(row, /(\d+) entry files/)).toBe(new Set(own.map((f) => f.file)).size)
-    expect(number(row, IMPORTS)).toBe(own.length)
+  it('points at the generated counts', () => {
+    expect(record).toContain('docs/knowledge/catalog.md')
   })
 })
 

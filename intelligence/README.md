@@ -21,7 +21,7 @@ The agents never publish. They create **suggested drafts**; an editor reads, fix
 | [`images.md`](images.md)               | How to choose a story's or event's photo: real, free, on topic, level                            |
 | [`scheduled-run.md`](scheduled-run.md) | The scout that runs on a schedule in Claude: set-up, stages by hand, fetching, report, notifying |
 | [`fetching.md`](fetching.md)           | How the daily runner reads a source: direct first, Playwright as a fallback, the hard nos        |
-| [`prompts/`](prompts/)                 | One prompt per stage, each naming its input and output schema                                    |
+| [`prompts/`](prompts/)                 | One prompt per stage, each naming its input and output schema; `patterns.md` is the report's own |
 | [`schemas/`](schemas/)                 | JSON Schemas for every file and every stage's output                                             |
 | [`evals/`](evals/)                     | Test cases per stage with the result a correct pipeline reaches                                  |
 
@@ -55,6 +55,16 @@ person whatever the model answers (below, and `coverage.md`, "Review passes").
 Deterministic steps come first: fetching, parsing and deduplication never use a model. The
 model handles only relevance, location ambiguity and the write-up, at medium effort, escalating to
 high only for conflicting or ambiguous evidence (`model` in `pipeline.yaml`).
+
+## The scheduled scout's report step (#1854)
+
+`reportSteps` in `pipeline.yaml` lists a step of the scheduled scout's report that the daily
+runner never runs: **patterns**, which draws a short section for the owner from the scout's earlier
+reports in the run log (the same place, problem or topic in at least two runs), never a post. It has
+a prompt ([`prompts/patterns.md`](prompts/patterns.md)), an input and an output schema and its own
+evals ([`evals/patterns.yaml`](evals/patterns.yaml)), and `node scripts/check-intelligence.mjs`
+holds them to the same rules as a stage. How the scout uses it is in
+[`scheduled-run.md`](scheduled-run.md#patterns).
 
 ## Fetching (#352)
 
@@ -219,7 +229,7 @@ Until #336 is live, a run writes the same calls and its run log as a digest for 
 ## Changing it
 
 Edit the files, then run `node scripts/check-intelligence.mjs`. It validates `pipeline.yaml`,
-`sources.yaml`, `safety.yaml` (each source it lists must be in `sources.yaml`), `area.yaml` and the boundary copy it names, `boundary.json` (its schema, a closed ring, the record's feature ID, and the area's bounds), and every file in `evals/` (one per stage, `<stage>.yaml` or
+`sources.yaml`, `safety.yaml` (each source it lists must be in `sources.yaml`), `area.yaml` and the boundary copy it names, `boundary.json` (its schema, a closed ring, the record's feature ID, and the area's bounds), and every file in `evals/` (one per stage or report step, `<stage>.yaml` or
 `<stage>-<topic>.yaml`) against their schemas, checks that eval times use America/Chicago's
 offset, and that grader fields, and every field a prompt names (written `` `$.field` ``), exist
 in the stage's input or output schema. Each eval case's `route` must follow the routing above: an `accept`, or any case that expects a suggestion, whose source is always held, or whose given stage answers aren't both a plain `false` (a case that gives none counts as cleared), expects `reportItem`, and a suggestion needs an `accept` given. A case that expects `safety` never expects `accept`. The cases in `evals/curate-safety.yaml` and `evals/verify.yaml` that expect `safety` from an unlisted source will be the evidence that the models judge by meaning once the collector runs them.

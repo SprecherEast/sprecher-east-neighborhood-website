@@ -27,7 +27,7 @@ This note is the signpost. Each component, or small group of components, has its
 
 ## Shared pieces it uses
 
-- Helpers from the [Shared kernel](../lib/README.md) (`src/platform/lib/`) (`cn`, `getMediaUrl`, chart `spec` and `table`, `googleMapsEmbed`, `getURL`) and `src/platform/payload/roles.ts`; `@/cssVariables` and `@/imageQualities` for images. [Payload adapter kit](../payload/README.md): `AdminBar` reads `isStaffRole`.
+- Helpers from the [Shared kernel](../lib/README.md) (`src/platform/lib/`) (`cn`, `getMediaUrl`, chart `spec` and `table`, `googleMapsEmbed`, `getURL`); `@/cssVariables` and `@/imageQualities` for images. `AdminBar` reads `isStaffRole` from the kernel.
 
 ## Rules and the tests that protect them
 

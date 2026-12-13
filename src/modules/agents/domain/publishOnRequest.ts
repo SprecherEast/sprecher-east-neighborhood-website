@@ -1,3 +1,5 @@
+import { lastDecision } from '@/platform/lib'
+
 /**
  * Publishing on the owner's word (#1659): the owner names an item in chat and his AI tool
  * publishes it through the agent address. The server can't hear the chat, so these rules keep
@@ -17,19 +19,8 @@ export const onRequestDecision = (agentId: number | string, at: Date): string =>
 export const takenBackDecision = (agentId: number | string, at: Date): string =>
   `Taken back to the review queue on request through the AI agent address (agent account ${agentId}, ${at.toISOString()}).`
 
-/**
- * Adds a decision to the record kept on an item, one per line, so what the publish rule decided
- * and every publish or take-back on request stay readable together.
- */
-export const appendDecision = (previous: unknown, decision: string): string =>
-  typeof previous === 'string' && previous.trim() ? `${previous.trimEnd()}\n${decision}` : decision
-
-/** The newest decision in an item's record. */
-const lastDecision = (record: unknown): string =>
-  typeof record === 'string' ? (record.trimEnd().split('\n').at(-1) ?? '') : ''
-
 /** Whether an item's record ends with this decision: the save that wrote it went through. */
-export const endsWithDecision = (record: unknown, decision: string): boolean =>
+export const endsWithDecision = (record: string | null, decision: string): boolean =>
   lastDecision(record) === decision
 
 /** What the tool reads about an item: its live row's status, its latest draft, and the version before. */
@@ -39,13 +30,13 @@ export type ItemState = {
   /** The latest draft's review status, title and decision record. */
   moderationStatus: unknown
   title: unknown
-  publishDecision: unknown
+  publishDecision: string | null
   /**
    * The decision record of the version saved just before the latest. Every save of an item adds
    * a version and carries its record forward, so the save that wrote a decision is the only one
    * whose previous version does not end with it.
    */
-  previousDecision: unknown
+  previousDecision: string | null
   /**
    * Whether the version saved before the latest was read. The tool's publish always leaves at
    * least two (the suggestion's and its own), so when the history can't be read or holds fewer,
@@ -70,7 +61,8 @@ export const NOT_SAVED =
 export const NOT_YET_REFRESHED =
   'Taken back, but the site’s pages or search may still show the item until they next refresh.'
 
-const sameTitle = (stored: unknown, named: string) =>
+/** Whether a stored title is exactly the one named, spaces at the ends aside. */
+export const sameTitle = (stored: unknown, named: string) =>
   typeof stored === 'string' && stored.trim() === named.trim()
 
 /**

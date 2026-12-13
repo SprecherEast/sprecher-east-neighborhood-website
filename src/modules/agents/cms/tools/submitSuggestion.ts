@@ -1,8 +1,7 @@
-import { convertMarkdownToLexical, editorConfigFactory } from '@payloadcms/richtext-lexical'
-import { APIError, type PayloadRequest, type RichTextField, type Where } from 'payload'
+import { APIError, type PayloadRequest, type Where } from 'payload'
 
 import { SITE_TIMEZONE } from '@/platform/lib/timezone'
-import { collectTagRefusals, unreadTags } from '@/platform/richtext/editorial/editorialTag'
+import { readMarkdownContent } from '@/platform/payload/markdownContent'
 
 import {
   type CategoryNode,
@@ -11,37 +10,39 @@ import {
   toEventSchedule,
   toSuggestionSlug,
 } from '../../domain/suggestion'
-import { createSuggestion, findStoredId, isUniqueRefusal } from './createSuggestion'
+import { findStoredId, isUniqueRefusal } from '@/platform/payload/suggestionRecord'
+import { createSuggestion } from './createSuggestion'
 import { findOwnRun, toToolAnswer } from './runs'
 import { submitSuggestionInput, submitSuggestionShape, type SubmitSuggestionInput } from './schemas'
 
 type Outcome =
   { status: 'created'; id: number; published: boolean } | { status: 'duplicate'; id: number }
 
-/** The collection's rich-text `content`, in its own editor's nodes, from Markdown. */
-function toContent(req: PayloadRequest, input: SubmitSuggestionInput) {
-  const field = req.payload.collections[input.collection].config.flattenedFields.find(
-    (f): f is RichTextField => f.name === 'content' && f.type === 'richText',
-  )
-  if (!field) throw new APIError(`${input.collection} has no content field`, 500)
-  const editorConfig = editorConfigFactory.fromField({ field })
+/**
+ * The collection's rich-text `content`, in its own editor's nodes, from Markdown: what
+ * `submitSuggestion` stores and `draftRevision` (#1488) puts in a revision. The kit reads it
+ * (`readMarkdownContent`); a body it can't read is refused here, with the reasons in words the
+ * agent can act on.
+ */
+export function markdownToContent(
+  req: PayloadRequest,
+  collection: SubmitSuggestionInput['collection'],
+  markdown: string,
+) {
+  const reading = readMarkdownContent(req.payload, collection, markdown)
+  if (reading.ok) return reading.value
+  const { refused, unread } = reading.problems
   // A malformed <Chart>, <FactTabs> or <SectionTabs> tag is refused with its reasons, so the agent can fix it
-  const { value, refusals } = collectTagRefusals(() =>
-    convertMarkdownToLexical({ editorConfig, markdown: input.bodyMarkdown }),
-  )
-  if (refusals.length > 0) throw new APIError(refusals.join(' '), 400, null, true)
-  // A tag Payload can't find the end of is dropped with the whole body, and nothing says so
-  const unread = unreadTags(input.bodyMarkdown, value, refusals)
-  if (unread.length > 0) {
-    const which = unread.map(({ name, count }) => `${count} <${name}> tag(s)`).join(' and ')
-    throw new APIError(
-      `${which} could not be read, so nothing was stored. Check that every tag ends with /> (a <SectionTabs> ends with </SectionTabs>) and that a quote, brace or bracket inside text is written as \\u0022, \\u007b, \\u007d, \\u005b or \\u005d.`,
-      400,
-      null,
-      true,
-    )
+  if (refused.length > 0) {
+    throw new APIError(refused.map(({ reason }) => reason).join(' '), 400, null, true)
   }
-  return value
+  const which = unread.map(({ tag, count }) => `${count} <${tag}> tag(s)`).join(' and ')
+  throw new APIError(
+    `${which} could not be read, so nothing was stored. Check that every tag ends with /> (a <SectionTabs> ends with </SectionTabs>) and that a quote, brace or bracket inside text is written as \\u0022, \\u007b, \\u007d, \\u005b or \\u005d.`,
+    400,
+    null,
+    true,
+  )
 }
 
 const idOf = (value: unknown): number | null => {
@@ -128,7 +129,7 @@ async function toData(
   const shared = {
     title: input.title,
     slug: toSuggestionSlug(input.title, input.contentHash),
-    content: toContent(req, input),
+    content: markdownToContent(req, input.collection, input.bodyMarkdown),
     categories: ids,
     heroImage: imageId,
     _status: 'draft',
@@ -155,7 +156,7 @@ async function toData(
 
 /** The item already stored with this source ID or fingerprint, if any. */
 const findDuplicate = (req: PayloadRequest, input: SubmitSuggestionInput) =>
-  findStoredId(req, input, {
+  findStoredId(req, input.collection, {
     or: [
       { externalId: { equals: input.externalId } },
       { contentHash: { equals: input.contentHash } },

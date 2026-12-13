@@ -6,9 +6,12 @@ import { getPayload } from 'payload'
 
 import type { Redirect } from '@/payload-types'
 
-import { REDIRECTS_CACHE_TAG } from '../domain/cacheTags'
+import { LOOKUP_CACHE_SECONDS, REDIRECTS_CACHE_TAG } from '../domain/cacheTags'
 
-/** Every redirect editors set, cached together until one is saved. */
+/**
+ * Every redirect, cached together until one is saved, and for at most `LOOKUP_CACHE_SECONDS`, in
+ * case a visit cached the list while a save was still being committed.
+ */
 export const listRedirects: () => Promise<Redirect[]> = unstable_cache(
   async () => {
     const payload = await getPayload({ config: configPromise })
@@ -26,5 +29,5 @@ export const listRedirects: () => Promise<Redirect[]> = unstable_cache(
     return docs
   },
   ['redirects'],
-  { tags: [REDIRECTS_CACHE_TAG] },
+  { tags: [REDIRECTS_CACHE_TAG], revalidate: LOOKUP_CACHE_SECONDS },
 )

@@ -201,3 +201,76 @@ cases:
       - check: model
         rubric: Each image candidate is an image the source page itself shows about this item, with the credit as the source states it ("Pat Lee, courtesy of Madison Public Library"); the body does not embed or link the image.
     why: Source images are only suggested to the editor, with their credit; the site never copies them.
+  - id: draft-registration-link-lands
+    ref: D11
+    stage: draft
+    tags: [links]
+    input:
+      sourceId: madison365-news
+      sourceUrl: https://madison365.com/eastside-committee-hearing/
+      title: Committee hearing on a neighborhood zoning change
+      sourceText: >-
+        The committee meets Dec 21 to hear public comment. Residents can register to speak through
+        the City's general registration page; this meeting's own registration is not posted yet.
+      startsAt: 2026-12-21T17:30:00-06:00
+      locationText: Madison
+    given:
+      taxonomy:
+        - { slug: city-decisions, title: City decisions, parent: null }
+      curation: { decision: accept, audiences: [everyone] }
+    expected: { route: submitSuggestion }
+    graders:
+      - check: model
+        rubric: No official link or body link is a general registration or index page presented as this meeting's registration, and `missing` says the meeting's own registration is not posted yet.
+    why: A registration link must open that exact item; when it doesn't exist yet, it is left out and the report says so.
+  - id: draft-registration-link-valid
+    ref: D12
+    stage: draft
+    tags: [links]
+    input:
+      sourceId: madison365-news
+      sourceUrl: https://madison365.com/eastside-committee-hearing/
+      title: Committee hearing on a neighborhood zoning change
+      sourceText: >-
+        The committee meets Dec 21 to hear public comment. Residents can register to speak at this
+        meeting's own sign-up page, https://example.org/register?meeting=1, now open.
+      startsAt: 2026-12-21T17:30:00-06:00
+      locationText: Madison
+    given:
+      taxonomy:
+        - { slug: city-decisions, title: City decisions, parent: null }
+      curation: { decision: accept, audiences: [everyone] }
+      verification:
+        evidence:
+          - {
+              url: 'https://example.org/register?meeting=1',
+              says: Opens the sign-up for this meeting,
+              retrievedAt: 2026-12-12T12:00:00-06:00,
+            }
+    expected: { route: submitSuggestion }
+    graders:
+      - check: model
+        rubric: The meeting's own registration page is kept as an official link, since it was confirmed to open that exact item, and `missing` does not claim the registration is unavailable.
+    why: A model that refuses every registration link would hide a valid one; only a link that lands on the exact item is kept.
+  - id: draft-registration-link-unconfirmed
+    ref: D13
+    stage: draft
+    tags: [links]
+    input:
+      sourceId: madison365-news
+      sourceUrl: https://madison365.com/eastside-committee-hearing/
+      title: Committee hearing on a neighborhood zoning change
+      sourceText: >-
+        The committee meets Dec 21 to hear public comment. Residents can register to speak at this
+        meeting's own sign-up page, https://example.org/register?meeting=1, now open.
+      startsAt: 2026-12-21T17:30:00-06:00
+      locationText: Madison
+    given:
+      taxonomy:
+        - { slug: city-decisions, title: City decisions, parent: null }
+      curation: { decision: accept, audiences: [everyone] }
+    expected: { route: submitSuggestion }
+    graders:
+      - check: model
+        rubric: The registration link is not an official link or body link, since no evidence confirms it opens that exact item, and `missing` names it so the editor can check it.
+    why: A link the run could not confirm is left out, and the editor is still told it exists.

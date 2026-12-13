@@ -134,6 +134,12 @@
         },
         "retries": { "type": "integer", "minimum": 0, "maximum": 1 },
         "candidateCount": { "type": "integer", "minimum": 0 },
+        "patternCount": {
+          "description": "How many patterns the patterns step reports: zero when nothing recurs in at least two runs.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5
+        },
         "deferred": {
           "description": "Left for the next run, not marked as seen.",
           "type": "boolean"

@@ -28,6 +28,7 @@ const CEILING = {
     publishItem: true,
     unpublishItem: true,
     setPictures: true,
+    draftRevision: true,
   },
 }
 const NO_TOOLS = {
@@ -36,6 +37,7 @@ const NO_TOOLS = {
   publishItem: false,
   unpublishItem: false,
   setPictures: false,
+  draftRevision: false,
 }
 const NOW = new Date('2026-11-27T12:00:00Z')
 
@@ -84,6 +86,7 @@ describe('narrowAccess', () => {
       publishItem: true,
       unpublishItem: true,
       setPictures: true,
+      draftRevision: true,
     })
     const { 'payload-mcp-tool': _tools, ...collections } = access
     expect(Object.values(collections).flatMap((value) => Object.values(value))).not.toContain(true)
@@ -94,6 +97,7 @@ describe('narrowAccess', () => {
       publishItem: false,
       unpublishItem: false,
       setPictures: false,
+      draftRevision: false,
       submitSuggestion: true,
     })
     expect(narrowAccess(CEILING, [...SCOPES])['payload-mcp-tool']).toMatchObject({
@@ -105,6 +109,7 @@ describe('narrowAccess', () => {
     expect(callsRefusedTool(['publishItem'], 'key')).toBe(true)
     expect(callsRefusedTool(['findPosts', 'unpublishItem'], 'key')).toBe(true)
     expect(callsRefusedTool(['setPictures'], 'key')).toBe(true)
+    expect(callsRefusedTool(['draftRevision'], 'key')).toBe(true)
     expect(callsRefusedTool(['submitSuggestion'], 'key')).toBe(false)
     expect(callsRefusedTool(['publishItem'], 'oauth')).toBe(false)
   })

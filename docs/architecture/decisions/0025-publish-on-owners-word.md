@@ -1,7 +1,7 @@
 # 0025: Publishing on the owner's word: two OAuth-only tools publish a held suggestion he names
 
 - **Date:** 2026-12-02
-- **Status:** Proposed. It becomes Accepted when the owner has published a real held suggestion by naming it in chat, end to end through the Claude connection.
+- **Status:** Proposed; point 1 extended by [0027](0027-revise-on-owners-word.md), so `publishItem` also makes a revision of a live item live. It becomes Accepted when the owner has published a real held suggestion by naming it in chat, end to end through the Claude connection.
 - **Issues and PRs:** #1659, #1669 (replacing #1660); builds on #1499 (scopes), #1501 (OAuth sign-in, decision 0023) and #1502 (the publish rule, decision 0024). Supersedes points 6 and 7 of decision 0024.
 
 ## Context

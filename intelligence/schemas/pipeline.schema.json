@@ -134,6 +134,23 @@
       "minItems": 5,
       "maxItems": 5
     },
+    "reportSteps": {
+      "description": "Steps of the scheduled scout's report (scheduled-run.md) that the daily runner never runs. Each has a prompt, schemas and evals, and the check holds them to the same rules as a stage.",
+      "type": "array",
+      "maxItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "prompt", "input", "output", "model"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "enum": ["patterns"] },
+          "prompt": { "type": "string", "pattern": "^prompts/[a-z-]+\\.md$" },
+          "input": { "type": "string", "pattern": "^schemas/[a-z-]+\\.schema\\.json$" },
+          "output": { "type": "string", "pattern": "^schemas/[a-z-]+\\.schema\\.json$" },
+          "model": { "enum": ["medium", "high"] }
+        }
+      }
+    },
     "escalation": {
       "type": "object",
       "additionalProperties": false,

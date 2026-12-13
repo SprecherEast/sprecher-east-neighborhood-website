@@ -1,6 +1,13 @@
-import type { CollectionConfig, Field } from 'payload'
+import {
+  slugField,
+  type CollectionConfig,
+  type Field,
+  type RowField,
+  type TextFieldSingleValidation,
+} from 'payload'
+import { text } from 'payload/shared'
 
-import { TITLE_MAX_LENGTH } from '@/platform/lib'
+import { isAddressSegment, SLUG_MAX_LENGTH, TITLE_MAX_LENGTH } from '@/platform/lib'
 
 import { generatePreviewPath } from './generatePreviewPath'
 
@@ -47,3 +54,32 @@ export const titleField = (): Field => ({
     description: `Up to ${TITLE_MAX_LENGTH} characters, checked when you publish: a longer title wraps badly on a phone and doesn't fit in the breadcrumb trail. Put the rest in the summary or the body.`,
   },
 })
+
+type SlugFieldArgs = NonNullable<Parameters<typeof slugField>[0]>
+
+const SLUG_NOTE =
+  'Use only letters, numbers, hyphens and underscores: no slashes, dots or spaces. The slug is one part of the address.'
+
+// Payload's own text checks (required, length) first, then the shape of an address part
+const validateSlug: TextFieldSingleValidation = (value, options) => {
+  const base = text(value, options)
+  if (base !== true || value === null || value === undefined || value === '') return base
+  return isAddressSegment(value) || SLUG_NOTE
+}
+
+/**
+ * Payload's slug field, which formats a typed slug only when the item is created, with every
+ * later save held to the same shape (#838): one safe part of an address, so a rename can't point
+ * an old address somewhere else or off the site. Every collection with a slug uses it.
+ */
+export const addressSlugField = (args?: SlugFieldArgs): RowField => {
+  const row = slugField(args)
+  return {
+    ...row,
+    fields: row.fields.map((field) =>
+      field.type === 'text' && field.name === (args?.name ?? 'slug') && field.hasMany !== true
+        ? { ...field, maxLength: SLUG_MAX_LENGTH, validate: validateSlug }
+        : field,
+    ),
+  }
+}
