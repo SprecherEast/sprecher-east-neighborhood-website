@@ -8,9 +8,11 @@ decision records: an accepted record stays fixed, and the detail that keeps chan
 
 ## The rule
 
-- **A refactoring step adds one entry to its own area's file,** and edits neither the record nor
-  another area's file. Work on the shared kernel, the design system, the app shell, Platform services
-  or the adapter kit goes in `shared.md`.
+- **A refactoring step adds one entry to the file of the area whose epic it belongs to,** and
+  edits neither the record nor another area's file. A step that builds a shared piece (a kernel
+  port, say) for an area's epic goes in that area's file, so two areas' steps never meet in one
+  file. `shared.md` holds the steps of the shared code's own epic and changes to the model's own
+  rules.
 - **The record changes only when the model itself does:** a rule, a reason, or a row of its tables
   3.1 or 3.2 (a new port is a row of 3.2, which `scripts/architecture/ports.test.mjs` holds to the
   model). The pull request says so. Progress is never a reason to edit the record.

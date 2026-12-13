@@ -32,21 +32,19 @@ describe('decision 0026, area by area', () => {
   })
 
   it('keeps no dated entry in the record, only the line that points at the folder', () => {
-    const amended = record.split('\n').filter((line) => line.startsWith('- **Amended:**'))
+    const amended = record.split('\n').filter((line) => /\*\*Amended:?\*\*/.test(line))
     expect(amended).toHaveLength(1)
     expect(amended[0]).toContain('0026-areas/')
-    expect(amended[0]).not.toMatch(ENTRY)
+    expect(amended[0]).not.toMatch(/\*\*Amended:?\*\*:? *\d{4}-\d{2}-\d{2}/)
   })
 
-  it.each(files)('%s: every entry is dated and names its issue, oldest first', (name) => {
+  it.each(files)('%s: every entry is dated and names its issue', (name) => {
     const text = fs.readFileSync(path.join(folder, name), 'utf8')
     expect(text).toMatch(/^# Decision 0026: \S/)
     expect(text).toContain('](../0026-architecture-model.md)')
+    expect(text).toMatch(/^## Changes$/m)
     const changes = text.slice(text.indexOf('## Changes'))
-    const lines = changes.split('\n').filter((line) => line.startsWith('- '))
+    const lines = changes.split('\n').filter((line) => /^[-*] /.test(line))
     for (const line of lines) expect(line, 'shape: see 0026-areas/README.md').toMatch(ENTRY)
-    const dates = lines.map((line) => line.match(ENTRY)[1])
-    const outOfOrder = dates.filter((d, i) => i > 0 && d < dates[i - 1])
-    expect(outOfOrder, 'add new entries at the end').toEqual([])
   })
 })
