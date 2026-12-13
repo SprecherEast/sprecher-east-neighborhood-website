@@ -243,6 +243,7 @@ the share of its issues that are closed, shown on the milestone page.
 - An issue is the brief. Its acceptance criteria are the definition of done for whoever picks it
   up, person or agent.
 - Before starting, read the issue's epic, milestone, blockers and latest `[STEP]` comment. If it
-  isn't Ready, groom it into Ready first or pick another issue. Then set it In progress.
+  isn't Ready, groom it into Ready first or pick another issue. Then post the start note naming
+  the branch and assign it; the planner moves the card to In progress.
 - New work found along the way becomes a new issue at the right level, with a parent. Don't widen
   the current PR to cover it.

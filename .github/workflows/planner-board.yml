@@ -6,7 +6,7 @@ name: Planner Board
 # reopened, assigned, labeled, unlabeled, edited, milestoned, demilestoned), or one of the repository's people posts a
 # comment on it that starts "### [STEP]" (a start note, or any other step comment, #1969), the app reads that issue's facts, works out the status the one
 # status rule gives (docs/process/board-status-rule.md) and sets that issue's card to it, then does the same for its open
-# parent epic, so an epic follows its children. A move to an
+# parent epic in this repository (it stops at one in another), so an epic follows its children. A move to an
 # earlier column is held for the owner unless the planner set the card's current status; a manual run
 # for the issue applies it. Every move, and every held move, is written first in one "Board status"
 # comment on the issue, edited in place and built from fixed sentences. It changes no label or

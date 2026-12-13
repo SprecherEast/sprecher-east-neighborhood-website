@@ -48,12 +48,12 @@ an epic):
 ## The event moves
 
 When an event concerns an issue (opened, reopened, assigned, labeled, unlabeled, edited,
-milestoned or demilestoned, or a new comment by the repository's people that starts exactly `### [STEP]`: a start note, or
+milestoned or demilestoned, or a new comment by the repository's people that starts with `### [STEP]`: a start note, or
 any other step comment, which simply re-reads the issue), the
 `Planner Board` workflow's move job reads that issue's facts, works out the status the rule gives,
 and sets the card to it if it differs. For an epic it also reads the open sub-issues that are on
-the board, so the epic follows them. It then does the same for the issue's open parent epic, and
-its parent in turn (up to five levels), each as an event of its own, so a backward move of an epic
+the board, so the epic follows them. It then does the same for the issue's open parent epic in this
+repository, and its parent in turn (up to five levels; it stops at an epic in another repository), each as an event of its own, so a backward move of an epic
 is held like any other (#1969). Only those cards are written. A card with no status gets one.
 
 - **Whose words count.** The repository is public, so only a comment written by the owner, a

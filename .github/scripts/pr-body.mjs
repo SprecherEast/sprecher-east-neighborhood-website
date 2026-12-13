@@ -182,8 +182,9 @@ export function issueProblems(number, issue, policy) {
 }
 
 /**
- * How a start note begins. The planner workflow starts a run on a comment that begins with exactly
- * this (`startsWith` in planner-board.yml), so the reader matches it exactly too (#1969).
+ * How a start note begins. The planner workflow starts a run on a comment that begins with this
+ * (`startsWith` in planner-board.yml, which ignores case), and the reader matches it as written, so
+ * every note the reader counts starts a run (#1969).
  */
 export const START_NOTE = '### [STEP]'
 
