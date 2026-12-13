@@ -43,11 +43,12 @@ export type VerificationAdapter = { confirmations: ConfirmationStore }
 export type ConfirmationFlows = {
   /**
    * One Confirm click: within the tries limit for `clientIp`, and with a passing robot check
-   * (`humanToken`) while the check is on, follows the link whose token is `token`. The limit is
-   * checked first, then the robot check, and only then is the token read.
+   * (`humanToken`) while the check is on, follows the link whose token `readToken` gives. The limit
+   * is checked first, then the robot check, and only then is `readToken` called, so a refused click
+   * never reads the request's body.
    */
   confirmFromLink(attempt: {
-    token: unknown
+    readToken: () => Promise<unknown>
     clientIp: string | null
     humanToken: string | null
   }): Promise<ConfirmAttemptResult>

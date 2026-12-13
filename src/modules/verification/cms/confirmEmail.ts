@@ -15,7 +15,7 @@ import type { ConfirmAttemptResult, ConfirmResult } from '../domain/types'
 import { logFailure } from './logFailure'
 import { getConfirmationByTokenHash, markConfirmed } from './store'
 
-/** One Confirm click, as the endpoint reads it. */
+/** One Confirm click, as the endpoint hands it over: the token is read only when asked for. */
 export type ConfirmAttempt = Parameters<ConfirmationFlows['confirmFromLink']>[0]
 
 /**
@@ -31,10 +31,11 @@ export type ConfirmFlowParts = {
 
 /**
  * One Confirm click (#303), in this order: the tries limit for the connection, then the robot
- * check while it is on, and only then the link's token, so a refused click reads nothing.
+ * check while it is on, and only then the link's token (`readToken`), so a refused click never
+ * reads the request's body.
  */
 export async function confirmEmail(
-  { token, clientIp, humanToken }: ConfirmAttempt,
+  { readToken, clientIp, humanToken }: ConfirmAttempt,
   req: PayloadRequest,
   { listeners, attempts, verifier }: ConfirmFlowParts,
 ): Promise<ConfirmAttemptResult> {
@@ -51,7 +52,7 @@ export async function confirmEmail(
     const check = await verifier.verify(humanToken)
     if (!check.ok) return { refused: 'robot-check', reason: check.reason }
   }
-  return followLink(token, req, listeners)
+  return followLink(await readToken(), req, listeners)
 }
 
 /**

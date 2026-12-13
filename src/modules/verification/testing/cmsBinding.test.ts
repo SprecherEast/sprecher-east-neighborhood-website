@@ -52,19 +52,23 @@ describe('the confirm endpoint, as cms.ts binds it', () => {
     }
   })
 
-  it('allows 20 tries an hour from one connection, then answers 429', async () => {
+  it('allows 20 tries an hour from one connection, then answers 429 without reading the body', async () => {
     const endpoint = confirmEndpoint()
     for (let i = 0; i < 20; i++) await endpoint.handler(post({ token: 'x' }))
-    expect((await endpoint.handler(post({ token: 'x' }))).status).toBe(429)
+    const refused = post({ token: 'x' })
+    expect((await endpoint.handler(refused)).status).toBe(429)
+    expect(refused.json).not.toHaveBeenCalled()
   })
 
-  it('confirms nothing without a robot-check token that passes, and reads no record (#303)', async () => {
+  it('confirms nothing without a robot-check token that passes, and reads neither the body nor a record (#303)', async () => {
     const endpoint = confirmEndpoint(checkOn)
     const fake = fakeRequest()
     for (const robotToken of [undefined, 'bot']) {
-      const response = await endpoint.handler(post({ token: 'a'.repeat(43) }, fake, robotToken))
+      const req = post({ token: 'a'.repeat(43) }, fake, robotToken)
+      const response = await endpoint.handler(req)
       expect(response.status).toBe(400)
       expect(await response.json()).toEqual({ error: 'robot-check' })
+      expect(req.json).not.toHaveBeenCalled()
     }
     expect(fake.payload.find).not.toHaveBeenCalled()
   })

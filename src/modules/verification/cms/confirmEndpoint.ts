@@ -25,8 +25,9 @@ async function readToken(json: (() => Promise<unknown>) | undefined): Promise<un
  * `x-turnstile-token` header: without a valid token nothing is confirmed (400). Public on purpose:
  * the link's token is the proof of the mailbox, the robot check the proof of a person.
  *
- * It reads its input, hands it to the flows of its own request (`flowsFor`, bound in `cms.ts`) and
- * turns the answer into a response; the tries limit and the robot check are the flow's.
+ * It reads its headers, hands them to the flows of its own request (`flowsFor`, bound in `cms.ts`)
+ * with a reader for the body's token, and turns the answer into a response. The tries limit and
+ * the robot check are the flow's, and it reads the body only once both pass.
  */
 export const confirmEndpoint = (flowsFor: ConfirmationFlowsFor): Endpoint => ({
   path: CONFIRM_ENDPOINT_PATH,
@@ -34,7 +35,7 @@ export const confirmEndpoint = (flowsFor: ConfirmationFlowsFor): Endpoint => ({
   handler: async (req) => {
     try {
       const result = await flowsFor(req).confirmFromLink({
-        token: await readToken(req.json?.bind(req)),
+        readToken: () => readToken(req.json?.bind(req)),
         clientIp: parseClientIp(req.headers),
         humanToken: req.headers?.get(HUMAN_CHECK_TOKEN_HEADER) ?? null,
       })

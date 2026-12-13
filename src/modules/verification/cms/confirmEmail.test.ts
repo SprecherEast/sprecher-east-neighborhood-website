@@ -33,13 +33,17 @@ const parts = (more: Partial<ConfirmFlowParts> = {}): ConfirmFlowParts => ({
   ...more,
 })
 
+/** The endpoint's reader of the body's token: a spy, so a test can see whether it was read. */
+const reads = (token: unknown) => vi.fn(async () => token)
+
 /** One Confirm click with this token, from one connection, with the robot check off. */
 const click = (
   token: unknown,
   req: PayloadRequest,
   listeners: readonly EmailConfirmedListener[] = [],
   shared = parts({ listeners }),
-) => confirmEmail({ token, clientIp: '203.0.113.7', humanToken: null }, req, shared)
+) =>
+  confirmEmail({ readToken: reads(token), clientIp: '203.0.113.7', humanToken: null }, req, shared)
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] })
@@ -155,13 +159,19 @@ describe('confirmEmail: the tries limit and the robot check, before the link (#3
   it('allows 20 tries an hour from one connection, then refuses without reading the link', async () => {
     const { payload, req, token } = withLink()
     const shared = parts()
-    const from = (clientIp: string | null) => ({ token, clientIp, humanToken: null })
+    const from = (clientIp: string | null, readToken = reads(token)) => ({
+      readToken,
+      clientIp,
+      humanToken: null,
+    })
     for (let i = 0; i < 20; i++) await confirmEmail(from('198.51.100.1'), req, shared)
     payload.find.mockClear()
 
-    expect(await confirmEmail(from('198.51.100.1'), req, shared)).toEqual({
+    const readToken = reads(token)
+    expect(await confirmEmail(from('198.51.100.1', readToken), req, shared)).toEqual({
       refused: 'too-many-tries',
     })
+    expect(readToken).not.toHaveBeenCalled()
     expect(payload.find).not.toHaveBeenCalled()
     // Another connection, and a request with no client IP, are not held back
     expect(await confirmEmail(from('198.51.100.2'), req, shared)).toMatchObject({
@@ -174,17 +184,19 @@ describe('confirmEmail: the tries limit and the robot check, before the link (#3
     }
   })
 
-  it('confirms nothing and reads no record without a robot-check token that passes', async () => {
+  it('confirms nothing, and reads neither the token nor a record, without a robot-check token that passes', async () => {
     const { docs, payload, sent, req, token } = withLink()
+    const readToken = reads(token)
     for (const humanToken of [null, 'bot']) {
       expect(
         await confirmEmail(
-          { token, clientIp: null, humanToken },
+          { readToken, clientIp: null, humanToken },
           req,
           parts({ verifier: checkOn() }),
         ),
       ).toEqual({ refused: 'robot-check', reason: 'bad' })
     }
+    expect(readToken).not.toHaveBeenCalled()
     expect(payload.find).not.toHaveBeenCalled()
     expect(docs[0]?.confirmedAt).toBeNull()
     expect(sent).toEqual([])
@@ -193,28 +205,33 @@ describe('confirmEmail: the tries limit and the robot check, before the link (#3
   it('runs the robot check before the token is read, even for a malformed one', async () => {
     const { req } = withLink()
     const shared = parts({ verifier: checkOn() })
+    const readToken = reads('not-a-token')
     expect(
-      await confirmEmail({ token: 'not-a-token', clientIp: null, humanToken: null }, req, shared),
+      await confirmEmail({ readToken, clientIp: null, humanToken: null }, req, shared),
     ).toEqual({ refused: 'robot-check', reason: 'bad' })
+    expect(readToken).not.toHaveBeenCalled()
   })
 
   it('counts a try before the robot check, and checks no token once over the limit', async () => {
     const { req, token } = withLink()
     const verifier = checkOn()
     const shared = parts({ verifier })
-    const attempt = { token, clientIp: '198.51.100.1', humanToken: 'bot' }
+    const attempt = { readToken: reads(token), clientIp: '198.51.100.1', humanToken: 'bot' }
     for (let i = 0; i < 20; i++) await confirmEmail(attempt, req, shared)
     expect(verifier.verify).toHaveBeenCalledTimes(20)
 
     expect(await confirmEmail(attempt, req, shared)).toEqual({ refused: 'too-many-tries' })
     expect(verifier.verify).toHaveBeenCalledTimes(20)
+    expect(attempt.readToken).not.toHaveBeenCalled()
   })
 
   it('follows the link once the robot check passes', async () => {
     const { req, token } = withLink()
     const shared = parts({ verifier: checkOn() })
-    expect(await confirmEmail({ token, clientIp: null, humanToken: 'human' }, req, shared)).toEqual(
-      { outcome: 'confirmed', email: 'ana@example.com' },
-    )
+    const readToken = reads(token)
+    expect(
+      await confirmEmail({ readToken, clientIp: null, humanToken: 'human' }, req, shared),
+    ).toEqual({ outcome: 'confirmed', email: 'ana@example.com' })
+    expect(readToken).toHaveBeenCalledOnce()
   })
 })

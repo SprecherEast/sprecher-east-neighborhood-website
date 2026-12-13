@@ -10,26 +10,38 @@ describe('confirmEndpoint', () => {
     expect([endpoint.method, endpoint.path]).toEqual(['post', '/confirm'])
   })
 
-  it('hands the flows of its own request the client IP, the robot-check token and the link’s token', async () => {
+  it('hands the flows of its own request the client IP, the robot-check token and a reader of the link’s token', async () => {
     const { flows, flowsFor } = fakeConfirmationFlows()
     const req = post({ token: 'abc' }, fakeRequest(), 'human')
     await confirmEndpoint(flowsFor).handler(req)
     expect(flowsFor).toHaveBeenCalledExactlyOnceWith(req)
     expect(flows.confirmFromLink).toHaveBeenCalledExactlyOnceWith({
-      token: 'abc',
+      readToken: expect.any(Function),
       clientIp: '203.0.113.7',
       humanToken: 'human',
     })
+    const [attempt] = flows.confirmFromLink.mock.calls[0] ?? []
+    expect(await attempt?.readToken()).toBe('abc')
   })
 
-  it('hands no token for a missing or unreadable body, and no IP or robot token when there is none', async () => {
+  it('reads the body only when the flow asks for the token, so a refused click never reads it', async () => {
+    const { flowsFor } = fakeConfirmationFlows({
+      confirmFromLink: async () => ({ refused: 'too-many-tries' }),
+    })
+    const req = post({ token: 'abc' })
+    await confirmEndpoint(flowsFor).handler(req)
+    expect(req.json).not.toHaveBeenCalled()
+  })
+
+  it('reads no token from a missing or unreadable body, and hands no IP or robot token when there is none', async () => {
     const { flows, flowsFor } = fakeConfirmationFlows()
     const endpoint = confirmEndpoint(flowsFor)
     for (const body of [{}, null, 'not json']) {
       await endpoint.handler(post(body, fakeRequest({ ip: null })))
     }
     for (const [attempt] of flows.confirmFromLink.mock.calls) {
-      expect(attempt).toEqual({ token: null, clientIp: null, humanToken: null })
+      expect(attempt).toMatchObject({ clientIp: null, humanToken: null })
+      expect(await attempt.readToken()).toBeNull()
     }
     expect(flows.confirmFromLink).toHaveBeenCalledTimes(3)
   })
