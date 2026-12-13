@@ -7,7 +7,7 @@ import { getServerSideURL } from '@/platform/lib/getURL'
 import { toStoredId } from '@/platform/payload/storedId'
 
 import { signConsent, verifyConsent } from '../../domain/oauth/consent'
-import { mcpResource, siteOrigin } from '../../domain/oauth/resource'
+import { siteAddressesOf } from '../../domain/oauth/resource'
 import type { ConsentTickets } from '../../domain/ports'
 
 /** The Payload the sign-in runs on. */
@@ -22,8 +22,8 @@ export async function getOAuthContext(): Promise<{
   origin: string
   resource: string
 }> {
-  const origin = siteOrigin(getServerSideURL())
-  return { payload: await getOAuthPayload(), origin, resource: mcpResource(origin) }
+  const { origin, resource } = siteAddressesOf(getServerSideURL())
+  return { payload: await getOAuthPayload(), origin, resource }
 }
 
 /**

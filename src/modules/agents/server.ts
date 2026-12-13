@@ -10,16 +10,12 @@ import type { Viewer } from '@/platform/lib'
 import { getServerSideURL } from '@/platform/lib/getURL'
 
 import type { RawParams } from './domain/oauth/authorizeRequest'
-import { mcpResource, siteOrigin } from './domain/oauth/resource'
-import type { SiteAddresses } from './domain/oauth/types'
+import { siteAddressesOf } from './domain/oauth/resource'
 import { agentsAdapter } from './data/adapter'
 import * as pages from './application/oauth/beginAuthorization'
 
 /** This site's address and the MCP address, from the configured server address */
-const siteAddresses = (): SiteAddresses => {
-  const origin = siteOrigin(getServerSideURL())
-  return { origin, resource: mcpResource(origin) }
-}
+const siteAddresses = () => siteAddressesOf(getServerSideURL())
 
 /** What the approval page reads, on this request's store */
 async function approvalStores(): Promise<pages.ApprovalStores> {
@@ -36,7 +32,7 @@ export async function getViewer(): Promise<Viewer | null> {
 
 /** The first page of a connection: who is asking, and the way on to the approval. */
 export async function continueAuthorization(params: RawParams, requestHeaders: Headers) {
-  const { clients } = await approvalStores()
+  const { clients } = agentsAdapter.oauthStores(await agentsAdapter.storage())
   return pages.continueAuthorization(clients, siteAddresses(), params, requestHeaders, new Date())
 }
 
