@@ -1,6 +1,7 @@
 import type { HeldEmail } from '../domain/heldEmail'
 import type { ContactFlows, ContactLog, FormEmailSender, SubmissionStore } from '../domain/ports'
 import { confirmSender } from './confirmSender'
+import { deleteExpiredSubmissions } from './deleteExpiredSubmissions'
 import { holdFormEmails } from './holdFormEmails'
 import { recordSender } from './recordSender'
 
@@ -22,4 +23,6 @@ export const contactFlows = (deps: ContactFlowDeps): ContactFlows => ({
   recordSender: (form, rows) => recordSender(deps.submissions, form, rows),
   holdFormEmails: (submission, emails) => holdFormEmails(deps.submissions, submission, emails),
   confirmSender: (senderEmail) => confirmSender(deps, senderEmail),
+  deleteExpiredSubmissions: (now) => deleteExpiredSubmissions(deps.submissions, now),
+  sendersWithMessages: (emails) => deps.submissions.sendersWithMessages(emails),
 })

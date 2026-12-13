@@ -9,9 +9,10 @@ describeContactContract('the in-memory fake', async () => ({
     )
     const store = inMemorySubmissions(
       Object.fromEntries(forms.map(({ key, ...settings }) => [formIds[key] ?? '', settings])),
-      submissions.map(({ key, form: _form, ...message }) => ({
+      submissions.map(({ key, form, ...message }) => ({
         ...message,
         id: submissionIds[key] ?? '',
+        form: formIds[form] ?? null,
         heldEmails: message.heldEmails && [...message.heldEmails],
       })),
     )

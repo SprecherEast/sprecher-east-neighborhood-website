@@ -1,10 +1,10 @@
-import { toConfirmedCutoff, toUnconfirmedCutoff } from '@/platform/lib'
+import { type ItemId, toConfirmedCutoff, toUnconfirmedCutoff } from '@/platform/lib'
 
-/** A stored message as the retention rules read it. `form` is its form's id. */
+/** A stored message as the retention rules read it, never its content. `form` is its form's id. */
 export type SubmissionAge = {
-  id: number
+  id: ItemId
   createdAt: string
-  form?: number | null
+  form?: ItemId | null
   senderEmail?: string | null
   emailConfirmed?: boolean | null
   retentionHold?: boolean | null
@@ -13,7 +13,7 @@ export type SubmissionAge = {
 /** What the rules need to know besides the messages. */
 export type RetentionContext = {
   /** The forms that ask for an email: a message from one of them needs its sender's click. */
-  formsAskingForEmail: ReadonlySet<number>
+  formsAskingForEmail: ReadonlySet<ItemId>
   /** The addresses that sent a message in the last 12 months. */
   recentSenders: ReadonlySet<string>
 }
@@ -25,10 +25,10 @@ export type RetentionContext = {
  * form asked for an email but that carry no valid one (`drop`), and messages stored before #183
  * recorded the address. A message from a form with no email field has nobody to confirm.
  */
-const isUnconfirmed = (submission: SubmissionAge, forms: ReadonlySet<number>): boolean =>
+const isUnconfirmed = (submission: SubmissionAge, forms: ReadonlySet<ItemId>): boolean =>
   submission.emailConfirmed !== true &&
   (Boolean(submission.senderEmail) ||
-    (typeof submission.form === 'number' && forms.has(submission.form)))
+    (typeof submission.form === 'string' && forms.has(submission.form)))
 
 const isBefore = (date: string, cutoff: string): boolean => Date.parse(date) < Date.parse(cutoff)
 
@@ -46,7 +46,7 @@ export function toExpiredSubmissionIds(
   submissions: readonly SubmissionAge[],
   { formsAskingForEmail, recentSenders }: RetentionContext,
   now: number,
-): number[] {
+): ItemId[] {
   const unconfirmedCutoff = toUnconfirmedCutoff(now)
   const confirmedCutoff = toConfirmedCutoff(now)
   return submissions
