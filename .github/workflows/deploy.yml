@@ -6,6 +6,8 @@ name: Deploy to VPS
 # The deploy secrets (VPS_*, UMAMI_ADMIN_PASSWORD, OFFSITE_BACKUP_RCLONE_CONF) are secrets of the `production` environment, which
 # only runs from `main`, so a workflow on any other branch can't read them (#1071). The jobs that read
 # them, Preflight and Deploy, name it; Build release names none and reads no secret.
+# Both wait for the server to answer first (#1825); a run whose runner never got an answer is re-run
+# once on a fresh runner by deploy-retry.yml.
 on:
   workflow_call:
   workflow_dispatch:
@@ -20,7 +22,7 @@ jobs:
     if: github.ref == 'refs/heads/main'
     environment: production # reads the VPS_* secrets
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30 # up to 15 waiting for the checks, and about 6 for the server to answer (#1825)
     outputs:
       deploy: ${{ steps.plan.outputs.deploy }}
       redeploy: ${{ steps.plan.outputs.redeploy }}
@@ -51,6 +53,14 @@ jobs:
           port: ${{ secrets.VPS_PORT || '22' }}
           key: ${{ secrets.VPS_SSH_KEY }}
           known-hosts: ${{ secrets.VPS_KNOWN_HOSTS }}
+          tries: '5'
+
+      # Read only, states and counts (ops/server-network-facts.sh): whether anything on the server could drop a runner.
+      - name: Report the server's firewall and ban tools (#1825)
+        if: steps.checks.outputs.cancelled != 'true'
+        continue-on-error: true
+        timeout-minutes: 2 # a stuck tool on the server never holds up the deploy
+        run: ssh vps 'bash -s' < ops/server-network-facts.sh
 
       # Public values only (ops/server-facts.sh); each one is checked before it is used.
       - name: Read the server's Node version and public settings
@@ -137,7 +147,7 @@ jobs:
     needs: [preflight, build]
     environment: production # reads the VPS_*, UMAMI_ADMIN_PASSWORD and OFFSITE_BACKUP_RCLONE_CONF secrets
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30 # about 6 of them for the server to answer (#1825)
     concurrency:
       group: deploy-production
       cancel-in-progress: false
@@ -159,6 +169,7 @@ jobs:
           port: ${{ secrets.VPS_PORT || '22' }}
           key: ${{ secrets.VPS_SSH_KEY }}
           known-hosts: ${{ secrets.VPS_KNOWN_HOSTS }}
+          tries: '5'
 
       # Another deploy may have finished while this one waited for its turn.
       - name: Check that a newer commit isn't live already
@@ -214,7 +225,7 @@ jobs:
       # line, file or log; an empty secret removes the stored credential and the job.
       - name: Set up the off-site backup (#1332)
         if: steps.order.outputs.skip != 'true'
-        timeout-minutes: 15 # shorter than the job's 20, so a hung Drive call cannot cancel the port and HTTPS checks after it
+        timeout-minutes: 15 # shorter than the job's 30, so a hung Drive call cannot cancel the port and HTTPS checks after it
         env:
           RELEASE: ${{ needs.preflight.outputs.redeploy == 'true' && format('{0}-run{1}', github.sha, github.run_id) || github.sha }}
           OFFSITE_BACKUP_RCLONE_CONF: ${{ secrets.OFFSITE_BACKUP_RCLONE_CONF }}
@@ -229,9 +240,10 @@ jobs:
         env:
           HOST: ${{ secrets.VPS_HOST }}
         run: |
-          reachable() { timeout 5 bash -c "exec 3<>/dev/tcp/$HOST/$1" 2>/dev/null; }
+          . .github/scripts/runner-network-lib.sh
+          reachable() { port_answers "$HOST" "$1" 5; }
           export HOST
-          export -f reachable
+          export -f port_answers reachable
           # 3000 is the app, 3100 Umami (UMAMI_PORT in ops/umami-lib.sh; ops/umami.test.mjs checks they agree)
           for port in 3000 3100; do
             if reachable "$port"; then
