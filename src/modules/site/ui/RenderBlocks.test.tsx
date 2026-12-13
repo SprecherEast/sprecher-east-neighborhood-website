@@ -2,10 +2,19 @@
 import { cleanup, render } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 
-import type { PageLayoutBlock } from '../application/getPageBySlug'
-import { type PageBlockComponents, RenderBlocks } from './RenderBlocks'
+import type { PageLayoutBlock as LayoutBlockOf } from '../domain/page'
+import { type PageBlockComponents as ComponentsOf, RenderBlocks } from './RenderBlocks'
 
 afterEach(cleanup)
+
+/** Other areas' blocks, which the page carries as stored and their owners draw */
+type Guest =
+  | { blockType: 'formBlock'; id?: string }
+  | { blockType: 'mediaBlock'; id?: string }
+  | { blockType: 'eventsThisWeek'; id?: string }
+  | { blockType: 'topIssues'; id?: string }
+type PageLayoutBlock = LayoutBlockOf<Guest, object>
+type PageBlockComponents = ComponentsOf<PageLayoutBlock>
 
 /** A stand-in for each block type's component that names the type and the props it got. */
 const stub = (name: string) => {
