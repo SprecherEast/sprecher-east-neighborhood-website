@@ -784,6 +784,7 @@ describe('a credential that is new is tried from a staging file and promoted onl
     expect(fs.existsSync(h.p('etc/offsite-rclone.conf'))).toBe(false)
     expect(staged()).toEqual([])
     expect(fs.existsSync(cronFile())).toBe(false)
+    expect(publicSummary().state).toBe('failed')
   })
 
   it('removes a staging file an earlier run left behind (a killed run cannot clean up after itself)', async () => {

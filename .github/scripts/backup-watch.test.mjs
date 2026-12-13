@@ -159,7 +159,7 @@ describe('backup-watch.yml', () => {
   it('runs the summary format with Node alone: that file imports nothing (the boundaries lint skips .js)', () => {
     const file = path.join(ROOT, 'src/platform/lib/offsiteBackupSummary.js')
     const format = fs.readFileSync(file, 'utf8')
-    expect(format).not.toMatch(/^\s*import\b|\brequire\(|\bimport\(/m)
+    expect(format).not.toMatch(/^\s*import\b|^\s*export\b[^;]*\bfrom\b|\brequire\(|\bimport\(/m)
   })
 
   it('checks out every file of the repository that the script imports', () => {

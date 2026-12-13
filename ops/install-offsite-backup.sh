@@ -185,9 +185,12 @@ else
     bash "$HEALTH_SCRIPT" failed || true # the job is gone: the watch alerts at once, not once the summary is stale
     give_up "the stored credential was refused (the scope above); it and the weekly job were removed"
   elif [ -n "$staging" ]; then
-    # staging is removed when this run ends (the cleanup); the secret brings the credential again at the next deploy
+    # staging is removed when this run ends (the cleanup); the secret brings the credential again at the next deploy.
+    # With no stored credential, nothing keeps the summary true, so it says failed (#1577).
+    [ -f "$OFFSITE_RCLONE_CONF" ] || bash "$HEALTH_SCRIPT" failed || true
     give_up "the new credential did not pass the first try; nothing was changed (a stored credential and the weekly job stay as they were, and none is installed otherwise); it is tried again on the next deploy"
   else
+    [ -f "$OFFSITE_CRON_FILE" ] || bash "$HEALTH_SCRIPT" failed || true # no job yet to keep the summary true (#1577)
     give_up "the credential or the public key did not pass the first try; a weekly job already installed stays as it was, and none is installed until it does; it is tried again on the next deploy"
   fi
 fi
