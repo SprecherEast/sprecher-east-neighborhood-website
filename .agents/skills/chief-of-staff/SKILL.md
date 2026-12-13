@@ -119,8 +119,9 @@ Before every claim, after [looking for changes made elsewhere](#8-look-for-chang
    already claimed (not In progress, and no `### [STEP]` claim comment; every agent uses the owner's
    login, so the assignee can't tell them apart); post a `### [STEP]` comment naming the worker's
    branch; then assign the issue
-   (`gh api -X POST repos/{owner}/{repo}/issues/<n>/assignees -f 'assignees[]=<login>'`). Assigning
-   moves its card to In progress through the planner app
+   (`gh api -X POST repos/{owner}/{repo}/issues/<n>/assignees -f 'assignees[]=<login>'`). The start
+   note, then the assignment, move its card to In progress through the planner app; assigning alone
+   does not
    ([`project-tracking`](../project-tracking/SKILL.md) §4 says what to do when it does not).
 
 ## 4. Review depth

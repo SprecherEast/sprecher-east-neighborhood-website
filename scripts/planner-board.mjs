@@ -231,8 +231,9 @@ export function moveCard({ run, env, policy, log = console.log }) {
 const MAX_PARENTS = 5
 
 /**
- * Moves the card of the issue the event concerns, then the card of each open parent above it, each
- * as an event of its own (action `child`), so a backward move of a parent is held like any other.
+ * Moves the card of the issue the event concerns, then the card of each open parent above it in this
+ * repository, each as an event of its own (action `child`), so a backward move of a parent is held
+ * like any other. It stops at a parent in another repository.
  * Returns what happened to the issue's own card.
  */
 export function moveCardAndParent({ run, env, policy, log = console.log }) {
@@ -241,6 +242,9 @@ export function moveCardAndParent({ run, env, policy, log = console.log }) {
   for (let level = 0; level < MAX_PARENTS; level += 1) {
     const parent = readIssue(run, env.REPO, number).parent
     if (!parent || parent.state !== 'OPEN') break
+    // An epic in another repository has its own planner: reading it here by number would move an
+    // unrelated issue of this repository
+    if (parent.repository?.nameWithOwner !== env.REPO) break
     number = parent.number
     moveCard({ run, env: { ...env, ISSUE: String(number), ACTION: 'child' }, policy, log })
   }

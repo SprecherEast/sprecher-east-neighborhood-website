@@ -182,6 +182,22 @@ export function issueProblems(number, issue, policy) {
 }
 
 /**
+ * How a start note begins. The planner workflow starts a run on a comment that begins with exactly
+ * this (`startsWith` in planner-board.yml), so the reader matches it exactly too (#1969).
+ */
+export const START_NOTE = '### [STEP]'
+
+/**
+ * Who can write to the repository: only their comments and pull requests count as work, for the
+ * planner's status rule and for PR-STARTED alike (#1969).
+ */
+export const TRUSTED_ASSOCIATIONS = Object.freeze(new Set(['OWNER', 'MEMBER', 'COLLABORATOR']))
+
+/** Whether a comment, from the REST or the GraphQL API, was written by the repository's people. */
+export const byRepositoryPeople = (node) =>
+  TRUSTED_ASSOCIATIONS.has(node?.author_association ?? node?.authorAssociation)
+
+/**
  * The branches the start notes of an issue name, oldest first: each comment that starts
  * `### [STEP]` and has a `Branch:` line with a plain branch name in backticks. The one reader of a
  * start note: the PR gate (PR-STARTED) and the planner's status rule (`claimBranch`) both use it.
@@ -189,7 +205,7 @@ export function issueProblems(number, issue, policy) {
 export function startNoteBranches(comments) {
   const branches = []
   for (const { body } of comments) {
-    if (!/^###\s*\[STEP\]/.test(body ?? '')) continue
+    if (!(body ?? '').startsWith(START_NOTE)) continue
     const match = /\bBranch\b[:*\s]*`([A-Za-z0-9._/-]+)`/i.exec(body)
     if (match) branches.push(match[1])
   }
@@ -197,11 +213,12 @@ export function startNoteBranches(comments) {
 }
 
 /**
- * PR-STARTED (#1969): the closed issue has a start note naming this PR's branch, so the board shows
- * the work as started from its first commit. `comments` are the issue's comments.
+ * PR-STARTED (#1969): the closed issue has a start note naming this PR's branch, posted by someone
+ * who can write to the repository (the planner counts no other), so the board shows the work as
+ * started from its first commit. `comments` are the issue's comments.
  */
 export function startedProblems(number, comments, branch) {
-  if (startNoteBranches(comments).includes(branch)) return []
+  if (startNoteBranches(comments.filter(byRepositoryPeople)).includes(branch)) return []
   return [
     ruleMessage(
       'PR-STARTED',
@@ -210,8 +227,20 @@ export function startedProblems(number, comments, branch) {
   ]
 }
 
-/** The branch naming pattern of `change-workflow` §2; the number is the issue the branch works on. */
-const BRANCH_PATTERN = /^(?:agent\/[A-Za-z0-9-]+|[A-Za-z0-9._-]+)\/(\d+)-[A-Za-z0-9._-]+$/
+/**
+ * The branch naming pattern of `change-workflow` §2, `agent/<role-tag>/<issue>-<description>`: the
+ * one definition, which the planner's status rule reads too (`issueOfBranch`). The documented role
+ * tags are capitalised (`C-Builder`), so either case is read.
+ */
+export const AGENT_BRANCH = /^agent\/[A-Za-z0-9-]+\/(\d+)-[A-Za-z0-9._-]+$/
+/** A person's branch, `<name>/<issue>-<description>`; `agent` is not a person's name. */
+const PERSON_BRANCH = /^(?!agent\/)[A-Za-z0-9._-]+\/(\d+)-[A-Za-z0-9._-]+$/
+
+/** The issue a branch of the agent pattern works on, or null. */
+export function issueOfBranch(name) {
+  const match = AGENT_BRANCH.exec(name)
+  return match ? Number(match[1]) : null
+}
 /** A branch the Claude platform assigns a cloud session; the start note names it instead. */
 const PLATFORM_BRANCH = /^claude\/[A-Za-z0-9._/-]+$/
 
@@ -222,7 +251,7 @@ const PLATFORM_BRANCH = /^claude\/[A-Za-z0-9._/-]+$/
  */
 export function branchProblems(number, branch) {
   if (PLATFORM_BRANCH.test(branch)) return []
-  const match = BRANCH_PATTERN.exec(branch)
+  const match = AGENT_BRANCH.exec(branch) ?? PERSON_BRANCH.exec(branch)
   if (match && Number(match[1]) === number) return []
   return [
     ruleMessage(

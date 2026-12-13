@@ -7,9 +7,9 @@
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 
-import { linkedIssues } from '../.github/scripts/pr-body.mjs'
+import { byRepositoryPeople, linkedIssues } from '../.github/scripts/pr-body.mjs'
 import { findStatusComment, plannerSetStatus } from './planner-comment.mjs'
-import { POLICY_URL, TRUSTED_ASSOCIATIONS } from './planner-config.mjs'
+import { POLICY_URL } from './planner-config.mjs'
 import { issueCheckProblems } from './planner-ready.mjs'
 import { claimBranch, issueOfBranch } from './planner-status.mjs'
 
@@ -45,7 +45,7 @@ export const ISSUE_FIELDS = `number title body state repository{nameWithOwner}
       comments(last:100){totalCount nodes{databaseId body authorAssociation author{login __typename}}}
       closedByPullRequestsReferences(first:50,includeClosedPrs:true){totalCount nodes{number state merged mergedAt authorAssociation repository{nameWithOwner}}}
       timelineItems(first:100,itemTypes:[CROSS_REFERENCED_EVENT,REOPENED_EVENT]){totalCount nodes{__typename ... on ReopenedEvent{createdAt} ... on CrossReferencedEvent{source{__typename ... on PullRequest{number state merged mergedAt authorAssociation body repository{nameWithOwner}}}}}}
-      parent{number state} subIssues(first:100){totalCount nodes{number state repository{nameWithOwner} projectItems(first:10){nodes{project{number owner{... on Organization{login}}}}}}}`
+      parent{number state repository{nameWithOwner}} subIssues(first:100){totalCount nodes{number state repository{nameWithOwner} projectItems(first:10){nodes{project{number owner{... on Organization{login}}}}}}}`
 
 /** An issue has more entries in a list than one read returns, so its facts would be partial. */
 export class TruncatedError extends Error {
@@ -65,9 +65,6 @@ const nodesOf = (connection, list, issue) => {
   }
   return nodes
 }
-
-/** Whether a comment or pull request was written by someone who can write to the repository. */
-const byRepositoryPeople = (node) => TRUSTED_ASSOCIATIONS.has(node?.authorAssociation)
 
 /**
  * Whether a pull request counts as work on an issue of repository `here`: it is in that repository

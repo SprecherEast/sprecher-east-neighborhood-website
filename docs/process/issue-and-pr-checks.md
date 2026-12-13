@@ -17,8 +17,8 @@ can be fixed in one try and counted ([#970](https://github.com/SprecherEast/spre
 | `PR-LINKED`      | The link works both ways: the issue's timeline shows the pull request (a keyword does it).                                             |
 | `PR-LABELS`      | The issue has one type, at least one area and one priority label.                                                                      |
 | `PR-ASSIGNED`    | The issue is assigned, after its start note. Assigning alone does not start it.                                                        |
-| `PR-STARTED`     | A start note on the issue (`### [STEP]` with a `Branch:` line) names the pull request's branch.                                        |
-| `PR-BRANCH`      | The branch is `agent/<role-tag>/<issue>-<description>` or `<name>/<issue>-<description>`, or `claude/`.                                |
+| `PR-STARTED`     | A start note on the issue by the repository's people (`### [STEP]` with a `Branch:` line) names the pull request's branch.             |
+| `PR-BRANCH`      | The branch is `agent/<role-tag>/<issue>-<description>` or `<name>/<issue>-<description>` (`agent` is no name), or `claude/`.           |
 | `PR-MILESTONE`   | The issue has a milestone (Backlog until planned). An epic is optional, so none is needed.                                             |
 | `PR-GROOMED`     | The issue has no `needs grooming` label. Groom it, then edit the PR description to re-run the check.                                   |
 | `PR-SECTIONS`    | Every template section is filled in.                                                                                                   |

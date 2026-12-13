@@ -19,7 +19,8 @@ change follows these five steps:
    exactly one **type** (`bug`, `enhancement`, `documentation`, `tech-debt`, `process`), one or
    more **areas** (`frontend`, `cms`, `auth`, `ci`, `infra`, `dependencies`…), and one
    **priority** (`priority: high`, `priority: medium`, `priority: low`). The issue is groomed into
-   **Ready** first, and set **In progress** when you start, one task at a time, or more when their
+   **Ready** first, and moves to **In progress** when you start (your start note, then the
+   assignment), one task at a time, or more when their
    files don't overlap ([how we work](../../../docs/process/project-management.md#grooming-and-work-in-progress)).
 2. **Branch and pull request.** Work on a branch, never on `main`; the PR closes one issue
    ([the rule](#one-issue-one-pull-request)) and fills in every section of

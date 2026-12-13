@@ -48,7 +48,8 @@ an epic):
 ## The event moves
 
 When an event concerns an issue (opened, reopened, assigned, labeled, unlabeled, edited,
-milestoned or demilestoned, or a new comment that starts `### [STEP]`, which is a start note), the
+milestoned or demilestoned, or a new comment by the repository's people that starts exactly `### [STEP]`: a start note, or
+any other step comment, which simply re-reads the issue), the
 `Planner Board` workflow's move job reads that issue's facts, works out the status the rule gives,
 and sets the card to it if it differs. For an epic it also reads the open sub-issues that are on
 the board, so the epic follows them. It then does the same for the issue's open parent epic, and

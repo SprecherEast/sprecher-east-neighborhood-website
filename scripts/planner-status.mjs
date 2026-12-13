@@ -18,7 +18,7 @@
  */
 
 import { isEpic } from '../.github/scripts/issue-policy.mjs'
-import { startNoteBranches } from '../.github/scripts/pr-body.mjs'
+import { issueOfBranch, startNoteBranches } from '../.github/scripts/pr-body.mjs'
 import { STATUS, STATUS_ORDER } from './planner-config.mjs'
 import { OWNER_LABEL, READY_LABEL, readyBlockers } from './planner-ready.mjs'
 
@@ -42,15 +42,8 @@ export function claimBranch(comments) {
   return startNoteBranches(comments).at(-1) ?? null
 }
 
-/**
- * The claim naming pattern, `agent/<role>/<issue>-<description>`, and the issue a branch names.
- * The documented role tags are capitalised (`C-Builder`), so either case is read (#1969).
- */
-const CLAIM_BRANCH = /^agent\/[A-Za-z0-9-]+\/(\d+)-[A-Za-z0-9._-]+$/
-export function issueOfBranch(name) {
-  const match = CLAIM_BRANCH.exec(name)
-  return match ? Number(match[1]) : null
-}
+/** The issue a branch of the claim naming pattern names: the PR gate's one definition (#1969). */
+export { issueOfBranch }
 
 /**
  * How work on the issue shows, in the order the reasons are given, or null when it has not started.

@@ -353,7 +353,7 @@ describe('an epic follows its children when a child moves (#1969)', () => {
     node(6, {
       assignees: owner,
       comments: claim('agent/worker/6-y'),
-      parent: { number: 5, state: 'OPEN' },
+      parent: { number: 5, state: 'OPEN', repository: { nameWithOwner: 'o/r' } },
       ...over,
     })
   const run = (w, action = 'assigned') =>
@@ -382,7 +382,10 @@ describe('an epic follows its children when a child moves (#1969)', () => {
 
   it('leaves a closed parent alone, and an issue with no parent moves only its own card', () => {
     const closed = world({
-      issues: { 5: epic, 6: child({ parent: { number: 5, state: 'CLOSED' } }) },
+      issues: {
+        5: epic,
+        6: child({ parent: { number: 5, state: 'CLOSED', repository: { nameWithOwner: 'o/r' } } }),
+      },
       cards: { 5: STATUS.backlog, 6: STATUS.ready },
     })
     run(closed)
@@ -393,6 +396,16 @@ describe('an epic follows its children when a child moves (#1969)', () => {
     })
     run(lone)
     expect(editsOf(lone).map((edit) => edit.item)).toEqual(['item6'])
+  })
+
+  it("stops at an epic in another repository, which this repository's issue of that number is not", () => {
+    const elsewhere = { number: 5, state: 'OPEN', repository: { nameWithOwner: 'o/other' } }
+    const w = world({
+      issues: { 5: epic, 6: child({ parent: elsewhere }) },
+      cards: { 5: STATUS.backlog, 6: STATUS.ready },
+    })
+    run(w)
+    expect(editsOf(w).map((edit) => edit.item)).toEqual(['item6'])
   })
 })
 

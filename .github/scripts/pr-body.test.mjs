@@ -16,6 +16,7 @@ import {
   ruleMessage,
   branchProblems,
   sectionsOf,
+  START_NOTE,
   startedProblems,
   startNoteBranches,
   timelineShowsPr,
@@ -356,7 +357,9 @@ describe('startNoteBranches', () => {
 })
 
 describe('startedProblems (PR-STARTED)', () => {
-  const comments = [{ body: '### [STEP] Claimed\n\nBranch: `agent/C-Builder/7-x`' }]
+  const comments = [
+    { body: '### [STEP] Claimed\n\nBranch: `agent/C-Builder/7-x`', author_association: 'OWNER' },
+  ]
   it('passes when a start note names the PR branch', () => {
     expect(startedProblems(7, comments, 'agent/C-Builder/7-x')).toEqual([])
   })
@@ -369,8 +372,21 @@ describe('startedProblems (PR-STARTED)', () => {
   })
 
   it('does not count assignment or a branch named outside a start note', () => {
-    const remark = [{ body: 'Working on it in `agent/C-Builder/7-x`' }]
+    const remark = [{ body: 'Working on it in `agent/C-Builder/7-x`', author_association: 'OWNER' }]
     expect(startedProblems(7, remark, 'agent/C-Builder/7-x')[0]).toMatch(/^PR-STARTED/)
+  })
+
+  it("counts only a start note by the repository's people, as the planner does", () => {
+    const outsider = [{ ...comments[0], author_association: 'NONE' }]
+    expect(startedProblems(7, outsider, 'agent/C-Builder/7-x')[0]).toMatch(/^PR-STARTED/)
+    const graphql = [{ body: comments[0].body, authorAssociation: 'MEMBER' }]
+    expect(startedProblems(7, graphql, 'agent/C-Builder/7-x')).toEqual([])
+  })
+
+  it("reads only a note that starts exactly as the planner workflow's trigger does", () => {
+    const loose = [{ ...comments[0], body: '###[STEP] Claimed\n\nBranch: `agent/C-Builder/7-x`' }]
+    expect(startedProblems(7, loose, 'agent/C-Builder/7-x')[0]).toMatch(/^PR-STARTED/)
+    expect(START_NOTE).toBe('### [STEP]')
   })
 })
 
@@ -392,6 +408,7 @@ describe('branchProblems (PR-BRANCH)', () => {
       '123-generated-counts',
       'agent/C-Builder/124-other-issue',
       'agent/C-Builder/x-123',
+      'agent/123-not-a-person',
       'feature/fix',
     ]) {
       const [problem] = branchProblems(123, branch)

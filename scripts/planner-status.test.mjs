@@ -15,6 +15,7 @@ import {
   issueOfBranch,
   settleCards,
 } from './planner-status.mjs'
+import { issueOfBranch as gateIssueOfBranch } from '../.github/scripts/pr-body.mjs'
 
 const facts = (over = {}) => ({
   state: 'open',
@@ -172,6 +173,12 @@ describe('boardStatus: flags (reported, never acted on)', () => {
       FLAGS.openUnderClosed,
     )
     expect(boardStatus(facts({ parent: { state: 'open' } })).flags).toEqual([])
+  })
+})
+
+describe('one branch pattern for the gate and the board (#1969)', () => {
+  it("reads the issue of a branch with the PR gate's own definition", () => {
+    expect(issueOfBranch).toBe(gateIssueOfBranch)
   })
 })
 
