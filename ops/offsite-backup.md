@@ -11,6 +11,7 @@ file: see [the credential](#what-the-deploy-does). Part of [the server operation
 | Script                      | Where            | What it does                                                                                                                                       |
 | --------------------------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `offsite-backup.sh`         | VPS              | `run` (weekly), `test` (a small made-up file), `check` (read-only)                                                                                 |
+| `offsite-health.sh`         | VPS              | Runs the check and writes its public summary (state and time only) for the hourly watch (#1577)                                                    |
 | `install-offsite-backup.sh` | VPS              | Production deploy only: the credential, the pinned rclone, the weekly job, the first try, the check. Never fails the deploy                        |
 | `offsite-lib.sh`            | both             | The shared settings (remote folder, copies kept, age limit, rclone version and checksums), the sealing and opening, the credential check           |
 | `public-key-lib.sh`         | both             | The one rule for a public key to seal to: PEM, RSA, 3072 to 8192 bits, never a private key (also used by `.github/scripts/preview-credentials.sh`) |
@@ -110,19 +111,35 @@ numbers up against the step's limit).
   removing `ops/offsite-backup-cert.pem` removes the job.
 - The deploy runs as root. A future named, non-root deploy account would need sudo for this step (#1306).
 
-## The signal the owner sees
+## The signal on each deploy
 
-Every deploy runs `offsite-backup.sh check` and shows the state as **warning annotations** on its run, and the deploy
+Every deploy runs `offsite-backup.sh check` (through `offsite-health.sh`) and shows the state as **warning annotations** on its run, and the deploy
 **stays green**: the age of the newest copy, how the last weekly run went, and any problem with the credential or
 the first try. A failed or stale backup never stalls a merge.
 
-**Open: a louder alert.** The owner decided (2026-11-27, recorded on #1332) that a failed or stale backup must raise a
-loud alert to him, not only a log line or a warning on a deploy. The repository has no owner alert for server jobs
-today: its only signals are the annotations above and GitHub's own failed-run emails. The smallest way to get one is
-a scheduled GitHub Actions workflow that runs the read-only `check` over the deploy's SSH access and fails when it
-fails, so GitHub emails the owner. It would need to name the `production` environment, which
-`.github/scripts/deploy-secrets-environment.test.mjs` forbids on purpose, so it is a policy change proposed on #1332
-and waits for his answer. It is tracked as #1577. Until then the signal is the annotations.
+## The alert
+
+A failed or stale backup reaches the owner as **GitHub's own email about a failed scheduled run** (#1577). The owner
+decided on 2026-11-27 (recorded on #1332) that it must be a loud alert, and on 2026-12-13 (recorded on #1577) that it
+must reach him quickly, leaving the method to the agents. It needs no secret and no new access to the server:
+
+- **On the server**, `offsite-health.sh` runs the same read-only `check` and writes a public summary with two values,
+  `{"state":"ok|failed|not-set-up","checked":"<UTC time>"}`, to `OFFSITE_PUBLIC_STATUS`
+  (`/var/lib/sprecher-east-status/offsite-backup.json`, mode 644). Nothing else leaves the check: no copy's name, hash,
+  reason or path. It runs right after the weekly run, every day at 10:15 UTC and at every deploy (step 6 above).
+- **On the site**, `/api/status/backup` answers that summary, rebuilt from its two values, or `{"state":"unknown"}`
+  when there is none (`src/app/(frontend)/api/status/backup/`).
+- **On GitHub**, `.github/workflows/backup-watch.yml` reads that address every hour, three tries 30 seconds apart. The
+  run fails when the state is not `ok`, the last check is more than 26 hours old (the server's jobs stopped), or the
+  site doesn't answer. GitHub emails a failed scheduled run to the person who last changed its schedule (the owner,
+  who merges it), as long as his GitHub notification settings send Actions failures by email, the default. The run's
+  summary says what was found and points here.
+
+**When it fires:** a failed run, a copy older than the limit or no copy says why on the next deploy's warning and in
+the server's off-site log (`OFFSITE_LOG`); fix that, and the next daily check, or a deploy, clears it. A check more
+than a day old means the server's cron or the job itself stopped. The email repeats every hour until the backup is ok
+again. To silence it on purpose (for example after emptying the secret to undo the backup), disable the workflow in
+the repository's Actions tab.
 
 ## Changes to the server and how to undo them
 
@@ -131,6 +148,7 @@ and waits for his answer. It is tracked as #1577. Until then the signal is the a
 | rclone 1.76.0 package | `/usr/bin/rclone`                                                                                                        | `apt remove rclone`                                                                                   |
 | Drive credential      | `/etc/sprecher-east/offsite-rclone.conf`                                                                                 | Empty the secret and deploy; or `rm` it; remove the app at <https://myaccount.google.com/permissions> |
 | Weekly job            | `/etc/cron.d/sprecher-east-offsite-backup`                                                                               | Empty the secret or remove the certificate and deploy; or `rm` it                                     |
+| Health summary        | `/var/lib/sprecher-east-status/offsite-backup.json`                                                                      | `rm` it; the hourly watch then alerts until it is back                                                |
 | State and log         | `/etc/sprecher-east/offsite-tried`, `offsite-status`, `offsite-sha256` and `.offsite.lock` in the backup folder, the log | `rm` them                                                                                             |
 | Copies                | Google Drive folder `sprecher-east-backups`                                                                              | Delete the folder in Drive                                                                            |
 

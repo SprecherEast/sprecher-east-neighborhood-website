@@ -2,6 +2,8 @@ import { readFileSync } from 'fs'
 import { join } from 'path'
 import { NextResponse } from 'next/server'
 
+import { NO_STORE_HEADERS } from '../noStore'
+
 let cachedBuildId: string | null = null
 
 function getBuildId(): string {
@@ -23,23 +25,11 @@ function getBuildId(): string {
 
 export async function GET() {
   try {
-    return NextResponse.json(
-      { buildId: getBuildId() },
-      {
-        headers: {
-          'Cache-Control': 'no-cache, no-store, must-revalidate',
-        },
-      },
-    )
+    return NextResponse.json({ buildId: getBuildId() }, { headers: NO_STORE_HEADERS })
   } catch {
     return NextResponse.json(
       { error: 'Build ID unavailable' },
-      {
-        status: 500,
-        headers: {
-          'Cache-Control': 'no-cache, no-store, must-revalidate',
-        },
-      },
+      { status: 500, headers: NO_STORE_HEADERS },
     )
   }
 }

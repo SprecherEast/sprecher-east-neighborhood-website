@@ -2,7 +2,8 @@
 # Installs (or refreshes) the weekly off-site backup job on the server (#1332, ops/offsite-backup.md). Run by the
 # deploy, as root, once the new release is live. Safe to run again and again: each step changes something only when
 # it differs. It never fails the deploy: a problem is a WARNING annotation on the run, with the reason, and the exit
-# status is 0 (a failed or stale backup must not stall merges; the stronger signal the owner asked for is #1577).
+# status is 0 (a failed or stale backup must not stall merges; the alert that reaches the owner is the hourly watch
+# of #1577, which reads the summary step 6 writes).
 #
 # Usage: bash ops/install-offsite-backup.sh [--config-stdin]
 #   --config-stdin  the Drive credential (an rclone config section) arrives on stdin, from the GitHub
@@ -24,7 +25,8 @@
 #      one is tried again on the next deploy; the deploy warns with the reason every time until it passes
 #   5. install the weekly job in /etc/cron.d (rewritten only when it would change), and only after the first try has
 #      passed, so a credential that fails is never scheduled
-#   6. run the check (offsite-backup.sh check): the newest copy in Drive is recent and the last run went well
+#   6. run the check (offsite-backup.sh check, through offsite-health.sh): the newest copy in Drive is recent and the
+#      last run went well; the result is written to the public summary the hourly watch reads (#1577)
 # Roll back: ops/offsite-backup.md, "Changes to the server and how to undo them".
 set -Eeuo pipefail
 
@@ -34,6 +36,7 @@ offsite_clear_rclone_environment # the remote is the credential file's, never an
 
 ROOT_UID="${OFFSITE_ROOT_UID:-0}" # a test runs as someone else. A deploy account that is not root would need sudo here (#1306)
 BACKUP_SCRIPT="$APP_DIR/current/ops/offsite-backup.sh"
+HEALTH_SCRIPT="$APP_DIR/current/ops/offsite-health.sh" # the check, written to the public summary (#1577)
 umask 077
 
 tmp=""
@@ -182,13 +185,16 @@ else
 fi
 
 # --- 5. the weekly job: Sunday 09:30 UTC, after the daily backup of 08:15 and the Umami dump. Only after the first try passed.
+# Right after it, and every day at 10:15 UTC, the check refreshes the public summary (offsite-health.sh), so the hourly
+# watch (#1577) learns of a failed run at once and of a server whose jobs stopped within a day.
 cron_text=$(
   cat <<EOF
 # Weekly off-site backup of the Sprecher East site (#1332): the newest daily archive, sealed to the owner's public key, to Google Drive.
 # Managed by ops/install-offsite-backup.sh in the website repo; changes here are overwritten on deploy.
 SHELL=/bin/bash
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
-30 9 * * 0 root umask 077; bash $BACKUP_SCRIPT run >> $OFFSITE_LOG 2>&1
+30 9 * * 0 root umask 077; bash $BACKUP_SCRIPT run >> $OFFSITE_LOG 2>&1; bash $HEALTH_SCRIPT >> $OFFSITE_LOG 2>&1
+15 10 * * * root umask 077; bash $HEALTH_SCRIPT >> $OFFSITE_LOG 2>&1
 EOF
 )
 if [ ! -f "$OFFSITE_CRON_FILE" ] || [ "$(cat "$OFFSITE_CRON_FILE")" != "$cron_text" ]; then
@@ -197,10 +203,11 @@ if [ ! -f "$OFFSITE_CRON_FILE" ] || [ "$(cat "$OFFSITE_CRON_FILE")" != "$cron_te
   install -m 644 "$tmp" "$OFFSITE_CRON_FILE"
   rm -f "$tmp"
   tmp=""
-  report "off-site backup: weekly job installed (Sunday 09:30 UTC)"
+  report "off-site backup: weekly job installed (Sunday 09:30 UTC), with a daily check at 10:15 UTC"
 fi
 
 # --- 6. the signal: every deploy shows the state of the copies in Drive. A copy older than the limit, or a weekly run
-# that failed, is a warning with the reason (the check prints it); the deploy stays green.
-timeout "$OFFSITE_CHECK_TOTAL_SECONDS" bash "$BACKUP_SCRIPT" check || true
+# that failed, is a warning with the reason (the check prints it); the deploy stays green. The same check refreshes the
+# public summary the hourly watch reads (#1577); offsite-health.sh bounds it by OFFSITE_CHECK_TOTAL_SECONDS.
+bash "$HEALTH_SCRIPT" || true
 report "off-site backup job in place (weekly, newest $OFFSITE_KEEP copies kept)"

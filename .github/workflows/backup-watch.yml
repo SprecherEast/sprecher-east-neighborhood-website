@@ -1,0 +1,39 @@
+name: Off-site backup watch
+
+# Every hour, reads the off-site backup's public summary at https://sprechereast.com/api/status/backup (#1577; the
+# design is in ops/offsite-backup.md, "The alert") and fails when the backup is not ok, its last check is more than a
+# day old (the server's jobs stopped), or the site doesn't answer. GitHub emails the owner about a failed scheduled
+# run, so the failed run is the alert, and it repeats every hour until the backup is ok again. Not a required check.
+#
+# It holds no secret and uses no deployment environment, because the summary is public (two values, the state
+# and when it was checked); the read token cannot write anything. Only Node's own modules are used.
+
+on:
+  schedule:
+    - cron: '23 * * * *' # every hour, off the hour to avoid the queue's busiest minute
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: offsite-backup-watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    name: Check the off-site backup
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 20
+
+      - name: Read the backup's summary
+        run: node .github/scripts/backup-watch.mjs

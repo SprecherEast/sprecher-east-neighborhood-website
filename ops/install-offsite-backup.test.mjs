@@ -440,12 +440,31 @@ describe('the weekly job and the first try', () => {
     expect(code).toBe(0)
     const cron = fs.readFileSync(cronFile(), 'utf8')
     expect(cron).toMatch(
-      /^30 9 \* \* 0 root umask 077; bash .*\/current\/ops\/offsite-backup\.sh run >> .*offsite\.log 2>&1$/m,
+      /^30 9 \* \* 0 root umask 077; bash .*\/current\/ops\/offsite-backup\.sh run >> .*offsite\.log 2>&1; bash .*\/current\/ops\/offsite-health\.sh >> .*offsite\.log 2>&1$/m,
     )
     expect(cron).toContain('Managed by ops/install-offsite-backup.sh')
     expect(out).toContain('off-site backup test ok')
     expect(h.remoteNames().some((n) => n.startsWith('sprecher-east-test-'))).toBe(true)
     expect(out).toContain('off-site backup job in place')
+  })
+
+  it('checks every day and after the weekly run, and writes the public summary at the deploy (#1577)', async () => {
+    seedDrive(1)
+    const { code } = await install()
+    expect(code).toBe(0)
+    expect(fs.readFileSync(cronFile(), 'utf8')).toMatch(
+      /^15 10 \* \* \* root umask 077; bash .*\/current\/ops\/offsite-health\.sh >> .*offsite\.log 2>&1$/m,
+    )
+    const summary = JSON.parse(fs.readFileSync(h.p('public/offsite-backup.json'), 'utf8'))
+    expect(summary.state).toBe('ok')
+  })
+
+  it('writes failed to the public summary when the check fails, and the deploy stays green (#1577)', async () => {
+    seedDrive(20)
+    const { code } = await install()
+    expect(code).toBe(0)
+    const summary = JSON.parse(fs.readFileSync(h.p('public/offsite-backup.json'), 'utf8'))
+    expect(summary.state).toBe('failed')
   })
 
   it('does nothing twice: same cron file, no second download, no second test upload', async () => {
