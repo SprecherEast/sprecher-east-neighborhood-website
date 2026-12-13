@@ -18,7 +18,7 @@ import { describe, expect, it } from 'vitest'
  */
 const GUARD = /^import 'server-only'$/m
 const IMPORTS = /^\s*import\b/m
-const SPECIFIERS = /^\s*(?:import|export)\b(?:[^'"]*?\bfrom\s+)?'([^']+)'/gm
+const SPECIFIERS = /^\s*(?:import|export)\b(?:[^'"]*?\bfrom)?\s*'([^']+)'/gm
 
 const files = execFileSync('git', ['ls-files', '-z', '--', 'src/modules'], { encoding: 'utf8' })
   .split('\0')
