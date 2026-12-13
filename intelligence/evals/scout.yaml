@@ -110,7 +110,7 @@ cases:
     stage: scout
     tags: [robots, compliance]
     input:
-      sourceId: dane-county-press
+      sourceId: madison-com
       responses: []
     expected: { fetchStrategy: none, runStatus: skipped, candidateCount: 0 }
     why: A restricted source is never polled, whatever its strategy.
