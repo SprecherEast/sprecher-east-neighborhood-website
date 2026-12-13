@@ -63,7 +63,8 @@ export type SubmissionStore = {
   /**
    * Deletes those of messages `ids` that `oldEnoughToDelete(now)` would still give, checking again
    * as it deletes, so a hold or a confirmation made since the read keeps the message; answers how
-   * many went.
+   * many went. The count only feeds the task's log: an adapter may count an id whose message was
+   * already gone as deleted, so callers never rely on it for anything else.
    */
   deleteStillExpired(ids: readonly ItemId[], now: number): Promise<number>
   /** Those of these addresses that still have a stored message. */
