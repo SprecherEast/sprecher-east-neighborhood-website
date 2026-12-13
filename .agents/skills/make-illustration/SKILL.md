@@ -57,7 +57,10 @@ What it cannot judge (does the scene say the subject?) is the author's critique,
    from the others; is the panel intact; is every calendar page and sign legible and centred, looked at at full size and at phone width. Fix what fails, render again, and show the picture only when
    you would defend it. Keep the written critique in the pull request.
 5. **Agree the look.** Show the owner every mockup beside the current picture at card size, and make
-   the final only after he agrees; for a new subject, show each of the two concepts.
+   the final only after he agrees; for a new subject, show each of the two concepts. For a routine
+   item that publishes itself, a reviewer that had no part in the picture agrees the look in his
+   place, at card size and at phone and desktop width, so the item isn't held for him; anything the
+   reviewer is unsure of goes to him ([images](../../../docs/guidelines/images.md), rule 27).
 6. **Check.** `python3 -m scripts.illustrations.build --check` must report no problems. Pictures made
    before the rules are skipped until redrawn (`PRE_RULES_SCENES`); `--audit` judges them too.
 7. **Review, publish, verify.** Run [`visual-design-review`](../visual-design-review/SKILL.md) on the
@@ -69,5 +72,6 @@ What it cannot judge (does the scene say the subject?) is the author's critique,
 
 - Change a panel size for one picture, drop a bullet, or reword published panel text.
 - Redraw an established real subject differently, or invent a named landmark.
-- Publish before the owner approved the look, or without viewing the picture at card size.
+- Publish before the look is agreed (by the owner, or by the separate reviewer for a routine item that
+  publishes itself), or without viewing the picture at card size.
 - Silence a failing scene check by editing a limit or the legacy list for one picture.

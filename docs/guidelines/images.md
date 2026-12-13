@@ -134,8 +134,12 @@ checked by the generator and in the author's written critique before anyone sees
     For a routine item that publishes itself (the owner's decision, 2026-12-13, voice, #1973), a
     reviewer that had no part in the picture looks at the item with its picture from the approved
     library on its card and page at phone and desktop widths against these rules, in his place, and
-    a picture it is unsure of keeps the item a draft. How a new illustration reaches the library on
-    that path is settled by #1979; until then its look is agreed with the owner as above.
+    a picture it is unsure of keeps the item a draft. A new illustration for such an item joins the
+    library the same way: after the author's critique, a reviewer that had no part in it judges it
+    against these rules on the card and page at phone and desktop widths, in the owner's place, and
+    its pull request merges when that review passes and the checks are green. A picture the
+    reviewer is unsure of, or a new subject for anything that is not a routine item, goes to the
+    owner as above.
 28. **Text sits centred in its part.** The day on a calendar page, the word on a sign or board, the
     lettering on a building: centred in the area meant for it by the ink the font draws, with even
     clear space, never touching an edge or the header band. Place lettering stays readable at phone
