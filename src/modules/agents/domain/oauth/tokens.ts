@@ -1,9 +1,11 @@
+import type { ItemId } from '@/platform/lib'
+
 import type { TokenKind } from './constants'
 import { isExpired } from '../scopes'
 import { resourceMatches } from './resource'
 
-/** A stored credential, reduced to what decides whether it still counts. */
-export type StoredToken = {
+/** A stored credential, reduced to what decides whether it still counts. Its ids are only compared. */
+export type StoredToken<Id = ItemId> = {
   kind: TokenKind
   expiresAt: Date
   /** Set when a code or refresh token was spent: a second use is a replay */
@@ -12,9 +14,9 @@ export type StoredToken = {
   /** The audience it was issued for */
   resource: string
   /** The agent account the token acts as */
-  agentId: number
+  agentId: Id
   /** The client's own switch, the agent account it acts as now, and its optional expiry: a client past it stops, with every token */
-  client: { enabled: boolean; agentId: number; expiresAt?: Date | null }
+  client: { enabled: boolean; agentId: Id; expiresAt?: Date | null }
 }
 
 export type TokenDenial =
@@ -31,8 +33,8 @@ export type TokenDenial =
  * Why a credential may not be used now, or `null` when it may. `used` comes before `expired` and
  * `revoked` so that a replayed refresh token is always recognised as a replay, whatever its age.
  */
-export function checkToken(
-  token: StoredToken,
+export function checkToken<Id>(
+  token: StoredToken<Id>,
   expect: { kind: TokenKind; resource: string; now: Date },
 ): TokenDenial | null {
   if (token.kind !== expect.kind) return 'wrong-kind'

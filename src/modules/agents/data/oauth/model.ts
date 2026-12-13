@@ -11,7 +11,8 @@ import type {
   RefreshTokenModel,
   Token,
 } from '@node-oauth/oauth2-server'
-import type { Payload } from 'payload'
+
+import type { ItemId } from '@/platform/lib'
 
 import { clientIsOn } from '../../domain/oauth/client'
 import { OAUTH_GRANTS, OAUTH_LIFETIMES } from '../../domain/oauth/constants'
@@ -19,33 +20,27 @@ import { redirectUriMatches } from '../../domain/oauth/redirectUri'
 import { generateToken } from '../../domain/oauth/secrets'
 import { checkToken } from '../../domain/oauth/tokens'
 import type { Credential, Grantee } from '../../domain/oauth/types'
+import type { CredentialStore, OAuthStores } from '../../domain/ports'
 import { recordAllows } from '../../domain/scopes'
-import { findOAuthClient, isAgentAccount } from './clients'
-import {
-  findCredential,
-  isFamilyRevoked,
-  revokeFamily,
-  saveCredential,
-  spendCredential,
-} from './credentials'
 
 /** The answer when the approval these tokens would come from was ended by a replay */
 const ended = () => new OAuth2Server.InvalidGrantError('Invalid grant: the grant has ended')
 
-type Model = AuthorizationCodeModel & RefreshTokenModel
-/** A stored credential handed to the library and handed back to us, with the row it came from */
-type WithRow<T> = T & { credentialId: number }
+export type OAuthModel = AuthorizationCodeModel & RefreshTokenModel
+/** A stored credential handed to the library and handed back to us, with the stored one it came from */
+type WithRow<T> = T & { credentialId: ItemId }
 
 /**
  * Spends a code or a refresh token, once. Losing means another request spent it a moment ago: a
  * replay, so the family ends.
  */
 async function spendOrEndFamily(
-  payload: Payload,
+  credentials: CredentialStore,
   credential: WithRow<{ user: object }>,
+  at: Date,
 ): Promise<boolean> {
-  const won = await spendCredential(payload, credential.credentialId)
-  if (!won) await revokeFamily(payload, (credential.user as Grantee).family ?? '')
+  const won = await credentials.spend(credential.credentialId, at)
+  if (!won) await credentials.endFamily((credential.user as Grantee).family ?? '', at)
   return won
 }
 
@@ -55,7 +50,7 @@ const libraryClient = (id: string): Client => ({ id, grants: [...OAUTH_GRANTS] }
 /** What every credential of one approval holds: the client, the account, the audience, the scope */
 const issuedTo = (who: Grantee, client: Client, family: string, scope: string[] | undefined) => ({
   family,
-  clientId: client.credentialClientId as number,
+  clientId: client.credentialClientId as ItemId,
   agentId: who.agentId,
   consentedBy: who.consentedBy,
   resource: who.resource,
@@ -71,33 +66,38 @@ const grantee = (c: Credential): Grantee => ({
 })
 
 /**
- * What `@node-oauth/oauth2-server` asks of storage, answered from the two OAuth collections
- * (#1501). The library decides the protocol (PKCE, expiry, redirect and client checks, error
- * codes); this decides what is remembered, and enforces the three rules the library leaves to its
- * model: a credential is spent atomically, a spent one used again ends its family, and a token's
- * audience and client must still be valid.
+ * What `@node-oauth/oauth2-server` asks of storage, answered from the sign-in's stores (#1501,
+ * #1924), reached only through their ports. The library decides the protocol (PKCE, expiry,
+ * redirect and client checks, error codes); this decides what is remembered, and enforces the
+ * three rules the library leaves to its model: a credential is spent atomically, a spent one used
+ * again ends its family, and a token's audience and client must still be valid.
  *
  * The library's "user" is a `Grantee`: the agent account the tool acts as, the admin who approved,
  * the audience, and the family. Credentials are generated here so each carries its kind's prefix.
+ * `now` is the clock, read at each step as the old code read it.
  */
-export function createOAuthModel(payload: Payload, expectedResource: string): Model {
+export function createOAuthModel(
+  { clients, credentials, accounts }: OAuthStores,
+  expectedResource: string,
+  now: () => Date,
+): OAuthModel {
   /** The credential if it may be used now; a replay ends its whole family. */
   const usable = async (
     secret: string,
     kind: 'code' | 'refresh',
   ): Promise<Credential | null> => {
-    const found = await findCredential(payload, secret)
+    const found = await credentials.findBySecret(secret)
     if (!found || found.kind !== kind) return null
-    const denial = checkToken(found, { kind, resource: expectedResource, now: new Date() })
-    if (denial === 'used') await revokeFamily(payload, found.family)
+    const denial = checkToken(found, { kind, resource: expectedResource, now: now() })
+    if (denial === 'used') await credentials.endFamily(found.family, now())
     if (denial) return null
-    if (await isFamilyRevoked(payload, found.family)) return null
-    return (await isAgentAccount(payload, found.agentId)) ? found : null
+    if (await credentials.isFamilyEnded(found.family)) return null
+    return (await accounts.isAgent(found.agentId)) ? found : null
   }
 
   const clientOf = (c: Credential): Client => libraryClient(c.client.clientId)
 
-  /** A stored credential as the library hands it back, with the row it came from */
+  /** A stored credential as the library hands it back, with the stored one it came from */
   const storedBy = (found: Credential) => ({
     scope: found.scope,
     client: clientOf(found),
@@ -107,8 +107,8 @@ export function createOAuthModel(payload: Payload, expectedResource: string): Mo
 
   return {
     async getClient(clientId) {
-      const client = await findOAuthClient(payload, clientId)
-      if (!clientIsOn(client, new Date())) return false
+      const client = await clients.findClient(clientId)
+      if (!clientIsOn(client, now())) return false
       return {
         ...libraryClient(client.clientId),
         redirectUris: client.redirectUris,
@@ -134,7 +134,7 @@ export function createOAuthModel(payload: Payload, expectedResource: string): Mo
 
     async saveAuthorizationCode(code, client, user) {
       const who = user as Grantee
-      await saveCredential(payload, {
+      await credentials.save({
         ...issuedTo(who, client, randomUUID(), code.scope),
         kind: 'code',
         secret: code.authorizationCode,
@@ -159,7 +159,7 @@ export function createOAuthModel(payload: Payload, expectedResource: string): Mo
     },
 
     async revokeAuthorizationCode(code) {
-      return spendOrEndFamily(payload, code as WithRow<AuthorizationCode>)
+      return spendOrEndFamily(credentials, code as WithRow<AuthorizationCode>, now())
     },
 
     async saveToken(token, client, user) {
@@ -167,27 +167,27 @@ export function createOAuthModel(payload: Payload, expectedResource: string): Mo
       const family = who.family ?? randomUUID()
       const base = issuedTo(who, client, family, token.scope)
       // A family that has ended takes no new row, and one that ends while these are saved loses
-      // them: the revocation is one UPDATE (`revokeFamily`), so either it ran first and the
-      // second look finds it, or it ran later and covered these rows. The tool gets no tokens.
-      if (await isFamilyRevoked(payload, family)) throw ended()
-      await saveCredential(payload, {
+      // them: ending a family is one step (`endFamily`), so either it ran first and the second
+      // look finds it, or it ran later and covered these rows. The tool gets no tokens.
+      if (await credentials.isFamilyEnded(family)) throw ended()
+      await credentials.save({
         ...base,
         kind: 'access',
         secret: token.accessToken,
         expiresAt:
           token.accessTokenExpiresAt ??
-          new Date(Date.now() + OAUTH_LIFETIMES.accessSeconds * 1000),
+          new Date(now().getTime() + OAUTH_LIFETIMES.accessSeconds * 1000),
       })
       if (token.refreshToken && token.refreshTokenExpiresAt) {
-        await saveCredential(payload, {
+        await credentials.save({
           ...base,
           kind: 'refresh',
           secret: token.refreshToken,
           expiresAt: token.refreshTokenExpiresAt,
         })
       }
-      if (await isFamilyRevoked(payload, family)) {
-        await revokeFamily(payload, family)
+      if (await credentials.isFamilyEnded(family)) {
+        await credentials.endFamily(family, now())
         throw ended()
       }
       const saved: Token = {
@@ -213,7 +213,7 @@ export function createOAuthModel(payload: Payload, expectedResource: string): Mo
     },
 
     async revokeToken(token) {
-      return spendOrEndFamily(payload, token as WithRow<RefreshToken>)
+      return spendOrEndFamily(credentials, token as WithRow<RefreshToken>, now())
     },
 
     // Our own check authenticates MCP requests (cms/oauth/authenticateBearer.ts)

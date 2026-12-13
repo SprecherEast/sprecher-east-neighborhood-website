@@ -32,8 +32,12 @@ export type CredentialRow = {
 
 const date = (value: string | null | undefined) => (value ? new Date(value) : null)
 
-/** The row as the rules read it; null when its client was not loaded (so it cannot be judged). */
-export function toCredential(row: CredentialRow): Credential | null {
+/**
+ * The row as the rules read it, with Payload's own ids; null when its client was not loaded (so it
+ * cannot be judged). The sign-in's store gives the core these ids as `ItemId`s (#1924); the MCP
+ * credential check reads them as they are until it moves onto the ports (#1936).
+ */
+export function toCredential(row: CredentialRow): Credential<number> | null {
   if (typeof row.client !== 'object') return null
   return {
     id: row.id,

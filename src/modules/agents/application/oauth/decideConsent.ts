@@ -59,7 +59,8 @@ export async function decideConsent(
     }
   }
 
-  const grantee: Grantee = { agentId: client.agentId, consentedBy: viewer.id, resource }
+  // The viewer's id becomes the kernel's opaque id when the viewer does (#1925)
+  const grantee: Grantee = { agentId: client.agentId, consentedBy: String(viewer.id), resource }
   const response = new OAuthResponse()
   try {
     const code = await createOAuthServer(payload, resource).authorize(

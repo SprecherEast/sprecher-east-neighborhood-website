@@ -1,5 +1,7 @@
 import 'server-only'
 
+import type { ItemId } from '@/platform/lib'
+
 import {
   readAuthorizeRequest,
   readClientAndRedirect,
@@ -27,7 +29,7 @@ export type Checked =
   | ({
       kind: 'ok'
       request: ConsentRequest
-      agentId: number
+      agentId: ItemId
     } & ClientFacts)
 
 /**
