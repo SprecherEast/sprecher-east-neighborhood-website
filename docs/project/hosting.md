@@ -36,11 +36,14 @@ Part of the [project facts](../project.md), split by topic so a task loads only 
   the site, switching back if it doesn't answer (#245). Rollback by hand: `ops/rollback.sh`.
   Some GitHub runners get no answer at all from the server, on SSH and the web ports alike, while
   others in the same minute connect: Hostinger's own network filter, which customers can't see,
-  likely blocks some of the shared addresses GitHub's runners use (#1825). So each deploy job first
-  waits for the server's SSH port, five tries over about five minutes
-  (`.github/scripts/wait-for-server.sh`), and names the runner's address and whether the web port
-  answered when it gives up. It then starts the deploy again on a fresh runner, at most three runs in
-  all (`.github/scripts/deploy-handoff.sh`); the new run plans like the first one, so a redeploy started by hand stays a redeploy. Preflight also reports the server's own ban tools
+  likely blocks some of the shared addresses GitHub's runners use (#1825; confirming it: #1993). So
+  each deploy job first waits for the server's SSH port, five tries over about five minutes
+  (`.github/scripts/wait-for-server.sh`, the `tries` input of the `vps-ssh` action), and names the
+  runner's address and whether the web port answered when it gives up. Then `deploy-retry.yml` has
+  GitHub re-run the failed jobs once, on a fresh runner, when every failed job ended that way; the
+  re-run keeps the run's commit and build, and the run turns green when it deploys. Every `ssh vps`
+  connection, previews included, gives up a dropped connection after 20 seconds and tries it three
+  times. Preflight also reports the server's own firewall and ban tools
   (`ops/server-network-facts.sh`). A private connection for deploys would remove the cause; that
   choice waits for the owner.
   The server scripts are in [`ops/`](../../ops/README.md)

@@ -273,6 +273,6 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     permissions:
       contents: read
-      actions: write # the deploy starts a fresh run when its runner can't reach the server (#1825)
+      actions: read
     uses: ./.github/workflows/deploy.yml
     secrets: inherit

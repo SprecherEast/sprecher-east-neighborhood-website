@@ -65,9 +65,7 @@ afterAll(async () => {
 
 function run(env) {
   const sleeps = path.join(dir, `sleeps-${Math.random()}`)
-  const output = path.join(dir, `output-${Math.random()}`)
   fs.writeFileSync(sleeps, '')
-  fs.writeFileSync(output, '')
   const result = spawnSync('bash', [SCRIPT], {
     encoding: 'utf8',
     env: {
@@ -77,14 +75,12 @@ function run(env) {
       FAKE_ADDRESS: '203.0.113.7',
       FAKE_WEB_CODE: '000',
       SLEEPS: sleeps,
-      GITHUB_OUTPUT: output,
       ...env,
     },
   })
   return {
     ...result,
     sleeps: fs.readFileSync(sleeps, 'utf8').split('\n').filter(Boolean),
-    output: fs.readFileSync(output, 'utf8'),
   }
 }
 
@@ -92,7 +88,6 @@ describe('wait-for-server.sh', () => {
   it('passes at once when the server answers, without waiting', () => {
     const r = run({ PORT: String(openPort), TRIES: '5' })
     expect(r.status).toBe(0)
-    expect(r.output).toBe('reachable=true\n')
     expect(r.sleeps).toEqual([])
     expect(r.stdout).not.toContain('::')
   })
@@ -112,7 +107,6 @@ describe('wait-for-server.sh', () => {
 
   it("names the runner's address and that the web port was silent when it gives up", () => {
     const r = run({ PORT: String(closedPort), TRIES: '2' })
-    expect(r.output).toBe('reachable=false\n')
     expect(r.stdout).toMatch(/::error title=SSH::.*2 tries/)
     expect(r.stdout).toContain('Runner address: 203.0.113.7.')
     expect(r.stdout).toContain('The web port from this runner: no answer.')
@@ -138,13 +132,12 @@ describe('wait-for-server.sh', () => {
     const r = run({ PORT: String(openPort), TRIES: '5', FAKE_SILENT_TRIES: '2' })
     expect(r.status).toBe(0)
     expect(r.sleeps).toEqual(['15', '30'])
-    expect(r.output).toContain('reachable=true')
     expect(r.stdout).toContain('::notice title=SSH::the server answered on try 3 of 5')
   })
 
-  it('refuses a port that is not a number, and says nothing about reaching the server', () => {
+  it('refuses a port that is not a number before trying it', () => {
     const r = run({ PORT: '22; echo', TRIES: '2' })
     expect(r.status).toBe(2)
-    expect(r.output).toBe('')
+    expect(r.stdout).not.toContain('no answer')
   })
 })

@@ -32,6 +32,8 @@ OPS_DIR="${OPS_DIR:-ops}"
 . "$OPS_DIR/preview-access-lib.sh"
 # shellcheck source=preview-list-lib.sh
 . "${BASH_SOURCE[0]%/*}/preview-list-lib.sh"
+# shellcheck source=runner-address-lib.sh
+. "${BASH_SOURCE[0]%/*}/runner-address-lib.sh"
 
 removed=() failed=() skipped=() stopped=()
 kept=0
@@ -96,8 +98,7 @@ read_inventory() { # sets `inventory`
   fi
   cat "$transcript" >&2
   rm -f "$transcript"
-  address=$(curl -fsS --max-time 10 https://api.ipify.org 2>/dev/null) || address=""
-  [[ "$address" =~ ^[0-9a-fA-F:.]{2,45}$ ]] || address=unknown
+  address=$(runner_address)
   echo "::error title=Preview sweep::the server did not answer (attempt $tries of $tries); this runner's public address: $address"
   return 1
 }

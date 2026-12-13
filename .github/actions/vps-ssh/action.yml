@@ -1,8 +1,9 @@
 name: SSH to the VPS
 description: >-
   Sets up `ssh vps` for the rest of the job: the deploy key in a file only this user can read,
-  keep-alives for long steps, and the host key pinned when VPS_KNOWN_HOSTS is set (#245). Then waits
-  until the server answers on the SSH port, and names the runner's address when it never does (#1825).
+  keep-alives for long steps, and the host key pinned when VPS_KNOWN_HOSTS is set (#245). With `tries`,
+  then waits until the server answers on the SSH port, and names the runner's address when it never
+  does (#1825).
 
 inputs:
   host:
@@ -20,15 +21,11 @@ inputs:
     default: ''
   tries:
     description: >-
-      How many times to try the SSH port before giving up, with growing waits between tries
-      (.github/scripts/wait-for-server.sh). One try waits 20 seconds at most.
+      How many times to try the SSH port before going on, with growing waits between tries
+      (.github/scripts/wait-for-server.sh); 0, the default, skips the wait, so callers with their own
+      retries (the preview sweep) keep them.
     required: false
-    default: '1'
-
-outputs:
-  reachable:
-    description: "'true' when the server answered on the SSH port, 'false' when it never did."
-    value: ${{ steps.wait.outputs.reachable }}
+    default: '0'
 
 runs:
   using: composite
@@ -67,8 +64,8 @@ runs:
           ConnectionAttempts 3
         EOF
 
-    # Waits for the SSH port (.github/scripts/wait-for-server.sh); `reachable` says whether it answered.
-    - id: wait
+    # Waits for the SSH port (.github/scripts/wait-for-server.sh) when the caller asks for tries.
+    - if: inputs.tries != '0'
       shell: bash
       env:
         HOST: ${{ inputs.host }}
