@@ -1,14 +1,14 @@
 # Amendments to decision 0026
 
-Decision 0026 changes as the work it describes goes on. Each change to its rules, its reasons or
-what it says is built is one short file here, so two pull requests that each record a change never
+Decision 0026 changes as the work it describes goes on. Each change to what its text says (a rule,
+a reason, or how section 3.2 describes a port) is one short file here, so two pull requests that each record a change never
 edit the same line (#1962). The record itself holds the decision and its reasons.
 
 ## Add one
 
-Add a file named `YYYY-MM-DD-short-slug.md` in this folder, only when a rule or a decision of 0026
-changes or is read differently. Pure progress (a port built, a count that fell) is a status in the
-record's section 3.1 and the generated catalog, not an amendment. Use this shape:
+Add a file named `YYYY-MM-DD-short-slug.md` in this folder, only when a step changes what the
+record's text says: a rule, a reason, or how section 3.2 describes a port. A count that fell or a
+row's status is not one: it is a status in section 3.1 and the generated catalog. Use this shape:
 
 ```
 # What changed, in a few words

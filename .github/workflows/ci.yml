@@ -204,6 +204,12 @@ jobs:
       - name: Check the system map scan
         run: npm run knowledge:map -- --check
 
+      # The decision record's own rules (#1955, #1962): no typed counts, one dated file per
+      # amendment. The Unit tests job skips a pull request that changes only docs, so this job,
+      # which always runs, holds them.
+      - name: Check the decision record's counts and amendments
+        run: npx vitest run scripts/knowledge-map/amendments.test.mjs scripts/knowledge-map/recordCounts.test.mjs
+
   # The account and contact flows as a resident uses them, on a phone and a desktop (#311):
   # Playwright against a production build with a fresh database, emails caught by a local SMTP
   # server and the robot check off (e2e/serve.mjs). Not a required check yet, and the deploy

@@ -7,7 +7,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
  * Browser code never imports a use case (the owner's decision of 2026-12-06, #1766). Use cases
  * stop carrying the `server-only` build guard (decision 0026, phase three), so this lint limit is
  * what keeps them out of the browser bundle; the guard stays in data/ and server.ts. "Business
- * layer" is read as application/ (decision 0026, Amended): domain rules and types stay open to the
+ * layer" is read as application/ (decision 0026, amendment 2026-12-06-scan-counts-no-generated-files): domain rules and types stay open to the
  * browser, because they are plain TypeScript with no framework (L1) that client forms validate with.
  */
 const eslint = new ESLint({ cwd: process.cwd() })
