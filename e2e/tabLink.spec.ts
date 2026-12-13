@@ -189,10 +189,17 @@ for (const arrival of ['a shared link', 'the Home tax button'] as const) {
           await page.locator('[data-tabs-ready]').first().waitFor({ timeout: 60_000 })
 
           const index = await tab.getAttribute('data-tab-index')
-          const frames = await page.evaluate(
-            () => (window as unknown as { tabFrames: string[] }).tabFrames,
-          )
-          expect(frames.length, 'the tabs were drawn').toBeGreaterThan(0)
+          const readFrames = () =>
+            page.evaluate(() => (window as unknown as { tabFrames: string[] }).tabFrames)
+          // The record is written on the next frame the browser draws, which can come a little
+          // after the script has taken over
+          await expect
+            .poll(async () => (await readFrames()).at(-1), {
+              message: 'the script ends on that panel',
+              timeout: 10_000,
+            })
+            .toBe(`${index} ready`)
+          const frames = await readFrames()
           // Before its own panel has arrived the tab may show nothing, but never another panel
           expect(
             frames.filter((frame) => !['', index].includes(frame.split(' ')[0])),
@@ -202,7 +209,6 @@ for (const arrival of ['a shared link', 'the Home tax button'] as const) {
             frames.some((frame) => !frame.endsWith(' ready')),
             'the page was drawn before its script took over, so the slow load was tested',
           ).toBe(true)
-          expect(frames.at(-1), 'the script ends on that panel').toBe(`${index} ready`)
           await expect(tab).toBeInViewport()
         })
       }
