@@ -27,8 +27,9 @@ export const STATUS_ORDER = Object.freeze(Object.values(STATUS))
  * Whose comments and pull requests count as work on an issue (GitHub's author association): the
  * people who can write to this repository. The repository is public, so anyone else may comment or
  * open a pull request, and neither may start work or move a card.
+ * One set, shared with the PR gate's PR-STARTED (#1969).
  */
-export const TRUSTED_ASSOCIATIONS = Object.freeze(new Set(['OWNER', 'MEMBER', 'COLLABORATOR']))
+export { TRUSTED_ASSOCIATIONS } from '../.github/scripts/pr-body.mjs'
 
 /** What the report shows for a card that has no Status value yet. */
 export const NO_STATUS = 'No status'

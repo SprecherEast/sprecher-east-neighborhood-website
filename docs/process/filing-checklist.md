@@ -1,6 +1,6 @@
 # Filing checklist
 
-Read this before you file an issue or open a pull request, in every session, even one given a
+Read this before you file an issue, make a first commit or open a pull request, in every session, even one given a
 single task. Each line is a rule ID the automatic checks report, with its one-line fix, so a
 filing that follows it passes the first time. The checks, not this page, are the safety net:
 a tool that never reads it still meets them, except `ISSUE-DUPLICATES`, which only the issue
@@ -20,12 +20,17 @@ forms, this page and the Claude Code hook ask for. How they work is in
 - `ISSUE-MILESTONE`: Set a milestone (Backlog until planned); an epic is optional.
 - `ISSUE-DUPLICATES`: Search the open and closed issues first, then add an "Existing work compared" section: what you compared and why this is new work. (Asked when an issue is created, not of older ones.)
 
+## Before your first commit
+
+- `PR-STARTED`: Before the first commit, post a start note on the closed issue: a comment that starts `### [STEP]`, with a `Branch:` line naming your branch in backticks.
+- `PR-BRANCH`: Name the branch `agent/<role-tag>/<issue>-<short-description>` (a person: `<name>/<issue>-<short-description>`); a `claude/` branch the platform assigned also passes.
+
 ## Before you open a pull request
 
 - `PR-CLOSES`: Put `Closes #N` in the description for the one issue the PR finishes; never `Part of #N`.
 - `PR-LINKED`: Check the number after `Closes`, so the issue shows the PR on its timeline.
 - `PR-LABELS`: The closed issue needs one type, at least one area and one priority label.
-- `PR-ASSIGNED`: Assign the closed issue (assigning claims it and moves its card to In progress).
+- `PR-ASSIGNED`: Assign the closed issue, after its start note; assigning alone does not start it (see PR-STARTED).
 - `PR-MILESTONE`: Give the closed issue a milestone (Backlog until planned); an epic is optional.
 - `PR-GROOMED`: Groom the closed issue until it has no `needs grooming` label, then edit the PR description to re-run the check.
 - `PR-SECTIONS`: Fill in every section of the PR template, each with 10+ characters.

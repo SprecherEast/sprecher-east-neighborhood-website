@@ -16,7 +16,9 @@ can be fixed in one try and counted ([#970](https://github.com/SprecherEast/spre
 | `PR-CLOSES`      | The description closes exactly one issue with `Closes #N`; `Part of #N` does not count.                                                |
 | `PR-LINKED`      | The link works both ways: the issue's timeline shows the pull request (a keyword does it).                                             |
 | `PR-LABELS`      | The issue has one type, at least one area and one priority label.                                                                      |
-| `PR-ASSIGNED`    | The issue is assigned: assigning claims it and moves its card to In progress.                                                          |
+| `PR-ASSIGNED`    | The issue is assigned, after its start note. Assigning alone does not start it.                                                        |
+| `PR-STARTED`     | A start note on the issue by the repository's people (`### [STEP]` with a `Branch:` line) names the pull request's branch.             |
+| `PR-BRANCH`      | The branch is `agent/<role-tag>/<issue>-<description>` or `<name>/<issue>-<description>` (`agent` is no name), or `claude/`.           |
 | `PR-MILESTONE`   | The issue has a milestone (Backlog until planned). An epic is optional, so none is needed.                                             |
 | `PR-GROOMED`     | The issue has no `needs grooming` label. Groom it, then edit the PR description to re-run the check.                                   |
 | `PR-SECTIONS`    | Every template section is filled in.                                                                                                   |
@@ -72,8 +74,12 @@ The issue check only warns after the issue exists, so a session meets the same r
 ([#1300](https://github.com/SprecherEast/sprecher-east-neighborhood-website/issues/1300)):
 
 - **At session start,** a Claude Code hook (`.claude/hooks/session-start.mjs`) shows the short process
-  reminder: read the filing checklist, search for duplicates, claim by assigning, never move a card
-  by hand, read the card afterwards.
+  reminder: read the filing checklist, search for duplicates, post the start note naming the branch
+  before the first commit and then assign, never move a card by hand, read the card afterwards.
+  Claude Code runs the repository's hooks only when the session starts in the repository folder; a
+  cloud session started in a folder above it runs none of them, and has no git hooks installed
+  either (checked 2026-12-13, #1969). What every tool loads there is `AGENTS.md`, which names the
+  start note, so the pull request gate (`PR-STARTED`, `PR-BRANCH`) is the gate that holds for all.
 - **At filing,** the Bash hook (`.claude/hooks/filing.mjs`) refuses `gh issue create` (or its alias `gh issue new`) and a `gh api`
   POST to the issues endpoint when the issue would fail the rules above plus `ISSUE-DUPLICATES`. It
   reads the body from `-f body=`, `-F body=@file`, `--body-file` or `--input <file>`; a body on

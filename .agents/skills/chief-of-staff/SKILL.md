@@ -119,8 +119,9 @@ Before every claim, after [looking for changes made elsewhere](#8-look-for-chang
    already claimed (not In progress, and no `### [STEP]` claim comment; every agent uses the owner's
    login, so the assignee can't tell them apart); post a `### [STEP]` comment naming the worker's
    branch; then assign the issue
-   (`gh api -X POST repos/{owner}/{repo}/issues/<n>/assignees -f 'assignees[]=<login>'`). Assigning
-   moves its card to In progress through the planner app
+   (`gh api -X POST repos/{owner}/{repo}/issues/<n>/assignees -f 'assignees[]=<login>'`). The start
+   note, then the assignment, move its card to In progress through the planner app; assigning alone
+   does not
    ([`project-tracking`](../project-tracking/SKILL.md) §4 says what to do when it does not).
 
 ## 4. Review depth
@@ -193,8 +194,8 @@ Follow the [grooming playbook](../../../docs/process/grooming-playbook.md): the
    the `PUT` that replaces every field). Work is pulled by priority, with no time boxes
    ([flow](../../../docs/process/planning-model.md#flow)).
 6. You still never edit code, push or merge. You never move a card: the `ready` label moves it
-   between Backlog and Ready, and assigning the issue moves it to In progress (the planner app
-   does both); where a card has not followed, say which card moves where.
+   between Backlog and Ready, and the start note plus the assignment move it to In progress (the
+   planner app does both); where a card has not followed, say which card moves where.
 
 ## 7. Weekly review
 

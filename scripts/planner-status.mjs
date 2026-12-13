@@ -18,6 +18,7 @@
  */
 
 import { isEpic } from '../.github/scripts/issue-policy.mjs'
+import { issueOfBranch, startNoteBranches } from '../.github/scripts/pr-body.mjs'
 import { STATUS, STATUS_ORDER } from './planner-config.mjs'
 import { OWNER_LABEL, READY_LABEL, readyBlockers } from './planner-ready.mjs'
 
@@ -32,25 +33,17 @@ export const FLAGS = {
 }
 
 /**
- * The branch a `### [STEP]` claim comment names (`Branch: \`name\``), or null. Only a plain branch
- * name counts, so text a person put between the backticks never reaches a reason. The dispatch
- * brief's Branch line is read by this (a test reads the template).
+ * The branch the latest `### [STEP]` start note names (`Branch: \`name\``), or null. Read by
+ * `startNoteBranches`, the one reader the PR gate's PR-STARTED also uses (#1969). Only a plain
+ * branch name counts, so text a person put between the backticks never reaches a reason. The
+ * dispatch brief's Branch line is read by this (a test reads the template).
  */
 export function claimBranch(comments) {
-  for (const { body = '' } of [...comments].reverse()) {
-    if (!/^###\s*\[STEP\]/.test(body)) continue
-    const match = /\bBranch\b[:*\s]*`([A-Za-z0-9._/-]+)`/i.exec(body)
-    if (match) return match[1]
-  }
-  return null
+  return startNoteBranches(comments).at(-1) ?? null
 }
 
-/** The claim naming pattern, `agent/<role>/<issue>-<description>`, and the issue a branch names. */
-const CLAIM_BRANCH = /^agent\/[a-z0-9-]+\/(\d+)-[A-Za-z0-9._-]+$/
-export function issueOfBranch(name) {
-  const match = CLAIM_BRANCH.exec(name)
-  return match ? Number(match[1]) : null
-}
+/** The issue a branch of the claim naming pattern names: the PR gate's one definition (#1969). */
+export { issueOfBranch }
 
 /**
  * How work on the issue shows, in the order the reasons are given, or null when it has not started.

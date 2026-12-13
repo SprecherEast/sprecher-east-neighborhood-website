@@ -14,9 +14,10 @@ The first row that matches wins:
    the issue, or one in this repository whose description says it closes it (an upper layer of a
    stack, which GitHub does not link). A plain mention does not count.
 3. It is claimed and not resolved: **In progress**. Claimed means assigned, and work has started:
-   a `### [STEP]` claim comment names a branch (`Branch: ` and the name in backticks, which is the
-   form the dispatch brief uses), or a pull request in any state closes it or says it does, or a
-   branch of the claim naming pattern (`agent/<role>/<issue>-<description>`) for it exists on the
+   a `### [STEP]` start note names a branch (`Branch: ` and the name in backticks, which is the
+   form the dispatch brief uses; any branch name counts, a platform-assigned `claude/` one
+   included), or a pull request in any state closes it or says it does, or a branch of the claim
+   naming pattern (`agent/<role>/<issue>-<description>`, either case) for it exists on the
    remote. Assignment alone is not a start. There is no timer: a claimed issue that goes quiet is
    still In progress, and `needs owner` does not pull it out of In progress.
 4. It has the `ready` label, passes [the issue check](issue-and-pr-checks.md#the-issue-check) and
@@ -47,10 +48,13 @@ an epic):
 ## The event moves
 
 When an event concerns an issue (opened, reopened, assigned, labeled, unlabeled, edited,
-milestoned or demilestoned), the `Planner Board` workflow's move job reads that issue's facts,
-works out the status the rule gives, and sets the card to it if it differs. For an epic it also
-reads the open sub-issues that are on the board, so the epic follows them. Only the card of the
-issue the event concerns is written. A card with no status gets one.
+milestoned or demilestoned, or a new comment by the repository's people that starts with `### [STEP]`: a start note, or
+any other step comment, which simply re-reads the issue), the
+`Planner Board` workflow's move job reads that issue's facts, works out the status the rule gives,
+and sets the card to it if it differs. For an epic it also reads the open sub-issues that are on
+the board, so the epic follows them. It then does the same for the issue's open parent epic in this
+repository, and its parent in turn (up to five levels; it stops at an epic in another repository), each as an event of its own, so a backward move of an epic
+is held like any other (#1969). Only those cards are written. A card with no status gets one.
 
 - **Whose words count.** The repository is public, so only a comment written by the owner, a
   member or a collaborator counts as a claim, and only a pull request in the same repository as the
@@ -73,7 +77,7 @@ issue the event concerns is written. A card with no status gets one.
   request, not even a branch name, goes into it.
 - **What it writes.** The Status field and that comment, and it deletes only its own marked
   "Board status" comments on the issue being processed after a race, keeping the oldest. No label,
-  no assignee, no other card, no comment of a person or another app.
+  no assignee, no card but the issue's and its parent epics', no comment of a person or another app.
 - **Catching up.** Label changes made by other workflows start no run, and a run can read an issue a
   moment early; the next event, or a manual run for the issue, brings the card in line. A card
   that differs only because it was never visited is not swept: it moves when an event or a manual run

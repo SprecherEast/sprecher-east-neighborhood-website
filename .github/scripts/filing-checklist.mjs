@@ -17,12 +17,17 @@ export const CHECKLIST_PATH = fileURLToPath(
 
 const lines = (fixes) => Object.entries(fixes).map(([id, fix]) => `- \`${id}\`: ${fix}`)
 
+/** The gate's rules a session meets before its first commit, not at the pull request (#1969). */
+const FIRST_COMMIT = new Set(['PR-STARTED', 'PR-BRANCH'])
+const pick = (keep) =>
+  Object.fromEntries(Object.entries(PR_RULE_FIXES).filter(([id]) => FIRST_COMMIT.has(id) === keep))
+
 /** The whole page, as Prettier keeps it. */
 export function renderChecklist() {
   return [
     '# Filing checklist',
     '',
-    'Read this before you file an issue or open a pull request, in every session, even one given a',
+    'Read this before you file an issue, make a first commit or open a pull request, in every session, even one given a',
     'single task. Each line is a rule ID the automatic checks report, with its one-line fix, so a',
     'filing that follows it passes the first time. The checks, not this page, are the safety net:',
     'a tool that never reads it still meets them, except `ISSUE-DUPLICATES`, which only the issue',
@@ -35,9 +40,13 @@ export function renderChecklist() {
     '',
     ...lines(ISSUE_RULE_FIXES),
     '',
+    '## Before your first commit',
+    '',
+    ...lines(pick(true)),
+    '',
     '## Before you open a pull request',
     '',
-    ...lines(PR_RULE_FIXES),
+    ...lines(pick(false)),
     '',
   ].join('\n')
 }

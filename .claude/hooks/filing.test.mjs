@@ -230,10 +230,13 @@ describe('filingCheck: forms a complete filing can take', () => {
 })
 
 describe('SESSION_REMINDER', () => {
-  it('names the filing checklist, the duplicate search, claiming by assigning and the card history', () => {
+  it('names the filing checklist, the duplicate search, the start note and the card history', () => {
     expect(SESSION_REMINDER).toContain('docs/process/filing-checklist.md')
     expect(SESSION_REMINDER).toMatch(/duplicate/i)
-    expect(SESSION_REMINDER).toMatch(/assign/i)
+    expect(SESSION_REMINDER).toContain('### [STEP]')
+    expect(SESSION_REMINDER).toContain('PR-STARTED')
+    expect(SESSION_REMINDER).toMatch(/assigning alone is no start/)
+    expect(SESSION_REMINDER).not.toMatch(/claim an issue by assigning/i)
     expect(SESSION_REMINDER).toContain('card-history')
   })
 
