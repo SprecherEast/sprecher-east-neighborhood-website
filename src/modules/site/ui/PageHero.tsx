@@ -12,7 +12,7 @@ import { Media } from '@/platform/ui/Media'
 import { Section } from '@/platform/ui/Section'
 
 import type { PageHeroProps } from '../domain/hero'
-import { heroPhotoVars } from '../domain/heroGeometry'
+import { heroPhotoVars } from './heroGeometry'
 import {
   HERO_BELOW_GAP,
   HERO_BOTTOM_SPACE,

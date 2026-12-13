@@ -51,7 +51,7 @@ Instead of centering everything in a tall void, anchor content to the bottom-lef
 
 ### Pattern: Horizon-Anchored Hero (the home hero)
 
-Where the photo has a clear horizon, lay the text out from it instead of from the bottom of a tall band: the title in the sky just above the horizon, the description and the buttons just below it, the photo at the top and fading into the page. Do not copy it: it is `PageHero` (the high look), built from `hero-geometry` and `hero-fade` (`src/platform/theme/tailwind.css`), `heroPhotoVars` (`src/modules/site/domain/heroGeometry.ts`) and the `HERO_*` sizes (`layoutSizes.ts`).
+Where the photo has a clear horizon, lay the text out from it instead of from the bottom of a tall band: the title in the sky just above the horizon, the description and the buttons just below it, the photo at the top and fading into the page. Do not copy it: it is `PageHero` (the high look), built from `hero-geometry` and `hero-fade` (`src/platform/theme/tailwind.css`), `heroPhotoVars` (`src/modules/site/ui/heroGeometry.ts`) and the `HERO_*` sizes (`layoutSizes.ts`).
 
 - The upload's focal point height is the horizon: an editor sets it on the tree line in Admin, so a new photo needs no code.
 - The photo box is never shorter than `--hero-photo-min`, so the title and the note fit above and below the horizon on a phone.

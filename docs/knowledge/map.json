@@ -284,7 +284,7 @@
       "src/modules/site/server.ts",
       "src/modules/site/cms.ts",
       "src/app/(frontend)/[slug]/**",
-      "src/modules/site/domain/heroGeometry.ts",
+      "src/modules/site/ui/heroGeometry.ts",
       "src/modules/site/ui/blockStyles.ts",
       "src/modules/site/ui/columnSpan.ts"
     ]

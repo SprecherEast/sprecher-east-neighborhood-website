@@ -51,6 +51,19 @@ describe('the Planner Board workflow', () => {
   })
 })
 
+describe('pull requests (#1959)', () => {
+  it('skips the job that moves a card when the event is for a pull request, such as one that was milestoned, which has no card', () => {
+    const condition = job('board').match(/\n {4}if: (.*)\n/)[1]
+    expect(condition).toContain('!github.event.issue.pull_request')
+  })
+
+  it('still runs the job for an issue event and for a manual run', () => {
+    const condition = job('board').match(/\n {4}if: (.*)\n/)[1]
+    expect(condition).toContain("github.event_name != 'workflow_dispatch'")
+    expect(condition).toContain("inputs.issue != ''")
+  })
+})
+
 describe('one run at a time for an issue', () => {
   it('puts every run for one issue in one concurrency group, so two runs never post two comments', () => {
     const group = workflow.match(/concurrency:\n {2}group: (.*)\n/)[1]
