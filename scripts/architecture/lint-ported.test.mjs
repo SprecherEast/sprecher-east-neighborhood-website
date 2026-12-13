@@ -8,7 +8,7 @@ import { PORTED_AREAS } from './model.mjs'
 
 /*
  * Every area is held to L3, L4 and L12 by lint (#1820); an area whose use cases reach storage only
- * through their port (PORTED_AREAS; Events is the pilot, #1777; Roadmap, #1910, and Directory, #1863, follow) has no entry in the baseline, so no
+ * through their port (PORTED_AREAS; Events is the pilot, #1777; Roadmap, #1910, Directory, #1863, and Contact forms, #2004, follow) has no entry in the baseline, so no
  * exceptions. Lint is run on small sources at real paths, so each test fails if its rule stops firing.
  */
 const eslint = new ESLint({ cwd: process.cwd() })
@@ -34,6 +34,27 @@ describe('the ported areas', () => {
 
   it('include Directory (#1863)', () => {
     expect(PORTED_AREAS).toContain('directory')
+  })
+
+  it('include Contact forms (#2004)', () => {
+    expect(PORTED_AREAS).toContain('contact')
+  })
+})
+
+describe('Contact forms (#2004): its use cases and entry files reach data/ only through the port', () => {
+  it('fails a use case that imports data/ (L4)', async () => {
+    const source = "import { submissionStoreFor } from '../data/submissions'"
+    expect(await messagesFor('src/modules/contact/application/example.ts', source)).toEqual([
+      expect.stringContaining('(L4)'),
+    ])
+  })
+
+  it('fails a cms.ts that imports a raw data/ file (L12), and lets it bind the adapter', async () => {
+    const entry = 'src/modules/contact/cms.ts'
+    expect(
+      await messagesFor(entry, "import { submissionStoreFor } from './data/submissions'"),
+    ).toEqual([expect.stringContaining('(L12)')])
+    expect(await messagesFor(entry, "import { contactAdapter } from './data/adapter'")).toEqual([])
   })
 })
 
