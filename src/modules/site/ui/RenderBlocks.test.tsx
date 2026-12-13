@@ -93,6 +93,42 @@ describe('RenderBlocks', () => {
     expect(container.innerHTML).toBe('')
   })
 
+  // A stored type that names a key every object inherits must not reach `Object.prototype`
+  describe.each(['constructor', 'toString', 'hasOwnProperty'])(
+    'skips a block whose type is the inherited key %s',
+    (blockType) => {
+      const block = { blockType, id: 'x' }
+
+      it('on the page', () => {
+        const page = [block] as unknown as PageLayoutBlock[]
+        const { container } = render(<RenderBlocks blocks={page} components={components} />)
+
+        expect(container.innerHTML).toBe('')
+      })
+
+      it('inside a section’s cell', () => {
+        const section = {
+          blockType: 'section',
+          id: 's',
+          items: [
+            {
+              width: 'full',
+              align: 'start',
+              verticalAlign: 'top',
+              phoneOrder: 'inOrder',
+              blocks: [block],
+            },
+          ],
+        } as unknown as PageLayoutBlock
+        const { container } = render(<RenderBlocks blocks={[section]} components={components} />)
+
+        expect(container.querySelector('[class*="col-span"]')).not.toBeNull()
+        expect(container.querySelector('[class*="col-span"]')?.textContent).toBe('')
+        expect(container.querySelectorAll('[data-block]')).toHaveLength(0)
+      })
+    },
+  )
+
   it('draws nothing for an empty layout', () => {
     const { container } = render(<RenderBlocks blocks={[]} components={components} />)
 
