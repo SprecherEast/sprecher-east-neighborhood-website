@@ -23,7 +23,7 @@ export const TAB_LINK_SCRIPT = `(function () {
   };
   var watcher = new MutationObserver(function () { if (mark()) watcher.disconnect(); });
   watcher.observe(document.documentElement, { childList: true, subtree: true });
-  document.addEventListener('DOMContentLoaded', function () { mark(); watcher.disconnect(); });
+  document.addEventListener('DOMContentLoaded', function () { mark(); watcher.disconnect(); }, { once: true });
 })();`
 
 /**
@@ -32,5 +32,6 @@ export const TAB_LINK_SCRIPT = `(function () {
  * only once the framework's own code has loaded, which is the wait this script exists to skip.
  */
 export function TabLinkScript() {
-  return <script id="tab-link" dangerouslySetInnerHTML={{ __html: TAB_LINK_SCRIPT }} />
+  // No id: a tab named "Link" would take `tab-link`, and the script would stand in for its target
+  return <script dangerouslySetInnerHTML={{ __html: TAB_LINK_SCRIPT }} />
 }

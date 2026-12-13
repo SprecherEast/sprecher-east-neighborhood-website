@@ -67,7 +67,7 @@ describe('the tab a link names, marked as the page arrives (#1844)', () => {
 
   it('is a plain script, so it runs before the framework has loaded', () => {
     const html = renderToString(<TabLinkScript />)
-    expect(html).toBe(`<script id="tab-link">${TAB_LINK_SCRIPT}</script>`)
+    expect(html).toBe(`<script>${TAB_LINK_SCRIPT}</script>`)
     expect(html).not.toContain('__next_s')
   })
 })

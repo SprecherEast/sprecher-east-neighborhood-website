@@ -198,6 +198,10 @@ for (const arrival of ['a shared link', 'the Home tax button'] as const) {
             frames.filter((frame) => !['', index].includes(frame.split(' ')[0])),
             `no frame shows a panel other than ${index} (frames seen: ${frames.join(' | ')})`,
           ).toEqual([])
+          expect(
+            frames.some((frame) => !frame.endsWith(' ready')),
+            'the page was drawn before its script took over, so the slow load was tested',
+          ).toBe(true)
           expect(frames.at(-1), 'the script ends on that panel').toBe(`${index} ready`)
           await expect(tab).toBeInViewport()
         })
