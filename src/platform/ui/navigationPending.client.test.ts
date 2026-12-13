@@ -66,7 +66,7 @@ describe('navigationPending', () => {
 
   it('ends a followed move once the address changes, and not before', () => {
     const { result } = renderHook(() => useNavigationPending())
-    act(() => followNavigation('https://example.test/', 0))
+    act(() => followNavigation('https://example.test/', '/events', 0))
     act(() => settleNavigations('https://example.test/', 500))
     expect(result.current).toBe(true)
     act(() => settleNavigations('https://example.test/events', 900))
@@ -75,11 +75,21 @@ describe('navigationPending', () => {
 
   it('ends a followed move whose address never changes after the limit', () => {
     const { result } = renderHook(() => useNavigationPending())
-    act(() => followNavigation('https://example.test/', 0))
+    act(() => followNavigation('https://example.test/', '/events', 0))
     act(() => settleNavigations('https://example.test/', FOLLOW_LIMIT_MS - 1))
     expect(result.current).toBe(true)
     act(() => settleNavigations('https://example.test/', FOLLOW_LIMIT_MS))
     expect(result.current).toBe(false)
+  })
+
+  it('starts no move for a link to the page already open, which would never change the address', () => {
+    const { result } = renderHook(() => useNavigationPending())
+    act(() => followNavigation('https://example.test/events', '/events', 0))
+    act(() => followNavigation('https://example.test/events', '/events/', 0))
+    act(() => followNavigation('https://example.test/events', 'https://example.test/events', 0))
+    expect(result.current).toBe(false)
+    act(() => followNavigation('https://example.test/events', '/events?type=walks', 0))
+    expect(result.current).toBe(true)
   })
 
   it('leaves a move its starter ends alone when the address changes', () => {

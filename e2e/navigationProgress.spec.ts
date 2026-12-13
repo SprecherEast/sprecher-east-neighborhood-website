@@ -79,11 +79,8 @@ for (const width of ['phone', 'desktop'] as const) {
   })
 }
 
-test('a quick page move shows no bar at all', async ({ page }) => {
-  await page.setViewportSize(sizes.desktop)
-  await page.goto('/search')
-  await page.waitForLoadState('networkidle')
-  // Every state the bar takes is written down, so a flash between two checks is still caught
+/** Writes down every state the bar takes, so a flash between two checks is still caught */
+async function watchBar(page: Page) {
   await page.evaluate(() => {
     const seen: string[] = []
     Object.assign(window, { barStates: seen })
@@ -94,12 +91,31 @@ test('a quick page move shows no bar at all', async ({ page }) => {
       { attributes: true, attributeFilter: ['data-state'] },
     )
   })
+  return () => page.evaluate(() => (window as unknown as { barStates: string[] }).barStates)
+}
+
+test('a quick page move shows no bar at all', async ({ page }) => {
+  await page.setViewportSize(sizes.desktop)
+  await page.goto('/search')
+  await page.waitForLoadState('networkidle')
+  const barStates = await watchBar(page)
   await page.locator('header').getByRole('link').first().click()
   await page.waitForURL((url) => url.pathname === '/')
   await page.waitForTimeout(500)
-  expect(
-    await page.evaluate(() => (window as unknown as { barStates: string[] }).barStates),
-  ).toEqual([])
+  expect(await barStates()).toEqual([])
+})
+
+// The logo on Home, or the open page's own item in the menu: the address never changes, so a bar
+// started on the tap would wait for nothing
+test('a tap on a link to the page already open shows no bar', async ({ page }) => {
+  await page.setViewportSize(sizes.desktop)
+  await page.goto('/')
+  await page.waitForLoadState('networkidle')
+  const barStates = await watchBar(page)
+  await page.locator('header').getByRole('link').first().click()
+  await page.waitForTimeout(1_000)
+  expect(page.url()).toMatch(/\/$/)
+  expect(await barStates()).toEqual([])
 })
 
 test('the bar and the placeholder stand still for a reader who asked for less motion', async ({

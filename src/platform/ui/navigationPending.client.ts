@@ -12,8 +12,9 @@ import { useSyncExternalStore } from 'react'
  * - one its starter ends, while it is still on screen (a link reporting Next.js's own status);
  * - one that ends when the address changes, for a link that leaves the screen as it is tapped (a
  *   link in the phone menu, which closes at once). Next.js changes the address once the new page is
- *   ready, so the change is the end. A move whose address never changes (a tap on the page already
- *   open) ends after `FOLLOW_LIMIT_MS`, so the bar can never stay up for good.
+ *   ready, so the change is the end. A tap on the page already open starts none, since the address
+ *   won't change; any other move whose address never changes ends after `FOLLOW_LIMIT_MS`, so the
+ *   bar can never stay up for good.
  */
 
 /** The longest a move that ends on an address change can keep the bar up */
@@ -41,8 +42,17 @@ export function beginNavigation(): () => void {
   }
 }
 
-/** Marks a page move from `from`, the address when it started, that ends once the address changes */
-export function followNavigation(from: string, now: number) {
+/** The address with the slash a path may end on taken off, so `/events/` and `/events` match */
+const comparable = (url: URL) =>
+  `${url.origin}${url.pathname.replace(/(.)\/$/, '$1')}${url.search}${url.hash}`
+
+/**
+ * Marks a page move from `from`, the address when it started, to `to` (the link's target, which may
+ * be relative), that ends once the address changes. A link to the page already open starts nothing.
+ */
+export function followNavigation(from: string, to: string, now: number) {
+  const start = new URL(from)
+  if (comparable(new URL(to, start)) === comparable(start)) return
   add({ from, startedAt: now })
 }
 

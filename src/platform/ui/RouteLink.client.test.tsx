@@ -55,6 +55,14 @@ describe('RouteLink', () => {
     expect(link.navigated).toBe(1)
   })
 
+  it('starts no move for a link to the page already open (#1966)', () => {
+    const { result } = renderHook(() => useNavigationPending())
+    const { getByRole } = render(<RouteLink href={window.location.pathname}>Home</RouteLink>)
+    fireEvent.click(getByRole('link'))
+    expect(result.current).toBe(false)
+    expect(link.navigated).toBe(1)
+  })
+
   it("passes the tap to the caller's onNavigate, and starts nothing when it cancels the move", () => {
     const { result } = renderHook(() => useNavigationPending())
     const onNavigate = vi.fn((event: { preventDefault: () => void }) => event.preventDefault())

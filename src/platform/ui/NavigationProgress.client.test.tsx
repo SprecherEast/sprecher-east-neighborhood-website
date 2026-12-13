@@ -29,7 +29,7 @@ const wait = async (ms: number) => {
 describe('NavigationProgress', () => {
   it('ends a move from a link that left the screen once the address changes', async () => {
     render(<NavigationProgress target="main-content" />)
-    act(() => followNavigation(window.location.href, Date.now()))
+    act(() => followNavigation(window.location.href, '/events', Date.now()))
     await wait(NAVIGATION_PROGRESS_DELAY_MS + 10)
     expect(bar()?.getAttribute('data-state')).toBe('loading')
     act(() => window.history.pushState(null, '', '/events'))
