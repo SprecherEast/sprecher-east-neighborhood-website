@@ -729,6 +729,19 @@ describe('a credential that is new is tried from a staging file and promoted onl
     expect(staged()).toEqual([])
     expect(fs.existsSync(cronFile())).toBe(false)
     expect(fs.existsSync(h.p('etc/offsite-tried'))).toBe(false)
+    expect(publicSummary().state).toBe('failed') // a secret was set and refused (#1577)
+  })
+
+  it('stored credential, scope refused on a new try: it and the job are removed, and the summary says failed', async () => {
+    seedDrive(1)
+    expect((await install()).code).toBe(0)
+    fs.copyFileSync(h.otherKeys.cert, h.p('code/ops/offsite-backup-cert.pem')) // a new key: the stored one is tried again
+    const { code, out } = await h.run('install-offsite-backup.sh', [], { ...stubs(), ...WIDE })
+    expect(code).toBe(0)
+    expect(out).toContain('the stored credential was refused')
+    expect(fs.existsSync(h.p('etc/offsite-rclone.conf'))).toBe(false)
+    expect(fs.existsSync(cronFile())).toBe(false)
+    expect(publicSummary().state).toBe('failed')
   })
 
   it('rotation, scope refused: the working credential and job stay, the refused one is gone', async () => {

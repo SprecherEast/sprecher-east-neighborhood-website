@@ -177,10 +177,12 @@ else
     if [ -n "$staging" ] && [ -f "$OFFSITE_RCLONE_CONF" ]; then
       give_up "the new credential was refused (the scope above); it was not stored, and the stored credential and the weekly job stay as they were"
     elif [ -n "$staging" ]; then
+      bash "$HEALTH_SCRIPT" failed || true # a secret was set and refused: the watch says so (#1577)
       give_up "the new credential was refused (the scope above); nothing was stored and no weekly job is installed"
     fi
     rm -f "$OFFSITE_RCLONE_CONF" "$OFFSITE_TRIED_MARK"
     remove_job
+    bash "$HEALTH_SCRIPT" failed || true # the job is gone: the watch alerts at once, not once the summary is stale
     give_up "the stored credential was refused (the scope above); it and the weekly job were removed"
   elif [ -n "$staging" ]; then
     # staging is removed when this run ends (the cleanup); the secret brings the credential again at the next deploy

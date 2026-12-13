@@ -5,7 +5,8 @@
 #
 # Usage: bash ops/offsite-health.sh [not-set-up|failed]
 #   not-set-up  writes that state without checking: the installer, when the key or the credential is missing
-#   failed      writes that state without checking: the installer, when it took the job away over an unusable key
+#   failed      writes that state without checking: the installer, when it refused a credential or took the job
+#               away over a key or a credential it can't use
 #
 # It runs the read-only check (offsite-backup.sh check), whose messages it passes through unchanged, and writes
 # OFFSITE_PUBLIC_STATUS as one line of JSON with two values only:
