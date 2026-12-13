@@ -41,8 +41,10 @@ const app = args[1]
 const backup = path.join(app, '..', 'backup')
 const built = path.join(app, '.next', 'server', 'app')
 const listed = (d) => fs.readdirSync(d, { recursive: true }).map(String).sort()
+const routeCache = path.join(app, '.next', 'server', 'route-cache')
 fs.writeFileSync(${JSON.stringify(seenFile)}, JSON.stringify({
   builtApp: fs.existsSync(built) ? listed(built) : [],
+  routeCache: fs.existsSync(routeCache),
   args, cwd: process.cwd(), env: process.env,
   settingsFiles: [path.join(app, '.env.local'), path.join(backup, 'env.local')].filter((f) => fs.existsSync(f)),
 }))
@@ -132,6 +134,7 @@ beforeEach(async () => {
   write(path.join(release, '.next/server/app/index.rsc'), 'production page')
   write(path.join(release, '.next/server/app/index.segments/_tree.segment.rsc'), 'production page')
   write(path.join(release, '.next/server/app/page.js'), 'page code')
+  write(path.join(release, '.next/server/route-cache/app-page/abc/$/index.html'), 'production page')
   write(path.join(release, 'package.json'), '{}')
   write(path.join(release, 'public/logo.svg'), '<svg/>')
   write(path.join(release, 'node_modules/.bin/next'), fakeNext(p('seen.json'), p('flags')), 0o755)
@@ -256,6 +259,10 @@ describe('restore-drill.sh', () => {
     expect(s.env.STUB_LOG).toBeUndefined()
     // The pages production saved are not in the copy; the code is.
     expect(s.builtApp).toEqual(['page.js'])
+    expect(s.routeCache).toBe(false)
+    expect(
+      fs.existsSync(p('app/releases/r1/.next/server/route-cache/app-page/abc/$/index.html')),
+    ).toBe(true)
     expect(fs.existsSync(p('app/releases/r1/.next/server/app/index.html'))).toBe(true)
     // Production's build cache was never shared or touched.
     expect(fs.readFileSync(p('app/releases/r1/.next/cache/fetch'), 'utf8')).toBe('production cache')
@@ -343,6 +350,13 @@ describe('restore-drill.sh', () => {
     )
     expect((await run('deploy')).out).toContain(
       '::notice title=Server::restore drill ok 0 days ago (a.tar.gz): fine',
+    )
+    write(
+      p('backups/restore-drill-status'),
+      `result=ok\ntime=${new Date().toISOString().slice(0, 19)}Z\narchive=a.tar.gz\ndetail=x; the archive has no settings file; y\n`,
+    )
+    expect((await run('deploy')).out).toContain(
+      '::warning title=Server::WARNING: the last restore drill (',
     )
     write(
       p('backups/restore-drill-status'),

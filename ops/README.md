@@ -454,13 +454,15 @@ never fills the disk the live site writes to. The daily job logs to
 settings file) into a root-only scratch folder (`/var/lib/sprecher-east-restore-drill`), runs production's current
 release on it at `127.0.0.1:3150` with throwaway settings and no mail, migrates it, and checks the home page, the
 newest published post and event, `/admin/login`, and that every media file the database lists is in the archive at the
-right size and is served byte for byte (`ops/restore-drill-check.mjs`). Then it stops the copy and deletes the folder.
+right size and is served byte for byte (`ops/restore-drill-check.mjs`). The copy leaves out the pages Next.js saved from the live site, so each page is rendered from the restored database, and
+a page answered from a saved copy fails the check. Then it stops the copy and deletes the folder.
 It skips (exit 75, nothing recorded) when memory or disk is short, its port is in use, another drill runs, or there
 is no archive. A run has one time limit (8 minutes), runs at low priority with a capped heap, and is the first the
 kernel stops when memory runs out; a run killed outright is cleaned up by the next one. The result is in
 `$BACKUP_ROOT/restore-drill-status`, and the deploy's last step, "Run the restore drill", reports it (it never fails the
 deploy): a warning when the last drill failed or is over 14 days old. It also says whether the newest Google Drive copy was sealed from the same
-archive. The app's last lines from each run go to the root-only `/var/log/sprecher-east-restore-drill.log`; the public
+archive. The app's last lines from each run, and any error output from the tools the drill runs, go to the root-only
+`/var/log/sprecher-east-restore-drill.log`, which keeps the last runs only; the public
 deploy log gets numbers, the archive's name and fixed words only. Every pull request preview also loads its content
 from the newest daily backup ([`previews.md`](previews.md)).
 

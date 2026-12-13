@@ -15,9 +15,9 @@
 #   1. The newest archive in $BACKUP_ROOT/daily is unpacked, without its copy of .env.local, into a new folder inside a
 #      root-only one (RESTORE_DRILL_DIR). The database copy must pass SQLite's integrity check.
 #   2. A scratch app folder holds links to production's current release (main's reviewed code), except for what must
-#      be the drill's own: a copy of the build (.next without its cache, and without the pages production saved, so
-#      every page is rendered from the restored database and production's are never touched), public/ with the
-#      archive's media, and no settings file at all.
+#      be the drill's own: a copy of the build (.next without its cache and without the pages Next.js saved, in
+#      .next/server/app and .next/server/route-cache, so every page is rendered from the restored database and
+#      production's are never touched), public/ with the archive's media, and no settings file at all.
 #   3. The release's migrations run on the scratch database, then `next start` serves it on 127.0.0.1 at
 #      RESTORE_DRILL_PORT, with a minimal environment: random secrets, no SMTP_HOST (mail is only logged), Cloudflare's
 #      Turnstile test keys and no analytics, GitHub or sign-in keys. It holds no key of production's and sends no mail,
@@ -70,6 +70,8 @@ if [ "$MODE" = deploy ]; then
   age_days=$((($(date -u +%s) - then_s) / 86400))
   if [ "$result" != ok ]; then
     report "WARNING: the last restore drill ($time, $archive) failed: $detail"
+  elif [[ "$detail" == *"the archive has no settings file"* ]]; then
+    report "WARNING: the last restore drill ($time, $archive) passed, but the archive has no settings file: $detail"
   elif [ "$age_days" -gt "$RESTORE_DRILL_MAX_AGE_DAYS" ]; then
     report "WARNING: the last restore drill passed but is $age_days days old (the limit is $RESTORE_DRILL_MAX_AGE_DAYS); the weekly job may not be running"
   else
@@ -106,6 +108,7 @@ skip() { # <fixed reason>; nothing is recorded: the drill did not happen
 work=""
 app_pid=""
 step_pid=""
+locked=no""
 # Each long step runs in the background while the script waits for it, so a signal to the drill is handled at once
 # (bash runs a trap only after a foreground command ends), and the trap can stop the step. No step keeps the lock.
 step() { # <command...>; its status
@@ -150,8 +153,8 @@ cleanup() {
       { echo "== $(date -u +%Y-%m-%dT%H:%M:%SZ) ${archive_name:-}"; tail -n 200 "$work/app.log"; } >>"$RESTORE_DRILL_LOG" 2>/dev/null || true
   fi
   [ -z "$work" ] || rm -rf -- "$work"
-  # The log keeps the last runs only.
-  if [ -f "$RESTORE_DRILL_LOG" ] && [ "$(wc -l <"$RESTORE_DRILL_LOG")" -gt 5000 ]; then
+  # The log keeps the last runs only (trimmed by the run that holds the lock, so another run's output is never lost).
+  if [ "$locked" = yes ] && [ -f "$RESTORE_DRILL_LOG" ] && [ "$(wc -l <"$RESTORE_DRILL_LOG")" -gt 5000 ]; then
     tail -n 2000 "$RESTORE_DRILL_LOG" >"$RESTORE_DRILL_LOG.tmp" 2>/dev/null && mv -f "$RESTORE_DRILL_LOG.tmp" "$RESTORE_DRILL_LOG" || true
   fi
 }
@@ -184,6 +187,7 @@ choom -n 1000 -p $$ >/dev/null 2>&1 || true
 mkdir -p "$BACKUP_ROOT"
 exec 8>"$BACKUP_ROOT/.restore-drill.lock"
 flock -n 8 || skip "another restore drill is running"
+locked=yes
 
 # The scratch folder: root's, private, never a link.
 if [ ! -e "$RESTORE_DRILL_DIR" ] && [ ! -L "$RESTORE_DRILL_DIR" ]; then mkdir -m 700 -- "$RESTORE_DRILL_DIR"; fi
@@ -249,7 +253,7 @@ mkdir -p "$work/backup" "$work/app/public" "$work/home" "$work/tmp"
 step measure_backup "$here" "$archive" "$BACKUP_MAX_UNPACKED_BYTES" "$(time_left)" >"$work/size" ||
   fail "the newest daily backup could not be measured, or is too big"
 unpacked=$(cat "$work/size")
-build_bytes=$(du -sb --exclude="$release/.next/cache" -- "$release/.next" | cut -f1)
+build_bytes=$(du -sb --exclude="$release/.next/cache" --exclude="$release/.next/server/route-cache" -- "$release/.next" | cut -f1)
 enough_disk "$RESTORE_DRILL_DIR" $((unpacked + build_bytes)) ||
   skip "there is not enough free disk to unpack the backup and keep production's floor"
 
@@ -296,9 +300,11 @@ done
 shopt -u dotglob nullglob
 [ "${#build[@]}" = 0 ] || step timeout -k 10 "$(time_left)" cp -a -- "${build[@]}" "$work/app/.next/" ||
   fail "the build could not be copied"
-# Next.js keeps the pages it saved, which production keeps refreshing from the live database, beside the code in
-# .next/server/app (not in .next/cache). Without them the scratch app renders each page from the restored database;
-# the check also refuses a page answered from a saved copy.
+# Next.js keeps the pages it saves outside .next/cache: those made at build time beside the code in .next/server/app,
+# and those it refreshes while the site runs (from production's live database) in .next/server/route-cache. Without
+# them the scratch app renders each page from the restored database; the check also refuses a page answered from a
+# saved copy.
+rm -rf -- "$work/app/.next/server/route-cache"
 if [ -d "$work/app/.next/server/app" ]; then
   find "$work/app/.next/server/app" -depth \( -type d -name '*.segments' -exec rm -rf -- {} + \) -o \
     \( -type f \( -name '*.html' -o -name '*.rsc' -o -name '*.meta' -o -name '*.body' \) -delete \) ||
