@@ -91,6 +91,16 @@ OFFSITE_CRON_FILE="${OFFSITE_CRON_FILE:-/etc/cron.d/sprecher-east-offsite-backup
 OFFSITE_STATUS="${OFFSITE_STATUS:-$BACKUP_ROOT/offsite-status}" # how the last run went, for `check`
 OFFSITE_LOCK="${OFFSITE_LOCK:-$BACKUP_ROOT/.offsite.lock}"
 OFFSITE_SHA_LIST="${OFFSITE_SHA_LIST:-$BACKUP_ROOT/offsite-sha256}" # the SHA-256 of each sealed copy in Drive, "<hash>  <name>"
+# The restore drill (#1984, ops/restore-drill.sh): a root-only scratch folder the newest daily archive is unpacked into
+# and run from, deleted after every run; the loopback port the scratch copy of the site listens on (outside the preview
+# range, never production's or Umami's); how the last drill went; its weekly log; how old a result may be before a deploy
+# warns; and the memory a drill needs free before it starts a second copy of the app.
+RESTORE_DRILL_DIR="${RESTORE_DRILL_DIR:-/var/lib/sprecher-east-restore-drill}"
+RESTORE_DRILL_PORT="${RESTORE_DRILL_PORT:-3150}"
+RESTORE_DRILL_STATUS="${RESTORE_DRILL_STATUS:-$BACKUP_ROOT/restore-drill-status}"
+RESTORE_DRILL_LOG="${RESTORE_DRILL_LOG:-/var/log/sprecher-east-restore-drill.log}"
+RESTORE_DRILL_MAX_AGE_DAYS="${RESTORE_DRILL_MAX_AGE_DAYS:-14}"
+RESTORE_DRILL_MIN_MEM_KB="${RESTORE_DRILL_MIN_MEM_KB:-786432}"
 PRODUCTION_PM2_HOME="${PRODUCTION_PM2_HOME:-/root/.pm2}" # production's PM2 state
 # Where PM2 writes production's logs (sprecher-east-out.log and -error.log). ecosystem.config.cjs falls
 # back to the same folder when PM2_LOG_DIR is not set, and a test ties the two. A preview's logs go in its

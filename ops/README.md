@@ -446,6 +446,21 @@ A run refuses to start unless the disk has room for the copy plus 1 GB to spare,
 never fills the disk the live site writes to. The daily job logs to
 `/var/log/sprecher-east-backup.log`; each deploy reports the newest daily archive.
 
+### Restore drill (#1984)
+
+`ops/restore-drill.sh` proves the newest daily archive brings the site back, with nobody at a keyboard. Weekly
+(Sundays 10:30 UTC, `install-cron.sh`) and on a deploy when no result exists yet, it unpacks the archive (never its
+settings file) into a root-only scratch folder (`/var/lib/sprecher-east-restore-drill`), runs production's current
+release on it at `127.0.0.1:3150` with throwaway settings and no mail, migrates it, and checks the home page, the
+newest published post and event, `/admin/login`, and that every media file the database lists is in the archive at the
+right size and is served byte for byte (`ops/restore-drill-check.mjs`). Then it stops the copy and deletes the folder.
+It skips (exit 75, nothing recorded) when memory or disk is short, another drill runs, or there is no archive. The
+result is in `$BACKUP_ROOT/restore-drill-status`, and the deploy's "Restore drill" job reports it: a warning when the
+last drill failed or is over 14 days old. It also says whether the newest Google Drive copy was sealed from the same
+archive. The app's last lines from each run go to the root-only `/var/log/sprecher-east-restore-drill.log`; the public
+deploy log gets numbers, the archive's name and fixed words only. Every pull request preview also loads its content
+from the newest daily backup ([`previews.md`](previews.md)).
+
 ## Restore content from an archive
 
 Run on the VPS as root. This replaces the site's current content with the archive's.
