@@ -17,6 +17,7 @@ import { SiteHeader } from '@/modules/site/server'
 import { AccountMenu, AccountProvider } from '@/modules/accounts/server'
 import { LikelyHumanClicks } from '@/platform/analytics/LikelyHumanClicks.client'
 import { UmamiScript } from '@/platform/analytics/UmamiScript'
+import { TabLinkScript } from '@/platform/theme/TabLinkScript'
 
 import RootLayout, { metadata } from './layout'
 
@@ -45,6 +46,15 @@ describe('RootLayout', () => {
       expect(isValidElement(slot) && slot.type).toBe(AccountMenu)
       expect(isValidElement<{ variant?: string }>(slot) && slot.props.variant).toBe(variant)
     }
+  })
+
+  it('puts the tab link script in the head, so it runs before the body arrives (#1844)', async () => {
+    const head = elements(await RootLayout({ children: null })).find(
+      (element) => element.type === 'head',
+    )
+    expect(elements(head?.props.children).some((element) => element.type === TabLinkScript)).toBe(
+      true,
+    )
   })
 
   it.each([

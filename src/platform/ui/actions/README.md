@@ -12,7 +12,7 @@ How the kit draws every button and text link, and the small controls built from 
 
 ## How the pieces link
 
-- **Links:** `Button` and `Link` render through `AppLink` (`next/link` for routes, a plain `<a>` for in-page `#` links so keyboard focus moves); `LinkButton` (`CMSLink.tsx`) turns a resolved CMS link into a `Button` (outline becomes `secondary`, `accent` stays orange, anything else `primary`).
+- **Links:** `Button` and `Link` render through `AppLink` (`next/link` for routes, a plain `<a>` for any link with a `#` part: in the page so keyboard focus moves, and to another page, such as an article's tab, so the part is kept even when the open page is from an earlier release and the framework would load the next one without it, #1844); `LinkButton` (`CMSLink.tsx`) turns a resolved CMS link into a `Button` (outline becomes `secondary`, `accent` stays orange, anything else `primary`).
 - **Buttons of one decision:** `ButtonRow` stacks them on a phone and sets them in a row from the wider layout up, with one gap; `align="end"` right-aligns them (`ButtonRow.tsx`; `ButtonRow.test.tsx`, #1501).
 
 ## Behaviors and events
