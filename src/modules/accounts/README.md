@@ -38,7 +38,7 @@ Six account pages (sign-up, log in, verify, forgot and reset password, `/account
 
 ## Shared pieces it uses
 
-- `SlidingWindowCounter`, `HumanVerifier`, `BackgroundTasks`, `ROLES` from `src/platform/lib`; `TurnstileVerifier` (`src/platform/turnstile`); role checks and `serverOnlyFieldAccess` (`src/platform/payload/roles.ts`); `runAction`, `runUseCase`, `nextBackgroundTasks` (`src/platform/service`); `NOT_INDEXED` (`src/platform/seo`); the UI kit's `Form`, `Button` and `Field`.
+- `SlidingWindowCounter`, `HumanVerifier`, `BackgroundTasks`, `ROLES` and `isStaffRole` from `src/platform/lib`; `TurnstileVerifier` (`src/platform/turnstile`); role checks and `serverOnlyFieldAccess` (`src/platform/payload/roles.ts`); `runAction`, `runUseCase`, `nextBackgroundTasks` (`src/platform/service`); `NOT_INDEXED` (`src/platform/seo`); the UI kit's `Form`, `Button` and `Field`.
 - **Mail after the answer** (#1835): the use cases that send a note or a link once the answer has gone out (forgot password, a repeat sign-up, adding or removing a passkey, connecting or disconnecting Google) take the kernel's Background tasks port as an argument and import no Next.js; `server.ts` and `actions.ts` pass `nextBackgroundTasks`, which runs the work with Next's `after()`, logging a failure under the task's name. Their tests pass the queued double and run the work themselves.
 - Where it meets other business areas (decision 0008): pages in `src/app/`, the collection, `noVerifyMutation` and the retention task in `src/payload.config.ts`, redirects in `src/proxy.ts`.
 
