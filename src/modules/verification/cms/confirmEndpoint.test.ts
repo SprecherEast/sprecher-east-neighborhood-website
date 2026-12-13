@@ -1,96 +1,96 @@
-import type { PayloadRequest } from 'payload'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
-import type { HumanVerifier } from '@/platform/lib/humanCheck'
-
-import { fakeRequest } from '../testing/fakeRequest'
-
-/** A robot check that is off: most tests are about the link, not the check. */
-const checkOff: HumanVerifier = { isEnabled: () => false, verify: async () => ({ ok: true }) }
-
-/** A robot check that is on and passes only the token "human". */
-const checkOn: HumanVerifier = {
-  isEnabled: () => true,
-  verify: async (token) => (token === 'human' ? { ok: true } : { ok: false, reason: 'bad' }),
-}
-
-/** The endpoint keeps a per-process counter, so every test loads a fresh copy. */
-async function load(verifier: HumanVerifier = checkOff) {
-  vi.resetModules()
-  return (await import('./confirmEndpoint')).confirmEndpoint([], verifier)
-}
-
-/** A POST to the endpoint with this JSON body (or a body that isn't JSON). */
-function post(body: unknown, fake = fakeRequest(), robotToken?: string) {
-  const json = vi.fn(async () => {
-    if (body === 'not json') throw new SyntaxError('Unexpected token')
-    return body
-  })
-  const headers = new Headers(fake.req.headers)
-  if (robotToken) headers.set('x-turnstile-token', robotToken)
-  return { ...fake.req, headers, json } as unknown as PayloadRequest
-}
-
-beforeEach(() => {
-  vi.stubEnv('NEXT_PUBLIC_SERVER_URL', 'https://sprechereast.com')
-})
+import { fakeConfirmationFlows } from '../testing/fakeConfirmationFlows'
+import { confirmPost as post, fakeRequest } from '../testing/fakeRequest'
+import { confirmEndpoint } from './confirmEndpoint'
 
 describe('confirmEndpoint', () => {
-  it('is POST /confirm on the collection', async () => {
-    const endpoint = await load()
+  it('is POST /confirm on the collection', () => {
+    const endpoint = confirmEndpoint(fakeConfirmationFlows().flowsFor)
     expect([endpoint.method, endpoint.path]).toEqual(['post', '/confirm'])
   })
 
-  it('answers the outcome as JSON, and "invalid" for a missing or unreadable token', async () => {
-    const endpoint = await load()
-    for (const body of [{ token: 'x' }, {}, null, 'not json']) {
-      const response = await endpoint.handler(post(body))
-      expect(response.status).toBe(200)
-      expect(await response.json()).toEqual({ outcome: 'invalid' })
+  it('hands the flows of its own request the client IP, the robot-check token and a reader of the link’s token', async () => {
+    const { flows, flowsFor } = fakeConfirmationFlows()
+    const req = post({ token: 'abc' }, fakeRequest(), 'human')
+    await confirmEndpoint(flowsFor).handler(req)
+    expect(flowsFor).toHaveBeenCalledExactlyOnceWith(req)
+    expect(flows.confirmFromLink).toHaveBeenCalledExactlyOnceWith({
+      readToken: expect.any(Function),
+      clientIp: '203.0.113.7',
+      humanToken: 'human',
+    })
+    const [attempt] = flows.confirmFromLink.mock.calls[0] ?? []
+    expect(await attempt?.readToken()).toBe('abc')
+  })
+
+  it('reads the body only when the flow asks for the token, so a refused click never reads it', async () => {
+    const { flowsFor } = fakeConfirmationFlows({
+      confirmFromLink: async () => ({ refused: 'too-many-tries' }),
+    })
+    const req = post({ token: 'abc' })
+    await confirmEndpoint(flowsFor).handler(req)
+    expect(req.json).not.toHaveBeenCalled()
+  })
+
+  it('reads no token from a missing or unreadable body, and hands no IP or robot token when there is none', async () => {
+    const { flows, flowsFor } = fakeConfirmationFlows()
+    const endpoint = confirmEndpoint(flowsFor)
+    for (const body of [{}, null, 'not json']) {
+      await endpoint.handler(post(body, fakeRequest({ ip: null })))
     }
-  })
-
-  it('allows 20 tries an hour from one connection, then answers 429', async () => {
-    const endpoint = await load()
-    for (let i = 0; i < 20; i++) await endpoint.handler(post({ token: 'x' }))
-    expect((await endpoint.handler(post({ token: 'x' }))).status).toBe(429)
-  })
-
-  it('answers the address with a confirmed outcome, for the page’s next step', async () => {
-    vi.resetModules()
-    vi.doMock('./confirmEmail', () => ({
-      confirmEmail: async () => ({ outcome: 'confirmed', email: 'ana@example.com' }),
-    }))
-    const endpoint = (await import('./confirmEndpoint')).confirmEndpoint([], checkOff)
-    const response = await endpoint.handler(post({ token: 'a'.repeat(43) }))
-    expect(await response.json()).toEqual({ outcome: 'confirmed', email: 'ana@example.com' })
-    vi.doUnmock('./confirmEmail')
-  })
-
-  it('confirms nothing without a robot-check token that passes (#303)', async () => {
-    const endpoint = await load(checkOn)
-    const fake = fakeRequest()
-    for (const robotToken of [undefined, 'bot']) {
-      const response = await endpoint.handler(post({ token: 'a'.repeat(43) }, fake, robotToken))
-      expect(response.status).toBe(400)
-      expect(await response.json()).toEqual({ error: 'robot-check' })
+    for (const [attempt] of flows.confirmFromLink.mock.calls) {
+      expect(attempt).toMatchObject({ clientIp: null, humanToken: null })
+      expect(await attempt.readToken()).toBeNull()
     }
-    expect(fake.payload.find).not.toHaveBeenCalled()
+    expect(flows.confirmFromLink).toHaveBeenCalledTimes(3)
   })
 
-  it('follows the link once the robot check passes', async () => {
-    const endpoint = await load(checkOn)
-    const response = await endpoint.handler(post({ token: 'x' }, fakeRequest(), 'human'))
+  it('answers the link’s outcome as JSON, with the address once it is confirmed', async () => {
+    const { flowsFor } = fakeConfirmationFlows({
+      confirmFromLink: async () => ({ outcome: 'confirmed', email: 'ana@example.com' }),
+    })
+    const response = await confirmEndpoint(flowsFor).handler(post({ token: 'a'.repeat(43) }))
     expect(response.status).toBe(200)
-    expect(await response.json()).toEqual({ outcome: 'invalid' })
+    expect(await response.json()).toEqual({ outcome: 'confirmed', email: 'ana@example.com' })
   })
 
-  it('answers 500 with a fixed message when the database fails', async () => {
-    const endpoint = await load()
+  it('answers 429 with today’s message when the connection made too many tries', async () => {
+    const { flowsFor } = fakeConfirmationFlows({
+      confirmFromLink: async () => ({ refused: 'too-many-tries' }),
+    })
+    const response = await confirmEndpoint(flowsFor).handler(post({ token: 'x' }))
+    expect(response.status).toBe(429)
+    expect(await response.json()).toEqual({ error: 'Too many tries. Please wait and try again.' })
+  })
+
+  it('answers 400 when the robot check refused, logging why and never the token (#303)', async () => {
+    const { flowsFor } = fakeConfirmationFlows({
+      confirmFromLink: async () => ({ refused: 'robot-check', reason: 'bad' }),
+    })
     const fake = fakeRequest()
-    fake.payload.find.mockRejectedValueOnce(new Error('SQLITE_BUSY'))
-    const response = await endpoint.handler(post({ token: 'a'.repeat(43) }, fake))
+    const token = 'a'.repeat(43)
+    const response = await confirmEndpoint(flowsFor).handler(post({ token }, fake, 'bot'))
+    expect(response.status).toBe(400)
+    expect(await response.json()).toEqual({ error: 'robot-check' })
+    expect(fake.payload.logger.warn).toHaveBeenCalledExactlyOnceWith(
+      'Robot check refused an email confirmation: bad',
+    )
+    expect(JSON.stringify(fake.payload.logger.warn.mock.calls)).not.toContain(token)
+  })
+
+  it('answers 500 with a fixed message when a flow fails, logging only the kind of failure', async () => {
+    const { flowsFor } = fakeConfirmationFlows({
+      confirmFromLink: async () => {
+        throw new Error('SQLITE_BUSY for ana@example.com')
+      },
+    })
+    const fake = fakeRequest()
+    const response = await confirmEndpoint(flowsFor).handler(post({ token: 'a'.repeat(43) }, fake))
     expect(response.status).toBe(500)
     expect(await response.json()).toEqual({ error: 'Something went wrong.' })
+    expect(fake.payload.logger.error).toHaveBeenCalledExactlyOnceWith(
+      'Confirming an email failed (Error)',
+    )
   })
 })

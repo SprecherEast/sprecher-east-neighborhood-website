@@ -1,24 +1,22 @@
-import { parseEmailAddress } from '@/platform/lib'
+import { parseClientIp } from '@/platform/lib'
 import type { EmailConfirmer } from '@/platform/payload/emailConfirmer'
 
+import type { ConfirmationFlowsFor } from './flows'
 import { logFailure } from './logFailure'
 import { withOwnTransaction } from './ownTransaction'
-import { requestConfirmation } from './requestConfirmation'
-import { getConfirmationByEmail } from './store'
 
 /**
  * The site's email confirmation (#183), for `payload.config.ts` to hand to the modules that need
- * it (decision 0008). It never throws, so a failure here never loses the message or sign-up
- * that asked: an unknown state counts as unconfirmed, and why a link wasn't sent goes to the
- * log, never to the person and never with the address. It works in a transaction of its own
- * (`withOwnTransaction`), so a failure in it can never roll back the caller's.
+ * it (decision 0008), over the flows `cms.ts` binds. It never throws, so a failure here never
+ * loses the message or sign-up that asked: an unknown state counts as unconfirmed, and why a link
+ * wasn't sent goes to the log, never to the person and never with the address. It asks for the
+ * flows of a request with a transaction of its own (`withOwnTransaction`), so a failure in it can
+ * never roll back the caller's.
  */
-export const emailConfirmer: EmailConfirmer = {
+export const emailConfirmer = (flowsFor: ConfirmationFlowsFor): EmailConfirmer => ({
   async isConfirmed(value, req) {
-    const email = parseEmailAddress(value)
-    if (!email) return false
     try {
-      return Boolean((await getConfirmationByEmail(withOwnTransaction(req), email))?.confirmedAt)
+      return await flowsFor(withOwnTransaction(req)).isConfirmed(value)
     } catch (error) {
       logFailure(req, 'Checking an email confirmation', error)
       return false
@@ -27,7 +25,9 @@ export const emailConfirmer: EmailConfirmer = {
 
   async request(value, req) {
     try {
-      const outcome = await requestConfirmation(value, withOwnTransaction(req))
+      const outcome = await flowsFor(withOwnTransaction(req)).request(value, {
+        clientIp: parseClientIp(req.headers),
+      })
       if (outcome !== 'sent' && outcome !== 'already-confirmed') {
         req.payload.logger.warn(`No confirmation email sent: ${outcome}`)
       }
@@ -35,4 +35,4 @@ export const emailConfirmer: EmailConfirmer = {
       logFailure(req, 'Requesting an email confirmation', error)
     }
   },
-}
+})
