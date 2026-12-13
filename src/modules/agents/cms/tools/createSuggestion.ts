@@ -1,11 +1,11 @@
-import {
-  type PayloadRequest,
-  type RequiredDataFromCollectionSlug,
-  ValidationError,
-  type Where,
-} from 'payload'
+import { type PayloadRequest, ValidationError } from 'payload'
 
-import { issuePublishTicket, spendPublishTicket } from '@/platform/payload/publishTicket'
+import {
+  createWithTicket,
+  findStoredId,
+  holdAsServer,
+  isUniqueRefusal,
+} from '@/platform/payload/suggestionRecord'
 
 import {
   decidePublish,
@@ -19,11 +19,6 @@ import { checkSourceRun } from '../sourceRun'
 import type { SubmitSuggestionInput } from './schemas'
 
 type Created = { id: number; published: boolean }
-
-/** The database refusing a second item with the same source ID or fingerprint. */
-export const isUniqueRefusal = (error: unknown) =>
-  error instanceof ValidationError &&
-  error.data.errors.some((e) => e.path === 'externalId' || e.path === 'contentHash')
 
 /**
  * What the publish rule decides for this item (#1502), from facts the server holds: the request's
@@ -54,7 +49,7 @@ async function createWith(
   decision: PublishDecision,
   sourceRunId: string | null,
 ) {
-  const context = issuePublishTicket({
+  return createWithTicket(req, input.collection, data, {
     collection: input.collection,
     externalId: input.externalId,
     publish: decision.publish,
@@ -63,69 +58,6 @@ async function createWith(
     agentRunId: input.runId,
     sourceRunId,
   })
-  const common = {
-    collection: input.collection,
-    depth: 0,
-    overrideAccess: false,
-    user: req.user,
-    context,
-  } as const
-  try {
-    return decision.publish
-      ? await req.payload.create({
-          ...common,
-          // Built and checked by `toData`; a publish runs the collection's full validation too
-          data: { ...data, _status: 'published' } as RequiredDataFromCollectionSlug<'events'>,
-        })
-      : await req.payload.create({ ...common, data, draft: true })
-  } finally {
-    spendPublishTicket(context)
-  }
-}
-
-/**
- * Holds an item a failed publish attempt stored anyway (a hook failed after the write, with no
- * transaction to undo it): an unpublished `suggested` draft, with the reason. The server writes it,
- * since an agent can't update and no API write reaches the decision.
- */
-async function holdStored(
-  req: PayloadRequest,
-  input: SubmitSuggestionInput,
-  id: number,
-  held: PublishDecision,
-): Promise<Created> {
-  await req.payload.update({
-    collection: input.collection,
-    id,
-    data: {
-      _status: 'draft',
-      moderationStatus: 'suggested',
-      publishDecision: describeDecision(held),
-    },
-    depth: 0,
-    overrideAccess: true,
-  })
-  return { id, published: false }
-}
-
-/**
- * The id of the item stored in this item's collection that `where` matches, if any. Read with
- * access bypassed: suggestions are drafts the agent can't read, and only the id is used.
- */
-export async function findStoredId(
-  req: PayloadRequest,
-  input: SubmitSuggestionInput,
-  where: Where,
-) {
-  const { docs } = await req.payload.find({
-    collection: input.collection,
-    where,
-    limit: 1,
-    depth: 0,
-    select: {},
-    overrideAccess: true,
-  })
-  return docs[0]?.id ?? null
 }
 
 /**
@@ -133,7 +65,7 @@ export async function findStoredId(
  * that merely shares the fingerprint is another one, never set back.
  */
 const findStored = (req: PayloadRequest, input: SubmitSuggestionInput) =>
-  findStoredId(req, input, { externalId: { equals: input.externalId } })
+  findStoredId(req, input.collection, { externalId: { equals: input.externalId } })
 
 /**
  * Stores the item as the publish rule decides (#1502). A publish attempt that fails for any reason
@@ -165,7 +97,10 @@ export async function createSuggestion(
     const cause = error instanceof Error ? error.name : 'unknown'
     req.payload.logger.warn(`Publish rule: ${input.externalId} kept as a draft after ${cause}`)
     const stored = await findStored(req, input)
-    if (stored !== null) return holdStored(req, input, stored, held)
+    if (stored !== null) {
+      await holdAsServer(req, input.collection, stored, describeDecision(held))
+      return { id: stored, published: false }
+    }
     const doc = await createWith(req, input, data, held, sourceRunId)
     return { id: doc.id, published: false }
   }

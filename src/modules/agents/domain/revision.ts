@@ -7,8 +7,10 @@
  * and `cms/tools/publishItem.ts` apply them.
  */
 
+import { lastDecision } from '@/platform/lib'
+
 import { isNode, markerOf, placedOf } from './pictures'
-import { endsWithDecision, type ItemState, lastDecision, sameTitle } from './publishOnRequest'
+import { endsWithDecision, type ItemState, sameTitle } from './publishOnRequest'
 
 /** The start of the decision recorded on every revision drafted on request. */
 export const REVISION_PREFIX = 'Revision drafted on request through the AI agent address'

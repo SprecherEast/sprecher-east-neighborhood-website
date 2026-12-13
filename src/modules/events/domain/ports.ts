@@ -1,4 +1,13 @@
-import type { CategoryStore, FeedMore, FeedPage, ItemId } from '@/platform/lib'
+import type {
+  CategoryStore,
+  EventChanges,
+  EventDraft,
+  FeedMore,
+  FeedPage,
+  ItemId,
+  SuggestedEvent,
+  Suggestions,
+} from '@/platform/lib'
 
 import type { EventBookmark } from './bookmark'
 import type { EventScope } from './scope'
@@ -90,3 +99,10 @@ export type EventsAdapter<Stored> = {
   categories: CategoryStore
   toThisWeekRequest(block: Stored): ThisWeekRequest
 }
+
+/**
+ * The suggestion port (#1871): how AI agent access files a suggested event and acts on one the
+ * owner names, in the contract's own words (`src/platform/lib/suggestions.ts`). `cms/suggestions.ts`
+ * binds the Payload store to it.
+ */
+export type EventSuggestions = Suggestions<SuggestedEvent, EventDraft, EventChanges>

@@ -13,7 +13,7 @@ import {
   placePictures,
   planProblem,
 } from '../../domain/pictures'
-import { appendDecision, canPublish } from '../../domain/publishOnRequest'
+import { canPublish } from '../../domain/publishOnRequest'
 import { canPublishRevision } from '../../domain/revision'
 import { mediaFor, readLibrary } from './pictureLibrary'
 import {
@@ -104,10 +104,9 @@ export async function setPictures(req: PayloadRequest, args: PicturesInput) {
       ...objectOf(latest.meta),
       image: cover || !revision ? coverId : livePreview(read.live),
     },
-    publishDecision: appendDecision(read.state.publishDecision, decision),
   }
   // On a revision only the draft version changes; the live version stays up
-  await writeAsServer(req, item, data, decision, { draft: revision })
+  await writeAsServer(req, item.collection, read, data, decision, { draft: revision })
   req.payload.logger.info(
     `Pictures set on request: ${args.collection} ${args.id} by agent account ${agentId}: ` +
       (args.pictures.join(', ') || 'none'),

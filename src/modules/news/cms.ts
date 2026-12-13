@@ -5,3 +5,5 @@ export { Categories } from './cms/categories'
 export { createPosts } from './cms/posts'
 export { searchOptions } from './cms/search'
 export { TopIssuesBlock } from './cms/topIssuesBlock'
+/** @public Kept for the agent tools, which move onto it (#1872 to #1874). */
+export { postSuggestions } from './cms/suggestions'
