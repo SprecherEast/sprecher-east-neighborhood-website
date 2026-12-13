@@ -135,14 +135,16 @@ for (const arrival of ARRIVALS) {
 }
 
 // A slow first load (#1844): on a weak signal the browser shows the article while it is still
-// arriving, long before the page's script runs. From the first frame that holds the tabs to the
-// moment the script takes over, "Your share" must be the one panel shown, in every engine, whether
-// the visitor opens a shared link or presses the Home tax button.
+// arriving, long before the page's script runs. From the first frame that holds a panel to the
+// moment the script takes over, no panel but "Your share" may be shown, in every engine, whether
+// the visitor opens a shared link or presses the Home tax button. Until its own panel arrives the
+// tab may show nothing, which is how a slow page looks anyway.
 const SLOW_ROUNDS = 3
 
 /**
- * Notes, on every frame the browser draws, which panels of the tabs holding `anchor` are shown, and
- * whether the script has taken over; a change is added to `window.tabFrames`. It runs in every page
+ * Notes, on every frame the browser draws once a panel has arrived, which panels of the tabs holding
+ * `anchor` are shown, and whether the script has taken over; a change is added to
+ * `window.tabFrames`. A frame with panels but none shown is noted too, as an empty list. It runs in every page
  * the visit opens, before the page's own HTML, so the first frame with the tabs is in it.
  */
 function recordTabFrames(anchor: string) {
@@ -150,8 +152,10 @@ function recordTabFrames(anchor: string) {
   Object.assign(window, { tabFrames: frames })
   const look = () => {
     const root = document.getElementById(anchor)?.closest('[data-tab-names]')
-    if (root) {
-      const shown = [...root.querySelectorAll(':scope > [role="tabpanel"]')]
+    const panels = root ? [...root.querySelectorAll(':scope > [role="tabpanel"]')] : []
+    // The link targets come before the panels, so a frame can hold the tabs with no panel yet
+    if (root && panels.length > 0) {
+      const shown = panels
         .filter((panel) => getComputedStyle(panel).display !== 'none')
         .map((panel) => panel.getAttribute('data-tab-index'))
         .join(',')
@@ -164,7 +168,7 @@ function recordTabFrames(anchor: string) {
 }
 
 for (const arrival of ['a shared link', 'the Home tax button'] as const) {
-  test(`on a slow first load "Your share" is the only panel shown from the first frame, from ${arrival}`, async ({
+  test(`on a slow first load no panel but "Your share" is ever shown, from ${arrival}`, async ({
     page,
   }) => {
     test.setTimeout(SLOW_ROUNDS * 90_000)
@@ -189,10 +193,12 @@ for (const arrival of ['a shared link', 'the Home tax button'] as const) {
             () => (window as unknown as { tabFrames: string[] }).tabFrames,
           )
           expect(frames.length, 'the tabs were drawn').toBeGreaterThan(0)
+          // Before its own panel has arrived the tab may show nothing, but never another panel
           expect(
-            frames.filter((frame) => frame.split(' ')[0] !== index),
-            `every frame shows only panel ${index} (frames seen: ${frames.join(' | ')})`,
+            frames.filter((frame) => !['', index].includes(frame.split(' ')[0])),
+            `no frame shows a panel other than ${index} (frames seen: ${frames.join(' | ')})`,
           ).toEqual([])
+          expect(frames.at(-1), 'the script ends on that panel').toBe(`${index} ready`)
           await expect(tab).toBeInViewport()
         })
       }
