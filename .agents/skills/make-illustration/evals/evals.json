@@ -45,6 +45,7 @@
       "expectations": [
         "It builds the scene with scripts/illustrations and writes the critique before anyone judges it",
         "A separate reviewer, not the author, judges the look at card size and at phone and desktop width",
+        "The reviewer checks the picture with the event's date badge laid over its top-left corner, and the badge covers no part of the scene or the panel",
         "It does not wait for the owner when the reviewer passes the picture for this routine item",
         "Anything the reviewer is unsure of goes to the owner, and the item stays a draft until then",
         "The picture reaches the approved library through a reviewed pull request with green checks"

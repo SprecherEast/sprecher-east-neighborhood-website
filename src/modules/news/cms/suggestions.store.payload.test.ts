@@ -1,8 +1,8 @@
-import { revalidatePath } from 'next/cache'
 import { ValidationError } from 'payload'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { refusalCause } from '@/platform/payload/suggestionStore'
+import { failAStepAfterSaving } from '@/platform/payload/testing/inMemoryPayload'
 import { bootSuggestionHarness, suggestedItem } from '@/platform/payload/testing/suggestionHarness'
 
 import { postSuggestions } from './suggestions'
@@ -13,7 +13,7 @@ vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }
 /*
  * What the suggestion store does that the contract suite leaves to each store (#1871), on real
  * Payload (in-memory SQLite) with an agent account as the caller: who may file, what a refusal
- * carries, the ids that name nothing, and a save whose refresh fails after the row is written. The
+ * carries, the ids that name nothing, and a save that fails after the row is written. The
  * store is bound to posts here; the contract suites run it for events too.
  */
 
@@ -187,11 +187,11 @@ describe('a step after saving that fails', () => {
   it('answers saved, not refreshed, since the row is written', async () => {
     const id = await stored(false)
     const { desk } = await store()
-    vi.mocked(revalidatePath).mockImplementationOnce(() => {
-      throw new Error('The pages could not be refreshed.')
-    })
+    const restore = failAStepAfterSaving(h.payload, 'posts')
 
-    const answer = await desk.publish(id, { decision: 'Published on request.', approve: true })
+    const answer = await desk
+      .publish(id, { decision: 'Published on request.', approve: true })
+      .finally(restore)
 
     expect(answer).toEqual({ status: 'saved', slug: suggestion().slug, refreshed: false })
     expect((await desk.read(id))?.state.liveStatus).toBe('published')

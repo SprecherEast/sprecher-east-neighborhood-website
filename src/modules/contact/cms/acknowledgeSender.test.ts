@@ -1,15 +1,20 @@
 import type { CollectionAfterChangeHook } from 'payload'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { recordingEmailSender } from '@/platform/lib/testing/recordingEmailSender'
+
 import { RATE_LIMITS } from '../domain/rateLimits'
 import { fakeSubmissions } from '../testing/fakeSubmissions'
 
 type AfterArgs = Parameters<CollectionAfterChangeHook>[0]
 
-// The site-wide email cap is module state: each test gets a fresh one
+// The site-wide email cap is module state: each test gets a fresh one, and a fresh recording
+// sender in place of the email adapter (#1808)
 const load = async () => {
   vi.resetModules()
-  return (await import('./acknowledgeSender')).acknowledgeConfirmedSender
+  const sender = recordingEmailSender()
+  const { acknowledgeConfirmedSender } = await import('./acknowledgeSender')
+  return { hook: acknowledgeConfirmedSender(() => sender), sender, sent: sender.sent }
 }
 
 beforeEach(() => {
@@ -17,11 +22,11 @@ beforeEach(() => {
 })
 
 const run = async (data: Record<string, unknown>, operation = 'create') => {
-  const hook = await load()
+  const { hook, sent } = await load()
   const fake = fakeSubmissions()
   const doc = { id: 7 }
   const result = await hook({ data, doc, operation, req: fake.req } as unknown as AfterArgs)
-  return { ...fake, result, doc }
+  return { ...fake, sent, result, doc }
 }
 
 describe('acknowledgeConfirmedSender (#274)', () => {
@@ -46,9 +51,9 @@ describe('acknowledgeConfirmedSender (#274)', () => {
   })
 
   it('logs a failed send without the address, and keeps the message', async () => {
-    const hook = await load()
+    const { hook, sender, sent } = await load()
     const { payload, req } = fakeSubmissions()
-    payload.sendEmail.mockRejectedValueOnce(new Error('SMTP down for ana@example.com'))
+    sender.failNext(new Error('SMTP down for ana@example.com'))
     const doc = { id: 7 }
     const result = await hook({
       data: { senderEmail: 'ana@example.com', emailConfirmed: true },
@@ -57,14 +62,15 @@ describe('acknowledgeConfirmedSender (#274)', () => {
       req,
     } as unknown as AfterArgs)
     expect(result).toBe(doc)
+    expect(sent).toEqual([])
     expect(payload.logger.error).toHaveBeenCalledWith(
       'Acknowledgment of form submission 7 could not be sent (Error)',
     )
   })
 
   it('thanks one address at most the per-address number of times, answering the same past it (#1663)', async () => {
-    const hook = await load()
-    const { sent, payload, req } = fakeSubmissions()
+    const { hook, sent } = await load()
+    const { payload, req } = fakeSubmissions()
     const answers: Array<[unknown, { id: number }]> = []
     for (let id = 1; id <= RATE_LIMITS.emailsPerAddress + 2; id++) {
       const doc = { id }
@@ -90,8 +96,8 @@ describe('acknowledgeConfirmedSender (#274)', () => {
   })
 
   it('thanks an alias at the address as typed, counting it with its inbox (#1663)', async () => {
-    const hook = await load()
-    const { sent, req } = fakeSubmissions()
+    const { hook, sent } = await load()
+    const { req } = fakeSubmissions()
     const send = (senderEmail: string, id: number) =>
       hook({
         data: { senderEmail, emailConfirmed: true },

@@ -150,9 +150,9 @@ export type ReviewedItem<Draft> = {
 }
 
 /**
- * What a save did. `refreshed` is false when the item was saved but the site's pages were not
- * refreshed afterwards (the save failed after the row was written, recognised by the recorded
- * decision); the change stands and the pages catch up later. `refused` changes nothing.
+ * What a save did. `refreshed` is false when the item was saved but a step after saving failed
+ * (the save threw after the row was written, recognised by the recorded decision); the change
+ * stands, and the search index may lag until the item is next saved. `refused` changes nothing.
  */
 export type SaveAnswer =
   { status: 'saved'; slug: string | null; refreshed: boolean } | { status: 'refused' }

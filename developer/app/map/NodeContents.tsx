@@ -5,7 +5,7 @@ import { ContentSections } from './ContentSections'
 import { areaTree } from './disclosure'
 import { FOUNDATION_ID, foundationOf, libraryCategoriesOf } from './foundation'
 import { categoryGroup, foundationContents, foundationRow } from './foundationContents'
-import { editorUrl, githubUrl } from './links'
+import { fileLinks } from './links'
 import type { MapState } from './useMapState'
 
 /**
@@ -63,15 +63,8 @@ export function NodeContents({
   // a group lists the library categories its parts use (the owner's decision of 2026-12-06 on #1753)
   if (uses.length > 0) groups.push(categoryGroup(model, uses))
   if (groups.length === 0) return null
-  const repo = model.graph.repository
   // a section opens at its heading: the anchor follows the file's page on GitHub
-  const links = (path: string) => {
-    const [file, anchor] = path.split('#')
-    return {
-      github: githubUrl(repo, file) + (anchor ? `#${anchor}` : ''),
-      editor: editorUrl(m.editorFolder, file),
-    }
-  }
+  const links = fileLinks(model.graph.repository, m.editorFolder)
   // the foundation is the one node a row picks that is no part of the graph
   const onOpen = (id: string) =>
     m.revealNode({

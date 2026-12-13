@@ -1,8 +1,11 @@
-import { revalidatePath } from 'next/cache'
 import type { TextFieldSingleValidation } from 'payload'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { NO_REVALIDATE, paragraph } from '@/platform/payload/testing/inMemoryPayload'
+import {
+  failAStepAfterSaving,
+  NO_REVALIDATE,
+  paragraph,
+} from '@/platform/payload/testing/inMemoryPayload'
 
 import {
   bootPublishRule,
@@ -265,9 +268,11 @@ describe('when the publish attempt fails, the item is still one held draft', () 
   })
 
   it('holds the stored item, without a second one, when the attempt fails after storing it', async () => {
-    vi.mocked(revalidatePath).mockImplementationOnce(() => {
-      throw new Error('The pages could not be refreshed.')
-    })
-    await expectOneDraft('the publish attempt failed')
+    const restore = failAStepAfterSaving(h.payload, 'posts')
+    try {
+      await expectOneDraft('the publish attempt failed')
+    } finally {
+      restore()
+    }
   })
 })

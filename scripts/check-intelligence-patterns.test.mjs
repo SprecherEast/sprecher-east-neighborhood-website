@@ -80,7 +80,7 @@ describe('the intelligence check and the patterns step', () => {
   it('passes as shipped', () => {
     const r = run({})
     expect(r.status, out(r)).toBe(0)
-    expect(out(r)).toMatch(/1 report steps/)
+    expect(out(r)).toMatch(/2 report steps/)
   })
 
   it('fails when the prompt is missing a section every prompt needs', () => {

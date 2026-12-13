@@ -32,7 +32,7 @@ describe('joinContentChanged', () => {
     expect(heard).toEqual(['slow', 'quick'])
   })
 
-  it('stops at a listener that fails, as any step after the save does', async () => {
+  it('tells every listener even when one fails, then throws that failure', async () => {
     const heard: string[] = []
     const failing = {
       announce: () => Promise.reject(new Error('The pages could not be refreshed.')),
@@ -40,6 +40,19 @@ describe('joinContentChanged', () => {
     const after = { announce: () => void heard.push('after') }
 
     await expect(joinContentChanged(failing, after).announce(change)).rejects.toThrow('refreshed')
-    expect(heard).toEqual([])
+    expect(heard).toEqual(['after'])
+  })
+
+  it('throws every failure together when several listeners fail', async () => {
+    const failing = (message: string) => ({ announce: () => Promise.reject(new Error(message)) })
+
+    const joined = joinContentChanged(failing('first'), failing('second'))
+    const thrown = await Promise.resolve(joined.announce(change)).catch((error: unknown) => error)
+
+    expect(thrown).toBeInstanceOf(AggregateError)
+    expect((thrown as AggregateError).errors.map((e: Error) => e.message)).toEqual([
+      'first',
+      'second',
+    ])
   })
 })
