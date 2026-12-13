@@ -1,5 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import {
+  describePlanSourceContract,
+  expectedIssue,
+  UNREADABLE_ANSWER,
+  type PlanSourceHarness,
+  type SeedIssue,
+} from '../testing/planSourceContract'
+import { roadmapAdapter } from './adapter'
 import { fetchRawPlan, mapIssue, mapMilestone } from './github'
 
 const apiIssue = (number: number, over: Record<string, unknown> = {}) => ({
@@ -32,7 +40,6 @@ describe('mapIssue', () => {
       title: 'Issue 5',
       body: '',
       state: 'open',
-      stateReason: null,
       createdAt: '2026-11-02T08:00:00Z',
       closedAt: null,
       updatedAt: '2026-11-10T09:00:00Z',
@@ -40,6 +47,14 @@ describe('mapIssue', () => {
       milestoneNumber: 7,
       url: 'https://github.com/o/r/issues/5',
     })
+  })
+
+  it('reads a closed issue as done, and one closed as not planned as not planned', () => {
+    expect(mapIssue(apiIssue(5, { state: 'closed', state_reason: 'completed' })).state).toBe('done')
+    expect(mapIssue(apiIssue(5, { state: 'closed', state_reason: null })).state).toBe('done')
+    expect(mapIssue(apiIssue(5, { state: 'closed', state_reason: 'not_planned' })).state).toBe(
+      'not-planned',
+    )
   })
 
   it('has no open date when GitHub gives none', () => {
@@ -126,3 +141,60 @@ describe('fetchRawPlan', () => {
     await expect(fetchRawPlan()).rejects.toThrow('GitHub answered 403')
   })
 })
+
+/**
+ * The contract's issues, as GitHub's REST API answers them (`fetch` stubbed): a closed issue says
+ * why, a label is an object, a pull request is an issue with a `pull_request` key, and a due date
+ * comes with a time of day.
+ */
+const toApiIssue = (seed: SeedIssue) => {
+  const issue = expectedIssue(seed)
+  return {
+    number: issue.number,
+    title: issue.title,
+    body: issue.body || null,
+    state: issue.state === 'open' ? 'open' : 'closed',
+    state_reason: { open: null, done: 'completed', 'not-planned': 'not_planned' }[issue.state],
+    created_at: issue.createdAt,
+    closed_at: issue.closedAt,
+    updated_at: issue.updatedAt,
+    html_url: issue.url,
+    labels: issue.labels.map((name, index) => (index % 2 ? name : { name })),
+    milestone: issue.milestoneNumber === null ? null : { number: issue.milestoneNumber },
+    ...(seed.pullRequest && { pull_request: {} }),
+  }
+}
+
+const githubHarness: PlanSourceHarness = {
+  async seed({ milestones = [], epics = [] }) {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) => {
+        const subIssues = /\/issues\/(\d+)\/sub_issues/.exec(url)
+        if (subIssues) {
+          const found = epics.find(({ epic }) => epic.number === Number(subIssues[1]))
+          return json((found?.children ?? []).map(toApiIssue))
+        }
+        if (url.includes('/milestones')) {
+          return json(
+            milestones.map(({ due, ...m }) => ({
+              description: null,
+              state: 'open',
+              title: `Milestone ${m.number}`,
+              ...m,
+              due_on: due ? (due.length > 10 ? due : `${due}T07:00:00Z`) : null,
+            })),
+          )
+        }
+        return json(epics.map(({ epic }) => toApiIssue(epic)))
+      }),
+    )
+    return roadmapAdapter.plan
+  },
+  async unreadable() {
+    vi.stubGlobal('fetch', vi.fn(() => json({ message: UNREADABLE_ANSWER }, 403)))
+    return roadmapAdapter.plan
+  },
+}
+
+describePlanSourceContract('the GitHub adapter', async () => githubHarness)

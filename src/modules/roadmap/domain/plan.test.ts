@@ -10,7 +10,6 @@ const issue = (number: number, over: Partial<RawIssue> = {}): RawIssue => ({
   title: `Issue ${number}`,
   body: `Body ${number}`,
   state: 'open',
-  stateReason: null,
   closedAt: null,
   createdAt: null,
   updatedAt: null,
@@ -39,7 +38,7 @@ describe('buildPlan', () => {
     const plan = buildPlan({
       generatedAt: NOW,
       milestones: [milestone(1)],
-      epics: [epic(10, [issue(11), issue(12, { state: 'closed' })], { milestoneNumber: 1 })],
+      epics: [epic(10, [issue(11), issue(12, { state: 'done' })], { milestoneNumber: 1 })],
     })
 
     expect(plan.milestones).toHaveLength(1)
@@ -77,7 +76,7 @@ describe('buildPlan', () => {
     const plan = buildPlan({
       generatedAt: NOW,
       milestones: [],
-      epics: [epic(10, [issue(11, { state: 'closed', stateReason: 'not_planned' })])],
+      epics: [epic(10, [issue(11, { state: 'not-planned' })])],
     })
     expect(plan.unscheduled[0]?.children[0]?.state).toBe('not-planned')
   })

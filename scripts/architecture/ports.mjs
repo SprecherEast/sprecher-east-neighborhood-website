@@ -83,7 +83,7 @@ export const PORTS = [
     home: DOMAIN,
     file: PORTS_FILE,
     usedBy: { text: 'Roadmap use cases', paths: [`${AREA}/application`] },
-    implementedBy: { text: '`data/github.ts`', paths: [`${AREA}/data/github.ts`] },
+    implementedBy: { text: '`data/`', paths: [`${AREA}/data`] },
     boundIn: [`${AREA}/server.ts`],
     replaces: [12],
     resolves: [{ rule: 'L4' }],

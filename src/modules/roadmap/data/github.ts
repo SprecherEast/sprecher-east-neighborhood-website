@@ -39,8 +39,9 @@ export const mapIssue = (issue: ApiIssue): RawIssue => ({
   number: issue.number,
   title: issue.title,
   body: issue.body ?? '',
-  state: issue.state === 'open' ? 'open' : 'closed',
-  stateReason: issue.state_reason ?? null,
+  // GitHub's `not_planned` is the one reason that says "we decided not to"
+  state:
+    issue.state === 'open' ? 'open' : issue.state_reason === 'not_planned' ? 'not-planned' : 'done',
   createdAt: issue.created_at ?? null,
   closedAt: issue.closed_at ?? null,
   updatedAt: issue.updated_at ?? null,
