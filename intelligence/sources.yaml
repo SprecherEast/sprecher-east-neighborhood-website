@@ -1,7 +1,8 @@
 # Source registry for the intelligence agents (#271, #352). Summary: sources.md. Only `valid` is
-# polled; `pilotRank` marks the daily pilot; `fetchStrategy` is `direct` unless stated.
+# read: the daily runner polls those with a `pilotRank` (each needs a parser), and the scheduled
+# scout reads every `valid` source whose `cadence` is due; `fetchStrategy` is `direct` unless stated.
 version: 1
-checkedOn: '2026-11-25'
+checkedOn: '2026-12-12'
 sources:
   - id: legistar-events
     name: City of Madison meetings (Legistar API)
@@ -248,17 +249,26 @@ sources:
     scope: County Executive, Sheriff and departments
     audiences: [everyone]
     reliability: official
-    access: Public web page. No RSS link; the subscription page disallows automated fetching (robots.txt).
-    cadence: none
-    lastChecked: '2026-10-24'
-    result: restricted
+    access: 'Public web page, no feed (#1850). robots.txt disallows only /Account (checked 2026-12-12); the Terms of Use have no clause on automated reading. Read once a day, logged out, no images.'
+    cadence: daily
+    lastChecked: '2026-12-12'
+    result: valid
     pilotRank: null
-    treatment: Not collected. Revisit if the county publishes a feed.
+    robots: { checked: '2026-12-12', result: allowed, url: https://www.danecounty.gov/robots.txt }
+    treatment: >-
+      Read by the scheduled scout (no parser, so no rank). Releases from the last 14 days, each at
+      its own `/PressDetail/N` page. Keep county programs, parks, grants, public engagement
+      sessions and notices residents can act on; a Sheriff's incident release is a safety item
+      (safety.yaml) and only ever reported. Citywide at most unless a release names the area.
     example:
-      title: Dane County Awards $96,750 in Grants to Local Arts Organizations
-      date: '2026-10-22'
-      url: https://www.danecounty.gov/PressDetail/11985
-    notes: exec.danecounty.gov/press showed releases from 2016 only, so use the main press page.
+      title: Dane County Announces Public Engagement Sessions for Dane County Regional Airport Master Plan
+      date: '2026-12-01'
+      url: https://www.danecounty.gov/PressDetail/12010
+    notes: >-
+      Was restricted while robots.txt disallowed the subscription page; on 2026-12-12 it disallows
+      only /Account. The email subscription page now redirects to a County account login, so it
+      stays out (fetching.md, hard nos). exec.danecounty.gov/press showed releases from 2016 only,
+      so use the main press page.
   - id: madison-com
     name: Wisconsin State Journal (madison.com)
     owner: Lee Enterprises
@@ -279,18 +289,19 @@ sources:
     name: The Capital Times
     owner: The Capital Times
     canonicalUrl: https://captimes.com/
-    feedUrl: https://captimes.com/feed
+    feedUrl: https://captimes.com/search/?f=rss&t=article&c=news/local
     format: rss
     scope: Madison politics and community news
     audiences: [everyone]
     reliability: established-media
-    access: Unknown.
+    access: 'The same platform and terms family as madison.com, whose terms forbid automated scripts that collect information; the feed answered 429 to plain requests (#1850, 2026-12-12).'
     cadence: none
-    lastChecked: '2026-10-24'
-    result: invalid
+    lastChecked: '2026-12-12'
+    result: restricted
     pilotRank: null
-    treatment: Not collected. The feed URL listed in content-marketing.md failed with a client error.
+    treatment: Not collected. The refusal and the terms are never got around.
     example: null
+    notes: '`/feed` only redirects to a page; the search feed above is the one the site offers. Was invalid (2026-10-24) when the old feed URL failed.'
   - id: channel3000
     name: Channel 3000 (WISC-TV)
     owner: WISC-TV
@@ -629,14 +640,14 @@ sources:
     scope: 'Status, draft maps and input sessions for the boundary review'
     audiences: [everyone, families]
     reliability: official
-    access: 'Public web page; no feed; robots.txt not checked.'
+    access: 'Every page, the home page included, answered 403 with a Cloudflare challenge ("Just a moment...") to a plain GET on 2026-12-12: a bot gateway.'
     cadence: none
-    lastChecked: '2026-11-10'
-    result: pending
+    lastChecked: '2026-12-12'
+    result: restricted
     pilotRank: null
-    treatment: 'Not collected until a parser exists. Never say which school serves the area (sources.md, "Corrections").'
+    treatment: 'Not collected: the gateway is never got around (fetching.md, hard nos). District news reaches the scout only through an email list the owner subscribes to, or another valid source. Never say which school serves the area (sources.md, "Corrections").'
     example: null
-    notes: 'Observed 2026-11-10: Status, draft maps and input sessions are on the page. Hand check: #996.'
+    notes: 'Observed 2026-11-10: status, draft maps and input sessions are on the page. Rechecked 2026-12-12 (#1850): restricted by the Cloudflare challenge; robots.txt itself answers and sets a Crawl-delay of 5.'
   - id: metro-public-hearing-update
     name: 'Metro Transit public hearing update'
     owner: 'City of Madison Metro Transit'
@@ -787,4 +798,321 @@ sources:
       Not collected: the page refuses automated reads, and the refusal is never got around. An
       Overture show reaches the site only through another valid source that lists it, under the
       around-town rule (coverage.md, rule 4). Revisit if Overture publishes a feed.
+    example: null
+  # Wider local sources (#1850), hand-checked 2026-12-12 with a plain GET and each robots.txt, no
+  # browser. Valid ones without a rank are read by the scheduled scout; the runner needs a parser.
+  - id: madison-childrens-museum
+    name: "Madison Children's Museum events (JSON API)"
+    owner: "Madison Children's Museum"
+    canonicalUrl: https://madisonchildrensmuseum.org/events/
+    feedUrl: https://madisonchildrensmuseum.org/wp-json/tribe/events/v1/events?start_date={from}&end_date={to}&per_page=50
+    format: json-api
+    scope: 'Programs and one-off events at the museum, 100 N. Hamilton St., downtown'
+    audiences: [families, youth]
+    reliability: community
+    access: 'The site''s public events API (WordPress "The Events Calendar"), no key; robots.txt disallows only /wp-admin/. Terms not read. One request per run.'
+    cadence: daily
+    lastChecked: '2026-12-12'
+    result: valid
+    pilotRank: null
+    robots:
+      { checked: '2026-12-12', result: allowed, url: https://madisonchildrensmuseum.org/robots.txt }
+    treatment: >-
+      Citywide at most. Most items are routine weekly programs (movement, music, art times), which
+      stay out (coverage.md, rule 4); keep a one-off or holiday program, a couple a month at most.
+      Each event's `url` is its own page. Museum admission applies unless the page says otherwise.
+    example:
+      title: 'Winter Wonder Week: Kwanza Snow Globes'
+      date: '2026-12-29'
+      url: https://madisonchildrensmuseum.org/event/winter-wonder-week-kwanza-snow-globes/
+    notes: 'Hand check 2026-12-12: 200 application/json, 44 events from 2026-12-12 to 2027-02-28 on one page (`total`, `next_rest_url` for more). An iCal export also exists.'
+  - id: childrens-theater-madison
+    name: "Children's Theater of Madison performances (JSON API)"
+    owner: "Children's Theater of Madison"
+    canonicalUrl: https://ctmtheater.org/
+    feedUrl: https://ctmtheater.org/wp-json/tribe/events/v1/events?start_date={from}&end_date={to}&per_page=50
+    format: json-api
+    scope: 'Family theater at the Starlight Theater (MYArts, 1055 E. Mifflin St.) and Overture'
+    audiences: [families, youth]
+    reliability: community
+    access: 'Public events API (The Events Calendar), no key; robots.txt allows everything. Terms not read.'
+    cadence: weekly
+    lastChecked: '2026-12-12'
+    result: valid
+    pilotRank: null
+    robots: { checked: '2026-12-12', result: allowed, url: https://ctmtheater.org/robots.txt }
+    treatment: >-
+      Citywide. The API lists each performance as its own event: one item per show's run, with its
+      dates, linking the show's own page, never a ticket seller's. Prices only as the page states them.
+    example:
+      title: The Pigeon Gets A Big Time Holiday Extravaganza
+      date: '2026-12-19'
+      url: https://ctmtheater.org/series/pigeon-2026/
+    notes: 'Hand check 2026-12-12: 200 application/json, 17 performances to 2027-02-28. An iCal export (`/events/?ical=1`) also exists.'
+  - id: aldo-leopold-nature-center
+    name: 'Aldo Leopold Nature Center events (JSON API)'
+    owner: 'Aldo Leopold Nature Center'
+    canonicalUrl: https://aldoleopoldnaturecenter.org/all-events/public-events/
+    feedUrl: https://aldoleopoldnaturecenter.org/wp-json/tribe/events/v1/events?start_date={from}&end_date={to}&per_page=50
+    format: json-api
+    scope: 'Nature programs at 330 Femrite Dr., Monona, a short drive southwest of the area'
+    audiences: [families, youth, everyone]
+    reliability: community
+    access: 'Public events API (The Events Calendar), no key; robots.txt sets a Crawl-delay of 90 and disallows nothing. Terms not read. One request per run.'
+    cadence: weekly
+    lastChecked: '2026-12-12'
+    result: valid
+    pilotRank: null
+    robots:
+      {
+        checked: '2026-12-12',
+        result: allowed,
+        url: https://aldoleopoldnaturecenter.org/robots.txt,
+      }
+    treatment: >-
+      Citywide (outdoors, nearby east side). Mostly routine classes (yoga, storytime), which stay
+      out; keep a seasonal one-off such as a candlelight hike. A joint event with City Parks is one
+      item, from whichever source is official.
+    example:
+      title: Candlelight Hike
+      date: '2027-01-16'
+      url: https://aldoleopoldnaturecenter.org/event/candlelight-hike/
+    notes: 'Hand check 2026-12-12: 200 application/json, 20 events to 2027-02-28.'
+  - id: clean-lakes-alliance
+    name: 'Clean Lakes Alliance events (JSON API)'
+    owner: 'Clean Lakes Alliance'
+    canonicalUrl: https://www.cleanlakesalliance.org/events
+    feedUrl: https://www.cleanlakesalliance.org/wp-json/tribe/events/v1/events?start_date={from}&end_date={to}&per_page=50
+    format: json-api
+    scope: 'Lake festivals, volunteer days and public talks around the Madison lakes'
+    audiences: [everyone, volunteers, families]
+    reliability: community
+    access: 'Public events API (The Events Calendar), no key; robots.txt sets a Crawl-delay of 20 and disallows nothing. Terms not read.'
+    cadence: weekly
+    lastChecked: '2026-12-12'
+    result: valid
+    pilotRank: null
+    robots:
+      { checked: '2026-12-12', result: allowed, url: https://www.cleanlakesalliance.org/robots.txt }
+    treatment: >-
+      Around town at most. Most items are the group's own committee meetings, which are not public
+      events and stay out; keep a public festival, volunteer day or talk.
+    example:
+      title: Frozen Assets Festival & 5K Run/Walk
+      date: '2027-02-06'
+      url: https://www.cleanlakesalliance.org/event/frozen-assets-festival-5k-run-walk/
+    notes: 'Hand check 2026-12-12: 200 application/json, 25 events to 2027-02-28, most of them committees.'
+  - id: henry-vilas-zoo-events
+    name: 'Henry Vilas Zoo events (iCalendar)'
+    owner: 'Henry Vilas Zoo (Dane County)'
+    canonicalUrl: https://www.henryvilaszoo.gov/events/
+    feedUrl: https://www.henryvilaszoo.gov/event-listing/?ical=1
+    format: ics
+    scope: 'Zoo events and seasonal programs, 702 S. Randall Ave.'
+    audiences: [families, everyone]
+    reliability: official
+    access: "The zoo's public iCalendar export; robots.txt allows everything. Its REST API needs a login and is not used."
+    cadence: weekly
+    lastChecked: '2026-12-12'
+    result: valid
+    pilotRank: null
+    robots:
+      { checked: '2026-12-12', result: allowed, url: https://www.henryvilaszoo.gov/robots.txt }
+    treatment: >-
+      Citywide. Keep only DTSTART from today on; a season-long event (the holiday lights) is one
+      item, not one per night. Each event's URL is its own page. Never a photo from the site: no
+      credit or reuse terms.
+    example:
+      title: Breakfast with Santa
+      date: '2026-12-12'
+      url: https://www.henryvilaszoo.gov/event/breakfast-with-santa-3/
+    notes: 'Hand check 2026-12-12: 200 text/calendar, two events (the holiday lights to 2026-12-23 and one breakfast), each with a URL. Holiday-heavy, so a weekly read is enough.'
+  - id: dane-county-parks-events
+    name: 'Dane County Parks events'
+    owner: 'Dane County Land & Water Resources (Parks)'
+    canonicalUrl: https://www.danecountyparks.com/events
+    feedUrl: null
+    format: html
+    scope: 'County park programs, the Lussier Family Heritage Center, volunteer workdays and the Parks Challenge'
+    audiences: [families, youth, everyone, volunteers]
+    reliability: official
+    access: 'Public web page, no feed; robots.txt disallows only /Account. Paged with `?page=0` and up; each event at `/Event/Detail/N`.'
+    cadence: weekly
+    lastChecked: '2026-12-12'
+    result: valid
+    pilotRank: null
+    robots:
+      { checked: '2026-12-12', result: allowed, url: https://www.danecountyparks.com/robots.txt }
+    treatment: >-
+      Citywide when it is near Madison or county-wide (a program open to everyone); many items are
+      far-county workdays, which stay out by place. Sign-up links go to the County's own
+      registration page.
+    example:
+      title: Dane County Parks Challenge 2027
+      date: '2027-01-01'
+      url: https://www.danecountyparks.com/Event/Detail/2967
+    notes: 'Hand check 2026-12-12: 200 text/html, 8 event links on the first page.'
+  - id: dcfm-winter-market
+    name: "Dane County Farmers' Market winter market"
+    owner: "Dane County Farmers' Market"
+    canonicalUrl: https://dcfm.org/markets/late-winter-market
+    feedUrl: null
+    format: html
+    scope: 'The Saturday winter market at Garver Feed Mill, 3241 Garver Green, on the east side'
+    audiences: [everyone, families]
+    reliability: community
+    access: 'Public web page, no feed; robots.txt disallows only /craft/ (Crawl-delay 2).'
+    cadence: weekly
+    lastChecked: '2026-12-12'
+    result: valid
+    pilotRank: null
+    robots: { checked: '2026-12-12', result: allowed, url: https://dcfm.org/robots.txt }
+    treatment: >-
+      A recurring series: one item for the season, with its dates and hours from this page, and
+      an update when they change. Citywide (the nearest market of the season, on the east side).
+    example: null
+    notes: 'Hand check 2026-12-12: 200 text/html, title "Winter Farmers'' Market". The holiday market has its own entry (dcfm-holiday-market).'
+  - id: monona-terrace-events
+    name: 'Monona Terrace events'
+    owner: 'Monona Terrace Community and Convention Center (City of Madison)'
+    canonicalUrl: https://www.mononaterrace.com/events/
+    feedUrl: null
+    format: html
+    scope: 'Events at the convention center downtown; most are private conferences'
+    audiences: [everyone, families]
+    reliability: official
+    access: 'Public web page, no feed, about 1.8 MB; robots.txt sets a Crawl-delay of 10 and disallows nothing.'
+    cadence: weekly
+    lastChecked: '2026-12-12'
+    result: valid
+    pilotRank: null
+    robots:
+      { checked: '2026-12-12', result: allowed, url: https://www.mononaterrace.com/robots.txt }
+    treatment: >-
+      Around town. Only items whose event type is Public; private conferences and meetings stay
+      out. An event another organizer runs here is confirmed on that organizer's page.
+    example: null
+    notes: 'Hand check 2026-12-12: 200 text/html, read whole. Each listing carries an event type (Public or not).'
+  - id: isthmus-news
+    name: 'Isthmus (RSS)'
+    owner: 'Isthmus Community Media'
+    canonicalUrl: https://isthmus.com/
+    feedUrl: https://isthmus.com/api/rss/content.rss
+    format: rss
+    scope: 'Madison news, city politics, development, arts and a weekly what-to-do roundup'
+    audiences: [everyone]
+    reliability: established-media
+    access: 'Copyrighted news: headline, link and our own summary only. robots.txt disallows only /api/search and names Claude-User and Claude-SearchBot as allowed (checked 2026-12-12). No terms page found.'
+    cadence: daily
+    lastChecked: '2026-12-12'
+    result: valid
+    pilotRank: 17
+    robots: { checked: '2026-12-12', result: allowed, url: https://isthmus.com/robots.txt }
+    treatment: >-
+      Secondary: a lead, never proof (sources.md, trust). Dedupe on guid. Most items are citywide;
+      an event or fact it reports is confirmed on the organizer's or official body's own page
+      before anything is drafted.
+    example:
+      title: One way the Dane County Sheriff's Office coordinates with ICE
+      date: '2026-12-11'
+      url: https://isthmus.com/news/news/one-way-the-dane-county-sheriffs-office-coordinates-with-ice/
+    notes: 'Hand check 2026-12-12: 200 application/rss+xml, 30 items with guid and pubDate. The events calendar page answered a Cloudflare block on 2026-12-12, so only the feed is read.'
+  - id: wort-news
+    name: 'WORT 89.9 FM (RSS)'
+    owner: 'WORT Community Radio (Back Porch Radio Broadcasting)'
+    canonicalUrl: https://www.wortfm.org/
+    feedUrl: https://www.wortfm.org/feed/
+    format: rss
+    scope: 'Community radio show notes: local news, weekly event picks and a weekly preview of City meetings'
+    audiences: [everyone]
+    reliability: established-media
+    access: 'robots.txt allows every agent but named training crawlers, with a content signal of reference use and no AI training (checked 2026-12-12). The terms page answered 403. Headline, link and our own summary only.'
+    cadence: daily
+    lastChecked: '2026-12-12'
+    result: valid
+    pilotRank: null
+    robots: { checked: '2026-12-12', result: allowed, url: https://www.wortfm.org/robots.txt }
+    treatment: >-
+      Secondary: leads only. The weekly event picks and the City meeting preview are the useful
+      posts; each event or meeting is confirmed on its organizer's or the City's own page.
+    example: null
+    notes: 'Hand check 2026-12-12: 200 application/rss+xml, 100 items (about 690 KB, read whole), guid and pubDate on each.'
+  - id: cottage-grove-agendas
+    name: 'Village of Cottage Grove agenda center'
+    owner: 'Village of Cottage Grove'
+    canonicalUrl: https://www.vi.cottagegrove.wi.gov/AgendaCenter
+    feedUrl: null
+    format: html
+    scope: 'Agendas of the Village Board and its committees, east of the area'
+    audiences: [everyone, association-leaders]
+    reliability: official
+    access: 'Public web page, no feed. robots.txt allows /AgendaCenter for every agent. It disallows RSS and iCal for every agent, and the calendar (Calendar.aspx) for named AI crawlers, so those are never read.'
+    cadence: weekly
+    lastChecked: '2026-12-12'
+    result: valid
+    pilotRank: null
+    robots:
+      { checked: '2026-12-12', result: allowed, url: https://www.vi.cottagegrove.wi.gov/robots.txt }
+    treatment: >-
+      Official meetings only. The Village is not the area (coverage.md, "Names that are not the
+      area"): keep a meeting only when its agenda names something that affects the area (a shared
+      road, a park or growth at the edge), tiered catchment; a routine meeting stays out.
+    example: null
+    notes: 'Hand check 2026-12-12: 200 text/html, agendas posted to 2026-12-17, each with an HTML view. robots.txt sets a Crawl-delay of 10 seconds: wait that long between requests to the site.'
+  - id: sun-prairie-community-events
+    name: 'City of Sun Prairie community events'
+    owner: 'City of Sun Prairie Parks, Recreation & Forestry'
+    canonicalUrl: https://cityofsunprairie.com/1834/Community-Events
+    feedUrl: null
+    format: html
+    scope: 'City-run festivals and community events in Sun Prairie, north of the area, each on its own page'
+    audiences: [families, everyone]
+    reliability: official
+    access: 'Public information pages, no feed. robots.txt allows them for every agent. It disallows RSS and iCal for every agent, and the calendar (Calendar.aspx) for named AI crawlers, so those are never read.'
+    cadence: weekly
+    lastChecked: '2026-12-12'
+    result: valid
+    pilotRank: null
+    robots: { checked: '2026-12-12', result: allowed, url: https://cityofsunprairie.com/robots.txt }
+    treatment: >-
+      Around town: a nearby city's standout festival or celebration, a few a season, saying where
+      it is and that it is not in the neighborhood. Each event's own page gives its date, time and
+      place.
+    example:
+      title: 79th Annual Groundhog Prognostication
+      date: '2027-02-02'
+      url: https://cityofsunprairie.com/1979/79th-Annual-Groundhog-Prognostication
+    notes: "Hand check 2026-12-12: 200 text/html, links to each event's page (Frozen Fest and its events, among others). robots.txt sets a Crawl-delay of 10 seconds: wait that long between requests to the site."
+  - id: olbrich-gardens
+    name: 'Olbrich Botanical Gardens'
+    owner: 'Olbrich Botanical Society and City of Madison Parks'
+    canonicalUrl: https://www.olbrich.org/
+    feedUrl: null
+    format: html
+    scope: 'Garden events and classes, 3330 Atwood Ave., on the east side'
+    audiences: [everyone, families]
+    reliability: community
+    access: 'Every page, robots.txt included, answered 403 with a Cloudflare challenge ("Just a moment...") to a plain GET on 2026-12-12: a bot gateway.'
+    cadence: none
+    lastChecked: '2026-12-12'
+    result: restricted
+    pilotRank: null
+    treatment: 'Not collected: the gateway is never got around. An Olbrich event reaches the scout only through another valid source that lists it, then confirmed by hand.'
+    example: null
+  - id: visit-madison-events
+    name: 'Visit Madison events calendar'
+    owner: 'Destination Madison (Visit Madison)'
+    canonicalUrl: https://www.visitmadison.com/events/
+    feedUrl: null
+    format: html
+    scope: 'A citywide events listing'
+    audiences: [everyone]
+    reliability: community
+    access: 'The events page answered 403 ("Access Denied", Akamai) to a plain request on 2026-12-12 and 200 to another client string: it refuses some automated readers, and we never change how we identify to get through. robots.txt allows the path.'
+    cadence: none
+    lastChecked: '2026-12-12'
+    result: restricted
+    pilotRank: null
+    robots: { checked: '2026-12-12', result: allowed, url: https://www.visitmadison.com/robots.txt }
+    treatment: 'Not collected: the refusal is never got around. Its listings may surface through search results as leads, confirmed with each organizer.'
     example: null
