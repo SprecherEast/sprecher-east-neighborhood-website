@@ -8,8 +8,8 @@ import type { FaqEntry, ResourceSummary } from './types'
  *
  * What the port promises:
  * - A store lists only what a visitor may see: published entries, never a draft.
- * - Each list runs lowest `order` first, and entries with the same `order` in the order they were
- *   added, so the order is total.
+ * - Each list runs lowest `order` first, and entries with the same `order` newest first (the one
+ *   added last comes first), so the order is total. That is the order the pages have always shown.
  * - No Payload word crosses the port (collection name, `where`, `sort`, `depth`, `_status`).
  */
 export type DirectoryStore = {

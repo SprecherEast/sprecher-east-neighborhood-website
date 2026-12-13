@@ -12,10 +12,12 @@ import { toFaqEntry, toResourceSummary } from './mappers'
 const MAX_LIST_SIZE = 200
 
 /**
- * Lowest `order` first, then the order added. Without the id, Payload breaks a tie by creation
- * time, newest first; the port promises the order added (#1862).
+ * Lowest `order` first, then newest first, as the pages have always listed them: with `order`
+ * alone, Payload adds creation time, newest first, as its own fallback. Naming it keeps that order
+ * if the fallback changes, and the id, newest first, breaks a tie of two saved in the same
+ * millisecond, so the order is total (#1862).
  */
-const LIST_ORDER = ['order', 'id']
+const LIST_ORDER = ['order', '-createdAt', '-id']
 
 /** The Directory storage port on Payload: published entries only, read as a visitor (#1862). */
 export function payloadDirectoryStore(open: () => Promise<Payload>): DirectoryStore {

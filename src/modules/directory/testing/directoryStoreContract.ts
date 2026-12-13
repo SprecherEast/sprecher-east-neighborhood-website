@@ -86,14 +86,14 @@ export function describeDirectoryStoreContract(
       })
     })
 
-    it('keeps entries with the same order in the order they were added', async () => {
+    it('lists entries with the same order newest first', async () => {
       const store = await harness.seed({
         faq: [faqEntry('Added first', 5), faqEntry('Before them', 1), faqEntry('Added next', 5)],
         resources: [resource('Added first', 99), resource('Added next', 99), resource('Last', 99)],
       })
       expect(await listed(store)).toEqual({
-        faq: ['Before them', 'Added first', 'Added next'],
-        resources: ['Added first', 'Added next', 'Last'],
+        faq: ['Before them', 'Added next', 'Added first'],
+        resources: ['Last', 'Added next', 'Added first'],
       })
     })
 

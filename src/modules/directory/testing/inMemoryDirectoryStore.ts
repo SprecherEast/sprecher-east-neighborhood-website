@@ -3,8 +3,8 @@ import type { FaqEntry, ResourceSummary } from '../domain/types'
 
 /*
  * The in-memory fake of the Directory storage port (#1862): keeps each entry with its `order` and
- * whether a visitor may see it, in the order it was added, so tests run without Payload. The
- * contract suite holds it to the same promises as the Payload store.
+ * whether a visitor may see it, in the order it was added (the last one given is the newest), so
+ * tests run without Payload. The contract suite holds it to the same promises as the Payload store.
  */
 
 /** A held entry: what the store lists, its `order`, and `hidden` when a visitor may not see it. */
@@ -13,9 +13,13 @@ type Held<Item> = { order: number; hidden?: boolean } & Item
 export type HeldFaqEntry = Held<{ entry: FaqEntry }>
 export type HeldResource = Held<{ resource: ResourceSummary }>
 
-/** What a visitor may see, lowest `order` first; `sort` is stable, so ties keep the order added. */
+/** What a visitor may see, lowest `order` first, and the same `order` newest first. */
 const visibleInOrder = <Item>(held: Held<Item>[]) =>
-  held.filter(({ hidden }) => !hidden).sort((a, b) => a.order - b.order)
+  held
+    .map((item, added) => ({ item, added }))
+    .filter(({ item }) => !item.hidden)
+    .sort((a, b) => a.item.order - b.item.order || b.added - a.added)
+    .map(({ item }) => item)
 
 export function inMemoryDirectoryStore({
   faq = [],
