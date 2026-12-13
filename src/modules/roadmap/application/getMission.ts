@@ -1,8 +1,6 @@
 import { parseIssueNumber } from '../domain/paths'
 import { findMission } from '../domain/plan'
-import type { Plan, PlanMilestone } from '../domain/types'
-
-type ReadPlan = () => Promise<Plan>
+import type { PlanMilestone, ReadPlan } from '../domain/types'
 
 /** A mission the public plan lists, or `undefined` */
 export async function getMission(

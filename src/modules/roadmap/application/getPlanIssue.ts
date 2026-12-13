@@ -1,8 +1,6 @@
 import { findPlanIssue } from '../domain/plan'
 import { parseIssueNumber } from '../domain/paths'
-import type { Plan, PlanEpic, PlanIssue } from '../domain/types'
-
-type ReadPlan = () => Promise<Plan>
+import type { PlanEpic, PlanIssue, ReadPlan } from '../domain/types'
 
 /** An epic or issue the public plan shows, or `undefined`: screened ones answer like unknown ones */
 export async function getPlanIssue(

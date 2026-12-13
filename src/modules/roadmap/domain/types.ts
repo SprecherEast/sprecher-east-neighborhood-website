@@ -47,6 +47,9 @@ export type PlanEpic = PlanIssue & { children: PlanIssue[] }
 
 export type PlanMilestone = RawMilestone & { epics: PlanEpic[] }
 
+/** What the use cases are handed to read the plan: the root decides how it is read, once per request */
+export type ReadPlan = () => Promise<Plan>
+
 export type Plan = {
   /** When we read the plan from GitHub (an ISO time), so the page can say how fresh it is */
   generatedAt: string
