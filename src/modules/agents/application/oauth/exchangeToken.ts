@@ -2,7 +2,7 @@ import 'server-only'
 
 import {
   FORM_CONTENT_TYPE,
-  NO_STORE_HEADERS,
+  TOKEN_ANSWER_HEADERS,
   OAUTH_ERROR_NAMES,
   OAUTH_GRANTS,
   REFUSED_DESCRIPTION,
@@ -57,7 +57,7 @@ export async function exchangeToken(
     return {
       status: 200,
       // The library sets the same cache headers under its own spelling: ours are the only ones
-      headers: NO_STORE_HEADERS,
+      headers: TOKEN_ANSWER_HEADERS,
       body: {
         access_token: token.accessToken,
         token_type: 'Bearer',

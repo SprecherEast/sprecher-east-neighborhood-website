@@ -101,6 +101,9 @@ RESTORE_DRILL_STATUS="${RESTORE_DRILL_STATUS:-$BACKUP_ROOT/restore-drill-status}
 RESTORE_DRILL_LOG="${RESTORE_DRILL_LOG:-/var/log/sprecher-east-restore-drill.log}"
 RESTORE_DRILL_MAX_AGE_DAYS="${RESTORE_DRILL_MAX_AGE_DAYS:-14}"
 RESTORE_DRILL_MIN_MEM_KB="${RESTORE_DRILL_MIN_MEM_KB:-786432}"
+# The public summary of the off-site backup's health (#1577, ops/offsite-health.sh): the state and when it was checked,
+# nothing else. The site answers it at /api/status/backup, so the path is also in that route's code (a test ties them).
+OFFSITE_PUBLIC_STATUS="${OFFSITE_PUBLIC_STATUS:-/var/lib/sprecher-east-status/offsite-backup.json}"
 PRODUCTION_PM2_HOME="${PRODUCTION_PM2_HOME:-/root/.pm2}" # production's PM2 state
 # Where PM2 writes production's logs (sprecher-east-out.log and -error.log). ecosystem.config.cjs falls
 # back to the same folder when PM2_LOG_DIR is not set, and a test ties the two. A preview's logs go in its
