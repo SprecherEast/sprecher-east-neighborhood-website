@@ -22,7 +22,9 @@ Part of the [project facts](../project.md), split by topic so a task loads only 
   `UMAMI_ADMIN_PASSWORD` and the DNS record exist; the default admin password is replaced before
   Caddy exposes it (`ops/install-umami.sh`, #948, steps in [`ops/umami/README.md`](../../ops/umami/README.md))
 - **Backups**: daily, weekly and pre-deploy archives of the database, media and `.env.local` in
-  `/var/backups/sprecher-east` (#148); restore steps in [`ops/README.md`](../../ops/README.md)
+  `/var/backups/sprecher-east` (#148); restore steps in [`ops/README.md`](../../ops/README.md). A weekly restore drill
+  brings the newest daily archive back in a scratch copy of the site and checks it (#1984,
+  [Restore drill](../../ops/README.md#restore-drill-1984))
 - **Off-site backup**: weekly, the newest daily archive sealed to the owner's public key and uploaded to
   Google Drive with rclone, once the public key and the secret `OFFSITE_BACKUP_RCLONE_CONF` exist (#1332;
   how it works, the signal, restore: [`ops/offsite-backup.md`](../../ops/offsite-backup.md))

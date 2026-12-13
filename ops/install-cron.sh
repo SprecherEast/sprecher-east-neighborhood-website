@@ -32,7 +32,7 @@ cat >"$tmp" <<EOF
 SHELL=/bin/bash
 PATH=$node_dir:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 15 8 * * * root bash $BACKUP_SCRIPT daily >> /var/log/sprecher-east-backup.log 2>&1; bash $UMAMI_BACKUP_SCRIPT daily >> /var/log/sprecher-east-backup.log 2>&1
-30 10 * * 0 root bash $DRILL_SCRIPT run >> $RESTORE_DRILL_LOG 2>&1
+30 10 * * 0 root umask 077; bash $DRILL_SCRIPT run >> $RESTORE_DRILL_LOG 2>&1
 EOF
 install -m 644 "$tmp" "$CRON_FILE"
 rm -f "$tmp"

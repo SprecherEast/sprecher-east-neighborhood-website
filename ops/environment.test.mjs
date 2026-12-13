@@ -319,6 +319,21 @@ describe('the preview port range', () => {
     expect(reserved).toContain(umamiPort())
     expect(reserved).toContain(pm2App().env.PORT)
   })
+
+  it('keeps the restore drill’s port out too, and a range holding it is refused (#1984)', () => {
+    const drill = Number(printed({}, 'echo $RESTORE_DRILL_PORT').trim())
+    expect(printed({}, 'echo $RESERVED_PORTS').trim().split(' ').map(Number)).toContain(drill)
+    const r = run(
+      {
+        PREVIEW_NUMBER: '7',
+        PREVIEW_PORT_MIN: String(drill - 1),
+        PREVIEW_PORT_MAX: String(drill + 1),
+      },
+      'echo reached',
+    )
+    expect(r.status).not.toBe(0)
+    expect(r.stdout).toContain('includes a port that is not for previews')
+  })
 })
 
 describe('the most previews at once (#1345, #1076)', () => {

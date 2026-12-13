@@ -6,7 +6,7 @@
 // 1. Waits until the scratch app answers /api/version with the build it was started from (RESTORE_DRILL_UP_SECONDS).
 // 2. The home page, the admin sign-in page, the newest published post and event (their own pages) answer 200.
 // 3. Every media record in the restored database has its file in the archive, at the size the record gives, and the
-//    site serves one of them with exactly the archive's bytes.
+//    scratch site serves one of them, at /api/media/file/<name>, with exactly the archive's bytes.
 //
 // It prints numbers and fixed words only, never a title, a slug, a file name or an error from the app: the deploy log
 // is public, and a backup holds residents' data. One line on success (exit 0), one fixed reason on failure (exit 1).
@@ -101,15 +101,14 @@ async function media() {
       if (!file || !existsSync(file)) continue
       if (typeof size === 'number' && statSync(file).size !== size) continue
       present++
-      if (
-        !served &&
-        name === doc.filename &&
-        typeof doc.url === 'string' &&
-        doc.url.startsWith('/')
-      )
-        served = { url: doc.url, file }
+      // Served through Payload's own file route on the scratch app, by the record's name: the record's url is absolute
+      // (it starts with the site's public address, NEXT_PUBLIC_SERVER_URL), which would leave the loopback copy.
+      if (!served && name === doc.filename)
+        served = { url: `/api/media/file/${encodeURIComponent(name)}`, file }
     }
   }
+  if (present !== files)
+    fail(`${files - present} of ${files} media files are missing from the backup or differ in size`)
   if (docs.length && !served) fail('no media record has its file in the backup')
   let servedMatches = 'no media to serve'
   if (served) {
@@ -120,8 +119,6 @@ async function media() {
       fail('a media file the site serves differs from the one in the backup')
     servedMatches = 'a served media file matches the backup byte for byte'
   }
-  if (present !== files)
-    fail(`${files - present} of ${files} media files are missing from the backup or differ in size`)
   return { records: docs.length, files, servedMatches }
 }
 
@@ -143,7 +140,7 @@ try {
   // A failure of our own is a fixed sentence; anything else (a network error, a thrown value from a library) is never
   // printed, since it could carry a value from the app.
   console.log(
-    `restore drill check failed: ${error instanceof DrillFailure ? error.message : 'an unexpected error (details are not shown: the log is public)'}`,
+    `restore drill check failed: ${error instanceof DrillFailure ? error.message : 'an unexpected error (details are not shown, as the log is public)'}`,
   )
   process.exit(1)
 }

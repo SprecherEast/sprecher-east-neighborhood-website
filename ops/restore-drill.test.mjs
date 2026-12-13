@@ -45,18 +45,23 @@ fs.writeFileSync(${JSON.stringify(seenFile)}, JSON.stringify({
 }))
 const flag = (n) => fs.existsSync(path.join(${JSON.stringify(flags)}, n))
 if (flag('next-dies')) process.exit(1)
-const media = null
+const wrongSize = flag('wrong-size')
 const send = (res, code, body, type = 'application/json') => { res.writeHead(code, { 'Content-Type': type }); res.end(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body)) }
 http.createServer((req, res) => {
   const url = new URL(req.url, 'http://x')
-  if (url.pathname === '/api/version') return send(res, 200, { buildId: '${BUILD}' })
+  if (url.pathname === '/api/version') {
+    if (flag('slow-up')) return setTimeout(() => send(res, 200, { buildId: 'not-yet' }), 60000)
+    return send(res, 200, { buildId: '${BUILD}' })
+  }
   if (url.pathname === '/' || url.pathname === '/admin/login') return send(res, 200, 'ok', 'text/html')
   if (url.pathname === '/api/posts') return send(res, 200, { docs: flag('no-posts') ? [] : [{ slug: 'secret-post-slug' }], totalDocs: 3 })
   if (url.pathname === '/api/events') return send(res, 200, { docs: [{ slug: 'an-event' }], totalDocs: 2 })
   if (url.pathname === '/posts/secret-post-slug' || url.pathname === '/events/an-event') return send(res, 200, 'ok', 'text/html')
-  if (url.pathname === '/api/media') return send(res, 200, { docs: media ?? [{ filename: 'photo.jpg', filesize: ${MEDIA.length}, url: '/api/media/file/photo.jpg', sizes: { thumbnail: { filename: 'photo-thumb.jpg', filesize: 5 } } }] })
+  // Payload gives each record an absolute url, from the site's public address.
+  if (url.pathname === '/api/media') return send(res, 200, { docs: [{ filename: 'photo.jpg', filesize: wrongSize ? 999 : ${MEDIA.length}, url: 'https://sprechereast.com/api/media/file/photo.jpg', sizes: { thumbnail: { filename: 'photo-thumb.jpg', filesize: 5 } } }] })
   if (url.pathname.startsWith('/api/media/file/')) {
     const file = path.join(app, 'public', 'media', path.basename(url.pathname))
+    if (flag('serve-other')) return send(res, 200, 'other bytes', 'image/jpeg')
     return fs.existsSync(file) ? send(res, 200, fs.readFileSync(file), 'image/jpeg') : send(res, 404, 'no')
   }
   send(res, 404, 'not found', 'text/html')
@@ -69,11 +74,16 @@ async function makeArchive({
   media = true,
   env = true,
   corrupt = false,
+  dbLink = false,
 } = {}) {
   const src = p('archive-src')
   fs.rmSync(src, { recursive: true, force: true })
   fs.mkdirSync(src, { recursive: true })
-  if (corrupt) {
+  if (dbLink) {
+    // A link that stays inside the archive (some tar builds turn a link that leads outside into a plain file).
+    fs.writeFileSync(path.join(src, 'other.db'), 'not the database')
+    fs.symlinkSync('other.db', path.join(src, 'payload.db'))
+  } else if (corrupt) {
     fs.writeFileSync(
       path.join(src, 'payload.db'),
       'this is not a database, just text that SQLite will refuse',
@@ -84,7 +94,7 @@ async function makeArchive({
     await db.execute("INSERT INTO posts VALUES ('secret-post-slug')")
     db.close()
   }
-  const members = ['payload.db']
+  const members = dbLink ? ['other.db', 'payload.db'] : ['payload.db']
   if (env) {
     fs.writeFileSync(
       path.join(src, 'env.local'),
@@ -140,29 +150,38 @@ afterEach(() => {
   fs.rmSync(dir, { recursive: true, force: true })
 })
 
-function run(mode = 'run', extra = {}, flags = []) {
+// Starts a drill; `done` settles with its exit code (or the signal that ended it) and its output.
+function start(mode = 'run', extra = {}, flags = []) {
   fs.rmSync(p('flags'), { recursive: true, force: true })
   for (const f of flags) write(p('flags', f), '')
-  return new Promise((resolve) => {
-    const child = spawn('bash', [path.join(OPS, 'restore-drill.sh'), mode], {
-      env: {
-        ...process.env,
-        APP_DIR: p('app'),
-        BACKUP_ROOT: p('backups'),
-        RESTORE_DRILL_DIR: p('scratch'),
-        RESTORE_DRILL_PORT: String(port),
-        RESTORE_DRILL_LOG: p('drill.log'),
-        RESTORE_DRILL_UP_SECONDS: '10',
-        PREVIEW_FREE_FLOOR_KB: '1',
-        MEMINFO: p('meminfo'),
-        ...extra,
-      },
-    })
-    let out = ''
-    child.stdout.on('data', (d) => (out += d))
-    child.stderr.on('data', (d) => (out += d))
-    child.on('close', (code) => resolve({ code, out }))
+  const child = spawn('bash', [path.join(OPS, 'restore-drill.sh'), mode], {
+    env: {
+      ...process.env,
+      APP_DIR: p('app'),
+      BACKUP_ROOT: p('backups'),
+      RESTORE_DRILL_DIR: p('scratch'),
+      RESTORE_DRILL_PORT: String(port),
+      RESTORE_DRILL_LOG: p('drill.log'),
+      RESTORE_DRILL_UP_SECONDS: '10',
+      PREVIEW_FREE_FLOOR_KB: '1',
+      // The folders and archives are the test user's, which stands in for root.
+      PREVIEW_ACCESS_ROOT_UID: String(process.getuid()),
+      MEMINFO: p('meminfo'),
+      ...extra,
+    },
   })
+  let out = ''
+  child.stdout.on('data', (d) => (out += d))
+  child.stderr.on('data', (d) => (out += d))
+  const done = new Promise((resolve) =>
+    child.on('close', (code, signal) => resolve({ code, signal, out })),
+  )
+  return { child, done }
+}
+const run = (...args) => start(...args).done
+const until = async (check, seconds = 20) => {
+  for (let i = 0; i < seconds * 10 && !check(); i++) await new Promise((r) => setTimeout(r, 100))
+  expect(check()).toBe(true)
 }
 
 const status = () => fs.readFileSync(p('backups/restore-drill-status'), 'utf8')
@@ -303,6 +322,95 @@ describe('restore-drill.sh', () => {
       '::warning title=Server::WARNING: the last restore drill passed but is',
     )
   })
+
+  it('serves the media through the scratch app even though the record gives the public address', async () => {
+    await makeArchive()
+    const { code, out } = await run()
+    expect(code).toBe(0)
+    expect(out).toContain('a served media file matches the backup byte for byte')
+  })
+
+  it('fails when a media file differs in size, or the site serves other bytes', async () => {
+    await makeArchive()
+    const size = await run('run', {}, ['wrong-size'])
+    expect(size.code).toBe(1)
+    expect(size.out).toContain('media files are missing from the backup or differ in size')
+    const served = await run('run', {}, ['serve-other'])
+    expect(served.code).toBe(1)
+    expect(served.out).toContain('a media file the site serves differs from the one in the backup')
+    expect(scratchLeft()).toEqual([])
+  })
+
+  it('fails, without following it, when the database in the archive is a link', async () => {
+    await makeArchive({ dbLink: true })
+    const { code, out } = await run()
+    expect(code).toBe(1)
+    expect(out).toContain('the archive has no database, or its database is a link')
+    expect(scratchLeft()).toEqual([])
+  })
+
+  it('does not run when another drill holds the lock, the port is taken or the disk is short', async () => {
+    await makeArchive()
+    fs.mkdirSync(p('backups'), { recursive: true })
+    const holder = spawn('flock', [p('backups/.restore-drill.lock'), 'sleep', '30'], {
+      detached: true,
+    })
+    await until(
+      () => spawnSync('flock', ['-n', p('backups/.restore-drill.lock'), 'true']).status !== 0,
+    )
+    const locked = await run()
+    process.kill(-holder.pid)
+    expect(locked.code).toBe(75)
+    expect(locked.out).toContain('another restore drill is running')
+
+    const server = net.createServer().listen(port, '127.0.0.1')
+    await new Promise((r) => server.once('listening', r))
+    const taken = await run()
+    server.close()
+    expect(taken.code).toBe(75)
+    expect(taken.out).toContain(`port ${port} is in use`)
+
+    const short = await run('run', { PREVIEW_FREE_FLOOR_KB: String(2 ** 50) })
+    expect(short.code).toBe(75)
+    expect(short.out).toContain('not enough free disk')
+    expect(scratchLeft()).toEqual([])
+    expect(fs.existsSync(p('backups/restore-drill-status'))).toBe(false)
+  }, 30_000)
+
+  it('refuses a scratch folder that is a link', async () => {
+    await makeArchive()
+    fs.mkdirSync(p('elsewhere'), { mode: 0o700 })
+    fs.symlinkSync(p('elsewhere'), p('scratch'))
+    const { code, out } = await run()
+    expect(code).toBe(1)
+    expect(out).toContain('the scratch folder is not root')
+  })
+
+  it('stops at once on TERM, stopping the app and removing the folder', async () => {
+    await makeArchive()
+    const { child, done } = start('run', { RESTORE_DRILL_UP_SECONDS: '60' }, ['slow-up'])
+    await until(() => fs.existsSync(p('seen.json')))
+    child.kill('SIGTERM')
+    const { code } = await done
+    expect(code).toBe(130)
+    expect(scratchLeft()).toEqual([])
+    expect(await listening()).toBe(false)
+  }, 30_000)
+
+  it('after a run killed outright, the next one stops what it left, removes its folder and runs', async () => {
+    await makeArchive()
+    const { child, done } = start('run', { RESTORE_DRILL_UP_SECONDS: '60' }, ['slow-up'])
+    await until(() => fs.existsSync(p('seen.json')))
+    child.kill('SIGKILL')
+    await done
+    expect(scratchLeft()).toHaveLength(1)
+    expect(await listening()).toBe(true)
+    fs.rmSync(p('seen.json'))
+    const next = await run()
+    expect(next.code).toBe(0)
+    expect(scratchLeft()).toEqual([])
+    expect(await listening()).toBe(false)
+  }, 60_000)
 
   it('refuses an unknown mode', async () => {
     expect((await run('weekly')).code).toBe(2)
