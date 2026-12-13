@@ -81,6 +81,8 @@ BACKUP_ROOT="${BACKUP_ROOT:-/var/backups/sprecher-east}"
 # readers of $BACKUP_ROOT use (ops/preview-copy.sh). offsite-lib.sh's sealed name adds `.cms`; a test keeps the three in
 # step.
 BACKUP_ARCHIVE_PATTERN='^sprecher-east-[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{4}Z\.tar\.gz$'
+# The most a daily backup may unpack to (preview-copy.sh, restore-drill.sh): an archive over it is never unpacked.
+BACKUP_MAX_UNPACKED_BYTES=$((16 * 1024 * 1024 * 1024))
 # The off-site backup's files (#1332, ops/offsite-backup.md): root-only, outside the app's folders. The folder holds the
 # Drive credential, so the preview isolation check proves a preview account can neither enter it nor read its log.
 OFFSITE_DIR="${OFFSITE_DIR:-/etc/sprecher-east}"
@@ -91,6 +93,21 @@ OFFSITE_CRON_FILE="${OFFSITE_CRON_FILE:-/etc/cron.d/sprecher-east-offsite-backup
 OFFSITE_STATUS="${OFFSITE_STATUS:-$BACKUP_ROOT/offsite-status}" # how the last run went, for `check`
 OFFSITE_LOCK="${OFFSITE_LOCK:-$BACKUP_ROOT/.offsite.lock}"
 OFFSITE_SHA_LIST="${OFFSITE_SHA_LIST:-$BACKUP_ROOT/offsite-sha256}" # the SHA-256 of each sealed copy in Drive, "<hash>  <name>"
+# The restore drill (#1984, ops/restore-drill.sh): a root-only scratch folder the newest daily archive is unpacked into
+# and run from, deleted after every run; the loopback port the scratch copy of the site listens on (outside the preview
+# range, never production's or Umami's); how the last drill went; its weekly log; how old a result may be before a deploy
+# warns; the memory a drill needs free before it starts a second copy of the app, and the most that copy's heap may
+# take; how long the scratch app gets to answer with its build; and one time limit for a whole run, below the deploy
+# step's (deploy.yml), so a slow drill ends itself and cleans up before the step is cut.
+RESTORE_DRILL_DIR="${RESTORE_DRILL_DIR:-/var/lib/sprecher-east-restore-drill}"
+RESTORE_DRILL_PORT="${RESTORE_DRILL_PORT:-3150}"
+RESTORE_DRILL_STATUS="${RESTORE_DRILL_STATUS:-$BACKUP_ROOT/restore-drill-status}"
+RESTORE_DRILL_LOG="${RESTORE_DRILL_LOG:-/var/log/sprecher-east-restore-drill.log}"
+RESTORE_DRILL_MAX_AGE_DAYS="${RESTORE_DRILL_MAX_AGE_DAYS:-14}"
+RESTORE_DRILL_MIN_MEM_KB="${RESTORE_DRILL_MIN_MEM_KB:-786432}"
+RESTORE_DRILL_HEAP_MB="${RESTORE_DRILL_HEAP_MB:-512}"
+RESTORE_DRILL_UP_SECONDS="${RESTORE_DRILL_UP_SECONDS:-120}"
+RESTORE_DRILL_SECONDS="${RESTORE_DRILL_SECONDS:-480}"
 # The public summary of the off-site backup's health (#1577, ops/offsite-health.sh): the state and when it was checked,
 # nothing else. The site answers it at /api/status/backup, so the path is also in that route's code (a test ties them).
 OFFSITE_PUBLIC_STATUS="${OFFSITE_PUBLIC_STATUS:-/var/lib/sprecher-east-status/offsite-backup.json}"
@@ -105,8 +122,9 @@ CADDY_ADMIN_PORT="${CADDY_ADMIN_PORT:-2019}"             # Caddy's admin endpoin
 # change (one definition for every script that waits; the tests shorten them).
 SITE_UP_WAIT="${UP_WAIT:-90}"
 SITE_UP_WAIT_AFTER="${UP_WAIT_AFTER:-20}"
-# Ports no preview may take: production's app and Umami (a test ties both to their own files).
-RESERVED_PORTS="3000 3100"
+# Ports no preview may take: production's app and Umami (a test ties both to their own files), and the restore drill's
+# scratch app.
+RESERVED_PORTS="3000 3100 $RESTORE_DRILL_PORT"
 
 # The developer site (#1459, ops/developer-site.sh): the showcase and an index page, static files that Caddy
 # serves at the name every preview address hangs from (dev.sprechereast.com). Its folder is a sibling of

@@ -236,7 +236,9 @@ copy:
    `/var/backups/sprecher-east/daily/<archive>.tar.gz` (extract with `--no-same-owner --no-same-permissions`, as the
    steps there say), and `rm` the uploaded archive when done.
 5. **The first real restore drill** (#1549) is done once after the first real copy is in Drive, and written on that
-   issue: which copy, how long it took, what was checked.
+   issue: which copy, how long it took, what was checked. The server's weekly restore drill (#1984,
+   [Restore drill](README.md#restore-drill-1984)) already restores the daily archive each Drive copy is sealed from, and
+   says whether the newest copy came from the archive it tried.
 
 ### How big a copy can be opened
 

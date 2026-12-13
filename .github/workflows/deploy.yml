@@ -147,7 +147,7 @@ jobs:
     needs: [preflight, build]
     environment: production # reads the VPS_*, UMAMI_ADMIN_PASSWORD and OFFSITE_BACKUP_RCLONE_CONF secrets
     runs-on: ubuntu-24.04
-    timeout-minutes: 30 # about 6 of them for the server to answer (#1825)
+    timeout-minutes: 45 # about 6 of them for the server to answer (#1825), up to 12 for the restore drill (#1984)
     concurrency:
       group: deploy-production
       cancel-in-progress: false
@@ -225,7 +225,7 @@ jobs:
       # line, file or log; an empty secret removes the stored credential and the job.
       - name: Set up the off-site backup (#1332)
         if: steps.order.outputs.skip != 'true'
-        timeout-minutes: 15 # shorter than the job's 30, so a hung Drive call cannot cancel the port and HTTPS checks after it
+        timeout-minutes: 15 # shorter than the job's 45, so a hung Drive call cannot cancel the port and HTTPS checks after it
         env:
           RELEASE: ${{ needs.preflight.outputs.redeploy == 'true' && format('{0}-run{1}', github.sha, github.run_id) || github.sha }}
           OFFSITE_BACKUP_RCLONE_CONF: ${{ secrets.OFFSITE_BACKUP_RCLONE_CONF }}
@@ -293,3 +293,19 @@ jobs:
           else
             echo "::notice title=HTTPS::plain HTTP to <VPS_HOST> does not reach the app"
           fi
+
+      # The restore drill (#1984, ops/README.md "Restore drill"): proves the newest daily backup brings the site back, on
+      # the server, in a root-only scratch folder on a loopback-only port, then removes it. It runs here once, when the
+      # server has no result yet (the weekly job runs it after that), and otherwise reports the last result as an
+      # annotation. The script ends itself within RESTORE_DRILL_SECONDS (ops/environment.sh, 8 minutes) and always exits
+      # 0 here; this step's own limit is above that, and it never turns the deploy red.
+      - name: Run the restore drill, or report the last one (#1984)
+        if: steps.order.outputs.skip != 'true'
+        continue-on-error: true
+        timeout-minutes: 12
+        env:
+          RELEASE: ${{ needs.preflight.outputs.redeploy == 'true' && format('{0}-run{1}', github.sha, github.run_id) || github.sha }}
+        run: |
+          [[ "$RELEASE" =~ ^[0-9a-f]{40}(-run[0-9]+)?$ ]] || { echo "::error::bad release name '$RELEASE'"; exit 1; }
+          # shellcheck disable=SC2029 # $RELEASE (a commit hash) is meant to expand here
+          ssh vps "bash /var/www/sprecher-east/releases/$RELEASE/ops/restore-drill.sh deploy"
