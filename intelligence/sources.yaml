@@ -262,7 +262,7 @@ sources:
       (safety.yaml) and only ever reported. Citywide at most unless a release names the area.
     example:
       title: Dane County Announces Public Engagement Sessions for Dane County Regional Airport Master Plan
-      date: '2026-12-10'
+      date: '2026-12-01'
       url: https://www.danecounty.gov/PressDetail/12010
     notes: >-
       Was restricted while robots.txt disallowed the subscription page; on 2026-12-12 it disallows
@@ -1058,7 +1058,7 @@ sources:
       area"): keep a meeting only when its agenda names something that affects the area (a shared
       road, a park or growth at the edge), tiered catchment; a routine meeting stays out.
     example: null
-    notes: 'Hand check 2026-12-12: 200 text/html, agendas posted to 2026-12-17, each with an HTML view.'
+    notes: 'Hand check 2026-12-12: 200 text/html, agendas posted to 2026-12-17, each with an HTML view. robots.txt sets a Crawl-delay of 10 seconds: wait that long between requests to the site.'
   - id: sun-prairie-community-events
     name: 'City of Sun Prairie community events'
     owner: 'City of Sun Prairie Parks, Recreation & Forestry'
@@ -1082,7 +1082,7 @@ sources:
       title: 79th Annual Groundhog Prognostication
       date: '2027-02-02'
       url: https://cityofsunprairie.com/1979/79th-Annual-Groundhog-Prognostication
-    notes: "Hand check 2026-12-12: 200 text/html, links to each event's page (Frozen Fest and its events, among others)."
+    notes: "Hand check 2026-12-12: 200 text/html, links to each event's page (Frozen Fest and its events, among others). robots.txt sets a Crawl-delay of 10 seconds: wait that long between requests to the site."
   - id: olbrich-gardens
     name: 'Olbrich Botanical Gardens'
     owner: 'Olbrich Botanical Society and City of Madison Parks'
