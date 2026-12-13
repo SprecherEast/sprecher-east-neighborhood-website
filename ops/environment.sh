@@ -77,6 +77,10 @@ PREVIEW_UNPACK_MAX_BYTES="${PREVIEW_UNPACK_MAX_BYTES:-3221225472}"
 # Production's private places and Caddy's admin port: what the preview account must not reach (#1346,
 # ops/preview-isolation-check.sh proves it after every preview deploy; ops/preview-host-guards.sh makes it so).
 BACKUP_ROOT="${BACKUP_ROOT:-/var/backups/sprecher-east}"
+# The name ops/backup.sh gives an archive (sprecher-east-<UTC date>T<hhmm>Z.tar.gz): the one pattern the server's
+# readers of $BACKUP_ROOT use (ops/preview-copy.sh). offsite-lib.sh's sealed name adds `.cms`; a test keeps the three in
+# step.
+BACKUP_ARCHIVE_PATTERN='^sprecher-east-[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{4}Z\.tar\.gz$'
 # The off-site backup's files (#1332, ops/offsite-backup.md): root-only, outside the app's folders. The folder holds the
 # Drive credential, so the preview isolation check proves a preview account can neither enter it nor read its log.
 OFFSITE_DIR="${OFFSITE_DIR:-/etc/sprecher-east}"

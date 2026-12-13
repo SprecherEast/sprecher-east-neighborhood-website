@@ -8,7 +8,8 @@
 #      unpacks the newest daily backup (#1987: its database and media, never its settings file) into a new folder
 #      inside a root-only one (PREVIEW_COPY_TMP), so every preview also proves that backup restores. With no daily
 #      backup yet, it makes a snapshot of production's database with ops/backup-db.mjs, from production's current
-#      release, there instead. The snapshot and everything made from it
+#      release, there instead. An unpacked backup is first brought up to the release's migrations by the release's
+#      own `payload migrate`, run like the export below. The snapshot and everything made from it
 #      is deleted when the script ends, on success and on every failure, by a trap; a run that was killed
 #      leaves a folder that the next run removes first. The preview account can't read that folder
 #      (ops/preview-isolation-check.sh proves it).
@@ -116,21 +117,24 @@ database="$production/data/payload.db"
 [ -f "$database" ] && [ ! -L "$database" ] || fail "production's database was not found"
 media_source="$production/public/media"
 
-# The newest daily backup (#1987), when there is one: root's, in root's backup folder, named as ops/backup.sh names
-# it (so a stray file there is ignored, never chosen). Its name is a date, so it may be printed. A backup folder that
-# exists but is not root's alone is refused: a backup that can't be trusted fails the copy, and only a server with no
-# daily folder yet takes the live snapshot instead.
-ARCHIVE_PATTERN='^sprecher-east-[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{4}Z\.tar\.gz$'
+# The newest daily backup (#1987): root's, in root's backup folder, named as ops/backup.sh names it
+# (BACKUP_ARCHIVE_PATTERN, environment.sh). Its name is a date, so it may be printed. A backup folder that exists but
+# is not root's alone, or holds backup files none of which has that name, fails the copy: a backup that can't be
+# trusted, or a name that no longer matches, is never hidden by quietly copying production instead. Only a server with
+# no backup files yet (no daily folder, or an empty one) takes the live snapshot.
 MAX_BACKUP_BYTES=$((16 * 1024 * 1024 * 1024))
 archive=""
+seen_backup_files=no
 daily="$BACKUP_ROOT/daily"
 [[ "$daily" =~ ^/[A-Za-z0-9_./-]+$ ]] || fail "a folder path has characters this step does not accept"
 if [ -e "$daily" ] || [ -L "$daily" ]; then
   [ -d "$daily" ] && [ ! -L "$daily" ] && root_only_writable "$daily" || fail "the daily backup folder is not root's alone"
   while IFS= read -r -d '' candidate; do
-    [[ "${candidate##*/}" =~ $ARCHIVE_PATTERN ]] && archive="$candidate"
+    seen_backup_files=yes
+    [[ "${candidate##*/}" =~ $BACKUP_ARCHIVE_PATTERN ]] && archive="$candidate"
   done < <(find "$daily" -mindepth 1 -maxdepth 1 -name 'sprecher-east-*.tar.gz' -print0 | sort -z)
 fi
+[ "$seen_backup_files" = no ] || [ -n "$archive" ] || fail "no daily backup is named as the backup step names it"
 if [ -n "$archive" ]; then
   [ -f "$archive" ] && [ ! -L "$archive" ] && root_only_writable "$archive" || fail "the newest daily backup is not root's alone"
   [ -d "$release/src/migrations" ] && [ -f "$release/src/payload.config.ts" ] ||
@@ -173,7 +177,7 @@ time_left() {
 if [ -n "$archive" ]; then
   # What the archive unpacks to, and the export's file, which is smaller than the database, above production's floor.
   # The listing is bounded too: it runs in a bash of its own, in privileged mode with an empty environment.
-  unpacked=$(timeout -k 5 "$(time_left)" env -i PATH="$SECURE_PATH" LC_ALL=C /bin/bash -p -c \
+  unpacked=$(timeout -k 10 "$(time_left)" env -i PATH="$SECURE_PATH" LC_ALL=C /bin/bash -p -c \
     '. "$1/preview-access-lib.sh" && unpacked_bytes "$2" "$3"' _ "$here" "$archive" "$MAX_BACKUP_BYTES") ||
     fail "the newest daily backup could not be measured, or is too big"
   enough_disk "$PREVIEW_COPY_TMP" $((2 * unpacked)) ||

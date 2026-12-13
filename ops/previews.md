@@ -258,14 +258,17 @@ the snapshot (2026-11-11, recorded on #1077).
   when `$BACKUP_ROOT/daily` exists, the root step unpacks the newest archive in it (its database and media; never its
   settings file, `env.local`) into its run folder and uses that database in place of a live snapshot, so every preview
   also proves the newest backup restores, and production's database is not read. The folder and the archive must be
-  root's alone, and the archive named as `ops/backup.sh` names it (other files there are ignored). Its unpacked size is
+  root's alone, and the archive named as `ops/backup.sh` names it (`BACKUP_ARCHIVE_PATTERN` in `environment.sh`, the
+  one pattern; a test keeps it in step with `backup.sh` and the sealed name in `offsite-lib.sh`; other names are
+  ignored, but backup files none of which has that name fail the copy, so a changed name is never hidden). Its unpacked size is
   measured first (`unpacked_bytes`) and counted against the disk floor. A deploy since the backup may have added
   migrations, so the release's own `payload migrate` runs on the copy first (from the run's own folder, whose
   `src/migrations` links to the release's, with the configuration by its absolute path and the same throwaway
   environment as the export). A backup media file with a second name (a hard link) is removed at once, so it can never
   carry the database into a preview. A broken or wrongly owned archive, a refused folder, or a failed migration fails
   the copy with a fixed reason (the preview stays as it was); there is no fall back to production then. Only a server
-  with no daily folder yet takes the live snapshot below. The log names which one was used. So a preview's content is
+  with no backup files yet (no daily folder, or an empty one) takes the live snapshot below, whose `backup-db.mjs` has
+  no time limit of its own but is quick (`VACUUM INTO`) and counts against the export's share. The log names which one was used. So a preview's content is
   as of the morning's backup (08:15 UTC): something published since then shows after the next one.
 - **The root step** (`preview-copy.sh`) is `preview-caddy.sh`'s sibling: one sudo rule per script, a number of 1 to 6
   digits, a fixed PATH, bash's privileged mode, no caller environment, the shared Caddy lock (one at a time with
@@ -294,9 +297,9 @@ the snapshot (2026-11-11, recorded on #1077).
 - **Media** (decided on #1397): only the files the export lists (the original and each size), as **hard links** to
   the source's files. From a backup, the source is the unpacked copy, which is deleted after the step, so each preview
   then keeps its own copy of its listed media on disk (counted against the floor when it is copied; a link into the
-  run folder costs nothing more, since the run folder's name goes). From a live snapshot, the source is production's
-  files, made by the root step into an empty staging folder (`.copy-media`) that the wrapper moves to
-  `public/media` after a successful copy. A link shares production's inode, owner and mode, so the preview reads the
+  run folder costs nothing more, since the run folder's name goes). From a live snapshot, the source is production's own
+  files, linked by the root step, made by the root step into an empty staging folder (`.copy-media`) that the wrapper moves to
+  `public/media` after a successful copy. A link shares its source's inode (production's, from a live snapshot), owner and mode, so the preview reads the
   file and can't change it in place, and deleting a link removes only the preview's name. Ubuntu's `protected_hardlinks`
   stops an unprivileged account linking a file it doesn't own, so only root can make them. A file is linked only when
   it is a regular file (never a link), root's, readable by all and writable by no one else; anything else, and a file
