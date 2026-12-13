@@ -211,8 +211,8 @@ Until #336 is live, a run writes the same calls and its run log as a digest for 
 Summary of the owner's decision (2026-12-13, voice, recorded on #1973): routine items go live
 without waiting for him, once every check passes. An agent never presses publish; the site does.
 
-1. The scout drafts an accepted item through the connector, with its own picture, never holding
-   the publish scope.
+1. The scout drafts an accepted item through the connector, and never calls the tools that act on
+   the owner's word. Who places the item's own picture without them is settled by #1976.
 2. A reviewer that had no part in the draft judges it by meaning against the stated rules: every
    link lands where its words promise
    ([the link rule](../docs/guidelines/content-marketing.md#every-link-lands-where-its-text-promises)),
@@ -225,7 +225,8 @@ without waiting for him, once every check passes. An agent never presses publish
    back to a draft if one fails. Each publish and hold is recorded and listed in the next report.
 
 Safety and police items, money and politics, anything uncertain and any change to a live item
-still wait for the owner. Turning it off is one switch in Admin (Agents, Publish rule) or revoking
+still wait for the owner. Until the reviewer (#1975) and the publisher (#1976) are in place and the
+switch is on, every draft waits for an editor as before. Turning it off is one switch in Admin (Agents, Publish rule) or revoking
 the publish scope.
 
 ## Turning it off

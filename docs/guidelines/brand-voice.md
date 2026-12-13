@@ -144,7 +144,7 @@ own standard: [Editorial integrity](editorial-integrity.md). This file decides h
 5. **A picture beats a paragraph.** A chart, icon row or diagram carries the idea; the words point
    to what to notice. Every picture has alt text and the same facts in a table or sentence.
    Summary of the owner's direction (2026-12-13, voice, #1973): content is intuitive and engaging
-   before it is complete. Reach first for the site's visual blocks where the story fits one
+   as well as complete and correct. Reach first for the site's visual blocks where the story fits one
    (a timeline for dates, tabs for parallel parts, a chart for numbers, key facts, steps for an
    action), and keep the words to what the blocks can't say. An item that reads as a wall of
    text, or explains in sentences what a block would show at a glance, isn't ready to publish.

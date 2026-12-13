@@ -16,23 +16,25 @@ text, secrets or personal details: the repository is public.
 - **Instructions:** the schedule's prompt only says to check out `main` and follow
   [`intelligence/scheduled-run.md`](../../intelligence/scheduled-run.md), plus one temporary watch
   item set by the owner, which is stored in the schedule, not in the repository. The file holds the
-  run rules: what to set up and read first, how to run the stages by hand, fetching, the read-only
-  rule, duplicates, watch items, the report layout, saving the report and when to notify the owner. Where the prompt
-  and the file differ, the file wins, except that the read-only rule always holds.
+  run rules: what to set up and read first, how to run the stages by hand, fetching, what the scout
+  writes, duplicates, watch items, the report layout, saving the report and when to notify the owner. Where the prompt
+  and the file differ, the file wins, except that the rule on what the scout writes always holds.
 - **What it reads:** a fresh read-only checkout of `main`: the pipeline's settings and
   instructions (the README, `pipeline.yaml`, coverage, area, sources, images, the schemas and the
   stage prompts). If `pipeline.yaml` has the pipeline disabled, it stops, writes a report
-  with only the run header saying so, and notifies the owner. It replaces the submit stage with a
-  report. It judges duplicates from the live site and other public pages. It never calls the City's
+  with only the run header saying so, and notifies the owner. It drafts accepted items
+  through the connector itself instead of the runner's submit code, and lists them in the report. It judges duplicates from the live site and other public pages. It never calls the City's
   address locator, so it does not test addresses against the boundary and says so in the report.
-- **May not:** write anything outside its own report, apart from the one push notification to the
-  owner and saving that report into its own run in the site's run log through the connector's run
-  tools (#1698). It makes no other CMS call and holds no key for the CMS or its MCP endpoint, opens
-  no issue or pull request and publishes nothing.
+- **May not:** write anything beyond its report saved in its own run in the site's run log
+  (#1698), the one push notification to the owner, and a draft of each accepted item through the
+  connector's suggestion tool (the owner's decision on #1973). It never calls the tools that act on
+  the owner's word (publish, take back, revise, place pictures), opens no issue or pull request and
+  publishes nothing; what goes live is the site publisher's decision
+  ([automatic publishing](../../intelligence/README.md#automatic-publishing)).
 - **Patterns:** it reads its own last runs' reports from the run log (read only, at most 14) and
   adds a short section for the owner on what came up in at least two runs, never a post
   ([`prompts/patterns.md`](../../intelligence/prompts/patterns.md), #1854).
-- **Ends with:** a report for the owner, who reviews it before any site update is made, in the
+- **Ends with:** a report for the owner, listing the drafts it filed and what needs him, in the
   layout the file sets, saved in the run log, where any session reads it through the connector for
   90 days, or for good when something it led to is published. A push notification goes out only when the run found something to know
   now, could not read its sources, or found the pipeline disabled.
