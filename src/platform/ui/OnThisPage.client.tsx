@@ -1,6 +1,7 @@
 'use client'
 
 import React from 'react'
+import * as allLocales from 'date-fns/locale'
 
 import { cn } from '@/platform/lib/cn'
 
@@ -8,6 +9,10 @@ import { Disclosure } from './Disclosure'
 import { Link } from './Link'
 
 import { currentSectionId, hasOnThisPage, readingLine, type OnThisPageSection } from './onThisPage'
+
+// Test only (#926): a heavy library on every post and event page, to show the JavaScript
+// budget failing; reverted in the next commit.
+;(globalThis as unknown as { allLocales: unknown }).allLocales = allLocales
 
 export type OnThisPageProps = {
   sections: OnThisPageSection[]
