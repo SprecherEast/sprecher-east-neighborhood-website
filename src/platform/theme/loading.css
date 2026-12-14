@@ -4,21 +4,22 @@
  */
 
 /*
- * `nav-progress-grow`: the page-move bar (`NavigationProgress.client.tsx`) creeps from a sliver toward
- * the end, quickly at first and ever slower, so it never reaches the end before the page has arrived.
+ * `nav-progress-grow`: the page-move bar (`NavigationProgress.client.tsx`) creeps from a fifth of the
+ * width toward the end, quickly at first and ever slower, so a usual wait already covers most of the screen and the fill
+ * never reaches the end before the page has arrived.
  * A reader who asked for less motion gets the bar still and full width while the page loads.
  */
 @keyframes nav-progress-grow {
   from {
-    transform: scaleX(0.08);
+    transform: scaleX(0.2);
   }
   to {
-    transform: scaleX(0.92);
+    transform: scaleX(0.95);
   }
 }
 
 @utility nav-progress-grow {
   @media (prefers-reduced-motion: no-preference) {
-    animation: nav-progress-grow 8s cubic-bezier(0.1, 0.8, 0.3, 1) forwards;
+    animation: nav-progress-grow 5s cubic-bezier(0.05, 0.9, 0.3, 1) forwards;
   }
 }
