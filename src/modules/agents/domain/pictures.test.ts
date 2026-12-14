@@ -5,10 +5,7 @@ import {
   markerLinesIn,
   markersIn,
   markerText,
-  misplacedLine,
-  misplacedLinesIn,
   NOT_A_HELD_DRAFT,
-  PICTURE_LINES_LEFT,
   picturesDecision,
   placedMediaIn,
   placedOf,
@@ -136,38 +133,6 @@ describe('markerLinesIn and placedMediaIn', () => {
     const back = placePictures(rewritten, placedMediaIn(placed), ids())
     expect(placedMediaIn(back)).toEqual(new Map([['rink', 7]]))
     expect(markerLinesIn(back)).toEqual([])
-  })
-})
-
-describe('misplacedLinesIn', () => {
-  it('reads the lines no picture can take the place of: any but a paragraph of the top level', () => {
-    const body = content(
-      paragraph('[picture: rink]'),
-      { type: 'list', children: [{ type: 'listitem', children: [text('[picture: list]')] }] },
-      { type: 'quote', children: [text('[picture: quote]')] },
-      { type: 'heading', tag: 'h2', children: [text('[picture: heading]')] },
-    )
-    expect(misplacedLinesIn(body)).toEqual(['list', 'quote', 'heading'])
-    expect(misplacedLinesIn(content(paragraph('[picture: rink]')))).toEqual([])
-    expect(misplacedLinesIn(null)).toEqual([])
-  })
-})
-
-describe('the refusals name a step that works (#1848)', () => {
-  it('sends a line left in the text to setPictures or to staff, never to take it out alone', () => {
-    expect(PICTURE_LINES_LEFT).toMatch(/^Nothing was published/)
-    expect(PICTURE_LINES_LEFT).toContain('setPictures')
-    expect(PICTURE_LINES_LEFT).toContain('ask staff to take the line out in Admin')
-  })
-
-  it('sends a misplaced line to draftRevision on a revision, and to staff on a suggestion', () => {
-    const onRevision = misplacedLine('rink', 'published', true)
-    expect(onRevision).toMatch(/^Nothing was published: the \[picture: rink\] line sits inside/)
-    expect(onRevision).toContain('draftRevision')
-    const onSuggestion = misplacedLine('rink', 'changed', false)
-    expect(onSuggestion).toMatch(/^Nothing was changed/)
-    expect(onSuggestion).toContain('staff')
-    expect(onSuggestion).not.toContain('draftRevision')
   })
 })
 

@@ -6,8 +6,10 @@ import {
   canPublishRevision,
   canRevise,
   clockMinutes,
+  END_NEXT_DAY,
   followsOld,
   hasPendingRevision,
+  LENGTH_UNKNOWN,
   lostFromText,
   movedEnd,
   REVISION_PREFIX,
@@ -154,6 +156,16 @@ describe('lostFromText', () => {
   it('reads an unreadable old text as holding nothing', () => {
     expect(lostFromText(null, text(paragraph('New.')))).toEqual([])
   })
+
+  it('counts a library picture shown twice as kept once, as setPictures now places it (#1848)', () => {
+    // An older setPictures placed a picture at every line that asked for it
+    const before = text(placed, paragraph('Middle.'), placed)
+    expect(lostFromText(before, text(placed, paragraph('Middle.')))).toEqual([])
+    expect(lostFromText(before, text(paragraph('[picture: rink]')))).toEqual([])
+    expect(lostFromText(before, text(paragraph('New.')))).toEqual(['the picture rink'])
+    // Uploads and blocks still count each one
+    expect(lostFromText(text(chart, chart), text(chart))).toEqual(['a chart'])
+  })
 })
 
 describe('followsOld', () => {
@@ -191,23 +203,45 @@ describe('clockMinutes', () => {
 
 describe('movedEnd (#1848)', () => {
   const stored = { timeStart: '6:00 PM', timeEnd: '8:00 PM' }
+  const ZONE = 'America/Chicago'
+  /** The minutes after midnight of the end a move gives, or its refusal. */
+  const endOf = (startsAt: string, times: { timeStart: unknown; timeEnd: unknown }) => {
+    const moved = movedEnd(startsAt, times, ZONE)
+    if ('refusal' in moved) return moved.refusal
+    return moved.timeEnd === null ? null : clockMinutes(moved.timeEnd)
+  }
 
   it('moves the end with the start, so the event keeps its length', () => {
-    expect(movedEnd('2026-12-27T21:00:00-06:00', stored)).toEqual({
-      endsAt: '2026-12-28T05:00:00.000Z',
-    })
-    expect(movedEnd('2026-12-27T17:30:00-06:00', stored)).toEqual({
-      endsAt: '2026-12-28T01:30:00.000Z',
-    })
+    expect(endOf('2026-12-27T21:00:00-06:00', stored)).toBe(23 * 60)
+    expect(endOf('2026-12-27T17:30:00-06:00', stored)).toBe(19 * 60 + 30)
+    // A start in another offset is read on the site's clock
+    expect(endOf('2026-12-28T00:00:00Z', stored)).toBe(20 * 60)
   })
 
   it('keeps no end when none is stored', () => {
-    expect(movedEnd('2026-12-27T21:00:00-06:00', { timeStart: '6:00 PM', timeEnd: null })).toEqual({
-      endsAt: null,
+    expect(
+      movedEnd('2026-12-27T21:00:00-06:00', { timeStart: '6:00 PM', timeEnd: null }, ZONE),
+    ).toEqual({
+      timeEnd: null,
     })
-    expect(movedEnd('2026-12-27T21:00:00-06:00', { timeStart: null, timeEnd: ' ' })).toEqual({
-      endsAt: null,
+    expect(movedEnd('2026-12-27T21:00:00-06:00', { timeStart: null, timeEnd: ' ' }, ZONE)).toEqual({
+      timeEnd: null,
     })
+  })
+
+  it('refuses an end the move takes past midnight, since an event has one date', () => {
+    expect(endOf('2026-12-27T23:00:00-06:00', stored)).toBe(END_NEXT_DAY)
+    expect(endOf('2026-12-27T22:00:00-06:00', stored)).toBe(END_NEXT_DAY)
+    expect(endOf('2026-12-27T21:59:00-06:00', stored)).toBe(23 * 60 + 59)
+    expect(END_NEXT_DAY).toMatch(/^Nothing was changed/)
+    expect(END_NEXT_DAY).toContain('endsAt')
+  })
+
+  it('keeps the length on the clock across a daylight-saving change', () => {
+    const night = { timeStart: '1:00 AM', timeEnd: '4:00 AM' }
+    // Clocks spring forward at 2 AM on 2026-03-08 and fall back at 2 AM on 2026-11-01
+    expect(endOf('2026-03-08T01:00:00-06:00', night)).toBe(4 * 60)
+    expect(endOf('2026-11-01T01:00:00-05:00', night)).toBe(4 * 60)
   })
 
   it.each([
@@ -217,6 +251,6 @@ describe('movedEnd (#1848)', () => {
     ['an end before the start', { timeStart: '8:00 PM', timeEnd: '6:00 PM' }],
     ['an end at the start', { timeStart: '8:00 PM', timeEnd: '8:00 PM' }],
   ])('can’t tell the length from %s', (_, times) => {
-    expect(movedEnd('2026-12-27T21:00:00-06:00', times)).toBeNull()
+    expect(endOf('2026-12-27T21:00:00-06:00', times)).toBe(LENGTH_UNKNOWN)
   })
 })

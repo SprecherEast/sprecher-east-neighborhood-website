@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { BodyReading, RichTextValue } from '@/platform/lib'
+import { p } from '@/platform/lib/lexicalNodes'
 
 import { misplacedLine } from '../../domain/pictures'
 import { NOT_SAVED } from '../../domain/publishOnRequest'
@@ -220,6 +221,25 @@ describe('the body', () => {
     const body = JSON.stringify((savedWith().changes as { body: unknown }).body)
     expect(body.match(/"blockName":"picture: rink"/g)).toHaveLength(1)
     expect(body).not.toContain('[picture: rink]')
+  })
+
+  it('revises a text where an older setPictures placed one picture twice (#1848)', async () => {
+    const rink = (id: string) => ({
+      type: 'block',
+      fields: { id, blockName: 'picture: rink', blockType: 'mediaBlock', media: 5 },
+    })
+    const twice = {
+      root: { type: 'root', children: [rink('x'), p('Middle.'), rink('y')] },
+    } as unknown as RichTextValue
+    desk = deskOf(liveItem({ body: twice }))
+    readBody.mockResolvedValueOnce({
+      ok: true,
+      body: textOf('[picture: rink]', 'New middle.', '[picture: rink]'),
+    })
+    await revise({ bodyMarkdown: '[picture: rink]\n\nNew middle.\n\n[picture: rink]' })
+    const body = JSON.stringify((savedWith().changes as { body: unknown }).body)
+    expect(body.match(/"blockName":"picture: rink"/g)).toHaveLength(1)
+    expect(body).toContain('"media":5')
   })
 
   it('changes only the links named, and refuses one the text does not have', async () => {

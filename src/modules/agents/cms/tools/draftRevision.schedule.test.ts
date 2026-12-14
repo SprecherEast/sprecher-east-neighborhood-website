@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { LENGTH_UNKNOWN } from '../../domain/revision'
+import { END_NEXT_DAY, LENGTH_UNKNOWN } from '../../domain/revision'
 import type * as scopes from '../scopes'
 import {
   deskOf,
@@ -65,13 +65,32 @@ describe('an event’s day, times and registration link', () => {
     expect(savedChanges()).toMatchObject({ timeStart: '9:00 PM', timeEnd: '11:00 PM' })
   })
 
-  it('keeps no end when none is stored, and drops one the move takes to the next day', async () => {
+  it('keeps no end when none is stored', async () => {
     desk = deskOf(liveItem({ timeEnd: null }))
     await move({ startsAt: '2026-12-20T21:00:00-06:00' })
     expect(savedChanges()).toMatchObject({ timeStart: '9:00 PM', timeEnd: null })
-    desk = deskOf(liveItem())
-    await move({ startsAt: '2026-12-20T23:00:00-06:00' })
+  })
+
+  it('refuses an end that would pass midnight, moved or given, and the step it names works', async () => {
+    await expect(move({ startsAt: '2026-12-20T23:00:00-06:00' })).rejects.toMatchObject({
+      message: END_NEXT_DAY,
+      status: 400,
+    })
+    await expect(
+      move({ startsAt: '2026-12-20T23:00:00-06:00', endsAt: '2026-12-21T01:00:00-06:00' }),
+    ).rejects.toMatchObject({ message: END_NEXT_DAY })
+    expect(desk.saveDraft).not.toHaveBeenCalled()
+    await move({ startsAt: '2026-12-20T23:00:00-06:00', endsAt: null })
     expect(savedChanges()).toMatchObject({ timeStart: '11:00 PM', timeEnd: null })
+    desk = deskOf(liveItem())
+    await move({ startsAt: '2026-12-20T22:00:00-06:00', endsAt: '2026-12-20T23:30:00-06:00' })
+    expect(savedChanges()).toMatchObject({ timeStart: '10:00 PM', timeEnd: '11:30 PM' })
+  })
+
+  it('keeps the length on the site’s clock on a daylight-saving day', async () => {
+    desk = deskOf(liveItem({ timeStart: '1:00 AM', timeEnd: '4:00 AM' }))
+    await move({ startsAt: '2026-03-08T01:00:00-06:00' })
+    expect(savedChanges()).toMatchObject({ timeStart: '1:00 AM', timeEnd: '4:00 AM' })
   })
 
   it('refuses a new start alone when the stored times can’t tell the event’s length', async () => {
