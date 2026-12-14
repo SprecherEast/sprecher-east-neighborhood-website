@@ -4,7 +4,7 @@ import { after } from 'next/server'
 
 import type { BackgroundTasks } from '@/platform/lib'
 
-import { runUseCase } from './runUseCase'
+import { runUseCase } from '../runUseCase'
 
 /**
  * The Next.js adapter of the Background tasks port (decision 0026 §3.2, item 8, #1835): Next's

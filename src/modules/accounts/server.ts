@@ -3,7 +3,7 @@
 // send work after the answer (decision 0026 §3.2).
 import 'server-only'
 
-import { nextBackgroundTasks } from '@/platform/service'
+import { nextBackgroundTasks } from '@/platform/service/next'
 
 import type { SocialProvider } from './domain/socialSignIn'
 import * as socialSignIn from './application/socialSignIn'
