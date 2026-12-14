@@ -33,6 +33,18 @@ needs it and it has not loaded:
 - Set appropriate CORS headers on API routes
 - Never disable TypeScript strict checks or ESLint security rules to make code compile
 
+### Server requests to addresses it was given
+
+An address the server didn't choose itself (one in an item's text, a form or an agent's call) can
+point at the server's own network: its loopback, a private range or a cloud metadata address (SSRF,
+[OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html)).
+So the server asks such an address only through the agents' link check (`LinkCheck`,
+`src/modules/agents/data/links/`, #2042), never with a bare `fetch`, and extends that check rather
+than writing a second one. It refuses any scheme but http and https, any port but the default,
+credentials in the address and local names; it asks only when every address the name resolves to
+is public, connects to the address it checked, follows each redirect by hand under the same checks,
+never reads the body, and treats anything it can't read as a failure.
+
 ### No PII in source code
 
 - Never hardcode real email addresses, phone numbers, or personal names in source files
