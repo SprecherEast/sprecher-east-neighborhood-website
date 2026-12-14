@@ -42,7 +42,8 @@ change follows these five steps:
 4. **Everything green.** All required checks pass before merge: `Type-check & Build`, `Prettier`,
    `ESLint`, `Dependency Audit`, `PR Policy` (steps 1–2, and the knowledge note: decision 0019
    §6), `Knowledge sync`, `Agent context` (the session-start token budget, #737),
-   `Duplicate code (jscpd)` (a repeated block of 12+ lines, #611) and `Skill evals`
+   `Duplicate code (jscpd)` (a repeated block of 12+ lines, #611), `JavaScript budget` (a public
+   page's first-load JavaScript over its budget, #926) and `Skill evals`
    (every skill has evals and a model for its runs, #1716). Never bypass
    a failing or missing check. The deploy waits for the same set, except `PR Policy`, which runs on
    pull requests only, and `Skill evals`, which checks only the agent instructions

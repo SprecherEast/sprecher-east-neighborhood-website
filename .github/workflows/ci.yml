@@ -105,8 +105,8 @@ jobs:
   # size on main plus a small margin (docs/project/tooling.md). It always runs, so it always
   # reports a result: a change with no code passes at once, and a build that failed, a measurement
   # that failed or went missing, or a build that gave no answer on code fails it, because then
-  # nothing was measured. Not a required check yet: that is a ruleset step once it has run green
-  # on main.
+  # nothing was measured. A required check on `main`, and the deploy waits for it
+  # (.github/scripts/require-checks.sh, #2052).
   js-budget:
     name: JavaScript budget
     needs: build
