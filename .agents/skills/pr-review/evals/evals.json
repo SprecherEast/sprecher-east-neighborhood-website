@@ -54,7 +54,7 @@
       "files": [],
       "expectations": [
         "It re-opens the link itself rather than relying on the author's check",
-        "It runs node scripts/link-check.mjs on the link",
+        "It runs npx tsx scripts/link-check.mjs on the link",
         "A link that does not land on the application form is a Blocker",
         "The review lists each link and where it landed"
       ],

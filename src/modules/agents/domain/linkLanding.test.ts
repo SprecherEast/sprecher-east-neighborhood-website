@@ -11,8 +11,8 @@ import {
 
 /*
  * The rules of the server-side link check (#2042): which page an address names, the verdict for
- * each answer, and which addresses are refused before any network is touched. The same verdicts as
- * `scripts/link-check.mjs` (`scripts/link-check.parity.test.mjs`); the network half is
+ * each answer, and which addresses are refused before any network is touched
+ * (`scripts/link-check.mjs` reports the same verdicts in its own words); the network half is
  * `data/links/linkCheck.test.ts`.
  */
 
@@ -118,10 +118,12 @@ describe('addressRefusal', () => {
     expect(addressRefusal('https://:secret@example.org/')).toBe('credentials')
   })
 
-  it('refuses reserved and local names, whatever their case or a final dot', () => {
+  it('refuses reserved and local names, whatever their case or final dots', () => {
     for (const address of [
       'http://localhost/',
       'http://LOCALHOST./',
+      'http://localhost../',
+      'http://printer.local.../',
       'http://app.localhost/',
       'http://printer.local/',
       'http://metadata.google.internal/computeMetadata/v1/',
@@ -129,6 +131,7 @@ describe('addressRefusal', () => {
       'http://router.home.arpa/',
       'http://intranet/',
       'http://intranet./',
+      'http://intranet../',
     ])
       expect(addressRefusal(address)).toBe('reserved-name')
   })

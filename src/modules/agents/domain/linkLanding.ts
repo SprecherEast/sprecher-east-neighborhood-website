@@ -1,10 +1,9 @@
 /**
  * Does a link answer on the page it names (#2042)? The pure half of the server's link check: which
  * page an address names, the verdict for each answer, and which addresses are refused before any
- * network is touched. The verdicts are those of `scripts/link-check.mjs` (#1852), held to it by
- * `scripts/link-check.parity.test.mjs`; the script runs under plain Node outside the TypeScript
- * build, so the two are kept equal by that test rather than shared. Where an address resolves to,
- * and the requests themselves, are the adapter's (`data/links/linkCheck.ts`).
+ * network is touched. `scripts/link-check.mjs` (#1852) uses these same rules, in its own words, so
+ * a link a person checks with the script is judged as the publisher judges it. Where an address
+ * resolves to, and the requests themselves, are the adapter's (`data/links/linkCheck.ts`).
  */
 
 /** The limits of one check: per link, per hop chain, and per item. */
@@ -56,6 +55,9 @@ export type LinkLanding = {
   refused?: LinkRefusal
 }
 
+/** What a link check asks a page for: a web page, else anything. */
+export const LINK_CHECK_ACCEPT = 'text/html,*/*'
+
 const REFUSES_SCRIPTS = new Set([401, 403, 429])
 const REDIRECTS = new Set([301, 302, 303, 307, 308])
 const SCHEMES = new Set(['http:', 'https:'])
@@ -67,7 +69,7 @@ const SCHEMES = new Set(['http:', 'https:'])
 const RESERVED_SUFFIXES = ['localhost', 'invalid', 'local', 'internal', 'home.arpa']
 
 /** A host without its www. prefix, which names the same site. */
-const bareHost = (address: string) => new URL(address).hostname.replace(/^www\./, '')
+export const bareHost = (address: string) => new URL(address).hostname.replace(/^www\./, '')
 
 /** The parts of an address that decide which page it is. */
 function pageKey(address: string): string {
@@ -100,7 +102,7 @@ export const isRedirect = (status: number): boolean => REDIRECTS.has(status)
 function isReservedName(hostname: string): boolean {
   // An IPv6 literal is judged by its address, after the lookup
   if (hostname.startsWith('[')) return false
-  const name = hostname.toLowerCase().replace(/\.$/, '')
+  const name = hostname.toLowerCase().replace(/\.+$/, '')
   // A name of one label resolves through the server's own search domains, never the public DNS
   if (!name.includes('.')) return true
   return RESERVED_SUFFIXES.some((suffix) => name === suffix || name.endsWith(`.${suffix}`))

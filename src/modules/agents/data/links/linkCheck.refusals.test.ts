@@ -114,8 +114,11 @@ describe('nodeLinkCheck refuses the server’s own network', () => {
     expect(lookups).not.toHaveBeenCalled()
   })
 
-  it('ignores the test network outside the test runner', async () => {
-    vi.stubEnv('VITEST', '')
+  it.each([
+    ['VITEST', ''],
+    ['NODE_ENV', 'production'],
+  ])('ignores the test network outside the test runner (%s=%j)', async (name, value) => {
+    vi.stubEnv(name, value)
     const everything = test.network({ reachable: () => true })
     expect(await test.one('http://127.0.0.1/ok', everything)).toMatchObject({
       verdict: 'refused',
