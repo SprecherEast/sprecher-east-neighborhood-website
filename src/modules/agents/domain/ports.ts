@@ -360,22 +360,12 @@ export type SubmitRefusal =
   | { refused: 'store'; answer: StoreAnswer }
   | { refused: 'not-stored' }
 
-/** Why a publish attempt fell back to the held draft: what it threw, or the store's refusal. */
-export type PublishFallback = { thrown: unknown } | { refused: StoreAnswer }
-
-/**
- * Where the use case reports a publish attempt that fell back to the held draft. The edge words the
- * warning, and keeps only the failure's name: its message can carry the item's own text.
- */
-export type FallbackLog = (externalId: string, fallback: PublishFallback) => void
-
 /** The flow the suggest tool asks of the core, bound to one request's stores by `cms.ts`. */
 export type SuggestionFlows = {
-  /** Files what the caller suggests, as the publish rule decides. */
+  /** Files what the caller suggests as a held draft: filing never publishes (#2040). */
   submitSuggestion(
     caller: Caller | null,
     request: SuggestionRequest,
-    log: FallbackLog,
   ): Promise<Submitted | SubmitRefusal>
 }
 

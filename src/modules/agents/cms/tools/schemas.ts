@@ -14,7 +14,6 @@ import {
   SUGGESTION_CAPS as CAPS,
   SUGGESTION_COLLECTIONS,
 } from '../../domain/suggestion'
-import { JUDGMENT_HELP } from '../../domain/publishRule'
 import { SOURCE_RUN_HELP } from '../sourceRun'
 
 /**
@@ -65,9 +64,16 @@ export const submitSuggestionShape = {
   runId,
   // Checked by the server before it is recorded (#1698, `cms/sourceRun.ts`)
   sourceRunId: optional(text(CAPS.runId)).describe(SOURCE_RUN_HELP),
-  // Any value is let through: the publish rule reads it and treats anything unreadable as a draft,
-  // so a malformed judgment is never an error that invites a retry in other words (#1502)
-  judgment: z.unknown().optional().describe(JUDGMENT_HELP),
+  // Accepted and never read (#2040): filing never publishes, so a caller that still sends a
+  // judgment (#1502) gets the same draft and answer, and none is an error to retry in other words
+  judgment: z
+    .unknown()
+    .optional()
+    .describe(
+      'Optional, accepted and not used: filing never publishes, so the item is stored as a draft ' +
+        'for review with the same answer, whatever this says. The site publishes a suggestion only ' +
+        'after a separate review.',
+    ),
 }
 
 const evidence = z.object({
