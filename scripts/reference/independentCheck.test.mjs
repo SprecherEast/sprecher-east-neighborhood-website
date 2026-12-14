@@ -16,6 +16,7 @@ import path from 'node:path'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { GENERATOR_ENV } from '../content-types/environment.mjs'
+import { importAgentOptions } from './loadSources.mjs'
 
 const root = path.resolve(import.meta.dirname, '../..')
 // Tables are padded to line up: compare with the padding collapsed
@@ -30,7 +31,7 @@ beforeAll(async () => {
   for (const [key, value] of Object.entries(GENERATOR_ENV)) vi.stubEnv(key, value)
   ;({ loadConfig: config } = await import('../../src/platform/payload/testing/accessHarness.ts'))
   config = await config()
-  ;({ mcpOptions } = await import('../../src/modules/agents/cms.ts'))
+  ;({ mcpOptions } = await importAgentOptions())
 }, 120_000)
 
 /** The requests a pattern can get: each optional segment once present and once absent. */

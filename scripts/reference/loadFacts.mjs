@@ -16,7 +16,7 @@ import { createLocator } from '../content-types/locate.mjs'
 import { describeApi } from './endpoints.mjs'
 import { describeJobs, jobRoutes, tasksReaching } from './jobs.mjs'
 import { customChecks } from './inputSchema.mjs'
-import { loadSources } from './loadSources.mjs'
+import { importAgentOptions, loadSources } from './loadSources.mjs'
 import { describeMcp, toolNamesByCollection } from './mcpTools.mjs'
 import { pluginDefining } from './pluginSlugs.mjs'
 import { collectAppFiles, publicEntries } from './metadataRoutes.mjs'
@@ -190,7 +190,7 @@ export async function loadFacts({ root, program, step = () => {} }) {
       const { loadConfig } = await import('../../src/platform/payload/testing/accessHarness.ts')
       return loadConfig()
     },
-    importAgents: () => import('../../src/modules/agents/cms.ts'),
+    importAgents: importAgentOptions,
   })
   step('describing the content types, AI agent tools, jobs and endpoints')
   const { locate, close } = createLocator(root)

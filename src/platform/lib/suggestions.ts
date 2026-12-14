@@ -28,7 +28,8 @@ export type SuggestedItem = {
   externalId: string
   /** A fingerprint of its substance: how the same item from another source is recognised. */
   contentHash: string
-  audience: Audience
+  /** Who it is for: none, one or several, as the agent chose them. */
+  audience: readonly Audience[]
 }
 
 /** A suggested event: the day and the times as `toEventSchedule` (AI agent access) gives them. */

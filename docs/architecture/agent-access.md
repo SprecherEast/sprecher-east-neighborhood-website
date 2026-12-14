@@ -211,8 +211,11 @@ then the same for the second category (`pickDefaultImage`), as `heroImage` and, 
 source's pages only reach the editor as links in a `reportItem` with the `image-candidate` flag;
 the agent never uploads media. Only the owner's connection can change the picture, and only to one
 from the approved library (`setPictures`, above). It runs as the agent (`overrideAccess: false`), and
-`holdSuggestions` keeps it a draft. It answers `{"status":"created","id"}`, or
-`{"status":"duplicate","id"}` when an item with the same `externalId` or `contentHash` is stored.
+`holdSuggestions` keeps it a draft. It answers `{"status":"created","id","published"}`, where
+`published` is what was stored, not what was asked, or `{"status":"duplicate","id"}` when an item
+with the same `externalId` or `contentHash` is stored. In the rare race where the store finds that
+item already stored but it is gone again before the tool looks it up, the tool refuses with
+`The suggestion could not be stored.` (400) instead of the database's unique-field error (#1872).
 The run's counts are the agent's to keep in its run log; the tool doesn't change them.
 
 ### `reportItem`

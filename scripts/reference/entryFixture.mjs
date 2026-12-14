@@ -58,7 +58,7 @@ export const retentionTask = {
 declare function touch(collection: string): void
 const EVENTS = 'events'
 
-export const mcpOptions = {
+export const createMcpOptions = () => ({
   collections: { events: { enabled: { find: true }, description: 'Events.' } },
   mcp: {
     tools: [
@@ -73,7 +73,7 @@ export const mcpOptions = {
       },
     ],
   },
-}
+})
 `,
   'src/app/(frontend)/page.tsx': `export default function Page() {\n  return null\n}\n`,
   'src/app/(payload)/admin/[[...segments]]/page.tsx': `export default function Admin() {\n  return null\n}\n`,

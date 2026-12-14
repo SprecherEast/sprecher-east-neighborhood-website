@@ -25,8 +25,8 @@ import {
 import {
   AgentReviewItems,
   AgentRuns,
+  createMcpOptions,
   mcpAnswersWhenDone,
-  mcpOptions,
   OAuthClients,
   OAuthTokens,
   PublishRuleSettings,
@@ -41,8 +41,14 @@ import {
   markSubmissionsConfirmed,
 } from '@/modules/contact/cms'
 import { createFaq, createResources, TeamMembers } from '@/modules/directory/cms'
-import { createEvents, EventsThisWeekBlock } from '@/modules/events/cms'
-import { Categories, createPosts, searchOptions, TopIssuesBlock } from '@/modules/news/cms'
+import { createEvents, eventSuggestions, EventsThisWeekBlock } from '@/modules/events/cms'
+import {
+  Categories,
+  createPosts,
+  postSuggestions,
+  searchOptions,
+  TopIssuesBlock,
+} from '@/modules/news/cms'
 import {
   createPagesCollection,
   createRedirectsOptions,
@@ -142,8 +148,11 @@ const plugins: Plugin[] = [
   ),
   // Search belongs to news; it also indexes events, which the module doesn't name (0008)
   searchPlugin({ ...searchOptions, collections: ['posts', 'events'] }),
-  // Agents find content and suggest drafts at /api/mcp, as agent accounts (#336)
-  mcpPlugin(mcpOptions),
+  // Agents find content and suggest drafts at /api/mcp, as agent accounts (#336), filing each
+  // suggestion through the owning area's suggestion contract (#1872)
+  mcpPlugin(
+    createMcpOptions({ suggestions: { posts: postSuggestions, events: eventSuggestions } }),
+  ),
   // Runs after it: a call answers once its tool has finished, so its refreshes apply (#1853)
   mcpAnswersWhenDone(),
 ]

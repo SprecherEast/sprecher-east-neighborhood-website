@@ -22,7 +22,7 @@ const suggestion = (n: number): SuggestedItem => ({
   sourceUrl: `https://example.org/${n}`,
   externalId: `city:${n}`,
   contentHash: String(n).padStart(64, '0'),
-  audience: 'everyone',
+  audience: ['everyone'],
 })
 
 const event = (n: number): SuggestedEvent => ({

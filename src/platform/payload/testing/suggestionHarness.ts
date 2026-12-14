@@ -29,7 +29,7 @@ export const suggestedItem = (n: number, categoryIds: readonly ItemId[]): Sugges
   sourceUrl: `https://example.org/${n}`,
   externalId: `city:${n}`,
   contentHash: String(n).padStart(64, '0'),
-  audience: 'everyone',
+  audience: ['everyone'],
 })
 
 /** Payload with an agent account as the caller, two categories, and a way to start each case empty. */
