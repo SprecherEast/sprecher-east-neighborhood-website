@@ -4,10 +4,9 @@ import type { ConfirmationStore, NewLink } from '../domain/ports'
 import type { Confirmation } from '../domain/types'
 
 /*
- * The in-memory fake of the storage port (#1887, #1892, #1894, #1897): keeps each confirmation with
- * the token of its newest link and when that link was sent, so the use cases' tests run without
- * Payload. The contract suite holds
- * it to the same promises as the Payload store.
+ * The in-memory fake of the storage port (#1887, #1892, #1894, #1897): keeps each confirmation
+ * with the token of its newest link and when that link was sent, so the use cases' tests run
+ * without Payload. The contract suite holds it to the same promises as the Payload store.
  */
 
 /** A confirmation as a test needs it: an unconfirmed address with no sends, changed by `overrides`. */

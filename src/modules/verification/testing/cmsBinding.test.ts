@@ -10,9 +10,9 @@ import { confirmPost as post, fakeRequest } from './fakeRequest'
 
 /*
  * The composition root (#1889, #1892, #1894, #1897): the endpoint, the confirmer and the retention
- * task, as `cms.ts` binds them to the use cases on this area's adapter, on a fake Payload request. Their own tests prove how each
- * maps what the flows answer; these prove the binding hands the flows the right parts. They sit
- * here because a `cms/` file may not import the entry file.
+ * task, as `cms.ts` binds them to the use cases on this area's adapter, on a fake Payload request.
+ * Their own tests prove how each maps what the flows answer; these prove the binding hands the
+ * flows the right parts. They sit here because a `cms/` file may not import the entry file.
  */
 
 /** A robot check that is off: most tests are about the link, not the check. */
