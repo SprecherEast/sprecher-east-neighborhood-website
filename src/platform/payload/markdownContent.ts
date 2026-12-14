@@ -3,6 +3,7 @@ import {
   convertMarkdownToLexical,
   editorConfigFactory,
 } from '@payloadcms/richtext-lexical'
+import { format } from 'node:util'
 import { APIError, type Payload, type RichTextField } from 'payload'
 
 import type { BodyProblems, RichTextValue } from '@/platform/lib'
@@ -87,7 +88,10 @@ const keptIn = (value: RichTextValue) => {
   return KEPT.map((matches) => (root ? countNodes(root, matches, nodesWithin) : 0))
 }
 
-/** A link written with no address, `[text]()`; an upload's placeholder `![media:1]()` is not one. */
+/**
+ * A link written with no address, `[text]()`; an upload's placeholder `![media:1]()` is not one.
+ * Only a quick first check: such a link doesn't read back as one, so the count check refuses it too.
+ */
 const LINK_WITHOUT_ADDRESS = /(?<!!)\[[^\]]*\]\(\s*\)/
 
 /**
@@ -98,8 +102,9 @@ const LINK_WITHOUT_ADDRESS = /(?<!!)\[[^\]]*\]\(\s*\)/
 function logsOf<T>(run: () => T): { value: T; logged: string[] } {
   const { warn, error } = console
   const logged: string[] = []
+  // Written as the console would, so an error keeps its stack for the log
   const keep = (...args: unknown[]) => {
-    logged.push(args.map(String).join(' '))
+    logged.push(format(...args))
   }
   console.warn = keep
   console.error = keep

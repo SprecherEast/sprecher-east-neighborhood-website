@@ -1,5 +1,5 @@
 import { createLocalReq, type PayloadRequest } from 'payload'
-import { beforeAll, beforeEach } from 'vitest'
+import { beforeAll, beforeEach, vi } from 'vitest'
 
 import type { ItemId, RichTextValue, SuggestedItem, Suggestions } from '@/platform/lib'
 import { FIXTURES } from '@/platform/lib/chart/fixtures'
@@ -127,6 +127,28 @@ export function postSuggestionCases<Draft, Changes>(
       const answer = await (await store()).intake.store(suggestion(), { ...FILING, publish })
       if (answer.status !== 'stored') throw new Error('not stored')
       return answer.id
+    },
+    /**
+     * Staff's draft saves of the item, each stamped with the same time, as a clock that stands
+     * still does; a time after every save before them, so they are the latest.
+     */
+    async savedAtOneTime(id: string, titles: readonly string[]) {
+      const later = Date.now() + 60_000
+      vi.useFakeTimers({ toFake: ['Date'] })
+      vi.setSystemTime(later)
+      try {
+        for (const title of titles)
+          await harness().payload.update({
+            collection: 'posts',
+            id: Number(id),
+            data: { title },
+            draft: true,
+            depth: 0,
+            overrideAccess: true,
+          })
+      } finally {
+        vi.useRealTimers()
+      }
     },
   }
 }

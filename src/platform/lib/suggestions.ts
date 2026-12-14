@@ -117,7 +117,8 @@ export type ReviewState = {
   /**
    * The latest version, as an opaque token: every save gives a new one, so a judgment bound to it
    * is stale once anything changes. It is the version of the content read with it, never a later
-   * one. `null` when the version history could not be read, or kept changing while it was read.
+   * one. `null` when the store can't be sure of that: the version history could not be read, kept
+   * changing while it was read, or can't tell which of its latest saves came last.
    */
   latestVersion: string | null
 }
@@ -184,17 +185,18 @@ export type ReviewDesk<Draft, Changes> = {
   read(id: ItemId): Promise<ReviewedItem<Draft> | null>
 
   /**
-   * The suggestions waiting for review, newest filed first, at most `limit` of them (none for a
-   * `limit` below one or not a finite number): items whose latest version is `suggested` and of
-   * which nothing is live.
+   * The suggestions waiting for review, newest filed first, each once: items whose latest version
+   * is `suggested` and of which nothing is live. At most `limit` of them and never more than
+   * `MAX_LIST_LIMIT` (`paging.ts`), none for a `limit` below one or not a finite number.
    */
   waiting(limit: number): Promise<ListedItem[]>
 
   /**
    * A body as Markdown, in the tags `SuggestionIntake.readBody` reads (charts, fact tabs and their
-   * timelines, section tabs), so reading it back gives the same body. Rejects for a body it can't
-   * write whole: one holding a block with no Markdown form, a link it would write with no address,
-   * or a node it can't read.
+   * timelines, section tabs), so reading it back gives the same blocks, links and text. Text
+   * formatting Markdown has no mark for (underline, subscript, superscript, alignment, indent) can
+   * be lost; anything else it can't write whole is rejected: a block with no Markdown form, a link
+   * it would write with no address or can't read back, or a node it can't read.
    */
   markdownOf(body: RichTextValue): Promise<string>
 

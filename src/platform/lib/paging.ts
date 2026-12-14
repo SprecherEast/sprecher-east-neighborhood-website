@@ -50,9 +50,12 @@ export function toPageNumbers(total: number, pageSize: number): number[] {
   return Array.from({ length: Math.ceil(total / pageSize) }, (_, index) => index + 1)
 }
 
+/** The most items one list may hold, whatever its caller asks for: a sanity bound, like `MAX_PAGE`. */
+export const MAX_LIST_LIMIT = 100
+
 /**
- * How many items a list asked for at most `limit` may hold: the whole number at or below it, and
- * none for a limit below one or one that is not a finite number.
+ * How many items a list asked for at most `limit` may hold: the whole number at or below it, never
+ * more than `MAX_LIST_LIMIT`, and none for a limit below one or one that is not a finite number.
  */
 export const listLimit = (limit: number): number =>
-  Number.isFinite(limit) && limit >= 1 ? Math.floor(limit) : 0
+  Number.isFinite(limit) && limit >= 1 ? Math.min(Math.floor(limit), MAX_LIST_LIMIT) : 0

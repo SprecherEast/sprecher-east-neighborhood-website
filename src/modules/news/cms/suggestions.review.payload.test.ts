@@ -1,8 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import type { RichTextValue } from '@/platform/lib'
-import { FILING } from '@/platform/lib/testing/suggestionsContractKit'
-import { findWaiting } from '@/platform/payload/suggestionRecord'
 import { paragraph } from '@/platform/payload/testing/inMemoryPayload'
 import { postSuggestionCases } from '@/platform/payload/testing/suggestionHarness'
 
@@ -14,11 +12,12 @@ vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }
 /*
  * What the review desk reads of a waiting draft that the contract suite leaves to each store
  * (#2041), on real Payload (in-memory SQLite) with an agent account as the caller: the version
- * token against autosaves and saves that land while it is read, content staff wrote themselves, a
- * body Payload can't write whole as Markdown, and the queue read a few at a time.
+ * token against autosaves, saves that land while it is read and saves stamped with the same time,
+ * content staff wrote themselves, and a body Payload can't write whole as Markdown. The queue's
+ * reads are beside it, in `suggestions.queue.payload.test.ts`.
  */
 
-const { harness, store, suggestion, stored } = postSuggestionCases(postSuggestions)
+const { harness, store, stored, savedAtOneTime } = postSuggestionCases(postSuggestions)
 
 /** Staff's autosave of the item's draft: Payload rewrites its latest version in place. */
 const autosave = (id: string, title: string) =>
@@ -91,6 +90,21 @@ describe('the version a draft was read at', () => {
     })
   })
 
+  it('is null, as is the version before it, when the two latest saves have the same time', async () => {
+    const id = await stored(false)
+    const { desk } = await store()
+    await savedAtOneTime(id, ['Tie A', 'Tie B'])
+
+    const item = await desk.read(id)
+
+    // Payload can't tell which of the two is the latest, so neither is bound to the content read
+    expect(item?.state).toMatchObject({
+      latestVersion: null,
+      previousVersionKnown: false,
+      previousDecision: null,
+    })
+  })
+
   it('is null, as is the version before it, when the history cannot be read', async () => {
     const id = await stored(false)
     const { desk } = await store()
@@ -151,6 +165,14 @@ describe('a body as Markdown', () => {
     body.root.children.push(node)
     return body as unknown as RichTextValue
   }
+  /** A link to another post, which the editor of a post's body doesn't have. */
+  const RELATIONSHIP = {
+    type: 'relationship',
+    version: 2,
+    format: '',
+    relationTo: 'posts',
+    value: 1,
+  }
   const linkTo = (fields: object) =>
     withNode({
       type: 'paragraph',
@@ -198,11 +220,19 @@ describe('a body as Markdown', () => {
     )
   })
 
+  it.each(['https://example.org/a plan', 'https://example.org/plan_(draft)'])(
+    'rejects a link to %s, an address its Markdown cannot read back',
+    async (url) => {
+      const { desk } = await store()
+
+      await expect(desk.markdownOf(linkTo({ linkType: 'custom', url }))).rejects.toThrow(
+        /no Markdown form/,
+      )
+    },
+  )
+
   it.each([
-    [
-      'a relationship',
-      { type: 'relationship', version: 2, format: '', relationTo: 'posts', value: 1 },
-    ],
+    ['a relationship', RELATIONSHIP],
     [
       'an upload',
       {
@@ -220,50 +250,17 @@ describe('a body as Markdown', () => {
 
     await expect(desk.markdownOf(withNode(node))).rejects.toThrow(/no Markdown form/)
   })
-})
 
-describe('the queue waiting for review, read a few at a time', () => {
-  const titles = (items: { title: string }[]) => items.map(({ title }) => title)
-  const storedEach = async (ns: number[]) => {
-    const { intake } = await store()
-    const ids: string[] = []
-    for (const n of ns) {
-      const answer = await intake.store(suggestion(n), FILING)
-      if (answer.status !== 'stored') throw new Error('not stored')
-      ids.push(answer.id)
-    }
-    return ids
-  }
-
-  it('reads on past pages of live suggestions', async () => {
-    const ids = await storedEach([1, 2, 3, 4])
+  it('logs what the converter reported with its stack, for staff to trace', async () => {
     const { desk } = await store()
-    for (const id of ids.slice(2))
-      await desk.publish(id, { decision: 'Published.', approve: false })
+    const warn = vi.spyOn(harness().payload.logger, 'warn')
 
-    const waiting = await findWaiting(await harness().request(), 'posts', 1, 1)
+    await expect(desk.markdownOf(withNode(RELATIONSHIP))).rejects.toThrow()
 
-    expect(titles(waiting)).toEqual([suggestion(2).title])
-  })
-
-  it('lists each suggestion once, though one filed meanwhile moves the pages', async () => {
-    await storedEach([1, 2, 3])
-    const find = harness().payload.find.bind(harness().payload)
-    let filed = false
-    const spy = vi.spyOn(harness().payload, 'find').mockImplementation(async (args) => {
-      const answer = await find(args)
-      if (args.draft && !filed) {
-        filed = true
-        await storedEach([4])
-      }
-      return answer
-    })
-
-    const waiting = await findWaiting(await harness().request(), 'posts', 2, 1).finally(() =>
-      spy.mockRestore(),
+    const logged = warn.mock.calls.flatMap(([first]) =>
+      typeof first === 'object' && first !== null && 'logged' in first ? first.logged : [],
     )
-
-    expect(filed).toBe(true)
-    expect(titles(waiting)).toEqual([suggestion(3).title, suggestion(2).title])
+    warn.mockRestore()
+    expect(logged).toEqual([expect.stringMatching(/relationship[\s\S]*\n\s+at /)])
   })
 })
