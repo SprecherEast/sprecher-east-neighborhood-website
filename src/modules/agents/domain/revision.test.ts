@@ -5,9 +5,11 @@ import { ON_REQUEST_PREFIX } from './publishOnRequest'
 import {
   canPublishRevision,
   canRevise,
+  clockMinutes,
   followsOld,
   hasPendingRevision,
   lostFromText,
+  movedEnd,
   REVISION_PREFIX,
   revisionDecision,
   revisionPublishedDecision,
@@ -163,5 +165,58 @@ describe('followsOld', () => {
 
   it('leaves one staff wrote on purpose', () => {
     expect(followsOld('A title for search', 'Old title')).toBe(false)
+  })
+})
+
+describe('clockMinutes', () => {
+  it.each([
+    ['6:00 PM', 18 * 60],
+    ['6:00\u202fPM', 18 * 60],
+    ['6 pm', 18 * 60],
+    ['12:30 AM', 30],
+    ['12:15 p.m.', 12 * 60 + 15],
+    ['18:45', 18 * 60 + 45],
+    [' 9:05 AM ', 9 * 60 + 5],
+  ])('reads %j as minutes after midnight', (time, minutes) => {
+    expect(clockMinutes(time)).toBe(minutes)
+  })
+
+  it.each([['noon'], ['13:00 PM'], ['24:00'], ['6:60 PM'], [''], [null], [18]])(
+    'reads nothing from %j',
+    (time) => {
+      expect(clockMinutes(time)).toBeNull()
+    },
+  )
+})
+
+describe('movedEnd (#1848)', () => {
+  const stored = { timeStart: '6:00 PM', timeEnd: '8:00 PM' }
+
+  it('moves the end with the start, so the event keeps its length', () => {
+    expect(movedEnd('2026-12-27T21:00:00-06:00', stored)).toEqual({
+      endsAt: '2026-12-28T05:00:00.000Z',
+    })
+    expect(movedEnd('2026-12-27T17:30:00-06:00', stored)).toEqual({
+      endsAt: '2026-12-28T01:30:00.000Z',
+    })
+  })
+
+  it('keeps no end when none is stored', () => {
+    expect(movedEnd('2026-12-27T21:00:00-06:00', { timeStart: '6:00 PM', timeEnd: null })).toEqual({
+      endsAt: null,
+    })
+    expect(movedEnd('2026-12-27T21:00:00-06:00', { timeStart: null, timeEnd: ' ' })).toEqual({
+      endsAt: null,
+    })
+  })
+
+  it.each([
+    ['a start it cannot read', { timeStart: 'evening', timeEnd: '8:00 PM' }],
+    ['no start', { timeStart: null, timeEnd: '8:00 PM' }],
+    ['an end it cannot read', { timeStart: '6:00 PM', timeEnd: 'late' }],
+    ['an end before the start', { timeStart: '8:00 PM', timeEnd: '6:00 PM' }],
+    ['an end at the start', { timeStart: '8:00 PM', timeEnd: '8:00 PM' }],
+  ])('can’t tell the length from %s', (_, times) => {
+    expect(movedEnd('2026-12-27T21:00:00-06:00', times)).toBeNull()
   })
 })

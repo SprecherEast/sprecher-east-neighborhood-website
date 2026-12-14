@@ -98,7 +98,7 @@ describe('draftRevision', () => {
     expect((await live('events', item.id)).date).toBe('2026-12-20T00:00:00.000Z')
   })
 
-  it('keeps the start’s end time when only the start moves, on the same day', async () => {
+  it('moves the end with the start when only the start moves, keeping the length (#1848)', async () => {
     const item = await liveItem('events', { timeEnd: '8:00 PM' })
     await h.answerOf('draftRevision', {
       ...item,
@@ -106,7 +106,17 @@ describe('draftRevision', () => {
     })
     expect(await latest('events', item.id)).toMatchObject({
       timeStart: '7:00 PM',
-      timeEnd: '8:00 PM',
+      timeEnd: '9:00 PM',
+    })
+    // A start past the stored end never leaves the end before it
+    const later = await liveItem('events', { timeEnd: '8:00 PM' })
+    await h.answerOf('draftRevision', {
+      ...later,
+      changes: { startsAt: '2026-12-20T21:00:00-06:00' },
+    })
+    expect(await latest('events', later.id)).toMatchObject({
+      timeStart: '9:00 PM',
+      timeEnd: '11:00 PM',
     })
   })
 

@@ -8,7 +8,9 @@ import {
   NOT_YET_REFRESHED,
   ON_REQUEST_PREFIX,
 } from '../../domain/publishOnRequest'
-import { PICTURE_LINES_LEFT } from '../../domain/pictures'
+import type { RichTextValue } from '@/platform/lib'
+
+import { misplacedLine, PICTURE_LINES_LEFT } from '../../domain/pictures'
 import { checkSourceRun } from '../sourceRun'
 import { credentialOfRequest, scopesOfRequest } from '../scopes'
 import type * as scopes from '../scopes'
@@ -51,6 +53,21 @@ vi.mock('../sourceRun', async (importOriginal) => ({
 }))
 
 const ITEM = { collection: 'posts' as const, id: 7, title: TITLE }
+
+/** A text whose picture line sits in a list, where no picture can go. */
+const LISTED = {
+  root: {
+    type: 'root',
+    children: [
+      {
+        type: 'list',
+        children: [
+          { type: 'listitem', children: [{ type: 'text', text: '[picture: door-creek]' }] },
+        ],
+      },
+    ],
+  },
+} as unknown as RichTextValue
 let desk: StubDesk
 
 beforeEach(() => {
@@ -129,6 +146,23 @@ describe('publishItem', () => {
   it('refuses a text that still has a picture line', async () => {
     desk = deskOf(heldItem({ body: textOf('Intro.', '[picture: door-creek]') }))
     await expect(publish()).rejects.toMatchObject({ message: PICTURE_LINES_LEFT })
+    expect(desk.publish).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['a held suggestion, sending it to staff', () => heldItem({ body: LISTED }), TITLE, false],
+    [
+      'a revision, sending it to draftRevision',
+      () => revisedItem(`${TITLE} (revised)`, { body: LISTED }),
+      `${TITLE} (revised)`,
+      true,
+    ],
+  ])('refuses a picture line inside a list on %s (#1848)', async (_, found, title, revision) => {
+    desk = deskOf(found())
+    await expect(publish({ title })).rejects.toMatchObject({
+      message: misplacedLine('door-creek', 'published', revision),
+      status: 400,
+    })
     expect(desk.publish).not.toHaveBeenCalled()
   })
 
