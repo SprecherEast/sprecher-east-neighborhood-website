@@ -16,8 +16,7 @@ export type ConfirmationRecord = {
 
 /**
  * One email confirmation as a store hands it over: the record the rules read, with the kernel's
- * opaque `ItemId` for its id. `ConfirmationRecord` stays for `cms/store.ts` until it moves onto the
- * port (#1885).
+ * opaque `ItemId` for its id. The rules (`rules.ts`) read only fields of `ConfirmationRecord`.
  */
 export type Confirmation = Omit<ConfirmationRecord, 'id'> & { id: ItemId }
 

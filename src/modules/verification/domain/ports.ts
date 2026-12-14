@@ -22,9 +22,23 @@ import type {
  * - Ids are the kernel's opaque `ItemId`. No Payload word crosses the port (collection name,
  *   `where`, `overrideAccess`, `req`).
  *
- * The methods following a link needs exist so far; the later steps add the rest.
+ * The methods following a link and asking for one need exist so far; retention's come in a later
+ * step.
  */
 export type ConfirmationStore = {
+  /** The record of `address` (already normalized), or `null` when the store holds none. */
+  findByAddress(address: string): Promise<Confirmation | null>
+  /**
+   * Keeps the first record of `address` (already normalized), with its first link, and answers the
+   * link's token. Rejects when the address has a record already, so of two requests racing for one
+   * new address, one fails; and when the store refuses the address.
+   */
+  startWithLink(address: string, link: NewLink): Promise<string>
+  /**
+   * Gives record `id` a new link and answers its token; the older link stops working. Rejects for
+   * an id the store never gave.
+   */
+  replaceLink(id: ItemId, link: NewLink): Promise<string>
   /**
    * The record whose newest link has this token, or `null` when no record holds it: a token that
    * was replaced by a newer link, or never issued, finds nothing. Changes nothing.
@@ -37,6 +51,19 @@ export type ConfirmationStore = {
    * confirms nothing.
    */
   confirmOnce(id: ItemId, at: string): Promise<boolean>
+}
+
+/**
+ * A link about to be sent, as the store keeps it with the record: the per-address window after
+ * this send (`sendCount` links since `sendWindowStart`), when the link stops working and when it was
+ * sent (ISO dates). The token is not in it: the store makes it, keeps what can check it, and hands
+ * it back once.
+ */
+export type NewLink = {
+  sendCount: number
+  sendWindowStart: string | null
+  expiresAt: string
+  sentAt: string
 }
 
 /**
