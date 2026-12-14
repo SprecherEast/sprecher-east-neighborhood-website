@@ -174,11 +174,6 @@
       "count": 2
     }
   },
-  "src/platform/lib/sha256.ts": {
-    "boundaries/dependencies": {
-      "count": 1
-    }
-  },
   "src/platform/ui/AdminBar.client.tsx": {
     "boundaries/dependencies": {
       "count": 2

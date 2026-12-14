@@ -1,7 +1,7 @@
 import type { Payload, PayloadRequest } from 'payload'
 
 import type { EmailConfirmation } from '@/payload-types'
-import { sha256Hex } from '@/platform/lib/sha256'
+import { sha256Hex } from '@/platform/payload/sha256'
 import { toItemId, toStoredId } from '@/platform/payload/storedId'
 
 import { EMAIL_CONFIRMATIONS } from '../domain/paths'

@@ -1,7 +1,7 @@
 import { APIError, type CollectionBeforeChangeHook, type PayloadRequest } from 'payload'
 
 import { parseClientIp, parseEmailAddress, SlidingWindowCounter } from '@/platform/lib'
-import { sha256Hex } from '@/platform/lib/sha256'
+import { sha256Hex } from '@/platform/payload/sha256'
 import { hasAdminOrEditor } from '@/platform/payload/roles'
 
 import { RATE_LIMITS } from '../domain/rateLimits'
