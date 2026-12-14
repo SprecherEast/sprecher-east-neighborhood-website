@@ -8,10 +8,11 @@ import type {
   SuggestedItem,
   Suggestions,
 } from '../suggestions'
-import { readMarkdown } from './inMemoryBodyReader'
+import { listLimit } from '../paging'
+import { blankToNull } from '../reviewQueue'
+import { markdownOf, readMarkdown } from './inMemoryBodyReader'
 import {
   latestOf,
-  readOf,
   shopOf,
   type InMemorySuggestionsOptions,
   type Pictured,
@@ -42,6 +43,11 @@ export const eventDraftOf = (suggestion: SuggestedEvent): EventDraft => ({
   registrationUrl: null,
 })
 
+const textOrNull = (value: string) => {
+  const text = blankToNull(value)
+  return typeof text === 'string' ? text : null
+}
+
 function intakeOf<Suggestion extends SuggestedItem, Draft extends Pictured, Changes>(
   shop: Shop<Suggestion, Draft, Changes>,
 ): Suggestions<Suggestion, Draft, Changes>['intake'] {
@@ -69,6 +75,7 @@ function intakeOf<Suggestion extends SuggestedItem, Draft extends Pictured, Chan
       if (stored) return { status: 'duplicate' }
       const id = String(items.size + 1)
       const version: Version<Draft> = {
+        id: shop.nextVersion(),
         status: filing.publish ? 'published' : 'draft',
         moderationStatus: filing.publish ? 'approved' : 'suggested',
         publishDecision: filing.decision,
@@ -77,6 +84,9 @@ function intakeOf<Suggestion extends SuggestedItem, Draft extends Pictured, Chan
       items.set(id, {
         id,
         slug: suggestion.slug,
+        // A blank source is stored as none, as the real store's fields do
+        sourceName: textOrNull(suggestion.sourceName),
+        sourceUrl: textOrNull(suggestion.sourceUrl),
         externalId: suggestion.externalId,
         contentHash: suggestion.contentHash,
         agentRunId: filing.agentRunId,
@@ -93,6 +103,7 @@ function intakeOf<Suggestion extends SuggestedItem, Draft extends Pictured, Chan
       // The reason replaces the record, as the real store does (the kernel's `hold`)
       item.versions.push({
         ...latestOf(item),
+        id: shop.nextVersion(),
         status: 'draft',
         moderationStatus: 'suggested',
         publishDecision: decision,
@@ -109,7 +120,20 @@ function deskOf<Suggestion extends SuggestedItem, Draft extends Pictured, Change
   return {
     async read(id) {
       const item = items.get(id)
-      return item ? readOf(item) : null
+      return item ? shop.readOf(item) : null
+    },
+
+    async waiting(limit) {
+      // Ids are numbers as text in the order the items were stored: the newest has the highest
+      return [...items.values()]
+        .filter((item) => item.live === null && latestOf(item).moderationStatus === 'suggested')
+        .sort((a, b) => Number(b.id) - Number(a.id))
+        .slice(0, listLimit(limit))
+        .map((item) => ({ id: item.id, title: latestOf(item).draft.title }))
+    },
+
+    async markdownOf(body) {
+      return markdownOf(body)
     },
 
     async publish(id, { decision, approve, sourceRunId }) {
