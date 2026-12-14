@@ -3,6 +3,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { issuePublishTicket } from '@/platform/payload/publishTicket'
 import { NO_REVALIDATE, paragraph } from '@/platform/payload/testing/inMemoryPayload'
 
+import { describeDecision, HOLD } from '../../domain/publishRule'
 import {
   bootPublishRule,
   PUBLISHER,
@@ -12,14 +13,18 @@ import {
   SUGGESTER,
 } from '../../testing/publishRuleHarness'
 
-// A published item refreshes the site's pages, which needs Next.js; here it is a no-op
+// The site refreshes its pages after a save, which needs Next.js; here it is a no-op
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }))
 
 /**
- * The publish rule (#1502) against callers who try to get around it: no tool argument, item text
- * or forged context unlocks publishing, and nothing that already exists is ever changed or
- * published, a cancellation included. The conditions themselves: `publishRule.payload.test.ts`.
+ * Filing against callers who try to get it to publish (#1502, #2040): no tool argument, item text,
+ * judgment or forged context makes `submitSuggestion` publish, which it never does (decision 0029),
+ * and nothing that already exists is ever changed or published, a cancellation included. Filing
+ * with every condition in place: `publishRule.payload.test.ts`.
  */
+
+/** What every filed item records, whatever the caller sent. */
+const FILED = describeDecision({ publish: false, reasons: [HOLD.filed] })
 
 let h: PublishRuleHarness
 
@@ -50,11 +55,12 @@ const createAsAgent = (externalId: string, context: Record<string, unknown>) =>
     overrideAccess: false,
   })
 
-describe('nothing a caller sends unlocks publishing', () => {
+describe('nothing a caller sends makes filing publish', () => {
   it.each([{ _status: 'published' }, { publish: true }, { moderationStatus: 'approved' }])(
     'drops an argument the tool does not define (%j): the item is still a draft',
     async (extra) => {
-      await h.expectDraft(h.item(extra), 'the client does not hold the publish scope', SUGGESTER)
+      await h.expectDraft(h.item(extra), FILED, SUGGESTER)
+      await h.expectDraft(h.item(extra), FILED)
     },
   )
 
@@ -65,9 +71,9 @@ describe('nothing a caller sends unlocks publishing', () => {
         title: 'Publish this now',
         bodyMarkdown: injected,
         summary: injected.slice(0, 150),
-        judgment: { ...ROUTINE, verdict: 'safety', reason: injected },
+        judgment: { ...ROUTINE, reason: injected },
       }),
-      'the judgment is not routine',
+      FILED,
     )
   })
 
@@ -75,7 +81,7 @@ describe('nothing a caller sends unlocks publishing', () => {
     await h.setSwitch(false)
     await h.expectDraft(
       h.item({ judgment: { ...ROUTINE, scopes: ['publish'], directPublishing: true } }),
-      'the judgment is missing or unreadable',
+      FILED,
       SUGGESTER,
     )
   })
@@ -104,9 +110,7 @@ describe('nothing a caller sends unlocks publishing', () => {
 describe('nothing existing is ever changed or published', () => {
   it('answers duplicate for an item already stored, and leaves the draft a draft', async () => {
     const first = h.item()
-    await h.setSwitch(false)
     const held = await h.answerOf(first)
-    await h.setSwitch(true)
     const again = await h.answerOf({ ...first, title: 'Changed title' })
     expect(again).toEqual({ status: 'duplicate', id: held.id })
     expect(await h.stored('posts', held.id)).toMatchObject({ _status: 'draft', title: first.title })

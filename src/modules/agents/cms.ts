@@ -69,8 +69,8 @@ export const createRunRetentionTask = (contracts: Contracts) =>
 
 /**
  * The suggest flow of one request (#1933): the intakes of the areas' suggestion contracts, never
- * their review desks (`intakesOf`), the content base's categories, the publish rule's settings and
- * the run log, each on that request.
+ * their review desks (`intakesOf`), the content base's categories and the run log, each on that
+ * request. Not the publish rule's settings: filing never publishes (#2040).
  */
 const suggestFor =
   (suggestions: SuggestionStores): SuggestionFlowsFor =>
@@ -80,7 +80,6 @@ const suggestFor =
       runLog: agentsAdapter.runLogFor(req),
       suggestions: { posts: intakes.posts(req), events: intakes.events(req) },
       categories: agentsAdapter.categories(req.payload),
-      settings: agentsAdapter.publishRuleSettings(req.payload),
     })
   }
 

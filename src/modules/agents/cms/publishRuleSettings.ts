@@ -5,11 +5,12 @@ import { isAdmin } from '@/platform/payload/roles'
 const PUBLISH_RULE_SETTINGS = 'publish-rule-settings'
 
 /**
- * The site-wide side of the publish rule (#1502), admin-only: one switch that turns direct
- * publishing by AI agents on or off for every client at once, and the categories an item must be
- * filed under to be published directly. Off, or with no category listed, everything an agent
- * sends is a draft. A change applies on the next call: the server reads it at every call, through
- * the `PublishRuleSettingsStore` port (`data/publishRule/settings.ts`, #1933).
+ * The site-wide side of the publish rule (#1502), admin-only: one switch that lets the site's
+ * publisher (#1976) publish reviewed AI agent suggestions, and the categories a suggestion must be
+ * filed under to be published that way. Filing a suggestion never publishes it, whatever this says
+ * (#2040, decision 0029). Off, or with no category listed, every suggestion waits as a draft. The
+ * server reads it when it decides, through the `PublishRuleSettingsStore` port
+ * (`data/publishRule/settings.ts`, #1933).
  */
 export const PublishRuleSettings: GlobalConfig = {
   slug: PUBLISH_RULE_SETTINGS,
@@ -18,7 +19,7 @@ export const PublishRuleSettings: GlobalConfig = {
   admin: {
     group: 'Agents',
     description:
-      'When an AI agent may publish a new routine event or post at once. Everything else it sends waits as a draft for staff.',
+      'When the site may publish an AI agent’s suggestion by itself, after a separate review. Filing a suggestion never publishes it, and everything else waits as a draft for staff.',
   },
   // Set explicitly: Payload's default would let any signed-in account read and edit it (#140)
   access: { read: isAdmin, update: isAdmin },
@@ -26,11 +27,11 @@ export const PublishRuleSettings: GlobalConfig = {
     {
       name: 'directPublishing',
       type: 'checkbox',
-      label: 'Let AI agents publish routine items directly',
+      label: 'Let the site publish reviewed routine suggestions',
       defaultValue: false,
       admin: {
         description:
-          'Off: everything an AI agent sends is a draft. On: a new event or post is published at once only when every condition of the publish rule holds and its client has the publish scope.',
+          'Off: every AI agent suggestion stays a draft. On: the site’s publisher publishes a new event or post an agent filed only after a separate review, when every condition of the publish rule holds.',
       },
     },
     {
@@ -41,7 +42,7 @@ export const PublishRuleSettings: GlobalConfig = {
       label: 'Categories it may publish under',
       admin: {
         description:
-          'Every category of an item must be listed here for it to be published directly. Empty: nothing is published directly.',
+          'Every category of a suggestion must be listed here for the publisher to publish it. Empty: it publishes nothing.',
       },
     },
   ],

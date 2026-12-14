@@ -1,5 +1,3 @@
-import { vi } from 'vitest'
-
 import type { ItemId } from '@/platform/lib'
 import { inMemoryCategoryStore } from '@/platform/lib/testing/inMemoryCategoryStore'
 import {
@@ -9,11 +7,15 @@ import {
 
 import { type SubmitStores, submitSuggestion } from '../application/suggestions/submitSuggestion'
 import type { Caller } from '../domain/caller'
-import type { IntakesByCollection, PublishRuleSettings, SuggestionRequest } from '../domain/ports'
+import type { IntakesByCollection, SuggestionRequest } from '../domain/ports'
 import { FACTS, ROUTINE } from '../domain/publishRule.fixtures'
 import { inMemoryRunLog } from './inMemoryRunLog'
 
-/** The use case's tests' world (#1933): fresh fakes for each test, and a caller to file as. */
+/**
+ * The use case's tests' world (#1933): fresh fakes for each test, and a caller to file as. The
+ * caller holds `publish` and the post meets every condition of the publish rule, so a test shows
+ * that filing still never publishes (#2040, decision 0029).
+ */
 
 export const SCOUT: Caller = {
   id: '10',
@@ -55,12 +57,6 @@ export const EVENT: SuggestionRequest = {
   address: null,
 }
 
-/** The switch on, with the post's category and `library` listed. */
-export const ON: PublishRuleSettings = {
-  switchOn: true,
-  categories: ['trash-recycling', 'library'],
-}
-
 /** The caller's run `scout-1`, and another agent's run `other-1`. */
 const runLog = () =>
   inMemoryRunLog(
@@ -77,20 +73,17 @@ export type Harness = ReturnType<typeof harness>
 export function harness() {
   const posts = inMemoryPostSuggestions()
   const events = inMemoryEventSuggestions()
-  const settings = { read: vi.fn(async (): Promise<PublishRuleSettings> => ON) }
   const categories = inMemoryCategoryStore(CATEGORIES)
-  const log = vi.fn()
 
   /** The stores, with an intake replaced where a test needs one that answers as it says. */
   const stores = (suggestions: Partial<IntakesByCollection> = {}): SubmitStores => ({
     runLog: runLog(),
     suggestions: { posts: posts.intake, events: events.intake, ...suggestions },
     categories,
-    settings,
   })
 
   const submit = (request: SuggestionRequest, caller: Caller | null = SCOUT, using = stores()) =>
-    submitSuggestion(using, caller, request, log)
+    submitSuggestion(using, caller, request)
 
   /** What the post intake stored under `id`: its decision record and whether it is live. */
   const storedPost = async (id: ItemId) => {
@@ -98,5 +91,5 @@ export function harness() {
     return item && { decision: item.state.publishDecision, live: item.state.liveStatus }
   }
 
-  return { posts, events, settings, categories, log, stores, submit, storedPost }
+  return { posts, events, categories, stores, submit, storedPost }
 }

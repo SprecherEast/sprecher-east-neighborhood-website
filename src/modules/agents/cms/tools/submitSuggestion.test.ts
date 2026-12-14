@@ -9,18 +9,19 @@ import pinned from '../../testing/submitSuggestionTools.json'
 import type { SuggestionFlowsFor } from '../flows'
 import { callerOfRequest } from '../scopes'
 import type * as scopes from '../scopes'
-import { categoryImage, keptAsDraftLog, submitSuggestionTool } from './submitSuggestion'
+import { categoryImage, submitSuggestionTool } from './submitSuggestion'
 import { intakesOf, type SuggestionStores } from './suggestionStores'
 
 /*
  * `submitSuggestion` as a thin edge (#1933): it parses the arguments, hands the suggest flow the
- * caller the server checked, the input and the log, and words the flow's answer exactly as before:
+ * caller the server checked and the input, and words the flow's answer exactly as before:
  * the same line of JSON with ids as numbers, and every refusal with the same status and words. The
  * flow itself is `application/suggestions/submitSuggestion.test.ts` on the fakes; the whole call
  * through the real MCP handler, `publishRule.payload.test.ts`, `publishRuleInjection.payload.test.ts`,
  * `cms/sourceRun.payload.test.ts` and the `src/payload.config.*Suggestion*.test.ts` files. Also
  * here: the tool an AI sees keeps its name, description and input, pinned from `main` before the
- * move (`testing/submitSuggestionTools.json`).
+ * move (`testing/submitSuggestionTools.json`); only the tool's and the judgment's descriptions
+ * changed since, when filing stopped publishing (#2040).
  */
 
 vi.mock('../scopes', async (importOriginal) => ({
@@ -41,8 +42,7 @@ const refusedBy = (cause?: unknown): StoreAnswer => {
 }
 
 const CALLER = { id: '10', scopes: ['suggest' as const], credential: 'oauth' as const }
-const warn = vi.fn()
-const req = { t: (key: string) => key, payload: { logger: { warn } } } as unknown as PayloadRequest
+const req = { t: (key: string) => key } as unknown as PayloadRequest
 
 const POST = {
   collection: 'posts',
@@ -76,14 +76,19 @@ beforeEach(() => {
 })
 
 describe('the flow it calls', () => {
-  it('hands the flow the caller the server checked, the parsed input and the log', async () => {
+  it('hands the flow the caller the server checked and the parsed input', async () => {
     await call({ ...POST, sourceRunId: null })
     expect(callerOfRequest).toHaveBeenCalledWith(req)
-    expect(flows.submitSuggestion).toHaveBeenCalledExactlyOnceWith(
-      CALLER,
-      { ...POST, sourceRunId: null },
-      expect.any(Function),
-    )
+    expect(flows.submitSuggestion).toHaveBeenCalledExactlyOnceWith(CALLER, {
+      ...POST,
+      sourceRunId: null,
+    })
+  })
+
+  it('accepts a judgment and hands it on unread: filing never publishes (#2040)', async () => {
+    const judgment = { verdict: 'routine', anything: ['else'] }
+    await call({ ...POST, judgment })
+    expect(flows.submitSuggestion).toHaveBeenCalledExactlyOnceWith(CALLER, { ...POST, judgment })
   })
 
   it('refuses malformed arguments before the flow runs', async () => {
@@ -207,29 +212,6 @@ describe('the same refusals as before', () => {
       })
     },
   )
-})
-
-describe('the warning a publish that fell back to the held draft leaves', () => {
-  it.each([
-    ['what it threw', { thrown: new TypeError('a hook broke: item text') }, 'TypeError'],
-    ['the store’s refusal, by its cause', { refused: refusedBy(new Error('item text')) }, 'Error'],
-    ['a refusal with no cause', { refused: refusedBy() }, 'unknown'],
-    ['a throw that is no error', { thrown: 'item text' }, 'unknown'],
-  ])('names %s, and never its message', (_, fallback, name) => {
-    keptAsDraftLog(req)('city-news:42', fallback)
-    expect(warn).toHaveBeenCalledExactlyOnceWith(
-      `Publish rule: city-news:42 kept as a draft after ${name}`,
-    )
-  })
-
-  it('is the log the tool hands the flow', async () => {
-    flows.submitSuggestion.mockImplementationOnce(async (_caller, _input, log) => {
-      log('city-news:1', { thrown: new RangeError('x') })
-      return { status: 'created', id: '7', published: false }
-    })
-    await call()
-    expect(warn).toHaveBeenCalledWith('Publish rule: city-news:1 kept as a draft after RangeError')
-  })
 })
 
 describe('the tool an AI sees', () => {

@@ -237,8 +237,7 @@ without waiting for him, once every check passes. An agent never presses publish
 Safety and police items, money and politics, anything uncertain and any change to a live item
 still wait for the owner. The reviewer runs on every draft, and its stages are recorded in the run's
 report, not sent with the draft, so nothing publishes when the scout files it. Until the publisher
-(#1976) is in place and the switch is on, every draft waits for an editor as before. Turning it off is one switch in Admin (Agents, Publish rule) or revoking
-the publish scope.
+(#1976) is in place and the switch is on, every draft waits for an editor as before. Turning it off is one switch in Admin (Agents, Publish rule).
 
 ## Turning it off
 
