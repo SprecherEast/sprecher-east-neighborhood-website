@@ -50,9 +50,9 @@ function saveWhileHistoryIsRead(meanwhile: () => Promise<unknown>, times = Infin
 }
 
 /**
- * Payload's draft read giving `doc` for the next `times` reads, or every one: what it gives while
- * a publish over a waiting draft is half done (the live row written, the new version not yet), or
- * when another draft save lands in between.
+ * Payload's draft read giving `doc` for the next `times` reads, or every one: what it gives once a
+ * publish's version is marked latest but the older draft not yet unmarked, or, until the next save,
+ * when another draft save lands between the publish's live row and its version.
  */
 function draftReadGives(doc: object, times = Infinity) {
   const findByID = harness().payload.findByID.bind(harness().payload)

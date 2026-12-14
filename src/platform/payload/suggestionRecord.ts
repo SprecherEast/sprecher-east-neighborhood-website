@@ -60,7 +60,9 @@ export async function readStored(req: PayloadRequest, collection: Collection, id
   const rows = once?.changed ? await readRows(req, collection, stored) : once
   if (!rows) return null
   if (rows.changed) {
-    req.payload.logger.warn(`Saved while it was read, version not known: ${collection} ${stored}`)
+    req.payload.logger.warn(
+      `Version not known (saved while read, or the draft read is not the latest version's content): ${collection} ${stored}`,
+    )
   }
   const { live, latest } = rows
   const saves = rows.changed ? null : rows.saves
@@ -89,8 +91,8 @@ function tiedAtTop(read: { docs: readonly { updatedAt: string }[] } | null) {
  * Whether `doc`, as Payload's draft read gave it, is the content of `version`. Payload stamps a
  * version's content with its status and when it was written, and the draft read gives that
  * content as it is, or the live row a publish wrote its version from. It can give an older draft
- * while a publish over it is half done (the live row written, the new version not yet), or when a
- * draft save lands in between.
+ * once a publish's version is marked latest but the older draft not yet unmarked, or, until the
+ * next save, when a draft save lands between a publish's live row and its version.
  */
 const isContentOf = (doc: VersionStamp, version: VersionStamp) =>
   (doc._status ?? null) === (version._status ?? null) && doc.updatedAt === version.updatedAt
