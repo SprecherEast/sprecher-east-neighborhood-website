@@ -6,7 +6,6 @@ import {
 
 import type { PublishedReads } from '../domain/ports'
 import { type FakeRun, type FakeRunLogOptions, inMemoryRunLog } from './inMemoryRunLog'
-import { REPORT } from './runLogContract'
 
 /*
  * The run log upkeep's world for its use-case tests (#1931): the in-memory run log, and the
@@ -65,15 +64,8 @@ export function upkeepWorld(runs: readonly FakeRun[], options?: FakeRunLogOption
   }
 
   /** Adds a report on the run stored under `run`, pointing at an item. */
-  function report(run: string, kind: 'posts' | 'events', item: string) {
-    runLog.reports.push({
-      ...REPORT,
-      id: `report-${runLog.reports.length + 1}`,
-      run,
-      targetCollection: kind,
-      targetId: item,
-    })
-  }
+  const report = (run: string, kind: 'posts' | 'events', item: string) =>
+    runLog.seedReport(run, { kind, item })
 
   /** The run stored under this id, as the run log holds it now; undefined once deleted. */
   const runOf = (id: string) => runLog.runs.find((run) => run.id === id)

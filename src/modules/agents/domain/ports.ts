@@ -209,7 +209,7 @@ export type RunLog = {
   runsStoredBefore(cutoff: string): Promise<StoredRun[]>
   /** The keeper mark stored on each of these runs, by id; a run that is not stored has none. */
   marksOf(ids: readonly ItemId[]): Promise<Map<ItemId, KeeperMark>>
-  /** Stores a run's keeper mark, as the server: no API write reaches it. */
+  /** Stores a run's keeper mark, as the server: no API write reaches it. A run it doesn't store gets none. */
   setMark(id: ItemId, mark: KeeperMark): Promise<void>
   /** The items these runs' reports pointed at; a report that points at nothing is left out. */
   reportTargets(runs: readonly StoredRun[]): Promise<ReportTarget[]>

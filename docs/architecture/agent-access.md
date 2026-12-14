@@ -351,7 +351,8 @@ which of a report's items are published now, events then posts (`PUBLISHED_TYPES
 nothing is deleted that hour and the job logs the failure. `src/payload.config.ts` passes the
 contracts to the keeper hooks, the report hook and the retention task through `cms.ts`, which
 builds their upkeep on those two reads alone (`publishedOf` in `cms/tools/suggestionStores.ts`,
-which also checks the ids) and hands each only the upkeep flows it calls.
+which also checks the ids, bound to each request by `publishedReadsFor`, which the Payload tests
+use too) and hands each only the upkeep flows it calls.
 
 **The run an item was reviewed from** (#1698): `publishItem` and `submitSuggestion` take an
 optional `sourceRunId`, the run whose report the item came from (a scheduled scout's run, say). The
@@ -373,7 +374,9 @@ and never reaches a review desk, and the run log's hooks and retention task to t
 built on the published reads alone), `src/modules/agents/application/runs/outcomes.test.ts` (what
 the run log reads of published items, events then posts and nothing else),
 `keepers.test.ts` and `deleteExpiredRuns.test.ts` beside it (the marks and the cleanup's guards on
-the in-memory run log and the kernel's in-memory suggestions), the run
+the in-memory run log and the kernel's in-memory suggestions),
+`src/modules/agents/cms/keepers.test.ts` (a failed keeper refresh is logged and still answers the
+saved item, the deleted item or the report), the run
 log's contract (`testing/runLogContract.ts`, on the fake and on Payload),
 `src/payload.config.agentAccess.test.ts`, `src/payload.config.agentTools.test.ts` and
 `src/modules/agents/cms/runReports.payload.test.ts` (real MCP requests on in-memory SQLite),

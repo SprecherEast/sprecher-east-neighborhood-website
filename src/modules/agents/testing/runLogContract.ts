@@ -16,7 +16,7 @@ import type { KeeperMark, StoredRun } from '../domain/runRetention'
  * mark reads back as written; reports name the items they point at; the last read before deleting
  * keeps every keeper, every run too young and every run stored before links were recorded; a
  * deletion takes exactly the runs named, their reports with them; and an id the store never gave
- * names nothing, so it deletes nothing. No case names the store it runs on.
+ * names nothing, so it marks and deletes nothing. No case names the store it runs on.
  * Runners: `testing/inMemoryRunLog.test.ts` (the fake) and `data/runs/runLog.payload.test.ts`
  * (Payload, on an in-memory database).
  */
@@ -178,6 +178,13 @@ export function describeRunLogContract(name: string, setup: () => Promise<RunLog
       it('has no mark for an id it never gave', async () => {
         expect(await f.runLog.marksOf(['not-an-id'])).toEqual(new Map())
         expect(await f.runLog.marksOf([])).toEqual(new Map())
+      })
+
+      it('writes no mark for an id it never gave, or a run it does not store', async () => {
+        const before = await f.runLog.everyRun()
+        await expect(f.runLog.setMark('not-an-id', KEEPER)).resolves.toBeUndefined()
+        await expect(f.runLog.setMark('999999999', KEEPER)).resolves.toBeUndefined()
+        expect(await f.runLog.everyRun()).toEqual(before)
       })
     })
 

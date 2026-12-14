@@ -11,7 +11,7 @@ import type {
 import { payloadSuggestions } from '@/platform/payload/suggestionStore'
 
 import { runUpkeep } from '../application/runs/runUpkeep'
-import { type PublishedReach, publishedOf } from '../cms/tools/suggestionStores'
+import { type PublishedReach, publishedOf, publishedReadsFor } from '../cms/tools/suggestionStores'
 import { agentsAdapter } from '../data/adapter'
 
 /*
@@ -50,8 +50,4 @@ export const deleteExpiredRuns = (
   req: PayloadRequest,
   now: number,
   reach: PublishedReach = publishedOnPayload,
-) =>
-  runUpkeep(agentsAdapter.runLogFor(req), {
-    events: reach.events(req),
-    posts: reach.posts(req),
-  }).deleteExpiredRuns(now)
+) => runUpkeep(agentsAdapter.runLogFor(req), publishedReadsFor(reach, req)).deleteExpiredRuns(now)

@@ -5,7 +5,6 @@ import type { PublishedByRun, PublishedItem, PublishedItems } from '@/platform/l
 import type { PublishedReads } from '../../domain/ports'
 import type { StoredRun } from '../../domain/runRetention'
 import { inMemoryRunLog } from '../../testing/inMemoryRunLog'
-import { REPORT } from '../../testing/runLogContract'
 import { outcomesOf } from './outcomes'
 
 /*
@@ -29,15 +28,7 @@ function runLogWith(targets: { run: string; kind: string | null; item: string | 
     ],
     '10',
   )
-  for (const [index, { run, kind, item }] of targets.entries()) {
-    log.reports.push({
-      ...REPORT,
-      id: `r${index}`,
-      run,
-      targetCollection: kind as 'posts' | null,
-      targetId: item,
-    })
-  }
+  for (const { run, ...target } of targets) log.seedReport(run, target)
   return log
 }
 

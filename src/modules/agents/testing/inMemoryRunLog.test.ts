@@ -1,5 +1,5 @@
 import { inMemoryRunLog } from './inMemoryRunLog'
-import { describeRunLogContract, REPORT } from './runLogContract'
+import { describeRunLogContract } from './runLogContract'
 
 /** The in-memory fake against the run log's storage contract. */
 describeRunLogContract('the in-memory fake', async () => {
@@ -32,16 +32,6 @@ describeRunLogContract('the in-memory fake', async () => {
       runLog.runs.push({ id, runId, agent: null, storedAt, ...(mark ? { mark } : {}) })
       return { id, runId, storedAt, isKeeper: mark?.isKeeper === true }
     },
-    seedReport: async (run, target) => {
-      const id = String(next++)
-      runLog.reports.push({
-        ...REPORT,
-        id,
-        run,
-        targetCollection: target?.kind ?? null,
-        targetId: target?.item ?? null,
-      })
-      return id
-    },
+    seedReport: async (run, target) => runLog.seedReport(run, target),
   }
 })

@@ -168,15 +168,19 @@ export const payloadRunLog = (req: PayloadRequest): RunLog => ({
   },
 
   async setMark(id, mark) {
+    // An id it never gave, or a run no longer stored, names nothing: no mark is written
+    const asked = storedIds([id])
+    if (asked.length === 0) return
     // The mark's fields refuse every API write (`markedByServer`): only the server sets them
-    await req.payload.update({
+    const { errors } = await req.payload.update({
       collection: RUNS,
-      id: storedId(id),
+      where: { id: { in: asked } },
       data: mark,
       depth: 0,
       overrideAccess: true,
       req,
     })
+    if (errors.length > 0) throw new Error(`Keeper mark not stored: ${errors[0].message}`)
   },
 
   async reportTargets(runs) {

@@ -110,6 +110,18 @@ describe('deleteExpiredRuns', () => {
     expect(left(w)).toHaveLength(6)
   })
 
+  it.each(['reportTargets', 'stillDeletable'] as const)(
+    'deletes nothing when the run log’s %s read fails',
+    async (read) => {
+      const w = await world()
+      vi.spyOn(w.runLog, read).mockRejectedValue(new Error('down'))
+      const deleteWithReports = vi.spyOn(w.runLog, 'deleteWithReports')
+      await expect(deleteExpiredRuns(w.runLog, w.published, NOW)).rejects.toThrow('down')
+      expect(deleteWithReports).not.toHaveBeenCalled()
+      expect(left(w)).toHaveLength(6)
+    },
+  )
+
   it('reads what runs led to only when an old run could go', async () => {
     const w = await world()
     const reportTargets = vi.spyOn(w.runLog, 'reportTargets')

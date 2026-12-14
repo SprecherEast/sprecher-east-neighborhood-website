@@ -15,6 +15,7 @@ import type {
 } from '@/platform/lib'
 import { toStoredId } from '@/platform/payload/storedId'
 
+import type { PublishedReads } from '../../domain/ports'
 import type { PublishedType } from '../../domain/runRetention'
 
 /**
@@ -136,6 +137,15 @@ function readsOf(type: PublishedType, contract: PublishedItems): PublishedItems 
 export const publishedOf = (stores: SuggestionStores): PublishedReach => ({
   events: (req) => readsOf('events', stores.events(req).published),
   posts: (req) => readsOf('posts', stores.posts(req).published),
+})
+
+/**
+ * Each published type's reads bound to one request, as the run log's upkeep takes them: the one
+ * binding `cms.ts` and the Payload tests share, so the tests run the deletion on what production binds.
+ */
+export const publishedReadsFor = (reach: PublishedReach, req: PayloadRequest): PublishedReads => ({
+  events: reach.events(req),
+  posts: reach.posts(req),
 })
 
 /** How the area that owns an item reads a body written in Markdown, by collection. */

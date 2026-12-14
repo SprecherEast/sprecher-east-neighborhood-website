@@ -15,26 +15,48 @@ export type FakeReport = NewReport & { id: ItemId; run: ItemId }
 /** When a fake run was stored, unless it says. */
 export const FAKE_STORED_AT = '2026-12-01T00:00:00.000Z'
 
+/**
+ * What a seeded report points at: a kind and an item, either of which may be missing or a kind the
+ * tools never send, as an admin could store one past every check.
+ */
+export type SeededTarget = { kind: string | null; item: ItemId | null }
+
 /** The fake's options: when it began recording what runs lead to (`null`: it can't tell). */
 export type FakeRunLogOptions = { linksSince?: string | null }
 
 const UNMARKED: KeeperMark = { isKeeper: false, keptFor: null }
+
+/** What a seeded report says: only where it points matters to the run log. */
+const SEEDED_REPORT: NewReport = {
+  kind: 'needs-review',
+  summary: 'Seeded for the test.',
+  evidence: [],
+  flags: [],
+  sourceUrl: null,
+}
 
 /**
  * The run log in memory, held to the same contract as the Payload store
  * (`testing/runLogContract.ts`), for the use cases' tests. Like the Payload store, it serves one
  * request's agent (`caller`): a report on a run that agent does not own is refused and stores
  * nothing, as the review-item hook refuses it. `runs` is what it stores now and `reports` what it
- * stored, in order; a test may add to either, past every check, as an admin would.
+ * stored, in order; a test may add a run to `runs` past every check, as an admin would, and adds a
+ * report with `seedReport`, which takes its id from the same counter as `addReport`.
  */
 export function inMemoryRunLog(
   seeded: readonly FakeRun[],
   caller: ItemId,
   { linksSince = '2026-01-01T00:00:00.000Z' }: FakeRunLogOptions = {},
-): RunLog & { runs: FakeRun[]; reports: FakeReport[] } {
+): RunLog & {
+  runs: FakeRun[]
+  reports: FakeReport[]
+  /** Stores a report under `run` past every check, pointing at `target` when given; its id. */
+  seedReport(run: ItemId, target?: SeededTarget): ItemId
+} {
   const runs = [...seeded]
   const reports: FakeReport[] = []
   let nextReport = 1
+  const newReportId = () => `report-${nextReport++}`
   const storedAt = (run: FakeRun) => run.storedAt ?? FAKE_STORED_AT
   const stored = (run: FakeRun): StoredRun => ({
     id: run.id,
@@ -59,8 +81,20 @@ export function inMemoryRunLog(
       if (!runs.some((each) => each.id === run && each.agent === caller)) {
         throw new Error('Not found.')
       }
-      const id = `report-${nextReport++}`
+      const id = newReportId()
       reports.push({ ...report, id, run })
+      return id
+    },
+    seedReport(run, target) {
+      const id = newReportId()
+      reports.push({
+        ...SEEDED_REPORT,
+        id,
+        run,
+        // A kind the tools never send is stored as given, as an admin could
+        targetCollection: (target?.kind ?? null) as FakeReport['targetCollection'],
+        targetId: target?.item ?? null,
+      })
       return id
     },
     async runsNamed({ runIds = [], ids = [] }) {

@@ -20,7 +20,12 @@ import {
 import { withRunKeepers as keepersOn } from './cms/keepers'
 import { createMcpOptions as mcpOptions } from './cms/mcp'
 import { createRunRetentionTask as retentionOn } from './cms/runRetention'
-import { intakesOf, publishedOf, type SuggestionStores } from './cms/tools/suggestionStores'
+import {
+  intakesOf,
+  publishedOf,
+  publishedReadsFor,
+  type SuggestionStores,
+} from './cms/tools/suggestionStores'
 import { agentsAdapter } from './data/adapter'
 
 export { AgentRuns } from './cms/agentRuns'
@@ -41,11 +46,7 @@ const flowsFor: AgentFlowsFor = (req) => agentFlows(agentsAdapter.runLogFor(req)
  */
 const upkeepFor = ({ suggestions }: Contracts): RunUpkeepFor => {
   const published = publishedOf(suggestions)
-  return (req) =>
-    runUpkeep(agentsAdapter.runLogFor(req), {
-      events: published.events(req),
-      posts: published.posts(req),
-    })
+  return (req) => runUpkeep(agentsAdapter.runLogFor(req), publishedReadsFor(published, req))
 }
 
 /**

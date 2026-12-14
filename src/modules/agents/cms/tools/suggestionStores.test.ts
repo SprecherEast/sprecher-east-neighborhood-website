@@ -3,7 +3,12 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { PUBLISHED_TYPES } from '../../domain/runRetention'
 import { contractOf } from '../../testing/publishedContracts'
-import { publishedOf, type SuggestionStores } from './suggestionStores'
+import {
+  type PublishedReach,
+  publishedOf,
+  publishedReadsFor,
+  type SuggestionStores,
+} from './suggestionStores'
 
 /*
  * Least privilege for the run log (#1874): of each area's suggestion contract it gets the two
@@ -77,5 +82,24 @@ describe('the published reads publishedOf gives', () => {
     await expect(reach.events(req).among(['5'])).rejects.toThrow(
       'The published events read answered an id that is no stored id.',
     )
+  })
+})
+
+describe('publishedReadsFor', () => {
+  it('binds each published type’s reads to the one request, and only those types', () => {
+    const asked: [string, PayloadRequest][] = []
+    const readsFor = (type: string) => (on: PayloadRequest) => {
+      asked.push([type, on])
+      return { fromRuns: vi.fn(), among: vi.fn() }
+    }
+    const reach = { events: readsFor('events'), posts: readsFor('posts') }
+    const wider = { ...reach, pages: readsFor('pages') } as PublishedReach
+
+    const reads = publishedReadsFor(wider, req)
+    expect(Object.keys(reads)).toEqual([...PUBLISHED_TYPES])
+    expect(asked).toEqual([
+      ['events', req],
+      ['posts', req],
+    ])
   })
 })
