@@ -32,8 +32,9 @@ const rulesOf = async () => {
   return keys.map((key) => `${key.table}.${key.column}:${key.onDelete}`)
 }
 // The config also holds what later migrations add (the OAuth tables, #1501, the API keys'
-// scopes, #1499, the publish rule's settings, #1502, and a redirect's link to an event, #838),
-// which this one stops short of: compare only the keys on the tables and columns the database has.
+// scopes, #1499, the publish rule's settings, #1502, a redirect's link to an event, #838, and the
+// review log, #2043), which this one stops short of: compare only the keys on the tables and
+// columns the database has.
 const rulesOfSchema = () =>
   schemaKeys
     .filter(
@@ -42,7 +43,7 @@ const rulesOfSchema = () =>
         !LATER_COLUMNS.includes(`${key.table}.${key.column}`),
     )
     .map((key) => `${key.table}.${key.column}:${key.onDelete}`)
-const LATER = ['oauth_', 'payload_mcp_api_keys_scopes', 'publish_rule_settings']
+const LATER = ['oauth_', 'payload_mcp_api_keys_scopes', 'publish_rule_settings', 'agent_reviews']
 const LATER_COLUMNS = ['redirects_rels.events_id']
 
 beforeAll(async () => {

@@ -10,6 +10,7 @@ import { getOAuthPayload } from './oauth/context'
 import { payloadCredentialStore } from './oauth/credentials'
 import { payloadViewers } from './oauth/viewer'
 import { payloadPublishRuleSettings } from './publishRule/settings'
+import { payloadReviewLog } from './reviews/reviewLog'
 import { payloadRunLog } from './runs/runLog'
 
 /** The sign-in's three stores on one Payload */
@@ -28,7 +29,7 @@ const oauthStores = (payload: Payload): OAuthStores => ({
  * headers the entry files pass (#1925). The run log is built on the request of the tool or hook
  * that asks, so it reads and writes as that agent (#1930). The categories are the content base's
  * store, read as a visitor reads them, and the publish rule's settings are read past access, both
- * on the request's Payload (#1933).
+ * on the request's Payload (#1933). The review log is kept past access, on the request (#2043).
  *
  * No `server-only` guard, here or in the data/ files it loads: `cms.ts` binds the run log from it
  * for `payload.config.ts`, which the Payload command line loads outside Next.js (#1881, #1930).
@@ -44,4 +45,5 @@ export const agentsAdapter: AgentsAdapter<Payload, PayloadRequest> = {
   runLogFor: payloadRunLog,
   categories: (payload) => payloadCategoryStore(async () => payload),
   publishRuleSettings: payloadPublishRuleSettings,
+  reviewLogFor: payloadReviewLog,
 }

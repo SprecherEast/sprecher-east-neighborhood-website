@@ -143,6 +143,7 @@ export async function bootPublishRule() {
 
   return {
     payload,
+    config: booted.config,
     mcp,
     admin,
     agent,

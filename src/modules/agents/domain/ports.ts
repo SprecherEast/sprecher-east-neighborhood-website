@@ -432,8 +432,8 @@ export type ReviewLog = {
  * for this request (`storage`), the sign-in's stores, tickets and viewers on it, and the
  * authorization server on those stores for the MCP address `resource` (#1926); and, for `cms.ts`,
  * the run log of one Payload request (`runLogFor`, #1930), and the categories as a visitor reads
- * them and the publish rule's settings on a store (#1933). `data/adapter.ts` exports exactly one
- * value of this type, and nothing else.
+ * them and the publish rule's settings on a store (#1933); and the review log of one request
+ * (`reviewLogFor`, #2043). `data/adapter.ts` exports exactly one value of this type, and nothing else.
  */
 export type AgentsAdapter<Storage, Request> = {
   storage(): Promise<Storage>
@@ -444,4 +444,5 @@ export type AgentsAdapter<Storage, Request> = {
   runLogFor(request: Request): RunLog
   categories(storage: Storage): CategoryStore
   publishRuleSettings(storage: Storage): PublishRuleSettingsStore
+  reviewLogFor(request: Request): ReviewLog
 }

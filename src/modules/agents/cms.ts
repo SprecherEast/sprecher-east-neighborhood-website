@@ -1,5 +1,5 @@
-// Payload entry: the agent collections (runs, review items, OAuth clients and tokens), the publish
-// rule's settings (#1502), the MCP plugin options (#336, #1501), built from the areas' suggestion
+// Payload entry: the agent collections (runs, review items, reviews, OAuth clients and tokens), the
+// publish rule's settings (#1502), the MCP plugin options (#336, #1501), built from the areas' suggestion
 // contracts (#1872) with the suggest flow bound to them (#1933), and the run log's keeper hooks and
 // retention task (#1698), bound to its upkeep, which reads what is published through the same
 // contracts (#1874, #1931), for payload.config.ts. It is
@@ -28,6 +28,7 @@ import {
 } from './cms/tools/suggestionStores'
 import { agentsAdapter } from './data/adapter'
 
+export { AgentReviews } from './cms/agentReviews'
 export { AgentRuns } from './cms/agentRuns'
 export { mcpAnswersWhenDone } from './cms/mcpWholeAnswer'
 export { OAuthClients } from './cms/oauth/oauthClients'

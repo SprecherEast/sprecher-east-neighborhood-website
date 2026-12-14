@@ -17,6 +17,7 @@ import {
   RUN_STATUSES,
   SOURCE_CHECK_STATUSES,
 } from '../domain/runs'
+import { AGENT_REVIEWS } from '../domain/review'
 import { readsEveryRun } from '../domain/scopes'
 import { SUGGESTION_CAPS as CAPS } from '../domain/suggestion'
 import { scopesOfRequest } from './scopes'
@@ -190,6 +191,14 @@ export const AgentRuns: CollectionConfig = {
       collection: AGENT_REVIEW_ITEMS,
       on: 'run',
       admin: { description: 'What the agent asked an editor to look at during this run.' },
+    },
+    {
+      // Staff only: agents read no review (`cms/agentReviews.ts`), and no run view lists it
+      name: 'reviews',
+      type: 'join',
+      collection: AGENT_REVIEWS,
+      on: 'filingRun',
+      admin: { description: 'What a separate AI agent judged of the drafts this run filed.' },
     },
   ],
   timestamps: true,

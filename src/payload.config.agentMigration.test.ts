@@ -23,9 +23,10 @@ type Db = { run: (query: ReturnType<typeof sql>) => Promise<unknown> }
 type Drizzle = Db & { transaction: <T>(fn: (tx: Db) => Promise<T>) => Promise<T> }
 
 const drizzle = () => payload.db.drizzle as unknown as Drizzle
+// The tables this migration makes; the review log's (#2043) come with a later one
 const tables = async (): Promise<string[]> => {
   const result = (await drizzle().run(
-    sql`SELECT name FROM sqlite_master WHERE type = 'table' AND (name LIKE 'agent_%' OR name = 'payload_mcp_api_keys')`,
+    sql`SELECT name FROM sqlite_master WHERE type = 'table' AND (name LIKE 'agent_%' OR name = 'payload_mcp_api_keys') AND name NOT LIKE 'agent_reviews%'`,
   )) as { rows: { name: string }[] }
   return result.rows.map((row) => row.name).sort()
 }
