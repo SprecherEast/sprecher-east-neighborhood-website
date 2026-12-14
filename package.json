@@ -23,6 +23,7 @@
     "prepare": "husky",
     "knip": "knip",
     "duplication": "jscpd",
+    "budget:js": "node scripts/js-budget.mjs",
     "agent-context": "node scripts/agent-context.mjs",
     "agent-usage": "node scripts/agent-usage.mjs",
     "skill-evals": "node scripts/skill-evals.mjs",

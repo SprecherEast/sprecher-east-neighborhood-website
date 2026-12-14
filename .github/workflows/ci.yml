@@ -14,6 +14,8 @@ jobs:
   build:
     name: Type-check & Build
     runs-on: ubuntu-latest
+    outputs:
+      code: ${{ steps.filter.outputs.code }}
 
     # The job always runs so "Type-check & Build" always reports a result
     # (it is a required check on main). Docs-only changes skip the heavy steps.
@@ -66,13 +68,70 @@ jobs:
           DATABASE_URI: file:./data/payload.db
           NEXT_PUBLIC_SERVER_URL: http://localhost:3000
 
+      # `--analyze` also writes Next.js's own bundle analysis beside the build
+      # (.next/diagnostics/analyze), which the JavaScript budget reads (#926); it adds about a minute.
       - name: Build
         if: steps.filter.outputs.code == 'true'
-        run: npm run build
+        run: npm run build -- --analyze
         env:
           PAYLOAD_SECRET: ${{ secrets.PAYLOAD_SECRET || 'ci-build-placeholder-secret-32chars!' }}
           DATABASE_URI: file:./data/payload.db
           NEXT_PUBLIC_SERVER_URL: http://localhost:3000
+
+      # Each public page's first-load client JavaScript, measured here from the build above and
+      # judged in the `JavaScript budget` job below, so the build runs once and only a small JSON
+      # file passes between the jobs.
+      - name: Measure each page's JavaScript
+        if: steps.filter.outputs.code == 'true'
+        run: node scripts/js-budget.mjs measure --out js-budget-measured.json
+
+      - name: Keep the measurement
+        if: steps.filter.outputs.code == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: js-budget-measured
+          path: js-budget-measured.json
+          retention-days: 7
+
+  # The JavaScript budget (#926, epic #2034): fails a pull request that grows a public page's
+  # first-load client JavaScript past its budget in scripts/js-budget.json, set from that page's
+  # size on main plus a small margin (docs/project/tooling.md). It always runs, so it always
+  # reports a result: a change with no code passes at once, and a build that failed fails it too,
+  # because then nothing was measured. Not a required check yet: that is a ruleset step once it has
+  # run green on main.
+  js-budget:
+    name: JavaScript budget
+    needs: build
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Nothing to measure
+        if: needs.build.outputs.code != 'true' && needs.build.result == 'success'
+        run: echo "No code changed, so no page's JavaScript can have grown."
+
+      - name: The build did not finish
+        if: needs.build.result != 'success'
+        run: |
+          echo "::error::Type-check & Build did not succeed, so no page's JavaScript was measured. Fix the build first."
+          exit 1
+
+      - uses: actions/checkout@v7
+        if: needs.build.outputs.code == 'true' && needs.build.result == 'success'
+
+      - uses: actions/setup-node@v7
+        if: needs.build.outputs.code == 'true' && needs.build.result == 'success'
+        with:
+          node-version: 22
+
+      - uses: actions/download-artifact@v8
+        if: needs.build.outputs.code == 'true' && needs.build.result == 'success'
+        with:
+          name: js-budget-measured
+
+      - name: Check each page against its budget
+        if: needs.build.outputs.code == 'true' && needs.build.result == 'success'
+        run: node scripts/js-budget.mjs check --measured js-budget-measured.json
 
   # The intelligence agents' prompts, sources, schemas and eval cases (#337): validated against
   # their JSON Schemas, and every field a prompt names must exist. Then the runner's tests, which

@@ -1,0 +1,36 @@
+{
+  "$comment": "First-load client JavaScript budget per public page, in kB (1,000 bytes) gzip as next analyze counts it. How it works and how to change a budget: docs/project/tooling.md (JavaScript budget).",
+  "marginPercent": 2,
+  "notGated": {
+    "/dev/gallery": "The component gallery is on only in development (isGalleryEnabled), so no visitor loads it."
+  },
+  "routes": {
+    "/": 434,
+    "/[slug]": 434,
+    "/account": 413,
+    "/auth/[provider]/connect": 413,
+    "/confirm-email": 415,
+    "/events": 420,
+    "/events/[slug]": 473,
+    "/events/category/[category]": 420,
+    "/events/category/[category]/list/[scope]/[page]": 420,
+    "/events/list/[scope]/[page]": 420,
+    "/faq": 413,
+    "/forgot-password": 413,
+    "/login": 413,
+    "/oauth/approve": 414,
+    "/oauth/authorize": 414,
+    "/posts": 418,
+    "/posts/[slug]": 475,
+    "/posts/page/[pageNumber]": 418,
+    "/reset-password": 413,
+    "/resources/[group]": 413,
+    "/roadmap": 425,
+    "/roadmap/(.)[number]": 425,
+    "/roadmap/[number]": 425,
+    "/roadmap/missions/[number]": 425,
+    "/search": 418,
+    "/sign-up": 413,
+    "/verify-account": 413
+  }
+}
