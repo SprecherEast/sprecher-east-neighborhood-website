@@ -12,7 +12,7 @@ import { bearerChallenge } from '../domain/oauth/metadata'
 import { mcpResource } from '../domain/oauth/resource'
 import { tokenKindOf } from '../domain/oauth/secrets'
 import { isExpired, scopesOf, type Scope } from '../domain/scopes'
-import { AGENT_RUNS } from './agentRuns'
+import { AGENT_RUNS } from '../domain/runs'
 import { AGENT_VIEWS } from './agentViews'
 import { adminOnlyApiKeys } from './apiKeys'
 import {

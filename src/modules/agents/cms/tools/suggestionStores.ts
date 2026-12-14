@@ -5,6 +5,7 @@ import type {
   EventDraft,
   PostChanges,
   PostDraft,
+  PublishedItem,
   PublishedItems,
   ReviewDesk,
   SuggestedEvent,
@@ -12,6 +13,9 @@ import type {
   SuggestionIntake,
   Suggestions,
 } from '@/platform/lib'
+import { toStoredId } from '@/platform/payload/storedId'
+
+import type { PublishedType } from '../../domain/runRetention'
 
 /**
  * The suggestion contract each area binds (decision 0026 §3.2, #1872), by the collection an agent
@@ -101,24 +105,37 @@ export const deskFor = <Method extends DeskMethod>(
  * or acts on an item.
  */
 export type PublishedReach = {
-  events: (req: PayloadRequest) => PublishedItems
-  posts: (req: PayloadRequest) => PublishedItems
+  [Type in PublishedType]: (req: PayloadRequest) => PublishedItems
 }
 
 /**
- * The content types the run log reads, in its order, fixed here rather than taken from the object
- * it is handed, so a wider object can't widen what is read. Events come first, as the run log
- * listed them before, so a run's keeper text names its items in the same order.
+ * A published read's answer, refused whole when one of its items has an id that is no stored id
+ * (fail closed, #1874): left out, it could hide the item a run led to, and the retention pass would
+ * then delete that run. The pass deletes nothing that hour, and the job logs the error.
  */
-export const PUBLISHED_TYPES = [
-  'events',
-  'posts',
-] as const satisfies readonly (keyof PublishedReach)[]
+function storedIdsOnly<Item extends PublishedItem>(type: PublishedType, items: Item[]): Item[] {
+  if (items.some((item) => toStoredId(item.id) === null)) {
+    throw new Error(`The published ${type} read answered an id that is no stored id.`)
+  }
+  return items
+}
 
-/** The run log's two reads of these contracts, `fromRuns` and `among`, and nothing else of them. */
+/** One content type's two reads, `fromRuns` and `among`, each answer checked as above. */
+function readsOf(type: PublishedType, contract: PublishedItems): PublishedItems {
+  const { fromRuns, among } = partOf(contract, ['fromRuns', 'among'])
+  return {
+    fromRuns: async (runIds) => storedIdsOnly(type, await fromRuns(runIds)),
+    among: async (ids) => storedIdsOnly(type, await among(ids)),
+  }
+}
+
+/**
+ * The run log's two reads of these contracts, `fromRuns` and `among`, and nothing else of them, for
+ * the kinds it reads (`PUBLISHED_TYPES`), fixed in the domain rather than taken from the contracts.
+ */
 export const publishedOf = (stores: SuggestionStores): PublishedReach => ({
-  events: (req) => partOf(stores.events(req).published, ['fromRuns', 'among']),
-  posts: (req) => partOf(stores.posts(req).published, ['fromRuns', 'among']),
+  events: (req) => readsOf('events', stores.events(req).published),
+  posts: (req) => readsOf('posts', stores.posts(req).published),
 })
 
 /** How the area that owns an item reads a body written in Markdown, by collection. */

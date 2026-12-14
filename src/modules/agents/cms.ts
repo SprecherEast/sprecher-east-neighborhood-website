@@ -1,16 +1,22 @@
 // Payload entry: the agent collections (runs, review items, OAuth clients and tokens), the publish
 // rule's settings (#1502), the MCP plugin options (#336, #1501), built from the areas' suggestion
 // contracts (#1872) with the suggest flow bound to them (#1933), and the run log's keeper hooks and
-// retention task (#1698), which read what is published through the same contracts (#1874), for
-// payload.config.ts. It is
+// retention task (#1698), bound to its upkeep, which reads what is published through the same
+// contracts (#1874, #1931), for payload.config.ts. It is
 // Payload's composition root, as server.ts is Next.js's (decision 0026 §1.4, the owner's decision
 // of 2026-12-12 on #1809): it binds the tools and hooks to the use cases through the area's
 // adapter, so they know only the flows port (#1930). Nothing it loads may be server-only, because
 // the Payload CLI (migrations, seed) loads it outside Next.js.
 import { agentFlows } from './application/runs/agentFlows'
+import { runUpkeep } from './application/runs/runUpkeep'
 import { suggestionFlows } from './application/suggestions/suggestionFlows'
 import { agentReviewItems } from './cms/agentReviewItems'
-import { type AgentFlowsFor, flowsOf, type SuggestionFlowsFor } from './cms/flows'
+import {
+  type AgentFlowsFor,
+  flowsOf,
+  type RunUpkeepFor,
+  type SuggestionFlowsFor,
+} from './cms/flows'
 import { withRunKeepers as keepersOn } from './cms/keepers'
 import { createMcpOptions as mcpOptions } from './cms/mcp'
 import { createRunRetentionTask as retentionOn } from './cms/runRetention'
@@ -30,21 +36,35 @@ type Contracts = { suggestions: SuggestionStores }
 const flowsFor: AgentFlowsFor = (req) => agentFlows(agentsAdapter.runLogFor(req))
 
 /**
- * What agents report for staff, its hook given only the check that the run is the caller's, and
- * its keeper refresh only the contracts' published reads (`publishedOf`, #1874).
+ * The run log's upkeep of one request (#1931): its use cases on that request's run log and the
+ * contracts' published reads alone (`publishedOf`, #1874), never their intakes or review desks.
  */
-export const createAgentReviewItems = ({ suggestions }: Contracts) =>
-  agentReviewItems(flowsOf(flowsFor, ['mayReportOn']), publishedOf(suggestions))
+const upkeepFor = ({ suggestions }: Contracts): RunUpkeepFor => {
+  const published = publishedOf(suggestions)
+  return (req) =>
+    runUpkeep(agentsAdapter.runLogFor(req), {
+      events: published.events(req),
+      posts: published.posts(req),
+    })
+}
 
 /**
- * Adds the run log's keeper refresh to events or posts (#1698), reading what is published only
- * through the contracts' published reads, never their intakes or review desks (#1874).
+ * What agents report for staff, its hook given only the check that the run is the caller's, and
+ * its keeper refresh only the upkeep's `refreshKeepers`.
  */
-export const withRunKeepers = ({ suggestions }: Contracts) => keepersOn(publishedOf(suggestions))
+export const createAgentReviewItems = (contracts: Contracts) =>
+  agentReviewItems(
+    flowsOf(flowsFor, ['mayReportOn']),
+    flowsOf(upkeepFor(contracts), ['refreshKeepers']),
+  )
 
-/** The run log's hourly retention task, with the same published reads alone (#1874). */
-export const createRunRetentionTask = ({ suggestions }: Contracts) =>
-  retentionOn(publishedOf(suggestions))
+/** Adds the run log's keeper refresh to events or posts (#1698): the upkeep's `refreshAfterItem` alone. */
+export const withRunKeepers = (contracts: Contracts) =>
+  keepersOn(flowsOf(upkeepFor(contracts), ['refreshAfterItem']))
+
+/** The run log's hourly retention task: the upkeep's cleanup and its check of every mark alone. */
+export const createRunRetentionTask = (contracts: Contracts) =>
+  retentionOn(flowsOf(upkeepFor(contracts), ['deleteExpiredRuns', 'refreshEveryKeeper']))
 
 /**
  * The suggest flow of one request (#1933): the intakes of the areas' suggestion contracts, never

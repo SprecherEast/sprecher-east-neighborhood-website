@@ -332,15 +332,26 @@ deleting exactly the runs that pass; a deleted run's review items go with it. A 
 the run reports migration ran on this site (its `payload-migrations` row, not the file's own
 timestamp) is never deleted, since nothing can show what it led to, and when that row can't be
 read nothing is deleted. The rules are plain code with no CMS types
-(`domain/runRetention.ts`); the queries and writes are the adapter's (`cms/runOutcomes.ts`,
-`cms/keepers.ts`, `cms/runRetention.ts`). What is published is read only through the suggestion
-contracts Events and News bind (`PublishedItems` in `src/platform/lib/suggestions.ts`), never a
-query on either table (#1874): `fromRuns` gives the items that name a run, `among` says which of a
-report's items are published now, events then posts (`PUBLISHED_TYPES`). A read that answers an id
-that is no stored id stops the pass, so nothing is deleted that hour and the job logs the failure.
-`src/payload.config.ts` passes the contracts to the keeper hooks,
-the report hook and the retention task through `cms.ts`, which hands each those two reads alone
-(`publishedOf` in `cms/tools/suggestionStores.ts`).
+(`domain/runRetention.ts`). The order of steps around them is the use cases' in
+`application/runs/` (#1931): `outcomesOf` reads what runs led to, `refreshKeepers`,
+`refreshEveryKeeper` and `refreshAfterItem` set the marks (`keepers.ts`), and `deleteExpiredRuns`
+keeps every guard in its order (no record of when links began deletes nothing; the rule chooses,
+is applied again just before deleting, and the run log's last read of age and mark picks exactly
+the runs deleted). They reach the run log's own runs and reports only through its port (`RunLog`
+in `domain/ports.ts`: `runsNamed`, `everyRun`, `runsStoredBefore`, `marksOf`, `setMark`,
+`reportTargets`, `runsReportingOn`, `stillDeletable`, `deleteWithReports`, `linksRecordedSince`),
+which the Payload store (`data/runs/runLog.ts`) implements past access. The hooks (`withRunKeepers`
+and `refreshAfterReport` in `cms/keepers.ts`) and the task (`cms/runRetention.ts`) read their
+input, call the upkeep flow `cms.ts` binds (`RunUpkeep`), and keep their logging: a failed keeper
+refresh is logged and never blocks or undoes the save. What is published is read only through the
+suggestion contracts Events and News bind (`PublishedItems` in `src/platform/lib/suggestions.ts`),
+never a query on either table (#1874): `fromRuns` gives the items that name a run, `among` says
+which of a report's items are published now, events then posts (`PUBLISHED_TYPES` in
+`domain/runRetention.ts`). A read that answers an id that is no stored id stops the pass, so
+nothing is deleted that hour and the job logs the failure. `src/payload.config.ts` passes the
+contracts to the keeper hooks, the report hook and the retention task through `cms.ts`, which
+builds their upkeep on those two reads alone (`publishedOf` in `cms/tools/suggestionStores.ts`,
+which also checks the ids) and hands each only the upkeep flows it calls.
 
 **The run an item was reviewed from** (#1698): `publishItem` and `submitSuggestion` take an
 optional `sourceRunId`, the run whose report the item came from (a scheduled scout's run, say). The
@@ -358,9 +369,11 @@ Tests: `src/modules/agents/domain/*.test.ts`, `src/platform/payload/accessPolicy
 kernel's in-memory suggestions and categories, the in-memory run log and fake settings) and
 `submitSuggestion.filing.test.ts` beside it (what the store answers, the race and each fallback to
 the held draft), `src/modules/agents/testing/composition.test.ts` (the suggest flow is bound to the areas' intakes
-and never reaches a review desk, and the run log's hooks and retention task to their published
-reads alone), `src/modules/agents/cms/runOutcomes.test.ts` (what the run log reads of published
-items, and that it queries neither events nor posts), the run
+and never reaches a review desk, and the run log's hooks and retention task to their upkeep flows,
+built on the published reads alone), `src/modules/agents/application/runs/outcomes.test.ts` (what
+the run log reads of published items, events then posts and nothing else),
+`keepers.test.ts` and `deleteExpiredRuns.test.ts` beside it (the marks and the cleanup's guards on
+the in-memory run log and the kernel's in-memory suggestions), the run
 log's contract (`testing/runLogContract.ts`, on the fake and on Payload),
 `src/payload.config.agentAccess.test.ts`, `src/payload.config.agentTools.test.ts` and
 `src/modules/agents/cms/runReports.payload.test.ts` (real MCP requests on in-memory SQLite),

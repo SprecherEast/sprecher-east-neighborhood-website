@@ -9,6 +9,8 @@ import type {
 import { hasAdmin, hasAgent, isAdmin } from '@/platform/payload/roles'
 
 import {
+  AGENT_REVIEW_ITEMS,
+  AGENT_RUNS,
   FETCH_USED,
   RUN_IDENTITY,
   RUN_REPORT_MAX_LENGTH,
@@ -22,10 +24,8 @@ import { scopesOfRequest } from './scopes'
 /**
  * The run history of the neighborhood agents (#336, #255): one document per run, with the fields
  * of `intelligence/schemas/agent-run.schema.json` (#344), and the review items `reportItem` adds
- * (stored in their own collection, so two reports never overwrite each other).
+ * (stored in their own collection, `AGENT_REVIEW_ITEMS`, so two reports never overwrite each other).
  */
-export const AGENT_RUNS = 'agent-runs' as const
-export const AGENT_REVIEW_ITEMS = 'agent-review-items' as const
 
 /** Admins and agents start runs. */
 const isAdminOrAgent: Access = ({ req: { user } }) => hasAdmin(user) || hasAgent(user)
@@ -64,7 +64,7 @@ const recordRunAgent: CollectionBeforeChangeHook = ({ data, operation, originalD
   return { ...data, ...kept, agent: originalDoc?.agent ?? null }
 }
 
-/** Worked out by the server from the retention rule (`cms/keepers.ts`): no one writes it, admins included. */
+/** Worked out by the server from the retention rule (`application/runs/keepers.ts`): no one writes it, admins included. */
 const markedByServer = { create: () => false, update: () => false }
 
 const COMMIT = /^[a-f0-9]{40}$/
