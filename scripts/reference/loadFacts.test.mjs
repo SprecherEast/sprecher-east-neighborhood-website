@@ -11,6 +11,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { GENERATOR_ENV } from '../content-types/environment.mjs'
 import { findCollectionCalls } from './collectionCalls.mjs'
 import { loadFacts } from './loadFacts.mjs'
+import { importAgentOptions } from './loadSources.mjs'
 import { collectAppFiles, publicEntries } from './metadataRoutes.mjs'
 import { findServerActions } from './sourceFacts.mjs'
 import { parseDependabot, parseIntelligenceSchedule } from './timers.mjs'
@@ -25,7 +26,7 @@ beforeAll(async () => {
   for (const [key, value] of Object.entries(GENERATOR_ENV)) vi.stubEnv(key, value)
   const harness = await import('../../src/platform/payload/testing/accessHarness.ts')
   config = await harness.loadConfig()
-  ;({ mcpOptions } = await import('../../src/modules/agents/cms.ts'))
+  ;({ mcpOptions } = await importAgentOptions())
   const tsconfig = ts.readConfigFile(path.join(root, 'tsconfig.json'), ts.sys.readFile)
   const parsed = ts.parseJsonConfigFileContent(tsconfig.config, ts.sys, root)
   program = ts.createProgram({ rootNames: parsed.fileNames, options: parsed.options })

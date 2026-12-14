@@ -1,11 +1,7 @@
-import { type PayloadRequest, ValidationError } from 'payload'
+import type { PayloadRequest } from 'payload'
 
-import {
-  createWithTicket,
-  findStoredId,
-  holdAsServer,
-  isUniqueRefusal,
-} from '@/platform/payload/suggestionRecord'
+import type { Filing, ItemId, StoreAnswer, SuggestedItem, SuggestionIntake } from '@/platform/lib'
+import { refusalCause } from '@/platform/payload/suggestionStore'
 
 import {
   decidePublish,
@@ -18,7 +14,11 @@ import { scopesOfRequest } from '../scopes'
 import { checkSourceRun } from '../sourceRun'
 import type { SubmitSuggestionInput } from './schemas'
 
-type Created = { id: number; published: boolean }
+/**
+ * What filing did: the item stored, with what was stored, or `duplicate` when the store already
+ * holds the same item, which `submitSuggestion` answers with that item's id.
+ */
+export type Filed = { status: 'created'; id: ItemId; published: boolean } | { status: 'duplicate' }
 
 /**
  * What the publish rule decides for this item (#1502), from facts the server holds: the request's
@@ -41,67 +41,72 @@ async function decide(req: PayloadRequest, input: SubmitSuggestionInput): Promis
   })
 }
 
-/** Creates the item with a ticket carrying the decision; the ticket is spent when it is done. */
-async function createWith(
-  req: PayloadRequest,
-  input: SubmitSuggestionInput,
-  data: Record<string, unknown>,
-  decision: PublishDecision,
-  sourceRunId: string | null,
-) {
-  return createWithTicket(req, input.collection, data, {
-    collection: input.collection,
-    externalId: input.externalId,
-    publish: decision.publish,
-    decision: describeDecision(decision),
-    // The caller's own run, checked by `submitSuggestion` before this (#1698)
-    agentRunId: input.runId,
-    sourceRunId,
-  })
-}
+/** The store's own refusal, as the store raised it, so the agent sees what it saw before (#1872). */
+const refusalOf = (answer: StoreAnswer) =>
+  refusalCause(answer) ?? new Error('The suggestion could not be stored.')
 
 /**
- * The item a failed publish attempt may have stored, by this item's own source ID only: an item
- * that merely shares the fingerprint is another one, never set back.
+ * Stores the item through its area's intake as the publish rule decides (#1502, #1872). The filing
+ * carries the decision, which the intake turns into the server's ticket; the store answers what it
+ * did. A publish attempt that the store refuses or that fails, for any reason but the same item
+ * being stored already, falls back to the held draft, with the reason recorded and the answer any
+ * draft gets, so a failed publish is not an error to retry in other words. A failed attempt may
+ * have stored the item anyway: then that item is set back to the held draft, never stored twice.
+ * If setting it back fails too, the agent gets an error, and a retry answers `duplicate`, since the
+ * item is stored. A draft the store refuses is the store's own error, unchanged.
  */
-const findStored = (req: PayloadRequest, input: SubmitSuggestionInput) =>
-  findStoredId(req, input.collection, { externalId: { equals: input.externalId } })
-
-/**
- * Stores the item as the publish rule decides (#1502). A publish attempt that fails for any reason
- * but the same item being stored already falls back to the held draft, with the reason recorded
- * and the answer any draft gets, so a failed publish is not an error to retry in other words. A
- * failed attempt may have stored the item anyway: then that item is set back to the held draft,
- * never stored twice. If setting it back fails too, the agent gets an error, and a retry answers
- * `duplicate`, since the item is stored.
- */
-export async function createSuggestion(
+export async function createSuggestion<Suggestion extends SuggestedItem>(
   req: PayloadRequest,
+  intake: SuggestionIntake<Suggestion>,
   input: SubmitSuggestionInput,
-  data: Record<string, unknown>,
-): Promise<Created> {
+  suggestion: Suggestion,
+): Promise<Filed> {
   // A named source run the caller may not name holds the item, with the same answer (#1698)
   const cited = await checkSourceRun(req, input.sourceRunId)
   const sourceRunId = cited === 'record' ? (input.sourceRunId ?? null) : null
   const decision: PublishDecision =
     cited === 'refuse' ? { publish: false, reasons: [HOLD.sourceRun] } : await decide(req, input)
-  try {
-    const doc = await createWith(req, input, data, decision, sourceRunId)
+  const filing = (made: PublishDecision): Filing => ({
+    publish: made.publish,
+    decision: describeDecision(made),
+    // The caller's own run, checked by `submitSuggestion` before this (#1698)
+    agentRunId: input.runId,
+    sourceRunId,
+  })
+
+  /** What the store did, in the tool's words: a store that refuses raises its own error. */
+  const answerOf = (answer: StoreAnswer): Filed => {
+    if (answer.status === 'refused') throw refusalOf(answer)
+    if (answer.status === 'duplicate') return answer
     // What was stored, not what was hoped for: the hook has the last word
-    return { id: doc.id, published: doc._status === 'published' }
-  } catch (error) {
-    if (!decision.publish || isUniqueRefusal(error)) throw error
-    const refused = error instanceof ValidationError
-    const held = { publish: false, reasons: [refused ? HOLD.checks : HOLD.failed] }
+    return { status: 'created', id: answer.id, published: answer.published }
+  }
+
+  /** Falls back to the held draft after a publish attempt that `error` refused or ended. */
+  const holdAfter = async (error: unknown, reason: string): Promise<Filed> => {
+    const held = { publish: false, reasons: [reason] }
     // The error's name only: its message can carry the item's own text
     const cause = error instanceof Error ? error.name : 'unknown'
     req.payload.logger.warn(`Publish rule: ${input.externalId} kept as a draft after ${cause}`)
-    const stored = await findStored(req, input)
+    // By this item's own source ID only: an item that merely shares the fingerprint is another one
+    const stored = await intake.findStored({ externalId: input.externalId })
     if (stored !== null) {
-      await holdAsServer(req, input.collection, stored, describeDecision(held))
-      return { id: stored, published: false }
+      await intake.hold(stored, describeDecision(held))
+      return { status: 'created', id: stored, published: false }
     }
-    const doc = await createWith(req, input, data, held, sourceRunId)
-    return { id: doc.id, published: false }
+    const filed = answerOf(await intake.store(suggestion, filing(held)))
+    return filed.status === 'created' ? { ...filed, published: false } : filed
   }
+
+  let answer: StoreAnswer
+  try {
+    answer = await intake.store(suggestion, filing(decision))
+  } catch (error) {
+    if (!decision.publish) throw error
+    return holdAfter(error, HOLD.failed)
+  }
+  if (answer.status === 'refused' && decision.publish) {
+    return holdAfter(refusalCause(answer), HOLD.checks)
+  }
+  return answerOf(answer)
 }

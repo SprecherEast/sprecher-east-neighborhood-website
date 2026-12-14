@@ -1,7 +1,15 @@
 import { APIError, type PayloadRequest, type Where } from 'payload'
 
+import type {
+  BodyProblems,
+  ItemId,
+  SuggestedEvent,
+  SuggestedItem,
+  SuggestionIntake,
+} from '@/platform/lib'
 import { SITE_TIMEZONE } from '@/platform/lib/timezone'
 import { readMarkdownContent } from '@/platform/payload/markdownContent'
+import { toItemId, toStoredId } from '@/platform/payload/storedId'
 
 import {
   type CategoryNode,
@@ -10,10 +18,10 @@ import {
   toEventSchedule,
   toSuggestionSlug,
 } from '../../domain/suggestion'
-import { findStoredId, isUniqueRefusal } from '@/platform/payload/suggestionRecord'
 import { createSuggestion } from './createSuggestion'
 import { findOwnRun, toToolAnswer } from './runs'
 import { submitSuggestionInput, submitSuggestionShape, type SubmitSuggestionInput } from './schemas'
+import type { SuggestionStores } from './suggestionStores'
 
 type Outcome =
   { status: 'created'; id: number; published: boolean } | { status: 'duplicate'; id: number }
@@ -31,13 +39,17 @@ export function markdownToContent(
 ) {
   const reading = readMarkdownContent(req.payload, collection, markdown)
   if (reading.ok) return reading.value
-  const { refused, unread } = reading.problems
+  throw bodyRefusal(reading.problems)
+}
+
+/** A body that can't be read, refused with the reasons in words the agent can act on. */
+function bodyRefusal({ refused, unread }: BodyProblems): APIError {
   // A malformed <Chart>, <FactTabs> or <SectionTabs> tag is refused with its reasons, so the agent can fix it
   if (refused.length > 0) {
-    throw new APIError(refused.map(({ reason }) => reason).join(' '), 400, null, true)
+    return new APIError(refused.map(({ reason }) => reason).join(' '), 400, null, true)
   }
   const which = unread.map(({ tag, count }) => `${count} <${tag}> tag(s)`).join(' and ')
-  throw new APIError(
+  return new APIError(
     `${which} could not be read, so nothing was stored. Check that every tag ends with /> (a <SectionTabs> ends with </SectionTabs>) and that a quote, brace or bracket inside text is written as \\u0022, \\u007b, \\u007d, \\u005b or \\u005d.`,
     400,
     null,
@@ -118,54 +130,85 @@ export async function categoryImage(req: PayloadRequest, ids: readonly number[])
 }
 
 /**
- * The fields to store: the content, the card text, the categories and their image, the
- * provenance, and for an event its day, times and place.
+ * What is suggested, in the contract's words (#1872): the content, the card text, the categories
+ * and their image, and the provenance. The area's own binding maps it onto its fields. Checked in
+ * this order, as before: the categories, then the body, read by the area's own intake.
  */
-async function toData(
+async function toSuggestedItem(
   req: PayloadRequest,
   input: SubmitSuggestionInput,
-): Promise<Record<string, unknown>> {
+  intake: Pick<SuggestionIntake<SuggestedItem>, 'readBody'>,
+): Promise<SuggestedItem> {
   const { ids, imageId } = await resolveCategories(req, input.categories)
-  const shared = {
+  const reading = await intake.readBody(input.bodyMarkdown)
+  if (!reading.ok) throw bodyRefusal(reading.problems)
+  return {
     title: input.title,
     slug: toSuggestionSlug(input.title, input.contentHash),
-    content: markdownToContent(req, input.collection, input.bodyMarkdown),
-    categories: ids,
-    heroImage: imageId,
-    _status: 'draft',
-    moderationStatus: 'suggested',
+    summary: input.summary,
+    body: reading.body,
+    categoryIds: ids.map(toItemId),
+    imageId: imageId === null ? null : toItemId(imageId),
     sourceName: input.sourceName,
     sourceUrl: input.sourceUrl,
     externalId: input.externalId,
     contentHash: input.contentHash,
     audience: input.audience,
   }
-  // Cards show a post's search-engine description and share image, and an event's description
-  if (input.collection === 'posts') {
-    return { ...shared, meta: { description: input.summary, image: imageId } }
-  }
+}
+
+/** An event: what every suggestion has, and its day, times and place in the site timezone. */
+function toSuggestedEvent(input: SubmitSuggestionInput, item: SuggestedItem): SuggestedEvent {
   if (!input.startsAt) throw new APIError('An event needs startsAt.', 400, null, true)
+  const { date, timeStart, timeEnd } = toEventSchedule(
+    { ...input, startsAt: input.startsAt },
+    SITE_TIMEZONE,
+  )
   return {
-    ...shared,
-    description: input.summary,
-    ...toEventSchedule({ ...input, startsAt: input.startsAt }, SITE_TIMEZONE),
-    locationName: input.venue || null,
-    locationAddress: input.address || null,
+    ...item,
+    day: date,
+    timeStart,
+    timeEnd,
+    venue: input.venue ?? '',
+    address: input.address ?? null,
   }
 }
 
-/** The item already stored with this source ID or fingerprint, if any. */
-const findDuplicate = (req: PayloadRequest, input: SubmitSuggestionInput) =>
-  findStoredId(req, input.collection, {
-    or: [
-      { externalId: { equals: input.externalId } },
-      { contentHash: { equals: input.contentHash } },
-    ],
-  })
+/** The stored item's id as the tool's answer gives it: a number. */
+function answerId(id: ItemId): number {
+  const stored = toStoredId(id)
+  if (stored === null) throw new Error('The store answered an id it never gives.')
+  return stored
+}
 
 /**
- * Stores the item as the agent (its own access applies), with its source. The publish rule
- * decides whether it is published at once; otherwise, and whenever anything is in doubt, it is an
+ * Files the item through its area's intake: `duplicate` with the stored id when the same source
+ * id or fingerprint is stored, else the suggestion, filed by `createSuggestion`.
+ */
+async function fileThrough<Suggestion extends SuggestedItem>(
+  req: PayloadRequest,
+  input: SubmitSuggestionInput,
+  intake: SuggestionIntake<Suggestion>,
+  complete: (item: SuggestedItem) => Suggestion,
+): Promise<Outcome> {
+  const source = { externalId: input.externalId, contentHash: input.contentHash }
+  const existing = await intake.findStored(source)
+  if (existing !== null) return { status: 'duplicate', id: answerId(existing) }
+  const suggestion = complete(await toSuggestedItem(req, input, intake))
+  const filed = await createSuggestion(req, intake, input, suggestion)
+  if (filed.status === 'created') {
+    return { status: 'created', id: answerId(filed.id), published: filed.published }
+  }
+  // Another call stored the same item between the check and the create
+  const raced = await intake.findStored(source)
+  if (raced === null) throw new APIError('The suggestion could not be stored.', 400, null, true)
+  return { status: 'duplicate', id: answerId(raced) }
+}
+
+/**
+ * Stores the item as the agent (its own access applies), with its source, through the area that
+ * owns it: News's intake for a post, Events's for an event (#1872). The publish rule decides
+ * whether it is published at once; otherwise, and whenever anything is in doubt, it is an
  * unpublished draft with status `suggested`, held by `holdSuggestions` whatever the agent sends.
  * Either way the answer has the same shape and no reason, so a draft is never an error to retry
  * in other words; the reason is recorded on the item for staff. A publish attempt that fails, for
@@ -176,23 +219,16 @@ const findDuplicate = (req: PayloadRequest, input: SubmitSuggestionInput) =>
 export async function submitSuggestion(
   req: PayloadRequest,
   input: SubmitSuggestionInput,
+  stores: SuggestionStores,
 ): Promise<Outcome> {
   await findOwnRun(req, input.runId)
-  const existing = await findDuplicate(req, input)
-  if (existing !== null) return { status: 'duplicate', id: existing }
-  const data = await toData(req, input)
-  try {
-    const created = await createSuggestion(req, input, data)
-    return { status: 'created', ...created }
-  } catch (error) {
-    // Another call stored the same item between the check and the create
-    const raced = isUniqueRefusal(error) ? await findDuplicate(req, input) : null
-    if (raced === null) throw error
-    return { status: 'duplicate', id: raced }
-  }
+  return input.collection === 'posts'
+    ? fileThrough(req, input, stores.posts(req).intake, (item) => item)
+    : fileThrough(req, input, stores.events(req).intake, (item) => toSuggestedEvent(input, item))
 }
 
-export const submitSuggestionTool = {
+/** The tool, filing through the areas' suggestion contracts that `createMcpOptions` is given. */
+export const submitSuggestionTool = (stores: SuggestionStores) => ({
   name: 'submitSuggestion',
   description:
     'Suggest a new event or news post, with its card summary and one or two category slugs from ' +
@@ -204,5 +240,5 @@ export const submitSuggestionTool = {
     'already stored, {"status":"duplicate","id"}.',
   parameters: submitSuggestionShape,
   handler: async (args: Record<string, unknown>, req: PayloadRequest) =>
-    toToolAnswer(await submitSuggestion(req, submitSuggestionInput.parse(args))),
-}
+    toToolAnswer(await submitSuggestion(req, submitSuggestionInput.parse(args), stores)),
+})
