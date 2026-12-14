@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const next = vi.hoisted(() => ({ revalidatePath: vi.fn() }))
 vi.mock('next/cache', () => next)
 
-import { documentHref } from '@/platform/payload/documentHref'
+import { documentHref } from '@/platform/lib/documentHref'
 
 import { nextContentChanged, refreshesFor, type Refresh } from './nextContentChanged'
 

@@ -1,7 +1,7 @@
 import 'server-only'
 
 import { isAddressSegment } from '@/platform/lib'
-import { documentHref } from '@/platform/payload/documentHref'
+import { documentHref } from '@/platform/lib/documentHref'
 
 import { getDocumentById } from '../data/documents'
 import { listRedirects } from '../data/redirects'
