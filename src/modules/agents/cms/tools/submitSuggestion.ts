@@ -18,10 +18,10 @@ import {
   toEventSchedule,
   toSuggestionSlug,
 } from '../../domain/suggestion'
-import { createSuggestion } from './createSuggestion'
+import { createSuggestion, notStored } from './createSuggestion'
 import { findOwnRun, toToolAnswer } from './runs'
 import { submitSuggestionInput, submitSuggestionShape, type SubmitSuggestionInput } from './schemas'
-import type { SuggestionStores } from './suggestionStores'
+import type { SuggestionIntakes } from './suggestionStores'
 
 type Outcome =
   { status: 'created'; id: number; published: boolean } | { status: 'duplicate'; id: number }
@@ -201,7 +201,8 @@ async function fileThrough<Suggestion extends SuggestedItem>(
   }
   // Another call stored the same item between the check and the create
   const raced = await intake.findStored(source)
-  if (raced === null) throw new APIError('The suggestion could not be stored.', 400, null, true)
+  // ...and it is gone again: nothing was stored, and there is no id to answer
+  if (raced === null) throw notStored()
   return { status: 'duplicate', id: answerId(raced) }
 }
 
@@ -219,16 +220,19 @@ async function fileThrough<Suggestion extends SuggestedItem>(
 export async function submitSuggestion(
   req: PayloadRequest,
   input: SubmitSuggestionInput,
-  stores: SuggestionStores,
+  intakes: SuggestionIntakes,
 ): Promise<Outcome> {
   await findOwnRun(req, input.runId)
   return input.collection === 'posts'
-    ? fileThrough(req, input, stores.posts(req).intake, (item) => item)
-    : fileThrough(req, input, stores.events(req).intake, (item) => toSuggestedEvent(input, item))
+    ? fileThrough(req, input, intakes.posts(req), (item) => item)
+    : fileThrough(req, input, intakes.events(req), (item) => toSuggestedEvent(input, item))
 }
 
-/** The tool, filing through the areas' suggestion contracts that `createMcpOptions` is given. */
-export const submitSuggestionTool = (stores: SuggestionStores) => ({
+/**
+ * The tool, filing through the intakes of the areas' suggestion contracts that `createMcpOptions`
+ * is given: only their intakes, never their review desks (`intakesOf`).
+ */
+export const submitSuggestionTool = (intakes: SuggestionIntakes) => ({
   name: 'submitSuggestion',
   description:
     'Suggest a new event or news post, with its card summary and one or two category slugs from ' +
@@ -240,5 +244,5 @@ export const submitSuggestionTool = (stores: SuggestionStores) => ({
     'already stored, {"status":"duplicate","id"}.',
   parameters: submitSuggestionShape,
   handler: async (args: Record<string, unknown>, req: PayloadRequest) =>
-    toToolAnswer(await submitSuggestion(req, submitSuggestionInput.parse(args), stores)),
+    toToolAnswer(await submitSuggestion(req, submitSuggestionInput.parse(args), intakes)),
 })

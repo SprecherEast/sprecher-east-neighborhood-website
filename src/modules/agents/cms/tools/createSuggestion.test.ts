@@ -156,6 +156,19 @@ describe('a draft the store will not take', () => {
     expect(intake.hold).not.toHaveBeenCalled()
   })
 
+  it('refuses with a public 400 when the store gives no cause', async () => {
+    ruleSays(false)
+    const intake = intakeAnswering({ status: 'refused' })
+    await expect(createSuggestion(req, intake, input, suggestion)).rejects.toMatchObject({
+      name: 'APIError',
+      message: 'The suggestion could not be stored.',
+      status: 400,
+      isPublic: true,
+    })
+    expect(intake.store).toHaveBeenCalledOnce()
+    expect(intake.hold).not.toHaveBeenCalled()
+  })
+
   it('lets any other failure through as it was', async () => {
     ruleSays(false)
     const failure = new Error('database down')

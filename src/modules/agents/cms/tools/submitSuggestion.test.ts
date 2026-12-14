@@ -6,11 +6,12 @@ import type { BodyReading, ItemId, RichTextValue, StoreAnswer, SuggestedItem } f
 import { SITE_TIMEZONE } from '@/platform/lib/timezone'
 
 import { toEventSchedule } from '../../domain/suggestion'
+import type * as filing from './createSuggestion'
 import { createSuggestion } from './createSuggestion'
 import type * as runs from './runs'
 import { submitSuggestionShape, type SubmitSuggestionInput } from './schemas'
 import { submitSuggestion, submitSuggestionTool } from './submitSuggestion'
-import type { SuggestionStores } from './suggestionStores'
+import { intakesOf, type SuggestionIntakes, type SuggestionStores } from './suggestionStores'
 
 /*
  * What `submitSuggestion` sends to an area's intake and answers the agent (#1872): the suggestion
@@ -25,7 +26,10 @@ vi.mock('./runs', async (importOriginal) => ({
   ...(await importOriginal<typeof runs>()),
   findOwnRun: vi.fn(async () => ({ id: 1 })),
 }))
-vi.mock('./createSuggestion', () => ({ createSuggestion: vi.fn() }))
+vi.mock('./createSuggestion', async (importOriginal) => ({
+  ...(await importOriginal<typeof filing>()),
+  createSuggestion: vi.fn(),
+}))
 
 const BODY = { root: { type: 'root', children: [] } } as unknown as RichTextValue
 
@@ -54,7 +58,7 @@ function intakeFor() {
 
 let posts: ReturnType<typeof intakeFor>
 let events: ReturnType<typeof intakeFor>
-let stores: SuggestionStores
+let intakes: SuggestionIntakes
 
 const POST = {
   collection: 'posts',
@@ -84,10 +88,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   posts = intakeFor()
   events = intakeFor()
-  stores = {
-    posts: () => ({ intake: posts }) as unknown as ReturnType<SuggestionStores['posts']>,
-    events: () => ({ intake: events }) as unknown as ReturnType<SuggestionStores['events']>,
-  }
+  intakes = { posts: () => posts, events: () => events }
   vi.mocked(createSuggestion).mockResolvedValue({ status: 'created', id: '7', published: false })
 })
 
@@ -96,7 +97,7 @@ const filed = () => vi.mocked(createSuggestion).mock.calls[0]?.[3] as SuggestedI
 
 describe('the suggestion in the contract’s words', () => {
   it('builds a post from the input, its categories and the body the intake read', async () => {
-    expect(await submitSuggestion(req, POST, stores)).toEqual({
+    expect(await submitSuggestion(req, POST, intakes)).toEqual({
       status: 'created',
       id: 7,
       published: false,
@@ -121,7 +122,7 @@ describe('the suggestion in the contract’s words', () => {
   })
 
   it('builds an event with its day and times in the site timezone, through Events’s intake', async () => {
-    await submitSuggestion(req, EVENT, stores)
+    await submitSuggestion(req, EVENT, intakes)
     const schedule = toEventSchedule(
       { startsAt: '2026-12-05T23:00:00.000Z', endsAt: '2026-12-06T01:00:00.000Z' },
       SITE_TIMEZONE,
@@ -139,7 +140,7 @@ describe('the suggestion in the contract’s words', () => {
   })
 
   it('gives an event with no venue or address an empty place', async () => {
-    await submitSuggestion(req, { ...EVENT, venue: null, address: undefined }, stores)
+    await submitSuggestion(req, { ...EVENT, venue: null, address: undefined }, intakes)
     expect(filed()).toMatchObject({ venue: '', address: null })
   })
 
@@ -147,7 +148,7 @@ describe('the suggestion in the contract’s words', () => {
     find.mockResolvedValueOnce({
       docs: [{ id: 5, slug: 'news', parent: null, defaultImage: null }],
     })
-    await submitSuggestion(req, POST, stores)
+    await submitSuggestion(req, POST, intakes)
     expect(filed()).toMatchObject({ categoryIds: ['5'], imageId: null })
   })
 })
@@ -155,7 +156,7 @@ describe('the suggestion in the contract’s words', () => {
 describe('the same answers as before', () => {
   it('answers duplicate with the stored id, by source id or fingerprint, before anything else', async () => {
     posts.findStored.mockResolvedValueOnce('5')
-    expect(await submitSuggestion(req, POST, stores)).toEqual({ status: 'duplicate', id: 5 })
+    expect(await submitSuggestion(req, POST, intakes)).toEqual({ status: 'duplicate', id: 5 })
     expect(posts.findStored).toHaveBeenCalledWith({
       externalId: POST.externalId,
       contentHash: POST.contentHash,
@@ -166,7 +167,7 @@ describe('the same answers as before', () => {
 
   it('answers a publish with published true and a number id', async () => {
     vi.mocked(createSuggestion).mockResolvedValue({ status: 'created', id: '8', published: true })
-    expect(await submitSuggestion(req, POST, stores)).toEqual({
+    expect(await submitSuggestion(req, POST, intakes)).toEqual({
       status: 'created',
       id: 8,
       published: true,
@@ -176,7 +177,7 @@ describe('the same answers as before', () => {
   it('answers duplicate with the other call’s id when two calls race', async () => {
     vi.mocked(createSuggestion).mockResolvedValue({ status: 'duplicate' })
     posts.findStored.mockResolvedValueOnce(null).mockResolvedValueOnce('9')
-    expect(await submitSuggestion(req, POST, stores)).toEqual({ status: 'duplicate', id: 9 })
+    expect(await submitSuggestion(req, POST, intakes)).toEqual({ status: 'duplicate', id: 9 })
     expect(posts.findStored).toHaveBeenLastCalledWith({
       externalId: POST.externalId,
       contentHash: POST.contentHash,
@@ -185,19 +186,23 @@ describe('the same answers as before', () => {
 
   it('refuses, rather than answer an id, when the item it raced with is gone', async () => {
     vi.mocked(createSuggestion).mockResolvedValue({ status: 'duplicate' })
-    await expect(submitSuggestion(req, POST, stores)).rejects.toThrow()
+    await expect(submitSuggestion(req, POST, intakes)).rejects.toMatchObject({
+      message: 'The suggestion could not be stored.',
+      status: 400,
+      isPublic: true,
+    })
   })
 
   it('lets a failure of the filing through as it was', async () => {
     const failure = new Error('database down')
     vi.mocked(createSuggestion).mockRejectedValue(failure)
-    await expect(submitSuggestion(req, POST, stores)).rejects.toBe(failure)
+    await expect(submitSuggestion(req, POST, intakes)).rejects.toBe(failure)
   })
 })
 
 describe('the same refusals as before', () => {
   it('refuses an unknown category before reading the body', async () => {
-    await expect(submitSuggestion(req, { ...POST, categories: ['nope'] }, stores)).rejects.toThrow(
+    await expect(submitSuggestion(req, { ...POST, categories: ['nope'] }, intakes)).rejects.toThrow(
       'Unknown category: nope.',
     )
     expect(posts.readBody).not.toHaveBeenCalled()
@@ -214,7 +219,7 @@ describe('the same refusals as before', () => {
         unread: [{ tag: 'Chart', count: 1 }],
       },
     })
-    await expect(submitSuggestion(req, POST, stores)).rejects.toMatchObject({
+    await expect(submitSuggestion(req, POST, intakes)).rejects.toMatchObject({
       message: 'A chart needs data. Fact tabs need a tab.',
       status: 400,
     })
@@ -232,7 +237,7 @@ describe('the same refusals as before', () => {
         ],
       },
     })
-    await expect(submitSuggestion(req, POST, stores)).rejects.toMatchObject({
+    await expect(submitSuggestion(req, POST, intakes)).rejects.toMatchObject({
       message:
         '2 <Chart> tag(s) and 1 <SectionTabs> tag(s) could not be read, so nothing was stored. Check that every tag ends with /> (a <SectionTabs> ends with </SectionTabs>) and that a quote, brace or bracket inside text is written as \\u0022, \\u007b, \\u007d, \\u005b or \\u005d.',
       status: 400,
@@ -241,14 +246,14 @@ describe('the same refusals as before', () => {
 
   it('refuses an event with no start', async () => {
     await expect(
-      submitSuggestion(req, { ...EVENT, startsAt: undefined }, stores),
+      submitSuggestion(req, { ...EVENT, startsAt: undefined }, intakes),
     ).rejects.toMatchObject({ message: 'An event needs startsAt.', status: 400 })
   })
 })
 
 describe('the tool an AI sees', () => {
   it('keeps its name, its description and its input', () => {
-    const tool = submitSuggestionTool(stores)
+    const tool = submitSuggestionTool(intakes)
     expect(tool.name).toBe('submitSuggestion')
     expect(tool.description).toBe(
       'Suggest a new event or news post, with its card summary and one or two category slugs from ' +
@@ -263,9 +268,23 @@ describe('the tool an AI sees', () => {
   })
 
   it('answers one line of JSON', async () => {
-    const answer = await submitSuggestionTool(stores).handler({ ...POST }, req)
+    const answer = await submitSuggestionTool(intakes).handler({ ...POST }, req)
     expect(answer).toEqual({
       content: [{ type: 'text', text: '{"status":"created","id":7,"published":false}' }],
     })
+  })
+})
+
+describe('what the tool may reach', () => {
+  it('is given only each area’s intake, never its review desk', () => {
+    const desk = { publish: vi.fn(), takeBack: vi.fn(), save: vi.fn() }
+    const stores = {
+      posts: () => ({ intake: posts, desk }),
+      events: () => ({ intake: events, desk }),
+    } as unknown as SuggestionStores
+    const reach = intakesOf(stores)
+    expect(reach.posts(req)).toBe(posts)
+    expect(reach.events(req)).toBe(events)
+    expect(reach.posts(req)).not.toHaveProperty('desk')
   })
 })

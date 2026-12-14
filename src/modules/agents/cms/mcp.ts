@@ -22,7 +22,7 @@ import { setPicturesTool } from './tools/setPictures'
 import { draftRevisionTool } from './tools/draftRevision'
 import { reportItemTool } from './tools/reportItem'
 import { submitSuggestionTool } from './tools/submitSuggestion'
-import type { SuggestionStores } from './tools/suggestionStores'
+import { intakesOf, type SuggestionStores } from './tools/suggestionStores'
 
 type Answer = { content: Array<{ text: string; type: string }> }
 
@@ -160,7 +160,8 @@ export function createMcpOptions({
     overrideAuth: checkAgentKeyFor(() => options),
     mcp: {
       tools: [
-        submitSuggestionTool(suggestions),
+        // Only the intakes: the suggest-scope tool never holds the review desks
+        submitSuggestionTool(intakesOf(suggestions)),
         reportItemTool,
         publishItemTool,
         unpublishItemTool,

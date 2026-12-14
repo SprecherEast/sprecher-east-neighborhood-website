@@ -1,4 +1,4 @@
-import type { PayloadRequest } from 'payload'
+import { APIError, type PayloadRequest } from 'payload'
 
 import type { Filing, ItemId, StoreAnswer, SuggestedItem, SuggestionIntake } from '@/platform/lib'
 import { refusalCause } from '@/platform/payload/suggestionStore'
@@ -41,9 +41,17 @@ async function decide(req: PayloadRequest, input: SubmitSuggestionInput): Promis
   })
 }
 
-/** The store's own refusal, as the store raised it, so the agent sees what it saw before (#1872). */
-const refusalOf = (answer: StoreAnswer) =>
-  refusalCause(answer) ?? new Error('The suggestion could not be stored.')
+/**
+ * The public 400 for an item the store would not take and gave no reason for: it says only that
+ * nothing was stored. `submitSuggestion` gives it too, for a race whose other item is gone.
+ */
+export const notStored = () => new APIError('The suggestion could not be stored.', 400, null, true)
+
+/**
+ * The store's own refusal, as the store raised it, so the agent sees what it saw before (#1872),
+ * or `notStored` when it gave no cause, never a bare error.
+ */
+const refusalOf = (answer: StoreAnswer) => refusalCause(answer) ?? notStored()
 
 /**
  * Stores the item through its area's intake as the publish rule decides (#1502, #1872). The filing
