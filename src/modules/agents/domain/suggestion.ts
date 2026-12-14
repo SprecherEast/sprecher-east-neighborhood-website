@@ -87,6 +87,9 @@ const dayIn = (instant: Date, timeZone: string): string =>
 const timeIn = (instant: Date, timeZone: string): string =>
   new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone }).format(instant)
 
+/** A clock time given as minutes after midnight, as events show it: 1080 is "6:00 PM". */
+export const clockText = (minutes: number): string => timeIn(new Date(minutes * 60_000), 'UTC')
+
 /**
  * An event's day (midnight UTC, Payload's day-only format) and its start and end times in the
  * site timezone, from `startsAt` and `endsAt` (date-times with a zone, as the contract requires).

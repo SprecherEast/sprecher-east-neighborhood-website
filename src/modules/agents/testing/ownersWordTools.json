@@ -148,12 +148,12 @@
               "maxLength": 12000
             },
             "startsAt": {
-              "description": "Events: a new start, a date-time with a zone. Without endsAt the end moves with it, so the event keeps its length.",
+              "description": "Events: a new start, a date-time with a zone. Without endsAt the end moves with it, so the event keeps its length; a call whose end would pass midnight is refused.",
               "type": "string",
               "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:\\d{2})$"
             },
             "endsAt": {
-              "description": "Events, with startsAt.",
+              "description": "Events, with startsAt: an end on the same day, or null for no end time.",
               "anyOf": [
                 {
                   "type": "string",

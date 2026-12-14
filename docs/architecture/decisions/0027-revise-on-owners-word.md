@@ -61,8 +61,10 @@ calls, so a key-run job never edits live content.
    is kept when the new text has its `[picture: name]` line: the server puts it back there with the
    media it had. A picture goes in once, at the first line for it; a later line for the same
    picture is taken out (#1848). A picture can only take the place of a paragraph of its own at
-   the top level, so a new text with a `[picture: name]` line inside a list, a quote, a heading or
-   a block is refused (#1848). **Nothing goes live with a picture line in its text:** `publishItem`
+   the top level, so a new text with a `[picture: name]` line beside other words (in the same
+   paragraph, or after a hard break) or in a list, a heading or a block is refused (#1848), asking
+   for the line on its own with a blank line before and after. A picture an older `setPictures`
+   placed at two lines counts as kept once, so such a text can still be revised. **Nothing goes live with a picture line in its text:** `publishItem`
    refuses, on both paths, while any `[picture: name]` line is left anywhere in the text, so a line
    is never published as text. Each of these answers names a step that works: `setPictures`, the
    text sent again with `draftRevision` on a revision, or staff in Admin (`draftRevision` keeps a
@@ -72,8 +74,11 @@ calls, so a key-run job never edits live content.
    the old one (the SEO tab's Generate button copies it); one staff wrote on purpose stays.
    **A moved start takes the end with it** (#1848): a new start with no end moves the stored end by
    as much, so the event keeps its length, as a calendar moves an event, and its end never comes
-   before its start. An end that would fall on the next day is left off, as for any end on another
-   day. When the stored times don't give the length (staff typed a time that can't be read, or the
+   before its start; the length is kept on the site's clock, so a daylight-saving change doesn't
+   stretch or shrink it. An event has one date, so an end that would fall after midnight, moved or
+   given in `endsAt`, is refused rather than dropped, and the answer names `endsAt` (before
+   midnight, or `null` for no end time). Keeping an end on the next day would need a second date on
+   events, which no other change asked for. When the stored times don't give the length (staff typed a time that can't be read, or the
    end isn't after the start), the call is refused and asks for `endsAt` with `startsAt`; an
    `endsAt` before its `startsAt` is refused. Moving the end was chosen over refusing a start past
    the stored end: it keeps the length and needs no second call in the common case.

@@ -17,8 +17,8 @@ import {
 } from '../../domain/pictures'
 import {
   canRevise,
+  END_NEXT_DAY,
   followsOld,
-  LENGTH_UNKNOWN,
   lostFromText,
   movedEnd,
   NOT_REVISABLE,
@@ -80,9 +80,12 @@ const changesShape = z
       .optional()
       .describe(
         'Events: a new start, a date-time with a zone. Without endsAt the end moves with it, so ' +
-          'the event keeps its length.',
+          'the event keeps its length; a call whose end would pass midnight is refused.',
       ),
-    endsAt: dateTime.nullable().optional().describe('Events, with startsAt.'),
+    endsAt: dateTime
+      .nullable()
+      .optional()
+      .describe('Events, with startsAt: an end on the same day, or null for no end time.'),
     allDay: z.boolean().optional().describe('Events, with startsAt.'),
     registrationUrl: webAddress
       .nullable()
@@ -207,15 +210,20 @@ function toWords(changes: Changes, draft: Draft): EventChanges {
 
 /**
  * An event's day and times. An end left out moves with the start, so the event keeps its length
- * (`movedEnd`, #1848), unless it is all day; refused when the stored times can't give the length.
+ * (`movedEnd`, #1848), unless it is all day; refused when the stored times can't give the length,
+ * or when the end, moved or given, would fall after midnight, since an event has one date.
  */
 function toSchedule(changes: Changes & { startsAt: string }, draft: Draft): EventChanges {
-  const moved =
-    changes.endsAt === undefined && !changes.allDay
-      ? movedEnd(changes.startsAt, { timeStart: draft.timeStart, timeEnd: draft.timeEnd })
-      : { endsAt: changes.endsAt }
-  if (moved === null) throw refuse(LENGTH_UNKNOWN)
-  const { date, timeStart, timeEnd } = toEventSchedule({ ...changes, ...moved }, SITE_TIMEZONE)
+  const { date, timeStart, timeEnd } = toEventSchedule(changes, SITE_TIMEZONE)
+  if (changes.allDay) return { day: date, timeStart, timeEnd }
+  if (changes.endsAt === undefined) {
+    const stored = { timeStart: draft.timeStart, timeEnd: draft.timeEnd }
+    const moved = movedEnd(changes.startsAt, stored, SITE_TIMEZONE)
+    if ('refusal' in moved) throw refuse(moved.refusal)
+    return { day: date, timeStart, timeEnd: moved.timeEnd }
+  }
+  // An end on a later day reads as none in the stored times, so it is refused, not dropped
+  if (changes.endsAt !== null && timeEnd === null) throw refuse(END_NEXT_DAY)
   return { day: date, timeStart, timeEnd }
 }
 

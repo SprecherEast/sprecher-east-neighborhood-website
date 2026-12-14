@@ -70,8 +70,8 @@ export async function setPictures(
   if (!read || !(revision || canPublish(read.state, args.title))) throw refuse(NOT_A_HELD_DRAFT)
   const { draft } = read
 
-  // A line in a list, a quote, a heading or a block can't take a picture; an empty list only
-  // takes pictures out
+  // A line beside other words, or in a list, a heading or a block, can't take a picture; an
+  // empty list only takes pictures out
   const [misplaced] = args.pictures.length > 0 ? misplacedLinesIn(draft.body) : []
   if (misplaced) throw refuse(misplacedLine(misplaced, 'changed', revision))
 

@@ -64,30 +64,24 @@ export const libraryManifest = z
 export const PLACED_PREFIX = 'picture: '
 /** The line in a draft's text that marks where a picture goes. */
 export const markerText = (name: string) => `[picture: ${name}]`
-const MARKER = /^\[picture:\s*([a-z0-9]+(?:-[a-z0-9]+)*)\s*\]$/
+const NAME = '([a-z0-9]+(?:-[a-z0-9]+)*)'
+const MARKER = new RegExp(`^\\[picture:\\s*${NAME}\\s*\\]$`)
+/** A `[picture: name]` anywhere in a run of text. */
+const MARKER_ANYWHERE = new RegExp(`\\[picture:\\s*${NAME}\\s*\\]`, 'g')
 
 type Node = Record<string, unknown>
 /** Whether a value is an object, as every Lexical node and group field is. */
 export const isNode = (value: unknown): value is Node => typeof value === 'object' && value !== null
 const childrenOf = (node: Node): unknown[] => (Array.isArray(node.children) ? node.children : [])
+const isText = (node: unknown): node is Node => isNode(node) && node.type === 'text'
 
-/** The text of a line made only of text (a paragraph, a list item, a quote, a heading), or null. */
-function lineText(node: Node): string | null {
-  const parts = childrenOf(node)
-  if (parts.length === 0 || !parts.every((part) => isNode(part) && part.type === 'text'))
-    return null
-  return parts.map((part) => String((part as Node).text ?? '')).join('')
-}
-
-/** The picture a `[picture: name]` line asks for, whatever kind of line it is, or null. */
-function lineMarkerOf(node: Node): string | null {
-  const text = lineText(node)
-  return text === null ? null : (MARKER.exec(text.trim())?.[1] ?? null)
-}
-
-/** The picture a `[picture: name]` paragraph asks for, or null. */
+/** The picture a paragraph made only of the line `[picture: name]` asks for, or null. */
 export function markerOf(node: unknown): string | null {
-  return isNode(node) && node.type === 'paragraph' ? lineMarkerOf(node) : null
+  if (!isNode(node) || node.type !== 'paragraph') return null
+  const parts = childrenOf(node)
+  if (parts.length === 0 || !parts.every(isText)) return null
+  const line = parts.map((part) => String(part.text ?? '')).join('')
+  return MARKER.exec(line.trim())?.[1] ?? null
 }
 
 /** The picture a block this tool placed shows, or null for every other node. */
@@ -105,25 +99,46 @@ const rootChildren = (content: unknown): unknown[] =>
 /**
  * The pictures the text asks for, in order: each `[picture: name]` line, and each picture this
  * tool already placed there (which a new call replaces). Only lines at the top level of the text
- * count, not inside a list or a quote.
+ * count, not inside a list or a block.
  */
 export const markersIn = (content: unknown): string[] =>
   rootChildren(content).flatMap((node) => markerOf(node) ?? placedOf(node) ?? [])
 
+/** The picture names in a piece of text, in order. */
+const namesIn = (value: string): string[] =>
+  [...value.matchAll(MARKER_ANYWHERE)].flatMap((match) => match[1] ?? [])
+
 /**
- * Every `[picture: name]` line in a text, in order, wherever it sits (a list, a quote, a heading, a
- * block's own text), and whether a picture can take its place: only a paragraph of its own at the
- * top level can, since the editor has no picture inside any of those.
+ * Every `[picture: name]` in a text, in order, wherever it sits, and whether a picture can take
+ * its place: only a paragraph of its own at the top level can, since the editor has no picture
+ * inside a list, a heading or a block, nor beside other words. Any other one is found in the
+ * runs of text it sits in (text split by formatting joined again; a hard break or any other node
+ * ends a run) and in every other string a node or a block's fields hold.
  */
 function pictureLinesIn(content: unknown): { name: string; placeable: boolean }[] {
   const top = new Set(rootChildren(content))
   const found: { name: string; placeable: boolean }[] = []
+  const misplaced = (value: string) =>
+    namesIn(value).forEach((name) => found.push({ name, placeable: false }))
   const walk = (value: unknown): void => {
+    if (typeof value === 'string') return misplaced(value)
     if (Array.isArray(value)) return value.forEach(walk)
     if (!isNode(value)) return
-    const name = lineMarkerOf(value)
-    if (name === null) return Object.values(value).forEach(walk)
-    found.push({ name, placeable: top.has(value) && markerOf(value) !== null })
+    if (isText(value)) return misplaced(String(value.text ?? ''))
+    const own = top.has(value) ? markerOf(value) : null
+    if (own !== null) return void found.push({ name: own, placeable: true })
+    let run = ''
+    for (const child of childrenOf(value)) {
+      if (isText(child)) {
+        run += String(child.text ?? '')
+        continue
+      }
+      misplaced(run)
+      run = ''
+      walk(child)
+    }
+    misplaced(run)
+    for (const [key, field] of Object.entries(value)) if (key !== 'children') walk(field)
   }
   if (isNode(content)) walk(content.root)
   return found
@@ -134,8 +149,8 @@ export const markerLinesIn = (content: unknown): string[] =>
   pictureLinesIn(content).map((line) => line.name)
 
 /**
- * The `[picture: name]` lines no picture can take the place of: those in a list, a quote, a heading
- * or a block.
+ * The `[picture: name]` lines no picture can take the place of: those beside other words, or in a
+ * list, a heading or a block.
  */
 export const misplacedLinesIn = (content: unknown): string[] =>
   pictureLinesIn(content).flatMap((line) => (line.placeable ? [] : line.name))
@@ -170,11 +185,12 @@ export function misplacedLine(
   revision: boolean,
 ): string {
   const fix = revision
-    ? 'Send the text again with draftRevision, the line on its own'
-    : 'Ask staff to put the line on its own in Admin'
+    ? 'Send the text again with draftRevision, with'
+    : 'Ask staff to change the text in Admin, with'
   return (
-    `Nothing was ${outcome}: the ${markerText(name)} line sits inside a list, a quote, a ` +
-    `heading or a block, where a picture can't go. ${fix}, then put its picture in place with ` +
+    `Nothing was ${outcome}: the ${markerText(name)} line shares its line with other words, or ` +
+    `sits in a list, a heading or a block, where a picture can't go. ${fix} the picture line ` +
+    'on its own line, with a blank line before and after, then put its picture in place with ' +
     'setPictures.'
   )
 }
