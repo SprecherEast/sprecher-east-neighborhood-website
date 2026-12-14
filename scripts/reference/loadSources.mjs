@@ -16,3 +16,17 @@ export async function loadSources({ importConfig, importAgents, step }) {
   const { mcpOptions } = await importAgents()
   return { config, mcpOptions }
 }
+
+/** The suggestion contracts, left unbound: describing the tools never calls them. */
+const unbound = () => {
+  throw new Error('The reference generator describes the AI agent tools and never runs one.')
+}
+
+/**
+ * The AI agent tools module's MCP plugin options, built as `payload.config.ts` builds them, from
+ * the areas' suggestion contracts (#1872), which no description reaches.
+ */
+export async function importAgentOptions() {
+  const { createMcpOptions } = await import('../../src/modules/agents/cms.ts')
+  return { mcpOptions: createMcpOptions({ suggestions: { posts: unbound, events: unbound } }) }
+}
