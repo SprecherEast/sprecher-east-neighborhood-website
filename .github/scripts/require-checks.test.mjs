@@ -18,6 +18,7 @@ const DEPLOY_SET = [
   'Knowledge sync',
   'Agent context',
   'Duplicate code (jscpd)',
+  'JavaScript budget',
 ]
 
 let dir
