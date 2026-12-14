@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import { toItemId, toStoredId } from '@/platform/payload/storedId'
 import { bootPayload, NO_REVALIDATE } from '@/platform/payload/testing/inMemoryPayload'
-import { sha256Hex } from '@/platform/lib/sha256'
+import { sha256Hex } from '@/platform/payload/sha256'
 
 import type { ConfirmationStore } from '../domain/ports'
 import {

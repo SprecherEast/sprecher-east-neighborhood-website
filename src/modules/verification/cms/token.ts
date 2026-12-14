@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto'
 
-import { sha256Hex } from '@/platform/lib/sha256'
+import { sha256Hex } from '@/platform/payload/sha256'
 
 /** 32 random bytes in base64url: 43 characters (`domain/tokenFormat.ts`), 256 bits nobody can guess. */
 const TOKEN_BYTES = 32
