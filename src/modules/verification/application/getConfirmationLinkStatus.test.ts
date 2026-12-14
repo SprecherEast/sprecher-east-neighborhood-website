@@ -59,7 +59,7 @@ describe('getConfirmationLinkStatus (#391)', () => {
   )
 
   it('falls back to the Confirm button when the read fails, logging only the error’s kind', async () => {
-    const store: ConfirmationStore = {
+    const store: Pick<ConfirmationStore, 'findByLinkToken'> = {
       findByLinkToken: () => Promise.reject(new TypeError('db ana@example.com')),
     }
     expect(await getConfirmationLinkStatus(store, NOW, TOKEN)).toBe('pending')

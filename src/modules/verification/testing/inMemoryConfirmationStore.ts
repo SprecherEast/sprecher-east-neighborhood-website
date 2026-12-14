@@ -4,7 +4,7 @@ import type { ConfirmationStore } from '../domain/ports'
 import type { Confirmation } from '../domain/types'
 
 /*
- * The in-memory fake of the storage port (#1887): keeps each confirmation with the token of its
+ * The in-memory fake of the storage port (#1887, #1892): keeps each confirmation with the token of its
  * newest link, so the use cases' tests run without Payload. The contract suite holds it to the
  * same promises as the Payload store.
  */
@@ -40,6 +40,13 @@ export function inMemoryConfirmationStore(
         if (entry.token === token) return { ...entry.confirmation }
       }
       return null
+    },
+    // Checked and written in one step, as the real store's conditional write is
+    async confirmOnce(id, at) {
+      const entry = byId.get(id)
+      if (!entry || entry.confirmation.confirmedAt) return false
+      entry.confirmation = { ...entry.confirmation, confirmedAt: at, welcomeSentAt: at }
+      return true
     },
     replaceLink(id, token) {
       const entry = byId.get(id)
