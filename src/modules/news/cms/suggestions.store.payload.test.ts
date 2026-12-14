@@ -1,8 +1,9 @@
 import { ValidationError } from 'payload'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import type { RichTextValue } from '@/platform/lib'
 import { refusalCause } from '@/platform/payload/suggestionStore'
-import { failAStepAfterSaving } from '@/platform/payload/testing/inMemoryPayload'
+import { failAStepAfterSaving, paragraph } from '@/platform/payload/testing/inMemoryPayload'
 import { bootSuggestionHarness, suggestedItem } from '@/platform/payload/testing/suggestionHarness'
 
 import { postSuggestions } from './suggestions'
@@ -214,5 +215,86 @@ describe('a step after saving that fails', () => {
     const item = await desk.read(id)
     expect(item?.draft.title).toBe(suggestion().title)
     expect(item?.state.publishDecision).toBe(FILING.decision)
+  })
+})
+
+describe('the version a draft was read at', () => {
+  it('changes with each autosave, though Payload rewrites its latest version in place', async () => {
+    const id = await stored(false)
+    const { desk } = await store()
+    const autosave = (title: string) =>
+      h.payload.update({
+        collection: 'posts',
+        id: Number(id),
+        data: { title },
+        draft: true,
+        autosave: true,
+        depth: 0,
+        overrideAccess: true,
+      })
+    const versionNow = async () => (await desk.read(id))?.state.latestVersion
+
+    await autosave('First edit')
+    const first = await versionNow()
+    await autosave('Second edit')
+    const second = await versionNow()
+
+    expect(first).toEqual(expect.any(String))
+    expect(second).toEqual(expect.any(String))
+    expect(second).not.toBe(first)
+  })
+
+  it('is null, as is the version before it, when the history cannot be read', async () => {
+    const id = await stored(false)
+    const { desk } = await store()
+    const findVersions = vi
+      .spyOn(h.payload, 'findVersions')
+      .mockRejectedValueOnce(new Error('no history'))
+
+    const item = await desk.read(id).finally(() => findVersions.mockRestore())
+
+    expect(item?.state).toMatchObject({
+      latestVersion: null,
+      previousVersionKnown: false,
+      previousDecision: null,
+    })
+  })
+})
+
+describe('content staff wrote themselves', () => {
+  it('names no source or run, and never waits for review', async () => {
+    const { id } = await h.payload.create({
+      collection: 'posts',
+      data: { title: 'Staff draft', slug: 'staff-draft', content: paragraph('Ours.') },
+      draft: true,
+      depth: 0,
+      overrideAccess: true,
+    })
+    const { desk } = await store()
+
+    expect((await desk.read(String(id)))?.provenance).toEqual({
+      sourceName: null,
+      sourceUrl: null,
+      externalId: null,
+      agentRunId: null,
+    })
+    expect(await desk.waiting(10)).toEqual([])
+  })
+})
+
+describe('a body as Markdown', () => {
+  it('rejects a body holding a block with no Markdown form, rather than drop it', async () => {
+    const { desk } = await store()
+    const body = paragraph('Before.') as { root: { children: object[] } }
+    body.root.children.push({
+      type: 'block',
+      version: 2,
+      format: '',
+      fields: { id: 'b1', blockType: 'banner', blockName: '', style: 'info', content: null },
+    })
+
+    await expect(desk.markdownOf(body as unknown as RichTextValue)).rejects.toThrow(
+      /no Markdown form/,
+    )
   })
 })

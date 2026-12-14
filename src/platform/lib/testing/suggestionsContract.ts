@@ -1,20 +1,23 @@
 import { describe, expect, it } from 'vitest'
 
+import type { RichTextValue } from '../content'
 import { lastDecision } from '../decisionRecord'
 import type { SuggestedItem } from '../suggestions'
 import { FILING, PUBLISHING, storedFirst, type SuggestionsHarness } from './suggestionsContractKit'
 import { describeDeskContract } from './suggestionsDeskContract'
+import { describeReviewContract } from './suggestionsReviewContract'
 
 /*
  * The suggestion contract (decision 0026 §3.2, #1870): one suite, run against every store that
  * files suggestions, so the in-memory fake behaves as the real one does. No case names the store
- * it runs on. Runners: `inMemorySuggestions.test.ts` (the fake).
+ * it runs on. Runners: `inMemorySuggestions.test.ts` (the fake), and on Payload the Events and News
+ * bindings' `cms/suggestions.payload.test.ts`.
  */
 
 /** Runs the contract against the store `harness` makes. */
 export function describeSuggestionsContract<
   Suggestion extends SuggestedItem,
-  Draft extends { title: string },
+  Draft extends { title: string; body: RichTextValue },
   Changes extends { title?: string },
 >(name: string, harness: SuggestionsHarness<Suggestion, Draft, Changes>) {
   const withStored = (filing: typeof FILING = FILING) => storedFirst(harness, filing)
@@ -187,5 +190,6 @@ export function describeSuggestionsContract<
     })
 
     describeDeskContract(harness)
+    describeReviewContract(harness)
   })
 }

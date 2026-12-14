@@ -37,6 +37,7 @@ const event = (n: number): SuggestedEvent => ({
 const markdown = {
   readable: 'A plain paragraph.',
   unreadable: 'Text <Unclosed name="x"> more text',
+  rich: 'Intro.\n\n<Chart kind="bar" />\n\n<FactTabs tabs={[]} />\n\nOutro.',
 }
 
 describeSuggestionsContract('the in-memory fake, for posts', {
@@ -101,6 +102,28 @@ describe('the in-memory fake', () => {
     expect((await desk.read(answer.id))?.livePictures).toEqual({
       coverId: '7',
       previewImageId: '8',
+    })
+  })
+
+  it('can have a history it cannot read: no latest version and no version before it', async () => {
+    const { intake, desk } = inMemoryPostSuggestions({ historyUnreadable: true })
+    const answer = await intake.store(suggestion(1), {
+      publish: false,
+      decision: 'Held.',
+      agentRunId: 'run-1',
+      sourceRunId: null,
+    })
+    if (answer.status !== 'stored') throw new Error('not stored')
+    await desk.saveDraft(
+      answer.id,
+      { title: 'Edited' },
+      { decision: 'Edited.', versionOnly: false },
+    )
+
+    expect((await desk.read(answer.id))?.state).toMatchObject({
+      latestVersion: null,
+      previousVersionKnown: false,
+      previousDecision: null,
     })
   })
 

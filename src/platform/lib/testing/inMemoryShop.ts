@@ -7,6 +7,8 @@ import type { ReviewedItem, SaveAnswer, SuggestedItem } from '../suggestions'
 
 /** What the fake keeps of one version of an item. */
 export type Version<Draft> = {
+  /** Unique in the store: every save makes a version with a new one. */
+  id: string
   status: 'draft' | 'published'
   moderationStatus: ModerationStatus | null
   publishDecision: string | null
@@ -19,6 +21,8 @@ export type Pictured = { title: string; coverId: ItemId | null; previewImageId: 
 export type Stored<Draft> = {
   id: ItemId
   slug: string
+  sourceName: string
+  sourceUrl: string
   externalId: string
   contentHash: string
   agentRunId: string
@@ -37,6 +41,8 @@ export type InMemorySuggestionsOptions<Suggestion extends SuggestedItem, Draft, 
   applyChanges?(draft: Draft, changes: Changes): Draft
   /** Saves answer that the site's pages were not refreshed. */
   refreshFails?: boolean
+  /** Reads find no version history: no latest version and no version before it. */
+  historyUnreadable?: boolean
   /** The suggestions the store's own checks refuse; a blank title by default. */
   refuses?(suggestion: Suggestion): boolean
 }
@@ -46,12 +52,16 @@ export type Shop<Suggestion extends SuggestedItem, Draft extends Pictured, Chang
   InMemorySuggestionsOptions<Suggestion, Draft, Changes>
 > & {
   items: Map<ItemId, Stored<Draft>>
+  /** The id of a new version. */
+  nextVersion(): string
   /** Saves a new version of the item, with the decision added to its record. */
   save(item: Stored<Draft>, change: Partial<Version<Draft>>, decision: string): SaveAnswer
   /** The item, saved through `change`; refused for an id the store never gave. */
   act(id: ItemId, change: (item: Stored<Draft>) => SaveAnswer): SaveAnswer
   /** The items published now, with the title visitors read. */
   publishedNow(): { item: Stored<Draft>; title: string }[]
+  /** The item as the review rules read it. */
+  readOf(item: Stored<Draft>): ReviewedItem<Draft>
 }
 
 export const latestOf = <Draft>(item: Stored<Draft>) => {
@@ -65,17 +75,23 @@ export function shopOf<Suggestion extends SuggestedItem, Draft extends Pictured,
 ): Shop<Suggestion, Draft, Changes> {
   const items = new Map<ItemId, Stored<Draft>>()
   const refreshFails = options.refreshFails ?? false
+  const historyUnreadable = options.historyUnreadable ?? false
+  let versions = 0
+  const nextVersion = () => `v${++versions}`
   return {
     applyChanges: (draft, changes) => ({ ...draft, ...changes }),
     refuses: ({ title }) => title.trim() === '',
     ...options,
     refreshFails,
+    historyUnreadable,
     items,
+    nextVersion,
     save(item, change, decision) {
       const latest = latestOf(item)
       item.versions.push({
         ...latest,
         ...change,
+        id: nextVersion(),
         publishDecision: appendDecision(latest.publishDecision, decision),
       })
       return { status: 'saved', slug: item.slug, refreshed: !refreshFails }
@@ -88,12 +104,16 @@ export function shopOf<Suggestion extends SuggestedItem, Draft extends Pictured,
       [...items.values()].flatMap((item) =>
         item.live?.status === 'published' ? [{ item, title: item.live.draft.title }] : [],
       ),
+    readOf: (item) => readOf(item, { historyUnreadable }),
   }
 }
 
-export function readOf<Draft extends Pictured>(item: Stored<Draft>): ReviewedItem<Draft> {
+function readOf<Draft extends Pictured>(
+  item: Stored<Draft>,
+  { historyUnreadable }: { historyUnreadable: boolean },
+): ReviewedItem<Draft> {
   const latest = latestOf(item)
-  const before = item.versions.at(-2) ?? null
+  const before = historyUnreadable ? null : (item.versions.at(-2) ?? null)
   const live = item.live
   return {
     state: {
@@ -105,12 +125,19 @@ export function readOf<Draft extends Pictured>(item: Stored<Draft>): ReviewedIte
       publishDecision: latest.publishDecision,
       previousDecision: before?.publishDecision ?? null,
       previousVersionKnown: before !== null,
+      latestVersion: historyUnreadable ? null : latest.id,
     },
     slug: item.slug,
     draft: latest.draft,
     livePictures: {
       coverId: live?.draft.coverId ?? null,
       previewImageId: live?.draft.previewImageId ?? null,
+    },
+    provenance: {
+      sourceName: item.sourceName,
+      sourceUrl: item.sourceUrl,
+      externalId: item.externalId,
+      agentRunId: item.agentRunId,
     },
   }
 }

@@ -1,4 +1,4 @@
-import type { ItemId, PostChanges, PostDraft, SuggestedItem } from '@/platform/lib'
+import type { ItemId, PostChanges, PostDraft, Provenance, SuggestedItem } from '@/platform/lib'
 import { relationId, type Relation } from '@/platform/lib/relationId'
 import { root } from '@/platform/lib/lexicalNodes'
 
@@ -64,6 +64,14 @@ export function sharedDraft(doc: StoredDoc): Omit<PostDraft, 'summary' | 'previe
     categoryIds: categories.flatMap((category) => refOf(category) ?? []),
   }
 }
+
+/** Where a stored item came from, from the review queue's fields; `null` where it names none. */
+export const provenanceOf = (doc: StoredDoc): Provenance => ({
+  sourceName: textOf(doc.sourceName),
+  sourceUrl: textOf(doc.sourceUrl),
+  externalId: textOf(doc.externalId),
+  agentRunId: textOf(doc.agentRunId),
+})
 
 /**
  * What the shared fields of a save change, with the binding's own changes added (`own.data`, and

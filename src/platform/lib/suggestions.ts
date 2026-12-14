@@ -114,6 +114,21 @@ export type ReviewState = {
   previousDecision: string | null
   /** Whether the version before the latest could be read. */
   previousVersionKnown: boolean
+  /**
+   * The latest version, as an opaque token: every save gives a new one, so a judgment bound to it
+   * is stale once anything changes. `null` when the version history could not be read.
+   */
+  latestVersion: string | null
+}
+
+/** Where an item came from, as it was filed; every field is `null` for content staff wrote themselves. */
+export type Provenance = {
+  sourceName: string | null
+  sourceUrl: string | null
+  /** The source's own id for the item. */
+  externalId: string | null
+  /** The run that suggested it. */
+  agentRunId: string | null
 }
 
 /** The latest draft of a post: what the owner's tool reads and may change. */
@@ -148,7 +163,11 @@ export type ReviewedItem<Draft> = {
   draft: Draft
   /** The two pictures of the live version; both `null` while nothing is live. */
   livePictures: { coverId: ItemId | null; previewImageId: ItemId | null }
+  provenance: Provenance
 }
+
+/** An item by its id and the title of its latest version. */
+export type ListedItem = { id: ItemId; title: string }
 
 /**
  * What a save did. `refreshed` is false when the item was saved but a step after saving failed
@@ -162,6 +181,19 @@ export type SaveAnswer =
 export type ReviewDesk<Draft, Changes> = {
   /** The item, or `null` for an id the store never gave. */
   read(id: ItemId): Promise<ReviewedItem<Draft> | null>
+
+  /**
+   * The suggestions waiting for review, newest filed first, at most `limit` of them (none for a
+   * `limit` below one): items whose latest version is `suggested` and of which nothing is live.
+   */
+  waiting(limit: number): Promise<ListedItem[]>
+
+  /**
+   * A body as Markdown, in the tags `SuggestionIntake.readBody` reads (charts, fact tabs and their
+   * timelines, section tabs), so reading it back gives the same body. Rejects for a body it can't
+   * write whole, such as one holding a block that has no Markdown form.
+   */
+  markdownOf(body: RichTextValue): Promise<string>
 
   /** Makes the latest draft live; `approve` also takes it out of the review queue. */
   publish(
@@ -186,7 +218,7 @@ export type ReviewDesk<Draft, Changes> = {
 }
 
 /** A published item, as the run log names it. */
-export type PublishedItem = { id: ItemId; title: string }
+export type PublishedItem = ListedItem
 
 /** A published item and the runs it names. */
 export type PublishedByRun = PublishedItem & {

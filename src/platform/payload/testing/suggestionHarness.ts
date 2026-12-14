@@ -1,6 +1,12 @@
 import { createLocalReq } from 'payload'
 
 import type { ItemId, RichTextValue, SuggestedItem } from '@/platform/lib'
+import { FIXTURES } from '@/platform/lib/chart/fixtures'
+import { parseChartSpec } from '@/platform/lib/chart/spec'
+import { fromChartSpec } from '@/platform/richtext/editorial/chart'
+import { chartToJsx } from '@/platform/richtext/editorial/chartMarkdown'
+import { FACT_TABS_FIXTURE } from '@/platform/richtext/editorial/factTabsFixtures'
+import { factTabsToJsx } from '@/platform/richtext/editorial/factTabsMarkdown'
 
 import { bootPayload, createAccount, paragraph } from './inMemoryPayload'
 
@@ -11,10 +17,39 @@ import { bootPayload, createAccount, paragraph } from './inMemoryPayload'
  * published item refreshes the site's pages.
  */
 
-/** Markdown the store reads, and Markdown it can't: a tag whose end can't be found. */
+/** A body with every block a reviewer must read back: a chart, fact tabs holding a timeline, section tabs. */
+const RICH = [
+  '## What is planned',
+  '',
+  chartToJsx(fromChartSpec(parseChartSpec(FIXTURES.bars))),
+  '',
+  factTabsToJsx(FACT_TABS_FIXTURE),
+  '',
+  '<SectionTabs>',
+  '<Tab label="Overview">',
+  '',
+  'Most of us would gain a shortcut.',
+  '',
+  '</Tab>',
+  '<Tab label="The plan">',
+  '',
+  '- First',
+  '- Second',
+  '',
+  '</Tab>',
+  '</SectionTabs>',
+  '',
+  'See [the plan](https://example.org/plan).',
+].join('\n')
+
+/**
+ * Markdown the store reads, Markdown it can't (a tag whose end can't be found), and Markdown with
+ * every block a reviewer reads, which the store writes back exactly.
+ */
 export const MARKDOWN = {
   readable: 'A plain paragraph.',
   unreadable: 'Text <Chart type="bar" more text without an end',
+  rich: RICH,
 }
 
 /** The nth suggestion's fields every event and post has: its own source id, fingerprint and title. */

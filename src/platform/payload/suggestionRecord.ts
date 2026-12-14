@@ -32,6 +32,14 @@ export type Collection = 'posts' | 'events'
 /** A document as the store reads it: its fields by name, whatever the collection. */
 export const asStored = (doc: object): StoredDoc => doc as StoredDoc
 
+/**
+ * A version as the contract's token: its id and when it was last written. Payload's autosave
+ * rewrites its latest version in place under the same id, so the id alone would not change with
+ * every save.
+ */
+const versionToken = ({ id, updatedAt }: { id: number | string; updatedAt: string }) =>
+  `${id}@${updatedAt}`
+
 /** The item as the rules need it, read with access bypassed: the live row, the latest draft, the saves. */
 export async function readStored(req: PayloadRequest, collection: Collection, id: ItemId) {
   const stored = toStoredId(id)
@@ -52,7 +60,8 @@ export async function readStored(req: PayloadRequest, collection: Collection, id
     .findVersions({
       collection,
       where: { parent: { equals: stored } },
-      sort: '-updatedAt',
+      // Two saves in the same millisecond are told apart by the order they were written in
+      sort: ['-updatedAt', '-id'],
       limit: 2,
       depth: 0,
       overrideAccess: true,
@@ -72,6 +81,7 @@ export async function readStored(req: PayloadRequest, collection: Collection, id
     publishDecision: latest.publishDecision ?? null,
     previousDecision: saves?.docs[1]?.version.publishDecision ?? null,
     previousVersionKnown: (saves?.docs.length ?? 0) >= 2,
+    latestVersion: saves?.docs[0] ? versionToken(saves.docs[0]) : null,
   }
   const slug = typeof latest.slug === 'string' ? latest.slug : null
   return { stored, state, slug, latest: asStored(latest), live: asStored(live) }
@@ -142,6 +152,36 @@ export async function findPublished<Field extends 'title' | 'agentRunId' | 'sour
     req,
   })
   return docs
+}
+
+/**
+ * The suggestions waiting for review, newest filed first, at most `limit`: items whose latest
+ * version is `suggested` (read from the drafts, since a status saved as a draft is only in the
+ * version history) and whose live row is not published. Read with access bypassed, as the review
+ * rules read an item: the caller decides who may see the list.
+ */
+export async function findWaiting(req: PayloadRequest, collection: Collection, limit: number) {
+  const waiting: { id: number; title: string }[] = []
+  for (let page = 1; waiting.length < limit; page += 1) {
+    const { docs, hasNextPage } = await req.payload.find({
+      collection,
+      draft: true,
+      where: { moderationStatus: { equals: 'suggested' } },
+      sort: ['-createdAt', '-id'],
+      select: { title: true },
+      limit,
+      page,
+      depth: 0,
+      overrideAccess: true,
+    })
+    const ids = docs.map(({ id }) => id)
+    const live =
+      ids.length === 0 ? [] : await findPublished(req, collection, { id: { in: ids } }, [])
+    const liveIds = new Set(live.map(({ id }) => id))
+    waiting.push(...docs.filter(({ id }) => !liveIds.has(id)))
+    if (!hasNextPage) break
+  }
+  return waiting.slice(0, limit)
 }
 
 /** The database refusing a second item with the same source ID or fingerprint. */

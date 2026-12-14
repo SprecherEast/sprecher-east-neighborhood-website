@@ -13,15 +13,16 @@ import type {
   Suggestions,
 } from '@/platform/lib'
 
-import { readMarkdownContent } from './markdownContent'
+import { readMarkdownContent, writeMarkdownContent } from './markdownContent'
 import { toRichTextValue } from './richTextValue'
 import { toItemId, toStoredId } from './storedId'
-import type { StoredDoc } from './suggestionFields'
+import { provenanceOf, type StoredDoc } from './suggestionFields'
 import {
   type Collection,
   createWithTicket,
   findPublished,
   findStoredId,
+  findWaiting,
   holdAsServer,
   isUniqueRefusal,
   readStored,
@@ -164,7 +165,18 @@ export function payloadSuggestions<
               item.state.liveStatus === 'published'
                 ? { coverId, previewImageId }
                 : { coverId: null, previewImageId: null },
+            provenance: provenanceOf(item.latest),
           }
+        },
+
+        async waiting(limit) {
+          if (limit < 1) return []
+          const docs = await findWaiting(req, collection, Math.floor(limit))
+          return docs.map(({ id, title }) => ({ id: toItemId(id), title }))
+        },
+
+        async markdownOf(body) {
+          return writeMarkdownContent(payload, collection, body)
         },
 
         async publish(id, { decision, approve, sourceRunId }) {

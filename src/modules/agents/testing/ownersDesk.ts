@@ -53,6 +53,7 @@ const state = (extra: Partial<ReviewState>): ReviewState => ({
   publishDecision: 'Held for review.',
   previousDecision: null,
   previousVersionKnown: true,
+  latestVersion: 'v2',
   ...extra,
 })
 
@@ -65,6 +66,12 @@ const item = (
   slug: 'door-creek-skating',
   draft: draftOf(draft),
   livePictures,
+  provenance: {
+    sourceName: 'City of Madison',
+    sourceUrl: 'https://example.com/source',
+    externalId: 'city:1',
+    agentRunId: 'run-1',
+  },
 })
 
 /** A suggestion waiting in the review queue, nothing of it live. */
