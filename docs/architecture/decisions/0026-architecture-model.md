@@ -417,7 +417,8 @@ adapter's queries implement it in `data/`. `data/adapter.ts` is the one `data/` 
 files import, and it exports one value, the area's adapter, typed by an adapter type in
 `domain/ports.ts`: its stores (Events: the visitor's store and the editor's preview store) and the
 translators of stored content the root wires in. `server.ts` binds it to the use cases, with
-React's per-request memo (keyed by value) and Next.js's draft mode choosing the preview store, and
+the Per-request memo adapter (`requestMemo` in `src/platform/service`, keyed by value; how a
+read is shared within a request, below) and Next.js's draft mode choosing the preview store, and
 exports the bound functions. What crosses the port back is in the kernel's words too (#1826):
 paging results are `FeedPage` and `FeedMore` (`items`, `page`, `pageCount`, `total`, `pageSize`,
 `nextCursor`), and ids are the kernel's `ItemId` (`src/platform/lib/itemId.ts`), text the core
@@ -482,7 +483,8 @@ browser as Payload keeps its auth cookie.
 **How a use case's read is shared within a request (#1858).** React's `cache` is a framework
 feature, so a use case never calls it. The Per-request memo is applied where the use case is bound:
 `oncePerRequest` (a function of no argument or of plain values) and `oncePerRequestByValue` (a
-function of one plain object, keyed by its JSON, so two equal questions share one read) in
+function of one plain object of JSON values, keyed by its JSON with the fields sorted, so two equal
+questions share one read whatever their field order, #1948) in
 `src/platform/service/requestMemo.ts`, imported only by an entry file (`server.ts`). Events binds
 its filter menu, its event by address and its window read this way; the use cases stay plain
 functions that a test calls without a request.
