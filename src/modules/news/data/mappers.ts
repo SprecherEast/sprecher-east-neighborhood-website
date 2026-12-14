@@ -2,7 +2,7 @@ import 'server-only'
 
 import type { ArchiveBlock, Post, Search, TopIssuesBlock } from '@/payload-types'
 import { isHttpUrl } from '@/platform/lib/reviewQueue'
-import { documentHref } from '@/platform/payload/documentHref'
+import { documentHref } from '@/platform/lib/documentHref'
 import { toBandBackdrop } from '@/platform/payload/bandBackdrop'
 import { toImageRef } from '@/platform/payload/imageRef'
 import { toRichTextValue } from '@/platform/payload/richTextValue'

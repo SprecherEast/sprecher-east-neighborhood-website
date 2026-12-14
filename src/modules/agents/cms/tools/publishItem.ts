@@ -2,7 +2,7 @@ import { APIError, type PayloadRequest } from 'payload'
 import { z } from 'zod'
 
 import { getServerSideURL } from '@/platform/lib/getURL'
-import { documentHref } from '@/platform/payload/documentHref'
+import { documentHref } from '@/platform/lib/documentHref'
 import { toItemId } from '@/platform/payload/storedId'
 import { readStored, writeAsServer as saveAsServer } from '@/platform/payload/suggestionRecord'
 

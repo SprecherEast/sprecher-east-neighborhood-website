@@ -5,7 +5,7 @@ import type { ImageRef } from '@/platform/lib'
 import { mergeOpenGraph } from './mergeOpenGraph'
 import { toAbsoluteURL } from '@/platform/lib/getURL'
 import { SITE_NAME } from './siteName'
-import { documentHref } from '@/platform/payload/documentHref'
+import { documentHref } from '@/platform/lib/documentHref'
 
 const getImageURL = (image?: ImageRef | null) => {
   if (image) {

@@ -1,7 +1,7 @@
 import type { PayloadRequest } from 'payload'
 
 import { contentKey, isAddressSegment, type ContentChanged, type ContentKind } from '@/platform/lib'
-import { documentHref } from '@/platform/payload/documentHref'
+import { documentHref } from '@/platform/lib/documentHref'
 import { expireCacheTag } from '@/platform/payload/expireCacheTag'
 import { redirectRecords, type RedirectTarget } from '@/platform/payload/redirectRecords'
 import { toStoredId } from '@/platform/payload/storedId'
