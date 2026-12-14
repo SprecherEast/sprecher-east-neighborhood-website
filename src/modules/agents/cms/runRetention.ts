@@ -11,10 +11,12 @@ import {
 import { AGENT_REVIEW_ITEMS, AGENT_RUNS } from './agentRuns'
 import { refreshEveryKeeper } from './keepers'
 import { outcomesOf, toStoredRun } from './runOutcomes'
+import type { PublishedReach } from './tools/suggestionStores'
 
 // The adapter for the run log's retention rule (#1698, `domain/runRetention.ts`): it reads the
-// facts from Payload (`runOutcomes.ts`) and applies the rule. The task runs as nobody, so every
-// query bypasses access on purpose.
+// facts (`runOutcomes.ts`: its own runs from Payload, what is published through the areas'
+// suggestion contracts, #1874) and applies the rule. The task runs as nobody, so every query
+// bypasses access on purpose.
 
 /** The migration that started recording what runs lead to (#1698). */
 export const RUN_LINKS_MIGRATION = '20261205_034752_run_reports'
@@ -93,17 +95,21 @@ async function stillDeletable(
  * runs deleted. A run's review
  * items go with it: they belong to the run, and an item can't be stored without one.
  */
-export async function deleteExpiredRuns(req: PayloadRequest, now = Date.now()): Promise<number> {
+export async function deleteExpiredRuns(
+  req: PayloadRequest,
+  published: PublishedReach,
+  now = Date.now(),
+): Promise<number> {
   // Fail closed: with no record of when links started, nothing is deleted
   const since = await linksRecordedSince(req)
   if (since === null) return 0
   const old = await findOldRuns(req, now)
   if (old.length === 0) return 0
-  const chosen = new Set(toExpiredRunIds(old, await outcomesOf(req, old), now, since))
+  const chosen = new Set(toExpiredRunIds(old, await outcomesOf(req, published, old), now, since))
   if (chosen.size === 0) return 0
   // Checked again at delete time: what was published since the first check keeps its run
   const candidates = old.filter((run) => chosen.has(run.id))
-  const keptNow = runsBehindPublished(await outcomesOf(req, candidates))
+  const keptNow = runsBehindPublished(await outcomesOf(req, published, candidates))
   const expired = candidates.filter((run) => !keptNow.has(run.runId))
   if (expired.length === 0) return 0
   const ids = await stillDeletable(
@@ -135,23 +141,25 @@ export const RUN_RETENTION_TASK = 'deleteExpiredAgentRuns'
 /**
  * The hourly retention task for the run log: deletes what the rule lets go, then checks every
  * remaining run's keeper mark against the same rule, so a mark a failed save left behind is put
- * right within the hour. It logs counts only.
+ * right within the hour. It logs counts only. Built by `cms.ts` with the published reads alone.
  */
-export const runRetentionTask: TaskConfig<{
+export const createRunRetentionTask = (
+  published: PublishedReach,
+): TaskConfig<{
   input: object
   output: { deleted: number; remarked: number }
-}> = {
+}> => ({
   slug: RUN_RETENTION_TASK,
   label: 'Delete AI agent runs older than 90 days',
   schedule: RETENTION_SCHEDULE,
   handler: async ({ req }) => {
     const { deleted, remarked } = await withoutPersonalData(RUN_RETENTION_TASK, async () => ({
-      deleted: await deleteExpiredRuns(req),
-      remarked: await refreshEveryKeeper(req),
+      deleted: await deleteExpiredRuns(req, published),
+      remarked: await refreshEveryKeeper(req, published),
     }))
     req.payload.logger.info(
       `Retention: deleted ${deleted} AI agent runs; ${remarked} keeper marks corrected`,
     )
     return { output: { deleted, remarked } }
   },
-}
+})

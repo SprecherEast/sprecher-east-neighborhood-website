@@ -5,17 +5,28 @@ import type { SuggestedItem, Suggestions } from '@/platform/lib'
 
 import type { SubmitStores } from '../application/suggestions/submitSuggestion'
 import type * as flowsModule from '../application/suggestions/suggestionFlows'
-import { createMcpOptions } from '../cms'
+import {
+  createAgentReviewItems,
+  createMcpOptions,
+  createRunRetentionTask,
+  withRunKeepers,
+} from '../cms'
+import type * as reviewItems from '../cms/agentReviewItems'
 import type { SuggestionFlowsFor } from '../cms/flows'
+import type * as keepers from '../cms/keepers'
 import type * as mcp from '../cms/mcp'
-import type { SuggestionStores } from '../cms/tools/suggestionStores'
+import type * as retention from '../cms/runRetention'
+import type { PublishedReach, SuggestionStores } from '../cms/tools/suggestionStores'
+import { contractOf } from './publishedContracts'
 import { type Harness, harness, POST } from './submitHarness'
 
 /*
  * Least privilege where `cms.ts` binds the suggest flow (#1933): the flow gets each area's intake
  * and never its review desk, which publishes, takes back and saves with access bypassed. The tool
  * and `intakesOf` are tested on their own; this checks the binding itself, filing once through the
- * real flow on the fakes of `testing/submitHarness.ts`.
+ * real flow on the fakes of `testing/submitHarness.ts`. And where it binds the run log's keeper
+ * hooks, report hook and retention task (#1874): each gets the contracts' published reads alone
+ * (`publishedOf`), never an intake or a review desk.
  */
 
 /** The tools' options as `cms.ts` builds them, kept as given: the test calls `suggestFor` itself. */
@@ -45,6 +56,39 @@ vi.mock('../data/adapter', () => ({
     publishRuleSettings: () => world.settings,
   },
 }))
+
+/** The published reads each run log part was built with, by part, as `cms.ts` handed them over. */
+const handedReach = new Map<string, PublishedReach>()
+vi.mock('../cms/keepers', async (importOriginal) => {
+  const real = await importOriginal<typeof keepers>()
+  return {
+    ...real,
+    withRunKeepers: (published: PublishedReach) => {
+      handedReach.set('keepers', published)
+      return real.withRunKeepers(published)
+    },
+  }
+})
+vi.mock('../cms/runRetention', async (importOriginal) => {
+  const real = await importOriginal<typeof retention>()
+  return {
+    ...real,
+    createRunRetentionTask: (published: PublishedReach) => {
+      handedReach.set('retention', published)
+      return real.createRunRetentionTask(published)
+    },
+  }
+})
+vi.mock('../cms/agentReviewItems', async (importOriginal) => {
+  const real = await importOriginal<typeof reviewItems>()
+  return {
+    ...real,
+    agentReviewItems: (...args: Parameters<typeof real.agentReviewItems>) => {
+      handedReach.set('reports', args[1])
+      return real.agentReviewItems(...args)
+    },
+  }
+})
 
 const req = {} as PayloadRequest
 
@@ -98,6 +142,35 @@ describe('the suggest flow `cms.ts` binds', () => {
     const caller = { id: '10', scopes: ['suggest' as const], credential: 'oauth' as const }
     const answer = await flows.submitSuggestion(caller, POST, vi.fn())
     expect(answer).toMatchObject({ status: 'created', published: false })
+    expect(reached).not.toHaveBeenCalled()
+  })
+})
+
+describe('the run log parts `cms.ts` binds', () => {
+  it('hand the keeper hooks, the report hook and the retention task the published reads alone', async () => {
+    const reached = vi.fn()
+    const posts = contractOf(reached)
+    const events = contractOf(reached)
+    const suggestions = { posts: () => posts, events: () => events } as unknown as SuggestionStores
+    handedReach.clear()
+
+    const keep = withRunKeepers({ suggestions })
+    expect(keep({ slug: 'posts', fields: [] }).hooks?.afterChange).toHaveLength(1)
+    expect(createRunRetentionTask({ suggestions }).slug).toBe('deleteExpiredAgentRuns')
+    expect(createAgentReviewItems({ suggestions }).slug).toBe('agent-review-items')
+
+    expect([...handedReach.keys()].sort()).toEqual(['keepers', 'reports', 'retention'])
+    for (const reach of handedReach.values()) {
+      for (const [collection, own] of [
+        ['posts', posts],
+        ['events', events],
+      ] as const) {
+        const part = reach[collection](req)
+        expect(Object.keys(part).sort()).toEqual(['among', 'fromRuns'])
+        await part.fromRuns(['run-a'])
+        expect(own.published.fromRuns).toHaveBeenLastCalledWith(['run-a'])
+      }
+    }
     expect(reached).not.toHaveBeenCalled()
   })
 })

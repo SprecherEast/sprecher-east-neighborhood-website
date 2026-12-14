@@ -5,6 +5,7 @@ import type {
   EventDraft,
   PostChanges,
   PostDraft,
+  PublishedItems,
   ReviewDesk,
   SuggestedEvent,
   SuggestedItem,
@@ -62,18 +63,20 @@ export type DeskReach<Method extends DeskMethod> = {
   events: (req: PayloadRequest) => Pick<ReviewDesk<EventDraft, EventChanges>, Method>
 }
 
-/** Only the named methods of a desk, each still called on its own desk. */
-function partOf<Desk extends object, Method extends keyof Desk>(
-  desk: Desk,
+/** Only the named methods of a part of a contract, each still called on its own part. */
+function partOf<Part extends object, Method extends keyof Part>(
+  whole: Part,
   methods: readonly Method[],
-): Pick<Desk, Method> {
-  const part: Partial<Pick<Desk, Method>> = {}
+): Pick<Part, Method> {
+  const part: Partial<Pick<Part, Method>> = {}
   for (const method of methods) {
-    const call = desk[method]
-    if (typeof call !== 'function') throw new Error(`The review desk has no ${String(method)}.`)
-    part[method] = call.bind(desk)
+    const call = whole[method]
+    if (typeof call !== 'function') {
+      throw new Error(`The suggestion contract has no ${String(method)}.`)
+    }
+    part[method] = call.bind(whole)
   }
-  return part as Pick<Desk, Method>
+  return part as Pick<Part, Method>
 }
 
 /** The review desks of these contracts, with only the methods named, and nothing else of them. */
@@ -91,6 +94,32 @@ export const deskFor = <Method extends DeskMethod>(
   req: PayloadRequest,
   collection: 'posts' | 'events',
 ): OwnersDesk<Method> => (collection === 'posts' ? reach.posts(req) : reach.events(req))
+
+/**
+ * The published reads of each content type, by collection: all the run log may reach (#1874). It
+ * reads only what is published now, to tell which runs led to something, and never files, stores
+ * or acts on an item.
+ */
+export type PublishedReach = {
+  events: (req: PayloadRequest) => PublishedItems
+  posts: (req: PayloadRequest) => PublishedItems
+}
+
+/**
+ * The content types the run log reads, in its order, fixed here rather than taken from the object
+ * it is handed, so a wider object can't widen what is read. Events come first, as the run log
+ * listed them before, so a run's keeper text names its items in the same order.
+ */
+export const PUBLISHED_TYPES = [
+  'events',
+  'posts',
+] as const satisfies readonly (keyof PublishedReach)[]
+
+/** The run log's two reads of these contracts, `fromRuns` and `among`, and nothing else of them. */
+export const publishedOf = (stores: SuggestionStores): PublishedReach => ({
+  events: (req) => partOf(stores.events(req).published, ['fromRuns', 'among']),
+  posts: (req) => partOf(stores.posts(req).published, ['fromRuns', 'among']),
+})
 
 /** How the area that owns an item reads a body written in Markdown, by collection. */
 export type BodyReaders = {

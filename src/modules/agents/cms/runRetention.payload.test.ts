@@ -9,7 +9,7 @@ import {
 } from '@/platform/payload/testing/inMemoryPayload'
 
 import { recordRunLinksMigration } from '../testing/runLinksMigration'
-import { deleteExpiredRuns } from './runRetention'
+import { deleteExpiredRuns } from '../testing/publishedOnPayload'
 
 /**
  * The run log's retention task (#1698) against real Payload on in-memory SQLite: it deletes runs

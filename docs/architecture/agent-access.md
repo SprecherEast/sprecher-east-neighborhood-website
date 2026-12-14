@@ -333,7 +333,14 @@ the run reports migration ran on this site (its `payload-migrations` row, not th
 timestamp) is never deleted, since nothing can show what it led to, and when that row can't be
 read nothing is deleted. The rules are plain code with no CMS types
 (`domain/runRetention.ts`); the queries and writes are the adapter's (`cms/runOutcomes.ts`,
-`cms/keepers.ts`, `cms/runRetention.ts`).
+`cms/keepers.ts`, `cms/runRetention.ts`). What is published is read only through the suggestion
+contracts Events and News bind (`PublishedItems` in `src/platform/lib/suggestions.ts`), never a
+query on either table (#1874): `fromRuns` gives the items that name a run, `among` says which of a
+report's items are published now, events then posts (`PUBLISHED_TYPES`). A read that answers an id
+that is no stored id stops the pass, so nothing is deleted that hour and the job logs the failure.
+`src/payload.config.ts` passes the contracts to the keeper hooks,
+the report hook and the retention task through `cms.ts`, which hands each those two reads alone
+(`publishedOf` in `cms/tools/suggestionStores.ts`).
 
 **The run an item was reviewed from** (#1698): `publishItem` and `submitSuggestion` take an
 optional `sourceRunId`, the run whose report the item came from (a scheduled scout's run, say). The
@@ -351,7 +358,9 @@ Tests: `src/modules/agents/domain/*.test.ts`, `src/platform/payload/accessPolicy
 kernel's in-memory suggestions and categories, the in-memory run log and fake settings) and
 `submitSuggestion.filing.test.ts` beside it (what the store answers, the race and each fallback to
 the held draft), `src/modules/agents/testing/composition.test.ts` (the suggest flow is bound to the areas' intakes
-and never reaches a review desk), the run
+and never reaches a review desk, and the run log's hooks and retention task to their published
+reads alone), `src/modules/agents/cms/runOutcomes.test.ts` (what the run log reads of published
+items, and that it queries neither events nor posts), the run
 log's contract (`testing/runLogContract.ts`, on the fake and on Payload),
 `src/payload.config.agentAccess.test.ts`, `src/payload.config.agentTools.test.ts` and
 `src/modules/agents/cms/runReports.payload.test.ts` (real MCP requests on in-memory SQLite),
