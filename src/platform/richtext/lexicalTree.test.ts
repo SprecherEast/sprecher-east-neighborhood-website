@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { countBlocksOfType, countNodes, lexicalRoot } from './lexicalTree'
+import { SECTION_TABS_BLOCK_TYPE } from './editorial/blockTypes'
+import { countBlocksOfType, countNodes, lexicalRoot, nodesWithin } from './lexicalTree'
 
 const tree = {
   type: 'root',
@@ -16,6 +17,26 @@ describe('lexicalTree', () => {
     expect(countNodes(tree, (node) => node.type === 'paragraph')).toBe(1)
     expect(countNodes(tree, (node) => node.type === 'root')).toBe(1)
     expect(countNodes({}, () => true)).toBe(1)
+  })
+
+  it('counts inside section tabs too, when told what a node holds', () => {
+    const tabs = {
+      type: 'root',
+      children: [
+        { type: 'paragraph' },
+        {
+          type: 'block',
+          fields: {
+            blockType: SECTION_TABS_BLOCK_TYPE,
+            tabs: [{ panel: { root: { type: 'root', children: [{ type: 'paragraph' }] } } }],
+          },
+        },
+      ],
+    }
+    const isParagraph = (node: { type?: string }) => node.type === 'paragraph'
+
+    expect(countNodes(tabs, isParagraph)).toBe(1)
+    expect(countNodes(tabs, isParagraph, nodesWithin)).toBe(2)
   })
 
   it('counts the blocks of one type, and only blocks', () => {

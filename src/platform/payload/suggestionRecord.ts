@@ -13,6 +13,8 @@ import {
   type SaveAnswer,
 } from '@/platform/lib'
 
+import { keysetSort } from './keyset'
+
 import { issuePublishTicket, type PublishTicket, spendPublishTicket } from './publishTicket'
 import { toItemId, toStoredId } from './storedId'
 import { textOf, type StoredDoc } from './suggestionFields'
@@ -32,10 +34,77 @@ export type Collection = 'posts' | 'events'
 /** A document as the store reads it: its fields by name, whatever the collection. */
 export const asStored = (doc: object): StoredDoc => doc as StoredDoc
 
-/** The item as the rules need it, read with access bypassed: the live row, the latest draft, the saves. */
+/**
+ * A version as the contract's token: its id and when it was last written. Payload's autosave
+ * rewrites its latest version in place under the same id, so the id alone would not change with
+ * every save.
+ */
+const versionToken = ({ id, updatedAt }: { id: number | string; updatedAt: string }) =>
+  `${id}@${updatedAt}`
+
+/**
+ * The item as the rules need it, read with access bypassed: the live row, the latest draft, the
+ * saves. The rows are read between two reads of the version history, so the token handed on is
+ * the one of the content handed with it: when a save lands in between, or the draft read gives
+ * content other than the latest version's, the item is read once more, and when that happens
+ * again the history counts as unread (no token, no version before it). It counts as unread too
+ * when the two latest versions were written at the same time: Payload's draft read can't tell
+ * which is the latest either. The title and body are in the version's own row, so the text a
+ * judgment is bound to is whole; with no transactions, fields Payload keeps in rows of their own
+ * (lists, relationships) can still be caught half-written by a save landing as they are read.
+ */
 export async function readStored(req: PayloadRequest, collection: Collection, id: ItemId) {
   const stored = toStoredId(id)
   if (stored === null) return null
+  const once = await readRows(req, collection, stored)
+  const rows = once?.changed ? await readRows(req, collection, stored) : once
+  if (!rows) return null
+  if (rows.changed) {
+    req.payload.logger.warn(
+      `Version not known (saved while read, or the draft read is not the latest version's content): ${collection} ${stored}`,
+    )
+  }
+  const { live, latest } = rows
+  const saves = rows.changed ? null : rows.saves
+  const state: ReviewState = {
+    liveStatus: live._status === 'published' ? 'published' : 'draft',
+    latestStatus: latest._status === 'published' ? 'published' : 'draft',
+    moderationStatus: latest.moderationStatus ?? null,
+    title: latest.title,
+    liveTitle: live.title,
+    publishDecision: latest.publishDecision ?? null,
+    previousDecision: saves?.docs[1]?.version.publishDecision ?? null,
+    previousVersionKnown: (saves?.docs.length ?? 0) >= 2,
+    latestVersion: saves?.docs[0] ? versionToken(saves.docs[0]) : null,
+  }
+  const slug = typeof latest.slug === 'string' ? latest.slug : null
+  return { stored, state, slug, latest: asStored(latest), live: asStored(live) }
+}
+
+/** Whether the two latest versions of a history read have the same time. */
+function tiedAtTop(read: { docs: readonly { updatedAt: string }[] } | null) {
+  const [first, second] = read?.docs ?? []
+  return first !== undefined && second !== undefined && first.updatedAt === second.updatedAt
+}
+
+/**
+ * Whether `doc`, as Payload's draft read gave it, is the content of `version`. Payload stamps a
+ * version's content with its status and when it was written, and the draft read gives that
+ * content as it is, or the live row a publish wrote its version from. It can give an older draft
+ * once a publish's version is marked latest but the older draft not yet unmarked, or, until the
+ * next save, when a draft save lands between a publish's live row and its version.
+ */
+const isContentOf = (doc: VersionStamp, version: VersionStamp) =>
+  (doc._status ?? null) === (version._status ?? null) && doc.updatedAt === version.updatedAt
+type VersionStamp = { _status?: 'draft' | 'published' | null; updatedAt: string }
+
+/**
+ * The live row and the latest draft, read between two reads of the version history; `changed`
+ * when the latest version is not the same at the end as at the start, or the draft read is not
+ * its content. `saves` is `null` when the history could not be read, or when its two latest
+ * versions have the same time in either read.
+ */
+async function readRows(req: PayloadRequest, collection: Collection, stored: number) {
   const { payload } = req
   const read = (draft: boolean) =>
     payload
@@ -48,33 +117,39 @@ export async function readStored(req: PayloadRequest, collection: Collection, id
         disableErrors: true,
       })
       .catch(() => null)
-  const versions = payload
-    .findVersions({
-      collection,
-      where: { parent: { equals: stored } },
-      sort: '-updatedAt',
-      limit: 2,
-      depth: 0,
-      overrideAccess: true,
-    })
-    .catch((error: unknown) => {
-      payload.logger.warn({ err: error }, `Version history not read: ${collection} ${stored}`)
-      return null
-    })
-  const [live, latest, saves] = await Promise.all([read(false), read(true), versions])
+  const history = () =>
+    payload
+      .findVersions({
+        collection,
+        where: { parent: { equals: stored } },
+        // Payload's draft read takes the latest by time alone, so which of two versions saved at
+        // the same time it takes is not known: `tiedAtTop` refuses that tie. Below the top, the
+        // id orders two versions with one time, the newer row first
+        sort: keysetSort('updatedAt', 'desc'),
+        limit: 2,
+        depth: 0,
+        overrideAccess: true,
+      })
+      .catch((error: unknown) => {
+        payload.logger.warn({ err: error }, `Version history not read: ${collection} ${stored}`)
+        return null
+      })
+  const saves = await history()
+  const [live, latest] = await Promise.all([read(false), read(true)])
   if (!live || !latest) return null
-  const state: ReviewState = {
-    liveStatus: live._status === 'published' ? 'published' : 'draft',
-    latestStatus: latest._status === 'published' ? 'published' : 'draft',
-    moderationStatus: latest.moderationStatus ?? null,
-    title: latest.title,
-    liveTitle: live.title,
-    publishDecision: latest.publishDecision ?? null,
-    previousDecision: saves?.docs[1]?.version.publishDecision ?? null,
-    previousVersionKnown: (saves?.docs.length ?? 0) >= 2,
+  const after = saves && (await history())
+  const tokenOf = (read: typeof saves) => (read?.docs[0] ? versionToken(read.docs[0]) : null)
+  const top = saves?.docs[0]
+  const changed =
+    (saves !== null && after !== null && tokenOf(saves) !== tokenOf(after)) ||
+    (top !== undefined && !isContentOf(latest, top.version))
+  const tied = [saves, after].some(tiedAtTop)
+  if (tied) {
+    payload.logger.warn(
+      `Two latest versions saved at once, version not known: ${collection} ${stored}`,
+    )
   }
-  const slug = typeof latest.slug === 'string' ? latest.slug : null
-  return { stored, state, slug, latest: asStored(latest), live: asStored(live) }
+  return { live, latest, saves: after === null || tied ? null : saves, changed }
 }
 export type Stored = NonNullable<Awaited<ReturnType<typeof readStored>>>
 
