@@ -1,3 +1,5 @@
+import type { ItemId } from '@/platform/lib/itemId'
+
 import type {
   ConfirmAttemptResult,
   Confirmation,
@@ -20,7 +22,7 @@ import type {
  * - Ids are the kernel's opaque `ItemId`. No Payload word crosses the port (collection name,
  *   `where`, `overrideAccess`, `req`).
  *
- * Only the first method exists so far; the later steps add the rest.
+ * The methods following a link needs exist so far; the later steps add the rest.
  */
 export type ConfirmationStore = {
   /**
@@ -28,10 +30,24 @@ export type ConfirmationStore = {
    * was replaced by a newer link, or never issued, finds nothing. Changes nothing.
    */
   findByLinkToken(token: string): Promise<Confirmation | null>
+  /**
+   * Confirms record `id` at `at` (an ISO date), and claims its welcome email with the same time,
+   * unless it was confirmed already: one conditional write. True only for the caller whose write
+   * confirmed it, so of two clicks at once exactly one is told so. An id the store never gave
+   * confirms nothing.
+   */
+  confirmOnce(id: ItemId, at: string): Promise<boolean>
 }
 
-/** The Payload adapter, as `server.ts` binds it: one store for now. */
-export type VerificationAdapter = { confirmations: ConfirmationStore }
+/**
+ * The Payload adapter, as the composition roots bind it: `server.ts` the page's store, `cms.ts` the
+ * store on a hook's own request (its transaction). `Request` is that CMS request, which only the
+ * adapter reads.
+ */
+export type VerificationAdapter<Request> = {
+  confirmations: ConfirmationStore
+  confirmationsFor(request: Request): ConfirmationStore
+}
 
 /**
  * What the CMS side may ask of this area (decision 0026 §3.2, the owner's decision of 2026-12-12

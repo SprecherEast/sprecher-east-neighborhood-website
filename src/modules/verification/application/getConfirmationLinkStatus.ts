@@ -13,7 +13,7 @@ import type { LinkStatus } from '../domain/types'
  * milliseconds, read by the caller (#1827).
  */
 export function getConfirmationLinkStatus(
-  store: ConfirmationStore,
+  store: Pick<ConfirmationStore, 'findByLinkToken'>,
   now: number,
   value: unknown,
 ): Promise<LinkStatus> {

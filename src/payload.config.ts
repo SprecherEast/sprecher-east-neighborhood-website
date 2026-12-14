@@ -103,6 +103,7 @@ const {
 } = createEmailVerification({
   onConfirmed: [markSubmissionsConfirmed],
   keepers: [keepSendersWithMessages, keepAccountEmails],
+  emailSenderFor: payloadEmailSender,
 })
 
 const generateTitle: GenerateTitle<Post | Page | Event> = ({ doc }) => {
