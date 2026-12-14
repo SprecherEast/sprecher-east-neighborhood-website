@@ -16,6 +16,8 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       code: ${{ steps.filter.outputs.code }}
+      # The measurement's artifact, named per run attempt so a re-run never meets the last one's
+      measured: js-budget-measured-${{ github.run_attempt }}
 
     # The job always runs so "Type-check & Build" always reports a result
     # (it is a required check on main). Docs-only changes skip the heavy steps.
@@ -80,34 +82,42 @@ jobs:
 
       # Each public page's first-load client JavaScript, measured here from the build above and
       # judged in the `JavaScript budget` job below, so the build runs once and only a small JSON
-      # file passes between the jobs.
+      # file passes between the jobs. A measuring failure (a Next.js upgrade that changes the
+      # analyzer export, say) must not turn this required check red: these two steps may fail,
+      # and then the budget job fails, because it finds no measurement.
       - name: Measure each page's JavaScript
         if: steps.filter.outputs.code == 'true'
+        continue-on-error: true
         run: node scripts/js-budget.mjs measure --out js-budget-measured.json
 
       - name: Keep the measurement
         if: steps.filter.outputs.code == 'true'
+        continue-on-error: true
         uses: actions/upload-artifact@v7
         with:
-          name: js-budget-measured
+          name: js-budget-measured-${{ github.run_attempt }}
           path: js-budget-measured.json
+          if-no-files-found: error
           retention-days: 7
 
   # The JavaScript budget (#926, epic #2034): fails a pull request that grows a public page's
   # first-load client JavaScript past its budget in scripts/js-budget.json, set from that page's
   # size on main plus a small margin (docs/project/tooling.md). It always runs, so it always
-  # reports a result: a change with no code passes at once, and a build that failed fails it too,
-  # because then nothing was measured. Not a required check yet: that is a ruleset step once it has
-  # run green on main.
+  # reports a result: a change with no code passes at once, and a build that failed, a measurement
+  # that failed or went missing, or a build that gave no answer on code fails it, because then
+  # nothing was measured. Not a required check yet: that is a ruleset step once it has run green
+  # on main.
   js-budget:
     name: JavaScript budget
     needs: build
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
     steps:
       - name: Nothing to measure
-        if: needs.build.outputs.code != 'true' && needs.build.result == 'success'
+        if: needs.build.result == 'success' && needs.build.outputs.code == 'false'
         run: echo "No code changed, so no page's JavaScript can have grown."
 
       - name: The build did not finish
@@ -116,21 +126,31 @@ jobs:
           echo "::error::Type-check & Build did not succeed, so no page's JavaScript was measured. Fix the build first."
           exit 1
 
+      - name: The build did not say whether code changed
+        if: >-
+          needs.build.result == 'success' && needs.build.outputs.code != 'true' &&
+          needs.build.outputs.code != 'false'
+        run: |
+          echo "::error::Type-check & Build gave no answer on whether code changed, so nothing was measured or skipped on purpose."
+          exit 1
+
       - uses: actions/checkout@v7
-        if: needs.build.outputs.code == 'true' && needs.build.result == 'success'
+        if: needs.build.result == 'success' && needs.build.outputs.code == 'true'
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-node@v7
-        if: needs.build.outputs.code == 'true' && needs.build.result == 'success'
+        if: needs.build.result == 'success' && needs.build.outputs.code == 'true'
         with:
           node-version: 22
 
       - uses: actions/download-artifact@v8
-        if: needs.build.outputs.code == 'true' && needs.build.result == 'success'
+        if: needs.build.result == 'success' && needs.build.outputs.code == 'true'
         with:
-          name: js-budget-measured
+          name: ${{ needs.build.outputs.measured }}
 
       - name: Check each page against its budget
-        if: needs.build.outputs.code == 'true' && needs.build.result == 'success'
+        if: needs.build.result == 'success' && needs.build.outputs.code == 'true'
         run: node scripts/js-budget.mjs check --measured js-budget-measured.json
 
   # The intelligence agents' prompts, sources, schemas and eval cases (#337): validated against
