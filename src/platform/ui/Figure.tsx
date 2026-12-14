@@ -52,8 +52,8 @@ export type FigureProps = Pick<MediaProps, 'resource' | 'src' | 'alt'> & {
   keyLabel?: string
   /** Width of the small picture in the article's text column, from `md`; two fifths by default */
   size?: FigureSize
-  /** The first image the reader sees: loads early, at high priority, instead of lazily (`Media`) */
-  preload?: boolean
+  /** The first image the reader sees: loads at once, at high priority, instead of lazily (`Media`) */
+  firstScreen?: boolean
   /** False draws only the picture and its caption: no expand icon, no dialog (the article's own picture) */
   zoom?: boolean
   /**
@@ -78,7 +78,7 @@ export function Figure({
   items = [],
   keyLabel = 'Diagram key',
   size,
-  preload,
+  firstScreen,
   zoom = true,
   overlay,
   className,
@@ -92,7 +92,7 @@ export function Figure({
       src={src}
       alt={alt}
       size={sizes}
-      preload={early}
+      firstScreen={early}
       imgClassName="h-auto w-full rounded-xl border border-border"
     />
   )
@@ -100,7 +100,7 @@ export function Figure({
 
   const plain = picture(
     size === 'half-then-third' ? SMALL_SIZES_HALF_THEN_THIRD : SMALL_SIZES,
-    preload,
+    firstScreen,
   )
   const small = overlay ? (
     <div className="@container relative">

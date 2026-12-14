@@ -17,10 +17,11 @@ export interface MediaProps {
   onLoad?: () => void
   loading?: 'lazy' | 'eager' // for NextImage only
   /**
-   * The first screen's largest picture (the title photo, a hero): loads at once, preloaded at high
-   * fetch priority, never lazily. Every other picture is lazy. For NextImage only (#2036)
+   * The first screen's largest picture, one per page (the title photo, a hero's photo, or else the
+   * page's backdrop): loads at once at high fetch priority, never lazily. Every other picture is
+   * lazy. For NextImage only (#2036)
    */
-  preload?: boolean
+  firstScreen?: boolean
   quality?: (typeof IMAGE_QUALITIES)[keyof typeof IMAGE_QUALITIES] // for NextImage only; `full` when left out
   ref?: Ref<HTMLImageElement | HTMLVideoElement | null>
   resource?: ImageRef | null // an upload, as the Payload adapter kit maps it (`toImageRef`)

@@ -45,7 +45,7 @@ describe('FeaturedImage (#1013, #1023, #1055)', () => {
   it('is the first visible image, so it loads early and at high priority (#2036)', () => {
     render(<FeaturedImage image={picture} />)
 
-    expect(screen.getByRole('img').getAttribute('loading')).not.toBe('lazy')
+    expect(screen.getByRole('img').getAttribute('loading')).toBe('eager')
     expect(screen.getByRole('img').getAttribute('fetchpriority')).toBe('high')
   })
 

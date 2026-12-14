@@ -230,7 +230,7 @@ Three tiers of visual importance:
 ## Performance
 
 - **Core Web Vitals targets**: LCP < 2.5s, FID < 100ms, CLS < 0.1
-- **Images**: Always use `next/image` with proper sizing. The first screen's largest picture gets `preload`. Below-fold images lazy-load.
+- **Images**: Always use `next/image` with proper sizing. The first screen's largest picture, one per page, gets `firstScreen` (loads at once at high fetch priority). Below-fold images lazy-load.
 - **Fonts**: Poppins is loaded via `next/font` with `display: swap` — no FOIT
 - **CSS**: Tailwind purges unused styles. Never add custom CSS when Tailwind utilities work.
 - **JavaScript**: Minimize client-side JS. Default to Server Components. Only use `'use client'` for interactivity.

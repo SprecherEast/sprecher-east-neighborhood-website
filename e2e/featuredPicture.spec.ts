@@ -86,21 +86,17 @@ for (const [name, path, textFirst] of [
       })
     }
 
-    // The first screen's largest picture (#2036): preloaded from the head at high priority, and
-    // never lazy, so the browser asks for it before anything below it
-    test('is asked for first, at high priority, never lazily (#2036)', async ({ page }) => {
+    // The first screen's largest picture (#2036): asked for at once at high fetch priority, as
+    // Next.js 16's image docs advise over `preload`, and the only picture on the page that is
+    test('is asked for at once, at high priority, and is the only such picture (#2036)', async ({
+      page,
+    }) => {
       await page.goto(path)
       const img = page.locator('article figure img').first()
 
       await expect(img).toHaveAttribute('fetchpriority', 'high')
-      expect(await img.getAttribute('loading')).not.toBe('lazy')
-      const preload = page.locator('head link[rel="preload"][as="image"][fetchpriority="high"]')
-      await expect(preload).toHaveCount(1)
-      const file = new URL((await img.getAttribute('src')) ?? '', page.url()).searchParams.get(
-        'url',
-      )
-      expect(file, 'the preload is for the picture itself').toBeTruthy()
-      expect(await preload.getAttribute('imagesrcset')).toContain(encodeURIComponent(file ?? ''))
+      await expect(img).toHaveAttribute('loading', 'eager')
+      await expect(page.locator('img[fetchpriority="high"]')).toHaveCount(1)
     })
 
     test('has no Enlarge button, and a click on it opens nothing (#1055)', async ({ page }) => {
