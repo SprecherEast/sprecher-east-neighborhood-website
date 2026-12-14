@@ -35,8 +35,8 @@ needs it and it has not loaded:
 
 ### Server requests to addresses it was given
 
-Every server request to an address the server didn't choose (one in an item's text, a form or an
-agent's call) goes through the agents' link check, never a bare `fetch`: such an address can point
+Every request our code sends to an address the server didn't choose (one in an item's text, a form
+or an agent's call) goes through the agents' link check, never a bare `fetch`: such an address can point
 at the server's own network
 ([SSRF](https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html)).
 It refuses any address that isn't public and never reads the body. Extend that check rather than
