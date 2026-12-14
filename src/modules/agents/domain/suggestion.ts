@@ -1,4 +1,5 @@
 import { TITLE_MAX_LENGTH } from '@/platform/lib'
+import { MAX_CATEGORY_DEPTH } from '@/platform/lib/categorized'
 
 /**
  * What an agent sends with `submitSuggestion` and `reportItem` (#336), and the rules that turn a
@@ -139,8 +140,8 @@ export type CategoryNode = {
   defaultImageId: number | null
 }
 
-/** How far up the tree the rule looks; deeper trees, or a loop, stop here. */
-export const MAX_CATEGORY_DEPTH = 5
+/** How far up the tree the rule looks: the categorized trait's own depth (#1932). */
+export { MAX_CATEGORY_DEPTH }
 
 /**
  * The image a suggestion gets (#363): the first chosen category's default image, or the nearest
