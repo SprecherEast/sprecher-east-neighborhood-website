@@ -2,7 +2,8 @@ import { randomBytes } from 'node:crypto'
 import type { PayloadRequest } from 'payload'
 import { z } from 'zod'
 
-import { type Relation, relationId } from '@/platform/lib'
+import type { ItemId, RichTextValue } from '@/platform/lib'
+import { toItemId, toStoredId } from '@/platform/payload/storedId'
 
 import {
   markersIn,
@@ -16,17 +17,10 @@ import {
 import { canPublish } from '../../domain/publishOnRequest'
 import { canPublishRevision } from '../../domain/revision'
 import { mediaFor, readLibrary } from './pictureLibrary'
-import {
-  type Input,
-  itemShape,
-  readItem,
-  refuse,
-  requireOwnersConnection,
-  writeAsServer,
-} from './publishItem'
+import { itemShape, refuse, requireOwnersConnection, saved } from './publishItem'
 import { toToolAnswer } from './runs'
-import { objectOf } from './storedFields'
 import { categoryImage } from './submitSuggestion'
+import { deskFor, type DeskReach } from './suggestionStores'
 
 /**
  * Puts approved pictures on a held draft, on the owner's word (#1671). Agents never upload: every
@@ -35,7 +29,9 @@ import { categoryImage } from './submitSuggestion'
  * place of a `[picture: name]` line in the draft's text. Only the owner's Claude connection gets
  * it (OAuth and `publish`, as `publishItem`), only on an item still waiting in the review queue
  * or a live item's revision `draftRevision` drafted (#1488),
- * and each call replaces what the last one placed: an empty list takes every picture back out.
+ * and each call replaces what the last one placed: an empty list takes every picture back out. It
+ * reaches the item only through the review desk of the suggestion contract its area binds (#1873),
+ * its `read` and `saveDraft`.
  */
 
 const shape = {
@@ -52,27 +48,29 @@ const shape = {
 const input = z.object(shape).strict()
 type PicturesInput = z.infer<typeof input>
 
-/** The ids of a list of relationships, as Payload stored them; anything else is left out. */
-const numberIds = (value: unknown): number[] =>
-  Array.isArray(value)
-    ? value.flatMap((entry) => relationId(entry as Relation) ?? []).filter(Number.isInteger)
-    : []
+/** The stored ids of the categories, for the category's picture; an id naming none is left out. */
+const storedIds = (ids: readonly ItemId[]): number[] => ids.flatMap((id) => toStoredId(id) ?? [])
 
-/** The live version's link-preview picture, by id. */
-const livePreview = (live: { meta?: unknown }) => numberIds([objectOf(live.meta).image])[0] ?? null
+/** A media item's id, as the contract carries it. */
+const pictureId = (id: number | null): ItemId | null => (id === null ? null : toItemId(id))
 
-export async function setPictures(req: PayloadRequest, args: PicturesInput) {
+export async function setPictures(
+  req: PayloadRequest,
+  args: PicturesInput,
+  desks: DeskReach<'read' | 'saveDraft'>,
+) {
   requireOwnersConnection(req)
-  const item: Input = { collection: args.collection, id: args.id, title: args.title }
-  const read = await readItem(req, item)
+  const desk = deskFor(desks, req, args.collection)
+  const id = toItemId(args.id)
+  const read = await desk.read(id)
   // A held suggestion, or a live item's pending revision named by its own title (#1488)
   const revision = read !== null && canPublishRevision(read.state, args.title)
   if (!read || !(revision || canPublish(read.state, args.title))) throw refuse(NOT_A_HELD_DRAFT)
-  const { latest } = read
+  const { draft } = read
 
   const library = await readLibrary()
   const byName = new Map(library.map((picture) => [picture.name, picture]))
-  const markers = markersIn(latest.content)
+  const markers = markersIn(draft.body)
   const problem = planProblem(args.pictures, new Set(byName.keys()), markers)
   if (problem) throw refuse(problem)
 
@@ -85,28 +83,24 @@ export async function setPictures(req: PayloadRequest, args: PicturesInput) {
   const [cover] = args.pictures
   // With no cover, a revision gets the live cover back, and a suggestion its category's picture
   const coverId = cover
-    ? (media.get(cover) ?? null)
+    ? pictureId(media.get(cover) ?? null)
     : revision
-      ? (numberIds([read.live.heroImage])[0] ?? null)
-      : await categoryImage(req, numberIds(latest.categories))
+      ? read.livePictures.coverId
+      : pictureId(await categoryImage(req, storedIds(draft.categoryIds)))
   // The pictures the text asks for, the cover included where a line names it
   const inText = new Map([...media].filter(([name]) => markers.includes(name)))
 
   const agentId = req.user?.id ?? 'unknown'
   const decision = picturesDecision(agentId, new Date(), args.pictures)
-  const data = {
-    _status: 'draft',
-    heroImage: coverId,
-    content: placePictures(latest.content, inText, () => randomBytes(12).toString('hex')),
-    // Posts and events both build their link preview from the SEO tab's image; with no cover, a
+  const changes = {
+    coverId,
+    body: placePictures(draft.body, inText, () => randomBytes(12).toString('hex')) as RichTextValue,
+    // Posts and events both build their link preview from its own picture; with no cover, a
     // revision gets the live one back, which staff may have chosen apart from the cover
-    meta: {
-      ...objectOf(latest.meta),
-      image: cover || !revision ? coverId : livePreview(read.live),
-    },
+    previewImageId: cover || !revision ? coverId : read.livePictures.previewImageId,
   }
   // On a revision only the draft version changes; the live version stays up
-  await writeAsServer(req, item.collection, read, data, decision, { draft: revision })
+  saved(await desk.saveDraft(id, changes, { decision, versionOnly: revision }))
   req.payload.logger.info(
     `Pictures set on request: ${args.collection} ${args.id} by agent account ${agentId}: ` +
       (args.pictures.join(', ') || 'none'),
@@ -120,7 +114,8 @@ export async function setPictures(req: PayloadRequest, args: PicturesInput) {
   }
 }
 
-export const setPicturesTool = {
+/** The tool, given only the desks' `read` and `saveDraft` (`desksOf`). */
+export const setPicturesTool = (desks: DeskReach<'read' | 'saveDraft'>) => ({
   name: 'setPictures',
   description:
     'Put pictures from the site’s approved library on one draft still waiting in the review ' +
@@ -132,5 +127,5 @@ export const setPicturesTool = {
     'Answers {"status":"pictures-set","collection","id","cover","inText"}.',
   parameters: shape,
   handler: async (args: Record<string, unknown>, req: PayloadRequest) =>
-    toToolAnswer(await setPictures(req, input.parse(args))),
-}
+    toToolAnswer(await setPictures(req, input.parse(args), desks)),
+})
