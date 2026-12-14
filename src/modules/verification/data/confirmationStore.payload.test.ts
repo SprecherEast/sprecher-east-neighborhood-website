@@ -1,5 +1,5 @@
 import type { Payload, PayloadRequest } from 'payload'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { toItemId } from '@/platform/payload/storedId'
 import { bootPayload, NO_REVALIDATE } from '@/platform/payload/testing/inMemoryPayload'
@@ -42,8 +42,8 @@ async function payloadHarness(
     async seed(records) {
       await clearConfirmations(payload)
       const ids = new Map<string, string>()
-      for (const { email, token, confirmedAt = null, tokenExpiresAt = null } of records) {
-        const data = { email, tokenHash: sha256Hex(token), confirmedAt, tokenExpiresAt }
+      for (const { email, token, confirmedAt = null, tokenExpiresAt = null, lastSentAt } of records) {
+        const data = { email, tokenHash: sha256Hex(token), confirmedAt, tokenExpiresAt, lastSentAt }
         const { id } = await payload.create({ collection: 'email-confirmations', data, ...write })
         ids.set(email, toItemId(id))
       }
@@ -119,5 +119,61 @@ describe('the Payload store’s links', () => {
       expect.objectContaining({ tokenHash: hashLinkToken(newer), lastSentAt: later.sentAt }),
     ])
     expect(JSON.stringify(await stored())).not.toContain(newer)
+  }, 60_000)
+})
+
+describe('the Payload store’s retention deletes', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  /**
+   * Ana's unconfirmed record, whose last link went before the cutoff, and a store on a hook's
+   * request whose next delete first lets `meanwhile` change her record, as a request running at the
+   * same time would between the store's read and its delete.
+   */
+  async function raced(meanwhile: (store: ConfirmationStore, id: string) => Promise<unknown>) {
+    const { payload } = await bootPayload()
+    const store = (await loadAdapter()).confirmationsFor(hookRequest(payload))
+    await clearConfirmations(payload)
+    const { id } = await payload.create({
+      collection: 'email-confirmations',
+      data: { email: 'ana@example.com', lastSentAt: '2030-01-01T00:00:00.000Z' },
+      overrideAccess: true,
+    })
+    const deleteRows = payload.db.deleteMany.bind(payload.db)
+    const changed = vi.fn(meanwhile)
+    vi.spyOn(payload.db, 'deleteMany').mockImplementationOnce(async (args) => {
+      await changed(store, toItemId(id))
+      return deleteRows(args)
+    })
+    const left = async () =>
+      (await payload.count({ collection: 'email-confirmations', overrideAccess: true })).totalDocs
+    return { store, changed, left }
+  }
+
+  const CUTOFF = '2030-01-03T00:00:00.000Z'
+
+  it('keeps a record that got a new link between the read and the delete, uncounted', async () => {
+    const { store, changed, left } = await raced((store, id) =>
+      store.replaceLink(id, {
+        sendCount: 1,
+        sendWindowStart: CUTOFF,
+        expiresAt: '2030-01-04T00:00:00.000Z',
+        sentAt: CUTOFF,
+      }),
+    )
+    expect(await store.deleteUnconfirmedLastSentBefore(CUTOFF)).toBe(0)
+    expect(changed).toHaveBeenCalledOnce()
+    expect(await left()).toBe(1)
+  }, 60_000)
+
+  it('keeps a record confirmed between the read and the delete, uncounted', async () => {
+    const { store, changed, left } = await raced((store, id) =>
+      store.confirmOnce(id, '2030-01-02T00:00:00.000Z'),
+    )
+    expect(await store.deleteUnconfirmedLastSentBefore(CUTOFF)).toBe(0)
+    expect(changed).toHaveBeenCalledOnce()
+    expect(await left()).toBe(1)
   }, 60_000)
 })

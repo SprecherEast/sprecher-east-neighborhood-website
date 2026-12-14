@@ -1,7 +1,7 @@
 import { CONFIRMATION_LIMITS } from './limits'
-import type { ConfirmationRecord, LinkStatus } from './types'
+import type { Confirmation, LinkStatus } from './types'
 
-type AddressWindow = Pick<ConfirmationRecord, 'sendCount' | 'sendWindowStart'>
+type AddressWindow = Pick<Confirmation, 'sendCount' | 'sendWindowStart'>
 
 /** Whether one more link may go to this address now, and the per-address window after sending it. */
 export type AddressLimitCheck = { ok: false } | ({ ok: true } & AddressWindow)
@@ -29,7 +29,7 @@ export const toTokenExpiry = (now: number): string =>
  * reused link) or nothing because it expired. An expiry that can't be read counts as expired.
  */
 export function checkLink(
-  record: Pick<ConfirmationRecord, 'confirmedAt' | 'tokenExpiresAt'>,
+  record: Pick<Confirmation, 'confirmedAt' | 'tokenExpiresAt'>,
   now: number,
 ): 'confirm' | 'already-confirmed' | 'expired' {
   if (record.confirmedAt) return 'already-confirmed'
@@ -43,7 +43,7 @@ export function checkLink(
  * but nothing changes. `null`: no record holds the link's token.
  */
 export function toLinkStatus(
-  record: Pick<ConfirmationRecord, 'confirmedAt' | 'tokenExpiresAt'> | null,
+  record: Pick<Confirmation, 'confirmedAt' | 'tokenExpiresAt'> | null,
   now: number,
 ): LinkStatus {
   if (!record) return 'invalid'

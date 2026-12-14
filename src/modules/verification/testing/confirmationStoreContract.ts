@@ -1,56 +1,32 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 
-import type { ItemId } from '@/platform/lib/itemId'
-
-import type { ConfirmationStore, NewLink } from '../domain/ports'
 import { parseConfirmationToken } from '../domain/tokenFormat'
+import {
+  ANA,
+  ANA_TOKEN,
+  BEN,
+  BEN_TOKEN,
+  CLICKED_AT,
+  CONFIRMED_AT,
+  CY,
+  EXPIRES_AT,
+  FIRST_LINK,
+  LATER,
+  NEWER_TOKEN,
+  NEXT_LINK,
+  type ConfirmationStoreHarness,
+} from './confirmationStoreFixtures'
+import { describeRetentionCases } from './confirmationStoreRetentionCases'
 
 /*
  * The Email verification storage port's contract (decision 0026 §3.2, #1887): one suite, run
  * against every store of confirmations, so the in-memory fake behaves as the real store does. No
  * case names the store it runs on. Runners: `inMemoryConfirmationStore.test.ts` (the fake) and
- * `data/confirmationStore.payload.test.ts` (Payload).
+ * `data/confirmationStore.payload.test.ts` (Payload). Retention's cases are in
+ * `confirmationStoreRetentionCases.ts`.
  */
 
-/** A confirmation to store, with the token of its link. */
-export type SeedConfirmation = {
-  email: string
-  token: string
-  confirmedAt?: string | null
-  tokenExpiresAt?: string | null
-}
-
-/** A store under test: `seed` replaces everything it holds. */
-export type ConfirmationStoreHarness = {
-  seed(
-    records: SeedConfirmation[],
-  ): Promise<{ store: ConfirmationStore; ids: Record<string, ItemId> }>
-}
-
-const ANA = 'ana@example.com'
-const BEN = 'ben@example.com'
-const CY = 'cy@example.com'
-const ANA_TOKEN = 'a'.repeat(43)
-const BEN_TOKEN = 'b'.repeat(43)
-const NEWER_TOKEN = 'c'.repeat(43)
-const CONFIRMED_AT = '2026-12-01T10:00:00.000Z'
-const EXPIRES_AT = '2026-12-02T10:00:00.000Z'
-const CLICKED_AT = '2026-12-01T12:00:00.000Z'
-const LATER = '2026-12-01T13:00:00.000Z'
-/** A first link for an address: the window starts with it. */
-const FIRST_LINK: NewLink = {
-  sendCount: 1,
-  sendWindowStart: CLICKED_AT,
-  expiresAt: EXPIRES_AT,
-  sentAt: CLICKED_AT,
-}
-/** A later link in the same window. */
-const NEXT_LINK: NewLink = {
-  sendCount: 2,
-  sendWindowStart: CLICKED_AT,
-  expiresAt: '2026-12-02T13:00:00.000Z',
-  sentAt: LATER,
-}
+export type { ConfirmationStoreHarness, SeedConfirmation } from './confirmationStoreFixtures'
 
 /** A token a store handed out: the shape of the site's links (`parseConfirmationToken`). */
 function expectLinkToken(token: string) {
@@ -251,5 +227,7 @@ export function describeConfirmationStoreContract(
       }
       expect(await store.findByLinkToken(ANA_TOKEN)).toMatchObject({ confirmedAt: null })
     })
+
+    describeRetentionCases(() => harness)
   })
 }
