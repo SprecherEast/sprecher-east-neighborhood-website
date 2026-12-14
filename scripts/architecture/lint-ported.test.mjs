@@ -101,6 +101,7 @@ describe('L3: a ported area’s use case imports no framework and no adapter', (
       "import { startOfToday } from '@/platform/lib/timezone'",
       "import { runUseCase } from '@/platform/service/runUseCase'",
       "import { logServerFailure, runAction, runUseCase } from '@/platform/service'",
+      "import { runAction } from '../../../platform/service'",
     ]) {
       expect(await messagesFor(USE_CASE, source), source).toEqual([])
     }
@@ -108,9 +109,15 @@ describe('L3: a ported area’s use case imports no framework and no adapter', (
 })
 
 describe('L3: the core never binds a framework adapter of platform/service itself (#1837)', () => {
+  // The folder's entry and each adapter's own file, by alias and by relative path: the rule holds the
+  // folder, so a deep import (or a new adapter dropped in it) is refused like the entry
   const ADAPTERS = [
     "import { nextBackgroundTasks } from '@/platform/service/next'",
     "import { oncePerRequest, oncePerRequestByValue } from '@/platform/service/next'",
+    "import { nextBackgroundTasks } from '@/platform/service/next/nextBackgroundTasks'",
+    "import { oncePerRequest } from '@/platform/service/next/requestMemo'",
+    "import { nextBackgroundTasks } from '../../../platform/service/next/nextBackgroundTasks'",
+    "import { oncePerRequestByValue } from '../../../platform/service/next/requestMemo'",
   ]
 
   it.each(ADAPTERS)('fails a use case that does %s', async (source) => {
@@ -123,7 +130,8 @@ describe('L3: the core never binds a framework adapter of platform/service itsel
   })
 
   it.each(['server.ts', 'actions.ts'])('lets %s bind the adapters', async (entry) => {
-    for (const source of ADAPTERS) {
+    // an entry file sits one folder above application/, so its relative path is one step shorter
+    for (const source of ADAPTERS.map((s) => s.replace('../../../', '../../'))) {
       expect(await messagesFor(`src/modules/accounts/${entry}`, source), source).toEqual([])
     }
   })

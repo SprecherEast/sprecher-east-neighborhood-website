@@ -5,7 +5,7 @@ import boundaries from 'eslint-plugin-boundaries'
 import {
   ADAPTER_FILE,
   ENTRY_FILE_NAMES,
-  FRAMEWORK_ADAPTERS_ENTRY,
+  FRAMEWORK_ADAPTERS_FOLDER,
   GENERATED_TYPES_FILE,
   LAYER_FOLDER_NAMES,
   PAYLOAD_SOURCES,
@@ -143,12 +143,12 @@ const NOT_PURE = (alsoGuard) => ({
 const NEXT_AND_REACT = ['next', 'next/**', 'react', 'react/**', 'react-dom', 'react-dom/**']
 // The Payload adapter kit (platform/payload/): only data/, cms/ and the config use it
 const ADAPTER_KIT = { to: { element: { type: 'platform', fileInternalPath: 'payload/**' } } }
-// Platform services' framework adapters (#1837): only an area's entry files bind them (L3)
+// Platform services' framework adapters (#1837), the whole folder: only an area's entry files bind them (L3)
 const FRAMEWORK_ADAPTERS = {
   to: {
     element: {
       type: 'platform',
-      fileInternalPath: FRAMEWORK_ADAPTERS_ENTRY.replace(/^src\/platform\//, ''),
+      fileInternalPath: `${FRAMEWORK_ADAPTERS_FOLDER.replace(/^src\/platform\//, '')}**`,
     },
   },
 }
