@@ -23,14 +23,14 @@ import {
   Users,
 } from '@/modules/accounts/cms'
 import {
-  AgentReviewItems,
   AgentRuns,
+  createAgentReviewItems,
   createMcpOptions,
+  createRunRetentionTask,
   mcpAnswersWhenDone,
   OAuthClients,
   OAuthTokens,
   PublishRuleSettings,
-  runRetentionTask,
   withRunKeepers,
 } from '@/modules/agents/cms'
 import {
@@ -126,6 +126,10 @@ const generateURL: GenerateURL<Post | Page | Event> = ({ doc, collectionConfig }
   return `${url}/${doc.slug}`
 }
 
+// Events and News each bind a suggestion contract; AI agent access files suggestions, acts on the
+// owner's word and reads what is published through them, never their tables (#1872, #1874)
+const suggestions = { posts: postSuggestions, events: eventSuggestions }
+
 // Plugins are composed here too: several modules each bring their own options (0008)
 const plugins: Plugin[] = [
   // A redirect may point at the collections in `REDIRECT_TARGETS` (#838)
@@ -151,9 +155,7 @@ const plugins: Plugin[] = [
   searchPlugin({ ...searchOptions, collections: ['posts', 'events'] }),
   // Agents find content and suggest drafts at /api/mcp, as agent accounts (#336), filing each
   // suggestion through the owning area's suggestion contract (#1872)
-  mcpPlugin(
-    createMcpOptions({ suggestions: { posts: postSuggestions, events: eventSuggestions } }),
-  ),
+  mcpPlugin(createMcpOptions({ suggestions })),
   // Runs after it: a call answers once its tool has finished, so its refreshes apply (#1853)
   mcpAnswersWhenDone(),
 ]
@@ -209,8 +211,8 @@ export default buildConfig({
   collections: [
     Pages,
     // The run log marks the runs a published item keeps (#1698): agents refresh it on each save
-    withRunKeepers(createPosts({ contentChanged })),
-    withRunKeepers(createEvents({ contentChanged })),
+    withRunKeepers({ suggestions })(createPosts({ contentChanged })),
+    withRunKeepers({ suggestions })(createEvents({ contentChanged })),
     TeamMembers,
     createResources({ contentChanged }),
     createFaq({ contentChanged }),
@@ -222,7 +224,7 @@ export default buildConfig({
     SocialLinkRequests,
     EmailConfirmations,
     AgentRuns,
-    AgentReviewItems,
+    createAgentReviewItems({ suggestions }),
     OAuthClients,
     OAuthTokens,
   ],
@@ -257,7 +259,7 @@ export default buildConfig({
       confirmationRetentionTask,
       passkeyChallengeRetentionTask,
       socialLinkRetentionTask,
-      runRetentionTask,
+      createRunRetentionTask({ suggestions }),
     ],
     // Runs the retention queue (#274) and scheduled publishing (#141) inside the app's one PM2
     // process: no separate worker

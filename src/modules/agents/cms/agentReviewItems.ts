@@ -15,6 +15,7 @@ import { AGENT_REVIEW_ITEMS, AGENT_RUNS } from './agentRuns'
 import type { FlowReach } from './flows'
 import { refreshAfterReport } from './keepers'
 import { callerOfRequest } from './scopes'
+import type { PublishedReach } from './tools/suggestionStores'
 
 /**
  * What an agent asks an editor to look at (#336), one document per report so two reports never
@@ -59,8 +60,14 @@ const text = (name: string, maxLength: number, required = false): TextField => (
   required,
 })
 
-/** The collection, its report hook given only the run log's `mayReportOn` flow (`cms.ts`). */
-export const agentReviewItems = (reach: FlowReach<'mayReportOn'>): CollectionConfig => ({
+/**
+ * The collection, its report hook given only the run log's `mayReportOn` flow, and its keeper
+ * refresh only the published reads of the areas' suggestion contracts (`cms.ts`).
+ */
+export const agentReviewItems = (
+  reach: FlowReach<'mayReportOn'>,
+  published: PublishedReach,
+): CollectionConfig => ({
   slug: AGENT_REVIEW_ITEMS,
   access: {
     create: isAdminOrAgent,
@@ -76,7 +83,7 @@ export const agentReviewItems = (reach: FlowReach<'mayReportOn'>): CollectionCon
   },
   defaultSort: '-createdAt',
   // A report on a published item makes its run a keeper (#1698)
-  hooks: { beforeChange: [recordReporter(reach)], afterChange: [refreshAfterReport] },
+  hooks: { beforeChange: [recordReporter(reach)], afterChange: [refreshAfterReport(published)] },
   fields: [
     {
       name: 'run',

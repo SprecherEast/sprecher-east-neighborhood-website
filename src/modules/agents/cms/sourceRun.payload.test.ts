@@ -16,7 +16,7 @@ import {
 } from '../testing/publishOnRequestHarness'
 import { RUN_ID } from '../testing/publishRuleHarness'
 import { recordRunLinksMigration } from '../testing/runLinksMigration'
-import { deleteExpiredRuns } from './runRetention'
+import { deleteExpiredRuns } from '../testing/publishedOnPayload'
 
 // A published item refreshes the site's pages, which needs Next.js; here it does nothing
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }))

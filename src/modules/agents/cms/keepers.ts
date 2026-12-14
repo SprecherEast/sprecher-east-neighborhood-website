@@ -8,6 +8,7 @@ import type {
 import { keeperMark, type RunOutcome, type StoredRun, stickyMark } from '../domain/runRetention'
 import { AGENT_RUNS } from './agentRuns'
 import { findRuns, outcomesOf, runsReportingOn, toStoredRun } from './runOutcomes'
+import type { PublishedReach } from './tools/suggestionStores'
 
 /**
  * The run log's keeper mark (#1698): `isKeeper` (shown as "Keeper") and `keptFor` on each run say
@@ -17,6 +18,7 @@ import { findRuns, outcomesOf, runsReportingOn, toStoredRun } from './runOutcome
  * decides them changes (an event or post that names the run is saved or deleted, or a report is
  * added to it), and the hourly retention task checks every run again. Once set, the mark is never
  * cleared (the owner's decision of 2026-12-04), so unpublishing or deleting the item keeps it.
+ * What is published is read through the areas' suggestion contracts alone (`published`, #1874).
  */
 
 /**
@@ -25,11 +27,12 @@ import { findRuns, outcomesOf, runsReportingOn, toStoredRun } from './runOutcome
  */
 async function remark(
   req: PayloadRequest,
+  published: PublishedReach,
   runs: readonly StoredRun[],
   extra: readonly RunOutcome[] = [],
 ): Promise<number> {
   if (runs.length === 0) return 0
-  const outcomes = [...(await outcomesOf(req, runs)), ...extra]
+  const outcomes = [...(await outcomesOf(req, published, runs)), ...extra]
   const { docs: stored } = await req.payload.find({
     collection: AGENT_RUNS,
     where: { id: { in: runs.map((run) => run.id) } },
@@ -63,13 +66,17 @@ async function remark(
 /** Puts right the mark of the runs with these run ids or record ids. */
 export async function refreshKeepers(
   req: PayloadRequest,
+  published: PublishedReach,
   which: { runIds?: readonly string[]; ids?: readonly number[] },
 ): Promise<number> {
-  return remark(req, await findRuns(req, which))
+  return remark(req, published, await findRuns(req, which))
 }
 
 /** Checks every run's mark; the retention task's hourly pass. */
-export async function refreshEveryKeeper(req: PayloadRequest): Promise<number> {
+export async function refreshEveryKeeper(
+  req: PayloadRequest,
+  published: PublishedReach,
+): Promise<number> {
   const { docs } = await req.payload.find({
     collection: AGENT_RUNS,
     select: { runId: true, createdAt: true, isKeeper: true },
@@ -78,7 +85,7 @@ export async function refreshEveryKeeper(req: PayloadRequest): Promise<number> {
     overrideAccess: true,
     req,
   })
-  return remark(req, docs.map(toStoredRun))
+  return remark(req, published, docs.map(toStoredRun))
 }
 
 type RunLinks = { agentRunId?: string | null; sourceRunId?: string | null }
@@ -98,6 +105,7 @@ const namedRuns = (...docs: (RunLinks | null | undefined)[]): string[] => [
  */
 async function afterItem(
   req: PayloadRequest,
+  published: PublishedReach,
   collection: string,
   doc: ItemDoc,
   { previous, deleted = false }: { previous?: RunLinks; deleted?: boolean } = {},
@@ -113,7 +121,7 @@ async function afterItem(
       deleted && doc._status === 'published'
         ? runs.map((run) => ({ runId: run.runId, published: true, item }))
         : []
-    await remark(req, runs, extra)
+    await remark(req, published, runs, extra)
   } catch (error) {
     req.payload.logger.warn(
       { err: error },
@@ -122,41 +130,49 @@ async function afterItem(
   }
 }
 
-const refreshAfterChange: CollectionAfterChangeHook = async ({
-  collection,
-  doc,
-  previousDoc,
-  req,
-}) => {
-  await afterItem(req, collection.slug, doc, { previous: previousDoc })
-  return doc
-}
-
-const refreshAfterDelete: CollectionAfterDeleteHook = async ({ collection, doc, req }) => {
-  await afterItem(req, collection.slug, doc, { deleted: true })
-  return doc
-}
-
 /**
- * For `payload.config.ts` (decision 0008): adds the keeper refresh to events and posts, which the
- * agents module doesn't own, after their own hooks.
+ * For `payload.config.ts` (decision 0008), through `cms.ts`: adds the keeper refresh to events and
+ * posts, which the agents module doesn't own, after their own hooks.
  */
-export const withRunKeepers = (collection: CollectionConfig): CollectionConfig => ({
-  ...collection,
-  hooks: {
-    ...collection.hooks,
-    afterChange: [...(collection.hooks?.afterChange ?? []), refreshAfterChange],
-    afterDelete: [...(collection.hooks?.afterDelete ?? []), refreshAfterDelete],
-  },
-})
+export const withRunKeepers =
+  (published: PublishedReach) =>
+  (collection: CollectionConfig): CollectionConfig => {
+    const refreshAfterChange: CollectionAfterChangeHook = async ({
+      collection: { slug },
+      doc,
+      previousDoc,
+      req,
+    }) => {
+      await afterItem(req, published, slug, doc, { previous: previousDoc })
+      return doc
+    }
+    const refreshAfterDelete: CollectionAfterDeleteHook = async ({
+      collection: { slug },
+      doc,
+      req,
+    }) => {
+      await afterItem(req, published, slug, doc, { deleted: true })
+      return doc
+    }
+    return {
+      ...collection,
+      hooks: {
+        ...collection.hooks,
+        afterChange: [...(collection.hooks?.afterChange ?? []), refreshAfterChange],
+        afterDelete: [...(collection.hooks?.afterDelete ?? []), refreshAfterDelete],
+      },
+    }
+  }
 
 /** After a report is added or changed: its run may gain or lose its mark. */
-export const refreshAfterReport: CollectionAfterChangeHook = async ({ doc, req }) => {
-  const run = typeof doc.run === 'number' ? doc.run : doc.run?.id
-  try {
-    if (typeof run === 'number') await refreshKeepers(req, { ids: [run] })
-  } catch (error) {
-    req.payload.logger.warn({ err: error }, `Keeper mark not refreshed after report ${doc.id}`)
+export const refreshAfterReport =
+  (published: PublishedReach): CollectionAfterChangeHook =>
+  async ({ doc, req }) => {
+    const run = typeof doc.run === 'number' ? doc.run : doc.run?.id
+    try {
+      if (typeof run === 'number') await refreshKeepers(req, published, { ids: [run] })
+    } catch (error) {
+      req.payload.logger.warn({ err: error }, `Keeper mark not refreshed after report ${doc.id}`)
+    }
+    return doc
   }
-  return doc
-}

@@ -1,18 +1,21 @@
 import type { PayloadRequest } from 'payload'
 
-import { findPublished } from '@/platform/payload/suggestionRecord'
+import { toItemId, toStoredId } from '@/platform/payload/storedId'
 
 import type { ItemRef, RunOutcome, StoredRun } from '../domain/runRetention'
 import { AGENT_REVIEW_ITEMS, AGENT_RUNS } from './agentRuns'
+import type { PublishedReach } from './tools/suggestionStores'
 
-// What runs led to, read from Payload and mapped to the run log rule's own shapes (#1698,
-// `domain/runRetention.ts`). Used by the retention task and by the keeper mark, so both read the
-// same facts. Access is bypassed on purpose: drafts and other agents' runs are read, and only
-// ids, run ids, titles and statuses, never shown to an agent.
+// What runs led to, mapped to the run log rule's own shapes (#1698, `domain/runRetention.ts`).
+// Used by the retention task and by the keeper mark, so both read the same facts. Events and posts
+// are read only through each area's suggestion contract, as what is published now (#1874,
+// `publishedOf`): this file queries neither table. Its own collections (runs and review items) are
+// read here with access bypassed on purpose: other agents' runs are read, and only ids, run ids,
+// titles and statuses, never shown to an agent.
 
-/** The collections an agent's suggestions and reports point at. */
-const ITEM_COLLECTIONS = ['events', 'posts'] as const
-type ItemCollection = (typeof ITEM_COLLECTIONS)[number]
+/** The content types the run log reads: the ones bound for it, in their order. */
+type ItemCollection = keyof PublishedReach
+const collectionsOf = (published: PublishedReach) => Object.keys(published) as ItemCollection[]
 
 /** A relationship's id, read at depth 0 or populated. */
 const idOf = (value: number | { id: number } | null | undefined): number | null =>
@@ -55,19 +58,17 @@ export const toStoredRun = (doc: {
  */
 async function publishedNaming(
   req: PayloadRequest,
+  published: PublishedReach,
   runIds: readonly string[],
 ): Promise<RunOutcome[]> {
   const found = await Promise.all(
-    ITEM_COLLECTIONS.map(async (collection) => {
-      const docs = await findPublished(
-        req,
-        collection,
-        { or: [{ agentRunId: { in: [...runIds] } }, { sourceRunId: { in: [...runIds] } }] },
-        ['title', 'agentRunId', 'sourceRunId'],
-      )
-      return docs.flatMap((doc) => {
-        const item: ItemRef = { collection, id: doc.id, title: doc.title }
-        return [doc.agentRunId, doc.sourceRunId]
+    collectionsOf(published).map(async (collection) => {
+      const items = await published[collection](req).fromRuns(runIds)
+      return items.flatMap((entry) => {
+        const id = toStoredId(entry.id)
+        if (id === null) return []
+        const item: ItemRef = { collection, id, title: entry.title }
+        return [entry.agentRunId, entry.sourceRunId]
           .filter((runId): runId is string => typeof runId === 'string' && runIds.includes(runId))
           .map((runId) => ({ runId, published: true, item }))
       })
@@ -79,6 +80,7 @@ async function publishedNaming(
 /** The existing items these runs' reports pointed at, and whether each is published now. */
 async function reportedItems(
   req: PayloadRequest,
+  published: PublishedReach,
   runs: readonly StoredRun[],
 ): Promise<RunOutcome[]> {
   const { docs } = await req.payload.find({
@@ -93,16 +95,16 @@ async function reportedItems(
   const runIdOf = new Map(runs.map((run) => [run.id, run.runId]))
   const targets = docs.flatMap((doc) => {
     const runId = runIdOf.get(idOf(doc.run) ?? -1)
-    const collection = doc.targetCollection as ItemCollection | null | undefined
+    const collection = doc.targetCollection
     return runId && collection && doc.targetId ? [{ runId, collection, id: doc.targetId }] : []
   })
   const live = new Map<string, ItemRef>()
-  for (const collection of ITEM_COLLECTIONS) {
-    const ids = targets.filter((t) => t.collection === collection).map((t) => t.id)
+  for (const collection of collectionsOf(published)) {
+    const ids = targets.filter((t) => t.collection === collection).map((t) => toItemId(t.id))
     if (ids.length === 0) continue
-    const published = await findPublished(req, collection, { id: { in: ids } }, ['title'])
-    for (const { id, title } of published) {
-      live.set(`${collection}:${id}`, { collection, id, title })
+    for (const found of await published[collection](req).among(ids)) {
+      const id = toStoredId(found.id)
+      if (id !== null) live.set(`${collection}:${id}`, { collection, id, title: found.title })
     }
   }
   return targets.map(({ runId, collection, id }) => {
@@ -114,15 +116,17 @@ async function reportedItems(
 /** What each of these runs led to, as it stands right now. */
 export async function outcomesOf(
   req: PayloadRequest,
+  published: PublishedReach,
   runs: readonly StoredRun[],
 ): Promise<RunOutcome[]> {
   if (runs.length === 0) return []
   const [named, reported] = await Promise.all([
     publishedNaming(
       req,
+      published,
       runs.map((run) => run.runId),
     ),
-    reportedItems(req, runs),
+    reportedItems(req, published, runs),
   ])
   return [...named, ...reported]
 }
