@@ -350,7 +350,7 @@ Tests: `src/modules/agents/domain/*.test.ts`, `src/platform/payload/accessPolicy
 `src/modules/agents/application/suggestions/submitSuggestion.test.ts` (filing a suggestion on the
 kernel's in-memory suggestions and categories, the in-memory run log and fake settings) and
 `submitSuggestion.filing.test.ts` beside it (what the store answers, the race and each fallback to
-the held draft), `src/modules/agents/cms.test.ts` (the suggest flow is bound to the areas' intakes
+the held draft), `src/modules/agents/testing/composition.test.ts` (the suggest flow is bound to the areas' intakes
 and never reaches a review desk), the run
 log's contract (`testing/runLogContract.ts`, on the fake and on Payload),
 `src/payload.config.agentAccess.test.ts`, `src/payload.config.agentTools.test.ts` and

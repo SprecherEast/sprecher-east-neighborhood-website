@@ -3,13 +3,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { SuggestedItem, Suggestions } from '@/platform/lib'
 
-import type { SubmitStores } from './application/suggestions/submitSuggestion'
-import type * as flowsModule from './application/suggestions/suggestionFlows'
-import { createMcpOptions } from './cms'
-import type { SuggestionFlowsFor } from './cms/flows'
-import type * as mcp from './cms/mcp'
-import type { SuggestionStores } from './cms/tools/suggestionStores'
-import { type Harness, harness, POST } from './testing/submitHarness'
+import type { SubmitStores } from '../application/suggestions/submitSuggestion'
+import type * as flowsModule from '../application/suggestions/suggestionFlows'
+import { createMcpOptions } from '../cms'
+import type { SuggestionFlowsFor } from '../cms/flows'
+import type * as mcp from '../cms/mcp'
+import type { SuggestionStores } from '../cms/tools/suggestionStores'
+import { type Harness, harness, POST } from './submitHarness'
 
 /*
  * Least privilege where `cms.ts` binds the suggest flow (#1933): the flow gets each area's intake
@@ -19,14 +19,14 @@ import { type Harness, harness, POST } from './testing/submitHarness'
  */
 
 /** The tools' options as `cms.ts` builds them, kept as given: the test calls `suggestFor` itself. */
-vi.mock('./cms/mcp', async (importOriginal) => ({
+vi.mock('../cms/mcp', async (importOriginal) => ({
   ...(await importOriginal<typeof mcp>()),
   createMcpOptions: (options: unknown) => options,
 }))
 
 /** The stores the flow was built on, as the binding handed them over. */
 let handed: SubmitStores | undefined
-vi.mock('./application/suggestions/suggestionFlows', async (importOriginal) => {
+vi.mock('../application/suggestions/suggestionFlows', async (importOriginal) => {
   const real = await importOriginal<typeof flowsModule>()
   return {
     suggestionFlows: (stores: SubmitStores) => {
@@ -38,7 +38,7 @@ vi.mock('./application/suggestions/suggestionFlows', async (importOriginal) => {
 
 /** The adapter's run log, categories and settings, from the harness's fakes. */
 let world: SubmitStores
-vi.mock('./data/adapter', () => ({
+vi.mock('../data/adapter', () => ({
   agentsAdapter: {
     runLogFor: () => world.runLog,
     categories: () => world.categories,
