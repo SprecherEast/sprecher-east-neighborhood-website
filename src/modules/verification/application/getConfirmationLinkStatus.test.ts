@@ -39,7 +39,12 @@ describe('getConfirmationLinkStatus (#391)', () => {
 
   it('says a link a newer one replaced isn’t valid', async () => {
     const store = storeHolding({ confirmedAt: null, tokenExpiresAt: iso(NOW + 60_000) })
-    store.replaceLink('1', 'b'.repeat(43))
+    await store.replaceLink('1', {
+      sendCount: 2,
+      sendWindowStart: iso(NOW),
+      expiresAt: iso(NOW + 60_000),
+      sentAt: iso(NOW),
+    })
     expect(await getConfirmationLinkStatus(store, NOW, TOKEN)).toBe('invalid')
   })
 

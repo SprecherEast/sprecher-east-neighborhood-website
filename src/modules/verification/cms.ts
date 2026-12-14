@@ -17,12 +17,13 @@ import type {
 import { TurnstileVerifier } from '@/platform/turnstile/turnstileVerifier'
 
 import { confirmEmailFromLink } from './application/confirmEmailFromLink'
+import { isAddressConfirmed } from './application/isAddressConfirmed'
+import { requestConfirmation } from './application/requestConfirmation'
 import { CONFIRMATION_LIMITS } from './domain/limits'
 import { createEmailConfirmations } from './cms/emailConfirmations'
 import { emailConfirmer } from './cms/emailConfirmer'
 import type { ConfirmationFlowsFor } from './cms/flows'
 import { logFailure } from './cms/logFailure'
-import { isAddressConfirmed, requestConfirmation } from './cms/requestConfirmation'
 import { confirmationRetentionTask, deleteExpiredConfirmations } from './cms/retention'
 import { verificationAdapter } from './data/adapter'
 
@@ -31,7 +32,8 @@ import { verificationAdapter } from './data/adapter'
  * endpoint, the confirmer other modules use, and the hourly retention task.
  * - `onConfirmed` runs once per address when its link is clicked (decision 0008).
  * - `keepers` are asked before a confirmed address is deleted (#274).
- * - `emailSenderFor` sends the welcome email inside a request (the kernel's Email sender port).
+ * - `emailSenderFor` sends the confirmation and welcome emails inside a request (the kernel's Email
+ *   sender port).
  * - `humanVerifier` is the robot check the Confirm button must pass (#303); Turnstile by default.
  */
 export function createEmailVerification({
@@ -45,13 +47,16 @@ export function createEmailVerification({
   emailSenderFor: (req: PayloadRequest) => EmailSender
   humanVerifier?: HumanVerifier
 }) {
-  // One per process, like the other limits: the site runs as one PM2 process
+  // One per process, like the form limits: the site runs as one PM2 process. Confirm clicks per
+  // connection; links sent per connection and across the site.
   const tries = new SlidingWindowCounter(CONFIRMATION_LIMITS.connectionWindowMs)
+  const connections = new SlidingWindowCounter(CONFIRMATION_LIMITS.connectionWindowMs)
+  const siteWide = new SlidingWindowCounter(CONFIRMATION_LIMITS.siteWideWindowMs)
 
   /**
-   * The flows of one request. Following a link is the use case on this area's adapter, with the
-   * listeners in the confirming request and failures in Payload's log; the others are still flow
-   * functions in `cms/` (#1885 moves them).
+   * The flows of one request. Following a link, asking for one and the confirmed check are use
+   * cases on this area's adapter, bound to the request's store (its transaction) and sender, with
+   * failures in Payload's log; retention is still a flow in `cms/` (#1885 moves it).
    */
   const flowsFor: ConfirmationFlowsFor = (req) => ({
     confirmFromLink: (attempt) =>
@@ -68,9 +73,23 @@ export function createEmailVerification({
         attempt,
         Date.now(),
       ),
-    // The flow still reads the client IP from the request until it moves (#1894)
-    request: (address) => requestConfirmation(address, req),
-    isConfirmed: (address) => isAddressConfirmed(address, req),
+    // The per-connection limit keys on `from.clientIp`, which the confirmer reads from its
+    // caller's request; the use case never reads a request
+    request: (address, from) =>
+      requestConfirmation(
+        {
+          store: verificationAdapter.confirmationsFor(req),
+          emailSender: emailSenderFor(req),
+          connections,
+          siteWide,
+          siteUrl: getServerSideURL(),
+        },
+        address,
+        from,
+        Date.now(),
+      ),
+    isConfirmed: (address) =>
+      isAddressConfirmed(verificationAdapter.confirmationsFor(req), address),
     deleteExpired: () => deleteExpiredConfirmations(req, keepers),
   })
 

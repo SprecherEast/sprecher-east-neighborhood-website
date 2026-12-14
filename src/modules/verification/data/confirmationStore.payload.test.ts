@@ -1,11 +1,12 @@
 import type { Payload, PayloadRequest } from 'payload'
 import { describe, expect, it } from 'vitest'
 
-import { toItemId, toStoredId } from '@/platform/payload/storedId'
+import { toItemId } from '@/platform/payload/storedId'
 import { bootPayload, NO_REVALIDATE } from '@/platform/payload/testing/inMemoryPayload'
 import { sha256Hex } from '@/platform/payload/sha256'
 
 import type { ConfirmationStore } from '../domain/ports'
+import { hashLinkToken } from './linkToken'
 import {
   describeConfirmationStoreContract,
   type ConfirmationStoreHarness,
@@ -13,6 +14,15 @@ import {
 
 /** The adapter, loaded after Payload boots: the config reads its environment when it is imported. */
 const loadAdapter = async () => (await import('./adapter')).verificationAdapter
+
+/** Empties the collection, so each case starts from nothing. */
+const clearConfirmations = (payload: Payload) =>
+  payload.delete({
+    collection: 'email-confirmations',
+    where: { id: { exists: true } },
+    overrideAccess: true,
+    context: NO_REVALIDATE,
+  })
 
 /**
  * The Payload store against the storage port's contract, on in-memory SQLite. `pick` chooses which
@@ -27,28 +37,17 @@ async function payloadHarness(
   const { payload }: { payload: Payload } = await bootPayload()
   const store = pick(await loadAdapter(), payload)
   const write = { overrideAccess: true, context: NO_REVALIDATE }
-  let ids = new Map<string, string>()
 
   return {
     async seed(records) {
-      await payload.delete({ collection: 'email-confirmations', where: { id: { exists: true } }, ...write })
-      ids = new Map()
+      await clearConfirmations(payload)
+      const ids = new Map<string, string>()
       for (const { email, token, confirmedAt = null, tokenExpiresAt = null } of records) {
         const data = { email, tokenHash: sha256Hex(token), confirmedAt, tokenExpiresAt }
         const { id } = await payload.create({ collection: 'email-confirmations', data, ...write })
         ids.set(email, toItemId(id))
       }
       return { store, ids: Object.fromEntries(ids) }
-    },
-    async replaceLink(email, token) {
-      const id = toStoredId(ids.get(email) ?? '')
-      if (id === null) throw new Error(`no seeded record for ${email}`)
-      await payload.update({
-        collection: 'email-confirmations',
-        id,
-        data: { tokenHash: sha256Hex(token) },
-        ...write,
-      })
     },
   }
 }
@@ -68,11 +67,7 @@ describe('the Payload store’s confirm', () => {
   it('sets the record’s last change too, which the database adapter does not', async () => {
     const { payload } = await bootPayload()
     const adapter = await loadAdapter()
-    await payload.delete({
-      collection: 'email-confirmations',
-      where: { id: { exists: true } },
-      overrideAccess: true,
-    })
+    await clearConfirmations(payload)
     const { id } = await payload.create({
       collection: 'email-confirmations',
       data: { email: 'ana@example.com', tokenHash: sha256Hex('a'.repeat(43)) },
@@ -85,5 +80,44 @@ describe('the Payload store’s confirm', () => {
     )
     const doc = await payload.findByID({ collection: 'email-confirmations', id, overrideAccess: true })
     expect(doc).toMatchObject({ confirmedAt: at, welcomeSentAt: at, updatedAt: at })
+  }, 60_000)
+})
+
+describe('the Payload store’s links', () => {
+  it('keeps only the hash of each token it hands out, with when the link was sent', async () => {
+    const { payload } = await bootPayload()
+    const store = (await loadAdapter()).confirmationsFor(hookRequest(payload))
+    await clearConfirmations(payload)
+    const stored = async () =>
+      (
+        await payload.find({
+          collection: 'email-confirmations',
+          showHiddenFields: true,
+          overrideAccess: true,
+        })
+      ).docs
+    const link = {
+      sendCount: 1,
+      sendWindowStart: '2030-01-01T00:00:00.000Z',
+      expiresAt: '2030-01-02T00:00:00.000Z',
+      sentAt: '2030-01-01T00:00:00.000Z',
+    }
+
+    const first = await store.startWithLink('cy@example.com', link)
+    const [row] = await stored()
+    expect(row).toMatchObject({
+      email: 'cy@example.com',
+      tokenHash: hashLinkToken(first),
+      tokenExpiresAt: link.expiresAt,
+      lastSentAt: link.sentAt,
+    })
+    expect(JSON.stringify(await stored())).not.toContain(first)
+
+    const later = { ...link, sendCount: 2, sentAt: '2030-01-01T05:00:00.000Z' }
+    const newer = await store.replaceLink(toItemId(row?.id ?? 0), later)
+    expect(await stored()).toEqual([
+      expect.objectContaining({ tokenHash: hashLinkToken(newer), lastSentAt: later.sentAt }),
+    ])
+    expect(JSON.stringify(await stored())).not.toContain(newer)
   }, 60_000)
 })

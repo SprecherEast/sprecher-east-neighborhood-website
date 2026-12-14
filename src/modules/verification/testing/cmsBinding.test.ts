@@ -5,13 +5,13 @@ import { payloadEmailSender } from '@/platform/email/payloadEmailSender'
 import type { HumanVerifier } from '@/platform/lib/humanCheck'
 
 import { createEmailVerification } from '../cms'
-import { newConfirmationToken } from '../cms/token'
+import { newLinkToken } from '../data/linkToken'
 import { confirmPost as post, fakeRequest } from './fakeRequest'
 
 /*
- * The composition root (#1889, #1892): the endpoint, the confirmer and the retention task, as
- * `cms.ts` binds them to the use case on this area's adapter and to today's flows in `cms/`, on a
- * fake Payload request. Their own tests prove how each
+ * The composition root (#1889, #1892, #1894): the endpoint, the confirmer and the retention task, as
+ * `cms.ts` binds them to the use cases on this area's adapter and to the retention flow in `cms/`,
+ * on a fake Payload request. Their own tests prove how each
  * maps what the flows answer; these prove the binding hands the flows the right parts. They sit
  * here because a `cms/` file may not import the entry file.
  */
@@ -131,6 +131,42 @@ describe('the confirmer, as cms.ts binds it', () => {
     expect(payload.logger.warn).not.toHaveBeenCalled()
   })
 
+  it('keeps a new link before emailing it through the sender, in the asking request', async () => {
+    const { docs, payload, sent, req } = fakeRequest()
+    await verification().emailConfirmer.request('Ana@Example.com', req)
+
+    expect(docs).toEqual([
+      expect.objectContaining({
+        email: 'ana@example.com',
+        sendCount: 1,
+        tokenHash: expect.any(String),
+      }),
+    ])
+    expect(sent.map((email) => [email.to, email.subject])).toEqual([
+      ['ana@example.com', 'Confirm your email for Sprecher East'],
+    ])
+    expect(sent[0]?.text).toContain('https://sprechereast.com/confirm-email?token=')
+    expect(payload.create.mock.invocationCallOrder[0]).toBeLessThan(
+      payload.sendEmail.mock.invocationCallOrder[0] ?? 0,
+    )
+  })
+
+  it('limits links per connection by the client IP of the request that asked', async () => {
+    const { emailConfirmer } = verification()
+    const here = fakeRequest()
+    for (let i = 0; i < 5; i++) await emailConfirmer.request(`person${i}@example.com`, here.req)
+    await emailConfirmer.request('person5@example.com', here.req)
+
+    expect(here.sent).toHaveLength(5)
+    expect(here.payload.logger.warn).toHaveBeenCalledExactlyOnceWith(
+      'No confirmation email sent: connection-limit',
+    )
+
+    const elsewhere = fakeRequest({ ip: '198.51.100.4' })
+    await emailConfirmer.request('person6@example.com', elsewhere.req)
+    expect(elsewhere.sent).toHaveLength(1)
+  })
+
   it('logs why nothing was sent, without the address', async () => {
     const { payload, req } = fakeRequest()
     await verification().emailConfirmer.request('not an address', req)
@@ -168,7 +204,7 @@ describe('the confirmer, as cms.ts binds it', () => {
 /** A request holding one unconfirmed address whose link works for another minute. */
 function withLink() {
   const fake = fakeRequest()
-  const { token, tokenHash } = newConfirmationToken()
+  const { token, tokenHash } = newLinkToken()
   fake.docs.push({
     id: 1,
     email: 'ana@example.com',

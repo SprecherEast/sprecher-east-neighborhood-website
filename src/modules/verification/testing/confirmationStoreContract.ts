@@ -2,7 +2,8 @@ import { beforeAll, describe, expect, it } from 'vitest'
 
 import type { ItemId } from '@/platform/lib/itemId'
 
-import type { ConfirmationStore } from '../domain/ports'
+import type { ConfirmationStore, NewLink } from '../domain/ports'
+import { parseConfirmationToken } from '../domain/tokenFormat'
 
 /*
  * The Email verification storage port's contract (decision 0026 §3.2, #1887): one suite, run
@@ -19,16 +20,16 @@ export type SeedConfirmation = {
   tokenExpiresAt?: string | null
 }
 
-/** A store under test: `seed` replaces everything it holds; `replaceLink` is a newer link for an address. */
+/** A store under test: `seed` replaces everything it holds. */
 export type ConfirmationStoreHarness = {
   seed(
     records: SeedConfirmation[],
   ): Promise<{ store: ConfirmationStore; ids: Record<string, ItemId> }>
-  replaceLink(email: string, token: string): Promise<void>
 }
 
 const ANA = 'ana@example.com'
 const BEN = 'ben@example.com'
+const CY = 'cy@example.com'
 const ANA_TOKEN = 'a'.repeat(43)
 const BEN_TOKEN = 'b'.repeat(43)
 const NEWER_TOKEN = 'c'.repeat(43)
@@ -36,6 +37,26 @@ const CONFIRMED_AT = '2026-12-01T10:00:00.000Z'
 const EXPIRES_AT = '2026-12-02T10:00:00.000Z'
 const CLICKED_AT = '2026-12-01T12:00:00.000Z'
 const LATER = '2026-12-01T13:00:00.000Z'
+/** A first link for an address: the window starts with it. */
+const FIRST_LINK: NewLink = {
+  sendCount: 1,
+  sendWindowStart: CLICKED_AT,
+  expiresAt: EXPIRES_AT,
+  sentAt: CLICKED_AT,
+}
+/** A later link in the same window. */
+const NEXT_LINK: NewLink = {
+  sendCount: 2,
+  sendWindowStart: CLICKED_AT,
+  expiresAt: '2026-12-02T13:00:00.000Z',
+  sentAt: LATER,
+}
+
+/** A token a store handed out: the shape of the site's links (`parseConfirmationToken`). */
+function expectLinkToken(token: string) {
+  expect(token).toMatch(/^[A-Za-z0-9_-]{43}$/)
+  expect(parseConfirmationToken(token)).toBe(token)
+}
 
 /** Runs the contract against the store `setup` gives. */
 export function describeConfirmationStoreContract(
@@ -77,15 +98,109 @@ export function describeConfirmationStoreContract(
       expect(await store.findByLinkToken('')).toBeNull()
     })
 
-    it('finds nothing for the older token once a newer link was issued', async () => {
+    it('finds an address’s record, and nothing for an address it doesn’t hold', async () => {
       const { store, ids } = await harness.seed([
-        { email: ANA, token: ANA_TOKEN },
+        { email: ANA, token: ANA_TOKEN, confirmedAt: null, tokenExpiresAt: EXPIRES_AT },
+        { email: BEN, token: BEN_TOKEN, confirmedAt: CONFIRMED_AT, tokenExpiresAt: null },
+      ])
+      expect(await store.findByAddress(ANA)).toEqual({
+        id: ids[ANA],
+        email: ANA,
+        confirmedAt: null,
+        tokenExpiresAt: EXPIRES_AT,
+        sendCount: 0,
+        sendWindowStart: null,
+        welcomeSentAt: null,
+      })
+      expect(await store.findByAddress(BEN)).toMatchObject({
+        id: ids[BEN],
+        confirmedAt: CONFIRMED_AT,
+      })
+      expect(await store.findByAddress(CY)).toBeNull()
+    })
+
+    it('starts a record with its first link: the token finds it, with the window as written', async () => {
+      const { store } = await harness.seed([{ email: ANA, token: ANA_TOKEN }])
+
+      const token = await store.startWithLink(CY, FIRST_LINK)
+
+      expectLinkToken(token)
+      const record = {
+        email: CY,
+        confirmedAt: null,
+        tokenExpiresAt: FIRST_LINK.expiresAt,
+        sendCount: FIRST_LINK.sendCount,
+        sendWindowStart: FIRST_LINK.sendWindowStart,
+        welcomeSentAt: null,
+      }
+      expect(await store.findByLinkToken(token)).toMatchObject(record)
+      expect(await store.findByAddress(CY)).toEqual({
+        ...record,
+        id: (await store.findByLinkToken(token))?.id,
+      })
+      // The other record is untouched
+      expect(await store.findByLinkToken(ANA_TOKEN)).toMatchObject({ email: ANA })
+    })
+
+    it('refuses to start a second record for an address that has one, and keeps the first', async () => {
+      const { store, ids } = await harness.seed([{ email: ANA, token: ANA_TOKEN }])
+
+      await expect(store.startWithLink(ANA, FIRST_LINK)).rejects.toThrow()
+
+      expect(await store.findByLinkToken(ANA_TOKEN)).toMatchObject({ id: ids[ANA], sendCount: 0 })
+    })
+
+    it('of two starts at once for one new address, one rejects', async () => {
+      const { store } = await harness.seed([])
+      const starts = await Promise.allSettled([
+        store.startWithLink(CY, FIRST_LINK),
+        store.startWithLink(CY, FIRST_LINK),
+      ])
+      expect(starts.map(({ status }) => status).sort()).toEqual(['fulfilled', 'rejected'])
+    })
+
+    it('replaces a record’s link: only the new token finds it, with the window as written', async () => {
+      const { store, ids } = await harness.seed([
+        { email: ANA, token: ANA_TOKEN, tokenExpiresAt: EXPIRES_AT },
         { email: BEN, token: BEN_TOKEN },
       ])
-      await harness.replaceLink(ANA, NEWER_TOKEN)
+
+      const newer = await store.replaceLink(ids[ANA] ?? '', NEXT_LINK)
+
+      expectLinkToken(newer)
+      expect(newer).not.toBe(ANA_TOKEN)
       expect(await store.findByLinkToken(ANA_TOKEN)).toBeNull()
-      expect(await store.findByLinkToken(NEWER_TOKEN)).toMatchObject({ id: ids[ANA], email: ANA })
-      expect(await store.findByLinkToken(BEN_TOKEN)).toMatchObject({ id: ids[BEN] })
+      expect(await store.findByLinkToken(newer)).toEqual({
+        id: ids[ANA],
+        email: ANA,
+        confirmedAt: null,
+        tokenExpiresAt: NEXT_LINK.expiresAt,
+        sendCount: NEXT_LINK.sendCount,
+        sendWindowStart: NEXT_LINK.sendWindowStart,
+        welcomeSentAt: null,
+      })
+      // The other record is untouched
+      expect(await store.findByLinkToken(BEN_TOKEN)).toMatchObject({ id: ids[BEN], sendCount: 0 })
+    })
+
+    it('hands out a different token for every link', async () => {
+      const { store, ids } = await harness.seed([{ email: ANA, token: ANA_TOKEN }])
+      const tokens = [
+        await store.replaceLink(ids[ANA] ?? '', NEXT_LINK),
+        await store.replaceLink(ids[ANA] ?? '', NEXT_LINK),
+        await store.startWithLink(BEN, FIRST_LINK),
+      ]
+      expect(new Set(tokens).size).toBe(3)
+      expect(await store.findByLinkToken(tokens[0] ?? '')).toBeNull()
+    })
+
+    it('replaces no link for an id it never gave', async () => {
+      const { store, ids } = await harness.seed([{ email: ANA, token: ANA_TOKEN }])
+      const unknown = String(Number(ids[ANA]) + 1000)
+      for (const id of ['', 'not-an-id', unknown]) {
+        await expect(store.replaceLink(id, NEXT_LINK)).rejects.toThrow()
+      }
+      expect(await store.findByLinkToken(ANA_TOKEN)).toMatchObject({ id: ids[ANA], sendCount: 0 })
     })
 
     it('confirms once: true for the write that confirmed, false after, with the welcome claimed', async () => {
