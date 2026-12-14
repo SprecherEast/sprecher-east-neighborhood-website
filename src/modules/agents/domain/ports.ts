@@ -3,6 +3,7 @@ import type {
   BodyProblems,
   CategoryStore,
   ItemId,
+  PublishedItems,
   StoreAnswer,
   SuggestedEvent,
   SuggestedItem,
@@ -13,6 +14,7 @@ import type {
 import type { Caller } from './caller'
 import type { ConsentRequest } from './oauth/consent'
 import type { Credential, Grantee, NewCredential, OAuthClient } from './oauth/types'
+import type { KeeperMark, PublishedType, StoredRun } from './runRetention'
 import type { SourceRunVerdict } from './sourceRun'
 import type { REVIEW_FLAGS, ReviewItemKind, SUGGESTION_COLLECTIONS } from './suggestion'
 
@@ -176,11 +178,16 @@ export type NewReport = {
   sourceUrl: string | null
 }
 
+/** An item a run's report pointed at: the run, the kind of item and the item's id. */
+export type ReportTarget = { runId: string; kind: string; item: ItemId }
+
 /**
  * The run log of one request. A store answers as the calling agent where it reads or writes for it
  * (`findOwnRun`, `addReport`: the agent's own access applies too, a second lock), and past access
  * where the rules need what the caller may not see (`ownerOf`, `ownsRunRecord`), of which only the
- * owner is ever used.
+ * owner is ever used. Its upkeep (#1698, #1931: the keeper marks and the 90-day cleanup, which run
+ * as the server, for no agent) reads and writes past access too, and only the run log's own runs
+ * and reports. A store treats an id it never gave as naming nothing, and never deletes on one.
  */
 export type RunLog = {
   /** The run with this run id that `owner` owns, or `null`: another agent's run is never found. */
@@ -194,6 +201,78 @@ export type RunLog = {
   ownsRunRecord(run: ItemId, owner: ItemId): Promise<boolean>
   /** Adds one report under `run`, written as the caller: two at once both land. Its id. */
   addReport(run: ItemId, report: NewReport): Promise<ItemId>
+  /** The runs with these run ids or these stored ids; none when neither is given. */
+  runsNamed(which: RunsNamed): Promise<StoredRun[]>
+  /** Every stored run: the hourly check of every keeper mark. */
+  everyRun(): Promise<StoredRun[]>
+  /** The runs the site stored before `cutoff` (an ISO date): the only ones the rule could delete. */
+  runsStoredBefore(cutoff: string): Promise<StoredRun[]>
+  /** The keeper mark stored on each of these runs, by id; a run that is not stored has none. */
+  marksOf(ids: readonly ItemId[]): Promise<Map<ItemId, KeeperMark>>
+  /** Stores a run's keeper mark, as the server: no API write reaches it. A run it doesn't store gets none. */
+  setMark(id: ItemId, mark: KeeperMark): Promise<void>
+  /** The items these runs' reports pointed at; a report that points at nothing is left out. */
+  reportTargets(runs: readonly StoredRun[]): Promise<ReportTarget[]>
+  /** The stored ids of the runs whose reports point at this item. */
+  runsReportingOn(kind: string, item: ItemId): Promise<ItemId[]>
+  /**
+   * The last read before deleting, as stored at this moment: of these runs, the ones still stored
+   * before `cutoff`, at or after `since` (when links began being recorded), and not marked keepers.
+   */
+  stillDeletable(ids: readonly ItemId[], cutoff: string, since: string): Promise<ItemId[]>
+  /** Deletes exactly these runs, their reports first (a report can't outlive its run): how many runs went. */
+  deleteWithReports(ids: readonly ItemId[]): Promise<number>
+  /**
+   * When this site began recording what runs lead to (as an ISO date), or `null` when that can't be
+   * read: then nothing may be deleted, since nothing can show what an older run led to.
+   */
+  linksRecordedSince(): Promise<string | null>
+}
+
+/** Which runs `runsNamed` reads: by the run ids their agents gave, by stored id, or both. */
+export type RunsNamed = { runIds?: readonly string[]; ids?: readonly ItemId[] }
+
+/**
+ * What is published now, by the kind of item the run log reads (`PUBLISHED_TYPES`): each area's
+ * published reads from its suggestion contract, and nothing else of it (#1874). A wider object
+ * can't widen what is read, since the run log reads only the kinds it lists.
+ */
+export type PublishedReads = { readonly [Type in PublishedType]: PublishedItems }
+
+/** The runs an event or post names: the run that suggested it and the run it was reviewed from. */
+export type RunLinks = { agentRunId?: string | null; sourceRunId?: string | null }
+
+/** An event or post that was just saved or deleted, as the keeper refresh reads it. */
+export type ChangedItem = RunLinks & {
+  kind: string
+  id: ItemId
+  title: string
+  /** Whether this version of it is published. */
+  published: boolean
+}
+
+/**
+ * The run log's upkeep (decision 0026 §3.2, #1698, #1931): what its hooks and its hourly task ask
+ * of the core, bound by `cms.ts` to one request's run log and the areas' published reads. The keeper
+ * mark is set from the rule and never cleared; the cleanup deletes only what the rule lets go,
+ * checked again just before it deletes. Each answers how many runs it changed or deleted.
+ */
+export type RunUpkeep = {
+  /** Puts right the mark of the runs with these run ids or stored ids. */
+  refreshKeepers(which: RunsNamed): Promise<number>
+  /** Checks every run's mark: the hourly pass. */
+  refreshEveryKeeper(): Promise<number>
+  /**
+   * After an event or post was saved or deleted: the runs it names now or named before
+   * (`previous`), or whose reports point at it, may gain their mark. A published item deleted just
+   * now still counts as published.
+   */
+  refreshAfterItem(
+    item: ChangedItem,
+    how?: { previous?: RunLinks | null; deleted?: boolean },
+  ): Promise<number>
+  /** Deletes the runs the retention rule lets go at `now` (milliseconds), with their reports. */
+  deleteExpiredRuns(now: number): Promise<number>
 }
 
 /** A report that landed: the run it is on and its own id. */

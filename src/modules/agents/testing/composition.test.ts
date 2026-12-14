@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { SuggestedItem, Suggestions } from '@/platform/lib'
 
+import type * as upkeepModule from '../application/runs/runUpkeep'
 import type { SubmitStores } from '../application/suggestions/submitSuggestion'
 import type * as flowsModule from '../application/suggestions/suggestionFlows'
 import {
@@ -16,7 +17,8 @@ import type { SuggestionFlowsFor } from '../cms/flows'
 import type * as keepers from '../cms/keepers'
 import type * as mcp from '../cms/mcp'
 import type * as retention from '../cms/runRetention'
-import type { PublishedReach, SuggestionStores } from '../cms/tools/suggestionStores'
+import type { SuggestionStores } from '../cms/tools/suggestionStores'
+import type { PublishedReads, RunLog } from '../domain/ports'
 import { contractOf } from './publishedContracts'
 import { type Harness, harness, POST } from './submitHarness'
 
@@ -25,8 +27,9 @@ import { type Harness, harness, POST } from './submitHarness'
  * and never its review desk, which publishes, takes back and saves with access bypassed. The tool
  * and `intakesOf` are tested on their own; this checks the binding itself, filing once through the
  * real flow on the fakes of `testing/submitHarness.ts`. And where it binds the run log's keeper
- * hooks, report hook and retention task (#1874): each gets the contracts' published reads alone
- * (`publishedOf`), never an intake or a review desk.
+ * hooks, report hook and retention task (#1874, #1931): each gets only the upkeep flows it calls,
+ * built on the request's run log and the contracts' published reads alone (`publishedOf`), never
+ * an intake or a review desk.
  */
 
 /** The tools' options as `cms.ts` builds them, kept as given: the test calls `suggestFor` itself. */
@@ -57,15 +60,28 @@ vi.mock('../data/adapter', () => ({
   },
 }))
 
-/** The published reads each run log part was built with, by part, as `cms.ts` handed them over. */
-const handedReach = new Map<string, PublishedReach>()
+/** The run log and published reads each upkeep was built on, as `cms.ts` handed them over. */
+const builtOn: { runLog: RunLog; published: PublishedReads }[] = []
+vi.mock('../application/runs/runUpkeep', async (importOriginal) => {
+  const real = await importOriginal<typeof upkeepModule>()
+  return {
+    runUpkeep: (runLog: RunLog, published: PublishedReads) => {
+      builtOn.push({ runLog, published })
+      return real.runUpkeep(runLog, published)
+    },
+  }
+})
+
+/** The upkeep each run log part was handed, by part, as `cms.ts` handed it over. */
+type Reach = (req: PayloadRequest) => object
+const handedReach = new Map<string, Reach>()
 vi.mock('../cms/keepers', async (importOriginal) => {
   const real = await importOriginal<typeof keepers>()
   return {
     ...real,
-    withRunKeepers: (published: PublishedReach) => {
-      handedReach.set('keepers', published)
-      return real.withRunKeepers(published)
+    withRunKeepers: (reach: Parameters<typeof real.withRunKeepers>[0]) => {
+      handedReach.set('keepers', reach)
+      return real.withRunKeepers(reach)
     },
   }
 })
@@ -73,9 +89,9 @@ vi.mock('../cms/runRetention', async (importOriginal) => {
   const real = await importOriginal<typeof retention>()
   return {
     ...real,
-    createRunRetentionTask: (published: PublishedReach) => {
-      handedReach.set('retention', published)
-      return real.createRunRetentionTask(published)
+    createRunRetentionTask: (reach: Parameters<typeof real.createRunRetentionTask>[0]) => {
+      handedReach.set('retention', reach)
+      return real.createRunRetentionTask(reach)
     },
   }
 })
@@ -147,25 +163,34 @@ describe('the suggest flow `cms.ts` binds', () => {
 })
 
 describe('the run log parts `cms.ts` binds', () => {
-  it('hand the keeper hooks, the report hook and the retention task the published reads alone', async () => {
+  it('hand each hook and the task only its upkeep flows, built on the published reads alone', async () => {
     const reached = vi.fn()
     const posts = contractOf(reached)
     const events = contractOf(reached)
     const suggestions = { posts: () => posts, events: () => events } as unknown as SuggestionStores
+    world = harness().stores()
     handedReach.clear()
+    builtOn.length = 0
 
     const keep = withRunKeepers({ suggestions })
     expect(keep({ slug: 'posts', fields: [] }).hooks?.afterChange).toHaveLength(1)
     expect(createRunRetentionTask({ suggestions }).slug).toBe('deleteExpiredAgentRuns')
     expect(createAgentReviewItems({ suggestions }).slug).toBe('agent-review-items')
 
-    expect([...handedReach.keys()].sort()).toEqual(['keepers', 'reports', 'retention'])
-    for (const reach of handedReach.values()) {
+    const flowsOf = (part: string) => Object.keys(handedReach.get(part)?.(req) ?? {}).sort()
+    expect(flowsOf('keepers')).toEqual(['refreshAfterItem'])
+    expect(flowsOf('reports')).toEqual(['refreshKeepers'])
+    expect(flowsOf('retention')).toEqual(['deleteExpiredRuns', 'refreshEveryKeeper'])
+
+    expect(builtOn).toHaveLength(3)
+    for (const { runLog, published } of builtOn) {
+      expect(runLog).toBe(world.runLog)
+      expect(Object.keys(published)).toEqual(['events', 'posts'])
       for (const [collection, own] of [
         ['posts', posts],
         ['events', events],
       ] as const) {
-        const part = reach[collection](req)
+        const part = published[collection]
         expect(Object.keys(part).sort()).toEqual(['among', 'fromRuns'])
         await part.fromRuns(['run-a'])
         expect(own.published.fromRuns).toHaveBeenLastCalledWith(['run-a'])

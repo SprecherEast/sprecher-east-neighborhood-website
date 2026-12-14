@@ -1,3 +1,12 @@
+/**
+ * The run log's two collections (#336): one document per run, and the items agents report on their
+ * runs for staff (stored apart, so two reports never overwrite each other). Kept here so the
+ * collections (`cms/agentRuns.ts`) and the run log's store (`data/runs/runLog.ts`) name them from
+ * one place (#1931).
+ */
+export const AGENT_RUNS = 'agent-runs' as const
+export const AGENT_REVIEW_ITEMS = 'agent-review-items' as const
+
 /** A run's statuses, as `intelligence/schemas/agent-run.schema.json` lists them (#344). */
 export const RUN_STATUSES = [
   'running',

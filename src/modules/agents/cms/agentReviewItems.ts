@@ -10,12 +10,11 @@ import { relationId } from '@/platform/lib'
 import { hasAdmin, hasAdminOrEditor, hasAgent, isAdmin } from '@/platform/payload/roles'
 import { toItemId } from '@/platform/payload/storedId'
 
+import { AGENT_REVIEW_ITEMS, AGENT_RUNS } from '../domain/runs'
 import { REVIEW_FLAGS, REVIEW_ITEM_KINDS, SUGGESTION_CAPS as CAPS } from '../domain/suggestion'
-import { AGENT_REVIEW_ITEMS, AGENT_RUNS } from './agentRuns'
-import type { FlowReach } from './flows'
+import type { FlowReach, UpkeepReach } from './flows'
 import { refreshAfterReport } from './keepers'
 import { callerOfRequest } from './scopes'
-import type { PublishedReach } from './tools/suggestionStores'
 
 /**
  * What an agent asks an editor to look at (#336), one document per report so two reports never
@@ -62,11 +61,11 @@ const text = (name: string, maxLength: number, required = false): TextField => (
 
 /**
  * The collection, its report hook given only the run log's `mayReportOn` flow, and its keeper
- * refresh only the published reads of the areas' suggestion contracts (`cms.ts`).
+ * refresh only the upkeep's `refreshKeepers` (`cms.ts`).
  */
 export const agentReviewItems = (
   reach: FlowReach<'mayReportOn'>,
-  published: PublishedReach,
+  upkeep: UpkeepReach<'refreshKeepers'>,
 ): CollectionConfig => ({
   slug: AGENT_REVIEW_ITEMS,
   access: {
@@ -83,7 +82,7 @@ export const agentReviewItems = (
   },
   defaultSort: '-createdAt',
   // A report on a published item makes its run a keeper (#1698)
-  hooks: { beforeChange: [recordReporter(reach)], afterChange: [refreshAfterReport(published)] },
+  hooks: { beforeChange: [recordReporter(reach)], afterChange: [refreshAfterReport(upkeep)] },
   fields: [
     {
       name: 'run',

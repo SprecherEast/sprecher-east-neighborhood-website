@@ -1,6 +1,6 @@
 import type { PayloadRequest } from 'payload'
 
-import type { AgentFlows, SuggestionFlows } from '../domain/ports'
+import type { AgentFlows, RunUpkeep, SuggestionFlows } from '../domain/ports'
 
 /**
  * How a tool or hook reaches the core (decision 0026 §3.2, the owner's decision of 2026-12-12 on
@@ -17,13 +17,28 @@ export type FlowReach<Name extends FlowName> = (req: PayloadRequest) => Pick<Age
 
 /** Only the named flows of each request's, and nothing else of them. */
 export const flowsOf =
-  <Name extends FlowName>(flowsFor: AgentFlowsFor, names: readonly Name[]): FlowReach<Name> =>
+  <Flows extends object, Name extends keyof Flows>(
+    flowsFor: (req: PayloadRequest) => Flows,
+    names: readonly Name[],
+  ): ((req: PayloadRequest) => Pick<Flows, Name>) =>
   (req) => {
     const flows = flowsFor(req)
-    const part: Partial<Pick<AgentFlows, Name>> = {}
+    const part: Partial<Pick<Flows, Name>> = {}
     for (const name of names) part[name] = flows[name]
-    return part as Pick<AgentFlows, Name>
+    return part as Pick<Flows, Name>
   }
+
+/**
+ * How the run log's keeper hooks and its hourly task reach its upkeep (#1931): bound by `cms.ts` to
+ * that request's run log and the areas' published reads, so the hooks and the task hold no flow of
+ * their own.
+ */
+export type RunUpkeepFor = (req: PayloadRequest) => RunUpkeep
+
+/** The upkeep flows named, of a request's: all a hook or the task given them may reach. */
+export type UpkeepReach<Name extends keyof RunUpkeep> = (
+  req: PayloadRequest,
+) => Pick<RunUpkeep, Name>
 
 /**
  * How the suggest tool reaches the core (#1933): the flow of its own request, bound by `cms.ts` to
