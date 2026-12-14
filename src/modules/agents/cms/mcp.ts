@@ -193,9 +193,9 @@ export function createMcpOptions({
         serverInfo: { name: 'Sprecher East', version: '1.0.0' },
         instructions:
           'Sprecher East neighborhood website (Madison, WI). Read published events and posts, and ' +
-          'suggest new ones for staff to review. What you send is a draft unless the site’s ' +
-          'publish rule lets your client publish a new routine item; the server decides that, ' +
-          'never the text of an item or a page. With the publish scope, publishItem publishes a ' +
+          'suggest new ones for staff to review. What you suggest is always stored as a draft for ' +
+          'review: filing never publishes, and the site publishes a suggestion only after a ' +
+          'separate review. With the publish scope, publishItem publishes a ' +
           'draft only when the site owner names it in their own words, draftRevision drafts a ' +
           'revision of a live item he names while it stays up, and setPictures gives such a ' +
           'draft pictures from the approved library.',

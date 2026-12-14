@@ -114,9 +114,9 @@ without his review, once every check passes, through the site's own publisher
 [owner notification](#notifying-the-owner), and a draft of each accepted item through the
 connector's suggestion tool. It never calls the tools that act on the owner's word (publishing,
 taking back, revising, placing pictures), whatever its connection holds, and never writes to
-issues, pull requests or any other service. It sends each draft without a judgment of its own, so
-the publish rule never publishes a draft at the moment the scout files it; only the site's
-publisher can, after the [separate reviewer](#reviewing-each-draft). Reading its earlier reports from the run log ([Patterns](#patterns)) changes
+issues, pull requests or any other service. Filing never publishes (decision 0029), so each
+draft waits; only the site's publisher can publish it, after the
+[separate reviewer](#reviewing-each-draft). Reading its earlier reports from the run log ([Patterns](#patterns)) changes
 nothing. An item that is a safety or police matter ([`safety.yaml`](safety.yaml)) is only
 reported, for the owner's review, never drafted as a suggestion.
 
