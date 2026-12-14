@@ -2,7 +2,6 @@ import type { CollectionConfig } from 'payload'
 
 import { isAdmin, serverOnlyFieldAccess } from '@/platform/payload/roles'
 
-import { EMAIL_CONFIRMATIONS } from '../domain/paths'
 import { confirmEndpoint } from './confirmEndpoint'
 import type { ConfirmationFlowsFor } from './flows'
 
@@ -20,7 +19,8 @@ export const createEmailConfirmations = ({
 }: {
   flowsFor: ConfirmationFlowsFor
 }): CollectionConfig => ({
-  slug: EMAIL_CONFIRMATIONS,
+  // Its Local API name and its REST path under /api; renaming it would need a migration
+  slug: 'email-confirmations',
   endpoints: [confirmEndpoint(flowsFor)],
   access: {
     read: isAdmin,
