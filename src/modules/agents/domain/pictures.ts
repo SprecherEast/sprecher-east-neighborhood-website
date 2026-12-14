@@ -71,20 +71,23 @@ type Node = Record<string, unknown>
 export const isNode = (value: unknown): value is Node => typeof value === 'object' && value !== null
 const childrenOf = (node: Node): unknown[] => (Array.isArray(node.children) ? node.children : [])
 
-/** The text of a paragraph made only of text, or null. */
-function paragraphText(node: Node): string | null {
-  if (node.type !== 'paragraph') return null
+/** The text of a line made only of text (a paragraph, a list item, a quote, a heading), or null. */
+function lineText(node: Node): string | null {
   const parts = childrenOf(node)
   if (parts.length === 0 || !parts.every((part) => isNode(part) && part.type === 'text'))
     return null
   return parts.map((part) => String((part as Node).text ?? '')).join('')
 }
 
+/** The picture a `[picture: name]` line asks for, whatever kind of line it is, or null. */
+function lineMarkerOf(node: Node): string | null {
+  const text = lineText(node)
+  return text === null ? null : (MARKER.exec(text.trim())?.[1] ?? null)
+}
+
 /** The picture a `[picture: name]` paragraph asks for, or null. */
 export function markerOf(node: unknown): string | null {
-  if (!isNode(node)) return null
-  const text = paragraphText(node)
-  return text === null ? null : (MARKER.exec(text.trim())?.[1] ?? null)
+  return isNode(node) && node.type === 'paragraph' ? lineMarkerOf(node) : null
 }
 
 /** The picture a block this tool placed shows, or null for every other node. */
@@ -107,9 +110,35 @@ const rootChildren = (content: unknown): unknown[] =>
 export const markersIn = (content: unknown): string[] =>
   rootChildren(content).flatMap((node) => markerOf(node) ?? placedOf(node) ?? [])
 
-/** The `[picture: name]` lines still waiting for their picture, in order. */
+/**
+ * Every `[picture: name]` line in a text, in order, wherever it sits (a list, a quote, a heading, a
+ * block's own text), and whether a picture can take its place: only a paragraph of its own at the
+ * top level can, since the editor has no picture inside any of those.
+ */
+function pictureLinesIn(content: unknown): { name: string; placeable: boolean }[] {
+  const top = new Set(rootChildren(content))
+  const found: { name: string; placeable: boolean }[] = []
+  const walk = (value: unknown): void => {
+    if (Array.isArray(value)) return value.forEach(walk)
+    if (!isNode(value)) return
+    const name = lineMarkerOf(value)
+    if (name === null) return Object.values(value).forEach(walk)
+    found.push({ name, placeable: top.has(value) && markerOf(value) !== null })
+  }
+  if (isNode(content)) walk(content.root)
+  return found
+}
+
+/** The `[picture: name]` lines still waiting for their picture, in order, wherever they sit. */
 export const markerLinesIn = (content: unknown): string[] =>
-  rootChildren(content).flatMap((node) => markerOf(node) ?? [])
+  pictureLinesIn(content).map((line) => line.name)
+
+/**
+ * The `[picture: name]` lines no picture can take the place of: those in a list, a quote, a heading
+ * or a block.
+ */
+export const misplacedLinesIn = (content: unknown): string[] =>
+  pictureLinesIn(content).flatMap((line) => (line.placeable ? [] : line.name))
 
 /** The media each picture this tool placed shows, by its name: what a rewritten text puts back. */
 export function placedMediaIn(content: unknown): Map<string, number | string> {
@@ -123,10 +152,32 @@ export function placedMediaIn(content: unknown): Map<string, number | string> {
   return media
 }
 
-/** The answer when an item's text still has a picture line, so it would go live showing the line. */
+/**
+ * The answer when an item's text still has a picture line, so it would go live showing the line.
+ * `draftRevision` keeps a waiting line as a picture to keep, so taking it out is staff's step.
+ */
 export const PICTURE_LINES_LEFT =
   'Nothing was published: the text still has a [picture: name] line. Put its picture in place ' +
-  'with setPictures, or take the line out, first.'
+  'with setPictures first, or ask staff to take the line out in Admin.'
+
+/**
+ * The answer when a picture line sits where no picture can go, naming the step that works: on a
+ * revision, `draftRevision` with the line on its own; on a suggestion, staff in Admin.
+ */
+export function misplacedLine(
+  name: string,
+  outcome: 'changed' | 'published',
+  revision: boolean,
+): string {
+  const fix = revision
+    ? 'Send the text again with draftRevision, the line on its own'
+    : 'Ask staff to put the line on its own in Admin'
+  return (
+    `Nothing was ${outcome}: the ${markerText(name)} line sits inside a list, a quote, a ` +
+    `heading or a block, where a picture can't go. ${fix}, then put its picture in place with ` +
+    'setPictures.'
+  )
+}
 
 const markerParagraph = (name: string): Node => p(markerText(name))
 
@@ -135,9 +186,10 @@ const pictureBlock = (name: string, mediaId: number | string, id: string): Node 
 
 /**
  * The text with its pictures in place: every block this tool placed goes back to its marker line,
- * then each marker line whose picture is in `media` becomes that picture. With an empty `media`
- * it takes every placed picture back out, which is how the tool undoes itself. Everything else in
- * the text is kept as it is.
+ * then each marker line whose picture is in `media` becomes that picture. A picture goes in once,
+ * at the first line that asks for it; a later line for the same picture is taken out. With an
+ * empty `media` it takes every placed picture back out, which is how the tool undoes itself.
+ * Everything else in the text is kept as it is.
  */
 export function placePictures(
   content: unknown,
@@ -145,13 +197,16 @@ export function placePictures(
   newId: () => string,
 ): unknown {
   if (!isNode(content) || !isNode(content.root)) return content
-  const children = childrenOf(content.root).map((node) => {
+  const placedNow = new Set<string>()
+  const children = childrenOf(content.root).flatMap((node) => {
     const placed = placedOf(node)
     const name = markerOf(node) ?? placed
-    if (name === null) return node
+    if (name === null) return [node]
     const mediaId = media.get(name)
-    if (mediaId !== undefined) return pictureBlock(name, mediaId, newId())
-    return placed === null ? node : markerParagraph(name)
+    if (mediaId === undefined) return [placed === null ? node : markerParagraph(name)]
+    if (placedNow.has(name)) return []
+    placedNow.add(name)
+    return [pictureBlock(name, mediaId, newId())]
   })
   return { ...content, root: { ...content.root, children } }
 }

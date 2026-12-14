@@ -95,7 +95,7 @@
             "maxLength": 80,
             "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
           },
-          "description": "Names of pictures in the approved library, in order: the first is the cover; each other one goes where the draft’s text has a line [picture: name]. An empty list takes the pictures back out."
+          "description": "Names of pictures in the approved library, in order: the first is the cover; each other one goes where the draft’s text has a line [picture: name] of its own, once. An empty list takes the pictures back out."
         }
       },
       "required": ["collection", "id", "title", "pictures"],
@@ -148,7 +148,7 @@
               "maxLength": 12000
             },
             "startsAt": {
-              "description": "Events: a new start, a date-time with a zone. Without endsAt the stored end time stays.",
+              "description": "Events: a new start, a date-time with a zone. Without endsAt the end moves with it, so the event keeps its length.",
               "type": "string",
               "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:\\d{2})$"
             },

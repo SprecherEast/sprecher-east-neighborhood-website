@@ -2,7 +2,7 @@
 
 - **Date:** 2026-12-11
 - **Status:** Proposed. It becomes Accepted when the owner has had a real revision drafted and published through the Claude connection, end to end.
-- **Issues and PRs:** #1488, #1943; builds on #1659 and #1671 (decision 0025, `publishItem` and `setPictures`), #1499 (scopes) and #1501 (OAuth sign-in, decision 0023). Supersedes, in part, point 1 of decision 0025 and the content-agent role first planned on #1488 and #552.
+- **Issues and PRs:** #1488, #1943, #1848; builds on #1659 and #1671 (decision 0025, `publishItem` and `setPictures`), #1499 (scopes) and #1501 (OAuth sign-in, decision 0023). Supersedes, in part, point 1 of decision 0025 and the content-agent role first planned on #1488 and #552.
 
 ## Context
 
@@ -59,12 +59,24 @@ calls, so a key-run job never edits live content.
 4. **A body may not drop what Markdown can't rebuild:** a new body is refused when the current text
    holds a picture or block (a chart, tabs, an uploaded picture) the new one lacks. A library picture
    is kept when the new text has its `[picture: name]` line: the server puts it back there with the
-   media it had. **Nothing goes live with a picture line in its text:** `publishItem` refuses, on
-   both paths, while any `[picture: name]` line is left, so a line is never published as text.
+   media it had. A picture goes in once, at the first line for it; a later line for the same
+   picture is taken out (#1848). A picture can only take the place of a paragraph of its own at
+   the top level, so a new text with a `[picture: name]` line inside a list, a quote, a heading or
+   a block is refused (#1848). **Nothing goes live with a picture line in its text:** `publishItem`
+   refuses, on both paths, while any `[picture: name]` line is left anywhere in the text, so a line
+   is never published as text. Each of these answers names a step that works: `setPictures`, the
+   text sent again with `draftRevision` on a revision, or staff in Admin (`draftRevision` keeps a
+   waiting line as a picture to keep, so taking it out there is refused).
 5. **Search and preview text stay in step:** a new title also becomes the SEO title, and an event's
    new card text also becomes its link-preview description, when that text was empty or the same as
-   the old one (the SEO tab's Generate button copies it); one staff wrote on purpose stays. A new
-   start with no end keeps the stored end time.
+   the old one (the SEO tab's Generate button copies it); one staff wrote on purpose stays.
+   **A moved start takes the end with it** (#1848): a new start with no end moves the stored end by
+   as much, so the event keeps its length, as a calendar moves an event, and its end never comes
+   before its start. An end that would fall on the next day is left off, as for any end on another
+   day. When the stored times don't give the length (staff typed a time that can't be read, or the
+   end isn't after the start), the call is refused and asks for `endsAt` with `startsAt`; an
+   `endsAt` before its `startsAt` is refused. Moving the end was chosen over refusing a start past
+   the stored end: it keeps the length and needs no second call in the common case.
 6. **The live version stays up.** The server writes the revision as a draft version only (no user on
    the write, after the rules decide), so an agent's own update stays refused by collection access
    and `holdSuggestions`. Its line in `publishDecision` names the agent account, the time and the

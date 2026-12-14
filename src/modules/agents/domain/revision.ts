@@ -86,6 +86,49 @@ export const canPublishRevision = (item: RevisionState | null, title: string): b
 export const followsOld = (stored: unknown, old: unknown): boolean =>
   typeof stored !== 'string' || stored.trim() === '' || sameTitle(old, stored)
 
+const TWELVE_HOUR = /^(\d{1,2})(?::([0-5]\d))?\s*([ap])\.?\s*m\.?$/i
+const TWENTY_FOUR_HOUR = /^([01]?\d|2[0-3]):([0-5]\d)$/
+
+/**
+ * The minutes after midnight of a clock time as an event stores it: "6:00 PM" as the tools write
+ * it, or "6 pm", "6:00 p.m." and "18:00" as staff may type it. Null for anything else.
+ */
+export function clockMinutes(value: unknown): number | null {
+  if (typeof value !== 'string') return null
+  const time = value.trim()
+  const twelve = TWELVE_HOUR.exec(time)
+  if (twelve) {
+    const hour = Number(twelve[1])
+    if (hour < 1 || hour > 12) return null
+    const afternoon = twelve[3]?.toLowerCase() === 'p' ? 12 : 0
+    return ((hour % 12) + afternoon) * 60 + Number(twelve[2] ?? 0)
+  }
+  const day = TWENTY_FOUR_HOUR.exec(time)
+  return day ? Number(day[1]) * 60 + Number(day[2]) : null
+}
+
+/** The answer when an event's start moves alone and its stored times don't give its length. */
+export const LENGTH_UNKNOWN =
+  'Nothing was changed: the stored times don’t say how long the event runs, so its end can’t ' +
+  'move with the new start. Send endsAt with startsAt.'
+
+/**
+ * Where an event's end goes when only its start moves (#1848): with the start, so the event keeps
+ * its length (the stored end less the stored start), as a calendar moves an event. `endsAt: null`
+ * when no end is stored; null when the stored times can't give the length (one can't be read, or
+ * the end isn't after the start), so the caller asks for an end instead of guessing one.
+ */
+export function movedEnd(
+  startsAt: string,
+  stored: { timeStart: unknown; timeEnd: unknown },
+): { endsAt: string | null } | null {
+  if (typeof stored.timeEnd !== 'string' || stored.timeEnd.trim() === '') return { endsAt: null }
+  const start = clockMinutes(stored.timeStart)
+  const end = clockMinutes(stored.timeEnd)
+  if (start === null || end === null || end <= start) return null
+  return { endsAt: new Date(Date.parse(startsAt) + (end - start) * 60_000).toISOString() }
+}
+
 type Node = Record<string, unknown>
 
 const words = (name: string) => name.replace(/([A-Z])/g, ' $1').toLowerCase()

@@ -9,11 +9,18 @@ import { SITE_TIMEZONE } from '@/platform/lib/timezone'
 import { toItemId } from '@/platform/payload/storedId'
 import { LINK_LABEL_MAX } from '@/platform/richtext/editorial/editorialLimits'
 
-import { placedMediaIn, placePictures } from '../../domain/pictures'
+import {
+  misplacedLine,
+  misplacedLinesIn,
+  placedMediaIn,
+  placePictures,
+} from '../../domain/pictures'
 import {
   canRevise,
   followsOld,
+  LENGTH_UNKNOWN,
   lostFromText,
+  movedEnd,
   NOT_REVISABLE,
   revisionDecision,
 } from '../../domain/revision'
@@ -72,7 +79,8 @@ const changesShape = z
     startsAt: dateTime
       .optional()
       .describe(
-        'Events: a new start, a date-time with a zone. Without endsAt the stored end time stays.',
+        'Events: a new start, a date-time with a zone. Without endsAt the end moves with it, so ' +
+          'the event keeps its length.',
       ),
     endsAt: dateTime.nullable().optional().describe('Events, with startsAt.'),
     allDay: z.boolean().optional().describe('Events, with startsAt.'),
@@ -108,6 +116,13 @@ const changesShape = z
       (changes.endsAt === undefined && changes.allDay === undefined),
     { message: 'endsAt and allDay need startsAt', path: ['startsAt'] },
   )
+  .refine(
+    (changes) =>
+      !changes.endsAt ||
+      changes.startsAt === undefined ||
+      Date.parse(changes.endsAt) > Date.parse(changes.startsAt),
+    { message: 'endsAt must come after startsAt', path: ['endsAt'] },
+  )
 
 const shape = {
   ...itemShape,
@@ -131,7 +146,8 @@ const asBody = (content: unknown) => content as RichTextValue
 /**
  * The new text, read by the area's own reader, with each library picture the live text shows put
  * back where the new text keeps its `[picture: name]` line, with the media it had (`setPictures`
- * placed it). Refused when it can't be read, or leaves out a picture or block the current text holds.
+ * placed it). Refused when it can't be read, has a picture line where no picture can go, or leaves
+ * out a picture or block the current text holds.
  */
 async function toBody(
   readBody: BodyReaders['posts'],
@@ -141,6 +157,8 @@ async function toBody(
 ) {
   const reading = await readBody(req)(markdown)
   if (!reading.ok) throw bodyRefusal(reading.problems)
+  const [misplaced] = misplacedLinesIn(reading.body)
+  if (misplaced) throw refuse(misplacedLine(misplaced, 'changed', true))
   const kept = placedMediaIn(old)
   const id = () => randomBytes(12).toString('hex')
   const content = placePictures(reading.body, kept, id)
@@ -187,11 +205,18 @@ function toWords(changes: Changes, draft: Draft): EventChanges {
   }
 }
 
-/** An event's day and times; an end left out keeps the stored end time, unless it is all day. */
+/**
+ * An event's day and times. An end left out moves with the start, so the event keeps its length
+ * (`movedEnd`, #1848), unless it is all day; refused when the stored times can't give the length.
+ */
 function toSchedule(changes: Changes & { startsAt: string }, draft: Draft): EventChanges {
-  const { date, timeStart, timeEnd } = toEventSchedule(changes, SITE_TIMEZONE)
-  const keepsEnd = changes.endsAt === undefined && !changes.allDay
-  return { day: date, timeStart, timeEnd: keepsEnd ? (draft.timeEnd ?? null) : timeEnd }
+  const moved =
+    changes.endsAt === undefined && !changes.allDay
+      ? movedEnd(changes.startsAt, { timeStart: draft.timeStart, timeEnd: draft.timeEnd })
+      : { endsAt: changes.endsAt }
+  if (moved === null) throw refuse(LENGTH_UNKNOWN)
+  const { date, timeStart, timeEnd } = toEventSchedule({ ...changes, ...moved }, SITE_TIMEZONE)
+  return { day: date, timeStart, timeEnd }
 }
 
 /** The changes to save, built only from the changes this tool allows. */
