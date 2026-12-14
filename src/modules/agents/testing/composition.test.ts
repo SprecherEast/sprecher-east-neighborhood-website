@@ -24,9 +24,10 @@ import { type Harness, harness, POST } from './submitHarness'
 
 /*
  * Least privilege where `cms.ts` binds the suggest flow (#1933): the flow gets each area's intake
- * and never its review desk, which publishes, takes back and saves with access bypassed. The tool
- * and `intakesOf` are tested on their own; this checks the binding itself, filing once through the
- * real flow on the fakes of `testing/submitHarness.ts`. And where it binds the run log's keeper
+ * and never its review desk, which publishes, takes back and saves with access bypassed, nor the
+ * publish rule's settings, since filing never publishes (#2040). The tool and `intakesOf` are
+ * tested on their own; this checks the binding itself, filing once through the real flow on the
+ * fakes of `testing/submitHarness.ts`. And where it binds the run log's keeper
  * hooks, report hook and retention task (#1874, #1931): each gets only the upkeep flows it calls,
  * built on the request's run log and the contracts' published reads alone (`publishedOf`), never
  * an intake or a review desk.
@@ -50,13 +51,12 @@ vi.mock('../application/suggestions/suggestionFlows', async (importOriginal) => 
   }
 })
 
-/** The adapter's run log, categories and settings, from the harness's fakes. */
+/** The adapter's run log and categories, from the harness's fakes. */
 let world: SubmitStores
 vi.mock('../data/adapter', () => ({
   agentsAdapter: {
     runLogFor: () => world.runLog,
     categories: () => world.categories,
-    publishRuleSettings: () => world.settings,
   },
 }))
 
@@ -140,7 +140,7 @@ describe('the suggest flow `cms.ts` binds', () => {
     reached.mockReset()
   })
 
-  it('is handed each area’s intake alone, and files without reaching a review desk', async () => {
+  it('is handed each area’s intake alone, and files a draft without reaching a review desk', async () => {
     const posts = watched(h.posts, reached)
     const events = watched(h.events, reached)
     const suggestions = {
@@ -154,9 +154,11 @@ describe('the suggest flow `cms.ts` binds', () => {
     const flows = suggestFor(req)
     expect(handed?.suggestions.posts).toBe(h.posts.intake)
     expect(handed?.suggestions.events).toBe(h.events.intake)
+    // Filing never publishes (#2040), so it is not handed the publish rule's settings either
+    expect(Object.keys(handed ?? {}).sort()).toEqual(['categories', 'runLog', 'suggestions'])
 
     const caller = { id: '10', scopes: ['suggest' as const], credential: 'oauth' as const }
-    const answer = await flows.submitSuggestion(caller, POST, vi.fn())
+    const answer = await flows.submitSuggestion(caller, POST)
     expect(answer).toMatchObject({ status: 'created', published: false })
     expect(reached).not.toHaveBeenCalled()
   })

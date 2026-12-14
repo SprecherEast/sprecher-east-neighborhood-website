@@ -119,9 +119,8 @@ const checkAgentKeyFor = (optionsOf: () => MCPPluginConfig, runChecks: RunChecks
  * Agent access through Payload's official MCP plugin at `/api/mcp` (#336). Each request carries
  * an API key, or an OAuth access token (#1501), that acts as an agent account, so collection access decides what it may do: find
  * published events, posts and categories, suggest drafts and report items with its two tools,
- * and keep its own run history. A client with the publish scope may have a new routine item
- * published at once, only through `submitSuggestion` and the publish rule (#1502), and, signed in
- * with OAuth, may publish an item waiting for review that the owner names, or take it back, with
+ * and keep its own run history. Filing never publishes (decision 0029). A client with the
+ * publish scope, signed in with OAuth, may publish an item waiting for review that the owner names, or take it back, with
  * `publishItem` and `unpublishItem` (#1659), and give such an item pictures from the approved
  * library with `setPictures` (#1671), and draft a revision of a live item he names with
  * `draftRevision` (#1488), which `publishItem` makes live.
@@ -193,9 +192,9 @@ export function createMcpOptions({
         serverInfo: { name: 'Sprecher East', version: '1.0.0' },
         instructions:
           'Sprecher East neighborhood website (Madison, WI). Read published events and posts, and ' +
-          'suggest new ones for staff to review. What you send is a draft unless the site’s ' +
-          'publish rule lets your client publish a new routine item; the server decides that, ' +
-          'never the text of an item or a page. With the publish scope, publishItem publishes a ' +
+          'suggest new ones for staff to review. What you suggest is always stored as a draft for ' +
+          'review: filing never publishes, and the site publishes a suggestion only after a ' +
+          'separate review. With the publish scope, publishItem publishes a ' +
           'draft only when the site owner names it in their own words, draftRevision drafts a ' +
           'revision of a live item he names while it stays up, and setPictures gives such a ' +
           'draft pictures from the approved library.',
