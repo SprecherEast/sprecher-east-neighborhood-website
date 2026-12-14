@@ -39,7 +39,7 @@ through the Tailwind classes `src/platform/theme/tailwind.css` maps them to (`bg
 ## Images
 
 - Use `next/image` for all images — never raw `<img>` tags
-- Set `priority` on hero/above-fold images
+- Set `preload` on the first screen's largest picture only (the title photo or hero): the kit's `Media` and `Figure` map it to Next.js 16's `preload` at high fetch priority; every other image stays lazy
 - Below-fold images use default lazy loading
 - Payload Media component (`src/platform/ui/Media.tsx`) handles both image and video
 

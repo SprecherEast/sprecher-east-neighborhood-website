@@ -8,26 +8,29 @@ import type { ImageRef } from '@/platform/lib'
 import { PageBackdrop } from './PageBackdrop'
 import { expectAccessible } from './testing/expectAccessible'
 
-// The image's quality and priority are props of next/image, and the allowed qualities are applied
+// The image's quality and its early load are props of next/image, and the allowed qualities are applied
 // by next.config.js, which Vitest doesn't load: draw a plain img that shows the props it got
 vi.mock('next/image', () => ({
   default: ({
     alt,
     className,
     quality,
-    priority,
+    preload,
+    fetchPriority,
   }: {
     alt: string
     className?: string
     quality?: number
-    priority?: boolean
+    preload?: boolean
+    fetchPriority?: string
   }) => (
     // eslint-disable-next-line @next/next/no-img-element -- a test double for next/image
     <img
       alt={alt}
       className={className}
       data-quality={quality}
-      data-priority={String(!!priority)}
+      data-preload={String(!!preload)}
+      data-fetch-priority={fetchPriority}
     />
   ),
 }))
@@ -130,7 +133,9 @@ describe('PageBackdrop', () => {
       </PageBackdrop>,
     )
 
-    expect(container.querySelector('img')?.getAttribute('data-priority')).toBe('true')
+    const img = container.querySelector('img')
+    expect(img?.getAttribute('data-preload')).toBe('true')
+    expect(img?.getAttribute('data-fetch-priority')).toBe('high')
   })
 
   it('keeps the page content above the photo in its own stacking context', () => {

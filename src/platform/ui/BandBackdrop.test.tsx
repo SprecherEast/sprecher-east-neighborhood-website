@@ -14,14 +14,16 @@ vi.mock('next/image', () => ({
     alt,
     className,
     quality,
-    priority,
+    preload,
+    fetchPriority,
     style,
     sizes,
   }: {
     alt: string
     className?: string
     quality?: number
-    priority?: boolean
+    preload?: boolean
+    fetchPriority?: string
     style?: React.CSSProperties
     sizes?: string
   }) => (
@@ -30,7 +32,8 @@ vi.mock('next/image', () => ({
       alt={alt}
       className={className}
       data-quality={quality}
-      data-priority={String(!!priority)}
+      data-preload={String(!!preload)}
+      data-fetch-priority={fetchPriority}
       data-position={style?.objectPosition}
       data-sizes={sizes}
     />
@@ -108,7 +111,8 @@ describe('BandBackdrop', () => {
     expect(img?.getAttribute('data-quality')).toBe('50')
     expect(img?.getAttribute('data-sizes')).toBe('100vw')
     // Not the page's largest picture, so it never takes the early-load slot from the article's own
-    expect(img?.getAttribute('data-priority')).toBe('false')
+    expect(img?.getAttribute('data-preload')).toBe('false')
+    expect(img?.getAttribute('data-fetch-priority')).toBeNull()
   })
 
   it('fades the photo and washes it with a theme scrim, at the strengths the theme test checks', () => {

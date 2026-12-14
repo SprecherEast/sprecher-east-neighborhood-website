@@ -29,4 +29,18 @@ describe('Media', () => {
     rerender(<Media fill resource={photo} />)
     expect(screen.getByRole('img').style.objectPosition).toBe('')
   })
+
+  // One flag for the first screen's largest picture (#2036): Next.js 16's `preload` (a link in the
+  // head) at high fetch priority, never lazy. Every other picture waits until it nears the screen.
+  it('loads the first-screen picture early, at high priority, and every other one lazily', () => {
+    const { rerender } = render(<Media preload resource={photo} />)
+    const early = screen.getByRole('img')
+    expect(early.getAttribute('loading')).not.toBe('lazy')
+    expect(early.getAttribute('fetchpriority')).toBe('high')
+
+    rerender(<Media resource={photo} />)
+    const later = screen.getByRole('img')
+    expect(later.getAttribute('loading')).toBe('lazy')
+    expect(later.getAttribute('fetchpriority')).toBeNull()
+  })
 })

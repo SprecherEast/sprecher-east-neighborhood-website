@@ -32,7 +32,7 @@ export const ImageMedia: React.FC<MediaProps> = (props) => {
     atFocalPoint,
     pictureClassName,
     imgClassName,
-    priority,
+    preload = false,
     quality = IMAGE_QUALITIES.full,
     resource,
     size: sizeFromProps,
@@ -62,7 +62,9 @@ export const ImageMedia: React.FC<MediaProps> = (props) => {
       ? toObjectPosition(resource)
       : undefined
 
-  const loading = loadingFromProps || (!priority ? 'lazy' : undefined)
+  // Next.js 16's `preload` (a link in the head) replaces `priority`, and no longer raises the fetch
+  // priority itself, so the first-screen picture asks for it; a preloaded image can't be lazy
+  const loading = preload ? undefined : loadingFromProps || 'lazy'
 
   // NOTE: this is used by the browser to determine which image to download at different screen sizes
   const sizes = sizeFromProps
@@ -80,7 +82,8 @@ export const ImageMedia: React.FC<MediaProps> = (props) => {
         height={!fill ? height : undefined}
         placeholder="blur"
         blurDataURL={placeholderBlur}
-        priority={priority}
+        preload={preload}
+        fetchPriority={preload ? 'high' : undefined}
         quality={quality}
         loading={loading}
         sizes={sizes}

@@ -64,7 +64,7 @@ function HighHero({ body: richText, image, links }: PhotoHeroProps) {
       >
         <div className={cn('relative', HERO_PHOTO_HEIGHT)}>
           {image && (
-            <Media fill atFocalPoint imgClassName="object-cover" priority resource={image} />
+            <Media fill atFocalPoint imgClassName="object-cover" preload resource={image} />
           )}
         </div>
 
@@ -142,7 +142,7 @@ function MediumHero({ body, image, links }: PhotoHeroProps) {
       </Section>
       {image && (
         <Section as="div" spacing="none">
-          <Media className="-mx-4 md:-mx-8 2xl:-mx-16" priority resource={image} />
+          <Media className="-mx-4 md:-mx-8 2xl:-mx-16" preload resource={image} />
           {image.caption && (
             <Caption as="div" className="mt-4">
               <RichText data={image.caption} enableGutter={false} className={CAPTION_RICH_TEXT} />

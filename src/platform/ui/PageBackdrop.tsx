@@ -14,7 +14,7 @@ import { Media } from './Media'
  * muted gray becomes a mix of the main text colour and the background, and primary-coloured text (links, eyebrows) takes
  * `primary-strong`, the shade made for panels; both only inside this component, but for all of the
  * page's content, below the photo too, so the page's accents stay one set. The photo is at the top
- * of the page and is likely its largest picture, so it loads at once (`priority`), never lazily. It is a decoration:
+ * of the page and is likely its largest picture, so it loads at once (`preload`), never lazily. It is a decoration:
  * hidden from assistive tech, with an empty alt, never between a title and its content. Without a
  * photo it draws only its children.
  */
@@ -37,7 +37,7 @@ export function PageBackdrop({ image, children }: PageBackdropProps) {
           resource={{ ...image, alt: '' }}
           fill
           quality={IMAGE_QUALITIES.backdrop}
-          priority
+          preload
           size="100vw"
           htmlElement={null}
           imgClassName="object-cover object-[center_45%] opacity-35 grayscale dark:opacity-45"
