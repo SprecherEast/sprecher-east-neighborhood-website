@@ -1,10 +1,10 @@
 import { APIError, type PayloadRequest } from 'payload'
 import { z } from 'zod'
 
+import type { SaveAnswer } from '@/platform/lib'
 import { getServerSideURL } from '@/platform/lib/getURL'
 import { documentHref } from '@/platform/lib/documentHref'
 import { toItemId } from '@/platform/payload/storedId'
-import { readStored, writeAsServer as saveAsServer } from '@/platform/payload/suggestionRecord'
 
 import {
   canPublish,
@@ -22,6 +22,7 @@ import { SUGGESTION_CAPS, SUGGESTION_COLLECTIONS } from '../../domain/suggestion
 import { credentialOfRequest, notAllowed, scopesOfRequest } from '../scopes'
 import { checkSourceRun, SOURCE_RUN_HELP } from '../sourceRun'
 import { toToolAnswer } from './runs'
+import { deskFor, type DeskReach } from './suggestionStores'
 
 /**
  * The two tools that publish on the owner's word (#1659). The owner names an item in chat; his
@@ -30,7 +31,10 @@ import { toToolAnswer } from './runs'
  * and only what this tool published, unchanged since, can be taken back. `publishItem` also makes
  * live a revision `draftRevision` drafted of a live item (#1488), named by the revision's title; a
  * revision going live is never one `unpublishItem` takes back. Neither tool creates, edits or
- * deletes anything: publishing makes the item's latest draft live, as Publish in Admin does. The item is read and saved back to back on the server; the database runs without
+ * deletes anything: publishing makes the item's latest draft live, as Publish in Admin does. Both
+ * reach the item only through the review desk of the suggestion contract its area binds (#1873):
+ * `publishItem` its `read` and `publish`, `unpublishItem` its `read` and `takeBack`, and nothing
+ * else. The item is read and saved back to back on the server; the database runs without
  * transactions, so a staff save landing in the same instant is not seen.
  */
 
@@ -62,15 +66,6 @@ const publishInput = z.object(publishShape).strict()
 type PublishInput = z.infer<typeof publishInput>
 
 /**
- * The item as the rules need it, through the suggestion kit's one read (`suggestionRecord.ts`): its
- * live row's status, its latest draft and the version saved before that, read with access bypassed.
- */
-export async function readItem(req: PayloadRequest, { collection, id }: Input) {
-  return readStored(req, collection, toItemId(id))
-}
-type ReadItem = NonNullable<Awaited<ReturnType<typeof readItem>>>
-
-/**
  * Checked before any tool runs (`cms/scopes.ts`) and again here, so this tool never runs without
  * them: the `publish` scope, and an OAuth credential, since an API key has no person behind it.
  */
@@ -83,31 +78,28 @@ export function requireOwnersConnection(req: PayloadRequest) {
 export const refuse = (message: string) => new APIError(message, 400, null, true)
 
 /**
- * Writes the change as the server, through the suggestion kit's one write (`suggestionRecord.ts`),
- * which adds the decision to the item's record and reads a failed save back. A save it refuses
- * becomes the tool's own refusal. Answers the item's slug once saved.
+ * What the review desk saved. A save it refuses becomes the tool's own refusal, and the item stays
+ * as it was; the reason stays in the log, for staff.
  */
-export async function writeAsServer(
-  req: PayloadRequest,
-  collection: Input['collection'],
-  item: ReadItem,
-  data: Record<string, unknown>,
-  decision: string,
-  { draft = false }: { draft?: boolean } = {},
-): Promise<{ slug: string | null; refreshed: boolean }> {
-  const answer = await saveAsServer(req, collection, item, data, decision, { draft })
+export function saved(answer: SaveAnswer): Extract<SaveAnswer, { status: 'saved' }> {
   if (answer.status === 'refused') throw refuse(NOT_SAVED)
-  return { slug: answer.slug, refreshed: answer.refreshed }
+  return answer
 }
 
-export async function publishItem(req: PayloadRequest, { sourceRunId, ...args }: PublishInput) {
+export async function publishItem(
+  req: PayloadRequest,
+  { sourceRunId, ...args }: PublishInput,
+  desks: DeskReach<'read' | 'publish'>,
+) {
   requireOwnersConnection(req)
-  const item = await readItem(req, args)
+  const desk = deskFor(desks, req, args.collection)
+  const id = toItemId(args.id)
+  const item = await desk.read(id)
   // A held suggestion, or a live item's revision drafted by `draftRevision` (#1488)
   const revision = item !== null && canPublishRevision(item.state, args.title)
   if (!item || (!revision && !canPublish(item.state, args.title))) throw refuse(NOT_PUBLISHABLE)
   // A picture line would go live as text (#1488)
-  if (markerLinesIn(item.latest.content).length > 0) throw refuse(PICTURE_LINES_LEFT)
+  if (markerLinesIn(item.draft.body).length > 0) throw refuse(PICTURE_LINES_LEFT)
   // A run the caller may not name refuses the publish with the same answer; the item stays held
   const cited = await checkSourceRun(req, sourceRunId)
   if (cited === 'refuse') throw refuse(NOT_PUBLISHABLE)
@@ -116,14 +108,16 @@ export async function publishItem(req: PayloadRequest, { sourceRunId, ...args }:
   const decision = revision
     ? revisionPublishedDecision(agentId, at)
     : onRequestDecision(agentId, at)
-  const data = {
-    _status: 'published',
-    // A revision keeps the item's review status: staff content stays staff content
-    ...(revision ? {} : { moderationStatus: 'approved' }),
-    // A revision keeps where the item came from
-    ...(cited === 'record' && !revision ? { sourceRunId } : {}),
-  }
-  const slug = (await writeAsServer(req, args.collection, item, data, decision)).slug ?? item.slug
+  const answer = saved(
+    await desk.publish(id, {
+      decision,
+      // A revision keeps the item's review status: staff content stays staff content
+      approve: !revision,
+      // A revision keeps where the item came from
+      ...(cited === 'record' && !revision ? { sourceRunId } : {}),
+    }),
+  )
+  const slug = answer.slug ?? item.slug
   req.payload.logger.info(
     `Published on request: ${args.collection} ${args.id} by agent account ${agentId}`,
   )
@@ -135,17 +129,19 @@ export async function publishItem(req: PayloadRequest, { sourceRunId, ...args }:
   }
 }
 
-export async function unpublishItem(req: PayloadRequest, args: Input) {
+export async function unpublishItem(
+  req: PayloadRequest,
+  args: Input,
+  desks: DeskReach<'read' | 'takeBack'>,
+) {
   requireOwnersConnection(req)
-  const item = await readItem(req, args)
+  const desk = deskFor(desks, req, args.collection)
+  const id = toItemId(args.id)
+  const item = await desk.read(id)
   if (!item || !canTakeBack(item.state, args.title)) throw refuse(NOT_TAKEN_BACK)
   const agentId = req.user?.id ?? 'unknown'
   const decision = takenBackDecision(agentId, new Date())
-  const data = {
-    _status: 'draft',
-    moderationStatus: 'suggested',
-  }
-  const { refreshed } = await writeAsServer(req, args.collection, item, data, decision)
+  const { refreshed } = saved(await desk.takeBack(id, { decision }))
   req.payload.logger.info(
     `Taken back on request: ${args.collection} ${args.id} by agent account ${agentId}`,
   )
@@ -157,7 +153,8 @@ export async function unpublishItem(req: PayloadRequest, args: Input) {
   }
 }
 
-export const publishItemTool = {
+/** The tool, given only the desks' `read` and `publish` (`desksOf`). */
+export const publishItemTool = (desks: DeskReach<'read' | 'publish'>) => ({
   name: 'publishItem',
   description:
     'Publish one item the site owner has just named in this conversation, and only when they ' +
@@ -169,10 +166,11 @@ export const publishItemTool = {
     'nothing changes. Name the run it was reviewed from in sourceRunId when there is one.',
   parameters: publishShape,
   handler: async (args: Record<string, unknown>, req: PayloadRequest) =>
-    toToolAnswer(await publishItem(req, publishInput.parse(args))),
-}
+    toToolAnswer(await publishItem(req, publishInput.parse(args), desks)),
+})
 
-export const unpublishItemTool = {
+/** The tool, given only the desks' `read` and `takeBack` (`desksOf`). */
+export const unpublishItemTool = (desks: DeskReach<'read' | 'takeBack'>) => ({
   name: 'unpublishItem',
   description:
     'Take back an item that publishItem published, when the site owner asks in their own words: ' +
@@ -181,5 +179,5 @@ export const unpublishItemTool = {
     'failed; it never touches anything else.',
   parameters: itemShape,
   handler: async (args: Record<string, unknown>, req: PayloadRequest) =>
-    toToolAnswer(await unpublishItem(req, input.parse(args))),
-}
+    toToolAnswer(await unpublishItem(req, input.parse(args), desks)),
+})

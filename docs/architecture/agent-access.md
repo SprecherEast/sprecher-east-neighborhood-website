@@ -67,6 +67,14 @@ cannot hear the chat, so the tools are kept to the narrowest thing that serves t
   `holdSuggestions`, which keeps every other path closed; the tool writes once its rules have
   decided, with no user on the write. It reads the item and saves it back to back; the database
   keeps no transactions, so a staff save in that same instant is not seen.
+- **Through the area's contract (#1873):** these tools, `setPictures` and `draftRevision` reach an
+  item only through the review desk of the suggestion contract its area binds (`ReviewDesk` in
+  `src/platform/lib/suggestions.ts`; News's for posts, Events's for events), which
+  `src/payload.config.ts` passes to `createMcpOptions`. Each tool is given only the desk methods it
+  calls (`desksOf` in `cms/tools/suggestionStores.ts`): `publishItem` `read` and `publish`,
+  `unpublishItem` `read` and `takeBack`, `setPictures` and `draftRevision` `read` and `saveDraft`,
+  and `draftRevision` also the area's `readBody`. The desk writes as the server and checks nothing
+  itself, so every rule above runs in the tool first; a save the desk refuses is the second answer.
 - **Who has them, mechanically:** an OAuth credential with the `publish` scope, checked before the
   tool runs and again inside it. An API key never gets them, whatever its scopes, because no person
   is behind its calls: they are not offered to it and a call to them is a `403`. Local Scout and

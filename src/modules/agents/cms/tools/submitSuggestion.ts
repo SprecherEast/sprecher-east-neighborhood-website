@@ -8,7 +8,6 @@ import type {
   SuggestionIntake,
 } from '@/platform/lib'
 import { SITE_TIMEZONE } from '@/platform/lib/timezone'
-import { readMarkdownContent } from '@/platform/payload/markdownContent'
 import { toItemId, toStoredId } from '@/platform/payload/storedId'
 
 import {
@@ -27,23 +26,10 @@ type Outcome =
   { status: 'created'; id: number; published: boolean } | { status: 'duplicate'; id: number }
 
 /**
- * The collection's rich-text `content`, in its own editor's nodes, from Markdown: what
- * `submitSuggestion` stores and `draftRevision` (#1488) puts in a revision. The kit reads it
- * (`readMarkdownContent`); a body it can't read is refused here, with the reasons in words the
- * agent can act on.
+ * A body the area's reader can't read, refused with the reasons in words the agent can act on:
+ * what `submitSuggestion` stores and `draftRevision` (#1488) puts in a revision.
  */
-export function markdownToContent(
-  req: PayloadRequest,
-  collection: SubmitSuggestionInput['collection'],
-  markdown: string,
-) {
-  const reading = readMarkdownContent(req.payload, collection, markdown)
-  if (reading.ok) return reading.value
-  throw bodyRefusal(reading.problems)
-}
-
-/** A body that can't be read, refused with the reasons in words the agent can act on. */
-function bodyRefusal({ refused, unread }: BodyProblems): APIError {
+export function bodyRefusal({ refused, unread }: BodyProblems): APIError {
   // A malformed <Chart>, <FactTabs> or <SectionTabs> tag is refused with its reasons, so the agent can fix it
   if (refused.length > 0) {
     return new APIError(refused.map(({ reason }) => reason).join(' '), 400, null, true)

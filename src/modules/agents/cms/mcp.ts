@@ -22,7 +22,7 @@ import { setPicturesTool } from './tools/setPictures'
 import { draftRevisionTool } from './tools/draftRevision'
 import { reportItemTool } from './tools/reportItem'
 import { submitSuggestionTool } from './tools/submitSuggestion'
-import { intakesOf, type SuggestionStores } from './tools/suggestionStores'
+import { bodyReadersOf, desksOf, intakesOf, type SuggestionStores } from './tools/suggestionStores'
 
 type Answer = { content: Array<{ text: string; type: string }> }
 
@@ -115,9 +115,10 @@ const checkAgentKeyFor = (optionsOf: () => MCPPluginConfig) =>
  * `publishItem` and `unpublishItem` (#1659), and give such an item pictures from the approved
  * library with `setPictures` (#1671), and draft a revision of a live item he names with
  * `draftRevision` (#1488), which `publishItem` makes live.
- * The per-key checkboxes in Admin can only narrow that. Suggestions are filed through the
- * suggestion contracts News and Events bind (`suggestions`, by collection), which
- * `payload.config.ts`, the composition root, passes in (#1872).
+ * The per-key checkboxes in Admin can only narrow that. Suggestions are filed, and the tools on
+ * the owner's word act on an item, through the suggestion contracts News and Events bind
+ * (`suggestions`, by collection), which `payload.config.ts`, the composition root, passes in
+ * (#1872, #1873). Each tool is given only the part it needs.
  */
 export function createMcpOptions({
   suggestions,
@@ -163,10 +164,14 @@ export function createMcpOptions({
         // Only the intakes: the suggest-scope tool never holds the review desks
         submitSuggestionTool(intakesOf(suggestions)),
         reportItemTool,
-        publishItemTool,
-        unpublishItemTool,
-        setPicturesTool,
-        draftRevisionTool,
+        // The tools on the owner's word: each only the review-desk methods it calls
+        publishItemTool(desksOf(suggestions, ['read', 'publish'])),
+        unpublishItemTool(desksOf(suggestions, ['read', 'takeBack'])),
+        setPicturesTool(desksOf(suggestions, ['read', 'saveDraft'])),
+        draftRevisionTool({
+          desks: desksOf(suggestions, ['read', 'saveDraft']),
+          bodies: bodyReadersOf(suggestions),
+        }),
       ],
       serverOptions: {
         serverInfo: { name: 'Sprecher East', version: '1.0.0' },
