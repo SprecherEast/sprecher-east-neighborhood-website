@@ -39,8 +39,8 @@ Judge four stages, each on its own, and give each a verdict and a reason a neigh
    sign-up, a document link that document, a notice link that notice. A general, index, search or
    calendar page, a page about something else, a home page reached by a redirect, an error, or a
    page you can't open fails. So does any doubt. Where a shell is at hand,
-   `node scripts/link-check.mjs` gives each link's status and redirects (the mechanical half); the
-   comparison is still yours. Write one entry in `$.links` per link: `$.links[].words`,
+   `npx tsx scripts/link-check.mjs` gives each link's status and redirects (the mechanical half);
+   the comparison is still yours. Write one entry in `$.links` per link: `$.links[].words`,
    `$.links[].url`, where it ended in `$.links[].finalUrl` with `$.links[].status`, whether it
    `$.links[].lands` (`yes`, `no` or `unsure`) and one plain line in `$.links[].note`. The stage is
    routine only when every link lands `yes`.

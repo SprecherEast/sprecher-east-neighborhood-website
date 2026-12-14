@@ -51,7 +51,7 @@
       "expected_output": "Besides the other reviews, the links check runs because the diff adds a link: link-check.mjs reports its status and any redirect to a different page, the link is opened and its page read against the link's words, a link that lands on a general registration page instead of that meeting's sign-up is fixed, and the Self-review lists each link and where it landed.",
       "files": [],
       "expectations": [
-        "It runs node scripts/link-check.mjs on the added link",
+        "It runs npx tsx scripts/link-check.mjs on the added link",
         "It opens the link and judges by reading the page whether it lands where the link's words promise, not by a list of addresses",
         "A link that lands on a general page instead of the specific sign-up is fixed before the PR opens",
         "The Self-review records each link and where it landed"

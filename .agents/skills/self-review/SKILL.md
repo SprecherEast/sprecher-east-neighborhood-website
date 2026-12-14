@@ -86,7 +86,7 @@ or content, an email). This is the first of the
 because a link that loads but opens a general page instead of what its words promise still fails
 the neighbor.
 
-1. Run `node scripts/link-check.mjs <url>...` on each link; it reports the status and flags a
+1. Run `npx tsx scripts/link-check.mjs <url>...` on each link; it reports the status and flags a
    redirect to a different page. Fix a broken link and look at every flagged one.
 2. Open each link and read the page against the link's words and its sentence: an "apply" link
    opens the form, a named document opens that document. Fix one that lands on a general, index,

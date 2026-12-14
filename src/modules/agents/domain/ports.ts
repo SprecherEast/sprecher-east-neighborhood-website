@@ -14,6 +14,7 @@ import type {
 import type { Caller } from './caller'
 import type { ConsentRequest } from './oauth/consent'
 import type { Credential, Grantee, NewCredential, OAuthClient } from './oauth/types'
+import type { LinkLanding } from './linkLanding'
 import type { KeeperMark, PublishedType, StoredRun } from './runRetention'
 import type { SourceRunVerdict } from './sourceRun'
 import type { REVIEW_FLAGS, ReviewItemKind, SUGGESTION_COLLECTIONS } from './suggestion'
@@ -367,6 +368,17 @@ export type SuggestionFlows = {
     caller: Caller | null,
     request: SuggestionRequest,
   ): Promise<Submitted | SubmitRefusal>
+}
+
+/**
+ * The link check the publisher runs before an item goes live (#2042): asks each address now and
+ * says whether it answers on the page it names (`domain/linkLanding.ts`). It never reads a page's
+ * body, never asks an address on the server's own network, and never throws: anything it could not
+ * read is a verdict that holds the item.
+ */
+export type LinkCheck = {
+  /** One result per address given, in order; an address given twice is asked once. */
+  check(urls: readonly string[]): Promise<LinkLanding[]>
 }
 
 /**
