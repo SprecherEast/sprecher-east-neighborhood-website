@@ -2,7 +2,9 @@ import type { MCPAccessSettings } from '@payloadcms/plugin-mcp'
 import { APIError, type PayloadRequest } from 'payload'
 
 import { getServerSideURL } from '@/platform/lib/getURL'
+import { toItemId } from '@/platform/payload/storedId'
 
+import type { Caller } from '../domain/caller'
 import { insufficientScopeChallenge } from '../domain/oauth/metadata'
 import {
   callsRefusedTool,
@@ -28,6 +30,21 @@ export const scopesOfRequest = (req: PayloadRequest): readonly Scope[] =>
 /** How this request's credential signed in; null when it did not pass `applyScopes`. */
 export const credentialOfRequest = (req: PayloadRequest): Credential | null =>
   held.get(req)?.credential ?? null
+
+/**
+ * Who is calling on this request (#1930): the account it acts as, with the scopes and the way in
+ * the server recorded once the credential was checked (none on a save that did not come through
+ * that check). `null` when no account is signed in on it. Built here, at the edge, from what the
+ * server checked; nothing a tool argument says can set it.
+ */
+export const callerOfRequest = (req: PayloadRequest): Caller | null =>
+  typeof req.user?.id === 'number'
+    ? {
+        id: toItemId(req.user.id),
+        scopes: scopesOfRequest(req),
+        credential: credentialOfRequest(req),
+      }
+    : null
 
 /** The one answer to a call the credential may not make. */
 export const notAllowed = () =>

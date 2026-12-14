@@ -1,5 +1,3 @@
-import 'server-only'
-
 import type { SQLiteAdapter } from '@payloadcms/db-sqlite'
 import { and, eq, isNull } from '@payloadcms/db-sqlite/drizzle'
 import type { Payload } from 'payload'
