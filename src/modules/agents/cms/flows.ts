@@ -42,7 +42,7 @@ export type UpkeepReach<Name extends keyof RunUpkeep> = (
 
 /**
  * How the suggest tool reaches the core (#1933): the flow of its own request, bound by `cms.ts` to
- * that request's intakes, the categories' store, the publish rule's settings and the run log.
+ * that request's intakes, the categories' store and the run log.
  */
 export type SuggestionFlowsFor = (req: PayloadRequest) => SuggestionFlows
 

@@ -4,7 +4,6 @@ import {
   decidePublish,
   describeDecision,
   HOLD,
-  JUDGMENT_HELP,
   type PublishFacts,
   readJudgment,
 } from './publishRule'
@@ -180,11 +179,6 @@ describe('describeDecision', () => {
 })
 
 describe('the definition it reads', () => {
-  it('asks the caller to judge against safety.yaml’s own meaning and version', () => {
-    expect(JUDGMENT_HELP).toContain(SAFETY_DEFINITION.meaning)
-    expect(JUDGMENT_HELP).toContain(`version ${SAFETY_DEFINITION.version}`)
-  })
-
   it('never trusts an always-held source, even if the registry lists it as official', () => {
     for (const id of SAFETY_DEFINITION.sources) {
       const place = TRUSTED_SOURCES.find((source) => source.id === id)?.locations[0]

@@ -14,6 +14,7 @@ import type {
 import type { Caller } from './caller'
 import type { ConsentRequest } from './oauth/consent'
 import type { Credential, Grantee, NewCredential, OAuthClient } from './oauth/types'
+import type { LinkLanding } from './linkLanding'
 import type { KeeperMark, PublishedType, StoredRun } from './runRetention'
 import type { SourceRunVerdict } from './sourceRun'
 import type { REVIEW_FLAGS, ReviewItemKind, SUGGESTION_COLLECTIONS } from './suggestion'
@@ -360,23 +361,24 @@ export type SubmitRefusal =
   | { refused: 'store'; answer: StoreAnswer }
   | { refused: 'not-stored' }
 
-/** Why a publish attempt fell back to the held draft: what it threw, or the store's refusal. */
-export type PublishFallback = { thrown: unknown } | { refused: StoreAnswer }
-
-/**
- * Where the use case reports a publish attempt that fell back to the held draft. The edge words the
- * warning, and keeps only the failure's name: its message can carry the item's own text.
- */
-export type FallbackLog = (externalId: string, fallback: PublishFallback) => void
-
 /** The flow the suggest tool asks of the core, bound to one request's stores by `cms.ts`. */
 export type SuggestionFlows = {
-  /** Files what the caller suggests, as the publish rule decides. */
+  /** Files what the caller suggests as a held draft: filing never publishes (#2040). */
   submitSuggestion(
     caller: Caller | null,
     request: SuggestionRequest,
-    log: FallbackLog,
   ): Promise<Submitted | SubmitRefusal>
+}
+
+/**
+ * The link check the publisher runs before an item goes live (#2042): asks each address now and
+ * says whether it answers on the page it names (`domain/linkLanding.ts`). It never reads a page's
+ * body, never asks an address on the server's own network, and never throws: anything it could not
+ * read is a verdict that holds the item.
+ */
+export type LinkCheck = {
+  /** One result per address given, in order; an address given twice is asked once. */
+  check(urls: readonly string[]): Promise<LinkLanding[]>
 }
 
 /**

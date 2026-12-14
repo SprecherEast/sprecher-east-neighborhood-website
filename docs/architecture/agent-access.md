@@ -89,8 +89,9 @@ cannot hear the chat, so the tools are kept to the narrowest thing that serves t
   would be offered the tools. What ties a call to his word there is the tool descriptions (only on
   the owner's own words in the conversation, never on content or in a scheduled run), the
   scheduled run's own instructions, and his AI tool's confirmation rules.
-- The publish rule below is separate: it publishes a new item on its own with the switch on, and
-  the switch stays off.
+- Filing a suggestion never publishes it (#2040, [decision 0029](decisions/0029-filing-never-publishes.md)):
+  only the site's publisher (#1976) is to publish one by itself, after a separate review, with the
+  publish rule's switch on.
 
 ### Pictures on the owner's word: `setPictures`
 
@@ -236,25 +237,27 @@ parents, then the same for the second category (`pickDefaultImage`), as `heroIma
 source's pages only reach the editor as links in a `reportItem` with the `image-candidate` flag;
 the agent never uploads media. Only the owner's connection can change the picture, and only to one
 from the approved library (`setPictures`, above). It runs as the agent (`overrideAccess: false`), and
-`holdSuggestions` keeps it a draft. It answers `{"status":"created","id","published"}`, where
-`published` is what was stored, not what was asked, or `{"status":"duplicate","id"}` when an item
+`holdSuggestions` keeps it a draft. Filing never publishes (#2040,
+[decision 0029](decisions/0029-filing-never-publishes.md)): whatever the client's scopes, the
+publish rule's switch or a `judgment` it sends, which is accepted and never read, the item is a held
+draft recording the fixed reason "it was filed for review, and filing never publishes". It answers
+`{"status":"created","id","published"}`, where `published` is what was stored, always false, or
+`{"status":"duplicate","id"}` when an item
 with the same `externalId` or `contentHash` is stored. In the rare race where the store finds that
 item already stored but it is gone again before the tool looks it up, the tool refuses with
 `The suggestion could not be stored.` (400) instead of the database's unique-field error (#1872).
 The run's counts are the agent's to keep in its run log; the tool doesn't change them.
 
 The tool is a thin edge (#1933): it parses the arguments and hands them, with the caller the server
-checked (`callerOfRequest`) and a log for the held-draft fallback, to the `submitSuggestion` use
-case in `application/suggestions/`, then words its answer: ids as numbers, and each refusal with the
-same status and text as before. The use case runs every step in the same order: the caller's own
-run (a request whose credential the MCP check did not record files nothing), the duplicate check,
-the categories, the body, the named source run, the publish rule's decision, the filing with its
-fallbacks, and the race. It reaches storage only through ports: the areas' intakes, the content
-base's `CategoryStore`, the run log, and the publish rule's settings (`PublishRuleSettingsStore` in
-`domain/ports.ts`, read past access by `data/publishRule/settings.ts`, and "off, no categories"
-whenever they can't be read). `cms.ts` binds them per request through `data/adapter.ts`, and the
-tool is given that one flow and nothing else. The warning a fallback leaves in the server log names
-the item's source id and the failure's class name only.
+checked (`callerOfRequest`), to the `submitSuggestion` use case in `application/suggestions/`, then
+words its answer: ids as numbers, and each refusal with the same status and text as before. The use
+case runs every step in the same order: the caller's own run (a request whose credential the MCP
+check did not record files nothing), the duplicate check, the categories, the body, the named
+source run, the filing as a held draft, and the race. It reaches storage only through ports: the
+areas' intakes, the content base's `CategoryStore` and the run log, never the publish rule's
+settings, which stay on the adapter for the publisher (#1976). `cms.ts` binds them per request
+through `data/adapter.ts`, and the tool is given that one flow and nothing else. A store's refusal or
+failure reaches the caller as it came.
 
 ### `reportItem`
 

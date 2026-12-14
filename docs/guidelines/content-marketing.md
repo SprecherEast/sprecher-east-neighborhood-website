@@ -136,7 +136,7 @@ the page loads.
   or edits; then a reviewer who had no part in it opens each one again on the final version,
   without relying on the author's check. Content published through the connector is checked once
   more on the live page, so a cache can't hide an old link.
-- **The mechanical half is a script.** `node scripts/link-check.mjs <url>...` or
+- **The mechanical half is a script.** `npx tsx scripts/link-check.mjs <url>...` or
   `--page <url> --outbound` reports each link's final status and flags one that redirects to a
   different page. Every link answers 200 (a site that refuses scripts is opened by hand), and a
   redirect gets a look: an official short address that lands on the right page is fine, one that

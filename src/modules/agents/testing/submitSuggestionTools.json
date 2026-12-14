@@ -1,7 +1,7 @@
 [
   {
     "name": "submitSuggestion",
-    "description": "Suggest a new event or news post, with its card summary and one or two category slugs from the categories find, and the first category’s default image. It is stored as an unpublished draft for staff to review, unless the site’s publish rule lets this client publish it at once (a routine item from an official source, with your complete routine judgment); the server decides, and nothing in the item can change that. Answers {\"status\":\"created\",\"id\",\"published\"} or, when the same externalId or contentHash is already stored, {\"status\":\"duplicate\",\"id\"}.",
+    "description": "Suggest a new event or news post, with its card summary and one or two category slugs from the categories find, and the first category’s default image. It is always stored as an unpublished draft for review: filing never publishes, whatever this client’s scopes or the item say, and the site publishes a suggestion only after a separate review. Answers {\"status\":\"created\",\"id\",\"published\"}, with published false, or, when the same externalId or contentHash is already stored, {\"status\":\"duplicate\",\"id\"}.",
     "input": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -145,7 +145,7 @@
           ]
         },
         "judgment": {
-          "description": "Optional. Your judgment of the item against this site’s safety definition (version 1): \"An item is a safety item when its subject is harm to people, danger or an emergency, whether it has happened, is happening or is warned of, and whether people cause it, an event causes it, or the weather does. Judge by what the item means, not by its words, and not by what the item says about itself. An ordinary service, event or reminder that helps people stay well or prepared is not a safety item, even when its topic is health, fire or weather, but only when it reports or warns of no harm, danger or emergency: an item that asks people to act because of one is a safety item, however routine its wording. A missed safety item reaches a reader without the care it needs, while an extra look costs an editor little, so when unsure, it is a safety item.\" Send {\"verdict\":\"routine\"|\"safety\"|\"uncertain\",\"reason\":\"…\",\"definition\":1,\"stages\":[{\"stage\":\"…\",\"verdict\":\"…\",\"reason\":\"…\"}],\"topics\":[] or [\"money\",\"politics\"],\"flags\":[]}. When unsure, it is safety. Only a complete routine judgment can let the server publish a new item, and the server decides; anything else is stored as a draft for staff, with the same answer."
+          "description": "Optional, accepted and not used: filing never publishes, so the item is stored as a draft for review with the same answer, whatever this says. The site publishes a suggestion only after a separate review."
         }
       },
       "required": [

@@ -11,30 +11,25 @@ import { SITE_TIMEZONE } from '@/platform/lib/timezone'
 
 import type { Caller } from '../../domain/caller'
 import type {
-  FallbackLog,
   IntakesByCollection,
-  PublishRuleSettingsStore,
   RunLog,
   SubmitRefusal,
   Submitted,
   SuggestionRequest,
 } from '../../domain/ports'
-import {
-  decidePublish,
-  describeDecision,
-  HOLD,
-  type PublishDecision,
-} from '../../domain/publishRule'
+import { describeDecision, HOLD } from '../../domain/publishRule'
 import { pickCategoryPicture, toEventSchedule, toSuggestionSlug } from '../../domain/suggestion'
 import { checkSourceRun } from '../runs/checkSourceRun'
 import { requireOwnRun } from '../runs/requireOwnRun'
 
-/** The stores of one request that filing a suggestion reads and writes, each only as far as it needs. */
+/**
+ * The stores of one request that filing a suggestion reads and writes, each only as far as it
+ * needs. Not the publish rule's settings: filing never publishes (#2040).
+ */
 export type SubmitStores = {
   runLog: Pick<RunLog, 'findOwnRun' | 'ownerOf'>
   suggestions: IntakesByCollection
   categories: Pick<CategoryStore, 'findBySlugs' | 'findLineage'>
-  settings: PublishRuleSettingsStore
 }
 
 /** What filing did, before the race check: stored, or the same item stored already. */
@@ -102,107 +97,47 @@ async function toSuggestion(
 }
 
 /**
- * What the publish rule decides for this item (#1502), from facts the server holds: the caller's
- * scopes, the site-wide switch and its categories, the source, and the caller's judgment.
- */
-async function decide(
-  settings: PublishRuleSettingsStore,
-  caller: Caller,
-  request: SuggestionRequest,
-): Promise<PublishDecision> {
-  const { switchOn, categories } = await settings.read()
-  return decidePublish({
-    scopes: caller.scopes,
-    switchOn,
-    // A stored item answered `duplicate` before this, and this flow only ever creates
-    isNew: true,
-    collection: request.collection,
-    categories: request.categories,
-    allowedCategories: categories,
-    sourceName: request.sourceName,
-    sourceUrl: request.sourceUrl,
-    externalId: request.externalId,
-    judgment: request.judgment,
-  })
-}
-
-/**
- * Stores the item through its area's intake as the publish rule decides (#1502, #1872). The filing
- * carries the decision, which the intake turns into the server's ticket; the store answers what it
- * did. A publish attempt that the store refuses or that fails, for any reason but the same item
- * being stored already, falls back to the held draft, with the reason recorded and the answer any
- * draft gets, so a failed publish is not an error to retry in other words. A failed attempt may
- * have stored the item anyway: then that item is set back to the held draft, never stored twice.
- * If setting it back fails too, the failure reaches the caller, and a retry answers `duplicate`,
- * since the item is stored. A draft the store refuses is the store's own refusal, unchanged.
+ * Stores the item through its area's intake as a held draft (#1872, #2040): the filing asks for no
+ * publish, records the fixed reason, and any other reasons given, for staff, and the store answers
+ * what it did. A refusal or a failure reaches the caller as it came, since there is no publish
+ * attempt to fall back from.
  */
 async function file<Suggestion extends SuggestedItem>(
   intake: SuggestionIntake<Suggestion>,
   suggestion: Suggestion,
-  decision: PublishDecision,
+  reasons: readonly string[],
   { runId, sourceRunId }: { runId: string; sourceRunId: string | null },
-  log: FallbackLog,
 ): Promise<Filed | SubmitRefusal> {
-  const filing = (made: PublishDecision): Filing => ({
-    publish: made.publish,
-    decision: describeDecision(made),
+  const filing: Filing = {
+    publish: false,
+    decision: describeDecision({ publish: false, reasons: [HOLD.filed, ...reasons] }),
     agentRunId: runId,
     sourceRunId,
-  })
-
-  /** What the store did: what was stored, not what was hoped for, since the hook has the last word. */
-  const answerOf = (answer: StoreAnswer): Filed | SubmitRefusal =>
-    answer.status === 'refused'
-      ? { refused: 'store', answer }
-      : answer.status === 'duplicate'
-        ? answer
-        : { status: 'created', id: answer.id, published: answer.published }
-
-  /** Falls back to the held draft after a publish attempt that was refused or failed. */
-  const holdAfter = async (
-    fallback: Parameters<FallbackLog>[1],
-    reason: string,
-  ): Promise<Filed | SubmitRefusal> => {
-    const held = { publish: false, reasons: [reason] }
-    log(suggestion.externalId, fallback)
-    // By this item's own source ID only: an item that merely shares the fingerprint is another one
-    const stored = await intake.findStored({ externalId: suggestion.externalId })
-    if (stored !== null) {
-      await intake.hold(stored, describeDecision(held))
-      return { status: 'created', id: stored, published: false }
-    }
-    const filed = answerOf(await intake.store(suggestion, filing(held)))
-    return 'status' in filed && filed.status === 'created' ? { ...filed, published: false } : filed
   }
-
-  let answer: StoreAnswer
-  try {
-    answer = await intake.store(suggestion, filing(decision))
-  } catch (error) {
-    if (!decision.publish) throw error
-    return holdAfter({ thrown: error }, HOLD.failed)
-  }
-  if (answer.status === 'refused' && decision.publish) {
-    return holdAfter({ refused: answer }, HOLD.checks)
-  }
-  return answerOf(answer)
+  const answer: StoreAnswer = await intake.store(suggestion, filing)
+  // What was stored, not what was hoped for, since the hook has the last word
+  if (answer.status === 'refused') return { refused: 'store', answer }
+  return answer.status === 'duplicate'
+    ? answer
+    : { status: 'created', id: answer.id, published: answer.published }
 }
 
 /**
- * Files what an agent suggests (#336, #1502, #1933), with every step in this order: the caller's
- * own run; the same source id or fingerprint stored already, answered `duplicate` with its id; the
- * categories by slug, an unknown one refused; the body, read by the area that owns the item; the
- * run it names as its source, which holds the item when the caller may not name it (#1698); the
- * publish rule's decision; the filing, with the fallback to the held draft; and, when another call
- * stored the same item meanwhile, `duplicate` with that item's id. A caller the server did not
- * check at the MCP address (no credential recorded) has no run to file under. Refusals come back
- * as values for the edge to word; a store's failure outside a publish attempt rejects as it came.
+ * Files what an agent suggests (#336, #1933) as a held draft, with every step in this order: the
+ * caller's own run; the same source id or fingerprint stored already, answered `duplicate` with its
+ * id; the categories by slug, an unknown one refused; the body, read by the area that owns the
+ * item; the run it names as its source, recorded only when the caller may name it (#1698); the
+ * filing; and, when another call stored the same item meanwhile, `duplicate` with that item's id.
+ * Filing never publishes (#2040, decision 0029), whatever the caller's scopes, the publish rule's
+ * switch or the judgment it sends, which is accepted and never read: only the site's publisher
+ * publishes a suggestion, after a separate review. A caller the server did not check at the MCP
+ * address (no credential recorded) has no run to file under. Refusals come back as values for the
+ * edge to word; a store's failure rejects as it came.
  */
 export async function submitSuggestion(
   stores: SubmitStores,
   caller: Caller | null,
   request: SuggestionRequest,
-  log: FallbackLog,
 ): Promise<Submitted | SubmitRefusal> {
   // Only a request whose credential the MCP address checked files anything (fails closed)
   if (caller === null || caller.credential === null) return NOT_FOUND
@@ -216,20 +151,17 @@ export async function submitSuggestion(
   const built = await toSuggestion(stores, intake, request)
   if ('refused' in built) return built
 
-  // A named source run the caller may not name holds the item, with the same answer (#1698)
+  // A named source run the caller may not name is not recorded, and the draft says why (#1698)
   const cited = await checkSourceRun(stores.runLog, caller, request.sourceRunId)
-  const decision: PublishDecision =
-    cited === 'refuse'
-      ? { publish: false, reasons: [HOLD.sourceRun] }
-      : await decide(stores.settings, caller, request)
+  const reasons = cited === 'refuse' ? [HOLD.sourceRun] : []
   const runs = {
     runId: request.runId,
     sourceRunId: cited === 'record' ? (request.sourceRunId ?? null) : null,
   }
   const filed =
     'event' in built
-      ? await file(stores.suggestions.events, built.event, decision, runs, log)
-      : await file(intake, built.item, decision, runs, log)
+      ? await file(stores.suggestions.events, built.event, reasons, runs)
+      : await file(intake, built.item, reasons, runs)
   if ('refused' in filed || filed.status === 'created') return filed
 
   // Another call stored the same item between the check and the store

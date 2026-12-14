@@ -7,10 +7,11 @@ import {
 import { REVIEW_FLAGS, SUGGESTION_CAPS } from './suggestion'
 
 /**
- * The publish rule (#1502): when a new event or post an AI agent suggests may be published at once
- * instead of waiting as a draft. The server decides; the caller only proposes. Every condition
- * must hold, and each one that does not is named, in fixed words, never the item's own. Pure, so
- * the tool and its tests share one copy.
+ * The publish rule (#1502): when a new event or post an AI agent suggested may be published instead
+ * of waiting as a draft. The server decides; the caller only proposes. Every condition must hold,
+ * and each one that does not is named, in fixed words, never the item's own. Pure, so its callers
+ * and its tests share one copy. Filing a suggestion never applies it (#2040, decision 0029): only
+ * the site's publisher does, once a separate review exists (#1976).
  *
  * The rule reads no item text for words. It reads the caller's structured judgment (made against
  * `intelligence/safety.yaml`'s meaning), the source, the categories, the client's scopes and the
@@ -127,9 +128,8 @@ export const HOLD = {
   stage: 'a stage did not judge it routine',
   topic: 'it is marked as a sensitive topic',
   flag: 'it carries a review flag',
-  checks: 'it did not pass the checks a publish runs',
-  failed: 'the publish attempt failed',
   sourceRun: 'the run it names as its source is unknown or not the caller’s to name',
+  filed: 'it was filed for review, and filing never publishes',
 } as const
 
 const PUBLISHABLE = ['events', 'posts']
@@ -236,13 +236,3 @@ export function describeDecision(decision: PublishDecision): string {
     ? 'Published by the publish rule: every condition held.'
     : `Kept as a draft by the publish rule: ${decision.reasons.join('; ')}.`
 }
-
-/** What the tool tells the calling AI about the judgment it should send. */
-export const JUDGMENT_HELP =
-  'Optional. Your judgment of the item against this site’s safety definition ' +
-  `(version ${SAFETY_DEFINITION.version}): "${SAFETY_DEFINITION.meaning}" ` +
-  'Send {"verdict":"routine"|"safety"|"uncertain","reason":"…","definition":' +
-  `${SAFETY_DEFINITION.version},"stages":[{"stage":"…","verdict":"…","reason":"…"}],` +
-  '"topics":[] or ["money","politics"],"flags":[]}. When unsure, it is safety. Only a complete ' +
-  'routine judgment can let the server publish a new item, and the server decides; anything else ' +
-  'is stored as a draft for staff, with the same answer.'
