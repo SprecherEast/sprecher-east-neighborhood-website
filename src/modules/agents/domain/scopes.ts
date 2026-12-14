@@ -7,9 +7,8 @@
 
 /**
  * The scopes an admin can give a client. `suggest` includes the client's own run log, because both
- * of its tools attach to a run. `publish` does two things: it lets `submitSuggestion` publish a new
- * item when the publish rule allows it (#1502, `domain/publishRule.ts`), and to an OAuth client it
- * offers the two tools that publish an item waiting for review, or take it back, on the owner's
+ * of its tools attach to a run. `publish` never lets filing publish (decision 0029): to an OAuth
+ * client it offers the two tools that publish an item waiting for review, or take it back, on the owner's
  * word (#1659, `domain/publishOnRequest.ts`), and the one that puts approved library pictures on
  * such an item (#1671, `domain/pictures.ts`), and the one that drafts a revision of a live item
  * he names (#1488, `domain/revision.ts`). It offers no collection write. `runs` reads every
@@ -24,7 +23,7 @@ export type Scope = (typeof SCOPES)[number]
 export const SCOPE_LABELS: Record<Scope, string> = {
   read: 'Read published events, posts and categories',
   suggest: 'Suggest drafts and items for us to review, and keep its own run log',
-  publish: 'Publish or revise what the owner names, and routine items the publish rule allows',
+  publish: 'Publish or revise what the owner names',
   runs: 'Read every AI agent’s run log and reports, without changing them',
 }
 
