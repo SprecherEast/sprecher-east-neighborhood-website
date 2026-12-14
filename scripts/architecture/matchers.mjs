@@ -20,6 +20,7 @@ import {
   ADAPTER_FILE,
   BUILD_GUARDS,
   COMPOSITION_ROOT,
+  FRAMEWORK_ADAPTERS_ENTRY,
   GENERATED_TYPES_FILE,
   PAYLOAD_SOURCES,
   SEED_FOLDER,
@@ -104,13 +105,17 @@ export const MATCHERS = {
     !isPure(f.to),
   L2: (f) => f.kind === FACT.payloadQuery && inLayer(f.from, 'domain/'),
   // L4 counts the use case's own data/; L3 counts everything else outside domain/, the kernel,
-  // platform/service and the listed pure libraries
+  // platform/service's framework-free entry and the listed pure libraries
   L3: (f) =>
     anyImport(f) &&
     inLayer(f.from, 'application/') &&
     !ownArea(f, 'domain/', 'application/', 'data/') &&
     !isKernel(f.to) &&
-    !(f.to.group === 'services' && f.to.area === 'service') &&
+    !(
+      f.to.group === 'services' &&
+      f.to.area === 'service' &&
+      f.to.path !== FRAMEWORK_ADAPTERS_ENTRY
+    ) &&
     !isPure(f.to),
   L4: (f) => isImport(f) && inLayer(f.from, 'application/') && ownArea(f, 'data/'),
   L6: (f) => isImport(f) && inLayer(f.from, 'data/') && isFramework(f.to),

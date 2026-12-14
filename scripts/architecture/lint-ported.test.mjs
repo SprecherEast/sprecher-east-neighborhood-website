@@ -100,8 +100,31 @@ describe('L3: a ported area’s use case imports no framework and no adapter', (
     for (const source of [
       "import { startOfToday } from '@/platform/lib/timezone'",
       "import { runUseCase } from '@/platform/service/runUseCase'",
+      "import { logServerFailure, runAction, runUseCase } from '@/platform/service'",
     ]) {
       expect(await messagesFor(USE_CASE, source), source).toEqual([])
+    }
+  })
+})
+
+describe('L3: the core never binds a framework adapter of platform/service itself (#1837)', () => {
+  const ADAPTERS = [
+    "import { nextBackgroundTasks } from '@/platform/service/next'",
+    "import { oncePerRequest, oncePerRequestByValue } from '@/platform/service/next'",
+  ]
+
+  it.each(ADAPTERS)('fails a use case that does %s', async (source) => {
+    expect(await messagesFor(USE_CASE, source)).toEqual([expect.stringContaining('L3')])
+  })
+
+  it.each(ADAPTERS)('fails a domain file that does %s', async (source) => {
+    const messages = await messagesFor('src/modules/events/domain/example.ts', source)
+    expect(messages).toEqual([expect.stringContaining('L1')])
+  })
+
+  it.each(['server.ts', 'actions.ts'])('lets %s bind the adapters', async (entry) => {
+    for (const source of ADAPTERS) {
+      expect(await messagesFor(`src/modules/accounts/${entry}`, source), source).toEqual([])
     }
   })
 })

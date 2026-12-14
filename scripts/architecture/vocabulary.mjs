@@ -179,6 +179,13 @@ export const PLATFORM_SERVICES = [
 ]
 
 /**
+ * Platform services' entry of framework adapters (#1837): the Next.js and React implementations of
+ * the core's ports (Background tasks, the Per-request memo), which only an area's entry files bind.
+ * The rest of `platform/service` is framework-free and open to a use case; this one file is not (L3).
+ */
+export const FRAMEWORK_ADAPTERS_ENTRY = 'src/platform/service/next.ts'
+
+/**
  * The one definition of "Payload": the package names (globs) and the config alias. The payload
  * family below matches from it and the boundary lint reads it, so the two cannot drift.
  */

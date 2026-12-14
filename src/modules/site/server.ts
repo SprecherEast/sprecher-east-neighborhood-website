@@ -1,12 +1,12 @@
 // Server-only entry: the composition root. It binds the page store to the Payload adapter and
 // exports the use cases pages call, and the components pages and layouts render (decision 0026 §1.4
-// and §3.2). The per-request memo (`platform/service`) and Next.js's draft mode stay here, at the
-// edge.
+// and §3.2). The per-request memo (`platform/service/next`) and Next.js's draft mode stay here, at
+// the edge.
 import 'server-only'
 
 import { draftMode } from 'next/headers'
 
-import { oncePerRequest } from '@/platform/service'
+import { oncePerRequest } from '@/platform/service/next'
 
 import { sitePagesAdapter } from './data/adapter'
 import type { PageBlockComponents as BlockComponentsOf } from './ui/RenderBlocks'

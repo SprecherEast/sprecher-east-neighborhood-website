@@ -7,7 +7,7 @@
 import { headers } from 'next/headers'
 
 import { parseClientIp } from '@/platform/lib'
-import { nextBackgroundTasks } from '@/platform/service'
+import { nextBackgroundTasks } from '@/platform/service/next'
 import { TurnstileVerifier } from '@/platform/turnstile/turnstileVerifier'
 
 import { addPasskeySchema } from './domain/addPasskey'

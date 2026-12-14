@@ -8,7 +8,7 @@ vi.mock('@payload-config', () => ({ default: {} }))
 vi.mock('payload', async (importActual) => ({ ...(await importActual<object>()) }))
 vi.mock('@payloadcms/next/auth', () => ({ login: vi.fn() }))
 
-import { nextBackgroundTasks } from '@/platform/service'
+import { nextBackgroundTasks } from '@/platform/service/next'
 
 import { disconnectGoogle } from './actions'
 

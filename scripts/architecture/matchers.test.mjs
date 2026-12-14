@@ -79,6 +79,18 @@ describe('the rule matchers (record 3.3, steps 3 and 4)', () => {
     ).toEqual(['L4'])
   })
 
+  // L3: platform/service's framework-free entry is open to a use case, its adapters' entry is not (#1837)
+  it('counts a use case binding a framework adapter of platform/service for L3, and no entry file', () => {
+    const at = (file, resolved) => ids(imported(file, resolved.replace(/^src/, '@'), resolved))
+    const useCase = 'src/modules/events/application/a.ts'
+    expect(at(useCase, 'src/platform/service/next.ts')).toEqual(['L3'])
+    expect(at(useCase, 'src/platform/service/index.ts')).toEqual([])
+    expect(at(useCase, 'src/platform/service/runUseCase.ts')).toEqual([])
+    expect(at('src/modules/events/domain/a.ts', 'src/platform/service/next.ts')).toEqual(['L1'])
+    expect(at('src/modules/events/server.ts', 'src/platform/service/next.ts')).toEqual([])
+    expect(at('src/modules/accounts/actions.ts', 'src/platform/service/next.ts')).toEqual([])
+  })
+
   // L7: a CMS hook that calls Next.js or React itself, instead of announcing through a port (#1765)
   it('counts a Next.js or React import in cms/ for L7', () => {
     const cms = 'src/modules/events/cms/revalidateEvent.ts'

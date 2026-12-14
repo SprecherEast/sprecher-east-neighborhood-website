@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 
-import { nextBackgroundTasks } from '@/platform/service'
+import { nextBackgroundTasks } from '@/platform/service/next'
 
 import type { InMemoryAccountStore } from './inMemoryAccountStore'
 

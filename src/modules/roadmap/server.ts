@@ -1,13 +1,13 @@
 // Server-only entry: the composition root (decision 0026 §1.4 and §3.2). It binds the use cases to
 // the GitHub adapter and exports them, and the components pages render. The per-request memo
-// (`platform/service`), the build-phase check and the clock stay here, at the edge, out of the use
-// cases.
+// (`platform/service/next`), the build-phase check and the clock stay here, at the edge, out of the
+// use cases.
 import 'server-only'
 
 import type { Metadata } from 'next'
 import { PHASE_PRODUCTION_BUILD } from 'next/constants'
 
-import { oncePerRequest } from '@/platform/service'
+import { oncePerRequest } from '@/platform/service/next'
 
 import * as mission from './application/getMission'
 import { loadPlan } from './application/getPlan'
