@@ -55,3 +55,13 @@ export async function requestConfirmation(
   })
   return 'sent'
 }
+
+/**
+ * Whether the address someone typed was confirmed. False for anything that isn't one address. It
+ * reads with the request it is given; the confirmer hands it one with a transaction of its own.
+ */
+export async function isAddressConfirmed(value: unknown, req: PayloadRequest): Promise<boolean> {
+  const email = parseEmailAddress(value)
+  if (!email) return false
+  return Boolean((await getConfirmationByEmail(req, email))?.confirmedAt)
+}

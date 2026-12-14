@@ -205,7 +205,7 @@ can be upgraded or replaced without rewriting the core.
 | Application layer                | `application/` | Core: its files are use cases; who asks, apply rules, return our own types (target: load through a port).  |
 | Data access                      | `data/`        | Driven adapter and anticorruption layer: Payload documents become our types.                               |
 | CMS schema                       | `cms/`         | Adapter: collection config (storage side), hooks, endpoints, MCP tools.                                    |
-| Entry: CMS registration          | `cms.ts`       | Adapter: what `payload.config.ts` registers.                                                               |
+| Entry: CMS registration          | `cms.ts`       | Wiring: binds hooks to use cases and `data/adapter.ts`, exports what `payload.config.ts` registers.        |
 | Screens                          | `ui/`          | Driving adapter: renders our types.                                                                        |
 | Entry: server actions            | `actions.ts`   | Driving adapter (Next.js server actions): validates input and calls a use case.                            |
 | Entry: composition               | `server.ts`    | Wiring: exports use cases and screens to the app shell (target: binds ports to adapters).                  |
@@ -270,11 +270,16 @@ What this buys:
    `import 'server-only'`. In `application/` that guard is an L3 violation tagged as a quick fix (the
    owner's decision of 2026-12-06, #1766): lint keeps client code from importing a use case (rule
    5), so the guard is not what protects them. `scripts/architecture/server-guard.test.mjs` fails if
-   `server.ts` or a `data/` file that imports anything loses the guard. Only `application/`, `actions.ts`, `server.ts` and server components in `ui/` import `data/`
-   today; each is a violation (L4, L12 or L10) that lint holds in its [baseline](#the-baseline) and
-   the scan counts. `cms/` and `cms.ts` never
-   reach anything server-only: the Payload CLI loads every hook outside Next.js, where
-   `server-only` throws. Hooks use the `req.payload` they are given.
+   `server.ts` or a `data/` file that imports anything loses the guard. The exception is what an
+   area's `cms.ts` loads: it binds the hooks to use cases and `data/adapter.ts` (the owner's
+   decision of 2026-12-12, #1809), so `data/adapter.ts` and the `data/` files it imports carry no
+   guard, and the same test fails if one of them gains it. An entry file (`server.ts`, `actions.ts`,
+   `cms.ts`) may import one `data/` file, `data/adapter.ts`, to bind it. Any other `data/` import,
+   from an entry file, `application/` or a server component in `ui/`, is a violation (L12, L4 or
+   L10) that lint holds in its [baseline](#the-baseline) and the scan counts.
+   `cms/` and `cms.ts` never reach anything server-only: the Payload CLI loads every hook outside
+   Next.js, where `server-only` throws. A hook reaches the core only through the small port that
+   `cms.ts` binds for it, with the `req` it is given.
 5. **Client code in `ui/`** (`*.client.*`, `use*.ts` hooks, `ui/api.ts`) gets DTOs as props and
    never imports `data/`, `application/` or `server.ts`. To change something it calls a server
    action (`accounts`: sign-up, sign-in, passwords) or a Payload REST endpoint through the

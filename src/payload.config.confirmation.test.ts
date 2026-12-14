@@ -74,6 +74,21 @@ describe('composition', () => {
     )
   })
 
+  it('sends the confirmed sender’s thank-you through Payload’s own transport', async () => {
+    const hooks = submissions.hooks?.afterChange ?? []
+    const acknowledgeConfirmedSender = hooks[hooks.length - 1]
+    const sendEmail = vi.fn(async () => {})
+    const req = { payload: { sendEmail, logger: { error: vi.fn(), warn: vi.fn() } } }
+    await acknowledgeConfirmedSender?.({
+      data: { senderEmail: 'ana@example.com', emailConfirmed: true },
+      doc: { id: 1 },
+      operation: 'create',
+      req,
+    } as never)
+    expect(sendEmail).toHaveBeenCalledOnce()
+    expect(sendEmail).toHaveBeenCalledWith(expect.objectContaining({ to: 'ana@example.com' }))
+  })
+
   it('marks contact messages confirmed when a link is clicked', async () => {
     const endpoint = confirmations.endpoints ? confirmations.endpoints[0] : undefined
     const update = vi.fn(async () => ({ docs: [] }))

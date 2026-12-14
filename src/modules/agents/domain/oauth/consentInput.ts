@@ -5,7 +5,7 @@ import { REQUEST_LIMITS } from './authorizeRequest'
 /**
  * What the approve and deny buttons send (#1501). A server action is a public endpoint, so the
  * input is parsed again: strings of sane length and nothing else. Whether it is genuine is the
- * ticket's job (`verifyConsent`), not this schema's.
+ * ticket's job (`ConsentTickets.accepts`), not this schema's.
  */
 export const consentInputSchema = z.object({
   request: z.object({

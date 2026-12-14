@@ -4,40 +4,48 @@ import type { Payload } from 'payload'
 
 import { bootPayload, createAccount } from '@/platform/payload/testing/inMemoryPayload'
 
+import type { Viewer } from '@/platform/lib'
 import { getServerSideURL } from '@/platform/lib/getURL'
+import { toItemId } from '@/platform/payload/storedId'
 import type { Account } from '@/platform/payload/testing/inMemoryPayload'
 
+import type { RawParams } from '../domain/oauth/authorizeRequest'
+import type { ConsentRequest } from '../domain/oauth/consent'
 import { OAUTH_CLIENTS } from '../domain/oauth/constants'
-import { mcpResource } from '../domain/oauth/resource'
-import type { Viewer } from '../domain/oauth/types'
+import { mcpResource, siteAddressesOf } from '../domain/oauth/resource'
 import { SCOPES, type Scope } from '../domain/scopes'
-import type { beginAuthorization } from '../application/oauth/beginAuthorization'
-import type { decideConsent } from '../application/oauth/decideConsent'
+import type { Decision } from '../application/oauth/decideConsent'
 
 /**
  * Helpers for the tests that run the OAuth sign-in against Payload on an in-memory database
  * (#1501): register a client as an admin, ask for a connection as an AI tool would, approve it
- * as an admin, and trade the code for tokens. The use cases are imported when called, because the
- * Payload config they reach must load after `bootPayload` has set the test environment.
+ * as an admin, and trade the code for tokens. The pages and the token address run as `server.ts`
+ * binds them, and the approval as `actions.ts` binds it (#1925, #1926). They are imported when
+ * called, because the Payload config they reach must load after `bootPayload` has set the test
+ * environment.
  */
 
-export const begin = async (
-  params: Parameters<typeof beginAuthorization>[0],
-  viewer: Viewer,
-  headers = new Headers(),
-) =>
-  (await import('../application/oauth/beginAuthorization')).beginAuthorization(
-    params,
-    headers,
-    viewer,
-  )
-export const continueFrom = async (
-  params: Parameters<typeof beginAuthorization>[0],
-  headers = new Headers(),
-) =>
-  (await import('../application/oauth/beginAuthorization')).continueAuthorization(params, headers)
-export const decide = async (...args: Parameters<typeof decideConsent>) =>
-  (await import('../application/oauth/decideConsent')).decideConsent(...args)
+export const begin = async (params: RawParams, viewer: Viewer | null, headers = new Headers()) =>
+  (await import('../server')).beginAuthorization(params, headers, viewer)
+export const continueFrom = async (params: RawParams, headers = new Headers()) =>
+  (await import('../server')).continueAuthorization(params, headers)
+export async function decide(
+  request: ConsentRequest,
+  ticket: string,
+  decision: Decision,
+  viewer: Viewer | null,
+) {
+  const { agentsAdapter } = await import('../data/adapter')
+  const storage = await agentsAdapter.storage()
+  const site = siteAddressesOf(getServerSideURL())
+  const ports = {
+    clients: agentsAdapter.oauthStores(storage).clients,
+    tickets: agentsAdapter.consentTickets(storage),
+    authorizationServer: agentsAdapter.authorizationServer(storage, site.resource),
+  }
+  const { decideConsent } = await import('../application/oauth/decideConsent')
+  return decideConsent(ports, site, request, ticket, decision, viewer, new Date())
+}
 
 export const REDIRECT = 'https://claude.ai/api/mcp/auth_callback'
 export const RESOURCE = mcpResource(getServerSideURL())
@@ -47,9 +55,10 @@ export const pkce = () => {
   return { verifier, challenge: createHash('sha256').update(verifier).digest('base64url') }
 }
 
+/** An account as the approval page sees it signed in */
 export const viewerOf = (account: Account): Viewer => ({
-  id: account.id,
-  isAdmin: account.role === 'admin',
+  id: toItemId(account.id),
+  role: account.role,
 })
 
 /** Registers a client as the admin does in Admin, and gives its ID. */
@@ -129,7 +138,7 @@ export const exchange = async (
   form: Record<string, string | string[]>,
   headers = new Headers(),
 ) => {
-  const { exchangeToken } = await import('../application/oauth/exchangeToken')
+  const { exchangeToken } = await import('../server')
   const answer = await exchangeToken(form, headers)
   return { ...answer, body: answer.body as TokenBody }
 }

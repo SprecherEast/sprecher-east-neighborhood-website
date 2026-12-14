@@ -36,9 +36,9 @@ and hooks: [header](../../../../docs/reference/content-types/header.md) (build i
 
 ## Shared pieces it uses
 
-- `link` and `resolveLink` (`src/platform/payload/`), `expireCacheTag`, `documentHref` (the home page is `/`), `isAdminOrEditor` and `isAdmin`.
+- `link` and `resolveLink` (`src/platform/payload/`), `expireCacheTag`, `documentHref` (`src/platform/lib/`; the home page is `/`), `isAdminOrEditor` and `isAdmin`.
 - Kit: `Link`, `Button`, `Dialog`, `Text`, `MetaList`, `layoutSizes` (`src/platform/ui/`).
-- Related notes: [Site pages](../README.md) (the pages and posts the links point to; a renamed page keeps its old link until the global is saved), [Accounts](../../accounts/README.md) (the account slots), [Payload adapter kit](../../../platform/payload/README.md) (`link`, `resolveLink`, `documentHref`), [UI kit](../../../platform/ui/README.md).
+- Related notes: [Site pages](../README.md) (the pages and posts the links point to; a renamed page keeps its old link until the global is saved), [Accounts](../../accounts/README.md) (the account slots), [Payload adapter kit](../../../platform/payload/README.md) (`link`, `resolveLink`), [Shared kernel](../../../platform/lib/README.md) (`documentHref`), [UI kit](../../../platform/ui/README.md).
 - Where it meets other business areas (decision 0008): the layout supplies the account slots; pages in `src/app/` mount `PayloadRedirects` and `ForumPrompt`; `src/payload.config.ts` sets up the plugin and globals.
 
 ## Rules and the tests that protect them

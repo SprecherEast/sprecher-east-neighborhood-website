@@ -5,8 +5,11 @@
 # from an account that runs unreviewed code. It takes one argument, a number, and nothing else from the caller.
 #
 #   1. Under the lock every Caddy-changing script shares (one at a time, with production's own scripts), it
-#      makes a snapshot of production's database with ops/backup-db.mjs, from production's current release,
-#      into a new folder inside a root-only one (PREVIEW_COPY_TMP). The snapshot and everything made from it
+#      unpacks the newest daily backup (#1987: its database and media, never its settings file) into a new folder
+#      inside a root-only one (PREVIEW_COPY_TMP), so every preview also proves that backup restores. With no daily
+#      backup yet, it makes a snapshot of production's database with ops/backup-db.mjs, from production's current
+#      release, there instead. An unpacked backup is first brought up to the release's migrations by the release's
+#      own `payload migrate`, run like the export below. The snapshot and everything made from it
 #      is deleted when the script ends, on success and on every failure, by a trap; a run that was killed
 #      leaves a folder that the next run removes first. The preview account can't read that folder
 #      (ops/preview-isolation-check.sh proves it).
@@ -58,7 +61,7 @@ here=$(cd "${BASH_SOURCE[0]%/*}" && pwd -P)
 refuse_environment_as_root PREVIEW_ROOT PREVIEW_DOMAIN PREVIEW_CADDY_DIR PREVIEW_PORT_MIN PREVIEW_PORT_MAX \
   PREVIEW_MAX_COUNT PREVIEW_ACCESS_DIR PREVIEW_USER PREVIEW_FREE_FLOOR_KB PREVIEW_COPY_TMP \
   PREVIEW_COPY_MAX_BYTES PREVIEW_COPY_SECONDS PREVIEW_ACCESS_ROOT_UID PRODUCTION_DIR_FOR_TESTS CADDYFILE CADDY_LOCK_FILE \
-  CADDY_LOCK_WAIT CODE_DIR APP_DIR
+  CADDY_LOCK_WAIT CODE_DIR APP_DIR BACKUP_ROOT
 
 [ "$#" -eq 1 ] || refuse "one pull request number is required"
 reset_environment "$here"
@@ -104,15 +107,38 @@ IFS=: read -r _ _ preview_uid preview_gid _ <<<"$entry"
 [[ "$preview_uid" =~ ^[1-9][0-9]*$ && "$preview_gid" =~ ^[0-9]+$ ]] || fail "the preview account's ids are not usable"
 
 # Production's current release: main's code. Its export script, its payload command and its backup script.
-production_real=$(realpath -m -- "$production")
-[ -L "$production/current" ] || fail "production has no current release"
-release=$(readlink -f -- "$production/current")
-case "$release" in "$production_real/releases/"?*) ;; *) fail "production's current release is not in its releases folder" ;; esac
+release_status=0
+release=$(production_release "$production") || release_status=$?
+case "$release_status" in
+  0) ;;
+  1) fail "production has no current release" ;;
+  *) fail "production's current release is not in its releases folder" ;;
+esac
 [ -d "$release" ] && [ -f "$release/e2e/previewCopyExport.ts" ] && [ -f "$release/node_modules/.bin/payload" ] && [ -f "$release/tsconfig.json" ] &&
   [ -f "$release/ops/backup-db.mjs" ] || fail "production's current release does not have the content export"
 database="$production/data/payload.db"
 [ -f "$database" ] && [ ! -L "$database" ] || fail "production's database was not found"
 media_source="$production/public/media"
+
+# The newest daily backup (#1987): root's, in root's backup folder, named as ops/backup.sh names it
+# (BACKUP_ARCHIVE_PATTERN, environment.sh). Its name is a date, so it may be printed. A backup folder that exists but
+# is not root's alone, or holds backup files none of which has that name, fails the copy: a backup that can't be
+# trusted, or a name that no longer matches, is never hidden by quietly copying production instead. Only a server with
+# no backup files yet (no daily folder, or an empty one) takes the live snapshot.
+daily="$BACKUP_ROOT/daily"
+[[ "$daily" =~ ^/[A-Za-z0-9_./-]+$ ]] || fail "a folder path has characters this step does not accept"
+archive_status=0
+archive=$(newest_daily_archive "$daily") || archive_status=$?
+case "$archive_status" in
+  0) ;;
+  3) fail "the daily backup folder is not root's alone" ;;
+  4) fail "no daily backup is named as the backup step names it" ;;
+  *) fail "the newest daily backup is not root's alone" ;;
+esac
+if [ -n "$archive" ]; then
+  [ -d "$release/src/migrations" ] && [ -f "$release/src/payload.config.ts" ] ||
+    fail "production's current release does not have its migrations"
+fi
 
 # One at a time, with production's Caddy scripts and every other preview step.
 take_caddy_lock || fail "another change is running"
@@ -136,35 +162,89 @@ cleanup() {
 trap cleanup EXIT
 trap 'exit 130' HUP INT TERM
 
+# The clean-up of a killed run, the unpack, the migration and the export share one time limit, PREVIEW_COPY_SECONDS
+# from here, so the shared lock is held little past it whichever source is used. Each step is given what is left
+# (at least a second).
+start_deadline "$PREVIEW_COPY_SECONDS"
+
 # A run that was killed left its folder here; nothing else runs while this one holds the lock.
 find "$PREVIEW_COPY_TMP" -mindepth 1 -maxdepth 1 -name 'run.*' -exec rm -rf -- {} +
 
-db_bytes=$(stat -c %s -- "$database")
-# The snapshot and the export's file, which is smaller than the database, on top of production's floor.
-enough_disk "$PREVIEW_COPY_TMP" $((2 * db_bytes)) ||
-  fail "there is not enough free disk to take the snapshot and keep production's floor"
+if [ -n "$archive" ]; then
+  # What the archive unpacks to, and the export's file, which is smaller than the database, above production's floor.
+  # The listing is bounded too: it runs in a bash of its own, in privileged mode with an empty environment.
+  unpacked=$(measure_backup "$here" "$archive" "$BACKUP_MAX_UNPACKED_BYTES" "$(time_left)") ||
+    fail "the newest daily backup could not be measured, or is too big"
+  enough_disk "$PREVIEW_COPY_TMP" $((2 * unpacked)) ||
+    fail "there is not enough free disk to unpack the backup and keep production's floor"
+else
+  db_bytes=$(stat -c %s -- "$database")
+  # The snapshot and the export's file, which is smaller than the database, on top of production's floor.
+  enough_disk "$PREVIEW_COPY_TMP" $((2 * db_bytes)) ||
+    fail "there is not enough free disk to take the snapshot and keep production's floor"
+fi
 
 work=$(mktemp -d "$PREVIEW_COPY_TMP/run.XXXXXX")
 mkdir "$work/home" "$work/tmp" "$work/cwd"
 
-"$node" "$release/ops/backup-db.mjs" "$database" "$work/snapshot.db" </dev/null >/dev/null 2>&1 ||
-  fail "the snapshot of production's database could not be made"
+# `payload` from production's release, in a folder with no settings file: `payload` loads them from its working
+# directory (and its parents), so production's, which the release links to, is never read. The scripts, their
+# imports and the TypeScript settings are the release's, by absolute path; the secret is a throwaway, and there is no
+# mail server. Its output goes to <log>, never to the public log. Ends at the shared time limit.
+secret=$(new_secret) || fail "could not make a throwaway secret"
+run_payload() { # <log> [NAME=value ...] -- <payload arguments...>
+  local log="$1" settings=()
+  shift
+  while [ "$1" != -- ]; do
+    settings+=("$1")
+    shift
+  done
+  shift
+  (
+    cd "$work/cwd"
+    exec timeout -k 10 "$(time_left)" env -i PATH="$node_dir:$SECURE_PATH" HOME="$work/home" TMPDIR="$work/tmp" LC_ALL=C \
+      NODE_ENV=production NODE_OPTIONS=--no-deprecation DATABASE_URI="file:$work/snapshot.db" \
+      PAYLOAD_SECRET="$secret" SMTP_HOST= TSX_TSCONFIG_PATH="$release/tsconfig.json" "${settings[@]}" \
+      "$node" "$release/node_modules/.bin/payload" "$@"
+  ) </dev/null >"$log" 2>&1
+}
+
+if [ -n "$archive" ]; then
+  # The database and the media, as root's files in the root-only folder; the settings file stays packed. unpack_backup
+  # (preview-access-lib.sh) removes a link and a media file with a second name. Media is made readable to all, like
+  # production's, so the loop can link it.
+  mkdir "$work/backup"
+  unpack_status=0
+  unpack_backup "$archive" "$work/backup" "$(time_left)" || unpack_status=$?
+  case "$unpack_status" in
+    0) ;;
+    1) fail "the newest daily backup could not be unpacked" ;;
+    2) fail "the newest daily backup has no database" ;;
+    *) fail "the media folder was not found" ;;
+  esac
+  mv -- "$work/backup/payload.db" "$work/snapshot.db"
+  media_source="$work/backup/media"
+  if [ -d "$media_source" ]; then
+    chmod -R go+rX -- "$media_source"
+  fi
+  note "preview $PREVIEW_NUMBER: content from the daily backup ${archive##*/}"
+  # A deploy since the backup may have added migrations: the copy is brought up to the release's schema first, by
+  # the release's own `payload migrate`, which finds them in the working folder's src/migrations (a link to the
+  # release's) and the configuration by its absolute path.
+  mkdir "$work/cwd/src"
+  ln -s -- "$release/src/migrations" "$work/cwd/src/migrations"
+  run_payload "$work/migrate.log" PAYLOAD_CONFIG_PATH="$release/src/payload.config.ts" -- migrate ||
+    fail "the backup's database could not be brought up to the current release's migrations"
+else
+  "$node" "$release/ops/backup-db.mjs" "$database" "$work/snapshot.db" </dev/null >/dev/null 2>&1 ||
+    fail "the snapshot of production's database could not be made"
+  note "preview $PREVIEW_NUMBER: content from a snapshot of production's database (no daily backup yet)"
+fi
 
 # ---- The export, from production's release, on the snapshot. ----
 
-secret=$(new_secret) || fail "could not make a throwaway secret"
 export_status=0
-(
-  # A folder with no settings file: `payload run` loads them from its working directory (and its parents), so
-  # production's, which the release links to, is never read. The script, its imports and the TypeScript settings
-  # are the release's, by absolute path. A run over PREVIEW_COPY_SECONDS ends there, with the lock freed.
-  cd "$work/cwd"
-  exec timeout -k 10 "$PREVIEW_COPY_SECONDS" env -i PATH="$node_dir:$SECURE_PATH" HOME="$work/home" TMPDIR="$work/tmp" LC_ALL=C \
-    NODE_ENV=production NODE_OPTIONS=--no-deprecation DATABASE_URI="file:$work/snapshot.db" \
-    PAYLOAD_SECRET="$secret" PREVIEW_COPY_FILE="$work/copy.json" SMTP_HOST= \
-    TSX_TSCONFIG_PATH="$release/tsconfig.json" \
-    "$node" "$release/node_modules/.bin/payload" run "$release/e2e/previewCopyExport.ts"
-) </dev/null >"$work/export.log" 2>&1 || export_status=$?
+run_payload "$work/export.log" PREVIEW_COPY_FILE="$work/copy.json" -- run "$release/e2e/previewCopyExport.ts" || export_status=$?
 # Only the export's own lines (numbers, or one fixed sentence): the rest of its output is dropped, since the
 # log is public and Payload or the database can put a value in an error.
 grep -E '^preview copy: (exported [0-9A-Za-z ,;_-]+|the export failed \(details are not shown: the log is public\))$' "$work/export.log" || true
@@ -195,7 +275,7 @@ linked=0
 copied=0
 left_out=0
 if [ "${#names[@]}" -gt 0 ]; then
-  [ -d "$media_source" ] && [ ! -L "$media_source" ] || fail "production's media folder was not found"
+  [ -d "$media_source" ] && [ ! -L "$media_source" ] || fail "the media folder was not found"
   stage="$COPY_MEDIA_DIR"
   # The trailing `/.` asks for a folder: a pipe or a file put there would otherwise block this open (with the
   # lock held), and now fails at once.

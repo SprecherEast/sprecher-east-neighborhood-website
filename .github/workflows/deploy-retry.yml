@@ -1,0 +1,43 @@
+name: Deploy retry
+
+# A deploy whose runner got no answer from the server is re-run once on a fresh runner (#1825): some
+# GitHub runners get no answer at all while others connect in the same minute. GitHub's own re-run of
+# the failed jobs keeps the run's commit, event and build; .github/scripts/deploy-retry.sh re-runs only
+# when every failed job left the "no answer on its SSH port" annotation from wait-for-server.sh.
+# `workflow_run` runs main's copy of this file and checks out nothing from the failed run.
+
+on:
+  workflow_run:
+    workflows: [CI, Deploy to VPS]
+    types: [completed]
+
+permissions:
+  contents: read # the checkout of .github/scripts
+  actions: write # re-runs the failed jobs
+  checks: read # reads the failed jobs' annotations
+
+jobs:
+  retry:
+    name: Re-run a deploy that couldn't reach the server
+    if: >-
+      github.event.workflow_run.conclusion == 'failure' &&
+      github.event.workflow_run.run_attempt == 1 &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      (github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+
+      - name: Re-run when the server never answered
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: bash .github/scripts/deploy-retry.sh

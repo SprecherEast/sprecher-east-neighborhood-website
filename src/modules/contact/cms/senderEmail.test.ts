@@ -3,6 +3,13 @@ import { describe, expect, it, vi } from 'vitest'
 
 import type { EmailConfirmer } from '@/platform/payload/emailConfirmer'
 
+import type { HeldEmail } from '../domain/heldEmail'
+import {
+  inMemoryContact,
+  inMemorySubmissions,
+  recordingFormEmailSender,
+  type StoredSubmission,
+} from '../testing/inMemoryContact'
 import {
   markSubmissionsConfirmed,
   recordSenderEmail,
@@ -27,31 +34,32 @@ const fakeConfirmer = (confirmed = false) =>
 type BeforeArgs = Parameters<CollectionBeforeChangeHook>[0]
 type AfterArgs = Parameters<CollectionAfterChangeHook>[0]
 
-/** Runs recordSenderEmail for a submission with these values. */
+/** Runs recordSenderEmail for a submission with these values, form 1 being the contact form. */
 async function record(
   confirmer: EmailConfirmer,
   data: Record<string, unknown>,
   operation = 'create',
 ) {
-  const findByID = vi.fn(async () => CONTACT_FORM)
-  const result = await recordSenderEmail(confirmer)({
+  const flows = inMemoryContact({ '1': CONTACT_FORM })
+  const recordSender = vi.spyOn(flows, 'recordSender')
+  const result = await recordSenderEmail(
+    confirmer,
+    () => flows,
+  )({
     data: { form: 1, ...data },
     operation,
-    req: { payload: { findByID } },
+    req: { payload: {} },
   } as unknown as BeforeArgs)
-  return { result, findByID }
+  return { result, recordSender }
 }
 
 describe('recordSenderEmail', () => {
   it('records the address from the form’s email field and whether it is confirmed', async () => {
     const confirmer = fakeConfirmer(true)
-    const { result, findByID } = await record(confirmer, {
-      submissionData: [{ field: 'email', value: 'Ana@Example.com' }],
-    })
+    const rows = [{ field: 'email', value: 'Ana@Example.com' }]
+    const { result, recordSender } = await record(confirmer, { submissionData: rows })
     expect(result).toMatchObject({ senderEmail: 'ana@example.com', emailConfirmed: true })
-    expect(findByID).toHaveBeenCalledWith(
-      expect.objectContaining({ collection: 'forms', id: 1, overrideAccess: false }),
-    )
+    expect(recordSender).toHaveBeenCalledWith('1', rows)
   })
 
   it('overwrites what a visitor sent for these fields', async () => {
@@ -65,29 +73,29 @@ describe('recordSenderEmail', () => {
     expect(result).toMatchObject({ senderEmail: null, emailConfirmed: false, heldEmails: null })
   })
 
-  it('looks the form up without failing, so an unknown form gets the usual validation error', async () => {
-    const { findByID } = await record(fakeConfirmer(), {
+  it('reads the form id from a populated form too', async () => {
+    const { result } = await record(fakeConfirmer(), {
+      form: { id: 1 },
       submissionData: [{ field: 'email', value: 'ana@example.com' }],
     })
-    expect(findByID).toHaveBeenCalledWith(expect.objectContaining({ disableErrors: true }))
+    expect(result).toMatchObject({ senderEmail: 'ana@example.com' })
   })
 
   it('records no sender when the form is gone', async () => {
     const confirmer = fakeConfirmer(true)
-    const result = await recordSenderEmail(confirmer)({
-      data: { form: 99, submissionData: [{ field: 'email', value: 'ana@example.com' }] },
-      operation: 'create',
-      req: { payload: { findByID: vi.fn(async () => null) } },
-    } as unknown as BeforeArgs)
+    const { result } = await record(confirmer, {
+      form: 99,
+      submissionData: [{ field: 'email', value: 'ana@example.com' }],
+    })
     expect(result).toMatchObject({ senderEmail: null, emailConfirmed: false })
     expect(confirmer.isConfirmed).not.toHaveBeenCalled()
   })
 
   it('leaves updates alone', async () => {
     const confirmer = fakeConfirmer(true)
-    const { result, findByID } = await record(confirmer, { emailConfirmed: true }, 'update')
+    const { result, recordSender } = await record(confirmer, { emailConfirmed: true }, 'update')
     expect(result).toEqual({ form: 1, emailConfirmed: true })
-    expect(findByID).not.toHaveBeenCalled()
+    expect(recordSender).not.toHaveBeenCalled()
   })
 })
 
@@ -109,6 +117,22 @@ describe('heldEmails field', () => {
   })
 })
 
+/** These messages, the flows on them, the sender they send through and the log they report to. */
+function contactWith(messages: StoredSubmission[]) {
+  const submissions = inMemorySubmissions({}, messages)
+  const sender = recordingFormEmailSender()
+  const log = { error: vi.fn() }
+  const flows = inMemoryContact({}, { submissions, sender, log })
+  return { submissions, sender, log, flows, flowsFor: () => flows }
+}
+
+const waiting = (id: string, heldEmails: HeldEmail[] | null, senderEmail = 'ana@example.com') => ({
+  id,
+  senderEmail,
+  emailConfirmed: false,
+  heldEmails,
+})
+
 describe('requestSenderConfirmation', () => {
   const run = (
     confirmer: EmailConfirmer,
@@ -116,45 +140,42 @@ describe('requestSenderConfirmation', () => {
     operation = 'create',
     context: Record<string, unknown> = {},
   ) => {
-    const updateOne = vi.fn(async () => {})
-    const req = { context, payload: { db: { updateOne }, logger: { error: vi.fn() } } }
-    return requestSenderConfirmation(confirmer)({
+    const contact = contactWith([waiting('7', null)])
+    const req = { context, payload: { logger: { error: vi.fn() } } }
+    return requestSenderConfirmation(
+      confirmer,
+      contact.flowsFor,
+    )({
       data,
       doc: { id: 7 },
       operation,
       req,
-    } as unknown as AfterArgs).then(() => ({ req, updateOne }))
+    } as unknown as AfterArgs).then(() => ({ req, contact }))
   }
 
   it('stores the held emails on the new message, then asks the sender to confirm (#287)', async () => {
     const confirmer = fakeConfirmer()
-    const { req, updateOne } = await run(
+    const { req, contact } = await run(
       confirmer,
       { senderEmail: 'ana@example.com', emailConfirmed: false },
       'create',
       { heldFormEmails: [heldEmail] },
     )
-    expect(updateOne).toHaveBeenCalledExactlyOnceWith({
-      collection: 'form-submissions',
-      id: 7,
-      data: { heldEmails: [heldEmail] },
-      req,
-      returning: false,
-    })
+    expect(contact.submissions.messages[0]?.heldEmails).toEqual([heldEmail])
+    expect(req.context.heldFormEmails).toBeUndefined()
     expect(confirmer.request).toHaveBeenCalledWith('ana@example.com', req)
   })
 
   it('still asks the sender when storing the held emails fails, and logs it', async () => {
     const confirmer = fakeConfirmer()
-    const updateOne = vi.fn(async () => {
-      throw new Error('locked')
-    })
+    const { flows } = contactWith([])
+    vi.spyOn(flows, 'holdFormEmails').mockRejectedValue(new Error('locked'))
     const error = vi.fn()
-    const req = {
-      context: { heldFormEmails: [heldEmail] },
-      payload: { db: { updateOne }, logger: { error } },
-    }
-    await requestSenderConfirmation(confirmer)({
+    const req = { context: { heldFormEmails: [heldEmail] }, payload: { logger: { error } } }
+    await requestSenderConfirmation(
+      confirmer,
+      () => flows,
+    )({
       data: { senderEmail: 'ana@example.com', emailConfirmed: false },
       doc: { id: 7 },
       operation: 'create',
@@ -176,91 +197,58 @@ describe('requestSenderConfirmation', () => {
 })
 
 describe('markSubmissionsConfirmed', () => {
-  /** A Payload whose find returns these held messages */
-  const payloadWith = (docs: unknown[]) => ({
-    find: vi.fn(async () => ({ docs })),
-    update: vi.fn(async () => ({ docs: [] })),
-    sendEmail: vi.fn(async () => {}),
-    db: { updateOne: vi.fn(async () => {}) },
-    logger: { warn: vi.fn(), error: vi.fn() },
-  })
+  const req = {} as PayloadRequest
 
   it('sends each held email once, marked confirmed, then marks the messages confirmed', async () => {
-    const payload = payloadWith([
-      { id: 7, heldEmails: [heldEmail] },
-      { id: 8, heldEmails: null },
+    const contact = contactWith([
+      waiting('7', [heldEmail]),
+      waiting('8', null),
+      waiting('9', [{ ...heldEmail, subject: 'Ben’s' }], 'ben@example.com'),
     ])
-    const req = { payload } as unknown as PayloadRequest
-    await markSubmissionsConfirmed('ana@example.com', req)
-
-    expect(payload.find).toHaveBeenCalledWith(
-      expect.objectContaining({
-        collection: 'form-submissions',
-        where: {
-          and: [
-            { senderEmail: { equals: 'ana@example.com' } },
-            { emailConfirmed: { not_equals: true } },
-          ],
-        },
-        overrideAccess: true,
-        showHiddenFields: true,
-      }),
-    )
+    const flowsFor = vi.fn(contact.flowsFor)
     // Cleared before it's sent, so a second confirmation finds nothing to send
-    expect(payload.db.updateOne).toHaveBeenCalledExactlyOnceWith({
-      collection: 'form-submissions',
-      id: 7,
-      data: { heldEmails: null },
-      req,
-      returning: false,
-    })
-    expect(payload.db.updateOne.mock.invocationCallOrder[0]).toBeLessThan(
-      payload.sendEmail.mock.invocationCallOrder[0] ?? 0,
-    )
-    expect(payload.sendEmail).toHaveBeenCalledExactlyOnceWith({
-      ...heldEmail,
-      html: '<p>Hello</p><p>Sender’s email: confirmed.</p>',
-    })
-    expect(payload.update).toHaveBeenCalledWith({
-      collection: 'form-submissions',
-      where: {
-        and: [
-          { senderEmail: { equals: 'ana@example.com' } },
-          { emailConfirmed: { not_equals: true } },
-        ],
-      },
-      data: { emailConfirmed: true },
-      depth: 0,
-      overrideAccess: true,
-      req,
-    })
+    const clear = vi.spyOn(contact.submissions, 'clearHeldEmails')
+    const send = vi.spyOn(contact.sender, 'send')
+    await markSubmissionsConfirmed(flowsFor)('ana@example.com', req)
+
+    expect(flowsFor).toHaveBeenCalledWith(req)
+    expect(clear).toHaveBeenCalledExactlyOnceWith('7')
+    expect(clear.mock.invocationCallOrder[0]).toBeLessThan(send.mock.invocationCallOrder[0] ?? 0)
+    expect(contact.sender.sent).toEqual([
+      { ...heldEmail, html: '<p>Hello</p><p>Sender’s email: confirmed.</p>' },
+    ])
+    expect(contact.submissions.messages).toMatchObject([
+      { id: '7', emailConfirmed: true, heldEmails: null },
+      { id: '8', emailConfirmed: true },
+      // Another sender's message waits on
+      { id: '9', emailConfirmed: false, heldEmails: [expect.anything()] },
+    ])
+
+    await markSubmissionsConfirmed(flowsFor)('ana@example.com', req)
+    expect(contact.sender.sent).toHaveLength(1)
   })
 
   it('keeps releasing the other messages when one fails, and logs its id', async () => {
-    const payload = payloadWith([
-      { id: 7, heldEmails: [heldEmail] },
-      { id: 8, heldEmails: [{ ...heldEmail, subject: 'Second' }] },
+    const contact = contactWith([
+      waiting('7', [heldEmail]),
+      waiting('8', [{ ...heldEmail, subject: 'Second' }]),
     ])
-    payload.db.updateOne.mockRejectedValueOnce(new Error('locked'))
-    const req = { payload } as unknown as PayloadRequest
-    await markSubmissionsConfirmed('ana@example.com', req)
-    expect(payload.logger.error).toHaveBeenCalledWith(
+    vi.spyOn(contact.submissions, 'clearHeldEmails').mockRejectedValueOnce(new Error('locked'))
+    await markSubmissionsConfirmed(contact.flowsFor)('ana@example.com', req)
+    expect(contact.log.error).toHaveBeenCalledWith(
       'Held emails of form submission 7 could not be released (Error)',
     )
-    expect(payload.sendEmail).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({ subject: 'Second' }),
-    )
+    expect(contact.sender.sent).toEqual([expect.objectContaining({ subject: 'Second' })])
   })
 
   it('logs a held email that fails to send, and still marks the messages', async () => {
-    const payload = payloadWith([{ id: 7, heldEmails: [heldEmail] }])
-    payload.sendEmail.mockRejectedValue(new Error('SMTP down for info@example.org'))
-    const req = { payload } as unknown as PayloadRequest
-    await markSubmissionsConfirmed('ana@example.com', req)
-    expect(payload.logger.error).toHaveBeenCalledWith(
+    const contact = contactWith([waiting('7', [heldEmail])])
+    vi.spyOn(contact.sender, 'send').mockRejectedValue(new Error('SMTP down for info@example.org'))
+    await markSubmissionsConfirmed(contact.flowsFor)('ana@example.com', req)
+    expect(contact.log.error).toHaveBeenCalledWith(
       'Held email of form submission 7 could not be sent (Error)',
     )
-    expect(payload.update).toHaveBeenCalled()
+    expect(contact.submissions.messages[0]?.emailConfirmed).toBe(true)
   })
 })
 

@@ -1,9 +1,4 @@
 {
-  "src/app/(frontend)/[slug]/page.tsx": {
-    "boundaries/dependencies": {
-      "count": 1
-    }
-  },
   "src/app/(frontend)/next/preview/route.ts": {
     "boundaries/dependencies": {
       "count": 2
@@ -12,11 +7,6 @@
   "src/app/(frontend)/next/seed/route.ts": {
     "boundaries/dependencies": {
       "count": 3
-    }
-  },
-  "src/app/sitemap.ts": {
-    "boundaries/dependencies": {
-      "count": 1
     }
   },
   "src/modules/accounts/actions.ts": {
@@ -109,57 +99,7 @@
       "count": 1
     }
   },
-  "src/modules/agents/actions.ts": {
-    "boundaries/dependencies": {
-      "count": 1
-    }
-  },
-  "src/modules/agents/application/oauth/beginAuthorization.ts": {
-    "boundaries/dependencies": {
-      "count": 2
-    }
-  },
-  "src/modules/agents/application/oauth/checkAuthorization.ts": {
-    "boundaries/dependencies": {
-      "count": 3
-    }
-  },
-  "src/modules/agents/application/oauth/decideConsent.ts": {
-    "boundaries/dependencies": {
-      "count": 3
-    }
-  },
-  "src/modules/agents/application/oauth/exchangeToken.ts": {
-    "boundaries/dependencies": {
-      "count": 2
-    }
-  },
-  "src/modules/agents/application/oauth/oauthServer.ts": {
-    "boundaries/dependencies": {
-      "count": 4
-    }
-  },
-  "src/modules/agents/data/oauth/viewer.ts": {
-    "boundaries/dependencies": {
-      "count": 1
-    }
-  },
-  "src/modules/agents/domain/oauth/consent.ts": {
-    "boundaries/dependencies": {
-      "count": 1
-    }
-  },
   "src/modules/agents/domain/oauth/secrets.ts": {
-    "boundaries/dependencies": {
-      "count": 1
-    }
-  },
-  "src/modules/agents/server.ts": {
-    "boundaries/dependencies": {
-      "count": 1
-    }
-  },
-  "src/modules/directory/server.ts": {
     "boundaries/dependencies": {
       "count": 1
     }
@@ -199,14 +139,9 @@
       "count": 2
     }
   },
-  "src/modules/site/application/getPageBySlug.ts": {
-    "boundaries/dependencies": {
-      "count": 8
-    }
-  },
   "src/modules/site/application/getRedirectTarget.ts": {
     "boundaries/dependencies": {
-      "count": 4
+      "count": 3
     }
   },
   "src/modules/site/data/documents.ts": {
@@ -220,11 +155,6 @@
     }
   },
   "src/modules/site/data/redirects.ts": {
-    "boundaries/dependencies": {
-      "count": 1
-    }
-  },
-  "src/modules/site/server.ts": {
     "boundaries/dependencies": {
       "count": 1
     }

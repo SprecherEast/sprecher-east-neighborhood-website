@@ -60,6 +60,8 @@ OFFSITE_EXIT_SCOPE=79 # the first try's exit status when Google says the credent
 
 # What a sealed copy is called, and what the job may ever delete in Drive: nothing else matches these.
 OFFSITE_SUFFIX=".cms"
+# The daily archive's name (BACKUP_ARCHIVE_PATTERN, environment.sh) with `.cms`: kept here too because
+# offsite-restore.sh runs on the owner's computer without environment.sh; ops/preview-copy.test.mjs keeps the two equal.
 OFFSITE_ARCHIVE_PATTERN='^sprecher-east-[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{4}Z\.tar\.gz\.cms$'
 OFFSITE_TEST_PATTERN='^sprecher-east-test-[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{4}Z\.txt\.cms$'
 

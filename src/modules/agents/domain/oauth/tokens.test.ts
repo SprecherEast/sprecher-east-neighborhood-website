@@ -10,8 +10,8 @@ const token = (over: Partial<StoredToken> = {}): StoredToken => ({
   kind: 'access',
   expiresAt: minutes(30),
   resource: RESOURCE,
-  agentId: 9,
-  client: { enabled: true, agentId: 9 },
+  agentId: '9',
+  client: { enabled: true, agentId: '9' },
   ...over,
 })
 const check = (t: StoredToken, kind: StoredToken['kind'] = 'access') =>
@@ -51,26 +51,26 @@ describe('checkToken', () => {
   })
 
   it('refuses a token whose client was switched off', () => {
-    expect(check(token({ client: { enabled: false, agentId: 9 } }))).toBe('client-disabled')
+    expect(check(token({ client: { enabled: false, agentId: '9' } }))).toBe('client-disabled')
   })
 
   it('refuses a token given as one agent account once its client acts as another', () => {
-    expect(check(token({ client: { enabled: true, agentId: 10 } }))).toBe('agent-changed')
+    expect(check(token({ client: { enabled: true, agentId: '10' } }))).toBe('agent-changed')
     // A client row that did not say its agent (read as 0) can never match
-    expect(check(token({ client: { enabled: true, agentId: 0 } }))).toBe('agent-changed')
+    expect(check(token({ client: { enabled: true, agentId: '0' } }))).toBe('agent-changed')
   })
 
   it('refuses a token whose client has expired, at the moment it expires too', () => {
-    expect(check(token({ client: { enabled: true, agentId: 9, expiresAt: minutes(-1) } }))).toBe(
+    expect(check(token({ client: { enabled: true, agentId: '9', expiresAt: minutes(-1) } }))).toBe(
       'client-expired',
     )
-    expect(check(token({ client: { enabled: true, agentId: 9, expiresAt: NOW } }))).toBe(
+    expect(check(token({ client: { enabled: true, agentId: '9', expiresAt: NOW } }))).toBe(
       'client-expired',
     )
     expect(
-      check(token({ client: { enabled: true, agentId: 9, expiresAt: minutes(1) } })),
+      check(token({ client: { enabled: true, agentId: '9', expiresAt: minutes(1) } })),
     ).toBeNull()
-    expect(check(token({ client: { enabled: true, agentId: 9, expiresAt: null } }))).toBeNull()
+    expect(check(token({ client: { enabled: true, agentId: '9', expiresAt: null } }))).toBeNull()
   })
 
   it('reports reuse before expiry, so a replay always revokes the family', () => {

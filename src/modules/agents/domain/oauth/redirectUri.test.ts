@@ -92,12 +92,12 @@ describe('redirectUriMatches', () => {
 describe('clientAccepts', () => {
   const CALLBACK = 'https://claude.ai/api/mcp/auth_callback'
   const client: OAuthClient = {
-    id: 1,
+    id: '1',
     clientId: 'mcp_a',
     name: 'Claude',
     redirectUris: [CALLBACK],
     enabled: true,
-    agentId: 9,
+    agentId: '9',
     scopes: ['read'],
     expiresAt: null,
   }

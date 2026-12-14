@@ -17,7 +17,7 @@ text, secrets or personal details: the repository is public.
   [`intelligence/scheduled-run.md`](../../intelligence/scheduled-run.md), plus one temporary watch
   item set by the owner, which is stored in the schedule, not in the repository. The file holds the
   run rules: what to set up and read first, how to run the stages by hand, fetching, what the scout
-  writes, duplicates, watch items, the report layout, saving the report and when to notify the owner. Where the prompt
+  writes, duplicates, the review of each draft, watch items, the report layout, saving the report and when to notify the owner. Where the prompt
   and the file differ, the file wins, except that the rule on what the scout writes always holds.
 - **What it reads:** a fresh read-only checkout of `main`: the pipeline's settings and
   instructions (the README, `pipeline.yaml`, coverage, area, sources, images, the schemas and the
@@ -34,6 +34,10 @@ text, secrets or personal details: the repository is public.
 - **Patterns:** it reads its own last runs' reports from the run log (read only, at most 14) and
   adds a short section for the owner on what came up in at least two runs, never a post
   ([`prompts/patterns.md`](../../intelligence/prompts/patterns.md), #1854).
+- **Review:** right after filing each draft, it starts a separate agent that had no part in it,
+  which judges the draft's links, rules, content and picture and returns one stage per check. The
+  verdicts and a line per link go in the report; they are never sent with the draft, so nothing
+  publishes when it is filed ([`prompts/review.md`](../../intelligence/prompts/review.md), #1975).
 - **Ends with:** a report for the owner, listing the drafts it filed and what needs him, in the
   layout the file sets, saved in the run log, where any session reads it through the connector for
   90 days, or for good when something it led to is published. A push notification goes out only when the run found something to know

@@ -69,11 +69,16 @@ export const PORTS = [
     areas: ['contact'],
     home: DOMAIN,
     file: PORTS_FILE,
-    usedBy: { text: 'New use cases lifted out of its hooks', paths: [`${AREA}/application`] },
+    usedBy: {
+      text: 'Its use cases, which its hooks reach through `ContactFlows`',
+      paths: [`${AREA}/application`, `${AREA}/cms`],
+    },
     implementedBy: { text: 'A new `data/` (Payload)', paths: [`${AREA}/data`] },
-    boundIn: [`${AREA}/server.ts`],
+    // Payload's composition root binds the hooks' flows (#1881); server.ts the screens' reads
+    boundIn: [`${AREA}/server.ts`, `${AREA}/cms.ts`],
     replaces: [18],
-    resolves: [{ rule: 'L8', exceptTargets: ['payload.sendEmail'] }],
+    // Its held emails go out through its own `FormEmailSender` (#1882), so the area's sends count too
+    resolves: [{ rule: 'L8' }],
   }),
   port({
     key: 'plan-source',
@@ -166,8 +171,13 @@ export const PORTS = [
     name: 'Authorization server',
     areas: ['agents'],
     home: DOMAIN,
+    file: PORTS_FILE,
     usedBy: { text: 'AI agent access use cases', paths: [`${AREA}/application`] },
-    implementedBy: { text: 'The OAuth library adapter' },
+    implementedBy: {
+      text: 'The OAuth library adapter (`createAuthorizationServer`, #1926)',
+      paths: [`${AREA}/data/oauth/authorizationServer.ts`],
+    },
+    boundIn: [`${AREA}/server.ts`, `${AREA}/actions.ts`],
     replaces: [13],
     resolves: [{ rule: 'L3', targets: ['@node-oauth/oauth2-server', 'payload'] }],
   }),
@@ -175,13 +185,23 @@ export const PORTS = [
     key: 'email-sender',
     name: 'Email sender',
     home: KERNEL,
+    file: `${KERNEL}/emailSender.ts`,
     usedBy: {
       text: 'Email verification, Accounts, Contact forms use cases',
-      paths: ['verification', 'accounts', 'contact'].map((a) => `src/modules/${a}/application`),
+      paths: [
+        ...['verification', 'accounts', 'contact'].map((a) => `src/modules/${a}/application`),
+        // until #1809 lifts the flow into a use case, the hook takes the port
+        'src/modules/contact/cms/acknowledgeSender.ts',
+      ],
     },
-    implementedBy: { text: 'The email adapter', paths: ['src/platform/email'] },
+    implementedBy: {
+      text: 'The email adapter (`payloadEmailSender`, #1808)',
+      paths: ['src/platform/email'],
+    },
+    boundIn: ['src/payload.config.ts'],
     replaces: [18],
-    resolves: [{ rule: 'L8', targets: ['payload.sendEmail'] }],
+    // Contact forms' held emails carry from, reply-to, cc and bcc, so they have a port of their own
+    resolves: [{ rule: 'L8', targets: ['payload.sendEmail'], areas: ['accounts', 'verification'] }],
   }),
   port({
     key: 'human-verifier',

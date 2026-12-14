@@ -16,10 +16,10 @@ const answer = {
 } satisfies Faq['answer']
 
 describe('toFaqEntry', () => {
-  it('carries the question, the answer as rich text and the category', () => {
+  it('carries the id as opaque text, the question, the answer as rich text and the category', () => {
     const doc = { id: 3, question: 'When is trash day?', answer, category: 'events' as const }
     expect(toFaqEntry(doc)).toEqual({
-      id: 3,
+      id: '3',
       question: 'When is trash day?',
       answer,
       category: 'events',
@@ -46,7 +46,7 @@ describe('toResourceSummary', () => {
     expect(toResourceSummary({ ...base, photo: null }).photo).toBeNull()
   })
 
-  it('keeps the fields the card reads, as stored', () => {
+  it('keeps the fields the card reads, as stored, with the id as opaque text', () => {
     const links = [{ id: 'a', label: 'Blog', url: 'https://example.com/blog' }]
     const summary = toResourceSummary({
       ...base,
@@ -57,7 +57,7 @@ describe('toResourceSummary', () => {
       links,
     })
     expect(summary).toMatchObject({
-      id: 9,
+      id: '9',
       title: 'Mayor',
       category: 'elected-officials',
       description: 'The city’s mayor',

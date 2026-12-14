@@ -37,7 +37,7 @@ Listing, post page, search page and the blocks' components are in the generated 
 
 ## Shared pieces it uses
 
-- Collection helpers from `src/platform/payload/`: `contentCollection`, `draftContentAccess`, `reviewQueue`, `seoTab`, `keyset`, `published`, `documentHref`, `resolveLink`, `contentChangeHooks`; the Content changed port from the kernel (`src/platform/lib/contentChanged.ts`).
+- Collection helpers from `src/platform/payload/`: `contentCollection`, `draftContentAccess`, `reviewQueue`, `seoTab`, `keyset`, `published`, `resolveLink`, `contentChangeHooks`; the Content changed port and the content addresses (`documentHref`) from the kernel (`src/platform/lib/contentChanged.ts`, `src/platform/lib/documentHref.ts`).
 - UI kit from `src/platform/ui/` (`Card`, `LoadMore.client`, `Field`, `Section`, `Text`, `DateTime`).
 - Where it meets other business areas (decision 0008): `src/payload.config.ts` (search and nested-docs setup, which names events), the block registry in `src/app/(frontend)/[slug]/pageBlocks.tsx` (archive and "top issues"), and the posts page, which joins the events sidebar.
 - Related notes: [Events](../events/README.md) (shares `categories` and the search index, and supplies the sidebar), [AI agent access](../agents/README.md) (suggest posts and use a category's `defaultImage`), [Site pages](../site/README.md) (draw the archive and "top issues" blocks), [Rich-text adapter](../../platform/richtext/README.md) (a post's content, blocks and width rule), [Payload adapter kit](../../platform/payload/README.md) (review queue, keyset paging).

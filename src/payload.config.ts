@@ -51,11 +51,7 @@ import {
   rememberOldAddresses,
   SITE_LAYOUT_BLOCKS,
 } from '@/modules/site/cms'
-import {
-  createConfirmationRetentionTask,
-  createEmailConfirmations,
-  emailConfirmer,
-} from '@/modules/verification/cms'
+import { createEmailVerification } from '@/modules/verification/cms'
 import { Media } from '@/platform/payload/media'
 import { defaultLexical } from '@/platform/payload/defaultLexical'
 import { SQLITE_BUSY_TIMEOUT_MS } from '@/platform/payload/sqliteBusyTimeout'
@@ -63,11 +59,12 @@ import { isAdminBoolean, isAdminOrEditor, isAdminOrEditorBoolean } from '@/platf
 import { getServerSideURL } from '@/platform/lib/getURL'
 import { SITE_NAME } from '@/platform/seo/siteName'
 import { emailAdapterFromEnv } from '@/platform/email/emailAdapter'
+import { payloadEmailSender } from '@/platform/email/payloadEmailSender'
 import { restrictEditLocks } from '@/platform/payload/restrictEditLocks'
 import { restrictJobStats } from '@/platform/payload/restrictJobStats'
 import { ADMIN_FORGOT_ROUTE, ADMIN_ROUTE } from '@/platform/payload/adminRoutes'
 import { JOB_RUNNERS } from '@/platform/payload/jobRunners'
-import { documentHref } from '@/platform/payload/documentHref'
+import { documentHref } from '@/platform/lib/documentHref'
 import { expireCacheTag } from '@/platform/payload/expireCacheTag'
 import { nextContentChanged } from '@/app/nextContentChanged'
 import { EVENT_CONTENT } from '@/modules/events'
@@ -90,11 +87,15 @@ const Pages = createPagesCollection({
   layoutBlocks: [...SITE_LAYOUT_BLOCKS, FormBlock, EventsThisWeekBlock, TopIssuesBlock],
   contentChanged,
 })
-// Email confirmation by link (#183): once an address is confirmed, its contact messages are too
-const EmailConfirmations = createEmailConfirmations({ onConfirmed: [markSubmissionsConfirmed] })
+// Email confirmation by link (#183): once an address is confirmed, its contact messages are too.
 // Retention (#274): a confirmed address stays while a message from it is kept, or an account
 // uses it
-const confirmationRetentionTask = createConfirmationRetentionTask({
+const {
+  collection: EmailConfirmations,
+  emailConfirmer,
+  retentionTask: confirmationRetentionTask,
+} = createEmailVerification({
+  onConfirmed: [markSubmissionsConfirmed],
   keepers: [keepSendersWithMessages, keepAccountEmails],
 })
 
@@ -134,8 +135,11 @@ const plugins: Plugin[] = [
     generateURL,
   }),
   // Forms, submissions and their safeguards belong to the contact module; the sender's address
-  // is confirmed through the verification module's confirmer (#183)
-  formBuilderPlugin(createFormBuilderOptions({ emailConfirmer })),
+  // is confirmed through the verification module's confirmer (#183), and the thank-you goes
+  // through the email sender port, bound here to Payload's transport (#1808)
+  formBuilderPlugin(
+    createFormBuilderOptions({ emailConfirmer, emailSenderFor: payloadEmailSender }),
+  ),
   // Search belongs to news; it also indexes events, which the module doesn't name (0008)
   searchPlugin({ ...searchOptions, collections: ['posts', 'events'] }),
   // Agents find content and suggest drafts at /api/mcp, as agent accounts (#336)

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { FIXTURE_GRAPH, indexIn } from './fixture'
 import { buildModel } from './model'
-import { connections, editorUrl, fieldTarget, githubUrl } from './links'
+import { connections, editorUrl, fieldTarget, fileLinks, githubUrl } from './links'
 
 const repository = { owner: 'Owner', name: 'repo' }
 
@@ -19,6 +19,25 @@ describe('githubUrl', () => {
     expect(githubUrl(repository, 'src/app/(frontend)/[slug]/page.tsx')).toBe(
       'https://github.com/Owner/repo/blob/main/src/app/(frontend)/%5Bslug%5D/page.tsx',
     )
+  })
+})
+
+describe('fileLinks', () => {
+  it('opens the exact file on GitHub and, once the checkout folder is saved, in VS Code', () => {
+    const links = fileLinks(repository, '/Users/me/code/repo')
+    expect(links('src/modules/news/domain/post.ts')).toEqual({
+      github: 'https://github.com/Owner/repo/blob/main/src/modules/news/domain/post.ts',
+      editor: 'vscode://file/Users/me/code/repo/src/modules/news/domain/post.ts',
+    })
+  })
+  it('opens a section at its heading on GitHub and the file itself in VS Code', () => {
+    expect(fileLinks(repository, 'C:\\code\\repo')('docs/a.md#rules')).toEqual({
+      github: 'https://github.com/Owner/repo/blob/main/docs/a.md#rules',
+      editor: 'vscode://file/C:/code/repo/docs/a.md',
+    })
+  })
+  it('gives no VS Code link until a folder is saved', () => {
+    expect(fileLinks(repository, '')('src/a.ts').editor).toBeNull()
   })
 })
 

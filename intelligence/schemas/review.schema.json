@@ -1,0 +1,177 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sprechereast.com/intelligence/schemas/review.schema.json",
+  "title": "Review output: the separate reviewer's judgment of one draft",
+  "description": "What the reviewer returns for one draft (prompts/review.md). `judgment` has exactly the shape the site's publish rule reads (src/modules/agents/domain/publishRule.ts, readJudgment), with one stage per check; `links` is one line per link for the run's report. The scout records both and never sends the judgment with the draft (scheduled-run.md). The schema holds the rule that unsure is never routine: a link that doesn't plainly land fails the links stage, and any stage, topic or flag that isn't clear makes the whole judgment not routine.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["judgment", "links"],
+  "properties": {
+    "judgment": { "$ref": "#/$defs/judgment" },
+    "links": {
+      "description": "Every link in the draft's text and official links, once each, in the order they appear.",
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 30,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["words", "url", "finalUrl", "status", "lands", "note"],
+        "properties": {
+          "words": {
+            "description": "The link's own words in the draft, or the official link's label when it has none.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "url": { "$ref": "common.schema.json#/$defs/httpUrl" },
+          "finalUrl": {
+            "description": "Where a neighbor ends after every redirect; null when it could not be opened.",
+            "anyOf": [{ "$ref": "common.schema.json#/$defs/httpUrl" }, { "type": "null" }]
+          },
+          "status": {
+            "description": "The final page's status, null when it could not be opened.",
+            "anyOf": [{ "type": "integer", "minimum": 100, "maximum": 599 }, { "type": "null" }]
+          },
+          "lands": {
+            "description": "yes only when the final page is the very thing the words and their sentence promise; no when it is another page, a general one or a broken one; unsure fails like no.",
+            "enum": ["yes", "no", "unsure"]
+          },
+          "note": {
+            "description": "One plain line on what the final page is.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "description": "A link that doesn't plainly land fails the links stage.",
+      "if": {
+        "type": "object",
+        "properties": {
+          "links": {
+            "type": "array",
+            "contains": {
+              "type": "object",
+              "properties": { "lands": { "enum": ["no", "unsure"] } }
+            }
+          }
+        }
+      },
+      "then": {
+        "type": "object",
+        "properties": {
+          "judgment": {
+            "type": "object",
+            "properties": {
+              "stages": {
+                "type": "array",
+                "contains": {
+                  "type": "object",
+                  "properties": {
+                    "stage": { "const": "links" },
+                    "verdict": { "enum": ["safety", "uncertain"] }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "verdict": {
+      "description": "The publish rule's verdicts (VERDICTS): only routine can publish.",
+      "enum": ["routine", "safety", "uncertain"]
+    },
+    "reason": {
+      "description": "A plain reason, at most the publish rule's cap (JUDGMENT_CAPS.reason).",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500,
+      "pattern": "\\S"
+    },
+    "stage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["stage", "verdict", "reason"],
+      "properties": {
+        "stage": { "enum": ["links", "rules", "content", "picture"] },
+        "verdict": { "$ref": "#/$defs/verdict" },
+        "reason": { "$ref": "#/$defs/reason" }
+      }
+    },
+    "judgment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["verdict", "reason", "definition", "stages", "topics", "flags"],
+      "properties": {
+        "verdict": { "$ref": "#/$defs/verdict" },
+        "reason": { "$ref": "#/$defs/reason" },
+        "definition": {
+          "description": "The safety definition's version the judgment was made against ($.definition in the input).",
+          "type": "integer",
+          "minimum": 1
+        },
+        "stages": {
+          "description": "One stage per check, each once: links, rules, content and picture.",
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": { "$ref": "#/$defs/stage" },
+          "allOf": [
+            { "contains": { "type": "object", "properties": { "stage": { "const": "links" } } } },
+            { "contains": { "type": "object", "properties": { "stage": { "const": "rules" } } } },
+            {
+              "contains": { "type": "object", "properties": { "stage": { "const": "content" } } }
+            },
+            {
+              "contains": { "type": "object", "properties": { "stage": { "const": "picture" } } }
+            }
+          ]
+        },
+        "topics": {
+          "description": "The sensitive topics a second person re-checks (SENSITIVE_TOPICS): money, politics.",
+          "type": "array",
+          "maxItems": 2,
+          "uniqueItems": true,
+          "items": { "enum": ["money", "politics"] }
+        },
+        "flags": { "$ref": "common.schema.json#/$defs/flags" }
+      },
+      "if": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "stages": {
+                "type": "array",
+                "contains": {
+                  "type": "object",
+                  "properties": { "verdict": { "enum": ["safety", "uncertain"] } }
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "properties": { "topics": { "type": "array", "minItems": 1 } }
+          },
+          {
+            "type": "object",
+            "properties": { "flags": { "type": "array", "minItems": 1 } }
+          }
+        ]
+      },
+      "then": {
+        "type": "object",
+        "properties": { "verdict": { "enum": ["safety", "uncertain"] } }
+      }
+    }
+  }
+}

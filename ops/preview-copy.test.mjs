@@ -28,6 +28,8 @@ function buildProduction() {
   write(p('prod/data/payload.db'), SECRET_DB)
   write(p('prod/releases/r1/e2e/previewCopyExport.ts'), '// export\n')
   write(p('prod/releases/r1/tsconfig.json'), '{}\n')
+  write(p('prod/releases/r1/src/payload.config.ts'), '// config\n')
+  write(p('prod/releases/r1/src/migrations/index.ts'), '// migrations\n')
   // production's settings file: \`payload run\` loads one from its working folder (and the folders above it)
   write(p('prod/releases/r1/.env.local'), 'PRODUCTION_ONLY=' + SECRET_ENV + '\n')
   // The backup script: copies the database, like VACUUM INTO, and says what it ran from.
@@ -53,7 +55,16 @@ fs.appendFileSync(e.STUB_LOG, ['payload', process.argv.slice(2).join(' '), 'cwd=
   'prodenv=' + (e.PRODUCTION_ONLY ?? 'unset'),
   'dotenv=' + (['.env', '.env.local', '../.env.local', '../../.env.local'].some((f) => fs.existsSync(require('node:path').join(process.cwd(), f))) ? 'found' : 'none'),
   'tsconfig=' + e.TSX_TSCONFIG_PATH, 'node_env=' + e.NODE_ENV,
-  'workmode=' + (fs.statSync(require('node:path').dirname(snapshot)).mode & 0o777).toString(8)].join(' ') + '\\n')
+  'workmode=' + (fs.statSync(require('node:path').dirname(snapshot)).mode & 0o777).toString(8),
+  'backupenv=' + (fs.existsSync(require('node:path').dirname(snapshot) + '/backup/env.local') ? 'unpacked' : 'none')].join(' ') + '\\n')
+if (process.argv[2] === 'migrate') {
+  const dir = require('node:path').join(process.cwd(), 'src/migrations')
+  fs.appendFileSync(e.STUB_LOG, 'migrate config=' + e.PAYLOAD_CONFIG_PATH + ' migrations=' + (fs.existsSync(dir) ? fs.realpathSync(dir) : 'missing') + '\\n')
+  if (e.STUB_MIGRATE_HANGS) { process.on('SIGTERM', () => {}); setTimeout(() => {}, 60000); return }
+  if (e.STUB_MIGRATE_FAILS) { console.error('${SECRET_DB} migration boom'); process.exit(1) }
+  fs.appendFileSync(snapshot, '+migrated')
+  process.exit(0)
+}
 if (e.STUB_EXPORT_DEAF) { process.on('SIGTERM', () => {}); setTimeout(() => {}, 60000) }
 else if (e.STUB_EXPORT_HANGS) setTimeout(() => {}, 60000)
 else if (e.STUB_EXPORT_FAILS) {
@@ -113,6 +124,7 @@ const copyEnv = (extra = {}) => {
   return baseEnv({
     PRODUCTION_DIR_FOR_TESTS: p('prod'),
     PREVIEW_COPY_TMP: p('copytmp'),
+    BACKUP_ROOT: p('backups'),
     PREVIEW_ACCESS_ROOT_UID: UID,
     PREVIEW_USER,
     CADDY_LOCK_FILE: p('caddy/.lock'),
@@ -332,6 +344,272 @@ describe('preview-copy.sh: the snapshot', () => {
   })
 })
 
+const BACKUP_DB = 'DATABASE-FROM-THE-BACKUP-31'
+
+/** A daily archive shaped like ops/backup.sh's: the database, the settings file and the media. */
+function buildArchive(
+  name = 'sprecher-east-2026-12-13T0815Z.tar.gz',
+  db = BACKUP_DB,
+  { hardLinkedMedia = false, mediaIsLink = false, dbIsLink = false, unpackFails = false } = {},
+) {
+  const src = p(`archive-src-${name}`)
+  const members = ['env.local', 'media']
+  write(path.join(src, 'env.local'), 'PRODUCTION_ONLY=' + SECRET_ENV + '\n')
+  if (dbIsLink) {
+    write(path.join(src, 'real.db'), db)
+    fs.symlinkSync('real.db', path.join(src, 'payload.db'))
+    members.unshift('payload.db', 'real.db')
+  } else if (db !== null) {
+    write(path.join(src, 'payload.db'), db)
+    members.unshift('payload.db')
+  }
+  if (unpackFails) {
+    // lists cleanly, but `media` comes first as a file, so `media/a.jpg` can't be made under it
+    fs.mkdirSync(p('backups/daily'), { recursive: true, mode: 0o755 })
+    fs.chmodSync(p('backups/daily'), 0o755)
+    const second = p(`archive-second-${name}`)
+    write(path.join(second, 'media/a.jpg'), 'AAA-FROM-BACKUP')
+    fs.writeFileSync(path.join(src, 'media'), 'a file, not a folder')
+    const plain = p(`backups/${name}.tar`)
+    execFileSync('tar', ['-cf', plain, '-C', src, 'payload.db', 'media'])
+    execFileSync('tar', ['-rf', plain, '-C', second, 'media/a.jpg'])
+    execFileSync('gzip', ['-n', plain])
+    fs.renameSync(plain + '.gz', p(`backups/daily/${name}`))
+    fs.chmodSync(p(`backups/daily/${name}`), 0o600)
+    return
+  }
+  if (mediaIsLink) {
+    write(path.join(src, 'elsewhere/a.jpg'), 'AAA-FROM-BACKUP', 0o600)
+    fs.symlinkSync('elsewhere', path.join(src, 'media'))
+  } else {
+    if (hardLinkedMedia) {
+      fs.mkdirSync(path.join(src, 'media'), { recursive: true })
+      fs.linkSync(path.join(src, 'payload.db'), path.join(src, 'media/a.jpg'))
+    } else write(path.join(src, 'media/a.jpg'), 'AAA-FROM-BACKUP', 0o600)
+    write(path.join(src, 'media/a-400x300.jpg'), 'AAA-small-FROM-BACKUP', 0o600)
+  }
+  fs.mkdirSync(p('backups/daily'), { recursive: true, mode: 0o755 })
+  fs.chmodSync(p('backups/daily'), 0o755)
+  execFileSync('tar', ['-czf', p(`backups/daily/${name}`), '-C', src, ...members])
+  fs.chmodSync(p(`backups/daily/${name}`), 0o600)
+}
+
+describe('preview-copy.sh: content from the newest daily backup (#1987)', () => {
+  const ARCHIVE = 'sprecher-east-2026-12-13T0815Z.tar.gz'
+  const run = (args) => copy(['7'], args)
+
+  it('migrates and exports the newest archive’s database, links its media, and never reads production’s database', async () => {
+    prepare()
+    buildArchive('sprecher-east-2026-12-12T0815Z.tar.gz', 'OLDER-BACKUP')
+    buildArchive()
+    const { code, stdout, stderr } = await run()
+    expect(code, stderr).toBe(0)
+    expect(JSON.parse(stdout).format).toBe(1)
+    const text = log()
+    const release = fs.realpathSync(p('prod/releases/r1'))
+    // the release's migrations run on the unpacked copy before the export reads it
+    expect(text).toContain(
+      `migrate config=${release}/src/payload.config.ts migrations=${release}/src/migrations`,
+    )
+    expect(text).toContain(`snapshot=${BACKUP_DB}+migrated`)
+    expect(text).not.toContain('backup true')
+    expect(text).not.toContain('OLDER-BACKUP')
+    expect(stderr).toContain(`content from the daily backup ${ARCHIVE}`)
+    expect(stderr).toContain('2 media files linked, 0 copied, 0 left out')
+    expect(fs.readFileSync(path.join(staging(), 'a.jpg'), 'utf8')).toBe('AAA-FROM-BACKUP')
+    // readable by the preview, writable only by root, like production's media
+    expect((fs.statSync(path.join(staging(), 'a.jpg')).mode & 0o777).toString(8)).toBe('644')
+    expect(entries(p('copytmp'))).toEqual([])
+  })
+
+  it('never unpacks the archive’s settings file, and prints none of the archive’s content', async () => {
+    prepare()
+    buildArchive()
+    const { stderr } = await run()
+    expect(log()).toContain('backupenv=none')
+    for (const secret of [SECRET_ENV, BACKUP_DB, 'AAA-FROM-BACKUP'])
+      expect(stderr).not.toContain(secret)
+  })
+
+  it('ignores a file in the backup folder that is not named as the backup step names it', async () => {
+    prepare()
+    buildArchive()
+    fs.writeFileSync(p('backups/daily/sprecher-east-zzz.tar.gz'), 'stray', { mode: 0o600 })
+    const { code, stderr } = await run()
+    expect(code, stderr).toBe(0)
+    expect(stderr).toContain(`content from the daily backup ${ARCHIVE}`)
+  })
+
+  it.each([
+    [
+      'the newest archive is broken',
+      () =>
+        fs.writeFileSync(
+          p('backups/daily/sprecher-east-2026-12-14T0815Z.tar.gz'),
+          'not an archive',
+          { mode: 0o600 },
+        ),
+      'could not be measured, or is too big',
+    ],
+    [
+      'the newest archive is writable by others',
+      () => fs.chmodSync(p(`backups/daily/${ARCHIVE}`), 0o666),
+      'the newest daily backup is not root',
+    ],
+    [
+      'the backup folder is writable by others',
+      () => fs.chmodSync(p('backups/daily'), 0o777),
+      'the daily backup folder is not root',
+    ],
+    [
+      'the backup folder is a link',
+      () => {
+        fs.renameSync(p('backups/daily'), p('backups/real-daily'))
+        fs.symlinkSync(p('backups/real-daily'), p('backups/daily'))
+      },
+      'the daily backup folder is not root',
+    ],
+    [
+      'the backup files there are none named as the backup step names them',
+      () => {
+        fs.rmSync(p(`backups/daily/${ARCHIVE}`))
+        fs.writeFileSync(p('backups/daily/sprecher-east-2026-12-13.tar.gz'), 'renamed', {
+          mode: 0o600,
+        })
+      },
+      'no daily backup is named as the backup step names it',
+    ],
+    [
+      'the archive’s database is a link',
+      () => buildArchive('sprecher-east-2026-12-14T0815Z.tar.gz', BACKUP_DB, { dbIsLink: true }),
+      'the newest daily backup has no database',
+    ],
+    [
+      'the archive lists cleanly but cannot be unpacked',
+      () => buildArchive('sprecher-east-2026-12-14T0815Z.tar.gz', BACKUP_DB, { unpackFails: true }),
+      'the newest daily backup could not be unpacked',
+    ],
+    [
+      'production’s release has no migrations',
+      () => fs.rmSync(p('prod/releases/r1/src/migrations'), { recursive: true }),
+      'production’s current release does not have its migrations'.replace('’', "'"),
+    ],
+    [
+      'the archive has no database',
+      () => buildArchive('sprecher-east-2026-12-14T0815Z.tar.gz', null),
+      'the newest daily backup has no database',
+    ],
+  ])(
+    'stops with a fixed reason, never falling back to production, when %s',
+    async (_, spoil, reason) => {
+      prepare()
+      buildArchive()
+      spoil()
+      const { code, stdout, stderr } = await run()
+      expect(code).toBe(1)
+      expect(stdout).toBe('')
+      expect(stderr).toContain(reason)
+      expect(log()).not.toContain('backup true')
+      expect(log()).not.toContain('payload run')
+      expect(entries(p('copytmp'))).toEqual([])
+    },
+  )
+
+  it('stops, exporting nothing, when the migration fails, and prints none of its output', async () => {
+    prepare()
+    buildArchive()
+    const { code, stdout, stderr } = await run({ STUB_MIGRATE_FAILS: '1' })
+    expect(code).toBe(1)
+    expect(stdout).toBe('')
+    expect(stderr).toContain('could not be brought up to the current release')
+    expect(stderr).not.toContain(SECRET_DB)
+    expect(log()).not.toContain('payload run')
+    expect(entries(p('copytmp'))).toEqual([])
+  })
+
+  it('refuses a backup folder path with characters it does not accept', async () => {
+    prepare()
+    const { code, stderr } = await run({ BACKUP_ROOT: p('back ups') })
+    expect(code).toBe(1)
+    expect(stderr).toContain('a folder path has characters this step does not accept')
+    expect(log()).not.toContain('backup true')
+  })
+
+  it('takes the live snapshot when the daily folder is there but holds no backup files yet', async () => {
+    prepare()
+    fs.mkdirSync(p('backups/daily'), { recursive: true, mode: 0o755 })
+    fs.chmodSync(p('backups/daily'), 0o755)
+    fs.writeFileSync(p('backups/daily/README'), 'not a backup')
+    const { code, stderr } = await run()
+    expect(code, stderr).toBe(0)
+    expect(log()).toContain('backup true')
+    expect(stderr).toContain('content from a snapshot of production')
+  })
+
+  it('stops a migration that runs past the shared time limit, even one that ignores the stop', async () => {
+    prepare()
+    buildArchive()
+    const started = Date.now()
+    const { code, stderr } = await run({ STUB_MIGRATE_HANGS: '1', PREVIEW_COPY_SECONDS: '1' })
+    expect(code).toBe(1)
+    expect(stderr).toContain('could not be brought up to the current release')
+    expect(Date.now() - started).toBeLessThan(30000)
+    expect(log()).not.toContain('payload run')
+    expect(entries(p('copytmp'))).toEqual([])
+  }, 40000)
+
+  it('keeps one archive name: backup.sh’s, the pattern in environment.sh, and the sealed one in offsite-lib.sh', () => {
+    expect(fs.readFileSync(path.join(OPS, 'backup.sh'), 'utf8')).toContain(
+      'stamp=$(date -u +%Y-%m-%dT%H%MZ)',
+    )
+    expect(fs.readFileSync(path.join(OPS, 'backup.sh'), 'utf8')).toContain(
+      'sprecher-east-$stamp.tar.gz',
+    )
+    const out = execFileSync('/bin/bash', [
+      '-c',
+      `. "${OPS}/environment.sh"; . "${OPS}/offsite-lib.sh"
+name="sprecher-east-$(date -u +%Y-%m-%dT%H%MZ).tar.gz"
+[[ "$name" =~ $BACKUP_ARCHIVE_PATTERN ]] && [[ "$name.cms" =~ $OFFSITE_ARCHIVE_PATTERN ]] &&
+  [ "$OFFSITE_ARCHIVE_PATTERN" = "\${BACKUP_ARCHIVE_PATTERN%'$'}\\.cms$" ] && echo same`,
+    ])
+    expect(out.toString().trim()).toBe('same')
+  })
+
+  it('stops when the free disk would fall under production’s floor', async () => {
+    prepare()
+    buildArchive()
+    const { code, stderr } = await run({ PREVIEW_FREE_FLOOR_KB: '9999999999' })
+    expect(code).toBe(1)
+    expect(stderr).toContain('not enough free disk to unpack the backup')
+  })
+
+  it('leaves out a media file with a second name, such as a hard link to the database', async () => {
+    prepare()
+    buildArchive(ARCHIVE, BACKUP_DB, { hardLinkedMedia: true })
+    const { code, stderr } = await run()
+    expect(code, stderr).toBe(0)
+    expect(stderr).toContain('1 media files linked, 0 copied, 1 left out')
+    expect(entries(staging())).toEqual(['a-400x300.jpg'])
+  })
+
+  it('finds no media when the archive’s media folder is a link', async () => {
+    prepare()
+    buildArchive(ARCHIVE, BACKUP_DB, { mediaIsLink: true })
+    const { code, stderr } = await run()
+    expect(code).toBe(1)
+    expect(stderr).toContain('the media folder was not found')
+  })
+
+  it('takes a snapshot of production’s database when there is no daily backup folder yet', async () => {
+    prepare()
+    const { code, stderr } = await run()
+    expect(code, stderr).toBe(0)
+    expect(log()).toContain('backup true')
+    expect(log()).not.toContain('migrate config')
+    expect(stderr).toContain('content from a snapshot of production')
+  })
+})
+
 describe('preview-copy.sh: the media', () => {
   const inode = (...parts) => fs.statSync(p(...parts)).ino
 
@@ -543,6 +821,7 @@ describe('preview-copy.sh: one number, one at a time, as root', () => {
     'CADDY_LOCK_WAIT',
     'CODE_DIR',
     'APP_DIR',
+    'BACKUP_ROOT',
   ]
   it('keeps its list of refused variables equal to the one these tests cover', () => {
     const text = fs.readFileSync(path.join(OPS, 'preview-copy.sh'), 'utf8')

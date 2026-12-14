@@ -1,9 +1,22 @@
 import { describe, expect, it } from 'vitest'
 
-import { signConsent, verifyConsent, type ConsentRequest } from './consent'
+import { OAUTH_LIFETIMES } from './constants'
+import {
+  consentExpiry,
+  consentText,
+  consentTicket,
+  readTicket,
+  type ConsentRequest,
+} from './consent'
 
-const SECRET = 'site-secret-for-tests'
+/*
+ * What a consent ticket binds and when it expires (#1501, #1927). How it is signed is the adapter's
+ * (`data/oauth/consentTickets.test.ts`), so these cases name no secret.
+ */
+
 const NOW = new Date('2026-11-26T12:00:00Z')
+const NOW_SECONDS = 1795694400
+const EXPIRES = NOW_SECONDS + OAUTH_LIFETIMES.consentSeconds
 
 const request: ConsentRequest = {
   clientId: 'mcp_abc',
@@ -14,65 +27,63 @@ const request: ConsentRequest = {
   scope: 'read',
 }
 
-const ticket = signConsent(request, { adminId: 7, now: NOW, secret: SECRET })
-const verify = (
-  t = ticket,
-  over: Partial<Parameters<typeof verifyConsent>[2]> = {},
-  r: ConsentRequest = request,
-) => verifyConsent(t, r, { adminId: 7, now: NOW, secret: SECRET, ...over })
+const text = consentText(request, 7, EXPIRES)
+const later = (seconds: number) => new Date(NOW.getTime() + seconds * 1000)
 
-describe('consent ticket', () => {
-  it('verifies for the admin it was made for, with the same request', () => {
-    expect(verify()).toBe(true)
+describe('the consent text', () => {
+  it('is exactly what was signed before this moved (consent-v1, field for field)', () => {
+    expect(text).toBe(
+      '["consent-v1",7,1795695000,"mcp_abc","https://claude.ai/api/mcp/auth_callback","xyz",' +
+        `"${'a'.repeat(43)}","https://sprechereast.com/api/mcp","read"]`,
+    )
   })
 
-  it('refuses another admin (a ticket cannot be forwarded to someone else)', () => {
-    expect(verify(ticket, { adminId: 8 })).toBe(false)
+  it.each(Object.keys(request) as (keyof ConsentRequest)[])('changes when %s changes', (field) => {
+    expect(consentText({ ...request, [field]: `${request[field]}x` }, 7, EXPIRES)).not.toBe(text)
   })
 
-  it.each(Object.keys(request) as (keyof ConsentRequest)[])(
-    'refuses a request whose %s was changed',
-    (field) => {
-      expect(verify(ticket, {}, { ...request, [field]: `${request[field]}x` })).toBe(false)
-    },
-  )
-
-  it('refuses after it expires, also at the exact moment', () => {
-    const later = (seconds: number) => new Date(NOW.getTime() + seconds * 1000)
-    expect(verify(ticket, { now: later(599) })).toBe(true)
-    expect(verify(ticket, { now: later(600) })).toBe(false)
-    expect(verify(ticket, { now: later(6000) })).toBe(false)
-  })
-
-  it('refuses a ticket made with another secret', () => {
-    expect(verify(ticket, { secret: 'other' })).toBe(false)
-  })
-
-  it('refuses a stretched expiry, since the expiry is part of what is signed', () => {
-    const [exp, mac] = ticket.split('.')
-    const stretched = `${Number(exp) + 100000}.${mac}`
-    expect(verify(stretched, { now: new Date(NOW.getTime() + 700_000) })).toBe(false)
-  })
-
-  it.each(['', 'abc', '.', '123.', '.abc', 'x.y', '1.2.3', 'NaN.abc'])(
-    'refuses junk %j',
-    (junk) => {
-      expect(verify(junk)).toBe(false)
-    },
-  )
-
-  it('refuses a ticket with a part added, or a signature of the wrong length', () => {
-    expect(verify(`${ticket}.extra`)).toBe(false)
-    expect(verify(`${ticket}x`)).toBe(false)
-    expect(verify('9999999999.AAAA')).toBe(false)
-    expect(verify(`9999999999.${ticket.split('.')[1]}`)).toBe(false)
+  it('changes with the admin and with the expiry', () => {
+    expect(consentText(request, 8, EXPIRES)).not.toBe(text)
+    expect(consentText(request, 7, EXPIRES + 1)).not.toBe(text)
   })
 
   it('does not confuse fields that share characters', () => {
-    const a = signConsent(
-      { ...request, state: 'ab', scope: 'c' },
-      { adminId: 7, now: NOW, secret: SECRET },
+    expect(consentText({ ...request, state: 'ab', scope: 'c' }, 7, EXPIRES)).not.toBe(
+      consentText({ ...request, state: 'a', scope: 'bc' }, 7, EXPIRES),
     )
-    expect(verify(a, {}, { ...request, state: 'a', scope: 'bc' })).toBe(false)
+  })
+})
+
+describe('the consent expiry', () => {
+  it('is the consent lifetime after now, in whole seconds', () => {
+    expect(consentExpiry(NOW)).toBe(EXPIRES)
+    expect(consentExpiry(new Date(NOW.getTime() + 999))).toBe(EXPIRES)
+  })
+})
+
+describe('reading a ticket', () => {
+  const ticket = consentTicket(EXPIRES, 'c2lnbmF0dXJl')
+
+  it('writes the expiry and the signature, and reads them back while unexpired', () => {
+    expect(ticket).toBe('1795695000.c2lnbmF0dXJl')
+    expect(readTicket(ticket, NOW)).toEqual({ expires: EXPIRES, signature: 'c2lnbmF0dXJl' })
+    expect(readTicket(ticket, later(OAUTH_LIFETIMES.consentSeconds - 1))).not.toBeNull()
+  })
+
+  it('reads nothing once it expires, also at the exact moment', () => {
+    expect(readTicket(ticket, later(OAUTH_LIFETIMES.consentSeconds))).toBeNull()
+    expect(readTicket(ticket, later(6000))).toBeNull()
+  })
+
+  it.each(['', 'abc', '.', '123.', '.abc', 'x.y', '1.2.3', 'NaN.abc', '-1.abc', '1e9.abc'])(
+    'reads nothing from junk %j',
+    (junk) => {
+      expect(readTicket(junk, NOW)).toBeNull()
+    },
+  )
+
+  it('reads nothing from a ticket with a part added, or an expiry of more than 12 digits', () => {
+    expect(readTicket(`${ticket}.extra`, NOW)).toBeNull()
+    expect(readTicket('1234567890123.abc', NOW)).toBeNull()
   })
 })

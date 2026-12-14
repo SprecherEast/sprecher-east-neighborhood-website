@@ -44,7 +44,7 @@ The Rich-text adapter of the Platform services group in the [architecture model]
 
 ## Boundaries
 
-- **May rely on:** the UI kit, the [Shared kernel](../lib/README.md), the [Payload adapter kit](../payload/README.md) (`documentHref`, the editor config), Payload's Lexical editor and the generated `@/payload-types`. It may know Payload: it is one of the three platform services allowed to import Payload packages (G8). The model is [0026](../../../docs/architecture/decisions/0026-architecture-model.md) (§1.2, §2.1).
+- **May rely on:** the UI kit, the [Shared kernel](../lib/README.md) (`documentHref`), the [Payload adapter kit](../payload/README.md) (the editor config), Payload's Lexical editor and the generated `@/payload-types`. It may know Payload: it is one of the three platform services allowed to import Payload packages (G8). The model is [0026](../../../docs/architecture/decisions/0026-architecture-model.md) (§1.2, §2.1).
 - **Must not rely on:** any business area or the app shell (lint enforces it). Business areas use it only where they compose it, and the UI kit must not depend on it: rich text builds on the UI kit, not the other way round.
 - **To remove** (planned, 0026 §3.1, items by number): the block schemas and the block renderers sharing one folder, so renderers can take plain props and the schemas move to the Payload adapter kit (26); the UI kit's generated showcase registry importing rich-text files, the one edge from the UI kit to here (25); `lexicalNodes.ts` in the kernel, which belongs here (3).
 
