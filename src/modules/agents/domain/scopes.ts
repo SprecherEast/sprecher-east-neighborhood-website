@@ -67,7 +67,7 @@ const GRANTS: Record<
     collections: { agentRuns: ['find', 'create', 'update'] },
     tools: ['submitSuggestion', 'reportItem'],
   },
-  // The publish rule also reads this scope inside submitSuggestion
+  // Never read by filing (decision 0029): only these tools, on the owner's word
   publish: {
     collections: {},
     tools: ['publishItem', 'unpublishItem', 'setPictures', 'draftRevision'],
