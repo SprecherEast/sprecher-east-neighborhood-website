@@ -3,7 +3,7 @@ import type { Endpoint } from 'payload'
 import { parseClientIp } from '@/platform/lib'
 import { HUMAN_CHECK_TOKEN_HEADER } from '@/platform/lib/humanCheck'
 
-import { CONFIRM_ENDPOINT_PATH, ROBOT_CHECK_ERROR } from '../domain/paths'
+import { ROBOT_CHECK_ERROR } from '../domain/paths'
 import type { ConfirmationFlowsFor } from './flows'
 import { logFailure } from './logFailure'
 
@@ -18,19 +18,21 @@ async function readToken(json: (() => Promise<unknown>) | undefined): Promise<un
 }
 
 /**
- * `POST /api/email-confirmations/confirm` with `{ token }`: follows a confirmation link and
- * answers `{ outcome }`, with the `email` once it is confirmed (`ConfirmResult`). A POST sent by
- * the page's Confirm button, never the page load, because mail scanners open links, and some run
- * the page's script (#303). The button also runs the robot check (decision 0003), sent in the
- * `x-turnstile-token` header: without a valid token nothing is confirmed (400). Public on purpose:
- * the link's token is the proof of the mailbox, the robot check the proof of a person.
+ * `POST /api/email-confirmations/confirm` with `{ token }` (the page's `CONFIRM_API_PATH`, which
+ * `emailConfirmations.test.ts` holds to the collection's slug and this path): follows a
+ * confirmation link and answers `{ outcome }`, with the `email` once it is confirmed
+ * (`ConfirmResult`). A POST sent by the page's Confirm button, never the page load, because mail
+ * scanners open links, and some run the page's script (#303). The button also runs the robot check
+ * (decision 0003), sent in the `x-turnstile-token` header: without a valid token nothing is
+ * confirmed (400). Public on purpose: the link's token is the proof of the mailbox, the robot check
+ * the proof of a person.
  *
  * It reads its headers, hands them to the flows of its own request (`flowsFor`, bound in `cms.ts`)
  * with a reader for the body's token, and turns the answer into a response. The tries limit and
  * the robot check are the flow's, and it reads the body only once both pass.
  */
 export const confirmEndpoint = (flowsFor: ConfirmationFlowsFor): Endpoint => ({
-  path: CONFIRM_ENDPOINT_PATH,
+  path: '/confirm',
   method: 'post',
   handler: async (req) => {
     try {

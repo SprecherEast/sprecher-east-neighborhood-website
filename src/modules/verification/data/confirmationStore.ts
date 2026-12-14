@@ -1,9 +1,8 @@
-import type { Payload, PayloadRequest, Where } from 'payload'
+import type { CollectionSlug, Payload, PayloadRequest, Where } from 'payload'
 
 import type { EmailConfirmation } from '@/payload-types'
 import { toItemId, toStoredId } from '@/platform/payload/storedId'
 
-import { EMAIL_CONFIRMATIONS } from '../domain/paths'
 import type { ConfirmationStore, NewLink } from '../domain/ports'
 import type { Confirmation } from '../domain/types'
 import { hashLinkToken, newLinkToken } from './linkToken'
@@ -15,6 +14,12 @@ import { hashLinkToken, newLinkToken } from './linkToken'
  * token's hash. No `server-only` guard: `cms.ts` loads this file through `adapter.ts`, and the
  * Payload command line loads `cms.ts` outside Next.js.
  */
+
+/**
+ * The collection this store reads and writes (`cms/emailConfirmations.ts`). Payload's generated
+ * types accept only a slug the config has, so the two cannot drift apart (#1900).
+ */
+const COLLECTION = 'email-confirmations' satisfies CollectionSlug
 
 /** Maps a stored document to the record the port hands over. */
 function toConfirmation(doc: EmailConfirmation): Confirmation {
@@ -52,7 +57,7 @@ export function payloadConfirmationStore(
   async function findOne(where: Where): Promise<Confirmation | null> {
     const payload = await open()
     const { docs } = await payload.find({
-      collection: EMAIL_CONFIRMATIONS,
+      collection: COLLECTION,
       where,
       limit: 1,
       depth: 0,
@@ -70,7 +75,7 @@ export function payloadConfirmationStore(
   async function findAll(where: Where) {
     const payload = await open()
     const { docs } = await payload.find({
-      collection: EMAIL_CONFIRMATIONS,
+      collection: COLLECTION,
       where,
       pagination: false,
       depth: 0,
@@ -85,7 +90,7 @@ export function payloadConfirmationStore(
   async function countOf(where: Where): Promise<number> {
     const payload = await open()
     const { totalDocs } = await payload.count({
-      collection: EMAIL_CONFIRMATIONS,
+      collection: COLLECTION,
       where,
       overrideAccess: true,
       req,
@@ -105,7 +110,7 @@ export function payloadConfirmationStore(
     const before = await countOf(batch)
     const payload = await open()
     await payload.db.deleteMany({
-      collection: EMAIL_CONFIRMATIONS,
+      collection: COLLECTION,
       where: { and: [batch, where] },
       req,
     })
@@ -123,7 +128,7 @@ export function payloadConfirmationStore(
       const { token, tokenHash } = newLinkToken()
       const payload = await open()
       await payload.create({
-        collection: EMAIL_CONFIRMATIONS,
+        collection: COLLECTION,
         data: { email: address, ...toStoredLink(link, tokenHash) },
         depth: 0,
         overrideAccess: true,
@@ -139,7 +144,7 @@ export function payloadConfirmationStore(
       const { token, tokenHash } = newLinkToken()
       const payload = await open()
       await payload.update({
-        collection: EMAIL_CONFIRMATIONS,
+        collection: COLLECTION,
         id: stored,
         data: toStoredLink(link, tokenHash),
         depth: 0,
@@ -163,7 +168,7 @@ export function payloadConfirmationStore(
       if (stored === null) return false
       const payload = await open()
       const doc: unknown = await payload.db.updateOne({
-        collection: EMAIL_CONFIRMATIONS,
+        collection: COLLECTION,
         where: { and: [{ id: { equals: stored } }, { confirmedAt: { exists: false } }] },
         data: { confirmedAt: at, welcomeSentAt: at, updatedAt: at },
         req,
