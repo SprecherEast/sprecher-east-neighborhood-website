@@ -10,8 +10,8 @@ import {
 } from '@/platform/payload/testing/inMemoryPayload'
 import { createMcpKey } from '@/platform/payload/testing/mcpRequest'
 
-import { signConsent, verifyConsent } from '../../domain/oauth/consent'
 import { describeConsentTicketsContract } from '../../testing/consentTicketsContract'
+import { signedConsentTickets } from './consentTickets'
 import { bootOAuth, signIn } from '../../testing/oauthFlow'
 
 /**
@@ -165,12 +165,11 @@ describe('the consent tickets on Payload', () => {
   const now = new Date('2026-12-13T12:00:00.000Z')
   const tickets = async () => (await adapter()).consentTickets(payload)
 
-  it('signs the stored id with the site secret, so a ticket is the same as before ids became text', async () => {
+  it("signs with the site's secret, and no other", async () => {
     const ticket = (await tickets()).issue(request, String(admin.id), now)
-    expect(ticket).toBe(signConsent(request, { adminId: admin.id, now, secret: payload.secret }))
-    expect(verifyConsent(ticket, request, { adminId: admin.id, now, secret: payload.secret })).toBe(
-      true,
-    )
+    expect(ticket).toBe(signedConsentTickets(payload.secret).issue(request, String(admin.id), now))
+    const elsewhere = signedConsentTickets(`${payload.secret}x`)
+    expect(elsewhere.accepts(ticket, request, String(admin.id), now)).toBe(false)
   })
 
   it('issues no ticket for an id no account could have, and accepts none for it', async () => {

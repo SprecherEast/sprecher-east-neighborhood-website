@@ -8,9 +8,9 @@ import type { ConsentTickets } from '../domain/ports'
  * The consent tickets' contract (#1925): one suite, run against the adapter's signed tickets and
  * the fake, so the use-case tests on the fake say what the approval does. A ticket is accepted only
  * for the admin and the exact request it was issued for, and only until it expires; no case names
- * how a ticket is made. Runners: `testing/fakeConsent.test.ts` (the fake) and
- * `data/oauth/viewer.payload.test.ts` (signed with the site's secret). Admin ids are ids a store
- * gives.
+ * how a ticket is made. Runners: `testing/fakeConsent.test.ts` (the fake),
+ * `data/oauth/consentTickets.test.ts` (signed with a secret) and `data/oauth/viewer.payload.test.ts`
+ * (as the adapter binds it, with the site's secret). Admin ids are ids a store gives.
  */
 
 const REQUEST: ConsentRequest = {
