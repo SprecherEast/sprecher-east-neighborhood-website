@@ -170,6 +170,11 @@ describe('oncePerRequestByValue', () => {
     oncePerRequestByValue<{ pick: () => void }, Promise<object>>(read)
     // @ts-expect-error A list's empty slot would come back as null
     oncePerRequestByValue<{ ids: (string | undefined)[] }, Promise<object>>(read)
+    interface ByInterface {
+      limit: number
+    }
+    // @ts-expect-error An interface has no index signature, so a query's type is a type alias
+    oncePerRequestByValue<ByInterface, Promise<object>>(read)
 
     const memo = oncePerRequestByValue<
       { ids: string[]; limit: number; after?: { id: string } | null; all: boolean },
@@ -197,5 +202,93 @@ describe('oncePerRequestByValue', () => {
       expect(() => memo(query as Record<string, never>)).toThrow(TypeError)
     }
     expect(read).not.toHaveBeenCalled()
+  })
+
+  it('refuses fields JSON would drop, which would let two different questions share a read', () => {
+    const read = vi.fn(async (query: unknown) => query)
+    const memo = oncePerRequestByValue(read as (query: Record<string, never>) => Promise<unknown>)
+    const withSymbolKey = { limit: 3, [Symbol('scope')]: 'mine' }
+    const withHiddenField = Object.defineProperty({ limit: 3 }, 'scope', { value: 'mine' })
+    const listWithExtra = Object.assign(['a', 'b'], { scope: 'mine' })
+    const listWithSymbol = Object.assign(['a'], { [Symbol('scope')]: 'mine' })
+    class Ids extends Array<string> {}
+    const listOfAClass = Ids.from(['a'])
+    // An empty slot and an extra field together leave the count of keys right.
+    const holeAndExtra = Object.assign(new Array<string>(2).fill('a', 1), { scope: 'mine' })
+
+    for (const query of [
+      withSymbolKey,
+      withHiddenField,
+      { ids: listWithExtra },
+      { ids: listWithSymbol },
+      { ids: listOfAClass },
+      { ids: holeAndExtra },
+    ]) {
+      expect(() => memo(query as unknown as Record<string, never>)).toThrow(TypeError)
+    }
+    expect(read).not.toHaveBeenCalled()
+  })
+
+  it('refuses a query that refers to itself, with a TypeError rather than a stack overflow', () => {
+    const read = vi.fn(async (query: unknown) => query)
+    const memo = oncePerRequestByValue(read as (query: Record<string, never>) => Promise<unknown>)
+    const loop: Record<string, unknown> = { limit: 3 }
+    loop.self = loop
+    const list: unknown[] = ['a']
+    list.push(list)
+
+    expect(() => memo(loop as Record<string, never>)).toThrow(TypeError)
+    expect(() => memo({ ids: list } as unknown as Record<string, never>)).toThrow(TypeError)
+    expect(read).not.toHaveBeenCalled()
+  })
+
+  it('accepts the same object twice in one query, which is no loop', async () => {
+    const read = vi.fn(async (query: unknown) => query)
+    const memo = oncePerRequestByValue(read as (query: Record<string, never>) => Promise<unknown>)
+    const window = { from: '2026-12-12' }
+
+    await memo({ a: window, b: window } as unknown as Record<string, never>)
+
+    expect(read).toHaveBeenCalledWith({ a: window, b: window })
+  })
+
+  it('refuses a query nested deeper than a query needs, with a TypeError rather than a stack overflow', () => {
+    const read = vi.fn(async (query: unknown) => query)
+    const memo = oncePerRequestByValue(read as (query: Record<string, never>) => Promise<unknown>)
+    let deep: unknown = 'leaf'
+    for (let level = 0; level < 100_000; level += 1) deep = [deep]
+    let fine: unknown = 'leaf'
+    for (let level = 0; level < 10; level += 1) fine = { inner: fine }
+
+    expect(() => memo({ deep } as unknown as Record<string, never>)).toThrow(TypeError)
+    expect(() => memo(fine as Record<string, never>)).not.toThrow()
+  })
+
+  it('names no value of the query when it refuses one', () => {
+    const memo = oncePerRequestByValue(async (query: Record<string, never>) => query)
+    const loop: Record<string, unknown> = { email: 'visitor@example.com' }
+    loop.self = loop
+    const refused = [
+      { email: 'visitor@example.com', on: new Date() },
+      { email: 'visitor@example.com', [Symbol('secret')]: 'hidden' },
+      loop,
+    ]
+
+    for (const query of refused) {
+      expect(() => memo(query as unknown as Record<string, never>)).toThrow(
+        expect.objectContaining({ message: expect.not.stringContaining('visitor') }),
+      )
+    }
+  })
+
+  it('reads -0 as 0, the same number to ===, so both share one read', async () => {
+    const read = vi.fn(async (query: { offset: number }) => query.offset)
+    const memo = oncePerRequestByValue(read)
+
+    await memo({ offset: -0 })
+    const answer = await memo({ offset: 0 })
+
+    expect(read).toHaveBeenCalledOnce()
+    expect(Object.is(answer, 0)).toBe(true)
   })
 })
