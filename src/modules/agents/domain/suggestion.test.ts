@@ -4,6 +4,7 @@ import { TITLE_MAX_LENGTH } from '@/platform/lib'
 
 import {
   type CategoryNode,
+  pickCategoryPicture,
   pickDefaultImage,
   SUGGESTION_CAPS,
   toEventSchedule,
@@ -100,5 +101,25 @@ describe('pickDefaultImage', () => {
     expect(pickDefaultImage([3], tree)).toBeNull()
     expect(pickDefaultImage([5], tree)).toBeNull()
     expect(pickDefaultImage([99], tree)).toBeNull()
+  })
+})
+
+describe('pickCategoryPicture', () => {
+  // `news` (no picture) under `city` (picture 20), and `library` (picture 30) on its own
+  const LINEAGE = [
+    { id: 'news', parentId: 'city', defaultPicture: null },
+    { id: 'city', parentId: null, defaultPicture: '20' },
+    { id: 'library', parentId: null, defaultPicture: '30' },
+  ]
+
+  it('applies the default-image rule to the lineage the categories’ store reads', () => {
+    expect(pickCategoryPicture(['news', 'library'], LINEAGE)).toBe('20')
+    expect(pickCategoryPicture(['library', 'news'], LINEAGE)).toBe('30')
+  })
+
+  it('gives none when no chosen category or parent has one, or none was read', () => {
+    expect(pickCategoryPicture(['news'], LINEAGE.slice(0, 1))).toBeNull()
+    expect(pickCategoryPicture(['unknown'], LINEAGE)).toBeNull()
+    expect(pickCategoryPicture([], LINEAGE)).toBeNull()
   })
 })

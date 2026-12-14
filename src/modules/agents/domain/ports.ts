@@ -1,4 +1,14 @@
-import type { ItemId, Viewer } from '@/platform/lib'
+import type {
+  Audience,
+  BodyProblems,
+  CategoryStore,
+  ItemId,
+  StoreAnswer,
+  SuggestedEvent,
+  SuggestedItem,
+  SuggestionIntake,
+  Viewer,
+} from '@/platform/lib'
 
 import type { Caller } from './caller'
 import type { ConsentRequest } from './oauth/consent'
@@ -209,11 +219,93 @@ export type AgentFlows = {
   mayReportOn(caller: Caller, run: ItemId): Promise<boolean>
 }
 
+/*
+ * Filing a suggestion (decision 0026 §3.2, #1933): what `submitSuggestion` asks of the stores of
+ * one request, in this area's words. New items go in through the intake of the area that owns them
+ * (the suggestion contract, #1872), categories are read through the categorized trait's store
+ * (decision 0026 §1.7), and the publish rule's site-wide settings through their own small port.
+ */
+
+/** The publish rule's site-wide side (#1502): the switch, and the category slugs it may publish under. */
+export type PublishRuleSettings = { switchOn: boolean; categories: string[] }
+
+/** Reads the publish rule's settings as they are now; anything unreadable is "off, no categories". */
+export type PublishRuleSettingsStore = { read(): Promise<PublishRuleSettings> }
+
+/** The ways in for new items of one request, by the collection an agent names: only the intakes. */
+export type IntakesByCollection = {
+  posts: SuggestionIntake<SuggestedItem>
+  events: SuggestionIntake<SuggestedEvent>
+}
+
+/** What an agent suggests, as the tool's checked arguments give it (`submitSuggestionInput`). */
+export type SuggestionRequest = {
+  collection: (typeof SUGGESTION_COLLECTIONS)[number]
+  title: string
+  bodyMarkdown: string
+  summary: string
+  /** Category slugs, most specific first. */
+  categories: readonly string[]
+  startsAt?: string | null
+  endsAt?: string | null
+  allDay?: boolean | null
+  venue?: string | null
+  address?: string | null
+  sourceName: string
+  sourceUrl: string
+  externalId: string
+  contentHash: string
+  audience: readonly Audience[]
+  /** The caller's own run. */
+  runId: string
+  /** The run the item was reviewed from, checked before it is recorded. */
+  sourceRunId?: string | null
+  /** The caller's judgment, as sent: the publish rule reads it and trusts nothing of its shape. */
+  judgment?: unknown
+}
+
+/** A suggestion filed: stored (published or held), or the id of the same item stored already. */
+export type Submitted =
+  { status: 'created'; id: ItemId; published: boolean } | { status: 'duplicate'; id: ItemId }
+
+/**
+ * A suggestion refused, for the tool to word as before: no own run by that id (`not-found`), an
+ * unknown category slug, a body the area's reader could not read, an event with no start, the
+ * store's own refusal (carried as the store gave it), or a raced item that is gone again.
+ */
+export type SubmitRefusal =
+  | { refused: 'not-found' }
+  | { refused: 'unknown-category'; slugs: string[] }
+  | { refused: 'body'; problems: BodyProblems }
+  | { refused: 'no-start' }
+  | { refused: 'store'; answer: StoreAnswer }
+  | { refused: 'not-stored' }
+
+/** Why a publish attempt fell back to the held draft: what it threw, or the store's refusal. */
+export type PublishFallback = { thrown: unknown } | { refused: StoreAnswer }
+
+/**
+ * Where the use case reports a publish attempt that fell back to the held draft. The edge words the
+ * warning, and keeps only the failure's name: its message can carry the item's own text.
+ */
+export type FallbackLog = (externalId: string, fallback: PublishFallback) => void
+
+/** The flow the suggest tool asks of the core, bound to one request's stores by `cms.ts`. */
+export type SuggestionFlows = {
+  /** Files what the caller suggests, as the publish rule decides. */
+  submitSuggestion(
+    caller: Caller | null,
+    request: SuggestionRequest,
+    log: FallbackLog,
+  ): Promise<Submitted | SubmitRefusal>
+}
+
 /**
  * What a storage adapter offers the composition roots (decision 0026, rule L12): the store itself
  * for this request (`storage`), the sign-in's stores, tickets and viewers on it, and the
  * authorization server on those stores for the MCP address `resource` (#1926); and, for `cms.ts`,
- * the run log of one Payload request (`runLogFor`, #1930). `data/adapter.ts` exports exactly one
+ * the run log of one Payload request (`runLogFor`, #1930), and the categories as a visitor reads
+ * them and the publish rule's settings on a store (#1933). `data/adapter.ts` exports exactly one
  * value of this type, and nothing else.
  */
 export type AgentsAdapter<Storage, Request> = {
@@ -223,4 +315,6 @@ export type AgentsAdapter<Storage, Request> = {
   consentTickets(storage: Storage): ConsentTickets
   viewers(storage: Storage): Viewers
   runLogFor(request: Request): RunLog
+  categories(storage: Storage): CategoryStore
+  publishRuleSettings(storage: Storage): PublishRuleSettingsStore
 }

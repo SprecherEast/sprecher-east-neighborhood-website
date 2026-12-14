@@ -1,14 +1,15 @@
-import type { GlobalConfig, PayloadRequest } from 'payload'
+import type { GlobalConfig } from 'payload'
 
 import { isAdmin } from '@/platform/payload/roles'
 
-export const PUBLISH_RULE_SETTINGS = 'publish-rule-settings'
+const PUBLISH_RULE_SETTINGS = 'publish-rule-settings'
 
 /**
  * The site-wide side of the publish rule (#1502), admin-only: one switch that turns direct
  * publishing by AI agents on or off for every client at once, and the categories an item must be
  * filed under to be published directly. Off, or with no category listed, everything an agent
- * sends is a draft. A change applies on the next call: the tool reads this at every call.
+ * sends is a draft. A change applies on the next call: the server reads it at every call, through
+ * the `PublishRuleSettingsStore` port (`data/publishRule/settings.ts`, #1933).
  */
 export const PublishRuleSettings: GlobalConfig = {
   slug: PUBLISH_RULE_SETTINGS,
@@ -44,25 +45,4 @@ export const PublishRuleSettings: GlobalConfig = {
       },
     },
   ],
-}
-
-/** The switch and the listed category slugs, read by the server; anything unreadable is "off". */
-export async function readPublishRuleSettings(
-  req: PayloadRequest,
-): Promise<{ switchOn: boolean; categories: string[] }> {
-  try {
-    const settings = await req.payload.findGlobal({
-      slug: PUBLISH_RULE_SETTINGS,
-      depth: 1,
-      overrideAccess: true,
-    })
-    const categories = (settings.categories ?? []).flatMap((category) =>
-      typeof category === 'object' && category !== null && typeof category.slug === 'string'
-        ? [category.slug]
-        : [],
-    )
-    return { switchOn: settings.directPublishing === true, categories }
-  } catch {
-    return { switchOn: false, categories: [] }
-  }
 }

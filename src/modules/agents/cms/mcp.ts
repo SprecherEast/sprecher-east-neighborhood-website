@@ -15,7 +15,13 @@ import { isExpired, scopesOf, type Scope } from '../domain/scopes'
 import { AGENT_RUNS } from './agentRuns'
 import { AGENT_VIEWS } from './agentViews'
 import { adminOnlyApiKeys } from './apiKeys'
-import { type AgentFlowsFor, flowsOf, recordRunChecks, type RunChecks } from './flows'
+import {
+  type AgentFlowsFor,
+  flowsOf,
+  recordRunChecks,
+  type RunChecks,
+  type SuggestionFlowsFor,
+} from './flows'
 import { authenticateOAuth } from './oauth/authenticateBearer'
 import { applyScopes } from './scopes'
 import { publishItemTool, unpublishItemTool } from './tools/publishItem'
@@ -23,7 +29,7 @@ import { setPicturesTool } from './tools/setPictures'
 import { draftRevisionTool } from './tools/draftRevision'
 import { reportItemTool } from './tools/reportItem'
 import { submitSuggestionTool } from './tools/submitSuggestion'
-import { bodyReadersOf, desksOf, intakesOf, type SuggestionStores } from './tools/suggestionStores'
+import { bodyReadersOf, desksOf, type SuggestionStores } from './tools/suggestionStores'
 
 type Answer = { content: Array<{ text: string; type: string }> }
 
@@ -100,7 +106,7 @@ const checkAgentKeyFor = (optionsOf: () => MCPPluginConfig, runChecks: RunChecks
       if (!hasAgent(settings.user)) throw new UnauthorizedError()
       if (!requests.tryTake(String(settings.id), MCP_LIMITS.perKey, now)) throw tooMany()
       const narrowed = await applyScopes(req, settings, scopes, credential)
-      // For the tools that check a run with only their request (`cms/flows.ts`)
+      // For the tool that checks a run with only its request (`cms/flows.ts`)
       recordRunChecks(req, runChecks)
       return narrowed
     } catch (error) {
@@ -122,15 +128,18 @@ const checkAgentKeyFor = (optionsOf: () => MCPPluginConfig, runChecks: RunChecks
  * The per-key checkboxes in Admin can only narrow that. Suggestions are filed, and the tools on
  * the owner's word act on an item, through the suggestion contracts News and Events bind
  * (`suggestions`, by collection), which `payload.config.ts`, the composition root, passes in
- * (#1872, #1873). The run log is reached through the area's flows (`flowsFor`), which `cms.ts`
- * binds (#1930). Each tool is given only the part it needs.
+ * (#1872, #1873). The run log is reached through the area's flows (`flowsFor`), and a suggestion is
+ * filed through the suggest flow (`suggestFor`), both of which `cms.ts` binds (#1930, #1933). Each
+ * tool is given only the part it needs.
  */
 export function createMcpOptions({
   suggestions,
   flowsFor,
+  suggestFor,
 }: {
   suggestions: SuggestionStores
   flowsFor: AgentFlowsFor
+  suggestFor: SuggestionFlowsFor
 }): MCPPluginConfig {
   const options: MCPPluginConfig = {
     collections: {
@@ -165,14 +174,11 @@ export function createMcpOptions({
     },
     overrideApiKeyCollection: adminOnlyApiKeys,
     // An OAuth token reaches what these options offer (`authenticateOAuth`)
-    overrideAuth: checkAgentKeyFor(
-      () => options,
-      flowsOf(flowsFor, ['requireOwnRun', 'checkSourceRun']),
-    ),
+    overrideAuth: checkAgentKeyFor(() => options, flowsOf(flowsFor, ['checkSourceRun'])),
     mcp: {
       tools: [
-        // Only the intakes: the suggest-scope tool never holds the review desks
-        submitSuggestionTool(intakesOf(suggestions)),
+        // Only its flow, on the intakes: the suggest-scope tool never holds the review desks
+        submitSuggestionTool(suggestFor),
         reportItemTool(flowsOf(flowsFor, ['reportItem'])),
         // The tools on the owner's word: each only the review-desk methods it calls
         publishItemTool(desksOf(suggestions, ['read', 'publish'])),
