@@ -116,7 +116,8 @@ export type ReviewState = {
   previousVersionKnown: boolean
   /**
    * The latest version, as an opaque token: every save gives a new one, so a judgment bound to it
-   * is stale once anything changes. `null` when the version history could not be read.
+   * is stale once anything changes. It is the version of the content read with it, never a later
+   * one. `null` when the version history could not be read, or kept changing while it was read.
    */
   latestVersion: string | null
 }
@@ -184,14 +185,16 @@ export type ReviewDesk<Draft, Changes> = {
 
   /**
    * The suggestions waiting for review, newest filed first, at most `limit` of them (none for a
-   * `limit` below one): items whose latest version is `suggested` and of which nothing is live.
+   * `limit` below one or not a finite number): items whose latest version is `suggested` and of
+   * which nothing is live.
    */
   waiting(limit: number): Promise<ListedItem[]>
 
   /**
    * A body as Markdown, in the tags `SuggestionIntake.readBody` reads (charts, fact tabs and their
    * timelines, section tabs), so reading it back gives the same body. Rejects for a body it can't
-   * write whole, such as one holding a block that has no Markdown form.
+   * write whole: one holding a block with no Markdown form, a link it would write with no address,
+   * or a node it can't read.
    */
   markdownOf(body: RichTextValue): Promise<string>
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { RichTextValue } from '../content'
+import type { ItemId } from '../itemId'
 import type { SuggestedItem } from '../suggestions'
 import { FILING, PUBLISHING, storedFirst, type SuggestionsHarness } from './suggestionsContractKit'
 
@@ -104,7 +105,7 @@ export function describeReviewContract<
       ])
     })
 
-    it('lists at most the number asked for, and nothing for less than one', async () => {
+    it('lists at most the number asked for, and nothing for less than one or no finite number', async () => {
       const store = await harness.create()
       for (const n of [1, 2, 3]) await store.intake.store(harness.suggestion(n), FILING)
 
@@ -116,6 +117,42 @@ export function describeReviewContract<
       ])
       expect(await store.desk.waiting(0)).toEqual([])
       expect(await store.desk.waiting(-1)).toEqual([])
+      expect(await store.desk.waiting(Number.NaN)).toEqual([])
+      expect(await store.desk.waiting(Number.POSITIVE_INFINITY)).toEqual([])
+    })
+
+    it('reads past the newest suggestions when they are live', async () => {
+      const store = await harness.create()
+      const ids: ItemId[] = []
+      for (const n of [1, 2, 3]) {
+        const answer = await store.intake.store(harness.suggestion(n), FILING)
+        if (answer.status !== 'stored') throw new Error(`not stored: ${answer.status}`)
+        ids.push(answer.id)
+      }
+      // Live but still `suggested`: not in the queue
+      await store.desk.publish(ids[2], { decision: 'Published.', approve: false })
+
+      expect(await store.desk.waiting(1)).toEqual([
+        { id: ids[1], title: harness.suggestion(2).title },
+      ])
+    })
+
+    it('reads past several live suggestions in a row', async () => {
+      const store = await harness.create()
+      const ids: ItemId[] = []
+      for (const n of [1, 2, 3, 4, 5]) {
+        const answer = await store.intake.store(harness.suggestion(n), FILING)
+        if (answer.status !== 'stored') throw new Error(`not stored: ${answer.status}`)
+        ids.push(answer.id)
+      }
+      for (const id of ids.slice(2)) {
+        await store.desk.publish(id, { decision: 'Published.', approve: false })
+      }
+
+      expect(await store.desk.waiting(2)).toEqual([
+        { id: ids[1], title: harness.suggestion(2).title },
+        { id: ids[0], title: harness.suggestion(1).title },
+      ])
     })
 
     it('is empty when nothing waits', async () => {

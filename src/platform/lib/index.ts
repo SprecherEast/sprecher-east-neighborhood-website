@@ -27,7 +27,14 @@ export { toEmailHtml, type OutgoingEmail } from './emailLayout'
 export { appendDecision, lastDecision } from './decisionRecord'
 export type { AddressedEmail, EmailSender } from './emailSender'
 export { cursorAfterLast, parseCursor, type SortCursor, type SortOrder } from './cursor'
-export { MAX_PAGE, parsePageNumber, toPageNumbers, type FeedMore, type FeedPage } from './paging'
+export {
+  listLimit,
+  MAX_PAGE,
+  parsePageNumber,
+  toPageNumbers,
+  type FeedMore,
+  type FeedPage,
+} from './paging'
 export { RETENTION, toConfirmedCutoff, toUnconfirmedCutoff } from './retention'
 export { AUDIENCES, type Audience } from './reviewQueue'
 export { isStaffRole, PERMISSIONS, roleMay, type Permission } from './permissions'

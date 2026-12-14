@@ -1,8 +1,10 @@
-import { createLocalReq } from 'payload'
+import { createLocalReq, type PayloadRequest } from 'payload'
+import { beforeAll, beforeEach } from 'vitest'
 
-import type { ItemId, RichTextValue, SuggestedItem } from '@/platform/lib'
+import type { ItemId, RichTextValue, SuggestedItem, Suggestions } from '@/platform/lib'
 import { FIXTURES } from '@/platform/lib/chart/fixtures'
 import { parseChartSpec } from '@/platform/lib/chart/spec'
+import { FILING } from '@/platform/lib/testing/suggestionsContractKit'
 import { fromChartSpec } from '@/platform/richtext/editorial/chart'
 import { chartToJsx } from '@/platform/richtext/editorial/chartMarkdown'
 import { FACT_TABS_FIXTURE } from '@/platform/richtext/editorial/factTabsFixtures'
@@ -91,6 +93,40 @@ export async function bootSuggestionHarness(collection: 'posts' | 'events') {
         where: { id: { exists: true } },
         overrideAccess: true,
       })
+    },
+  }
+}
+
+/**
+ * The cases of one test file on the store of suggested posts: Payload booted once, emptied before
+ * each case, and the store `bind` gives for the agent's own request. Call `harness()` inside a
+ * case, once Payload is booted.
+ */
+export function postSuggestionCases<Draft, Changes>(
+  bind: (req: PayloadRequest) => Suggestions<SuggestedItem, Draft, Changes>,
+) {
+  let booted: Awaited<ReturnType<typeof bootSuggestionHarness>> | undefined
+  const harness = () => {
+    if (!booted) throw new Error('Payload is not booted yet')
+    return booted
+  }
+  beforeAll(async () => {
+    booted = await bootSuggestionHarness('posts')
+  }, 60_000)
+  beforeEach(async () => {
+    await harness().empty()
+  })
+  const store = async () => bind(await harness().request())
+  const suggestion = (n = 1) => suggestedItem(n, harness().categoryIds)
+  return {
+    harness,
+    store,
+    suggestion,
+    /** The first suggestion's id, filed by the agent and published or held. */
+    async stored(publish: boolean) {
+      const answer = await (await store()).intake.store(suggestion(), { ...FILING, publish })
+      if (answer.status !== 'stored') throw new Error('not stored')
+      return answer.id
     },
   }
 }

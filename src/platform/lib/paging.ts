@@ -49,3 +49,10 @@ export function parsePageNumber(value: unknown): number | null {
 export function toPageNumbers(total: number, pageSize: number): number[] {
   return Array.from({ length: Math.ceil(total / pageSize) }, (_, index) => index + 1)
 }
+
+/**
+ * How many items a list asked for at most `limit` may hold: the whole number at or below it, and
+ * none for a limit below one or one that is not a finite number.
+ */
+export const listLimit = (limit: number): number =>
+  Number.isFinite(limit) && limit >= 1 ? Math.floor(limit) : 0

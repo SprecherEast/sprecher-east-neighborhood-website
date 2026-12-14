@@ -12,6 +12,7 @@ import {
   unreadTags,
 } from '@/platform/richtext/editorial/editorialTag'
 import {
+  countNodes,
   lexicalRoot,
   type LexicalNode,
   nodesWithin,
@@ -70,31 +71,75 @@ export function readMarkdownContent(
   }
 }
 
-/** How many blocks a tree holds, those inside section tabs included. */
-const blocksIn = (node: LexicalNode | undefined): number =>
-  node === undefined
-    ? 0
-    : (node.type === 'block' || node.type === 'inlineBlock' ? 1 : 0) +
-      nodesWithin(node).reduce((total, child) => total + blocksIn(child), 0)
+/**
+ * The nodes a body's Markdown must keep, counted in the body and in the Markdown read back: a
+ * block with no Markdown form is written as words or dropped, and a link, upload or relationship
+ * the converter can't write is left out or loses its address.
+ */
+const KEPT: readonly ((node: LexicalNode) => boolean)[] = [
+  ({ type }) => type === 'block' || type === 'inlineBlock',
+  ({ type }) => type === 'link' || type === 'autolink',
+  ({ type }) => type === 'upload',
+  ({ type }) => type === 'relationship',
+]
+const keptIn = (value: RichTextValue) => {
+  const root = lexicalRoot(value)
+  return KEPT.map((matches) => (root ? countNodes(root, matches, nodesWithin) : 0))
+}
+
+/** A link written with no address, `[text]()`; an upload's placeholder `![media:1]()` is not one. */
+const LINK_WITHOUT_ADDRESS = /(?<!!)\[[^\]]*\]\(\s*\)/
+
+/**
+ * What `run` logs while it runs. Payload's converter logs a node it can't parse (a type the editor
+ * doesn't have) and an internal link it writes with no address, and carries on with what is left;
+ * it is synchronous, so the console is watched only while it converts.
+ */
+function logsOf<T>(run: () => T): { value: T; logged: string[] } {
+  const { warn, error } = console
+  const logged: string[] = []
+  const keep = (...args: unknown[]) => {
+    logged.push(args.map(String).join(' '))
+  }
+  console.warn = keep
+  console.error = keep
+  try {
+    return { value: run(), logged }
+  } finally {
+    console.warn = warn
+    console.error = error
+  }
+}
 
 /**
  * The collection's rich-text `content` as Markdown, in the tags `readMarkdownContent` reads back.
- * Payload writes a block with no Markdown form as the words "Block Field" and drops one whose tag
- * can't be written, so the Markdown is read back first: a body that doesn't come back whole, with
- * every block, throws rather than be handed on missing part of what the page shows.
+ * Payload writes a block with no Markdown form as the words "Block Field", drops one whose tag
+ * can't be written, writes an internal link with no address and leaves out a node it can't parse,
+ * so nothing is handed on missing part of what the page shows: a conversion that reports a problem
+ * or writes a link with no address throws, and so does Markdown that doesn't read back with every
+ * block, link, upload and relationship.
  */
 export function writeMarkdownContent(
   payload: Payload,
   collection: Collection,
   body: RichTextValue,
 ): string {
-  const markdown = convertLexicalToMarkdown({
-    data: toEditorState(body),
-    editorConfig: contentEditorConfig(payload, collection),
-  })
+  const { value: markdown, logged } = logsOf(() =>
+    convertLexicalToMarkdown({
+      data: toEditorState(body),
+      editorConfig: contentEditorConfig(payload, collection),
+    }),
+  )
   const back = readMarkdownContent(payload, collection, markdown)
+  const kept = keptIn(body)
   const whole =
-    back.ok && blocksIn(lexicalRoot(toRichTextValue(back.value))) === blocksIn(lexicalRoot(body))
-  if (!whole) throw new APIError(`${collection} body has a part with no Markdown form`, 500)
+    logged.length === 0 &&
+    !LINK_WITHOUT_ADDRESS.test(markdown) &&
+    back.ok &&
+    keptIn(toRichTextValue(back.value)).every((count, kind) => count === kept[kind])
+  if (!whole) {
+    if (logged.length > 0) payload.logger.warn({ logged }, `${collection} body not converted whole`)
+    throw new APIError(`${collection} body has a part with no Markdown form`, 500)
+  }
   return markdown
 }

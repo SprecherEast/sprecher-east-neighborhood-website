@@ -8,6 +8,8 @@ import type {
   SuggestedItem,
   Suggestions,
 } from '../suggestions'
+import { listLimit } from '../paging'
+import { blankToNull } from '../reviewQueue'
 import { markdownOf, readMarkdown } from './inMemoryBodyReader'
 import {
   latestOf,
@@ -40,6 +42,11 @@ export const eventDraftOf = (suggestion: SuggestedEvent): EventDraft => ({
   timeEnd: suggestion.timeEnd,
   registrationUrl: null,
 })
+
+const textOrNull = (value: string) => {
+  const text = blankToNull(value)
+  return typeof text === 'string' ? text : null
+}
 
 function intakeOf<Suggestion extends SuggestedItem, Draft extends Pictured, Changes>(
   shop: Shop<Suggestion, Draft, Changes>,
@@ -77,8 +84,9 @@ function intakeOf<Suggestion extends SuggestedItem, Draft extends Pictured, Chan
       items.set(id, {
         id,
         slug: suggestion.slug,
-        sourceName: suggestion.sourceName,
-        sourceUrl: suggestion.sourceUrl,
+        // A blank source is stored as none, as the real store's fields do
+        sourceName: textOrNull(suggestion.sourceName),
+        sourceUrl: textOrNull(suggestion.sourceUrl),
         externalId: suggestion.externalId,
         contentHash: suggestion.contentHash,
         agentRunId: filing.agentRunId,
@@ -116,12 +124,11 @@ function deskOf<Suggestion extends SuggestedItem, Draft extends Pictured, Change
     },
 
     async waiting(limit) {
-      if (limit < 1) return []
       // Ids are numbers as text in the order the items were stored: the newest has the highest
       return [...items.values()]
         .filter((item) => item.live === null && latestOf(item).moderationStatus === 'suggested')
         .sort((a, b) => Number(b.id) - Number(a.id))
-        .slice(0, Math.floor(limit))
+        .slice(0, listLimit(limit))
         .map((item) => ({ id: item.id, title: latestOf(item).draft.title }))
     },
 

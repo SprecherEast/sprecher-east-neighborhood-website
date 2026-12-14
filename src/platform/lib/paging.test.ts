@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { MAX_PAGE, parsePageNumber, toPageNumbers } from './paging'
+import { listLimit, MAX_PAGE, parsePageNumber, toPageNumbers } from './paging'
 
 describe('parsePageNumber', () => {
   it.each([
@@ -42,5 +42,22 @@ describe('toPageNumbers', () => {
 
   it('has no pages when there is nothing to list', () => {
     expect(toPageNumbers(0, 12)).toEqual([])
+  })
+})
+
+describe('listLimit', () => {
+  it('holds at most the whole number asked for', () => {
+    expect(listLimit(3)).toBe(3)
+    expect(listLimit(2.7)).toBe(2)
+    expect(listLimit(1)).toBe(1)
+  })
+
+  it('holds nothing for less than one or a number that is not finite', () => {
+    expect(listLimit(0.5)).toBe(0)
+    expect(listLimit(0)).toBe(0)
+    expect(listLimit(-1)).toBe(0)
+    expect(listLimit(Number.NaN)).toBe(0)
+    expect(listLimit(Number.POSITIVE_INFINITY)).toBe(0)
+    expect(listLimit(Number.NEGATIVE_INFINITY)).toBe(0)
   })
 })

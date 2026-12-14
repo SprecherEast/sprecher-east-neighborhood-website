@@ -1,10 +1,10 @@
 import { ValidationError } from 'payload'
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
-import type { RichTextValue } from '@/platform/lib'
+import { FILING } from '@/platform/lib/testing/suggestionsContractKit'
 import { refusalCause } from '@/platform/payload/suggestionStore'
-import { failAStepAfterSaving, paragraph } from '@/platform/payload/testing/inMemoryPayload'
-import { bootSuggestionHarness, suggestedItem } from '@/platform/payload/testing/suggestionHarness'
+import { failAStepAfterSaving } from '@/platform/payload/testing/inMemoryPayload'
+import { postSuggestionCases } from '@/platform/payload/testing/suggestionHarness'
 
 import { postSuggestions } from './suggestions'
 
@@ -18,34 +18,11 @@ vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }
  * store is bound to posts here; the contract suites run it for events too.
  */
 
-let h: Awaited<ReturnType<typeof bootSuggestionHarness>>
-const FILING = {
-  publish: false,
-  decision: 'Held for review.',
-  agentRunId: 'run-1',
-  sourceRunId: null,
-}
-
-beforeAll(async () => {
-  h = await bootSuggestionHarness('posts')
-}, 60_000)
-
-beforeEach(async () => {
-  await h.empty()
-})
-
-const store = async () => postSuggestions(await h.request())
-const suggestion = (n = 1) => suggestedItem(n, h.categoryIds)
-
-async function stored(publish: boolean) {
-  const answer = await (await store()).intake.store(suggestion(), { ...FILING, publish })
-  if (answer.status !== 'stored') throw new Error('not stored')
-  return answer.id
-}
+const { harness, store, suggestion, stored } = postSuggestionCases(postSuggestions)
 
 describe('filing a suggestion', () => {
   it('stores it as the caller, so a request with no user may not file', async () => {
-    const anonymous = { ...(await h.request()), user: null }
+    const anonymous = { ...(await harness().request()), user: null }
 
     await expect(postSuggestions(anonymous).intake.store(suggestion(), FILING)).rejects.toThrow()
     expect(
@@ -160,7 +137,7 @@ describe('what a post keeps of its fields', () => {
       summary: 'A new card.',
       previewSummary: 'A new card.',
       previewTitle: 'A new preview',
-      categoryIds: h.categoryIds,
+      categoryIds: harness().categoryIds,
     })
   })
 
@@ -188,7 +165,7 @@ describe('a step after saving that fails', () => {
   it('answers saved, not refreshed, since the row is written', async () => {
     const id = await stored(false)
     const { desk } = await store()
-    const restore = failAStepAfterSaving(h.payload, 'posts')
+    const restore = failAStepAfterSaving(harness().payload, 'posts')
 
     const answer = await desk
       .publish(id, { decision: 'Published on request.', approve: true })
@@ -215,86 +192,5 @@ describe('a step after saving that fails', () => {
     const item = await desk.read(id)
     expect(item?.draft.title).toBe(suggestion().title)
     expect(item?.state.publishDecision).toBe(FILING.decision)
-  })
-})
-
-describe('the version a draft was read at', () => {
-  it('changes with each autosave, though Payload rewrites its latest version in place', async () => {
-    const id = await stored(false)
-    const { desk } = await store()
-    const autosave = (title: string) =>
-      h.payload.update({
-        collection: 'posts',
-        id: Number(id),
-        data: { title },
-        draft: true,
-        autosave: true,
-        depth: 0,
-        overrideAccess: true,
-      })
-    const versionNow = async () => (await desk.read(id))?.state.latestVersion
-
-    await autosave('First edit')
-    const first = await versionNow()
-    await autosave('Second edit')
-    const second = await versionNow()
-
-    expect(first).toEqual(expect.any(String))
-    expect(second).toEqual(expect.any(String))
-    expect(second).not.toBe(first)
-  })
-
-  it('is null, as is the version before it, when the history cannot be read', async () => {
-    const id = await stored(false)
-    const { desk } = await store()
-    const findVersions = vi
-      .spyOn(h.payload, 'findVersions')
-      .mockRejectedValueOnce(new Error('no history'))
-
-    const item = await desk.read(id).finally(() => findVersions.mockRestore())
-
-    expect(item?.state).toMatchObject({
-      latestVersion: null,
-      previousVersionKnown: false,
-      previousDecision: null,
-    })
-  })
-})
-
-describe('content staff wrote themselves', () => {
-  it('names no source or run, and never waits for review', async () => {
-    const { id } = await h.payload.create({
-      collection: 'posts',
-      data: { title: 'Staff draft', slug: 'staff-draft', content: paragraph('Ours.') },
-      draft: true,
-      depth: 0,
-      overrideAccess: true,
-    })
-    const { desk } = await store()
-
-    expect((await desk.read(String(id)))?.provenance).toEqual({
-      sourceName: null,
-      sourceUrl: null,
-      externalId: null,
-      agentRunId: null,
-    })
-    expect(await desk.waiting(10)).toEqual([])
-  })
-})
-
-describe('a body as Markdown', () => {
-  it('rejects a body holding a block with no Markdown form, rather than drop it', async () => {
-    const { desk } = await store()
-    const body = paragraph('Before.') as { root: { children: object[] } }
-    body.root.children.push({
-      type: 'block',
-      version: 2,
-      format: '',
-      fields: { id: 'b1', blockType: 'banner', blockName: '', style: 'info', content: null },
-    })
-
-    await expect(desk.markdownOf(body as unknown as RichTextValue)).rejects.toThrow(
-      /no Markdown form/,
-    )
   })
 })

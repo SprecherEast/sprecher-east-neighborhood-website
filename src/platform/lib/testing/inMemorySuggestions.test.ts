@@ -127,6 +127,20 @@ describe('the in-memory fake', () => {
     })
   })
 
+  it('keeps a blank source name or link as none, as the real store does', async () => {
+    const { intake, desk } = inMemoryPostSuggestions()
+    const answer = await intake.store(
+      { ...suggestion(1), sourceName: ' ', sourceUrl: '' },
+      { publish: false, decision: 'Held.', agentRunId: 'run-1', sourceRunId: null },
+    )
+    if (answer.status !== 'stored') throw new Error('not stored')
+
+    expect((await desk.read(answer.id))?.provenance).toMatchObject({
+      sourceName: null,
+      sourceUrl: null,
+    })
+  })
+
   it('can answer that a save did not refresh the site’s pages', async () => {
     const { intake, desk } = inMemoryPostSuggestions({ refreshFails: true })
     const answer = await intake.store(suggestion(1), {

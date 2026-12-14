@@ -21,8 +21,8 @@ export type Pictured = { title: string; coverId: ItemId | null; previewImageId: 
 export type Stored<Draft> = {
   id: ItemId
   slug: string
-  sourceName: string
-  sourceUrl: string
+  sourceName: string | null
+  sourceUrl: string | null
   externalId: string
   contentHash: string
   agentRunId: string

@@ -40,38 +40,24 @@ export const asStored = (doc: object): StoredDoc => doc as StoredDoc
 const versionToken = ({ id, updatedAt }: { id: number | string; updatedAt: string }) =>
   `${id}@${updatedAt}`
 
-/** The item as the rules need it, read with access bypassed: the live row, the latest draft, the saves. */
+/**
+ * The item as the rules need it, read with access bypassed: the live row, the latest draft, the
+ * saves. The rows are read between two reads of the version history, so the token handed on is
+ * the one of the content handed with it: when a save lands in between, the item is read once more,
+ * and when one lands again the history counts as unread (no token, no version before it), so a
+ * judgment is never bound to content it wasn't made on.
+ */
 export async function readStored(req: PayloadRequest, collection: Collection, id: ItemId) {
   const stored = toStoredId(id)
   if (stored === null) return null
-  const { payload } = req
-  const read = (draft: boolean) =>
-    payload
-      .findByID({
-        collection,
-        id: stored,
-        draft,
-        depth: 0,
-        overrideAccess: true,
-        disableErrors: true,
-      })
-      .catch(() => null)
-  const versions = payload
-    .findVersions({
-      collection,
-      where: { parent: { equals: stored } },
-      // Two saves in the same millisecond are told apart by the order they were written in
-      sort: ['-updatedAt', '-id'],
-      limit: 2,
-      depth: 0,
-      overrideAccess: true,
-    })
-    .catch((error: unknown) => {
-      payload.logger.warn({ err: error }, `Version history not read: ${collection} ${stored}`)
-      return null
-    })
-  const [live, latest, saves] = await Promise.all([read(false), read(true), versions])
-  if (!live || !latest) return null
+  const once = await readRows(req, collection, stored)
+  const rows = once?.changed ? await readRows(req, collection, stored) : once
+  if (!rows) return null
+  if (rows.changed) {
+    req.payload.logger.warn(`Saved while it was read, version not known: ${collection} ${stored}`)
+  }
+  const { live, latest } = rows
+  const saves = rows.changed ? null : rows.saves
   const state: ReviewState = {
     liveStatus: live._status === 'published' ? 'published' : 'draft',
     latestStatus: latest._status === 'published' ? 'published' : 'draft',
@@ -85,6 +71,48 @@ export async function readStored(req: PayloadRequest, collection: Collection, id
   }
   const slug = typeof latest.slug === 'string' ? latest.slug : null
   return { stored, state, slug, latest: asStored(latest), live: asStored(live) }
+}
+
+/**
+ * The live row and the latest draft, read between two reads of the version history; `changed`
+ * when the latest version is not the same at the end as at the start. `saves` is `null` when the
+ * history could not be read.
+ */
+async function readRows(req: PayloadRequest, collection: Collection, stored: number) {
+  const { payload } = req
+  const read = (draft: boolean) =>
+    payload
+      .findByID({
+        collection,
+        id: stored,
+        draft,
+        depth: 0,
+        overrideAccess: true,
+        disableErrors: true,
+      })
+      .catch(() => null)
+  const history = (limit: number) =>
+    payload
+      .findVersions({
+        collection,
+        where: { parent: { equals: stored } },
+        // Two saves in the same millisecond are told apart by the order they were written in
+        sort: ['-updatedAt', '-id'],
+        limit,
+        depth: 0,
+        overrideAccess: true,
+      })
+      .catch((error: unknown) => {
+        payload.logger.warn({ err: error }, `Version history not read: ${collection} ${stored}`)
+        return null
+      })
+  const saves = await history(2)
+  const [live, latest] = await Promise.all([read(false), read(true)])
+  if (!live || !latest) return null
+  const after = saves && (await history(1))
+  const tokenOf = (read: typeof saves) => (read?.docs[0] ? versionToken(read.docs[0]) : null)
+  const changed = saves !== null && after !== null && tokenOf(saves) !== tokenOf(after)
+  return { live, latest, saves: after === null ? null : saves, changed }
 }
 export type Stored = NonNullable<Awaited<ReturnType<typeof readStored>>>
 
@@ -154,32 +182,46 @@ export async function findPublished<Field extends 'title' | 'agentRunId' | 'sour
   return docs
 }
 
+/** How many suggestions the queue reads at a time, at least. */
+const WAITING_BATCH = 50
+
 /**
- * The suggestions waiting for review, newest filed first, at most `limit`: items whose latest
- * version is `suggested` (read from the drafts, since a status saved as a draft is only in the
- * version history) and whose live row is not published. Read with access bypassed, as the review
- * rules read an item: the caller decides who may see the list.
+ * The suggestions waiting for review, newest filed first, at most `limit` (a whole number): items
+ * whose latest version is `suggested` (read from the drafts, since a status saved as a draft is
+ * only in the version history) and whose live row is not published. Read with access bypassed, as
+ * the review rules read an item: the caller decides who may see the list. They are read `batch`
+ * at a time, with no count, until enough wait; one filed meanwhile moves the pages on, so an item
+ * read twice is listed once.
  */
-export async function findWaiting(req: PayloadRequest, collection: Collection, limit: number) {
+export async function findWaiting(
+  req: PayloadRequest,
+  collection: Collection,
+  limit: number,
+  batch = Math.max(limit, WAITING_BATCH),
+) {
   const waiting: { id: number; title: string }[] = []
+  const seen = new Set<number>()
   for (let page = 1; waiting.length < limit; page += 1) {
-    const { docs, hasNextPage } = await req.payload.find({
+    const { docs } = await req.payload.find({
       collection,
       draft: true,
       where: { moderationStatus: { equals: 'suggested' } },
       sort: ['-createdAt', '-id'],
       select: { title: true },
-      limit,
+      limit: batch,
       page,
+      pagination: false,
       depth: 0,
       overrideAccess: true,
     })
-    const ids = docs.map(({ id }) => id)
+    const fresh = docs.filter(({ id }) => !seen.has(id))
+    for (const { id } of fresh) seen.add(id)
+    const ids = fresh.map(({ id }) => id)
     const live =
       ids.length === 0 ? [] : await findPublished(req, collection, { id: { in: ids } }, [])
     const liveIds = new Set(live.map(({ id }) => id))
-    waiting.push(...docs.filter(({ id }) => !liveIds.has(id)))
-    if (!hasNextPage) break
+    waiting.push(...fresh.filter(({ id }) => !liveIds.has(id)))
+    if (docs.length < batch) break
   }
   return waiting.slice(0, limit)
 }

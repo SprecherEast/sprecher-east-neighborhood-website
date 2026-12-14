@@ -1,16 +1,17 @@
 import { type PayloadRequest, ValidationError } from 'payload'
 
-import type {
-  BodyReading,
-  Filing,
-  PostChanges,
-  PostDraft,
-  PublishedByRun,
-  ReviewedItem,
-  SaveAnswer,
-  StoreAnswer,
-  SuggestedItem,
-  Suggestions,
+import {
+  listLimit,
+  type BodyReading,
+  type Filing,
+  type PostChanges,
+  type PostDraft,
+  type PublishedByRun,
+  type ReviewedItem,
+  type SaveAnswer,
+  type StoreAnswer,
+  type SuggestedItem,
+  type Suggestions,
 } from '@/platform/lib'
 
 import { readMarkdownContent, writeMarkdownContent } from './markdownContent'
@@ -170,8 +171,9 @@ export function payloadSuggestions<
         },
 
         async waiting(limit) {
-          if (limit < 1) return []
-          const docs = await findWaiting(req, collection, Math.floor(limit))
+          const most = listLimit(limit)
+          if (most === 0) return []
+          const docs = await findWaiting(req, collection, most)
           return docs.map(({ id, title }) => ({ id: toItemId(id), title }))
         },
 
