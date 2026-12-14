@@ -26,7 +26,7 @@ import { describeRetentionCases } from './confirmationStoreRetentionCases'
  * `confirmationStoreRetentionCases.ts`.
  */
 
-export type { ConfirmationStoreHarness, SeedConfirmation } from './confirmationStoreFixtures'
+export type { ConfirmationStoreHarness } from './confirmationStoreFixtures'
 
 /** A token a store handed out: the shape of the site's links (`parseConfirmationToken`). */
 function expectLinkToken(token: string) {
