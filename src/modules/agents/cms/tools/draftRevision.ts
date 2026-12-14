@@ -9,11 +9,18 @@ import { SITE_TIMEZONE } from '@/platform/lib/timezone'
 import { toItemId } from '@/platform/payload/storedId'
 import { LINK_LABEL_MAX } from '@/platform/richtext/editorial/editorialLimits'
 
-import { placedMediaIn, placePictures } from '../../domain/pictures'
+import {
+  misplacedLine,
+  misplacedLinesIn,
+  placedMediaIn,
+  placePictures,
+} from '../../domain/pictures'
 import {
   canRevise,
+  END_NEXT_DAY,
   followsOld,
   lostFromText,
+  movedEnd,
   NOT_REVISABLE,
   revisionDecision,
 } from '../../domain/revision'
@@ -72,9 +79,13 @@ const changesShape = z
     startsAt: dateTime
       .optional()
       .describe(
-        'Events: a new start, a date-time with a zone. Without endsAt the stored end time stays.',
+        'Events: a new start, a date-time with a zone. Without endsAt the end moves with it, so ' +
+          'the event keeps its length; a call whose end would pass midnight is refused.',
       ),
-    endsAt: dateTime.nullable().optional().describe('Events, with startsAt.'),
+    endsAt: dateTime
+      .nullable()
+      .optional()
+      .describe('Events, with startsAt: an end on the same day, or null for no end time.'),
     allDay: z.boolean().optional().describe('Events, with startsAt.'),
     registrationUrl: webAddress
       .nullable()
@@ -108,6 +119,13 @@ const changesShape = z
       (changes.endsAt === undefined && changes.allDay === undefined),
     { message: 'endsAt and allDay need startsAt', path: ['startsAt'] },
   )
+  .refine(
+    (changes) =>
+      !changes.endsAt ||
+      changes.startsAt === undefined ||
+      Date.parse(changes.endsAt) > Date.parse(changes.startsAt),
+    { message: 'endsAt must come after startsAt', path: ['endsAt'] },
+  )
 
 const shape = {
   ...itemShape,
@@ -131,7 +149,8 @@ const asBody = (content: unknown) => content as RichTextValue
 /**
  * The new text, read by the area's own reader, with each library picture the live text shows put
  * back where the new text keeps its `[picture: name]` line, with the media it had (`setPictures`
- * placed it). Refused when it can't be read, or leaves out a picture or block the current text holds.
+ * placed it). Refused when it can't be read, has a picture line where no picture can go, or leaves
+ * out a picture or block the current text holds.
  */
 async function toBody(
   readBody: BodyReaders['posts'],
@@ -141,6 +160,8 @@ async function toBody(
 ) {
   const reading = await readBody(req)(markdown)
   if (!reading.ok) throw bodyRefusal(reading.problems)
+  const [misplaced] = misplacedLinesIn(reading.body)
+  if (misplaced) throw refuse(misplacedLine(misplaced, 'changed', true))
   const kept = placedMediaIn(old)
   const id = () => randomBytes(12).toString('hex')
   const content = placePictures(reading.body, kept, id)
@@ -187,11 +208,23 @@ function toWords(changes: Changes, draft: Draft): EventChanges {
   }
 }
 
-/** An event's day and times; an end left out keeps the stored end time, unless it is all day. */
+/**
+ * An event's day and times. An end left out moves with the start, so the event keeps its length
+ * (`movedEnd`, #1848), unless it is all day; refused when the stored times can't give the length,
+ * or when the end, moved or given, would fall after midnight, since an event has one date.
+ */
 function toSchedule(changes: Changes & { startsAt: string }, draft: Draft): EventChanges {
   const { date, timeStart, timeEnd } = toEventSchedule(changes, SITE_TIMEZONE)
-  const keepsEnd = changes.endsAt === undefined && !changes.allDay
-  return { day: date, timeStart, timeEnd: keepsEnd ? (draft.timeEnd ?? null) : timeEnd }
+  if (changes.allDay) return { day: date, timeStart, timeEnd }
+  if (changes.endsAt === undefined) {
+    const stored = { timeStart: draft.timeStart, timeEnd: draft.timeEnd }
+    const moved = movedEnd(changes.startsAt, stored, SITE_TIMEZONE)
+    if ('refusal' in moved) throw refuse(moved.refusal)
+    return { day: date, timeStart, timeEnd: moved.timeEnd }
+  }
+  // An end on a later day reads as none in the stored times, so it is refused, not dropped
+  if (changes.endsAt !== null && timeEnd === null) throw refuse(END_NEXT_DAY)
+  return { day: date, timeStart, timeEnd }
 }
 
 /** The changes to save, built only from the changes this tool allows. */

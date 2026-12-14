@@ -48,7 +48,11 @@ cannot hear the chat, so the tools are kept to the narrowest thing that serves t
   the latest draft live, as Publish in Admin does, adds a line to `publishDecision` naming the agent
   account and the time (what the publish rule recorded stays above it), logs it, and answers
   `{"status":"published","collection","id","url"}`. While the text still has a `[picture: name]`
-  line it refuses with its own answer, so the line never goes live as text (#1488). It never creates, edits or deletes anything.
+  line, wherever it sits (beside other words, after a hard break, in a list, a heading or a block's
+  own text), it refuses
+  with its own answer, so the line never goes live as text (#1488, #1848); each answer names a step
+  that works (`setPictures`, `draftRevision` on a revision, or staff in Admin). It never creates,
+  edits or deletes anything.
 - **`unpublishItem`** takes back only an item whose newest decision is a publish on request and
   that nobody has saved since, to the held `suggested` draft, and records that; the item can then
   be published again. Every save adds a version that carries the record forward, so any save
@@ -111,9 +115,10 @@ already approved through a reviewed change** (`domain/pictures.ts`, `cms/tools/s
   `meta.image` (posts and events both build their link preview from it), so the card and the
   link preview show it. Each other picture takes the place of a
   line `[picture: name]` at the top level of the draft's text, as a picture block; a cover the
-  text also names shows there too. A picture after the first with no such line, a line naming a
-  picture not in the list, an unknown name or a name listed twice refuses the call and nothing
-  changes.
+  text also names shows there too. A picture goes in once: a later line for the same picture is
+  taken out (#1848). A picture after the first with no such line, a line naming a picture not in
+  the list, a line that shares its paragraph with other words or sits in a list, a heading or a
+  block (where no picture can go), an unknown name or a name listed twice refuses the call and nothing changes.
 - **Media:** a library file becomes a media item the first time it is used, written by the server
   with its alt text and license, and is reused after (found by a file name made of the picture's
   name and the start of the file's hash, so a changed picture becomes a new item). Media is public
@@ -158,11 +163,22 @@ and `setPictures` (2026-12-08, chat) (`domain/revision.ts`, `cms/tools/draftRevi
 - **A new body keeps what Markdown can't rebuild:** it is refused, naming what it leaves out, when
   the current text holds a picture or block (a chart, tabs, an uploaded picture) the new text lacks;
   a library picture is kept when the new text has its `[picture: name]` line, and the server puts
-  it back there with the media it had. `publishItem` refuses, for a revision and a suggestion alike,
-  while a `[picture: name]` line is left in the text, so a line never goes live as text.
+  it back there with the media it had. A new text with a `[picture: name]` line beside other words
+  or in a list, a heading or a block is refused, since no picture can go there (#1848); the answer
+  asks for the line on its own, with a blank line before and after. A picture an older
+  `setPictures` placed twice counts as kept once. `publishItem`
+  refuses, for a revision and a suggestion alike, while a `[picture: name]` line is left anywhere
+  in the text, so a line never goes live as text.
 - **Search and preview text follow:** a new title also becomes the SEO title, and an event's new
   card text its link-preview description, when that text was empty or the same as the old one; one
-  staff wrote stays. A new `startsAt` without `endsAt` keeps the stored end time.
+  staff wrote stays.
+- **A moved start takes the end with it** (#1848): a new `startsAt` without `endsAt` moves the
+  stored end by as much on the site's clock (a daylight-saving change aside), so the event keeps its
+  length and its end never comes before its start. An event has one date, so an end that would
+  fall after midnight, moved or given in `endsAt`, is refused, naming `endsAt` (before midnight, or
+  `null` for no end time). When the
+  stored times don't give the length (one can't be read, or the end isn't after the start), the
+  call is refused, asking for `endsAt` too; an `endsAt` before its `startsAt` is refused.
 - **The live version stays up:** the server saves the revision as a draft version only (Payload's
   `draft: true`), so visitors keep reading the live version, and an agent's own update stays
   refused. Each call adds a line to `publishDecision` naming the agent account, the time and the

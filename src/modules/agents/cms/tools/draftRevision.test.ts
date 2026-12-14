@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { BodyReading, RichTextValue } from '@/platform/lib'
+import { p } from '@/platform/lib/lexicalNodes'
 
+import { misplacedLine } from '../../domain/pictures'
 import { NOT_SAVED } from '../../domain/publishOnRequest'
 import { NOT_REVISABLE, REVISION_PREFIX } from '../../domain/revision'
 import { credentialOfRequest } from '../scopes'
@@ -21,7 +23,8 @@ import { draftRevision } from './draftRevision'
 /*
  * What `draftRevision` asks of the review desk and the area's body reader (#1873): the changes in
  * the contract's words, the search and link-preview texts following as before, and a save of a
- * draft version only. The whole call through the real MCP handler and the Payload store is in the
+ * draft version only. An event's day and times are in `draftRevision.schedule.test.ts`. The whole
+ * call through the real MCP handler and the Payload store is in the
  * `draftRevision*.payload.test.ts` files.
  */
 
@@ -173,6 +176,72 @@ describe('the body', () => {
     expect(desk.saveDraft).not.toHaveBeenCalled()
   })
 
+  it('is refused when a picture line sits where no picture can go (#1848)', async () => {
+    readBody.mockResolvedValueOnce({
+      ok: true,
+      body: {
+        root: {
+          type: 'root',
+          children: [
+            {
+              type: 'list',
+              children: [
+                { type: 'listitem', children: [{ type: 'text', text: '[picture: rink]' }] },
+              ],
+            },
+          ],
+        },
+      } as unknown as RichTextValue,
+    })
+    await expect(revise({ bodyMarkdown: '- [picture: rink]' })).rejects.toMatchObject({
+      message: misplacedLine('rink', 'changed', true),
+      status: 400,
+    })
+    expect(desk.saveDraft).not.toHaveBeenCalled()
+  })
+
+  it('puts a picture in once when the new text repeats its line (#1848)', async () => {
+    const placed = {
+      root: {
+        type: 'root',
+        children: [
+          {
+            type: 'block',
+            fields: { id: 'x', blockName: 'picture: rink', blockType: 'mediaBlock', media: 5 },
+          },
+        ],
+      },
+    } as unknown as RichTextValue
+    desk = deskOf(liveItem({ body: placed }))
+    readBody.mockResolvedValueOnce({
+      ok: true,
+      body: textOf('[picture: rink]', 'Skate rental is free.', '[picture: rink]'),
+    })
+    await revise({ bodyMarkdown: '[picture: rink]\n\nSkate rental is free.\n\n[picture: rink]' })
+    const body = JSON.stringify((savedWith().changes as { body: unknown }).body)
+    expect(body.match(/"blockName":"picture: rink"/g)).toHaveLength(1)
+    expect(body).not.toContain('[picture: rink]')
+  })
+
+  it('revises a text where an older setPictures placed one picture twice (#1848)', async () => {
+    const rink = (id: string) => ({
+      type: 'block',
+      fields: { id, blockName: 'picture: rink', blockType: 'mediaBlock', media: 5 },
+    })
+    const twice = {
+      root: { type: 'root', children: [rink('x'), p('Middle.'), rink('y')] },
+    } as unknown as RichTextValue
+    desk = deskOf(liveItem({ body: twice }))
+    readBody.mockResolvedValueOnce({
+      ok: true,
+      body: textOf('[picture: rink]', 'New middle.', '[picture: rink]'),
+    })
+    await revise({ bodyMarkdown: '[picture: rink]\n\nNew middle.\n\n[picture: rink]' })
+    const body = JSON.stringify((savedWith().changes as { body: unknown }).body)
+    expect(body.match(/"blockName":"picture: rink"/g)).toHaveLength(1)
+    expect(body).toContain('"media":5')
+  })
+
   it('changes only the links named, and refuses one the text does not have', async () => {
     const linked = {
       root: {
@@ -199,32 +268,5 @@ describe('the body', () => {
       revise({ replaceLinks: [{ from: 'https://example.com/none', to: '/rentals' }] }),
     ).rejects.toMatchObject({ message: expect.stringContaining('replaceLinks #1') })
     expect(desk.saveDraft).not.toHaveBeenCalled()
-  })
-})
-
-describe('an event’s day, times and registration link', () => {
-  it('keeps the stored end time when a new start names no end', async () => {
-    await revise({ startsAt: '2026-12-27T18:00:00-06:00' }, 'events')
-    expect(savedWith().changes).toEqual({
-      day: '2026-12-27T00:00:00.000Z',
-      timeStart: '6:00 PM',
-      timeEnd: '8:00 PM',
-    })
-  })
-
-  it('takes the times off an all-day event, and sets the end it is given', async () => {
-    await revise({ startsAt: '2026-12-27T07:00:00-06:00', allDay: true }, 'events')
-    expect(savedWith().changes).toMatchObject({ timeStart: null, timeEnd: null })
-    desk = deskOf(liveItem())
-    await revise(
-      { startsAt: '2026-12-27T18:00:00-06:00', endsAt: '2026-12-27T19:30:00-06:00' },
-      'events',
-    )
-    expect(savedWith().changes).toMatchObject({ timeStart: '6:00 PM', timeEnd: '7:30 PM' })
-  })
-
-  it('takes the registration link off', async () => {
-    await revise({ registrationUrl: null }, 'events')
-    expect(savedWith().changes).toEqual({ registrationUrl: null })
   })
 })

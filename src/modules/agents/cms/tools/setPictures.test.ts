@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { NOT_SAVED } from '../../domain/publishOnRequest'
-import { NOT_A_HELD_DRAFT, type LibraryPicture } from '../../domain/pictures'
+import type { RichTextValue } from '@/platform/lib'
+
+import { misplacedLine, NOT_A_HELD_DRAFT, type LibraryPicture } from '../../domain/pictures'
 import { credentialOfRequest } from '../scopes'
 import type * as scopes from '../scopes'
 import type * as suggest from './submitSuggestion'
@@ -48,6 +50,14 @@ vi.mock('./pictureLibrary', () => ({
   mediaFor: vi.fn(async (_req: unknown, { name }: LibraryPicture) => MEDIA[name]),
 }))
 
+/** A text whose picture line sits in a quote, where no picture can go. */
+const QUOTED = {
+  root: {
+    type: 'root',
+    children: [{ type: 'quote', children: [{ type: 'text', text: '[picture: rink]' }] }],
+  },
+} as unknown as RichTextValue
+
 let desk: StubDesk
 
 beforeEach(() => {
@@ -88,6 +98,23 @@ describe('who and what may get pictures', () => {
     expect(desk.saveDraft).not.toHaveBeenCalled()
   })
 
+  it.each([
+    ['a held suggestion, sending it to staff', () => heldItem({ body: QUOTED }), TITLE, false],
+    [
+      'a revision, sending it to draftRevision',
+      () => revisedItem(`${TITLE} (revised)`, { body: QUOTED }),
+      `${TITLE} (revised)`,
+      true,
+    ],
+  ])('refuses a line no picture can go in, on %s (#1848)', async (_, make, title, revision) => {
+    desk = deskOf(make())
+    await expect(set(['door-creek', 'rink'], title)).rejects.toMatchObject({
+      message: misplacedLine('rink', 'changed', revision),
+      status: 400,
+    })
+    expect(desk.saveDraft).not.toHaveBeenCalled()
+  })
+
   it('answers a save the store refuses as its own refusal', async () => {
     desk.saveDraft.mockResolvedValueOnce({ status: 'refused' })
     await expect(set(['door-creek', 'rink'])).rejects.toMatchObject({ message: NOT_SAVED })
@@ -115,6 +142,15 @@ describe('a held suggestion', () => {
       cover: 'door-creek',
       inText: ['rink'],
     })
+  })
+
+  it('gets a picture once when its line is repeated, the later line taken out (#1848)', async () => {
+    desk = deskOf(heldItem({ body: textOf('[picture: rink]', 'Middle.', '[picture: rink]') }))
+    const answer = await set(['door-creek', 'rink'])
+    const body = JSON.stringify(savedWith().changes.body)
+    expect(body.match(/"blockName":"picture: rink"/g)).toHaveLength(1)
+    expect(body).not.toContain('[picture: rink]')
+    expect(answer).toMatchObject({ inText: ['rink'] })
   })
 
   it('gets its category’s picture back when the pictures are taken out', async () => {

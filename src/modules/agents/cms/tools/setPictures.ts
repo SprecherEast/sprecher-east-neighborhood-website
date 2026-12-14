@@ -8,6 +8,8 @@ import { toItemId, toStoredId } from '@/platform/payload/storedId'
 import {
   markersIn,
   MAX_PICTURES,
+  misplacedLine,
+  misplacedLinesIn,
   NOT_A_HELD_DRAFT,
   PICTURE_NAME,
   picturesDecision,
@@ -41,8 +43,8 @@ const shape = {
     .max(MAX_PICTURES)
     .describe(
       'Names of pictures in the approved library, in order: the first is the cover; each ' +
-        'other one goes where the draft’s text has a line [picture: name]. An empty list ' +
-        'takes the pictures back out.',
+        'other one goes where the draft’s text has a line [picture: name] of its own, once. An ' +
+        'empty list takes the pictures back out.',
     ),
 }
 const input = z.object(shape).strict()
@@ -67,6 +69,11 @@ export async function setPictures(
   const revision = read !== null && canPublishRevision(read.state, args.title)
   if (!read || !(revision || canPublish(read.state, args.title))) throw refuse(NOT_A_HELD_DRAFT)
   const { draft } = read
+
+  // A line beside other words, or in a list, a heading or a block, can't take a picture; an
+  // empty list only takes pictures out
+  const [misplaced] = args.pictures.length > 0 ? misplacedLinesIn(draft.body) : []
+  if (misplaced) throw refuse(misplacedLine(misplaced, 'changed', revision))
 
   const library = await readLibrary()
   const byName = new Map(library.map((picture) => [picture.name, picture]))
