@@ -1,7 +1,10 @@
 import type { ItemId, Viewer } from '@/platform/lib'
 
+import type { Caller } from './caller'
 import type { ConsentRequest } from './oauth/consent'
 import type { Credential, Grantee, NewCredential, OAuthClient } from './oauth/types'
+import type { SourceRunVerdict } from './sourceRun'
+import type { REVIEW_FLAGS, ReviewItemKind, SUGGESTION_COLLECTIONS } from './suggestion'
 
 /*
  * The sign-in's storage ports (decision 0026 §3.2, #1924): what the OAuth sign-in asks of the
@@ -138,16 +141,86 @@ export type AuthorizationServer = {
   exchange(form: Readonly<Record<string, string | undefined>>): Promise<Exchanged>
 }
 
-/**
- * What a storage adapter offers the composition root (decision 0026, rule L12): the store itself
- * for this request (`storage`), the sign-in's stores, tickets and viewers on it, and the
- * authorization server on those stores for the MCP address `resource` (#1926). `data/adapter.ts`
- * exports exactly one value of this type, and nothing else.
+/*
+ * The run log (decision 0026 §3.2, #1930): each agent's runs, and the items it reports on them for
+ * staff. An agent attaches suggestions and reports only to a run it owns, whatever it may read, and
+ * names a run an item was reviewed from only when the rule allows it (`domain/sourceRun.ts`).
+ * Ids are the kernel's opaque `ItemId`; the contract (`testing/runLogContract.ts`) holds every store
+ * to this.
  */
-export type AgentsAdapter<Storage> = {
+
+/** A run as the tools attach to it: its stored id and the id its agent gave it. */
+export type OwnRun = { id: ItemId; runId: string }
+
+/** An item an agent reports for staff, on one of its runs: what `reportItem` takes. */
+export type NewReport = {
+  kind: ReviewItemKind
+  targetCollection?: (typeof SUGGESTION_COLLECTIONS)[number] | null
+  /** The item reported on, in `targetCollection`. */
+  targetId?: ItemId | null
+  externalId?: string | null
+  summary: string
+  evidence: { url: string; says: string; retrievedAt: string }[]
+  flags: (typeof REVIEW_FLAGS)[number][]
+  /** Null only for a rejected-invalid report whose item had no source link. */
+  sourceUrl: string | null
+}
+
+/**
+ * The run log of one request. A store answers as the calling agent where it reads or writes for it
+ * (`findOwnRun`, `addReport`: the agent's own access applies too, a second lock), and past access
+ * where the rules need what the caller may not see (`ownerOf`, `ownsRunRecord`), of which only the
+ * owner is ever used.
+ */
+export type RunLog = {
+  /** The run with this run id that `owner` owns, or `null`: another agent's run is never found. */
+  findOwnRun(runId: string, owner: ItemId): Promise<OwnRun | null>
+  /**
+   * The owner of the run with this run id, read past access: `null` when the run has none, and
+   * `undefined` when no run has this id.
+   */
+  ownerOf(runId: string): Promise<ItemId | null | undefined>
+  /** Whether the run stored under `run` is owned by `owner`, read past access. */
+  ownsRunRecord(run: ItemId, owner: ItemId): Promise<boolean>
+  /** Adds one report under `run`, written as the caller: two at once both land. Its id. */
+  addReport(run: ItemId, report: NewReport): Promise<ItemId>
+}
+
+/** A report that landed: the run it is on and its own id. */
+export type Reported = { status: 'reported'; runId: string; id: ItemId }
+
+/**
+ * What the tools and hooks ask of the core (decision 0026 §3.2, the owner's decision of 2026-12-12
+ * on #1809), bound to one request's stores by `cms.ts`: the run log's flows for now (#1930). Each
+ * takes the caller the edge checked, `null` when the request has none; "not found" is the caller's
+ * own answer, whether the run is missing or another agent's.
+ */
+export type AgentFlows = {
+  /** The caller's own run with this run id. */
+  requireOwnRun(caller: Caller | null, runId: string): Promise<OwnRun | 'not-found'>
+  /** Adds a report on the caller's own run `runId`. */
+  reportItem(
+    caller: Caller | null,
+    report: NewReport & { runId: string },
+  ): Promise<Reported | 'not-found'>
+  /** Whether the run the caller names as an item's source may be recorded (`judgeSourceRun`). */
+  checkSourceRun(caller: Caller | null, named: string | null | undefined): Promise<SourceRunVerdict>
+  /** Whether the caller may report on the run stored under `run`: only when it owns it. */
+  mayReportOn(caller: Caller, run: ItemId): Promise<boolean>
+}
+
+/**
+ * What a storage adapter offers the composition roots (decision 0026, rule L12): the store itself
+ * for this request (`storage`), the sign-in's stores, tickets and viewers on it, and the
+ * authorization server on those stores for the MCP address `resource` (#1926); and, for `cms.ts`,
+ * the run log of one Payload request (`runLogFor`, #1930). `data/adapter.ts` exports exactly one
+ * value of this type, and nothing else.
+ */
+export type AgentsAdapter<Storage, Request> = {
   storage(): Promise<Storage>
   oauthStores(storage: Storage): OAuthStores
   authorizationServer(storage: Storage, resource: string): AuthorizationServer
   consentTickets(storage: Storage): ConsentTickets
   viewers(storage: Storage): Viewers
+  runLogFor(request: Request): RunLog
 }

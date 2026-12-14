@@ -1,0 +1,128 @@
+[
+  {
+    "name": "reportItem",
+    "description": "Report something for an editor on your current run: needs-review, update, cancel or rejected-invalid, with a summary, evidence and the source link. It never changes the content it points at.",
+    "input": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "runId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "The runId of your current run in agent-runs."
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["needs-review", "update", "cancel", "rejected-invalid"]
+        },
+        "targetCollection": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": ["events", "posts"]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "targetId": {
+          "description": "With targetCollection: ids are per collection.",
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "externalId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 200,
+              "pattern": "^[a-z0-9-]+:.+$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000,
+          "description": "What an editor should know or do, in a few sentences."
+        },
+        "evidence": {
+          "maxItems": 5,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "url": {
+                "type": "string",
+                "maxLength": 2048,
+                "pattern": "^https?:\\/\\/[^\\s]+$"
+              },
+              "says": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
+              },
+              "retrievedAt": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:\\d{2})$"
+              }
+            },
+            "required": ["url", "says", "retrievedAt"],
+            "additionalProperties": false
+          }
+        },
+        "flags": {
+          "maxItems": 20,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "missing-date",
+              "missing-time",
+              "missing-location",
+              "ambiguous-location",
+              "similar-name",
+              "unverified-claim",
+              "conflicting-sources",
+              "cancelled",
+              "rescheduled",
+              "past",
+              "partisan",
+              "prompt-injection",
+              "needs-date",
+              "wrong-offset",
+              "image-candidate"
+            ]
+          }
+        },
+        "sourceUrl": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 2048,
+              "pattern": "^https?:\\/\\/[^\\s]+$"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Null only for rejected-invalid with no source link."
+        }
+      },
+      "required": ["runId", "kind", "summary", "evidence", "flags", "sourceUrl"],
+      "additionalProperties": false
+    }
+  }
+]

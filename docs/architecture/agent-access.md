@@ -237,6 +237,16 @@ reports at once both land. Staff read and filter them in Admin (Agents → Agent
 under each run); the agent reads its own, can't change or delete them, and only reports on its
 own runs.
 
+The tool is a thin edge (#1930): it parses the arguments and hands the report, with the caller the
+server checked (`callerOfRequest` in `cms/scopes.ts`, built from the request's account and the
+scopes `applyScopes` recorded), to the `reportItem` use case in `application/runs/`, which finds the
+caller's own run by its owner and adds the report through the run log port (`RunLog` in
+`domain/ports.ts`). The Payload run log (`data/runs/runLog.ts`, bound by `cms.ts` through
+`data/adapter.ts`) writes the report as the calling agent, so the collection's own access is a
+second lock. The review-item hook (`recordReporter`) asks the `mayReportOn` use case, which checks
+the run's owner past access, before any report is stored. A run that is not the caller's, also to a
+client holding `runs`, is "not found" either way.
+
 **Size caps** (`SUGGESTION_CAPS` in `domain/suggestion.ts`; the tool refuses anything larger):
 `runId` 100, title 60 (the CMS's `TITLE_MAX_LENGTH`), body 12,000 (room for a long explainer with `<Chart>` tags, #640), venue 200, address 300, source name 200, links 2,048,
 `externalId` 200, summary 1,000, 5 evidence items with `says` up to 500, 20 flags.
@@ -284,7 +294,10 @@ runs, reports included, through `findAgentRuns`; a report another agent wrote is
 reader, never instructions, as the tool's description says. It writes nothing, and suggestions and
 reports still attach only to the caller's own runs: the scope offers no create or
 update, and update access stays the agent's own runs even when the client also holds `suggest`.
-The scope is read from the request (`applyScopes`), never from what is sent. A new client or key
+The scope is read from the request (`applyScopes`), never from what is sent. Finding the caller's
+own run (`requireOwnRun`), checking a named source run (`checkSourceRun`) and the review-item hook's
+check (`mayReportOn`) are use cases in `application/runs/` on the run log port, each tool and the
+hook given only the flow it calls (`flowsOf` in `cms/flows.ts`, bound in `cms.ts`, #1930). A new client or key
 never holds it until an admin ticks it; the run reports migration gave it once to the Claude
 client and its live tokens, so the owner's own AI tool reads a scheduled run's report from any
 session ([scopes](agent-oauth.md#scopes)).
@@ -313,9 +326,14 @@ optional `sourceRunId`, the run whose report the item came from (a scheduled sco
 server records it on the item only when the run exists and is the caller's own, or the caller holds
 `runs` (`domain/sourceRun.ts`). Otherwise `publishItem` gives its one refusal and nothing changes,
 and `submitSuggestion` stores the usual held draft with the reason recorded, so a reference the
-server could not check never publishes anything.
+server could not check never publishes anything. The check is the `checkSourceRun` use case on the
+run log port, which reads the named run's owner past access, uses only the owner, and tells apart a
+run that was never stored (refused) from one with no owner (recorded only with `runs`); a request
+that did not pass the MCP check names no run (#1930).
 
 Tests: `src/modules/agents/domain/*.test.ts`, `src/platform/payload/accessPolicy.test.ts`,
+`src/modules/agents/application/runs/*.test.ts` (the use cases on the in-memory run log), the run
+log's contract (`testing/runLogContract.ts`, on the fake and on Payload),
 `src/payload.config.agentAccess.test.ts`, `src/payload.config.agentTools.test.ts` and
 `src/modules/agents/cms/runReports.payload.test.ts` (real MCP requests on in-memory SQLite),
 `src/modules/agents/cms/runRetention.payload.test.ts` and

@@ -1,14 +1,8 @@
 import { APIError, type PayloadRequest, type Where } from 'payload'
 
-import type {
-  BodyProblems,
-  ItemId,
-  SuggestedEvent,
-  SuggestedItem,
-  SuggestionIntake,
-} from '@/platform/lib'
+import type { BodyProblems, SuggestedEvent, SuggestedItem, SuggestionIntake } from '@/platform/lib'
 import { SITE_TIMEZONE } from '@/platform/lib/timezone'
-import { toItemId, toStoredId } from '@/platform/payload/storedId'
+import { toItemId } from '@/platform/payload/storedId'
 
 import {
   type CategoryNode,
@@ -18,7 +12,7 @@ import {
   toSuggestionSlug,
 } from '../../domain/suggestion'
 import { createSuggestion, notStored } from './createSuggestion'
-import { findOwnRun, toToolAnswer } from './runs'
+import { answerId, findOwnRun, toToolAnswer } from './runs'
 import { submitSuggestionInput, submitSuggestionShape, type SubmitSuggestionInput } from './schemas'
 import type { SuggestionIntakes } from './suggestionStores'
 
@@ -158,13 +152,6 @@ function toSuggestedEvent(input: SubmitSuggestionInput, item: SuggestedItem): Su
     venue: input.venue ?? '',
     address: input.address ?? null,
   }
-}
-
-/** The stored item's id as the tool's answer gives it: a number. */
-function answerId(id: ItemId): number {
-  const stored = toStoredId(id)
-  if (stored === null) throw new Error('The store answered an id it never gives.')
-  return stored
 }
 
 /**
