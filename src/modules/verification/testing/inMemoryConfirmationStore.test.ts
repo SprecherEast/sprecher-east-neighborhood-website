@@ -9,8 +9,9 @@ const harness: ConfirmationStoreHarness = {
   async seed(records) {
     const ids = Object.fromEntries(records.map(({ email }, index) => [email, String(index + 1)]))
     const store = inMemoryConfirmationStore(
-      records.map(({ email, token, confirmedAt = null, tokenExpiresAt = null }) => ({
+      records.map(({ email, token, confirmedAt = null, tokenExpiresAt = null, lastSentAt }) => ({
         token,
+        lastSentAt,
         confirmation: fakeConfirmation({
           id: ids[email] ?? '',
           email,

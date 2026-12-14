@@ -21,9 +21,6 @@ import type {
  *   between survives.
  * - Ids are the kernel's opaque `ItemId`. No Payload word crosses the port (collection name,
  *   `where`, `overrideAccess`, `req`).
- *
- * The methods following a link and asking for one need exist so far; retention's come in a later
- * step.
  */
 export type ConfirmationStore = {
   /** The record of `address` (already normalized), or `null` when the store holds none. */
@@ -51,6 +48,20 @@ export type ConfirmationStore = {
    * confirms nothing.
    */
   confirmOnce(id: ItemId, at: string): Promise<boolean>
+  /**
+   * Deletes every unconfirmed record whose newest link was sent before `cutoff` (an ISO date), and
+   * says how many went. The condition is checked again as the rows go, so a record that got a new
+   * link, or was confirmed, in the meantime stays. A record with no link sent is never deleted here.
+   */
+  deleteUnconfirmedLastSentBefore(cutoff: string): Promise<number>
+  /** Every record confirmed before `cutoff` (an ISO date): its id and its address. */
+  listConfirmedBefore(cutoff: string): Promise<{ id: ItemId; address: string }[]>
+  /**
+   * Deletes the records among `ids` that are still confirmed before `cutoff` (an ISO date), checked
+   * again as the rows go, and says how many went. Any other record named stays and is not counted,
+   * and so is an id the store never gave; an empty list deletes nothing.
+   */
+  deleteStillConfirmedBefore(ids: readonly ItemId[], cutoff: string): Promise<number>
 }
 
 /**

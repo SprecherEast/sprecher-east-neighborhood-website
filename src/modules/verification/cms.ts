@@ -17,6 +17,7 @@ import type {
 import { TurnstileVerifier } from '@/platform/turnstile/turnstileVerifier'
 
 import { confirmEmailFromLink } from './application/confirmEmailFromLink'
+import { deleteExpiredConfirmations } from './application/deleteExpiredConfirmations'
 import { isAddressConfirmed } from './application/isAddressConfirmed'
 import { requestConfirmation } from './application/requestConfirmation'
 import { CONFIRMATION_LIMITS } from './domain/limits'
@@ -24,7 +25,7 @@ import { createEmailConfirmations } from './cms/emailConfirmations'
 import { emailConfirmer } from './cms/emailConfirmer'
 import type { ConfirmationFlowsFor } from './cms/flows'
 import { logFailure } from './cms/logFailure'
-import { confirmationRetentionTask, deleteExpiredConfirmations } from './cms/retention'
+import { confirmationRetentionTask } from './cms/retention'
 import { verificationAdapter } from './data/adapter'
 
 /**
@@ -54,9 +55,8 @@ export function createEmailVerification({
   const siteWide = new SlidingWindowCounter(CONFIRMATION_LIMITS.siteWideWindowMs)
 
   /**
-   * The flows of one request. Following a link, asking for one and the confirmed check are use
-   * cases on this area's adapter, bound to the request's store (its transaction) and sender, with
-   * failures in Payload's log; retention is still a flow in `cms/` (#1885 moves it).
+   * The flows of one request. Each is a use case on this area's adapter, bound to the request's
+   * store (its transaction), its sender, its listeners and keepers, with failures in Payload's log.
    */
   const flowsFor: ConfirmationFlowsFor = (req) => ({
     confirmFromLink: (attempt) =>
@@ -90,7 +90,12 @@ export function createEmailVerification({
       ),
     isConfirmed: (address) =>
       isAddressConfirmed(verificationAdapter.confirmationsFor(req), address),
-    deleteExpired: () => deleteExpiredConfirmations(req, keepers),
+    deleteExpired: () =>
+      deleteExpiredConfirmations(
+        verificationAdapter.confirmationsFor(req),
+        keepers.map((keeper) => (addresses: readonly string[]) => keeper(addresses, req)),
+        Date.now(),
+      ),
   })
 
   return {

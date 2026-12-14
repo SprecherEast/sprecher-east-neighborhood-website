@@ -60,11 +60,11 @@ export async function createChallenge({
  * expired one, another purpose and two takes at the same moment all get null, so at most one
  * succeeds. Take it before verifying the answer, so a failed answer still uses it up.
  *
- * This goes to the database adapter's `updateOne` with a `where`, as `markConfirmed` does
- * (`verification/cms/store.ts`): the condition sits in the UPDATE itself. Two things keep it
- * there. The identifier is inside the `where`, never the `id` argument, which would skip the
- * conditions. And the `where` names this collection's own columns only: one that needs a join is
- * answered by reading a row first and then updating it unconditionally. Neither
+ * This goes to the database adapter's `updateOne` with a `where`, as `confirmOnce` does
+ * (`verification/data/confirmationStore.ts`): the condition sits in the UPDATE itself. Two things
+ * keep it there. The identifier is inside the `where`, never the `id` argument, which would skip
+ * the conditions. And the `where` names this collection's own columns only: one that needs a join
+ * is answered by reading a row first and then updating it unconditionally. Neither
  * `payload.db.deleteOne` nor the Local API's `delete` qualify: both read first, then delete by id,
  * so two requests can both get the row. The adapter doesn't set `updatedAt`, so it is set here.
  */

@@ -1,8 +1,11 @@
 import type { ItemId } from '@/platform/lib/itemId'
 
-/** One email confirmation as the rules read it: an address, and where its link stands. */
-export type ConfirmationRecord = {
-  id: number
+/**
+ * One email confirmation as a store hands it over and the rules read it: an address, and where its
+ * link stands. Its id is the kernel's opaque `ItemId`.
+ */
+export type Confirmation = {
+  id: ItemId
   email: string
   /** When the link was clicked; `null` while unconfirmed. */
   confirmedAt: string | null
@@ -13,12 +16,6 @@ export type ConfirmationRecord = {
   sendWindowStart: string | null
   welcomeSentAt: string | null
 }
-
-/**
- * One email confirmation as a store hands it over: the record the rules read, with the kernel's
- * opaque `ItemId` for its id. The rules (`rules.ts`) read only fields of `ConfirmationRecord`.
- */
-export type Confirmation = Omit<ConfirmationRecord, 'id'> & { id: ItemId }
 
 /**
  * What asking for a confirmation link did. For server code and logs only: the person always sees

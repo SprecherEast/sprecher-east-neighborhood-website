@@ -9,10 +9,11 @@ import type { Confirmation } from '../domain/types'
 import { hashLinkToken, newLinkToken } from './linkToken'
 
 /*
- * The storage port on Payload (#1887, #1892, #1894). The collection is admin-only, and the server
- * decides for a visitor who may not read it (the link's token is the proof), so reads and writes
- * bypass access; the database holds only the token's hash. No `server-only` guard: `cms.ts` loads
- * this file through `adapter.ts`, and the Payload command line loads `cms.ts` outside Next.js.
+ * The storage port on Payload (#1887, #1892, #1894, #1897). The collection is admin-only, and the
+ * server decides for a visitor who may not read it (the link's token is the proof), and the
+ * retention task runs as nobody, so reads and writes bypass access; the database holds only the
+ * token's hash. No `server-only` guard: `cms.ts` loads this file through `adapter.ts`, and the
+ * Payload command line loads `cms.ts` outside Next.js.
  */
 
 /** Maps a stored document to the record the port hands over. */
@@ -65,6 +66,52 @@ export function payloadConfirmationStore(
     return doc ? toConfirmation(doc) : null
   }
 
+  /** Every record matching `where`: its stored id and address. */
+  async function findAll(where: Where) {
+    const payload = await open()
+    const { docs } = await payload.find({
+      collection: EMAIL_CONFIRMATIONS,
+      where,
+      pagination: false,
+      depth: 0,
+      select: { email: true },
+      overrideAccess: true,
+      req,
+    })
+    return docs
+  }
+
+  /** How many records match `where`. */
+  async function countOf(where: Where): Promise<number> {
+    const payload = await open()
+    const { totalDocs } = await payload.count({
+      collection: EMAIL_CONFIRMATIONS,
+      where,
+      overrideAccess: true,
+      req,
+    })
+    return totalDocs
+  }
+
+  /*
+   * Deletes the records among `ids` that still match `where`, in one DELETE statement, so the
+   * conditions are checked again as the rows go (Payload's `delete` finds first, then deletes each
+   * id). Says how many went: those of `ids` there before, less those left after. The collection has
+   * no delete hooks or versions to skip.
+   */
+  async function deleteStillMatching(ids: readonly number[], where: Where): Promise<number> {
+    if (ids.length === 0) return 0
+    const batch: Where = { id: { in: [...ids] } }
+    const before = await countOf(batch)
+    const payload = await open()
+    await payload.db.deleteMany({
+      collection: EMAIL_CONFIRMATIONS,
+      where: { and: [batch, where] },
+      req,
+    })
+    return before - (await countOf(batch))
+  }
+
   return {
     findByAddress: (address) => findOne({ email: { equals: address } }),
 
@@ -108,8 +155,8 @@ export function payloadConfirmationStore(
      * win. The adapter's `updateOne` with a `where` puts the condition into the UPDATE itself, so
      * only one request changes the row; the other gets `null`. Nothing is skipped by going around
      * the Local API: this collection has no hooks, and access is bypassed here anyway. The adapter
-     * doesn't set `updatedAt`, so it is set here. (It was `markConfirmed` in `cms/store.ts`, the
-     * pattern decision 0021 and Accounts' passkey challenges point to.)
+     * doesn't set `updatedAt`, so it is set here. (It was `markConfirmed` in the former
+     * `cms/store.ts`, the pattern decision 0021 and Accounts' passkey challenges point to.)
      */
     async confirmOnce(id, at) {
       const stored = toStoredId(id)
@@ -123,5 +170,29 @@ export function payloadConfirmationStore(
       })
       return doc !== null && doc !== undefined
     },
+
+    // Read, then deleted only while still unconfirmed with its last link before the cutoff
+    async deleteUnconfirmedLastSentBefore(cutoff) {
+      const expired: Where = {
+        and: [{ confirmedAt: { exists: false } }, { lastSentAt: { less_than: cutoff } }],
+      }
+      const docs = await findAll(expired)
+      return deleteStillMatching(
+        docs.map(({ id }) => id),
+        expired,
+      )
+    },
+
+    async listConfirmedBefore(cutoff) {
+      const docs = await findAll({ confirmedAt: { less_than: cutoff } })
+      return docs.map(({ id, email }) => ({ id: toItemId(id), address: email }))
+    },
+
+    // An id that is no stored id names nothing
+    deleteStillConfirmedBefore: (ids, cutoff) =>
+      deleteStillMatching(
+        ids.map(toStoredId).filter((id): id is number => id !== null),
+        { confirmedAt: { less_than: cutoff } },
+      ),
   }
 }
