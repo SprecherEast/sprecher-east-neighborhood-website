@@ -8,11 +8,14 @@ describeRunLogContract('the in-memory fake', async () => {
     others: { id: '2', runId: 'scout-others' },
     ownerless: { id: '3', runId: 'scout-ownerless' },
   }
-  const runLog = inMemoryRunLog([
-    { ...runs.own, agent: '10' },
-    { ...runs.others, agent: '11' },
-    { ...runs.ownerless, agent: null },
-  ])
+  const runLog = inMemoryRunLog(
+    [
+      { ...runs.own, agent: '10' },
+      { ...runs.others, agent: '11' },
+      { ...runs.ownerless, agent: null },
+    ],
+    '10',
+  )
   return {
     runLog,
     agentId: '10',

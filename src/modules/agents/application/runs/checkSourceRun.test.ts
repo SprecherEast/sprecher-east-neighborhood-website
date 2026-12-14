@@ -13,11 +13,14 @@ import { checkSourceRun } from './checkSourceRun'
 const scout: Caller = { id: '10', scopes: ['suggest', 'publish'], credential: 'oauth' }
 const reader: Caller = { ...scout, id: '11', scopes: ['read', 'publish', 'runs'] }
 
-const runLog = inMemoryRunLog([
-  { id: '1', runId: 'scout-1', agent: '10' },
-  { id: '2', runId: 'other-1', agent: '12' },
-  { id: '3', runId: 'nobody-1', agent: null },
-])
+const runLog = inMemoryRunLog(
+  [
+    { id: '1', runId: 'scout-1', agent: '10' },
+    { id: '2', runId: 'other-1', agent: '12' },
+    { id: '3', runId: 'nobody-1', agent: null },
+  ],
+  '10',
+)
 
 describe('checkSourceRun', () => {
   it.each([null, undefined])('has nothing to check when the caller names %s', async (named) => {

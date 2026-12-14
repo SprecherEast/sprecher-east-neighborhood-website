@@ -9,7 +9,8 @@ import type { NewReport, OwnRun, RunLog } from '../domain/ports'
  * agent runs and their reports, so the in-memory fake the use cases' tests rely on behaves as the
  * real store does on what the access rules rest on: an agent finds only its own run, the owner of a
  * named run tells apart a run that was never stored and one with no owner, ownership of a stored
- * run is read as stored, and two reports on one run both land. No case names the store it runs on.
+ * run is read as stored, two reports on one run both land, and a report on a run the agent does not
+ * own is refused and stores nothing (the store's own lock, behind the use cases). No case names the store it runs on.
  * Runners: `testing/inMemoryRunLog.test.ts` (the fake) and `data/runs/runLog.payload.test.ts`
  * (Payload, on an in-memory database).
  */
@@ -96,6 +97,16 @@ export function describeRunLogContract(name: string, setup: () => Promise<RunLog
           expect.arrayContaining(['First at once.', 'Second at once.']),
         )
         expect(await f.reportsOn(f.runs.others.id)).toEqual([])
+      })
+
+      it('refuses a report on a run the agent does not own, and stores nothing', async () => {
+        const summary = 'Not on this run.'
+        await expect(f.runLog.addReport(f.runs.others.id, { ...REPORT, summary })).rejects.toThrow()
+        await expect(
+          f.runLog.addReport(f.runs.ownerless.id, { ...REPORT, summary }),
+        ).rejects.toThrow()
+        expect(await f.reportsOn(f.runs.others.id)).toEqual([])
+        expect(await f.reportsOn(f.runs.ownerless.id)).toEqual([])
       })
     })
   })

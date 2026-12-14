@@ -10,9 +10,14 @@ export type FakeReport = NewReport & { id: ItemId; run: ItemId }
 
 /**
  * The run log in memory, held to the same contract as the Payload store
- * (`testing/runLogContract.ts`), for the use cases' tests. `reports` is what it stored, in order.
+ * (`testing/runLogContract.ts`), for the use cases' tests. Like the Payload store, it serves one
+ * request's agent (`caller`): a report on a run that agent does not own is refused and stores
+ * nothing, as the review-item hook refuses it. `reports` is what it stored, in order.
  */
-export function inMemoryRunLog(runs: readonly FakeRun[]): RunLog & { reports: FakeReport[] } {
+export function inMemoryRunLog(
+  runs: readonly FakeRun[],
+  caller: ItemId,
+): RunLog & { reports: FakeReport[] } {
   const reports: FakeReport[] = []
   return {
     reports,
@@ -27,6 +32,9 @@ export function inMemoryRunLog(runs: readonly FakeRun[]): RunLog & { reports: Fa
       return runs.some((each) => each.id === run && each.agent === owner)
     },
     async addReport(run, report) {
+      if (!runs.some((each) => each.id === run && each.agent === caller)) {
+        throw new Error('Not found.')
+      }
       const id = `report-${reports.length + 1}`
       reports.push({ ...report, id, run })
       return id

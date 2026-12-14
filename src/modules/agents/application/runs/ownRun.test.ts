@@ -18,11 +18,14 @@ const scout: Caller = { id: '10', scopes: ['suggest'], credential: 'key' }
 const reader: Caller = { id: '11', scopes: ['read', 'suggest', 'runs'], credential: 'oauth' }
 
 const runLog = () =>
-  inMemoryRunLog([
-    { id: '1', runId: 'scout-1', agent: '10' },
-    { id: '2', runId: 'reader-1', agent: '11' },
-    { id: '3', runId: 'nobody-1', agent: null },
-  ])
+  inMemoryRunLog(
+    [
+      { id: '1', runId: 'scout-1', agent: '10' },
+      { id: '2', runId: 'reader-1', agent: '11' },
+      { id: '3', runId: 'nobody-1', agent: null },
+    ],
+    '10',
+  )
 
 describe('requireOwnRun', () => {
   it('finds the caller’s own run', async () => {

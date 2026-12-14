@@ -56,6 +56,7 @@ export const payloadRunLog = (req: PayloadRequest): RunLog => ({
     const { docs } = await req.payload.find({
       collection: RUNS,
       where: { and: [{ id: { equals: id } }, { agent: { equals: agent } }] },
+      select: { agent: true },
       limit: 1,
       depth: 0,
       overrideAccess: true,
