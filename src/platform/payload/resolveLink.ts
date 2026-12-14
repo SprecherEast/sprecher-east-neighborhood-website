@@ -1,6 +1,6 @@
 import type { ResolvedLink } from '@/platform/lib'
 
-import { documentHref } from './documentHref'
+import { documentHref } from '@/platform/lib/documentHref'
 import type { LinkAppearances } from './link'
 
 /**
