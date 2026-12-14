@@ -11,10 +11,9 @@ import {
   type ItemId,
   type ReviewState,
   type SaveAnswer,
-  type SortCursor,
 } from '@/platform/lib'
 
-import { afterCursor, keysetSort } from './keyset'
+import { keysetSort } from './keyset'
 
 import { issuePublishTicket, type PublishTicket, spendPublishTicket } from './publishTicket'
 import { toItemId, toStoredId } from './storedId'
@@ -46,11 +45,13 @@ const versionToken = ({ id, updatedAt }: { id: number | string; updatedAt: strin
 /**
  * The item as the rules need it, read with access bypassed: the live row, the latest draft, the
  * saves. The rows are read between two reads of the version history, so the token handed on is
- * the one of the content handed with it: when a save lands in between, the item is read once more,
- * and when one lands again the history counts as unread (no token, no version before it), so a
- * judgment is never bound to content it wasn't made on. It counts as unread too when the two
- * latest versions were written at the same time: Payload's draft read can't tell which is the
- * latest either, and may give the content of one with the other on top of the history.
+ * the one of the content handed with it: when a save lands in between, or the draft read gives
+ * content other than the latest version's, the item is read once more, and when that happens
+ * again the history counts as unread (no token, no version before it). It counts as unread too
+ * when the two latest versions were written at the same time: Payload's draft read can't tell
+ * which is the latest either. The title and body are in the version's own row, so the text a
+ * judgment is bound to is whole; with no transactions, fields Payload keeps in rows of their own
+ * (lists, relationships) can still be caught half-written by a save landing as they are read.
  */
 export async function readStored(req: PayloadRequest, collection: Collection, id: ItemId) {
   const stored = toStoredId(id)
@@ -85,9 +86,21 @@ function tiedAtTop(read: { docs: readonly { updatedAt: string }[] } | null) {
 }
 
 /**
+ * Whether `doc`, as Payload's draft read gave it, is the content of `version`. Payload stamps a
+ * version's content with its status and when it was written, and the draft read gives that
+ * content as it is, or the live row a publish wrote its version from. It can give an older draft
+ * while a publish over it is half done (the live row written, the new version not yet), or when a
+ * draft save lands in between.
+ */
+const isContentOf = (doc: VersionStamp, version: VersionStamp) =>
+  (doc._status ?? null) === (version._status ?? null) && doc.updatedAt === version.updatedAt
+type VersionStamp = { _status?: 'draft' | 'published' | null; updatedAt: string }
+
+/**
  * The live row and the latest draft, read between two reads of the version history; `changed`
- * when the latest version is not the same at the end as at the start. `saves` is `null` when the
- * history could not be read, or when its two latest versions have the same time in either read.
+ * when the latest version is not the same at the end as at the start, or the draft read is not
+ * its content. `saves` is `null` when the history could not be read, or when its two latest
+ * versions have the same time in either read.
  */
 async function readRows(req: PayloadRequest, collection: Collection, stored: number) {
   const { payload } = req
@@ -107,8 +120,10 @@ async function readRows(req: PayloadRequest, collection: Collection, stored: num
       .findVersions({
         collection,
         where: { parent: { equals: stored } },
-        // The order Payload's draft read takes the latest by, so a tie shows here as it does there
-        sort: '-updatedAt',
+        // Payload's draft read takes the latest by time alone, so which of two versions saved at
+        // the same time it takes is not known: `tiedAtTop` refuses that tie. Below the top, the
+        // id orders two versions with one time, the newer row first
+        sort: keysetSort('updatedAt', 'desc'),
         limit: 2,
         depth: 0,
         overrideAccess: true,
@@ -122,7 +137,10 @@ async function readRows(req: PayloadRequest, collection: Collection, stored: num
   if (!live || !latest) return null
   const after = saves && (await history())
   const tokenOf = (read: typeof saves) => (read?.docs[0] ? versionToken(read.docs[0]) : null)
-  const changed = saves !== null && after !== null && tokenOf(saves) !== tokenOf(after)
+  const top = saves?.docs[0]
+  const changed =
+    (saves !== null && after !== null && tokenOf(saves) !== tokenOf(after)) ||
+    (top !== undefined && !isContentOf(latest, top.version))
   const tied = [saves, after].some(tiedAtTop)
   if (tied) {
     payload.logger.warn(
@@ -197,62 +215,6 @@ export async function findPublished<Field extends 'title' | 'agentRunId' | 'sour
     req,
   })
   return docs
-}
-
-/** How many suggestions the queue reads at a time, at least. */
-const WAITING_BATCH = 50
-
-/**
- * The suggestions waiting for review, newest filed first, at most `limit` (a whole number): items
- * whose latest version is `suggested` (read from the drafts, since a status saved as a draft is
- * only in the version history) and whose live row is not published. Read with access bypassed, as
- * the review rules read an item: the caller decides who may see the list. They are read `batch`
- * at a time, with no count, each batch after the last item read (by filing time, then id), so an
- * item leaving the queue between two reads moves nothing on. An item is listed once, though the
- * drafts can give it twice: two versions both marked latest, saved at the same time or caught
- * between Payload's writing of a new version and its unmarking of the one before.
- */
-export async function findWaiting(
-  req: PayloadRequest,
-  collection: Collection,
-  limit: number,
-  batch = Math.max(limit, WAITING_BATCH),
-) {
-  const waiting: { id: number; title: string }[] = []
-  const seen = new Set<number>()
-  const suggested: Where = { moderationStatus: { equals: 'suggested' } }
-  let after: SortCursor | null = null
-  while (waiting.length < limit) {
-    const where: Where = after
-      ? { and: [suggested, afterCursor('createdAt', 'desc', after)] }
-      : suggested
-    const { docs } = await req.payload.find({
-      collection,
-      draft: true,
-      where,
-      sort: keysetSort('createdAt', 'desc'),
-      select: { title: true, createdAt: true },
-      limit: batch,
-      pagination: false,
-      depth: 0,
-      overrideAccess: true,
-    })
-    // Each id is marked as it is kept, so a second row of it in the same batch is dropped too
-    const fresh = docs.filter(({ id }) => {
-      if (seen.has(id)) return false
-      seen.add(id)
-      return true
-    })
-    const ids = fresh.map(({ id }) => id)
-    const live =
-      ids.length === 0 ? [] : await findPublished(req, collection, { id: { in: ids } }, [])
-    const liveIds = new Set(live.map(({ id }) => id))
-    waiting.push(...fresh.filter(({ id }) => !liveIds.has(id)))
-    const last = docs.at(-1)
-    if (!last || docs.length < batch) break
-    after = { key: last.createdAt, id: last.id }
-  }
-  return waiting.slice(0, limit)
 }
 
 /** The database refusing a second item with the same source ID or fingerprint. */

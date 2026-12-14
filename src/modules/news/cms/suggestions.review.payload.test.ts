@@ -17,7 +17,11 @@ vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }
  * reads are beside it, in `suggestions.queue.payload.test.ts`.
  */
 
-const { harness, store, stored, savedAtOneTime } = postSuggestionCases(postSuggestions)
+const { harness, store, stored, savedAtOneTime, publishedOverDraft } =
+  postSuggestionCases(postSuggestions)
+
+/** The title of the staff draft a publish goes over. */
+const DRAFT_TITLE = 'Draft before the publish'
 
 /** Staff's autosave of the item's draft: Payload rewrites its latest version in place. */
 const autosave = (id: string, title: string) =>
@@ -42,6 +46,21 @@ function saveWhileHistoryIsRead(meanwhile: () => Promise<unknown>, times = Infin
       await meanwhile()
     }
     return answer
+  })
+}
+
+/**
+ * Payload's draft read giving `doc` for the next `times` reads, or every one: what it gives while
+ * a publish over a waiting draft is half done (the live row written, the new version not yet), or
+ * when another draft save lands in between.
+ */
+function draftReadGives(doc: object, times = Infinity) {
+  const findByID = harness().payload.findByID.bind(harness().payload)
+  let left = times
+  return vi.spyOn(harness().payload, 'findByID').mockImplementation(async (args) => {
+    if (!args.draft || left <= 0) return findByID(args)
+    left -= 1
+    return doc as Awaited<ReturnType<typeof findByID>>
   })
 }
 
@@ -103,6 +122,34 @@ describe('the version a draft was read at', () => {
       previousVersionKnown: false,
       previousDecision: null,
     })
+  })
+
+  it('is null, as is the version before it, when the draft read gives an older draft than the publish after it', async () => {
+    const { id, draft } = await publishedOverDraft(DRAFT_TITLE)
+    const spy = draftReadGives(draft)
+
+    const item = await (await store()).desk.read(id).finally(() => spy.mockRestore())
+
+    // The publish is the latest version, so its token must not come with the draft's content
+    expect(item?.state).toMatchObject({
+      title: DRAFT_TITLE,
+      latestVersion: null,
+      previousVersionKnown: false,
+      previousDecision: null,
+    })
+  })
+
+  it('reads again and matches the publish, when the draft read gives the older draft once', async () => {
+    const { id, draft } = await publishedOverDraft(DRAFT_TITLE)
+    const { desk } = await store()
+    const spy = draftReadGives(draft, 1)
+
+    const item = await desk.read(id).finally(() => spy.mockRestore())
+    const settled = await desk.read(id)
+
+    expect(settled?.state.latestStatus).toBe('published')
+    expect(settled?.state.latestVersion).toEqual(expect.any(String))
+    expect(item?.state).toEqual(settled?.state)
   })
 
   it('is null, as is the version before it, when the history cannot be read', async () => {

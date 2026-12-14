@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import { FILING } from '@/platform/lib/testing/suggestionsContractKit'
-import { findWaiting } from '@/platform/payload/suggestionRecord'
+import { findWaiting } from '@/platform/payload/waitingSuggestions'
 import { postSuggestionCases } from '@/platform/payload/testing/suggestionHarness'
 
 import { postSuggestions } from './suggestions'

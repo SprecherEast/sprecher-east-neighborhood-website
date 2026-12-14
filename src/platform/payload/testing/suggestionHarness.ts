@@ -118,15 +118,39 @@ export function postSuggestionCases<Draft, Changes>(
   })
   const store = async () => bind(await harness().request())
   const suggestion = (n = 1) => suggestedItem(n, harness().categoryIds)
+  /** The first suggestion's id, filed by the agent and published or held. */
+  async function stored(publish: boolean) {
+    const answer = await (await store()).intake.store(suggestion(), { ...FILING, publish })
+    if (answer.status !== 'stored') throw new Error('not stored')
+    return answer.id
+  }
   return {
     harness,
     store,
     suggestion,
-    /** The first suggestion's id, filed by the agent and published or held. */
-    async stored(publish: boolean) {
-      const answer = await (await store()).intake.store(suggestion(), { ...FILING, publish })
-      if (answer.status !== 'stored') throw new Error('not stored')
-      return answer.id
+    stored,
+    /**
+     * A held suggestion with a staff draft saved over it, then published, and that draft's content
+     * as Payload's draft read gives a version: its fields, under the item's id.
+     */
+    async publishedOverDraft(title: string) {
+      const id = await stored(false)
+      const { payload } = harness()
+      const item = { collection: 'posts', id: Number(id), depth: 0, overrideAccess: true } as const
+      await payload.update({ ...item, data: { title }, draft: true })
+      const {
+        docs: [saved],
+      } = await payload.findVersions({
+        collection: 'posts',
+        where: { parent: { equals: Number(id) } },
+        sort: '-updatedAt',
+        limit: 1,
+        depth: 0,
+        overrideAccess: true,
+      })
+      if (!saved) throw new Error('no draft saved')
+      await payload.update({ ...item, data: { _status: 'published' } })
+      return { id, draft: { ...saved.version, id: Number(id) } }
     },
     /**
      * Staff's draft saves of the item, each stamped with the same time, as a clock that stands

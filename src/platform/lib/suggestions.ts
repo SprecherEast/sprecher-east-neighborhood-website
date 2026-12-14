@@ -116,9 +116,11 @@ export type ReviewState = {
   previousVersionKnown: boolean
   /**
    * The latest version, as an opaque token: every save gives a new one, so a judgment bound to it
-   * is stale once anything changes. It is the version of the content read with it, never a later
-   * one. `null` when the store can't be sure of that: the version history could not be read, kept
-   * changing while it was read, or can't tell which of its latest saves came last.
+   * is stale once anything changes. It is the version whose title and body were read with it. A
+   * store with no transactions can still give a save's other fields (lists, relationships) half
+   * written, when the save lands as they are read. `null` when the store can't be sure of the
+   * version: its history could not be read, kept changing while it was read, or can't tell which
+   * of its latest saves came last, or the content read was not the latest version's.
    */
   latestVersion: string | null
 }

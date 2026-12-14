@@ -23,13 +23,13 @@ import {
   createWithTicket,
   findPublished,
   findStoredId,
-  findWaiting,
   holdAsServer,
   isUniqueRefusal,
   readStored,
   sourceIdWhere,
   writeAsServer,
 } from './suggestionRecord'
+import { findWaiting } from './waitingSuggestions'
 
 /*
  * The suggestion contract's store on Payload (decision 0026 §3.2, #1871): the one place AI agent
