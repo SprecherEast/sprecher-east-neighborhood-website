@@ -336,7 +336,9 @@ read nothing is deleted. The rules are plain code with no CMS types
 `cms/keepers.ts`, `cms/runRetention.ts`). What is published is read only through the suggestion
 contracts Events and News bind (`PublishedItems` in `src/platform/lib/suggestions.ts`), never a
 query on either table (#1874): `fromRuns` gives the items that name a run, `among` says which of a
-report's items are published now. `src/payload.config.ts` passes the contracts to the keeper hooks,
+report's items are published now, events then posts (`PUBLISHED_TYPES`). A read that answers an id
+that is no stored id stops the pass, so nothing is deleted that hour and the job logs the failure.
+`src/payload.config.ts` passes the contracts to the keeper hooks,
 the report hook and the retention task through `cms.ts`, which hands each those two reads alone
 (`publishedOf` in `cms/tools/suggestionStores.ts`).
 

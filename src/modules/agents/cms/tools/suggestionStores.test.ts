@@ -1,9 +1,8 @@
 import type { PayloadRequest } from 'payload'
 import { describe, expect, it, vi } from 'vitest'
 
-import type { PublishedItems } from '@/platform/lib'
-
-import { publishedOf, type SuggestionStores } from './suggestionStores'
+import { contractOf } from '../../testing/publishedContracts'
+import { PUBLISHED_TYPES, publishedOf, type SuggestionStores } from './suggestionStores'
 
 /*
  * Least privilege for the run log (#1874): of each area's suggestion contract it gets the two
@@ -13,42 +12,18 @@ import { publishedOf, type SuggestionStores } from './suggestionStores'
 
 const req = {} as PayloadRequest
 
-/** A contract whose published reads answer nothing, and whose other parts note each read. */
-function contractOf(reached: (what: string) => void) {
-  const published = {
-    fromRuns: vi.fn(async () => []),
-    among: vi.fn(async () => []),
-    // A read added to the contract later reaches the run log only once it is named here
-    later: vi.fn(),
-  } as PublishedItems & { later: () => void }
-  return {
-    published,
-    contract: {
-      published,
-      get intake() {
-        reached('intake')
-        return {}
-      },
-      get desk() {
-        reached('desk')
-        return {}
-      },
-    },
-  }
-}
-
 describe('publishedOf', () => {
   it('gives the run log each type’s fromRuns and among, and nothing else of its contract', async () => {
     const reached = vi.fn()
     const posts = contractOf(reached)
     const events = contractOf(reached)
     const stores = {
-      posts: () => posts.contract,
-      events: () => events.contract,
+      posts: () => posts,
+      events: () => events,
     } as unknown as SuggestionStores
 
     const reach = publishedOf(stores)
-    expect(Object.keys(reach)).toEqual(['events', 'posts'])
+    expect(Object.keys(reach)).toEqual([...PUBLISHED_TYPES])
     for (const [collection, own] of [
       ['events', events],
       ['posts', posts],

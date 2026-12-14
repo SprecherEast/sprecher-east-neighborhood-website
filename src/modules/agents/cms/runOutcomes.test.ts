@@ -78,10 +78,34 @@ describe('what the run log reads of published items', () => {
     expect(await outcomesOf(req, reachOf(publishedOf(), posts), [RUN_A])).toEqual([])
   })
 
-  it('leaves out an item whose id is no stored id', async () => {
+  it('stops when a published item’s id is no stored id, rather than leave it out', async () => {
+    // Left out, the item would not keep its run, and the retention pass could delete the run
     const posts = publishedOf([{ id: 'x7', title: 'Odd', agentRunId: 'run-a', sourceRunId: null }])
     const { req } = requestWith()
-    expect(await outcomesOf(req, reachOf(publishedOf(), posts), [RUN_A])).toEqual([])
+    await expect(outcomesOf(req, reachOf(publishedOf(), posts), [RUN_A])).rejects.toThrow(
+      'The published posts read answered an id that is no stored id.',
+    )
+  })
+
+  it('stops when a reported item is answered as published with an id that is no stored id', async () => {
+    const events = publishedOf([], [{ id: '05', title: 'Skating' }])
+    const { req } = requestWith([{ run: 1, targetCollection: 'events', targetId: 5 }])
+    await expect(outcomesOf(req, reachOf(events, publishedOf()), [RUN_A])).rejects.toThrow(
+      'The published events read answered an id that is no stored id.',
+    )
+  })
+
+  it('reads only events and posts, whatever else the object it is handed holds', async () => {
+    const pages = publishedOf(
+      [{ id: '3', title: 'About', agentRunId: 'run-a', sourceRunId: null }],
+      [{ id: '3', title: 'About' }],
+    )
+    const wider = { ...reachOf(publishedOf(), publishedOf()), pages: () => pages }
+    const { req } = requestWith([{ run: 1, targetCollection: 'pages', targetId: 3 }])
+
+    expect(await outcomesOf(req, wider, [RUN_A])).toEqual([{ runId: 'run-a', published: false }])
+    expect(pages.fromRuns).not.toHaveBeenCalled()
+    expect(pages.among).not.toHaveBeenCalled()
   })
 
   it('asks each content type which of its reported items are published now', async () => {

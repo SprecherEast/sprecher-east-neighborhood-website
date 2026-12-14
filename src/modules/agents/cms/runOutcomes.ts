@@ -1,10 +1,11 @@
 import type { PayloadRequest } from 'payload'
 
+import type { ItemId } from '@/platform/lib'
 import { toItemId, toStoredId } from '@/platform/payload/storedId'
 
 import type { ItemRef, RunOutcome, StoredRun } from '../domain/runRetention'
 import { AGENT_REVIEW_ITEMS, AGENT_RUNS } from './agentRuns'
-import type { PublishedReach } from './tools/suggestionStores'
+import { PUBLISHED_TYPES, type PublishedReach } from './tools/suggestionStores'
 
 // What runs led to, mapped to the run log rule's own shapes (#1698, `domain/runRetention.ts`).
 // Used by the retention task and by the keeper mark, so both read the same facts. Events and posts
@@ -13,9 +14,20 @@ import type { PublishedReach } from './tools/suggestionStores'
 // read here with access bypassed on purpose: other agents' runs are read, and only ids, run ids,
 // titles and statuses, never shown to an agent.
 
-/** The content types the run log reads: the ones bound for it, in their order. */
-type ItemCollection = keyof PublishedReach
-const collectionsOf = (published: PublishedReach) => Object.keys(published) as ItemCollection[]
+type ItemCollection = (typeof PUBLISHED_TYPES)[number]
+
+/**
+ * The stored id of an item a published read answered. One that is no stored id stops the reading
+ * (fail closed): dropping it could hide the item a run led to, and the retention pass would then
+ * delete that run. The pass deletes nothing that hour and the job logs the error.
+ */
+const storedIdOf = (collection: ItemCollection, id: ItemId): number => {
+  const stored = toStoredId(id)
+  if (stored === null) {
+    throw new Error(`The published ${collection} read answered an id that is no stored id.`)
+  }
+  return stored
+}
 
 /** A relationship's id, read at depth 0 or populated. */
 const idOf = (value: number | { id: number } | null | undefined): number | null =>
@@ -62,12 +74,14 @@ async function publishedNaming(
   runIds: readonly string[],
 ): Promise<RunOutcome[]> {
   const found = await Promise.all(
-    collectionsOf(published).map(async (collection) => {
+    PUBLISHED_TYPES.map(async (collection) => {
       const items = await published[collection](req).fromRuns(runIds)
       return items.flatMap((entry) => {
-        const id = toStoredId(entry.id)
-        if (id === null) return []
-        const item: ItemRef = { collection, id, title: entry.title }
+        const item: ItemRef = {
+          collection,
+          id: storedIdOf(collection, entry.id),
+          title: entry.title,
+        }
         return [entry.agentRunId, entry.sourceRunId]
           .filter((runId): runId is string => typeof runId === 'string' && runIds.includes(runId))
           .map((runId) => ({ runId, published: true, item }))
@@ -99,12 +113,12 @@ async function reportedItems(
     return runId && collection && doc.targetId ? [{ runId, collection, id: doc.targetId }] : []
   })
   const live = new Map<string, ItemRef>()
-  for (const collection of collectionsOf(published)) {
+  for (const collection of PUBLISHED_TYPES) {
     const ids = targets.filter((t) => t.collection === collection).map((t) => toItemId(t.id))
     if (ids.length === 0) continue
     for (const found of await published[collection](req).among(ids)) {
-      const id = toStoredId(found.id)
-      if (id !== null) live.set(`${collection}:${id}`, { collection, id, title: found.title })
+      const id = storedIdOf(collection, found.id)
+      live.set(`${collection}:${id}`, { collection, id, title: found.title })
     }
   }
   return targets.map(({ runId, collection, id }) => {

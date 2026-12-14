@@ -17,6 +17,7 @@ import type * as keepers from '../cms/keepers'
 import type * as mcp from '../cms/mcp'
 import type * as retention from '../cms/runRetention'
 import type { PublishedReach, SuggestionStores } from '../cms/tools/suggestionStores'
+import { contractOf } from './publishedContracts'
 import { type Harness, harness, POST } from './submitHarness'
 
 /*
@@ -146,27 +147,6 @@ describe('the suggest flow `cms.ts` binds', () => {
 })
 
 describe('the run log parts `cms.ts` binds', () => {
-  /** A contract whose published reads are its own, and whose intake and desk note each read. */
-  const contractOf = (reached: (what: string) => void) => {
-    // A read the contract gains later reaches the run log only once `publishedOf` names it
-    const published = {
-      fromRuns: vi.fn(async () => []),
-      among: vi.fn(async () => []),
-      later: vi.fn(),
-    }
-    return {
-      published,
-      get intake() {
-        reached('intake')
-        return {}
-      },
-      get desk() {
-        reached('desk')
-        return {}
-      },
-    }
-  }
-
   it('hand the keeper hooks, the report hook and the retention task the published reads alone', async () => {
     const reached = vi.fn()
     const posts = contractOf(reached)

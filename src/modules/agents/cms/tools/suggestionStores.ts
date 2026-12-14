@@ -98,13 +98,22 @@ export const deskFor = <Method extends DeskMethod>(
 /**
  * The published reads of each content type, by collection: all the run log may reach (#1874). It
  * reads only what is published now, to tell which runs led to something, and never files, stores
- * or acts on an item. Events come first, as the run log listed them before, so a run's keeper text
- * names its items in the same order.
+ * or acts on an item.
  */
 export type PublishedReach = {
   events: (req: PayloadRequest) => PublishedItems
   posts: (req: PayloadRequest) => PublishedItems
 }
+
+/**
+ * The content types the run log reads, in its order, fixed here rather than taken from the object
+ * it is handed, so a wider object can't widen what is read. Events come first, as the run log
+ * listed them before, so a run's keeper text names its items in the same order.
+ */
+export const PUBLISHED_TYPES = [
+  'events',
+  'posts',
+] as const satisfies readonly (keyof PublishedReach)[]
 
 /** The run log's two reads of these contracts, `fromRuns` and `among`, and nothing else of them. */
 export const publishedOf = (stores: SuggestionStores): PublishedReach => ({
