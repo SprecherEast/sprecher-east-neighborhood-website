@@ -1,64 +1,48 @@
 import type { PayloadRequest } from 'payload'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { z } from 'zod'
 
-import type { BodyReading, ItemId, RichTextValue, StoreAnswer, SuggestedItem } from '@/platform/lib'
+import type { StoreAnswer } from '@/platform/lib'
 
-import { SITE_TIMEZONE } from '@/platform/lib/timezone'
-
-import { toEventSchedule } from '../../domain/suggestion'
-import type * as filing from './createSuggestion'
-import { createSuggestion } from './createSuggestion'
-import type * as runs from './runs'
-import { submitSuggestionShape, type SubmitSuggestionInput } from './schemas'
-import { submitSuggestion, submitSuggestionTool } from './submitSuggestion'
-import { intakesOf, type SuggestionIntakes, type SuggestionStores } from './suggestionStores'
+import type { SubmitRefusal, Submitted, SuggestionFlows } from '../../domain/ports'
+import pinned from '../../testing/submitSuggestionTools.json'
+import type { SuggestionFlowsFor } from '../flows'
+import { callerOfRequest } from '../scopes'
+import type * as scopes from '../scopes'
+import { categoryImage, keptAsDraftLog, submitSuggestionTool } from './submitSuggestion'
+import { intakesOf, type SuggestionStores } from './suggestionStores'
 
 /*
- * What `submitSuggestion` sends to an area's intake and answers the agent (#1872): the suggestion
- * in the contract's words, built from the input, the categories and the body as the intake reads
- * it; the same answers as before, with ids as numbers; and the same refusals. Filing it, with the
- * publish rule and the failed-publish fallback, is `createSuggestion.test.ts`; storing it, the
- * areas' own `cms/suggestions.payload.test.ts`; the whole call through the real MCP handler,
- * `publishRule.payload.test.ts` and the `src/payload.config.*Suggestion*.test.ts` files.
+ * `submitSuggestion` as a thin edge (#1933): it parses the arguments, hands the suggest flow the
+ * caller the server checked, the input and the log, and words the flow's answer exactly as before:
+ * the same line of JSON with ids as numbers, and every refusal with the same status and words. The
+ * flow itself is `application/suggestions/submitSuggestion.test.ts` on the fakes; the whole call
+ * through the real MCP handler, `publishRule.payload.test.ts`, `publishRuleInjection.payload.test.ts`,
+ * `cms/sourceRun.payload.test.ts` and the `src/payload.config.*Suggestion*.test.ts` files. Also
+ * here: the tool an AI sees keeps its name, description and input, pinned from `main` before the
+ * move (`testing/submitSuggestionTools.json`).
  */
 
-vi.mock('./runs', async (importOriginal) => ({
-  ...(await importOriginal<typeof runs>()),
-  findOwnRun: vi.fn(async () => ({ id: 1 })),
-}))
-vi.mock('./createSuggestion', async (importOriginal) => ({
-  ...(await importOriginal<typeof filing>()),
-  createSuggestion: vi.fn(),
+vi.mock('../scopes', async (importOriginal) => ({
+  ...(await importOriginal<typeof scopes>()),
+  callerOfRequest: vi.fn(),
 }))
 
-const BODY = { root: { type: 'root', children: [] } } as unknown as RichTextValue
+// The Payload store keeps a refusal's original error beside its answer; here the test does
+const causes = new WeakMap<object, unknown>()
+vi.mock('@/platform/payload/suggestionStore', () => ({
+  refusalCause: (answer: object) => causes.get(answer),
+}))
 
-/** Categories as the `categories` find gives them: `news` (no picture) under `city` (picture 20). */
-type CategoryDoc = { id: number; slug: string; parent: number | null; defaultImage: number | null }
-const CATEGORIES: CategoryDoc[] = [
-  { id: 3, slug: 'news', parent: 4, defaultImage: null },
-  { id: 4, slug: 'city', parent: null, defaultImage: 20 },
-]
-
-const find = vi.fn(async ({ where }: { where: Record<string, { in: unknown[] }> }) => {
-  const [field, { in: wanted }] = Object.entries(where)[0] as [string, { in: unknown[] }]
-  const docs = CATEGORIES.filter((doc) => wanted.includes(doc[field as 'id' | 'slug']))
-  return { docs }
-})
-const req = { payload: { find }, user: { id: 1 } } as unknown as PayloadRequest
-
-function intakeFor() {
-  return {
-    readBody: vi.fn(async (): Promise<BodyReading> => ({ ok: true, body: BODY })),
-    findStored: vi.fn(async (): Promise<ItemId | null> => null),
-    store: vi.fn(async (): Promise<StoreAnswer> => ({ status: 'refused' })),
-    hold: vi.fn(async () => {}),
-  }
+const refusedBy = (cause?: unknown): StoreAnswer => {
+  const answer: StoreAnswer = { status: 'refused' }
+  if (cause !== undefined) causes.set(answer, cause)
+  return answer
 }
 
-let posts: ReturnType<typeof intakeFor>
-let events: ReturnType<typeof intakeFor>
-let intakes: SuggestionIntakes
+const CALLER = { id: '10', scopes: ['suggest' as const], credential: 'oauth' as const }
+const warn = vi.fn()
+const req = { t: (key: string) => key, payload: { logger: { warn } } } as unknown as PayloadRequest
 
 const POST = {
   collection: 'posts',
@@ -72,145 +56,93 @@ const POST = {
   contentHash: 'abcdef12'.repeat(8),
   audience: ['families'],
   runId: 'run-1',
-} as unknown as SubmitSuggestionInput
+}
 
-const EVENT = {
-  ...POST,
-  collection: 'events',
-  title: 'Tree lighting',
-  startsAt: '2026-12-05T23:00:00.000Z',
-  endsAt: '2026-12-06T01:00:00.000Z',
-  venue: 'Reindahl Park',
-  address: null,
-} as unknown as SubmitSuggestionInput
+let flows: { submitSuggestion: ReturnType<typeof vi.fn<SuggestionFlows['submitSuggestion']>> }
+const reach: SuggestionFlowsFor = () => flows
+const call = (args: Record<string, unknown> = POST) =>
+  submitSuggestionTool(reach).handler(args, req)
+const answers = (filed: Submitted | SubmitRefusal) =>
+  flows.submitSuggestion.mockResolvedValueOnce(filed)
 
 beforeEach(() => {
   vi.clearAllMocks()
-  posts = intakeFor()
-  events = intakeFor()
-  intakes = { posts: () => posts, events: () => events }
-  vi.mocked(createSuggestion).mockResolvedValue({ status: 'created', id: '7', published: false })
+  vi.mocked(callerOfRequest).mockReturnValue(CALLER)
+  flows = {
+    submitSuggestion: vi.fn(
+      async () => ({ status: 'created', id: '7', published: false }) as const,
+    ),
+  }
 })
 
-/** The suggestion `createSuggestion` was given. */
-const filed = () => vi.mocked(createSuggestion).mock.calls[0]?.[3] as SuggestedItem
-
-describe('the suggestion in the contract’s words', () => {
-  it('builds a post from the input, its categories and the body the intake read', async () => {
-    expect(await submitSuggestion(req, POST, intakes)).toEqual({
-      status: 'created',
-      id: 7,
-      published: false,
-    })
-    expect(posts.readBody).toHaveBeenCalledExactlyOnceWith(POST.bodyMarkdown)
-    expect(filed()).toEqual({
-      title: POST.title,
-      slug: 'holiday-trash-pickup-moves-a-day-abcdef12',
-      summary: POST.summary,
-      body: BODY,
-      categoryIds: ['3'],
-      // The first category has none, so its parent's
-      imageId: '20',
-      sourceName: POST.sourceName,
-      sourceUrl: POST.sourceUrl,
-      externalId: POST.externalId,
-      contentHash: POST.contentHash,
-      audience: ['families'],
-    })
-    expect(vi.mocked(createSuggestion).mock.calls[0]?.slice(0, 3)).toEqual([req, posts, POST])
-    expect(events.store).not.toHaveBeenCalled()
-  })
-
-  it('builds an event with its day and times in the site timezone, through Events’s intake', async () => {
-    await submitSuggestion(req, EVENT, intakes)
-    const schedule = toEventSchedule(
-      { startsAt: '2026-12-05T23:00:00.000Z', endsAt: '2026-12-06T01:00:00.000Z' },
-      SITE_TIMEZONE,
+describe('the flow it calls', () => {
+  it('hands the flow the caller the server checked, the parsed input and the log', async () => {
+    await call({ ...POST, sourceRunId: null })
+    expect(callerOfRequest).toHaveBeenCalledWith(req)
+    expect(flows.submitSuggestion).toHaveBeenCalledExactlyOnceWith(
+      CALLER,
+      { ...POST, sourceRunId: null },
+      expect.any(Function),
     )
-    expect(filed()).toMatchObject({
-      title: 'Tree lighting',
-      day: schedule.date,
-      timeStart: schedule.timeStart,
-      timeEnd: schedule.timeEnd,
-      venue: 'Reindahl Park',
-      address: null,
-    })
-    expect(vi.mocked(createSuggestion).mock.calls[0]?.[1]).toBe(events)
-    expect(posts.readBody).not.toHaveBeenCalled()
   })
 
-  it('gives an event with no venue or address an empty place', async () => {
-    await submitSuggestion(req, { ...EVENT, venue: null, address: undefined }, intakes)
-    expect(filed()).toMatchObject({ venue: '', address: null })
+  it('refuses malformed arguments before the flow runs', async () => {
+    await expect(call({ ...POST, extra: true })).rejects.toThrow()
+    await expect(call({ ...POST, collection: 'events' })).rejects.toThrow('An event needs startsAt')
+    await expect(call({ ...POST, categories: ['news', 'news'] })).rejects.toThrow()
+    expect(flows.submitSuggestion).not.toHaveBeenCalled()
   })
 
-  it('gives no picture when no chosen category or parent has one', async () => {
-    find.mockResolvedValueOnce({
-      docs: [{ id: 5, slug: 'news', parent: null, defaultImage: null }],
-    })
-    await submitSuggestion(req, POST, intakes)
-    expect(filed()).toMatchObject({ categoryIds: ['5'], imageId: null })
+  it('lets a failure of the flow through as it was', async () => {
+    const failure = new Error('database down')
+    flows.submitSuggestion.mockRejectedValueOnce(failure)
+    await expect(call()).rejects.toBe(failure)
   })
 })
 
-describe('the same answers as before', () => {
-  it('answers duplicate with the stored id, by source id or fingerprint, before anything else', async () => {
-    posts.findStored.mockResolvedValueOnce('5')
-    expect(await submitSuggestion(req, POST, intakes)).toEqual({ status: 'duplicate', id: 5 })
-    expect(posts.findStored).toHaveBeenCalledWith({
-      externalId: POST.externalId,
-      contentHash: POST.contentHash,
-    })
-    expect(find).not.toHaveBeenCalled()
-    expect(createSuggestion).not.toHaveBeenCalled()
+describe('the same answers as before, one line of JSON with ids as numbers', () => {
+  it.each([
+    [
+      'a held draft',
+      { status: 'created', id: '7', published: false },
+      '{"status":"created","id":7,"published":false}',
+    ],
+    [
+      'a publish',
+      { status: 'created', id: '8', published: true },
+      '{"status":"created","id":8,"published":true}',
+    ],
+    ['a duplicate', { status: 'duplicate', id: '5' }, '{"status":"duplicate","id":5}'],
+  ] as const)('answers %s', async (_, filed, text) => {
+    answers(filed)
+    expect(await call()).toEqual({ content: [{ type: 'text', text }] })
   })
 
-  it('answers a publish with published true and a number id', async () => {
-    vi.mocked(createSuggestion).mockResolvedValue({ status: 'created', id: '8', published: true })
-    expect(await submitSuggestion(req, POST, intakes)).toEqual({
-      status: 'created',
-      id: 8,
-      published: true,
-    })
+  it('refuses an id the store never gives, rather than answer it', async () => {
+    answers({ status: 'created', id: 'not-a-number', published: false })
+    await expect(call()).rejects.toThrow('The store answered an id it never gives.')
+  })
+})
+
+describe('the same refusals as before', () => {
+  it('answers not found for a run that is not the caller’s', async () => {
+    answers({ refused: 'not-found' })
+    await expect(call()).rejects.toMatchObject({ name: 'NotFound', status: 404 })
   })
 
-  it('answers duplicate with the other call’s id when two calls race', async () => {
-    vi.mocked(createSuggestion).mockResolvedValue({ status: 'duplicate' })
-    posts.findStored.mockResolvedValueOnce(null).mockResolvedValueOnce('9')
-    expect(await submitSuggestion(req, POST, intakes)).toEqual({ status: 'duplicate', id: 9 })
-    expect(posts.findStored).toHaveBeenLastCalledWith({
-      externalId: POST.externalId,
-      contentHash: POST.contentHash,
-    })
-  })
-
-  it('refuses, rather than answer an id, when the item it raced with is gone', async () => {
-    vi.mocked(createSuggestion).mockResolvedValue({ status: 'duplicate' })
-    await expect(submitSuggestion(req, POST, intakes)).rejects.toMatchObject({
-      message: 'The suggestion could not be stored.',
+  it('refuses unknown categories by name', async () => {
+    answers({ refused: 'unknown-category', slugs: ['nope', 'gone'] })
+    await expect(call()).rejects.toMatchObject({
+      name: 'APIError',
+      message: 'Unknown category: nope, gone.',
       status: 400,
       isPublic: true,
     })
   })
 
-  it('lets a failure of the filing through as it was', async () => {
-    const failure = new Error('database down')
-    vi.mocked(createSuggestion).mockRejectedValue(failure)
-    await expect(submitSuggestion(req, POST, intakes)).rejects.toBe(failure)
-  })
-})
-
-describe('the same refusals as before', () => {
-  it('refuses an unknown category before reading the body', async () => {
-    await expect(submitSuggestion(req, { ...POST, categories: ['nope'] }, intakes)).rejects.toThrow(
-      'Unknown category: nope.',
-    )
-    expect(posts.readBody).not.toHaveBeenCalled()
-  })
-
   it('refuses a body with a malformed tag, with the reasons', async () => {
-    posts.readBody.mockResolvedValueOnce({
-      ok: false,
+    answers({
+      refused: 'body',
       problems: {
         refused: [
           { tag: 'Chart', reason: 'A chart needs data.' },
@@ -219,16 +151,16 @@ describe('the same refusals as before', () => {
         unread: [{ tag: 'Chart', count: 1 }],
       },
     })
-    await expect(submitSuggestion(req, POST, intakes)).rejects.toMatchObject({
+    await expect(call()).rejects.toMatchObject({
       message: 'A chart needs data. Fact tabs need a tab.',
       status: 400,
+      isPublic: true,
     })
-    expect(createSuggestion).not.toHaveBeenCalled()
   })
 
   it('refuses a body with tags it could not read, naming them', async () => {
-    posts.readBody.mockResolvedValueOnce({
-      ok: false,
+    answers({
+      refused: 'body',
       problems: {
         refused: [],
         unread: [
@@ -237,54 +169,112 @@ describe('the same refusals as before', () => {
         ],
       },
     })
-    await expect(submitSuggestion(req, POST, intakes)).rejects.toMatchObject({
+    await expect(call()).rejects.toMatchObject({
       message:
         '2 <Chart> tag(s) and 1 <SectionTabs> tag(s) could not be read, so nothing was stored. Check that every tag ends with /> (a <SectionTabs> ends with </SectionTabs>) and that a quote, brace or bracket inside text is written as \\u0022, \\u007b, \\u007d, \\u005b or \\u005d.',
       status: 400,
+      isPublic: true,
     })
   })
 
   it('refuses an event with no start', async () => {
-    await expect(
-      submitSuggestion(req, { ...EVENT, startsAt: undefined }, intakes),
-    ).rejects.toMatchObject({ message: 'An event needs startsAt.', status: 400 })
+    answers({ refused: 'no-start' })
+    await expect(call()).rejects.toMatchObject({
+      message: 'An event needs startsAt.',
+      status: 400,
+      isPublic: true,
+    })
+  })
+
+  it('rethrows the store’s own refusal as the store raised it', async () => {
+    const refusal = new Error('The following field is invalid: title')
+    answers({ refused: 'store', answer: refusedBy(refusal) })
+    await expect(call()).rejects.toBe(refusal)
+  })
+
+  it.each([
+    ['the store gives no cause', { refused: 'store', answer: refusedBy() }],
+    ['the item it raced with is gone', { refused: 'not-stored' }],
+  ] as const)(
+    'refuses with a public 400 that says only nothing was stored when %s',
+    async (_, refusal) => {
+      answers(refusal)
+      await expect(call()).rejects.toMatchObject({
+        name: 'APIError',
+        message: 'The suggestion could not be stored.',
+        status: 400,
+        isPublic: true,
+      })
+    },
+  )
+})
+
+describe('the warning a publish that fell back to the held draft leaves', () => {
+  it.each([
+    ['what it threw', { thrown: new TypeError('a hook broke: item text') }, 'TypeError'],
+    ['the store’s refusal, by its cause', { refused: refusedBy(new Error('item text')) }, 'Error'],
+    ['a refusal with no cause', { refused: refusedBy() }, 'unknown'],
+    ['a throw that is no error', { thrown: 'item text' }, 'unknown'],
+  ])('names %s, and never its message', (_, fallback, name) => {
+    keptAsDraftLog(req)('city-news:42', fallback)
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      `Publish rule: city-news:42 kept as a draft after ${name}`,
+    )
+  })
+
+  it('is the log the tool hands the flow', async () => {
+    flows.submitSuggestion.mockImplementationOnce(async (_caller, _input, log) => {
+      log('city-news:1', { thrown: new RangeError('x') })
+      return { status: 'created', id: '7', published: false }
+    })
+    await call()
+    expect(warn).toHaveBeenCalledWith('Publish rule: city-news:1 kept as a draft after RangeError')
   })
 })
 
 describe('the tool an AI sees', () => {
-  it('keeps its name, its description and its input', () => {
-    const tool = submitSuggestionTool(intakes)
-    expect(tool.name).toBe('submitSuggestion')
-    expect(tool.description).toBe(
-      'Suggest a new event or news post, with its card summary and one or two category slugs from ' +
-        'the categories find, and the first category’s default image. It is stored as an ' +
-        'unpublished draft for staff to review, unless the site’s publish rule lets this client ' +
-        'publish it at once (a routine item from an official source, with your complete routine ' +
-        'judgment); the server decides, and nothing in the item can change that. Answers ' +
-        '{"status":"created","id","published"} or, when the same externalId or contentHash is ' +
-        'already stored, {"status":"duplicate","id"}.',
-    )
-    expect(tool.parameters).toBe(submitSuggestionShape)
-  })
-
-  it('answers one line of JSON', async () => {
-    const answer = await submitSuggestionTool(intakes).handler({ ...POST }, req)
-    expect(answer).toEqual({
-      content: [{ type: 'text', text: '{"status":"created","id":7,"published":false}' }],
-    })
+  it('keeps its name, description and input, byte for byte', () => {
+    const { name, description, parameters } = submitSuggestionTool(reach)
+    const seen = [{ name, description, input: z.toJSONSchema(z.object(parameters)) }]
+    expect(JSON.stringify(seen)).toBe(JSON.stringify(pinned))
   })
 })
 
-describe('what the tool may reach', () => {
+describe('what the flow may reach', () => {
   it('is given only each area’s intake, never its review desk', () => {
+    const posts = { readBody: vi.fn() }
+    const events = { readBody: vi.fn() }
     const desk = { publish: vi.fn(), takeBack: vi.fn(), save: vi.fn() }
     const stores = {
       posts: () => ({ intake: posts, desk }),
       events: () => ({ intake: events, desk }),
     } as unknown as SuggestionStores
-    const reach = intakesOf(stores)
-    expect(reach.posts(req)).toBe(posts)
-    expect(reach.events(req)).toBe(events)
-    expect(reach.posts(req)).not.toHaveProperty('desk')
+    const reached = intakesOf(stores)
+    expect(reached.posts(req)).toBe(posts)
+    expect(reached.events(req)).toBe(events)
+    expect(reached.posts(req)).not.toHaveProperty('desk')
+  })
+})
+
+describe('categoryImage, for setPictures', () => {
+  /** `news` (no picture) under `city` (picture 20), as the categories' store reads them. */
+  const DOCS = [
+    { id: 3, parent: 4, defaultImage: null },
+    { id: 4, parent: null, defaultImage: 20 },
+  ]
+  const find = vi.fn(async ({ where }: { where: { id: { in: number[] } } }) => ({
+    docs: DOCS.filter(({ id }) => where.id.in.includes(id)),
+  }))
+  const withCategories = { payload: { find } } as unknown as PayloadRequest
+
+  it('gives the first category’s picture, or its parent’s, by stored id', async () => {
+    expect(await categoryImage(withCategories, [3])).toBe(20)
+    expect(find).toHaveBeenCalledWith(expect.objectContaining({ collection: 'categories' }))
+  })
+
+  it('gives none for no categories, without a read', async () => {
+    find.mockClear()
+    expect(await categoryImage(withCategories, [])).toBeNull()
+    expect(find).not.toHaveBeenCalled()
   })
 })

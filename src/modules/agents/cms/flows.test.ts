@@ -4,21 +4,26 @@ import { describe, expect, it, vi } from 'vitest'
 import { recordRunChecks, type RunChecks, runChecksOf } from './flows'
 
 /*
- * The run checks an MCP request may make, recorded for it once its credential is checked (#1930):
- * a request is answered only with the checks recorded for that same request object, bound to that
- * request, and a request that never passed the check has none, so the tools fail closed.
+ * The run check an MCP request may make, recorded for it once its credential is checked (#1930):
+ * a request is answered only with the check recorded for that same request object, bound to that
+ * request, and a request that never passed the check has none, so the tool fails closed.
  */
 
 const request = () => ({}) as PayloadRequest
 
-/** Run checks whose own-run answer carries `label`, to tell which were recorded where. */
+/** A run check that refuses only the run named `label`, to tell which was recorded where. */
 const checksLabelled = (label: string) =>
   vi.fn<RunChecks>(() => ({
-    requireOwnRun: async () => ({ id: '1', runId: label }),
-    checkSourceRun: async () => 'record',
+    checkSourceRun: async (_caller, named) => (named === label ? 'refuse' : 'record'),
   }))
 
-const ownRunOf = (req: PayloadRequest) => runChecksOf(req)?.requireOwnRun(null, 'any')
+/** The label of the check recorded for `req`: the one run name it refuses, of the two asked. */
+const labelOf = async (req: PayloadRequest) => {
+  for (const name of ['this', 'first', 'second']) {
+    if ((await runChecksOf(req)?.checkSourceRun(null, name)) === 'refuse') return name
+  }
+  return null
+}
 
 describe('runChecksOf', () => {
   it('has nothing for a request that was never recorded', () => {
@@ -31,7 +36,7 @@ describe('runChecksOf', () => {
     recordRunChecks(req, checks)
     expect(checks).toHaveBeenCalledOnce()
     expect(checks).toHaveBeenCalledWith(req)
-    expect(await ownRunOf(req)).toEqual({ id: '1', runId: 'this' })
+    expect(await labelOf(req)).toBe('this')
   })
 
   it('shows one request nothing of another’s, even one that looks the same', async () => {
@@ -40,7 +45,7 @@ describe('runChecksOf', () => {
     recordRunChecks(first, checksLabelled('first'))
     expect(runChecksOf(second)).toBeNull()
     recordRunChecks(second, checksLabelled('second'))
-    expect(await ownRunOf(first)).toMatchObject({ runId: 'first' })
-    expect(await ownRunOf(second)).toMatchObject({ runId: 'second' })
+    expect(await labelOf(first)).toBe('first')
+    expect(await labelOf(second)).toBe('second')
   })
 })

@@ -212,9 +212,10 @@ event, `startsAt` is required (a date-time with a zone); it gives `date` and, un
 `timeStart` and `timeEnd` in the site timezone (`toEventSchedule`); `venue` and `address` give
 `locationName` and `locationAddress`. The summary becomes an event's `description` or a post's
 `meta.description`, the text cards show (#363). The slugs are looked up in the category tree events
-and posts share (#362); one that isn't there refuses the whole call, and the agent never creates
-a category. The draft gets the first category's `defaultImage`, or the nearest one up its parents,
-then the same for the second category (`pickDefaultImage`), as `heroImage` and, for a post,
+and posts share (#362), through the shared content base's categories store as a visitor reads them
+(`findBySlugs`, `findLineage`); one that isn't there refuses the whole call, and the agent never
+creates a category. The draft gets the first category's `defaultImage`, or the nearest one up its
+parents, then the same for the second category (`pickDefaultImage`), as `heroImage` and, for a post,
 `meta.image`; with none, cards show the placeholder until an editor picks one. Images on the
 source's pages only reach the editor as links in a `reportItem` with the `image-candidate` flag;
 the agent never uploads media. Only the owner's connection can change the picture, and only to one
@@ -225,6 +226,19 @@ with the same `externalId` or `contentHash` is stored. In the rare race where th
 item already stored but it is gone again before the tool looks it up, the tool refuses with
 `The suggestion could not be stored.` (400) instead of the database's unique-field error (#1872).
 The run's counts are the agent's to keep in its run log; the tool doesn't change them.
+
+The tool is a thin edge (#1933): it parses the arguments and hands them, with the caller the server
+checked (`callerOfRequest`) and a log for the held-draft fallback, to the `submitSuggestion` use
+case in `application/suggestions/`, then words its answer: ids as numbers, and each refusal with the
+same status and text as before. The use case runs every step in the same order: the caller's own
+run (a request whose credential the MCP check did not record files nothing), the duplicate check,
+the categories, the body, the named source run, the publish rule's decision, the filing with its
+fallbacks, and the race. It reaches storage only through ports: the areas' intakes, the content
+base's `CategoryStore`, the run log, and the publish rule's settings (`PublishRuleSettingsStore` in
+`domain/ports.ts`, read past access by `data/publishRule/settings.ts`, and "off, no categories"
+whenever they can't be read). `cms.ts` binds them per request through `data/adapter.ts`, and the
+tool is given that one flow and nothing else. The warning a fallback leaves in the server log names
+the item's source id and the failure's class name only.
 
 ### `reportItem`
 
@@ -332,7 +346,9 @@ run that was never stored (refused) from one with no owner (recorded only with `
 that did not pass the MCP check names no run (#1930).
 
 Tests: `src/modules/agents/domain/*.test.ts`, `src/platform/payload/accessPolicy.test.ts`,
-`src/modules/agents/application/runs/*.test.ts` (the use cases on the in-memory run log), the run
+`src/modules/agents/application/runs/*.test.ts` (the use cases on the in-memory run log),
+`src/modules/agents/application/suggestions/submitSuggestion.test.ts` (filing a suggestion on the
+kernel's in-memory suggestions and categories, the in-memory run log and fake settings), the run
 log's contract (`testing/runLogContract.ts`, on the fake and on Payload),
 `src/payload.config.agentAccess.test.ts`, `src/payload.config.agentTools.test.ts` and
 `src/modules/agents/cms/runReports.payload.test.ts` (real MCP requests on in-memory SQLite),

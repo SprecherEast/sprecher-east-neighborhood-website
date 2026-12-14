@@ -6,9 +6,9 @@ import { callerOfRequest } from './scopes'
 
 /**
  * Checks the run a caller names as the one an item was reviewed from (`checkSourceRun` in
- * `application/runs/`, #1698, #1930), as the caller the server checked. For `publishItem` and
- * `createSuggestion`, until they take their flows as an argument (#1933, #1934); a run named on a
- * request that did not pass the MCP check is refused.
+ * `application/runs/`, #1698, #1930), as the caller the server checked. For `publishItem`, until it
+ * takes its flows as an argument (#1934); `submitSuggestion` calls the use case itself (#1933). A
+ * run named on a request that did not pass the MCP check is refused.
  */
 export async function checkSourceRun(
   req: PayloadRequest,

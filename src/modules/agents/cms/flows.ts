@@ -1,6 +1,6 @@
 import type { PayloadRequest } from 'payload'
 
-import type { AgentFlows } from '../domain/ports'
+import type { AgentFlows, SuggestionFlows } from '../domain/ports'
 
 /**
  * How a tool or hook reaches the core (decision 0026 §3.2, the owner's decision of 2026-12-12 on
@@ -25,23 +25,29 @@ export const flowsOf =
     return part as Pick<AgentFlows, Name>
   }
 
-/** The run checks the tools not yet moved to use cases make with only their request (#1933, #1934). */
-export type RunChecks = FlowReach<'requireOwnRun' | 'checkSourceRun'>
+/**
+ * How the suggest tool reaches the core (#1933): the flow of its own request, bound by `cms.ts` to
+ * that request's intakes, the categories' store, the publish rule's settings and the run log.
+ */
+export type SuggestionFlowsFor = (req: PayloadRequest) => SuggestionFlows
+
+/** The run check the tool not yet moved to a use case makes with only its request (#1934). */
+export type RunChecks = FlowReach<'checkSourceRun'>
 
 /**
- * The run checks each MCP request may make, recorded once its credential is checked
- * (`createMcpOptions`), for `findOwnRun` and `checkSourceRun`, which `submitSuggestion`,
- * `publishItem` and `createSuggestion` call with only their request. Keyed by the request object
- * itself, as its scopes are (`cms/scopes.ts`), so nothing a caller sends can set it, and it ends
- * with the request. Goes once those tools take their flows as an argument.
+ * The run check each MCP request may make, recorded once its credential is checked
+ * (`createMcpOptions`), for `checkSourceRun`, which `publishItem` calls with only its request.
+ * Keyed by the request object itself, as its scopes are (`cms/scopes.ts`), so nothing a caller
+ * sends can set it, and it ends with the request. Goes once that tool takes its flows as an
+ * argument.
  */
 const recorded = new WeakMap<PayloadRequest, ReturnType<RunChecks>>()
 
-/** Records the run checks of an MCP request whose credential was checked. */
+/** Records the run check of an MCP request whose credential was checked. */
 export const recordRunChecks = (req: PayloadRequest, checks: RunChecks): void => {
   recorded.set(req, checks(req))
 }
 
-/** The run checks recorded for this request; `null` when it did not pass the MCP check. */
+/** The run check recorded for this request; `null` when it did not pass the MCP check. */
 export const runChecksOf = (req: PayloadRequest): ReturnType<RunChecks> | null =>
   recorded.get(req) ?? null

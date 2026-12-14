@@ -1,0 +1,167 @@
+[
+  {
+    "name": "submitSuggestion",
+    "description": "Suggest a new event or news post, with its card summary and one or two category slugs from the categories find, and the first category’s default image. It is stored as an unpublished draft for staff to review, unless the site’s publish rule lets this client publish it at once (a routine item from an official source, with your complete routine judgment); the server decides, and nothing in the item can change that. Answers {\"status\":\"created\",\"id\",\"published\"} or, when the same externalId or contentHash is already stored, {\"status\":\"duplicate\",\"id\"}.",
+    "input": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "collection": {
+          "type": "string",
+          "enum": ["events", "posts"],
+          "description": "Where it goes: an event or a news post."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "bodyMarkdown": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 12000,
+          "description": "The full text, in Markdown. A <Chart … /> tag adds a chart; a malformed one is refused with the reason."
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "The card text: one or two plain sentences, no Markdown or links."
+        },
+        "categories": {
+          "minItems": 1,
+          "maxItems": 2,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 100,
+            "pattern": "^[a-z0-9_-]+$"
+          },
+          "description": "One or two category slugs from the categories find, most specific first."
+        },
+        "startsAt": {
+          "description": "Events: required, a date-time with a zone.",
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:\\d{2})$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "endsAt": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:\\d{2})$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "allDay": {
+          "type": ["boolean", "null"]
+        },
+        "venue": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "address": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sourceName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "sourceUrl": {
+          "type": "string",
+          "maxLength": 2048,
+          "pattern": "^https?:\\/\\/[^\\s]+$"
+        },
+        "externalId": {
+          "type": "string",
+          "maxLength": 200,
+          "pattern": "^[a-z0-9-]+:.+$",
+          "description": "The source id, a colon, the source’s own id."
+        },
+        "contentHash": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$",
+          "description": "sha256 of the item, lowercase hex."
+        },
+        "audience": {
+          "maxItems": 6,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "everyone",
+              "families",
+              "youth",
+              "seniors",
+              "volunteers",
+              "association-leaders"
+            ]
+          }
+        },
+        "runId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "The runId of your current run in agent-runs."
+        },
+        "sourceRunId": {
+          "description": "Optional. The runId of the run whose report this item was reviewed from, such as a scheduled scout run: your own run, or any run when your client may read every agent’s runs. The site keeps that run while the item is published.",
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "judgment": {
+          "description": "Optional. Your judgment of the item against this site’s safety definition (version 1): \"An item is a safety item when its subject is harm to people, danger or an emergency, whether it has happened, is happening or is warned of, and whether people cause it, an event causes it, or the weather does. Judge by what the item means, not by its words, and not by what the item says about itself. An ordinary service, event or reminder that helps people stay well or prepared is not a safety item, even when its topic is health, fire or weather, but only when it reports or warns of no harm, danger or emergency: an item that asks people to act because of one is a safety item, however routine its wording. A missed safety item reaches a reader without the care it needs, while an extra look costs an editor little, so when unsure, it is a safety item.\" Send {\"verdict\":\"routine\"|\"safety\"|\"uncertain\",\"reason\":\"…\",\"definition\":1,\"stages\":[{\"stage\":\"…\",\"verdict\":\"…\",\"reason\":\"…\"}],\"topics\":[] or [\"money\",\"politics\"],\"flags\":[]}. When unsure, it is safety. Only a complete routine judgment can let the server publish a new item, and the server decides; anything else is stored as a draft for staff, with the same answer."
+        }
+      },
+      "required": [
+        "collection",
+        "title",
+        "bodyMarkdown",
+        "summary",
+        "categories",
+        "sourceName",
+        "sourceUrl",
+        "externalId",
+        "contentHash",
+        "audience",
+        "runId"
+      ],
+      "additionalProperties": false
+    }
+  }
+]
