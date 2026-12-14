@@ -80,6 +80,15 @@ Three facts from the installed Next.js 16 docs shape the decision:
    treats both as client files. This is 0026's entry-file rule (G2) at the size of one
    component: one public door, the inside private.
 
+   The implementation may reach the library through a small helper of its own (wrapping the
+   library's calls, say), but only if that helper is itself imported only by the lazy
+   implementation; otherwise the helper would carry the library onto the page by another road.
+   The heavy list holds only libraries a page can do without on load. One a page needs as soon as
+   it loads stays off it: the WebAuthn browser package (`@simplewebauthn/browser`) is one. Only
+   `ui/passkeyBrowser.ts` imports it, and that helper serves both the passkey islands (through
+   `addAPasskey.ts`) and the sign-in button (`PasskeySignIn.client.tsx`), which the sign-in form
+   renders as soon as it shows while passkeys are on.
+
 3. **The lazy entry holds the part's space.** The server render stays on by default, so the
    content and its links are in the HTML before any script runs. Where the part can only run in
    the browser, the entry uses `ssr: false` with a `loading` placeholder that has the part's
@@ -92,11 +101,21 @@ Three facts from the installed Next.js 16 docs shape the decision:
    saves a download only when it renders its part on a condition or a trigger: a tab not shown,
    a dialog, a map the neighbor opens, a part loaded when scrolled near (point 5). A part the
    page renders on load is still fetched at hydration, only in a chunk of its own, so it stays
-   as it is. The measure is the chunks a page fetches on load: the budget gate (#926) counts each
-   public page's first-load chunks from the production build, which is that measure. It counts a
-   lazy chunk as not first-load, so it matches what a phone fetches only while this rule holds;
-   each move in #2038 is checked in the browser too. A part moves behind a lazy entry when it is
-   a large share of a page's first load and the page doesn't render it on load (#2038).
+   as it is. A part moves behind a lazy entry when it is a large share of a page's first load and
+   the page doesn't render it on load (#2038).
+
+   What the budget gate (#926, `scripts/js-budget/`) counts: every client `.js` file in a page's
+   non-`async` chunk groups, as Next.js's bundle analyzer reports them from the production build
+   (the runtime and what the page's layouts and page import). A chunk reached only through
+   `next/dynamic` sits in an `async` group, so it is **not** counted in the page's first load,
+   whether or not the page renders it at once; a library that is also imported eagerly anywhere
+   on the page lands in a first-load file and is counted. The gate therefore matches what a
+   phone fetches on load only while this rule holds, and it can't check the rule itself: whether
+   a lazy part renders on load is checked in the browser for each move in #2038 (the network
+   panel on a fresh load) and by the review. The sign-in button above is the example: it sits
+   behind `next/dynamic`, so the gate doesn't count it, yet the login page fetches it on load
+   while passkeys are on.
+
 5. **Route splitting and link prefetching stay Next.js's own.** No hand-written route prefetch.
    Where a measured wait justifies it, an island may start fetching its own chunk on a
    neighbor's intent (hover or focus on the control that opens it, as the repo's bundle-preload
@@ -126,8 +145,9 @@ Three facts from the installed Next.js 16 docs shape the decision:
 Level 3 of 0026's zoom levels ([1.1](0026-architecture-model.md#11-zoom-levels-c4)), inside the
 web application container, for one public page that holds one island. Drawn as a flowchart, as the
 [architecture page](../README.md#system-map) explains: Mermaid's C4 syntax is still experimental.
-Solid arrows are imports or calls; dashed arrows are what the checks watch. The checks run at
-build time and are not part of the running site, so they are drawn as an external system.
+Solid arrows are imports or calls; dashed arrows are what the checks watch. The checks belong to
+0026's "CI and deploy" container (1.1): they run at build time in the CI container, not in the
+running site.
 
 ```mermaid
 flowchart TB
@@ -144,7 +164,7 @@ flowchart TB
     core["Core: domain/, application/,<br/>shared kernel<br/>never knows about loading"]
   end
 
-  subgraph ci["External system: required checks at build time"]
+  subgraph ci["CI and deploy (container, 0026 §1.1): required checks at build time"]
     direction TB
     boundary["Boundary lint, G and L rules<br/>decision 0026, islands stay in<br/>their area"]
     heavy["Heavy-library lint · #2037<br/>library only in X.client.tsx,<br/>it only via its entry"]
@@ -172,15 +192,20 @@ reads:
 - **Boundary lint (exists, decision 0026 §2.4).** Islands are `ui/` code, so the G and L rules
   already keep them inside their area and away from the core.
 - **Heavy-library lint (#2037).** One shared list of heavy client libraries; importing one outside
-  an island's `X.client.tsx`, or importing an island's `X.client.tsx` from anywhere but its own
-  `X.lazy.client.tsx`, fails lint with a message that names the entry to use. Adding a library is
-  one line. The passkey loaders already have the shape under an older name
-  (`AddPasskeyLoader.client.tsx`); #2037 renames them to `AddPasskey.lazy.client.tsx` and
-  `PasskeyOffer.lazy.client.tsx`, so the rule knows one entry name.
-- **JavaScript budget gate (#926).** A required check that fails a pull request which grows a
-  public page's first-load JavaScript past its budget. Each budget starts from that page's measured
-  size on `main` with a small margin, and is lowered as pages shrink (the owner's decision of
-  2026-12-14, recorded on #926).
+  an island's `X.client.tsx` (or a helper only it imports, rule 2), or importing an island's
+  `X.client.tsx` from anywhere but its own `X.lazy.client.tsx`, fails lint with a message that
+  names the entry to use. Type-only imports are allowed, since the build erases them
+  (`no-restricted-imports` with `allowTypeImports`), and so are tests, stories, examples and the
+  dev gallery, which no public page loads. Adding a library is one line. The passkey loaders
+  already have the entry shape under an older name (`AddPasskeyLoader.client.tsx`); #2037
+  renames them to `AddPasskey.lazy.client.tsx` and `PasskeyOffer.lazy.client.tsx`, so the rule
+  knows one entry name. Their library stays off the list (rule 2).
+- **JavaScript budget gate (#926, merged in #2046).** `npm run budget:js` fails a pull request
+  which grows a public page's first-load JavaScript, counted as rule 4 says, past its budget in
+  `scripts/js-budget.json`. Each budget starts from that page's measured size on `main` with a
+  small margin, and is lowered as pages shrink (the owner's decision of 2026-12-14, recorded on
+  #926). It runs on every change and becomes a required check once it has run green on `main`
+  (`docs/project/tooling.md`, JavaScript budget).
 - **Measured moves (#2038).** With the gate's per-page numbers, the heavy parts a page doesn't
   render on load move behind lazy entries, the budget post first, each move checked in the
   browser, and each page's budget drops to its new size so it can't grow back.
@@ -210,7 +235,8 @@ reads:
 
 ## Links
 
-- Issues: #2034 (epic), #2035, #2036, #2037, #2038, #926, #922, #923, #592.
+- Issues and PRs: #2034 (epic), #2035, #2036, #2037, #2038, #926 (the budget gate, merged in
+  #2046), #922, #923, #592.
 - Decisions: [0026](0026-architecture-model.md) (the model this adds to),
   [0018](0018-charts-behind-our-own-port.md) (charts drawn on the server).
 - Next.js 16 docs, as installed (`node_modules/next/dist/docs/`) and online:
