@@ -204,17 +204,18 @@ picture, publish or read who filed a draft. Its prompt points here, as the scout
 
 - Its schedule attaches the reviewer connection and no other connection to the site. At the start
   of each run it looks at the tools it holds, and stops at once, recording nothing, when any
-  connection to the site offers a tool that writes (filing, pictures, publishing, revising, run
-  logs): the reviewer's separation would then rest on its own restraint, not on the server.
+  connection to the site offers a write beyond `recordReview` (filing, pictures, publishing,
+  revising, run logs): the reviewer's separation would then rest on its own restraint, not on the
+  server.
 - It works from a fresh read-only checkout of `main`, stops at once when
   [`pipeline.yaml`](pipeline.yaml) has the pipeline disabled, and reads
   [`prompts/review.md`](prompts/review.md) and the rules it names.
-- It reads the waiting drafts once with `findReviewQueue`, each with the version token a review
+- It reads the waiting drafts with `findReviewQueue`, each with the version token a review
   must name. Nothing of the scout's reaches it: not its notes, stage answers or link checks, and
   the queue never says who filed a draft.
 - Each draft is judged by a fresh subagent of its own, started for that draft alone and given only
   its input ([`schemas/review-input.schema.json`](schemas/review-input.schema.json)): that one
-  queue item as the tool gave it, with today's date in the site's time zone, `minLeadDays` and the
+  queue item as the tool gave it, with today's date in the site's time zone from the run's clock, `minLeadDays` and the
   version of [`safety.yaml`](safety.yaml) from the checkout, and the rules `review.md` names.
   `observed` is for eval cases only. The subagent holds reading tools only (fetch, the checkout's
   files and the connection's find tools for duplicates), never `recordReview` or
