@@ -16,7 +16,7 @@ import {
   isTooOld,
   leadTimeHolds,
   linkOutcome,
-  linksToCheck,
+  linksOf,
   pictureHolds,
   PUBLISHER_HOLD,
   PUBLISHER_LIMITS,
@@ -86,6 +86,10 @@ const JUDGMENT_HOLDS: ReadonlySet<string> = new Set([
 
 type Settled = 'published' | 'held' | 'waiting'
 
+/** Every address the item links to: its text's, its registration link and its source link. */
+const linksOfItem = ({ draft, provenance }: Item) =>
+  linksOf(draft.body, draft.registrationUrl, provenance.sourceUrl)
+
 /** Whether the review's account may still review: an agent, with every client of it on and holding `review`. */
 async function reviewerStillReviews(stores: PublisherStores, review: PendingReview, now: Date) {
   const { reviewer } = review
@@ -103,8 +107,9 @@ async function categorySlugs(stores: PublisherStores, ids: readonly ItemId[]): P
  * Every reason, but the links, to keep the item a draft, in the order of the checks: the reviewer's
  * connection; a current review; a complete judgment of the four stages that the publish rule finds
  * routine; a reviewer separate from the filer; a new suggestion, filed by a run, never live; the
- * publish rule's kind, categories and source; the pictures; an event's lead time; and a text that
- * reads as Markdown. None of them reads the item's text for its meaning.
+ * publish rule's kind, categories and source; the pictures; an event's lead time; a text that
+ * reads as Markdown; and every link either a web address or a path on the site. None of them reads
+ * the item's text for its meaning.
  */
 async function localHolds(
   stores: PublisherStores,
@@ -159,6 +164,7 @@ async function localHolds(
   } catch {
     why.push(PUBLISHER_HOLD.body)
   }
+  if (linksOfItem(item).neither.length > 0) why.push(PUBLISHER_HOLD.notAnAddress)
   return why
 }
 
@@ -198,10 +204,10 @@ async function settle(
   const reasons = await localHolds(stores, review, item, settings, clock)
   if (reasons.length > 0) return hold(stores, review, reasons, clock.now)
 
-  // The network last, once everything else holds; a check that fails is asked again later
-  const { draft, provenance } = item
-  const urls = linksToCheck(draft.body, draft.registrationUrl, provenance.sourceUrl)
-  const links = linkOutcome(urls.length > 0 ? await stores.links.check(urls) : [])
+  // The network last, once everything else holds; a check that fails is asked again later. A path
+  // on the site is not asked: the site serves it
+  const urls = linksOfItem(item).web
+  const links = linkOutcome(urls, urls.length > 0 ? await stores.links.check(urls) : [])
   if (links.retry) return 'waiting'
   if (links.holds.length > 0) return hold(stores, review, links.holds, clock.now)
 

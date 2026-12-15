@@ -175,6 +175,24 @@ describe('a check or a store that fails', () => {
     expect(h.reviewOf(id)).toMatchObject({ status: 'held', reasons: [PUBLISHER_HOLD.tooOld] })
   })
 
+  it('waits, and never publishes, when the check answers nothing for a link it was asked', async () => {
+    const h = publisherHarness()
+    const id = await h.ready()
+    h.stores.links = {
+      check: async (urls) => urls.slice(1).map((url) => ({ url, verdict: 'lands' })),
+    }
+    expect((await h.pass()).waiting).toEqual([h.reviewOf(id)?.id])
+    expect(h.reviewOf(id)).toMatchObject({ status: 'pending', attempts: 1 })
+    expect((await h.read(id))?.state.liveStatus).toBe('draft')
+  })
+
+  it('waits on a link whose name the DNS could not look up just now', async () => {
+    const h = publisherHarness()
+    const id = await h.ready()
+    h.verdicts.set(LINKED_PAGE, { verdict: 'unreachable', error: 'EAI_AGAIN' })
+    expect((await h.pass()).waiting).toEqual([h.reviewOf(id)?.id])
+  })
+
   it('holds a link that timed out beside one that is broken', async () => {
     const h = publisherHarness()
     const id = await h.ready({ ...POST, body: bodyOf('x', linkNode(LINKED_PAGE)) })

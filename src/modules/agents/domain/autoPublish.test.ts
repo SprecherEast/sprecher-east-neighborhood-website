@@ -8,7 +8,7 @@ import {
   LINK_HOLD,
   leadTimeHolds,
   linkOutcome,
-  linksToCheck,
+  linksOf,
   pictureHolds,
   PUBLISHER_HOLD,
   PUBLISHER_LIMITS,
@@ -114,56 +114,110 @@ describe('leadTimeHolds', () => {
   })
 })
 
-describe('linksToCheck', () => {
-  const body = {
-    root: {
-      children: [
-        { type: 'link', fields: { linkType: 'custom', url: 'https://a.example/x' } },
-        { type: 'link', fields: { linkType: 'custom', url: 'mailto:hi@example.com' } },
-        { type: 'link', fields: { linkType: 'custom', url: '/events/local' } },
-        { type: 'block', fields: { linkUrl: 'http://b.example/y' } },
-      ],
-    },
-  }
+describe('linksOf', () => {
+  const link = (url: string) => ({ type: 'link', fields: { linkType: 'custom', url } })
+  const bodyWith = (...urls: string[]) => ({ root: { children: urls.map(link) } })
 
   it('asks every web link in the text and the item’s own links, each once', () => {
-    expect(linksToCheck(body, 'https://reg.example/', null, 'https://a.example/x')).toEqual([
-      'https://a.example/x',
-      'http://b.example/y',
-      'https://reg.example/',
-    ])
+    const body = {
+      root: {
+        children: [
+          link('https://a.example/x'),
+          { type: 'block', fields: { linkUrl: 'http://b.example/y' } },
+        ],
+      },
+    }
+    expect(linksOf(body, 'https://reg.example/', null, 'https://a.example/x')).toEqual({
+      web: ['https://a.example/x', 'http://b.example/y', 'https://reg.example/'],
+      sitePaths: [],
+      neither: [],
+    })
+  })
+
+  it('lets a path on the site through without asking it', () => {
+    expect(linksOf(bodyWith('/events/local'), '/news')).toEqual({
+      web: [],
+      sitePaths: ['/events/local', '/news'],
+      neither: [],
+    })
+  })
+
+  it.each([
+    ['a protocol-relative address', '//evil.example/x'],
+    ['a backslash after the slash', '/\\evil.example'],
+    ['a script', 'javascript:alert(1)'],
+    ['a mail address', 'mailto:hi@example.com'],
+    ['a phone number', 'tel:+16085550100'],
+    ['data', 'data:text/html,hi'],
+    ['another scheme', 'ftp://files.example/x'],
+    ['a bare www name', 'www.example.com'],
+    ['an empty address', ''],
+    ['an address with a space around it', ' https://a.example/x'],
+  ])('names %s as neither a web address nor a site path', (_, url) => {
+    expect(linksOf(bodyWith(url))).toEqual({ web: [], sitePaths: [], neither: [url] })
+    expect(linksOf(null, url).neither).toEqual([url])
+  })
+
+  it('reads an item with no registration or source link as having none', () => {
+    expect(linksOf(null, null, undefined)).toEqual({ web: [], sitePaths: [], neither: [] })
   })
 })
 
 describe('linkOutcome', () => {
   const landing = (verdict: LinkLanding['verdict'], extra: Partial<LinkLanding> = {}) => ({
-    url: `https://${verdict}.example/`,
+    url: `https://${verdict}${extra.error ?? ''}.example/`,
     verdict,
     ...extra,
   })
+  const outcome = (...landings: LinkLanding[]) =>
+    linkOutcome(
+      landings.map((each) => each.url),
+      landings,
+    )
 
   it('passes when every link lands on its page, or when there is none', () => {
-    expect(linkOutcome([landing('lands'), landing('lands')])).toEqual({ holds: [], retry: false })
-    expect(linkOutcome([])).toEqual({ holds: [], retry: false })
+    expect(outcome(landing('lands'), { ...landing('lands'), url: 'https://two.example/' })).toEqual(
+      { holds: [], retry: false },
+    )
+    expect(linkOutcome([], [])).toEqual({ holds: [], retry: false })
   })
 
   it.each(['redirected', 'check-by-hand', 'broken', 'unreachable', 'refused'] as const)(
     'holds on a link that is %s',
     (verdict) => {
-      expect(linkOutcome([landing('lands'), landing(verdict, { error: 'ECONNREFUSED' })])).toEqual({
+      expect(outcome(landing('lands'), landing(verdict, { error: 'ECONNREFUSED' }))).toEqual({
         holds: [LINK_HOLD[verdict]],
         retry: false,
       })
     },
   )
 
-  it('asks again later when only timeouts stood in the way, and holds when anything else failed too', () => {
+  it.each(['timeout', 'EAI_AGAIN', 'ETIMEOUT'])(
+    'asks again later when only a %s stood in the way',
+    (error) => {
+      expect(outcome(landing('lands'), landing('unreachable', { error }))).toEqual({
+        holds: [],
+        retry: true,
+      })
+    },
+  )
+
+  it('holds when anything else failed beside a timeout', () => {
     const slow = landing('unreachable', { error: 'timeout' })
-    expect(linkOutcome([landing('lands'), slow])).toEqual({ holds: [], retry: true })
-    expect(linkOutcome([slow, landing('broken'), landing('broken')])).toEqual({
+    const broken = landing('broken')
+    expect(outcome(slow, broken, { ...broken, url: 'https://other.example/' })).toEqual({
       holds: [LINK_HOLD.broken],
       retry: false,
     })
+  })
+
+  it('never passes a link it asked about and got no answer for: it asks again later', () => {
+    const lands = landing('lands')
+    expect(linkOutcome([lands.url, 'https://unanswered.example/'], [lands])).toEqual({
+      holds: [],
+      retry: true,
+    })
+    expect(linkOutcome(['https://unanswered.example/'], [])).toEqual({ holds: [], retry: true })
   })
 })
 

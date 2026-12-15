@@ -111,6 +111,45 @@ describe('the links, checked now and last', () => {
     expect(early.asked).toEqual([])
   })
 
+  it.each([
+    ['a protocol-relative address', '//evil.example/x'],
+    ['a backslash after the slash', '/\\evil.example'],
+    ['a script', 'javascript:alert(1)'],
+    ['a mail address', 'mailto:hi@example.com'],
+    ['a bare www name', 'www.example.com'],
+  ])('holds an item linking to %s, before any link is asked', async (_, url) => {
+    const h = publisherHarness()
+    const id = await h.ready({ ...POST, body: bodyOf('x', linkNode(LINKED_PAGE), linkNode(url)) })
+    await expectHeld(h, id, PUBLISHER_HOLD.notAnAddress)
+    expect(h.asked).toEqual([])
+  })
+
+  it('holds an event whose registration link is no web address', async () => {
+    const h = publisherHarness()
+    const id = await h.file(EVENT)
+    await h.events.desk.saveDraft(
+      id,
+      {
+        coverId: LIBRARY_PICTURE,
+        previewImageId: LIBRARY_PICTURE,
+        registrationUrl: 'tel:+16085550100',
+      },
+      { decision: 'Pictures and registration set.', versionOnly: false },
+    )
+    await h.record(await h.inputFor(id, 'events'))
+    await expectHeld(h, id, PUBLISHER_HOLD.notAnAddress, 'events')
+  })
+
+  it('lets a path on the site through, without asking it', async () => {
+    const h = publisherHarness()
+    const id = await h.ready({
+      ...POST,
+      body: bodyOf('x', linkNode(LINKED_PAGE), linkNode('/events/local')),
+    })
+    expect((await h.pass()).published).toEqual([h.reviewOf(id)?.id])
+    expect(h.asked.flat()).not.toContain('/events/local')
+  })
+
   it('holds an item the site would not save', async () => {
     const h = publisherHarness()
     const id = await h.ready()

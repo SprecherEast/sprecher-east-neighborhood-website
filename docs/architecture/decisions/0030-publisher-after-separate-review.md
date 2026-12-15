@@ -41,13 +41,18 @@ What was missing is the step that reads a review and publishes, without any agen
    the reviewer did not file the item; the item is a new waiting suggestion a run filed, never live;
    the publish rule's kind, categories and source; an approved library cover that is also the link
    preview, with no picture line left; an event at least `MIN_LEAD_DAYS` days ahead (copied from
-   `intelligence/pipeline.yaml`); a body that can be written as Markdown; then every web link in
-   the text, the registration link and the source link checked now. Each reason is in fixed words,
+   `intelligence/pipeline.yaml`); a body that can be written as Markdown; every link either a web
+   address or a path on the site (the editor's `isSitePath`; anything else, such as `mailto:`,
+   `//host` or a bare `www.` name, holds it); then every web address among the text's links, the
+   registration link and the source link checked now. A path on the site is let through unasked:
+   checking it against the site's routes would need the router's view of every page, and an editor
+   could not have saved a path that leaves the site. Each reason is in fixed words,
    and no check reads an item's or a judgment's text for its meaning.
 3. **Final and passing holds.** A failed check keeps the item a draft for good: the review is
    settled `held` with every reason, and one line on the item lists them, written once per review.
-   A link that only timed out, or a check or store that failed, leaves the review pending, counted
-   as a try, until it is too old, when it is held.
+   A link that only timed out, whose name the DNS could not look up just then (`EAI_AGAIN`,
+   `ETIMEOUT`), or that the check gave no answer for (never a pass), or a check or store that
+   failed, leaves the review pending, counted as a try, until it is too old, when it is held.
 4. **Caps.** At most 5 reviews a pass, fewest tries first, then the oldest; at most 10 published in
    any 24 hours.
 5. **Publishing as Admin does.** Through the area's review desk, approved, after reading the item

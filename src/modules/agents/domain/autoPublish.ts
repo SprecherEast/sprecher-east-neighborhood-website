@@ -1,3 +1,5 @@
+import { isSitePath, isWebLinkAddress } from '@/platform/lib/linkAddress'
+
 import { clientIsOn } from './oauth/client'
 import type { OAuthClient } from './oauth/types'
 import type { LinkLanding, LinkVerdict } from './linkLanding'
@@ -52,6 +54,7 @@ export const PUBLISHER_HOLD = {
   eventDay: 'its event day can’t be read',
   leadTime: 'its event is sooner than the lead time neighbors need',
   body: 'its text can’t be read as Markdown',
+  notAnAddress: 'a link is neither a web address nor a site path',
   notSaved: 'the site would not save it as it stands',
 } as const
 
@@ -144,39 +147,55 @@ export function leadTimeHolds(day: unknown, today: string, minLeadDays = MIN_LEA
   return (event - now) / (24 * HOUR) >= minLeadDays ? [] : [PUBLISHER_HOLD.leadTime]
 }
 
-const isWebAddress = (value: unknown): value is string => {
-  if (typeof value !== 'string') return false
-  try {
-    const { protocol } = new URL(value)
-    return protocol === 'http:' || protocol === 'https:'
-  } catch {
-    return false
+/**
+ * Every address an item links to, each once, sorted by what the publisher does with it: `web`, an
+ * http(s) address the link check asks; `sitePaths`, a path on this site (the editor's own rule,
+ * `isSitePath`), let through unasked; and `neither`, anything else (another scheme such as
+ * `mailto:` or `javascript:`, `//host` or `/\host`, which leave the site, a bare `www.` name, an
+ * empty address or one with a space around it), which keeps the item a draft. The text's links,
+ * blocks included (`linksIn`), then its registration link and its source link; an item with none
+ * of those two has none.
+ */
+export type ItemLinks = { web: string[]; sitePaths: string[]; neither: string[] }
+
+export function linksOf(body: unknown, ...others: (string | null | undefined)[]): ItemLinks {
+  const given = others.filter((other): other is string => typeof other === 'string')
+  const links: ItemLinks = { web: [], sitePaths: [], neither: [] }
+  for (const address of new Set([...linksIn(body), ...given])) {
+    if (isWebLinkAddress(address)) links.web.push(address)
+    else if (isSitePath(address)) links.sitePaths.push(address)
+    else links.neither.push(address)
   }
+  return links
 }
 
 /**
- * The addresses to check before an item goes live, each once: every web link in its text, blocks
- * included (`linksIn`), its registration link and its source link. A link to the site's own pages
- * or anything that is no web address is not asked.
+ * The link check's errors that say only "not now": its own deadline (`timeout`), and the DNS's
+ * temporary failure, from the system's lookup (`EAI_AGAIN`) or the resolver's query timing out
+ * (`ETIMEOUT`, c-ares's `dns.TIMEOUT`). Asked again on the next pass, until the review is too old.
  */
-export function linksToCheck(body: unknown, ...others: (string | null | undefined)[]): string[] {
-  return [...new Set([...linksIn(body), ...others].filter(isWebAddress))]
-}
+const NOT_NOW_ERRORS: ReadonlySet<string> = new Set(['timeout', 'EAI_AGAIN', 'ETIMEOUT'])
 
 /**
- * What the link check found, for the publisher: no reason when every link lands on its page; a
- * retry, and no reason, when only timeouts stood in the way (a slow site, asked again next pass);
- * otherwise each kind of failure once, which keeps the item a draft.
+ * What the link check found for the addresses `asked`, for the publisher: no reason when every one
+ * landed on its page; a retry, and no reason, when only a "not now" failure (`NOT_NOW_ERRORS`) or
+ * an address the check gave no answer for stood in the way; otherwise each kind of failure once,
+ * which keeps the item a draft. An address with no answer never passes.
  */
-export function linkOutcome(landings: readonly LinkLanding[]): { holds: string[]; retry: boolean } {
-  const failing = landings.filter((link) => link.verdict !== 'lands')
-  const timedOut = (link: LinkLanding) => link.verdict === 'unreachable' && link.error === 'timeout'
-  if (failing.length > 0 && failing.every(timedOut)) return { holds: [], retry: true }
+export function linkOutcome(
+  asked: readonly string[],
+  landings: readonly LinkLanding[],
+): { holds: string[]; retry: boolean } {
+  const byUrl = new Map(landings.map((landing) => [landing.url, landing]))
   const holds = new Set<string>()
-  for (const link of failing) {
-    if (!timedOut(link) && link.verdict !== 'lands') holds.add(LINK_HOLD[link.verdict])
+  let retry = false
+  for (const url of new Set(asked)) {
+    const link = byUrl.get(url)
+    if (link === undefined) retry = true
+    else if (link.verdict === 'unreachable' && NOT_NOW_ERRORS.has(link.error ?? '')) retry = true
+    else if (link.verdict !== 'lands') holds.add(LINK_HOLD[link.verdict])
   }
-  return { holds: [...holds], retry: false }
+  return holds.size > 0 ? { holds: [...holds], retry: false } : { holds: [], retry }
 }
 
 /** The review a decision line names. */

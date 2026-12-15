@@ -258,15 +258,20 @@ only when all hold:
 8. an event's day is at least `MIN_LEAD_DAYS` days after today on the site's clock (copied from
    `intelligence/pipeline.yaml` by `npm run generate:publish-rule`);
 9. its text can be written as Markdown;
-10. last, every web link in its text, its registration link and its source link land now
-    (`nodeLinkCheck`, [link checks](../guidelines/security.md)).
+10. every link in its text, its registration link and its source link is a web address or a path
+    on the site, by the editor's own rule (`isSitePath`): another scheme (`mailto:`,
+    `javascript:`), `//host`, `/\host` or a bare `www.` name holds it. A path on the site is let
+    through without being asked, and is not checked against the site's routes;
+11. last, every web address among them lands now (`nodeLinkCheck`,
+    [link checks](../guidelines/security.md)).
 
 It publishes through the area's review desk, as Publish in Admin does, approved, with the line
 "Published by the site's publisher after a separate review" naming the review, the reviewer's
 account and the time. Any check that fails keeps the item a draft for good: the review is settled
 `held` with every reason, and one line "Kept as a draft by the site's publisher" lists them on the
-item. A link that only timed out, a check or a store that failed leaves the review pending, counted
-as a try, until it is too old. Each reason is in fixed words; the job never reads an item's or a
+item. A link that only timed out, whose name the DNS could not look up just then, or that the check
+gave no answer for, and a check or a store that failed, leave the review pending, counted as a try,
+until it is too old. Each reason is in fixed words; the job never reads an item's or a
 judgment's text for its meaning, so nothing written in either changes the outcome. It logs counts
 and review ids only (`domain/autoPublish.ts`, `application/publisher/`, `cms/publisher.ts`).
 
