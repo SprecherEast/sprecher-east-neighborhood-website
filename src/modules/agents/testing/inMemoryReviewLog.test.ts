@@ -6,6 +6,7 @@ describeReviewLogContract('the in-memory fake', async () => {
   const reviews = inMemoryReviewLog()
   return {
     reviews,
+    decisions: reviews,
     reviewer: '11',
     filingRun: '1',
     items: ['7', '8'],
@@ -14,5 +15,6 @@ describeReviewLogContract('the in-memory fake', async () => {
       if (!review) throw new Error(`No review ${id}`)
       return { status: review.status, decidedAt: review.decidedAt }
     },
+    reasonsOf: async (id) => reviews.reviews.find((each) => each.id === id)?.reasons ?? [],
   }
 })

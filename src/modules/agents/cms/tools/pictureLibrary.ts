@@ -7,6 +7,7 @@ import { toItemId } from '@/platform/payload/storedId'
 
 import { type LibraryPicture, libraryManifest } from '../../domain/pictures'
 import type { PictureLibrary } from '../../domain/draftPicturePorts'
+import { type LibraryFile, libraryFileOf, showsLibraryFile } from '../../domain/libraryFile'
 import { libraryDir } from './pictureLibraryDir'
 
 /**
@@ -28,6 +29,24 @@ export async function readLibrary(): Promise<LibraryPicture[]> {
   return libraryManifest.parse(raw).pictures
 }
 
+/** A library picture's bytes and its file (`libraryFileOf`): the name it is stored under, its size. */
+async function readLibraryFile(picture: LibraryPicture) {
+  // The manifest allows only a plain file name, so this stays inside the library folder
+  const data = await readFile(/*turbopackIgnore: true*/ path.join(libraryDir(), picture.file))
+  const hash = createHash('sha256').update(data).digest('hex')
+  return { data, file: libraryFileOf(picture, hash, data.byteLength) }
+}
+
+/**
+ * Every approved picture's file, read once (#1976): the publisher builds its approved-pictures
+ * check on this, so a pass reads the manifest and hashes each file once, whatever it publishes.
+ */
+export async function libraryFiles(): Promise<LibraryFile[]> {
+  const files: LibraryFile[] = []
+  for (const picture of await readLibrary()) files.push((await readLibraryFile(picture)).file)
+  return files
+}
+
 /**
  * The media item that shows this picture, made from the library file the first time it is used
  * and found again after. Its file name carries the picture's name and the start of the file's
@@ -37,14 +56,8 @@ export async function readLibrary(): Promise<LibraryPicture[]> {
  * server: agents can't create media themselves.
  */
 export async function mediaFor(req: PayloadRequest, picture: LibraryPicture) {
-  // The manifest allows only a plain file name, so this stays inside the library folder
-  const data = await readFile(/*turbopackIgnore: true*/ path.join(libraryDir(), picture.file))
-  const extension = path.extname(picture.file)
-  const hash = createHash('sha256').update(data).digest('hex').slice(0, 12)
-  const stem = `library-${picture.name}-${hash}`
-  const filename = `${stem}${extension}`
-  // Payload adds "-1", "-2" to a name already taken on disk, so those count as the same picture
-  const same = new RegExp(`^${stem}(?:-\\d+)?\\${extension}$`)
+  const { data, file } = await readLibraryFile(picture)
+  const { extension, stem } = file
   const { docs } = await req.payload.find({
     collection: 'media',
     where: { filename: { like: stem } },
@@ -52,12 +65,7 @@ export async function mediaFor(req: PayloadRequest, picture: LibraryPicture) {
     depth: 0,
     overrideAccess: true,
   })
-  const found = docs.find(
-    (doc) =>
-      typeof doc.filename === 'string' &&
-      same.test(doc.filename) &&
-      doc.filesize === data.byteLength,
-  )
+  const found = docs.find((doc) => showsLibraryFile(file, doc))
   if (found) return found.id
   const created = await req.payload.create({
     collection: 'media',
@@ -71,7 +79,7 @@ export async function mediaFor(req: PayloadRequest, picture: LibraryPicture) {
     file: {
       data,
       mimetype: MIME_TYPES[extension] ?? 'application/octet-stream',
-      name: filename,
+      name: `${stem}${extension}`,
       size: data.byteLength,
     },
     overrideAccess: true,

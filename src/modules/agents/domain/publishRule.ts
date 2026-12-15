@@ -213,6 +213,15 @@ function judgmentHolds(value: unknown): string[] {
   return why
 }
 
+/** Whether an item has categories and every one is on the list an admin keeps for publishing. */
+export function categoriesAllowed(
+  categories: readonly string[],
+  allowedCategories: readonly string[],
+): boolean {
+  const allowed = new Set(allowedCategories)
+  return categories.length > 0 && categories.every((slug) => allowed.has(slug))
+}
+
 /**
  * Whether the item may be published now, and every reason it may not. It publishes only when no
  * reason is left; anything this function cannot read counts against it.
@@ -223,9 +232,7 @@ export function decidePublish(facts: PublishFacts): PublishDecision {
   if (facts.switchOn !== true) reasons.push(HOLD.switchOff)
   if (facts.isNew !== true) reasons.push(HOLD.notNew)
   if (!PUBLISHABLE.includes(facts.collection)) reasons.push(HOLD.kind)
-  const allowed = new Set(facts.allowedCategories)
-  if (facts.categories.length === 0 || facts.categories.some((slug) => !allowed.has(slug)))
-    reasons.push(HOLD.category)
+  if (!categoriesAllowed(facts.categories, facts.allowedCategories)) reasons.push(HOLD.category)
   reasons.push(...sourceHolds(facts), ...judgmentHolds(facts.judgment))
   return { publish: reasons.length === 0, reasons }
 }

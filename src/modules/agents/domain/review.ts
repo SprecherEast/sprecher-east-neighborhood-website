@@ -20,9 +20,11 @@ export type ReviewStage = (typeof REVIEW_STAGES)[number]
 
 /**
  * Where a review stands: `pending` until the publisher decides (`published` or `held`), or until a
- * newer review of the same item replaces it (`superseded`).
+ * newer review of the same item replaces it (`superseded`). `publishing` is the publisher's claim
+ * while it publishes (#1976): one runner takes a pending review, then settles it or, when the
+ * publish itself failed, gives it back as pending.
  */
-export const REVIEW_STATUSES = ['pending', 'published', 'held', 'superseded'] as const
+export const REVIEW_STATUSES = ['pending', 'publishing', 'published', 'held', 'superseded'] as const
 export type ReviewStatus = (typeof REVIEW_STATUSES)[number]
 
 /** A reviewer's judgment: the publish rule's, with exactly the four stages, each once. */

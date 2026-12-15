@@ -17,7 +17,8 @@
  * the owner's own AI tool, to read what a scheduled run found from another session. Like
  * `publish`, a new client's record never holds it until an admin ticks it. `review` reads the
  * drafts waiting for review and records a separate reviewer's judgment of one (#2044, the use cases
- * of #2043), and nothing else; it is never held with `suggest`, `publish` or `runs` (`REVIEW_EXCLUDES`).
+ * of #2043), and nothing else, to an OAuth client only (`OAUTH_ONLY_TOOLS`, #1976); it is never
+ * held with `suggest`, `publish` or `runs` (`REVIEW_EXCLUDES`).
  */
 export const SCOPES = ['read', 'suggest', 'publish', 'runs', 'review'] as const
 export type Scope = (typeof SCOPES)[number]
@@ -62,14 +63,20 @@ export const separateScopes = <Name extends string>(scopes: readonly Name[]): Na
 export type Credential = 'oauth' | 'key'
 
 /**
- * The tools that act on the owner's word (#1659). They are offered only to an OAuth credential,
- * whatever scopes an API key holds, because a key has no person behind each call.
+ * The tools offered only to an OAuth credential, whatever scopes an API key holds: the four that act
+ * on the owner's word (#1659), because a key has no person behind each call, and the reviewer's two
+ * (#1976), because the site's publisher counts a review only from an account whose every OAuth
+ * client is on and holds `review`, and reads no key: a key that could record one would leave
+ * reviews the publisher can't check. A key may still be saved with `publish` or `review`; it is
+ * offered nothing of them.
  */
 export const OAUTH_ONLY_TOOLS: readonly string[] = [
   'publishItem',
   'unpublishItem',
   'setPictures',
   'draftRevision',
+  'findReviewQueue',
+  'recordReview',
 ]
 
 /** Whether a call names a tool this credential is never offered, so it is refused outright. */

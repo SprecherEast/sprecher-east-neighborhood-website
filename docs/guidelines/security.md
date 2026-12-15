@@ -39,9 +39,9 @@ Every request our code sends to an address the server didn't choose (one in an i
 or an agent's call) goes through the agents' link check, never a bare `fetch`: such an address can point
 at the server's own network
 ([SSRF](https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html)).
-It refuses any address that isn't public and never reads the body. Extend that check rather than
-write a second one. How it does that is in its code, `src/modules/agents/data/links/linkCheck.ts`
-(#2042).
+It refuses any address that isn't public and never reads the body; the site's publisher checks an
+item's links with it just before publishing (#1976). Extend that check rather than write a second
+one. How it does that is in its code, `src/modules/agents/data/links/linkCheck.ts` (#2042).
 
 ### No PII in source code
 
