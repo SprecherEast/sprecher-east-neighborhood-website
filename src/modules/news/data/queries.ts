@@ -113,7 +113,10 @@ export async function findLatestPosts({
   return result.docs.map(toPostSummary)
 }
 
-/** The post at `slug`: its latest draft, read past access control, or only what a visitor may see. */
+/**
+ * The post at `slug`: its latest draft, read past access control, or only what a visitor may
+ * see.
+ */
 async function findBySlug(slug: string, draft: boolean): Promise<PostDetail | null> {
   const payload = await getPayload({ config: configPromise })
 
@@ -137,7 +140,7 @@ export function getPostBySlug(slug: string): Promise<PostDetail | null> {
 
 /**
  * Editor preview (draft mode): the latest draft of the post at `slug`, read past access control.
- * Not part of the port, whose posts are a visitor's; only the composition root reaches it, when
+ * Not part of `PostStore`, whose posts are a visitor's; only the composition root reaches it, when
  * Next.js says the request is a preview.
  */
 export function findPostDraftBySlug(slug: string): Promise<PostDetail | null> {

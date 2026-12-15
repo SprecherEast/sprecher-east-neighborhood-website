@@ -97,7 +97,10 @@ export function toPostDetail(doc: Post): PostDetail {
   }
 }
 
-/** The stored archive block's fields the request is made from: how it fills, its categories, limit and picks (#617). */
+/**
+ * The stored archive block's fields the request is made from: how it fills, its categories, limit
+ * and picks (#617).
+ */
 export type StoredArchiveBlock = Pick<
   ArchiveBlock,
   'populateBy' | 'categories' | 'limit' | 'selectedDocs'

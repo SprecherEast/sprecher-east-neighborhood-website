@@ -5,8 +5,8 @@ import type { FeedMore, FeedPage } from '../paging'
 /**
  * Paging for an area's in-memory fake store (#1876): a numbered page and "Load more" over a listing
  * the fake has already sorted, with bookmarks in the kernel's keyset cursor form (#125), so every
- * fake pages exactly as the contract suites expect of the real stores. Ids are the fake's own, whole
- * numbers written as text.
+ * fake pages exactly as the contract suites expect of the real stores. Ids are the fake's own,
+ * whole numbers written as text.
  */
 
 /** Where an item stands in its listing: its sort date (or none) and its id. */
@@ -16,7 +16,10 @@ export function inMemoryFeed<T>(position: (item: T) => FeedPosition) {
   /** The bookmark after the last of `items`, when more follow. */
   const bookmarkAfter = (items: readonly T[], hasMore: boolean) =>
     cursorAfterLast(
-      items.map((item) => ({ ...position(item), id: Number(position(item).id) })),
+      items.map((item) => {
+        const { key, id } = position(item)
+        return { key, id: Number(id) }
+      }),
       ({ key }) => key,
       hasMore,
     )

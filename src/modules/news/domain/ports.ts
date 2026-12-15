@@ -66,7 +66,8 @@ export type PostStore = {
 
   /**
    * The post at `slug`, or `null` when no post a visitor may see has it. Its related posts are the
-   * ones a visitor may see, in the order editors set them; its authors are names, in that order too.
+   * ones a visitor may see, in the order editors set them; its authors are names, in that order
+   * too.
    */
   getBySlug(slug: string): Promise<PostDetail | null>
 
