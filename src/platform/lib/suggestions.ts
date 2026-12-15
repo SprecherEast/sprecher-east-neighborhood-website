@@ -183,6 +183,9 @@ export type SaveAnswer =
  */
 export type PublishAnswer = SaveAnswer | LiveCheck
 
+/** What taking back did: a save's answer, or `stale` when the version named is no longer the latest. */
+export type TakeBackAnswer = SaveAnswer | { status: 'stale' }
+
 /**
  * What `confirmLive` found of a publish that named a version: `confirmed` when it went live from
  * that version; `stale` when it didn't, and none of the item stays live but what someone published
@@ -236,8 +239,12 @@ export type ReviewDesk<Draft, Changes> = {
    */
   confirmLive(id: ItemId, how: { decision: string; version: string }): Promise<LiveCheck>
 
-  /** Returns a published item to the review queue as a draft. */
-  takeBack(id: ItemId, how: { decision: string }): Promise<SaveAnswer>
+  /**
+   * Returns a published item to the review queue as a draft. With `version` (a `latestVersion` the
+   * caller read), only while that version is the latest: otherwise it answers `stale` and changes
+   * nothing, so a save that landed since the caller read the item is not taken back (#1977).
+   */
+  takeBack(id: ItemId, how: { decision: string; version?: string }): Promise<TakeBackAnswer>
 
   /**
    * Saves changes to the latest draft. With `versionOnly`, the live version stays as it was and
