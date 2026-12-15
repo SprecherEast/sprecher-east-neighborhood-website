@@ -6,6 +6,7 @@ import { LINK_HOLD, publishedDecision } from './autoPublish'
 import { wasEverLive } from './draftPictures'
 import type { LinkLanding } from './linkLanding'
 import {
+  isPastLiveCheck,
   LIVE_CHECK_HOLD,
   LIVE_CHECK_LIMITS,
   liveCheckDueBefore,
@@ -81,65 +82,90 @@ describe('liveVersionOf', () => {
 
 describe('liveCheckOutcome', () => {
   const PAGE = 'https://site.example/posts/holiday-pickup'
+  const ON_SITE = 'https://site.example/events/tree-lighting'
   const LINK = 'https://www.cityofmadison.com/streets'
-  const landing = (url: string, verdict: LinkLanding['verdict'], error?: string): LinkLanding => ({
-    url,
-    verdict,
-    ...(error ? { error } : {}),
-  })
+  const landing = (
+    url: string,
+    verdict: LinkLanding['verdict'],
+    more: Partial<LinkLanding> = {},
+  ): LinkLanding => ({ url, verdict, ...more })
   const both = (page: LinkLanding, link: LinkLanding, lastTry = false) =>
-    liveCheckOutcome({ page: PAGE, links: [LINK] }, [page, link], lastTry)
+    liveCheckOutcome({ page: PAGE, site: [], links: [LINK] }, [page, link], lastTry)
+  const PASSES = { takeBack: [], retry: false, unreachable: false }
 
   it('passes when the page and every link land', () => {
-    expect(both(landing(PAGE, 'lands'), landing(LINK, 'lands'))).toEqual({
-      takeBack: [],
-      retry: false,
-    })
+    expect(both(landing(PAGE, 'lands'), landing(LINK, 'lands'))).toEqual(PASSES)
   })
 
   it('takes it back when a link no longer lands, with the link check’s fixed words', () => {
     expect(both(landing(PAGE, 'lands'), landing(LINK, 'broken'))).toEqual({
+      ...PASSES,
       takeBack: [LINK_HOLD.broken],
-      retry: false,
     })
   })
 
-  it.each(['broken', 'redirected', 'refused', 'check-by-hand'] as const)(
-    'takes it back when its own page is %s',
-    (verdict) => {
-      expect(both(landing(PAGE, verdict), landing(LINK, 'lands')).takeBack).toEqual([
-        LIVE_CHECK_HOLD.page,
-      ])
+  it.each([404, 410])('takes it back when its own page is not found (%i)', (status) => {
+    expect(both(landing(PAGE, 'broken', { status }), landing(LINK, 'lands')).takeBack).toEqual([
+      LIVE_CHECK_HOLD.page,
+    ])
+  })
+
+  it('takes it back when its own page has no address on the site', () => {
+    expect(liveCheckOutcome({ page: null, site: [], links: [] }, [], false)).toEqual({
+      ...PASSES,
+      takeBack: [LIVE_CHECK_HOLD.page],
+    })
+  })
+
+  it.each([
+    ['refused the connection', landing(PAGE, 'unreachable', { error: 'ECONNREFUSED' })],
+    ['reset it', landing(PAGE, 'unreachable', { error: 'ECONNRESET' })],
+    ['has no name', landing(PAGE, 'unreachable', { error: 'ENOTFOUND' })],
+    ['failed its TLS', landing(PAGE, 'unreachable', { error: 'CERT_HAS_EXPIRED' })],
+    ['timed out', landing(PAGE, 'unreachable', { error: 'timeout' })],
+    ['turned the check away at its edge', landing(PAGE, 'check-by-hand', { status: 403 })],
+    ['failed on the server', landing(PAGE, 'broken', { status: 503 })],
+    ['sent it elsewhere', landing(PAGE, 'redirected', { status: 200 })],
+    ['was refused before it was asked', landing(PAGE, 'refused', { refused: 'private-address' })],
+  ])(
+    'never takes it back when the site %s: it asks again, then the site was unreachable',
+    (_, page) => {
+      expect(both(page, landing(LINK, 'lands'))).toEqual({ ...PASSES, retry: true })
+      expect(both(page, landing(LINK, 'lands'), true)).toEqual({ ...PASSES, unreachable: true })
     },
   )
 
-  it('takes it back when its own page has no address on the site', () => {
-    expect(liveCheckOutcome({ page: null, links: [] }, [], false)).toEqual({
-      takeBack: [LIVE_CHECK_HOLD.page],
-      retry: false,
-    })
+  it('judges a link to the site as its own page: gone takes it back, unreachable never does', () => {
+    const ask = (answer: LinkLanding, lastTry = false) =>
+      liveCheckOutcome(
+        { page: PAGE, site: [ON_SITE], links: [] },
+        [landing(PAGE, 'lands'), answer],
+        lastTry,
+      )
+    expect(ask(landing(ON_SITE, 'broken', { status: 404 })).takeBack).toEqual([LINK_HOLD.broken])
+    const down = landing(ON_SITE, 'unreachable', { error: 'ECONNREFUSED' })
+    expect(ask(down)).toEqual({ ...PASSES, retry: true })
+    expect(ask(down, true)).toEqual({ ...PASSES, unreachable: true })
+    expect(ask(landing(ON_SITE, 'lands'))).toEqual(PASSES)
   })
 
-  it('asks again on a "not now" failure or no answer, until its last try', () => {
-    const slow = both(landing(PAGE, 'unreachable', 'timeout'), landing(LINK, 'lands'))
-    expect(slow).toEqual({ takeBack: [], retry: true })
+  it('asks again on a link’s "not now" failure or no answer, then takes it back on its last try', () => {
     expect(
-      liveCheckOutcome({ page: PAGE, links: [LINK] }, [landing(PAGE, 'lands')], false),
-    ).toEqual({ takeBack: [], retry: true })
-    expect(both(landing(PAGE, 'lands'), landing(LINK, 'unreachable', 'EAI_AGAIN'), true)).toEqual({
+      liveCheckOutcome({ page: PAGE, site: [], links: [LINK] }, [landing(PAGE, 'lands')], false),
+    ).toEqual({ ...PASSES, retry: true })
+    const slow = landing(LINK, 'unreachable', { error: 'EAI_AGAIN' })
+    expect(both(landing(PAGE, 'lands'), slow)).toEqual({ ...PASSES, retry: true })
+    expect(both(landing(PAGE, 'lands'), slow, true)).toEqual({
+      ...PASSES,
       takeBack: [LINK_HOLD.unreachable],
-      retry: false,
-    })
-    expect(both(landing(PAGE, 'unreachable', 'timeout'), landing(LINK, 'lands'), true)).toEqual({
-      takeBack: [LIVE_CHECK_HOLD.page],
-      retry: false,
     })
   })
 
-  it('decides at once on a lasting failure, even while another link only timed out', () => {
-    expect(both(landing(PAGE, 'unreachable', 'timeout'), landing(LINK, 'broken'))).toEqual({
+  it('decides at once on a link’s lasting failure, even while the site only timed out', () => {
+    const slow = landing(PAGE, 'unreachable', { error: 'timeout' })
+    expect(both(slow, landing(LINK, 'broken'))).toEqual({
+      ...PASSES,
       takeBack: [LINK_HOLD.broken],
-      retry: false,
     })
   })
 })
@@ -157,6 +183,14 @@ describe('takenBackReasonsOf', () => {
 })
 
 describe('the live check’s timing and its line', () => {
+  it('is not asked for a publish more than a day old when it comes due', () => {
+    const published = (hoursAgo: number) => new Date(NOW.getTime() - hoursAgo * 3600_000)
+    expect(isPastLiveCheck(published(23).toISOString(), NOW)).toBe(false)
+    expect(isPastLiveCheck(published(25).toISOString(), NOW)).toBe(true)
+    expect(isPastLiveCheck('not a time', NOW)).toBe(true)
+    expect(LIVE_CHECK_LIMITS.maxAgeMs).toBe(24 * 3600_000)
+  })
+
   it('is due once the item has been live a few minutes, so the page is built', () => {
     expect(liveCheckDueBefore(NOW)).toBe(
       new Date(NOW.getTime() - LIVE_CHECK_LIMITS.afterMs).toISOString(),

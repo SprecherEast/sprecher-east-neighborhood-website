@@ -5,9 +5,9 @@ import type { ItemId } from '@/platform/lib'
 import { LINK_HOLD } from '../../domain/autoPublish'
 import { LIVE_CHECK_HOLD, takenBackLiveDecision } from '../../domain/liveCheck'
 import {
-  CLOCK,
   EVENT,
   LINKED_PAGE,
+  minutesLater,
   POST,
   type PublisherHarness,
   publisherHarness,
@@ -25,12 +25,18 @@ import {
 /** Where the site serves the harness's post once it is live: its slug, under posts. */
 const PAGE = `${SITE}/posts/${POST.slug}`
 
-/** A clock `minutes` after the harness's pass. */
-const minutesLater = (minutes: number) => ({
-  now: new Date(CLOCK.now.getTime() + minutes * 60_000),
-  today: CLOCK.today,
-})
 const LATER = minutesLater(15)
+
+/** A pass that checked nothing. */
+const NOTHING = {
+  lands: [],
+  takenBack: [],
+  waiting: [],
+  skipped: [],
+  unreachable: [],
+  notTakenBack: [],
+  unchecked: [],
+}
 
 /** A post the publisher published on the harness's pass; its id. */
 async function publishedPost(h: PublisherHarness): Promise<ItemId> {
@@ -63,12 +69,7 @@ describe('an item the publisher put live', () => {
     const h = publisherHarness()
     const id = await publishedPost(h)
     h.asked.length = 0
-    expect(await check(h, minutesLater(5))).toEqual({
-      lands: [],
-      takenBack: [],
-      waiting: [],
-      skipped: [],
-    })
+    expect(await check(h, minutesLater(5))).toEqual(NOTHING)
     expect(h.asked).toEqual([])
 
     const pass = await check(h)
@@ -95,12 +96,7 @@ describe('an item the publisher put live', () => {
     await publishedPost(h)
     await check(h)
     h.asked.length = 0
-    expect(await check(h, minutesLater(60))).toEqual({
-      lands: [],
-      takenBack: [],
-      waiting: [],
-      skipped: [],
-    })
+    expect(await check(h, minutesLater(60))).toEqual(NOTHING)
     expect(h.asked).toEqual([])
   })
 
@@ -198,7 +194,7 @@ describe('what the live check leaves alone', () => {
     expect((await h.read(id))?.state.liveStatus).toBe('published')
   })
 
-  it('waits while the version history can’t be read, then skips it', async () => {
+  it('waits while the version history can’t be read, then skips it, for staff to see', async () => {
     const h = publisherHarness()
     const id = await publishedPost(h)
     const { read } = h.posts.desk
@@ -211,7 +207,8 @@ describe('what the live check leaves alone', () => {
     }
     expect((await check(h)).waiting).toHaveLength(1)
     expect((await check(h, minutesLater(30))).waiting).toHaveLength(1)
-    expect((await check(h, minutesLater(45))).skipped).toEqual([h.reviewOf(id)?.id])
+    expect((await check(h, minutesLater(45))).unchecked).toEqual([h.reviewOf(id)?.id])
+    expect(h.reviewOf(id)).toMatchObject({ liveCheck: 'skipped' })
   })
 
   it('waits when the take-back does not save, then records one that saved before its review did', async () => {

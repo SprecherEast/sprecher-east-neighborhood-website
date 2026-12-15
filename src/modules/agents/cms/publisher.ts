@@ -45,6 +45,17 @@ export function describePass(pass: PublisherPass): string {
   return `Publisher: ${parts.join('; ')}${stopped}`
 }
 
+/** What of a live check's pass staff must look at, by its part of the log line (#1977). */
+const FOR_STAFF = {
+  unreachable: 'its page on the site not reached',
+  notTakenBack: 'not taken back, the site would not save it',
+  unchecked: 'not read by its last try',
+} as const
+
+/** Whether a live check's pass has anything staff must look at. */
+const forStaff = (pass: LiveCheckPass) =>
+  (Object.keys(FOR_STAFF) as (keyof typeof FOR_STAFF)[]).some((key) => pass[key].length > 0)
+
 /** The live check's pass as one log line: counts and review ids of each outcome. */
 export const describeLiveChecks = (pass: LiveCheckPass): string =>
   `Publisher live check: ${[
@@ -52,6 +63,10 @@ export const describeLiveChecks = (pass: LiveCheckPass): string =>
     part('taken back', pass.takenBack),
     part('waiting', pass.waiting),
     part('skipped', pass.skipped),
+    ...Object.entries(FOR_STAFF).flatMap(([key, what]) => {
+      const ids = pass[key as keyof typeof FOR_STAFF]
+      return ids.length > 0 ? [part(what, ids)] : []
+    }),
   ].join('; ')}`
 
 /**
@@ -78,7 +93,9 @@ export const createPublisherTask = (
     else if (pass.recovered.length > 0) req.payload.logger.warn(describePass(pass))
     else req.payload.logger.info(describePass(pass))
     const live = await flows.checkPublishedLive()
-    if (live.takenBack.length > 0) req.payload.logger.warn(describeLiveChecks(live))
+    // A site not reached, a take-back not saved or an item not read, by the last try: for staff
+    if (forStaff(live)) req.payload.logger.error(describeLiveChecks(live))
+    else if (live.takenBack.length > 0) req.payload.logger.warn(describeLiveChecks(live))
     else req.payload.logger.info(describeLiveChecks(live))
     return {
       output: {

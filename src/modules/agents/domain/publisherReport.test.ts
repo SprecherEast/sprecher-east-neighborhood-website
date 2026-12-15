@@ -40,6 +40,26 @@ describe('reportEntry', () => {
     expect(reportEntry(checked, ADDRESS).reasons).toContain(PASSED_LIVE_CHECK.lands)
   })
 
+  it('says what staff were told of a live check that could not finish, with any reasons', () => {
+    const at = '2026-12-15T11:45:00.000Z'
+    const unreachable = { ...PUBLISHED, liveCheck: 'unreachable' as const, liveCheckedAt: at }
+    expect(reportEntry(unreachable, ADDRESS)).toMatchObject({
+      outcome: 'published',
+      address: ADDRESS,
+      reasons: expect.arrayContaining([PASSED_LIVE_CHECK.unreachable]),
+    })
+    const stuck = {
+      ...PUBLISHED,
+      reasons: [LINK_HOLD.broken],
+      liveCheck: 'not-taken-back' as const,
+      liveCheckedAt: at,
+    }
+    expect(reportEntry(stuck, ADDRESS).reasons.slice(-2)).toEqual([
+      PASSED_LIVE_CHECK['not-taken-back'],
+      LINK_HOLD.broken,
+    ])
+  })
+
   it('lists a hold with its reasons and no address', () => {
     const held = { ...PUBLISHED, status: 'held' as const, reasons: [PUBLISHER_HOLD.noPicture] }
     expect(reportEntry(held, ADDRESS)).toEqual({

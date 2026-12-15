@@ -88,11 +88,14 @@ export const postNumber = (n: number): SuggestedItem => ({
   contentHash: String(n).padStart(64, '0'),
 })
 
-/** A later time, `hours` after the harness's pass. */
-export const hoursLater = (hours: number) => ({
-  now: new Date(CLOCK.now.getTime() + hours * 3600_000),
+/** A later time, `minutes` after the harness's pass. */
+export const minutesLater = (minutes: number) => ({
+  now: new Date(CLOCK.now.getTime() + minutes * 60_000),
   today: CLOCK.today,
 })
+
+/** A later time, `hours` after the harness's pass. */
+export const hoursLater = (hours: number) => minutesLater(hours * 60)
 
 export type PublisherHarness = ReturnType<typeof publisherHarness>
 

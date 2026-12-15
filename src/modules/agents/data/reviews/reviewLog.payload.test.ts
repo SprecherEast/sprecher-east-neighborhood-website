@@ -110,6 +110,22 @@ describe('the Payload store’s writes', () => {
     expect((await f.statusOf(first)).status).toBe('superseded')
   })
 
+  it('marks a review changed when its live check counts a try (#1977)', async () => {
+    const f = await boot()
+    const id = await f.reviews.record(review(f))
+    await f.decisions.decide(id, { status: 'published', reasons: [], at: new Date().toISOString() })
+    const stored = () =>
+      f.payload.findByID({ collection: 'agent-reviews', id: Number(id), overrideAccess: true })
+    const before = (await stored()).updatedAt
+    await new Promise((resolve) => setTimeout(resolve, 5))
+
+    await f.decisions.liveCheckRetried(id)
+
+    const after = await stored()
+    expect(after.liveCheckTries).toBe(1)
+    expect(Date.parse(after.updatedAt)).toBeGreaterThan(Date.parse(before))
+  })
+
   it('never leaves a review held with no reasons when the process stops between its writes', async () => {
     const f = await boot()
     const id = await f.reviews.record(review(f))

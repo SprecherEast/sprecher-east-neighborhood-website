@@ -37,11 +37,22 @@ describe('the log line', () => {
 })
 
 describe('the live check’s log line (#1977)', () => {
+  const NONE = { unreachable: [], notTakenBack: [], unchecked: [] }
+
   it('names counts and review ids only, each outcome', () => {
     expect(
-      describeLiveChecks({ lands: ['4'], takenBack: ['5'], waiting: [], skipped: ['6'] }),
+      describeLiveChecks({ lands: ['4'], takenBack: ['5'], waiting: [], skipped: ['6'], ...NONE }),
     ).toBe(
       'Publisher live check: landed 1 (reviews 4); taken back 1 (reviews 5); waiting 0; skipped 1 (reviews 6)',
+    )
+  })
+
+  it('names what staff must look at: a site not reached, a take-back not saved, an item not read', () => {
+    const pass = { lands: [], takenBack: [], waiting: [], skipped: [] }
+    expect(
+      describeLiveChecks({ ...pass, unreachable: ['7'], notTakenBack: ['8'], unchecked: ['9'] }),
+    ).toBe(
+      'Publisher live check: landed 0; taken back 0; waiting 0; skipped 0; its page on the site not reached 1 (reviews 7); not taken back, the site would not save it 1 (reviews 8); not read by its last try 1 (reviews 9)',
     )
   })
 })

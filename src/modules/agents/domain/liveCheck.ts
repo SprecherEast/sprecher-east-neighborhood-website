@@ -3,8 +3,8 @@ import { lastDecision, type ReviewState } from '@/platform/lib'
 import {
   type DecidedReview,
   HELD_REASONS,
-  isNotNow,
   LINK_HOLD,
+  linkOutcome,
   publishedLineOf,
 } from './autoPublish'
 import type { LinkLanding } from './linkLanding'
@@ -27,19 +27,32 @@ export const LIVE_CHECK_LIMITS = {
   tries: 3,
   /** Live checks in one pass */
   perPass: 5,
+  /** A publish older than this when its check comes due is no longer asked: it is `skipped` */
+  maxAgeMs: 24 * 60 * MINUTE,
 } as const
 
 /**
- * What a live check came to, as the review log keeps it: its links `lands`, `taken-back` to the
- * review queue, or `skipped` because what is live is no longer the publisher's (staff changed it,
- * took it back or published another version), or the item is gone.
+ * What a live check came to, as the review log keeps it: its page and links `lands`, `taken-back`
+ * to the review queue, `skipped` because what is live is no longer the publisher's (staff changed
+ * it, took it back or published another version), the item is gone, it could not be read by the
+ * last try, or it was published more than a day before; `unreachable` when the site's own page
+ * could not be reached by the last try, which is the site's trouble, not the item's; or
+ * `not-taken-back` when the site would not save the take-back by the last try. The last two are
+ * logged as errors, for staff.
  */
-export const LIVE_CHECKS = ['lands', 'taken-back', 'skipped'] as const
+export const LIVE_CHECKS = [
+  'lands',
+  'taken-back',
+  'skipped',
+  'unreachable',
+  'not-taken-back',
+] as const
 export type LiveCheck = (typeof LIVE_CHECKS)[number]
 
 /** Why a live check took an item back, beside the link check's own words (`LINK_HOLD`). */
 export const LIVE_CHECK_HOLD = {
   page: 'its own page on the site did not answer as it should when checked live',
+  check: 'its live check could not be completed',
 } as const
 
 /** Every reason a live check can give: its own, and the publisher's and link check's words. */
@@ -48,6 +61,12 @@ const LIVE_CHECK_REASONS: readonly string[] = [...Object.values(LIVE_CHECK_HOLD)
 /** Of `reasons`, the fixed lines the publisher or its live check gives, and nothing else. */
 export const fixedReasons = (reasons: readonly string[]): string[] =>
   reasons.filter((reason) => LIVE_CHECK_REASONS.includes(reason))
+
+/** Whether a publish at `publishedAt` (an ISO date) is too old to check at `now`; an unreadable time is. */
+export function isPastLiveCheck(publishedAt: string, now: Date): boolean {
+  const published = Date.parse(publishedAt)
+  return !Number.isFinite(published) || now.getTime() - published > LIVE_CHECK_LIMITS.maxAgeMs
+}
 
 /** The time before which a publish is due its live check, as an ISO date. */
 export const liveCheckDueBefore = (now: Date): string =>
@@ -108,33 +127,53 @@ export function liveVersionOf(
   return ours ? 'ours' : 'not-ours'
 }
 
+/** The statuses by which the site says it has no such page: not found, and gone. */
+const NOT_ON_SITE: ReadonlySet<number> = new Set([404, 410])
+
+/**
+ * What the site answered of one of its own addresses: it `lands`; it is `gone` (not found, or
+ * gone); or anything else, `unreachable`: no answer, a refused connection, a TLS failure, its edge
+ * turning the check away, a server error, a redirect, an address the guard refuses. Only the site
+ * saying it has no such page is about the item; the rest is about reaching the site (#1977).
+ */
+function siteAnswerOf(landing: LinkLanding | undefined): 'lands' | 'gone' | 'unreachable' {
+  if (landing?.verdict === 'lands') return 'lands'
+  if (landing?.verdict === 'broken' && NOT_ON_SITE.has(landing.status ?? 0)) return 'gone'
+  return 'unreachable'
+}
+
+/** What one live check found: every reason to take the item back, or to ask again, or neither. */
+export type LiveCheckFinding = { takeBack: string[]; retry: boolean; unreachable: boolean }
+
 /**
  * What the link check found of the item's own page (`page`, `null` when it has no address on the
- * site) and of each of its links, for the live check: every reason to take it back, each once, or a
- * retry when only a "not now" failure or a missing answer stood in the way (`isNotNow`). On the
- * last try such a failure takes it back too, so a check never stays open for good: the page with
- * its own reason, a link as one that could not be reached.
+ * site), of its links to the site (`site`) and of its other links (`links`), for the live check.
+ * The page and the site's addresses are the site's own: only "no such page" takes the item back
+ * (`siteAnswerOf`); a site that could not be reached is asked again, and on the last try is
+ * `unreachable`, never a take-back. Every other link keeps the publish check's rules
+ * (`linkOutcome`): a lasting failure takes it back at once, a "not now" one is asked again, and on
+ * the last try takes it back as a link that could not be reached. Each reason once.
  */
 export function liveCheckOutcome(
-  asked: { page: string | null; links: readonly string[] },
+  asked: { page: string | null; site: readonly string[]; links: readonly string[] },
   landings: readonly LinkLanding[],
   lastTry: boolean,
-): { takeBack: string[]; retry: boolean } {
+): LiveCheckFinding {
   const byUrl = new Map(landings.map((landing) => [landing.url, landing]))
-  const reasons = new Set<string>()
-  let retry = false
-  const notNow = (reason: string) => {
-    if (lastTry) reasons.add(reason)
-    else retry = true
+  const page = asked.page === null ? 'gone' : siteAnswerOf(byUrl.get(asked.page))
+  const site = [...new Set(asked.site)].map((url) => siteAnswerOf(byUrl.get(url)))
+  const links = linkOutcome(asked.links, landings)
+  const reasons = new Set<string>([
+    ...(page === 'gone' ? [LIVE_CHECK_HOLD.page] : []),
+    ...(site.includes('gone') ? [LINK_HOLD.broken] : []),
+    ...links.holds,
+    ...(links.retry && lastTry ? [LINK_HOLD.unreachable] : []),
+  ])
+  if (reasons.size > 0) return { takeBack: [...reasons], retry: false, unreachable: false }
+  const siteDown = page === 'unreachable' || site.includes('unreachable')
+  return {
+    takeBack: [],
+    retry: !lastTry && (links.retry || siteDown),
+    unreachable: lastTry && siteDown,
   }
-  const page = asked.page === null ? undefined : byUrl.get(asked.page)
-  if (asked.page === null) reasons.add(LIVE_CHECK_HOLD.page)
-  else if (isNotNow(page)) notNow(LIVE_CHECK_HOLD.page)
-  else if (page?.verdict !== 'lands') reasons.add(LIVE_CHECK_HOLD.page)
-  for (const url of new Set(asked.links)) {
-    const link = byUrl.get(url)
-    if (isNotNow(link)) notNow(LINK_HOLD.unreachable)
-    else if (link !== undefined && link.verdict !== 'lands') reasons.add(LINK_HOLD[link.verdict])
-  }
-  return reasons.size > 0 ? { takeBack: [...reasons], retry: false } : { takeBack: [], retry }
 }

@@ -125,7 +125,11 @@ export function inMemoryReviewLog(): ReviewLog & ReviewDecisions & { reviews: Fa
             (a.decidedAt ?? '').localeCompare(b.decidedAt ?? ''),
         )
         .slice(0, Math.max(0, Math.floor(limit)))
-        .map((review) => ({ ...asPending(review), liveCheckTries: review.liveCheckTries }))
+        .map((review) => ({
+          ...asPending(review),
+          publishedAt: review.decidedAt ?? '',
+          liveCheckTries: review.liveCheckTries,
+        }))
     },
     async settleLiveCheck(id, { outcome, reasons, at }) {
       const review = inStatus(id, 'published')

@@ -61,7 +61,11 @@ export const payloadLiveChecks = (req: PayloadRequest): LiveChecks => ({
       overrideAccess: true,
       req,
     })
-    return docs.map((doc) => ({ ...toPendingReview(doc), liveCheckTries: doc.liveCheckTries ?? 0 }))
+    return docs.map((doc) => ({
+      ...toPendingReview(doc),
+      publishedAt: doc.decidedAt ?? '',
+      liveCheckTries: doc.liveCheckTries ?? 0,
+    }))
   },
 
   // The reasons first, then one conditional write, as a settle: only a published review whose
@@ -87,7 +91,10 @@ export const payloadLiveChecks = (req: PayloadRequest): LiveChecks => ({
     const { db, table } = sqliteTable(req.payload, REVIEWS_TABLE)
     await db
       .update(table)
-      .set({ liveCheckTries: sql`coalesce(${table.liveCheckTries}, 0) + 1` })
+      .set({
+        liveCheckTries: sql`coalesce(${table.liveCheckTries}, 0) + 1`,
+        updatedAt: new Date().toISOString(),
+      })
       .where(and(eq(table.id, stored), eq(table.status, 'published'), isNull(table.liveCheck)))
   },
 

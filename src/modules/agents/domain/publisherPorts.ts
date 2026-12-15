@@ -35,8 +35,11 @@ export type ReviewDecision = {
   at: string
 }
 
-/** A review the publisher settled as published, with how often its live check had to wait (#1977). */
-export type PublishedReview = PendingReview & { liveCheckTries: number }
+/**
+ * A review the publisher settled as published, with when (an ISO date) and how often its live
+ * check had to wait (#1977).
+ */
+export type PublishedReview = PendingReview & { publishedAt: string; liveCheckTries: number }
 
 /** What the live check came to on a published review, every reason it took the item back, its time. */
 export type LiveCheckDecision = {
@@ -137,13 +140,19 @@ export type PublisherPass = {
 /**
  * What one pass of live checks did, by review id (#1977): the items whose page and links landed,
  * those taken back, those left for a later pass (a "not now" failure, a check or store that failed,
- * a take-back that didn't save) and those skipped, no longer live as the publisher put them.
+ * a take-back that didn't save) and those skipped, no longer live as the publisher put them or
+ * published more than a day before. By the last try, three more are for staff: `unreachable`, the
+ * site's own page could not be reached (the item stays live); `notTakenBack`, the site would not
+ * save the take-back; and `unchecked`, the item could not be read, recorded as skipped.
  */
 export type LiveCheckPass = {
   lands: ItemId[]
   takenBack: ItemId[]
   waiting: ItemId[]
   skipped: ItemId[]
+  unreachable: ItemId[]
+  notTakenBack: ItemId[]
+  unchecked: ItemId[]
 }
 
 /**

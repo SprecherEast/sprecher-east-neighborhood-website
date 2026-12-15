@@ -46,7 +46,12 @@ export function describeLiveCheckContract(name: string, setup: () => Promise<Rev
       const [first] = (await f.decisions.dueForLiveCheck('2027-06-01T00:10:00.000Z', 100)).filter(
         (r) => r.id === older,
       )
-      expect(first).toMatchObject({ judgment: JUDGMENT, reviewer: f.reviewer, liveCheckTries: 1 })
+      expect(first).toMatchObject({
+        judgment: JUDGMENT,
+        reviewer: f.reviewer,
+        publishedAt: '2027-06-01T00:00:00.000Z',
+        liveCheckTries: 1,
+      })
       expect(await f.decisions.dueForLiveCheck('2027-06-01T00:10:00.000Z', 0)).toEqual([])
 
       const at = '2027-06-01T00:30:00.000Z'

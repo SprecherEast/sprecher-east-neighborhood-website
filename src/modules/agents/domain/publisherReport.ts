@@ -20,7 +20,11 @@ export const PASSED_LIVE_CHECK = {
   lands: 'its page and its links landed again once it was live',
   toCome: 'its check on the live page is still to come',
   skipped:
-    'its live check was skipped: staff changed it, took it back or published another version first',
+    'its live check was skipped: staff changed it or took it back first, or it could not be checked in time',
+  unreachable:
+    'its own page on the site could not be reached when checked live, so staff were told',
+  'not-taken-back':
+    'its live check found a reason to take it back, and the site would not save that, so staff were told',
 } as const
 
 /** One decision, for the report: the item, what came of it, when, and why. */
@@ -60,11 +64,13 @@ export function reportEntry(review: SettledReview, address: string | null): Publ
     }
   }
   const live = PASSED_LIVE_CHECK[review.liveCheck ?? 'toCome']
+  // What would have taken it back, for an item the site would not take back
+  const found = review.liveCheck === 'not-taken-back' ? fixedReasons(review.reasons) : []
   return {
     outcome: 'published',
     ...item,
     at: review.decidedAt,
     address,
-    reasons: [...PASSED, live],
+    reasons: [...PASSED, live, ...found],
   }
 }
