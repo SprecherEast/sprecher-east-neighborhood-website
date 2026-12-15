@@ -32,7 +32,13 @@ describe('a reviewed draft with every condition in place', () => {
     const id = await h.ready()
     const pass = await h.pass()
     const review = h.reviewOf(id)
-    expect(pass).toEqual({ published: [review?.id], held: [], waiting: [], stopped: null })
+    expect(pass).toEqual({
+      published: [review?.id],
+      held: [],
+      waiting: [],
+      recovered: [],
+      stopped: null,
+    })
     expect(review).toMatchObject({ status: 'published', decidedAt: CLOCK.now.toISOString() })
     const item = await h.read(id)
     expect(item?.state).toMatchObject({ liveStatus: 'published', moderationStatus: 'approved' })

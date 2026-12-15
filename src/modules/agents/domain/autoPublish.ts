@@ -28,6 +28,8 @@ export const PUBLISHER_LIMITS = {
   reviewMaxAgeMs: 72 * HOUR,
   /** The window the daily limit counts in */
   dayMs: 24 * HOUR,
+  /** A claim older than this was left by a pass that stopped: the next pass settles or frees it */
+  claimMaxAgeMs: HOUR / 2,
 } as const
 
 /**
@@ -213,6 +215,21 @@ export type DecidedReview = { id: string; reviewer: string | null }
 /** The line recorded on an item the publisher published: which review, whose, and when. */
 export const publishedDecision = (review: DecidedReview, at: Date): string =>
   `Published by the site's publisher after a separate review (review ${review.id}, reviewer account ${review.reviewer ?? 'unknown'}, ${at.toISOString()}).`
+
+/** The words a published line starts with for this review, up to its reviewer and time. */
+const publishedLineStart = (review: Pick<DecidedReview, 'id'>) =>
+  publishedDecision({ id: review.id, reviewer: null }, new Date(0)).split(', reviewer account ')[0]
+
+/** Whether an item's decision record has the line the publisher writes publishing this review. */
+export const carriesPublishedLine = (
+  record: string | null,
+  review: Pick<DecidedReview, 'id'>,
+): boolean =>
+  (record ?? '').split('\n').some((line) => line.startsWith(`${publishedLineStart(review)}, `))
+
+/** The start of the time before which a claim was left by a pass that stopped, as an ISO date. */
+export const claimsLeftBefore = (now: Date): string =>
+  new Date(now.getTime() - PUBLISHER_LIMITS.claimMaxAgeMs).toISOString()
 
 /** The line recorded once on an item the publisher kept as a draft, with every reason. */
 export const heldDecision = (review: DecidedReview, reasons: readonly string[], at: Date): string =>

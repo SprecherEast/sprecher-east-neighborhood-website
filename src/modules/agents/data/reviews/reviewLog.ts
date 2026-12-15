@@ -164,8 +164,8 @@ async function moveReview(
  * pending reviews, the fewest tries first and then the oldest; every change of status one
  * conditional write (`moveReview`), so a review is held once, or claimed by one runner and then
  * published or held once, its reasons written just before, while it is still in the status the
- * runner expects; a try counted the same way; and the reviews published or claimed since a
- * moment, for the daily limit.
+ * runner expects; a try counted the same way; the reviews published or claimed since a moment,
+ * for the daily limit; and the claims made before a moment, left by a pass that stopped.
  */
 export const payloadReviewDecisions = (req: PayloadRequest): ReviewDecisions => {
   /**
@@ -243,6 +243,19 @@ export const payloadReviewDecisions = (req: PayloadRequest): ReviewDecisions => 
         .update(table)
         .set({ attempts: sql`coalesce(${table.attempts}, 0) + 1` })
         .where(and(eq(table.id, stored), eq(table.status, 'pending')))
+    },
+
+    async claimedBefore(at) {
+      const { docs } = await req.payload.find({
+        collection: REVIEWS,
+        where: { and: [{ status: { equals: 'publishing' } }, { decidedAt: { less_than: at } }] },
+        sort: ['decidedAt', 'id'],
+        pagination: false,
+        depth: 0,
+        overrideAccess: true,
+        req,
+      })
+      return docs.map(toPendingReview)
     },
 
     // A claimed review counts: its item may already be live, whatever settling it does next

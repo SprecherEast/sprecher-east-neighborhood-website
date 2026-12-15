@@ -40,7 +40,13 @@ describe('the limits', () => {
     const h = publisherHarness()
     const id = await h.ready()
     publishedEarlier(h, PUBLISHER_LIMITS.publishedPerDay, '2026-12-14T01:00:00.000Z')
-    expect(await h.pass()).toEqual({ published: [], held: [], waiting: [], stopped: 'daily-limit' })
+    expect(await h.pass()).toEqual({
+      published: [],
+      held: [],
+      waiting: [],
+      recovered: [],
+      stopped: 'daily-limit',
+    })
     expect(h.reviewOf(id)).toMatchObject({ status: 'pending', attempts: 0 })
     expect(h.asked).toEqual([])
     // More than a day after those, the share is back

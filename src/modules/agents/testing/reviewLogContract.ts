@@ -16,7 +16,8 @@ import { readReviewJudgment, type ReviewJudgment, type ReviewStatus } from '../d
  * store never gave names nothing. For the publisher (#1976): the pending reviews come the fewest
  * tries first, then the oldest; a review is settled once, only while pending; one about to be
  * published is first claimed, by one runner only, then settled or released; and only published or
- * claimed ones count toward the daily limit. No case names the store it runs on.
+ * claimed ones count toward the daily limit, and a claim older than a moment can be found again.
+ * No case names the store it runs on.
  * Runners: `testing/inMemoryReviewLog.test.ts` (the fake) and `data/reviews/reviewLog.payload.test.ts`
  * (Payload, on an in-memory database).
  */
@@ -199,6 +200,20 @@ export function describeReviewLogContract(name: string, setup: () => Promise<Rev
       await f.decisions.release(held)
       expect(await f.statusOf(claimed)).toEqual({ status: 'pending', decidedAt: null })
       expect(await f.statusOf(held)).toEqual({ status: 'held', decidedAt: at })
+    })
+
+    it('gives the claims made before a moment, and no other review', async () => {
+      const stuck = await f.reviews.record(review(f.items[0]))
+      const fresh = await f.reviews.record(review(f.items[1]))
+      const pending = await f.reviews.record(review(f.items[0], 'events'))
+      await f.decisions.claim(stuck, '2028-01-01T00:00:00.000Z')
+      await f.decisions.claim(fresh, '2028-01-01T01:00:00.000Z')
+      const ids = (await f.decisions.claimedBefore('2028-01-01T00:30:00.000Z')).map((r) => r.id)
+      expect(ids).toContain(stuck)
+      expect(ids).not.toContain(fresh)
+      expect(ids).not.toContain(pending)
+      const [first] = await f.decisions.claimedBefore('2028-01-01T00:30:00.000Z')
+      expect(first).toMatchObject({ judgment: JUDGMENT, reviewer: f.reviewer })
     })
 
     it('counts a claimed review toward the daily limit, as if it were published', async () => {

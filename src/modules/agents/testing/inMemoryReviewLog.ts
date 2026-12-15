@@ -1,7 +1,7 @@
 import type { ItemId } from '@/platform/lib'
 
 import type { ReviewLog, StoredReview } from '../domain/ports'
-import type { ReviewDecisions } from '../domain/publisherPorts'
+import type { PendingReview, ReviewDecisions } from '../domain/publisherPorts'
 
 /** A review as the fake keeps it, with when it was settled, why, and how often it was tried. */
 export type FakeReview = StoredReview & {
@@ -26,6 +26,17 @@ export function inMemoryReviewLog(): ReviewLog & ReviewDecisions & { reviews: Fa
   const inStatus = (id: ItemId, status: FakeReview['status']) =>
     reviews.find((review) => review.id === id && review.status === status)
   const pendingById = (id: ItemId) => inStatus(id, 'pending')
+  const asPending = ({
+    id,
+    collection,
+    item,
+    title,
+    version,
+    judgment,
+    reviewer,
+    at,
+  }: FakeReview) =>
+    ({ id, collection, item, title, version, judgment, reviewer, at }) satisfies PendingReview
   return {
     reviews,
     async record(review) {
@@ -48,16 +59,12 @@ export function inMemoryReviewLog(): ReviewLog & ReviewDecisions & { reviews: Fa
         .filter((review) => review.status === 'pending')
         .sort((a, b) => a.attempts - b.attempts || a.at.localeCompare(b.at))
         .slice(0, Math.max(0, Math.floor(limit)))
-        .map(({ id, collection, item, title, version, judgment, reviewer, at }) => ({
-          id,
-          collection,
-          item,
-          title,
-          version,
-          judgment,
-          reviewer,
-          at,
-        }))
+        .map(asPending)
+    },
+    async claimedBefore(at) {
+      return reviews
+        .filter((review) => review.status === 'publishing' && (review.decidedAt ?? '') < at)
+        .map(asPending)
     },
     async decide(id, { status, reasons, at }) {
       const review = pendingById(id)

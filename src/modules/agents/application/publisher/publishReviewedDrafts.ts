@@ -10,6 +10,8 @@ import type {
 } from '@/platform/lib'
 
 import {
+  carriesPublishedLine,
+  claimsLeftBefore,
   dailyLimitReached,
   dayBefore,
   heldDecision,
@@ -261,6 +263,44 @@ async function publishClaimed(
 }
 
 /**
+ * Settles or frees one claim a pass left behind when it stopped between claiming a review and
+ * settling it: published when its item is live with this review's published line, held as stale
+ * (or gone) when the item changed since the review or is no longer stored, and otherwise given
+ * back as pending, for this pass to take through every check again. An item that can't be read
+ * leaves the claim as it is, for a later pass.
+ */
+async function recoverClaim(stores: PublisherStores, review: PendingReview, now: Date) {
+  const desk: PublisherDesk<Draft, PostChanges> = stores.desks[review.collection]
+  const item = await desk.read(review.item)
+  const claimed = { claimed: true }
+  if (!item)
+    return hold(stores, review, [PUBLISHER_HOLD.gone], now, { ...claimed, itemStored: false })
+  const { state } = item
+  if (state.liveStatus === 'published' && carriesPublishedLine(state.publishDecision, review)) {
+    const at = now.toISOString()
+    return stores.reviews.settleClaim(review.id, { status: 'published', reasons: [], at })
+  }
+  if (state.latestVersion !== review.version) {
+    return hold(stores, review, [PUBLISHER_HOLD.stale], now, claimed)
+  }
+  return stores.reviews.release(review.id)
+}
+
+/** Every claim left behind by a pass that stopped, each settled or freed; the ids it reached. */
+async function recoverClaims(stores: PublisherStores, now: Date): Promise<ItemId[]> {
+  const recovered: ItemId[] = []
+  for (const review of await stores.reviews.claimedBefore(claimsLeftBefore(now))) {
+    try {
+      await recoverClaim(stores, review, now)
+      recovered.push(review.id)
+    } catch {
+      // Left as it is, for a later pass
+    }
+  }
+  return recovered
+}
+
+/**
  * One pass of the site's publisher (#1976): with the Admin switch on and the day's share not yet
  * published, it takes a few pending reviews (the fewest tries first, then the oldest) and settles
  * each one: published through its area's review desk (as Publish in Admin, with the cache, search
@@ -268,15 +308,17 @@ async function publishClaimed(
  * timeout, a failed check or a failed store stood in the way, until its review is too old. The
  * switch off, or the day's share reached, leaves every review pending and reads nothing more. The
  * switch and the reviewer's access are read again right before each publish: switched off in the
- * middle of a pass, it stops there and publishes nothing more.
+ * middle of a pass, it stops there and publishes nothing more. Before any review, a claim left by
+ * a pass that stopped more than half an hour ago is settled or given back (`recoverClaim`).
  */
 export async function publishReviewedDrafts(
   stores: PublisherStores,
   clock: PublisherClock,
 ): Promise<PublisherPass> {
-  const pass: PublisherPass = { published: [], held: [], waiting: [], stopped: null }
+  const pass: PublisherPass = { published: [], held: [], waiting: [], recovered: [], stopped: null }
   const settings = await stores.settings.read()
   if (settings.switchOn !== true) return { ...pass, stopped: 'switch-off' }
+  pass.recovered = await recoverClaims(stores, clock.now)
   let published = await stores.reviews.publishedSince(dayBefore(clock.now))
   if (dailyLimitReached(published)) return { ...pass, stopped: 'daily-limit' }
 

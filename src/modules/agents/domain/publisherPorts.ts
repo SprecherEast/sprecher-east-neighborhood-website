@@ -57,6 +57,8 @@ export type ReviewDecisions = {
   retried(id: ItemId): Promise<void>
   /** How many reviews were published, or claimed to be, at or after `at` (an ISO date). */
   publishedSince(at: string): Promise<number>
+  /** The reviews still claimed since before `at` (an ISO date): left by a pass that stopped. */
+  claimedBefore(at: string): Promise<PendingReview[]>
 }
 
 /** The OAuth clients acting as an agent account, as stored now, read past access. */
@@ -67,13 +69,15 @@ export type ApprovedPictures = { isApproved(media: ItemId): Promise<boolean> }
 
 /**
  * What one pass did, by review id: published, held for good, or left pending for a later pass (a
- * link that timed out, a check or store that failed). `stopped` says why a pass looked at nothing:
- * the switch is off, or the day's share is published.
+ * link that timed out, a check or store that failed), and the claims a stopped pass left behind
+ * that it settled or gave back first. `stopped` says why a pass looked at nothing: the switch is
+ * off, or the day's share is published.
  */
 export type PublisherPass = {
   published: ItemId[]
   held: ItemId[]
   waiting: ItemId[]
+  recovered: ItemId[]
   stopped: 'switch-off' | 'daily-limit' | null
 }
 

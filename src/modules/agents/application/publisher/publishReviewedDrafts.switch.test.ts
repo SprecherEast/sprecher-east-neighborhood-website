@@ -15,7 +15,13 @@ describe('the Admin switch (Agents > Publish rule), the off switch', () => {
     const h = publisherHarness()
     const id = await h.ready()
     h.settings.switchOn = false
-    expect(await h.pass()).toEqual({ published: [], held: [], waiting: [], stopped: 'switch-off' })
+    expect(await h.pass()).toEqual({
+      published: [],
+      held: [],
+      waiting: [],
+      recovered: [],
+      stopped: 'switch-off',
+    })
     expect(h.reviewOf(id)).toMatchObject({ status: 'pending', attempts: 0 })
     expect(h.asked).toEqual([])
     expect((await h.read(id))?.state.liveStatus).toBe('draft')
@@ -43,6 +49,7 @@ describe('the Admin switch (Agents > Publish rule), the off switch', () => {
       published: [h.reviewOf(first)?.id],
       held: [],
       waiting: [],
+      recovered: [],
       stopped: 'switch-off',
     })
     expect(h.reviewOf(second)).toMatchObject({ status: 'pending', attempts: 0 })
