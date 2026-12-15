@@ -1,4 +1,5 @@
-import { cursorAfterLast, parseCursor, type ItemId } from '@/platform/lib'
+import type { ItemId } from '@/platform/lib'
+import { inMemoryFeed } from '@/platform/lib/testing/inMemoryFeed'
 
 import type { EventListing, EventStore } from '../domain/ports'
 import { eventPlace } from '../domain/place'
@@ -64,13 +65,8 @@ const compare = (order: 'asc' | 'desc') => (a: Position, b: Position) => {
   return sign * (a.date === b.date ? stored(a.id) - stored(b.id) : a.date < b.date ? -1 : 1)
 }
 
-/** The bookmark after the last of `items`, in the kernel's cursor form, when more follow. */
-const bookmarkAfter = (items: readonly EventSummary[], hasMore: boolean) =>
-  cursorAfterLast(
-    items.map(({ id, date }) => ({ id: stored(id), date })),
-    (item) => item.date,
-    hasMore,
-  )
+/** Numbered pages and "Load more" over a listing, at each event's date and id. */
+const feed = inMemoryFeed(({ id, date }: EventSummary) => ({ key: date, id }))
 
 const inCategory = (event: StoredFakeEvent, categoryId?: ItemId) =>
   categoryId === undefined || event.categories.some(({ id }) => id === categoryId)
@@ -93,28 +89,16 @@ export function inMemoryEventStore({
 
   return {
     async findPage({ page, limit, ...query }) {
-      const all = listing(query)
-      const items = all.slice((page - 1) * limit, page * limit)
-      return {
-        items,
-        page,
-        // An empty listing still has its one, empty, page
-        pageCount: Math.max(1, Math.ceil(all.length / limit)),
-        total: all.length,
-        pageSize: limit,
-        nextCursor: bookmarkAfter(items, page * limit < all.length),
-      }
+      return feed.page(listing(query), { page, limit })
     },
 
     async findAfter({ after, limit, ...query }) {
-      const cursor = parseCursor(after)
-      if (!cursor) throw new Error('Not a bookmark this store made')
-      const all = listing(query)
       const order = compare(EVENT_SCOPE_ORDER[query.scope])
-      const mark = { id: String(cursor.id), date: cursor.key ?? '' }
-      const rest = all.filter((event) => order(event, mark) > 0)
-      const items = rest.slice(0, limit)
-      return { items, nextCursor: bookmarkAfter(items, rest.length > limit), total: all.length }
+      return feed.after(
+        listing(query),
+        { after, limit },
+        (event, { key, id }) => order(event, { id, date: key ?? '' }) > 0,
+      )
     },
 
     async findUpcoming({ today, limit, excludeId }) {
