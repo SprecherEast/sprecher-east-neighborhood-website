@@ -1,6 +1,11 @@
-/** One email confirmation as the rules read it: an address, and where its link stands. */
-export type ConfirmationRecord = {
-  id: number
+import type { ItemId } from '@/platform/lib/itemId'
+
+/**
+ * One email confirmation as a store hands it over and the rules read it: an address, and where its
+ * link stands. Its id is the kernel's opaque `ItemId`.
+ */
+export type Confirmation = {
+  id: ItemId
   email: string
   /** When the link was clicked; `null` while unconfirmed. */
   confirmedAt: string | null
@@ -38,6 +43,17 @@ export type ConfirmOutcome = 'confirmed' | 'already-confirmed' | 'expired' | 'in
 export type ConfirmResult =
   | { outcome: Extract<ConfirmOutcome, 'confirmed' | 'already-confirmed'>; email: string }
   | { outcome: Extract<ConfirmOutcome, 'expired' | 'invalid'> }
+
+/**
+ * What one Confirm click got: the link's answer, or a refusal before the link was read. Too many
+ * tries from one connection, or a robot check that didn't pass (`reason` is for the log only, never
+ * shown to the person).
+ */
+export type ConfirmAttemptResult =
+  ConfirmResult | { refused: 'too-many-tries' } | { refused: 'robot-check'; reason: string }
+
+/** How many records one retention run deleted. */
+export type ConfirmationsDeleted = { unconfirmed: number; confirmed: number }
 
 /**
  * Where a link stands when its page opens (#391), read without changing anything: `pending` still

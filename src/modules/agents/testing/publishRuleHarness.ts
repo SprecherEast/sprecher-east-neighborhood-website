@@ -12,10 +12,11 @@ import { SAFETY_DEFINITION } from '../domain/publishRule.generated'
 import type { Scope } from '../domain/scopes'
 
 /**
- * Payload on in-memory SQLite set up for the publish rule's tests (#1502): an admin, one agent
- * account with two keys (one with the publish scope, one without), its run, a category listed for
- * direct publishing and one that is not. Every call goes through the real MCP handler. Tests that
- * use it mock `next/cache`, since a published item refreshes the site's pages.
+ * Payload on in-memory SQLite set up for filing with every condition of the publish rule in place
+ * (#1502, #2040): an admin, one agent account with two keys (one with the publish scope, one
+ * without), its run, a category listed for direct publishing and one that is not. Every call goes
+ * through the real MCP handler. Tests that use it mock `next/cache`, since a save refreshes the
+ * site's pages.
  */
 
 export const PUBLISHER = 'publish-rule-key-for-tests-0123456789'
@@ -142,6 +143,7 @@ export async function bootPublishRule() {
 
   return {
     payload,
+    config: booted.config,
     mcp,
     admin,
     agent,

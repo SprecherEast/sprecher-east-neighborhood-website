@@ -1,52 +1,48 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('../data/github', () => ({ fetchRawPlan: vi.fn() }))
-
-import { fetchRawPlan } from '../data/github'
+import { fakeIssue, fakeMilestone, inMemoryPlanSource } from '../testing/inMemoryPlanSource'
 import { loadPlan } from './getPlan'
 
-const raw = {
-  milestones: [{ number: 1, title: 'M', description: '', state: 'open' as const, dueOn: null }],
+const NOW = '2026-11-09T12:00:00.000Z'
+
+const source = inMemoryPlanSource({
+  milestones: [fakeMilestone({ number: 1 })],
   epics: [
     {
-      epic: {
-        number: 10,
-        title: 'E',
-        body: '',
-        state: 'open' as const,
-        stateReason: null,
-        closedAt: null,
-        createdAt: null,
-        updatedAt: null,
-        labels: ['epic'],
-        milestoneNumber: 1,
-        url: 'https://github.com/o/r/issues/10',
-      },
+      epic: fakeIssue({ number: 10, labels: ['epic'], milestoneNumber: 1 }),
+      children: [fakeIssue({ number: 11, labels: ['bug'] })],
+    },
+    {
+      epic: fakeIssue({ number: 20, labels: ['epic', 'needs owner'], milestoneNumber: 1 }),
       children: [],
     },
   ],
-}
-
-afterEach(() => {
-  vi.unstubAllEnvs()
-  vi.restoreAllMocks()
 })
+const unreadable = inMemoryPlanSource({}, { unreadable: true })
+
+afterEach(() => vi.restoreAllMocks())
 
 describe('loadPlan', () => {
-  it('builds the plan from what GitHub holds', async () => {
-    vi.mocked(fetchRawPlan).mockResolvedValue(raw)
-    expect((await loadPlan()).milestones).toHaveLength(1)
+  it('builds the plan from what the source holds, as of the time it is given', async () => {
+    const plan = await loadPlan(source, { now: NOW, ifUnreadable: 'fail' })
+
+    expect(plan.generatedAt).toBe(NOW)
+    expect(plan.milestones.map((m) => m.epics.map((e) => e.number))).toEqual([[10]])
+    expect(plan.hiddenCount).toBe(1)
   })
 
-  it('throws at run time, so the last good page stays up', async () => {
-    vi.mocked(fetchRawPlan).mockRejectedValue(new Error('GitHub answered 403'))
-    await expect(loadPlan()).rejects.toThrow('GitHub answered 403')
+  it('throws when told to fail, so the last good page stays up', async () => {
+    await expect(loadPlan(unreadable, { now: NOW, ifUnreadable: 'fail' })).rejects.toThrow(
+      'could not be read',
+    )
   })
 
-  it('gives an empty plan while building, so a deploy never fails on GitHub', async () => {
-    vi.stubEnv('NEXT_PHASE', 'phase-production-build')
-    vi.spyOn(console, 'error').mockImplementation(() => {})
-    vi.mocked(fetchRawPlan).mockRejectedValue(new Error('GitHub answered 403'))
-    expect(await loadPlan()).toMatchObject({ milestones: [], unscheduled: [], hiddenCount: 0 })
+  it('gives an empty plan, and logs the failure, when told to', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    const plan = await loadPlan(unreadable, { now: NOW, ifUnreadable: 'empty-plan' })
+
+    expect(plan).toEqual({ generatedAt: NOW, milestones: [], unscheduled: [], hiddenCount: 0 })
+    expect(log).toHaveBeenCalled()
   })
 })

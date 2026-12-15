@@ -12,7 +12,7 @@ import { listPageSlugs } from '@/modules/site/server'
 import { CONFIRM_EMAIL_PATH } from '@/modules/verification'
 import { escapeMarkup } from '@/platform/lib'
 import { getServerSideURL } from '@/platform/lib/getURL'
-import { documentHref } from '@/platform/payload/documentHref'
+import { documentHref } from '@/platform/lib/documentHref'
 
 // Rendered on request, so the build doesn't query the database for it. Each list below stays in
 // the data cache until a save expires its tag (the pages, posts and events hooks), or for 10

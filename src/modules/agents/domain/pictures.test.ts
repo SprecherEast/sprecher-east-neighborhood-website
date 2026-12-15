@@ -2,10 +2,12 @@ import { describe, expect, it } from 'vitest'
 
 import {
   libraryManifest,
+  markerLinesIn,
   markersIn,
   markerText,
   NOT_A_HELD_DRAFT,
   picturesDecision,
+  placedMediaIn,
   placedOf,
   placePictures,
   planProblem,
@@ -95,6 +97,45 @@ describe('markersIn', () => {
   })
 })
 
+describe('markerLinesIn and placedMediaIn', () => {
+  const placed = placePictures(
+    content(paragraph('[picture: rink]'), paragraph('[picture: board]')),
+    new Map([['rink', 7]]),
+    ids(),
+  )
+
+  it('reads only the lines still waiting for their picture', () => {
+    expect(markerLinesIn(placed)).toEqual(['board'])
+    expect(markerLinesIn(content(paragraph('Words.')))).toEqual([])
+  })
+
+  it('reads a waiting line wherever it sits, so none goes live as text (#1848)', () => {
+    const nested = content(
+      paragraph('[picture: rink]'),
+      { type: 'list', children: [{ type: 'listitem', children: [text('[picture: list]')] }] },
+      { type: 'quote', children: [text('[picture: quote]')] },
+      { type: 'heading', tag: 'h2', children: [text('[picture: heading]')] },
+      {
+        type: 'block',
+        fields: { blockType: 'factTabs', body: content(paragraph('[picture: tab]')) },
+      },
+    )
+    expect(markerLinesIn(nested)).toEqual(['rink', 'list', 'quote', 'heading', 'tab'])
+  })
+
+  it('reads the media each placed picture shows, by name', () => {
+    expect(placedMediaIn(placed)).toEqual(new Map([['rink', 7]]))
+    expect(placedMediaIn(null)).toEqual(new Map())
+  })
+
+  it('puts a kept picture back with its media when a new text marks its place', () => {
+    const rewritten = content(paragraph('New words.'), paragraph('[picture: rink]'))
+    const back = placePictures(rewritten, placedMediaIn(placed), ids())
+    expect(placedMediaIn(back)).toEqual(new Map([['rink', 7]]))
+    expect(markerLinesIn(back)).toEqual([])
+  })
+})
+
 describe('placePictures', () => {
   const body = content(paragraph('Intro'), paragraph('[picture: a]'), paragraph('After'))
 
@@ -120,6 +161,20 @@ describe('placePictures', () => {
     expect(markersIn(undone)).toEqual(['a'])
     expect(JSON.stringify(undone)).toContain(markerText('a'))
     expect(JSON.stringify(undone)).not.toContain('mediaBlock')
+  })
+
+  it('places a picture once, at its first line, and takes a later line for it out (#1848)', () => {
+    const twice = content(paragraph('[picture: a]'), paragraph('Middle'), paragraph('[picture: a]'))
+    const placed = placePictures(twice, new Map([['a', 7]]), ids()) as ReturnType<typeof content>
+    expect(placed.root.children).toHaveLength(2)
+    expect(placedOf(placed.root.children[0])).toBe('a')
+    expect(placed.root.children[1]).toEqual(paragraph('Middle'))
+    expect(markerLinesIn(placed)).toEqual([])
+  })
+
+  it('leaves the lines of a picture it does not place, repeated or not', () => {
+    const twice = content(paragraph('[picture: a]'), paragraph('[picture: a]'))
+    expect(markersIn(placePictures(twice, new Map(), ids()))).toEqual(['a', 'a'])
   })
 
   it('leaves a picture block an editor added alone', () => {

@@ -74,6 +74,63 @@ describe('composition', () => {
     )
   })
 
+  it('sends the confirmed sender’s thank-you through Payload’s own transport', async () => {
+    const hooks = submissions.hooks?.afterChange ?? []
+    const acknowledgeConfirmedSender = hooks[hooks.length - 1]
+    const sendEmail = vi.fn(async () => {})
+    const req = { payload: { sendEmail, logger: { error: vi.fn(), warn: vi.fn() } } }
+    await acknowledgeConfirmedSender?.({
+      data: { senderEmail: 'ana@example.com', emailConfirmed: true },
+      doc: { id: 1 },
+      operation: 'create',
+      req,
+    } as never)
+    expect(sendEmail).toHaveBeenCalledOnce()
+    expect(sendEmail).toHaveBeenCalledWith(expect.objectContaining({ to: 'ana@example.com' }))
+  })
+
+  it('asks a new sender to confirm: keeps their record, then emails them the link (#1894)', async () => {
+    const hooks = submissions.hooks?.afterChange ?? []
+    const requestSenderConfirmation = hooks[hooks.length - 2]
+    const create = vi.fn(async ({ data }: { data: object }) => ({ id: 1, ...data }))
+    const sendEmail = vi.fn(async () => {})
+    const req = {
+      headers: new Headers({ 'x-forwarded-for': '203.0.113.9' }),
+      context: {},
+      payload: {
+        find: async () => ({ docs: [] }),
+        create,
+        update: vi.fn(async () => ({ docs: [] })),
+        sendEmail,
+        logger: { error: vi.fn(), warn: vi.fn() },
+      },
+    }
+
+    await requestSenderConfirmation?.({
+      data: { senderEmail: 'new@example.com', emailConfirmed: false },
+      doc: { id: 7 },
+      operation: 'create',
+      req,
+    } as never)
+
+    expect(create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        collection: 'email-confirmations',
+        data: expect.objectContaining({ email: 'new@example.com', sendCount: 1 }),
+      }),
+    )
+    expect(sendEmail).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        to: 'new@example.com',
+        text: expect.stringMatching(/\/confirm-email\?token=[\w-]{43}/),
+      }),
+    )
+    expect(create.mock.invocationCallOrder[0]).toBeLessThan(
+      sendEmail.mock.invocationCallOrder[0] ?? 0,
+    )
+    expect(req.payload.logger.error).not.toHaveBeenCalled()
+  })
+
   it('marks contact messages confirmed when a link is clicked', async () => {
     const endpoint = confirmations.endpoints ? confirmations.endpoints[0] : undefined
     const update = vi.fn(async () => ({ docs: [] }))

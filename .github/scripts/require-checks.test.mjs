@@ -17,6 +17,8 @@ const DEPLOY_SET = [
   'Dependency Audit',
   'Knowledge sync',
   'Agent context',
+  'Duplicate code (jscpd)',
+  'JavaScript budget',
 ]
 
 let dir

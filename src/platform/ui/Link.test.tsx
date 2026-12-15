@@ -1,13 +1,10 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from '@testing-library/react'
 import { Search } from 'lucide-react'
-import type { ComponentProps } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 // next/link renders a plain <a> in tests (no router), so mark it to tell the two apart
-vi.mock('next/link', () => ({
-  default: ({ href, ...props }: ComponentProps<'a'>) => <a data-next-link href={href} {...props} />,
-}))
+vi.mock('next/link', async () => (await import('./testing/nextLinkDouble')).nextLinkDouble)
 
 import { Link } from './Link'
 import { TOUCH_MIN_HEIGHT } from './layoutSizes'
@@ -70,6 +67,19 @@ describe('Link', () => {
     expect(screen.getByRole('link', { name: 'Comments' }).hasAttribute('data-next-link')).toBe(
       false,
     )
+  })
+
+  it('leaves a link to a part of another page to the browser, and routes the rest (#1844)', () => {
+    render(
+      <>
+        <Link href="/posts/the-budget#tab-your-share">Your share</Link>
+        <Link href="/posts/the-budget">The budget</Link>
+      </>,
+    )
+
+    const link = (name: string) => screen.getByRole('link', { name })
+    expect(link('Your share').hasAttribute('data-next-link')).toBe(false)
+    expect(link('The budget').hasAttribute('data-next-link')).toBe(true)
   })
 
   it('has no accessibility violations in any variant', async () => {

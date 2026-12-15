@@ -21,8 +21,8 @@ The public plan page: milestones (missions), then epics (projects), then issues,
 
 ## How the pieces link
 
-- **One read, three views.** `getPlan`, `getMission` and `getPlanIssue` all read the same plan from `data/github.ts` (GitHub's REST API; `GITHUB_READ_TOKEN`, read-only, lifts the 60 reads an hour of an unauthenticated call). The pure rules in `domain/` turn it into what each screen shows.
-- **The dialog and the page share `IssueDetail`;** the dialog is an intercepting route (`src/app/(frontend)/roadmap/@modal`), so a direct visit, a refresh or a shared link shows the issue's own page. Both get their title and "do not index" rule from `planIssueMetadata`.
+- **One read, three views.** `getPlan`, `getMission` and `getPlanIssue` all read the same plan through the plan source port (`domain/ports.ts`), which `server.ts` binds to the GitHub adapter (`data/adapter.ts`, wrapping `data/github.ts`: GitHub's REST API; `GITHUB_READ_TOKEN`, read-only, lifts the 60 reads an hour of an unauthenticated call). `server.ts` reads the plan once per request, hands the use case the time and says whether a failed read throws or gives an empty plan; the use cases read no clock and no environment variable. The pure rules in `domain/` turn the plan into what each screen shows. One contract (`testing/planSourceContract.ts`) holds the GitHub adapter and the in-memory fake (`testing/inMemoryPlanSource.ts`) to the same behavior.
+- **The dialog and the page share `IssueDetail`;** the dialog is an intercepting route (`src/app/(frontend)/roadmap/@modal`), so a direct visit, a refresh or a shared link shows the issue's own page. Both get their title and "do not index" rule from `planIssueMetadata` in `server.ts`, which hands the issue to `ui/planIssueMetadata.ts`.
 - **Libraries doing real work:** `markdown-to-jsx` draws the issue text (`ui/IssueMarkdown.tsx`); GitHub supplies the data.
 - **Charts and maps** are the shared kit's `AreaChart`, `HeatMap` and `PeriodNav` ([Charts and data displays](../../platform/ui/chart/README.md)); this business area only prepares their numbers (`domain/series.ts`, `domain/stats.ts`, `domain/mapWindow.ts`).
 
@@ -55,7 +55,7 @@ The public plan page: milestones (missions), then epics (projects), then issues,
 - Entry files: `index.ts` (types and pure rules, safe for clients and scripts) and `server.ts` (reads and components). Layers: `domain/`, `application/`, `data/`, `ui/`; it imports no other business area (`eslint.boundaries.config.mjs`).
 - **May rely on:** its own layers; the shared kernel, the design system and platform services; another business area only through the app shell, never by import. The model is in [0026](../../../docs/architecture/decisions/0026-architecture-model.md) (the area, §1.3; the layers, §1.4 and §2.2).
 - **Must not rely on:** another business area's code, Payload outside `data/` and `cms/`, or Next.js and React in the core (domain, application and shared kernel). Which of these lint enforces today is marked in [0026](../../../docs/architecture/decisions/0026-architecture-model.md) §2 (E enforced, B enforced with a baseline, P partly, N new); the rest is planned.
-- **To remove** (planned, [0026](../../../docs/architecture/decisions/0026-architecture-model.md) §3.1, items by number): Next.js in use cases (item 8) and React `cache` (9); the SEO service in `planIssueMetadata` (11); a use case reaching its own `data/` (12), planned to become a plan-source port.
+- **Ported:** the use cases reach the plan only through the plan source port, so lint holds the area to L3, L4 and L12 with no baseline entry. Nothing is left to remove.
 
 ## Decisions
 

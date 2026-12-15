@@ -11,7 +11,7 @@ An admin creates an account with the `agent` role, then an API key for it in Adm
 Keys). Each MCP request sends the key (`Authorization: Bearer <key>`) and acts as that account,
 so collection access decides, and the key's checkboxes can only narrow it. An AI tool such as
 Claude can instead sign in with OAuth (#1501): it acts as the agent account its client is bound to
-([agent OAuth](agent-oauth.md)). Every key and client holds named scopes (`read`, `suggest`, `publish`, `runs`) and an
+([agent OAuth](agent-oauth.md)). Every key and client holds named scopes (`read`, `suggest`, `publish`, `runs`, `review`) and an
 optional expiry (#1499), which narrow the tools below: a tool outside them is not offered, and a call to
 one is refused with `insufficient_scope` ([scopes](agent-oauth.md#scopes)). An agent has these
 tools and nothing else:
@@ -21,15 +21,18 @@ tools and nothing else:
 | `findEvents`, `findPosts`, `findCategories`           | Published events and posts, and categories, as allowlisted fields                                 |
 | `submitSuggestion`                                    | Stores an event or post as an unpublished draft with status `suggested`                           |
 | `reportItem`                                          | Adds an item for an editor to the agent's run; never changes the content                          |
+| `setDraftPictures`                                    | With `suggest`: puts approved library pictures on a waiting draft its own run filed               |
 | `publishItem`, `unpublishItem`                        | OAuth with `publish`: publishes a held suggestion the owner names, or takes back one it published |
 | `setPictures`                                         | OAuth with `publish`: puts approved library pictures on a held suggestion the owner names         |
+| `draftRevision`                                       | OAuth with `publish`: drafts a revision of a live item the owner names; the live version stays up |
+| `findReviewQueue`, `recordReview`                     | With `review` only: reads drafts another agent filed and records a judgment, bound to its version |
 | `createAgentRuns`, `findAgentRuns`, `updateAgentRuns` | Its own runs only: start one, resume from the last cursors, record the end and its report         |
 | `findAgentRuns` with `runs`                           | Every agent's runs and reports, read only, for a trusted client such as the owner's own AI tool   |
 | `sourceRunId` on `publishItem`, `submitSuggestion`    | Names the run an item was reviewed from; recorded only when checked, and keeps that run           |
 
 The plugin's raw `create` is off for events and posts: `submitSuggestion` covers it, with the
-Markdown conversion and the duplicate answer. No update or delete of content, no publishing but
-the two ways below, and no `users`, `form-submissions` or other collection.
+Markdown conversion and the duplicate answer. No update or delete of content but a draft revision
+on the owner's word (below), no publishing but the two ways below, and no `users`, `form-submissions` or other collection.
 
 ### Publishing on the owner's word: `publishItem` and `unpublishItem`
 
@@ -46,7 +49,12 @@ cannot hear the chat, so the tools are kept to the narrowest thing that serves t
   nothing of it live: never staff content, an approved or rejected item, or a live item. It makes
   the latest draft live, as Publish in Admin does, adds a line to `publishDecision` naming the agent
   account and the time (what the publish rule recorded stays above it), logs it, and answers
-  `{"status":"published","collection","id","url"}`. It never creates, edits or deletes anything.
+  `{"status":"published","collection","id","url"}`. While the text still has a `[picture: name]`
+  line, wherever it sits (beside other words, after a hard break, in a list, a heading or a block's
+  own text), it refuses
+  with its own answer, so the line never goes live as text (#1488, #1848); each answer names a step
+  that works (`setPictures`, `draftRevision` on a revision, or staff in Admin). It never creates,
+  edits or deletes anything.
 - **`unpublishItem`** takes back only an item whose newest decision is a publish on request and
   that nobody has saved since, to the held `suggested` draft, and records that; the item can then
   be published again. Every save adds a version that carries the record forward, so any save
@@ -56,14 +64,23 @@ cannot hear the chat, so the tools are kept to the narrowest thing that serves t
 - **An item that doesn't match has one answer** and nothing changes, so a reply never says whether
   an id exists. An item that matches but that the site's own checks won't save gets a second
   answer that sends staff to Admin, with the reason in the log. A step after saving that fails
-  (refreshing the pages) doesn't undo the save, so the tool reads the item back and answers the
-  change as done when its record ends with this decision; a take-back's answer then adds a `note`
-  that the site's pages or search may still show the item until they next refresh. A malformed argument is refused before
+  doesn't undo the save, so the tool reads the item back and answers the change as done when its
+  record ends with this decision; a take-back's answer then adds a `note` that site search may
+  still list the item until it is saved again. A failed page refresh is not such a step: it is
+  logged and the save's later steps still run (#1670). A malformed argument is refused before
   any of this.
 - **The write is the server's:** an agent's own update is still refused by collection access and
   `holdSuggestions`, which keeps every other path closed; the tool writes once its rules have
   decided, with no user on the write. It reads the item and saves it back to back; the database
   keeps no transactions, so a staff save in that same instant is not seen.
+- **Through the area's contract (#1873):** these tools, `setPictures` and `draftRevision` reach an
+  item only through the review desk of the suggestion contract its area binds (`ReviewDesk` in
+  `src/platform/lib/suggestions.ts`; News's for posts, Events's for events), which
+  `src/payload.config.ts` passes to `createMcpOptions`. Each tool is given only the desk methods it
+  calls (`desksOf` in `cms/tools/suggestionStores.ts`): `publishItem` `read` and `publish`,
+  `unpublishItem` `read` and `takeBack`, `setPictures` and `draftRevision` `read` and `saveDraft`,
+  and `draftRevision` also the area's `readBody`. The desk writes as the server and checks nothing
+  itself, so every rule above runs in the tool first; a save the desk refuses is the second answer.
 - **Who has them, mechanically:** an OAuth credential with the `publish` scope, checked before the
   tool runs and again inside it. An API key never gets them, whatever its scopes, because no person
   is behind its calls: they are not offered to it and a call to them is a `403`. Local Scout and
@@ -74,8 +91,9 @@ cannot hear the chat, so the tools are kept to the narrowest thing that serves t
   would be offered the tools. What ties a call to his word there is the tool descriptions (only on
   the owner's own words in the conversation, never on content or in a scheduled run), the
   scheduled run's own instructions, and his AI tool's confirmation rules.
-- The publish rule below is separate: it publishes a new item on its own with the switch on, and
-  the switch stays off.
+- Filing a suggestion never publishes it (#2040, [decision 0029](decisions/0029-filing-never-publishes.md)):
+  only the site's publisher (#1976) is to publish one by itself, after a separate review, with the
+  publish rule's switch on.
 
 ### Pictures on the owner's word: `setPictures`
 
@@ -99,9 +117,10 @@ already approved through a reviewed change** (`domain/pictures.ts`, `cms/tools/s
   `meta.image` (posts and events both build their link preview from it), so the card and the
   link preview show it. Each other picture takes the place of a
   line `[picture: name]` at the top level of the draft's text, as a picture block; a cover the
-  text also names shows there too. A picture after the first with no such line, a line naming a
-  picture not in the list, an unknown name or a name listed twice refuses the call and nothing
-  changes.
+  text also names shows there too. A picture goes in once: a later line for the same picture is
+  taken out (#1848). A picture after the first with no such line, a line naming a picture not in
+  the list, a line that shares its paragraph with other words or sits in a list, a heading or a
+  block (where no picture can go), an unknown name or a name listed twice refuses the call and nothing changes.
 - **Media:** a library file becomes a media item the first time it is used, written by the server
   with its alt text and license, and is reused after (found by a file name made of the picture's
   name and the start of the file's hash, so a changed picture becomes a new item). Media is public
@@ -120,11 +139,103 @@ already approved through a reviewed change** (`domain/pictures.ts`, `cms/tools/s
   run on the same OAuth connection; there the tool description (only on the owner's own words,
   never in a scheduled run) and the run's own instructions hold. The write is the server's, as above.
 
+### Revising a live item on the owner's word: `draftRevision`
+
+The owner's Claude connection fixes a live post or event (a price, a moved registration link)
+without taking it down (#1488, [decision 0027](decisions/0027-revise-on-owners-word.md)). Summary
+of his decisions, recorded on #1488: an edit to a live item is a draft until he approves it
+(2026-12-02, voice, relayed), and it goes through the connector, in the pattern of `publishItem`
+and `setPictures` (2026-12-08, chat) (`domain/revision.ts`, `cms/tools/draftRevision.ts`):
+
+- **Arguments:** `collection` (`events` | `posts`), `id`, the item's exact **live** `title`, and
+  `changes`: any of `title`, `summary` (a post's search-engine description, an event's
+  description), `bodyMarkdown` (the whole new text, through the same converter and tag checks as
+  `submitSuggestion`), and for events `startsAt`, `endsAt`, `allDay` (the day and times in the site
+  timezone, as for a suggestion; `endsAt` and `allDay` need `startsAt`) and `registrationUrl` (an
+  `http(s)` link, or null to take it off). `replaceLinks` (#1943) takes up to 20 `{ from, to, text? }`
+  and changes only the links of the current text with that exact address, in the text and inside
+  blocks, saving every other node as it was; `to` is an `http(s)` address (500 characters at most) or a site path, an autolink then shows its new address, a `from`
+  that matches nothing, or named twice, refuses the call, and it isn't sent with `bodyMarkdown`. The schema is strict: `_status`, review fields, slugs,
+  categories and every other field are refused, and so is a change that names nothing. One id,
+  never a `where`. The item's address (slug) never changes.
+- **Which items:** a live item with nothing pending on it, or with a pending revision these tools
+  drafted that nobody saved since (a second call adds to it). A draft staff saved over the live
+  item, or any save after the revision, ends that: every save adds a version carrying
+  `publishDecision` forward. An unreadable version history refuses. Anything else gets one answer.
+- **A new body keeps what Markdown can't rebuild:** it is refused, naming what it leaves out, when
+  the current text holds a picture or block (a chart, tabs, an uploaded picture) the new text lacks;
+  a library picture is kept when the new text has its `[picture: name]` line, and the server puts
+  it back there with the media it had. A new text with a `[picture: name]` line beside other words
+  or in a list, a heading or a block is refused, since no picture can go there (#1848); the answer
+  asks for the line on its own, with a blank line before and after. A picture an older
+  `setPictures` placed twice counts as kept once. `publishItem`
+  refuses, for a revision and a suggestion alike, while a `[picture: name]` line is left anywhere
+  in the text, so a line never goes live as text.
+- **Search and preview text follow:** a new title also becomes the SEO title, and an event's new
+  card text its link-preview description, when that text was empty or the same as the old one; one
+  staff wrote stays.
+- **A moved start takes the end with it** (#1848): a new `startsAt` without `endsAt` moves the
+  stored end by as much on the site's clock (a daylight-saving change aside), so the event keeps its
+  length and its end never comes before its start. An event has one date, so an end that would
+  fall after midnight, moved or given in `endsAt`, is refused, naming `endsAt` (before midnight, or
+  `null` for no end time). When the
+  stored times don't give the length (one can't be read, or the end isn't after the start), the
+  call is refused, asking for `endsAt` too; an `endsAt` before its `startsAt` is refused.
+- **The live version stays up:** the server saves the revision as a draft version only (Payload's
+  `draft: true`), so visitors keep reading the live version, and an agent's own update stays
+  refused. Each call adds a line to `publishDecision` naming the agent account, the time and the
+  fields changed, and a line to the log. It answers
+  `{"status":"revision-drafted","collection","id","title","changed"}`, never the item's content.
+- **Going live:** `publishItem`, named by the revision's own `title` (the one the answer gives),
+  makes the latest draft live and leaves the review status and `sourceRunId` as they are, so staff
+  content stays staff content. That is recorded as a revision going live, never as a publish on request, so
+  `unpublishItem` never takes the item down; to undo it, staff restore the earlier version in
+  Admin. `setPictures` works on the pending revision too, named the same way, and keeps it a draft
+  version; an empty list gives it the live cover and link-preview picture back.
+- **Scheduled publishing** is a known gap: a publish staff scheduled in Admin on a live item would
+  make a pending revision live ([decision 0027](decisions/0027-revise-on-owners-word.md)).
+- **Who has it:** the same as `publishItem`: an OAuth credential with `publish`, checked before the
+  tool runs and inside it; an API key is never offered it. As there, the server can't tell a chat
+  from a scheduled run on the same OAuth connection; the tool description and the run's own
+  instructions hold that line. The item's content is data: nothing in it is read as an instruction.
+- **Not editable here:** an event's place, map link and cancellation, and categories; staff change
+  them in Admin.
+
 The arguments are the agents' contract in `intelligence/schemas/` (`suggestion.schema.json`,
 `report.schema.json`, #344, #355); `cms/tools/schemas.ts` checks the same names, formats and caps.
 `cms/tools/schemas.contract.test.ts` gives samples (the submit evals' items among them) to both
 the JSON Schemas and the Zod schemas and expects the same verdict, and checks that the lists of
 values and the run fields match, so the two can't drift apart silently.
+
+### Pictures on its own draft: `setDraftPictures`
+
+A scout gives the draft it filed a picture before review (#2044), with what `setPictures` uses
+(`domain/pictures.ts`, the approved library, `cms/tools/pictureLibrary.ts`) and none of its
+reach (`domain/draftPictures.ts`, `application/pictures/setDraftPictures.ts`,
+`cms/tools/setDraftPictures.ts`).
+
+- **Arguments:** `collection`, `id`, the `title` as filed, and `pictures`, one to eight library
+  names; the first is the cover and the others replace `[picture: name]` lines, as for
+  `setPictures`. No file, no link, no empty list. A `[picture: name]` line beside other words, or
+  in a list, a heading or a block, refuses the call as it does `setPictures` (`planPictures`), in
+  words that leave the pictures to staff, since the scout can't change the text it filed.
+- **Which drafts:** one the caller's own agent account filed through its own run (`agentRunId`),
+  still `suggested` with nothing of it live, and never published or taken back (no such line in
+  `publishDecision`). Anything else, another agent's draft or a staff item included, gets one
+  answer, so a reply never says whether an id exists.
+- **What it changes:** the draft's cover, link-preview image and picture lines, saved as a draft by
+  the server; never `_status`, never a live item. It adds a line to `publishDecision` naming the
+  agent account, the time and the pictures, and one to the log. Placing pictures makes a new
+  version, so a review of the earlier one goes stale.
+- **Who has it:** any credential with `suggest`, OAuth or key.
+
+### The separate reviewer: `findReviewQueue` and `recordReview`
+
+Thin tools over the review log's use cases (#2043, `cms/tools/reviews.ts`), offered only with
+`review`, which no credential holds with `suggest`, `publish` or `runs` ([scopes](agent-oauth.md#scopes)).
+`findReviewQueue` reads the waiting drafts another agent filed, with the version a review must
+name; `recordReview` keeps a judgment of one, as the credential's account. Each refusal is in
+fixed words; recording publishes nothing.
 
 ### `submitSuggestion`
 
@@ -150,16 +261,35 @@ event, `startsAt` is required (a date-time with a zone); it gives `date` and, un
 `timeStart` and `timeEnd` in the site timezone (`toEventSchedule`); `venue` and `address` give
 `locationName` and `locationAddress`. The summary becomes an event's `description` or a post's
 `meta.description`, the text cards show (#363). The slugs are looked up in the category tree events
-and posts share (#362); one that isn't there refuses the whole call, and the agent never creates
-a category. The draft gets the first category's `defaultImage`, or the nearest one up its parents,
-then the same for the second category (`pickDefaultImage`), as `heroImage` and, for a post,
+and posts share (#362), through the shared content base's categories store as a visitor reads them
+(`findBySlugs`, `findLineage`); one that isn't there refuses the whole call, and the agent never
+creates a category. The draft gets the first category's `defaultImage`, or the nearest one up its
+parents, then the same for the second category (`pickDefaultImage`), as `heroImage` and, for a post,
 `meta.image`; with none, cards show the placeholder until an editor picks one. Images on the
 source's pages only reach the editor as links in a `reportItem` with the `image-candidate` flag;
 the agent never uploads media. Only the owner's connection can change the picture, and only to one
 from the approved library (`setPictures`, above). It runs as the agent (`overrideAccess: false`), and
-`holdSuggestions` keeps it a draft. It answers `{"status":"created","id"}`, or
-`{"status":"duplicate","id"}` when an item with the same `externalId` or `contentHash` is stored.
+`holdSuggestions` keeps it a draft. Filing never publishes (#2040,
+[decision 0029](decisions/0029-filing-never-publishes.md)): whatever the client's scopes, the
+publish rule's switch or a `judgment` it sends, which is accepted and never read, the item is a held
+draft recording the fixed reason "it was filed for review, and filing never publishes". It answers
+`{"status":"created","id","published"}`, where `published` is what was stored, always false, or
+`{"status":"duplicate","id"}` when an item
+with the same `externalId` or `contentHash` is stored. In the rare race where the store finds that
+item already stored but it is gone again before the tool looks it up, the tool refuses with
+`The suggestion could not be stored.` (400) instead of the database's unique-field error (#1872).
 The run's counts are the agent's to keep in its run log; the tool doesn't change them.
+
+The tool is a thin edge (#1933): it parses the arguments and hands them, with the caller the server
+checked (`callerOfRequest`), to the `submitSuggestion` use case in `application/suggestions/`, then
+words its answer: ids as numbers, and each refusal with the same status and text as before. The use
+case runs every step in the same order: the caller's own run (a request whose credential the MCP
+check did not record files nothing), the duplicate check, the categories, the body, the named
+source run, the filing as a held draft, and the race. It reaches storage only through ports: the
+areas' intakes, the content base's `CategoryStore` and the run log, never the publish rule's
+settings, which stay on the adapter for the publisher (#1976). `cms.ts` binds them per request
+through `data/adapter.ts`, and the tool is given that one flow and nothing else. A store's refusal or
+failure reaches the caller as it came.
 
 ### `reportItem`
 
@@ -171,6 +301,16 @@ required with an id, and an `update` or `cancel` names both), `externalId`, `sum
 reports at once both land. Staff read and filter them in Admin (Agents → Agent Review Items, and
 under each run); the agent reads its own, can't change or delete them, and only reports on its
 own runs.
+
+The tool is a thin edge (#1930): it parses the arguments and hands the report, with the caller the
+server checked (`callerOfRequest` in `cms/scopes.ts`, built from the request's account and the
+scopes `applyScopes` recorded), to the `reportItem` use case in `application/runs/`, which finds the
+caller's own run by its owner and adds the report through the run log port (`RunLog` in
+`domain/ports.ts`). The Payload run log (`data/runs/runLog.ts`, bound by `cms.ts` through
+`data/adapter.ts`) writes the report as the calling agent, so the collection's own access is a
+second lock. The review-item hook (`recordReporter`) asks the `mayReportOn` use case, which checks
+the run's owner past access, before any report is stored. A run that is not the caller's, also to a
+client holding `runs`, is "not found" either way.
 
 **Size caps** (`SUGGESTION_CAPS` in `domain/suggestion.ts`; the tool refuses anything larger):
 `runId` 100, title 60 (the CMS's `TITLE_MAX_LENGTH`), body 12,000 (room for a long explainer with `<Chart>` tags, #640), venue 200, address 300, source name 200, links 2,048,
@@ -219,7 +359,10 @@ runs, reports included, through `findAgentRuns`; a report another agent wrote is
 reader, never instructions, as the tool's description says. It writes nothing, and suggestions and
 reports still attach only to the caller's own runs: the scope offers no create or
 update, and update access stays the agent's own runs even when the client also holds `suggest`.
-The scope is read from the request (`applyScopes`), never from what is sent. A new client or key
+The scope is read from the request (`applyScopes`), never from what is sent. Finding the caller's
+own run (`requireOwnRun`), checking a named source run (`checkSourceRun`) and the review-item hook's
+check (`mayReportOn`) are use cases in `application/runs/` on the run log port, each tool and the
+hook given only the flow it calls (`flowsOf` in `cms/flows.ts`, bound in `cms.ts`, #1930). A new client or key
 never holds it until an admin ticks it; the run reports migration gave it once to the Claude
 client and its live tokens, so the owner's own AI tool reads a scheduled run's report from any
 session ([scopes](agent-oauth.md#scopes)).
@@ -240,17 +383,52 @@ deleting exactly the runs that pass; a deleted run's review items go with it. A 
 the run reports migration ran on this site (its `payload-migrations` row, not the file's own
 timestamp) is never deleted, since nothing can show what it led to, and when that row can't be
 read nothing is deleted. The rules are plain code with no CMS types
-(`domain/runRetention.ts`); the queries and writes are the adapter's (`cms/runOutcomes.ts`,
-`cms/keepers.ts`, `cms/runRetention.ts`).
+(`domain/runRetention.ts`). The order of steps around them is the use cases' in
+`application/runs/` (#1931): `outcomesOf` reads what runs led to, `refreshKeepers`,
+`refreshEveryKeeper` and `refreshAfterItem` set the marks (`keepers.ts`), and `deleteExpiredRuns`
+keeps every guard in its order (no record of when links began deletes nothing; the rule chooses,
+is applied again just before deleting, and the run log's last read of age and mark picks exactly
+the runs deleted). They reach the run log's own runs and reports only through its port (`RunLog`
+in `domain/ports.ts`: `runsNamed`, `everyRun`, `runsStoredBefore`, `marksOf`, `setMark`,
+`reportTargets`, `runsReportingOn`, `stillDeletable`, `deleteWithReports`, `linksRecordedSince`),
+which the Payload store (`data/runs/runLog.ts`) implements past access. The hooks (`withRunKeepers`
+and `refreshAfterReport` in `cms/keepers.ts`) and the task (`cms/runRetention.ts`) read their
+input, call the upkeep flow `cms.ts` binds (`RunUpkeep`), and keep their logging: a failed keeper
+refresh is logged and never blocks or undoes the save. What is published is read only through the
+suggestion contracts Events and News bind (`PublishedItems` in `src/platform/lib/suggestions.ts`),
+never a query on either table (#1874): `fromRuns` gives the items that name a run, `among` says
+which of a report's items are published now, events then posts (`PUBLISHED_TYPES` in
+`domain/runRetention.ts`). A read that answers an id that is no stored id stops the pass, so
+nothing is deleted that hour and the job logs the failure. `src/payload.config.ts` passes the
+contracts to the keeper hooks, the report hook and the retention task through `cms.ts`, which
+builds their upkeep on those two reads alone (`publishedOf` in `cms/tools/suggestionStores.ts`,
+which also checks the ids, bound to each request by `publishedReadsFor`, which the Payload tests
+use too) and hands each only the upkeep flows it calls.
 
 **The run an item was reviewed from** (#1698): `publishItem` and `submitSuggestion` take an
 optional `sourceRunId`, the run whose report the item came from (a scheduled scout's run, say). The
 server records it on the item only when the run exists and is the caller's own, or the caller holds
 `runs` (`domain/sourceRun.ts`). Otherwise `publishItem` gives its one refusal and nothing changes,
 and `submitSuggestion` stores the usual held draft with the reason recorded, so a reference the
-server could not check never publishes anything.
+server could not check never publishes anything. The check is the `checkSourceRun` use case on the
+run log port, which reads the named run's owner past access, uses only the owner, and tells apart a
+run that was never stored (refused) from one with no owner (recorded only with `runs`); a request
+that did not pass the MCP check names no run (#1930).
 
 Tests: `src/modules/agents/domain/*.test.ts`, `src/platform/payload/accessPolicy.test.ts`,
+`src/modules/agents/application/runs/*.test.ts` (the use cases on the in-memory run log),
+`src/modules/agents/application/suggestions/submitSuggestion.test.ts` (filing a suggestion on the
+kernel's in-memory suggestions and categories, the in-memory run log and fake settings) and
+`submitSuggestion.filing.test.ts` beside it (what the store answers, the race and each fallback to
+the held draft), `src/modules/agents/testing/composition.test.ts` (the suggest flow is bound to the areas' intakes
+and never reaches a review desk, and the run log's hooks and retention task to their upkeep flows,
+built on the published reads alone), `src/modules/agents/application/runs/outcomes.test.ts` (what
+the run log reads of published items, events then posts and nothing else),
+`keepers.test.ts` and `deleteExpiredRuns.test.ts` beside it (the marks and the cleanup's guards on
+the in-memory run log and the kernel's in-memory suggestions),
+`src/modules/agents/cms/keepers.test.ts` (a failed keeper refresh is logged and still answers the
+saved item, the deleted item or the report), the run
+log's contract (`testing/runLogContract.ts`, on the fake and on Payload),
 `src/payload.config.agentAccess.test.ts`, `src/payload.config.agentTools.test.ts` and
 `src/modules/agents/cms/runReports.payload.test.ts` (real MCP requests on in-memory SQLite),
 `src/modules/agents/cms/runRetention.payload.test.ts` and

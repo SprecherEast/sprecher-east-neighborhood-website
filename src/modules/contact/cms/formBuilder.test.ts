@@ -1,18 +1,29 @@
 import { APIError, type CollectionBeforeChangeHook } from 'payload'
 import { describe, expect, it, vi } from 'vitest'
 
+import { recordingEmailSender } from '@/platform/lib/testing/recordingEmailSender'
 import { anyone } from '@/platform/payload/anyone'
 import { isAdmin, isAdminOrEditor } from '@/platform/payload/roles'
 
-import { acknowledgeConfirmedSender } from './acknowledgeSender'
+import { inMemoryContact } from '../testing/inMemoryContact'
 import { createFormBuilderOptions } from './formBuilder'
-import { guardFormEmails } from './guardFormEmails'
 import { limitSubmissionSize } from './limitSubmissionSize'
 import { rateLimitSubmissions } from './rateLimits'
 
 // The safeguards are only as good as their wiring: each must be registered, in this order.
 const emailConfirmer = { isConfirmed: vi.fn(async () => false), request: vi.fn(async () => {}) }
-const formBuilderOptions = createFormBuilderOptions({ emailConfirmer })
+const emailSender = recordingEmailSender()
+const flows = inMemoryContact({
+  '1': { emails: [{ emailTo: 'info@example.org' }] },
+  '2': { emails: [{ emailTo: '{{email}}' }] },
+  '3': { fields: [{ blockType: 'email', name: 'email' }] },
+})
+const flowsFor = vi.fn(() => flows)
+const formBuilderOptions = createFormBuilderOptions({
+  emailConfirmer,
+  emailSenderFor: () => emailSender,
+  flowsFor,
+})
 const submissions = formBuilderOptions.formSubmissionOverrides
 const beforeChange = submissions?.hooks?.beforeChange ?? []
 
@@ -25,8 +36,28 @@ const runAnonymous = (hook: CollectionBeforeChangeHook | undefined) =>
   } as unknown as Parameters<CollectionBeforeChangeHook>[0])
 
 describe('formBuilderOptions: safeguards', () => {
-  it('sends every form email through guardFormEmails', () => {
-    expect(formBuilderOptions.beforeEmail).toBe(guardFormEmails)
+  it('sends every form email through guardFormEmails, with the flows of the hook’s own request', async () => {
+    const email = {
+      to: 'info@example.org',
+      from: '',
+      subject: 'Website message',
+      html: '<p>Hi</p>',
+      replyTo: 'ana@example.com',
+    }
+    const req = { context: {}, payload: { logger: { warn: vi.fn() } } }
+    const beforeEmail = formBuilderOptions.beforeEmail
+    const sent = await beforeEmail?.([email], {
+      data: { form: 1, emailConfirmed: true },
+      req,
+    } as never)
+    expect(sent).toEqual([email])
+    expect(flowsFor).toHaveBeenCalledWith(req)
+    // A setting that names the visitor's own address is refused: the guard's rules ran
+    const visitorCopy = await beforeEmail?.([{ ...email, to: 'ana@example.com' }], {
+      data: { form: 2 },
+      req,
+    } as never)
+    expect(visitorCopy).toEqual([])
   })
 
   it('checks the size before anything else', () => {
@@ -39,20 +70,31 @@ describe('formBuilderOptions: safeguards', () => {
   })
 
   it('records the sender last, and asks them to confirm after the owner is notified', async () => {
-    const findByID = vi.fn(async () => ({ fields: [{ blockType: 'email', name: 'email' }] }))
     const data = await beforeChange[2]?.({
-      data: { form: 1, submissionData: [{ field: 'email', value: 'ana@example.com' }] },
+      data: { form: 3, submissionData: [{ field: 'email', value: 'ana@example.com' }] },
       operation: 'create',
-      req: { payload: { findByID } },
+      req: { payload: {} },
     } as unknown as Parameters<CollectionBeforeChangeHook>[0])
     expect(data).toMatchObject({ senderEmail: 'ana@example.com', emailConfirmed: false })
 
     const afterChange = submissions?.hooks?.afterChange ?? []
     expect(afterChange).toHaveLength(2)
-    expect(afterChange[1]).toBe(acknowledgeConfirmedSender)
     const req = { context: {} }
     await afterChange[0]?.({ data, doc: {}, operation: 'create', req } as never)
     expect(emailConfirmer.request).toHaveBeenCalledWith('ana@example.com', req)
+  })
+
+  it('thanks a confirmed sender through the email sender it was given (#1808)', async () => {
+    vi.stubEnv('NEXT_PUBLIC_SERVER_URL', 'https://sprechereast.com')
+    const req = { context: {}, payload: { logger: { warn: vi.fn(), error: vi.fn() } } }
+    const thank = submissions?.hooks?.afterChange?.[1]
+    await thank?.({
+      data: { senderEmail: 'ana@example.com', emailConfirmed: true },
+      doc: { id: 1 },
+      operation: 'create',
+      req,
+    } as never)
+    expect(emailSender.sent).toEqual([expect.objectContaining({ to: 'ana@example.com' })])
   })
 
   it('adds the sender and retention hold fields to submissions', () => {

@@ -91,9 +91,10 @@ export const ADAPTER_FILE = 'data/adapter.ts'
  * The areas whose use cases reach storage only through their port (decision 0026 §3.2): lint holds
  * every rule in every area since #1820, and these may have no entry in its baseline either, so they
  * meet L3, L4 and L12 with no exceptions (`lint-baseline.mjs` checks it in CI). Events is the pilot
- * (#1776, #1777); an area joins once its own count is zero.
+ * (#1776, #1777), Email verification (#1887), Roadmap (#1910), Directory (#1863) and Contact forms
+ * (#2004) next; an area joins once its own count is zero.
  */
-export const PORTED_AREAS = ['events']
+export const PORTED_AREAS = ['events', 'verification', 'roadmap', 'directory', 'contact']
 
 /** The generated Payload types: the file, and the alias code imports it by (rule G9). */
 export const GENERATED_TYPES_FILE = 'src/payload-types.ts'
@@ -176,6 +177,15 @@ export const PLATFORM_SERVICES = [
   { folder: 'analytics', payload: false },
   { folder: 'service', payload: false },
 ]
+
+/**
+ * Platform services' folder of framework adapters (#1837): the Next.js and React implementations of
+ * the core's ports (Background tasks, the Per-request memo), which only an area's entry files bind,
+ * through the folder's `index.ts` (`@/platform/service/next`). The rest of `platform/service` is
+ * framework-free and open to a use case; nothing in this folder is (L3), whether reached through
+ * its entry or by an adapter's own file, and a new adapter put in it is covered without a change.
+ */
+export const FRAMEWORK_ADAPTERS_FOLDER = 'src/platform/service/next/'
 
 /**
  * The one definition of "Payload": the package names (globs) and the config alias. The payload

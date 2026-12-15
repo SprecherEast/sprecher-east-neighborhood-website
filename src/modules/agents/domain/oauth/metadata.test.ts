@@ -82,13 +82,13 @@ describe('insufficientScopeChallenge', () => {
 describe('bearerChallenge', () => {
   it('names every scope and points at the protected-resource metadata for the MCP address', () => {
     expect(bearerChallenge(ORIGIN)).toBe(
-      'Bearer scope="read suggest publish runs", resource_metadata="https://sprechereast.com/.well-known/oauth-protected-resource/api/mcp"',
+      'Bearer scope="read suggest publish runs review", resource_metadata="https://sprechereast.com/.well-known/oauth-protected-resource/api/mcp"',
     )
   })
 })
 
 describe('an origin configured with a trailing slash', () => {
-  // The issuer here and the `iss` on every redirect back (`getOAuthContext`) are compared by the
+  // The issuer here and the `iss` on every redirect back (`siteAddressesOf`) are compared by the
   // client, so both are spelled from `siteOrigin` and neither may keep the slash
   const slashed = `${ORIGIN}/`
 

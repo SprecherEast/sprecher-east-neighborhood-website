@@ -9,11 +9,11 @@ import { bootPublishRule } from './publishRuleHarness'
  * The publish rule's harness with the owner's Claude connection added, for the tests of publishing
  * on the owner's word (#1659): an OAuth access token signed in with every scope, the client
  * record that bounds it, and helpers to hold a suggestion and call the tools on the owner's word
- * (`setPictures` too, #1671). Tests that use
+ * (`setPictures` too, #1671, and `draftRevision`, #1488). Tests that use
  * it mock `next/cache`, since a published item refreshes the site's pages.
  */
 
-type Tool = 'publishItem' | 'unpublishItem' | 'setPictures'
+type Tool = 'publishItem' | 'unpublishItem' | 'setPictures' | 'draftRevision'
 
 export type PublishOnRequestHarness = Awaited<ReturnType<typeof bootPublishOnRequest>>
 

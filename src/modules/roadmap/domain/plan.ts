@@ -3,20 +3,16 @@ import type {
   Plan,
   PlanEpic,
   PlanIssue,
-  PlanIssueState,
   PlanMilestone,
   RawEpic,
   RawIssue,
   RawMilestone,
 } from './types'
 
-const stateOf = ({ state, stateReason }: RawIssue): PlanIssueState =>
-  state === 'open' ? 'open' : stateReason === 'not_planned' ? 'not-planned' : 'done'
-
 const toIssue = (raw: RawIssue): PlanIssue => ({
   number: raw.number,
   title: raw.title,
-  state: stateOf(raw),
+  state: raw.state,
   labels: raw.labels,
   description: raw.body,
   url: raw.url,

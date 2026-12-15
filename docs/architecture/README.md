@@ -6,7 +6,8 @@ people and AI agents alike. The rules for _how_ changes are made (issue, PR, rev
 
 The model behind this page (the groups, the layers, the rule ids and the labels) is the decision
 record [0026](decisions/0026-architecture-model.md). This page applies it; the record is the one
-home of the model, so read it for the reasons and the full tables.
+home of the model, so read it for the reasons and the full tables. Each area's changes and
+progress since are in its own file under [0026-areas](decisions/0026-areas/README.md).
 
 ## System map
 
@@ -122,18 +123,18 @@ grows should split its top level "into domain oriented modules which are interna
 
 ## Business areas
 
-| Business area  | Owns                                                                                      | Payload collections and globals                                                                      | Routes                                                                                     |
-| -------------- | ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `events`       | Event listings, the "upcoming" rule, event types, the "this week" block, calendar         | `events`                                                                                             | `/events`, `/events/category/[category]`, `/events/[slug]`, sitemap entries, a CMS block   |
-| `news`         | Posts, categories, authors, search, related and recent posts, the "top issues" block      | `posts`, `categories`, `search`                                                                      | `/posts`, `/posts/[slug]`, `/search`, sitemap entries, a CMS block                         |
-| `contact`      | Public form safeguards, the robot check, form-email rules                                 | `forms`, `form-submissions` (plugin)                                                                 | the form block on CMS pages                                                                |
-| `accounts`     | Who is signed in, sign-up and verification, sign-in and password flows, the role field    | `users`                                                                                              | `/login`, `/account`, `/forgot-password`, `/reset-password`, `/sign-up`, `/verify-account` |
-| `directory`    | FAQ, local resources, team members                                                        | `faq`, `resources`, `team-members`                                                                   | `/faq`, `/resources/<group>`                                                               |
-| `site`         | CMS pages, page-builder blocks, heroes, header, footer, redirects                         | `pages`, `redirects`, globals `header`, `footer`                                                     | `/[slug]`, home, sitemap entries                                                           |
-| `agents`       | Agent access over MCP (keys, OAuth sign-in, limits, what the model sees), the run history | `agent-runs`, `agent-review-items`, `oauth-clients`, `oauth-tokens`, `payload-mcp-api-keys` (plugin) | `/api/mcp` (plugin), `/oauth/authorize`, `/oauth/token`, `/.well-known/oauth-*`            |
-| `verification` | Confirming an email by link: the token, its expiry, the limits, the emails                | `email-confirmations`                                                                                | `/confirm-email`                                                                           |
-| `roadmap`      | The public plan: milestones, epics and issues read from GitHub, what is screened out      | (none: reads GitHub over REST)                                                                       | `/roadmap`, `/roadmap/[number]`                                                            |
-| `comments`     | Resident comments (planned; no folder yet)                                                | (future)                                                                                             | (future)                                                                                   |
+| Business area  | Owns                                                                                      | Payload collections and globals                                                                                       | Routes                                                                                     |
+| -------------- | ----------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `events`       | Event listings, the "upcoming" rule, event types, the "this week" block, calendar         | `events`                                                                                                              | `/events`, `/events/category/[category]`, `/events/[slug]`, sitemap entries, a CMS block   |
+| `news`         | Posts, categories, authors, search, related and recent posts, the "top issues" block      | `posts`, `categories`, `search`                                                                                       | `/posts`, `/posts/[slug]`, `/search`, sitemap entries, a CMS block                         |
+| `contact`      | Public form safeguards, the robot check, form-email rules                                 | `forms`, `form-submissions` (plugin)                                                                                  | the form block on CMS pages                                                                |
+| `accounts`     | Who is signed in, sign-up and verification, sign-in and password flows, the role field    | `users`                                                                                                               | `/login`, `/account`, `/forgot-password`, `/reset-password`, `/sign-up`, `/verify-account` |
+| `directory`    | FAQ, local resources, team members                                                        | `faq`, `resources`, `team-members`                                                                                    | `/faq`, `/resources/<group>`                                                               |
+| `site`         | CMS pages, page-builder blocks, heroes, header, footer, redirects                         | `pages`, `redirects`, globals `header`, `footer`                                                                      | `/[slug]`, home, sitemap entries                                                           |
+| `agents`       | Agent access over MCP (keys, OAuth sign-in, limits, what the model sees), the run history | `agent-runs`, `agent-review-items`, `agent-reviews`, `oauth-clients`, `oauth-tokens`, `payload-mcp-api-keys` (plugin) | `/api/mcp` (plugin), `/oauth/authorize`, `/oauth/token`, `/.well-known/oauth-*`            |
+| `verification` | Confirming an email by link: the token, its expiry, the limits, the emails                | `email-confirmations`                                                                                                 | `/confirm-email`                                                                           |
+| `roadmap`      | The public plan: milestones, epics and issues read from GitHub, what is screened out      | (none: reads GitHub over REST)                                                                                        | `/roadmap`, `/roadmap/[number]`                                                            |
+| `comments`     | Resident comments (planned; no folder yet)                                                | (future)                                                                                                              | (future)                                                                                   |
 
 `src/platform/` holds what every business area uses, and imports no business area:
 
@@ -204,7 +205,7 @@ can be upgraded or replaced without rewriting the core.
 | Application layer                | `application/` | Core: its files are use cases; who asks, apply rules, return our own types (target: load through a port).  |
 | Data access                      | `data/`        | Driven adapter and anticorruption layer: Payload documents become our types.                               |
 | CMS schema                       | `cms/`         | Adapter: collection config (storage side), hooks, endpoints, MCP tools.                                    |
-| Entry: CMS registration          | `cms.ts`       | Adapter: what `payload.config.ts` registers.                                                               |
+| Entry: CMS registration          | `cms.ts`       | Wiring: binds hooks to use cases and `data/adapter.ts`, exports what `payload.config.ts` registers.        |
 | Screens                          | `ui/`          | Driving adapter: renders our types.                                                                        |
 | Entry: server actions            | `actions.ts`   | Driving adapter (Next.js server actions): validates input and calls a use case.                            |
 | Entry: composition               | `server.ts`    | Wiring: exports use cases and screens to the app shell (target: binds ports to adapters).                  |
@@ -269,11 +270,16 @@ What this buys:
    `import 'server-only'`. In `application/` that guard is an L3 violation tagged as a quick fix (the
    owner's decision of 2026-12-06, #1766): lint keeps client code from importing a use case (rule
    5), so the guard is not what protects them. `scripts/architecture/server-guard.test.mjs` fails if
-   `server.ts` or a `data/` file that imports anything loses the guard. Only `application/`, `actions.ts`, `server.ts` and server components in `ui/` import `data/`
-   today; each is a violation (L4, L12 or L10) that lint holds in its [baseline](#the-baseline) and
-   the scan counts. `cms/` and `cms.ts` never
-   reach anything server-only: the Payload CLI loads every hook outside Next.js, where
-   `server-only` throws. Hooks use the `req.payload` they are given.
+   `server.ts` or a `data/` file that imports anything loses the guard. The exception is what an
+   area's `cms.ts` loads: it binds the hooks to use cases and `data/adapter.ts` (the owner's
+   decision of 2026-12-12, #1809), so `data/adapter.ts` and the `data/` files it imports carry no
+   guard, and the same test fails if one of them gains it. An entry file (`server.ts`, `actions.ts`,
+   `cms.ts`) may import one `data/` file, `data/adapter.ts`, to bind it. Any other `data/` import,
+   from an entry file, `application/` or a server component in `ui/`, is a violation (L12, L4 or
+   L10) that lint holds in its [baseline](#the-baseline) and the scan counts.
+   `cms/` and `cms.ts` never reach anything server-only: the Payload CLI loads every hook outside
+   Next.js, where `server-only` throws. A hook reaches the core only through the small port that
+   `cms.ts` binds for it, with the `req` it is given.
 5. **Client code in `ui/`** (`*.client.*`, `use*.ts` hooks, `ui/api.ts`) gets DTOs as props and
    never imports `data/`, `application/` or `server.ts`. To change something it calls a server
    action (`accounts`: sign-up, sign-in, passwords) or a Payload REST endpoint through the

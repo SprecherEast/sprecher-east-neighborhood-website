@@ -32,8 +32,8 @@ yet, so the chief of staff agent is not registered until they reload. Then:
    [chief of staff skill](../../.agents/skills/chief-of-staff/SKILL.md) by hand and follow its
    start-of-session routine.
 2. Say what is unreachable from that session: the project board and the organization project API.
-   No card can be read there, and a card moves only through the issue (assigning it, or the
-   `ready` label), so say so on the issue or in the report instead of guessing at board state.
+   No card can be read there, and a card moves only through the issue (a start note naming the
+   branch, then the assignment, or the `ready` label), so say so on the issue or in the report instead of guessing at board state.
 3. Before filing an issue or opening a pull request, read the [filing checklist](filing-checklist.md),
    in a task session too.
 
@@ -65,6 +65,6 @@ Sessions on the owner's computer use his signed-in `gh` instead and are not affe
 
 It reports what keeps failing, lists the owner's open questions, grooms (routine changes applied,
 the rest proposed), checks overlap and writes briefs. A worker does each issue. It never touches the board: it sets the `ready` label, Priority
-and Effort on the issue and assigns it, from any session that can write issues, and the planner app
-moves the card. It cannot read a card from a cloud session. The refusal table in
+and Effort on the issue, posts the start note naming the worker's branch and then assigns it, from
+any session that can write issues, and the planner app moves the card. It cannot read a card from a cloud session. The refusal table in
 the [manual test](chief-of-staff-manual-test.md) has not been run yet.

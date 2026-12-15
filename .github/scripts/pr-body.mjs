@@ -62,7 +62,8 @@ export function linkedIssues(body) {
 /**
  * The PR gate's rules (#970). Every failure starts with a stable ID, so it can be counted and the
  * next attempt knows which rule to fix: PR-CLOSES, PR-LINKED, PR-LABELS, PR-ASSIGNED,
- * PR-MILESTONE, PR-GROOMED, PR-SECTIONS, PR-SELF-REVIEW, PR-KNOWLEDGE and PR-E2E.
+ * PR-MILESTONE, PR-STARTED, PR-BRANCH, PR-GROOMED, PR-SECTIONS, PR-SELF-REVIEW, PR-KNOWLEDGE and
+ * PR-E2E.
  */
 export function ruleMessage(id, text) {
   return `${id}: ${text}`
@@ -78,8 +79,13 @@ export const PR_RULE_FIXES = {
     'Put `Closes #N` in the description for the one issue the PR finishes; never `Part of #N`.',
   'PR-LINKED': 'Check the number after `Closes`, so the issue shows the PR on its timeline.',
   'PR-LABELS': 'The closed issue needs one type, at least one area and one priority label.',
-  'PR-ASSIGNED': 'Assign the closed issue (assigning claims it and moves its card to In progress).',
+  'PR-ASSIGNED':
+    'Assign the closed issue, after its start note; assigning alone does not start it (see PR-STARTED).',
   'PR-MILESTONE': 'Give the closed issue a milestone (Backlog until planned); an epic is optional.',
+  'PR-STARTED':
+    'Before the first commit, post a start note on the closed issue: a comment that starts `### [STEP]`, with a `Branch:` line naming your branch in backticks.',
+  'PR-BRANCH':
+    'Name the branch `agent/<role-tag>/<issue>-<short-description>` (a person: `<name>/<issue>-<short-description>`); a `claude/` branch the platform assigned also passes.',
   'PR-GROOMED':
     'Groom the closed issue until it has no `needs grooming` label, then edit the PR description to re-run the check.',
   'PR-SECTIONS': 'Fill in every section of the PR template, each with 10+ characters.',
@@ -162,7 +168,7 @@ export function issueProblems(number, issue, policy) {
     problems.push(
       ruleMessage(
         'PR-ASSIGNED',
-        `Assign issue #${number} (assigning is how its card moves to In progress).`,
+        `Assign issue #${number}, after its start note (assigning alone does not start it).`,
       ),
     )
   if (!gaps.hasMilestone)
@@ -173,6 +179,87 @@ export function issueProblems(number, issue, policy) {
       ),
     )
   return problems
+}
+
+/**
+ * How a start note begins. The planner workflow starts a run on a comment that begins with this
+ * (`startsWith` in planner-board.yml, which ignores case), and the reader matches it as written, so
+ * every note the reader counts starts a run (#1969).
+ */
+export const START_NOTE = '### [STEP]'
+
+/**
+ * Who can write to the repository: only their comments and pull requests count as work, for the
+ * planner's status rule and for PR-STARTED alike (#1969).
+ */
+export const TRUSTED_ASSOCIATIONS = Object.freeze(new Set(['OWNER', 'MEMBER', 'COLLABORATOR']))
+
+/** Whether a comment, from the REST or the GraphQL API, was written by the repository's people. */
+export const byRepositoryPeople = (node) =>
+  TRUSTED_ASSOCIATIONS.has(node?.author_association ?? node?.authorAssociation)
+
+/**
+ * The branches the start notes of an issue name, oldest first: each comment that starts
+ * `### [STEP]` and has a `Branch:` line with a plain branch name in backticks. The one reader of a
+ * start note: the PR gate (PR-STARTED) and the planner's status rule (`claimBranch`) both use it.
+ */
+export function startNoteBranches(comments) {
+  const branches = []
+  for (const { body } of comments) {
+    if (!(body ?? '').startsWith(START_NOTE)) continue
+    const match = /\bBranch\b[:*\s]*`([A-Za-z0-9._/-]+)`/i.exec(body)
+    if (match) branches.push(match[1])
+  }
+  return branches
+}
+
+/**
+ * PR-STARTED (#1969): the closed issue has a start note naming this PR's branch, posted by someone
+ * who can write to the repository (the planner counts no other), so the board shows the work as
+ * started from its first commit. `comments` are the issue's comments.
+ */
+export function startedProblems(number, comments, branch) {
+  if (startNoteBranches(comments.filter(byRepositoryPeople)).includes(branch)) return []
+  return [
+    ruleMessage(
+      'PR-STARTED',
+      `Issue #${number} has no start note naming this branch: post a comment that starts "### [STEP]" with the line Branch: \`${branch}\`, then edit the PR description to re-run.`,
+    ),
+  ]
+}
+
+/**
+ * The branch naming pattern of `change-workflow` §2, `agent/<role-tag>/<issue>-<description>`: the
+ * one definition, which the planner's status rule reads too (`issueOfBranch`). The documented role
+ * tags are capitalised (`C-Builder`), so either case is read.
+ */
+export const AGENT_BRANCH = /^agent\/[A-Za-z0-9-]+\/(\d+)-[A-Za-z0-9._-]+$/
+/** A person's branch, `<name>/<issue>-<description>`; `agent` is not a person's name. */
+const PERSON_BRANCH = /^(?!agent\/)[A-Za-z0-9._-]+\/(\d+)-[A-Za-z0-9._-]+$/
+
+/** The issue a branch of the agent pattern works on, or null. */
+export function issueOfBranch(name) {
+  const match = AGENT_BRANCH.exec(name)
+  return match ? Number(match[1]) : null
+}
+/** A branch the Claude platform assigns a cloud session; the start note names it instead. */
+const PLATFORM_BRANCH = /^claude\/[A-Za-z0-9._/-]+$/
+
+/**
+ * PR-BRANCH (#1969): the branch is `agent/<role-tag>/<issue>-<description>` or
+ * `<name>/<issue>-<description>` for the issue the PR closes, or a platform-assigned `claude/`
+ * branch, which only a start note can tie to an issue.
+ */
+export function branchProblems(number, branch) {
+  if (PLATFORM_BRANCH.test(branch)) return []
+  const match = AGENT_BRANCH.exec(branch) ?? PERSON_BRANCH.exec(branch)
+  if (match && Number(match[1]) === number) return []
+  return [
+    ruleMessage(
+      'PR-BRANCH',
+      `Branch "${branch}" does not follow the pattern for issue #${number}: agent/<role-tag>/${number}-<short-description> (a person: <name>/${number}-<short-description>). Push the work to such a branch and open the PR from it.`,
+    ),
+  ]
 }
 
 /** The label the issue check (issue-policy.mjs) puts on an issue that misses a Definition of Ready rule. */

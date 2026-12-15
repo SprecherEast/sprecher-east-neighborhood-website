@@ -59,9 +59,9 @@ caddy`. The folder path is defined once, in `environment.sh`; the headers file p
   a caller's `APP_DIR`, `APP_NAME`, `APP_PORT`, `SITE_URL` or `CADDY_SITE_FILE`; the root, domain,
   port range and number of releases kept can be set. A number that isn't a pull request number, a
   root that resolves (symlinks and `..` included) into production's folder, or a port range that
-  holds production's or Umami's port stops the script.
+  holds production's or Umami's port, or the restore drill's (3150), stops the script.
 - **Preview ports.** One range, 3200 to 3999 (`PREVIEW_PORT_MIN` and `PREVIEW_PORT_MAX`), outside
-  production's 3000 and Umami's 3100; a preview's port is 3200 plus its number modulo 800, so a
+  production's 3000, Umami's 3100 and the restore drill's 3150; a preview's port is 3200 plus its number modulo 800, so a
   preview keeps its port on every redeploy. A new preview stops when its port is in use, which can
   only happen between two open pull requests 800 numbers apart. A preview PM2 still lists
   (stopped, say) skips that check, so it keeps its port. The deploy workflow's port check
@@ -254,9 +254,25 @@ the snapshot (2026-11-11, recorded on #1077).
   preview's Admin, and again after each push. A copy that fails changes nothing: the old database and media are replaced only after the root step succeeded. A
   deploy that fails after that point leaves the preview's running release on its new, rebuilt database (empty or
   half imported), so redeploy it; the isolation check still holds.
+- **From the newest daily backup** (#1987, the owner's ask on 2026-12-13 to test the server backup in a preview):
+  when `$BACKUP_ROOT/daily` exists, the root step unpacks the newest archive in it (its database and media; never its
+  settings file, `env.local`) into its run folder and uses that database in place of a live snapshot, so every preview
+  also proves the newest backup restores, and production's database is not read. The folder and the archive must be
+  root's alone, and the archive named as `ops/backup.sh` names it (`BACKUP_ARCHIVE_PATTERN` in `environment.sh`, the
+  one pattern; a test keeps it in step with `backup.sh` and the sealed name in `offsite-lib.sh`; other names are
+  ignored, but backup files none of which has that name fail the copy, so a changed name is never hidden). Its unpacked size is
+  measured first (`unpacked_bytes`) and counted against the disk floor. A deploy since the backup may have added
+  migrations, so the release's own `payload migrate` runs on the copy first (from the run's own folder, whose
+  `src/migrations` links to the release's, with the configuration by its absolute path and the same throwaway
+  environment as the export). A backup media file with a second name (a hard link) is removed at once, so it can never
+  carry the database into a preview. A broken or wrongly owned archive, a refused folder, or a failed migration fails
+  the copy with a fixed reason (the preview stays as it was); there is no fall back to production then. Only a server
+  with no backup files yet (no daily folder, or an empty one) takes the live snapshot below, whose `backup-db.mjs` has
+  no time limit of its own but is quick (`VACUUM INTO`) and counts against the export's share. The log names which one was used. So a preview's content is
+  as of the morning's backup (08:15 UTC): something published since then shows after the next one.
 - **The root step** (`preview-copy.sh`) is `preview-caddy.sh`'s sibling: one sudo rule per script, a number of 1 to 6
   digits, a fixed PATH, bash's privileged mode, no caller environment, the shared Caddy lock (one at a time with
-  production's scripts and every other preview step; the cap stays). Under the lock it makes a
+  production's scripts and every other preview step; the cap stays). Under the lock it unpacks the backup above or makes a
   snapshot with production's own `ops/backup-db.mjs` (`VACUUM INTO`, a consistent copy while the site runs) into a new
   folder inside `PREVIEW_COPY_TMP` (`/var/lib/sprecher-east-preview-copy`, root-only, mode 700, made by the installer),
   runs the export from **production's current release** (`main`'s code; `payload run e2e/previewCopyExport.ts`, with
@@ -264,9 +280,10 @@ the snapshot (2026-11-11, recorded on #1077).
   be mailed). It runs from a folder of its own under the snapshot folder, because `payload run` loads settings files
   from its working folder and the ones above it: with an absolute script path and the release's TypeScript settings
   (`TSX_TSCONFIG_PATH`), no settings file of production's is read, and a test shows none is found and no production
-  secret reaches the export (decided on #1397). The export is bounded: it ends after `PREVIEW_COPY_SECONDS` (240),
-  and is killed 10 seconds later if it ignores the stop, so the export cannot hold the shared lock past that (the
-  rest of the step is short). The snapshot is deleted as soon as the export ends. A trap deletes
+  secret reaches the export (decided on #1397). The step is bounded: the backup's listing and unpack, the migration and the
+  export share `PREVIEW_COPY_SECONDS` (240) from the start of that work, each given what is left, and each is killed 10
+  seconds after its stop if it ignores it, so the step cannot hold the shared lock much past that (the media step
+  after it is short), below the 300 seconds the Caddy scripts wait for the lock. The snapshot is deleted as soon as the export ends. A trap deletes
   the folder at the end of every run, success or failure, and a run that was killed leaves a folder the next run
   removes first; so does the installer, with a staging folder a killed run left as root's, which the account can't
   remove (under the lock, so no copy is running; it warns and leaves them when the lock is held). The root step finds
@@ -278,8 +295,11 @@ the snapshot (2026-11-11, recorded on #1077).
   account (`<preview folder>/.preview-copy.json`, mode 600), so root never writes a path the account can swap. The import
   deletes it, and the wrapper removes it again after the deploy, success or not.
 - **Media** (decided on #1397): only the files the export lists (the original and each size), as **hard links** to
-  production's files, made by the root step into an empty staging folder (`.copy-media`) that the wrapper moves to
-  `public/media` after a successful copy. A link shares production's inode, owner and mode, so the preview reads the
+  the source's files. From a backup, the source is the unpacked copy, which is deleted after the step, so each preview
+  then keeps its own copy of its listed media on disk (counted against the floor when it is copied; a link into the
+  run folder costs nothing more, since the run folder's name goes). From a live snapshot, the source is production's own
+  files. Either way the links are made by the root step into an empty staging folder (`.copy-media`) that the wrapper moves to
+  `public/media` after a successful copy. A link shares its source's inode (production's, from a live snapshot), owner and mode, so the preview reads the
   file and can't change it in place, and deleting a link removes only the preview's name. Ubuntu's `protected_hardlinks`
   stops an unprivileged account linking a file it doesn't own, so only root can make them. A file is linked only when
   it is a regular file (never a link), root's, readable by all and writable by no one else; anything else, and a file

@@ -10,8 +10,8 @@ export {
   CONNECTION_DESCRIPTION,
   CONNECTION_REFUSED,
   FORM_CONTENT_TYPE,
-  NO_STORE_HEADERS,
   OAUTH_PATHS,
+  TOKEN_ANSWER_HEADERS,
 } from './domain/oauth/constants'
 export { tokenError, type TokenAnswer } from './domain/oauth/tokenAnswer'
 export { MINIMAL_SCOPES } from './domain/scopes'

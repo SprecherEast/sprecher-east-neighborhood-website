@@ -23,14 +23,15 @@ How the site's look is themed: where each colour and size token is named and val
 ## Behaviors and events
 
 - **`InitTheme.tsx`** is a blocking script in `<head>` that sets `data-theme` on `<html>` before first paint: the stored choice, else the system's dark preference, else `defaultTheme` (`theme.ts`). `ThemeProvider.client.tsx` repeats this on mount, because a 404 is served without the layout's `<head>` (#413), and follows later system changes while nothing is stored; `setTheme(null)` means Auto.
+- **`TabLinkScript.tsx`** is a plain script in `<head>` that reads the address's `#…` part once and, as the page arrives, writes `data-tab-open` on the tabs whose link target it names, before the browser draws them; `tabs.css` shows that tab until the tabs' own script is ready, and reads the browser's `:target` too, which alone came too late on a slow first load (#1309, #1844; `TabLinkScript.test.tsx`, the slow-load case in `e2e/tabLink.spec.ts`). It is not `next/script`: an inline `beforeInteractive` script runs only once the framework's code has loaded.
 - **`ThemeSelector.client.tsx`** (Auto, Light, Dark) works but is rendered nowhere, so dark mode follows the device (`docs/ui/evidence.md`).
 - **`ThemeDecoration.tsx`** is rendered once in the root layout and draws the active theme's `decoration` option, or nothing (the default has none); its layer is hidden from assistive technology, takes no clicks and its movement stops within 5 seconds and does not start under reduced motion (`decorations.css`, #409).
-- **Effects run only when motion is allowed:** `chart-reveal`, `chart-fill-x`, `disclosure-expand` (`expand.css`; its 500 ms is `EXPAND_MS` in `src/platform/ui/motion.client.ts`, held equal by a test), `total-pulse` (`TOTAL_PULSE_MS` in `ShareBill.tsx`, held equal by `ShareBill.test.tsx`) and `toast-motion`; otherwise things just appear or change (`tailwind.css`).
+- **Effects run only when motion is allowed:** `chart-reveal`, `chart-fill-x`, `disclosure-expand` (`expand.css`; its 500 ms is `EXPAND_MS` in `src/platform/ui/motion.client.ts`, held equal by a test), `total-pulse` (`TOTAL_PULSE_MS` in `ShareBill.tsx`, held equal by `ShareBill.test.tsx`) `toast-motion` and `nav-progress-grow` (the page-move bar's creep, `loading.css`, #1966); otherwise things just appear or change (`tailwind.css`).
 - **The home hero** has two utilities: `hero-geometry` works the photo's height and horizon out of its width, its ratio and the focal point, and `hero-fade` is the eased fade into the page colour (`tailwind.css`, #1304; `heroFade.test.ts`).
 
 ## Shared pieces it uses
 
-- `Field` from the [UI kit](../ui/README.md) for the selector. The layout (`src/app/(frontend)/layout.tsx`) joins `InitTheme`, `Providers` and `ThemeDecoration`.
+- `Field` from the [UI kit](../ui/README.md) for the selector. The layout (`src/app/(frontend)/layout.tsx`) joins `InitTheme`, `TabLinkScript`, `Providers` and `ThemeDecoration`.
 
 ## Rules and the tests that protect them
 

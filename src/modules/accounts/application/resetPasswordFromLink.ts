@@ -1,23 +1,23 @@
-import 'server-only'
-
 import { runAction } from '@/platform/service'
 
-import { toResetPasswordFailure } from '../data/failures'
-import { setPasswordFromLink } from '../data/passwordReset'
 import type { ResetPasswordValues } from '../domain/credentials'
-import type { ActionResult, ResetPasswordFailure } from '../domain/types'
+import type { AccountStore } from '../domain/ports'
+import { serverError, type ActionResult, type ResetPasswordFailure } from '../domain/types'
 
-/** Sets a new password from a reset link. A used, unknown or expired link is one failure. */
-export function resetPasswordFromLink({
-  token,
-  newPassword,
-}: ResetPasswordValues): Promise<ActionResult<ResetPasswordFailure>> {
-  return runAction(
+/**
+ * Sets a new password from a reset link. A used, unknown or expired link is one failure. The store
+ * ends the account's sessions and signs nobody in: the person signs in with the new password next.
+ */
+export function resetPasswordFromLink(
+  accounts: AccountStore,
+  { token, newPassword }: ResetPasswordValues,
+): Promise<ActionResult<ResetPasswordFailure>> {
+  return runAction<ResetPasswordFailure>(
     'Password reset',
     async () => {
-      await setPasswordFromLink({ token, newPassword })
-      return { ok: true }
+      const outcome = await accounts.setPasswordFromLink({ token, newPassword })
+      return outcome === 'set' ? { ok: true } : { ok: false, failure: outcome }
     },
-    toResetPasswordFailure,
+    serverError,
   )
 }

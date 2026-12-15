@@ -17,9 +17,9 @@ const NOW = Date.parse('2028-06-01T12:00:00.000Z')
 /** When the site started recording links, as the adapter reads it. */
 const SINCE = '2026-12-06T00:00:00.000Z'
 const iso = (ms: number) => new Date(ms).toISOString()
-const run = (id: number, ageMs: number): StoredRun => ({
-  id,
-  runId: `run-${id}`,
+const run = (n: number, ageMs: number): StoredRun => ({
+  id: String(n),
+  runId: `run-${n}`,
   storedAt: iso(NOW - ageMs),
 })
 
@@ -43,7 +43,7 @@ describe('runsBehindPublished (#1698)', () => {
 
 describe('toExpiredRunIds (#1698)', () => {
   it('deletes a run older than 90 days that led to nothing published', () => {
-    expect(toExpiredRunIds([run(1, 91 * DAY)], [], NOW, SINCE)).toEqual([1])
+    expect(toExpiredRunIds([run(1, 91 * DAY)], [], NOW, SINCE)).toEqual(['1'])
   })
 
   it('keeps a run younger than 90 days, and one exactly at the edge', () => {
@@ -59,7 +59,7 @@ describe('toExpiredRunIds (#1698)', () => {
     // The outcome is read at deletion time, so a later publish counts the same way
     const draftThen = [{ runId: 'run-1', published: false }]
     const publishedSince = [...draftThen, { runId: 'run-1', published: true }]
-    expect(toExpiredRunIds([run(1, 120 * DAY)], draftThen, NOW, SINCE)).toEqual([1])
+    expect(toExpiredRunIds([run(1, 120 * DAY)], draftThen, NOW, SINCE)).toEqual(['1'])
     expect(toExpiredRunIds([run(1, 120 * DAY)], publishedSince, NOW, SINCE)).toEqual([])
   })
 
@@ -69,7 +69,7 @@ describe('toExpiredRunIds (#1698)', () => {
       { runId: 'run-2', published: true },
     ]
     expect(toExpiredRunIds([run(1, 100 * DAY), run(2, 100 * DAY)], outcomes, NOW, SINCE)).toEqual([
-      1,
+      '1',
     ])
   })
 
@@ -83,9 +83,9 @@ describe('toExpiredRunIds (#1698)', () => {
 
   it('never deletes a run stored before links were recorded, however old', () => {
     const since = Date.parse(SINCE)
-    const before = { id: 1, runId: 'old', storedAt: iso(since - 1) }
-    const after = { id: 2, runId: 'new', storedAt: iso(since + DAY) }
-    expect(toExpiredRunIds([before, after], [], since + 400 * DAY, SINCE)).toEqual([2])
+    const before = { id: '1', runId: 'old', storedAt: iso(since - 1) }
+    const after = { id: '2', runId: 'new', storedAt: iso(since + DAY) }
+    expect(toExpiredRunIds([before, after], [], since + 400 * DAY, SINCE)).toEqual(['2'])
   })
 
   it('deletes nothing when it is unknown since when links were recorded', () => {
@@ -95,14 +95,14 @@ describe('toExpiredRunIds (#1698)', () => {
 
   it('keeps a run whose storing date cannot be read', () => {
     expect(
-      toExpiredRunIds([{ id: 1, runId: 'x', storedAt: 'not a date' }], [], NOW, SINCE),
+      toExpiredRunIds([{ id: '1', runId: 'x', storedAt: 'not a date' }], [], NOW, SINCE),
     ).toEqual([])
   })
 })
 
 describe('keeperMark and publishedItemsByRun (#1698)', () => {
-  const post = { collection: 'posts', id: 4, title: 'Library hours' }
-  const event = { collection: 'events', id: 9, title: 'Park cleanup' }
+  const post = { collection: 'posts', id: '4', title: 'Library hours' }
+  const event = { collection: 'events', id: '9', title: 'Park cleanup' }
 
   it('marks a run behind a published item a keeper, listing each item once', () => {
     const outcomes = [

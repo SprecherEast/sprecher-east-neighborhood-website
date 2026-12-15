@@ -6,7 +6,9 @@ import { toEditorState } from '@/platform/richtext/lexicalTree'
 import { richTextLinkHref } from '@/platform/richtext/RichText'
 import { bootPayload, NO_REVALIDATE } from '@/platform/payload/testing/inMemoryPayload'
 
-import type * as Queries from './queries'
+import type { DirectoryStore } from '../domain/ports'
+
+import { payloadDirectoryStore } from './queries'
 
 /**
  * An internal link in an FAQ answer (a page or a post) reaches the FAQ page with its slug, so it
@@ -16,7 +18,7 @@ import type * as Queries from './queries'
 type LinkFields = Parameters<typeof richTextLinkHref>[0]
 
 let payload: Payload
-let queries: typeof Queries
+let store: DirectoryStore
 
 /** An answer that is one paragraph holding one internal link, as the editor saves it */
 const answerLinking = (relationTo: 'pages' | 'posts', id: number): Faq['answer'] => ({
@@ -62,14 +64,14 @@ const faq = (question: string, answer: ReturnType<typeof answerLinking>) =>
 
 /** Where the answer's one link goes, as the FAQ page renders it */
 async function linkOf(question: string) {
-  const entry = (await queries.findFaqEntries()).find((e) => e.question === question)
+  const entry = (await store.listFaqEntries()).find((e) => e.question === question)
   const paragraph = (entry && toEditorState(entry.answer).root.children[0]) as { children: { fields: LinkFields }[] }
   return richTextLinkHref(paragraph.children[0].fields)
 }
 
 beforeAll(async () => {
   ;({ payload } = await bootPayload())
-  queries = await import('./queries')
+  store = payloadDirectoryStore(async () => payload)
 
   const page = await payload.create({
     collection: 'pages',

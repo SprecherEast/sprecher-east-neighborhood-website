@@ -4,7 +4,7 @@ import { FAQ_CONTENT, RESOURCE_CONTENT } from '@/modules/directory'
 import { EVENT_CONTENT, EVENTS_SITEMAP_CACHE_TAG } from '@/modules/events'
 import { POST_CONTENT, POSTS_SITEMAP_CACHE_TAG } from '@/modules/news'
 import { PAGE_CONTENT, PAGES_SITEMAP_CACHE_TAG } from '@/modules/site'
-import { contentKey, type ContentChange, type ContentChanged } from '@/platform/lib'
+import { contentKey, throwFailures, type ContentChange, type ContentChanged } from '@/platform/lib'
 
 /*
  * The Next.js adapter of the Content changed port (decision 0026 §3.2, item 20, #1765): the one
@@ -67,25 +67,48 @@ const SHOWN_ON: Record<string, (id: string, site: SiteServices) => Refresh[]> = 
     ['tag', 'faq'],
   ],
   [contentKey(RESOURCE_CONTENT)]: () => [
-    ['route', '/resources/[group]'],
+    ['route', '/(frontend)/resources/[group]'],
     ['tag', 'resources'],
   ],
 }
 
 /**
  * The refreshes one announcement needs, in order; none for content no page shows. A renamed item
- * refreshes its new address only, as before the port (#838): `previousId` is not read yet.
+ * also refreshes the address visitors knew, so its cached page goes away (#838): what that
+ * address shows beyond the new one's refreshes is already in the list, so only the rest is added.
  */
 export function refreshesFor(change: ContentChange, site: SiteServices): Refresh[] {
-  return SHOWN_ON[contentKey(change)]?.(change.id, site) ?? []
+  const shownOn = SHOWN_ON[contentKey(change)]
+  if (!shownOn) return []
+  const now = shownOn(change.id, site)
+  if (change.previousId === undefined) return now
+  const before = shownOn(change.previousId, site).filter(
+    ([kind, target]) => !now.some(([k, t]) => k === kind && t === target),
+  )
+  return [...now, ...before]
 }
 
-/** The Content changed port, refreshing through Next.js. A refresh that fails throws. */
+/**
+ * The Content changed port, refreshing through Next.js. Every refresh is tried, so one that fails
+ * doesn't leave the other pages stale; what failed is thrown afterwards (#1670).
+ */
 export function nextContentChanged(site: SiteServices): ContentChanged {
   const run = ([kind, target]: Refresh) => {
     if (kind === 'path') revalidatePath(target)
     else if (kind === 'route') revalidatePath(target, 'page')
     else site.expireTag(target)
   }
-  return { announce: (change) => refreshesFor(change, site).forEach(run) }
+  return {
+    announce(change) {
+      const failures: unknown[] = []
+      for (const refresh of refreshesFor(change, site)) {
+        try {
+          run(refresh)
+        } catch (error) {
+          failures.push(error)
+        }
+      }
+      throwFailures(failures)
+    },
+  }
 }

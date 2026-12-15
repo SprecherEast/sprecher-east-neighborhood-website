@@ -1,15 +1,15 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, within } from '@testing-library/react'
-import type { ComponentProps } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { expectAccessible } from '@/platform/ui/testing/expectAccessible'
 
 const segments = vi.hoisted(() => ({ value: [] as string[] }))
 vi.mock('next/navigation', () => ({ useSelectedLayoutSegments: () => segments.value }))
-vi.mock('next/link', () => ({
-  default: ({ href, ...props }: ComponentProps<'a'>) => <a href={href} {...props} />,
-}))
+vi.mock(
+  'next/link',
+  async () => (await import('@/platform/ui/testing/nextLinkDouble')).nextLinkDouble,
+)
 
 import type { EventFilterMenu } from '../domain/filters'
 import { EventFilters } from './EventFilters.client'

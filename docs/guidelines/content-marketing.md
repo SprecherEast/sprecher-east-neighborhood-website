@@ -124,6 +124,40 @@ agent and person who writes content.
 - The independent reviewer checks sources before anything goes live
   ([`pr-review`](../../.agents/skills/pr-review/SKILL.md) for code; the editor's own check for content).
 
+## Every link lands where its text promises
+
+Summary of the owner's rules (2026-12-01, and 2026-12-12 on #1852): a link opens exactly what its
+words promise. An "apply" link opens the application form, a named document opens that document,
+a meeting's registration opens that meeting's sign-up. A neighbor who clicks and lands on a general,
+index, search or unrelated page has to hunt, and often gives up, so the link has failed even when
+the page loads.
+
+- **Checked twice before it goes live, by two people.** The author opens every link a change adds
+  or edits; then a reviewer who had no part in it opens each one again on the final version,
+  without relying on the author's check. Content published through the connector is checked once
+  more on the live page, so a cache can't hide an old link.
+- **The mechanical half is a script.** `npx tsx scripts/link-check.mjs <url>...` or
+  `--page <url> --outbound` reports each link's final status and flags one that redirects to a
+  different page. Every link answers 200 (a site that refuses scripts is opened by hand), and a
+  redirect gets a look: an official short address that lands on the right page is fine, one that
+  lands on a general page is not.
+- **Whether it lands where it promises is read, not matched.** Open the page, follow every
+  redirect to the page a neighbor ends on, and compare what it shows with the link's words and the
+  sentence around it. That takes judgment by meaning, never a list of allowed or banned addresses
+  (the owner's rule for AI gates, 2026-11-24).
+- **The strictest check, and doubt fails.** Summary of the owner's direction (2026-12-13, voice,
+  #1973): a link passes only when its page is the very thing promised
+  (a registration link opens that event's own sign-up); a link the checker is unsure of fails like
+  a broken one. An item with a failing or unsure link is never published: the link is fixed, or
+  the item waits as a draft with the reason in the report.
+- **A link to a page section** uses the section's anchor, so it opens at the part the text names.
+
+Who does each check: [`self-review`](../../.agents/skills/self-review/SKILL.md) and
+[`pr-review`](../../.agents/skills/pr-review/SKILL.md) for pull requests, the
+[`chief-of-staff`](../../.agents/skills/chief-of-staff/SKILL.md#9-links-in-content-through-the-connector)
+for content through the connector, and the scout's separate
+[reviewer](../../intelligence/prompts/review.md) for its drafts.
+
 ## How an agent publishes
 
 Summary of the owner's decision (2026-12-08, chief of staff chat): site content always goes
@@ -135,8 +169,18 @@ through the site's AI connector, and nothing is published without its illustrati
   admin (keys, users, settings) stays a person's job. A step the connector
   can't do yet is filed as an issue to extend the connector, not done another way.
 - **Never without its illustration.** Every event and post has its own approved illustration
-  ([images](images.md)), placed with `setPictures` before it is published, so the card, the page
-  and the link preview show it from the first moment it is live.
+  ([images](images.md)), placed before it is published (with `setPictures` on the owner's word;
+  on the automatic path as #1976 settles), so the card, the page and the link preview show it from
+  the first moment it is live.
+- **Every link checked twice, then once more live,** as
+  [Every link lands where its text promises](#every-link-lands-where-its-text-promises) says.
+- **Routine items publish themselves once every check passes.** Summary of the owner's decision
+  (2026-12-13, voice, #1973): a scout item a separate reviewer finds routine against these rules,
+  the [brand voice](brand-voice.md) and the [image rules](images.md) goes live through the
+  site's publisher without waiting for him, once that publisher is in place (#1976); an agent never
+  presses publish for it. Safety items,
+  money and politics, anything uncertain and changes to live items still wait for him. How it works
+  and how to switch it off: [automatic publishing](../../intelligence/README.md#automatic-publishing).
 
 ## Agent Coordination
 

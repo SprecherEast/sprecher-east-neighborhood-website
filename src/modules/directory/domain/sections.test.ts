@@ -11,20 +11,20 @@ const answer = {
   root: { type: 'root', children: [], direction: null, format: '', indent: 0, version: 1 },
 } as unknown as RichTextValue
 
-const faq = (id: number, category?: FaqCategory | null): FaqEntry => ({
-  id,
-  question: `Question ${id}`,
+const faq = (n: number, category?: FaqCategory | null): FaqEntry => ({
+  id: String(n),
+  question: `Question ${n}`,
   answer,
   category,
 })
 
-const resource = (id: number, category: ResourceCategory): ResourceSummary => ({
-  id,
-  title: `Resource ${id}`,
+const resource = (n: number, category: ResourceCategory): ResourceSummary => ({
+  id: String(n),
+  title: `Resource ${n}`,
   category,
 })
 
-const ids = (sections: { items: { id: number }[] }[]) =>
+const ids = (sections: { items: { id: string }[] }[]) =>
   sections.map(({ items }) => items.map(({ id }) => id))
 
 describe('toFaqSections', () => {
@@ -41,7 +41,7 @@ describe('toFaqSections', () => {
       ['membership', 'Membership'],
       ['neighborhood', 'Neighborhood'],
     ])
-    expect(ids(sections)).toEqual([[2, 4], [3], [1]])
+    expect(ids(sections)).toEqual([['2', '4'], ['3'], ['1']])
   })
 
   it('leaves out categories with no entries', () => {
@@ -52,13 +52,13 @@ describe('toFaqSections', () => {
     const sections = toFaqSections([faq(1, null), faq(2), faq(3, 'membership')])
 
     expect(sections.map(({ label }) => label)).toEqual(['General', 'Membership'])
-    expect(ids(sections)).toEqual([[1, 2], [3]])
+    expect(ids(sections)).toEqual([['1', '2'], ['3']])
   })
 
   it('files an entry whose category is not on the list under General', () => {
     const stale = { ...faq(1), category: 'retired' as FaqCategory }
 
-    expect(ids(toFaqSections([stale, faq(2, 'general')]))).toEqual([[1, 2]])
+    expect(ids(toFaqSections([stale, faq(2, 'general')]))).toEqual([['1', '2']])
   })
 
   it('returns no sections when there are no entries', () => {
@@ -80,7 +80,7 @@ describe('toResourceSections', () => {
       'Childcare & Education',
       'Parks & Recreation',
     ])
-    expect(ids(sections)).toEqual([[2], [4], [1, 3]])
+    expect(ids(sections)).toEqual([['2'], ['4'], ['1', '3']])
   })
 
   it('files a resource whose category is not on the list under Other', () => {
@@ -89,7 +89,7 @@ describe('toResourceSections', () => {
     const sections = toResourceSections([stale, resource(2, 'other')])
 
     expect(sections.map(({ category }) => category)).toEqual(['other'])
-    expect(ids(sections)).toEqual([[1, 2]])
+    expect(ids(sections)).toEqual([['1', '2']])
   })
 })
 
@@ -148,7 +148,7 @@ describe('toResourceGroups', () => {
       'community',
       'other',
     ])
-    expect(ids(groups[0].sections)).toEqual([[4], [3], [1], [2]])
+    expect(ids(groups[0].sections)).toEqual([['4'], ['3'], ['1'], ['2']])
   })
 
   it('leaves out groups with no resources', () => {

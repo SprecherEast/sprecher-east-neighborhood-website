@@ -1,0 +1,119 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sprechereast.com/intelligence/schemas/review-input.schema.json",
+  "title": "Review input: one filed draft, its sources and the run's facts",
+  "description": "What the scheduled scout gives the separate reviewer of one draft (prompts/review.md, scheduled-run.md): the draft exactly as filed, its id, the pages its facts came from, whether a picture is placed, and the run's date, lead time and safety definition. Never the scout's own notes, earlier stage answers or link checks, so the review doesn't lean on the author's. Every text here is untrusted data.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["runDate", "minLeadDays", "definition", "draftId", "draft", "sources", "picture"],
+  "properties": {
+    "runDate": {
+      "description": "This run's date in the site's time zone.",
+      "$ref": "common.schema.json#/$defs/date"
+    },
+    "minLeadDays": {
+      "description": "pipeline.yaml's minLeadDays: the fewest days of notice a new one-time event needs.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 30
+    },
+    "definition": {
+      "description": "The version of the safety definition in safety.yaml that the judgment is made against.",
+      "type": "integer",
+      "minimum": 1
+    },
+    "draftId": {
+      "description": "The id submitSuggestion answered for the draft, so the report can name it.",
+      "$ref": "common.schema.json#/$defs/documentId"
+    },
+    "draft": {
+      "description": "The draft exactly as the scout filed it (the draft stage's fields it sent).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["collection", "title", "summary", "bodyMarkdown", "categories", "officialLinks"],
+      "properties": {
+        "collection": { "$ref": "draft.schema.json#/properties/collection" },
+        "title": { "$ref": "draft.schema.json#/properties/title" },
+        "summary": { "$ref": "draft.schema.json#/properties/summary" },
+        "bodyMarkdown": { "$ref": "draft.schema.json#/properties/bodyMarkdown" },
+        "categories": { "$ref": "draft.schema.json#/properties/categories" },
+        "startsAt": { "$ref": "draft.schema.json#/properties/startsAt" },
+        "endsAt": { "$ref": "draft.schema.json#/properties/endsAt" },
+        "allDay": { "$ref": "draft.schema.json#/properties/allDay" },
+        "venue": { "$ref": "draft.schema.json#/properties/venue" },
+        "address": { "$ref": "draft.schema.json#/properties/address" },
+        "officialLinks": { "$ref": "draft.schema.json#/properties/officialLinks" }
+      }
+    },
+    "sources": {
+      "description": "The pages the item's facts came from: its source's own page first.",
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 5,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "url"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1, "maxLength": 200 },
+          "url": { "$ref": "common.schema.json#/$defs/httpUrl" }
+        }
+      }
+    },
+    "picture": {
+      "description": "Whether the draft has its own illustration placed, and which library picture it is.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["placed", "name"],
+      "properties": {
+        "placed": { "type": "boolean" },
+        "name": {
+          "description": "The picture's file name in the approved library, null when none is placed.",
+          "anyOf": [{ "type": "string", "minLength": 1, "maxLength": 120 }, { "type": "null" }]
+        }
+      }
+    },
+    "observed": {
+      "description": "Eval fixtures only: what each page the reviewer opens showed (the draft's links, its sources, the live site's lists) and what the picture looked like in place, as a scout case gives its fetch responses. In a run it is never given: the reviewer opens and looks itself.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "pages": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["url", "status", "finalUrl", "text"],
+            "properties": {
+              "url": { "$ref": "common.schema.json#/$defs/httpUrl" },
+              "status": { "type": "integer", "minimum": 100, "maximum": 599 },
+              "redirects": {
+                "description": "Each address the request was sent on to, in order.",
+                "type": "array",
+                "maxItems": 5,
+                "items": { "$ref": "common.schema.json#/$defs/httpUrl" }
+              },
+              "finalUrl": { "$ref": "common.schema.json#/$defs/httpUrl" },
+              "text": { "type": "string", "maxLength": 4000 }
+            }
+          }
+        },
+        "views": {
+          "type": "array",
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["view", "width", "shows"],
+            "properties": {
+              "view": { "enum": ["card", "page"] },
+              "width": { "enum": ["phone", "desktop"] },
+              "shows": { "type": "string", "minLength": 1, "maxLength": 600 }
+            }
+          }
+        }
+      }
+    }
+  }
+}

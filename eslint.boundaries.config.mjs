@@ -5,6 +5,7 @@ import boundaries from 'eslint-plugin-boundaries'
 import {
   ADAPTER_FILE,
   ENTRY_FILE_NAMES,
+  FRAMEWORK_ADAPTERS_FOLDER,
   GENERATED_TYPES_FILE,
   LAYER_FOLDER_NAMES,
   PAYLOAD_SOURCES,
@@ -92,10 +93,13 @@ const LAYER_LIMITS = [
     [layers('cms'), entries('index', 'actions', 'cms')],
     'server.ts exports domain/, application/, data/ reads and ui/ only',
   ],
+  // cms.ts is Payload's composition root, as server.ts is Next.js's (the owner's decision of
+  // 2026-12-12, #1809): it binds the hooks to use cases and the area's adapter; which data/ file it
+  // may import is L12's, below
   [
     entries('cms'),
-    [layers('application', 'data', 'ui'), entries('index', 'server', 'actions')],
-    'cms.ts exports cms/ and domain/ only',
+    [layers('ui'), entries('index', 'server', 'actions')],
+    'cms.ts exports cms/ and domain/ and binds application/ and the adapter, never ui/',
   ],
   [
     entries('actions'),
@@ -139,6 +143,15 @@ const NOT_PURE = (alsoGuard) => ({
 const NEXT_AND_REACT = ['next', 'next/**', 'react', 'react/**', 'react-dom', 'react-dom/**']
 // The Payload adapter kit (platform/payload/): only data/, cms/ and the config use it
 const ADAPTER_KIT = { to: { element: { type: 'platform', fileInternalPath: 'payload/**' } } }
+// Platform services' framework adapters (#1837), the whole folder: only an area's entry files bind them (L3)
+const FRAMEWORK_ADAPTERS = {
+  to: {
+    element: {
+      type: 'platform',
+      fileInternalPath: `${FRAMEWORK_ADAPTERS_FOLDER.replace(/^src\/platform\//, '')}**`,
+    },
+  },
+}
 const OWN = { relationship: { to: 'internal' } }
 // Every data/ file but the adapter the entry files bind (ADAPTER_FILE, relative to the area): the
 // same one file the scan exempts, so `data/adapter.tsx` is raw data like any other
@@ -320,9 +333,10 @@ export const boundariesConfig = {
               { to: { file: { path: GENERATED_TYPES } } },
               { to: { file: { categories: 'root' } } },
               { to: { element: { type: 'platform', fileInternalPath: '!{lib,service}/**' } } },
+              FRAMEWORK_ADAPTERS,
             ],
             message:
-              'A use case imports only domain/, the kernel and platform/service: memo, draft mode and the server-only guard belong to server.ts or the adapter (L3)',
+              'A use case imports only domain/, the kernel and the framework-free entry of platform/service: the framework adapters (platform/service/next), draft mode and the server-only guard belong to server.ts or actions.ts (L3)',
           },
           {
             from: inArea(NOT_TESTS(layers('application'))),
@@ -369,7 +383,7 @@ export const boundariesConfig = {
               'ui/ imports no data/, no Payload or plugin types and no Payload adapter kit: a screen gets what it shows from a use case, in the domain’s types (L10)',
           },
           {
-            from: inArea(entries('server', 'actions')),
+            from: inArea(entries('server', 'actions', 'cms')),
             disallow: {
               to: { element: { type: 'module', fileInternalPath: RAW_DATA } },
               dependency: OWN,

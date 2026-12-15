@@ -30,8 +30,13 @@ const paragraph = (text: string): RichTextValue =>
   }) as unknown as RichTextValue
 
 const entries: FaqEntry[] = [
-  { id: 2, question: 'How do I join?', answer: paragraph('Just show up.'), category: 'membership' },
-  { id: 1, question: 'What is Sprecher East?', answer: paragraph('A neighborhood.') },
+  {
+    id: '2',
+    question: 'How do I join?',
+    answer: paragraph('Just show up.'),
+    category: 'membership',
+  },
+  { id: '1', question: 'What is Sprecher East?', answer: paragraph('A neighborhood.') },
 ]
 
 describe('faqJsonLd', () => {

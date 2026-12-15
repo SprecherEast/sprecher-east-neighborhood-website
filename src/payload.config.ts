@@ -23,13 +23,15 @@ import {
   Users,
 } from '@/modules/accounts/cms'
 import {
-  AgentReviewItems,
+  AgentReviews,
   AgentRuns,
-  mcpOptions,
+  createAgentReviewItems,
+  createMcpOptions,
+  createRunRetentionTask,
+  mcpAnswersWhenDone,
   OAuthClients,
   OAuthTokens,
   PublishRuleSettings,
-  runRetentionTask,
   withRunKeepers,
 } from '@/modules/agents/cms'
 import {
@@ -40,57 +42,69 @@ import {
   markSubmissionsConfirmed,
 } from '@/modules/contact/cms'
 import { createFaq, createResources, TeamMembers } from '@/modules/directory/cms'
-import { createEvents, EventsThisWeekBlock } from '@/modules/events/cms'
-import { Categories, createPosts, searchOptions, TopIssuesBlock } from '@/modules/news/cms'
+import { createEvents, eventSuggestions, EventsThisWeekBlock } from '@/modules/events/cms'
+import {
+  Categories,
+  createPosts,
+  postSuggestions,
+  searchOptions,
+  TopIssuesBlock,
+} from '@/modules/news/cms'
 import {
   createPagesCollection,
+  createRedirectsOptions,
   Footer,
   Header,
-  revalidateRedirects,
+  rememberOldAddresses,
   SITE_LAYOUT_BLOCKS,
 } from '@/modules/site/cms'
-import {
-  createConfirmationRetentionTask,
-  createEmailConfirmations,
-  emailConfirmer,
-} from '@/modules/verification/cms'
+import { createEmailVerification } from '@/modules/verification/cms'
 import { Media } from '@/platform/payload/media'
 import { defaultLexical } from '@/platform/payload/defaultLexical'
 import { SQLITE_BUSY_TIMEOUT_MS } from '@/platform/payload/sqliteBusyTimeout'
-import {
-  isAdmin,
-  isAdminBoolean,
-  isAdminOrEditor,
-  isAdminOrEditorBoolean,
-} from '@/platform/payload/roles'
+import { isAdminBoolean, isAdminOrEditor, isAdminOrEditorBoolean } from '@/platform/payload/roles'
 import { getServerSideURL } from '@/platform/lib/getURL'
 import { SITE_NAME } from '@/platform/seo/siteName'
 import { emailAdapterFromEnv } from '@/platform/email/emailAdapter'
+import { payloadEmailSender } from '@/platform/email/payloadEmailSender'
 import { restrictEditLocks } from '@/platform/payload/restrictEditLocks'
 import { restrictJobStats } from '@/platform/payload/restrictJobStats'
 import { ADMIN_FORGOT_ROUTE, ADMIN_ROUTE } from '@/platform/payload/adminRoutes'
 import { JOB_RUNNERS } from '@/platform/payload/jobRunners'
-import { documentHref } from '@/platform/payload/documentHref'
+import { documentHref } from '@/platform/lib/documentHref'
 import { expireCacheTag } from '@/platform/payload/expireCacheTag'
 import { nextContentChanged } from '@/app/nextContentChanged'
+import { EVENT_CONTENT } from '@/modules/events'
+import { POST_CONTENT } from '@/modules/news'
+import { PAGE_CONTENT } from '@/modules/site'
+import { joinContentChanged } from '@/platform/lib/contentChanged'
 
-// A save announces what changed; the Next.js adapter refreshes the pages that show it (#1765)
-const contentChanged = nextContentChanged({
-  pageHref: (slug) => documentHref('pages', slug),
-  expireTag: expireCacheTag,
-})
+// A save announces what changed. The Next.js adapter refreshes the pages that show it (#1765), and
+// site remembers a renamed item's old address as a redirect to the item itself (#838)
+const contentChanged = joinContentChanged(
+  nextContentChanged({
+    pageHref: (slug) => documentHref('pages', slug),
+    expireTag: expireCacheTag,
+  }),
+  rememberOldAddresses({ pages: PAGE_CONTENT, posts: POST_CONTENT, events: EVENT_CONTENT }),
+)
 // Modules meet here (0008): contact's form, events' "this week" strip (#122) and news's top
 // issues (#484) join site's blocks
 const Pages = createPagesCollection({
   layoutBlocks: [...SITE_LAYOUT_BLOCKS, FormBlock, EventsThisWeekBlock, TopIssuesBlock],
   contentChanged,
 })
-// Email confirmation by link (#183): once an address is confirmed, its contact messages are too
-const EmailConfirmations = createEmailConfirmations({ onConfirmed: [markSubmissionsConfirmed] })
+// Email confirmation by link (#183): once an address is confirmed, its contact messages are too.
 // Retention (#274): a confirmed address stays while a message from it is kept, or an account
 // uses it
-const confirmationRetentionTask = createConfirmationRetentionTask({
+const {
+  collection: EmailConfirmations,
+  emailConfirmer,
+  retentionTask: confirmationRetentionTask,
+} = createEmailVerification({
+  onConfirmed: [markSubmissionsConfirmed],
   keepers: [keepSendersWithMessages, keepAccountEmails],
+  emailSenderFor: payloadEmailSender,
 })
 
 const generateTitle: GenerateTitle<Post | Page | Event> = ({ doc }) => {
@@ -113,36 +127,14 @@ const generateURL: GenerateURL<Post | Page | Event> = ({ doc, collectionConfig }
   return `${url}/${doc.slug}`
 }
 
+// Events and News each bind a suggestion contract; AI agent access files suggestions, acts on the
+// owner's word and reads what is published through them, never their tables (#1872, #1874)
+const suggestions = { posts: postSuggestions, events: eventSuggestions }
+
 // Plugins are composed here too: several modules each bring their own options (0008)
 const plugins: Plugin[] = [
-  redirectsPlugin({
-    collections: ['pages', 'posts'],
-    overrides: {
-      access: {
-        create: isAdmin,
-        read: isAdmin,
-        update: isAdmin,
-        delete: isAdmin,
-      },
-      // @ts-expect-error - This is a valid override, mapped fields don't resolve to the same type
-      fields: ({ defaultFields }) => {
-        return defaultFields.map((field) => {
-          if ('name' in field && field.name === 'from') {
-            return {
-              ...field,
-              admin: {
-                description: 'You will need to rebuild the website when changing this field.',
-              },
-            }
-          }
-          return field
-        })
-      },
-      hooks: {
-        afterChange: [revalidateRedirects],
-      },
-    },
-  }),
+  // A redirect may point at the collections in `REDIRECT_TARGETS` (#838)
+  redirectsPlugin(createRedirectsOptions()),
   nestedDocsPlugin({
     collections: ['categories'],
     generateURL: (docs) => docs.reduce((url, doc) => `${url}/${doc.slug}`, ''),
@@ -155,12 +147,18 @@ const plugins: Plugin[] = [
     generateURL,
   }),
   // Forms, submissions and their safeguards belong to the contact module; the sender's address
-  // is confirmed through the verification module's confirmer (#183)
-  formBuilderPlugin(createFormBuilderOptions({ emailConfirmer })),
+  // is confirmed through the verification module's confirmer (#183), and the thank-you goes
+  // through the email sender port, bound here to Payload's transport (#1808)
+  formBuilderPlugin(
+    createFormBuilderOptions({ emailConfirmer, emailSenderFor: payloadEmailSender }),
+  ),
   // Search belongs to news; it also indexes events, which the module doesn't name (0008)
   searchPlugin({ ...searchOptions, collections: ['posts', 'events'] }),
-  // Agents find content and suggest drafts at /api/mcp, as agent accounts (#336)
-  mcpPlugin(mcpOptions),
+  // Agents find content and suggest drafts at /api/mcp, as agent accounts (#336), filing each
+  // suggestion through the owning area's suggestion contract (#1872)
+  mcpPlugin(createMcpOptions({ suggestions })),
+  // Runs after it: a call answers once its tool has finished, so its refreshes apply (#1853)
+  mcpAnswersWhenDone(),
 ]
 
 const filename = fileURLToPath(import.meta.url)
@@ -214,8 +212,8 @@ export default buildConfig({
   collections: [
     Pages,
     // The run log marks the runs a published item keeps (#1698): agents refresh it on each save
-    withRunKeepers(createPosts({ contentChanged })),
-    withRunKeepers(createEvents({ contentChanged })),
+    withRunKeepers({ suggestions })(createPosts({ contentChanged })),
+    withRunKeepers({ suggestions })(createEvents({ contentChanged })),
     TeamMembers,
     createResources({ contentChanged }),
     createFaq({ contentChanged }),
@@ -227,7 +225,8 @@ export default buildConfig({
     SocialLinkRequests,
     EmailConfirmations,
     AgentRuns,
-    AgentReviewItems,
+    createAgentReviewItems({ suggestions }),
+    AgentReviews,
     OAuthClients,
     OAuthTokens,
   ],
@@ -262,7 +261,7 @@ export default buildConfig({
       confirmationRetentionTask,
       passkeyChallengeRetentionTask,
       socialLinkRetentionTask,
-      runRetentionTask,
+      createRunRetentionTask({ suggestions }),
     ],
     // Runs the retention queue (#274) and scheduled publishing (#141) inside the app's one PM2
     // process: no separate worker

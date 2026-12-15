@@ -1,6 +1,6 @@
 ---
 name: chief-of-staff
-description: The chief of staff's procedures — start a session by listing the owner's open questions, groom issues so a worker can follow them, run the overlap check before every claim, look up review depth, and write the dispatch brief for a worker. Use when you are the chief of staff session, or when you dispatch work to another agent.
+description: The chief of staff's procedures — start a session by listing the owner's open questions, groom issues so a worker can follow them, run the overlap check before every claim, look up review depth, write the dispatch brief for a worker, and check every link of content published through the connector. Use when you are the chief of staff session, when you dispatch work to another agent, or when a post or event goes out through the connector.
 ---
 
 # Chief of staff
@@ -119,8 +119,9 @@ Before every claim, after [looking for changes made elsewhere](#8-look-for-chang
    already claimed (not In progress, and no `### [STEP]` claim comment; every agent uses the owner's
    login, so the assignee can't tell them apart); post a `### [STEP]` comment naming the worker's
    branch; then assign the issue
-   (`gh api -X POST repos/{owner}/{repo}/issues/<n>/assignees -f 'assignees[]=<login>'`). Assigning
-   moves its card to In progress through the planner app
+   (`gh api -X POST repos/{owner}/{repo}/issues/<n>/assignees -f 'assignees[]=<login>'`). The start
+   note, then the assignment, move its card to In progress through the planner app; assigning alone
+   does not
    ([`project-tracking`](../project-tracking/SKILL.md) §4 says what to do when it does not).
 
 ## 4. Review depth
@@ -193,8 +194,8 @@ Follow the [grooming playbook](../../../docs/process/grooming-playbook.md): the
    the `PUT` that replaces every field). Work is pulled by priority, with no time boxes
    ([flow](../../../docs/process/planning-model.md#flow)).
 6. You still never edit code, push or merge. You never move a card: the `ready` label moves it
-   between Backlog and Ready, and assigning the issue moves it to In progress (the planner app
-   does both); where a card has not followed, say which card moves where.
+   between Backlog and Ready, and the start note plus the assignment move it to In progress (the
+   planner app does both); where a card has not followed, say which card moves where.
 
 ## 7. Weekly review
 
@@ -229,3 +230,23 @@ play, or the last day when there is none.
 
 A session that does not manage workers does the counterpart: it writes each decision and each new
 piece of work on the GitHub task before it ends its turn, so any other session finds it there.
+
+## 9. Links in content through the connector
+
+Content drafted through the connector has no pull request, so its link checks happen here, as
+[the link rule](../../../docs/guidelines/content-marketing.md#every-link-lands-where-its-text-promises)
+asks: a neighbor follows each link once, and a link that opens a general page instead of what it
+promises sends them hunting.
+
+1. **Before drafting,** the drafter opens every link the item will carry (the registration or
+   action button and each link in the text), runs `npx tsx scripts/link-check.mjs <url>...`, and
+   reads each page against the link's words. The draft carries only links that pass.
+2. **Before the owner is asked to publish,** start a fresh reviewer that had no part in the draft,
+   with only the draft and the rule. It opens each link again and reports each one and where it
+   landed; a link that fails goes back to the drafter, and the owner sees the item only once all pass.
+3. **After publishing,** run `npx tsx scripts/link-check.mjs --page <live address> --outbound` on
+   the live page and open each link once more, so a cache or an edit can't leave an old link live. A
+   failure is fixed through a revision on the owner's word, like any other change to a live item.
+
+Record each check, with the links and where they landed, on the issue that asked for the item, or
+in the run's report when there is none.

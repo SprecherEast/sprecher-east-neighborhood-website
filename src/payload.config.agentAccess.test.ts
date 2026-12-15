@@ -74,7 +74,7 @@ const text = async (name: string, args: Record<string, unknown> = {}) =>
   (await mcp.tool(name, args, KEY)).text
 
 describe('an agent key over /api/mcp', () => {
-  it('is offered only find, its two tools and its own runs', async () => {
+  it('is offered only find, its suggest tools and its own runs', async () => {
     const { body } = await mcp.call('tools/list', {}, KEY)
     const names = (body.result.tools as { name: string }[]).map((t) => t.name).sort()
     expect(names).toEqual(
@@ -85,6 +85,7 @@ describe('an agent key over /api/mcp', () => {
         'findEvents',
         'findPosts',
         'reportItem',
+        'setDraftPictures',
         'submitSuggestion',
         'updateAgentRuns',
       ].sort(),

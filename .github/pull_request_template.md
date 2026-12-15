@@ -1,7 +1,7 @@
 <!--
 Every PR closes exactly one issue and fills in every section below. The "PR Policy" check enforces
 this and names each failure by rule ID (PR-CLOSES, PR-LINKED, PR-LABELS, PR-ASSIGNED, PR-MILESTONE,
-PR-GROOMED, PR-SECTIONS, PR-SELF-REVIEW, PR-KNOWLEDGE, PR-E2E): docs/process/issue-and-pr-checks.md#the-pull-request-gate
+PR-STARTED, PR-BRANCH, PR-GROOMED, PR-SECTIONS, PR-SELF-REVIEW, PR-KNOWLEDGE, PR-E2E): docs/process/issue-and-pr-checks.md#the-pull-request-gate
 Before opening: read docs/process/filing-checklist.md (one line per rule ID, with its fix)
 Rules: AGENTS.md. Procedure: .agents/skills/change-workflow/SKILL.md
 If this PR depends on another open PR, put both on a native GitHub stack and start this
@@ -76,7 +76,7 @@ Behavior change:
 
 ## Checklist
 
-- [ ] The closed issue has a type, an area, a priority label, an assignee and a milestone
+- [ ] The closed issue has a type, an area, a priority label, an assignee, a milestone and a start note naming this branch
 - [ ] `npx tsc --noEmit`, ESLint and Prettier pass locally
 - [ ] Self-review done and recorded above, and every finding fixed
 - [ ] Independent review requested (`.agents/skills/pr-review/SKILL.md`)

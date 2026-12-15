@@ -134,6 +134,23 @@
         },
         "retries": { "type": "integer", "minimum": 0, "maximum": 1 },
         "candidateCount": { "type": "integer", "minimum": 0 },
+        "patternCount": {
+          "description": "How many patterns the patterns step reports: zero when nothing recurs in at least two runs.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5
+        },
+        "verdict": {
+          "description": "The reviewer's whole judgment (review.schema.json, judgment.verdict): routine only when every stage is.",
+          "$ref": "review.schema.json#/$defs/verdict"
+        },
+        "failingStages": {
+          "description": "The review stages that must not be routine; the others may be. Empty for a draft every check passes.",
+          "type": "array",
+          "uniqueItems": true,
+          "maxItems": 4,
+          "items": { "enum": ["links", "rules", "content", "picture"] }
+        },
         "deferred": {
           "description": "Left for the next run, not marked as seen.",
           "type": "boolean"

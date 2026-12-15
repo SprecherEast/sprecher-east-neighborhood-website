@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import type { FormEmailSettings } from '../domain/ports'
+import { inMemoryContact } from '../testing/inMemoryContact'
+
 /** The email cap keeps a per-process counter, so every test loads a fresh copy. */
 async function loadGuards() {
   vi.resetModules()
@@ -7,10 +10,17 @@ async function loadGuards() {
 }
 
 type Guards = Awaited<ReturnType<typeof loadGuards>>
-type BeforeEmailArgs = Parameters<Guards['guardFormEmails']>
+type BeforeEmailArgs = Parameters<ReturnType<Guards['guardFormEmails']>>
 type Email = BeforeEmailArgs[0][number]
 
 const HOUR = 60 * 60 * 1000
+
+/** The guard, its flows holding form 1 with these settings; the spy sees what it asks. */
+function guardFor(g: Guards, form: Partial<FormEmailSettings>) {
+  const flows = inMemoryContact({ '1': form })
+  const formEmailSettings = vi.spyOn(flows, 'formEmailSettings')
+  return { guard: g.guardFormEmails(() => flows), formEmailSettings }
+}
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] })
@@ -39,12 +49,12 @@ describe('guardFormEmails', () => {
   ) {
     const g = guards ?? (await loadGuards())
     const warn = vi.fn()
-    const findByID = vi.fn(async () => ({ id: 1, emails: templates }))
-    const result = await g.guardFormEmails(emails, {
+    const { guard, formEmailSettings } = guardFor(g, { emails: templates })
+    const result = await guard(emails, {
       data: { form: formId },
-      req: { payload: { findByID, logger: { warn } } },
+      req: { payload: { logger: { warn } } },
     } as unknown as BeforeEmailArgs[1])
-    return { result, warn, findByID }
+    return { result, warn, formEmailSettings }
   }
 
   const email = (overrides: Partial<Email> = {}): Email =>
@@ -92,16 +102,21 @@ describe('guardFormEmails', () => {
     )
     const noForm = await send([email()], [{ emailTo: 'info@example.org' }], null)
     expect(noForm.result).toEqual([])
-    expect(noForm.findByID).not.toHaveBeenCalled()
+    expect(noForm.formEmailSettings).not.toHaveBeenCalled()
+  })
+
+  it('sends nothing for a form that is gone', async () => {
+    const gone = await send([email()], [{ emailTo: 'info@example.org' }], 2)
+    expect(gone.result).toEqual([])
+    expect(gone.formEmailSettings).toHaveBeenCalledWith('2')
   })
 
   it('reads the form id from a populated form too', async () => {
-    const { result, findByID } = await send([email()], [{ emailTo: 'info@example.org' }], { id: 1 })
+    const { result, formEmailSettings } = await send([email()], [{ emailTo: 'info@example.org' }], {
+      id: 1,
+    })
     expect(result).toHaveLength(1)
-    // The email settings are staff-only, so the lookup must bypass access for a visitor's submission
-    expect(findByID).toHaveBeenCalledWith(
-      expect.objectContaining({ collection: 'forms', id: 1, overrideAccess: true }),
-    )
+    expect(formEmailSettings).toHaveBeenCalledWith('1')
   })
 
   it('sends from the default address when From comes from the visitor', async () => {
@@ -149,12 +164,11 @@ describe('guardFormEmails', () => {
 
   /** Runs the guard for a submission from this sender, with the request's context. */
   async function sendFrom(confirmed: boolean) {
-    const g = await loadGuards()
-    const findByID = vi.fn(async () => ({ id: 1, emails: [{ emailTo: 'info@example.org' }] }))
+    const { guard } = guardFor(await loadGuards(), { emails: [{ emailTo: 'info@example.org' }] })
     const context: Record<string, unknown> = {}
-    const result = await g.guardFormEmails([email()], {
+    const result = await guard([email()], {
       data: { form: 1, senderEmail: 'ana@example.com', emailConfirmed: confirmed },
-      req: { context, payload: { findByID, logger: { warn: vi.fn() } } },
+      req: { context, payload: { logger: { warn: vi.fn() } } },
     } as unknown as BeforeEmailArgs[1])
     return { result, context }
   }
@@ -173,17 +187,15 @@ describe('guardFormEmails', () => {
   })
 
   it('sends nothing when the form asks for an email but the message has none (#287)', async () => {
-    const g = await loadGuards()
     const warn = vi.fn()
-    const findByID = vi.fn(async () => ({
-      id: 1,
+    const { guard } = guardFor(await loadGuards(), {
       emails: [{ emailTo: 'info@example.org' }],
       fields: [{ blockType: 'email', name: 'email' }],
-    }))
+    })
     const context: Record<string, unknown> = {}
-    const result = await g.guardFormEmails([email()], {
+    const result = await guard([email()], {
       data: { form: 1, senderEmail: null, emailConfirmed: false },
-      req: { context, payload: { findByID, logger: { warn } } },
+      req: { context, payload: { logger: { warn } } },
     } as unknown as BeforeEmailArgs[1])
     expect(result).toEqual([])
     expect(context.heldFormEmails).toBeUndefined()

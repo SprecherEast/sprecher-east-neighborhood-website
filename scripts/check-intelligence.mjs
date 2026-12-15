@@ -125,7 +125,8 @@ const rules = safety ? safetyRules(safety) : null
 const registry = new Map(sources?.sources?.map((s) => [s.id, s]) ?? [])
 for (const c of cases) {
   const others = [c.input?.otherSources, c.input?.alsoReportedBy].flat().filter(Boolean)
-  const named = [c.input?.sourceId, ...others.map((o) => o.sourceId)]
+  // A patterns case reads reports, not a source
+  const named = [c.input?.sourceId, ...others.map((o) => o.sourceId)].filter(Boolean)
   for (const id of [...named, ...(c.given?.sources ?? []).map((o) => o.id)])
     if (!registry.has(id)) problem(c.file, `${c.id}: no source ${id}`)
   // Only a pending source may be overridden: never a restricted or invalid one
@@ -185,8 +186,9 @@ function items(schema, rest, baseId) {
   )
 }
 
-// 3. Stages and their prompts
-for (const stage of pipeline?.stages ?? []) {
+// 3. Stages and their prompts; the scheduled scout's report steps are held to the same rules (#1854)
+const allStages = [...(pipeline?.stages ?? []), ...(pipeline?.reportSteps ?? [])]
+for (const stage of allStages) {
   const file = path.join(dir, stage.prompt)
   if (!existsSync(file)) {
     problem(file, `missing (stage ${stage.id})`)
@@ -221,7 +223,7 @@ for (const stage of pipeline?.stages ?? []) {
 
 // 4. Graders name fields of their stage's input or output schema
 const stageSchemas = Object.fromEntries(
-  (pipeline?.stages ?? []).map((stage) => [stage.id, [stage.input, stage.output]]),
+  allStages.map((stage) => [stage.id, [stage.input, stage.output]]),
 )
 for (const c of cases) {
   for (const grader of c.graders ?? []) {
@@ -240,5 +242,6 @@ if (problems.length) {
 console.log(
   `intelligence/ check passed: ${sources.sources.length} sources, ${cases.length} eval cases ` +
     `in ${evalFiles.length} files, ` +
-    `${pipeline.stages.length} stages, ${schemaFiles.length} schemas.`,
+    `${pipeline.stages.length} stages, ${pipeline.reportSteps?.length ?? 0} report steps, ` +
+    `${schemaFiles.length} schemas.`,
 )

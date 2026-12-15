@@ -31,4 +31,8 @@ export const DATA_LINKS = [
   { from: 'events', field: 'categories', to: 'categories' },
   // Events' "this week" block, stored in Site pages' layout (#1828)
   { from: 'pages', field: 'layout{eventsThisWeek}.rows[].category', to: 'categories' },
+  // Site pages' archive block, whose posts News loads (#1912)
+  { from: 'pages', field: 'layout{archive}.categories', to: 'categories' },
+  // The publish rule's admin-only global: the categories AI agents may publish under (#1933)
+  { from: 'publish-rule-settings', field: 'categories', to: 'categories' },
 ] as const satisfies readonly DataLink[]

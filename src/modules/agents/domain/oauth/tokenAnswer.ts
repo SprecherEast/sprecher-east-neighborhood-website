@@ -1,4 +1,4 @@
-import { NO_STORE_HEADERS } from './constants'
+import { TOKEN_ANSWER_HEADERS } from './constants'
 
 /** What the token address answers: a status, the headers that go with it and a JSON body. */
 export type TokenAnswer = { status: number; headers: Record<string, string>; body: unknown }
@@ -9,6 +9,6 @@ export type TokenAnswer = { status: number; headers: Record<string, string>; bod
  */
 export const tokenError = (status: number, error: string, description: string): TokenAnswer => ({
   status,
-  headers: NO_STORE_HEADERS,
+  headers: TOKEN_ANSWER_HEADERS,
   body: { error, error_description: description },
 })

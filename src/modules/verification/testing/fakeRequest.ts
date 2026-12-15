@@ -81,3 +81,17 @@ export function fakeRequest({ ip = '203.0.113.7' as string | null } = {}) {
 
   return { docs, sent, payload, req }
 }
+
+/**
+ * The confirm endpoint's request: a POST of this JSON body (`'not json'` for a body that isn't
+ * JSON), from the fake's connection, with the robot-check token when one is given.
+ */
+export function confirmPost(body: unknown, fake = fakeRequest(), robotToken?: string) {
+  const json = vi.fn(async () => {
+    if (body === 'not json') throw new SyntaxError('Unexpected token')
+    return body
+  })
+  const headers = new Headers(fake.req.headers)
+  if (robotToken) headers.set('x-turnstile-token', robotToken)
+  return { ...fake.req, headers, json } as unknown as PayloadRequest
+}

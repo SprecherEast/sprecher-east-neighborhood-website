@@ -1,4 +1,10 @@
-import type { Payload, SanitizedConfig } from 'payload'
+import type {
+  CollectionAfterChangeHook,
+  CollectionSlug,
+  Payload,
+  PayloadRequest,
+  SanitizedConfig,
+} from 'payload'
 import { vi } from 'vitest'
 
 import type { User } from '@/payload-types'
@@ -29,6 +35,12 @@ export async function bootPayload(
 }
 
 export type Account = User & { collection: 'users' }
+
+/** A local request as `account`, or as no one, for a test that calls an adapter with its request. */
+export async function requestAs(payload: Payload, account?: Account): Promise<PayloadRequest> {
+  const { createLocalReq } = await import('payload')
+  return createLocalReq(account ? { user: account } : {}, payload)
+}
 
 /** The password `createAccount` gives the account called `name`, and `signIn` signs in with. */
 export const testPassword = (name: string) => `${name}-password-for-tests`
@@ -66,3 +78,24 @@ export async function signIn(payload: Payload, account: Account): Promise<string
 
 /** A one-paragraph rich text, as the editor saves it. */
 export const paragraph = (text: string) => root([p(text)])
+
+/**
+ * Makes the next save to `collection` fail after its row is written, as a hook Payload runs after
+ * saving would; the database keeps no transactions, so the row stays. For the tests of what a
+ * caller answers then. A failed page refresh no longer does this: it is logged and the save's
+ * later steps still run (#1670). Returns a function that takes the failure away again.
+ */
+export function failAStepAfterSaving(payload: Payload, collection: CollectionSlug): () => void {
+  const hooks = payload.collections[collection].config.hooks.afterChange
+  let armed = true
+  const failOnce: CollectionAfterChangeHook = ({ doc }) => {
+    if (!armed) return doc
+    armed = false
+    throw new Error('A step after saving failed.')
+  }
+  hooks.push(failOnce)
+  return () => {
+    const at = hooks.indexOf(failOnce)
+    if (at >= 0) hooks.splice(at, 1)
+  }
+}

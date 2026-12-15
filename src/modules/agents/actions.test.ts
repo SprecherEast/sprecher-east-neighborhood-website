@@ -2,19 +2,51 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
   decideConsent: vi.fn(),
+  headers: new Headers({ 'sec-fetch-site': 'same-origin' }),
   redirect: vi.fn((url: string) => {
     throw new Error(`NEXT_REDIRECT ${url}`)
   }),
 }))
 vi.mock('server-only', () => ({}))
+vi.mock('next/headers', () => ({ headers: async () => mocks.headers }))
 vi.mock('next/navigation', () => ({ redirect: mocks.redirect }))
-vi.mock('./data/oauth/viewer', () => ({ getViewer: async () => ({ id: 1, isAdmin: true }) }))
+vi.mock('./data/adapter', async () => {
+  const { fakeConsentTickets, fakeViewers } = await import('./testing/fakeConsent')
+  const { inMemoryOAuthStores } = await import('./testing/inMemoryOAuthStores')
+  const { fakeAuthorizationServer } = await import('./testing/fakeAuthorizationServer')
+  const tickets = fakeConsentTickets()
+  const stores = inMemoryOAuthStores()
+  const authorizationServer = fakeAuthorizationServer()
+  return {
+    agentsAdapter: {
+      storage: async () => ({}),
+      viewers: () => fakeViewers({ id: '1', role: 'admin' }),
+      consentTickets: () => tickets,
+      oauthStores: () => stores,
+      authorizationServer: () => authorizationServer,
+    },
+  }
+})
 vi.mock('./application/oauth/decideConsent', () => ({ decideConsent: mocks.decideConsent }))
 
 import { decideConnectionForm } from './actions'
 import { CONNECTION_REFUSED } from './domain/oauth/constants'
 
-/** The approval as a form's action (#1501): the choice is the pressed button's value. */
+/**
+ * The approval as a form's action (#1501): the choice is the pressed button's value, the viewer is
+ * read from the request's own headers, and the use case gets the adapter's clients, tickets and
+ * authorization server, this site's addresses and the time (#1925, #1926).
+ */
+
+/** What the action hands the use case before the request: its ports and this site's addresses */
+const BOUND = [
+  {
+    clients: expect.objectContaining({ findClient: expect.any(Function) }),
+    tickets: expect.objectContaining({ accepts: expect.any(Function) }),
+    authorizationServer: expect.objectContaining({ issueCode: expect.any(Function) }),
+  },
+  { origin: expect.any(String), resource: expect.stringMatching(/\/api\/mcp$/) },
+]
 
 const input = {
   request: {
@@ -41,10 +73,29 @@ describe('decideConnectionForm', () => {
   it.each(['approve', 'deny'])('decides %s as the pressed button says', async (decision) => {
     await decideConnectionForm(input, null, form(decision))
     expect(mocks.decideConsent).toHaveBeenCalledWith(
+      ...BOUND,
       input.request,
       input.ticket,
       decision,
-      expect.objectContaining({ isAdmin: true }),
+      { id: '1', role: 'admin' },
+      expect.any(Date),
+    )
+  })
+
+  it('reads the viewer from the request, so a press from another site is nobody', async () => {
+    mocks.headers = new Headers({ 'sec-fetch-site': 'cross-site' })
+    try {
+      await decideConnectionForm(input, null, form('approve'))
+    } finally {
+      mocks.headers = new Headers({ 'sec-fetch-site': 'same-origin' })
+    }
+    expect(mocks.decideConsent).toHaveBeenCalledWith(
+      ...BOUND,
+      input.request,
+      input.ticket,
+      'approve',
+      null,
+      expect.any(Date),
     )
   })
 

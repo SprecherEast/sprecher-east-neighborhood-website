@@ -137,7 +137,7 @@ step 3). Workers build to the guard rails, the architecture and the open standar
 ```mermaid
 flowchart LR
   B["Backlog"] -->|"groom: summary, criteria, parent, labels, size, files touched"| R["Ready"]
-  R -->|"claim: assign, comment, no file overlap with work in progress"| I["In progress"]
+  R -->|"claim: start note naming the branch, then assign, no file overlap with work in progress"| I["In progress"]
   I -->|"self-review, open PR"| V["In review"]
   V -->|"independent review, checks green, merge"| D["Done"]
   I -.->|"question for the owner"| Q["needs owner queue"]
@@ -145,7 +145,8 @@ flowchart LR
   I -.->|"scope grows"| N["new linked issue"]
 ```
 
-- **Issue first, claimed, In progress, before the first commit.** The chief of staff assigns; one
+- **Issue first, claimed, In progress, before the first commit.** The chief of staff posts the start
+  note naming the branch, then assigns (assigning alone starts nothing); one
   dispatcher means two agents can't win the same issue, because GitHub has no atomic claim
   ([REST assignees](https://docs.github.com/en/rest/issues/assignees)). In review and Done move on
   their own ([project-management](project-management.md#the-board)). Built: #693.

@@ -7,7 +7,7 @@ import { getPayload } from 'payload'
 
 import { ROLES } from '@/platform/lib'
 import { getServerSideURL } from '@/platform/lib/getURL'
-import { sha256Hex } from '@/platform/lib/sha256'
+import { sha256Hex } from '@/platform/payload/sha256'
 
 import type { SignUpValues, VerifyAccountValues } from '../domain/credentials'
 import { SIGN_UP_CONTEXT } from '../domain/signUpContext'

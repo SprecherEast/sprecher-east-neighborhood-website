@@ -6,11 +6,15 @@ import {
   type TextField,
 } from 'payload'
 
+import { relationId } from '@/platform/lib'
 import { hasAdmin, hasAdminOrEditor, hasAgent, isAdmin } from '@/platform/payload/roles'
+import { toItemId } from '@/platform/payload/storedId'
 
+import { AGENT_REVIEW_ITEMS, AGENT_RUNS } from '../domain/runs'
 import { REVIEW_FLAGS, REVIEW_ITEM_KINDS, SUGGESTION_CAPS as CAPS } from '../domain/suggestion'
-import { AGENT_REVIEW_ITEMS, AGENT_RUNS } from './agentRuns'
+import type { FlowReach, UpkeepReach } from './flows'
 import { refreshAfterReport } from './keepers'
+import { callerOfRequest } from './scopes'
 
 /**
  * What an agent asks an editor to look at (#336), one document per report so two reports never
@@ -31,27 +35,21 @@ const isAdminOrAgent: Access = ({ req: { user } }) => hasAdmin(user) || hasAgent
 
 /**
  * The item's agent is whoever reported it, set by the server, and an agent may only report on
- * its own run: the run is read with the agent's own access, so another agent's run is refused.
+ * its own run: the run is checked by its owner (`mayReportOn`, #1930), so another agent's run is
+ * refused, also to an agent that may read every run (`runs`).
  */
-const recordReporter: CollectionBeforeChangeHook = async ({
-  data,
-  operation,
-  originalDoc,
-  req,
-}) => {
-  if (operation !== 'create') return { ...data, agent: originalDoc?.agent ?? null }
-  if (!hasAgent(req.user)) return data
-  // The agent's own run only, by its owner: reading every run (`runs`) never lets it report on one
-  const { docs } = await req.payload.find({
-    collection: AGENT_RUNS,
-    where: { and: [{ id: { equals: data.run } }, { agent: { equals: req.user?.id } }] },
-    limit: 1,
-    depth: 0,
-    overrideAccess: true,
-  })
-  if (!docs[0]) throw new NotFound(req.t)
-  return { ...data, agent: req.user?.id }
-}
+const recordReporter = (reach: FlowReach<'mayReportOn'>): CollectionBeforeChangeHook =>
+  // Named, so the generated reference lists the hook by its name
+  async function recordReporter({ data, operation, originalDoc, req }) {
+    if (operation !== 'create') return { ...data, agent: originalDoc?.agent ?? null }
+    if (!hasAgent(req.user)) return data
+    const caller = callerOfRequest(req)
+    const run = relationId(data.run)
+    if (caller === null || run === null || !(await reach(req).mayReportOn(caller, toItemId(run)))) {
+      throw new NotFound(req.t)
+    }
+    return { ...data, agent: req.user?.id }
+  }
 
 const DAY_AND_TIME = { date: { pickerAppearance: 'dayAndTime' } } as const
 const text = (name: string, maxLength: number, required = false): TextField => ({
@@ -61,7 +59,14 @@ const text = (name: string, maxLength: number, required = false): TextField => (
   required,
 })
 
-export const AgentReviewItems: CollectionConfig = {
+/**
+ * The collection, its report hook given only the run log's `mayReportOn` flow, and its keeper
+ * refresh only the upkeep's `refreshKeepers` (`cms.ts`).
+ */
+export const agentReviewItems = (
+  reach: FlowReach<'mayReportOn'>,
+  upkeep: UpkeepReach<'refreshKeepers'>,
+): CollectionConfig => ({
   slug: AGENT_REVIEW_ITEMS,
   access: {
     create: isAdminOrAgent,
@@ -77,7 +82,7 @@ export const AgentReviewItems: CollectionConfig = {
   },
   defaultSort: '-createdAt',
   // A report on a published item makes its run a keeper (#1698)
-  hooks: { beforeChange: [recordReporter], afterChange: [refreshAfterReport] },
+  hooks: { beforeChange: [recordReporter(reach)], afterChange: [refreshAfterReport(upkeep)] },
   fields: [
     {
       name: 'run',
@@ -114,4 +119,4 @@ export const AgentReviewItems: CollectionConfig = {
     text('sourceUrl', CAPS.sourceUrl),
   ],
   timestamps: true,
-}
+})

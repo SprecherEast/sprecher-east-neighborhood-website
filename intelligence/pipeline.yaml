@@ -15,9 +15,24 @@ budgets:
   maxModelItemsPerRun: 6
   maxDraftsPerRun: 10
 # How far ahead scout reads, in days, for a source that doesn't set its own `lookAheadDays` in
-# sources.yaml (#995). Two months: events announced early are seen early, and each is read again
-# every run, so a change closer to its date comes back as an update.
-lookAheadDays: 60
+# sources.yaml (#995, #1850). About ten weeks: events announced early are seen early, and each is
+# read again every run, so a change closer to its date comes back as an update.
+lookAheadDays: 70
+# The scheduled scout's broad discovery searches (scheduled-run.md, "Discovery", #1850): each run
+# searches for every kind of event in every reach, so what it finds doesn't depend on the registry.
+discovery:
+  kinds:
+    - family and kids
+    - community and neighborhood
+    - cultural celebrations and holidays
+    - outdoors and nature
+    - markets and fairs
+    - official meetings, listening sessions and open houses
+  reaches:
+    - the neighborhood
+    - Madison's east side
+    - Madison
+    - nearby towns
 # The fewest days of notice a new one-time event needs to be proposed: the runtime passes it to
 # curate in $.run with the run's date (curate.md, hard rejects), since one starting sooner is gone
 # before neighbors see it on the site. Recurring series, updates, cancellations and non-events are
@@ -102,3 +117,17 @@ stages:
     input: schemas/item.schema.json
     output: schemas/submission.schema.json
     model: none
+# Steps of the scheduled scout's run, not of the daily runner (scheduled-run.md): the report's
+# Patterns section, drawn from the scout's earlier reports (#1854), and the review of each draft by a
+# separate agent (#1975). Checked like a stage; never run by the runner.
+reportSteps:
+  - id: patterns
+    prompt: prompts/patterns.md
+    input: schemas/patterns-input.schema.json
+    output: schemas/patterns.schema.json
+    model: medium
+  - id: review
+    prompt: prompts/review.md
+    input: schemas/review-input.schema.json
+    output: schemas/review.schema.json
+    model: high

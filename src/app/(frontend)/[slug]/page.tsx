@@ -13,7 +13,7 @@ import {
   toSiteHero,
 } from '@/modules/site/server'
 import { generateMeta } from '@/platform/seo/generateMeta'
-import { HOME_PAGE_SLUG } from '@/platform/payload/documentHref'
+import { HOME_PAGE_SLUG } from '@/platform/lib/documentHref'
 import { LivePreviewListener } from '@/platform/ui/LivePreviewListener.client'
 import { PageBackdrop } from '@/platform/ui/PageBackdrop'
 import { pageBlocks } from './pageBlocks'
@@ -49,7 +49,14 @@ export default async function Page({ params: paramsPromise }: Args) {
   const page =
     (await getPageBySlug(decodedSlug)) ??
     (slug === HOME_PAGE_SLUG
-      ? { ...homeStatic, hero: toSiteHero(homeStatic.hero), layout: [], backdrop: null }
+      ? {
+          slug: homeStatic.slug,
+          title: homeStatic.title,
+          hero: toSiteHero(homeStatic.hero),
+          layout: [],
+          backdrop: null,
+          meta: null,
+        }
       : null)
 
   if (!page) {

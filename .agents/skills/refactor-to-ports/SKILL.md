@@ -55,7 +55,10 @@ that vocabulary is exactly what the port is there to hide. That covers what come
 results use the kernel's `FeedPage` and `FeedMore` (`items`, `total`, `pageCount`), never Payload's
 `docs` or `totalDocs`, and ids are the kernel's opaque `ItemId`, never the number the database
 generates; the adapter translates both at the edge. Values the core hands back to the store, such
-as a paging bookmark or an id, are opaque, and a store treats one it never gave as naming nothing.
+as a paging bookmark or an id, are opaque, and a store treats one it never gave as naming nothing. Failures
+are outcomes too: a method answers in the core's words (`refused`, `invalid-link`), never the
+store's error or status; the adapter translates them and throws on only its own failure, which the
+use case answers as a server error (#1838).
 
 State who may see what as a rule in `domain/` (record 1.8) and make it a promise of the port;
 Payload's access check stays as a second lock, never the only one.
@@ -79,7 +82,10 @@ visible wording and the clock out of the core too: a use case takes `today` as a
 answers in the area's own types, and `ui/` makes the links, labels and props, because another
 front end brings its own and no lint check sees them. Bind the adapter in `server.ts` through
 `data/adapter.ts`, with per-request memo, draft mode and the clock there, at the edge. Thin `cms/`
-hooks to read input, call a use case or announce through a port, and return. §3.2 of the record
+hooks to read input, call a use case or announce through a port, and return. A hook knows only a
+small flows port in `domain/ports.ts`; `cms.ts`, Payload's composition root, binds it to the use
+cases and `data/adapter.ts` for each request, and the `data/` files it loads carry no `server-only`
+(the owner's decision of 2026-12-12, #1809; Contact forms first, #1881). §3.2 of the record
 gives the exact shape of each. A Next.js helper a use case calls itself, like `after()`, becomes a
 kernel port it takes as an argument, with the adapter in `platform/service` passed by the entry
 files and a double in the kernel's `testing/` (#1835).
@@ -94,7 +100,12 @@ which proves a forbidden import fails. When lint objects, change the code, not t
 exception would let the next change undo the work unseen. Run `npm run knowledge:map` again and put
 the before and after counts, by rule, in the pull request. The exact ratchet (record 2.4) is not
 built yet; once it is, remove the area's cleared connections from it in the same pull request.
-Update the area's note and the record's counts and status in the same pull request.
+Update the area's note in the same pull request, and add one entry to the area's own file in
+[`0026-areas/`](../../../docs/architecture/decisions/0026-areas/README.md), never to the record
+itself or another area's file, so refactors of different areas never edit the same lines (#1962).
+Edit the record only when the model changes (a rule, a reason, a row of 3.1 or 3.2). Leave counts
+out: the scan generates them into the catalog, and a typed count makes parallel pull requests
+conflict (#1955).
 
 ## 7. Small pull requests
 

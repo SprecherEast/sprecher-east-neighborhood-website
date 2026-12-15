@@ -4,6 +4,10 @@ import { E2E } from './e2e/support/settings.mjs'
 
 const PHONE = { ...devices['Pixel 7'], viewport: { width: 390, height: 844 } }
 const DESKTOP = { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } }
+// Safari's engine on a phone (#1844): the tab links run here too, because the owner's phone is an
+// iPhone and a Chromium-only run never sees how WebKit follows a link to a tab
+const IPHONE = devices['iPhone 13']
+const WEBKIT_TESTS = ['tabLink.spec.ts']
 
 // What the second server walks (#1317): the passkey flows, and the account flows that the passkey
 // switch changes (the log in page and the lockout). Its site-wide sign-up
@@ -13,7 +17,7 @@ const PASSKEY_SERVER_ACCOUNT_FLOWS = /passkeys\.spec|passkeyOffer\.spec|accounts
 
 /**
  * End-to-end tests (#311): each account and contact flow, as a resident uses it, on a phone and
- * a desktop, against a production build with a fresh database (e2e/serve.mjs). One worker: the
+ * a desktop (and the tab links on an iPhone too, #1844), against a production build with a fresh database (e2e/serve.mjs). One worker: the
  * flows share one server, its site-wide form limits and one mailbox. The passkey flows (#1317)
  * run against a second server, `next dev` with the passkey switch on, because the production
  * build on http://localhost can't have it on (decision 0021).
@@ -36,6 +40,7 @@ export default defineConfig({
   projects: [
     { name: 'phone', use: PHONE, testIgnore: '**/passkey*.spec.ts' },
     { name: 'desktop', use: DESKTOP, testIgnore: '**/passkey*.spec.ts' },
+    { name: 'iphone', use: IPHONE, testMatch: WEBKIT_TESTS.map((file) => `**/${file}`) },
     {
       name: 'passkeys-phone',
       use: { ...PHONE, baseURL: E2E.passkeys.baseURL },

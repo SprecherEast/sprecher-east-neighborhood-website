@@ -5,6 +5,9 @@
 import { readFileSync } from 'node:fs'
 
 import { describe, expect, it } from 'vitest'
+import { START_NOTE, TRUSTED_ASSOCIATIONS } from '../.github/scripts/pr-body.mjs'
+
+const TRUSTED = `contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association)`
 
 const workflow = readFileSync(
   new URL('../.github/workflows/planner-board.yml', import.meta.url),
@@ -48,6 +51,39 @@ describe('the Planner Board workflow', () => {
     expect(workflow).toContain('/scripts/')
     expect(workflow).toContain('/.github/scripts/')
     expect(workflow).toContain('/.github/label-policy.json')
+  })
+})
+
+describe('pull requests (#1959)', () => {
+  it('skips the job that moves a card when the event is for a pull request, such as one that was milestoned, which has no card', () => {
+    const condition = job('board').match(/\n {4}if: (.*)\n/)[1]
+    expect(condition).toContain('!github.event.issue.pull_request')
+  })
+
+  it("runs on a new start note by the repository's people, and on no other comment (#1969)", () => {
+    expect(workflow).toMatch(/\n {2}issue_comment:\n {4}types: \[created\]\n/)
+    const condition = job('board').match(/\n {4}if: (.*)\n/)[1]
+    expect(condition).toContain(
+      `(github.event_name != 'issue_comment' || (startsWith(github.event.comment.body, '${START_NOTE}') && ${TRUSTED}))`,
+    )
+  })
+
+  it('gives every other comment a group of its own, so it never replaces a waiting run (#1969)', () => {
+    const group = workflow.match(/\n {2}group: (.*)\n/)[1]
+    expect(group).toContain(
+      `github.event_name == 'issue_comment' && !(startsWith(github.event.comment.body, '${START_NOTE}') && ${TRUSTED}) && format('-c{0}', github.run_id)`,
+    )
+  })
+
+  it('trusts the same people as the PR gate and the status rule (#1969)', () => {
+    const listed = JSON.parse(TRUSTED.match(/fromJSON\('(.*)'\)/)[1])
+    expect(listed.sort()).toEqual([...TRUSTED_ASSOCIATIONS].sort())
+  })
+
+  it('still runs the job for an issue event and for a manual run', () => {
+    const condition = job('board').match(/\n {4}if: (.*)\n/)[1]
+    expect(condition).toContain("github.event_name != 'workflow_dispatch'")
+    expect(condition).toContain("inputs.issue != ''")
   })
 })
 

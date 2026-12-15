@@ -27,6 +27,7 @@ const SUGGEST = [
   'createAgentRuns',
   'findAgentRuns',
   'reportItem',
+  'setDraftPictures',
   'submitSuggestion',
   'updateAgentRuns',
 ]
@@ -78,7 +79,7 @@ describe('an API key', () => {
         enableAPIKey: true,
         apiKey: key(3),
         events: { find: true },
-        'payload-mcp-tool': { reportItem: true, submitSuggestion: false },
+        'payload-mcp-tool': { reportItem: true, submitSuggestion: false, setDraftPictures: false },
         scopes: ['read', 'suggest'],
       },
       user: admin,

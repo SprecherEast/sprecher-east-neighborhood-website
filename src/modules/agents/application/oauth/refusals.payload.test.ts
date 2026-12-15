@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { createAccount, type Account } from '@/platform/payload/testing/inMemoryPayload'
 
-import { signConsent } from '../../domain/oauth/consent'
+import { signedConsentTickets } from '../../data/oauth/consentTickets'
 import {
   approve,
   authorizeParams,
@@ -152,11 +152,11 @@ describe('the approval', () => {
         refusedPage,
       )
     }
-    const old = signConsent(begun.view.request, {
-      adminId: admin.id,
-      now: new Date('2026-01-01'),
-      secret: payload.secret,
-    })
+    const old = signedConsentTickets(payload.secret).issue(
+      begun.view.request,
+      String(admin.id),
+      new Date('2026-01-01'),
+    )
     expect(await decide(begun.view.request, old, 'approve', viewerOf(admin))).toMatchObject(
       refusedPage,
     )

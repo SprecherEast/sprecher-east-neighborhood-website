@@ -17,7 +17,7 @@ import React from 'react'
 
 import { cn } from '@/platform/lib/cn'
 import type { RichTextValue } from '@/platform/lib'
-import { documentHref } from '@/platform/payload/documentHref'
+import { documentHref } from '@/platform/lib/documentHref'
 import { Link } from '@/platform/ui/Link'
 import { SECTION_SCROLL_MARGIN } from '@/platform/ui/scrollMargin'
 import type {

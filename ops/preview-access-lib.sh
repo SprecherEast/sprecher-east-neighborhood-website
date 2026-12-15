@@ -118,3 +118,68 @@ unpacked_bytes() { # <archive> <limit in bytes>
   done <<<"$listing"
   echo "$total"
 }
+
+# One time limit for a run of several steps (preview-copy.sh, restore-drill.sh): start_deadline <seconds> once, then
+# give each step `timeout "$(time_left)"`, what is left of it (at least a second).
+start_deadline() { DEADLINE=$((SECONDS + $1)); }
+time_left() {
+  local left=$((DEADLINE - SECONDS))
+  echo $((left > 0 ? left : 1))
+}
+
+# Production's current release (main's reviewed code): the folder `current` leads to, inside the releases folder.
+# Prints it. Returns 1 when there is no `current` link, 2 when it leads anywhere else.
+production_release() { # <production folder>
+  local release
+  [ -L "$1/current" ] || return 1
+  release=$(readlink -f -- "$1/current") || return 2
+  case "$release" in
+    "$(realpath -m -- "$1")/releases/"?*) printf '%s\n' "$release" ;;
+    *) return 2 ;;
+  esac
+}
+
+# The newest daily backup, the one lookup for the root step that fills a preview from it (preview-copy.sh, #1987) and
+# the restore drill (restore-drill.sh, #1984). Prints the newest archive in <daily folder> named as ops/backup.sh names
+# it (BACKUP_ARCHIVE_PATTERN, environment.sh), or nothing when the folder is missing or holds no backup files. Returns
+# 3 when the folder is not root's alone (or is a link), 4 when it holds backup files none of which has that name, and 5
+# when the newest is not a plain file only root can change: a backup that can't be trusted, or a name that no longer
+# matches, is never passed over in silence.
+newest_daily_archive() { # <daily folder>
+  local daily="$1" candidate archive="" seen=no
+  [ -e "$daily" ] || [ -L "$daily" ] || return 0
+  [ -d "$daily" ] && [ ! -L "$daily" ] && root_only_writable "$daily" || return 3
+  while IFS= read -r -d '' candidate; do
+    seen=yes
+    if [[ "${candidate##*/}" =~ $BACKUP_ARCHIVE_PATTERN ]]; then archive="$candidate"; fi
+  done < <(find "$daily" -mindepth 1 -maxdepth 1 -name 'sprecher-east-*.tar.gz' -print0 | sort -z)
+  [ "$seen" = yes ] || return 0
+  [ -n "$archive" ] || return 4
+  [ -f "$archive" ] && [ ! -L "$archive" ] && root_only_writable "$archive" || return 5
+  printf '%s\n' "$archive"
+}
+
+# What a daily backup unpacks to, in bytes, measured within <seconds> by unpacked_bytes in a bash of its own, in
+# privileged mode with an empty environment. Returns non-zero, printing nothing, when it can't be measured in time or
+# is over <limit in bytes>.
+measure_backup() { # <the ops folder> <archive> <limit in bytes> <seconds>
+  timeout -k 10 "$4" env -i PATH="$SECURE_PATH" LC_ALL=C /bin/bash -p -c \
+    '. "$1/preview-access-lib.sh" && unpacked_bytes "$2" "$3"' _ "$1" "$2" "$3"
+}
+
+# Unpacks a daily backup into <folder> without its settings file, which stays packed, as files the caller owns (#1987,
+# #1984). Then: the database must be a plain file and not a link (GNU tar makes a link member last, and a `payload.db`
+# link could lead to production's database); in the media folder, anything that is not a plain file or folder (a link)
+# is removed and never followed; and a media file with a second name (a hard link, to the database or anything else)
+# is removed while the database still holds its own name. Returns 1 when it can't be unpacked within <seconds>, 2 when
+# there is no database (or it is a link), 3 when the media is there but is not a folder.
+unpack_backup() { # <archive> <folder> <seconds>
+  local media="$2/media"
+  timeout -k 10 "$3" tar -xzf "$1" -C "$2" --no-same-owner --no-same-permissions \
+    --exclude=env.local --exclude=./env.local </dev/null >/dev/null 2>&1 || return 1
+  [ -f "$2/payload.db" ] && [ ! -L "$2/payload.db" ] || return 2
+  if [ -e "$media" ] || [ -L "$media" ]; then
+    [ -d "$media" ] && [ ! -L "$media" ] || return 3
+    find "$media" -mindepth 1 ! -type f ! -type d -delete && find "$media" -type f -links +1 -delete || return 3
+  fi
+}

@@ -5,7 +5,9 @@ information and suggest it to the site's editors (#255, #337): the sources, the 
 the data contracts and the test cases. It holds no code that runs on the site, no secrets and no
 personal data. It changes only through pull requests, which CI checks.
 
-The agents never publish. They create **suggested drafts**; an editor reads, fixes and publishes.
+The agents never publish. They create **suggested drafts**. A draft that a separate reviewer and
+the site's own checks find routine goes live through the site's publisher, not an agent's call;
+everything else waits for an editor ([automatic publishing](#automatic-publishing), #1973).
 
 ## What's here
 
@@ -21,7 +23,7 @@ The agents never publish. They create **suggested drafts**; an editor reads, fix
 | [`images.md`](images.md)               | How to choose a story's or event's photo: real, free, on topic, level                            |
 | [`scheduled-run.md`](scheduled-run.md) | The scout that runs on a schedule in Claude: set-up, stages by hand, fetching, report, notifying |
 | [`fetching.md`](fetching.md)           | How the daily runner reads a source: direct first, Playwright as a fallback, the hard nos        |
-| [`prompts/`](prompts/)                 | One prompt per stage, each naming its input and output schema                                    |
+| [`prompts/`](prompts/)                 | One prompt per stage or scout step, each naming its input and output schema                      |
 | [`schemas/`](schemas/)                 | JSON Schemas for every file and every stage's output                                             |
 | [`evals/`](evals/)                     | Test cases per stage with the result a correct pipeline reaches                                  |
 
@@ -55,6 +57,21 @@ person whatever the model answers (below, and `coverage.md`, "Review passes").
 Deterministic steps come first: fetching, parsing and deduplication never use a model. The
 model handles only relevance, location ambiguity and the write-up, at medium effort, escalating to
 high only for conflicting or ambiguous evidence (`model` in `pipeline.yaml`).
+
+## The scheduled scout's own steps (#1854, #1975)
+
+`reportSteps` in `pipeline.yaml` lists the steps of the scheduled scout's run that the daily runner
+never runs:
+
+- **patterns** draws a short section for the owner from the scout's earlier reports in the run log
+  (the same place, problem or topic in at least two runs), never a post
+  ([`scheduled-run.md`](scheduled-run.md#patterns)).
+- **review** is the separate agent that judges each filed draft, one stage per check, for the
+  [automatic path](#automatic-publishing)
+  ([`scheduled-run.md`](scheduled-run.md#reviewing-each-draft)).
+
+Each has a prompt in [`prompts/`](prompts/), an input and an output schema and its own evals, and
+`node scripts/check-intelligence.mjs` holds them to the same rules as a stage.
 
 ## Fetching (#352)
 
@@ -95,11 +112,13 @@ run the same folder.
 ## Schedule and budgets
 
 - **Daily pilot** at 06:40 America/Chicago (`schedule` in `pipeline.yaml`), reading the pilot
-  sources of `sources.yaml` (valid, with a rank).
-- **Look-ahead** (`lookAheadDays` in `pipeline.yaml`, #995): scout reads 60 days ahead by default
-  (the owner's decision, 2026-11-23), and a source that publishes earlier sets its own
-  `lookAheadDays`. Each run reads every source again, so an event found far ahead comes back as
-  an update when its details change near its date. The schema refuses a default under 60.
+  sources of `sources.yaml` (valid, with a rank). A valid source without a rank has no parser yet:
+  the [scheduled scout](scheduled-run.md#reading-the-registry) reads it, and the runner does not.
+- **Look-ahead** (`lookAheadDays` in `pipeline.yaml`, #995, #1850): scout reads about ten weeks
+  ahead by default (the owner's decision, 2026-12-12, widening two months set on 2026-11-23), and a
+  source that publishes earlier sets its own `lookAheadDays`. Each run reads every source again, so
+  an event found far ahead comes back as an update when its details change near its date. The
+  schema refuses a default shorter than that.
 - **Lead time** (`minLeadDays` in `pipeline.yaml`): the runtime gives curate the run's date and
   this number in `$.run`, and curate rejects a new one-time event that starts fewer days than
   this after the run, since it would be gone before neighbors saw it on the site. Recurring
@@ -188,11 +207,37 @@ The runner checks `pipeline.yaml` and `safety.yaml` against their schemas when i
 to run on a failure, an unknown source id, or an empty source list.
 
 The limit, in plain words: an item from a source that is not on the list, which both model stages
-misjudge, arrives as an ordinary unpublished draft without the safety flag. The editors' review is
-the last check, and nothing is published without the owner's review either way. A new safety source
+misjudge, arrives as an ordinary unpublished draft without the safety flag. On the
+[automatic path](#automatic-publishing) the separate reviewer judges it again; if it misjudges it
+too, the publisher can put it live, and the live recheck and the report are what remain to catch
+it. Where the switch is off, the editors' review is the last check. A new safety source
 is added to the list when it is added to the registry.
 
 Until #336 is live, a run writes the same calls and its run log as a digest for an editor instead.
+
+## Automatic publishing
+
+Summary of the owner's decision (2026-12-13, voice, recorded on #1973): routine items go live
+without waiting for him, once every check passes. An agent never presses publish; the site does.
+
+1. The scout drafts an accepted item through the connector, and never calls the tools that act on
+   the owner's word. Placing a picture is one of those tools, so how the item gets its own picture
+   on this path is settled by #1976.
+2. A [reviewer](prompts/review.md) that had no part in the draft judges it by meaning against the
+   stated rules: every link lands where its words promise
+   ([the link rule](../docs/guidelines/content-marketing.md#every-link-lands-where-its-text-promises)),
+   the [brand voice](../docs/guidelines/brand-voice.md) and its rules for explaining things,
+   the facts against the source, lead time, duplicates, and the picture on its card and page at
+   phone and desktop widths ([images](../docs/guidelines/images.md)). Each verdict is a stage in
+   the item's judgment; unsure is never routine.
+3. The site's publisher publishes a draft only when the [publish rule](../docs/architecture/decisions/0024-agent-publish-rule.md)
+   holds and every stage says routine, then checks its links again on the live page and takes it
+   back to a draft if one fails. Each publish and hold is recorded and listed in the next report.
+
+Safety and police items, money and politics, anything uncertain and any change to a live item
+still wait for the owner. The reviewer runs on every draft, and its stages are recorded in the run's
+report, not sent with the draft, so nothing publishes when the scout files it. Until the publisher
+(#1976) is in place and the switch is on, every draft waits for an editor as before. Turning it off is one switch in Admin (Agents, Publish rule).
 
 ## Turning it off
 
@@ -201,6 +246,8 @@ Until #336 is live, a run writes the same calls and its run log as a digest for 
 - **Stop at once:** an admin revokes the agent's API key in the CMS. Every call fails; nothing
   else on the site changes.
 - **Undo suggestions:** suggested drafts are never public. An editor deletes or rejects them.
+- **Stop automatic publishing:** switch off direct publishing in Admin (Agents, Publish rule).
+  Everything then waits as a draft; an item already live is taken back from the admin.
 
 ## Safety
 
@@ -219,7 +266,7 @@ Until #336 is live, a run writes the same calls and its run log as a digest for 
 ## Changing it
 
 Edit the files, then run `node scripts/check-intelligence.mjs`. It validates `pipeline.yaml`,
-`sources.yaml`, `safety.yaml` (each source it lists must be in `sources.yaml`), `area.yaml` and the boundary copy it names, `boundary.json` (its schema, a closed ring, the record's feature ID, and the area's bounds), and every file in `evals/` (one per stage, `<stage>.yaml` or
+`sources.yaml`, `safety.yaml` (each source it lists must be in `sources.yaml`), `area.yaml` and the boundary copy it names, `boundary.json` (its schema, a closed ring, the record's feature ID, and the area's bounds), and every file in `evals/` (one per stage or report step, `<stage>.yaml` or
 `<stage>-<topic>.yaml`) against their schemas, checks that eval times use America/Chicago's
 offset, and that grader fields, and every field a prompt names (written `` `$.field` ``), exist
 in the stage's input or output schema. Each eval case's `route` must follow the routing above: an `accept`, or any case that expects a suggestion, whose source is always held, or whose given stage answers aren't both a plain `false` (a case that gives none counts as cleared), expects `reportItem`, and a suggestion needs an `accept` given. A case that expects `safety` never expects `accept`. The cases in `evals/curate-safety.yaml` and `evals/verify.yaml` that expect `safety` from an unlisted source will be the evidence that the models judge by meaning once the collector runs them.

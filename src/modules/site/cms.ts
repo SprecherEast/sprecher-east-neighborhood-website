@@ -4,4 +4,6 @@
 export { SITE_LAYOUT_BLOCKS } from './cms/layoutBlocks'
 export { Footer, Header } from './cms/navGlobal'
 export { createPagesCollection } from './cms/pages'
+export { createRedirectsOptions } from './cms/redirectsOptions'
 export { revalidateRedirects } from './cms/revalidateRedirects'
+export { rememberOldAddresses } from './cms/rememberOldAddresses'

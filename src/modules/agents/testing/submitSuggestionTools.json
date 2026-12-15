@@ -1,0 +1,167 @@
+[
+  {
+    "name": "submitSuggestion",
+    "description": "Suggest a new event or news post, with its card summary and one or two category slugs from the categories find, and the first category’s default image. It is always stored as an unpublished draft for review: filing never publishes, whatever this client’s scopes or the item say, and the site publishes a suggestion only after a separate review. Answers {\"status\":\"created\",\"id\",\"published\"}, with published false, or, when the same externalId or contentHash is already stored, {\"status\":\"duplicate\",\"id\"}.",
+    "input": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "collection": {
+          "type": "string",
+          "enum": ["events", "posts"],
+          "description": "Where it goes: an event or a news post."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "bodyMarkdown": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 12000,
+          "description": "The full text, in Markdown. A <Chart … /> tag adds a chart; a malformed one is refused with the reason."
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "The card text: one or two plain sentences, no Markdown or links."
+        },
+        "categories": {
+          "minItems": 1,
+          "maxItems": 2,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 100,
+            "pattern": "^[a-z0-9_-]+$"
+          },
+          "description": "One or two category slugs from the categories find, most specific first."
+        },
+        "startsAt": {
+          "description": "Events: required, a date-time with a zone.",
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:\\d{2})$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "endsAt": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:\\d{2})$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "allDay": {
+          "type": ["boolean", "null"]
+        },
+        "venue": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "address": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sourceName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "sourceUrl": {
+          "type": "string",
+          "maxLength": 2048,
+          "pattern": "^https?:\\/\\/[^\\s]+$"
+        },
+        "externalId": {
+          "type": "string",
+          "maxLength": 200,
+          "pattern": "^[a-z0-9-]+:.+$",
+          "description": "The source id, a colon, the source’s own id."
+        },
+        "contentHash": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$",
+          "description": "sha256 of the item, lowercase hex."
+        },
+        "audience": {
+          "maxItems": 6,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "everyone",
+              "families",
+              "youth",
+              "seniors",
+              "volunteers",
+              "association-leaders"
+            ]
+          }
+        },
+        "runId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "The runId of your current run in agent-runs."
+        },
+        "sourceRunId": {
+          "description": "Optional. The runId of the run whose report this item was reviewed from, such as a scheduled scout run: your own run, or any run when your client may read every agent’s runs. The site keeps that run while the item is published.",
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "judgment": {
+          "description": "Optional, accepted and not used: filing never publishes, so the item is stored as a draft for review with the same answer, whatever this says. The site publishes a suggestion only after a separate review."
+        }
+      },
+      "required": [
+        "collection",
+        "title",
+        "bodyMarkdown",
+        "summary",
+        "categories",
+        "sourceName",
+        "sourceUrl",
+        "externalId",
+        "contentHash",
+        "audience",
+        "runId"
+      ],
+      "additionalProperties": false
+    }
+  }
+]

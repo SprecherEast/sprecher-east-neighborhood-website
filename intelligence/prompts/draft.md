@@ -35,9 +35,13 @@ One item with `$.candidate`, `$.taxonomy` (the site's category tree), `$.verific
    the America/Chicago offset) from `$.candidate`, and `$.venue` and `$.address` from
    `$.verification.location`. For posts, those are null.
 4. Copy `$.curation.audiences` into `$.audience`. Put the official pages in `$.officialLinks` (at
-   most three, primary sources first, a registration page when the source gives one) and link
-   them in the body too. For an event at a venue in `coverage.md`, "Known venues", one of them is
-   the venue's official page, so readers find its other programs there.
+   most three, primary sources first) and link them in the body too. Keep a registration,
+   application or document link only when `$.verification.evidence` shows it opened that exact
+   item. Leave out one the evidence doesn't confirm, and a general, index or search page, and
+   name it in `$.missing` so the editor can check it. A specific page that isn't the
+   registration, such as the meeting's own page, can be linked under words that say what it is.
+   For an event at a venue in `coverage.md`, "Known venues", one of them is the venue's official
+   page, so readers find its other programs there.
 5. Write `$.summary`: the card text residents see first, one or two plain sentences under 160
    characters, no Markdown and no links. Say what it is and why a neighbor would care, in everyday
    words (no agency names or jargon a resident wouldn't use); the date and place are shown

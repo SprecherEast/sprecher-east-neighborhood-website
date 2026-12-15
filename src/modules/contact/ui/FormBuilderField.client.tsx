@@ -1,54 +1,46 @@
 'use client'
-import type { DefaultTypedEditorState } from '@payloadcms/richtext-lexical'
 import { Controller } from 'react-hook-form'
 
 import { Field, type FormApi, type SelectOption } from '@/platform/ui'
 
+import { type ContactField, type ContactValueField, isValueField } from '../domain/form'
 import { Message } from './Message'
 import { countryOptions } from './countryOptions'
-import { type FormField, type ValueField, isValueField } from './formSchema'
 import { stateOptions } from './stateOptions'
 
 export type FormValues = Record<string, unknown>
 
 type Props = {
-  field: FormField
+  field: ContactField
   form: FormApi<FormValues, FormValues>
 }
 
-const choices = (field: ValueField): { options: readonly SelectOption[]; placeholder: string } => {
-  if (field.blockType === 'select') {
+const choices = (
+  field: ContactValueField,
+): { options: readonly SelectOption[]; placeholder: string } => {
+  if (field.kind === 'select') {
     return { options: field.options, placeholder: field.placeholder || 'Choose one' }
   }
-  if (field.blockType === 'state') return { options: stateOptions, placeholder: 'Choose a state' }
+  if (field.kind === 'state') return { options: stateOptions, placeholder: 'Choose a state' }
   return { options: countryOptions, placeholder: 'Choose a country' }
 }
 
 /** One field of a form built in the CMS, drawn with the shared `Field`. */
 export function FormBuilderField({ field, form }: Props) {
-  if (field.blockType === 'message') {
-    return <Message message={field.message as DefaultTypedEditorState} />
-  }
-  // The plugin's radio, date and upload fields aren't offered on this site
-  if (!isValueField(field)) return null
+  if (!isValueField(field)) return <Message message={field.message} />
 
   const { name } = field
-  const frame = {
-    label: field.label || name,
-    required: field.required,
-    // The CMS stores a percentage; anything up to half shares a row from 640 px
-    width: field.width && field.width <= 50 ? 'half' : 'full',
-  } as const
+  const frame = { label: field.label, required: field.required, width: field.width }
 
-  switch (field.blockType) {
+  switch (field.kind) {
     case 'text':
     case 'email':
     case 'number':
       return (
         <Field {...frame} error={form.formState.errors[name]?.message}>
           <Field.Input
-            type={field.blockType}
-            autoComplete={field.blockType === 'email' ? 'email' : undefined}
+            type={field.kind}
+            autoComplete={field.kind === 'email' ? 'email' : undefined}
             {...form.register(name)}
           />
         </Field>

@@ -5,11 +5,15 @@
 // the account from the session, never from what the caller sends; the ticket then proves the
 // request is the one the admin was shown (#1501).
 
+import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
+
+import { getServerSideURL } from '@/platform/lib/getURL'
 
 import { CONNECTION_REFUSED } from './domain/oauth/constants'
 import { consentInputSchema } from './domain/oauth/consentInput'
-import { getViewer } from './data/oauth/viewer'
+import { siteAddressesOf } from './domain/oauth/resource'
+import { agentsAdapter } from './data/adapter'
 import { decideConsent } from './application/oauth/decideConsent'
 
 /** What the page's form hands the approval: its earlier refusal, if any, and the pressed button. */
@@ -27,7 +31,15 @@ async function decideConnection(input: unknown): Promise<{ message: string }> {
   const parsed = consentInputSchema.safeParse(input)
   if (!parsed.success) return { message: CONNECTION_REFUSED }
   const { request, ticket, decision } = parsed.data
-  const decided = await decideConsent(request, ticket, decision, await getViewer())
+  const storage = await agentsAdapter.storage()
+  const viewer = await agentsAdapter.viewers(storage).viewerOf(await headers())
+  const site = siteAddressesOf(getServerSideURL())
+  const ports = {
+    clients: agentsAdapter.oauthStores(storage).clients,
+    tickets: agentsAdapter.consentTickets(storage),
+    authorizationServer: agentsAdapter.authorizationServer(storage, site.resource),
+  }
+  const decided = await decideConsent(ports, site, request, ticket, decision, viewer, new Date())
   if (decided.kind === 'redirect') redirect(decided.url)
   return { message: decided.message }
 }

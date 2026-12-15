@@ -46,6 +46,11 @@
       "src/modules/site/cms/NavItemRowLabel.client.tsx",
       "src/modules/site/cms/revalidateGlobal.ts",
       "src/modules/site/cms/revalidateRedirects.ts",
+      "src/modules/site/cms/redirectsOptions.ts",
+      "src/modules/site/cms/rememberOldAddresses.ts",
+      "src/modules/site/domain/addressStore.ts",
+      "src/modules/site/domain/rememberOldAddress.ts",
+      "src/platform/payload/redirectRecords.ts",
       "src/modules/site/data/globals.ts",
       "src/modules/site/data/redirects.ts",
       "src/modules/site/data/documents.ts",
@@ -186,6 +191,7 @@
       "src/platform/ui/Toast.*",
       "src/platform/ui/Alert.*",
       "src/platform/ui/ProgressBar.*",
+      "src/platform/ui/PagePlaceholder.*",
       "src/platform/ui/Dismissible.*",
       "src/platform/ui/ConfirmedEmail.*"
     ]
@@ -197,7 +203,11 @@
       "src/platform/ui/VersionCheck.*",
       "src/platform/ui/LoadMore.*",
       "src/platform/ui/AdminBar.*",
-      "src/platform/ui/LivePreviewListener.*"
+      "src/platform/ui/LivePreviewListener.*",
+      "src/platform/ui/NavigationProgress.*",
+      "src/platform/ui/navigationPending.*",
+      "src/platform/ui/LinkPending.*",
+      "src/platform/ui/RouteLink.*"
     ]
   },
   {
@@ -275,16 +285,19 @@
       "src/modules/site/domain/blocks.ts",
       "src/modules/site/domain/hero.ts",
       "src/modules/site/domain/types.ts",
+      "src/modules/site/domain/page.ts",
       "src/modules/site/ui/*Block.tsx",
       "src/modules/site/ui/PageHero.tsx",
       "src/modules/site/ui/RenderBlocks.tsx",
       "src/modules/site/ui/testing/**",
-      "src/modules/site/application/getPageBySlug.ts",
+      "src/modules/site/domain/ports.ts",
+      "src/modules/site/data/adapter.ts",
+      "src/modules/site/testing/**",
       "src/modules/site/index.ts",
       "src/modules/site/server.ts",
       "src/modules/site/cms.ts",
       "src/app/(frontend)/[slug]/**",
-      "src/modules/site/domain/heroGeometry.ts",
+      "src/modules/site/ui/heroGeometry.ts",
       "src/modules/site/ui/blockStyles.ts",
       "src/modules/site/ui/columnSpan.ts"
     ]

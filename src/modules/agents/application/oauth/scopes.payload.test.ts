@@ -3,7 +3,8 @@ import { beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { createAccount, type Account } from '@/platform/payload/testing/inMemoryPayload'
 
-import { signConsent, type ConsentRequest } from '../../domain/oauth/consent'
+import { signedConsentTickets } from '../../data/oauth/consentTickets'
+import type { ConsentRequest } from '../../domain/oauth/consent'
 import {
   approve,
   authorizeParams,
@@ -148,11 +149,7 @@ describe('an approval', () => {
       resource: RESOURCE,
       scope: 'read suggest',
     }
-    const ticket = signConsent(request, {
-      adminId: admin.id,
-      now: new Date(),
-      secret: payload.secret,
-    })
+    const ticket = signedConsentTickets(payload.secret).issue(request, String(admin.id), new Date())
     expect(await decide(request, ticket, 'approve', viewerOf(admin))).toMatchObject({
       kind: 'refused',
     })

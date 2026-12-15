@@ -8,7 +8,7 @@ import { PORTED_AREAS } from './model.mjs'
 
 /*
  * Every area is held to L3, L4 and L12 by lint (#1820); an area whose use cases reach storage only
- * through their port (PORTED_AREAS; Events is the pilot, #1777) has no entry in the baseline, so no
+ * through their port (PORTED_AREAS; Events is the pilot, #1777; Roadmap, #1910, Directory, #1863, and Contact forms, #2004, follow) has no entry in the baseline, so no
  * exceptions. Lint is run on small sources at real paths, so each test fails if its rule stops firing.
  */
 const eslint = new ESLint({ cwd: process.cwd() })
@@ -24,8 +24,37 @@ const USE_CASE = 'src/modules/events/application/example.ts'
 beforeAll(() => eslint.lintText('', { filePath: USE_CASE }), 60_000)
 
 describe('the ported areas', () => {
-  it('include Events, the pilot', () => {
-    expect(PORTED_AREAS).toContain('events')
+  it('include Events, the pilot, and Roadmap', () => {
+    expect(PORTED_AREAS).toEqual(expect.arrayContaining(['events', 'roadmap']))
+  })
+
+  it('include Email verification (#1887)', () => {
+    expect(PORTED_AREAS).toContain('verification')
+  })
+
+  it('include Directory (#1863)', () => {
+    expect(PORTED_AREAS).toContain('directory')
+  })
+
+  it('include Contact forms (#2004)', () => {
+    expect(PORTED_AREAS).toContain('contact')
+  })
+})
+
+describe('Contact forms (#2004): its use cases and entry files reach data/ only through the port', () => {
+  it('fails a use case that imports data/ (L4)', async () => {
+    const source = "import { submissionStoreFor } from '../data/submissions'"
+    expect(await messagesFor('src/modules/contact/application/example.ts', source)).toEqual([
+      expect.stringContaining('(L4)'),
+    ])
+  })
+
+  it('fails a cms.ts that imports a raw data/ file (L12), and lets it bind the adapter', async () => {
+    const entry = 'src/modules/contact/cms.ts'
+    expect(
+      await messagesFor(entry, "import { submissionStoreFor } from './data/submissions'"),
+    ).toEqual([expect.stringContaining('(L12)')])
+    expect(await messagesFor(entry, "import { contactAdapter } from './data/adapter'")).toEqual([])
   })
 })
 
@@ -71,9 +100,65 @@ describe('L3: a ported area’s use case imports no framework and no adapter', (
     for (const source of [
       "import { startOfToday } from '@/platform/lib/timezone'",
       "import { runUseCase } from '@/platform/service/runUseCase'",
+      "import { logServerFailure, runAction, runUseCase } from '@/platform/service'",
+      "import { runAction } from '../../../platform/service'",
     ]) {
       expect(await messagesFor(USE_CASE, source), source).toEqual([])
     }
+  })
+})
+
+describe('L3: the core never binds a framework adapter of platform/service itself (#1837)', () => {
+  // The folder's entry and each adapter's own file, by alias and by relative path: the rule holds the
+  // folder, so a deep import (or a new adapter dropped in it) is refused like the entry
+  const ADAPTERS = [
+    "import { nextBackgroundTasks } from '@/platform/service/next'",
+    "import { oncePerRequest, oncePerRequestByValue } from '@/platform/service/next'",
+    "import { nextBackgroundTasks } from '@/platform/service/next/nextBackgroundTasks'",
+    "import { oncePerRequest } from '@/platform/service/next/requestMemo'",
+    "import { nextBackgroundTasks } from '../../../platform/service/next/nextBackgroundTasks'",
+    "import { oncePerRequestByValue } from '../../../platform/service/next/requestMemo'",
+  ]
+
+  it.each(ADAPTERS)('fails a use case that does %s', async (source) => {
+    expect(await messagesFor(USE_CASE, source)).toEqual([expect.stringContaining('L3')])
+  })
+
+  it.each(ADAPTERS)('fails a domain file that does %s', async (source) => {
+    const messages = await messagesFor('src/modules/events/domain/example.ts', source)
+    expect(messages).toEqual([expect.stringContaining('L1')])
+  })
+
+  it.each(['server.ts', 'actions.ts'])('lets %s bind the adapters', async (entry) => {
+    // an entry file sits one folder above application/, so its relative path is one step shorter
+    for (const source of ADAPTERS.map((s) => s.replace('../../../', '../../'))) {
+      expect(await messagesFor(`src/modules/accounts/${entry}`, source), source).toEqual([])
+    }
+  })
+})
+
+describe('Roadmap is held to the same rules', () => {
+  const ROADMAP_USE_CASE = 'src/modules/roadmap/application/example.ts'
+
+  it.each([
+    ["import { fetchRawPlan } from '../data/github'", 'L4'],
+    ["import 'server-only'", 'L3'],
+    ["import { cache } from 'react'", 'L3'],
+    ["import { PHASE_PRODUCTION_BUILD } from 'next/constants'", 'L3'],
+  ])('fails %s', async (source, rule) => {
+    expect(await messagesFor(ROADMAP_USE_CASE, source)).toEqual([expect.stringContaining(rule)])
+  })
+
+  it('lets its use case use the port, and its entry file bind the adapter', async () => {
+    expect(
+      await messagesFor(ROADMAP_USE_CASE, "import type { PlanSource } from '../domain/ports'"),
+    ).toEqual([])
+    expect(
+      await messagesFor(
+        'src/modules/roadmap/server.ts',
+        "import { roadmapAdapter } from './data/adapter'",
+      ),
+    ).toEqual([])
   })
 })
 
@@ -91,6 +176,40 @@ describe('L12: a ported area’s entry files reach data/ only by binding its ada
     expect(await messagesFor(`src/modules/events/${entry}`, source)).toEqual([
       expect.stringContaining('(L12)'),
     ])
+  })
+})
+
+describe('Directory’s entry file reaches data/ only by binding its adapter (#1863)', () => {
+  const SERVER = 'src/modules/directory/server.ts'
+
+  it('lets server.ts import the adapter', async () => {
+    const source = "import { directoryAdapter } from './data/adapter'"
+    expect(await messagesFor(SERVER, source)).toEqual([])
+  })
+
+  it.each([
+    "import { payloadDirectoryStore } from './data/queries'",
+    "export { toFaqEntry } from './data/mappers'",
+    "import { findFaqEntries } from '@/modules/directory/data/queries'",
+  ])('fails %s', async (source) => {
+    expect(await messagesFor(SERVER, source)).toEqual([expect.stringContaining('(L12)')])
+  })
+})
+
+describe('Email verification’s use case is held to L3 and L4 too (#1887)', () => {
+  const CASE = 'src/modules/verification/application/example.ts'
+
+  it.each([
+    ["import 'server-only'", 'L3'],
+    ["import { payloadConfirmationStore } from '../data/confirmationStore'", '(L4)'],
+  ])('fails %s', async (source, rule) => {
+    expect(await messagesFor(CASE, source)).toEqual([expect.stringContaining(rule)])
+  })
+
+  it('lets it use its port', async () => {
+    expect(
+      await messagesFor(CASE, "import type { ConfirmationStore } from '../domain/ports'"),
+    ).toEqual([])
   })
 })
 

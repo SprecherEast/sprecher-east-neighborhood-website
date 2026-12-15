@@ -15,28 +15,8 @@ import {
   SCOPES,
   toolCallNames,
 } from './scopes'
+import { CEILING, NO_TOOLS } from './scopes.fixtures'
 
-/** Every box ticked: what the plugin's options offer, which a scope can only narrow. */
-const CEILING = {
-  events: { find: true, create: true, update: true, delete: true },
-  posts: { find: true, create: true, update: true, delete: true },
-  categories: { find: true, create: true, update: true, delete: true },
-  agentRuns: { find: true, create: true, update: true, delete: true },
-  'payload-mcp-tool': {
-    submitSuggestion: true,
-    reportItem: true,
-    publishItem: true,
-    unpublishItem: true,
-    setPictures: true,
-  },
-}
-const NO_TOOLS = {
-  submitSuggestion: false,
-  reportItem: false,
-  publishItem: false,
-  unpublishItem: false,
-  setPictures: false,
-}
 const NOW = new Date('2026-11-27T12:00:00Z')
 
 describe('narrowAccess', () => {
@@ -49,12 +29,13 @@ describe('narrowAccess', () => {
     expect(access['payload-mcp-tool']).toEqual(NO_TOOLS)
   })
 
-  it('suggest gives the two tools and the run log they attach to, and reads nothing else', () => {
+  it('suggest gives its tools and the run log they attach to, and reads nothing else', () => {
     const access = narrowAccess(CEILING, ['suggest'])
     expect(access['payload-mcp-tool']).toEqual({
       ...NO_TOOLS,
       submitSuggestion: true,
       reportItem: true,
+      setDraftPictures: true,
     })
     expect(access.agentRuns).toEqual({ find: true, create: true, update: true, delete: false })
     expect(access.events).toMatchObject({ find: false })
@@ -84,6 +65,7 @@ describe('narrowAccess', () => {
       publishItem: true,
       unpublishItem: true,
       setPictures: true,
+      draftRevision: true,
     })
     const { 'payload-mcp-tool': _tools, ...collections } = access
     expect(Object.values(collections).flatMap((value) => Object.values(value))).not.toContain(true)
@@ -94,6 +76,7 @@ describe('narrowAccess', () => {
       publishItem: false,
       unpublishItem: false,
       setPictures: false,
+      draftRevision: false,
       submitSuggestion: true,
     })
     expect(narrowAccess(CEILING, [...SCOPES])['payload-mcp-tool']).toMatchObject({
@@ -105,6 +88,7 @@ describe('narrowAccess', () => {
     expect(callsRefusedTool(['publishItem'], 'key')).toBe(true)
     expect(callsRefusedTool(['findPosts', 'unpublishItem'], 'key')).toBe(true)
     expect(callsRefusedTool(['setPictures'], 'key')).toBe(true)
+    expect(callsRefusedTool(['draftRevision'], 'key')).toBe(true)
     expect(callsRefusedTool(['submitSuggestion'], 'key')).toBe(false)
     expect(callsRefusedTool(['publishItem'], 'oauth')).toBe(false)
   })

@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const mocks = vi.hoisted(() => ({ exchangeToken: vi.fn() }))
 vi.mock('@/modules/agents/server', () => ({ exchangeToken: mocks.exchangeToken }))
 
-import { NO_STORE_HEADERS } from '@/modules/agents'
+import { TOKEN_ANSWER_HEADERS } from '@/modules/agents'
 
 import { POST } from './route'
 
@@ -21,7 +21,7 @@ const post = (body: string, type = FORM, extra: Record<string, string> = {}) =>
 beforeEach(() => {
   mocks.exchangeToken
     .mockReset()
-    .mockResolvedValue({ status: 200, headers: NO_STORE_HEADERS, body: { ok: true } })
+    .mockResolvedValue({ status: 200, headers: TOKEN_ANSWER_HEADERS, body: { ok: true } })
 })
 
 describe('POST /oauth/token', () => {

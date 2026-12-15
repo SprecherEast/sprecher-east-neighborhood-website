@@ -1,6 +1,6 @@
 import type { Payload } from 'payload'
 
-import { RUN_LINKS_MIGRATION } from '../cms/runRetention'
+import { RUN_LINKS_MIGRATION } from '../data/runs/runLog'
 
 /**
  * Records the run reports migration as having run at `at`, as `payload migrate` does in
