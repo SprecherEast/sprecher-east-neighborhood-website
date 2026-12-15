@@ -251,7 +251,8 @@ only when all hold:
 
 1. the reviewer's account is still an agent, and every OAuth client acting as it is on, unexpired
    and holds `review` (so `review` can't sit beside `suggest`, `publish` or `runs`);
-2. the review names the item's current version and is under 72 hours old;
+2. the review names the item's current version, and is under 72 hours old (checked first of all,
+   before anything is read, so a review too old is held even while a store fails);
 3. its judgment is complete (the four stages) and the publish rule reads it as routine;
 4. the reviewer's account did not file the item (an unknown filer holds it);
 5. the item is a waiting suggestion a run filed, under the reviewed title, never live;

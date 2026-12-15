@@ -100,6 +100,25 @@ describe('a current review', () => {
     expect(h.reviewOf(id)?.reasons).toContain(PUBLISHER_HOLD.tooOld)
   })
 
+  it('holds a review too old before reading anything, even when every store and check fails', async () => {
+    const h = publisherHarness()
+    const id = await h.ready()
+    const down = async (): Promise<never> => {
+      throw new Error('down')
+    }
+    h.stores.desks.posts = { ...h.posts.desk, read: down, markdownOf: down, publish: down }
+    h.stores.reviewers = { clientsActingAs: down }
+    h.stores.accounts = { isAgent: down }
+    h.stores.runLog = { ownerOf: down }
+    h.stores.categories = { findByIds: down }
+    h.stores.pictures = { isApproved: down }
+    h.stores.links = { check: down }
+    const later = new Date(Date.parse('2026-12-14T12:00:00.000Z') + 72 * 3600_000 + 1)
+    const pass = await h.pass({ now: later, today: '2026-12-17' })
+    expect(pass.held).toEqual([h.reviewOf(id)?.id])
+    expect(h.reviewOf(id)).toMatchObject({ status: 'held', reasons: [PUBLISHER_HOLD.tooOld] })
+  })
+
   it('holds an item that is gone, and writes nothing on it', async () => {
     const h = publisherHarness()
     const id = await h.ready()

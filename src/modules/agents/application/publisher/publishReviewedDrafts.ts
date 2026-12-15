@@ -104,8 +104,8 @@ async function categorySlugs(stores: PublisherStores, ids: readonly ItemId[]): P
 }
 
 /**
- * Every reason, but the links, to keep the item a draft, in the order of the checks: the reviewer's
- * connection; a current review; a complete judgment of the four stages that the publish rule finds
+ * Every reason, but the review's age and the links, to keep the item a draft, in the order of the
+ * checks: the reviewer's connection; a review of the current version; a complete judgment of the four stages that the publish rule finds
  * routine; a reviewer separate from the filer; a new suggestion, filed by a run, never live; the
  * publish rule's kind, categories and source; the pictures; an event's lead time; a text that
  * reads as Markdown; and every link either a web address or a path on the site. None of them reads
@@ -125,7 +125,6 @@ async function localHolds(
   if (state.latestVersion === null || state.latestVersion !== review.version) {
     why.push(PUBLISHER_HOLD.stale)
   }
-  if (isTooOld(review.at, now)) why.push(PUBLISHER_HOLD.tooOld)
 
   if (readReviewJudgment(review.judgment) === null) why.push(PUBLISHER_HOLD.notReviewed)
   const rule = decidePublish({
@@ -186,7 +185,9 @@ async function hold(
   const desk: PublisherDesk<Draft, PostChanges> = stores.desks[review.collection]
   const decision = heldDecision(review, reasons, now)
   // The review keeps the reasons whatever the save does: the line is for staff reading the item
-  await desk.saveDraft(review.item, {}, { decision, versionOnly: false }).catch(() => undefined)
+  await Promise.resolve()
+    .then(() => desk.saveDraft(review.item, {}, { decision, versionOnly: false }))
+    .catch(() => undefined)
   return 'held'
 }
 
@@ -197,6 +198,9 @@ async function settle(
   settings: PublishRuleSettings,
   clock: PublisherClock,
 ): Promise<Settled> {
+  // First, before any store is read: a review too old is held whatever else would fail
+  if (isTooOld(review.at, clock.now))
+    return hold(stores, review, [PUBLISHER_HOLD.tooOld], clock.now)
   const desk: PublisherDesk<Draft, PostChanges> = stores.desks[review.collection]
   const item = await desk.read(review.item)
   if (!item) return hold(stores, review, [PUBLISHER_HOLD.gone], clock.now, false)

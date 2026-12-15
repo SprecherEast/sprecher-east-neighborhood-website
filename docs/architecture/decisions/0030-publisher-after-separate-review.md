@@ -35,9 +35,10 @@ What was missing is the step that reads a review and publishes, without any agen
 
 1. **A job, not a tool.** `publishReviewedDrafts` runs every 15 minutes on the `agent-publisher`
    queue, one job at a time, as nobody. No credential can call it.
-2. **Fixed checks, the network last.** For each pending review, in order: the reviewer's account
-   is still an agent and every client acting as it is on, unexpired and holds `review`; the review
-   is of the item's current version and under 72 hours old; its judgment is complete and routine;
+2. **Fixed checks, the network last.** For each pending review, in order: the review is under 72
+   hours old, checked before any store is read, so a review too old is held even while a store
+   fails; the reviewer's account is still an agent and every client acting as it is on, unexpired
+   and holds `review`; the review is of the item's current version; its judgment is complete and routine;
    the reviewer did not file the item; the item is a new waiting suggestion a run filed, never live;
    the publish rule's kind, categories and source; an approved library cover that is also the link
    preview, with no picture line left; an event at least `MIN_LEAD_DAYS` days ahead (copied from
