@@ -5,7 +5,7 @@ import {
   publishReviewedDrafts,
   type PublisherStores,
 } from './publishReviewedDrafts'
-import { decisionsOfRun } from './publisherReport'
+import { decisionsOfRun, type ReportStores } from './publisherReport'
 
 /**
  * The publisher's flows (#1976), its live check included (#1977), bound to one request's stores
@@ -21,8 +21,6 @@ export const publisherFlows = (
 })
 
 /** What the publisher decided of a run's items (#1977), bound to one request's review log and site. */
-export const publisherReportFlows = (
-  stores: Pick<PublisherStores, 'reviews' | 'site'>,
-): PublisherReportFlows => ({
+export const publisherReportFlows = (stores: ReportStores): PublisherReportFlows => ({
   decisionsOfRun: (filingRun) => decisionsOfRun(stores, filingRun),
 })

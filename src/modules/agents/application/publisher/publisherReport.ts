@@ -1,8 +1,14 @@
 import type { ItemId } from '@/platform/lib'
 
+import type { ReviewDecisions, SiteDocuments } from '../../domain/publisherPorts'
 import { type PublisherDecisionEntry, reportEntry } from '../../domain/publisherReport'
-import type { PublisherStores } from './publisherStores'
 import { livePageOf } from './siteLinks'
+
+/** What a run's report reads: the review log's settled reviews of a run, and the site, alone. */
+export type ReportStores = {
+  reviews: Pick<ReviewDecisions, 'settledOfRun'>
+  site: SiteDocuments
+}
 
 /**
  * What the site's publisher decided of the items the run `filingRun` filed, for that run's report
@@ -11,7 +17,7 @@ import { livePageOf } from './siteLinks'
  * It reads the review log and the site's own documents alone.
  */
 export async function decisionsOfRun(
-  stores: Pick<PublisherStores, 'reviews' | 'site'>,
+  stores: ReportStores,
   filingRun: ItemId,
 ): Promise<PublisherDecisionEntry[]> {
   const settled = await stores.reviews.settledOfRun(filingRun)
