@@ -5,6 +5,7 @@ import { Media } from '@/platform/ui/Media'
 import { Text } from '@/platform/ui/Text'
 
 import type { PostSummary } from '../domain/types'
+import { postHref } from './postHref'
 
 /** A titled list of posts for the post page's sidebar, each with a small thumbnail. */
 export const SidebarPosts: React.FC<{
@@ -21,7 +22,7 @@ export const SidebarPosts: React.FC<{
       <ul className="space-y-4">
         {posts.map((post) => (
           <li key={post.slug}>
-            <AppLink href={post.href} className="group flex gap-3">
+            <AppLink href={postHref(post)} className="group flex gap-3">
               <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-md bg-surface">
                 {post.image ? (
                   <Media

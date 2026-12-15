@@ -3,7 +3,7 @@ import 'server-only'
 import configPromise from '@payload-config'
 import { getPayload } from 'payload'
 
-import type { FeedMore, FeedPage, SortCursor } from '@/platform/lib'
+import type { FeedMore, FeedPage, ItemId, SortCursor } from '@/platform/lib'
 import { afterCursor, keysetSort, toFeedPage } from '@/platform/payload/keyset'
 import { PUBLISHED } from '@/platform/payload/published'
 
@@ -71,7 +71,7 @@ export async function findPostsAfter(cursor: SortCursor): Promise<FeedMore<PostS
 
 /**
  * The newest published posts, leaving out `excludeIds`, and only those in `categoryIds` when
- * any are given.
+ * any are given; an id that names no stored item is dropped (#1826).
  */
 export async function findLatestPosts({
   limit,
@@ -79,8 +79,8 @@ export async function findLatestPosts({
   categoryIds,
 }: {
   limit: number
-  excludeIds?: number[]
-  categoryIds?: number[]
+  excludeIds?: readonly ItemId[]
+  categoryIds?: readonly ItemId[]
 }): Promise<PostSummary[]> {
   const payload = await getPayload({ config: configPromise })
 

@@ -10,12 +10,12 @@ import { PostCard } from './PostCard'
 afterEach(cleanup)
 
 const post: PostSummary = {
-  id: 7,
+  id: '7',
+  kind: 'post',
   slug: 'council-recap',
-  href: '/posts/council-recap',
   title: 'Council recap',
   publishedAt: '2026-10-01T12:00:00.000Z',
-  categories: [{ id: 1, title: 'City council' }],
+  categories: [{ id: '1', title: 'City council' }],
   description: 'What the council decided.',
   image: null,
   source: null,
@@ -45,12 +45,18 @@ describe('PostCard source line (#483)', () => {
 
 describe('PostCard Cancelled label (#471)', () => {
   it('marks a cancelled event in search results inside its title link', async () => {
-    const event = { ...post, href: '/events/plan-commission', title: 'Plan Commission' }
+    const event = {
+      ...post,
+      kind: 'event' as const,
+      slug: 'plan-commission',
+      title: 'Plan Commission',
+    }
     const { container } = render(
       <PostCard post={{ ...event, cancelled: true }} headingLevel="h2" />,
     )
 
-    expect(screen.getByRole('link', { name: 'Cancelled: Plan Commission' })).toBeTruthy()
+    const link = screen.getByRole('link', { name: 'Cancelled: Plan Commission' })
+    expect(link.getAttribute('href')).toBe('/events/plan-commission')
     expect(screen.getAllByRole('link')).toHaveLength(1)
     await expectAccessible(container)
   })

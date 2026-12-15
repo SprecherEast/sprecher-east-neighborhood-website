@@ -8,6 +8,7 @@ import { DateTime } from '@/platform/ui/DateTime'
 import { Text } from '@/platform/ui/Text'
 
 import type { PostSummary } from '../domain/types'
+import { postHref } from './postHref'
 
 /**
  * A post in a grid: share image or a branded placeholder, date, categories, title, summary, and
@@ -19,7 +20,7 @@ export const PostCard: React.FC<{
   /** `h2` where nothing on the page heads the list (`/posts`, search) */
   headingLevel?: 'h2' | 'h3'
 }> = ({ post, headingLevel = 'h3' }) => {
-  const { href, cancelled, categories, description, image, publishedAt, source, title } = post
+  const { cancelled, categories, description, image, publishedAt, source, title } = post
 
   const hasCategories = categories.length > 0
   const sanitizedDescription = description?.replace(/\u00A0/g, ' ') // non-breaking spaces to spaces
@@ -63,7 +64,7 @@ export const PostCard: React.FC<{
           </CardMeta>
         )}
         {title && (
-          <CardTitle as={headingLevel} href={href}>
+          <CardTitle as={headingLevel} href={postHref(post)}>
             {/* Inside the title's link, so it reads "Cancelled: <title>", as event cards do (#471) */}
             {cancelled && (
               <>

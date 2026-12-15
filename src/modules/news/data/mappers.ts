@@ -1,12 +1,13 @@
 import 'server-only'
 
 import type { ArchiveBlock, Post, Search, TopIssuesBlock } from '@/payload-types'
+import type { ItemId } from '@/platform/lib'
 import { isHttpUrl } from '@/platform/lib/reviewQueue'
-import { documentHref } from '@/platform/lib/documentHref'
 import { toBandBackdrop } from '@/platform/payload/bandBackdrop'
 import { toImageRef } from '@/platform/payload/imageRef'
 import { toRichTextValue } from '@/platform/payload/richTextValue'
 import { resolveLink } from '@/platform/payload/resolveLink'
+import { toItemId } from '@/platform/payload/storedId'
 
 import {
   isSafeHref,
@@ -15,7 +16,7 @@ import {
   type TopIssue,
   type TopIssuesBlockProps,
 } from '../domain/topIssues'
-import type { PostCategory, PostDetail, PostSource, PostSummary } from '../domain/types'
+import type { PostCategory, PostDetail, PostKind, PostSource, PostSummary } from '../domain/types'
 
 /** The fields `toPostSummary` reads; queries for summaries select exactly these. */
 export const SUMMARY_FIELDS = {
@@ -30,8 +31,8 @@ export const SUMMARY_FIELDS = {
 
 type SummaryDoc = Pick<Post, 'id' | keyof typeof SUMMARY_FIELDS>
 
-const toCategory = (id: number, title: string | null | undefined): PostCategory => ({
-  id,
+const toCategory = (id: number | string, title: string | null | undefined): PostCategory => ({
+  id: toItemId(id),
   title: title || 'Untitled category',
 })
 
@@ -56,12 +57,12 @@ function toPostSource(
   return label ? { name: label, url: link } : null
 }
 
-/** A post document as a card or sidebar item shows it. */
-export function toPostSummary(doc: SummaryDoc): PostSummary {
+/** A post document as a card or sidebar item shows it: always a post. */
+export function toPostSummary(doc: SummaryDoc): PostSummary & { kind: 'post' } {
   return {
-    id: doc.id,
+    id: toItemId(doc.id),
+    kind: 'post',
     slug: doc.slug,
-    href: documentHref('posts', doc.slug),
     title: doc.title,
     publishedAt: doc.publishedAt ?? null,
     categories: toCategories(doc.categories),
@@ -102,8 +103,10 @@ export type StoredArchiveBlock = Pick<
 >
 
 /** The ids of a relationship to categories, whether each category is loaded or not. */
-export function toCategoryIds(values: ArchiveBlock['categories'] | undefined): number[] {
-  return (values ?? []).map((category) => (typeof category === 'object' ? category.id : category))
+export function toCategoryIds(values: ArchiveBlock['categories'] | undefined): ItemId[] {
+  return (values ?? []).map((category) =>
+    toItemId(typeof category === 'object' ? category.id : category),
+  )
 }
 
 /** The posts an editor picked for an archive block, leaving out those the reader may not see. */
@@ -112,6 +115,12 @@ export function toPickedPosts(selected: ArchiveBlock['selectedDocs'] | undefined
     typeof value === 'object' ? [toPostSummary(value)] : [],
   )
 }
+
+/** What each collection the search index copies is, as a card says it. */
+const SEARCH_KIND = {
+  posts: 'post',
+  events: 'event',
+} as const satisfies Record<Search['doc']['relationTo'], PostKind>
 
 /** The fields `toSearchResult` reads; the search query selects exactly these. */
 export const SEARCH_RESULT_FIELDS = {
@@ -127,9 +136,9 @@ export const SEARCH_RESULT_FIELDS = {
 
 /**
  * A search entry (a post or an event, as the search plugin copied it) as a post card shows it,
- * linking to the post's or the event's own page (#200). The entry keeps no date, and its
- * categories are copies with the category's id as text. An entry without a slug has no page to
- * link to, so it gives `null`.
+ * saying which it is, so the card links to the post's or the event's own page (#200). The entry
+ * keeps no date, and its categories are copies with the category's id as text. An entry without a
+ * slug has no page to link to, so it gives `null`.
  */
 export function toSearchResult(
   doc: Pick<Search, 'id' | keyof typeof SEARCH_RESULT_FIELDS>,
@@ -138,13 +147,14 @@ export function toSearchResult(
   return {
     // The search entry's id, not a post's: the entry may be an event (#200). Don't use it to
     // exclude or deduplicate posts.
-    id: doc.id,
+    id: toItemId(doc.id),
+    kind: SEARCH_KIND[doc.doc.relationTo],
     slug: doc.slug,
-    href: documentHref(doc.doc.relationTo, doc.slug),
     title: doc.title ?? '',
     publishedAt: null,
     categories: (doc.categories ?? []).map(({ categoryID, title }) =>
-      toCategory(Number(categoryID), title),
+      // A copy without the category's id names no category
+      toCategory(categoryID ?? '', title),
     ),
     description: doc.meta?.description ?? null,
     image: toImageRef(doc.meta?.image),
