@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { replaceLinksIn } from './replaceLinks'
+import { internalLinksIn, linksIn, replaceLinksIn } from './replaceLinks'
 
 const text = (value: string, extra: Record<string, unknown> = {}) => ({
   type: 'text',
@@ -172,5 +172,57 @@ describe('replaceLinksIn', () => {
       content: null,
       unmatched: [0],
     })
+  })
+})
+
+describe('linksIn (#1976)', () => {
+  it('lists every address the text links to, in blocks and lists too, each once, in order', () => {
+    const content = doc(
+      paragraph(text('See '), link(OLD, 'the page'), text(' and '), link(NEW, 'the other')),
+      {
+        type: 'list',
+        version: 1,
+        children: [{ type: 'listitem', children: [link(OLD, 'again')] }],
+      },
+      block({
+        blockType: 'factTabs',
+        tabs: [{ linkUrl: 'https://example.com/tab', linkLabel: 'Tab' }],
+      }),
+      paragraph({
+        ...link('', 'autolinked'),
+        type: 'autolink',
+        fields: { url: 'http://a.example/' },
+      }),
+    )
+    expect(linksIn(content)).toEqual([OLD, NEW, 'https://example.com/tab', 'http://a.example/'])
+  })
+
+  it('leaves out a link to one of the site’s own documents, and finds none in plain text', () => {
+    const internal = link('', 'our page', { linkType: 'internal', url: undefined })
+    expect(linksIn(doc(paragraph(internal, text('https://example.com/not-a-link'))))).toEqual([])
+    expect(linksIn(null)).toEqual([])
+  })
+})
+
+describe('internalLinksIn (#1976)', () => {
+  const internal = (doc: unknown) =>
+    link('', 'our page', { linkType: 'internal', url: undefined, doc })
+
+  it('names each document of the site the text links to, once, by its collection and id', () => {
+    const content = doc(
+      paragraph(internal({ relationTo: 'posts', value: 7 }), link(OLD, 'elsewhere')),
+      paragraph(internal({ relationTo: 'pages', value: { id: 3, slug: 'about' } })),
+      paragraph(internal({ relationTo: 'posts', value: 7 })),
+    )
+    expect(internalLinksIn(content)).toEqual([
+      { collection: 'posts', id: '7' },
+      { collection: 'pages', id: '3' },
+    ])
+  })
+
+  it('gives a link that names no document as one with no collection or id, so it never passes', () => {
+    const content = doc(paragraph(internal(null), internal({ relationTo: 'posts' })))
+    expect(internalLinksIn(content)).toEqual([{ collection: null, id: null }])
+    expect(internalLinksIn(doc(paragraph(link(OLD, 'a web address'))))).toEqual([])
   })
 })

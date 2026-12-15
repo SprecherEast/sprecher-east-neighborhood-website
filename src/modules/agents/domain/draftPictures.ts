@@ -1,3 +1,4 @@
+import { publishedDecision } from './autoPublish'
 import { misplacedReason, picturesDecision } from './pictures'
 import {
   canPublish,
@@ -21,12 +22,14 @@ const fixedStartOf = (decision: string): string => decision.split(/ \(|:/, 1)[0]
 
 /**
  * The starts of the decisions that show an item went live at some point: a publish of any kind
- * (on request, by the publish rule, a revision going live) and a take-back to the review queue.
+ * (on request, by the publish rule, by the site's publisher, a revision going live) and a take-back
+ * to the review queue.
  * Each is read from the builder that writes it, so a change of wording can't let one through.
  */
 const WAS_LIVE_STARTS = [
   ON_REQUEST_PREFIX,
   describeDecision({ publish: true, reasons: [] }),
+  publishedDecision({ id: '0', reviewer: '0' }, new Date(0)),
   revisionPublishedDecision(0, new Date(0)),
   takenBackDecision(0, new Date(0)),
 ].map(fixedStartOf)

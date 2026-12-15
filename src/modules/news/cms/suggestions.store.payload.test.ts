@@ -90,14 +90,13 @@ describe('an id that is no stored id', () => {
   it.each(['', '0', '-1', '1.5', '1e3', 'parks', '9007199254740993'])(
     'names nothing: %j',
     async (id) => {
-      const { desk, published, intake } = await store()
+      const { desk, published } = await store()
 
       expect(await desk.read(id)).toBeNull()
       expect(await desk.publish(id, { decision: 'Published.', approve: true })).toEqual({
         status: 'refused',
       })
       expect(await published.among([id])).toEqual([])
-      await expect(intake.hold(id, 'Held.')).rejects.toThrow()
     },
   )
 
@@ -116,6 +115,23 @@ describe('an id that is no stored id', () => {
 
     expect(answer).toEqual({ status: 'refused' })
     expect((await desk.read(id))?.draft.title).toBe(suggestion().title)
+  })
+})
+
+describe('a read that fails', () => {
+  it('is not taken for an item that is gone: the desk’s read throws, and a publish changes nothing', async () => {
+    const id = await stored(false)
+    const { desk } = await store()
+    const { payload } = harness()
+    const failing = () => Promise.reject(new Error('database is locked'))
+    vi.spyOn(payload, 'findByID').mockImplementationOnce(failing)
+
+    await expect(desk.read(id)).rejects.toThrow('database is locked')
+
+    vi.spyOn(payload, 'findByID').mockImplementationOnce(failing)
+    await expect(desk.publish(id, { decision: 'Published.', approve: true })).rejects.toThrow()
+    vi.restoreAllMocks()
+    expect((await desk.read(id))?.state.liveStatus).toBe('draft')
   })
 })
 

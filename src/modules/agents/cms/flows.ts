@@ -3,6 +3,7 @@ import type { PayloadRequest } from 'payload'
 import type { DraftPictureFlows } from '../domain/draftPicturePorts'
 import type { AgentFlows, RunUpkeep, SuggestionFlows } from '../domain/ports'
 import type { ReviewFlows } from '../domain/reviewPorts'
+import type { PublisherFlows } from '../domain/publisherPorts'
 
 /**
  * How a tool or hook reaches the core (decision 0026 §3.2, the owner's decision of 2026-12-12 on
@@ -80,3 +81,10 @@ export const recordRunChecks = (req: PayloadRequest, checks: RunChecks): void =>
 /** The run check recorded for this request; `null` when it did not pass the MCP check. */
 export const runChecksOf = (req: PayloadRequest): ReturnType<RunChecks> | null =>
   recorded.get(req) ?? null
+
+/**
+ * How the publisher's job reaches the core (#1976): its flow on its own request, bound by `cms.ts`
+ * to that request's review decisions, review desks, run log, categories, pictures, the reviewer's
+ * clients and the link check.
+ */
+export type PublisherFlowsFor = (req: PayloadRequest) => PublisherFlows
