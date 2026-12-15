@@ -19,7 +19,8 @@ import type { ConsentRequest } from './oauth/consent'
 import type { Credential, Grantee, NewCredential, OAuthClient } from './oauth/types'
 import type { LinkLanding } from './linkLanding'
 import type { ReviewJudgment, ReviewStatus } from './review'
-import type { ReviewDecisions, ReviewerClients } from './publisherPorts'
+import type { LibraryFile } from './libraryFile'
+import type { ApprovedPictures, ReviewDecisions, ReviewerClients } from './publisherPorts'
 import type { KeeperMark, PublishedType, StoredRun } from './runRetention'
 import type { SourceRunVerdict } from './sourceRun'
 import type { REVIEW_FLAGS, ReviewItemKind, SUGGESTION_COLLECTIONS } from './suggestion'
@@ -439,8 +440,9 @@ export type ReviewLog = {
  * the run log of one Payload request (`runLogFor`, #1930), and the categories as a visitor reads
  * them and the publish rule's settings on a store (#1933); and the review log of one request
  * (`reviewLogFor`, #2043); and, for the publisher (#1976), the review log's decisions of one
- * request, the reviewer's clients, and the link check. `data/adapter.ts` exports exactly one value
- * of this type, and nothing else.
+ * request, the reviewer's clients, the link check, and the approved-pictures check of one request
+ * on the library's files as the caller reads them. `data/adapter.ts` exports exactly one value of
+ * this type, and nothing else.
  */
 export type AgentsAdapter<Storage, Request> = {
   storage(): Promise<Storage>
@@ -455,4 +457,8 @@ export type AgentsAdapter<Storage, Request> = {
   reviewDecisionsFor(request: Request): ReviewDecisions
   reviewerClients(storage: Storage): ReviewerClients
   linkCheck(): LinkCheck
+  approvedPicturesFor(
+    request: Request,
+    files: () => Promise<readonly LibraryFile[]>,
+  ): ApprovedPictures
 }

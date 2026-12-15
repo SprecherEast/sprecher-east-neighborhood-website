@@ -32,7 +32,7 @@ import { withRunKeepers as keepersOn } from './cms/keepers'
 import { createMcpOptions as mcpOptions } from './cms/mcp'
 import { createPublisherTask as publisherOn } from './cms/publisher'
 import { createRunRetentionTask as retentionOn } from './cms/runRetention'
-import { payloadApprovedPictures, payloadPictureLibrary } from './cms/tools/pictureLibrary'
+import { libraryFiles, payloadPictureLibrary } from './cms/tools/pictureLibrary'
 import {
   desksOf,
   intakesOf,
@@ -161,7 +161,7 @@ const publisherFor = (suggestions: SuggestionStores): PublisherFlowsFor => {
         desks: { posts: desks.posts(req), events: desks.events(req) },
         runLog: agentsAdapter.runLogFor(req),
         categories: agentsAdapter.categories(req.payload),
-        pictures: payloadApprovedPictures(req),
+        pictures: agentsAdapter.approvedPicturesFor(req, libraryFiles),
         links: agentsAdapter.linkCheck(),
       },
       () => ({ now: new Date(), today: startOfToday().slice(0, 10) }),

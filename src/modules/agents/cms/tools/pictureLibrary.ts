@@ -3,11 +3,11 @@ import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import type { PayloadRequest } from 'payload'
 
-import { toItemId, toStoredId } from '@/platform/payload/storedId'
+import { toItemId } from '@/platform/payload/storedId'
 
 import { type LibraryPicture, libraryManifest } from '../../domain/pictures'
 import type { PictureLibrary } from '../../domain/draftPicturePorts'
-import type { ApprovedPictures } from '../../domain/publisherPorts'
+import { type LibraryFile, libraryFileOf, showsLibraryFile } from '../../domain/libraryFile'
 import { libraryDir } from './pictureLibraryDir'
 
 /**
@@ -29,18 +29,22 @@ export async function readLibrary(): Promise<LibraryPicture[]> {
   return libraryManifest.parse(raw).pictures
 }
 
-/** A library picture's file, and how a media item that shows it unchanged is recognised. */
-async function libraryFileOf(picture: LibraryPicture) {
+/** A library picture's bytes and its file (`libraryFileOf`): the name it is stored under, its size. */
+async function readLibraryFile(picture: LibraryPicture) {
   // The manifest allows only a plain file name, so this stays inside the library folder
   const data = await readFile(/*turbopackIgnore: true*/ path.join(libraryDir(), picture.file))
-  const extension = path.extname(picture.file)
-  const hash = createHash('sha256').update(data).digest('hex').slice(0, 12)
-  const stem = `library-${picture.name}-${hash}`
-  // Payload adds "-1", "-2" to a name already taken on disk, so those count as the same picture
-  const same = new RegExp(`^${stem}(?:-\\d+)?\\${extension}$`)
-  const shows = (doc: { filename?: string | null; filesize?: number | null }) =>
-    typeof doc.filename === 'string' && same.test(doc.filename) && doc.filesize === data.byteLength
-  return { data, extension, stem, shows }
+  const hash = createHash('sha256').update(data).digest('hex')
+  return { data, file: libraryFileOf(picture, hash, data.byteLength) }
+}
+
+/**
+ * Every approved picture's file, read once (#1976): the publisher builds its approved-pictures
+ * check on this, so a pass reads the manifest and hashes each file once, whatever it publishes.
+ */
+export async function libraryFiles(): Promise<LibraryFile[]> {
+  const files: LibraryFile[] = []
+  for (const picture of await readLibrary()) files.push((await readLibraryFile(picture)).file)
+  return files
 }
 
 /**
@@ -52,7 +56,8 @@ async function libraryFileOf(picture: LibraryPicture) {
  * server: agents can't create media themselves.
  */
 export async function mediaFor(req: PayloadRequest, picture: LibraryPicture) {
-  const { data, extension, stem, shows } = await libraryFileOf(picture)
+  const { data, file } = await readLibraryFile(picture)
+  const { extension, stem } = file
   const { docs } = await req.payload.find({
     collection: 'media',
     where: { filename: { like: stem } },
@@ -60,7 +65,7 @@ export async function mediaFor(req: PayloadRequest, picture: LibraryPicture) {
     depth: 0,
     overrideAccess: true,
   })
-  const found = docs.find(shows)
+  const found = docs.find((doc) => showsLibraryFile(file, doc))
   if (found) return found.id
   const created = await req.payload.create({
     collection: 'media',
@@ -94,25 +99,5 @@ export const payloadPictureLibrary = (req: PayloadRequest): PictureLibrary => ({
     if (!picture) throw new Error(`No picture named ${name} in the approved library.`)
     const id = await mediaFor(req, picture)
     return { id: toItemId(id), inBody: id }
-  },
-})
-
-/**
- * Whether a media item shows a picture of the approved library as it is now, by the same test
- * `mediaFor` finds one with (#1976): the publisher puts nothing live whose cover came from anywhere
- * else. Read as the server; an id that names no media item is no library picture. It makes nothing.
- */
-export const payloadApprovedPictures = (req: PayloadRequest): ApprovedPictures => ({
-  async isApproved(media) {
-    const id = toStoredId(media)
-    if (id === null) return false
-    const doc = await req.payload
-      .findByID({ collection: 'media', id, depth: 0, overrideAccess: true })
-      .catch(() => null)
-    if (!doc) return false
-    for (const picture of await readLibrary()) {
-      if ((await libraryFileOf(picture)).shows(doc)) return true
-    }
-    return false
   },
 })

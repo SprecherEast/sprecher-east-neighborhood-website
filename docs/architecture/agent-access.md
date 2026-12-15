@@ -258,7 +258,8 @@ only when all hold:
 5. the item is a waiting suggestion a run filed, under the reviewed title, never live;
 6. the publish rule's kind, categories and source;
 7. its cover is an approved library picture, its link preview the same picture, and no
-   `[picture: name]` line is left;
+   `[picture: name]` line is left (the media item's file matched by name and size against the
+   library's files, read once a pass: `domain/libraryFile.ts`, `data/pictures/approvedPictures.ts`);
 8. an event's day is at least `MIN_LEAD_DAYS` days after today on the site's clock (copied from
    `intelligence/pipeline.yaml` by `npm run generate:publish-rule`);
 9. its text can be written as Markdown;
