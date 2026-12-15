@@ -246,10 +246,14 @@ without waiting for him, once every check passes. An agent never presses publish
    time, and every link (the site's own included) asked again right then. Anything else keeps the
    draft, with its reasons on the review and the item in Admin
    ([the publisher](../docs/architecture/agent-access.md#the-sites-publisher-publishrevieweddrafts)).
+4. **The publisher checks it live.** Some minutes after a publish, the same job asks the item's own
+   page and its links once more; one that fails takes the item back to a draft, with the reason on
+   the review and the item, and the scout's next report lists every publish and hold
+   ([decision 0031](../docs/architecture/decisions/0031-publisher-live-check-and-report.md),
+   [the report](scheduled-run.md#what-the-sites-publisher-decided)).
 
 Safety and police items, money and politics, anything uncertain and any change to a live item
-still wait for the owner, and so does every draft while the switch is off. A recheck of the live
-page after publishing is separate work (#1977).
+still wait for the owner, and so does every draft while the switch is off.
 
 ## Turning it off
 
@@ -259,8 +263,8 @@ page after publishing is separate work (#1977).
   or revokes its API key in the CMS. Every call fails; nothing else on the site changes.
 - **Undo suggestions:** suggested drafts are never public. An editor deletes or rejects them.
 - **Stop automatic publishing:** switch off direct publishing in Admin (Agents, Publish rule). The
-  publisher then reads nothing and every reviewed draft waits; an item already live is taken back
-  from the admin.
+  publisher then publishes nothing and every reviewed draft waits; its live check still takes back
+  an item it put live whose page or links fail. An item already live is taken back from the admin.
 - **Stop reviews:** switch off the reviewer's connection in Admin (Agents, OAuth clients, Claude
   reviewer), or untick its review scope. No new review can be recorded, and the publisher holds
   the reviews still pending on its next pass.

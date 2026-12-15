@@ -107,7 +107,8 @@ What was missing is the step that reads a review and publishes, without any agen
    can take it back by hand. A version taken back has been live for that moment and needs staff to publish it.
 
 6. **Off switches, nothing new on.** The Admin switch (Agents > Publish rule) is the off switch:
-   off, a pass reads nothing and every review waits. Switching off or expiring the reviewer's
+   off, a pass reads nothing and every review waits (except the live check of decision
+   [0031](0031-publisher-live-check-and-report.md) §6, which only takes back). Switching off or expiring the reviewer's
    client, or unticking `review`, holds its pending reviews on the next pass. The switch, the
    categories listed and the reviewer's access are read again right before each publish, after the
    links: the switch turned off in the middle of a pass stops it there, the review left pending and

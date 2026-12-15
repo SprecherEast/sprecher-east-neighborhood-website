@@ -249,7 +249,8 @@ A Payload job, not a tool (#1976, [decision 0030](decisions/0030-publisher-after
 no credential calls it. Every 15 minutes it runs on its own queue (`agent-publisher`, one job at a
 time) and settles up to 5 pending reviews, those tried least first, then the oldest; it publishes at
 most 10 in 24 hours. With the Admin switch (Agents > Publish rule) off, or the day's share reached,
-it reads nothing and every review waits. For each review it checks, in this order, and publishes
+it reads no review and every review waits; the [live check](#the-live-check-after-a-publish) still
+runs. For each review it checks, in this order, and publishes
 only when all hold:
 
 1. the reviewer's account is still an agent, and every OAuth client acting as it is on, unexpired
@@ -297,6 +298,24 @@ taken back), held when it changed or is gone, otherwise given back to pending, l
 A review is settled published only once the desk confirmed the reviewed version is the one live
 ([decision 0030](decisions/0030-publisher-after-separate-review.md) §5 says what is guaranteed). Each reason is in fixed words; the job never reads an item's or a judgment's text for its
 meaning, so nothing written in either changes the outcome. It logs counts and review ids only (`domain/autoPublish.ts`, `application/publisher/`, `cms/publisher.ts`).
+
+### The live check after a publish
+
+The same job's second step (#1977, [decision 0031](decisions/0031-publisher-live-check-and-report.md)).
+Each pass, after publishing, it takes up to 5 reviews it settled `published` at least 10 minutes
+before whose live check is still to come, those tried least first, then the oldest
+(`LIVE_CHECK_LIMITS`). It acts only on the version its own publish put live, read from the history
+as `confirmLive` reads it; an item staff saved, published or took back since is `skipped` and left
+alone. It asks the item's own page at the site's public address, then every link the publish check
+asked, through the same guarded check: a page or link that answers wrong, an address that is no
+web address, or a site page no longer published takes the item back at once; a "not now" answer, a
+check or a store that fails, waits for the next pass, and at the third try takes it back. It reads
+the item again first, and takes it back through the review desk's `takeBack` (the path of
+`unpublishItem`) with one fixed line, "Taken back by the site's publisher after its live check",
+naming the review, the time and each reason. The review stays `published` and records the outcome
+once (`liveCheck`: `lands`, `taken-back` or `skipped`, with `liveCheckedAt`, the reasons and the
+tries), in one conditional write. It never publishes, so it runs whatever the Admin switch says
+(`domain/liveCheck.ts`, `application/publisher/checkPublishedLive.ts`, `data/reviews/liveCheckLog.ts`).
 
 ### `submitSuggestion`
 
@@ -405,8 +424,12 @@ The fields of `intelligence/schemas/agent-run.schema.json`: `runId` (unique), `a
 `duplicates`, `needsReview`, `deferred`), `errors` and `cost` (`inputTokens`, `outputTokens`,
 `usd`). A run's identity (`runId`, `agentName`, `pipelineVersion`, `repoCommit`, `startedAt`) is
 written once: an agent's later updates keep the stored values. Ours on top: `agent`,
-set by the server to the agent that created the run, and `reviewItems`, a join showing the run's
-items from `agent-review-items`. Admins read every run in Admin (Agents → Agent Runs); an agent reads only its own,
+set by the server to the agent that created the run, `reviewItems`, a join showing the run's
+items from `agent-review-items`, and `publisherDecisions` (#1977), worked out on an agent's read and
+never stored: each item the run filed that the site's publisher published (with its live address
+and why it passed), held, or took back after its live check, with its reasons, in fixed words only
+(`cms/publisherDecisions.ts`, `application/publisher/publisherReport.ts`). The scout reads it on its
+own runs for its report; it shows no review's judgment, and staff read the run's reviews in Admin. Admins read every run in Admin (Agents → Agent Runs); an agent reads only its own,
 to pick up its cursors. Runs, keys and suggestions are in the Payload database, so the backups
 (#148) cover them.
 
