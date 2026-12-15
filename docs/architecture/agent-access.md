@@ -238,7 +238,10 @@ OAuth client with `review`, which no credential holds with `suggest`, `publish` 
 publisher checks.
 `findReviewQueue` reads the waiting drafts another agent filed, with the version a review must
 name; `recordReview` keeps a judgment of one, as the credential's account. Each refusal is in
-fixed words; recording publishes nothing.
+fixed words; recording publishes nothing. A queue item is the review prompt's input as it stands,
+and `recordReview`'s arguments are its output's `record` (`intelligence/prompts/review.md`, #2062);
+`cms/tools/reviews.test.ts` holds both to those schemas, loaded with
+`testing/intelligenceSchemas.ts`.
 
 ### The site's publisher: `publishReviewedDrafts`
 

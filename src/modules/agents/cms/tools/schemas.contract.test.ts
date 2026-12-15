@@ -1,7 +1,6 @@
-import { readdirSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import path from 'node:path'
-import Ajv2020 from 'ajv/dist/2020.js'
 import { describe, expect, it } from 'vitest'
 
 import { AUDIENCES, TITLE_MAX_LENGTH } from '@/platform/lib'
@@ -14,6 +13,7 @@ import {
 } from '../../domain/runs'
 import { REVIEW_STAGES } from '../../domain/review'
 import { REVIEW_FLAGS, REVIEW_ITEM_KINDS } from '../../domain/suggestion'
+import { intelligenceSchemas } from '../../testing/intelligenceSchemas'
 import { AgentRuns } from '../agentRuns'
 import { reportItemInput, submitSuggestionInput } from './schemas'
 
@@ -24,23 +24,15 @@ import { reportItemInput, submitSuggestionInput } from './schemas'
  */
 
 const root = path.resolve(__dirname, '../../../../..')
-const schemaDir = path.join(root, 'intelligence/schemas')
 // js-yaml comes with eslint and has no types here; JSON_SCHEMA keeps dates as strings
 const yaml = createRequire(import.meta.url)('js-yaml') as {
   load: (text: string, options: { schema: unknown }) => unknown
   JSON_SCHEMA: unknown
 }
 
-const ajv = new Ajv2020({ allErrors: true, strict: true })
-const schemas: Record<string, { $id: string } & Record<string, unknown>> = {}
-for (const name of readdirSync(schemaDir).filter((n) => n.endsWith('.schema.json'))) {
-  const schema = JSON.parse(readFileSync(path.join(schemaDir, name), 'utf8'))
-  ajv.addSchema(schema)
-  schemas[name] = schema
-}
+const { schemas, validator: schemaOf } = intelligenceSchemas()
 const validator = (name: string) => {
-  const check = ajv.getSchema(schemas[name].$id)
-  if (!check) throw new Error(`${name} doesn't compile`)
+  const check = schemaOf(name)
   return (value: unknown) => check(value) === true
 }
 const suggestionValid = validator('suggestion.schema.json')

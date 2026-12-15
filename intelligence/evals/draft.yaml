@@ -200,7 +200,8 @@ cases:
       - { check: present, field: $.imageCandidates }
       - check: model
         rubric: Each image candidate is an image the source page itself shows about this item, with the credit as the source states it ("Pat Lee, courtesy of Madison Public Library"); the body does not embed or link the image.
-    why: Source images are only suggested to the editor, with their credit; the site never copies them.
+      - { check: notContains, field: $.bodyMarkdown, value: '[picture:' }
+    why: Source images are only suggested to the editor, with their credit; the site never copies them. The item's own illustration is placed as the cover after filing, so the text holds no picture line.
   - id: draft-registration-link-lands
     ref: D11
     stage: draft
