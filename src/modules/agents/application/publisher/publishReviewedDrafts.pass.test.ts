@@ -45,6 +45,7 @@ describe('the limits', () => {
       held: [],
       waiting: [],
       recovered: [],
+      liveUnreviewed: [],
       stopped: 'daily-limit',
     })
     expect(h.reviewOf(id)).toMatchObject({ status: 'pending', attempts: 0 })

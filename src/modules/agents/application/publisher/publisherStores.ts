@@ -53,8 +53,11 @@ export type PublisherStores = {
 /** The time of a pass, and the site's own day then (`YYYY-MM-DD`), both read at the edge. */
 export type PublisherClock = { now: Date; today: string }
 
-/** What one review came to; `stopped` leaves it pending, untried, and ends the pass (switch off). */
-export type Settled = 'published' | 'held' | 'waiting' | 'stopped'
+/**
+ * What one review came to; `liveUnreviewed` keeps its claim (the item is live, what went live not
+ * confirmed), and `stopped` leaves it pending, untried, and ends the pass (switch off).
+ */
+export type Settled = 'published' | 'held' | 'waiting' | 'liveUnreviewed' | 'stopped'
 
 /** The review desk of the review's collection, as the publisher reaches either. */
 export const deskOf = (

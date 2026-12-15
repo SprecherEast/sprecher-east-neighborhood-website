@@ -37,6 +37,9 @@ export function describePass(pass: PublisherPass): string {
     part('held', pass.held),
     part('waiting', pass.waiting),
     ...(pass.recovered.length > 0 ? [part('claims left by a stopped pass', pass.recovered)] : []),
+    ...(pass.liveUnreviewed.length > 0
+      ? [part('live, not confirmed as reviewed', pass.liveUnreviewed)]
+      : []),
   ]
   return `Publisher: ${parts.join('; ')}${stopped}`
 }
@@ -57,8 +60,10 @@ export const createPublisherTask = (
   schedule: PUBLISHER_SCHEDULE,
   handler: async ({ req }) => {
     const pass = await reach(req).publishReviewedDrafts()
-    // A claim left behind means a pass stopped half way: staff should know
-    if (pass.recovered.length > 0) req.payload.logger.warn(describePass(pass))
+    // An item live with a version not confirmed as reviewed is for staff at once; a claim left
+    // behind means a pass stopped half way: staff should know
+    if (pass.liveUnreviewed.length > 0) req.payload.logger.error(describePass(pass))
+    else if (pass.recovered.length > 0) req.payload.logger.warn(describePass(pass))
     else req.payload.logger.info(describePass(pass))
     return {
       output: {

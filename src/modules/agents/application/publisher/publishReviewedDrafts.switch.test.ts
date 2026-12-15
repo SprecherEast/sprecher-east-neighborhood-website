@@ -22,6 +22,7 @@ describe('the Admin switch (Agents > Publish rule), the off switch', () => {
       held: [],
       waiting: [],
       recovered: [],
+      liveUnreviewed: [],
       stopped: 'switch-off',
     })
     expect(h.reviewOf(id)).toMatchObject({ status: 'pending', attempts: 0 })
@@ -52,6 +53,7 @@ describe('the Admin switch (Agents > Publish rule), the off switch', () => {
       held: [],
       waiting: [],
       recovered: [],
+      liveUnreviewed: [],
       stopped: 'switch-off',
     })
     expect(h.reviewOf(second)).toMatchObject({ status: 'pending', attempts: 0 })

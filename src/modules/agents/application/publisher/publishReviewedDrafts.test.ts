@@ -37,6 +37,7 @@ describe('a reviewed draft with every condition in place', () => {
       held: [],
       waiting: [],
       recovered: [],
+      liveUnreviewed: [],
       stopped: null,
     })
     expect(review).toMatchObject({ status: 'published', decidedAt: CLOCK.now.toISOString() })

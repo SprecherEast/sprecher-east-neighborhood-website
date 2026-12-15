@@ -56,6 +56,25 @@ describe('the claim before publishing', () => {
     expect(h.reviewOf(id)).toMatchObject({ status: 'pending', attempts: 1, decidedAt: null })
   })
 
+  it('keeps the claim, and reports it, when what went live can’t be confirmed', async () => {
+    const h = publisherHarness()
+    const id = await h.ready()
+    const { release } = h.stores.reviews
+    const released: string[] = []
+    h.stores.reviews = {
+      ...h.stores.reviews,
+      release: async (review) => {
+        released.push(review)
+        return release(review)
+      },
+    }
+    h.stores.desks.posts = { ...h.posts.desk, publish: async () => ({ status: 'liveUnreviewed' }) }
+    const pass = await h.pass()
+    expect(pass).toMatchObject({ liveUnreviewed: [h.reviewOf(id)?.id], published: [], waiting: [] })
+    expect(released).toEqual([])
+    expect(h.reviewOf(id)).toMatchObject({ status: 'publishing', attempts: 0 })
+  })
+
   it('counts a publish toward the day’s share even when settling its review fails', async () => {
     const h = publisherHarness()
     const first = await h.ready(postNumber(1))

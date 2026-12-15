@@ -169,9 +169,11 @@ async function settle(
 /**
  * Claims the review, so of two runners only one goes on, then publishes the version reviewed (a
  * save can land while the links are asked; the desk refuses any other version) and settles the
- * claim. A publish that throws gives the claim back, to be tried again; one that went through is
- * `published` whatever settling it does next, so it counts toward the day's share (a claim the store
- * keeps counts there too).
+ * claim. A publish that throws gives the claim back, to be tried again: the desk throws only
+ * before its write. One whose item went live without the desk confirming the reviewed version, or
+ * taking it back, keeps its claim for recovery (`liveUnreviewed`). One that went through is
+ * `published` whatever settling it does next; both count toward the day's share (a claim the
+ * store keeps counts there too).
  */
 async function publishClaimed(
   stores: PublisherStores,
@@ -187,6 +189,8 @@ async function publishClaimed(
     await stores.reviews.release(review.id).catch(() => undefined)
     throw error
   })
+  // Live, and neither confirmed nor taken back: the claim stays, for recovery to try again
+  if (answer.status === 'liveUnreviewed') return 'liveUnreviewed'
   const claimed = { claimed: true }
   if (answer.status === 'stale') return hold(stores, review, [PUBLISHER_HOLD.stale], now, claimed)
   if (answer.status === 'refused') {
@@ -213,7 +217,14 @@ export async function publishReviewedDrafts(
   stores: PublisherStores,
   clock: PublisherClock,
 ): Promise<PublisherPass> {
-  const pass: PublisherPass = { published: [], held: [], waiting: [], recovered: [], stopped: null }
+  const pass: PublisherPass = {
+    published: [],
+    held: [],
+    waiting: [],
+    recovered: [],
+    liveUnreviewed: [],
+    stopped: null,
+  }
   const settings = await stores.settings.read()
   if (settings.switchOn !== true) return { ...pass, stopped: 'switch-off' }
   pass.recovered = await recoverClaims(stores, clock.now)
@@ -231,7 +242,7 @@ export async function publishReviewedDrafts(
     }
     if (settled === 'stopped') return { ...pass, stopped: 'switch-off' }
     pass[settled].push(review.id)
-    if (settled === 'published') published += 1
+    if (settled === 'published' || settled === 'liveUnreviewed') published += 1
     if (settled === 'waiting') await stores.reviews.retried(review.id).catch(() => undefined)
   }
   return pass

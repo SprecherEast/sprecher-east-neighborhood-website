@@ -80,14 +80,17 @@ export type ApprovedPictures = { isApproved(media: ItemId): Promise<boolean> }
 /**
  * What one pass did, by review id: published, held for good, or left pending for a later pass (a
  * link that timed out, a check or store that failed), and the claims a stopped pass left behind
- * that it settled or gave back first. `stopped` says why a pass looked at nothing: the switch is
- * off, or the day's share is published.
+ * that it settled or gave back first. `liveUnreviewed` are the claims kept because their item went
+ * live and the desk could neither confirm the reviewed version is the one live nor take it back:
+ * an error for staff, tried again once the claim is old enough to recover. `stopped` says why a
+ * pass looked at nothing: the switch is off, or the day's share is published.
  */
 export type PublisherPass = {
   published: ItemId[]
   held: ItemId[]
   waiting: ItemId[]
   recovered: ItemId[]
+  liveUnreviewed: ItemId[]
   stopped: 'switch-off' | 'daily-limit' | null
 }
 
