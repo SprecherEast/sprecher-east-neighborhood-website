@@ -51,6 +51,18 @@ export function describeLiveContract<
       expect(await store.published.among([id])).toEqual([])
     })
 
+    it('leaves live, stale, a version someone published just before', async () => {
+      const { store, id, version, desk } = await reviewed()
+      await desk.publish(id, { decision: 'Published by staff.', approve: true })
+      await desk.publish(id, PUBLISHED)
+
+      expect(await desk.confirmLive(id, { ...PUBLISHED, version })).toEqual({ status: 'stale' })
+      const item = await desk.read(id)
+      expect(item?.state.liveStatus).toBe('published')
+      expect(lastDecision(item?.state.publishDecision)).toBe(PUBLISHED.decision)
+      expect(await store.published.among([id])).toHaveLength(1)
+    })
+
     it('can’t tell, and changes nothing, when the history shows no such publish', async () => {
       const { id, version, desk } = await reviewed()
       await desk.publish(id, { decision: 'Published on request.', approve: true })

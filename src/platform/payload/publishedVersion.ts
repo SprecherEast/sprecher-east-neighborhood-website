@@ -90,6 +90,11 @@ export async function checkLive(
     logger.error(`Which version went live is not known, so not confirmed: ${collection} ${stored}`)
     return { status: 'liveUnreviewed' }
   }
+  // Staff or the owner published in between: what is live is theirs, so it stays
+  if (origin === 'published') {
+    logger.warn(`Someone published another version just before, left live: ${collection} ${stored}`)
+    return { status: 'stale' }
+  }
   logger.warn(`Another version went live than the one named, taken back: ${collection} ${stored}`)
   return takeBackUnreviewed(req, collection, id)
 }

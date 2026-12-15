@@ -74,6 +74,20 @@ describe('publishing the version that was read, while a save lands', () => {
     expect(await published.among([id])).toEqual([])
   })
 
+  it('leaves live, and answers stale, a version someone published in between', async () => {
+    const { id, desk, published, version } = await reviewed()
+    const restore = landDuringNextPublish(id, { title: 'Published by staff', _status: 'published' })
+
+    const answer = await desk.publish(id, { ...PUBLISHED, version }).finally(restore)
+
+    expect(answer).toEqual({ status: 'stale' })
+    expect((await desk.read(id))?.state).toMatchObject({
+      liveStatus: 'published',
+      liveTitle: 'Published by staff',
+    })
+    expect(await published.among([id])).toEqual([{ id, title: 'Published by staff' }])
+  })
+
   it('stays published when nothing landed in between', async () => {
     const { id, desk, version } = await reviewed()
 

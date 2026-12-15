@@ -152,6 +152,8 @@ function deskOf<Suggestion extends SuggestedItem, Draft extends Pictured, Change
       const below = at >= 0 ? newest[at + 1] : undefined
       if (shop.historyUnreadable || below === undefined) return { status: 'liveUnreviewed' }
       if (below.id === version) return { status: 'confirmed' }
+      // Someone published another version just before: it stays live as they published it
+      if (below.status === 'published') return { status: 'stale' }
       if (item.live) {
         save(item, { status: 'draft', moderationStatus: 'suggested' }, TAKEN_BACK_UNREVIEWED)
         item.live = null
