@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { toPostBookmark } from '../domain/bookmark'
+import { NEWS_LIST } from '../domain/listing'
 import { fakePost, inMemoryPostStore } from '../testing/inMemoryPostStore'
 import { findArchivePosts } from './findArchivePosts'
 import { findPostPage } from './findPostPage'
@@ -52,6 +53,25 @@ describe('the News list (#125)', () => {
   it('numbers every page for static pages, and none with no post', async () => {
     expect(await listPostPageNumbers(posts)).toEqual([1, 2, 3])
     expect(await listPostPageNumbers(inMemoryPostStore())).toEqual([])
+  })
+
+  it('asks the store for the News list by its listing, to page, go on and count', async () => {
+    const store = inMemoryPostStore()
+    const asked = {
+      findPage: vi.spyOn(store, 'findPage'),
+      findAfter: vi.spyOn(store, 'findAfter'),
+      countPublished: vi.spyOn(store, 'countPublished'),
+    }
+    const after = toPostBookmark(`${hoursAgo(1)}|1`)
+    if (!after) throw new Error('Not a bookmark')
+
+    await findPostPage(store, 2)
+    await findPostsAfter(store, after)
+    await listPostPageNumbers(store)
+
+    expect(asked.findPage).toHaveBeenCalledWith({ ...NEWS_LIST, page: 2, limit: 12 })
+    expect(asked.findAfter).toHaveBeenCalledWith({ ...NEWS_LIST, after, limit: 12 })
+    expect(asked.countPublished).toHaveBeenCalledWith(NEWS_LIST)
   })
 })
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { NEWS_LIST } from '../../domain/listing'
 import type { PostStoreHarness, SeedPost } from '../postStoreContract'
 import { hoursAgo, slugs } from './fixtures'
 
@@ -135,7 +136,7 @@ export function describeLookups(harness: () => PostStoreHarness) {
 
       expect(slugs(entries).sort()).toEqual([...NEWEST_FIRST].sort())
       for (const { updatedAt } of entries) expect(Number.isNaN(Date.parse(updatedAt))).toBe(false)
-      expect(await store.countPublished()).toBe(5)
+      expect(await store.countPublished(NEWS_LIST)).toBe(5)
     })
 
     it('counts nothing and lists nothing when no post is published', async () => {
@@ -143,7 +144,7 @@ export function describeLookups(harness: () => PostStoreHarness) {
         posts: [{ slug: 'draft', publishedAt: hoursAgo(1), hidden: 'draft' }],
       })
 
-      expect(await store.countPublished()).toBe(0)
+      expect(await store.countPublished(NEWS_LIST)).toBe(0)
       expect(await store.listSlugs()).toEqual([])
     })
   })

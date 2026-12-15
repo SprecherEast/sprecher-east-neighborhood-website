@@ -7,7 +7,7 @@ import { bootPayload, NO_REVALIDATE, paragraph } from '@/platform/payload/testin
 import { expectEveryItemOnce, readListing } from '@/platform/payload/testing/readListing'
 
 import { toPostBookmark } from '../domain/bookmark'
-import { POSTS_PAGE_SIZE } from '../domain/listing'
+import { NEWS_LIST, POSTS_PAGE_SIZE } from '../domain/listing'
 import type { PostStore } from '../domain/ports'
 
 /**
@@ -85,13 +85,13 @@ async function listingNow() {
 }
 
 /** Page 1 of the listing, as /posts asks for it. */
-const firstPage = () => posts.findPage({ page: 1, limit: POSTS_PAGE_SIZE })
+const firstPage = () => posts.findPage({ ...NEWS_LIST, page: 1, limit: POSTS_PAGE_SIZE })
 
 /** The posts after `cursor`, as "Load more" asks for them. */
 function pageAfter(cursor: string | null) {
   const after = toPostBookmark(cursor)
   if (!after) throw new Error(`The store returned a bad bookmark: ${cursor}`)
-  return posts.findAfter({ after, limit: POSTS_PAGE_SIZE })
+  return posts.findAfter({ ...NEWS_LIST, after, limit: POSTS_PAGE_SIZE })
 }
 
 /** Reads the listing as a visitor, running `between` while page 1 is on screen. */

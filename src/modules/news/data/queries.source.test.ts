@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 
 import { bootPayload, NO_REVALIDATE, paragraph } from '@/platform/payload/testing/inMemoryPayload'
 
+import { NEWS_LIST } from '../domain/listing'
 import type { PostStore } from '../domain/ports'
 
 /**
@@ -58,7 +59,7 @@ describe('the post source in queries (#483)', () => {
   })
 
   it('reaches the cards of the news listing, and only the post that has one', async () => {
-    const { items } = await posts.findPage({ page: 1, limit: 12 })
+    const { items } = await posts.findPage({ ...NEWS_LIST, page: 1, limit: 12 })
     const sources = Object.fromEntries(items.map((item) => [item.slug, item.source]))
     expect(sources).toEqual({ 'council-recap': expected, 'own-news': null })
   })

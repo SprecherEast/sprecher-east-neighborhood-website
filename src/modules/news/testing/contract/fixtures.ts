@@ -1,6 +1,7 @@
 import { expect } from 'vitest'
 
 import { toPostBookmark, type PostBookmark } from '../../domain/bookmark'
+import { NEWS_LIST } from '../../domain/listing'
 import type { PostStore } from '../../domain/ports'
 import type { PostSummary } from '../../domain/types'
 import type { SeedPost } from '../postStoreContract'
@@ -29,11 +30,11 @@ export function inOrder(posts: readonly SeedPost[]): string[] {
 
 /** The whole News list as a reader gets it: page 1, then "Load more" from each bookmark. */
 export async function readAll(store: PostStore, limit: number) {
-  const first = await store.findPage({ page: 1, limit })
+  const first = await store.findPage({ ...NEWS_LIST, page: 1, limit })
   const seen = [...first.items]
   let bookmark: PostBookmark | null = toPostBookmark(first.nextCursor)
   while (bookmark) {
-    const more = await store.findAfter({ after: bookmark, limit })
+    const more = await store.findAfter({ ...NEWS_LIST, after: bookmark, limit })
     expect(more.total).toBe(first.total)
     seen.push(...more.items)
     bookmark = toPostBookmark(more.nextCursor)
