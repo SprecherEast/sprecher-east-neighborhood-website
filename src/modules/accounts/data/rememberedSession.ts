@@ -1,10 +1,9 @@
 import 'server-only'
 
 import configPromise from '@payload-config'
+import type { SQLiteAdapter } from '@payloadcms/db-sqlite'
 import { and, eq } from '@payloadcms/db-sqlite/drizzle'
 import { getPayload, jwtSign } from 'payload'
-
-import { sqliteTable } from '@/platform/payload/sqliteTable'
 
 import { REMEMBER_ME_LIFETIME_MS } from '../domain/sessionLifetimes'
 import { USERS } from '../domain/usersCollection'
@@ -48,8 +47,10 @@ export async function keepSignedIn(token: string): Promise<void> {
   // `sessions` list: that could restore a session another device's sign-out or a password
   // change just revoked, and drop one a sign-in elsewhere just added. A session that no longer
   // exists changes no row, and then nothing is extended.
-  const { db, table: sessionsTable } = sqliteTable(payload, `${USERS}_sessions`)
-  const extended = await db
+  const adapter = payload.db as unknown as SQLiteAdapter
+  const sessionsTable = adapter.tables[`${USERS}_sessions`]
+  if (!sessionsTable) throw new Error('The users collection stores no sessions')
+  const extended = await adapter.drizzle
     .update(sessionsTable)
     .set({ expiresAt: new Date(Date.now() + REMEMBER_ME_LIFETIME_MS).toISOString() })
     .where(and(eq(sessionsTable.id, sid), eq(sessionsTable._parentID, id)))
