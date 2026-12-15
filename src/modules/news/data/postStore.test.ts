@@ -1,14 +1,17 @@
 import type { Payload } from 'payload'
+import { describe, expect, it } from 'vitest'
 
 import { toItemId, toStoredId } from '@/platform/payload/storedId'
 import { bootPayload, NO_REVALIDATE, paragraph } from '@/platform/payload/testing/inMemoryPayload'
 
+import { hoursAgo } from '../testing/contract/fixtures'
 import { describePostStoreContract, type PostStoreHarness } from '../testing/postStoreContract'
 
 /**
- * The Payload adapter against the News read port's contract, on in-memory SQLite. A draft is a
- * post never published; a post taken back was published and then unpublished; an unpublished edit
- * is a newer draft of a published post. Authors are accounts, kept from one seed to the next.
+ * The Payload adapter against the News read port's contract, and its editor preview, on in-memory
+ * SQLite. A draft is a post never published; a post taken back was published and then
+ * unpublished; an unpublished edit is a newer draft of a published post. Authors are accounts, kept
+ * from one seed to the next.
  */
 async function payloadHarness(): Promise<PostStoreHarness> {
   const { payload }: { payload: Payload } = await bootPayload()
@@ -95,3 +98,20 @@ async function payloadHarness(): Promise<PostStoreHarness> {
 }
 
 describePostStoreContract('the Payload adapter', payloadHarness)
+
+describe('the Payload adapter’s editor preview (#1876)', () => {
+  it('reads the latest edit of a post, a draft too, and none at an unknown slug', async () => {
+    await (await payloadHarness()).seed({
+      posts: [
+        { slug: 'edited', publishedAt: hoursAgo(1), unpublishedEdit: { title: 'Newer title' } },
+        { slug: 'draft', publishedAt: hoursAgo(2), hidden: 'draft' },
+      ],
+    })
+    const { posts, preview } = (await import('./adapter')).newsAdapter
+
+    expect(await preview.getBySlug('edited')).toMatchObject({ title: 'Newer title' })
+    expect(await posts.getBySlug('edited')).toMatchObject({ title: 'edited' })
+    expect(await preview.getBySlug('draft')).toMatchObject({ slug: 'draft' })
+    expect(await preview.getBySlug('no-such-post')).toBeNull()
+  })
+})

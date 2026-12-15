@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { ArchiveRequest } from '../domain/archive'
+import { fakePost } from './inMemoryPostStore'
 
 /**
  * The composition root (#1876): `server.ts` binds the use cases to the adapter under the names the
@@ -15,23 +16,24 @@ const REQUEST: ArchiveRequest = { source: 'latest', limit: null, categoryIds: []
 
 vi.mock('../data/adapter', async () => {
   const { fakePost, inMemoryPostStore } = await import('./inMemoryPostStore')
+  const { hoursAgo } = await import('./contract/fixtures')
   const posts = inMemoryPostStore(
     [1, 2, 3, 4].map((hours) =>
-      fakePost({
-        id: String(hours),
-        slug: `post-${hours}`,
-        publishedAt: new Date(
-          Date.parse('2026-06-15T12:00:00.000Z') - hours * 3_600_000,
-        ).toISOString(),
-      }),
+      fakePost({ id: String(hours), slug: `post-${hours}`, publishedAt: hoursAgo(hours) }),
     ),
   )
   const preview = inMemoryPostStore([fakePost({ id: '9', slug: 'post-1', title: 'Latest draft' })])
   return { newsAdapter: { posts, preview, toArchiveRequest: () => REQUEST } }
 })
 
-const { findArchivePosts, findPostPage, getPostBySlug, listPostPageNumbers, listPostSlugs } =
-  await import('../server')
+const {
+  findArchivePosts,
+  findPostPage,
+  findRecentPosts,
+  getPostBySlug,
+  listPostPageNumbers,
+  listPostSlugs,
+} = await import('../server')
 
 const slugs = (items: readonly { slug: string }[]) => items.map(({ slug }) => slug)
 
@@ -52,6 +54,12 @@ describe('the News composition root (#1876)', () => {
       'post-2',
       'post-3',
     ])
+  })
+
+  it('lists "You may also like" from the store, leaving out the post and its sidebar', async () => {
+    const post = { id: '1', relatedPosts: [fakePost({ id: '3', slug: 'post-3' })] }
+
+    expect(slugs(await findRecentPosts(post))).toEqual(['post-2', 'post-4'])
   })
 
   it('shows a visitor the published post, with its page’s address', async () => {
