@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 
 import { NOT_OWN_DRAFT } from '../../domain/draftPictures'
-import type { DraftPictureFlows } from '../../domain/ports'
+import type { DraftPictureFlows } from '../../domain/draftPicturePorts'
 import { NOT_SAVED } from '../../domain/publishOnRequest'
 import type { Scope } from '../../domain/scopes'
 import pinned from '../../testing/draftPicturesTools.json'

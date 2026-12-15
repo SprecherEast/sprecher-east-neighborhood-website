@@ -1,4 +1,4 @@
-import type { DraftPictureFlows } from '../../domain/ports'
+import type { DraftPictureFlows } from '../../domain/draftPicturePorts'
 import { type DraftPictureStores, setDraftPictures } from './setDraftPictures'
 
 /**

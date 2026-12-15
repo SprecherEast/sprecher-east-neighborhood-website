@@ -2,7 +2,8 @@ import type { EventDraft, ItemId, ListedItem, PostDraft, ReviewedItem } from '@/
 import { listLimit } from '@/platform/lib'
 
 import type { Caller } from '../../domain/caller'
-import type { ReviewPacket, ReviewRead, ReviewReads, RunLog } from '../../domain/ports'
+import type { ReviewRead, ReviewReads, RunLog } from '../../domain/ports'
+import type { ReviewPacket } from '../../domain/reviewPorts'
 import { canPublish } from '../../domain/publishOnRequest'
 import type { SUGGESTION_COLLECTIONS } from '../../domain/suggestion'
 import { filedByAnother } from './separation'

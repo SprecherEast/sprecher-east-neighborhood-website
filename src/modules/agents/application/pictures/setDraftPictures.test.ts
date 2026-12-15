@@ -5,7 +5,7 @@ import type { ItemId } from '@/platform/lib'
 import type { Caller } from '../../domain/caller'
 import { NO_PICTURES } from '../../domain/draftPictures'
 import { markersIn, placedMediaIn, placedOf } from '../../domain/pictures'
-import type { DraftPicturesRequest, PictureLibrary } from '../../domain/ports'
+import type { DraftPicturesRequest, PictureLibrary } from '../../domain/draftPicturePorts'
 import { textOf } from '../../testing/ownersDesk'
 import {
   FILED_POST,

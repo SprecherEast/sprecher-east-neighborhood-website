@@ -4,7 +4,7 @@ import { z } from 'zod'
 import { MAX_LIST_LIMIT } from '@/platform/lib/paging'
 import { toItemId } from '@/platform/payload/storedId'
 
-import type { ReviewPacket, ReviewRefusal } from '../../domain/ports'
+import type { ReviewPacket, ReviewRefusal } from '../../domain/reviewPorts'
 import { REVIEW_STAGES, VERSION_MAX_LENGTH } from '../../domain/review'
 import { SUGGESTION_CAPS } from '../../domain/suggestion'
 import type { ReviewFlowsFor } from '../flows'

@@ -20,8 +20,8 @@ import type {
   DraftPicturesSet,
   PictureLibrary,
   PictureMedia,
-  RunLog,
-} from '../../domain/ports'
+} from '../../domain/draftPicturePorts'
+import type { RunLog } from '../../domain/ports'
 
 /** A review desk as this flow reaches it: the item's read and a draft save, nothing else. */
 type DraftDesk<Draft, Changes> = Pick<ReviewDesk<Draft, Changes>, 'read' | 'saveDraft'>

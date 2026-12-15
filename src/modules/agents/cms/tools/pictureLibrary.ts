@@ -6,7 +6,7 @@ import type { PayloadRequest } from 'payload'
 import { toItemId } from '@/platform/payload/storedId'
 
 import { type LibraryPicture, libraryManifest } from '../../domain/pictures'
-import type { PictureLibrary } from '../../domain/ports'
+import type { PictureLibrary } from '../../domain/draftPicturePorts'
 import { libraryDir } from './pictureLibraryDir'
 
 /**

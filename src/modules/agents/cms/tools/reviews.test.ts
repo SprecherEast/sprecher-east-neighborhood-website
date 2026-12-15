@@ -2,7 +2,7 @@ import type { PayloadRequest } from 'payload'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 
-import type { ReviewFlows, ReviewPacket } from '../../domain/ports'
+import type { ReviewFlows, ReviewPacket } from '../../domain/reviewPorts'
 import { REVIEWED } from '../../domain/review.fixtures'
 import type { Scope } from '../../domain/scopes'
 import pinned from '../../testing/reviewTools.json'

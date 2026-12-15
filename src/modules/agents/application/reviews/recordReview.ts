@@ -1,14 +1,8 @@
 import type { EventDraft, PostDraft } from '@/platform/lib'
 
 import type { Caller } from '../../domain/caller'
-import type {
-  Recorded,
-  ReviewLog,
-  ReviewRead,
-  ReviewReads,
-  ReviewRefusal,
-  RunLog,
-} from '../../domain/ports'
+import type { ReviewLog, ReviewRead, ReviewReads, RunLog } from '../../domain/ports'
+import type { Recorded, ReviewRefusal } from '../../domain/reviewPorts'
 import { canPublish } from '../../domain/publishOnRequest'
 import { readReviewInput, readReviewJudgment } from '../../domain/review'
 import { filedByAnother } from './separation'

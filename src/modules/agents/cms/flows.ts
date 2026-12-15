@@ -1,12 +1,8 @@
 import type { PayloadRequest } from 'payload'
 
-import type {
-  AgentFlows,
-  DraftPictureFlows,
-  ReviewFlows,
-  RunUpkeep,
-  SuggestionFlows,
-} from '../domain/ports'
+import type { DraftPictureFlows } from '../domain/draftPicturePorts'
+import type { AgentFlows, RunUpkeep, SuggestionFlows } from '../domain/ports'
+import type { ReviewFlows } from '../domain/reviewPorts'
 
 /**
  * How a tool or hook reaches the core (decision 0026 §3.2, the owner's decision of 2026-12-12 on
