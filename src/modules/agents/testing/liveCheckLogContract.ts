@@ -2,8 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 
 import type { ItemId } from '@/platform/lib'
 
-import type { NewReview } from '../domain/ports'
-import { JUDGMENT, type ReviewLogFixture } from './reviewLogContract'
+import { JUDGMENT, type ReviewLogFixture, reviewsFrom } from './reviewLogContract'
 
 /*
  * The review log's storage contract for the live check (#1977), run against every store of reviews
@@ -17,22 +16,7 @@ import { JUDGMENT, type ReviewLogFixture } from './reviewLogContract'
 export function describeLiveCheckContract(name: string, setup: () => Promise<ReviewLogFixture>) {
   describe(`the review log’s live checks: ${name}`, () => {
     let f: ReviewLogFixture
-    let at = Date.parse('2027-05-01T00:00:00.000Z')
-
-    /** A review of `item` in `collection`, each recorded a minute after the one before. */
-    const review = (item: ItemId, collection: 'posts' | 'events' = 'posts'): NewReview => {
-      at += 60_000
-      return {
-        collection,
-        item,
-        title: 'Holiday trash pickup moves a day',
-        version: `${item}@${new Date(at).toISOString()}`,
-        judgment: JUDGMENT,
-        reviewer: f.reviewer,
-        filingRun: f.filingRun,
-        at: new Date(at).toISOString(),
-      }
-    }
+    const review = reviewsFrom('2027-05-01T00:00:00.000Z', () => f)
 
     beforeAll(async () => {
       f = await setup()
