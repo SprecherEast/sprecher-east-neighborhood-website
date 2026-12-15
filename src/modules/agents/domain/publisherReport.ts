@@ -1,0 +1,63 @@
+import type { ItemId } from '@/platform/lib'
+
+import type { SettledReview } from './publisherPorts'
+
+/*
+ * The site's publisher's decisions as the scout's report reads them (#1977, decision 0031): each
+ * item a run filed that the publisher published, held, or took back after its live check, in fixed
+ * words only, so nothing an item or a page says reaches the report through it.
+ */
+
+/** Why an item the publisher published passed: what every publish has in common. */
+const PASSED = [
+  'a separate AI agent reviewed it and judged all four stages routine',
+  'every check of the site’s publisher held: the reviewer’s access, the version reviewed, the publish rule, the pictures, the lead time and every link',
+] as const
+
+/** What the live check said of a published item, so far. */
+export const PASSED_LIVE_CHECK = {
+  lands: 'its page and its links landed again once it was live',
+  toCome: 'its check on the live page is still to come',
+  skipped:
+    'its live check was skipped: staff changed it, took it back or published another version first',
+} as const
+
+/** One decision, for the report: the item, what came of it, when, and why. */
+export type PublisherDecisionEntry = {
+  outcome: 'published' | 'held' | 'taken-back'
+  collection: SettledReview['collection']
+  id: ItemId
+  title: string
+  /** When it was published or held, or taken back after its live check, as an ISO date. */
+  at: string
+  /** The address it is live at, for an item still published; `null` otherwise. */
+  address: string | null
+  /** Why it passed, for a publish; every reason, for a hold or a take-back. */
+  reasons: string[]
+}
+
+/** A settled review as the report lists it; `address` is where its item is live now, if it is. */
+export function reportEntry(review: SettledReview, address: string | null): PublisherDecisionEntry {
+  const item = { collection: review.collection, id: review.item, title: review.title }
+  if (review.status === 'held') {
+    return {
+      outcome: 'held',
+      ...item,
+      at: review.decidedAt,
+      address: null,
+      reasons: review.reasons,
+    }
+  }
+  if (review.liveCheck === 'taken-back') {
+    const at = review.liveCheckedAt ?? review.decidedAt
+    return { outcome: 'taken-back', ...item, at, address: null, reasons: review.reasons }
+  }
+  const live = PASSED_LIVE_CHECK[review.liveCheck ?? 'toCome']
+  return {
+    outcome: 'published',
+    ...item,
+    at: review.decidedAt,
+    address,
+    reasons: [...PASSED, live],
+  }
+}
