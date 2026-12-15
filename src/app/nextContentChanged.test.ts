@@ -40,11 +40,14 @@ describe('refreshesFor, the pages each announcement refreshes', () => {
     ])
   })
 
-  it('a post: its page, the listing and its numbered pages, every CMS page, the sitemap tag', () => {
+  it('a post: its page, the News list, Past news and their numbered pages, every CMS page, the sitemap tag', () => {
     expect(at('news', 'post', 'potluck')).toEqual([
       ['path', '/posts/potluck'],
       ['path', '/posts'],
       ['route', '/(frontend)/posts/page/[pageNumber]'],
+      // A post with a "Current until" day may sit on Past news instead (#1817)
+      ['path', '/past-news'],
+      ['route', '/(frontend)/past-news/page/[pageNumber]'],
       ...LINKING,
       ['tag', 'posts-sitemap'],
     ])

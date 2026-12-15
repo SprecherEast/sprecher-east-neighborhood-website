@@ -44,6 +44,8 @@ describe('sitemap', () => {
     expect(await sitemap()).toEqual([
       { url: 'https://sprechereast.example/search', lastModified: now },
       { url: 'https://sprechereast.example/posts', lastModified: now },
+      // Past news (#1817): its posts stay listed below at their own addresses
+      { url: 'https://sprechereast.example/past-news', lastModified: now },
       { url: 'https://sprechereast.example/events', lastModified: now },
       { url: 'https://sprechereast.example/faq', lastModified: now },
       { url: 'https://sprechereast.example/resources/utilities', lastModified: now },

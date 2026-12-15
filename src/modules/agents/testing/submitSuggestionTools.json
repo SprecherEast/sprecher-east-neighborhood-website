@@ -89,6 +89,18 @@
             }
           ]
         },
+        "activeUntil": {
+          "description": "Posts only, optional: the last day, YYYY-MM-DD, the post is current news.",
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "sourceName": {
           "type": "string",
           "minLength": 1,
