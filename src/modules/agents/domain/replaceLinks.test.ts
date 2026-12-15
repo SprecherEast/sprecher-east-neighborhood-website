@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { linksIn, replaceLinksIn } from './replaceLinks'
+import { internalLinksIn, linksIn, replaceLinksIn } from './replaceLinks'
 
 const text = (value: string, extra: Record<string, unknown> = {}) => ({
   type: 'text',
@@ -201,5 +201,28 @@ describe('linksIn (#1976)', () => {
     const internal = link('', 'our page', { linkType: 'internal', url: undefined })
     expect(linksIn(doc(paragraph(internal, text('https://example.com/not-a-link'))))).toEqual([])
     expect(linksIn(null)).toEqual([])
+  })
+})
+
+describe('internalLinksIn (#1976)', () => {
+  const internal = (doc: unknown) =>
+    link('', 'our page', { linkType: 'internal', url: undefined, doc })
+
+  it('names each document of the site the text links to, once, by its collection and id', () => {
+    const content = doc(
+      paragraph(internal({ relationTo: 'posts', value: 7 }), link(OLD, 'elsewhere')),
+      paragraph(internal({ relationTo: 'pages', value: { id: 3, slug: 'about' } })),
+      paragraph(internal({ relationTo: 'posts', value: 7 })),
+    )
+    expect(internalLinksIn(content)).toEqual([
+      { collection: 'posts', id: '7' },
+      { collection: 'pages', id: '3' },
+    ])
+  })
+
+  it('gives a link that names no document as one with no collection or id, so it never passes', () => {
+    const content = doc(paragraph(internal(null), internal({ relationTo: 'posts' })))
+    expect(internalLinksIn(content)).toEqual([{ collection: null, id: null }])
+    expect(internalLinksIn(doc(paragraph(link(OLD, 'a web address'))))).toEqual([])
   })
 })

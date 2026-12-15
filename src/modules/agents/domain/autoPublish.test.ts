@@ -14,6 +14,7 @@ import {
   PUBLISHER_LIMITS,
   publishedDecision,
   reviewerMayReview,
+  siteAddress,
 } from './autoPublish'
 import { wasEverLive } from './draftPictures'
 import type { LinkLanding } from './linkLanding'
@@ -130,14 +131,21 @@ describe('linksOf', () => {
     expect(linksOf(body, 'https://reg.example/', null, 'https://a.example/x')).toEqual({
       web: ['https://a.example/x', 'http://b.example/y', 'https://reg.example/'],
       sitePaths: [],
+      internal: [],
       neither: [],
     })
   })
 
-  it('lets a path on the site through without asking it', () => {
-    expect(linksOf(bodyWith('/events/local'), '/news')).toEqual({
+  it('sorts out the paths on the site and the links to its own documents, to be asked on the site', () => {
+    const internal = {
+      type: 'link',
+      fields: { linkType: 'internal', doc: { relationTo: 'posts', value: 7 } },
+    }
+    const body = { root: { children: [link('/events/local'), internal] } }
+    expect(linksOf(body, '/news')).toEqual({
       web: [],
       sitePaths: ['/events/local', '/news'],
+      internal: [{ collection: 'posts', id: '7' }],
       neither: [],
     })
   })
@@ -154,13 +162,42 @@ describe('linksOf', () => {
     ['an empty address', ''],
     ['an address with a space around it', ' https://a.example/x'],
   ])('names %s as neither a web address nor a site path', (_, url) => {
-    expect(linksOf(bodyWith(url))).toEqual({ web: [], sitePaths: [], neither: [url] })
+    expect(linksOf(bodyWith(url))).toEqual({ web: [], sitePaths: [], internal: [], neither: [url] })
     expect(linksOf(null, url).neither).toEqual([url])
   })
 
   it('reads an item with no registration or source link as having none', () => {
-    expect(linksOf(null, null, undefined)).toEqual({ web: [], sitePaths: [], neither: [] })
+    expect(linksOf(null, null, undefined)).toEqual({
+      web: [],
+      sitePaths: [],
+      internal: [],
+      neither: [],
+    })
   })
+})
+
+describe('siteAddress', () => {
+  it('gives a path its full address on the site’s own public origin', () => {
+    expect(siteAddress('https://site.example', '/events/local?x=1')).toBe(
+      'https://site.example/events/local?x=1',
+    )
+    expect(siteAddress('https://site.example/', '/')).toBe('https://site.example/')
+  })
+
+  it.each([
+    ['no web address', 'site.example'],
+    ['another scheme', 'ftp://site.example'],
+    ['an empty one', ''],
+  ])('gives none when the site’s own address is %s', (_, origin) => {
+    expect(siteAddress(origin, '/events/local')).toBeNull()
+  })
+
+  it.each(['//evil.example/x', '/\\evil.example', 'https://evil.example/', 'events'])(
+    'gives none for %s, which is no path on the site',
+    (path) => {
+      expect(siteAddress('https://site.example', path)).toBeNull()
+    },
+  )
 })
 
 describe('linkOutcome', () => {

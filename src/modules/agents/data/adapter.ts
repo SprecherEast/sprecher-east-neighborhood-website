@@ -5,6 +5,7 @@ import { payloadCategoryStore } from '@/platform/payload/categoryStore'
 import type { AgentsAdapter, OAuthStores } from '../domain/ports'
 import { createAuthorizationServer } from './oauth/authorizationServer'
 import { nodeLinkCheck } from './links/linkCheck'
+import { payloadSiteDocuments } from './links/siteDocuments'
 import { payloadAgentAccounts, payloadClientRegistry, payloadReviewerClients } from './oauth/clients'
 import { signedConsentTickets } from './oauth/consentTickets'
 import { getOAuthPayload } from './oauth/context'
@@ -34,7 +35,8 @@ const oauthStores = (payload: Payload): OAuthStores => ({
  * on the request's Payload (#1933). The review log is kept past access, on the request (#2043),
  * and settled there by the publisher, which also reads the reviewer's clients past access and asks
  * links through the guarded link check on Node's own network (#1976, #2042); it reads a cover's
- * media item past access and matches it against the library's files, read once a pass (#1976).
+ * media item past access and matches it against the library's files, read once a pass, and reads
+ * where a published page or post of the site lives, for its links to the site (#1976).
  *
  * No `server-only` guard, here or in the data/ files it loads: `cms.ts` binds the run log from it
  * for `payload.config.ts`, which the Payload command line loads outside Next.js (#1881, #1930).
@@ -55,4 +57,5 @@ export const agentsAdapter: AgentsAdapter<Payload, PayloadRequest> = {
   reviewerClients: payloadReviewerClients,
   linkCheck: () => nodeLinkCheck(),
   approvedPicturesFor: payloadApprovedPictures,
+  siteDocuments: payloadSiteDocuments,
 }

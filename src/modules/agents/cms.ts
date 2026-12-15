@@ -10,6 +10,7 @@
 // the Payload CLI (migrations, seed) loads it outside Next.js.
 import { randomBytes } from 'node:crypto'
 
+import { getServerSideURL } from '@/platform/lib/getURL'
 import { startOfToday } from '@/platform/lib/timezone'
 
 import { draftPictureFlows } from './application/pictures/draftPictureFlows'
@@ -146,8 +147,9 @@ export const createMcpOptions = ({ suggestions }: Contracts) =>
 /**
  * The publisher's flow of one request (#1976): the review desks' read, Markdown writer, publish and
  * draft save alone, the review log's decisions, the run log's owner read, the categories, the
- * approved pictures, the reviewer's clients and accounts, the publish rule's settings and the link
- * check, with the time and the site's own day read here.
+ * approved pictures, the reviewer's clients and accounts, the publish rule's settings, the site's
+ * own documents at its public address and the link check, with the time and the site's own day
+ * read here.
  */
 const publisherFor = (suggestions: SuggestionStores): PublisherFlowsFor => {
   const desks = desksOf(suggestions, ['read', 'markdownOf', 'publish', 'saveDraft'])
@@ -162,6 +164,7 @@ const publisherFor = (suggestions: SuggestionStores): PublisherFlowsFor => {
         runLog: agentsAdapter.runLogFor(req),
         categories: agentsAdapter.categories(req.payload),
         pictures: agentsAdapter.approvedPicturesFor(req, libraryFiles),
+        site: agentsAdapter.siteDocuments(req.payload, getServerSideURL()),
         links: agentsAdapter.linkCheck(),
       },
       () => ({ now: new Date(), today: startOfToday().slice(0, 10) }),

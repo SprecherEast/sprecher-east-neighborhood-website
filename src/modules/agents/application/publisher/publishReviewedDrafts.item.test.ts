@@ -6,12 +6,14 @@ import {
   bodyOf,
   EVENT,
   expectHeld,
+  internalLinkNode,
   LIBRARY_PICTURE,
   linkNode,
   LINKED_PAGE,
   OTHER_PICTURE,
   POST,
   publisherHarness,
+  SITE,
 } from '../../testing/publisherHarness'
 
 /*
@@ -140,14 +142,48 @@ describe('the links, checked now and last', () => {
     await expectHeld(h, id, PUBLISHER_HOLD.notAnAddress, 'events')
   })
 
-  it('lets a path on the site through, without asking it', async () => {
+  it('asks a path on the site at the site’s own address, as it asks a web address', async () => {
     const h = publisherHarness()
     const id = await h.ready({
       ...POST,
       body: bodyOf('x', linkNode(LINKED_PAGE), linkNode('/events/local')),
     })
     expect((await h.pass()).published).toEqual([h.reviewOf(id)?.id])
-    expect(h.asked.flat()).not.toContain('/events/local')
+    expect(h.asked.flat()).toContain(`${SITE}/events/local`)
+  })
+
+  it('holds a path on the site that answers with an error', async () => {
+    const h = publisherHarness()
+    const id = await h.ready({ ...POST, body: bodyOf('x', linkNode('/events/gone')) })
+    h.verdicts.set(`${SITE}/events/gone`, { verdict: 'broken', status: 404 })
+    await expectHeld(h, id, LINK_HOLD.broken)
+  })
+
+  it('holds every link to the site when the site’s own address can’t be read', async () => {
+    const h = publisherHarness()
+    const id = await h.ready({ ...POST, body: bodyOf('x', linkNode('/events/local')) })
+    h.stores.site = { ...h.stores.site, origin: 'localhost:3000' }
+    await expectHeld(h, id, PUBLISHER_HOLD.siteAddress)
+    expect(h.asked).toEqual([])
+  })
+
+  it('asks a link to a published page of the site at that page’s own address', async () => {
+    const h = publisherHarness()
+    h.sitePages.set('pages:5', '/about')
+    const id = await h.ready({ ...POST, body: bodyOf('x', internalLinkNode('pages', 5)) })
+    h.verdicts.set(`${SITE}/about`, { verdict: 'broken', status: 404 })
+    await expectHeld(h, id, LINK_HOLD.broken)
+    expect(h.asked.flat()).toContain(`${SITE}/about`)
+  })
+
+  it.each([
+    ['a page that is not published', internalLinkNode('posts', 99)],
+    ['no page at all', internalLinkNode(null, null)],
+  ])('holds a link to the site naming %s, before any link is asked', async (_, node) => {
+    const h = publisherHarness()
+    const id = await h.ready({ ...POST, body: bodyOf('x', linkNode(LINKED_PAGE), node) })
+    await expectHeld(h, id, PUBLISHER_HOLD.notOnSite)
+    expect(h.asked).toEqual([])
   })
 
   it('holds an item the site would not save', async () => {

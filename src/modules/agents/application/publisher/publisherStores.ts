@@ -15,6 +15,7 @@ import type {
   PendingReview,
   ReviewDecisions,
   ReviewerClients,
+  SiteDocuments,
 } from '../../domain/publisherPorts'
 
 /*
@@ -45,6 +46,7 @@ export type PublisherStores = {
   runLog: Pick<RunLog, 'ownerOf'>
   categories: Pick<CategoryStore, 'findByIds'>
   pictures: ApprovedPictures
+  site: SiteDocuments
   links: LinkCheck
 }
 

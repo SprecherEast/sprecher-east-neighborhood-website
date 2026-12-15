@@ -87,7 +87,7 @@ export const AgentReviews: CollectionConfig = {
       admin: { position: 'sidebar', ...DAY_AND_TIME },
     },
     { name: 'decidedAt', type: 'date', admin: { position: 'sidebar', ...DAY_AND_TIME } },
-    // Room for every reason at once (`HELD_REASONS`, 40 now) and more added later; checked only
+    // Room for every reason at once (`HELD_REASONS`, 42 now) and more added later; checked only
     // on save, so a change here needs no migration
     { name: 'reasons', type: 'text', hasMany: true, maxRows: 60, maxLength: JUDGMENT_CAPS.reason },
     { name: 'attempts', type: 'number', min: 0, defaultValue: 0 },

@@ -64,6 +64,16 @@ export type ReviewDecisions = {
 /** The OAuth clients acting as an agent account, as stored now, read past access. */
 export type ReviewerClients = { clientsActingAs(account: ItemId): Promise<OAuthClient[]> }
 
+/**
+ * The site itself, as the publisher asks its links: the public address visitors reach it at, and
+ * the path a published document of it is served at (`documentHref`), `null` when no document of a
+ * kind a link can name has that id, or it is not published.
+ */
+export type SiteDocuments = {
+  origin: string
+  publishedPath(collection: string, id: ItemId): Promise<string | null>
+}
+
 /** Whether a media item shows a picture of the approved library, its file unchanged (`mediaFor`). */
 export type ApprovedPictures = { isApproved(media: ItemId): Promise<boolean> }
 

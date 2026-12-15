@@ -18,9 +18,9 @@ import { FILED_EVENT, FILED_POST, REVIEWER, reviewHarness, SCOUT } from './revie
  * The publisher's world (#1976): the review use cases' fakes (`reviewHarness`: the scout `10` that
  * files on its run `scout-1`, the separate reviewer `11`), with everything else the publisher reads
  * in place for an item to go live: the switch on with its category listed, the reviewer's client on
- * with `review`, an approved library picture, and links that land. `ready` files a draft, gives it
- * that picture and records a complete routine review of it, so a test takes away one condition at a
- * time. Every network answer is the fake link check's: no test reaches the network.
+ * with `review`, an approved library picture, the site at `SITE` with no published page named,
+ * and links that land. `ready` files a draft, gives it that picture and records a complete routine
+ * review of it, so a test takes away one condition at a time. Every network answer is the fake link check's: no test reaches the network.
  */
 
 /** An approved library picture's media id, and one from anywhere else. */
@@ -46,6 +46,21 @@ export const linkNode = (url: string) => ({
   type: 'paragraph',
   children: [{ type: 'link', fields: { linkType: 'custom', url }, children: [] }],
 })
+
+/** An editor link node to the site's own document `id` in `collection`, as the editor stores it. */
+export const internalLinkNode = (collection: string | null, id: number | null) => ({
+  type: 'paragraph',
+  children: [
+    {
+      type: 'link',
+      fields: { linkType: 'internal', doc: { relationTo: collection, value: id } },
+      children: [],
+    },
+  ],
+})
+
+/** The site's own public address, as the publisher asks its paths. */
+export const SITE = 'https://site.example'
 
 /** A post a trusted City source publishes, linking to `LINKED_PAGE`. */
 export const POST: SuggestedItem = {
@@ -104,6 +119,8 @@ export function publisherHarness() {
   /** The verdict each address gets, `lands` unless a test says otherwise. */
   const verdicts = new Map<string, Partial<LinkLanding> & { verdict: LinkVerdict }>()
   const asked: string[][] = []
+  /** Where each published document of the site lives, by `collection:id`. */
+  const sitePages = new Map<string, string>()
   const network = { fails: false }
 
   const stores: PublisherStores = {
@@ -115,6 +132,10 @@ export function publisherHarness() {
     runLog: world.runLog,
     categories: inMemoryCategoryStore([{ id: 'c1', slug: 'trash-recycling', title: 'Trash' }]),
     pictures: { isApproved: async (id) => approved.has(id) },
+    site: {
+      origin: SITE,
+      publishedPath: async (collection, id) => sitePages.get(`${collection}:${id}`) ?? null,
+    },
     links: {
       async check(urls) {
         asked.push([...urls])
@@ -164,6 +185,7 @@ export function publisherHarness() {
     approved,
     verdicts,
     asked,
+    sitePages,
     network,
     stores,
     read,

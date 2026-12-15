@@ -20,7 +20,12 @@ import type { Credential, Grantee, NewCredential, OAuthClient } from './oauth/ty
 import type { LinkLanding } from './linkLanding'
 import type { ReviewJudgment, ReviewStatus } from './review'
 import type { LibraryFile } from './libraryFile'
-import type { ApprovedPictures, ReviewDecisions, ReviewerClients } from './publisherPorts'
+import type {
+  ApprovedPictures,
+  ReviewDecisions,
+  ReviewerClients,
+  SiteDocuments,
+} from './publisherPorts'
 import type { KeeperMark, PublishedType, StoredRun } from './runRetention'
 import type { SourceRunVerdict } from './sourceRun'
 import type { REVIEW_FLAGS, ReviewItemKind, SUGGESTION_COLLECTIONS } from './suggestion'
@@ -461,4 +466,5 @@ export type AgentsAdapter<Storage, Request> = {
     request: Request,
     files: () => Promise<readonly LibraryFile[]>,
   ): ApprovedPictures
+  siteDocuments(storage: Storage, origin: string): SiteDocuments
 }

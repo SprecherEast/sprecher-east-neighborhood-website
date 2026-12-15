@@ -5,7 +5,7 @@ import type { OAuthClient } from './oauth/types'
 import type { LinkLanding, LinkVerdict } from './linkLanding'
 import { HOLD } from './publishRule'
 import { MIN_LEAD_DAYS } from './publishRule.generated'
-import { linksIn } from './replaceLinks'
+import { type DocumentLink, internalLinksIn, linksIn } from './replaceLinks'
 import { separateScopes } from './scopes'
 
 /**
@@ -58,6 +58,8 @@ export const PUBLISHER_HOLD = {
   leadTime: 'its event is sooner than the lead time neighbors need',
   body: 'its text can’t be read as Markdown',
   notAnAddress: 'a link is neither a web address nor a site path',
+  notOnSite: 'a link to the site names a page that is not published',
+  siteAddress: 'the site’s own address can’t be read, so a link to it can’t be checked',
   notSaved: 'the site would not save it as it stands',
 } as const
 
@@ -161,23 +163,41 @@ export function leadTimeHolds(day: unknown, today: string, minLeadDays = MIN_LEA
 /**
  * Every address an item links to, each once, sorted by what the publisher does with it: `web`, an
  * http(s) address the link check asks; `sitePaths`, a path on this site (the editor's own rule,
- * `isSitePath`), let through unasked; and `neither`, anything else (another scheme such as
+ * `isSitePath`), and `internal`, a link to one of the site's own documents, both asked at the
+ * site's own address (`siteAddress`); and `neither`, anything else (another scheme such as
  * `mailto:` or `javascript:`, `//host` or `/\host`, which leave the site, a bare `www.` name, an
  * empty address or one with a space around it), which keeps the item a draft. The text's links,
- * blocks included (`linksIn`), then its registration link and its source link; an item with none
- * of those two has none.
+ * blocks included (`linksIn`, `internalLinksIn`), then its registration link and its source link;
+ * an item with none of those two has none.
  */
-export type ItemLinks = { web: string[]; sitePaths: string[]; neither: string[] }
+export type ItemLinks = {
+  web: string[]
+  sitePaths: string[]
+  internal: DocumentLink[]
+  neither: string[]
+}
 
 export function linksOf(body: unknown, ...others: (string | null | undefined)[]): ItemLinks {
   const given = others.filter((other): other is string => typeof other === 'string')
-  const links: ItemLinks = { web: [], sitePaths: [], neither: [] }
+  const links: ItemLinks = { web: [], sitePaths: [], internal: internalLinksIn(body), neither: [] }
   for (const address of new Set([...linksIn(body), ...given])) {
     if (isWebLinkAddress(address)) links.web.push(address)
     else if (isSitePath(address)) links.sitePaths.push(address)
     else links.neither.push(address)
   }
   return links
+}
+
+/**
+ * A path on the site as a full address on the site's own public origin, for the link check to ask
+ * as it asks any web address; `null` when the origin is no web address or the path is no path on
+ * the site (`isSitePath`), so nothing is asked and the item holds.
+ */
+export function siteAddress(origin: string, path: string): string | null {
+  if (!isWebLinkAddress(origin) || !isSitePath(path)) return null
+  const site = new URL(origin)
+  const address = new URL(path, site)
+  return address.origin === site.origin ? address.href : null
 }
 
 /**

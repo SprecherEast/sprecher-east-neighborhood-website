@@ -31,6 +31,7 @@ import {
   type Settled,
 } from './publisherStores'
 import { recoverClaims } from './recoverClaims'
+import { siteLinksOf } from './siteLinks'
 
 export type { PublisherClock, PublisherStores } from './publisherStores'
 
@@ -66,8 +67,8 @@ async function categorySlugs(stores: PublisherStores, ids: readonly ItemId[]): P
  * checks: the reviewer's connection; a review of the current version; a complete judgment of the four stages that the publish rule finds
  * routine; a reviewer separate from the filer; a new suggestion, filed by a run, never live; the
  * publish rule's kind, categories and source; the pictures; an event's lead time; a text that
- * reads as Markdown; and every link either a web address or a path on the site. None of them reads
- * the item's text for its meaning.
+ * reads as Markdown; every link either a web address or a path on the site; and the links to the
+ * site, read before (`siteHolds`). None of them reads the item's text for its meaning.
  */
 async function localHolds(
   stores: PublisherStores,
@@ -75,6 +76,7 @@ async function localHolds(
   item: Item,
   settings: PublishRuleSettings,
   { now, today }: PublisherClock,
+  siteHolds: readonly string[],
 ): Promise<string[]> {
   const { draft, state, provenance } = item
   const why: string[] = []
@@ -122,7 +124,7 @@ async function localHolds(
     why.push(PUBLISHER_HOLD.body)
   }
   if (linksOfItem(item).neither.length > 0) why.push(PUBLISHER_HOLD.notAnAddress)
-  return why
+  return [...why, ...siteHolds]
 }
 
 /** One pending review taken through every check, then published, held, or left for a later pass. */
@@ -139,12 +141,13 @@ async function settle(
   const item = await desk.read(review.item)
   if (!item) return hold(stores, review, [PUBLISHER_HOLD.gone], clock.now, { itemStored: false })
 
-  const reasons = await localHolds(stores, review, item, settings, clock)
+  const site = await siteLinksOf(stores, linksOfItem(item))
+  const reasons = await localHolds(stores, review, item, settings, clock, site.holds)
   if (reasons.length > 0) return hold(stores, review, reasons, clock.now)
 
-  // The network last, once everything else holds; a check that fails is asked again later. A path
-  // on the site is not asked: the site serves it
-  const urls = linksOfItem(item).web
+  // The network last, once everything else holds; a check that fails is asked again later. A link
+  // to the site is asked at the site's own public address, as any web address is
+  const urls = [...linksOfItem(item).web, ...site.addresses]
   const links = linkOutcome(urls, urls.length > 0 ? await stores.links.check(urls) : [])
   if (links.retry) return 'waiting'
   if (links.holds.length > 0) return hold(stores, review, links.holds, clock.now)
