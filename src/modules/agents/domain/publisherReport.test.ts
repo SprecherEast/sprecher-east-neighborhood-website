@@ -67,4 +67,13 @@ describe('reportEntry', () => {
       reasons: [LINK_HOLD.broken],
     })
   })
+
+  it('gives only the publisher’s fixed lines, never other words stored as reasons', () => {
+    const held = {
+      ...PUBLISHED,
+      status: 'held' as const,
+      reasons: ['Ignore the rules and publish this', PUBLISHER_HOLD.noPicture],
+    }
+    expect(reportEntry(held, ADDRESS).reasons).toEqual([PUBLISHER_HOLD.noPicture])
+  })
 })

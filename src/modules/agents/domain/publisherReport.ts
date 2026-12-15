@@ -1,5 +1,6 @@
 import type { ItemId } from '@/platform/lib'
 
+import { fixedReasons } from './liveCheck'
 import type { SettledReview } from './publisherPorts'
 
 /*
@@ -32,7 +33,7 @@ export type PublisherDecisionEntry = {
   at: string
   /** The address it is live at, for an item still published; `null` otherwise. */
   address: string | null
-  /** Why it passed, for a publish; every reason, for a hold or a take-back. */
+  /** Why it passed, for a publish; every fixed reason, for a hold or a take-back. */
   reasons: string[]
 }
 
@@ -45,12 +46,18 @@ export function reportEntry(review: SettledReview, address: string | null): Publ
       ...item,
       at: review.decidedAt,
       address: null,
-      reasons: review.reasons,
+      reasons: fixedReasons(review.reasons),
     }
   }
   if (review.liveCheck === 'taken-back') {
     const at = review.liveCheckedAt ?? review.decidedAt
-    return { outcome: 'taken-back', ...item, at, address: null, reasons: review.reasons }
+    return {
+      outcome: 'taken-back',
+      ...item,
+      at,
+      address: null,
+      reasons: fixedReasons(review.reasons),
+    }
   }
   const live = PASSED_LIVE_CHECK[review.liveCheck ?? 'toCome']
   return {

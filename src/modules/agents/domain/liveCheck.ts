@@ -45,6 +45,10 @@ export const LIVE_CHECK_HOLD = {
 /** Every reason a live check can give: its own, and the publisher's and link check's words. */
 const LIVE_CHECK_REASONS: readonly string[] = [...Object.values(LIVE_CHECK_HOLD), ...HELD_REASONS]
 
+/** Of `reasons`, the fixed lines the publisher or its live check gives, and nothing else. */
+export const fixedReasons = (reasons: readonly string[]): string[] =>
+  reasons.filter((reason) => LIVE_CHECK_REASONS.includes(reason))
+
 /** The time before which a publish is due its live check, as an ISO date. */
 export const liveCheckDueBefore = (now: Date): string =>
   new Date(now.getTime() - LIVE_CHECK_LIMITS.afterMs).toISOString()
@@ -76,7 +80,7 @@ export function takenBackReasonsOf(
     .filter((each) => each.startsWith(start))
     .at(-1)
   const given = line?.split('): ').slice(1).join('): ').replace(/\.$/, '').split('; ') ?? []
-  return given.filter((reason) => LIVE_CHECK_REASONS.includes(reason))
+  return fixedReasons(given)
 }
 
 /**
