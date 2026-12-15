@@ -83,6 +83,7 @@ export interface Config {
     'email-confirmations': EmailConfirmation
     'agent-runs': AgentRun
     'agent-review-items': AgentReviewItem
+    'agent-reviews': AgentReview
     'oauth-clients': OauthClient
     'oauth-tokens': OauthToken
     redirects: Redirect
@@ -100,6 +101,7 @@ export interface Config {
   collectionsJoins: {
     'agent-runs': {
       reviewItems: 'agent-review-items'
+      reviews: 'agent-reviews'
     }
     'payload-folders': {
       documentsAndFolders: 'payload-folders' | 'media'
@@ -121,6 +123,7 @@ export interface Config {
     'email-confirmations': EmailConfirmationsSelect<false> | EmailConfirmationsSelect<true>
     'agent-runs': AgentRunsSelect<false> | AgentRunsSelect<true>
     'agent-review-items': AgentReviewItemsSelect<false> | AgentReviewItemsSelect<true>
+    'agent-reviews': AgentReviewsSelect<false> | AgentReviewsSelect<true>
     'oauth-clients': OauthClientsSelect<false> | OauthClientsSelect<true>
     'oauth-tokens': OauthTokensSelect<false> | OauthTokensSelect<true>
     redirects: RedirectsSelect<false> | RedirectsSelect<true>
@@ -1431,6 +1434,14 @@ export interface AgentRun {
     hasNextPage?: boolean
     totalDocs?: number
   }
+  /**
+   * What a separate AI agent judged of the drafts this run filed.
+   */
+  reviews?: {
+    docs?: (number | AgentReview)[]
+    hasNextPage?: boolean
+    totalDocs?: number
+  }
   updatedAt: string
   createdAt: string
 }
@@ -1477,6 +1488,49 @@ export interface AgentReviewItem {
       )[]
     | null
   sourceUrl?: string | null
+  updatedAt: string
+  createdAt: string
+}
+/**
+ * What a separate AI agent judged of each waiting draft, for the publisher. Only the site writes it.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "agent-reviews".
+ */
+export interface AgentReview {
+  id: number
+  itemCollection: 'events' | 'posts'
+  itemId: number
+  /**
+   * The item’s title when it was reviewed.
+   */
+  title: string
+  /**
+   * The version reviewed: any later save makes the review stale.
+   */
+  version: string
+  judgment:
+    | {
+        [k: string]: unknown
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null
+  /**
+   * The agent account that reviewed it.
+   */
+  reviewer?: (number | null) | User
+  /**
+   * The run that filed the item.
+   */
+  filingRun?: (number | null) | AgentRun
+  status: 'pending' | 'published' | 'held' | 'superseded'
+  reviewedAt: string
+  decidedAt?: string | null
+  reasons?: string[] | null
+  attempts?: number | null
   updatedAt: string
   createdAt: string
 }
@@ -1711,7 +1765,7 @@ export interface PayloadMcpApiKey {
   }
   'payload-mcp-tool'?: {
     /**
-     * Suggest a new event or news post, with its card summary and one or two category slugs from the categories find, and the first category’s default image. It is stored as an unpublished draft for staff to review, unless the site’s publish rule lets this client publish it at once (a routine item from an official source, with your complete routine judgment); the server decides, and nothing in the item can change that. Answers {"status":"created","id","published"} or, when the same externalId or contentHash is already stored, {"status":"duplicate","id"}.
+     * Suggest a new event or news post, with its card summary and one or two category slugs from the categories find, and the first category’s default image. It is always stored as an unpublished draft for review: filing never publishes, whatever this client’s scopes or the item say, and the site publishes a suggestion only after a separate review. Answers {"status":"created","id","published"}, with published false, or, when the same externalId or contentHash is already stored, {"status":"duplicate","id"}.
      */
     submitSuggestion?: boolean | null
     /**
@@ -1952,6 +2006,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'agent-review-items'
         value: number | AgentReviewItem
+      } | null)
+    | ({
+        relationTo: 'agent-reviews'
+        value: number | AgentReview
       } | null)
     | ({
         relationTo: 'oauth-clients'
@@ -2680,6 +2738,7 @@ export interface AgentRunsSelect<T extends boolean = true> {
   isKeeper?: T
   keptFor?: T
   reviewItems?: T
+  reviews?: T
   updatedAt?: T
   createdAt?: T
 }
@@ -2705,6 +2764,26 @@ export interface AgentReviewItemsSelect<T extends boolean = true> {
       }
   flags?: T
   sourceUrl?: T
+  updatedAt?: T
+  createdAt?: T
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "agent-reviews_select".
+ */
+export interface AgentReviewsSelect<T extends boolean = true> {
+  itemCollection?: T
+  itemId?: T
+  title?: T
+  version?: T
+  judgment?: T
+  reviewer?: T
+  filingRun?: T
+  status?: T
+  reviewedAt?: T
+  decidedAt?: T
+  reasons?: T
+  attempts?: T
   updatedAt?: T
   createdAt?: T
 }
@@ -3168,7 +3247,7 @@ export interface Footer {
   createdAt?: string | null
 }
 /**
- * When an AI agent may publish a new routine event or post at once. Everything else it sends waits as a draft for staff.
+ * When the site may publish an AI agent’s suggestion by itself, after a separate review. Filing a suggestion never publishes it, and everything else waits as a draft for staff.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "publish-rule-settings".
@@ -3176,11 +3255,11 @@ export interface Footer {
 export interface PublishRuleSettings {
   id: number
   /**
-   * Off: everything an AI agent sends is a draft. On: a new event or post is published at once only when every condition of the publish rule holds and its client has the publish scope.
+   * Off: every AI agent suggestion stays a draft. On: the site’s publisher publishes a new event or post an agent filed only after a separate review, when every condition of the publish rule holds.
    */
   directPublishing?: boolean | null
   /**
-   * Every category of an item must be listed here for it to be published directly. Empty: nothing is published directly.
+   * Every category of a suggestion must be listed here for the publisher to publish it. Empty: it publishes nothing.
    */
   categories?: (number | Category)[] | null
   updatedAt?: string | null

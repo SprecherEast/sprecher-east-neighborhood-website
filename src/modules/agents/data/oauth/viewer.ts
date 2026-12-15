@@ -1,5 +1,3 @@
-import 'server-only'
-
 import type { Payload } from 'payload'
 
 import { ACCOUNTS_COLLECTION, isFromAnotherSite, ROLES } from '@/platform/lib'

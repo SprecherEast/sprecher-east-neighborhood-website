@@ -1,17 +1,18 @@
 import type { Endpoint, PayloadRequest, TaskHandler } from 'payload'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { payloadEmailSender } from '@/platform/email/payloadEmailSender'
 import type { HumanVerifier } from '@/platform/lib/humanCheck'
 
 import { createEmailVerification } from '../cms'
-import { newConfirmationToken } from '../cms/token'
+import { newLinkToken } from '../data/linkToken'
 import { confirmPost as post, fakeRequest } from './fakeRequest'
 
 /*
- * The composition root (#1889): the endpoint, the confirmer and the retention task, as `cms.ts`
- * binds them to today's flows in `cms/`, on a fake Payload request. Their own tests prove how each
- * maps what the flows answer; these prove the binding hands the flows the right parts. They sit
- * here because a `cms/` file may not import the entry file.
+ * The composition root (#1889, #1892, #1894, #1897): the endpoint, the confirmer and the retention
+ * task, as `cms.ts` binds them to the use cases on this area's adapter, on a fake Payload request.
+ * Their own tests prove how each maps what the flows answer; these prove the binding hands the
+ * flows the right parts. They sit here because a `cms/` file may not import the entry file.
  */
 
 /** A robot check that is off: most tests are about the link, not the check. */
@@ -26,13 +27,22 @@ const checkOn: HumanVerifier = {
 /** A keeper that still needs these addresses. */
 const keeping = (...emails: string[]) => vi.fn(async () => new Set(emails))
 
-/** Email verification put together, with no listener or keeper unless a test gives one. */
+/**
+ * Email verification put together, with no listener or keeper unless a test gives one, and emails
+ * sent through Payload's transport, as `payload.config.ts` binds it (the fake records them).
+ */
 const verification = (more: Partial<Parameters<typeof createEmailVerification>[0]> = {}) =>
-  createEmailVerification({ onConfirmed: [], keepers: [], humanVerifier: checkOff, ...more })
+  createEmailVerification({
+    onConfirmed: [],
+    keepers: [],
+    emailSenderFor: payloadEmailSender,
+    humanVerifier: checkOff,
+    ...more,
+  })
 
 /** The collection's confirm endpoint, with a tries counter of its own. */
-function confirmEndpoint(humanVerifier: HumanVerifier = checkOff): Endpoint {
-  const { collection } = verification({ humanVerifier })
+function confirmEndpoint(more: Parameters<typeof verification>[0] = {}): Endpoint {
+  const { collection } = verification(more)
   const endpoint = collection.endpoints ? collection.endpoints[0] : undefined
   if (!endpoint) throw new Error('no confirm endpoint')
   return endpoint
@@ -61,7 +71,7 @@ describe('the confirm endpoint, as cms.ts binds it', () => {
   })
 
   it('confirms nothing without a robot-check token that passes, and reads neither the body nor a record (#303)', async () => {
-    const endpoint = confirmEndpoint(checkOn)
+    const endpoint = confirmEndpoint({ humanVerifier: checkOn })
     const fake = fakeRequest()
     for (const robotToken of [undefined, 'bot']) {
       const req = post({ token: 'a'.repeat(43) }, fake, robotToken)
@@ -74,7 +84,7 @@ describe('the confirm endpoint, as cms.ts binds it', () => {
   })
 
   it('follows the link once the robot check passes', async () => {
-    const response = await confirmEndpoint(checkOn).handler(
+    const response = await confirmEndpoint({ humanVerifier: checkOn }).handler(
       post({ token: 'x' }, fakeRequest(), 'human'),
     )
     expect(response.status).toBe(200)
@@ -120,6 +130,42 @@ describe('the confirmer, as cms.ts binds it', () => {
     expect(payload.logger.warn).not.toHaveBeenCalled()
   })
 
+  it('keeps a new link before emailing it through the sender, in the asking request', async () => {
+    const { docs, payload, sent, req } = fakeRequest()
+    await verification().emailConfirmer.request('Ana@Example.com', req)
+
+    expect(docs).toEqual([
+      expect.objectContaining({
+        email: 'ana@example.com',
+        sendCount: 1,
+        tokenHash: expect.any(String),
+      }),
+    ])
+    expect(sent.map((email) => [email.to, email.subject])).toEqual([
+      ['ana@example.com', 'Confirm your email for Sprecher East'],
+    ])
+    expect(sent[0]?.text).toContain('https://sprechereast.com/confirm-email?token=')
+    expect(payload.create.mock.invocationCallOrder[0]).toBeLessThan(
+      payload.sendEmail.mock.invocationCallOrder[0] ?? 0,
+    )
+  })
+
+  it('limits links per connection by the client IP of the request that asked', async () => {
+    const { emailConfirmer } = verification()
+    const here = fakeRequest()
+    for (let i = 0; i < 5; i++) await emailConfirmer.request(`person${i}@example.com`, here.req)
+    await emailConfirmer.request('person5@example.com', here.req)
+
+    expect(here.sent).toHaveLength(5)
+    expect(here.payload.logger.warn).toHaveBeenCalledExactlyOnceWith(
+      'No confirmation email sent: connection-limit',
+    )
+
+    const elsewhere = fakeRequest({ ip: '198.51.100.4' })
+    await emailConfirmer.request('person6@example.com', elsewhere.req)
+    expect(elsewhere.sent).toHaveLength(1)
+  })
+
   it('logs why nothing was sent, without the address', async () => {
     const { payload, req } = fakeRequest()
     await verification().emailConfirmer.request('not an address', req)
@@ -154,27 +200,69 @@ describe('the confirmer, as cms.ts binds it', () => {
   })
 })
 
-describe('the confirmation listeners, as cms.ts binds them', () => {
+/** A request holding one unconfirmed address whose link works for another minute. */
+function withLink() {
+  const fake = fakeRequest()
+  const { token, tokenHash } = newLinkToken()
+  fake.docs.push({
+    id: 1,
+    email: 'ana@example.com',
+    confirmedAt: null,
+    tokenHash,
+    tokenExpiresAt: new Date(Date.now() + 60_000).toISOString(),
+  })
+  return { ...fake, token }
+}
+
+describe('following a link, as cms.ts binds it', () => {
   it('runs each listener once with the confirmed address, in the confirming request', async () => {
     const listener = vi.fn(async (_email: string, _req: PayloadRequest) => {})
-    const { collection } = verification({ onConfirmed: [listener] })
-    const endpoint = collection.endpoints ? collection.endpoints[0] : undefined
-    const fake = fakeRequest()
-    const { token, tokenHash } = newConfirmationToken()
-    fake.docs.push({
-      id: 1,
-      email: 'ana@example.com',
-      confirmedAt: null,
-      tokenHash,
-      tokenExpiresAt: new Date(Date.now() + 60_000).toISOString(),
+    const fake = withLink()
+
+    const req = post({ token: fake.token }, fake)
+    const response = await confirmEndpoint({ onConfirmed: [listener] }).handler(req)
+
+    expect(await response.json()).toEqual({ outcome: 'confirmed', email: 'ana@example.com' })
+    expect(listener).toHaveBeenCalledExactlyOnceWith('ana@example.com', req)
+    expect(fake.sent.map((email) => [email.to, email.subject])).toEqual([
+      ['ana@example.com', 'Welcome to Sprecher East'],
+    ])
+    expect(fake.sent[0]?.text).toContain('https://sprechereast.com')
+  })
+
+  it('confirms in one conditional write in the confirming request, claiming the welcome', async () => {
+    const fake = withLink()
+    const req = post({ token: fake.token }, fake)
+    await confirmEndpoint().handler(req)
+
+    expect(fake.payload.db.updateOne).toHaveBeenCalledExactlyOnceWith({
+      collection: 'email-confirmations',
+      where: { and: [{ id: { equals: 1 } }, { confirmedAt: { exists: false } }] },
+      data: expect.objectContaining({ confirmedAt: expect.any(String) }),
+      req,
+    })
+    const [{ data }] = fake.payload.db.updateOne.mock.calls[0] ?? [{ data: {} }]
+    expect(data?.welcomeSentAt).toBe(data?.confirmedAt)
+    expect(data?.updatedAt).toBe(data?.confirmedAt)
+    expect(fake.payload.find).toHaveBeenCalledWith(expect.objectContaining({ req }))
+  })
+
+  it('logs a failing listener and a failing welcome by kind only, and still confirms', async () => {
+    const fake = withLink()
+    fake.payload.sendEmail.mockRejectedValueOnce(new Error('SMTP down for ana@example.com'))
+    const failing = vi.fn(async () => {
+      throw new TypeError('ana@example.com')
     })
 
-    const req = post({ token }, fake)
-    const response = await endpoint?.handler(req)
+    const response = await confirmEndpoint({ onConfirmed: [failing] }).handler(
+      post({ token: fake.token }, fake),
+    )
 
-    expect(await response?.json()).toEqual({ outcome: 'confirmed', email: 'ana@example.com' })
-    expect(listener).toHaveBeenCalledExactlyOnceWith('ana@example.com', req)
-    expect(fake.sent.map((email) => email.to)).toEqual(['ana@example.com'])
+    expect(await response.json()).toEqual({ outcome: 'confirmed', email: 'ana@example.com' })
+    expect(fake.payload.logger.error.mock.calls).toEqual([
+      ['A step after confirming an email failed (TypeError)'],
+      ['Sending the welcome email failed (Error)'],
+    ])
   })
 })
 

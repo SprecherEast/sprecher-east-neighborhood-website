@@ -30,10 +30,10 @@ export const LAYERS_RULES = [
   ),
   rule(
     'L3',
-    'application/ imports only domain/, the kernel and platform/service; no Next.js, React, Payload, generated types or other platform folder',
+    'application/ imports only domain/, the kernel and the framework-free entry of platform/service; no Next.js, React, Payload, generated types, other platform folder or framework adapter (platform/service/next)',
     'baselined',
     'application/',
-    'Next.js, React, Payload, generated types, other platform folders',
+    'Next.js, React, Payload, generated types, other platform folders, the framework adapters',
     'import',
     {
       replacement:

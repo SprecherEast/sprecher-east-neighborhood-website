@@ -1,39 +1,22 @@
 import type { PayloadRequest } from 'payload'
 
-import { judgeSourceRun, type SourceRunVerdict } from '../domain/sourceRun'
-import { AGENT_RUNS } from './agentRuns'
-import { scopesOfRequest } from './scopes'
+import type { SourceRunVerdict } from '../domain/sourceRun'
+import { runChecksOf } from './flows'
+import { callerOfRequest } from './scopes'
 
 /**
- * Checks the run a caller names as the one an item was reviewed from (#1698): read with access
- * bypassed, since the caller may not see it, and only its owner is used; the rule then decides
- * (`domain/sourceRun.ts`) from that and the scopes the server recorded on the request.
+ * Checks the run a caller names as the one an item was reviewed from (`checkSourceRun` in
+ * `application/runs/`, #1698, #1930), as the caller the server checked. For `publishItem`, until it
+ * takes its flows as an argument (#1934); `submitSuggestion` calls the use case itself (#1933). A
+ * run named on a request that did not pass the MCP check is refused.
  */
 export async function checkSourceRun(
   req: PayloadRequest,
   named: string | null | undefined,
 ): Promise<SourceRunVerdict> {
   if (named === null || named === undefined) return 'none'
-  const { docs } = await req.payload.find({
-    collection: AGENT_RUNS,
-    where: { runId: { equals: named } },
-    select: { agent: true },
-    limit: 1,
-    depth: 0,
-    overrideAccess: true,
-  })
-  const run = docs[0]
-  const owner = run
-    ? typeof run.agent === 'object'
-      ? (run.agent?.id ?? -1)
-      : (run.agent ?? -1)
-    : null
-  return judgeSourceRun({
-    named,
-    runOwner: owner,
-    callerId: typeof req.user?.id === 'number' ? req.user.id : null,
-    scopes: scopesOfRequest(req),
-  })
+  const checks = runChecksOf(req)
+  return checks ? checks.checkSourceRun(callerOfRequest(req), named) : 'refuse'
 }
 
 /** What the tools tell the calling AI about naming the run. */

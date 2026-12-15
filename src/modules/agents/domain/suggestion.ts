@@ -1,5 +1,5 @@
-import { TITLE_MAX_LENGTH } from '@/platform/lib'
-import { MAX_CATEGORY_DEPTH } from '@/platform/lib/categorized'
+import { type ItemId, TITLE_MAX_LENGTH } from '@/platform/lib'
+import { type CategoryLineage, MAX_CATEGORY_DEPTH } from '@/platform/lib/categorized'
 
 /**
  * What an agent sends with `submitSuggestion` and `reportItem` (#336), and the rules that turn a
@@ -87,6 +87,9 @@ const dayIn = (instant: Date, timeZone: string): string =>
 const timeIn = (instant: Date, timeZone: string): string =>
   new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone }).format(instant)
 
+/** A clock time given as minutes after midnight, as events show it: 1080 is "6:00 PM". */
+export const clockText = (minutes: number): string => timeIn(new Date(minutes * 60_000), 'UTC')
+
 /**
  * An event's day (midnight UTC, Payload's day-only format) and its start and end times in the
  * site timezone, from `startsAt` and `endsAt` (date-times with a zone, as the contract requires).
@@ -133,11 +136,14 @@ export function toSuggestionSlug(title: string, contentHash: string): string {
   return [words || 'suggestion', suffix].filter(Boolean).join('-')
 }
 
-/** A category as the default-image rule needs it: its parent and its own default image. */
-export type CategoryNode = {
-  id: number
-  parentId: number | null
-  defaultImageId: number | null
+/**
+ * A category as the default-image rule needs it: its parent and its own default image. By the
+ * kernel's opaque `ItemId` in the use case (#1933); by number where a tool still reads stored ids.
+ */
+export type CategoryNode<Id = number> = {
+  id: Id
+  parentId: Id | null
+  defaultImageId: Id | null
 }
 
 /** How far up the tree the rule looks: the categorized trait's own depth (#1932). */
@@ -148,10 +154,10 @@ export { MAX_CATEGORY_DEPTH }
  * one up its parents; then the same for the next category. Null when none has one, so the card
  * shows the site's placeholder until an editor picks an image.
  */
-export function pickDefaultImage(
-  chosen: readonly number[],
-  byId: ReadonlyMap<number, CategoryNode>,
-): number | null {
+export function pickDefaultImage<Id>(
+  chosen: readonly Id[],
+  byId: ReadonlyMap<Id, CategoryNode<Id>>,
+): Id | null {
   for (const start of chosen) {
     let node = byId.get(start)
     for (let depth = 0; node && depth < MAX_CATEGORY_DEPTH; depth++) {
@@ -161,3 +167,21 @@ export function pickDefaultImage(
   }
   return null
 }
+
+/**
+ * The image a suggestion filed under `chosen` gets, from those categories and their parents as the
+ * categorized trait's store reads them (`findLineage`): the same rule, `pickDefaultImage`.
+ */
+export const pickCategoryPicture = (
+  chosen: readonly ItemId[],
+  lineage: readonly CategoryLineage[],
+): ItemId | null =>
+  pickDefaultImage(
+    chosen,
+    new Map(
+      lineage.map(({ id, parentId, defaultPicture }) => [
+        id,
+        { id, parentId, defaultImageId: defaultPicture },
+      ]),
+    ),
+  )

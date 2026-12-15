@@ -39,8 +39,8 @@ Judge four stages, each on its own, and give each a verdict and a reason a neigh
    sign-up, a document link that document, a notice link that notice. A general, index, search or
    calendar page, a page about something else, a home page reached by a redirect, an error, or a
    page you can't open fails. So does any doubt. Where a shell is at hand,
-   `node scripts/link-check.mjs` gives each link's status and redirects (the mechanical half); the
-   comparison is still yours. Write one entry in `$.links` per link: `$.links[].words`,
+   `npx tsx scripts/link-check.mjs` gives each link's status and redirects (the mechanical half);
+   the comparison is still yours. Write one entry in `$.links` per link: `$.links[].words`,
    `$.links[].url`, where it ended in `$.links[].finalUrl` with `$.links[].status`, whether it
    `$.links[].lands` (`yes`, `no` or `unsure`) and one plain line in `$.links[].note`. The stage is
    routine only when every link lands `yes`.
@@ -73,8 +73,7 @@ Fill `$.judgment` in the shape the publish rule reads.
   `rules`, `content`, `picture`), `$.judgment.stages[].verdict` and `$.judgment.stages[].reason`.
 - A verdict is `routine` only when you are sure the stage passes. Use `safety` for a safety or
   police matter, and `uncertain` for anything else that fails or that you are not sure of. Unsure
-  is never routine. (The publish rule's own help calls an unsure judgment `safety`; here `uncertain`
-  is used instead, and the rule holds both.)
+  is never routine. The publish rule holds both `safety` and `uncertain`.
 - `$.judgment.verdict` is `routine` only when every stage is, `$.judgment.topics` is empty and
   `$.judgment.flags` is empty; otherwise `safety` if any stage is, else `uncertain`.
   `$.judgment.reason` says why in one or two plain sentences, naming the stages that held it.

@@ -1,14 +1,89 @@
-// Payload entry: the agent collections (runs, review items, OAuth clients and tokens), the publish
-// rule's settings (#1502), the MCP plugin options (#336, #1501), built from the areas' suggestion
-// contracts (#1872), and the run log's retention task (#1698), for
-// payload.config.ts. Nothing here may be server-only, because the Payload CLI (migrations, seed)
-// loads it outside Next.js.
-export { AgentReviewItems } from './cms/agentReviewItems'
+// Payload entry: the agent collections (runs, review items, reviews, OAuth clients and tokens), the
+// publish rule's settings (#1502), the MCP plugin options (#336, #1501), built from the areas' suggestion
+// contracts (#1872) with the suggest flow bound to them (#1933), and the run log's keeper hooks and
+// retention task (#1698), bound to its upkeep, which reads what is published through the same
+// contracts (#1874, #1931), for payload.config.ts. It is
+// Payload's composition root, as server.ts is Next.js's (decision 0026 §1.4, the owner's decision
+// of 2026-12-12 on #1809): it binds the tools and hooks to the use cases through the area's
+// adapter, so they know only the flows port (#1930). Nothing it loads may be server-only, because
+// the Payload CLI (migrations, seed) loads it outside Next.js.
+import { agentFlows } from './application/runs/agentFlows'
+import { runUpkeep } from './application/runs/runUpkeep'
+import { suggestionFlows } from './application/suggestions/suggestionFlows'
+import { agentReviewItems } from './cms/agentReviewItems'
+import {
+  type AgentFlowsFor,
+  flowsOf,
+  type RunUpkeepFor,
+  type SuggestionFlowsFor,
+} from './cms/flows'
+import { withRunKeepers as keepersOn } from './cms/keepers'
+import { createMcpOptions as mcpOptions } from './cms/mcp'
+import { createRunRetentionTask as retentionOn } from './cms/runRetention'
+import {
+  intakesOf,
+  publishedOf,
+  publishedReadsFor,
+  type SuggestionStores,
+} from './cms/tools/suggestionStores'
+import { agentsAdapter } from './data/adapter'
+
+export { AgentReviews } from './cms/agentReviews'
 export { AgentRuns } from './cms/agentRuns'
-export { createMcpOptions } from './cms/mcp'
 export { mcpAnswersWhenDone } from './cms/mcpWholeAnswer'
 export { OAuthClients } from './cms/oauth/oauthClients'
 export { OAuthTokens } from './cms/oauth/oauthTokens'
 export { PublishRuleSettings } from './cms/publishRuleSettings'
-export { withRunKeepers } from './cms/keepers'
-export { runRetentionTask } from './cms/runRetention'
+
+/** The areas' suggestion contracts, as `payload.config.ts` passes them to each part built here. */
+type Contracts = { suggestions: SuggestionStores }
+
+/** The flows of one request: the use cases on that request's run log. */
+const flowsFor: AgentFlowsFor = (req) => agentFlows(agentsAdapter.runLogFor(req))
+
+/**
+ * The run log's upkeep of one request (#1931): its use cases on that request's run log and the
+ * contracts' published reads alone (`publishedOf`, #1874), never their intakes or review desks.
+ */
+const upkeepFor = ({ suggestions }: Contracts): RunUpkeepFor => {
+  const published = publishedOf(suggestions)
+  return (req) => runUpkeep(agentsAdapter.runLogFor(req), publishedReadsFor(published, req))
+}
+
+/**
+ * What agents report for staff, its hook given only the check that the run is the caller's, and
+ * its keeper refresh only the upkeep's `refreshKeepers`.
+ */
+export const createAgentReviewItems = (contracts: Contracts) =>
+  agentReviewItems(
+    flowsOf(flowsFor, ['mayReportOn']),
+    flowsOf(upkeepFor(contracts), ['refreshKeepers']),
+  )
+
+/** Adds the run log's keeper refresh to events or posts (#1698): the upkeep's `refreshAfterItem` alone. */
+export const withRunKeepers = (contracts: Contracts) =>
+  keepersOn(flowsOf(upkeepFor(contracts), ['refreshAfterItem']))
+
+/** The run log's hourly retention task: the upkeep's cleanup and its check of every mark alone. */
+export const createRunRetentionTask = (contracts: Contracts) =>
+  retentionOn(flowsOf(upkeepFor(contracts), ['deleteExpiredRuns', 'refreshEveryKeeper']))
+
+/**
+ * The suggest flow of one request (#1933): the intakes of the areas' suggestion contracts, never
+ * their review desks (`intakesOf`), the content base's categories and the run log, each on that
+ * request. Not the publish rule's settings: filing never publishes (#2040).
+ */
+const suggestFor =
+  (suggestions: SuggestionStores): SuggestionFlowsFor =>
+  (req) => {
+    const intakes = intakesOf(suggestions)
+    return suggestionFlows({
+      runLog: agentsAdapter.runLogFor(req),
+      suggestions: { posts: intakes.posts(req), events: intakes.events(req) },
+      categories: agentsAdapter.categories(req.payload),
+    })
+  }
+
+/** The MCP plugin's options, with the tools bound to this area's flows. */
+export const createMcpOptions = ({ suggestions }: Contracts) =>
+  mcpOptions({ suggestions, flowsFor, suggestFor: suggestFor(suggestions) })

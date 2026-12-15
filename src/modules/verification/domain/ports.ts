@@ -1,3 +1,5 @@
+import type { ItemId } from '@/platform/lib/itemId'
+
 import type {
   ConfirmAttemptResult,
   Confirmation,
@@ -19,19 +21,71 @@ import type {
  *   between survives.
  * - Ids are the kernel's opaque `ItemId`. No Payload word crosses the port (collection name,
  *   `where`, `overrideAccess`, `req`).
- *
- * Only the first method exists so far; the later steps add the rest.
  */
 export type ConfirmationStore = {
+  /** The record of `address` (already normalized), or `null` when the store holds none. */
+  findByAddress(address: string): Promise<Confirmation | null>
+  /**
+   * Keeps the first record of `address` (already normalized), with its first link, and answers the
+   * link's token. Rejects when the address has a record already, so of two requests racing for one
+   * new address, one fails; and when the store refuses the address.
+   */
+  startWithLink(address: string, link: NewLink): Promise<string>
+  /**
+   * Gives record `id` a new link and answers its token; the older link stops working. Rejects for
+   * an id the store never gave.
+   */
+  replaceLink(id: ItemId, link: NewLink): Promise<string>
   /**
    * The record whose newest link has this token, or `null` when no record holds it: a token that
    * was replaced by a newer link, or never issued, finds nothing. Changes nothing.
    */
   findByLinkToken(token: string): Promise<Confirmation | null>
+  /**
+   * Confirms record `id` at `at` (an ISO date), and claims its welcome email with the same time,
+   * unless it was confirmed already: one conditional write. True only for the caller whose write
+   * confirmed it, so of two clicks at once exactly one is told so. An id the store never gave
+   * confirms nothing.
+   */
+  confirmOnce(id: ItemId, at: string): Promise<boolean>
+  /**
+   * Deletes every unconfirmed record whose newest link was sent before `cutoff` (an ISO date), and
+   * says how many went. The condition is checked again as the rows go, so a record that got a new
+   * link, or was confirmed, in the meantime stays. A record with no link sent is never deleted here.
+   */
+  deleteUnconfirmedLastSentBefore(cutoff: string): Promise<number>
+  /** Every record confirmed before `cutoff` (an ISO date): its id and its address. */
+  listConfirmedBefore(cutoff: string): Promise<{ id: ItemId; address: string }[]>
+  /**
+   * Deletes the records among `ids` that are still confirmed before `cutoff` (an ISO date), checked
+   * again as the rows go, and says how many went. Any other record named stays and is not counted,
+   * and so is an id the store never gave; an empty list deletes nothing.
+   */
+  deleteStillConfirmedBefore(ids: readonly ItemId[], cutoff: string): Promise<number>
 }
 
-/** The Payload adapter, as `server.ts` binds it: one store for now. */
-export type VerificationAdapter = { confirmations: ConfirmationStore }
+/**
+ * A link about to be sent, as the store keeps it with the record: the per-address window after
+ * this send (`sendCount` links since `sendWindowStart`), when the link stops working and when it was
+ * sent (ISO dates). The token is not in it: the store makes it, keeps what can check it, and hands
+ * it back once.
+ */
+export type NewLink = {
+  sendCount: number
+  sendWindowStart: string | null
+  expiresAt: string
+  sentAt: string
+}
+
+/**
+ * The Payload adapter, as the composition roots bind it: `server.ts` the page's store, `cms.ts` the
+ * store on a hook's own request (its transaction). `Request` is that CMS request, which only the
+ * adapter reads.
+ */
+export type VerificationAdapter<Request> = {
+  confirmations: ConfirmationStore
+  confirmationsFor(request: Request): ConfirmationStore
+}
 
 /**
  * What the CMS side may ask of this area (decision 0026 §3.2, the owner's decision of 2026-12-12

@@ -5,9 +5,13 @@
  * different page than its address. Whether that page is what the link's text promises is read by
  * a person or a reviewer, never decided here.
  *
- *   node scripts/link-check.mjs <url>...                      # check these addresses
- *   node scripts/link-check.mjs --page <url>... [--outbound]  # check the links in each page's main content
+ *   npx tsx scripts/link-check.mjs <url>...                      # check these addresses
+ *   npx tsx scripts/link-check.mjs --page <url>... [--outbound]  # check the links in each page's main content
  *   add --json for machine-readable output
+ *
+ * It runs through tsx because which page an address names, and the verdict for each answer, are
+ * the server link check's own rules (`src/modules/agents/domain/linkLanding.ts`, #2042), shared so
+ * the script and the publisher judge a link the same way; only the words differ.
  *
  * Verdicts: ok (2xx, same page), redirected (ended on a different page), broken (4xx or 5xx),
  * check by hand (the site refused a script: 401, 403, 429), error (no answer).
@@ -19,38 +23,34 @@ import { fileURLToPath } from 'node:url'
 
 import { JSDOM } from 'jsdom'
 
+import {
+  bareHost,
+  LINK_CHECK_ACCEPT,
+  verdictFor as landingVerdict,
+} from '../src/modules/agents/domain/linkLanding.ts'
+
+export { samePage } from '../src/modules/agents/domain/linkLanding.ts'
+
 const TIMEOUT_MS = 15_000
 const CONCURRENCY = 6
 const USER_AGENT = 'Mozilla/5.0 (compatible; link-check)'
-const REQUEST_HEADERS = { 'user-agent': USER_AGENT, accept: 'text/html,*/*' }
-const REFUSES_SCRIPTS = new Set([401, 403, 429])
+const REQUEST_HEADERS = { 'user-agent': USER_AGENT, accept: LINK_CHECK_ACCEPT }
 const VERDICT_WIDTH = 14
 const USAGE =
-  'Usage: node scripts/link-check.mjs [--page <url>]... [--outbound] [--json] [<url>...]'
+  'Usage: npx tsx scripts/link-check.mjs [--page <url>]... [--outbound] [--json] [<url>...]'
 
-/** A host without its www. prefix, which names the same site. */
-const bareHost = (address) => new URL(address).hostname.replace(/^www\./, '')
-
-/** The parts of an address that decide which page it is. */
-function pageKey(address) {
-  const u = new URL(address)
-  const host = bareHost(address)
-  const path = u.pathname.length > 1 ? u.pathname.replace(/\/+$/, '') : u.pathname
-  u.searchParams.sort()
-  return `${host}${u.port ? `:${u.port}` : ''}${path}?${u.searchParams}`
-}
-
-/** True when two addresses name the same page. */
-export function samePage(a, b) {
-  return pageKey(a) === pageKey(b)
+/** The shared verdicts in this report's words. The script never refuses an address unasked. */
+const VERDICT_WORDS = {
+  lands: 'ok',
+  redirected: 'redirected',
+  broken: 'broken',
+  'check-by-hand': 'check by hand',
+  unreachable: 'error',
 }
 
 /** The verdict for one checked link. */
 export function verdictFor({ url, status, finalUrl, error }) {
-  if (error) return 'error'
-  if (REFUSES_SCRIPTS.has(status)) return 'check by hand'
-  if (status < 200 || status >= 300) return 'broken'
-  return samePage(url, finalUrl) ? 'ok' : 'redirected'
+  return VERDICT_WORDS[landingVerdict(url, error ? { error } : { status, finalUrl })]
 }
 
 /** A link's accessible name: its label, else its text, else an image's alt text. */

@@ -1,7 +1,7 @@
 import type { AgentRun, Category, Event, Post } from '@/payload-types'
 
 import type { AgentViews } from '../domain/agentView'
-import { AGENT_RUNS } from './agentRuns'
+import { AGENT_RUNS } from '../domain/runs'
 
 /**
  * The fields an agent may see over MCP, per collection (#336). Each list is checked against the

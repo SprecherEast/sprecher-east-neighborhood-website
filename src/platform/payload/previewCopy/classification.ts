@@ -213,6 +213,7 @@ export const PREVIEW_COPY: Readonly<Record<string, PreviewCopyEntry>> = {
   'payload-locked-documents': excluded('Who is editing what: account references.'),
   'agent-runs': excluded('Run history of the AI agents.'),
   'agent-review-items': excluded('What agents asked editors to review.'),
+  'agent-reviews': excluded('What a separate AI agent judged of a draft, and who it was.'),
   'publish-rule-settings': excluded(
     'Whether AI agents may publish directly: a preview must never publish on its own.',
   ),

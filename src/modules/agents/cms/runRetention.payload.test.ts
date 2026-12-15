@@ -8,14 +8,18 @@ import {
   NO_REVALIDATE,
 } from '@/platform/payload/testing/inMemoryPayload'
 
+import { deleteExpiredRuns } from '../testing/publishedOnPayload'
 import { recordRunLinksMigration } from '../testing/runLinksMigration'
-import { deleteExpiredRuns } from './runRetention'
+import { publishedOf, type SuggestionStores } from './tools/suggestionStores'
 
 /**
  * The run log's retention task (#1698) against real Payload on in-memory SQLite: it deletes runs
  * stored over 90 days ago, with their review items, and keeps every run behind an item that is
  * published when it runs, a suggestion it made or an item one of its reports pointed at, including
- * one published after the run. The rule itself: `domain/runRetention.test.ts`.
+ * one published after the run. It fails closed: no record of when links began, a mark set since
+ * the rule chose, or a published read that can't be trusted deletes nothing. The rule itself:
+ * `domain/runRetention.test.ts`; the use case's guards on the fakes:
+ * `application/runs/deleteExpiredRuns.test.ts`.
  */
 
 let payload: Payload
@@ -195,6 +199,34 @@ describe('the retention task', () => {
       migrationRow = await recordRunLinksMigration(payload, MIGRATED_AT)
     }
     // With the record back, the same run goes
+    expect(await deleteExpiredRuns(await createLocalReq({}, payload), NOW)).toBeGreaterThan(0)
+    expect(await exists(expired)).toBe(false)
+  })
+
+  it('deletes nothing when a published read answers an id that is no stored id', async () => {
+    // Through the production narrowing and its check (`publishedOf`), as `cms.ts` binds it
+    const odd = publishedOf({
+      events: () => ({ published: { fromRuns: async () => [], among: async () => [] } }),
+      posts: () => ({
+        published: {
+          fromRuns: async (runIds: string[]) =>
+            runIds.map((runId) => ({
+              id: 'x7',
+              title: 'Odd',
+              agentRunId: runId,
+              sourceRunId: null,
+            })),
+          among: async () => [],
+        },
+      }),
+    } as unknown as SuggestionStores)
+    const expired = await run('old-odd', 120)
+    const req = await createLocalReq({}, payload)
+    await expect(deleteExpiredRuns(req, NOW, odd)).rejects.toThrow(
+      'The published posts read answered an id that is no stored id.',
+    )
+    expect(await exists(expired)).toBe(true)
+    // Read as published, the same run goes
     expect(await deleteExpiredRuns(await createLocalReq({}, payload), NOW)).toBeGreaterThan(0)
     expect(await exists(expired)).toBe(false)
   })

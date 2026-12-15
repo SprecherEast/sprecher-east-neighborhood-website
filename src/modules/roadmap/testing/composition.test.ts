@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import type * as platformService from '@/platform/service'
+import type * as platformService from '@/platform/service/next'
 
 /**
  * The Roadmap composition root: it reads the plan once per request, hands the use case the time,
@@ -33,7 +33,7 @@ vi.mock('../data/adapter', async () => {
   }
 })
 
-vi.mock('@/platform/service', async (importOriginal) => ({
+vi.mock('@/platform/service/next', async (importOriginal) => ({
   ...(await importOriginal<typeof platformService>()),
   // Outside a request, React's `cache` calls through; one request is one call of the memo
   oncePerRequest: <A extends unknown[], R>(fn: (...args: A) => R) => {

@@ -29,10 +29,12 @@ that supersedes the old one; don't edit history.
 | [0021](0021-passkey-sign-in.md)                              | Passkey sign-in on our own thin layer over `@simplewebauthn`        | 2026-11-19 | Proposed                                         |
 | [0022](0022-knowledge-note-structure.md)                     | Notes have front matter and fixed sections, defined once, checked   | 2026-11-24 | Accepted; supersedes part of 0019 §2.1 and §3    |
 | [0023](0023-mcp-oauth-sign-in.md)                            | OAuth sign-in for MCP clients on `@node-oauth/oauth2-server`        | 2026-11-26 | Proposed                                         |
-| [0024](0024-agent-publish-rule.md)                           | The server decides when an AI agent's item is published             | 2026-12-01 | Proposed; points 6 and 7 superseded by 0025      |
+| [0024](0024-agent-publish-rule.md)                           | The server decides when an AI agent's item is published             | 2026-12-01 | Proposed; 6, 7 superseded by 0025; 0029 amends   |
 | [0025](0025-publish-on-owners-word.md)                       | Two OAuth-only tools publish a held suggestion the owner names      | 2026-12-02 | Proposed; point 1 extended by 0027               |
 | [0026](0026-architecture-model.md)                           | The architecture model: groups, layers, rules, core free of Payload | 2026-12-04 | Accepted; supersedes part of 0002                |
 | [0027](0027-revise-on-owners-word.md)                        | An OAuth-only tool drafts a revision of a live item the owner names | 2026-12-11 | Proposed; extends 0025 point 1                   |
+| [0028](0028-load-heavy-client-parts-where-used.md)           | Heavy client parts load lazily through one entry, within a budget   | 2026-12-14 | Proposed; adds to 0026                           |
+| [0029](0029-filing-never-publishes.md)                       | Filing never publishes; only the site's publisher does              | 2026-12-14 | Proposed; amends 0024's write path               |
 
 Template for a new record: **Context** (the problem and the forces), **Decision**, **Consequences**
 (what gets easier, what gets harder), **Links** (issues, PRs, sources).

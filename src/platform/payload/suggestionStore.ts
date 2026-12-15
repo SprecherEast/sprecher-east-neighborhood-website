@@ -1,22 +1,23 @@
 import { type PayloadRequest, ValidationError } from 'payload'
 
-import type {
-  BodyReading,
-  Filing,
-  PostChanges,
-  PostDraft,
-  PublishedByRun,
-  ReviewedItem,
-  SaveAnswer,
-  StoreAnswer,
-  SuggestedItem,
-  Suggestions,
+import {
+  listLimit,
+  type BodyReading,
+  type Filing,
+  type PostChanges,
+  type PostDraft,
+  type PublishedByRun,
+  type ReviewedItem,
+  type SaveAnswer,
+  type StoreAnswer,
+  type SuggestedItem,
+  type Suggestions,
 } from '@/platform/lib'
 
-import { readMarkdownContent } from './markdownContent'
+import { readMarkdownContent, writeMarkdownContent } from './markdownContent'
 import { toRichTextValue } from './richTextValue'
 import { toItemId, toStoredId } from './storedId'
-import type { StoredDoc } from './suggestionFields'
+import { provenanceOf, type StoredDoc } from './suggestionFields'
 import {
   type Collection,
   createWithTicket,
@@ -28,6 +29,7 @@ import {
   sourceIdWhere,
   writeAsServer,
 } from './suggestionRecord'
+import { findWaiting } from './waitingSuggestions'
 
 /*
  * The suggestion contract's store on Payload (decision 0026 §3.2, #1871): the one place AI agent
@@ -164,7 +166,19 @@ export function payloadSuggestions<
               item.state.liveStatus === 'published'
                 ? { coverId, previewImageId }
                 : { coverId: null, previewImageId: null },
+            provenance: provenanceOf(item.latest),
           }
+        },
+
+        async waiting(limit) {
+          const most = listLimit(limit)
+          if (most === 0) return []
+          const docs = await findWaiting(req, collection, most)
+          return docs.map(({ id, title }) => ({ id: toItemId(id), title }))
+        },
+
+        async markdownOf(body) {
+          return writeMarkdownContent(payload, collection, body)
         },
 
         async publish(id, { decision, approve, sourceRunId }) {

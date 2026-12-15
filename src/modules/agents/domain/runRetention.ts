@@ -1,8 +1,11 @@
+import type { ItemId } from '@/platform/lib'
+
 /**
  * How long the run log keeps a run (#1698): the owner's decision (2026-12-04) is a rolling 90
  * days, except for a run that led to something published (a keeper), which is kept for good, so
  * any published item can be traced back to the run, and the report, it came from. Plain rules, with no CMS
- * types: the CMS adapter (`cms/runRetention.ts`) reads the facts and maps them to these shapes.
+ * types: the use cases in `application/runs/` read the facts through the run log port and the
+ * areas' published reads, in these shapes, and apply them (#1931).
  */
 
 /** How many days a run is kept when nothing it led to is published. */
@@ -14,10 +17,21 @@ const DAY_MS = 24 * 60 * 60 * 1000
  * A run as the rule reads it: its record id, its own run id, when the site stored it, and whether
  * it is already marked a keeper (an item behind it was published at some point).
  */
-export type StoredRun = { id: number; runId: string; storedAt: string; isKeeper?: boolean }
+export type StoredRun = { id: ItemId; runId: string; storedAt: string; isKeeper?: boolean }
 
 /** An event or a post, named so a person can find it. */
-export type ItemRef = { collection: string; id: number; title: string }
+export type ItemRef = { collection: string; id: ItemId; title: string }
+
+/**
+ * The kinds of item the run log reads what is published of, in its order, fixed here rather than
+ * taken from the object of reads it is handed, so a wider object can't widen what is read (#1874).
+ * Events come first, as the run log always listed them, so a run's keeper text names its items in
+ * the same order.
+ */
+export const PUBLISHED_TYPES = ['events', 'posts'] as const
+
+/** A kind of item the run log reads what is published of. */
+export type PublishedType = (typeof PUBLISHED_TYPES)[number]
 
 /**
  * One item a run led to, and whether that item is published right now: a suggestion it made, an
@@ -79,7 +93,7 @@ export function toExpiredRunIds(
   outcomes: readonly RunOutcome[],
   now: number,
   linksRecordedSince: string | null,
-): number[] {
+): ItemId[] {
   const linkedSince = linksRecordedSince === null ? NaN : Date.parse(linksRecordedSince)
   if (Number.isNaN(linkedSince)) return []
   const cutoff = Date.parse(runCutoff(now))

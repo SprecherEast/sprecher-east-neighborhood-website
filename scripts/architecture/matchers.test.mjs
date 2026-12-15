@@ -79,6 +79,30 @@ describe('the rule matchers (record 3.3, steps 3 and 4)', () => {
     ).toEqual(['L4'])
   })
 
+  // L3: platform/service's framework-free entry is open to a use case, its adapters' entry is not (#1837)
+  it('counts a use case binding a framework adapter of platform/service for L3, and no entry file', () => {
+    const at = (file, resolved) => ids(imported(file, resolved.replace(/^src/, '@'), resolved))
+    const useCase = 'src/modules/events/application/a.ts'
+    // the folder's entry and each adapter's own file: the matcher holds the folder, not one file
+    const adapters = [
+      'src/platform/service/next/index.ts',
+      'src/platform/service/next/nextBackgroundTasks.ts',
+      'src/platform/service/next/requestMemo.ts',
+    ]
+    for (const adapter of adapters) {
+      expect(at(useCase, adapter), adapter).toEqual(['L3'])
+      // the same file reached by a relative path is the same resolved path
+      const relative = adapter.replace(/^src\/platform/, '../../../platform')
+      expect(ids(imported(useCase, relative, adapter)), relative).toEqual(['L3'])
+      expect(at('src/modules/events/domain/a.ts', adapter), adapter).toEqual(['L1'])
+      expect(at('src/modules/events/server.ts', adapter), adapter).toEqual([])
+      expect(at('src/modules/accounts/actions.ts', adapter), adapter).toEqual([])
+    }
+    expect(at(useCase, 'src/platform/service/index.ts')).toEqual([])
+    expect(at(useCase, 'src/platform/service/runUseCase.ts')).toEqual([])
+    expect(at(useCase, 'src/platform/service/logServerFailure.ts')).toEqual([])
+  })
+
   // L7: a CMS hook that calls Next.js or React itself, instead of announcing through a port (#1765)
   it('counts a Next.js or React import in cms/ for L7', () => {
     const cms = 'src/modules/events/cms/revalidateEvent.ts'

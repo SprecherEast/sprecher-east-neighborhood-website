@@ -2,7 +2,7 @@ import { APIError, type CollectionAfterChangeHook } from 'payload'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { User } from '@/payload-types'
-import { sha256Hex } from '@/platform/lib/sha256'
+import { sha256Hex } from '@/platform/payload/sha256'
 import { recordingEmailSender } from '@/platform/lib/testing/recordingEmailSender'
 
 import { RATE_LIMITS } from '../domain/rateLimits'

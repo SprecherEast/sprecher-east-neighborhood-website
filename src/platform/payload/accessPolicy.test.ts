@@ -220,6 +220,8 @@ describe('collections', () => {
       // Admin-only in every operation: AI tools allowed to sign in, and what they were issued (#1501)
       'oauth-clients',
       'oauth-tokens',
+      // Staff read it, and no API write reaches it, admins included: the server records reviews (#2043)
+      'agent-reviews',
       'payload-kv',
     ])
     const unreviewed = config.collections

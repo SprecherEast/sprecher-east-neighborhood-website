@@ -1,5 +1,3 @@
-import 'server-only'
-
 import OAuth2Server from '@node-oauth/oauth2-server'
 
 import { toAuthorizeParams } from '../../domain/oauth/authorizeRequest'

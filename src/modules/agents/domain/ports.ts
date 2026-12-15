@@ -1,7 +1,27 @@
-import type { ItemId, Viewer } from '@/platform/lib'
+import type {
+  Audience,
+  BodyProblems,
+  CategoryStore,
+  EventDraft,
+  ItemId,
+  PostDraft,
+  PublishedItems,
+  ReviewDesk,
+  StoreAnswer,
+  SuggestedEvent,
+  SuggestedItem,
+  SuggestionIntake,
+  Viewer,
+} from '@/platform/lib'
 
+import type { Caller } from './caller'
 import type { ConsentRequest } from './oauth/consent'
 import type { Credential, Grantee, NewCredential, OAuthClient } from './oauth/types'
+import type { LinkLanding } from './linkLanding'
+import type { ReviewJudgment, ReviewStatus } from './review'
+import type { KeeperMark, PublishedType, StoredRun } from './runRetention'
+import type { SourceRunVerdict } from './sourceRun'
+import type { REVIEW_FLAGS, ReviewItemKind, SUGGESTION_COLLECTIONS } from './suggestion'
 
 /*
  * The sign-in's storage ports (decision 0026 §3.2, #1924): what the OAuth sign-in asks of the
@@ -138,16 +158,295 @@ export type AuthorizationServer = {
   exchange(form: Readonly<Record<string, string | undefined>>): Promise<Exchanged>
 }
 
-/**
- * What a storage adapter offers the composition root (decision 0026, rule L12): the store itself
- * for this request (`storage`), the sign-in's stores, tickets and viewers on it, and the
- * authorization server on those stores for the MCP address `resource` (#1926). `data/adapter.ts`
- * exports exactly one value of this type, and nothing else.
+/*
+ * The run log (decision 0026 §3.2, #1930): each agent's runs, and the items it reports on them for
+ * staff. An agent attaches suggestions and reports only to a run it owns, whatever it may read, and
+ * names a run an item was reviewed from only when the rule allows it (`domain/sourceRun.ts`).
+ * Ids are the kernel's opaque `ItemId`; the contract (`testing/runLogContract.ts`) holds every store
+ * to this.
  */
-export type AgentsAdapter<Storage> = {
+
+/** A run as the tools attach to it: its stored id and the id its agent gave it. */
+export type OwnRun = { id: ItemId; runId: string }
+
+/** An item an agent reports for staff, on one of its runs: what `reportItem` takes. */
+export type NewReport = {
+  kind: ReviewItemKind
+  targetCollection?: (typeof SUGGESTION_COLLECTIONS)[number] | null
+  /** The item reported on, in `targetCollection`. */
+  targetId?: ItemId | null
+  externalId?: string | null
+  summary: string
+  evidence: { url: string; says: string; retrievedAt: string }[]
+  flags: (typeof REVIEW_FLAGS)[number][]
+  /** Null only for a rejected-invalid report whose item had no source link. */
+  sourceUrl: string | null
+}
+
+/** An item a run's report pointed at: the run, the kind of item and the item's id. */
+export type ReportTarget = { runId: string; kind: string; item: ItemId }
+
+/**
+ * The run log of one request. A store answers as the calling agent where it reads or writes for it
+ * (`findOwnRun`, `addReport`: the agent's own access applies too, a second lock), and past access
+ * where the rules need what the caller may not see (`ownerOf`, `ownsRunRecord`), of which only the
+ * owner is ever used. Its upkeep (#1698, #1931: the keeper marks and the 90-day cleanup, which run
+ * as the server, for no agent) reads and writes past access too, and only the run log's own runs
+ * and reports. A store treats an id it never gave as naming nothing, and never deletes on one.
+ */
+export type RunLog = {
+  /** The run with this run id that `owner` owns, or `null`: another agent's run is never found. */
+  findOwnRun(runId: string, owner: ItemId): Promise<OwnRun | null>
+  /**
+   * The owner of the run with this run id, read past access: `null` when the run has none, and
+   * `undefined` when no run has this id.
+   */
+  ownerOf(runId: string): Promise<ItemId | null | undefined>
+  /** Whether the run stored under `run` is owned by `owner`, read past access. */
+  ownsRunRecord(run: ItemId, owner: ItemId): Promise<boolean>
+  /** Adds one report under `run`, written as the caller: two at once both land. Its id. */
+  addReport(run: ItemId, report: NewReport): Promise<ItemId>
+  /** The runs with these run ids or these stored ids; none when neither is given. */
+  runsNamed(which: RunsNamed): Promise<StoredRun[]>
+  /** Every stored run: the hourly check of every keeper mark. */
+  everyRun(): Promise<StoredRun[]>
+  /** The runs the site stored before `cutoff` (an ISO date): the only ones the rule could delete. */
+  runsStoredBefore(cutoff: string): Promise<StoredRun[]>
+  /** The keeper mark stored on each of these runs, by id; a run that is not stored has none. */
+  marksOf(ids: readonly ItemId[]): Promise<Map<ItemId, KeeperMark>>
+  /** Stores a run's keeper mark, as the server: no API write reaches it. A run it doesn't store gets none. */
+  setMark(id: ItemId, mark: KeeperMark): Promise<void>
+  /** The items these runs' reports pointed at; a report that points at nothing is left out. */
+  reportTargets(runs: readonly StoredRun[]): Promise<ReportTarget[]>
+  /** The stored ids of the runs whose reports point at this item. */
+  runsReportingOn(kind: string, item: ItemId): Promise<ItemId[]>
+  /**
+   * The last read before deleting, as stored at this moment: of these runs, the ones still stored
+   * before `cutoff`, at or after `since` (when links began being recorded), and not marked keepers.
+   */
+  stillDeletable(ids: readonly ItemId[], cutoff: string, since: string): Promise<ItemId[]>
+  /** Deletes exactly these runs, their reports first (a report can't outlive its run): how many runs went. */
+  deleteWithReports(ids: readonly ItemId[]): Promise<number>
+  /**
+   * When this site began recording what runs lead to (as an ISO date), or `null` when that can't be
+   * read: then nothing may be deleted, since nothing can show what an older run led to.
+   */
+  linksRecordedSince(): Promise<string | null>
+}
+
+/** Which runs `runsNamed` reads: by the run ids their agents gave, by stored id, or both. */
+export type RunsNamed = { runIds?: readonly string[]; ids?: readonly ItemId[] }
+
+/**
+ * What is published now, by the kind of item the run log reads (`PUBLISHED_TYPES`): each area's
+ * published reads from its suggestion contract, and nothing else of it (#1874). A wider object
+ * can't widen what is read, since the run log reads only the kinds it lists.
+ */
+export type PublishedReads = { readonly [Type in PublishedType]: PublishedItems }
+
+/** The runs an event or post names: the run that suggested it and the run it was reviewed from. */
+export type RunLinks = { agentRunId?: string | null; sourceRunId?: string | null }
+
+/** An event or post that was just saved or deleted, as the keeper refresh reads it. */
+export type ChangedItem = RunLinks & {
+  kind: string
+  id: ItemId
+  title: string
+  /** Whether this version of it is published. */
+  published: boolean
+}
+
+/**
+ * The run log's upkeep (decision 0026 §3.2, #1698, #1931): what its hooks and its hourly task ask
+ * of the core, bound by `cms.ts` to one request's run log and the areas' published reads. The keeper
+ * mark is set from the rule and never cleared; the cleanup deletes only what the rule lets go,
+ * checked again just before it deletes. Each answers how many runs it changed or deleted.
+ */
+export type RunUpkeep = {
+  /** Puts right the mark of the runs with these run ids or stored ids. */
+  refreshKeepers(which: RunsNamed): Promise<number>
+  /** Checks every run's mark: the hourly pass. */
+  refreshEveryKeeper(): Promise<number>
+  /**
+   * After an event or post was saved or deleted: the runs it names now or named before
+   * (`previous`), or whose reports point at it, may gain their mark. A published item deleted just
+   * now still counts as published.
+   */
+  refreshAfterItem(
+    item: ChangedItem,
+    how?: { previous?: RunLinks | null; deleted?: boolean },
+  ): Promise<number>
+  /** Deletes the runs the retention rule lets go at `now` (milliseconds), with their reports. */
+  deleteExpiredRuns(now: number): Promise<number>
+}
+
+/** A report that landed: the run it is on and its own id. */
+export type Reported = { status: 'reported'; runId: string; id: ItemId }
+
+/**
+ * What the tools and hooks ask of the core (decision 0026 §3.2, the owner's decision of 2026-12-12
+ * on #1809), bound to one request's stores by `cms.ts`: the run log's flows for now (#1930). Each
+ * takes the caller the edge checked, `null` when the request has none; "not found" is the caller's
+ * own answer, whether the run is missing or another agent's.
+ */
+export type AgentFlows = {
+  /** The caller's own run with this run id. */
+  requireOwnRun(caller: Caller | null, runId: string): Promise<OwnRun | 'not-found'>
+  /** Adds a report on the caller's own run `runId`. */
+  reportItem(
+    caller: Caller | null,
+    report: NewReport & { runId: string },
+  ): Promise<Reported | 'not-found'>
+  /** Whether the run the caller names as an item's source may be recorded (`judgeSourceRun`). */
+  checkSourceRun(caller: Caller | null, named: string | null | undefined): Promise<SourceRunVerdict>
+  /** Whether the caller may report on the run stored under `run`: only when it owns it. */
+  mayReportOn(caller: Caller, run: ItemId): Promise<boolean>
+}
+
+/*
+ * Filing a suggestion (decision 0026 §3.2, #1933): what `submitSuggestion` asks of the stores of
+ * one request, in this area's words. New items go in through the intake of the area that owns them
+ * (the suggestion contract, #1872), categories are read through the categorized trait's store
+ * (decision 0026 §1.7), and the publish rule's site-wide settings through their own small port.
+ */
+
+/** The publish rule's site-wide side (#1502): the switch, and the category slugs it may publish under. */
+export type PublishRuleSettings = { switchOn: boolean; categories: string[] }
+
+/** Reads the publish rule's settings as they are now; anything unreadable is "off, no categories". */
+export type PublishRuleSettingsStore = { read(): Promise<PublishRuleSettings> }
+
+/** The ways in for new items of one request, by the collection an agent names: only the intakes. */
+export type IntakesByCollection = {
+  posts: SuggestionIntake<SuggestedItem>
+  events: SuggestionIntake<SuggestedEvent>
+}
+
+/** What an agent suggests, as the tool's checked arguments give it (`submitSuggestionInput`). */
+export type SuggestionRequest = {
+  collection: (typeof SUGGESTION_COLLECTIONS)[number]
+  title: string
+  bodyMarkdown: string
+  summary: string
+  /** Category slugs, most specific first. */
+  categories: readonly string[]
+  startsAt?: string | null
+  endsAt?: string | null
+  allDay?: boolean | null
+  venue?: string | null
+  address?: string | null
+  sourceName: string
+  sourceUrl: string
+  externalId: string
+  contentHash: string
+  audience: readonly Audience[]
+  /** The caller's own run. */
+  runId: string
+  /** The run the item was reviewed from, checked before it is recorded. */
+  sourceRunId?: string | null
+  /** The caller's judgment, as sent: the publish rule reads it and trusts nothing of its shape. */
+  judgment?: unknown
+}
+
+/** A suggestion filed: stored (published or held), or the id of the same item stored already. */
+export type Submitted =
+  { status: 'created'; id: ItemId; published: boolean } | { status: 'duplicate'; id: ItemId }
+
+/**
+ * A suggestion refused, for the tool to word as before: no own run by that id (`not-found`), an
+ * unknown category slug, a body the area's reader could not read, an event with no start, the
+ * store's own refusal (carried as the store gave it), or a raced item that is gone again.
+ */
+export type SubmitRefusal =
+  | { refused: 'not-found' }
+  | { refused: 'unknown-category'; slugs: string[] }
+  | { refused: 'body'; problems: BodyProblems }
+  | { refused: 'no-start' }
+  | { refused: 'store'; answer: StoreAnswer }
+  | { refused: 'not-stored' }
+
+/** The flow the suggest tool asks of the core, bound to one request's stores by `cms.ts`. */
+export type SuggestionFlows = {
+  /** Files what the caller suggests as a held draft: filing never publishes (#2040). */
+  submitSuggestion(
+    caller: Caller | null,
+    request: SuggestionRequest,
+  ): Promise<Submitted | SubmitRefusal>
+}
+
+/**
+ * The link check the publisher runs before an item goes live (#2042): asks each address now and
+ * says whether it answers on the page it names (`domain/linkLanding.ts`). It never reads a page's
+ * body, never asks an address on the server's own network, and never throws: anything it could not
+ * read is a verdict that holds the item.
+ */
+export type LinkCheck = {
+  /** One result per address given, in order; an address given twice is asked once. */
+  check(urls: readonly string[]): Promise<LinkLanding[]>
+}
+
+/*
+ * The review log (#2043): a separate reviewer's judgment of a waiting draft, bound to the version it
+ * read, kept where no agent can write (`cms/agentReviews.ts`), for the site's publisher (#1976).
+ */
+
+/** What a reviewer reads of the waiting drafts of one kind: the queue, each item and its body. */
+export type ReviewRead<Draft> = Pick<ReviewDesk<Draft, unknown>, 'waiting' | 'read' | 'markdownOf'>
+
+/** The review desks' reads, by the collection an item is in, and nothing else of them. */
+export type ReviewReads = { posts: ReviewRead<PostDraft>; events: ReviewRead<EventDraft> }
+
+/** An item a review names. */
+export type ReviewedRef = { collection: (typeof SUGGESTION_COLLECTIONS)[number]; item: ItemId }
+
+/** A review to keep: what was judged, by whom, and the run that filed the item. */
+export type NewReview = ReviewedRef & {
+  /** The item's title and the version token the reviewer read (`ReviewState.latestVersion`). */
+  title: string
+  version: string
+  judgment: ReviewJudgment
+  /** The reviewer's agent account, as the server checked it. */
+  reviewer: ItemId
+  /** The stored run that filed the item; `null` when it is no longer stored. */
+  filingRun: ItemId | null
+  /** When it was recorded, as an ISO date: the caller's time, never the store's clock. */
+  at: string
+}
+
+/** A review as kept. */
+export type StoredReview = NewReview & { id: ItemId; status: ReviewStatus }
+
+/**
+ * The reviews, written and read as the server: no API write reaches them. A reader acts only on
+ * `pendingOf` (a failed supersede can leave older ones pending) and checks the item's latest version
+ * again, since a save can land between the check and the write.
+ */
+export type ReviewLog = {
+  /**
+   * Keeps the review as `pending`, and marks every pending review of the same item stored before it
+   * `superseded` at its time: of reviews recorded at once, the one stored last stays pending. Its id.
+   */
+  record(review: NewReview): Promise<ItemId>
+  /** The pending review of this item, or `null`. */
+  pendingOf(ref: ReviewedRef): Promise<StoredReview | null>
+}
+
+/**
+ * What a storage adapter offers the composition roots (decision 0026, rule L12): the store itself
+ * for this request (`storage`), the sign-in's stores, tickets and viewers on it, and the
+ * authorization server on those stores for the MCP address `resource` (#1926); and, for `cms.ts`,
+ * the run log of one Payload request (`runLogFor`, #1930), and the categories as a visitor reads
+ * them and the publish rule's settings on a store (#1933); and the review log of one request
+ * (`reviewLogFor`, #2043). `data/adapter.ts` exports exactly one value of this type, and nothing else.
+ */
+export type AgentsAdapter<Storage, Request> = {
   storage(): Promise<Storage>
   oauthStores(storage: Storage): OAuthStores
   authorizationServer(storage: Storage, resource: string): AuthorizationServer
   consentTickets(storage: Storage): ConsentTickets
   viewers(storage: Storage): Viewers
+  runLogFor(request: Request): RunLog
+  categories(storage: Storage): CategoryStore
+  publishRuleSettings(storage: Storage): PublishRuleSettingsStore
+  reviewLogFor(request: Request): ReviewLog
 }

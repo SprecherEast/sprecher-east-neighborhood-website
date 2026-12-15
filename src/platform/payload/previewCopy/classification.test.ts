@@ -34,6 +34,7 @@ describe('the real config', () => {
       'payload-locked-documents',
       'agent-runs',
       'agent-review-items',
+      'agent-reviews',
       'payload-jobs',
     ]
     for (const slug of personal) expect(previewCopyEntry(slug).copy, slug).toBe('excluded')

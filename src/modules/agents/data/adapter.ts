@@ -1,6 +1,6 @@
-import 'server-only'
+import type { Payload, PayloadRequest } from 'payload'
 
-import type { Payload } from 'payload'
+import { payloadCategoryStore } from '@/platform/payload/categoryStore'
 
 import type { AgentsAdapter, OAuthStores } from '../domain/ports'
 import { createAuthorizationServer } from './oauth/authorizationServer'
@@ -9,6 +9,9 @@ import { signedConsentTickets } from './oauth/consentTickets'
 import { getOAuthPayload } from './oauth/context'
 import { payloadCredentialStore } from './oauth/credentials'
 import { payloadViewers } from './oauth/viewer'
+import { payloadPublishRuleSettings } from './publishRule/settings'
+import { payloadReviewLog } from './reviews/reviewLog'
+import { payloadRunLog } from './runs/runLog'
 
 /** The sign-in's three stores on one Payload */
 const oauthStores = (payload: Payload): OAuthStores => ({
@@ -18,18 +21,29 @@ const oauthStores = (payload: Payload): OAuthStores => ({
 })
 
 /*
- * The Payload adapter, as the composition root binds it (decision 0026 §1.4 and §3.2, rule L12):
+ * The Payload adapter, as the composition roots bind it (decision 0026 §1.4 and §3.2, rule L12):
  * the one data/ file the entry files may import, exporting one value of the port's `AgentsAdapter`
  * type and nothing else. The authorization server runs the OAuth library on the sign-in's stores
  * and reads the clock here, at the edge (#1924, #1926); the approval page's tickets are signed here
  * with the site's secret, which no use case sees (#1925, #1927), and its viewer is read from the
- * headers the entry files pass (#1925).
+ * headers the entry files pass (#1925). The run log is built on the request of the tool or hook
+ * that asks, so it reads and writes as that agent (#1930). The categories are the content base's
+ * store, read as a visitor reads them, and the publish rule's settings are read past access, both
+ * on the request's Payload (#1933). The review log is kept past access, on the request (#2043).
+ *
+ * No `server-only` guard, here or in the data/ files it loads: `cms.ts` binds the run log from it
+ * for `payload.config.ts`, which the Payload command line loads outside Next.js (#1881, #1930).
+ * Lint still keeps client code from importing data/.
  */
-export const agentsAdapter: AgentsAdapter<Payload> = {
+export const agentsAdapter: AgentsAdapter<Payload, PayloadRequest> = {
   storage: getOAuthPayload,
   oauthStores,
   authorizationServer: (payload, resource) =>
     createAuthorizationServer(oauthStores(payload), resource, () => new Date()),
   consentTickets: (payload) => signedConsentTickets(payload.secret),
   viewers: payloadViewers,
+  runLogFor: payloadRunLog,
+  categories: (payload) => payloadCategoryStore(async () => payload),
+  publishRuleSettings: payloadPublishRuleSettings,
+  reviewLogFor: payloadReviewLog,
 }

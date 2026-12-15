@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import type * as platformService from '@/platform/service'
+import type * as platformService from '@/platform/service/next'
 
 /**
  * The Site pages composition root (#1915): in draft mode it reads the editor's preview, otherwise
@@ -11,7 +11,7 @@ import type * as platformService from '@/platform/service'
 const state = vi.hoisted(() => ({ draft: false, reads: [] as string[] }))
 vi.mock('next/headers', () => ({ draftMode: async () => ({ isEnabled: state.draft }) }))
 
-vi.mock('@/platform/service', async (importOriginal) => ({
+vi.mock('@/platform/service/next', async (importOriginal) => ({
   ...(await importOriginal<typeof platformService>()),
   // Outside a request, React's `cache` calls through; here one module load is one request
   oncePerRequest: <A extends string[], R>(fn: (...args: A) => R) => {

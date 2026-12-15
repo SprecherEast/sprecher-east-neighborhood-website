@@ -1,15 +1,15 @@
 // Server-only entry: the composition root. It binds the use cases to the Payload adapter and
 // exports them, and the components pages render (decision 0026 §1.4 and §3.2). The per-request memo
-// (`platform/service`), Next.js's draft mode and the clock (today in the site timezone) stay here,
-// at the edge, out of the use cases; so do the screens' props, made from what the use cases return
-// (#1827).
+// (`platform/service/next`), Next.js's draft mode and the clock (today in the site timezone) stay
+// here, at the edge, out of the use cases; so do the screens' props, made from what the use cases
+// return (#1827).
 import 'server-only'
 
 import { draftMode } from 'next/headers'
 import { createElement, type ComponentProps } from 'react'
 
 import { startOfToday } from '@/platform/lib/timezone'
-import { oncePerRequest, oncePerRequestByValue } from '@/platform/service'
+import { oncePerRequest, oncePerRequestByValue } from '@/platform/service/next'
 
 import type { EventStore } from './domain/ports'
 import { eventsAdapter } from './data/adapter'

@@ -109,6 +109,20 @@ describe('markerLinesIn and placedMediaIn', () => {
     expect(markerLinesIn(content(paragraph('Words.')))).toEqual([])
   })
 
+  it('reads a waiting line wherever it sits, so none goes live as text (#1848)', () => {
+    const nested = content(
+      paragraph('[picture: rink]'),
+      { type: 'list', children: [{ type: 'listitem', children: [text('[picture: list]')] }] },
+      { type: 'quote', children: [text('[picture: quote]')] },
+      { type: 'heading', tag: 'h2', children: [text('[picture: heading]')] },
+      {
+        type: 'block',
+        fields: { blockType: 'factTabs', body: content(paragraph('[picture: tab]')) },
+      },
+    )
+    expect(markerLinesIn(nested)).toEqual(['rink', 'list', 'quote', 'heading', 'tab'])
+  })
+
   it('reads the media each placed picture shows, by name', () => {
     expect(placedMediaIn(placed)).toEqual(new Map([['rink', 7]]))
     expect(placedMediaIn(null)).toEqual(new Map())
@@ -147,6 +161,20 @@ describe('placePictures', () => {
     expect(markersIn(undone)).toEqual(['a'])
     expect(JSON.stringify(undone)).toContain(markerText('a'))
     expect(JSON.stringify(undone)).not.toContain('mediaBlock')
+  })
+
+  it('places a picture once, at its first line, and takes a later line for it out (#1848)', () => {
+    const twice = content(paragraph('[picture: a]'), paragraph('Middle'), paragraph('[picture: a]'))
+    const placed = placePictures(twice, new Map([['a', 7]]), ids()) as ReturnType<typeof content>
+    expect(placed.root.children).toHaveLength(2)
+    expect(placedOf(placed.root.children[0])).toBe('a')
+    expect(placed.root.children[1]).toEqual(paragraph('Middle'))
+    expect(markerLinesIn(placed)).toEqual([])
+  })
+
+  it('leaves the lines of a picture it does not place, repeated or not', () => {
+    const twice = content(paragraph('[picture: a]'), paragraph('[picture: a]'))
+    expect(markersIn(placePictures(twice, new Map(), ids()))).toEqual(['a', 'a'])
   })
 
   it('leaves a picture block an editor added alone', () => {

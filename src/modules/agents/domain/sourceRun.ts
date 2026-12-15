@@ -1,3 +1,5 @@
+import type { ItemId } from '@/platform/lib'
+
 import { readsEveryRun } from './scopes'
 
 /**
@@ -11,10 +13,13 @@ import { readsEveryRun } from './scopes'
 export type SourceRunCheck = {
   /** The run named, or null when the caller named none. */
   named: string | null
-  /** The agent account that owns the run, or null when no run has that id. */
-  runOwner: number | null
+  /**
+   * The agent account that owns the run: `null` when the run has none, and `undefined` when no run
+   * has that id (the run log's `ownerOf`).
+   */
+  runOwner: ItemId | null | undefined
   /** The caller's own agent account. */
-  callerId: number | null
+  callerId: ItemId | null
   /** The scopes the caller's credential holds, as the server recorded them. */
   scopes: readonly string[]
 }
@@ -34,7 +39,7 @@ export function judgeSourceRun({
   scopes,
 }: SourceRunCheck): SourceRunVerdict {
   if (named === null) return 'none'
-  if (runOwner === null) return 'refuse'
+  if (runOwner === undefined) return 'refuse'
   if (readsEveryRun(scopes)) return 'record'
-  return callerId !== null && runOwner === callerId ? 'record' : 'refuse'
+  return callerId !== null && runOwner !== null && runOwner === callerId ? 'record' : 'refuse'
 }

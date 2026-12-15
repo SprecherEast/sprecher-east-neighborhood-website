@@ -3,7 +3,7 @@
  * once its answer has gone out, such as a note to an account's address, so the answer takes no
  * longer for it and its timing says nothing about the work. A use case takes the port as an
  * argument and knows no framework; the Next.js adapter in Platform services
- * (`src/platform/service/nextBackgroundTasks.ts`) runs the work with Next's `after()`, and tests
+ * (`src/platform/service/next/nextBackgroundTasks.ts`) runs the work with Next's `after()`, and tests
  * use the queued double (`testing/queuedBackgroundTasks.ts`). Pure.
  */
 
