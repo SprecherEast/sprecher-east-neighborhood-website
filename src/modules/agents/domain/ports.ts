@@ -432,6 +432,111 @@ export type ReviewLog = {
 }
 
 /**
+ * One waiting draft as the reviewer judges it (#2043): what a neighbor would read, where it came
+ * from, and the version token a review must name. Never the run or the account that filed it.
+ */
+export type ReviewPacket = {
+  collection: (typeof SUGGESTION_COLLECTIONS)[number]
+  id: ItemId
+  title: string
+  /** The version the packet was read from: `recordReview` refuses any other. */
+  version: string
+  /** The card text. */
+  summary: string
+  bodyMarkdown: string
+  categoryIds: readonly ItemId[]
+  coverId: ItemId | null
+  previewImageId: ItemId | null
+  source: { name: string | null; url: string | null; externalId: string | null }
+  /** An event's day, times and registration link; `null` for a post. */
+  event: {
+    day: string
+    timeStart: string | null
+    timeEnd: string | null
+    registrationUrl: string | null
+  } | null
+}
+
+/** A review kept, pending until the publisher decides. */
+export type Recorded = { status: 'recorded'; id: ItemId }
+
+/**
+ * A review refused, for the edge to word: an input with a field missing, extra or out of shape
+ * (`invalid`); a judgment that isn't a complete review (`unreadable`); no waiting suggestion with
+ * that id and that exact title, one answer for both (`not-found`); an item filed by the caller, or
+ * whose filer can't be read (`not-separate`); or a version that is no longer the latest (`stale`).
+ */
+export type ReviewRefusal = {
+  refused: 'invalid' | 'unreadable' | 'not-found' | 'not-separate' | 'stale'
+}
+
+/**
+ * What the reviewer's two tools ask of the core (#2044), bound to one request's stores by `cms.ts`:
+ * the review desks' reads, the run log's owner read and the review log. Each takes the caller the
+ * edge checked; the tool checks the `review` scope before either runs.
+ */
+export type ReviewFlows = {
+  /** The waiting drafts the caller may judge, at most `limit` (`findReviewQueue`). */
+  findReviewQueue(caller: Caller | null, limit: number): Promise<ReviewPacket[]>
+  /** Keeps the caller's judgment of one waiting draft, bound to the version it read (`recordReview`). */
+  recordReview(caller: Caller | null, input: unknown): Promise<Recorded | ReviewRefusal>
+}
+
+/*
+ * Pictures on a draft the caller filed (#2044): the scout places approved library pictures on its
+ * own waiting draft, as the owner's `setPictures` does on his word (#1671), never on anyone else's.
+ */
+
+/** The approved picture library (`modules/agents/pictures/`), as the server reads it now. */
+export type PictureLibrary = {
+  /** The names of every approved picture. */
+  names(): Promise<ReadonlySet<string>>
+  /** The media item that shows this approved picture, made the first time it is used. */
+  mediaOf(name: string): Promise<PictureMedia>
+}
+
+/**
+ * A picture's media item: its id, and the same item as a picture block in a body names it (the
+ * store's own id, which a body keeps as it is).
+ */
+export type PictureMedia = { id: ItemId; inBody: number | string }
+
+/** Which draft and which pictures, as the tool's checked arguments give them. */
+export type DraftPicturesRequest = {
+  collection: (typeof SUGGESTION_COLLECTIONS)[number]
+  id: ItemId
+  /** The draft's exact title, so the right item is changed. */
+  title: string
+  /** Library names, in order: the first is the cover; each other one fills its `[picture: name]` line. */
+  pictures: readonly string[]
+}
+
+/** Pictures placed: the cover and the names that filled a line of the text. */
+export type DraftPicturesSet = {
+  status: 'pictures-set'
+  collection: (typeof SUGGESTION_COLLECTIONS)[number]
+  id: ItemId
+  cover: string
+  inText: string[]
+}
+
+/**
+ * Pictures refused: no waiting draft of the caller's own run with that id and title, one answer for
+ * every reason (`not-found`); a list the library or the text can't take (`pictures`, with the
+ * words of `planProblem`); or a save the store would not make (`not-saved`).
+ */
+export type DraftPicturesRefusal =
+  { refused: 'not-found' } | { refused: 'pictures'; problem: string } | { refused: 'not-saved' }
+
+/** The flow `setDraftPictures` asks of the core, bound to one request's stores by `cms.ts`. */
+export type DraftPictureFlows = {
+  setDraftPictures(
+    caller: Caller | null,
+    request: DraftPicturesRequest,
+  ): Promise<DraftPicturesSet | DraftPicturesRefusal>
+}
+
+/**
  * What a storage adapter offers the composition roots (decision 0026, rule L12): the store itself
  * for this request (`storage`), the sign-in's stores, tickets and viewers on it, and the
  * authorization server on those stores for the MCP address `resource` (#1926); and, for `cms.ts`,

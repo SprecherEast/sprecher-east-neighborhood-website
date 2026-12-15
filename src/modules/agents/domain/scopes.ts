@@ -6,17 +6,20 @@
  */
 
 /**
- * The scopes an admin can give a client. `suggest` includes the client's own run log, because both
- * of its tools attach to a run. `publish` never lets filing publish (decision 0029): to an OAuth
+ * The scopes an admin can give a client. `suggest` includes the client's own run log, because its
+ * two filing tools attach to a run, and `setDraftPictures`, which puts library pictures only on a
+ * waiting draft that run filed (#2044). `publish` never lets filing publish (decision 0029): to an OAuth
  * client it offers the two tools that publish an item waiting for review, or take it back, on the owner's
  * word (#1659, `domain/publishOnRequest.ts`), and the one that puts approved library pictures on
  * such an item (#1671, `domain/pictures.ts`), and the one that drafts a revision of a live item
  * he names (#1488, `domain/revision.ts`). It offers no collection write. `runs` reads every
  * agent's run log, reports included, and writes nothing (#1698): for a trusted client, such as
  * the owner's own AI tool, to read what a scheduled run found from another session. Like
- * `publish`, a new client's record never holds it until an admin ticks it.
+ * `publish`, a new client's record never holds it until an admin ticks it. `review` reads the
+ * drafts waiting for review and records a separate reviewer's judgment of one (#2044, the use cases
+ * of #2043), and nothing else; it is never held with `suggest`, `publish` or `runs` (`REVIEW_EXCLUDES`).
  */
-export const SCOPES = ['read', 'suggest', 'publish', 'runs'] as const
+export const SCOPES = ['read', 'suggest', 'publish', 'runs', 'review'] as const
 export type Scope = (typeof SCOPES)[number]
 
 /** What each scope lets an AI agent do, in the words an admin reads in Admin and on the approval page. */
@@ -25,7 +28,32 @@ export const SCOPE_LABELS: Record<Scope, string> = {
   suggest: 'Suggest drafts and items for us to review, and keep its own run log',
   publish: 'Publish or revise what the owner names',
   runs: 'Read every AI agent’s run log and reports, without changing them',
+  review: 'Review drafts another AI agent suggested, for the site’s publisher',
 }
+
+/**
+ * The scopes `review` is never held with (#2044): a reviewer that could also file, or publish,
+ * would be judging its own work or skipping the review, and one that reads every run log would
+ * learn who filed each draft, which the queue keeps from it. A record holding both is refused on
+ * save (`cms/clientAccessFields.ts`), and a request holding both loses `review` (`separateScopes`).
+ */
+export const REVIEW_EXCLUDES: readonly Scope[] = ['suggest', 'publish', 'runs']
+
+/** Why these scopes can't be held together, or null when they can. */
+export function scopeConflict(scopes: readonly string[]): string | null {
+  const clash = REVIEW_EXCLUDES.filter((scope) => scopes.includes(scope))
+  if (!scopes.includes('review') || clash.length === 0) return null
+  const last = clash.pop()
+  const named = clash.length > 0 ? `${clash.join(', ')} or ${last}` : last
+  return `Review can’t be held with ${named}: the reviewer must be a separate AI agent.`
+}
+
+/**
+ * The scopes a request may use: these, less `review` when it is held with a scope it excludes, so a
+ * record that got both past the save check fails closed (it keeps what it had before `review`).
+ */
+export const separateScopes = <Name extends string>(scopes: readonly Name[]): Name[] =>
+  scopeConflict(scopes) === null ? [...scopes] : scopes.filter((scope) => scope !== 'review')
 
 /**
  * How a credential signed in: OAuth, where a person signs in and approves the connection, or an
@@ -63,9 +91,10 @@ const GRANTS: Record<
     collections: { events: ['find'], posts: ['find'], categories: ['find'] },
     tools: [],
   },
+  // `setDraftPictures` only on a waiting draft of the caller's own run (#2044)
   suggest: {
     collections: { agentRuns: ['find', 'create', 'update'] },
-    tools: ['submitSuggestion', 'reportItem'],
+    tools: ['submitSuggestion', 'reportItem', 'setDraftPictures'],
   },
   // Never read by filing (decision 0029): only these tools, on the owner's word
   publish: {
@@ -74,6 +103,8 @@ const GRANTS: Record<
   },
   // Read only: collection access lets it read every agent's runs (`cms/agentRuns.ts`)
   runs: { collections: { agentRuns: ['find'] }, tools: [] },
+  // The separate reviewer's two tools over the review log (#2043, #2044); no collection box
+  review: { collections: {}, tools: ['findReviewQueue', 'recordReview'] },
 }
 
 const COLLECTIONS = [...new Set(Object.values(GRANTS).flatMap((g) => Object.keys(g.collections)))]

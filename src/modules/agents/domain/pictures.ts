@@ -257,13 +257,17 @@ export function planProblem(
   return null
 }
 
-/** The decision recorded on an item whose pictures were set or taken out on request. */
+/**
+ * The decision recorded on an item whose pictures were set or taken out: on request by default, or
+ * `how` they were set otherwise (by the agent that filed the draft, `domain/draftPictures.ts`).
+ */
 export function picturesDecision(
   agentId: number | string,
   at: Date,
   names: readonly string[],
+  how = 'on request through the AI agent address',
 ): string {
-  const who = `on request through the AI agent address (agent account ${agentId}, ${at.toISOString()})`
+  const who = `${how} (agent account ${agentId}, ${at.toISOString()})`
   if (names.length === 0) return `Pictures taken out ${who}.`
   const [cover, ...rest] = names
   const inText = rest.length > 0 ? `; in the text: ${rest.join(', ')}` : ''
