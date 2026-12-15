@@ -1,8 +1,7 @@
 'use client'
 
 import dynamic from 'next/dynamic'
-import { catchError } from 'next/error'
-import React, { Suspense } from 'react'
+import React, { Component, type ReactNode, Suspense } from 'react'
 
 import { cn } from '@/platform/lib/cn'
 
@@ -32,12 +31,24 @@ function PlainRows({ code }: { code: string }) {
 }
 
 // If the highlighter's chunk never arrives (a dropped request on a phone, or a chunk a deploy
-// removed during a move between pages), the plain rows stay instead of the page's error screen.
-// Next's own error boundary (`catchError`): it lets Next's navigation errors through and clears
-// on a move to another page.
-const PlainIfHighlighterFails = catchError(({ code }: { code: string }) => (
-  <PlainRows code={code} />
-))
+// removed during a move between pages), the plain rows stay instead of the page's error screen, for
+// every visitor and crawler. React's own error boundary pattern (`getDerivedStateFromError`), not
+// Next's `catchError`, which adds about 2.6 kB gzip to every post and event page and passes the
+// error on for bots; the highlighter throws none of Next's navigation errors for it to let through.
+class PlainIfHighlighterFails extends Component<
+  { code: string; children: ReactNode },
+  { failed: boolean }
+> {
+  state = { failed: false }
+
+  static getDerivedStateFromError() {
+    return { failed: true }
+  }
+
+  render() {
+    return this.state.failed ? <PlainRows code={this.props.code} /> : this.props.children
+  }
+}
 
 type Props = {
   code: string
