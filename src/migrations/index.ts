@@ -42,6 +42,7 @@ import * as migration_20261205_034752_run_reports from './20261205_034752_run_re
 import * as migration_20261211_211302_draft_revision from './20261211_211302_draft_revision'
 import * as migration_20261212_172552_redirects_events from './20261212_172552_redirects_events'
 import * as migration_20261214_213810_review_log from './20261214_213810_review_log'
+import * as migration_20261214_223214_review_connections from './20261214_223214_review_connections'
 
 export const migrations = [
   {
@@ -263,5 +264,10 @@ export const migrations = [
     up: migration_20261214_213810_review_log.up,
     down: migration_20261214_213810_review_log.down,
     name: '20261214_213810_review_log',
+  },
+  {
+    up: migration_20261214_223214_review_connections.up,
+    down: migration_20261214_223214_review_connections.down,
+    name: '20261214_223214_review_connections',
   },
 ]

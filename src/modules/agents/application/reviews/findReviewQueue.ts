@@ -3,6 +3,7 @@ import { listLimit } from '@/platform/lib'
 
 import type { Caller } from '../../domain/caller'
 import type { ReviewRead, ReviewReads, RunLog } from '../../domain/ports'
+import type { ReviewPacket } from '../../domain/reviewPorts'
 import { canPublish } from '../../domain/publishOnRequest'
 import type { SUGGESTION_COLLECTIONS } from '../../domain/suggestion'
 import { filedByAnother } from './separation'
@@ -14,32 +15,6 @@ type Collection = (typeof SUGGESTION_COLLECTIONS)[number]
 
 /** A draft as a reviewer reads it, whichever collection it is in. */
 type Draft = PostDraft & Partial<EventDraft>
-
-/**
- * One waiting draft as the reviewer judges it (#2043): what a neighbor would read, where it came
- * from, and the version token a review must name. Never the run or the account that filed it.
- */
-export type ReviewPacket = {
-  collection: Collection
-  id: ItemId
-  title: string
-  /** The version the packet was read from: `recordReview` refuses any other. */
-  version: string
-  /** The card text. */
-  summary: string
-  bodyMarkdown: string
-  categoryIds: readonly ItemId[]
-  coverId: ItemId | null
-  previewImageId: ItemId | null
-  source: { name: string | null; url: string | null; externalId: string | null }
-  /** An event's day, times and registration link; `null` for a post. */
-  event: {
-    day: string
-    timeStart: string | null
-    timeEnd: string | null
-    registrationUrl: string | null
-  } | null
-}
 
 /** The packet of a read item, its body already written as Markdown. */
 function packetOf(

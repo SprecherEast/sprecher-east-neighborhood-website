@@ -15,30 +15,8 @@ import {
   SCOPES,
   toolCallNames,
 } from './scopes'
+import { CEILING, NO_TOOLS } from './scopes.fixtures'
 
-/** Every box ticked: what the plugin's options offer, which a scope can only narrow. */
-const CEILING = {
-  events: { find: true, create: true, update: true, delete: true },
-  posts: { find: true, create: true, update: true, delete: true },
-  categories: { find: true, create: true, update: true, delete: true },
-  agentRuns: { find: true, create: true, update: true, delete: true },
-  'payload-mcp-tool': {
-    submitSuggestion: true,
-    reportItem: true,
-    publishItem: true,
-    unpublishItem: true,
-    setPictures: true,
-    draftRevision: true,
-  },
-}
-const NO_TOOLS = {
-  submitSuggestion: false,
-  reportItem: false,
-  publishItem: false,
-  unpublishItem: false,
-  setPictures: false,
-  draftRevision: false,
-}
 const NOW = new Date('2026-11-27T12:00:00Z')
 
 describe('narrowAccess', () => {
@@ -51,12 +29,13 @@ describe('narrowAccess', () => {
     expect(access['payload-mcp-tool']).toEqual(NO_TOOLS)
   })
 
-  it('suggest gives the two tools and the run log they attach to, and reads nothing else', () => {
+  it('suggest gives its tools and the run log they attach to, and reads nothing else', () => {
     const access = narrowAccess(CEILING, ['suggest'])
     expect(access['payload-mcp-tool']).toEqual({
       ...NO_TOOLS,
       submitSuggestion: true,
       reportItem: true,
+      setDraftPictures: true,
     })
     expect(access.agentRuns).toEqual({ find: true, create: true, update: true, delete: false })
     expect(access.events).toMatchObject({ find: false })

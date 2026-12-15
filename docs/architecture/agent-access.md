@@ -11,7 +11,7 @@ An admin creates an account with the `agent` role, then an API key for it in Adm
 Keys). Each MCP request sends the key (`Authorization: Bearer <key>`) and acts as that account,
 so collection access decides, and the key's checkboxes can only narrow it. An AI tool such as
 Claude can instead sign in with OAuth (#1501): it acts as the agent account its client is bound to
-([agent OAuth](agent-oauth.md)). Every key and client holds named scopes (`read`, `suggest`, `publish`, `runs`) and an
+([agent OAuth](agent-oauth.md)). Every key and client holds named scopes (`read`, `suggest`, `publish`, `runs`, `review`) and an
 optional expiry (#1499), which narrow the tools below: a tool outside them is not offered, and a call to
 one is refused with `insufficient_scope` ([scopes](agent-oauth.md#scopes)). An agent has these
 tools and nothing else:
@@ -21,9 +21,11 @@ tools and nothing else:
 | `findEvents`, `findPosts`, `findCategories`           | Published events and posts, and categories, as allowlisted fields                                 |
 | `submitSuggestion`                                    | Stores an event or post as an unpublished draft with status `suggested`                           |
 | `reportItem`                                          | Adds an item for an editor to the agent's run; never changes the content                          |
+| `setDraftPictures`                                    | With `suggest`: puts approved library pictures on a waiting draft its own run filed               |
 | `publishItem`, `unpublishItem`                        | OAuth with `publish`: publishes a held suggestion the owner names, or takes back one it published |
 | `setPictures`                                         | OAuth with `publish`: puts approved library pictures on a held suggestion the owner names         |
 | `draftRevision`                                       | OAuth with `publish`: drafts a revision of a live item the owner names; the live version stays up |
+| `findReviewQueue`, `recordReview`                     | With `review` only: reads drafts another agent filed and records a judgment, bound to its version |
 | `createAgentRuns`, `findAgentRuns`, `updateAgentRuns` | Its own runs only: start one, resume from the last cursors, record the end and its report         |
 | `findAgentRuns` with `runs`                           | Every agent's runs and reports, read only, for a trusted client such as the owner's own AI tool   |
 | `sourceRunId` on `publishItem`, `submitSuggestion`    | Names the run an item was reviewed from; recorded only when checked, and keeps that run           |
@@ -204,6 +206,36 @@ The arguments are the agents' contract in `intelligence/schemas/` (`suggestion.s
 `cms/tools/schemas.contract.test.ts` gives samples (the submit evals' items among them) to both
 the JSON Schemas and the Zod schemas and expects the same verdict, and checks that the lists of
 values and the run fields match, so the two can't drift apart silently.
+
+### Pictures on its own draft: `setDraftPictures`
+
+A scout gives the draft it filed a picture before review (#2044), with what `setPictures` uses
+(`domain/pictures.ts`, the approved library, `cms/tools/pictureLibrary.ts`) and none of its
+reach (`domain/draftPictures.ts`, `application/pictures/setDraftPictures.ts`,
+`cms/tools/setDraftPictures.ts`).
+
+- **Arguments:** `collection`, `id`, the `title` as filed, and `pictures`, one to eight library
+  names; the first is the cover and the others replace `[picture: name]` lines, as for
+  `setPictures`. No file, no link, no empty list. A `[picture: name]` line beside other words, or
+  in a list, a heading or a block, refuses the call as it does `setPictures` (`planPictures`), in
+  words that leave the pictures to staff, since the scout can't change the text it filed.
+- **Which drafts:** one the caller's own agent account filed through its own run (`agentRunId`),
+  still `suggested` with nothing of it live, and never published or taken back (no such line in
+  `publishDecision`). Anything else, another agent's draft or a staff item included, gets one
+  answer, so a reply never says whether an id exists.
+- **What it changes:** the draft's cover, link-preview image and picture lines, saved as a draft by
+  the server; never `_status`, never a live item. It adds a line to `publishDecision` naming the
+  agent account, the time and the pictures, and one to the log. Placing pictures makes a new
+  version, so a review of the earlier one goes stale.
+- **Who has it:** any credential with `suggest`, OAuth or key.
+
+### The separate reviewer: `findReviewQueue` and `recordReview`
+
+Thin tools over the review log's use cases (#2043, `cms/tools/reviews.ts`), offered only with
+`review`, which no credential holds with `suggest`, `publish` or `runs` ([scopes](agent-oauth.md#scopes)).
+`findReviewQueue` reads the waiting drafts another agent filed, with the version a review must
+name; `recordReview` keeps a judgment of one, as the credential's account. Each refusal is in
+fixed words; recording publishes nothing.
 
 ### `submitSuggestion`
 

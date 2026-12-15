@@ -1,6 +1,8 @@
 import type { PayloadRequest } from 'payload'
 
+import type { DraftPictureFlows } from '../domain/draftPicturePorts'
 import type { AgentFlows, RunUpkeep, SuggestionFlows } from '../domain/ports'
+import type { ReviewFlows } from '../domain/reviewPorts'
 
 /**
  * How a tool or hook reaches the core (decision 0026 §3.2, the owner's decision of 2026-12-12 on
@@ -45,6 +47,18 @@ export type UpkeepReach<Name extends keyof RunUpkeep> = (
  * that request's intakes, the categories' store and the run log.
  */
 export type SuggestionFlowsFor = (req: PayloadRequest) => SuggestionFlows
+
+/**
+ * How the reviewer's two tools reach the core (#2044): the flows of their own request, bound by
+ * `cms.ts` to that request's review desks' reads, run log and review log.
+ */
+export type ReviewFlowsFor = (req: PayloadRequest) => ReviewFlows
+
+/**
+ * How `setDraftPictures` reaches the core (#2044): the flow of its own request, bound by `cms.ts`
+ * to that request's review desks' read and draft save, run log and picture library.
+ */
+export type DraftPictureFlowsFor = (req: PayloadRequest) => DraftPictureFlows
 
 /** The run check the tool not yet moved to a use case makes with only its request (#1934). */
 export type RunChecks = FlowReach<'checkSourceRun'>

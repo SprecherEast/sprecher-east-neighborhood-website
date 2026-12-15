@@ -17,7 +17,7 @@ import { inMemoryRunLog } from './inMemoryRunLog'
  */
 
 export const SCOUT: Caller = { id: '10', scopes: ['read', 'suggest'], credential: 'oauth' }
-export const REVIEWER: Caller = { id: '11', scopes: ['read'], credential: 'oauth' }
+export const REVIEWER: Caller = { id: '11', scopes: ['read', 'review'], credential: 'oauth' }
 
 /** A body as the fake reads it from Markdown. */
 const body = (markdown: string) => ({ markdown }) as unknown as RichTextValue

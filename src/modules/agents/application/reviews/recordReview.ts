@@ -1,7 +1,8 @@
-import type { EventDraft, ItemId, PostDraft } from '@/platform/lib'
+import type { EventDraft, PostDraft } from '@/platform/lib'
 
 import type { Caller } from '../../domain/caller'
 import type { ReviewLog, ReviewRead, ReviewReads, RunLog } from '../../domain/ports'
+import type { Recorded, ReviewRefusal } from '../../domain/reviewPorts'
 import { canPublish } from '../../domain/publishOnRequest'
 import { readReviewInput, readReviewJudgment } from '../../domain/review'
 import { filedByAnother } from './separation'
@@ -11,19 +12,6 @@ export type RecordStores = {
   desks: { [Collection in keyof ReviewReads]: Pick<ReviewReads[Collection], 'read'> }
   runLog: Pick<RunLog, 'ownerOf' | 'runsNamed'>
   reviews: Pick<ReviewLog, 'record'>
-}
-
-/** A review kept, pending until the publisher decides. */
-export type Recorded = { status: 'recorded'; id: ItemId }
-
-/**
- * A review refused, for the edge to word: an input with a field missing, extra or out of shape
- * (`invalid`); a judgment that isn't a complete review (`unreadable`); no waiting suggestion with
- * that id and that exact title, one answer for both (`not-found`); an item filed by the caller, or
- * whose filer can't be read (`not-separate`); or a version that is no longer the latest (`stale`).
- */
-export type ReviewRefusal = {
-  refused: 'invalid' | 'unreadable' | 'not-found' | 'not-separate' | 'stale'
 }
 
 const refuse = (refused: ReviewRefusal['refused']): ReviewRefusal => ({ refused })

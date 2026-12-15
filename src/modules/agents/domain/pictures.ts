@@ -17,6 +17,10 @@ export const PICTURE_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 export const PICTURE_FILE = /^[a-z0-9]+(?:-[a-z0-9]+)*\.(?:jpg|png|webp)$/
 /** At most this many pictures on one item: a cover and a few in the text. */
 export const MAX_PICTURES = 8
+/** The longest name a picture may have. */
+const PICTURE_NAME_MAX = 80
+/** A picture's name as the library lists it and a tool takes it: the one definition both read. */
+export const pictureNameField = z.string().regex(PICTURE_NAME).max(PICTURE_NAME_MAX)
 
 const optionalLink = z
   .string()
@@ -31,7 +35,7 @@ const optionalLink = z
  */
 const libraryEntry = z
   .object({
-    name: z.string().regex(PICTURE_NAME).max(80),
+    name: pictureNameField,
     file: z.string().regex(PICTURE_FILE).max(120),
     alt: z.string().trim().min(1).max(1_000),
     credit: z.string().trim().min(1).max(200).optional(),
@@ -175,6 +179,11 @@ export const PICTURE_LINES_LEFT =
   'Nothing was published: the text still has a [picture: name] line. Put its picture in place ' +
   'with setPictures first, or ask staff to take the line out in Admin.'
 
+/** Why a picture line sitting where no picture can go stopped a call: the start of every such answer. */
+export const misplacedReason = (name: string, outcome: 'changed' | 'published'): string =>
+  `Nothing was ${outcome}: the ${markerText(name)} line shares its line with other words, or ` +
+  "sits in a list, a heading or a block, where a picture can't go."
+
 /**
  * The answer when a picture line sits where no picture can go, naming the step that works: on a
  * revision, `draftRevision` with the line on its own; on a suggestion, staff in Admin.
@@ -188,8 +197,7 @@ export function misplacedLine(
     ? 'Send the text again with draftRevision, with'
     : 'Ask staff to change the text in Admin, with'
   return (
-    `Nothing was ${outcome}: the ${markerText(name)} line shares its line with other words, or ` +
-    `sits in a list, a heading or a block, where a picture can't go. ${fix} the picture line ` +
+    `${misplacedReason(name, outcome)} ${fix} the picture line ` +
     'on its own line, with a blank line before and after, then put its picture in place with ' +
     'setPictures.'
   )
@@ -257,13 +265,41 @@ export function planProblem(
   return null
 }
 
-/** The decision recorded on an item whose pictures were set or taken out on request. */
+/** A list of pictures a text can take, with the names that fill one of its lines, or why it can't. */
+export type PicturePlan = { inText: string[] } | { problem: string }
+
+/**
+ * Whether a list of pictures can go on a draft with this text, checked in `setPictures`' order: a
+ * `[picture: name]` line where no picture can go stops any list but an empty one (which only takes
+ * pictures out), worded by `misplaced` for the tool's caller; then `planProblem`. When the list can
+ * go on, the names that fill a line of the text, in the list's order (the cover included where a
+ * line names it).
+ */
+export function planPictures(
+  body: unknown,
+  names: readonly string[],
+  library: ReadonlySet<string>,
+  misplaced: (name: string) => string,
+): PicturePlan {
+  const [stray] = names.length > 0 ? misplacedLinesIn(body) : []
+  if (stray) return { problem: misplaced(stray) }
+  const markers = markersIn(body)
+  const problem = planProblem(names, library, markers)
+  if (problem) return { problem }
+  return { inText: names.filter((name) => markers.includes(name)) }
+}
+
+/**
+ * The decision recorded on an item whose pictures were set or taken out: on request by default, or
+ * `how` they were set otherwise (by the agent that filed the draft, `domain/draftPictures.ts`).
+ */
 export function picturesDecision(
   agentId: number | string,
   at: Date,
   names: readonly string[],
+  how = 'on request through the AI agent address',
 ): string {
-  const who = `on request through the AI agent address (agent account ${agentId}, ${at.toISOString()})`
+  const who = `${how} (agent account ${agentId}, ${at.toISOString()})`
   if (names.length === 0) return `Pictures taken out ${who}.`
   const [cover, ...rest] = names
   const inText = rest.length > 0 ? `; in the text: ${rest.join(', ')}` : ''

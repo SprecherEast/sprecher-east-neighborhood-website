@@ -17,8 +17,10 @@ import { AGENT_VIEWS } from './agentViews'
 import { adminOnlyApiKeys } from './apiKeys'
 import {
   type AgentFlowsFor,
+  type DraftPictureFlowsFor,
   flowsOf,
   recordRunChecks,
+  type ReviewFlowsFor,
   type RunChecks,
   type SuggestionFlowsFor,
 } from './flows'
@@ -28,6 +30,8 @@ import { publishItemTool, unpublishItemTool } from './tools/publishItem'
 import { setPicturesTool } from './tools/setPictures'
 import { draftRevisionTool } from './tools/draftRevision'
 import { reportItemTool } from './tools/reportItem'
+import { findReviewQueueTool, recordReviewTool } from './tools/reviews'
+import { setDraftPicturesTool } from './tools/setDraftPictures'
 import { submitSuggestionTool } from './tools/submitSuggestion'
 import { bodyReadersOf, desksOf, type SuggestionStores } from './tools/suggestionStores'
 
@@ -123,7 +127,10 @@ const checkAgentKeyFor = (optionsOf: () => MCPPluginConfig, runChecks: RunChecks
  * publish scope, signed in with OAuth, may publish an item waiting for review that the owner names, or take it back, with
  * `publishItem` and `unpublishItem` (#1659), and give such an item pictures from the approved
  * library with `setPictures` (#1671), and draft a revision of a live item he names with
- * `draftRevision` (#1488), which `publishItem` makes live.
+ * `draftRevision` (#1488), which `publishItem` makes live. With `suggest`, an agent also puts
+ * library pictures on its own waiting draft (`setDraftPictures`); with `review`, which is never
+ * held with `suggest`, `publish` or `runs`, a separate reviewer reads the waiting drafts and records its
+ * judgment of one (`findReviewQueue`, `recordReview`, #2044) for the site's publisher.
  * The per-key checkboxes in Admin can only narrow that. Suggestions are filed, and the tools on
  * the owner's word act on an item, through the suggestion contracts News and Events bind
  * (`suggestions`, by collection), which `payload.config.ts`, the composition root, passes in
@@ -135,10 +142,14 @@ export function createMcpOptions({
   suggestions,
   flowsFor,
   suggestFor,
+  reviewFor,
+  draftPicturesFor,
 }: {
   suggestions: SuggestionStores
   flowsFor: AgentFlowsFor
   suggestFor: SuggestionFlowsFor
+  reviewFor: ReviewFlowsFor
+  draftPicturesFor: DraftPictureFlowsFor
 }): MCPPluginConfig {
   const options: MCPPluginConfig = {
     collections: {
@@ -179,6 +190,8 @@ export function createMcpOptions({
         // Only its flow, on the intakes: the suggest-scope tool never holds the review desks
         submitSuggestionTool(suggestFor),
         reportItemTool(flowsOf(flowsFor, ['reportItem'])),
+        // Its own waiting draft only: the flow checks the run that filed it (#2044)
+        setDraftPicturesTool(draftPicturesFor),
         // The tools on the owner's word: each only the review-desk methods it calls
         publishItemTool(desksOf(suggestions, ['read', 'publish'])),
         unpublishItemTool(desksOf(suggestions, ['read', 'takeBack'])),
@@ -187,6 +200,9 @@ export function createMcpOptions({
           desks: desksOf(suggestions, ['read', 'saveDraft']),
           bodies: bodyReadersOf(suggestions),
         }),
+        // The separate reviewer's tools: the review desks' reads and the review log (#2044)
+        findReviewQueueTool(reviewFor),
+        recordReviewTool(reviewFor),
       ],
       serverOptions: {
         serverInfo: { name: 'Sprecher East', version: '1.0.0' },
@@ -197,7 +213,8 @@ export function createMcpOptions({
           'separate review. With the publish scope, publishItem publishes a ' +
           'draft only when the site owner names it in their own words, draftRevision drafts a ' +
           'revision of a live item he names while it stays up, and setPictures gives such a ' +
-          'draft pictures from the approved library.',
+          'draft pictures from the approved library. With the review scope, findReviewQueue and ' +
+          'recordReview let a separate reviewer judge drafts another agent filed.',
       },
     },
   }
