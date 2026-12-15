@@ -152,7 +152,7 @@ export const createMcpOptions = ({ suggestions }: Contracts) =>
  * read here.
  */
 const publisherFor = (suggestions: SuggestionStores): PublisherFlowsFor => {
-  const desks = desksOf(suggestions, ['read', 'markdownOf', 'publish', 'saveDraft'])
+  const desks = desksOf(suggestions, ['read', 'markdownOf', 'publish', 'confirmLive', 'saveDraft'])
   return (req) =>
     publisherFlows(
       {

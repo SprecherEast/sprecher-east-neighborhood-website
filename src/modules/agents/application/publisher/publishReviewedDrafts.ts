@@ -210,8 +210,9 @@ async function publishClaimed(
  * timeout, a failed check or a failed store stood in the way, until its review is too old. The
  * switch off, or the day's share reached, leaves every review pending and reads nothing more. The
  * switch, the categories listed and the reviewer's access are read again right before each
- * publish: switched off in the middle of a pass, it stops there and publishes nothing more. Before any review, a claim left by
- * a pass that stopped more than half an hour ago is settled or given back (`recoverClaim`).
+ * publish: switched off in the middle of a pass, it stops there and publishes nothing more. Before
+ * any review, a claim left by a pass that stopped more than half an hour ago is settled, given back
+ * or, while its item is live and what went live is not confirmed, kept (`recoverClaim`).
  */
 export async function publishReviewedDrafts(
   stores: PublisherStores,
@@ -227,7 +228,9 @@ export async function publishReviewedDrafts(
   }
   const settings = await stores.settings.read()
   if (settings.switchOn !== true) return { ...pass, stopped: 'switch-off' }
-  pass.recovered = await recoverClaims(stores, clock.now)
+  const left = await recoverClaims(stores, clock.now)
+  pass.recovered = left.recovered
+  pass.liveUnreviewed = left.liveUnreviewed
   let published = await stores.reviews.publishedSince(dayBefore(clock.now))
   if (dailyLimitReached(published)) return { ...pass, stopped: 'daily-limit' }
 

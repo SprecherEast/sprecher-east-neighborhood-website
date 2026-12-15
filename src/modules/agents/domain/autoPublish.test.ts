@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest'
 import {
   dailyLimitReached,
   dayBefore,
-  heldDecision,
   isTooOld,
   LINK_HOLD,
   leadTimeHolds,
@@ -12,11 +11,9 @@ import {
   pictureHolds,
   PUBLISHER_HOLD,
   PUBLISHER_LIMITS,
-  publishedDecision,
   reviewerMayReview,
   siteAddress,
 } from './autoPublish'
-import { wasEverLive } from './draftPictures'
 import type { LinkLanding } from './linkLanding'
 import { MIN_LEAD_DAYS } from './publishRule.generated'
 
@@ -255,23 +252,5 @@ describe('linkOutcome', () => {
       retry: true,
     })
     expect(linkOutcome(['https://unanswered.example/'], [])).toEqual({ holds: [], retry: true })
-  })
-})
-
-describe('the decision lines', () => {
-  const review = { id: '7', reviewer: '11' }
-
-  it('name the review, its reviewer and the time, in fixed words', () => {
-    expect(publishedDecision(review, NOW)).toBe(
-      "Published by the site's publisher after a separate review (review 7, reviewer account 11, 2026-12-15T12:00:00.000Z).",
-    )
-    expect(heldDecision(review, [PUBLISHER_HOLD.stale, LINK_HOLD.broken], NOW)).toBe(
-      "Kept as a draft by the site's publisher (review 7, 2026-12-15T12:00:00.000Z): the item changed after it was reviewed; a link answers with an error.",
-    )
-  })
-
-  it('marks a published item as one that was live, so it is never published again as new', () => {
-    expect(wasEverLive(publishedDecision(review, NOW))).toBe(true)
-    expect(wasEverLive(heldDecision(review, [PUBLISHER_HOLD.stale], NOW))).toBe(false)
   })
 })

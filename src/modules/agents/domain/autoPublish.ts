@@ -247,12 +247,18 @@ export const publishedDecision = (review: DecidedReview, at: Date): string =>
 const publishedLineStart = (review: Pick<DecidedReview, 'id'>) =>
   publishedDecision({ id: review.id, reviewer: null }, new Date(0)).split(', reviewer account ')[0]
 
-/** Whether an item's decision record has the line the publisher writes publishing this review. */
-export const carriesPublishedLine = (
+/**
+ * The line the publisher wrote in an item's decision record publishing this review, as written (the
+ * publish's own decision, so the desk can find its version), or `null` when there is none.
+ */
+export const publishedLineOf = (
   record: string | null,
   review: Pick<DecidedReview, 'id'>,
-): boolean =>
-  (record ?? '').split('\n').some((line) => line.startsWith(`${publishedLineStart(review)}, `))
+): string | null =>
+  (record ?? '')
+    .split('\n')
+    .filter((line) => line.startsWith(`${publishedLineStart(review)}, `))
+    .at(-1) ?? null
 
 /** The start of the time before which a claim was left by a pass that stopped, as an ISO date. */
 export const claimsLeftBefore = (now: Date): string =>
