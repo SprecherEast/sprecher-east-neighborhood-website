@@ -1,36 +1,27 @@
 import { describe, expect, it } from 'vitest'
 
-import type { SuggestedItem } from '@/platform/lib'
-
 import { LINK_HOLD, PUBLISHER_HOLD, PUBLISHER_LIMITS } from '../../domain/autoPublish'
 import { HOLD } from '../../domain/publishRule'
 import { REVIEWED } from '../../domain/review.fixtures'
 import {
   bodyOf,
   CLOCK,
+  hoursLater,
   linkNode,
   LINKED_PAGE,
   POST,
+  postNumber,
   type PublisherHarness,
   publisherHarness,
 } from '../../testing/publisherHarness'
 import { REVIEWER } from '../../testing/reviewHarness'
 
 /*
- * One pass of the publisher, and the next (#1976): the Admin switch and the day's share stop a pass
- * before it reads an item; a pass settles at most a few reviews; a timeout, a check or a store that
+ * One pass of the publisher, and the next (#1976): the day's share stops a pass before it reads an
+ * item; a pass settles at most a few reviews; a timeout, a check or a store that
  * fails leaves the review pending, tried again later until it is too old; a held item gets its line
  * once; and nothing written in an item or a judgment changes what happens to it.
  */
-
-/** The `n`th distinct post a trusted City source publishes. */
-const postNumber = (n: number): SuggestedItem => ({
-  ...POST,
-  title: `${POST.title} ${n}`,
-  slug: `${POST.slug}-${n}`,
-  externalId: `city-streets-holiday-collection:2026-12-${String(n).padStart(2, '0')}`,
-  contentHash: String(n).padStart(64, '0'),
-})
 
 /** `count` reviews the publisher settled as published at `at`, as earlier passes leave them. */
 function publishedEarlier(h: PublisherHarness, count: number, at: string) {
@@ -54,66 +45,6 @@ function publishedEarlier(h: PublisherHarness, count: number, at: string) {
     })
   }
 }
-
-/** A later time, `hours` after the harness's pass. */
-const hoursLater = (hours: number) => ({
-  now: new Date(CLOCK.now.getTime() + hours * 3600_000),
-  today: CLOCK.today,
-})
-
-describe('the Admin switch (Agents > Publish rule), the off switch', () => {
-  it('leaves every review pending while off, and publishes on the first pass after it is on', async () => {
-    const h = publisherHarness()
-    const id = await h.ready()
-    h.settings.switchOn = false
-    expect(await h.pass()).toEqual({ published: [], held: [], waiting: [], stopped: 'switch-off' })
-    expect(h.reviewOf(id)).toMatchObject({ status: 'pending', attempts: 0 })
-    expect(h.asked).toEqual([])
-    expect((await h.read(id))?.state.liveStatus).toBe('draft')
-
-    h.settings.switchOn = true
-    expect((await h.pass()).published).toEqual([h.reviewOf(id)?.id])
-    expect((await h.read(id))?.state.liveStatus).toBe('published')
-  })
-
-  it('holds a review that waited past its 72 hours while the switch was off', async () => {
-    const h = publisherHarness()
-    const id = await h.ready()
-    h.settings.switchOn = false
-    await h.pass(hoursLater(24))
-    h.settings.switchOn = true
-    await h.pass(hoursLater(72))
-    expect(h.reviewOf(id)).toMatchObject({ status: 'held', reasons: [PUBLISHER_HOLD.tooOld] })
-  })
-})
-
-describe('the reviewer’s client, read again on the next pass', () => {
-  it.each([
-    ['review unticked', { scopes: ['read'] }],
-    ['switched off', { enabled: false }],
-    ['expired', { expiresAt: new Date(CLOCK.now.getTime() + 3600_000) }],
-  ])('holds a review that waited while the client had %s', async (_, change) => {
-    const h = publisherHarness()
-    const id = await h.ready()
-    h.settings.switchOn = false
-    await h.pass()
-    const [client] = h.clients.get(REVIEWER.id) ?? []
-    if (client) Object.assign(client, change)
-    h.settings.switchOn = true
-    await h.pass(hoursLater(2))
-    expect(h.reviewOf(id)).toMatchObject({ status: 'held', reasons: [PUBLISHER_HOLD.reviewer] })
-    expect((await h.read(id))?.state.liveStatus).toBe('draft')
-  })
-
-  it('holds a review whose reviewer also got suggest, so it no longer holds review', async () => {
-    const h = publisherHarness()
-    const id = await h.ready()
-    const [client] = h.clients.get(REVIEWER.id) ?? []
-    if (client) client.scopes = ['read', 'review', 'suggest']
-    await h.pass()
-    expect(h.reviewOf(id)?.reasons).toEqual([PUBLISHER_HOLD.reviewer])
-  })
-})
 
 describe('the limits', () => {
   it(`settles at most ${PUBLISHER_LIMITS.reviewsPerPass} reviews a pass, the rest on the next`, async () => {

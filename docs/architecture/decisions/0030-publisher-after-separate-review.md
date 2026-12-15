@@ -63,7 +63,9 @@ What was missing is the step that reads a review and publishes, without any agen
    nothing, and the review is held as stale.
 6. **Off switches, nothing new on.** The Admin switch (Agents > Publish rule) is the off switch:
    off, a pass reads nothing and every review waits. Switching off or expiring the reviewer's
-   client, or unticking `review`, holds its pending reviews on the next pass. Reviews come only
+   client, or unticking `review`, holds its pending reviews on the next pass. Both are read again
+   right before each publish, after the links: the switch turned off in the middle of a pass stops
+   it there, the review left pending and untried, and a reviewer's access lost by then holds it. Reviews come only
    from an OAuth reviewer connection: the two review tools are offered to no API key
    (`OAUTH_ONLY_TOOLS`), since the publisher reads only the reviewer's OAuth clients, and a key
    that could record a review would leave one its off switch can't reach.

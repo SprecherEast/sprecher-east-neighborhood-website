@@ -84,7 +84,8 @@ const JUDGMENT_HOLDS: ReadonlySet<string> = new Set([
   HOLD.flag,
 ])
 
-type Settled = 'published' | 'held' | 'waiting'
+/** What one review came to; `stopped` leaves it pending, untried, and ends the pass (switch off). */
+type Settled = 'published' | 'held' | 'waiting' | 'stopped'
 
 /** Every address the item links to: its text's, its registration link and its source link. */
 const linksOfItem = ({ draft, provenance }: Item) =>
@@ -215,6 +216,11 @@ async function settle(
   if (links.retry) return 'waiting'
   if (links.holds.length > 0) return hold(stores, review, links.holds, clock.now)
 
+  // The links take time: the switch and the reviewer's access are read again right before
+  if ((await stores.settings.read()).switchOn !== true) return 'stopped'
+  if (!(await reviewerStillReviews(stores, review, clock.now))) {
+    return hold(stores, review, [PUBLISHER_HOLD.reviewer], clock.now)
+  }
   // A save can land while the links are asked: the desk publishes only the version reviewed
   const decision = publishedDecision(review, clock.now)
   const answer = await desk.publish(review.item, {
@@ -235,7 +241,9 @@ async function settle(
  * each one: published through its area's review desk (as Publish in Admin, with the cache, search
  * and run log refreshed by the save), held for good with every reason, or left pending when only a
  * timeout, a failed check or a failed store stood in the way, until its review is too old. The
- * switch off, or the day's share reached, leaves every review pending and reads nothing more.
+ * switch off, or the day's share reached, leaves every review pending and reads nothing more. The
+ * switch and the reviewer's access are read again right before each publish: switched off in the
+ * middle of a pass, it stops there and publishes nothing more.
  */
 export async function publishReviewedDrafts(
   stores: PublisherStores,
@@ -256,6 +264,7 @@ export async function publishReviewedDrafts(
       // A store or check that failed decides nothing: the review waits for a later pass
       settled = 'waiting'
     }
+    if (settled === 'stopped') return { ...pass, stopped: 'switch-off' }
     pass[settled].push(review.id)
     if (settled === 'published') published += 1
     if (settled === 'waiting') await stores.reviews.retried(review.id).catch(() => undefined)

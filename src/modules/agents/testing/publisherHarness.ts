@@ -61,6 +61,21 @@ export const EVENT: SuggestedEvent = {
   sourceUrl: 'https://www.cityofmadison.com/parks/events/tree-lighting',
 }
 
+/** The `n`th distinct post a trusted City source publishes. */
+export const postNumber = (n: number): SuggestedItem => ({
+  ...POST,
+  title: `${POST.title} ${n}`,
+  slug: `${POST.slug}-${n}`,
+  externalId: `city-streets-holiday-collection:2026-12-${String(n).padStart(2, '0')}`,
+  contentHash: String(n).padStart(64, '0'),
+})
+
+/** A later time, `hours` after the harness's pass. */
+export const hoursLater = (hours: number) => ({
+  now: new Date(CLOCK.now.getTime() + hours * 3600_000),
+  today: CLOCK.today,
+})
+
 export type PublisherHarness = ReturnType<typeof publisherHarness>
 
 export function publisherHarness() {
