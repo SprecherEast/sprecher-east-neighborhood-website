@@ -61,6 +61,19 @@ describe('reportEntry', () => {
     ])
   })
 
+  it.each(['unreachable', 'not-taken-back', 'skipped'] as const)(
+    'lists a publish whose live check came to %s at that check’s time, so a later report reads it',
+    (liveCheck) => {
+      const at = '2026-12-15T11:45:00.000Z'
+      expect(reportEntry({ ...PUBLISHED, liveCheck, liveCheckedAt: at }, ADDRESS).at).toBe(at)
+    },
+  )
+
+  it('lists a publish whose page landed again at its publish', () => {
+    const checked = { ...PUBLISHED, liveCheck: 'lands' as const, liveCheckedAt: 'later' }
+    expect(reportEntry(checked, ADDRESS).at).toBe(PUBLISHED.decidedAt)
+  })
+
   it('lists a hold with its reasons and no address', () => {
     const held = { ...PUBLISHED, status: 'held' as const, reasons: [PUBLISHER_HOLD.noPicture] }
     expect(reportEntry(held, ADDRESS)).toEqual({

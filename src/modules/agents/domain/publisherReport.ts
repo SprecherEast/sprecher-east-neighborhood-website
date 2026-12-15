@@ -47,7 +47,10 @@ export type PublisherDecisionEntry = {
   collection: SettledReview['collection']
   id: ItemId
   title: string
-  /** When it was published or held, or taken back after its live check, as an ISO date. */
+  /**
+   * When it was published or held, as an ISO date; or when its live check took it back, could not
+   * confirm the site, could not save the take-back or skipped it, so the report after that reads it.
+   */
   at: string
   /** The address it is live at, for an item still published; `null` otherwise. */
   address: string | null
@@ -80,10 +83,13 @@ export function reportEntry(review: SettledReview, address: string | null): Publ
   const live = PASSED_LIVE_CHECK[review.liveCheck ?? 'toCome']
   // What would have taken it back, for an item the site would not take back
   const found = review.liveCheck === 'not-taken-back' ? fixedReasons(review.reasons) : []
+  // A check that ended other than landing is news of its own: listed at its time, so the report
+  // after it reads it too
+  const news = review.liveCheck !== null && review.liveCheck !== 'lands'
   return {
     outcome: 'published',
     ...item,
-    at: review.decidedAt,
+    at: news ? (review.liveCheckedAt ?? review.decidedAt) : review.decidedAt,
     address,
     reasons: [...PASSED, live, ...found],
   }
