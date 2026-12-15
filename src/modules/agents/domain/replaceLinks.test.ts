@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { replaceLinksIn } from './replaceLinks'
+import { linksIn, replaceLinksIn } from './replaceLinks'
 
 const text = (value: string, extra: Record<string, unknown> = {}) => ({
   type: 'text',
@@ -172,5 +172,34 @@ describe('replaceLinksIn', () => {
       content: null,
       unmatched: [0],
     })
+  })
+})
+
+describe('linksIn (#1976)', () => {
+  it('lists every address the text links to, in blocks and lists too, each once, in order', () => {
+    const content = doc(
+      paragraph(text('See '), link(OLD, 'the page'), text(' and '), link(NEW, 'the other')),
+      {
+        type: 'list',
+        version: 1,
+        children: [{ type: 'listitem', children: [link(OLD, 'again')] }],
+      },
+      block({
+        blockType: 'factTabs',
+        tabs: [{ linkUrl: 'https://example.com/tab', linkLabel: 'Tab' }],
+      }),
+      paragraph({
+        ...link('', 'autolinked'),
+        type: 'autolink',
+        fields: { url: 'http://a.example/' },
+      }),
+    )
+    expect(linksIn(content)).toEqual([OLD, NEW, 'https://example.com/tab', 'http://a.example/'])
+  })
+
+  it('leaves out a link to one of the site’s own documents, and finds none in plain text', () => {
+    const internal = link('', 'our page', { linkType: 'internal', url: undefined })
+    expect(linksIn(doc(paragraph(internal, text('https://example.com/not-a-link'))))).toEqual([])
+    expect(linksIn(null)).toEqual([])
   })
 })

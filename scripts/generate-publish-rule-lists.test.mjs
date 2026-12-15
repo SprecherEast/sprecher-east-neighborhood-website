@@ -1,11 +1,16 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
-import { publishRuleLists, renderPublishRuleFile, TARGET } from './generate-publish-rule-lists.mjs'
+import {
+  minLeadDaysOf,
+  publishRuleLists,
+  renderPublishRuleFile,
+  TARGET,
+} from './generate-publish-rule-lists.mjs'
 
 /**
- * `intelligence/safety.yaml` and `intelligence/sources.yaml` are the one definition of what the
- * publish rule (#1502) holds; the server reads a generated copy because `src/` may not import
+ * `intelligence/safety.yaml`, `intelligence/sources.yaml` and `intelligence/pipeline.yaml`'s lead
+ * time are the one definition of what the publish rule (#1502) and the publisher (#1976) hold; the server reads a generated copy because `src/` may not import
  * `intelligence/`. A copy that differs from the YAML fails here.
  */
 describe('the publish rule lists', () => {
@@ -75,5 +80,13 @@ describe('the publish rule lists', () => {
     expect(() =>
       publishRuleLists({ version: 1, meaning: 'm', sources: ['odd'] }, registry),
     ).toThrow(/odd/)
+  })
+
+  it('copies the pipeline’s lead time, and stops on one that is not a whole number of days', () => {
+    expect(minLeadDaysOf({ minLeadDays: 4 })).toBe(4)
+    expect(minLeadDaysOf({ minLeadDays: 0 })).toBe(0)
+    for (const pipeline of [{}, { minLeadDays: -1 }, { minLeadDays: 2.5 }, { minLeadDays: '4' }]) {
+      expect(() => minLeadDaysOf(pipeline)).toThrow(/minLeadDays/)
+    }
   })
 })

@@ -91,3 +91,23 @@ export function replaceLinksIn(
     unmatched: replacements.flatMap((_, i) => (used.has(i) ? [] : [i])),
   }
 }
+
+/**
+ * Every address the text links to, each once, in the order met: the same two kinds of link
+ * `replaceLinksIn` changes (an editor link node's address and a block's `linkUrl`), wherever they
+ * sit. A link to one of the site's own documents (`internal`) has no address and is left out; the
+ * caller decides which addresses it checks (#1976).
+ */
+export function linksIn(content: unknown): string[] {
+  const found = new Set<string>()
+  const walk = (value: unknown): void => {
+    if (Array.isArray(value)) return value.forEach(walk)
+    if (!isNode(value)) return
+    const address = addressOf(value)
+    if (address !== null) found.add(address)
+    if (typeof value.linkUrl === 'string') found.add(value.linkUrl)
+    Object.values(value).forEach(walk)
+  }
+  walk(content)
+  return [...found]
+}
