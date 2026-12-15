@@ -20,8 +20,10 @@ import { REVIEWER } from '../../testing/reviewHarness'
  * The publisher's checks of a review (#1976), one condition at a time, on fakes: every condition in
  * place publishes the item through its review desk; taking one away keeps it a draft, with that
  * reason on the item's one decision line and on its review, settled as held (`expectHeld`). The
- * item's own checks: `publishReviewedDrafts.item.test.ts`; the pass's own rules (the switch, the
- * limits, the retries, text that tries to steer it): `publishReviewedDrafts.pass.test.ts`.
+ * item's own checks: `publishReviewedDrafts.item.test.ts`; the pass's own rules (the limits, the
+ * retries, text that tries to steer it): `publishReviewedDrafts.pass.test.ts`; the Admin switch and
+ * the reviewer's access, read again before each publish: `publishReviewedDrafts.switch.test.ts`;
+ * the claim that settles each review once: `publishReviewedDrafts.claim.test.ts`.
  */
 
 describe('a reviewed draft with every condition in place', () => {
