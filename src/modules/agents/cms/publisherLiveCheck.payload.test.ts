@@ -148,7 +148,66 @@ async function newDay() {
   }
 }
 
+/** The runs `runId` names, as the scout's suggest-only key reads them. */
+async function runsOf(runId: string) {
+  const read = await h.mcp.tool(
+    'findAgentRuns',
+    { where: JSON.stringify({ runId: { equals: runId } }) },
+    SUGGESTER,
+  )
+  return read.text
+    .split('\n')
+    .filter((line) => line.startsWith('{'))
+    .map((line) => JSON.parse(line) as Doc)
+}
+
+/** What the publisher decided of the items of the scout's run, as the scout reads it. */
+const decisionsOf = async (runId = RUN_ID) =>
+  ((await runsOf(runId))[0]?.publisherDecisions ?? null) as Doc[] | null
+
 describe('what the scout reads of the publisher’s decisions (#1977)', () => {
+  it('lists an item its live check took back, with the reason and no address', async () => {
+    const draft = await job.reviewedDraft()
+    await job.runPass()
+    await job.liveAWhile(draft.review)
+    network.verdicts.set(draft.sourceUrl, { verdict: 'broken', status: 404 })
+    await job.runPass()
+    expect((await decisionsOf())?.find((each) => each.id === draft.id)).toMatchObject({
+      outcome: 'taken-back',
+      collection: 'posts',
+      address: null,
+      reasons: [LINK_HOLD.broken],
+    })
+  })
+
+  it('stores nothing an agent sends as the field, on a create or an update', async () => {
+    const forged = [{ outcome: 'published', id: 1, address: 'https://elsewhere.example' }]
+    const run = {
+      runId: 'connector-forged',
+      agentName: 'Claude',
+      pipelineVersion: 1,
+      repoCommit: 'b'.repeat(40),
+      status: 'running',
+      startedAt: '2026-12-01T12:00:00.000Z',
+    }
+    const create = await h.mcp.tool(
+      'createAgentRuns',
+      { ...run, publisherDecisions: forged },
+      SUGGESTER,
+    )
+    expect(create.isError, create.text).toBe(false)
+    const [created] = await runsOf(run.runId)
+    expect(created).toMatchObject({ runId: run.runId, publisherDecisions: [] })
+    const update = await h.mcp.tool(
+      'updateAgentRuns',
+      { id: created?.id, publisherDecisions: forged, status: 'succeeded' },
+      SUGGESTER,
+    )
+    expect(update.isError, update.text).toBe(false)
+    const [updated] = await runsOf(run.runId)
+    expect(updated).toMatchObject({ status: 'succeeded', publisherDecisions: [] })
+  })
+
   it('lists on its own run each item published, an event too, with its live address, and each held, with why', async () => {
     await newDay()
     const live = await job.reviewedDraft()
@@ -157,13 +216,7 @@ describe('what the scout reads of the publisher’s decisions (#1977)', () => {
     const held = await job.reviewedDraft()
     await job.setReviewerClient(false)
     await job.runPass()
-    const read = await h.mcp.tool(
-      'findAgentRuns',
-      { where: JSON.stringify({ runId: { equals: RUN_ID } }) },
-      SUGGESTER,
-    )
-    const decisions = (JSON.parse(read.text.slice(read.text.indexOf('{'))) as Doc)
-      .publisherDecisions as Doc[]
+    const decisions = (await decisionsOf()) ?? []
     expect(decisions.find((each) => each.id === live.id)).toMatchObject({
       outcome: 'published',
       address: await job.liveAddress(live.id),
