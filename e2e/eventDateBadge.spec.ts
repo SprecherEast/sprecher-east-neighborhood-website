@@ -128,6 +128,24 @@ test.describe('the date badge over an event picture', () => {
       expectInCorner(m, `${width}px card`)
       expect(m.month, `${width}px card: month size`).toBe(MONTH_PX)
       expect(m.monthInside, `${width}px card: month inside the tile`).toBe(true)
+
+      // The card zooms its picture on hover; from the top-left corner, so the drawing only moves
+      // away from the badge, which doesn't zoom (#1842). Its corner stays where the badge measures from.
+      await card.hover()
+      await page.waitForTimeout(400)
+      const zoomed = await card.evaluate((article) => {
+        const box = (article.querySelector('.\\@container') as Element).getBoundingClientRect()
+        const img = article.querySelector('img') as HTMLImageElement
+        const r = img.getBoundingClientRect()
+        return {
+          origin: getComputedStyle(img).transformOrigin,
+          left: r.left - box.left,
+          top: r.top - box.top,
+        }
+      })
+      expect(zoomed.origin, `${width}px card: zoom from the top-left corner`).toBe('0px 0px')
+      expect(Math.abs(zoomed.left), `${width}px card: zoomed picture's left edge`).toBeLessThan(0.5)
+      expect(Math.abs(zoomed.top), `${width}px card: zoomed picture's top edge`).toBeLessThan(0.5)
     })
   }
 })
