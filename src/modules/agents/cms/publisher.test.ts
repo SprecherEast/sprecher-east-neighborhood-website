@@ -1,6 +1,8 @@
-import { describe, expect, it } from 'vitest'
+import type { PayloadRequest } from 'payload'
+import { describe, expect, it, vi } from 'vitest'
 
-import { describeLiveChecks, describePass } from './publisher'
+import type { LiveCheckPass, PublisherFlows, PublisherPass } from '../domain/publisherPorts'
+import { createPublisherTask, describeLiveChecks, describePass } from './publisher'
 
 /* The publisher's job logs one line a pass (#1976): counts and review ids, never an item's text. */
 
@@ -54,5 +56,81 @@ describe('the live check’s log line (#1977)', () => {
     ).toBe(
       'Publisher live check: landed 0; taken back 0; waiting 0; skipped 0; its page on the site not reached 1 (reviews 7); not taken back, the site would not save it 1 (reviews 8); not read by its last try 1 (reviews 9)',
     )
+  })
+})
+
+describe('the job’s two steps (#1977)', () => {
+  const PASS: PublisherPass = {
+    published: ['4'],
+    held: [],
+    waiting: [],
+    recovered: [],
+    liveUnreviewed: [],
+    stopped: null,
+  }
+  const LIVE: LiveCheckPass = {
+    lands: [],
+    takenBack: ['5'],
+    waiting: [],
+    skipped: [],
+    unreachable: [],
+    notTakenBack: [],
+    unchecked: [],
+  }
+
+  /** Runs the job once with `flows`; what it logged at each level, and how it ended. */
+  async function runJob(flows: PublisherFlows) {
+    const logger = { info: vi.fn(), warn: vi.fn(), error: vi.fn() }
+    const req = { payload: { logger } } as unknown as PayloadRequest
+    const handler = createPublisherTask(() => flows).handler as (args: unknown) => unknown
+    const ended = await Promise.resolve(handler({ req })).then(
+      (result) => ({ result }),
+      (error: unknown) => ({ error }),
+    )
+    return { logger, ended }
+  }
+
+  it('runs and logs both, giving their counts', async () => {
+    const { logger, ended } = await runJob({
+      publishReviewedDrafts: async () => PASS,
+      checkPublishedLive: async () => LIVE,
+    })
+    expect(logger.info).toHaveBeenCalledWith(describePass(PASS))
+    expect(logger.warn).toHaveBeenCalledWith(describeLiveChecks(LIVE))
+    expect(ended).toEqual({
+      result: { output: { published: 1, held: 0, waiting: 0, takenBack: 1 } },
+    })
+  })
+
+  it('still checks what is live when the publish step fails, then fails the job', async () => {
+    const checkPublishedLive = vi.fn(async () => LIVE)
+    const { logger, ended } = await runJob({
+      publishReviewedDrafts: async () => {
+        throw new Error('database locked')
+      },
+      checkPublishedLive,
+    })
+    expect(checkPublishedLive).toHaveBeenCalledOnce()
+    expect(logger.warn).toHaveBeenCalledWith(describeLiveChecks(LIVE))
+    expect(logger.error).toHaveBeenCalledWith(
+      expect.objectContaining({ err: expect.any(Error) }),
+      'Publisher: the publish step failed',
+    )
+    expect(ended).toMatchObject({ error: expect.any(Error) })
+  })
+
+  it('logs the publish step when the live check fails, then fails the job', async () => {
+    const { logger, ended } = await runJob({
+      publishReviewedDrafts: async () => PASS,
+      checkPublishedLive: async () => {
+        throw new Error('database locked')
+      },
+    })
+    expect(logger.info).toHaveBeenCalledWith(describePass(PASS))
+    expect(logger.error).toHaveBeenCalledWith(
+      expect.objectContaining({ err: expect.any(Error) }),
+      'Publisher: the live check step failed',
+    )
+    expect(ended).toMatchObject({ error: expect.any(Error) })
   })
 })
