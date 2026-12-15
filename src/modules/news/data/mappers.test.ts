@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, expectTypeOf, it } from 'vitest'
 
 import type { Category, Media, Post, Search } from '@/payload-types'
 import { toImageRef } from '@/platform/payload/imageRef'
@@ -98,6 +98,11 @@ describe('toPostSummary', () => {
 })
 
 describe('toPostDetail', () => {
+  it('is always a post, and its type says so, so the post page never links as an event', () => {
+    expect(toPostDetail(doc).kind).toBe('post')
+    expectTypeOf(toPostDetail(doc).kind).toEqualTypeOf<'post'>()
+  })
+
   it('adds the hero, content, byline names, dates and search-engine fields', () => {
     expect(toPostDetail(doc)).toMatchObject({
       heroImage: hero,

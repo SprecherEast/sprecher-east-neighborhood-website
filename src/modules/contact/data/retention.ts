@@ -1,7 +1,7 @@
 import type { PayloadRequest, Where } from 'payload'
 
 import { toConfirmedCutoff, toUnconfirmedCutoff } from '@/platform/lib'
-import { toItemId, toStoredId } from '@/platform/payload/storedId'
+import { toItemId, toStoredIds } from '@/platform/payload/storedId'
 
 import type { SubmissionStore } from '../domain/ports'
 import type { SubmissionAge } from '../domain/retention'
@@ -36,13 +36,6 @@ const deletableNow = (now: number): Where => ({
     },
   ],
 })
-
-/** The stored ids these ids name; an id that is no stored id names nothing. */
-const toStoredIds = (ids: readonly string[]): number[] =>
-  ids.flatMap((id) => {
-    const stored = toStoredId(id)
-    return stored === null ? [] : [stored]
-  })
 
 /** A message's form as the core's id, whether the relation came back as an id or a form. */
 const toFormId = (form: number | { id: number } | null | undefined): string | null =>

@@ -44,6 +44,8 @@ export type PostSummary = {
 
 /** Everything the post page shows, including its search-engine fields. */
 export type PostDetail = PostSummary & {
+  /** A post page is always a post's */
+  kind: 'post'
   heroImage: ImageRef | null
   /** The photo behind the title band, one crop per screen size; `null` keeps the plain band (#1024) */
   backdrop: BandBackdrop | null

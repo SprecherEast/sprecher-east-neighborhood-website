@@ -16,7 +16,7 @@ import {
 
 import { readMarkdownContent, writeMarkdownContent } from './markdownContent'
 import { toRichTextValue } from './richTextValue'
-import { toItemId, toStoredId } from './storedId'
+import { toItemId, toStoredId, toStoredIds } from './storedId'
 import { provenanceOf, type StoredDoc } from './suggestionFields'
 import {
   type Collection,
@@ -231,7 +231,7 @@ export function payloadSuggestions<
         },
 
         async among(ids) {
-          const stored = ids.flatMap((id) => toStoredId(id) ?? [])
+          const stored = toStoredIds(ids)
           if (stored.length === 0) return []
           const docs = await findPublished(req, collection, { id: { in: stored } }, ['title'])
           return docs.map((doc) => ({ id: toItemId(doc.id), title: doc.title }))

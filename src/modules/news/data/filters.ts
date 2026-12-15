@@ -4,7 +4,7 @@ import type { Where } from 'payload'
 
 import type { ItemId } from '@/platform/lib'
 import { PUBLISHED } from '@/platform/payload/published'
-import { toStoredId } from '@/platform/payload/storedId'
+import { MATCHES_NO_ROW, toStoredIds } from '@/platform/payload/storedId'
 
 /**
  * The search rule, as the filter that applies it: a search entry (a post or an event) matches
@@ -24,16 +24,10 @@ export function searchMatch(query: string): Where | undefined {
   }
 }
 
-/** Matches no post: every stored post has an id. */
-const NO_POST: Where = { id: { exists: false } }
-
-/** The stored ids the core's `ids` name; an id that names no stored item is dropped (#1826). */
-const storedIds = (ids: readonly ItemId[]): number[] => ids.flatMap((id) => toStoredId(id) ?? [])
-
 /** Posts in one of the categories `categoryIds` names, or none when it names no stored one. */
 function inCategories(categoryIds: readonly ItemId[]): Where {
-  const stored = storedIds(categoryIds)
-  return stored.length > 0 ? { categories: { in: stored } } : NO_POST
+  const stored = toStoredIds(categoryIds)
+  return stored.length > 0 ? { categories: { in: stored } } : MATCHES_NO_ROW
 }
 
 /**
@@ -49,7 +43,7 @@ export function latestPostsWhere({
   excludeIds?: readonly ItemId[]
   categoryIds?: readonly ItemId[]
 }): Where {
-  const excluded = storedIds(excludeIds)
+  const excluded = toStoredIds(excludeIds)
   return {
     and: [
       PUBLISHED,
