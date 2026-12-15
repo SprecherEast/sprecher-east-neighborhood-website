@@ -1,0 +1,137 @@
+import { describe, expect, it } from 'vitest'
+
+import { LINK_HOLD, PUBLISHER_HOLD } from '../../domain/autoPublish'
+import { HOLD } from '../../domain/publishRule'
+import {
+  bodyOf,
+  EVENT,
+  expectHeld,
+  LIBRARY_PICTURE,
+  linkNode,
+  LINKED_PAGE,
+  OTHER_PICTURE,
+  POST,
+  publisherHarness,
+} from '../../testing/publisherHarness'
+
+/*
+ * The publisher's checks of the item itself (#1976), each taken away in turn from a draft with
+ * every condition in place: the publish rule's kind, categories and source, the pictures, an
+ * event's lead time, a text that reads as Markdown, and last its links, checked now. The review's
+ * own checks: `publishReviewedDrafts.test.ts`.
+ */
+
+describe('the publish rule’s kind, categories and source', () => {
+  it('holds a category that is not on the list', async () => {
+    const h = publisherHarness()
+    const id = await h.ready()
+    h.settings.categories = ['library']
+    await expectHeld(h, id, HOLD.category)
+  })
+
+  it.each([
+    ['no source name', { sourceName: '' }, HOLD.source],
+    ['a source that is not official', { externalId: 'blog:1' }, HOLD.untrusted],
+    ['a source always held', { externalId: 'madison-police-incident-reports:1' }, HOLD.alwaysHeld],
+    ['a link off its source', { sourceUrl: 'https://www.cityofmadison.com/news/x' }, HOLD.offSite],
+  ])('holds %s', async (_, change, reason) => {
+    const h = publisherHarness()
+    const id = await h.ready({ ...POST, ...change })
+    await expectHeld(h, id, reason)
+  })
+})
+
+describe('the pictures', () => {
+  it('holds an item with no cover, or one from outside the library', async () => {
+    const h = publisherHarness()
+    await expectHeld(h, await h.ready(POST, { picture: null }), PUBLISHER_HOLD.noPicture)
+    const other = publisherHarness()
+    await expectHeld(
+      other,
+      await other.ready(POST, { picture: OTHER_PICTURE }),
+      PUBLISHER_HOLD.notLibrary,
+    )
+  })
+
+  it('holds a link preview that is not the cover', async () => {
+    const h = publisherHarness()
+    const id = await h.file(POST)
+    await h.posts.desk.saveDraft(
+      id,
+      { coverId: LIBRARY_PICTURE, previewImageId: OTHER_PICTURE },
+      { decision: 'Pictures set.', versionOnly: false },
+    )
+    await h.record(await h.inputFor(id))
+    await expectHeld(h, id, PUBLISHER_HOLD.preview)
+  })
+
+  it('holds a text that still has a [picture: name] line', async () => {
+    const h = publisherHarness()
+    const line = { type: 'paragraph', children: [{ type: 'text', text: '[picture: market]' }] }
+    const id = await h.ready({ ...POST, body: bodyOf('Text\n\n[picture: market]', line) })
+    await expectHeld(h, id, PUBLISHER_HOLD.pictureLine)
+  })
+})
+
+describe('an event’s lead time and a text that reads as Markdown', () => {
+  it('holds an event sooner than the lead time', async () => {
+    const h = publisherHarness()
+    const id = await h.ready({ ...EVENT, day: '2026-12-16' })
+    await expectHeld(h, id, PUBLISHER_HOLD.leadTime, 'events')
+  })
+
+  it('holds a text that can’t be written as Markdown, such as a picture in it', async () => {
+    const h = publisherHarness()
+    const id = await h.ready({ ...POST, body: { root: { children: [] } } as never })
+    await expectHeld(h, id, PUBLISHER_HOLD.body)
+  })
+})
+
+describe('the links, checked now and last', () => {
+  it.each(['redirected', 'check-by-hand', 'broken', 'unreachable', 'refused'] as const)(
+    'holds an item with a link that is %s',
+    async (verdict) => {
+      const h = publisherHarness()
+      const id = await h.ready()
+      h.verdicts.set(LINKED_PAGE, { verdict, error: 'ECONNRESET' })
+      await expectHeld(h, id, LINK_HOLD[verdict])
+    },
+  )
+
+  it('checks a link in a block, and asks nothing when another condition already holds it', async () => {
+    const h = publisherHarness()
+    const block = { type: 'block', fields: { linkUrl: 'https://www.cityofmadison.com/b' } }
+    const id = await h.ready({ ...POST, body: bodyOf('x', linkNode(LINKED_PAGE), block) })
+    h.verdicts.set('https://www.cityofmadison.com/b', { verdict: 'broken', status: 404 })
+    await expectHeld(h, id, LINK_HOLD.broken)
+
+    const early = publisherHarness()
+    const held = await early.ready(POST, { picture: null })
+    await expectHeld(early, held, PUBLISHER_HOLD.noPicture)
+    expect(early.asked).toEqual([])
+  })
+
+  it('holds an item the site would not save', async () => {
+    const h = publisherHarness()
+    const id = await h.ready()
+    h.stores.desks.posts = { ...h.posts.desk, publish: async () => ({ status: 'refused' }) }
+    await expectHeld(h, id, PUBLISHER_HOLD.notSaved)
+  })
+
+  it('holds an item saved while its links were asked', async () => {
+    const h = publisherHarness()
+    const id = await h.ready()
+    const { check } = h.stores.links
+    h.stores.links = {
+      async check(urls) {
+        await h.posts.desk.saveDraft(
+          id,
+          { summary: 'Mid-pass.' },
+          { decision: 'Saved.', versionOnly: false },
+        )
+        return check(urls)
+      },
+    }
+    await expectHeld(h, id, PUBLISHER_HOLD.stale)
+  })
+})

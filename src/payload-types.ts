@@ -167,6 +167,7 @@ export interface Config {
       deleteExpiredPasskeyChallenges: TaskDeleteExpiredPasskeyChallenges
       deleteExpiredSocialLinkRequests: TaskDeleteExpiredSocialLinkRequests
       deleteExpiredAgentRuns: TaskDeleteExpiredAgentRuns
+      publishReviewedDrafts: TaskPublishReviewedDrafts
       schedulePublish: TaskSchedulePublish
       inline: {
         input: unknown
@@ -384,7 +385,7 @@ export interface Post {
   audience?:
     ('everyone' | 'families' | 'youth' | 'seniors' | 'volunteers' | 'association-leaders')[] | null
   /**
-   * Why an AI agent’s item was published at once or kept as a draft, and what the owner’s AI tool changed on his word.
+   * How an AI agent’s draft was filed, why the site’s publisher published it after a separate review or kept it as a draft, and what the owner’s AI tool changed on his word.
    */
   publishDecision?: string | null
   /**
@@ -1173,7 +1174,7 @@ export interface Event {
   audience?:
     ('everyone' | 'families' | 'youth' | 'seniors' | 'volunteers' | 'association-leaders')[] | null
   /**
-   * Why an AI agent’s item was published at once or kept as a draft, and what the owner’s AI tool changed on his word.
+   * How an AI agent’s draft was filed, why the site’s publisher published it after a separate review or kept it as a draft, and what the owner’s AI tool changed on his word.
    */
   publishDecision?: string | null
   /**
@@ -1893,6 +1894,7 @@ export interface PayloadJob {
           | 'deleteExpiredPasskeyChallenges'
           | 'deleteExpiredSocialLinkRequests'
           | 'deleteExpiredAgentRuns'
+          | 'publishReviewedDrafts'
           | 'schedulePublish'
         taskID: string
         input?:
@@ -1934,6 +1936,7 @@ export interface PayloadJob {
         | 'deleteExpiredPasskeyChallenges'
         | 'deleteExpiredSocialLinkRequests'
         | 'deleteExpiredAgentRuns'
+        | 'publishReviewedDrafts'
         | 'schedulePublish'
       )
     | null
@@ -3427,6 +3430,14 @@ export interface TaskDeleteExpiredSocialLinkRequests {
  * via the `definition` "TaskDeleteExpiredAgentRuns".
  */
 export interface TaskDeleteExpiredAgentRuns {
+  input?: unknown
+  output?: unknown
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskPublishReviewedDrafts".
+ */
+export interface TaskPublishReviewedDrafts {
   input?: unknown
   output?: unknown
 }

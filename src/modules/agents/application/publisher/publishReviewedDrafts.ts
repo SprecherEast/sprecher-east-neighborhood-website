@@ -1,0 +1,253 @@
+import type {
+  CategoryStore,
+  EventChanges,
+  EventDraft,
+  ItemId,
+  PostChanges,
+  PostDraft,
+  ReviewDesk,
+  ReviewedItem,
+} from '@/platform/lib'
+
+import {
+  dailyLimitReached,
+  dayBefore,
+  heldDecision,
+  isTooOld,
+  leadTimeHolds,
+  linkOutcome,
+  linksToCheck,
+  pictureHolds,
+  PUBLISHER_HOLD,
+  PUBLISHER_LIMITS,
+  PUBLISHER_SCOPES,
+  publishedDecision,
+  reviewerMayReview,
+} from '../../domain/autoPublish'
+import { wasEverLive } from '../../domain/draftPictures'
+import { markerLinesIn } from '../../domain/pictures'
+import type {
+  AgentAccounts,
+  LinkCheck,
+  PublishRuleSettings,
+  PublishRuleSettingsStore,
+  RunLog,
+} from '../../domain/ports'
+import type {
+  ApprovedPictures,
+  PendingReview,
+  PublisherPass,
+  ReviewDecisions,
+  ReviewerClients,
+} from '../../domain/publisherPorts'
+import { canPublish } from '../../domain/publishOnRequest'
+import { decidePublish, HOLD } from '../../domain/publishRule'
+import { readReviewJudgment } from '../../domain/review'
+import { filedByAnother } from '../reviews/separation'
+
+/** A review desk as the publisher reaches it: read, write Markdown, publish, and save a line. */
+type PublisherDesk<Draft, Changes> = Pick<
+  ReviewDesk<Draft, Changes>,
+  'read' | 'markdownOf' | 'publish' | 'saveDraft'
+>
+
+/** A draft as the publisher reads it, whichever collection it is in. */
+type Draft = PostDraft & Partial<EventDraft>
+type Item = ReviewedItem<Draft>
+
+/** The stores of one pass, each only as far as the publisher needs it. */
+export type PublisherStores = {
+  settings: PublishRuleSettingsStore
+  reviews: ReviewDecisions
+  reviewers: ReviewerClients
+  accounts: Pick<AgentAccounts, 'isAgent'>
+  desks: {
+    posts: PublisherDesk<PostDraft, PostChanges>
+    events: PublisherDesk<EventDraft, EventChanges>
+  }
+  runLog: Pick<RunLog, 'ownerOf'>
+  categories: Pick<CategoryStore, 'findByIds'>
+  pictures: ApprovedPictures
+  links: LinkCheck
+}
+
+/** The time of a pass, and the site's own day then (`YYYY-MM-DD`), both read at the edge. */
+export type PublisherClock = { now: Date; today: string }
+
+/** What the judgment says, of the publish rule's reasons; the rest are the item's kind and source. */
+const JUDGMENT_HOLDS: ReadonlySet<string> = new Set([
+  HOLD.unreadable,
+  HOLD.definition,
+  HOLD.notRoutine,
+  HOLD.stage,
+  HOLD.topic,
+  HOLD.flag,
+])
+
+type Settled = 'published' | 'held' | 'waiting'
+
+/** Whether the review's account may still review: an agent, with every client of it on and holding `review`. */
+async function reviewerStillReviews(stores: PublisherStores, review: PendingReview, now: Date) {
+  const { reviewer } = review
+  if (reviewer === null || !(await stores.accounts.isAgent(reviewer))) return false
+  return reviewerMayReview(await stores.reviewers.clientsActingAs(reviewer), reviewer, now)
+}
+
+/** The item's category slugs, or none when one of its categories can't be read (so it holds). */
+async function categorySlugs(stores: PublisherStores, ids: readonly ItemId[]): Promise<string[]> {
+  const found = await stores.categories.findByIds(ids)
+  return found.length === new Set(ids).size ? found.map((category) => category.slug) : []
+}
+
+/**
+ * Every reason, but the links, to keep the item a draft, in the order of the checks: the reviewer's
+ * connection; a current review; a complete judgment of the four stages that the publish rule finds
+ * routine; a reviewer separate from the filer; a new suggestion, filed by a run, never live; the
+ * publish rule's kind, categories and source; the pictures; an event's lead time; and a text that
+ * reads as Markdown. None of them reads the item's text for its meaning.
+ */
+async function localHolds(
+  stores: PublisherStores,
+  review: PendingReview,
+  item: Item,
+  settings: PublishRuleSettings,
+  { now, today }: PublisherClock,
+): Promise<string[]> {
+  const { draft, state, provenance } = item
+  const why: string[] = []
+  if (!(await reviewerStillReviews(stores, review, now))) why.push(PUBLISHER_HOLD.reviewer)
+
+  if (state.latestVersion === null || state.latestVersion !== review.version) {
+    why.push(PUBLISHER_HOLD.stale)
+  }
+  if (isTooOld(review.at, now)) why.push(PUBLISHER_HOLD.tooOld)
+
+  if (readReviewJudgment(review.judgment) === null) why.push(PUBLISHER_HOLD.notReviewed)
+  const rule = decidePublish({
+    scopes: PUBLISHER_SCOPES,
+    switchOn: settings.switchOn,
+    // Whether it is new is the publisher's own check below, with its own reasons
+    isNew: true,
+    collection: review.collection,
+    categories: await categorySlugs(stores, draft.categoryIds),
+    allowedCategories: settings.categories,
+    sourceName: provenance.sourceName,
+    sourceUrl: provenance.sourceUrl,
+    externalId: provenance.externalId,
+    judgment: review.judgment,
+  })
+  why.push(...rule.reasons.filter((reason) => JUDGMENT_HOLDS.has(reason)))
+
+  const separate =
+    review.reviewer !== null &&
+    (await filedByAnother(stores.runLog, { id: review.reviewer }, provenance.agentRunId))
+  if (!separate) why.push(PUBLISHER_HOLD.sameAgent)
+
+  if (!canPublish(state, review.title)) why.push(PUBLISHER_HOLD.notWaiting)
+  if (provenance.agentRunId === null) why.push(PUBLISHER_HOLD.noRun)
+  if (wasEverLive(state.publishDecision)) why.push(PUBLISHER_HOLD.wasLive)
+
+  why.push(...rule.reasons.filter((reason) => !JUDGMENT_HOLDS.has(reason)))
+
+  const coverApproved = draft.coverId !== null && (await stores.pictures.isApproved(draft.coverId))
+  why.push(...pictureHolds(draft, coverApproved, markerLinesIn(draft.body).length))
+
+  if (review.collection === 'events') why.push(...leadTimeHolds(draft.day, today))
+
+  try {
+    await stores.desks[review.collection].markdownOf(draft.body)
+  } catch {
+    why.push(PUBLISHER_HOLD.body)
+  }
+  return why
+}
+
+/**
+ * Keeps the item a draft for good: settles the review as held with every reason, then records one
+ * line on the item. The review is settled first, so a second pass never writes the line again; a
+ * save the desk refuses (a live item) leaves the reasons on the review alone.
+ */
+async function hold(
+  stores: PublisherStores,
+  review: PendingReview,
+  reasons: readonly string[],
+  now: Date,
+  itemStored = true,
+): Promise<Settled> {
+  const at = now.toISOString()
+  if (!(await stores.reviews.decide(review.id, { status: 'held', reasons, at }))) return 'waiting'
+  if (!itemStored) return 'held'
+  const desk: PublisherDesk<Draft, PostChanges> = stores.desks[review.collection]
+  const decision = heldDecision(review, reasons, now)
+  // The review keeps the reasons whatever the save does: the line is for staff reading the item
+  await desk.saveDraft(review.item, {}, { decision, versionOnly: false }).catch(() => undefined)
+  return 'held'
+}
+
+/** One pending review taken through every check, then published, held, or left for a later pass. */
+async function settle(
+  stores: PublisherStores,
+  review: PendingReview,
+  settings: PublishRuleSettings,
+  clock: PublisherClock,
+): Promise<Settled> {
+  const desk: PublisherDesk<Draft, PostChanges> = stores.desks[review.collection]
+  const item = await desk.read(review.item)
+  if (!item) return hold(stores, review, [PUBLISHER_HOLD.gone], clock.now, false)
+
+  const reasons = await localHolds(stores, review, item, settings, clock)
+  if (reasons.length > 0) return hold(stores, review, reasons, clock.now)
+
+  // The network last, once everything else holds; a check that fails is asked again later
+  const { draft, provenance } = item
+  const urls = linksToCheck(draft.body, draft.registrationUrl, provenance.sourceUrl)
+  const links = linkOutcome(urls.length > 0 ? await stores.links.check(urls) : [])
+  if (links.retry) return 'waiting'
+  if (links.holds.length > 0) return hold(stores, review, links.holds, clock.now)
+
+  // A save can land while the links are asked: only the version reviewed goes live
+  const again = await desk.read(review.item)
+  if (again?.state.latestVersion !== review.version) {
+    return hold(stores, review, [PUBLISHER_HOLD.stale], clock.now, again !== null)
+  }
+  const decision = publishedDecision(review, clock.now)
+  const answer = await desk.publish(review.item, { decision, approve: true })
+  if (answer.status === 'refused') return hold(stores, review, [PUBLISHER_HOLD.notSaved], clock.now)
+  const at = clock.now.toISOString()
+  await stores.reviews.decide(review.id, { status: 'published', reasons: [], at })
+  return 'published'
+}
+
+/**
+ * One pass of the site's publisher (#1976): with the Admin switch on and the day's share not yet
+ * published, it takes a few pending reviews (the fewest tries first, then the oldest) and settles
+ * each one: published through its area's review desk (as Publish in Admin, with the cache, search
+ * and run log refreshed by the save), held for good with every reason, or left pending when only a
+ * timeout, a failed check or a failed store stood in the way, until its review is too old. The
+ * switch off, or the day's share reached, leaves every review pending and reads nothing more.
+ */
+export async function publishReviewedDrafts(
+  stores: PublisherStores,
+  clock: PublisherClock,
+): Promise<PublisherPass> {
+  const pass: PublisherPass = { published: [], held: [], waiting: [], stopped: null }
+  const settings = await stores.settings.read()
+  if (settings.switchOn !== true) return { ...pass, stopped: 'switch-off' }
+  let published = await stores.reviews.publishedSince(dayBefore(clock.now))
+  if (dailyLimitReached(published)) return { ...pass, stopped: 'daily-limit' }
+
+  for (const review of await stores.reviews.pending(PUBLISHER_LIMITS.reviewsPerPass)) {
+    if (dailyLimitReached(published)) return { ...pass, stopped: 'daily-limit' }
+    let settled: Settled
+    try {
+      settled = await settle(stores, review, settings, clock)
+    } catch {
+      // A store or check that failed decides nothing: the review waits for a later pass
+      settled = 'waiting'
+    }
+    pass[settled].push(review.id)
+    if (settled === 'published') published += 1
+    if (settled === 'waiting') await stores.reviews.retried(review.id).catch(() => undefined)
+  }
+  return pass
+}
