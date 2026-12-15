@@ -104,31 +104,6 @@
       "count": 1
     }
   },
-  "src/modules/news/actions.ts": {
-    "boundaries/dependencies": {
-      "count": 1
-    }
-  },
-  "src/modules/news/application/findArchivePosts.ts": {
-    "boundaries/dependencies": {
-      "count": 3
-    }
-  },
-  "src/modules/news/application/findRecentPosts.ts": {
-    "boundaries/dependencies": {
-      "count": 2
-    }
-  },
-  "src/modules/news/application/getPostBySlug.ts": {
-    "boundaries/dependencies": {
-      "count": 4
-    }
-  },
-  "src/modules/news/application/listPostPageNumbers.ts": {
-    "boundaries/dependencies": {
-      "count": 2
-    }
-  },
   "src/modules/news/server.ts": {
     "boundaries/dependencies": {
       "count": 2

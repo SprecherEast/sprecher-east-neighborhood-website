@@ -3,10 +3,11 @@ import 'server-only'
 import configPromise from '@payload-config'
 import { getPayload } from 'payload'
 
-import type { FeedMore, FeedPage, ItemId, SortCursor } from '@/platform/lib'
+import { parseCursor, type FeedMore, type FeedPage, type ItemId } from '@/platform/lib'
 import { afterCursor, keysetSort, toFeedPage } from '@/platform/payload/keyset'
 import { PUBLISHED } from '@/platform/payload/published'
 
+import type { PostBookmark } from '../domain/bookmark'
 import type { PostDetail, PostSitemapEntry, PostSummary } from '../domain/types'
 import { latestPostsWhere, searchMatch } from './filters'
 import {
@@ -17,52 +18,65 @@ import {
   toSearchResult,
 } from './mappers'
 
-/** Posts per page on /posts, its numbered pages and each "Load more". */
-export const POSTS_PAGE_SIZE = 12
-
-/** The news listing's order: newest first, the id as tie-break for equal dates (#125). */
+/** The News list's order: newest first, the id as tie-break for equal dates (#125). */
 const ORDER = 'desc'
 
-/** One page of the news listing: page `page`, or the page after `after`. */
+/** One page of the News list, `limit` a page: page `page`, or the page after `after`. */
 async function findListingPage({
   page,
   after,
+  limit,
 }: {
   page?: number
-  after?: SortCursor
+  after?: PostBookmark
+  limit: number
 }): Promise<FeedPage<PostSummary>> {
   const payload = await getPayload({ config: configPromise })
+  const cursor = after === undefined ? null : parseCursor(after)
+  if (after !== undefined && cursor === null) throw new Error('Not a bookmark of this store')
 
   const result = await payload.find({
     collection: 'posts',
     depth: 1,
-    limit: POSTS_PAGE_SIZE,
+    limit,
     page,
     sort: keysetSort('publishedAt', ORDER),
     overrideAccess: false,
-    where: after ? { and: [PUBLISHED, afterCursor('publishedAt', ORDER, after)] } : PUBLISHED,
+    where: cursor ? { and: [PUBLISHED, afterCursor('publishedAt', ORDER, cursor)] } : PUBLISHED,
     select: SUMMARY_FIELDS,
   })
 
   return toFeedPage(result, {
-    pageSize: POSTS_PAGE_SIZE,
+    pageSize: limit,
     sortKey: (doc) => doc.publishedAt,
     map: toPostSummary,
   })
 }
 
 /** One numbered page of published posts, newest first: the first page and the no-JS pages. */
-export function findPostPage(page: number): Promise<FeedPage<PostSummary>> {
-  return findListingPage({ page })
+export function findPostPage({
+  page,
+  limit,
+}: {
+  page: number
+  limit: number
+}): Promise<FeedPage<PostSummary>> {
+  return findListingPage({ page, limit })
 }
 
 /**
- * The published posts after `cursor` ("Load more"). Asking for what comes after the last post
- * shown, not for page n, means a post removed in between skips nothing (#125).
+ * The published posts after the bookmark `after` ("Load more"). Asking for what comes after the
+ * last post shown, not for page n, means a post removed in between skips nothing (#125).
  */
-export async function findPostsAfter(cursor: SortCursor): Promise<FeedMore<PostSummary>> {
+export async function findPostsAfter({
+  after,
+  limit,
+}: {
+  after: PostBookmark
+  limit: number
+}): Promise<FeedMore<PostSummary>> {
   const [result, total] = await Promise.all([
-    findListingPage({ after: cursor }),
+    findListingPage({ after, limit }),
     countPublishedPosts(),
   ])
 
@@ -97,14 +111,8 @@ export async function findLatestPosts({
   return result.docs.map(toPostSummary)
 }
 
-/**
- * The post at `slug`, or `null`. With `draft`, the latest draft, read past access control so
- * editors can preview it; otherwise only what a visitor may see.
- */
-export async function getPostBySlug(
-  slug: string,
-  { draft }: { draft: boolean },
-): Promise<PostDetail | null> {
+/** The post at `slug`: its latest draft, read past access control, or only what a visitor may see. */
+async function findBySlug(slug: string, draft: boolean): Promise<PostDetail | null> {
   const payload = await getPayload({ config: configPromise })
 
   const result = await payload.find({
@@ -118,6 +126,20 @@ export async function getPostBySlug(
 
   const doc = result.docs[0]
   return doc ? toPostDetail(doc) : null
+}
+
+/** The published post at `slug`, or `null`. */
+export function getPostBySlug(slug: string): Promise<PostDetail | null> {
+  return findBySlug(slug, false)
+}
+
+/**
+ * Editor preview (draft mode): the latest draft of the post at `slug`, read past access control.
+ * Not part of the port, whose posts are a visitor's; only the composition root reaches it, when
+ * Next.js says the request is a preview.
+ */
+export function findPostDraftBySlug(slug: string): Promise<PostDetail | null> {
+  return findBySlug(slug, true)
 }
 
 /** Every published post's slug and last edit. */

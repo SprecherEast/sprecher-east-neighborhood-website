@@ -6,7 +6,9 @@ import { toItemId } from '@/platform/payload/storedId'
 import { bootPayload, NO_REVALIDATE, paragraph } from '@/platform/payload/testing/inMemoryPayload'
 import { expectEveryItemOnce, readListing } from '@/platform/payload/testing/readListing'
 
-import type * as Queries from './queries'
+import { toPostBookmark } from '../domain/bookmark'
+import { POSTS_PAGE_SIZE } from '../domain/listing'
+import type { PostStore } from '../domain/ports'
 
 /**
  * "Load more" on /posts pages by cursor, not by offset (#125): posts that change between two
@@ -14,7 +16,7 @@ import type * as Queries from './queries'
  */
 
 let payload: Payload
-let queries: typeof Queries
+let posts: PostStore
 
 const NOW = Date.parse('2026-06-15T12:00:00.000Z')
 const hoursAgo = (hours: number) => new Date(NOW - hours * 3_600_000).toISOString()
@@ -28,7 +30,7 @@ const DRAFT_HOURS_AGO = [10, 13]
 
 beforeAll(async () => {
   ;({ payload } = await bootPayload())
-  queries = await import('./queries')
+  posts = (await import('./adapter')).newsAdapter.posts
 }, 60_000)
 
 let created = 0
@@ -82,15 +84,21 @@ async function listingNow() {
   )
 }
 
+/** Page 1 of the listing, as /posts asks for it. */
+const firstPage = () => posts.findPage({ page: 1, limit: POSTS_PAGE_SIZE })
+
+/** The posts after `cursor`, as "Load more" asks for them. */
+function pageAfter(cursor: string | null) {
+  const after = toPostBookmark(cursor)
+  if (!after) throw new Error(`The store returned a bad bookmark: ${cursor}`)
+  return posts.findAfter({ after, limit: POSTS_PAGE_SIZE })
+}
+
 /** Reads the listing as a visitor, running `between` while page 1 is on screen. */
 function read(between?: (onScreen: ItemId[]) => Promise<void>) {
   return readListing({
-    first: () => queries.findPostPage(1),
-    after: (cursor) => {
-      const parsed = parseCursor(cursor)
-      if (!parsed) throw new Error(`The server returned a bad cursor: ${cursor}`)
-      return queries.findPostsAfter(parsed)
-    },
+    first: () => firstPage(),
+    after: (cursor) => pageAfter(cursor),
     between,
   })
 }
@@ -108,10 +116,8 @@ describe('the news listing', () => {
   })
 
   it('shows posts published at the same time across a page boundary exactly once', async () => {
-    const first = await queries.findPostPage(1)
-    const cursor = parseCursor(first.nextCursor)
-    if (!cursor) throw new Error('Page 1 should have a next cursor')
-    const second = await queries.findPostsAfter(cursor)
+    const first = await firstPage()
+    const second = await pageAfter(first.nextCursor)
     // The shared time really spans the boundary
     expect(first.items.at(-1)?.publishedAt).toBe(second.items[0]?.publishedAt)
 
@@ -133,7 +139,7 @@ describe('the news listing', () => {
     for (const id of (await listingNow()).slice(-11)) {
       await payload.db.updateOne({ collection: 'posts', id, data: { publishedAt: null } })
     }
-    const first = await queries.findPostPage(1)
+    const first = await firstPage()
     expect(parseCursor(first.nextCursor)?.key).toBeNull()
 
     expectEveryItemOnce(await read(), await listingNow())

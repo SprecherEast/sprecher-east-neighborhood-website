@@ -16,6 +16,7 @@ import {
   type TopIssue,
   type TopIssuesBlockProps,
 } from '../domain/topIssues'
+import type { ArchiveRequest } from '../domain/archive'
 import type { PostCategory, PostDetail, PostKind, PostSource, PostSummary } from '../domain/types'
 
 /** The fields `toPostSummary` reads; queries for summaries select exactly these. */
@@ -96,24 +97,36 @@ export function toPostDetail(doc: Post): PostDetail {
   }
 }
 
-/** The stored archive block as the use case reads it: how it fills, its categories, limit and picks (#617). */
+/** The stored archive block's fields the request is made from: how it fills, its categories, limit and picks (#617). */
 export type StoredArchiveBlock = Pick<
   ArchiveBlock,
   'populateBy' | 'categories' | 'limit' | 'selectedDocs'
 >
 
 /** The ids of a relationship to categories, whether each category is loaded or not. */
-export function toCategoryIds(values: ArchiveBlock['categories'] | undefined): ItemId[] {
+function toCategoryIds(values: ArchiveBlock['categories'] | undefined): ItemId[] {
   return (values ?? []).map((category) =>
     toItemId(typeof category === 'object' ? category.id : category),
   )
 }
 
 /** The posts an editor picked for an archive block, leaving out those the reader may not see. */
-export function toPickedPosts(selected: ArchiveBlock['selectedDocs'] | undefined): PostSummary[] {
+function toPickedPosts(selected: ArchiveBlock['selectedDocs'] | undefined): PostSummary[] {
   return (selected ?? []).flatMap(({ value }) =>
     typeof value === 'object' ? [toPostSummary(value)] : [],
   )
+}
+
+/**
+ * The stored archive block as the use case's request: the latest posts, with the editor's limit
+ * (`null` when left empty, for the use case's default) and categories; or the posts picked, those
+ * the reader may not see already left out by Payload's access check.
+ */
+export function toArchiveRequest(block: StoredArchiveBlock): ArchiveRequest {
+  if (block.populateBy !== 'collection') {
+    return { source: 'picked', posts: toPickedPosts(block.selectedDocs) }
+  }
+  return { source: 'latest', limit: block.limit ?? null, categoryIds: toCategoryIds(block.categories) }
 }
 
 /** What each collection the search index copies is, as a card says it. */

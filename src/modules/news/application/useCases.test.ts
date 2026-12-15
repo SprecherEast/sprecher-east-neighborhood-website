@@ -49,9 +49,9 @@ describe('the News list (#125)', () => {
     expect(more.total).toBe(26)
   })
 
-  it('numbers every page for static pages', async () => {
+  it('numbers every page for static pages, and none with no post', async () => {
     expect(await listPostPageNumbers(posts)).toEqual([1, 2, 3])
-    expect(await listPostPageNumbers(inMemoryPostStore())).toEqual([1])
+    expect(await listPostPageNumbers(inMemoryPostStore())).toEqual([])
   })
 })
 
