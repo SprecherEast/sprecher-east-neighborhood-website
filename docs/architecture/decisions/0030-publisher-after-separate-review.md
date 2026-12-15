@@ -69,26 +69,43 @@ What was missing is the step that reads a review and publishes, without any agen
    more and publishes only while that version is still the latest, else it answers stale, changes
    nothing, and the review is held as stale. With no transactions, a save can still land between
    that check and the write, and Payload publishes whatever version is the latest when it writes.
-   So after the write the desk reads the history again: unless the version just published sits
-   right above the reviewed version, unchanged, it takes the item back to the review queue at once
-   (a server write with a fixed line) and answers stale. What is guaranteed: nothing but the
-   reviewed version stays live; another version can be live for the moment between the write and
-   the take-back, and the item, having been live, then needs staff to publish it. Publishing the
-   reviewed version's own content in the write was not chosen: it would mean copying every field,
-   lists and relationships included, out of a version row by hand. Before publishing, the
-   publisher claims the review:
+   So after the write the desk asks the history which version went live (`confirmLive`): the
+   version right below the one its publish wrote. The reviewed version, unchanged, confirms it. A
+   version staff or the owner published in that moment stays live as they published it, and the
+   desk answers stale. Any other version is taken back to the review queue at once (a server
+   write with a fixed line), and the desk answers stale. When the history can't be read, doesn't
+   show that publish, or the take-back fails, the desk logs an error and answers `liveUnreviewed`;
+   it throws only before its write. Publishing the reviewed version's own content in the write was
+   not chosen: it would mean copying every field, lists and relationships included, out of a
+   version row by hand. Before publishing, the publisher claims the review:
    one conditional `UPDATE` from `pending` to `publishing` (Payload's own `update` finds the row and
    then writes it, so two runners could both pass it), then settles the claim as published or held.
    The job runs one at a time on its own queue and Payload claims each job the same way, so the
-   review's claim is a second guard, not the only one. A publish that throws gives the claim back;
-   one that went through counts toward the day's share even if settling it fails, as a claim the
-   store keeps does. A review left claimed for over 30 minutes (the process stopped between the
-   claim and settling it) is settled at the start of the next pass: published when its item is
-   live with that review's published line, held as stale when the item changed (or gone), and
-   otherwise given back to pending; the job logs it as a warning. The review log's other writes
-   leave a claim alone: a new review supersedes only pending reviews, and a try is counted only on
-   a pending one, each in one conditional write; a review's reasons are written just before it is
-   settled, never through Payload's whole-row update, so none is left held with no reasons.
+   review's claim is a second guard, not the only one. A publish that throws gives the claim back.
+   One answered `liveUnreviewed` keeps it: the pass reports it and the job logs an error. A publish
+   that went through, or kept its claim, counts toward the day's share, as a claim the store keeps
+   does. A review left claimed for over 30 minutes (the process stopped between the claim and
+   settling it, or what went live was not confirmed) is settled at the start of the next pass. An
+   item live with that review's published line is asked `confirmLive` again: confirmed, the review
+   is settled published; stale (taken back, or left live for staff), held as stale; and
+   `liveUnreviewed` or an item that can't be read leaves the claim for the pass after. Otherwise it
+   is held as stale when the item changed (or gone), and given back to pending. The job logs a
+   recovered claim as a warning and one kept as `liveUnreviewed` as an error. The review log's
+   other writes leave a claim alone: a new review supersedes only pending reviews, and a try is
+   counted only on a pending one, each in one conditional write; a review's reasons are written
+   just before it is settled, never through Payload's whole-row update, so none is left held with
+   no reasons.
+
+   **What is guaranteed.** The publisher never settles a review as published unless the desk
+   confirmed, from the history, that the version it put live is the reviewed one. Only two things
+   stay live without that: a version staff or the owner published themselves just before the
+   write, and, until a take-back succeeds, a version the desk could not confirm or take back. That
+   second case is logged as an error at once, and its claim is kept, so recovery tries again on
+   every pass once the claim is 30 minutes old, logging an error each time it still can't; with a
+   pass every 15 minutes, such a version can stay live for up to three passes (some 45 minutes),
+   or longer while the take-back keeps failing or the history doesn't show the publish, and staff
+   can take it back by hand. A version taken back has been live for that moment and needs staff to publish it.
+
 6. **Off switches, nothing new on.** The Admin switch (Agents > Publish rule) is the off switch:
    off, a pass reads nothing and every review waits. Switching off or expiring the reviewer's
    client, or unticking `review`, holds its pending reviews on the next pass. The switch, the

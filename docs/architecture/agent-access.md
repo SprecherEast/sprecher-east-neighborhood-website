@@ -276,8 +276,10 @@ Right before publishing, after the links, it reads the switch, the categories li
 reviewer's access again: the switch off stops the pass there, the review left pending, and a
 category taken off or access lost by then holds it. It publishes through the area's review desk, as
 Publish in Admin does, approved, only the reviewed version (a later save answers stale, and holds
-it; a save landing between the desk's check and its write went live instead, so the desk reads the
-history again, takes the item back at once and answers stale), after claiming the review in one
+it; a save landing between the desk's check and its write went live instead, so the desk asks the
+history which version went live, `confirmLive`, takes any other back at once, or leaves live one
+staff published in that moment, and answers stale; when it can't tell or can't take it back it
+logs an error and the claim is kept), after claiming the review in one
 conditional write (`pending` to `publishing`) so only one runner publishes it, with the line
 "Published by the site's publisher after a separate review" naming the review, the reviewer's
 account and the time. Any check that fails keeps the item a draft for good: the review is settled
@@ -285,9 +287,12 @@ account and the time. Any check that fails keeps the item a draft for good: the 
 item. A link that only timed out, whose name the DNS could not look up or serve just then, or that
 the check gave no answer for, and a check or a store that failed (a read that fails is never taken
 for an item gone), leave the review pending, counted as a try, until it is too old. A claim left
-over 30 minutes by a pass that stopped is settled first: published when the item is live with that
-review's line, held when it changed or is gone, otherwise given back to pending, logged as a
-warning. Each reason is in fixed words; the job never reads an item's or a judgment's text for its
+over 30 minutes by a pass that stopped, or kept, is settled first: an item live with that
+review's line is asked `confirmLive` again (published when the reviewed version went live, held as
+stale when another did, the claim kept and logged as an error when that still can't be told or
+taken back), held when it changed or is gone, otherwise given back to pending, logged as a warning.
+A review is settled published only once the desk confirmed the reviewed version is the one live
+([decision 0030](decisions/0030-publisher-after-separate-review.md) §5 says what is guaranteed). Each reason is in fixed words; the job never reads an item's or a judgment's text for its
 meaning, so nothing written in either changes the outcome. It logs counts and review ids only (`domain/autoPublish.ts`, `application/publisher/`, `cms/publisher.ts`).
 
 ### `submitSuggestion`
