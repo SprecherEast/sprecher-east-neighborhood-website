@@ -143,8 +143,14 @@ the scout places that draft's picture with the connection's `setDraftPictures` t
   Place it once: placing makes a new version, so a later change would leave a recorded review
   stale and the publisher would hold the draft.
 - When the library has no picture made for the item, or the call is refused, place nothing: the
-  draft waits for an editor. Say so under the draft in the report, so its illustration can be made
-  and added to the library.
+  draft can't go live without one: its review fails the picture stage, so the publisher holds it. Say so under
+  the draft in the report, so its illustration can be made and added to the library.
+- On each later run, after filing, read the drafts that the scout's earlier reports in the run log
+  ([Patterns](#patterns)) list as filed with no picture. For each one whose own picture the library
+  now holds, place it once, as above: `setDraftPictures` takes a picture on the scout's own draft
+  while it still waits, and refuses any other, so a refusal means the draft was published, taken
+  back or changed by staff, and the scout leaves it. The placing makes a new version, which the
+  reviewer judges again on its next run. Say in the report which pictures were placed this way.
 
 ## New sites
 
