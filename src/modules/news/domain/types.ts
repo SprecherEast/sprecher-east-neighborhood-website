@@ -1,8 +1,9 @@
-import type { BandBackdrop, ImageRef, RichTextValue } from '@/platform/lib'
+import type { BandBackdrop, ImageRef, ItemId, RichTextValue } from '@/platform/lib'
 
 /** A category a post belongs to, as cards and the post hero name it. */
 export type PostCategory = {
-  id: number
+  /** The store's id, opaque (`ItemId`) */
+  id: ItemId
   title: string
 }
 
@@ -15,12 +16,19 @@ export type PostSource = {
   url: string | null
 }
 
+/** What a summary is: a post, or an event, which search results list beside posts (#200). */
+export type PostKind = 'post' | 'event'
+
 /** What a post card or sidebar item shows. */
 export type PostSummary = {
-  id: number
+  /**
+   * The store's id, opaque (`ItemId`): the post's, or in search results the search entry's own,
+   * which is no post's id
+   */
+  id: ItemId
+  /** What the card links to: the screens make its page's address from this and the slug */
+  kind: PostKind
   slug: string
-  /** Where the card links: the post's page, or the event's for an event in search results */
-  href: string
   title: string
   publishedAt: string | null
   categories: PostCategory[]

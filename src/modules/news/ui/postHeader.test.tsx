@@ -18,12 +18,12 @@ afterEach(cleanup)
 const photo = { id: 3, alt: 'Neighbors at the park', url: '/api/media/file/park.webp' } as ImageRef
 
 const post: PostDetail = {
-  id: 7,
+  id: '7',
+  kind: 'post',
   slug: 'road-study',
-  href: '/posts/road-study',
   title: 'Road study hearings',
   publishedAt: '2026-10-01T12:00:00.000Z',
-  categories: [{ id: 1, title: 'Transportation' }],
+  categories: [{ id: '1', title: 'Transportation' }],
   description: null,
   image: null,
   source: null,

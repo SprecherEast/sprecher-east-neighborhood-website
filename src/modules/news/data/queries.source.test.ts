@@ -73,3 +73,23 @@ describe('the post source in queries (#483)', () => {
     expect(post?.relatedPosts.map((related) => related.source)).toEqual([expected])
   })
 })
+
+describe('ids in queries (#1826)', () => {
+  it('gives every post, category and related post the store’s id as opaque text', async () => {
+    const post = await queries.getPostBySlug('own-news', { draft: false })
+    expect(typeof post?.id).toBe('string')
+    expect(post?.relatedPosts.map(({ id, slug }) => [typeof id, slug])).toEqual([
+      ['string', 'council-recap'],
+    ])
+  })
+
+  it('leaves out the posts it is given, and nothing for an id that names no stored post', async () => {
+    const own = await queries.getPostBySlug('own-news', { draft: false })
+    if (!own) throw new Error('own-news should be published')
+    const slugs = async (excludeIds: string[]) =>
+      (await queries.findLatestPosts({ limit: 5, excludeIds })).map(({ slug }) => slug).sort()
+
+    expect(await slugs([own.id])).toEqual(['council-recap'])
+    expect(await slugs(['not-an-id'])).toEqual(['council-recap', 'own-news'])
+  })
+})
