@@ -1,13 +1,15 @@
 import { describe, expect, it } from 'vitest'
 
 import { PUBLISHER_HOLD } from '../../domain/autoPublish'
+import { HOLD } from '../../domain/publishRule'
 import { CLOCK, hoursLater, postNumber, publisherHarness } from '../../testing/publisherHarness'
 import { REVIEWER } from '../../testing/reviewHarness'
 
 /*
  * The publisher's off switches (#1976): the Admin switch stops a pass before it reads an item, and
  * again right before each publish; the reviewer's client, read on every pass and again right before
- * each publish, holds its reviews once it is off, expired or no longer holds `review`.
+ * each publish, holds its reviews once it is off, expired or no longer holds `review`; and the
+ * categories listed, read again right before each publish too.
  */
 
 describe('the Admin switch (Agents > Publish rule), the off switch', () => {
@@ -113,6 +115,21 @@ describe('the reviewer’s client, read again on the next pass', () => {
     }
     await h.pass()
     expect(h.reviewOf(id)).toMatchObject({ status: 'held', reasons: [PUBLISHER_HOLD.reviewer] })
+    expect((await h.read(id))?.state.liveStatus).toBe('draft')
+  })
+
+  it('reads the categories listed again right before publishing: one taken off meanwhile holds it', async () => {
+    const h = publisherHarness()
+    const id = await h.ready()
+    const { check } = h.stores.links
+    h.stores.links = {
+      async check(urls) {
+        h.settings.categories = ['library']
+        return check(urls)
+      },
+    }
+    await h.pass()
+    expect(h.reviewOf(id)).toMatchObject({ status: 'held', reasons: [HOLD.category] })
     expect((await h.read(id))?.state.liveStatus).toBe('draft')
   })
 

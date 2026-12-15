@@ -19,7 +19,7 @@ import { markerLinesIn } from '../../domain/pictures'
 import type { PublishRuleSettings } from '../../domain/ports'
 import type { PendingReview, PublisherPass } from '../../domain/publisherPorts'
 import { canPublish } from '../../domain/publishOnRequest'
-import { decidePublish, HOLD } from '../../domain/publishRule'
+import { categoriesAllowed, decidePublish, HOLD } from '../../domain/publishRule'
 import { readReviewJudgment } from '../../domain/review'
 import { filedByAnother } from '../reviews/separation'
 import {
@@ -152,8 +152,14 @@ async function settle(
   if (links.retry) return 'waiting'
   if (links.holds.length > 0) return hold(stores, review, links.holds, clock.now)
 
-  // The links take time: the switch and the reviewer's access are read again right before
-  if ((await stores.settings.read()).switchOn !== true) return 'stopped'
+  // The links take time: the switch, the categories listed and the reviewer's access are read
+  // again right before
+  const now = await stores.settings.read()
+  if (now.switchOn !== true) return 'stopped'
+  const categories = await categorySlugs(stores, item.draft.categoryIds)
+  if (!categoriesAllowed(categories, now.categories)) {
+    return hold(stores, review, [HOLD.category], clock.now)
+  }
   if (!(await reviewerStillReviews(stores, review, clock.now))) {
     return hold(stores, review, [PUBLISHER_HOLD.reviewer], clock.now)
   }
@@ -199,8 +205,8 @@ async function publishClaimed(
  * and run log refreshed by the save), held for good with every reason, or left pending when only a
  * timeout, a failed check or a failed store stood in the way, until its review is too old. The
  * switch off, or the day's share reached, leaves every review pending and reads nothing more. The
- * switch and the reviewer's access are read again right before each publish: switched off in the
- * middle of a pass, it stops there and publishes nothing more. Before any review, a claim left by
+ * switch, the categories listed and the reviewer's access are read again right before each
+ * publish: switched off in the middle of a pass, it stops there and publishes nothing more. Before any review, a claim left by
  * a pass that stopped more than half an hour ago is settled or given back (`recoverClaim`).
  */
 export async function publishReviewedDrafts(
