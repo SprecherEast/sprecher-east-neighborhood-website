@@ -229,8 +229,8 @@ without waiting for him, once every check passes. An agent never presses publish
    ([placing the picture](scheduled-run.md#placing-the-picture)). It never calls the tools that
    act on the owner's word.
 2. **A separate reviewer judges.** A routine of its own, on its own connection (reading and
-   reviewing only, over OAuth), reads the waiting drafts with `findReviewQueue` and judges each by
-   [`prompts/review.md`](prompts/review.md), by meaning against the stated rules: every link lands
+   reviewing only, over OAuth), reads the waiting drafts with `findReviewQueue` and has a fresh
+   subagent judge each one by [`prompts/review.md`](prompts/review.md), by meaning against the stated rules: every link lands
    where its words promise ([the link rule](../docs/guidelines/content-marketing.md#every-link-lands-where-its-text-promises)),
    the [brand voice](../docs/guidelines/brand-voice.md) and its rules for explaining things, the
    facts against the source, lead time, duplicates, and the picture on its card and page at phone
