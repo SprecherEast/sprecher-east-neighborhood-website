@@ -253,8 +253,9 @@ without waiting for him, once every check passes. An agent never presses publish
    ([decision 0031](../docs/architecture/decisions/0031-publisher-live-check-and-report.md),
    [the report](scheduled-run.md#what-the-sites-publisher-decided)).
 
-Safety and police items, money and politics, anything uncertain and any change to a live item
-still wait for the owner, and so does every draft while the switch is off.
+What counts as routine is defined once, in [`safety.yaml`](safety.yaml)'s `routine` (the owner's
+definition, 2026-12-13, #1658); everything else waits for the owner, and so does every draft
+while the switch is off.
 
 ## Turning it off
 

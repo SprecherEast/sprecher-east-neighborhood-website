@@ -1,6 +1,6 @@
 // Builds `src/modules/agents/domain/publishRule.generated.ts` (#1502) from the intelligence files
-// that define what it holds: `intelligence/safety.yaml` (what a safety item means and the sources
-// always held for a person), `intelligence/sources.yaml` (which sources are official, and where
+// that define what it holds: `intelligence/safety.yaml` (what a safety item means, what is routine,
+// #1658, and the sources always held for a person), `intelligence/sources.yaml` (which sources are official, and where
 // each one's items are) and `intelligence/pipeline.yaml` (the fewest days of notice an event needs,
 // which the site's publisher checks too, #1976). `src/` may not import from `intelligence/` (module boundaries), so the
 // server reads this generated copy, and `generate-publish-rule-lists.test.mjs` fails when it
@@ -54,8 +54,8 @@ const locationsOf = (source) => {
 const byId = (a, b) => a.id.localeCompare(b.id)
 
 /**
- * What the publish rule reads, from the parsed YAML: the safety definition's version, meaning and
- * always-held sources with their locations, and each official source with its locations. An
+ * What the publish rule reads, from the parsed YAML: the safety definition's version, meaning,
+ * routine and always-held sources with their locations, and each official source with its locations. An
  * always-held source the registry cannot locate stops the build: its links could not be held.
  */
 export function publishRuleLists(safety, registry) {
@@ -75,7 +75,12 @@ export function publishRuleLists(safety, registry) {
     .map((source) => ({ id: source.id, locations: locationsOf(source) }))
     .sort(byId)
   return {
-    safety: { version: safety.version, meaning: safety.meaning, sources: held.map(({ id }) => id) },
+    safety: {
+      version: safety.version,
+      meaning: safety.meaning,
+      routine: safety.routine,
+      sources: held.map(({ id }) => id),
+    },
     held,
     trusted,
   }
@@ -98,7 +103,7 @@ export async function renderPublishRuleFile() {
 // intelligence/sources.yaml and intelligence/pipeline.yaml (#1502, #1976). Do not edit: change the
 // YAML and run \`npm run generate:publish-rule\`. A test fails when this file differs from the YAML.
 
-/** \`intelligence/safety.yaml\`: what a safety item means, and the sources always held for a person. */
+/** \`intelligence/safety.yaml\`: what a safety item means, what is routine, and the sources always held for a person. */
 export const SAFETY_DEFINITION = ${JSON.stringify(safety, null, 2)} as const
 
 /** Where a source's items are: a host, and the first part of the path (\`/\` for the whole site). */
