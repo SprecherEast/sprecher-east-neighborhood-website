@@ -9,6 +9,7 @@ import { expectEveryItemOnce, readListing } from '@/platform/payload/testing/rea
 import { toPostBookmark } from '../domain/bookmark'
 import { NEWS_LIST, POSTS_PAGE_SIZE } from '../domain/listing'
 import type { PostStore } from '../domain/ports'
+import { hoursAgo } from '../testing/contract/fixtures'
 
 /**
  * "Load more" on /posts pages by cursor, not by offset (#125): posts that change between two
@@ -18,8 +19,6 @@ import type { PostStore } from '../domain/ports'
 let payload: Payload
 let posts: PostStore
 
-const NOW = Date.parse('2026-06-15T12:00:00.000Z')
-const hoursAgo = (hours: number) => new Date(NOW - hours * 3_600_000).toISOString()
 
 // 22 posts (12 a page), newest first: six share one time, at positions 10 to 15, across the end
 // of page 1

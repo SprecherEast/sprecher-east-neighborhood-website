@@ -1,8 +1,8 @@
 // Server-only entry: the composition root. It binds the use cases to the Payload adapter and
-// exports them, and the components pages render (decision 0026 §1.4 and §3.2). The per-request memo
-// (`platform/service/next`) and Next.js's draft mode stay here, at the edge, out of the use cases;
-// so do the screens' page addresses, made in ui/ (#1827). Search and "top issues" still come
-// straight from data/ until they join the adapter (#1877).
+// exports them, and the components pages render (decision 0026 §1.4 and §3.2). The per-request
+// memo (`platform/service/next`) and Next.js's draft mode stay here, at the edge, out of the use
+// cases; so do the screens' page addresses, made in ui/ (#1827). Search and "top issues" still
+// come straight from data/ until they join the adapter (#1877).
 import 'server-only'
 
 import { draftMode } from 'next/headers'

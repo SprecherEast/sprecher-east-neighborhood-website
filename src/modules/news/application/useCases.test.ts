@@ -8,6 +8,7 @@ import { findPostPage } from './findPostPage'
 import { findPostsAfter } from './findPostsAfter'
 import { findRecentPosts } from './findRecentPosts'
 import { listPostPageNumbers } from './listPostPageNumbers'
+import { hoursAgo } from '../testing/contract/fixtures'
 
 /**
  * News's use cases on the in-memory store: the listing at its page size, an archive block's
@@ -15,8 +16,6 @@ import { listPostPageNumbers } from './listPostPageNumbers'
  * numbered pages. The store's own behavior is held to the real one by the contract tests.
  */
 
-const NOW = Date.parse('2026-06-15T12:00:00.000Z')
-const hoursAgo = (hours: number) => new Date(NOW - hours * 3_600_000).toISOString()
 const CIVIC = { id: '3', title: 'Civic' }
 
 // 26 posts, newest first by id: three pages of 12, every third one civic
