@@ -1,6 +1,7 @@
 'use client'
 
 import dynamic from 'next/dynamic'
+import { catchError } from 'next/error'
 import React, { Suspense } from 'react'
 
 import { cn } from '@/platform/lib/cn'
@@ -25,6 +26,19 @@ function CodeRows({ lines }: { lines: CodeLine[] }) {
   ))
 }
 
+/** The code as plain rows, split as the highlighter splits it, so neither shape moves the page */
+function PlainRows({ code }: { code: string }) {
+  return <CodeRows lines={codeLines(code).map((content) => ({ content }))} />
+}
+
+// If the highlighter's chunk never arrives (a dropped request on a phone, or a chunk a deploy
+// removed during a move between pages), the plain rows stay instead of the page's error screen.
+// Next's own error boundary (`catchError`): it lets Next's navigation errors through and clears
+// on a move to another page.
+const PlainIfHighlighterFails = catchError(({ code }: { code: string }) => (
+  <PlainRows code={code} />
+))
+
 type Props = {
   code: string
   language?: string
@@ -34,19 +48,22 @@ type Props = {
  * A code block with line numbers and a copy button, highlighted once the highlighter has loaded.
  * Until then, on a move from another page, the same lines show plain in the same rows, so the
  * block holds its room and nothing below it moves. `next/dynamic`'s own `loading` placeholder is
- * given no props, so it can't draw the lines: this boundary's fallback does. The frame and the copy
- * button sit outside it, so copying works before the highlighter arrives.
+ * given no props, so it can't draw the lines: this boundary's fallback does, and so does the error
+ * boundary if the highlighter never arrives. The frame and the copy button sit outside both, so
+ * copying works before the highlighter arrives, and without it.
  */
 export function Code({ code, language }: Props) {
   if (!code) return null
 
   return (
     <pre className="overflow-x-auto rounded border border-border bg-inverse p-4 text-xs text-inverse-foreground">
-      <Suspense fallback={<CodeRows lines={codeLines(code).map((content) => ({ content }))} />}>
-        <HighlightedCode code={code} language={language}>
-          {(lines) => <CodeRows lines={lines} />}
-        </HighlightedCode>
-      </Suspense>
+      <PlainIfHighlighterFails code={code}>
+        <Suspense fallback={<PlainRows code={code} />}>
+          <HighlightedCode code={code} language={language}>
+            {(lines) => <CodeRows lines={lines} />}
+          </HighlightedCode>
+        </Suspense>
+      </PlainIfHighlighterFails>
       <CopyButton code={code} />
     </pre>
   )
