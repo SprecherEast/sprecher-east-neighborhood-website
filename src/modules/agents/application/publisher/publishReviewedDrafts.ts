@@ -169,19 +169,23 @@ async function localHolds(
 }
 
 /**
- * Keeps the item a draft for good: settles the review as held with every reason, then records one
- * line on the item. The review is settled first, so a second pass never writes the line again; a
- * save the desk refuses (a live item) leaves the reasons on the review alone.
+ * Keeps the item a draft for good: settles the review as held with every reason (a pending review,
+ * or one this pass `claimed`), then records one line on the item. The review is settled first, so
+ * a second pass never writes the line again; a save the desk refuses (a live item) leaves the
+ * reasons on the review alone.
  */
 async function hold(
   stores: PublisherStores,
   review: PendingReview,
   reasons: readonly string[],
   now: Date,
-  itemStored = true,
+  { itemStored = true, claimed = false } = {},
 ): Promise<Settled> {
-  const at = now.toISOString()
-  if (!(await stores.reviews.decide(review.id, { status: 'held', reasons, at }))) return 'waiting'
+  const decided = { status: 'held' as const, reasons, at: now.toISOString() }
+  const settled = claimed
+    ? await stores.reviews.settleClaim(review.id, decided)
+    : await stores.reviews.decide(review.id, decided)
+  if (!settled) return 'waiting'
   if (!itemStored) return 'held'
   const desk: PublisherDesk<Draft, PostChanges> = stores.desks[review.collection]
   const decision = heldDecision(review, reasons, now)
@@ -204,7 +208,7 @@ async function settle(
     return hold(stores, review, [PUBLISHER_HOLD.tooOld], clock.now)
   const desk: PublisherDesk<Draft, PostChanges> = stores.desks[review.collection]
   const item = await desk.read(review.item)
-  if (!item) return hold(stores, review, [PUBLISHER_HOLD.gone], clock.now, false)
+  if (!item) return hold(stores, review, [PUBLISHER_HOLD.gone], clock.now, { itemStored: false })
 
   const reasons = await localHolds(stores, review, item, settings, clock)
   if (reasons.length > 0) return hold(stores, review, reasons, clock.now)
@@ -221,17 +225,38 @@ async function settle(
   if (!(await reviewerStillReviews(stores, review, clock.now))) {
     return hold(stores, review, [PUBLISHER_HOLD.reviewer], clock.now)
   }
-  // A save can land while the links are asked: the desk publishes only the version reviewed
-  const decision = publishedDecision(review, clock.now)
-  const answer = await desk.publish(review.item, {
-    decision,
-    approve: true,
-    version: review.version,
+  return publishClaimed(stores, review, desk, clock.now)
+}
+
+/**
+ * Claims the review, so of two runners only one goes on, then publishes the version reviewed (a
+ * save can land while the links are asked; the desk refuses any other version) and settles the
+ * claim. A publish that throws gives the claim back, to be tried again; one that went through is
+ * `published` whatever settling it does next, so it counts toward the day's share (a claim the store
+ * keeps counts there too).
+ */
+async function publishClaimed(
+  stores: PublisherStores,
+  review: PendingReview,
+  desk: PublisherDesk<Draft, PostChanges>,
+  now: Date,
+): Promise<Settled> {
+  const at = now.toISOString()
+  // Another runner has it, or it was settled since it was read: nothing more to do here
+  if (!(await stores.reviews.claim(review.id, at))) return 'waiting'
+  const how = { decision: publishedDecision(review, now), approve: true, version: review.version }
+  const answer = await desk.publish(review.item, how).catch(async (error: unknown) => {
+    await stores.reviews.release(review.id).catch(() => undefined)
+    throw error
   })
-  if (answer.status === 'stale') return hold(stores, review, [PUBLISHER_HOLD.stale], clock.now)
-  if (answer.status === 'refused') return hold(stores, review, [PUBLISHER_HOLD.notSaved], clock.now)
-  const at = clock.now.toISOString()
-  await stores.reviews.decide(review.id, { status: 'published', reasons: [], at })
+  const claimed = { claimed: true }
+  if (answer.status === 'stale') return hold(stores, review, [PUBLISHER_HOLD.stale], now, claimed)
+  if (answer.status === 'refused') {
+    return hold(stores, review, [PUBLISHER_HOLD.notSaved], now, claimed)
+  }
+  await stores.reviews
+    .settleClaim(review.id, { status: 'published', reasons: [], at })
+    .catch(() => false)
   return 'published'
 }
 

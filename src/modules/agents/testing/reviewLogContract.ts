@@ -14,8 +14,9 @@ import { readReviewJudgment, type ReviewJudgment, type ReviewStatus } from '../d
  * supersedes the pending one at its own time, and only that item's (the same id in the other
  * collection is another item); of two recorded at once exactly one stays pending; and an id the
  * store never gave names nothing. For the publisher (#1976): the pending reviews come the fewest
- * tries first, then the oldest; a review is settled once, only while pending; and only published
- * ones count toward the daily limit. No case names the store it runs on.
+ * tries first, then the oldest; a review is settled once, only while pending; one about to be
+ * published is first claimed, by one runner only, then settled or released; and only published or
+ * claimed ones count toward the daily limit. No case names the store it runs on.
  * Runners: `testing/inMemoryReviewLog.test.ts` (the fake) and `data/reviews/reviewLog.payload.test.ts`
  * (Payload, on an in-memory database).
  */
@@ -32,6 +33,8 @@ export type ReviewLogFixture = {
   items: [ItemId, ItemId]
   /** A review's status and when it was decided, read past access. */
   statusOf(id: ItemId): Promise<{ status: ReviewStatus; decidedAt: string | null }>
+  /** The reasons a review was settled with, read past access. */
+  reasonsOf(id: ItemId): Promise<string[]>
 }
 
 const JUDGMENT = readReviewJudgment(REVIEWED) as ReviewJudgment
@@ -141,6 +144,55 @@ export function describeReviewLogContract(name: string, setup: () => Promise<Rev
       expect(ids).not.toContain(held)
       expect(await f.decisions.publishedSince(at)).toBe(1)
       expect(await f.decisions.publishedSince('2030-01-01T00:00:00.001Z')).toBe(0)
+    })
+
+    it('claims a pending review once, so only one runner goes on to publish it', async () => {
+      const id = await f.reviews.record(review(f.items[0]))
+      const at = '2030-02-01T00:00:00.000Z'
+      const claims = await Promise.all([f.decisions.claim(id, at), f.decisions.claim(id, at)])
+      expect(claims.filter(Boolean)).toHaveLength(1)
+      expect(await f.statusOf(id)).toEqual({ status: 'publishing', decidedAt: at })
+      expect(await f.decisions.claim(id, at)).toBe(false)
+      expect(await f.decisions.decide(id, { status: 'held', reasons: ['x'], at })).toBe(false)
+      expect((await f.decisions.pending(100)).map((pending) => pending.id)).not.toContain(id)
+      expect(await f.decisions.claim('not-an-id', at)).toBe(false)
+    })
+
+    it('settles only a claimed review, published or held with its reasons', async () => {
+      const published = await f.reviews.record(review(f.items[0]))
+      const held = await f.reviews.record(review(f.items[1], 'events'))
+      const unclaimed = await f.reviews.record(review(f.items[1]))
+      const at = '2030-03-01T00:00:00.000Z'
+      await f.decisions.claim(published, at)
+      await f.decisions.claim(held, at)
+      const settle = f.decisions.settleClaim
+      expect(await settle(published, { status: 'published', reasons: [], at })).toBe(true)
+      expect(await settle(held, { status: 'held', reasons: ['a reason'], at })).toBe(true)
+      expect(await settle(published, { status: 'held', reasons: ['x'], at })).toBe(false)
+      expect(await settle(unclaimed, { status: 'published', reasons: [], at })).toBe(false)
+      expect(await f.statusOf(published)).toEqual({ status: 'published', decidedAt: at })
+      expect(await f.statusOf(held)).toEqual({ status: 'held', decidedAt: at })
+      expect(await f.reasonsOf(held)).toEqual(['a reason'])
+      expect(await f.statusOf(unclaimed)).toEqual({ status: 'pending', decidedAt: null })
+    })
+
+    it('releases a claim back to pending, and nothing else', async () => {
+      const claimed = await f.reviews.record(review(f.items[0], 'events'))
+      const held = await f.reviews.record(review(f.items[1]))
+      const at = '2030-04-01T00:00:00.000Z'
+      await f.decisions.claim(claimed, at)
+      await f.decisions.decide(held, { status: 'held', reasons: [], at })
+      await f.decisions.release(claimed)
+      await f.decisions.release(held)
+      expect(await f.statusOf(claimed)).toEqual({ status: 'pending', decidedAt: null })
+      expect(await f.statusOf(held)).toEqual({ status: 'held', decidedAt: at })
+    })
+
+    it('counts a claimed review toward the daily limit, as if it were published', async () => {
+      const id = await f.reviews.record(review(f.items[0]))
+      const at = '2031-01-01T00:00:00.000Z'
+      await f.decisions.claim(id, at)
+      expect(await f.decisions.publishedSince(at)).toBe(1)
     })
   })
 }

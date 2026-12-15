@@ -60,7 +60,15 @@ What was missing is the step that reads a review and publishes, without any agen
    review, the reviewer's account and the time; the save refreshes the cache, search and run log
    as Publish in Admin does. The publisher names the reviewed version: the desk reads the item once
    more and publishes only while that version is still the latest, else it answers stale, changes
-   nothing, and the review is held as stale.
+   nothing, and the review is held as stale. Before publishing, the publisher claims the review:
+   one conditional `UPDATE` from `pending` to `publishing` (Payload's own `update` finds the row and
+   then writes it, so two runners could both pass it), then settles the claim as published or held.
+   The job runs one at a time on its own queue and Payload claims each job the same way, so the
+   review's claim is a second guard, not the only one. A publish that throws gives the claim back;
+   one that went through counts toward the day's share even if settling it fails, as a claim the
+   store keeps does. A review left claimed (the process stopped between the claim and settling it)
+   stays `publishing`, counted and never tried again: staff see it, and its item needs a new review
+   if it did not go live.
 6. **Off switches, nothing new on.** The Admin switch (Agents > Publish rule) is the off switch:
    off, a pass reads nothing and every review waits. Switching off or expiring the reviewer's
    client, or unticking `review`, holds its pending reviews on the next pass. Both are read again

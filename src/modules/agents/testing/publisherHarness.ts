@@ -11,6 +11,7 @@ import {
 import type { LinkLanding, LinkVerdict } from '../domain/linkLanding'
 import type { OAuthClient } from '../domain/oauth/types'
 import type { PublishRuleSettings } from '../domain/ports'
+import { REVIEWED } from '../domain/review.fixtures'
 import { FILED_EVENT, FILED_POST, REVIEWER, reviewHarness, SCOUT } from './reviewHarness'
 
 /**
@@ -188,4 +189,27 @@ export async function expectHeld(
   expect(item?.state.liveStatus).toBe('draft')
   expect(item?.state.moderationStatus).toBe('suggested')
   return item
+}
+
+/** `count` reviews the publisher settled as published at `at`, as earlier passes leave them. */
+export function publishedEarlier(h: PublisherHarness, count: number, at: string) {
+  for (let i = 0; i < count; i += 1) {
+    h.reviews.reviews.push({
+      ...(h.reviews.reviews[0] ?? {
+        collection: 'posts',
+        title: 'Earlier',
+        version: 'v',
+        judgment: REVIEWED,
+        reviewer: REVIEWER.id,
+        filingRun: '1',
+        at,
+      }),
+      id: `earlier-${i}`,
+      item: `earlier-${i}`,
+      status: 'published',
+      decidedAt: at,
+      reasons: [],
+      attempts: 0,
+    })
+  }
 }

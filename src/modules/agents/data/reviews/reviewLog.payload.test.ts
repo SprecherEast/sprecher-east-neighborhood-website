@@ -30,6 +30,14 @@ describeReviewLogContract('the Payload store', async () => {
     overrideAccess: false,
   })
   const req = await createLocalReq({ user: reviewer }, payload)
+  /** A review as stored, read past access. */
+  const stored = (id: string) =>
+    payload.findByID({
+      collection: 'agent-reviews',
+      id: toStoredId(id) ?? 0,
+      depth: 0,
+      overrideAccess: true,
+    })
   return {
     reviews: agentsAdapter.reviewLogFor(req),
     decisions: agentsAdapter.reviewDecisionsFor(req),
@@ -37,13 +45,9 @@ describeReviewLogContract('the Payload store', async () => {
     filingRun: toItemId(run.id),
     items: ['7', '8'],
     statusOf: async (id) => {
-      const doc = await payload.findByID({
-        collection: 'agent-reviews',
-        id: toStoredId(id) ?? 0,
-        depth: 0,
-        overrideAccess: true,
-      })
+      const doc = await stored(id)
       return { status: doc.status, decidedAt: doc.decidedAt ?? null }
     },
+    reasonsOf: async (id) => (await stored(id)).reasons ?? [],
   }
 })

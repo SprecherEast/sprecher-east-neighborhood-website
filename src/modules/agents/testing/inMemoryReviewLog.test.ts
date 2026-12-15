@@ -15,5 +15,6 @@ describeReviewLogContract('the in-memory fake', async () => {
       if (!review) throw new Error(`No review ${id}`)
       return { status: review.status, decidedAt: review.decidedAt }
     },
+    reasonsOf: async (id) => reviews.reviews.find((each) => each.id === id)?.reasons ?? [],
   }
 })

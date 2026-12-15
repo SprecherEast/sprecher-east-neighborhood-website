@@ -1527,7 +1527,7 @@ export interface AgentReview {
    * The run that filed the item.
    */
   filingRun?: (number | null) | AgentRun
-  status: 'pending' | 'published' | 'held' | 'superseded'
+  status: 'pending' | 'publishing' | 'published' | 'held' | 'superseded'
   reviewedAt: string
   decidedAt?: string | null
   reasons?: string[] | null

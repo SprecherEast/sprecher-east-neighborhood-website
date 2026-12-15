@@ -272,7 +272,8 @@ only when all hold:
 Right before publishing, after the links, it reads the switch and the reviewer's access again: the
 switch off stops the pass there, the review left pending, and access lost by then holds it. It
 publishes through the area's review desk, as Publish in Admin does, approved, only the reviewed
-version (a later save answers stale, and holds it), with the line
+version (a later save answers stale, and holds it), after claiming the review in one conditional
+write (`pending` to `publishing`) so only one runner publishes it, with the line
 "Published by the site's publisher after a separate review" naming the review, the reviewer's
 account and the time. Any check that fails keeps the item a draft for good: the review is settled
 `held` with every reason, and one line "Kept as a draft by the site's publisher" lists them on the

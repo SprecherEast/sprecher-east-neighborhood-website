@@ -35,16 +35,27 @@ export type ReviewDecision = {
 
 /**
  * The review log as the publisher reads and settles it, as the server: no API write reaches it.
- * A decision lands only on a review still pending, so a review is settled once.
+ * Every change of status is one conditional write that lands only on a review in the status it
+ * expects, so of two runners only one moves it: a review is held once, or claimed once and then
+ * published or held once.
  */
 export type ReviewDecisions = {
   /** At most `limit` pending reviews, the fewest tries first, then the oldest. */
   pending(limit: number): Promise<PendingReview[]>
   /** Settles a pending review; `false` when it was no longer pending, and nothing changed. */
   decide(id: ItemId, decision: ReviewDecision): Promise<boolean>
+  /**
+   * Claims a pending review to publish it, as of `at`; `false` when it was no longer pending (another
+   * runner has it, or it was settled), and nothing changed.
+   */
+  claim(id: ItemId, at: string): Promise<boolean>
+  /** Settles a review this runner claimed; `false` when it was not claimed, and nothing changed. */
+  settleClaim(id: ItemId, decision: ReviewDecision): Promise<boolean>
+  /** Gives a claimed review back as pending, when its publish failed; anything else is left as it is. */
+  release(id: ItemId): Promise<void>
   /** Counts one more try on a pending review that has to wait for a later pass. */
   retried(id: ItemId): Promise<void>
-  /** How many reviews were settled as published at or after `at` (an ISO date). */
+  /** How many reviews were published, or claimed to be, at or after `at` (an ISO date). */
   publishedSince(at: string): Promise<number>
 }
 

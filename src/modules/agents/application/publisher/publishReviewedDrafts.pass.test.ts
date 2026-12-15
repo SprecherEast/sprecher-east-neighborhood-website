@@ -11,10 +11,9 @@ import {
   LINKED_PAGE,
   POST,
   postNumber,
-  type PublisherHarness,
+  publishedEarlier,
   publisherHarness,
 } from '../../testing/publisherHarness'
-import { REVIEWER } from '../../testing/reviewHarness'
 
 /*
  * One pass of the publisher, and the next (#1976): the day's share stops a pass before it reads an
@@ -22,29 +21,6 @@ import { REVIEWER } from '../../testing/reviewHarness'
  * fails leaves the review pending, tried again later until it is too old; a held item gets its line
  * once; and nothing written in an item or a judgment changes what happens to it.
  */
-
-/** `count` reviews the publisher settled as published at `at`, as earlier passes leave them. */
-function publishedEarlier(h: PublisherHarness, count: number, at: string) {
-  for (let i = 0; i < count; i += 1) {
-    h.reviews.reviews.push({
-      ...(h.reviews.reviews[0] ?? {
-        collection: 'posts',
-        title: 'Earlier',
-        version: 'v',
-        judgment: REVIEWED,
-        reviewer: REVIEWER.id,
-        filingRun: '1',
-        at,
-      }),
-      id: `earlier-${i}`,
-      item: `earlier-${i}`,
-      status: 'published',
-      decidedAt: at,
-      reasons: [],
-      attempts: 0,
-    })
-  }
-}
 
 describe('the limits', () => {
   it(`settles at most ${PUBLISHER_LIMITS.reviewsPerPass} reviews a pass, the rest on the next`, async () => {

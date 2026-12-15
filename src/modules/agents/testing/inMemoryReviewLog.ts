@@ -23,8 +23,9 @@ export function inMemoryReviewLog(): ReviewLog & ReviewDecisions & { reviews: Fa
       (review) =>
         review.collection === collection && review.item === item && review.status === 'pending',
     )
-  const pendingById = (id: ItemId) =>
-    reviews.find((review) => review.id === id && review.status === 'pending')
+  const inStatus = (id: ItemId, status: FakeReview['status']) =>
+    reviews.find((review) => review.id === id && review.status === status)
+  const pendingById = (id: ItemId) => inStatus(id, 'pending')
   return {
     reviews,
     async record(review) {
@@ -64,13 +65,31 @@ export function inMemoryReviewLog(): ReviewLog & ReviewDecisions & { reviews: Fa
       Object.assign(review, { status, reasons: [...reasons], decidedAt: at })
       return true
     },
+    async claim(id, at) {
+      const review = pendingById(id)
+      if (!review) return false
+      Object.assign(review, { status: 'publishing', decidedAt: at })
+      return true
+    },
+    async settleClaim(id, { status, reasons, at }) {
+      const review = inStatus(id, 'publishing')
+      if (!review) return false
+      Object.assign(review, { status, reasons: [...reasons], decidedAt: at })
+      return true
+    },
+    async release(id) {
+      const review = inStatus(id, 'publishing')
+      if (review) Object.assign(review, { status: 'pending', decidedAt: null })
+    },
     async retried(id) {
       const review = pendingById(id)
       if (review) review.attempts += 1
     },
     async publishedSince(at) {
       return reviews.filter(
-        (review) => review.status === 'published' && (review.decidedAt ?? '') >= at,
+        (review) =>
+          (review.status === 'published' || review.status === 'publishing') &&
+          (review.decidedAt ?? '') >= at,
       ).length
     },
   }
