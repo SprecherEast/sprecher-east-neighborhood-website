@@ -94,9 +94,10 @@ async function findNow({ stores, review, lastTry }: Check, item: Item) {
 
 /**
  * Takes the item back for `reasons`, only while the version live is still the one the publisher's
- * publish wrote, read again now and named to the desk, so a staff save landing in between is left
- * alone (`stale`). A take-back that does not save waits, and by the last try is recorded as
- * `not-taken-back`, with its reasons, for staff.
+ * publish wrote, read again now and named to the desk, so a staff save landing before the desk's
+ * own read is left alone (`stale`); one landing between that read and its write is taken back with
+ * it. A take-back that does not save waits, and by the last try is recorded as `not-taken-back`,
+ * with its reasons, for staff.
  */
 async function takeBackIfOurs(check: Check, reasons: readonly string[]): Promise<Checked> {
   const { review, now } = check

@@ -320,7 +320,8 @@ the third try takes it back. By the third try a check that fails takes back the 
 version, an item that can't be read is `skipped`, and a take-back the site won't save is
 `not-taken-back`. It reads the item again first, and takes it back through the review desk's
 `takeBack` (the path of `unpublishItem`), naming the version it just read so a staff save in between
-is left alone, with one fixed line, "Taken back by the site's publisher after its live check",
+is left alone (narrowing that window, not closing it: one landing between the desk's own read and
+its write goes back with the item), with one fixed line, "Taken back by the site's publisher after its live check",
 naming the review, the time and each reason. The review stays `published` and records the outcome
 once (`liveCheck`: `lands`, `taken-back`, `skipped`, `unreachable` or `not-taken-back`, with
 `liveCheckedAt`, the reasons and the tries), in one conditional write; `unreachable`,

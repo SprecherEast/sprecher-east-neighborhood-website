@@ -53,7 +53,9 @@ publish and hold, so the owner sees what went live without opening Admin.
    its latest version is the one the publisher's line ends, and the version before it is not.
    Staff saved, published or took it back since: `skipped`, and the item is not touched. The item
    is read again right before a take-back, and the take-back names the version just read, so a
-   staff save landing in between is left alone (the review desk answers `stale`): `skipped`.
+   staff save landing in between is left alone (the review desk answers `stale`): `skipped`. The
+   guard narrows that window rather than closing it: a save landing between the desk's own read and
+   its write is taken back with the item, and staff publish it again in Admin.
 4. **What takes it back.** The item's own page, and its links to the site, are the site's own
    addresses: only the site saying it has no such page (404 or 410) takes the item back. Any other
    failure there (a refused or reset connection, a name or TLS failure, its edge turning the check

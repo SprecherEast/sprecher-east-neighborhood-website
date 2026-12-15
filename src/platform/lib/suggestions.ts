@@ -242,7 +242,9 @@ export type ReviewDesk<Draft, Changes> = {
   /**
    * Returns a published item to the review queue as a draft. With `version` (a `latestVersion` the
    * caller read), only while that version is the latest: otherwise it answers `stale` and changes
-   * nothing, so a save that landed since the caller read the item is not taken back (#1977).
+   * nothing, so a save that landed since the caller read the item is not taken back (#1977). It
+   * narrows that window rather than closing it: a save landing between the store's own read and its
+   * write is taken back with the item.
    */
   takeBack(id: ItemId, how: { decision: string; version?: string }): Promise<TakeBackAnswer>
 

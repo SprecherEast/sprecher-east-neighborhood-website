@@ -197,7 +197,8 @@ export function payloadSuggestions<
         async takeBack(id, { decision, version }) {
           const item = await readStored(req, collection, id)
           if (!item) return refused()
-          // Only the version the caller read is taken back (#1977), as a publish names its own
+          // Only the version the caller read is taken back (#1977), as a publish names its own; a
+          // save landing between this read and the write is still taken back with it
           if (version !== undefined && item.state.latestVersion !== version) {
             return { status: 'stale' }
           }
