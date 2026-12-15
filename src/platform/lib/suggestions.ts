@@ -176,8 +176,8 @@ export type SaveAnswer =
   { status: 'saved'; slug: string | null; refreshed: boolean } | { status: 'refused' }
 
 /**
- * What publishing did: a save's answer, or `stale` when the caller named the version it read and a
- * later save made another one the latest; then nothing is published or written.
+ * What publishing did: a save's answer, or `stale` when the caller named the version it read and
+ * another version is the latest, or went live in its place; then nothing of it stays live.
  */
 export type PublishAnswer = SaveAnswer | { status: 'stale' }
 
@@ -204,8 +204,10 @@ export type ReviewDesk<Draft, Changes> = {
 
   /**
    * Makes the latest draft live; `approve` also takes it out of the review queue. With `version`
-   * (a `latestVersion` the caller read), only while that is still the latest version: otherwise it
-   * answers `stale` and changes nothing.
+   * (a `latestVersion` the caller read), only that version: when another is the latest it answers
+   * `stale` and changes nothing; when a save lands between the check and the write, so another
+   * version went live, it takes the item back to the review queue at once, with a line saying so,
+   * and answers `stale`.
    */
   publish(
     id: ItemId,

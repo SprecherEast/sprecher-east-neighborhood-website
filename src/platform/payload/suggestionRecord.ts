@@ -154,6 +154,42 @@ async function readRows(req: PayloadRequest, collection: Collection, stored: num
 }
 export type Stored = NonNullable<Awaited<ReturnType<typeof readStored>>>
 
+/** How many of the newest versions `publishedFrom` looks through for the one a publish wrote. */
+const VERSIONS_AFTER_A_PUBLISH = 10
+
+/**
+ * Whether the version a publish just wrote went live from `version`: the newest published version
+ * whose record ends with `decision` has `version`, unchanged, right below it. Payload writes a
+ * publish onto whatever version is the latest when it runs, so a save landing between the
+ * caller's read and that write puts its own content live; this is how the caller finds out. A
+ * history that can't be read, or that no longer shows the two side by side, is `false`.
+ */
+export async function publishedFrom(
+  req: PayloadRequest,
+  collection: Collection,
+  stored: number,
+  decision: string,
+  version: string,
+): Promise<boolean> {
+  const history = await req.payload
+    .findVersions({
+      collection,
+      where: { parent: { equals: stored } },
+      sort: keysetSort('updatedAt', 'desc'),
+      limit: VERSIONS_AFTER_A_PUBLISH,
+      depth: 0,
+      overrideAccess: true,
+    })
+    .catch(() => null)
+  const docs = history?.docs ?? []
+  const at = docs.findIndex(
+    ({ version: content }) =>
+      content._status === 'published' && lastDecision(content.publishDecision ?? null) === decision,
+  )
+  const below = at >= 0 ? docs[at + 1] : undefined
+  return below !== undefined && versionToken(below) === version
+}
+
 /**
  * Writes the change as the server, not as the caller: no `req` is passed, so `holdSuggestions` sees
  * no user and lets this one write through; the caller's rules have already decided it. A step

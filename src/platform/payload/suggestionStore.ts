@@ -24,6 +24,7 @@ import {
   findPublished,
   findStoredId,
   isUniqueRefusal,
+  publishedFrom,
   readStored,
   sourceIdWhere,
   writeAsServer,
@@ -69,6 +70,13 @@ const refusedBy = (error?: unknown): StoreAnswer => {
   causes.set(answer, error)
   return answer
 }
+
+/**
+ * The line on an item a publish put live from another version than the one named, taken back at
+ * once (#1976): fixed words, as the store writes it for no caller.
+ */
+const TAKEN_BACK =
+  'Taken back at once: a save landed while it was published, so another version than the one reviewed went live.'
 
 /** The review rules' answer for an id that names nothing: a fresh one each time, so no caller can change another's. */
 const refused = (): SaveAnswer => ({ status: 'refused' })
@@ -181,7 +189,23 @@ export function payloadSuggestions<
             ...(approve ? { moderationStatus: 'approved' } : {}),
             ...(sourceRunId !== undefined ? { sourceRunId } : {}),
           }
-          return writeAsServer(req, collection, item, data, decision)
+          const answer = await writeAsServer(req, collection, item, data, decision)
+          if (version === undefined || answer.status !== 'saved') return answer
+          // Payload publishes whatever version is the latest as it writes: when a save landed
+          // after the read, that save went live, so it is taken back at once and answered stale
+          if (await publishedFrom(req, collection, item.stored, decision, version)) return answer
+          req.payload.logger.warn(
+            `Another version went live than the one named, taken back: ${collection} ${item.stored}`,
+          )
+          const live = await readStored(req, collection, id)
+          if (!live) return { status: 'stale' }
+          const back = { _status: 'draft', moderationStatus: 'suggested' }
+          const takenBack = await writeAsServer(req, collection, live, back, TAKEN_BACK)
+          if (takenBack.status !== 'saved') {
+            req.payload.logger.error(`Live and not taken back, staff must: ${collection} ${id}`)
+            throw new Error(`Not taken back: ${collection} ${id}`)
+          }
+          return { status: 'stale' }
         },
 
         async takeBack(id, { decision }) {

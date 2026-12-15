@@ -1,4 +1,4 @@
-import { ValidationError } from 'payload'
+import { type CollectionBeforeOperationHook, ValidationError } from 'payload'
 import { describe, expect, it, vi } from 'vitest'
 
 import { FILING } from '@/platform/lib/testing/suggestionsContractKit'
@@ -174,6 +174,63 @@ describe('what a post keeps of its fields', () => {
       previewTitle: 'A preview title',
       summary: suggestion().summary,
     })
+  })
+})
+
+describe('publishing the version that was read, while a save lands', () => {
+  /**
+   * Saves a draft with `title` right as the next publish starts, after the store read the item and
+   * before Payload reads the latest version it writes onto: the race a database with no
+   * transactions leaves open. Returns a function that takes the hook away again.
+   */
+  function saveDuringNextPublish(id: string, title: string) {
+    const { payload } = harness()
+    const hooks = payload.collections.posts.config.hooks.beforeOperation
+    let armed = true
+    const saveFirst: CollectionBeforeOperationHook = async ({ args, operation }) => {
+      const data = (args as { data?: { _status?: string } }).data
+      if (!armed || operation !== 'update' || data?._status !== 'published') return args
+      armed = false
+      await payload.update({
+        collection: 'posts',
+        id: Number(id),
+        data: { title },
+        draft: true,
+        depth: 0,
+        overrideAccess: true,
+      })
+      return args
+    }
+    hooks.push(saveFirst)
+    return () => hooks.splice(hooks.indexOf(saveFirst), 1)
+  }
+
+  it('takes it back at once and answers stale when another version went live', async () => {
+    const id = await stored(false)
+    const { desk, published } = await store()
+    const version = (await desk.read(id))?.state.latestVersion ?? ''
+    const restore = saveDuringNextPublish(id, 'Saved meanwhile')
+
+    const answer = await desk
+      .publish(id, { decision: 'Published.', approve: true, version })
+      .finally(restore)
+
+    expect(answer).toEqual({ status: 'stale' })
+    const item = await desk.read(id)
+    expect(item?.state.liveStatus).toBe('draft')
+    expect(item?.state.moderationStatus).toBe('suggested')
+    expect(await published.among([id])).toEqual([])
+  })
+
+  it('stays published when nothing landed in between', async () => {
+    const id = await stored(false)
+    const { desk } = await store()
+    const version = (await desk.read(id))?.state.latestVersion ?? ''
+
+    const answer = await desk.publish(id, { decision: 'Published.', approve: true, version })
+
+    expect(answer).toMatchObject({ status: 'saved' })
+    expect((await desk.read(id))?.state.liveStatus).toBe('published')
   })
 })
 
