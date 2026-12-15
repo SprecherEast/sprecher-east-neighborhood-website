@@ -95,9 +95,10 @@ test('on a fresh load, the code and the text under it stay put while the highlig
   expect(after.below?.y).toBe(before.below?.y)
 })
 
-test('on a move from another page, the plain code holds the room the highlighted code takes', async ({
+test('on a move from another page, the plain code holds the room the highlighted code takes and copies', async ({
   page,
 }) => {
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
   const highlighter = await holdHighlighter(page)
   await page.goto('/posts')
   await page.waitForLoadState('networkidle')
@@ -111,6 +112,14 @@ test('on a move from another page, the plain code holds the room the highlighted
   await expect(code).toBeVisible()
   await expect(code.locator('.token')).toHaveCount(0)
   const before = await layout(page)
+
+  // Copying works before the highlighter arrives: the button is outside the part that waits for it
+  await code.getByRole('button', { name: 'Copy' }).click()
+  await expect(code.getByRole('button', { name: 'Copied!' })).toBeVisible()
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+    `const greeting = "Hello, neighbor"\n\n${CODE_LINE}`,
+  )
+  await expect(code.locator('.token'), 'still plain when copied').toHaveCount(0)
 
   await expect(code.locator('.token').first()).toBeVisible()
   expect(highlighter.held, 'the highlighter was fetched').toBe(true)
