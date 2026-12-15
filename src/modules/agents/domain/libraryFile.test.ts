@@ -1,3 +1,5 @@
+import path from 'node:path'
+
 import { describe, expect, it } from 'vitest'
 
 import { libraryFileOf, showsLibraryFile } from './libraryFile'
@@ -38,5 +40,22 @@ describe('a library picture’s file and the media item that shows it', () => {
     ['no file name', { filename: null, filesize: 4096 }],
   ])('is not shown by a media item with %s', (_, doc) => {
     expect(showsLibraryFile(file, doc)).toBe(false)
+  })
+})
+
+describe('a library file’s extension', () => {
+  it.each([
+    'door-creek.webp',
+    'a.b.png',
+    'no-extension',
+    '.hidden',
+    '.a.b',
+    'ends-with.',
+    '..',
+    'a..',
+  ])('is the one Node’s path.extname reads from %j, as mediaFor always stored it', (name) => {
+    expect(libraryFileOf({ name: 'x', file: name }, '0'.repeat(12), 1).extension).toBe(
+      path.extname(name),
+    )
   })
 })

@@ -11,6 +11,16 @@ export type LibraryFile = { name: string; stem: string; extension: string; size:
 const RENUMBERED = /^(?:-\d+)?$/
 
 /**
+ * A file name's extension as Node's `path.extname` reads it (pure, for the domain): from the last
+ * dot, unless that dot only starts the name (`.hidden`), so `mediaFor` stores what it always did.
+ */
+function extensionOf(file: string): string {
+  const first = file.search(/[^.]/)
+  const dot = file.lastIndexOf('.')
+  return first >= 0 && dot > first ? file.slice(dot) : ''
+}
+
+/**
  * The file of a library picture, from its manifest entry and the file's SHA-256 (hex) and size.
  * Its stored name carries the picture's name and the start of the hash, so a picture changed in
  * the library becomes a new media item.
@@ -20,11 +30,10 @@ export function libraryFileOf(
   hash: string,
   size: number,
 ): LibraryFile {
-  const extension = /\.[^.]*$/.exec(picture.file)?.[0] ?? ''
   return {
     name: picture.name,
     stem: `library-${picture.name}-${hash.slice(0, 12)}`,
-    extension,
+    extension: extensionOf(picture.file),
     size,
   }
 }
