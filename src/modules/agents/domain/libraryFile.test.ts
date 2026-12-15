@@ -53,6 +53,12 @@ describe('a library file’s extension', () => {
     'ends-with.',
     '..',
     'a..',
+    '..png',
+    '...',
+    '...png',
+    '.png',
+    'a.png',
+    'a',
   ])('is the one Node’s path.extname reads from %j, as mediaFor always stored it', (name) => {
     expect(libraryFileOf({ name: 'x', file: name }, '0'.repeat(12), 1).extension).toBe(
       path.extname(name),

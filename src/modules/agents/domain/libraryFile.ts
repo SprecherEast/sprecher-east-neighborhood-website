@@ -12,12 +12,12 @@ const RENUMBERED = /^(?:-\d+)?$/
 
 /**
  * A file name's extension as Node's `path.extname` reads it (pure, for the domain): from the last
- * dot, unless that dot only starts the name (`.hidden`), so `mediaFor` stores what it always did.
+ * dot, unless that dot is the name's first character (`.hidden`) or the name is `..`, so
+ * `mediaFor` stores what it always did.
  */
 function extensionOf(file: string): string {
-  const first = file.search(/[^.]/)
   const dot = file.lastIndexOf('.')
-  return first >= 0 && dot > first ? file.slice(dot) : ''
+  return dot > 0 && file !== '..' ? file.slice(dot) : ''
 }
 
 /**
