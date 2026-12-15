@@ -16,8 +16,8 @@ vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }
 
 /**
  * The `review` scope at `/api/mcp` (#2044), through the real REST handler: a client or key holding
- * it with `suggest`, `publish` or `runs` is refused on save; a record that got both anyway is served without
- * `review` (fails closed); a reviewer's connection is offered only the review tools, and records a
+ * it with `suggest`, `publish` or `runs` is refused on save; a key, or a client and its token, that
+ * got both anyway is served without `review` (fails closed); a reviewer's connection is offered only the review tools, and records a
  * review of another agent's draft under its own account, which the server sets; and a key with only
  * `suggest` is never offered them.
  */
@@ -149,6 +149,38 @@ describe('a record that holds both anyway', () => {
       { name: 'findReviewQueue', arguments: {} },
       BOTH_KEY,
     )
+    expect(result.status).toBe(403)
+    expect(result.headers.get('WWW-Authenticate')).toContain('scope="review"')
+  })
+
+  it('drops review from an OAuth client and its token that hold it beside suggest', async () => {
+    const owner = await createAccount(h.payload, 'agent', 'legacy-client')
+    const clientId = await registerClient(h.payload, h.admin, owner, {
+      name: 'Legacy',
+      scopes: ['read', 'suggest'],
+    })
+    // Past every save check: the client's record holds both, so the token can be given both
+    await sqlRows(
+      h.payload,
+      sql.raw(
+        `INSERT INTO oauth_clients_scopes ("order", parent_id, value)
+         SELECT 3, id, 'review' FROM oauth_clients WHERE client_id = '${clientId}'`,
+      ),
+    )
+    const token = (await signIn(h.payload, h.admin, clientId, 'read suggest review')).body
+      .access_token
+    const [held] = await sqlRows<{ scope: string }>(
+      h.payload,
+      sql.raw(
+        `SELECT t.scope FROM oauth_tokens t JOIN oauth_clients c ON c.id = t.client_id
+         WHERE c.client_id = '${clientId}' AND t.kind = 'access'`,
+      ),
+    )
+    expect(held?.scope.split(' ').sort()).toEqual(['read', 'review', 'suggest'])
+    const { tools } = await h.mcp.tools(token)
+    expect(tools).toContain('submitSuggestion')
+    expect(tools.filter((name) => REVIEW.includes(name))).toEqual([])
+    const result = await h.mcp.call('tools/call', { name: 'recordReview', arguments: {} }, token)
     expect(result.status).toBe(403)
     expect(result.headers.get('WWW-Authenticate')).toContain('scope="review"')
   })
