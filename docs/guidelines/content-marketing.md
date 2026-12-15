@@ -134,8 +134,9 @@ the page loads.
 
 - **Checked twice before it goes live, by two people.** The author opens every link a change adds
   or edits; then a reviewer who had no part in it opens each one again on the final version,
-  without relying on the author's check. Content published through the connector is checked once
-  more on the live page, so a cache can't hide an old link.
+  without relying on the author's check. On the automatic path, the site's publisher checks every
+  link once more right before it publishes. A check of the live page after publishing, so a cache
+  can't hide an old link, is separate work (#1977) and not built yet.
 - **The mechanical half is a script.** `npx tsx scripts/link-check.mjs <url>...` or
   `--page <url> --outbound` reports each link's final status and flags one that redirects to a
   different page. Every link answers 200 (a site that refuses scripts is opened by hand), and a
@@ -172,7 +173,7 @@ through the site's AI connector, and nothing is published without its illustrati
   ([images](images.md)), placed before it is published (with `setPictures` on the owner's word;
   on the automatic path, by the scout with `setDraftPictures` on the draft it filed, before
   review), so the card, the page and the link preview show it from the first moment it is live.
-- **Every link checked twice, then once more live,** as
+- **Every link checked twice,** and on the automatic path once more right before it publishes, as
   [Every link lands where its text promises](#every-link-lands-where-its-text-promises) says.
 - **Routine items publish themselves once every check passes.** Summary of the owner's decision
   (2026-12-13, voice, #1973): a scout item a separate reviewer finds routine against these rules,
