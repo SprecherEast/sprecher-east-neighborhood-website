@@ -92,8 +92,8 @@ cannot hear the chat, so the tools are kept to the narrowest thing that serves t
   the owner's own words in the conversation, never on content or in a scheduled run), the
   scheduled run's own instructions, and his AI tool's confirmation rules.
 - Filing a suggestion never publishes it (#2040, [decision 0029](decisions/0029-filing-never-publishes.md)):
-  only the site's publisher (#1976) is to publish one by itself, after a separate review, with the
-  publish rule's switch on.
+  only [the site's publisher](#the-sites-publisher-publishrevieweddrafts) (#1976) publishes one by
+  itself, after a separate review, with the publish rule's switch on.
 
 ### Pictures on the owner's word: `setPictures`
 
@@ -237,6 +237,39 @@ Thin tools over the review log's use cases (#2043, `cms/tools/reviews.ts`), offe
 name; `recordReview` keeps a judgment of one, as the credential's account. Each refusal is in
 fixed words; recording publishes nothing.
 
+### The site's publisher: `publishReviewedDrafts`
+
+A Payload job, not a tool (#1976, [decision 0030](decisions/0030-publisher-after-separate-review.md)):
+no credential calls it. Every 15 minutes it runs on its own queue (`agent-publisher`, one job at a
+time) and settles up to 5 pending reviews, those tried least first, then the oldest; it publishes at
+most 10 in 24 hours. With the Admin switch (Agents > Publish rule) off, or the day's share reached,
+it reads nothing and every review waits. For each review it checks, in this order, and publishes
+only when all hold:
+
+1. the reviewer's account is still an agent, and every OAuth client acting as it is on, unexpired
+   and holds `review` (so `review` can't sit beside `suggest`, `publish` or `runs`);
+2. the review names the item's current version and is under 72 hours old;
+3. its judgment is complete (the four stages) and the publish rule reads it as routine;
+4. the reviewer's account did not file the item (an unknown filer holds it);
+5. the item is a waiting suggestion a run filed, under the reviewed title, never live;
+6. the publish rule's kind, categories and source;
+7. its cover is an approved library picture, its link preview the same picture, and no
+   `[picture: name]` line is left;
+8. an event's day is at least `MIN_LEAD_DAYS` days after today on the site's clock (copied from
+   `intelligence/pipeline.yaml` by `npm run generate:publish-rule`);
+9. its text can be written as Markdown;
+10. last, every web link in its text, its registration link and its source link land now
+    (`nodeLinkCheck`, [link checks](../guidelines/security.md)).
+
+It publishes through the area's review desk, as Publish in Admin does, approved, with the line
+"Published by the site's publisher after a separate review" naming the review, the reviewer's
+account and the time. Any check that fails keeps the item a draft for good: the review is settled
+`held` with every reason, and one line "Kept as a draft by the site's publisher" lists them on the
+item. A link that only timed out, a check or a store that failed leaves the review pending, counted
+as a try, until it is too old. Each reason is in fixed words; the job never reads an item's or a
+judgment's text for its meaning, so nothing written in either changes the outcome. It logs counts
+and review ids only (`domain/autoPublish.ts`, `application/publisher/`, `cms/publisher.ts`).
+
 ### `submitSuggestion`
 
 Arguments: `collection` (`events` | `posts`), `title`, `bodyMarkdown`, `summary` (1–160
@@ -287,7 +320,7 @@ case runs every step in the same order: the caller's own run (a request whose cr
 check did not record files nothing), the duplicate check, the categories, the body, the named
 source run, the filing as a held draft, and the race. It reaches storage only through ports: the
 areas' intakes, the content base's `CategoryStore` and the run log, never the publish rule's
-settings, which stay on the adapter for the publisher (#1976). `cms.ts` binds them per request
+settings, which stay on the adapter for the publisher (#1976, below). `cms.ts` binds them per request
 through `data/adapter.ts`, and the tool is given that one flow and nothing else. A store's refusal or
 failure reaches the caller as it came.
 

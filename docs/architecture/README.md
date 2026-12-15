@@ -145,7 +145,8 @@ grows should split its top level "into domain oriented modules which are interna
   the admin dashboard components. Plugin setup is composed in `payload.config.ts`, because each
   business area brings its own options. Also the retention queue and schedule (`retentionJobs.ts`) that
   the Contact forms and Email verification retention tasks share (#274), and the job runners the app
-  starts (`jobRunners.ts`: retention and scheduled publishing, #141).
+  starts (`jobRunners.ts`: retention, scheduled publishing and the agents' publisher, #141, #1976),
+  with `stuckJobs.ts` queuing a stuck job of a scheduled queue again.
 - `ui/` (the Design system's UI kit): primitives (`Button`, `Input`, `Media`, `Link`) with their variants, and
   `ConfirmedEmailContext`: the address the confirm page just confirmed, which `verification`
   provides to the slot `accounts` fills with its account offer (#187).
