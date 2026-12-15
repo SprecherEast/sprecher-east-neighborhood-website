@@ -44,7 +44,7 @@ export type DraftPicturesSet = {
 /**
  * Pictures refused: no waiting draft of the caller's own run with that id and title, one answer for
  * every reason (`not-found`); a list the library or the text can't take (`pictures`, with the
- * words of `planProblem`); or a save the store would not make (`not-saved`).
+ * words of `planPictures`); or a save the store would not make (`not-saved`).
  */
 export type DraftPicturesRefusal =
   { refused: 'not-found' } | { refused: 'pictures'; problem: string } | { refused: 'not-saved' }

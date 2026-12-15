@@ -1,10 +1,12 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 
-import type { ItemId } from '@/platform/lib'
+import type { ItemId, RichTextValue } from '@/platform/lib'
+import { p, root, text } from '@/platform/lib/lexicalNodes'
 
 import type { Caller } from '../../domain/caller'
-import { NO_PICTURES } from '../../domain/draftPictures'
+import { misplacedDraftLine, NO_PICTURES } from '../../domain/draftPictures'
 import { markersIn, placedMediaIn, placedOf } from '../../domain/pictures'
+import { takenBackDecision } from '../../domain/publishOnRequest'
 import type { DraftPicturesRequest, PictureLibrary } from '../../domain/draftPicturePorts'
 import { textOf } from '../../testing/ownersDesk'
 import {
@@ -23,7 +25,7 @@ import { setDraftPictures } from './setDraftPictures'
  */
 
 const AT = new Date('2026-12-14T09:00:00.000Z')
-const SCOUT_SUGGESTS: Caller = { ...SCOUT, scopes: ['read', 'suggest', 'runs'] }
+const SCOUT_SUGGESTS: Caller = { ...SCOUT, scopes: ['read', 'suggest'] }
 
 let h: ReviewHarness
 let post: ItemId
@@ -118,7 +120,7 @@ describe('a placement that is refused, and changes nothing', () => {
     await h.posts.desk.publish(post, { decision: 'Published by staff.', approve: false })
     before = (await read()).state.latestVersion
     expect(await place()).toEqual({ refused: 'not-found' })
-    await h.posts.desk.takeBack(post, { decision: 'Taken back to the review queue on request.' })
+    await h.posts.desk.takeBack(post, { decision: takenBackDecision(3, AT) })
     before = (await read()).state.latestVersion
     expect((await read()).state.moderationStatus).toBe('suggested')
     expect(await place()).toEqual({ refused: 'not-found' })
@@ -131,6 +133,33 @@ describe('a placement that is refused, and changes nothing', () => {
       problem: expect.stringMatching(/no picture named "made-up" in the approved library/),
     })
     expect(await place({ pictures: [] })).toEqual({ refused: 'pictures', problem: NO_PICTURES })
+    await unchanged()
+  })
+
+  it('with a picture line in a list, where no picture can go, in words the scout can act on', async () => {
+    const listed = root([
+      p('Come early.'),
+      {
+        type: 'list',
+        version: 1,
+        children: [{ type: 'listitem', version: 1, children: [text('[picture: door-creek]')] }],
+      },
+    ]) as unknown as RichTextValue
+    const id = await h.file({
+      ...FILED_POST,
+      externalId: 'x:3',
+      contentHash: 'd'.repeat(64),
+      body: listed,
+    })
+    expect(await place({ id, pictures: ['pinney-book-sale', 'door-creek'] })).toEqual({
+      refused: 'pictures',
+      problem: misplacedDraftLine('door-creek'),
+    })
+    expect(await place({ id })).toEqual({
+      refused: 'pictures',
+      problem: misplacedDraftLine('door-creek'),
+    })
+    expect(misplacedDraftLine('door-creek')).toMatch(/leave them to staff/)
     await unchanged()
   })
 

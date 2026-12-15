@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { draftPicturesDecision, mayPlaceDraftPictures, wasEverLive } from './draftPictures'
 import { onRequestDecision, takenBackDecision, type ItemState } from './publishOnRequest'
+import { describeDecision } from './publishRule'
 import { revisionPublishedDecision } from './revision'
 
 /** Pictures on a draft its own run filed (#2044): which drafts qualify, and the line recorded. */
@@ -36,7 +37,7 @@ describe('mayPlaceDraftPictures', () => {
       onRequestDecision(3, at),
       takenBackDecision(3, at),
       revisionPublishedDecision(3, at),
-      'Published by the publish rule: every condition held.',
+      describeDecision({ publish: true, reasons: [] }),
     ]) {
       const publishDecision = `Kept as a draft for review.\n${line}\nPictures set by x.`
       expect(mayPlaceDraftPictures({ ...waiting, publishDecision }, 'Book sale')).toBe(false)
@@ -46,8 +47,8 @@ describe('mayPlaceDraftPictures', () => {
 
 describe('wasEverLive', () => {
   it('reads every line, spaces at its start aside, and nothing in an empty record', () => {
-    expect(wasEverLive('Kept.\n  Taken back to the review queue on request.')).toBe(true)
-    expect(wasEverLive('Kept as a draft by the publish rule: x.')).toBe(false)
+    expect(wasEverLive(`Kept.\n  ${takenBackDecision(3, at)}`)).toBe(true)
+    expect(wasEverLive(describeDecision({ publish: false, reasons: ['x'] }))).toBe(false)
     expect(wasEverLive(null)).toBe(false)
   })
 })

@@ -5,6 +5,7 @@ import { createMcpKey } from '@/platform/payload/testing/mcpRequest'
 
 import { NOT_OWN_DRAFT } from '../../domain/draftPictures'
 import { markerText, placedOf } from '../../domain/pictures'
+import { REVIEWED } from '../../domain/review.fixtures'
 import {
   bootPublishOnRequest,
   type PublishOnRequestHarness,
@@ -24,17 +25,21 @@ vi.mock('./pictureLibraryDir', async () => {
  * Pictures on a draft the caller's own run filed (#2044), over real MCP requests to Payload on
  * in-memory SQLite: an agent with `suggest` (here an API key) puts library pictures on its own
  * waiting suggestion, and is refused, with nothing changed, on another agent's draft, a live item, a
- * draft taken back to the queue, and a name the library doesn't have.
+ * draft taken back to the queue, and a name the library doesn't have. Placing pictures makes a
+ * review recorded before it stale.
  */
 
 let h: PublishOnRequestHarness
 const OTHER = 'other-scout-key-for-tests-0123456789'
 const OTHER_RUN = 'other-scout-2026-12-14'
+const REVIEWER_KEY = 'reviewer-key-for-pictures-0123456789ab'
 
 beforeAll(async () => {
   h = await bootPublishOnRequest()
   const other = await createAccount(h.payload, 'agent', 'other-scout')
   await createMcpKey(h.payload, h.admin, other.id, OTHER)
+  const reviewer = await createAccount(h.payload, 'agent', 'reviewer')
+  await createMcpKey(h.payload, h.admin, reviewer.id, REVIEWER_KEY, { scopes: ['read', 'review'] })
   await h.payload.create({
     collection: 'agent-runs',
     data: {
@@ -143,6 +148,24 @@ describe('setDraftPictures', () => {
   ])('refuses %j, which is no library list, and changes nothing', async (pictures, words) => {
     const item = await heldDraft()
     await expectRefused(item.id, { ...item, pictures }, words)
+  })
+
+  it('makes a review recorded before it stale: the reviewer must read the draft again', async () => {
+    const item = await heldDraft()
+    const queue = JSON.parse(
+      (await h.mcp.tool('findReviewQueue', { limit: 50 }, REVIEWER_KEY)).text,
+    ) as { items: Array<{ id: number; version: string }> }
+    const read = queue.items.find((packet) => packet.id === item.id)
+    if (!read) throw new Error('The draft is not in the review queue')
+    const review = { ...item, version: read.version, judgment: REVIEWED }
+    const kept = await h.mcp.tool('recordReview', review, REVIEWER_KEY)
+    expect(kept.isError, kept.text).toBe(false)
+
+    const placed = await place({ ...item, pictures: ['cover-a', 'inline-b'] })
+    expect(placed.isError, placed.text).toBe(false)
+    const again = await h.mcp.tool('recordReview', review, REVIEWER_KEY)
+    expect(again.isError).toBe(true)
+    expect(again.text).toContain('the draft changed after that version was read')
   })
 
   it('is never offered without suggest', async () => {

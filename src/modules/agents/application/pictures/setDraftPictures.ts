@@ -11,9 +11,10 @@ import type { Caller } from '../../domain/caller'
 import {
   draftPicturesDecision,
   mayPlaceDraftPictures,
+  misplacedDraftLine,
   NO_PICTURES,
 } from '../../domain/draftPictures'
-import { markersIn, placePictures, planProblem } from '../../domain/pictures'
+import { placePictures, planPictures } from '../../domain/pictures'
 import type {
   DraftPicturesRefusal,
   DraftPicturesRequest,
@@ -39,10 +40,11 @@ const refuse = (refused: 'not-found' | 'not-saved'): DraftPicturesRefusal => ({ 
  * Puts approved library pictures on a draft the caller's own run filed (#2044), with every step in
  * this order: a caller the MCP address checked, holding `suggest`; the item, a suggestion waiting
  * under that exact title that was never live (`mayPlaceDraftPictures`); its filing run, stored and
- * owned by the caller; then the list, against the library and the text's `[picture: name]` lines
- * (`planProblem`, as `setPictures` reads it). The first picture is the cover and the link preview,
- * each other one fills its line, and one decision line names the caller and the pictures. Every
- * refusal changes nothing; a store's failure rejects as it came.
+ * owned by the caller; then the list, against the text's `[picture: name]` lines and the library
+ * (`planPictures`: a line where no picture can go, then the list itself, the checks `setPictures`
+ * makes, with a refusal the filing agent can act on). The first picture is the cover and the link
+ * preview, each other one fills its line, and one decision line names the caller and the pictures.
+ * Every refusal changes nothing; a store's failure rejects as it came.
  */
 export async function setDraftPictures(
   stores: DraftPictureStores,
@@ -65,15 +67,22 @@ export async function setDraftPictures(
 
   const [cover] = request.pictures
   if (cover === undefined) return { refused: 'pictures', problem: NO_PICTURES }
-  const markers = markersIn(item.draft.body)
-  const problem = planProblem(request.pictures, await stores.library.names(), markers)
-  if (problem) return { refused: 'pictures', problem }
+  const plan = planPictures(
+    item.draft.body,
+    request.pictures,
+    await stores.library.names(),
+    misplacedDraftLine,
+  )
+  if ('problem' in plan) return { refused: 'pictures', problem: plan.problem }
 
   // Every name is in the library now; each becomes its media item, made on first use
   const media = new Map<string, PictureMedia>()
   for (const name of request.pictures) media.set(name, await stores.library.mediaOf(name))
   const inText = new Map(
-    [...media].flatMap(([name, item]) => (markers.includes(name) ? [[name, item.inBody]] : [])),
+    plan.inText.flatMap((name) => {
+      const picture = media.get(name)
+      return picture ? [[name, picture.inBody] as const] : []
+    }),
   )
   const coverId = media.get(cover)?.id ?? null
   const answer = await desk.saveDraft(

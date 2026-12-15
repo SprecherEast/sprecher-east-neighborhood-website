@@ -4,7 +4,7 @@ import { z } from 'zod'
 import { toItemId } from '@/platform/payload/storedId'
 
 import { NOT_OWN_DRAFT } from '../../domain/draftPictures'
-import { MAX_PICTURES, PICTURE_NAME } from '../../domain/pictures'
+import { MAX_PICTURES, pictureNameField } from '../../domain/pictures'
 import { NOT_SAVED } from '../../domain/publishOnRequest'
 import type { DraftPictureFlowsFor } from '../flows'
 import { callerOfRequest, requireScope } from '../scopes'
@@ -24,7 +24,7 @@ const shape = {
   ...itemShape,
   title: itemShape.title.describe('The draft’s exact title, as you filed it.'),
   pictures: z
-    .array(z.string().regex(PICTURE_NAME).max(80))
+    .array(pictureNameField)
     .min(1)
     .max(MAX_PICTURES)
     .describe(

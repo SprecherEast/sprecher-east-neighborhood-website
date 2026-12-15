@@ -216,7 +216,9 @@ reach (`domain/draftPictures.ts`, `application/pictures/setDraftPictures.ts`,
 
 - **Arguments:** `collection`, `id`, the `title` as filed, and `pictures`, one to eight library
   names; the first is the cover and the others replace `[picture: name]` lines, as for
-  `setPictures`. No file, no link, no empty list.
+  `setPictures`. No file, no link, no empty list. A `[picture: name]` line beside other words, or
+  in a list, a heading or a block, refuses the call as it does `setPictures` (`planPictures`), in
+  words that leave the pictures to staff, since the scout can't change the text it filed.
 - **Which drafts:** one the caller's own agent account filed through its own run (`agentRunId`),
   still `suggested` with nothing of it live, and never published or taken back (no such line in
   `publishDecision`). Anything else, another agent's draft or a staff item included, gets one

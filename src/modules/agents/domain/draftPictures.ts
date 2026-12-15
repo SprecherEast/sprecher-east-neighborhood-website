@@ -1,5 +1,12 @@
-import { picturesDecision } from './pictures'
-import { canPublish, type ItemState } from './publishOnRequest'
+import { misplacedReason, picturesDecision } from './pictures'
+import {
+  canPublish,
+  type ItemState,
+  ON_REQUEST_PREFIX,
+  takenBackDecision,
+} from './publishOnRequest'
+import { describeDecision } from './publishRule'
+import { revisionPublishedDecision } from './revision'
 
 /**
  * Pictures on a draft the caller's own run filed (#2044): the scout puts approved library pictures
@@ -9,11 +16,20 @@ import { canPublish, type ItemState } from './publishOnRequest'
  * (`application/pictures/setDraftPictures.ts`); the placing itself is `domain/pictures.ts`.
  */
 
+/** A decision's fixed words: everything before the account and time, or the reasons, it names. */
+const fixedStartOf = (decision: string): string => decision.split(/ \(|:/, 1)[0] ?? decision
+
 /**
  * The starts of the decisions that show an item went live at some point: a publish of any kind
  * (on request, by the publish rule, a revision going live) and a take-back to the review queue.
+ * Each is read from the builder that writes it, so a change of wording can't let one through.
  */
-const WAS_LIVE_STARTS = ['Published', 'Revision published', 'Taken back']
+const WAS_LIVE_STARTS = [
+  ON_REQUEST_PREFIX,
+  describeDecision({ publish: true, reasons: [] }),
+  revisionPublishedDecision(0, new Date(0)),
+  takenBackDecision(0, new Date(0)),
+].map(fixedStartOf)
 
 /** Whether any line of an item's decision record shows it was live at some point. */
 export const wasEverLive = (record: string | null): boolean =>
@@ -40,6 +56,15 @@ export const draftPicturesDecision = (
 /** One answer for every draft that doesn't qualify, so it never says whether an id exists or whose it is. */
 export const NOT_OWN_DRAFT =
   'Nothing was changed: no draft your own run filed with that id and that exact title is waiting in the review queue.'
+
+/**
+ * The answer when a picture line of the draft sits where no picture can go. The scout can't change
+ * its filed text, so it leaves the pictures to staff and files the line on its own next time.
+ */
+export const misplacedDraftLine = (name: string): string =>
+  `${misplacedReason(name, 'changed')} This draft can't take pictures as it stands: leave them ` +
+  "to staff and say so in your run's report. When you file a draft, put each picture line on " +
+  'its own line, with a blank line before and after.'
 
 /** The answer to an empty list: the scout places pictures; taking them out is staff's. */
 export const NO_PICTURES =
