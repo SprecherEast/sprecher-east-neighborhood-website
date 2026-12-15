@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { PUBLISHER_HOLD } from '../../domain/autoPublish'
+import { onRequestDecision, takenBackDecision } from '../../domain/publishOnRequest'
 import { HOLD } from '../../domain/publishRule'
 import { REVIEWED } from '../../domain/review.fixtures'
 import {
@@ -199,8 +200,8 @@ describe('a separate reviewer and a new suggestion', () => {
   it('holds an item that was live before, and an item no longer waiting under that title', async () => {
     const h = publisherHarness()
     const id = await h.file(POST)
-    await h.posts.desk.publish(id, { decision: 'Published on request.', approve: false })
-    await h.posts.desk.takeBack(id, { decision: 'Taken back on request.' })
+    await h.posts.desk.publish(id, { decision: onRequestDecision(1, new Date()), approve: false })
+    await h.posts.desk.takeBack(id, { decision: takenBackDecision(1, new Date()) })
     await h.posts.desk.saveDraft(
       id,
       { coverId: LIBRARY_PICTURE, previewImageId: LIBRARY_PICTURE },
