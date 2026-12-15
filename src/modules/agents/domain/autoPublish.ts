@@ -214,6 +214,10 @@ const NOT_NOW_ERRORS: ReadonlySet<string> = new Set([
   'ESERVFAIL',
 ])
 
+/** Whether the check said only "not now" of this link (`NOT_NOW_ERRORS`), or gave no answer for it. */
+export const isNotNow = (link: LinkLanding | undefined): boolean =>
+  link === undefined || (link.verdict === 'unreachable' && NOT_NOW_ERRORS.has(link.error ?? ''))
+
 /**
  * What the link check found for the addresses `asked`, for the publisher: no reason when every one
  * landed on its page; a retry, and no reason, when only a "not now" failure (`NOT_NOW_ERRORS`) or
@@ -229,9 +233,8 @@ export function linkOutcome(
   let retry = false
   for (const url of new Set(asked)) {
     const link = byUrl.get(url)
-    if (link === undefined) retry = true
-    else if (link.verdict === 'unreachable' && NOT_NOW_ERRORS.has(link.error ?? '')) retry = true
-    else if (link.verdict !== 'lands') holds.add(LINK_HOLD[link.verdict])
+    if (isNotNow(link)) retry = true
+    else if (link !== undefined && link.verdict !== 'lands') holds.add(LINK_HOLD[link.verdict])
   }
   return holds.size > 0 ? { holds: [...holds], retry: false } : { holds: [], retry }
 }
