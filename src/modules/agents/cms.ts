@@ -2,25 +2,34 @@
 // publish rule's settings (#1502), the MCP plugin options (#336, #1501), built from the areas' suggestion
 // contracts (#1872) with the suggest flow bound to them (#1933), and the run log's keeper hooks and
 // retention task (#1698), bound to its upkeep, which reads what is published through the same
-// contracts (#1874, #1931), for payload.config.ts. It is
+// contracts (#1874, #1931), and the reviewer's tools and `setDraftPictures` bound to theirs (#2044),
+// for payload.config.ts. It is
 // Payload's composition root, as server.ts is Next.js's (decision 0026 §1.4, the owner's decision
 // of 2026-12-12 on #1809): it binds the tools and hooks to the use cases through the area's
 // adapter, so they know only the flows port (#1930). Nothing it loads may be server-only, because
 // the Payload CLI (migrations, seed) loads it outside Next.js.
+import { randomBytes } from 'node:crypto'
+
+import { draftPictureFlows } from './application/pictures/draftPictureFlows'
+import { reviewFlows } from './application/reviews/reviewFlows'
 import { agentFlows } from './application/runs/agentFlows'
 import { runUpkeep } from './application/runs/runUpkeep'
 import { suggestionFlows } from './application/suggestions/suggestionFlows'
 import { agentReviewItems } from './cms/agentReviewItems'
 import {
   type AgentFlowsFor,
+  type DraftPictureFlowsFor,
   flowsOf,
+  type ReviewFlowsFor,
   type RunUpkeepFor,
   type SuggestionFlowsFor,
 } from './cms/flows'
 import { withRunKeepers as keepersOn } from './cms/keepers'
 import { createMcpOptions as mcpOptions } from './cms/mcp'
 import { createRunRetentionTask as retentionOn } from './cms/runRetention'
+import { payloadPictureLibrary } from './cms/tools/pictureLibrary'
 import {
+  desksOf,
   intakesOf,
   publishedOf,
   publishedReadsFor,
@@ -84,6 +93,47 @@ const suggestFor =
     })
   }
 
+/**
+ * The reviewer's flows of one request (#2044): the review desks' reads alone (`waiting`, `read`,
+ * `markdownOf`), the run log and the review log, each on that request.
+ */
+const reviewFor = (suggestions: SuggestionStores): ReviewFlowsFor => {
+  const desks = desksOf(suggestions, ['waiting', 'read', 'markdownOf'])
+  return (req) =>
+    reviewFlows(
+      {
+        desks: { posts: desks.posts(req), events: desks.events(req) },
+        runLog: agentsAdapter.runLogFor(req),
+        reviews: agentsAdapter.reviewLogFor(req),
+      },
+      () => new Date(),
+    )
+}
+
+/**
+ * The flow of `setDraftPictures` of one request (#2044): the review desks' read and draft save
+ * alone, the run log and the approved picture library, each on that request.
+ */
+const draftPicturesFor = (suggestions: SuggestionStores): DraftPictureFlowsFor => {
+  const desks = desksOf(suggestions, ['read', 'saveDraft'])
+  return (req) =>
+    draftPictureFlows(
+      {
+        desks: { posts: desks.posts(req), events: desks.events(req) },
+        runLog: agentsAdapter.runLogFor(req),
+        library: payloadPictureLibrary(req),
+      },
+      () => new Date(),
+      () => randomBytes(12).toString('hex'),
+    )
+}
+
 /** The MCP plugin's options, with the tools bound to this area's flows. */
 export const createMcpOptions = ({ suggestions }: Contracts) =>
-  mcpOptions({ suggestions, flowsFor, suggestFor: suggestFor(suggestions) })
+  mcpOptions({
+    suggestions,
+    flowsFor,
+    suggestFor: suggestFor(suggestions),
+    reviewFor: reviewFor(suggestions),
+    draftPicturesFor: draftPicturesFor(suggestions),
+  })

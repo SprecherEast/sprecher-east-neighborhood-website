@@ -3,13 +3,16 @@ import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import type { PayloadRequest } from 'payload'
 
+import { toItemId } from '@/platform/payload/storedId'
+
 import { type LibraryPicture, libraryManifest } from '../../domain/pictures'
+import type { PictureLibrary } from '../../domain/ports'
 import { libraryDir } from './pictureLibraryDir'
 
 /**
  * The approved picture library (#1671): the folder `modules/agents/pictures/`, read from the
  * release on the server. A picture is in it only once a reviewed change put it there, so these
- * files are the only pictures `setPictures` ever adds to the site.
+ * files are the only pictures `setPictures` and `setDraftPictures` (#2044) ever add to the site.
  */
 
 const MIME_TYPES: Record<string, string> = {
@@ -76,3 +79,17 @@ export async function mediaFor(req: PayloadRequest, picture: LibraryPicture) {
   req.payload.logger.info(`Library picture added to media: ${picture.name} as ${created.id}`)
   return created.id
 }
+
+/**
+ * The library as the core reads it (`PictureLibrary`, #2044), for `setDraftPictures`: the manifest
+ * read again on each call, and each picture's media item found or made as the server (`mediaFor`).
+ */
+export const payloadPictureLibrary = (req: PayloadRequest): PictureLibrary => ({
+  names: async () => new Set((await readLibrary()).map((picture) => picture.name)),
+  async mediaOf(name) {
+    const picture = (await readLibrary()).find((each) => each.name === name)
+    if (!picture) throw new Error(`No picture named ${name} in the approved library.`)
+    const id = await mediaFor(req, picture)
+    return { id: toItemId(id), inBody: id }
+  },
+})
