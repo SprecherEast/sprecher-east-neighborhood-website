@@ -90,14 +90,13 @@ describe('an id that is no stored id', () => {
   it.each(['', '0', '-1', '1.5', '1e3', 'parks', '9007199254740993'])(
     'names nothing: %j',
     async (id) => {
-      const { desk, published, intake } = await store()
+      const { desk, published } = await store()
 
       expect(await desk.read(id)).toBeNull()
       expect(await desk.publish(id, { decision: 'Published.', approve: true })).toEqual({
         status: 'refused',
       })
       expect(await published.among([id])).toEqual([])
-      await expect(intake.hold(id, 'Held.')).rejects.toThrow()
     },
   )
 

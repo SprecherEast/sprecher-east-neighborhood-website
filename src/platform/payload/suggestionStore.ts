@@ -23,7 +23,6 @@ import {
   createWithTicket,
   findPublished,
   findStoredId,
-  holdAsServer,
   isUniqueRefusal,
   readStored,
   sourceIdWhere,
@@ -36,12 +35,12 @@ import { findWaiting } from './waitingSuggestions'
  * access reaches an event's or a post's table to file a suggestion or act on an item the owner
  * names. Each area binds it to its own collection and says how its fields map. Every Payload call
  * is the one the agent tools made before, with the same options: a create is the caller's, with
- * access applied, under the publish rule's ticket; a find that only needs an id, a hold, a read
- * and a write the owner's word allows bypass access, and the write is the server's own, with no
+ * access applied, under the publish rule's ticket; a find that only needs an id, a read and a
+ * write the owner's word allows bypass access, and the write is the server's own, with no
  * user, since an agent's own update is refused by collection access and by `holdSuggestions`.
- * The store does no authorization of its own: `desk.*` and `intake.hold` write as the server with
- * access bypassed, so a caller must check the owner's connection and scope (and the source run)
- * before every `desk` call and `hold`; the store is never the boundary. The `refused` answer
+ * The store does no authorization of its own: `desk.*` writes as the server with access bypassed,
+ * so a caller must check the owner's connection and scope (and the source run) before every `desk`
+ * call; the store is never the boundary. The `refused` answer
  * carries the original error only on the answer object, so a caller that copies it loses the cause.
  * Ids cross as the kernel's `ItemId` (`storedId.ts`): an id that is no stored id names nothing.
  */
@@ -138,17 +137,6 @@ export function payloadSuggestions<
             if (error instanceof ValidationError) return refusedBy(error)
             throw error
           }
-        },
-
-        /**
-         * Holds an item a failed publish attempt stored anyway: an unpublished `suggested` draft,
-         * with the reason, which replaces the item's decision record (the fake does the same, and the
-         * contract suite pins it). The server writes it, since an agent can't update.
-         */
-        async hold(id, decision) {
-          const stored = toStoredId(id)
-          if (stored === null) throw new Error(`No item to hold: ${id}`)
-          await holdAsServer(req, collection, stored, decision)
         },
       },
 

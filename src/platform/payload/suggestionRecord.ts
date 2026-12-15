@@ -253,26 +253,6 @@ export async function findStoredId(req: PayloadRequest, collection: Collection, 
 }
 
 /**
- * Holds an item a failed publish attempt stored anyway (a hook failed after the write, with no
- * transaction to undo it): an unpublished `suggested` draft, with the reason as its whole decision
- * record. The server writes it, since an agent can't update.
- */
-export async function holdAsServer(
-  req: PayloadRequest,
-  collection: Collection,
-  id: number,
-  decision: string,
-) {
-  await req.payload.update({
-    collection,
-    id,
-    data: { _status: 'draft', moderationStatus: 'suggested', publishDecision: decision },
-    depth: 0,
-    overrideAccess: true,
-  })
-}
-
-/**
  * Creates an item as the caller, with access applied, under the publish rule's ticket: a publish
  * runs the collection's full validation, anything else saves a draft. The ticket is spent when the
  * create is done, however it ends. Returns what was stored, not what was hoped for (the hook has

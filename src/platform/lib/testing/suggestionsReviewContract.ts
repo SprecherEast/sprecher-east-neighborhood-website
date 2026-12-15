@@ -48,8 +48,6 @@ export function describeReviewContract<
       seen.push(await versionNow())
       await store.desk.takeBack(id, { decision: 'Taken back.' })
       seen.push(await versionNow())
-      await store.intake.hold(id, 'Held.')
-      seen.push(await versionNow())
 
       expect(seen.every((version) => typeof version === 'string')).toBe(true)
       expect(new Set(seen).size).toBe(seen.length)

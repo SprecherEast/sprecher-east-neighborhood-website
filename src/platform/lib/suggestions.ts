@@ -86,12 +86,6 @@ export type SuggestionIntake<Suggestion extends SuggestedItem> = {
 
   /** Stores the suggestion as the caller and files it as `filing` says. */
   store(suggestion: Suggestion, filing: Filing): Promise<StoreAnswer>
-
-  /**
-   * Sets a stored item back to an unpublished suggestion waiting for review. The reason replaces
-   * the item's decision record: a held item is told by why it was held, not by what came before.
-   */
-  hold(id: ItemId, decision: string): Promise<void>
 }
 
 /**

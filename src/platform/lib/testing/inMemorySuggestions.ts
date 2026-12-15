@@ -96,20 +96,6 @@ function intakeOf<Suggestion extends SuggestedItem, Draft extends Pictured, Chan
       })
       return { status: 'stored', id, published: filing.publish }
     },
-
-    async hold(id, decision) {
-      const item = items.get(id)
-      if (!item) throw new Error(`No item ${id} to hold`)
-      // The reason replaces the record, as the real store does (the kernel's `hold`)
-      item.versions.push({
-        ...latestOf(item),
-        id: shop.nextVersion(),
-        status: 'draft',
-        moderationStatus: 'suggested',
-        publishDecision: decision,
-      })
-      item.live = null
-    },
   }
 }
 
