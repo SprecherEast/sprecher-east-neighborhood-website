@@ -264,9 +264,12 @@ while the switch is off.
 - **Stop at once:** an admin switches off the agent's OAuth client (Admin, Agents, OAuth clients)
   or revokes its API key in the CMS. Every call fails; nothing else on the site changes.
 - **Undo suggestions:** suggested drafts are never public. An editor deletes or rejects them.
-- **Stop automatic publishing:** switch off direct publishing in Admin (Agents, Publish rule). The
-  publisher then publishes nothing and every reviewed draft waits; its live check still takes back
-  an item it put live whose page or links fail. An item already live is taken back from the admin.
+- **Stop automatic publishing:** a reviewed migration switched direct publishing on, with the
+  Community category alone (#1658); the owner or any admin can switch it off, or change the
+  categories, in Admin (Agents, Publish rule) at any time. Off, the publisher stops on its next
+  pass, or before its next publish when a pass is running: it publishes nothing and every reviewed
+  draft waits; its live check still takes back an item it put live whose page or links fail. An
+  item already live is taken back from the admin.
 - **Stop reviews:** switch off the reviewer's connection in Admin (Agents, OAuth clients, Claude
   reviewer), or untick its review scope. No new review can be recorded, and the publisher holds
   the reviews still pending on its next pass.
