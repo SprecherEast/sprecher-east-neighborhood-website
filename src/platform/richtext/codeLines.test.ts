@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { codeLines } from './CodeFrame'
+import { codeLines } from './codeLines'
 
 describe('codeLines (#2038)', () => {
   it('splits at every kind of line break, as the highlighter does', () => {
