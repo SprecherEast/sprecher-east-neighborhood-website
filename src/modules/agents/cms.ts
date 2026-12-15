@@ -3,8 +3,8 @@
 // contracts (#1872) with the suggest flow bound to them (#1933), and the run log's keeper hooks and
 // retention task (#1698), bound to its upkeep, which reads what is published through the same
 // contracts (#1874, #1931), the reviewer's tools and `setDraftPictures` bound to theirs (#2044), and
-// the publisher's job bound to its own (#1976), for payload.config.ts. It is
-// Payload's composition root, as server.ts is Next.js's (decision 0026 §1.4, the owner's decision
+// the publisher's job bound to its own (#1976), the runs collection to the publisher's report
+// (#1977), for payload.config.ts. It is Payload's composition root, as server.ts is Next.js's (decision 0026 §1.4, the owner's decision
 // of 2026-12-12 on #1809): it binds the tools and hooks to the use cases through the area's
 // adapter, so they know only the flows port (#1930). Nothing it loads may be server-only, because
 // the Payload CLI (migrations, seed) loads it outside Next.js.
@@ -14,17 +14,19 @@ import { getServerSideURL } from '@/platform/lib/getURL'
 import { startOfToday } from '@/platform/lib/timezone'
 
 import { draftPictureFlows } from './application/pictures/draftPictureFlows'
-import { publisherFlows } from './application/publisher/publisherFlows'
+import { publisherFlows, publisherReportFlows } from './application/publisher/publisherFlows'
 import { reviewFlows } from './application/reviews/reviewFlows'
 import { agentFlows } from './application/runs/agentFlows'
 import { runUpkeep } from './application/runs/runUpkeep'
 import { suggestionFlows } from './application/suggestions/suggestionFlows'
 import { agentReviewItems } from './cms/agentReviewItems'
+import { createAgentRuns } from './cms/agentRuns'
 import {
   type AgentFlowsFor,
   type DraftPictureFlowsFor,
   flowsOf,
   type PublisherFlowsFor,
+  type PublisherReportFor,
   type ReviewFlowsFor,
   type RunUpkeepFor,
   type SuggestionFlowsFor,
@@ -44,7 +46,6 @@ import {
 import { agentsAdapter } from './data/adapter'
 
 export { AgentReviews } from './cms/agentReviews'
-export { AgentRuns } from './cms/agentRuns'
 export { mcpAnswersWhenDone } from './cms/mcpWholeAnswer'
 export { OAuthClients } from './cms/oauth/oauthClients'
 export { OAuthTokens } from './cms/oauth/oauthTokens'
@@ -181,3 +182,16 @@ const publisherFor = (suggestions: SuggestionStores): PublisherFlowsFor => {
 /** The publisher's job (#1976): one pass every 15 minutes on its own queue. */
 export const createPublisherTask = ({ suggestions }: Contracts) =>
   publisherOn(publisherFor(suggestions))
+
+/**
+ * What the publisher decided of a run's items, for that run's read (#1977): the review log and the
+ * site's own documents at its public address alone.
+ */
+const publisherReportFor: PublisherReportFor = (req) =>
+  publisherReportFlows({
+    reviews: agentsAdapter.reviewDecisionsFor(req),
+    site: agentsAdapter.siteDocuments(req.payload, getServerSideURL()),
+  })
+
+/** The run history, with what the publisher decided of each run's items (#1977). */
+export const AgentRuns = createAgentRuns(publisherReportFor)

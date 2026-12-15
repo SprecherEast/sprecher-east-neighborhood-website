@@ -9,7 +9,12 @@ import { LINK_HOLD, PUBLISHER_HOLD } from '../domain/autoPublish'
 import { LIVE_CHECK_LIMITS } from '../domain/liveCheck'
 import { REVIEWED } from '../domain/review.fixtures'
 import { registerClient, signIn } from '../testing/oauthFlow'
-import { bootPublishRule, type PublishRuleHarness, SUGGESTER } from '../testing/publishRuleHarness'
+import {
+  bootPublishRule,
+  type PublishRuleHarness,
+  RUN_ID,
+  SUGGESTER,
+} from '../testing/publishRuleHarness'
 import { PUBLISHER_TASK } from './publisher'
 
 /** The link check's answers, per address; every other address lands. Set by each test. */
@@ -249,5 +254,37 @@ describe('the publisher’s live check (#1977)', () => {
     expect(await h.isPublished('posts', live.id)).toBe(false)
     expect(await h.isPublished('posts', waiting.id)).toBe(false)
     expect(await reviewOf(waiting.review)).toMatchObject({ status: 'pending' })
+  })
+})
+
+describe('what the scout reads of the publisher’s decisions (#1977)', () => {
+  it('lists on its own run each item published, with its live address, and each held, with why', async () => {
+    const live = await reviewedDraft()
+    await runPass()
+    const held = await reviewedDraft()
+    await setReviewerClient(false)
+    await runPass()
+    const read = await h.mcp.tool(
+      'findAgentRuns',
+      { where: JSON.stringify({ runId: { equals: RUN_ID } }) },
+      SUGGESTER,
+    )
+    const decisions = (JSON.parse(read.text.slice(read.text.indexOf('{'))) as Doc)
+      .publisherDecisions as Doc[]
+    expect(decisions.find((each) => each.id === live.id)).toMatchObject({
+      outcome: 'published',
+      address: expect.stringMatching(/\/posts\/[a-z0-9-]+$/),
+    })
+    expect(decisions.find((each) => each.id === held.id)).toMatchObject({
+      outcome: 'held',
+      address: null,
+      reasons: [PUBLISHER_HOLD.reviewer],
+    })
+    const run = await h.payload.find({
+      collection: 'agent-runs',
+      user: h.admin,
+      overrideAccess: false,
+    })
+    expect(run.docs[0]?.publisherDecisions).toBeNull()
   })
 })

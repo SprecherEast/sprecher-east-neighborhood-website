@@ -1422,6 +1422,15 @@ export interface AgentRun {
    * The run’s full report in Markdown, as its agent wrote it. Kept 90 days, or for good when something it led to is published.
    */
   report?: string | null
+  publisherDecisions?:
+    | {
+        [k: string]: unknown
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null
   /**
    * Kept for good: a published item points to this run. Set by the site.
    */
@@ -2756,6 +2765,7 @@ export interface AgentRunsSelect<T extends boolean = true> {
         usd?: T
       }
   report?: T
+  publisherDecisions?: T
   isKeeper?: T
   keptFor?: T
   reviewItems?: T
