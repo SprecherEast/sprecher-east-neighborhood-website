@@ -35,8 +35,8 @@ export const LIVE_CHECK_LIMITS = {
  * What a live check came to, as the review log keeps it: its page and links `lands`, `taken-back`
  * to the review queue, `skipped` because what is live is no longer the publisher's (staff changed
  * it, took it back or published another version), the item is gone, it could not be read by the
- * last try, or it was published more than a day before; `unreachable` when the site's own page
- * could not be reached by the last try, which is the site's trouble, not the item's; or
+ * last try, or it was published more than a day before; `unreachable` when the site's own page or
+ * links could not be confirmed by the last try, which is the site's trouble, not the item's; or
  * `not-taken-back` when the site would not save the take-back by the last try. The last two are
  * logged as errors, for staff.
  */
@@ -131,36 +131,85 @@ export function liveVersionOf(
 const NOT_ON_SITE: ReadonlySet<number> = new Set([404, 410])
 
 /**
- * What the site answered of one of its own addresses: it `lands`; it is `gone` (not found, or
- * gone); or anything else, `unreachable`: no answer, a refused connection, a TLS failure, its edge
- * turning the check away, a server error, a redirect, an address the guard refuses. Only the site
- * saying it has no such page is about the item; the rest is about reaching the site (#1977).
+ * Where an item is live on the site, as the live check asks it: its `address`; `not-published`
+ * when the site no longer publishes it; or `no-address` when it has a path but the site's own
+ * address can't make a web address of it, which says nothing of the item (#1977).
  */
-function siteAnswerOf(landing: LinkLanding | undefined): 'lands' | 'gone' | 'unreachable' {
+export type LivePage = { address: string } | 'not-published' | 'no-address'
+
+/** The control page of a collection: its index, which answers while the site itself is up. */
+export const controlPathOf = (collection: 'events' | 'posts'): string => `/${collection}`
+
+/**
+ * What the site answered of one of its own addresses: it `lands`; it is `gone` (not found, or
+ * gone); `failing`, a server error or a redirect, which may be the item's own page or the whole
+ * site; or anything else, `unreachable`: no answer, a refused connection, a TLS failure, its edge
+ * turning the check away, an address the guard refuses. Only the site saying it has no such page
+ * is about the item by itself; the rest is about reaching the site (#1977).
+ */
+function siteAnswerOf(
+  landing: LinkLanding | undefined,
+): 'lands' | 'gone' | 'failing' | 'unreachable' {
   if (landing?.verdict === 'lands') return 'lands'
   if (landing?.verdict === 'broken' && NOT_ON_SITE.has(landing.status ?? 0)) return 'gone'
+  if (landing?.verdict === 'redirected') return 'failing'
+  if (landing?.verdict === 'broken' && (landing.status ?? 0) >= 500) return 'failing'
   return 'unreachable'
+}
+
+/**
+ * Whether the live check asks the collection's control page (`controlPathOf`) in this pass: on the
+ * last try, when the item's own page answered with a server error or a redirect, so the control
+ * tells the item's trouble from the site's.
+ */
+export function asksControl(
+  page: LivePage,
+  landings: readonly LinkLanding[],
+  lastTry: boolean,
+): boolean {
+  if (!lastTry || typeof page !== 'object') return false
+  return siteAnswerOf(landings.find((landing) => landing.url === page.address)) === 'failing'
+}
+
+/** What the site answered of the item's own page, the control page deciding a failing one. */
+function pageAnswerOf(
+  page: LivePage,
+  control: string | null,
+  byUrl: ReadonlyMap<string, LinkLanding>,
+): 'lands' | 'gone' | 'unreachable' {
+  if (page === 'not-published') return 'gone'
+  if (page === 'no-address') return 'unreachable'
+  const answer = siteAnswerOf(byUrl.get(page.address))
+  if (answer !== 'failing') return answer
+  // The site answers its control page: the server error or redirect is this item's own
+  return control !== null && siteAnswerOf(byUrl.get(control)) === 'lands' ? 'gone' : 'unreachable'
 }
 
 /** What one live check found: every reason to take the item back, or to ask again, or neither. */
 export type LiveCheckFinding = { takeBack: string[]; retry: boolean; unreachable: boolean }
 
 /**
- * What the link check found of the item's own page (`page`, `null` when it has no address on the
- * site), of its links to the site (`site`) and of its other links (`links`), for the live check.
- * The page and the site's addresses are the site's own: only "no such page" takes the item back
- * (`siteAnswerOf`); a site that could not be reached is asked again, and on the last try is
- * `unreachable`, never a take-back. Every other link keeps the publish check's rules
- * (`linkOutcome`): a lasting failure takes it back at once, a "not now" one is asked again, and on
- * the last try takes it back as a link that could not be reached. Each reason once.
+ * What the link check found of the item's own page (`page`), of the collection's control page when
+ * it was asked (`control`, see `asksControl`), of its links to the site (`site`) and of its other
+ * links (`links`), for the live check. The page and the site's addresses are the site's own: only
+ * "no such page" takes the item back, or, on the last try, a server error or a redirect on its own
+ * page while the control page lands; anything else is a site that could not be confirmed, asked
+ * again, and on the last try `unreachable`, never a take-back. Every other link keeps the publish
+ * check's rules (`linkOutcome`): a lasting failure takes it back at once, a "not now" one is asked
+ * again, and on the last try takes it back as a link that could not be reached. Each reason once.
  */
 export function liveCheckOutcome(
-  asked: { page: string | null; site: readonly string[]; links: readonly string[] },
+  asked: {
+    page: LivePage
+    control?: string | null
+    site: readonly string[]
+    links: readonly string[]
+  },
   landings: readonly LinkLanding[],
   lastTry: boolean,
 ): LiveCheckFinding {
   const byUrl = new Map(landings.map((landing) => [landing.url, landing]))
-  const page = asked.page === null ? 'gone' : siteAnswerOf(byUrl.get(asked.page))
+  const page = pageAnswerOf(asked.page, lastTry ? (asked.control ?? null) : null, byUrl)
   const site = [...new Set(asked.site)].map((url) => siteAnswerOf(byUrl.get(url)))
   const links = linkOutcome(asked.links, landings)
   const reasons = new Set<string>([
@@ -170,7 +219,7 @@ export function liveCheckOutcome(
     ...(links.retry && lastTry ? [LINK_HOLD.unreachable] : []),
   ])
   if (reasons.size > 0) return { takeBack: [...reasons], retry: false, unreachable: false }
-  const siteDown = page === 'unreachable' || site.includes('unreachable')
+  const siteDown = page === 'unreachable' || site.some((answer) => answer !== 'lands')
   return {
     takeBack: [],
     retry: !lastTry && (links.retry || siteDown),

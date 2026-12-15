@@ -62,7 +62,9 @@ describe('the site’s own page that can’t be reached', () => {
     async (_, answer) => {
       const h = publisherHarness()
       const id = await publishedPost(h)
+      // The whole site: its control page answers the same (a server error is asked of it)
       h.verdicts.set(PAGE, answer)
+      h.verdicts.set(`${SITE}/posts`, answer)
       expect(await threePasses(h, id)).toEqual(['waiting', 'waiting', 'unreachable'])
       expect(h.reviewOf(id)).toMatchObject({ liveCheck: 'unreachable', reasons: [] })
       expect((await h.read(id))?.state.liveStatus).toBe('published')

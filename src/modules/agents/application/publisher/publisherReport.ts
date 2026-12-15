@@ -24,8 +24,8 @@ export async function decisionsOfRun(
   return Promise.all(
     settled.map(async (review) => {
       const live = review.status === 'published' && review.liveCheck !== 'taken-back'
-      const address = live ? await livePageOf(stores.site, review.collection, review.item) : null
-      return reportEntry(review, address)
+      const page = live ? await livePageOf(stores.site, review.collection, review.item) : null
+      return reportEntry(review, typeof page === 'object' && page !== null ? page.address : null)
     }),
   )
 }

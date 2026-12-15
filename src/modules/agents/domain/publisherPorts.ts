@@ -142,7 +142,7 @@ export type PublisherPass = {
  * those taken back, those left for a later pass (a "not now" failure, a check or store that failed,
  * a take-back that didn't save) and those skipped, no longer live as the publisher put them or
  * published more than a day before. By the last try, three more are for staff: `unreachable`, the
- * site's own page could not be reached (the item stays live); `notTakenBack`, the site would not
+ * site's own page or links could not be confirmed (the item stays live); `notTakenBack`, the site would not
  * save the take-back; and `unchecked`, the item could not be read, recorded as skipped.
  */
 export type LiveCheckPass = {

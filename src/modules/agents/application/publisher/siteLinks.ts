@@ -1,6 +1,7 @@
 import type { ItemId } from '@/platform/lib'
 
 import { type ItemLinks, linksOf, PUBLISHER_HOLD, siteAddress } from '../../domain/autoPublish'
+import type { LivePage } from '../../domain/liveCheck'
 import type { PendingReview } from '../../domain/publisherPorts'
 import type { Item, PublisherStores } from './publisherStores'
 
@@ -9,16 +10,19 @@ export const linksOfItem = ({ draft, provenance }: Item): ItemLinks =>
   linksOf(draft.body, draft.registrationUrl, provenance.sourceUrl)
 
 /**
- * The address an event or post of the site is live at, on the site's public origin (#1977): `null`
- * when it is not published now, or that address can't be read.
+ * Where an event or post of the site is live (#1977): its address on the site's public origin;
+ * `not-published` when it is not published now; or `no-address` when the site's own address can't
+ * make a web address of its path, which is the site's trouble, never the item's.
  */
 export async function livePageOf(
   site: PublisherStores['site'],
   collection: PendingReview['collection'],
   id: ItemId,
-): Promise<string | null> {
+): Promise<LivePage> {
   const path = await site.itemPath(collection, id)
-  return path === null ? null : siteAddress(site.origin, path)
+  if (path === null) return 'not-published'
+  const address = siteAddress(site.origin, path)
+  return address === null ? 'no-address' : { address }
 }
 
 /**

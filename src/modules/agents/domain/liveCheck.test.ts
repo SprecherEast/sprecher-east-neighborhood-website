@@ -6,6 +6,8 @@ import { LINK_HOLD, publishedDecision } from './autoPublish'
 import { wasEverLive } from './draftPictures'
 import type { LinkLanding } from './linkLanding'
 import {
+  asksControl,
+  controlPathOf,
   isPastLiveCheck,
   LIVE_CHECK_HOLD,
   LIVE_CHECK_LIMITS,
@@ -90,7 +92,7 @@ describe('liveCheckOutcome', () => {
     more: Partial<LinkLanding> = {},
   ): LinkLanding => ({ url, verdict, ...more })
   const both = (page: LinkLanding, link: LinkLanding, lastTry = false) =>
-    liveCheckOutcome({ page: PAGE, site: [], links: [LINK] }, [page, link], lastTry)
+    liveCheckOutcome({ page: { address: PAGE }, site: [], links: [LINK] }, [page, link], lastTry)
   const PASSES = { takeBack: [], retry: false, unreachable: false }
 
   it('passes when the page and every link land', () => {
@@ -110,11 +112,18 @@ describe('liveCheckOutcome', () => {
     ])
   })
 
-  it('takes it back when its own page has no address on the site', () => {
-    expect(liveCheckOutcome({ page: null, site: [], links: [] }, [], false)).toEqual({
+  it('takes it back when the site no longer publishes it', () => {
+    expect(liveCheckOutcome({ page: 'not-published', site: [], links: [] }, [], false)).toEqual({
       ...PASSES,
       takeBack: [LIVE_CHECK_HOLD.page],
     })
+  })
+
+  it('never takes it back when its live path has no address on the site: asked again, then unreachable', () => {
+    const ask = (lastTry: boolean) =>
+      liveCheckOutcome({ page: 'no-address', site: [], links: [] }, [], lastTry)
+    expect(ask(false)).toEqual({ ...PASSES, retry: true })
+    expect(ask(true)).toEqual({ ...PASSES, unreachable: true })
   })
 
   it.each([
@@ -135,10 +144,68 @@ describe('liveCheckOutcome', () => {
     },
   )
 
+  describe('a server error or a redirect on its own page, against the control page', () => {
+    const CONTROL = 'https://site.example/posts'
+    const failing = [
+      ['a server error', landing(PAGE, 'broken', { status: 502 })],
+      ['a redirect', landing(PAGE, 'redirected', { status: 200 })],
+    ] as const
+    const ask = (page: LinkLanding, control: LinkLanding | null, lastTry: boolean) =>
+      liveCheckOutcome(
+        { page: { address: PAGE }, control: control?.url ?? null, site: [], links: [] },
+        control === null ? [page] : [page, control],
+        lastTry,
+      )
+
+    it.each(failing)('takes it back for %s on the last try when the control lands', (_, page) => {
+      expect(ask(page, landing(CONTROL, 'lands'), true)).toEqual({
+        ...PASSES,
+        takeBack: [LIVE_CHECK_HOLD.page],
+      })
+      expect(ask(page, landing(CONTROL, 'lands'), false)).toEqual({ ...PASSES, retry: true })
+    })
+
+    it.each(failing)('records %s unreachable when the control fails too', (_, page) => {
+      for (const control of [
+        landing(CONTROL, 'broken', { status: 503 }),
+        landing(CONTROL, 'unreachable', { error: 'ECONNREFUSED' }),
+        landing(CONTROL, 'redirected', { status: 200 }),
+        null,
+      ]) {
+        expect(ask(page, control, true)).toEqual({ ...PASSES, unreachable: true })
+      }
+    })
+
+    it('asks the control only on the last try, of a server error or a redirect on the page', () => {
+      expect(controlPathOf('posts')).toBe('/posts')
+      expect(controlPathOf('events')).toBe('/events')
+      const asks = (page: LinkLanding, lastTry = true) =>
+        asksControl({ address: PAGE }, [page], lastTry)
+      expect(asks(landing(PAGE, 'broken', { status: 500 }))).toBe(true)
+      expect(asks(landing(PAGE, 'redirected', { status: 200 }))).toBe(true)
+      expect(asks(landing(PAGE, 'broken', { status: 500 }), false)).toBe(false)
+      expect(asks(landing(PAGE, 'broken', { status: 404 }))).toBe(false)
+      expect(asks(landing(PAGE, 'check-by-hand', { status: 403 }))).toBe(false)
+      expect(asks(landing(PAGE, 'unreachable', { error: 'ECONNREFUSED' }))).toBe(false)
+      expect(asks(landing(PAGE, 'lands'))).toBe(false)
+      expect(asksControl('no-address', [], true)).toBe(false)
+    })
+
+    it('judges a link to the site that fails the same way as the site’s, never by the control', () => {
+      const ON = 'https://site.example/events/tree-lighting'
+      const found = liveCheckOutcome(
+        { page: { address: PAGE }, control: CONTROL, site: [ON], links: [] },
+        [landing(PAGE, 'lands'), landing(ON, 'broken', { status: 502 }), landing(CONTROL, 'lands')],
+        true,
+      )
+      expect(found).toEqual({ ...PASSES, unreachable: true })
+    })
+  })
+
   it('judges a link to the site as its own page: gone takes it back, unreachable never does', () => {
     const ask = (answer: LinkLanding, lastTry = false) =>
       liveCheckOutcome(
-        { page: PAGE, site: [ON_SITE], links: [] },
+        { page: { address: PAGE }, site: [ON_SITE], links: [] },
         [landing(PAGE, 'lands'), answer],
         lastTry,
       )
@@ -151,7 +218,11 @@ describe('liveCheckOutcome', () => {
 
   it('asks again on a link’s "not now" failure or no answer, then takes it back on its last try', () => {
     expect(
-      liveCheckOutcome({ page: PAGE, site: [], links: [LINK] }, [landing(PAGE, 'lands')], false),
+      liveCheckOutcome(
+        { page: { address: PAGE }, site: [], links: [LINK] },
+        [landing(PAGE, 'lands')],
+        false,
+      ),
     ).toEqual({ ...PASSES, retry: true })
     const slow = landing(LINK, 'unreachable', { error: 'EAI_AGAIN' })
     expect(both(landing(PAGE, 'lands'), slow)).toEqual({ ...PASSES, retry: true })

@@ -1,5 +1,7 @@
-import { PUBLISHER_HOLD } from '../../domain/autoPublish'
+import { PUBLISHER_HOLD, siteAddress } from '../../domain/autoPublish'
 import {
+  asksControl,
+  controlPathOf,
   isPastLiveCheck,
   type LiveCheck,
   LIVE_CHECK_HOLD,
@@ -61,7 +63,8 @@ const readNow = (check: Check) =>
  * What the live check found: its own page on the site, its links to the site and every other link
  * it shows (its text's, its registration link and its source link), asked through the same guarded
  * check as before publishing. The page is asked on its own, so it never counts toward the item's
- * cap of links.
+ * cap of links; so is the collection's control page, on the last try, when the page answered with
+ * a server error or a redirect (`asksControl`).
  */
 async function findNow({ stores, review, lastTry }: Check, item: Item) {
   const links = linksOfItem(item)
@@ -69,11 +72,15 @@ async function findNow({ stores, review, lastTry }: Check, item: Item) {
   const page = await livePageOf(stores.site, review.collection, review.item)
   const urls = [...links.web, ...site.addresses]
   const landings = [
-    ...(page === null ? [] : await stores.links.check([page])),
+    ...(typeof page === 'object' ? await stores.links.check([page.address]) : []),
     ...(urls.length > 0 ? await stores.links.check(urls) : []),
   ]
+  const control = asksControl(page, landings, lastTry)
+    ? siteAddress(stores.site.origin, controlPathOf(review.collection))
+    : null
+  if (control !== null) landings.push(...(await stores.links.check([control])))
   const found = liveCheckOutcome(
-    { page, site: site.addresses, links: links.web },
+    { page, control, site: site.addresses, links: links.web },
     landings,
     lastTry,
   )
@@ -109,8 +116,8 @@ async function takeBackIfOurs(check: Check, reasons: readonly string[]): Promise
 /**
  * Checks one item the publisher published: only while the version live is the one its publish
  * wrote, and within a day of its publish; a take-back that saved before its review recorded it is
- * recorded now. Every path that waits ends by the last try: the site's own page that can't be
- * reached is recorded `unreachable` and the item stays live; a check that failed takes back the
+ * recorded now. Every path that waits ends by the last try: the site's own page or links that can't
+ * be confirmed are recorded `unreachable` and the item stays live; a check that failed takes back the
  * publisher's own version (fail closed); a store that failed is recorded for staff (`failed`).
  */
 async function checkOne(check: Check): Promise<Checked> {
