@@ -49,7 +49,7 @@ export function readReviewJudgment(value: unknown): ReviewJudgment | null {
 export const VERSION_MAX_LENGTH = 100
 
 /** The most an item id may hold. */
-export const ITEM_ID_MAX_LENGTH = 40
+const ITEM_ID_MAX_LENGTH = 40
 
 const text = (max: number) => z.string().trim().min(1).max(max)
 

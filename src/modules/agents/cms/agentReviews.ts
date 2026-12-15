@@ -2,6 +2,7 @@ import type { CollectionConfig } from 'payload'
 
 import { isAdminOrEditor, isNoOne } from '@/platform/payload/roles'
 
+import { JUDGMENT_CAPS } from '../domain/publishRule'
 import { AGENT_REVIEWS, REVIEW_STATUSES, VERSION_MAX_LENGTH } from '../domain/review'
 import { AGENT_RUNS } from '../domain/runs'
 import { SUGGESTION_CAPS as CAPS, SUGGESTION_COLLECTIONS } from '../domain/suggestion'
@@ -86,7 +87,7 @@ export const AgentReviews: CollectionConfig = {
       admin: { position: 'sidebar', ...DAY_AND_TIME },
     },
     { name: 'decidedAt', type: 'date', admin: { position: 'sidebar', ...DAY_AND_TIME } },
-    { name: 'reasons', type: 'text', hasMany: true, maxRows: 20, maxLength: 500 },
+    { name: 'reasons', type: 'text', hasMany: true, maxRows: 20, maxLength: JUDGMENT_CAPS.reason },
     { name: 'attempts', type: 'number', min: 0, defaultValue: 0 },
   ],
   timestamps: true,

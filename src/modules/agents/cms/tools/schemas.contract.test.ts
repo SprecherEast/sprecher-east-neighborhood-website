@@ -12,6 +12,7 @@ import {
   RUN_STATUSES,
   SOURCE_CHECK_STATUSES,
 } from '../../domain/runs'
+import { REVIEW_STAGES } from '../../domain/review'
 import { REVIEW_FLAGS, REVIEW_ITEM_KINDS } from '../../domain/suggestion'
 import { AgentRuns } from '../agentRuns'
 import { reportItemInput, submitSuggestionInput } from './schemas'
@@ -205,6 +206,10 @@ describe('the lists of values', () => {
     expect([...RUN_STATUSES]).toEqual(runSchema.properties.status.enum)
     const checked = runSchema.properties.sourcesChecked.items?.properties ?? {}
     expect([...SOURCE_CHECK_STATUSES]).toEqual(checked.status.enum)
+    const review = schemas['review.schema.json'] as unknown as {
+      $defs: { stage: { properties: { stage: { enum: string[] } } } }
+    }
+    expect([...REVIEW_STAGES].sort()).toEqual([...review.$defs.stage.properties.stage.enum].sort())
   })
 
   it('name the same run fields as the agent-runs collection', () => {

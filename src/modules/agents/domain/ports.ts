@@ -416,7 +416,11 @@ export type NewReview = ReviewedRef & {
 /** A review as kept. */
 export type StoredReview = NewReview & { id: ItemId; status: ReviewStatus }
 
-/** The reviews, written and read as the server: no API write reaches them. */
+/**
+ * The reviews, written and read as the server: no API write reaches them. A reader acts only on
+ * `pendingOf` (a failed supersede can leave older ones pending) and checks the item's latest version
+ * again, since a save can land between the check and the write.
+ */
 export type ReviewLog = {
   /**
    * Keeps the review as `pending`, and marks every pending review of the same item stored before it

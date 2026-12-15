@@ -17,7 +17,7 @@ import {
 /*
  * Recording a separate review (#2043), on the fakes (`testing/reviewHarness.ts`): every refusal in
  * its order, then what is kept. The same refusals through Payload's real stores, and the collection
- * no API write reaches, are `cms/agentReviews.payload.test.ts`.
+ * no API write reaches, are `testing/agentReviews.payload.test.ts`.
  */
 
 let h: ReviewHarness
