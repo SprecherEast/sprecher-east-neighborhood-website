@@ -122,7 +122,11 @@ function deskOf<Suggestion extends SuggestedItem, Draft extends Pictured, Change
       return markdownOf(body)
     },
 
-    async publish(id, { decision, approve, sourceRunId }) {
+    async publish(id, { decision, approve, sourceRunId, version }) {
+      const stored = items.get(id)
+      if (stored && version !== undefined && shop.readOf(stored).state.latestVersion !== version) {
+        return { status: 'stale' }
+      }
       return act(id, (item) => {
         const answer = save(
           item,

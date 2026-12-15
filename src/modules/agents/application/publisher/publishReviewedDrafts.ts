@@ -211,13 +211,14 @@ async function settle(
   if (links.retry) return 'waiting'
   if (links.holds.length > 0) return hold(stores, review, links.holds, clock.now)
 
-  // A save can land while the links are asked: only the version reviewed goes live
-  const again = await desk.read(review.item)
-  if (again?.state.latestVersion !== review.version) {
-    return hold(stores, review, [PUBLISHER_HOLD.stale], clock.now, again !== null)
-  }
+  // A save can land while the links are asked: the desk publishes only the version reviewed
   const decision = publishedDecision(review, clock.now)
-  const answer = await desk.publish(review.item, { decision, approve: true })
+  const answer = await desk.publish(review.item, {
+    decision,
+    approve: true,
+    version: review.version,
+  })
+  if (answer.status === 'stale') return hold(stores, review, [PUBLISHER_HOLD.stale], clock.now)
   if (answer.status === 'refused') return hold(stores, review, [PUBLISHER_HOLD.notSaved], clock.now)
   const at = clock.now.toISOString()
   await stores.reviews.decide(review.id, { status: 'published', reasons: [], at })

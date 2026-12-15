@@ -56,6 +56,7 @@ export type {
   PublishedByRun,
   PublishedItem,
   PublishedItems,
+  PublishAnswer,
   ReviewDesk,
   ReviewedItem,
   ReviewState,

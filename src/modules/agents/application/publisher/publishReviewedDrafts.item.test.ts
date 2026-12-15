@@ -157,6 +157,21 @@ describe('the links, checked now and last', () => {
     await expectHeld(h, id, PUBLISHER_HOLD.notSaved)
   })
 
+  it('asks the desk to publish only the version reviewed, and holds it as stale when the desk finds another', async () => {
+    const h = publisherHarness()
+    const id = await h.ready()
+    const asked: (string | undefined)[] = []
+    h.stores.desks.posts = {
+      ...h.posts.desk,
+      publish: async (_, how) => {
+        asked.push(how.version)
+        return { status: 'stale' }
+      },
+    }
+    await expectHeld(h, id, PUBLISHER_HOLD.stale)
+    expect(asked).toEqual([h.reviewOf(id)?.version])
+  })
+
   it('holds an item saved while its links were asked', async () => {
     const h = publisherHarness()
     const id = await h.ready()

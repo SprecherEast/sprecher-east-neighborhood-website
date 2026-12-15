@@ -55,10 +55,11 @@ What was missing is the step that reads a review and publishes, without any agen
    failed, leaves the review pending, counted as a try, until it is too old, when it is held.
 4. **Caps.** At most 5 reviews a pass, fewest tries first, then the oldest; at most 10 published in
    any 24 hours.
-5. **Publishing as Admin does.** Through the area's review desk, approved, after reading the item
-   once more to be sure the reviewed version is still the latest, with a line naming the review,
-   the reviewer's account and the time; the save refreshes the cache, search and run log as
-   Publish in Admin does.
+5. **Publishing as Admin does.** Through the area's review desk, approved, with a line naming the
+   review, the reviewer's account and the time; the save refreshes the cache, search and run log
+   as Publish in Admin does. The publisher names the reviewed version: the desk reads the item once
+   more and publishes only while that version is still the latest, else it answers stale, changes
+   nothing, and the review is held as stale.
 6. **Off switches, nothing new on.** The Admin switch (Agents > Publish rule) is the off switch:
    off, a pass reads nothing and every review waits. Switching off or expiring the reviewer's
    client, or unticking `review`, holds its pending reviews on the next pass. Reviews come only

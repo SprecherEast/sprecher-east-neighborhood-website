@@ -175,6 +175,12 @@ export type ListedItem = { id: ItemId; title: string }
 export type SaveAnswer =
   { status: 'saved'; slug: string | null; refreshed: boolean } | { status: 'refused' }
 
+/**
+ * What publishing did: a save's answer, or `stale` when the caller named the version it read and a
+ * later save made another one the latest; then nothing is published or written.
+ */
+export type PublishAnswer = SaveAnswer | { status: 'stale' }
+
 /** The way to act on an item the owner names, once the caller's rules have allowed it. */
 export type ReviewDesk<Draft, Changes> = {
   /** The item, or `null` for an id the store never gave. */
@@ -196,11 +202,15 @@ export type ReviewDesk<Draft, Changes> = {
    */
   markdownOf(body: RichTextValue): Promise<string>
 
-  /** Makes the latest draft live; `approve` also takes it out of the review queue. */
+  /**
+   * Makes the latest draft live; `approve` also takes it out of the review queue. With `version`
+   * (a `latestVersion` the caller read), only while that is still the latest version: otherwise it
+   * answers `stale` and changes nothing.
+   */
   publish(
     id: ItemId,
-    how: { decision: string; approve: boolean; sourceRunId?: string },
-  ): Promise<SaveAnswer>
+    how: { decision: string; approve: boolean; sourceRunId?: string; version?: string },
+  ): Promise<PublishAnswer>
 
   /** Returns a published item to the review queue as a draft. */
   takeBack(id: ItemId, how: { decision: string }): Promise<SaveAnswer>

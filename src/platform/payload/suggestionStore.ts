@@ -169,9 +169,13 @@ export function payloadSuggestions<
           return writeMarkdownContent(payload, collection, body)
         },
 
-        async publish(id, { decision, approve, sourceRunId }) {
+        async publish(id, { decision, approve, sourceRunId, version }) {
           const item = await readStored(req, collection, id)
           if (!item) return refused()
+          // Only the version the caller read goes live (#1976): an unknown latest version is stale too
+          if (version !== undefined && item.state.latestVersion !== version) {
+            return { status: 'stale' }
+          }
           const data = {
             _status: 'published',
             ...(approve ? { moderationStatus: 'approved' } : {}),
