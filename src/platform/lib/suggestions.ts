@@ -176,10 +176,21 @@ export type SaveAnswer =
   { status: 'saved'; slug: string | null; refreshed: boolean } | { status: 'refused' }
 
 /**
- * What publishing did: a save's answer, or `stale` when the caller named the version it read and
- * another version is the latest, or went live in its place; then nothing of it stays live.
+ * What publishing did: a save's answer; `stale` when the caller named the version it read and
+ * another version is the latest, or went live in its place (`LiveCheck`); or `liveUnreviewed` when
+ * the item went live and the version named can't be confirmed as the one live, nor the item taken
+ * back.
  */
-export type PublishAnswer = SaveAnswer | { status: 'stale' }
+export type PublishAnswer = SaveAnswer | LiveCheck
+
+/**
+ * What `confirmLive` found of a publish that named a version: `confirmed` when it went live from
+ * that version; `stale` when it didn't, and none of the item stays live but what someone published
+ * just before (left as they published it); `liveUnreviewed` when it can't tell which version went
+ * live, or another one did and taking the item back failed: then the item may be live with a
+ * version nobody reviewed, the store has logged it as an error, and the caller asks again later.
+ */
+export type LiveCheck = { status: 'confirmed' } | { status: 'stale' } | { status: 'liveUnreviewed' }
 
 /** The way to act on an item the owner names, once the caller's rules have allowed it. */
 export type ReviewDesk<Draft, Changes> = {
@@ -205,14 +216,25 @@ export type ReviewDesk<Draft, Changes> = {
   /**
    * Makes the latest draft live; `approve` also takes it out of the review queue. With `version`
    * (a `latestVersion` the caller read), only that version: when another is the latest it answers
-   * `stale` and changes nothing; when a save lands between the check and the write, so another
-   * version went live, it takes the item back to the review queue at once, with a line saying so,
-   * and answers `stale`.
+   * `stale` and changes nothing; once written, it answers as `confirmLive` finds, so a save that
+   * landed between the check and the write and went live is taken back at once. It throws only
+   * before its write: anything failing after it answers `liveUnreviewed`.
    */
   publish(
     id: ItemId,
     how: { decision: string; approve: boolean; sourceRunId?: string; version?: string },
   ): Promise<PublishAnswer>
+
+  /**
+   * Which version the publish recorded with `decision` put live, asked of the version history: the
+   * version right below the one that publish wrote. When it is `version`, unchanged, `confirmed`.
+   * When it is a version someone else published, the item stays live as they published it, `stale`.
+   * Any other version is `stale` too, and an item still live is taken back to the review queue at
+   * once, with a fixed line (`TAKEN_BACK_UNREVIEWED`). A history that can't be read, or that
+   * doesn't show that publish's version and the one below it, answers `liveUnreviewed`, as does a
+   * take-back that fails. An id that names nothing is `stale`. Never throws.
+   */
+  confirmLive(id: ItemId, how: { decision: string; version: string }): Promise<LiveCheck>
 
   /** Returns a published item to the review queue as a draft. */
   takeBack(id: ItemId, how: { decision: string }): Promise<SaveAnswer>

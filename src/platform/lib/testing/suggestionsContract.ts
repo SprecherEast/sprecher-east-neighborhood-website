@@ -4,6 +4,7 @@ import type { RichTextValue } from '../content'
 import type { SuggestedItem } from '../suggestions'
 import { FILING, PUBLISHING, storedFirst, type SuggestionsHarness } from './suggestionsContractKit'
 import { describeDeskContract } from './suggestionsDeskContract'
+import { describeLiveContract } from './suggestionsLiveContract'
 import { describeReviewContract } from './suggestionsReviewContract'
 
 /*
@@ -153,6 +154,7 @@ export function describeSuggestionsContract<
     })
 
     describeDeskContract(harness)
+    describeLiveContract(harness)
     describeReviewContract(harness)
   })
 }

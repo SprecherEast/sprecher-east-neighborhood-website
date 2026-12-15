@@ -24,7 +24,7 @@ export { message } from './messages'
 export { isSingleAddress, parseEmailAddress } from './emailAddress'
 export { escapeMarkup } from './escapeMarkup'
 export { toEmailHtml, type OutgoingEmail } from './emailLayout'
-export { appendDecision, lastDecision } from './decisionRecord'
+export { appendDecision, lastDecision, TAKEN_BACK_UNREVIEWED } from './decisionRecord'
 export type { AddressedEmail, EmailSender } from './emailSender'
 export { cursorAfterLast, parseCursor, type SortCursor, type SortOrder } from './cursor'
 export {
@@ -50,6 +50,7 @@ export type {
   EventDraft,
   Filing,
   ListedItem,
+  LiveCheck,
   PostChanges,
   PostDraft,
   Provenance,

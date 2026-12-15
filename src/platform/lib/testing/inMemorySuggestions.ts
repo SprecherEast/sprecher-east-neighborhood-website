@@ -8,6 +8,7 @@ import type {
   SuggestedItem,
   Suggestions,
 } from '../suggestions'
+import { lastDecision, TAKEN_BACK_UNREVIEWED } from '../decisionRecord'
 import { listLimit } from '../paging'
 import { blankToNull } from '../reviewQueue'
 import { markdownOf, readMarkdown } from './inMemoryBodyReader'
@@ -137,6 +138,25 @@ function deskOf<Suggestion extends SuggestedItem, Draft extends Pictured, Change
         if (sourceRunId !== undefined) item.sourceRunId = sourceRunId
         return answer
       })
+    },
+
+    async confirmLive(id, { decision, version }) {
+      const item = items.get(id)
+      if (!item) return { status: 'stale' }
+      // As the real store reads the history: the version below the one that publish wrote
+      const newest = [...item.versions].reverse()
+      const endsWithIt = (at: number) => lastDecision(newest[at]?.publishDecision) === decision
+      const at = newest.findIndex(
+        (v, i) => v.status === 'published' && endsWithIt(i) && !endsWithIt(i + 1),
+      )
+      const below = at >= 0 ? newest[at + 1] : undefined
+      if (shop.historyUnreadable || below === undefined) return { status: 'liveUnreviewed' }
+      if (below.id === version) return { status: 'confirmed' }
+      if (item.live) {
+        save(item, { status: 'draft', moderationStatus: 'suggested' }, TAKEN_BACK_UNREVIEWED)
+        item.live = null
+      }
+      return { status: 'stale' }
     },
 
     async takeBack(id, { decision }) {
