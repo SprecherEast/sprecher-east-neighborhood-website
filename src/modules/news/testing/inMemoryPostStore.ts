@@ -1,4 +1,5 @@
-import { cursorAfterLast, parseCursor, type ItemId, type RichTextValue } from '@/platform/lib'
+import type { ItemId, RichTextValue } from '@/platform/lib'
+import { inMemoryFeed } from '@/platform/lib/testing/inMemoryFeed'
 
 import type { PostStore } from '../domain/ports'
 import type { PostDetail, PostSummary } from '../domain/types'
@@ -61,13 +62,8 @@ function compare(a: Position, b: Position): number {
   return x.map((value, index) => value - (y[index] ?? 0)).find((step) => step !== 0) ?? 0
 }
 
-/** The bookmark after the last of `items`, in the kernel's cursor form, when more follow. */
-const bookmarkAfter = (items: readonly PostSummary[], hasMore: boolean) =>
-  cursorAfterLast(
-    items.map(({ id, publishedAt }) => ({ id: stored(id), publishedAt })),
-    (item) => item.publishedAt,
-    hasMore,
-  )
+/** Numbered pages and "Load more" over the listing, at each post's date and id. */
+const feed = inMemoryFeed(({ id, publishedAt }: PostSummary) => ({ key: publishedAt, id }))
 
 /**
  * A store of `posts`, all visible to a visitor. It reads the array on every call, so a test can
@@ -77,28 +73,16 @@ export function inMemoryPostStore(posts: StoredFakePost[] = []): PostStore {
   const listing = () => posts.map(toSummary).sort(compare)
 
   return {
-    async findPage({ page, limit }) {
-      const all = listing()
-      const items = all.slice((page - 1) * limit, page * limit)
-      return {
-        items,
-        page,
-        // An empty listing still has its one, empty, page
-        pageCount: Math.max(1, Math.ceil(all.length / limit)),
-        total: all.length,
-        pageSize: limit,
-        nextCursor: bookmarkAfter(items, page * limit < all.length),
-      }
+    async findPage(query) {
+      return feed.page(listing(), query)
     },
 
-    async findAfter({ after, limit }) {
-      const cursor = parseCursor(after)
-      if (!cursor) throw new Error('Not a bookmark this store made')
-      const all = listing()
-      const mark = { id: String(cursor.id), publishedAt: cursor.key }
-      const rest = all.filter((post) => compare(post, mark) > 0)
-      const items = rest.slice(0, limit)
-      return { items, nextCursor: bookmarkAfter(items, rest.length > limit), total: all.length }
+    async findAfter(query) {
+      return feed.after(
+        listing(),
+        query,
+        (post, { key, id }) => compare(post, { id, publishedAt: key }) > 0,
+      )
     },
 
     async findLatest({ limit, excludeIds = [], categoryIds = [] }) {
