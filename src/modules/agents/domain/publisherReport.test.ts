@@ -74,6 +74,12 @@ describe('reportEntry', () => {
     expect(reportEntry(checked, ADDRESS).at).toBe(PUBLISHED.decidedAt)
   })
 
+  it('says a site that could not be confirmed, never that it was not reached', () => {
+    expect(PASSED_LIVE_CHECK.unreachable).toBe(
+      'its own page or a link to the site could not be confirmed when checked live, so staff were told',
+    )
+  })
+
   it('lists a hold with its reasons and no address', () => {
     const held = { ...PUBLISHED, status: 'held' as const, reasons: [PUBLISHER_HOLD.noPicture] }
     expect(reportEntry(held, ADDRESS)).toEqual({

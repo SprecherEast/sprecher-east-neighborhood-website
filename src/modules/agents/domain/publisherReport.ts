@@ -36,7 +36,7 @@ export const PASSED_LIVE_CHECK = {
   skipped:
     'its live check was skipped: staff changed it or took it back first, or it could not be checked in time',
   unreachable:
-    'its own page on the site could not be reached when checked live, so staff were told',
+    'its own page or a link to the site could not be confirmed when checked live, so staff were told',
   'not-taken-back':
     'its live check found a reason to take it back, and the site would not save that, so staff were told',
 } as const

@@ -49,12 +49,12 @@ describe('the live check’s log line (#1977)', () => {
     )
   })
 
-  it('names what staff must look at: a site not reached, a take-back not saved, an item not read', () => {
+  it('names what staff must look at: a site not confirmed, a take-back not saved, an item not read', () => {
     const pass = { lands: [], takenBack: [], waiting: [], skipped: [] }
     expect(
       describeLiveChecks({ ...pass, unreachable: ['7'], notTakenBack: ['8'], unchecked: ['9'] }),
     ).toBe(
-      'Publisher live check: landed 0; taken back 0; waiting 0; skipped 0; its page on the site not reached 1 (reviews 7); not taken back, the site would not save it 1 (reviews 8); not read by its last try 1 (reviews 9)',
+      'Publisher live check: landed 0; taken back 0; waiting 0; skipped 0; its page or links on the site not confirmed 1 (reviews 7); not taken back, the site would not save it 1 (reviews 8); not read by its last try 1 (reviews 9)',
     )
   })
 })

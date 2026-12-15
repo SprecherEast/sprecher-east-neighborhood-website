@@ -47,7 +47,7 @@ export function describePass(pass: PublisherPass): string {
 
 /** What of a live check's pass staff must look at, by its part of the log line (#1977). */
 const FOR_STAFF = {
-  unreachable: 'its page on the site not reached',
+  unreachable: 'its page or links on the site not confirmed',
   notTakenBack: 'not taken back, the site would not save it',
   unchecked: 'not read by its last try',
 } as const
@@ -116,7 +116,7 @@ export const createPublisherTask = (
       logger.error({ err: checking.failed }, 'Publisher: the live check step failed')
     } else {
       const live = checking.done
-      // A site not reached, a take-back not saved or an item not read, by the last try: for staff
+      // A site not confirmed, a take-back not saved or an item not read, by the last try: for staff
       if (forStaff(live)) logger.error(describeLiveChecks(live))
       else if (live.takenBack.length > 0) logger.warn(describeLiveChecks(live))
       else logger.info(describeLiveChecks(live))
