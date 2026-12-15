@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import type { ItemId } from '@/platform/lib'
 
 import type { NewReview, ReviewLog } from '../domain/ports'
+import type { ReviewDecisions } from '../domain/publisherPorts'
 import { REVIEWED } from '../domain/review.fixtures'
 import { readReviewJudgment, type ReviewJudgment, type ReviewStatus } from '../domain/review'
 
@@ -12,7 +13,9 @@ import { readReviewJudgment, type ReviewJudgment, type ReviewStatus } from '../d
  * will rest on: a review reads back as recorded and pending; a new review of the same item
  * supersedes the pending one at its own time, and only that item's (the same id in the other
  * collection is another item); of two recorded at once exactly one stays pending; and an id the
- * store never gave names nothing. No case names the store it runs on.
+ * store never gave names nothing. For the publisher (#1976): the pending reviews come the fewest
+ * tries first, then the oldest; a review is settled once, only while pending; and only published
+ * ones count toward the daily limit. No case names the store it runs on.
  * Runners: `testing/inMemoryReviewLog.test.ts` (the fake) and `data/reviews/reviewLog.payload.test.ts`
  * (Payload, on an in-memory database).
  */
@@ -20,6 +23,8 @@ import { readReviewJudgment, type ReviewJudgment, type ReviewStatus } from '../d
 /** A store under test, and what it needs from outside. */
 export type ReviewLogFixture = {
   reviews: ReviewLog
+  /** The publisher's side of the same store. */
+  decisions: ReviewDecisions
   /** An agent account to review as, and a stored run to name as the filing run. */
   reviewer: ItemId
   filingRun: ItemId
@@ -100,6 +105,42 @@ export function describeReviewLogContract(name: string, setup: () => Promise<Rev
     it('finds nothing pending for an item it holds no review of, or an id it never gave', async () => {
       expect(await f.reviews.pendingOf({ collection: 'events', item: '987654' })).toBeNull()
       expect(await f.reviews.pendingOf({ collection: 'posts', item: 'not-an-id' })).toBeNull()
+    })
+
+    it('gives the publisher the pending reviews, the fewest tries first, then the oldest', async () => {
+      const older = await f.reviews.record(review(f.items[0]))
+      const newer = await f.reviews.record(review(f.items[1], 'events'))
+      await f.decisions.retried(older)
+      const ids = (await f.decisions.pending(100)).map((pending) => pending.id)
+      expect(ids).toContain(newer)
+      expect(ids.indexOf(newer)).toBeLessThan(ids.indexOf(older))
+      expect(await f.decisions.pending(0)).toEqual([])
+      const [first] = await f.decisions.pending(1)
+      expect(first).toMatchObject({ judgment: JUDGMENT, reviewer: f.reviewer })
+    })
+
+    it('settles a review once, only while pending, and counts only the published ones', async () => {
+      const kept = review(f.items[0])
+      const published = await f.reviews.record(kept)
+      const held = await f.reviews.record(review(f.items[1]))
+      const at = '2030-01-01T00:00:00.000Z'
+      expect(await f.decisions.decide(published, { status: 'published', reasons: [], at })).toBe(
+        true,
+      )
+      expect(await f.decisions.decide(published, { status: 'held', reasons: ['x'], at })).toBe(
+        false,
+      )
+      expect(await f.decisions.decide(held, { status: 'held', reasons: ['a reason'], at })).toBe(
+        true,
+      )
+      expect(await f.decisions.decide('not-an-id', { status: 'held', reasons: [], at })).toBe(false)
+      expect(await f.statusOf(published)).toEqual({ status: 'published', decidedAt: at })
+      expect(await f.reviews.pendingOf(kept)).toBeNull()
+      const ids = (await f.decisions.pending(100)).map((pending) => pending.id)
+      expect(ids).not.toContain(published)
+      expect(ids).not.toContain(held)
+      expect(await f.decisions.publishedSince(at)).toBe(1)
+      expect(await f.decisions.publishedSince('2030-01-01T00:00:00.001Z')).toBe(0)
     })
   })
 }

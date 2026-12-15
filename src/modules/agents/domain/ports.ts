@@ -19,6 +19,7 @@ import type { ConsentRequest } from './oauth/consent'
 import type { Credential, Grantee, NewCredential, OAuthClient } from './oauth/types'
 import type { LinkLanding } from './linkLanding'
 import type { ReviewJudgment, ReviewStatus } from './review'
+import type { ReviewDecisions, ReviewerClients } from './publisherPorts'
 import type { KeeperMark, PublishedType, StoredRun } from './runRetention'
 import type { SourceRunVerdict } from './sourceRun'
 import type { REVIEW_FLAGS, ReviewItemKind, SUGGESTION_COLLECTIONS } from './suggestion'
@@ -437,7 +438,9 @@ export type ReviewLog = {
  * authorization server on those stores for the MCP address `resource` (#1926); and, for `cms.ts`,
  * the run log of one Payload request (`runLogFor`, #1930), and the categories as a visitor reads
  * them and the publish rule's settings on a store (#1933); and the review log of one request
- * (`reviewLogFor`, #2043). `data/adapter.ts` exports exactly one value of this type, and nothing else.
+ * (`reviewLogFor`, #2043); and, for the publisher (#1976), the review log's decisions of one
+ * request, the reviewer's clients, and the link check. `data/adapter.ts` exports exactly one value
+ * of this type, and nothing else.
  */
 export type AgentsAdapter<Storage, Request> = {
   storage(): Promise<Storage>
@@ -449,4 +452,7 @@ export type AgentsAdapter<Storage, Request> = {
   categories(storage: Storage): CategoryStore
   publishRuleSettings(storage: Storage): PublishRuleSettingsStore
   reviewLogFor(request: Request): ReviewLog
+  reviewDecisionsFor(request: Request): ReviewDecisions
+  reviewerClients(storage: Storage): ReviewerClients
+  linkCheck(): LinkCheck
 }

@@ -6,6 +6,7 @@ describeReviewLogContract('the in-memory fake', async () => {
   const reviews = inMemoryReviewLog()
   return {
     reviews,
+    decisions: reviews,
     reviewer: '11',
     filingRun: '1',
     items: ['7', '8'],

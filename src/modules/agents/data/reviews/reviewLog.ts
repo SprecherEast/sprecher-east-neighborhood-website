@@ -5,6 +5,7 @@ import type { AgentReview } from '@/payload-types'
 import { toItemId, toStoredId } from '@/platform/payload/storedId'
 
 import type { ReviewedRef, ReviewLog, StoredReview } from '../../domain/ports'
+import type { PendingReview, ReviewDecisions } from '../../domain/publisherPorts'
 import { AGENT_REVIEWS as REVIEWS, readReviewJudgment } from '../../domain/review'
 
 /*
@@ -12,7 +13,8 @@ import { AGENT_REVIEWS as REVIEWS, readReviewJudgment } from '../../domain/revie
  * since no API write reaches the collection (`cms/agentReviews.ts`), and each query passes `req`,
  * so it runs inside the call that asked. With no transactions, a new review is stored first and
  * then supersedes the item's pending reviews stored before it (lower ids): of two recorded at once,
- * the one stored last stays pending. An id that names no stored item names nothing. No
+ * the one stored last stays pending. An id that names no stored item names nothing. The publisher
+ * reads and settles the pending ones through `payloadReviewDecisions` (#1976). No
  * `server-only` guard: `cms.ts` loads it through `data/adapter.ts` for `payload.config.ts`, which
  * the Payload command line loads outside Next.js.
  */
@@ -104,5 +106,85 @@ export const payloadReviewLog = (req: PayloadRequest): ReviewLog => ({
     })
     const doc = docs[0]
     return doc ? toStoredReview(doc) : null
+  },
+})
+
+/** A pending review as the publisher reads it: its judgment as kept, read again by the publisher. */
+const toPendingReview = (doc: AgentReview): PendingReview => {
+  const reviewer = relationId(doc.reviewer)
+  return {
+    id: toItemId(doc.id),
+    collection: doc.itemCollection,
+    item: toItemId(doc.itemId),
+    title: doc.title,
+    version: doc.version,
+    judgment: doc.judgment,
+    reviewer: reviewer === null ? null : toItemId(reviewer),
+    at: doc.reviewedAt,
+  }
+}
+
+/**
+ * The publisher's side of the review log (#1976), inside the request `req`, as the server: the
+ * pending reviews, the fewest tries first and then the oldest; a decision written only where the
+ * review is still pending, so two passes never settle one twice; a try counted; and the reviews
+ * published since a moment, for the daily limit.
+ */
+export const payloadReviewDecisions = (req: PayloadRequest): ReviewDecisions => ({
+  async pending(limit) {
+    const most = Math.max(0, Math.floor(limit))
+    if (most === 0) return []
+    const { docs } = await req.payload.find({
+      collection: REVIEWS,
+      where: { status: { equals: 'pending' } },
+      sort: ['attempts', 'reviewedAt', 'id'],
+      limit: most,
+      pagination: false,
+      depth: 0,
+      overrideAccess: true,
+      req,
+    })
+    return docs.map(toPendingReview)
+  },
+
+  async decide(id, { status, reasons, at }) {
+    const stored = toStoredId(id)
+    if (stored === null) return false
+    const { docs } = await req.payload.update({
+      collection: REVIEWS,
+      where: { and: [{ id: { equals: stored } }, { status: { equals: 'pending' } }] },
+      data: { status, reasons: [...reasons], decidedAt: at },
+      depth: 0,
+      overrideAccess: true,
+      req,
+    })
+    return docs.length === 1
+  },
+
+  async retried(id) {
+    const stored = toStoredId(id)
+    if (stored === null) return
+    const doc = await req.payload
+      .findByID({ collection: REVIEWS, id: stored, depth: 0, overrideAccess: true, req })
+      .catch(() => null)
+    if (doc?.status !== 'pending') return
+    await req.payload.update({
+      collection: REVIEWS,
+      id: stored,
+      data: { attempts: (doc.attempts ?? 0) + 1 },
+      depth: 0,
+      overrideAccess: true,
+      req,
+    })
+  },
+
+  async publishedSince(at) {
+    const { totalDocs } = await req.payload.count({
+      collection: REVIEWS,
+      where: { and: [{ status: { equals: 'published' } }, { decidedAt: { greater_than_equal: at } }] },
+      overrideAccess: true,
+      req,
+    })
+    return totalDocs
   },
 })

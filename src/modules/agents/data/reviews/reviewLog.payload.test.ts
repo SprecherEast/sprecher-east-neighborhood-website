@@ -29,8 +29,10 @@ describeReviewLogContract('the Payload store', async () => {
     user: scout,
     overrideAccess: false,
   })
+  const req = await createLocalReq({ user: reviewer }, payload)
   return {
-    reviews: agentsAdapter.reviewLogFor(await createLocalReq({ user: reviewer }, payload)),
+    reviews: agentsAdapter.reviewLogFor(req),
+    decisions: agentsAdapter.reviewDecisionsFor(req),
     reviewer: toItemId(reviewer.id),
     filingRun: toItemId(run.id),
     items: ['7', '8'],
