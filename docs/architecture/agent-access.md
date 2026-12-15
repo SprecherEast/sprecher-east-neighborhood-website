@@ -265,24 +265,30 @@ only when all hold:
 9. its text can be written as Markdown;
 10. every link in its text, its registration link and its source link is a web address or a path
     on the site, by the editor's own rule (`isSitePath`): another scheme (`mailto:`,
-    `javascript:`), `//host`, `/\host` or a bare `www.` name holds it. A path on the site is let
-    through without being asked, and is not checked against the site's routes;
-11. last, every web address among them lands now (`nodeLinkCheck`,
-    [link checks](../guidelines/security.md)).
+    `javascript:`), `//host`, `/\host` or a bare `www.` name holds it; a link to one of the
+    site's own pages or posts holds unless that document is published (`data/links/siteDocuments.ts`);
+11. last, every one of them lands now (`nodeLinkCheck`, [link checks](../guidelines/security.md)):
+    a path on the site, and a linked page's path, are asked as full addresses on the site's public
+    origin (`getServerSideURL`), so a page that answers 404 holds it; an origin the check refuses
+    (local, private or with a port) holds it too.
 
-Right before publishing, after the links, it reads the switch and the reviewer's access again: the
-switch off stops the pass there, the review left pending, and access lost by then holds it. It
-publishes through the area's review desk, as Publish in Admin does, approved, only the reviewed
-version (a later save answers stale, and holds it), after claiming the review in one conditional
-write (`pending` to `publishing`) so only one runner publishes it, with the line
+Right before publishing, after the links, it reads the switch, the categories listed and the
+reviewer's access again: the switch off stops the pass there, the review left pending, and a
+category taken off or access lost by then holds it. It publishes through the area's review desk, as
+Publish in Admin does, approved, only the reviewed version (a later save answers stale, and holds
+it; a save landing between the desk's check and its write went live instead, so the desk reads the
+history again, takes the item back at once and answers stale), after claiming the review in one
+conditional write (`pending` to `publishing`) so only one runner publishes it, with the line
 "Published by the site's publisher after a separate review" naming the review, the reviewer's
 account and the time. Any check that fails keeps the item a draft for good: the review is settled
 `held` with every reason, and one line "Kept as a draft by the site's publisher" lists them on the
-item. A link that only timed out, whose name the DNS could not look up just then, or that the check
-gave no answer for, and a check or a store that failed, leave the review pending, counted as a try,
-until it is too old. Each reason is in fixed words; the job never reads an item's or a
-judgment's text for its meaning, so nothing written in either changes the outcome. It logs counts
-and review ids only (`domain/autoPublish.ts`, `application/publisher/`, `cms/publisher.ts`).
+item. A link that only timed out, whose name the DNS could not look up or serve just then, or that
+the check gave no answer for, and a check or a store that failed (a read that fails is never taken
+for an item gone), leave the review pending, counted as a try, until it is too old. A claim left
+over 30 minutes by a pass that stopped is settled first: published when the item is live with that
+review's line, held when it changed or is gone, otherwise given back to pending, logged as a
+warning. Each reason is in fixed words; the job never reads an item's or a judgment's text for its
+meaning, so nothing written in either changes the outcome. It logs counts and review ids only (`domain/autoPublish.ts`, `application/publisher/`, `cms/publisher.ts`).
 
 ### `submitSuggestion`
 
