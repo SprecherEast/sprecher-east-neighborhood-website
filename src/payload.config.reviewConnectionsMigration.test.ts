@@ -1,20 +1,28 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { migrations } from '@/migrations'
-import { CONNECTIONS, down, up } from '@/migrations/20261214_223214_review_connections'
+import {
+  CONNECTIONS,
+  down,
+  OWNERS_CLAUDE_CLIENTS,
+  up,
+} from '@/migrations/20261214_223214_review_connections'
 import {
   createMigratedDatabase,
   insertRawRow,
   type TestDatabase,
 } from '@/platform/payload/testing/migratedDatabase'
+import { sqlRows } from '@/platform/payload/testing/sqlRows'
 
 /**
  * The reviewer's and the scout's connections (#2044), run the way production runs it: every
  * migration before it on an empty SQLite file, the Claude client an earlier release registered,
  * then this one. Each gets an agent account and a public client of its own, with a generated
  * client ID, its scopes and the Claude client's redirect addresses; the Claude client is left as
- * it was. Rolling back takes both away, and applying again makes them once more; a database with
- * no Claude client gets none.
+ * it was. Rolling back takes both away, and no other client of their accounts, and applying again
+ * makes them once more; a database with no Claude client gets none. Every later migration finds
+ * the Claude client without these two (`OWNERS_CLAUDE_CLIENTS`,
+ * `src/payload.config.ownersClaudeClients.test.ts`).
  */
 
 const MIGRATION = '20261214_223214_review_connections'
@@ -31,7 +39,8 @@ type Connection = { account: number; client: number; clientId: string; name: str
 async function connections(): Promise<Record<string, Connection>> {
   const rows = await database.query<Connection & { email: string }>(
     `SELECT u.email, u.id AS account, c.id AS client, c.client_id AS clientId, c.name
-     FROM users u LEFT JOIN oauth_clients c ON c.agent_id = u.id
+     FROM users u LEFT JOIN oauth_clients c
+       ON c.agent_id = u.id AND c.name IN ('Claude reviewer', 'Claude scout')
      WHERE u.email IN ('reviewer@agents.invalid', 'scout@agents.invalid')`,
   )
   return Object.fromEntries(rows.map(({ email, ...rest }) => [email, rest]))
@@ -101,7 +110,7 @@ describe('on a database built by the real migrations', () => {
     )
   })
 
-  it('gives the reviewer read and review, and the scout read, suggest and runs', async () => {
+  it('gives the reviewer read and review, and the scout read and suggest, never runs', async () => {
     const made = await connections()
     expect(await scopesOf(connectionOf(made, 'reviewer@agents.invalid').client)).toEqual([
       'read',
@@ -110,8 +119,12 @@ describe('on a database built by the real migrations', () => {
     expect(await scopesOf(connectionOf(made, 'scout@agents.invalid').client)).toEqual([
       'read',
       'suggest',
-      'runs',
     ])
+  })
+
+  it('finds the Claude client for later migrations without the reviewer’s or the scout’s', async () => {
+    const found = await sqlRows<{ id: number }>(database.payload, OWNERS_CLAUDE_CLIENTS)
+    expect(found.map((row) => row.id)).toEqual([claude])
   })
 
   it('copies the Claude client’s claude.ai and claude.com redirect addresses, nothing else', async () => {
@@ -187,7 +200,46 @@ describe('rolling the migration back and applying it again', () => {
     await database.run(up)
     const again = connectionOf(await connections(), 'scout@agents.invalid')
     expect(again.account).toBe(scout.account)
-    expect(await scopesOf(again.client)).toEqual(['read', 'suggest', 'runs'])
+    expect(await scopesOf(again.client)).toEqual(['read', 'suggest'])
+  })
+
+  it('leaves another client of the account, and its tokens, as they are', async () => {
+    const reviewer = connectionOf(await connections(), 'reviewer@agents.invalid')
+    const other = await insertRawRow(database, 'oauth_clients', {
+      name: 'Reviewer, by hand',
+      client_id: 'mcp_by_hand',
+      agent_id: reviewer.account,
+      enabled: 1,
+    })
+    await insertRawRow(database, 'oauth_tokens', {
+      kind: 'access',
+      token_hash: 'hash-by-hand',
+      family: 'family-by-hand',
+      client_id: other,
+      agent_id: reviewer.account,
+      resource: 'https://example.com/api/mcp',
+      scope: 'read',
+      expires_at: '2027-01-01T00:00:00.000Z',
+    })
+    await database.run(down)
+    expect(
+      await database.query(`SELECT id FROM oauth_clients WHERE agent_id = ${reviewer.account}`),
+    ).toEqual([{ id: other }])
+    expect(await database.query('SELECT client_id FROM oauth_tokens')).toEqual([
+      { client_id: other },
+    ])
+    expect(await connections()).toMatchObject({
+      'reviewer@agents.invalid': { account: reviewer.account, client: null },
+    })
+    // Applied again, the account gets its own client back, and the one by hand gains nothing
+    await database.run(up)
+    const again = connectionOf(await connections(), 'reviewer@agents.invalid')
+    expect(again.client).not.toBe(other)
+    expect(await scopesOf(again.client)).toEqual(['read', 'review'])
+    expect(await scopesOf(other)).toEqual([])
+    expect(await redirectsOf(other)).toEqual([])
+    await database.query(`DELETE FROM oauth_tokens WHERE client_id = ${other}`)
+    await database.query(`DELETE FROM oauth_clients WHERE id = ${other}`)
   })
 
   it('takes review away from any client or key that holds it, as the code before it knows no such scope', async () => {

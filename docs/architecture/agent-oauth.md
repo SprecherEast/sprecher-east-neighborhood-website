@@ -140,13 +140,19 @@ error="insufficient_scope", scope="<needed>"`, so a client can ask again for mor
 
 The review-connections migration adds two agent accounts (`reviewer@agents.invalid`,
 `scout@agents.invalid`: a reserved domain, no inbox, no password) and an OAuth client for each:
-**Claude reviewer** (`read`, `review`) and **Claude scout** (`read`, `suggest`, `runs`). Each is a
-public client with a client ID generated at migration time and no secret, and the claude.ai and
-claude.com redirect addresses of the Claude client copied at that moment. A database with no
-Claude client gets neither. Rolling back deletes both clients and their tokens, and each account
-unless it still answers for a run, draft, review, key or client; applying again reuses it and
-makes new client IDs. Both clients carry Claude redirect addresses, so a later migration that finds
-the Claude client by them (`CLAUDE_CLIENTS`) must leave these two out.
+**Claude reviewer** (`read`, `review`) and **Claude scout** (`read`, `suggest`). The scout holds no
+`runs`: `suggest` gives it its own run log, which is all its report and its Patterns read
+(`intelligence/scheduled-run.md`), and `runs` would show it every other agent's reports. Runs the
+scout made on the shared Claude client stay that account's, so its Patterns start afresh on the
+new connection. Each is a public client with a client ID generated at migration time and no
+secret, and the claude.ai and claude.com redirect addresses of the Claude client copied at that
+moment. A database with no Claude client gets neither. Rolling back deletes the two clients it
+made (by name, on their accounts) and their tokens, never another client of those accounts, and
+each account unless it still has a run, a report on an item, a review it recorded, an MCP key,
+another OAuth client or a token; applying again reuses it and makes new client IDs. Both clients
+carry Claude redirect addresses, so a later migration finds the Claude client with
+`OWNERS_CLAUDE_CLIENTS`, which leaves them out, and a test fails one that uses `CLAUDE_CLIENTS` or
+`WITH_CLAUDE_REDIRECT`.
 
 After the deploy the owner, for each of the two:
 
