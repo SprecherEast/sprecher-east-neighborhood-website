@@ -1,20 +1,8 @@
-import type {
-  CategoryStore,
-  EventChanges,
-  EventDraft,
-  ItemId,
-  PostChanges,
-  PostDraft,
-  ReviewDesk,
-  ReviewedItem,
-} from '@/platform/lib'
+import type { ItemId } from '@/platform/lib'
 
 import {
-  carriesPublishedLine,
-  claimsLeftBefore,
   dailyLimitReached,
   dayBefore,
-  heldDecision,
   isTooOld,
   leadTimeHolds,
   linkOutcome,
@@ -28,53 +16,23 @@ import {
 } from '../../domain/autoPublish'
 import { wasEverLive } from '../../domain/draftPictures'
 import { markerLinesIn } from '../../domain/pictures'
-import type {
-  AgentAccounts,
-  LinkCheck,
-  PublishRuleSettings,
-  PublishRuleSettingsStore,
-  RunLog,
-} from '../../domain/ports'
-import type {
-  ApprovedPictures,
-  PendingReview,
-  PublisherPass,
-  ReviewDecisions,
-  ReviewerClients,
-} from '../../domain/publisherPorts'
+import type { PublishRuleSettings } from '../../domain/ports'
+import type { PendingReview, PublisherPass } from '../../domain/publisherPorts'
 import { canPublish } from '../../domain/publishOnRequest'
 import { decidePublish, HOLD } from '../../domain/publishRule'
 import { readReviewJudgment } from '../../domain/review'
 import { filedByAnother } from '../reviews/separation'
+import {
+  deskOf,
+  hold,
+  type Item,
+  type PublisherClock,
+  type PublisherStores,
+  type Settled,
+} from './publisherStores'
+import { recoverClaims } from './recoverClaims'
 
-/** A review desk as the publisher reaches it: read, write Markdown, publish, and save a line. */
-type PublisherDesk<Draft, Changes> = Pick<
-  ReviewDesk<Draft, Changes>,
-  'read' | 'markdownOf' | 'publish' | 'saveDraft'
->
-
-/** A draft as the publisher reads it, whichever collection it is in. */
-type Draft = PostDraft & Partial<EventDraft>
-type Item = ReviewedItem<Draft>
-
-/** The stores of one pass, each only as far as the publisher needs it. */
-export type PublisherStores = {
-  settings: PublishRuleSettingsStore
-  reviews: ReviewDecisions
-  reviewers: ReviewerClients
-  accounts: Pick<AgentAccounts, 'isAgent'>
-  desks: {
-    posts: PublisherDesk<PostDraft, PostChanges>
-    events: PublisherDesk<EventDraft, EventChanges>
-  }
-  runLog: Pick<RunLog, 'ownerOf'>
-  categories: Pick<CategoryStore, 'findByIds'>
-  pictures: ApprovedPictures
-  links: LinkCheck
-}
-
-/** The time of a pass, and the site's own day then (`YYYY-MM-DD`), both read at the edge. */
-export type PublisherClock = { now: Date; today: string }
+export type { PublisherClock, PublisherStores } from './publisherStores'
 
 /** What the judgment says, of the publish rule's reasons; the rest are the item's kind and source. */
 const JUDGMENT_HOLDS: ReadonlySet<string> = new Set([
@@ -85,9 +43,6 @@ const JUDGMENT_HOLDS: ReadonlySet<string> = new Set([
   HOLD.topic,
   HOLD.flag,
 ])
-
-/** What one review came to; `stopped` leaves it pending, untried, and ends the pass (switch off). */
-type Settled = 'published' | 'held' | 'waiting' | 'stopped'
 
 /** Every address the item links to: its text's, its registration link and its source link. */
 const linksOfItem = ({ draft, provenance }: Item) =>
@@ -162,40 +117,12 @@ async function localHolds(
   if (review.collection === 'events') why.push(...leadTimeHolds(draft.day, today))
 
   try {
-    await stores.desks[review.collection].markdownOf(draft.body)
+    await deskOf(stores, review).markdownOf(draft.body)
   } catch {
     why.push(PUBLISHER_HOLD.body)
   }
   if (linksOfItem(item).neither.length > 0) why.push(PUBLISHER_HOLD.notAnAddress)
   return why
-}
-
-/**
- * Keeps the item a draft for good: settles the review as held with every reason (a pending review,
- * or one this pass `claimed`), then records one line on the item. The review is settled first, so
- * a second pass never writes the line again; a save the desk refuses (a live item) leaves the
- * reasons on the review alone.
- */
-async function hold(
-  stores: PublisherStores,
-  review: PendingReview,
-  reasons: readonly string[],
-  now: Date,
-  { itemStored = true, claimed = false } = {},
-): Promise<Settled> {
-  const decided = { status: 'held' as const, reasons, at: now.toISOString() }
-  const settled = claimed
-    ? await stores.reviews.settleClaim(review.id, decided)
-    : await stores.reviews.decide(review.id, decided)
-  if (!settled) return 'waiting'
-  if (!itemStored) return 'held'
-  const desk: PublisherDesk<Draft, PostChanges> = stores.desks[review.collection]
-  const decision = heldDecision(review, reasons, now)
-  // The review keeps the reasons whatever the save does: the line is for staff reading the item
-  await Promise.resolve()
-    .then(() => desk.saveDraft(review.item, {}, { decision, versionOnly: false }))
-    .catch(() => undefined)
-  return 'held'
 }
 
 /** One pending review taken through every check, then published, held, or left for a later pass. */
@@ -208,7 +135,7 @@ async function settle(
   // First, before any store is read: a review too old is held whatever else would fail
   if (isTooOld(review.at, clock.now))
     return hold(stores, review, [PUBLISHER_HOLD.tooOld], clock.now)
-  const desk: PublisherDesk<Draft, PostChanges> = stores.desks[review.collection]
+  const desk = deskOf(stores, review)
   const item = await desk.read(review.item)
   if (!item) return hold(stores, review, [PUBLISHER_HOLD.gone], clock.now, { itemStored: false })
 
@@ -240,7 +167,7 @@ async function settle(
 async function publishClaimed(
   stores: PublisherStores,
   review: PendingReview,
-  desk: PublisherDesk<Draft, PostChanges>,
+  desk: ReturnType<typeof deskOf>,
   now: Date,
 ): Promise<Settled> {
   const at = now.toISOString()
@@ -260,44 +187,6 @@ async function publishClaimed(
     .settleClaim(review.id, { status: 'published', reasons: [], at })
     .catch(() => false)
   return 'published'
-}
-
-/**
- * Settles or frees one claim a pass left behind when it stopped between claiming a review and
- * settling it: published when its item is live with this review's published line, held as stale
- * (or gone) when the item changed since the review or is no longer stored, and otherwise given
- * back as pending, for this pass to take through every check again. An item that can't be read
- * leaves the claim as it is, for a later pass.
- */
-async function recoverClaim(stores: PublisherStores, review: PendingReview, now: Date) {
-  const desk: PublisherDesk<Draft, PostChanges> = stores.desks[review.collection]
-  const item = await desk.read(review.item)
-  const claimed = { claimed: true }
-  if (!item)
-    return hold(stores, review, [PUBLISHER_HOLD.gone], now, { ...claimed, itemStored: false })
-  const { state } = item
-  if (state.liveStatus === 'published' && carriesPublishedLine(state.publishDecision, review)) {
-    const at = now.toISOString()
-    return stores.reviews.settleClaim(review.id, { status: 'published', reasons: [], at })
-  }
-  if (state.latestVersion !== review.version) {
-    return hold(stores, review, [PUBLISHER_HOLD.stale], now, claimed)
-  }
-  return stores.reviews.release(review.id)
-}
-
-/** Every claim left behind by a pass that stopped, each settled or freed; the ids it reached. */
-async function recoverClaims(stores: PublisherStores, now: Date): Promise<ItemId[]> {
-  const recovered: ItemId[] = []
-  for (const review of await stores.reviews.claimedBefore(claimsLeftBefore(now))) {
-    try {
-      await recoverClaim(stores, review, now)
-      recovered.push(review.id)
-    } catch {
-      // Left as it is, for a later pass
-    }
-  }
-  return recovered
 }
 
 /**
