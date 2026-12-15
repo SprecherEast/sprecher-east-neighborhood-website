@@ -132,6 +132,19 @@ export const HOLD = {
   filed: 'it was filed for review, and filing never publishes',
 } as const
 
+/**
+ * The reasons that say what the judgment found, of the publish rule's; the rest are the item's kind
+ * and source. The scout's report never names one (#1977): it reads that it was not cleared.
+ */
+export const JUDGMENT_HOLDS: ReadonlySet<string> = new Set([
+  HOLD.unreadable,
+  HOLD.definition,
+  HOLD.notRoutine,
+  HOLD.stage,
+  HOLD.topic,
+  HOLD.flag,
+])
+
 const PUBLISHABLE = ['events', 'posts']
 
 /** The source id of an `externalId` (`<source>:<its own id>`), or null. */

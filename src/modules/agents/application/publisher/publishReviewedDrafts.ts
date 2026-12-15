@@ -18,7 +18,7 @@ import { markerLinesIn } from '../../domain/pictures'
 import type { PublishRuleSettings } from '../../domain/ports'
 import type { PendingReview, PublisherPass } from '../../domain/publisherPorts'
 import { canPublish } from '../../domain/publishOnRequest'
-import { categoriesAllowed, decidePublish, HOLD } from '../../domain/publishRule'
+import { categoriesAllowed, decidePublish, HOLD, JUDGMENT_HOLDS } from '../../domain/publishRule'
 import { readReviewJudgment } from '../../domain/review'
 import { filedByAnother } from '../reviews/separation'
 import {
@@ -33,16 +33,6 @@ import { recoverClaims } from './recoverClaims'
 import { linksOfItem, siteLinksOf } from './siteLinks'
 
 export type { PublisherClock, PublisherStores } from './publisherStores'
-
-/** What the judgment says, of the publish rule's reasons; the rest are the item's kind and source. */
-const JUDGMENT_HOLDS: ReadonlySet<string> = new Set([
-  HOLD.unreadable,
-  HOLD.definition,
-  HOLD.notRoutine,
-  HOLD.stage,
-  HOLD.topic,
-  HOLD.flag,
-])
 
 /** Whether the review's account may still review: an agent, with every client of it on and holding `review`. */
 async function reviewerStillReviews(stores: PublisherStores, review: PendingReview, now: Date) {

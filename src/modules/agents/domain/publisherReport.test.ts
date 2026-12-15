@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
 import { LINK_HOLD, PUBLISHER_HOLD } from './autoPublish'
-import { reportEntry, PASSED_LIVE_CHECK } from './publisherReport'
+import { NOT_CLEARED, reportEntry, PASSED_LIVE_CHECK } from './publisherReport'
+import { HOLD, JUDGMENT_HOLDS } from './publishRule'
 import type { SettledReview } from './publisherPorts'
 
 /* The publisher's decisions as the scout's report reads them (#1977): fixed words only. */
@@ -86,6 +87,19 @@ describe('reportEntry', () => {
       address: null,
       reasons: [LINK_HOLD.broken],
     })
+  })
+
+  it('never tells how the reviewer judged: every judgment line is one line that it was not cleared', () => {
+    expect([...JUDGMENT_HOLDS].sort()).toEqual(
+      [HOLD.unreadable, HOLD.definition, HOLD.notRoutine, HOLD.stage, HOLD.topic, HOLD.flag].sort(),
+    )
+    const held = {
+      ...PUBLISHED,
+      status: 'held' as const,
+      reasons: [HOLD.notRoutine, HOLD.topic, HOLD.flag, PUBLISHER_HOLD.leadTime, HOLD.stage],
+    }
+    expect(reportEntry(held, ADDRESS).reasons).toEqual([NOT_CLEARED, PUBLISHER_HOLD.leadTime])
+    expect(NOT_CLEARED).toBe('a separate review did not clear it for automatic publishing')
   })
 
   it('gives only the publisher’s fixed lines, never other words stored as reasons', () => {

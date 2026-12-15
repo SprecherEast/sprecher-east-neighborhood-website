@@ -2,6 +2,7 @@ import type { ItemId } from '@/platform/lib'
 
 import { fixedReasons } from './liveCheck'
 import type { SettledReview } from './publisherPorts'
+import { JUDGMENT_HOLDS } from './publishRule'
 
 /*
  * The site's publisher's decisions as the scout's report reads them (#1977, decision 0031): each
@@ -14,6 +15,19 @@ const PASSED = [
   'a separate AI agent reviewed it and judged all four stages routine',
   'every check of the site’s publisher held: the reviewer’s access, the version reviewed, the publish rule, the pictures, the lead time and every link',
 ] as const
+
+/**
+ * The one line a hold gives for whatever the separate review found (`JUDGMENT_HOLDS`), so the
+ * report never tells the agent that filed an item how its reviewer judged it (#1977).
+ */
+export const NOT_CLEARED = 'a separate review did not clear it for automatic publishing'
+
+/** A hold's reasons for the report: the fixed lines, the reviewer's judgment as one line, each once. */
+const heldReasons = (reasons: readonly string[]): string[] => [
+  ...new Set(
+    fixedReasons(reasons).map((reason) => (JUDGMENT_HOLDS.has(reason) ? NOT_CLEARED : reason)),
+  ),
+]
 
 /** What the live check said of a published item, so far. */
 export const PASSED_LIVE_CHECK = {
@@ -50,7 +64,7 @@ export function reportEntry(review: SettledReview, address: string | null): Publ
       ...item,
       at: review.decidedAt,
       address: null,
-      reasons: fixedReasons(review.reasons),
+      reasons: heldReasons(review.reasons),
     }
   }
   if (review.liveCheck === 'taken-back') {
