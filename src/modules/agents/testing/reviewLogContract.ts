@@ -94,6 +94,19 @@ export function describeReviewLogContract(name: string, setup: () => Promise<Rev
       expect(await f.statusOf(elsewhereId)).toEqual({ status: 'pending', decidedAt: null })
     })
 
+    it('supersedes only pending reviews: one claimed or held stays as the publisher left it', async () => {
+      const claimed = await f.reviews.record(review(f.items[0]))
+      const at = '2029-01-01T00:00:00.000Z'
+      await f.decisions.claim(claimed, at)
+      const held = await f.reviews.record(review(f.items[1]))
+      await f.decisions.decide(held, { status: 'held', reasons: ['a reason'], at })
+      await f.reviews.record(review(f.items[0]))
+      await f.reviews.record(review(f.items[1]))
+      expect(await f.statusOf(claimed)).toEqual({ status: 'publishing', decidedAt: at })
+      expect(await f.statusOf(held)).toEqual({ status: 'held', decidedAt: at })
+      expect(await f.reasonsOf(held)).toEqual(['a reason'])
+    })
+
     it('leaves exactly one review pending when two are recorded at once', async () => {
       const ids = await Promise.all([
         f.reviews.record(review(f.items[0])),

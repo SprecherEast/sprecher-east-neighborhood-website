@@ -1,15 +1,26 @@
-import { createLocalReq } from 'payload'
+import { createLocalReq, type Payload } from 'payload'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { toItemId, toStoredId } from '@/platform/payload/storedId'
 import { bootPayload, createAccount } from '@/platform/payload/testing/inMemoryPayload'
 
-import { describeReviewLogContract } from '../../testing/reviewLogContract'
+import { REVIEWED } from '../../domain/review.fixtures'
+import { readReviewJudgment, type ReviewJudgment } from '../../domain/review'
+import { describeReviewLogContract, type ReviewLogFixture } from '../../testing/reviewLogContract'
 
 /**
  * The Payload review log, as `data/adapter.ts` binds it for a request, against the review log's
- * storage contract, on in-memory SQLite. Statuses are read past access, as the server reads them.
+ * storage contract, on in-memory SQLite, then what only the Payload store can show: how its writes
+ * land when Payload's own update would find a row and write it later, or the process stops between
+ * two writes. Statuses are read past access, as the server reads them.
  */
-describeReviewLogContract('the Payload store', async () => {
+
+let booted: Promise<ReviewLogFixture & { payload: Payload }> | undefined
+
+/** Payload booted once for the file, with the two agents and the scout's run. */
+const boot = () => (booted ??= setup())
+
+async function setup() {
   const { payload } = await bootPayload()
   // Loaded after Payload boots: the config reads its environment when it is imported
   const { agentsAdapter } = await import('../adapter')
@@ -39,15 +50,75 @@ describeReviewLogContract('the Payload store', async () => {
       overrideAccess: true,
     })
   return {
+    payload,
     reviews: agentsAdapter.reviewLogFor(req),
     decisions: agentsAdapter.reviewDecisionsFor(req),
     reviewer: toItemId(reviewer.id),
     filingRun: toItemId(run.id),
-    items: ['7', '8'],
-    statusOf: async (id) => {
+    items: ['7', '8'] as [string, string],
+    statusOf: async (id: string) => {
       const doc = await stored(id)
       return { status: doc.status, decidedAt: doc.decidedAt ?? null }
     },
-    reasonsOf: async (id) => (await stored(id)).reasons ?? [],
+    reasonsOf: async (id: string) => (await stored(id)).reasons ?? [],
   }
+}
+
+describeReviewLogContract('the Payload store', boot)
+
+describe('the Payload store’s writes', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  let minute = Date.parse('2032-01-01T00:00:00.000Z')
+  /** A review of item `9`, a minute after the last one. */
+  const review = (f: ReviewLogFixture) => {
+    minute += 60_000
+    const at = new Date(minute).toISOString()
+    return {
+      collection: 'posts' as const,
+      item: '9',
+      title: 'Holiday trash pickup moves a day',
+      version: `9@${at}`,
+      judgment: readReviewJudgment(REVIEWED) as ReviewJudgment,
+      reviewer: f.reviewer,
+      filingRun: f.filingRun,
+      at,
+    }
+  }
+
+  it('supersedes and counts a try in one conditional write each, never Payload’s find-then-write update', async () => {
+    const f = await boot()
+    const first = await f.reviews.record(review(f))
+    const update = vi.spyOn(f.payload, 'update')
+    const updateOne = vi.spyOn(f.payload.db, 'updateOne')
+
+    const second = await f.reviews.record(review(f))
+    await f.decisions.retried(second)
+
+    // Payload's update finds the pending rows, then writes each: a claim landing in between would
+    // be overwritten as superseded
+    expect(update).not.toHaveBeenCalled()
+    expect(updateOne).not.toHaveBeenCalled()
+    expect((await f.statusOf(first)).status).toBe('superseded')
+  })
+
+  it('never leaves a review held with no reasons when the process stops between its writes', async () => {
+    const f = await boot()
+    const id = await f.reviews.record(review(f))
+    // The settle's first write lands, then the process stops: whichever write comes second fails
+    const stop = () => Promise.reject(new Error('stopped'))
+    vi.spyOn(f.payload, 'update').mockImplementationOnce(stop)
+    const { run } = f.payload.db.drizzle
+    let writes = 0
+    vi.spyOn(f.payload.db.drizzle, 'run').mockImplementation(((query: never) =>
+      (writes += 1) > 1 ? stop() : run.call(f.payload.db.drizzle, query)) as never)
+
+    await expect(
+      f.decisions.decide(id, { status: 'held', reasons: ['a reason'], at: new Date().toISOString() }),
+    ).rejects.toThrow('stopped')
+
+    expect(await f.statusOf(id)).toEqual({ status: 'pending', decidedAt: null })
+  })
 })
