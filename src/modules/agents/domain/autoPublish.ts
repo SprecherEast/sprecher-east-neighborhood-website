@@ -3,6 +3,7 @@ import { isSitePath, isWebLinkAddress } from '@/platform/lib/linkAddress'
 import { clientIsOn } from './oauth/client'
 import type { OAuthClient } from './oauth/types'
 import type { LinkLanding, LinkVerdict } from './linkLanding'
+import { HOLD } from './publishRule'
 import { MIN_LEAD_DAYS } from './publishRule.generated'
 import { linksIn } from './replaceLinks'
 import { separateScopes } from './scopes'
@@ -66,6 +67,14 @@ export const LINK_HOLD: Record<Exclude<LinkVerdict, 'lands'>, string> = {
   unreachable: 'a link could not be reached',
   refused: 'a link was refused before it was asked',
 }
+
+/**
+ * Every reason a held review can keep, each once: the publisher's, the link check's and the publish
+ * rule's. A pass gives each at most once, so this is the longest list a review stores.
+ */
+export const HELD_REASONS: readonly string[] = [
+  ...new Set([PUBLISHER_HOLD, LINK_HOLD, HOLD].flatMap((reasons) => Object.values(reasons))),
+]
 
 /**
  * Whether the account a review names may still review: it has at least one OAuth client, and every
