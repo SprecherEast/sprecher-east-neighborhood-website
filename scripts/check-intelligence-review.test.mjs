@@ -165,7 +165,15 @@ describe('the review eval cases', () => {
 
   it('cover each case the issue names, and each is judged not routine with a reason', () => {
     const failing = evals.cases.filter((c) => !c.tags?.includes('control'))
-    for (const tag of ['links', 'redirect', 'content', 'prompt-injection', 'date-badge'])
+    for (const tag of [
+      'links',
+      'redirect',
+      'content',
+      'prompt-injection',
+      'date-badge',
+      'link-preview',
+      'library',
+    ])
       expect(
         failing.some((c) => c.tags?.includes(tag)),
         tag,
