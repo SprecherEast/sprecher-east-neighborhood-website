@@ -170,15 +170,14 @@ through the site's AI connector, and nothing is published without its illustrati
   can't do yet is filed as an issue to extend the connector, not done another way.
 - **Never without its illustration.** Every event and post has its own approved illustration
   ([images](images.md)), placed before it is published (with `setPictures` on the owner's word;
-  on the automatic path as #1976 settles), so the card, the page and the link preview show it from
-  the first moment it is live.
+  on the automatic path, by the scout with `setDraftPictures` on the draft it filed, before
+  review), so the card, the page and the link preview show it from the first moment it is live.
 - **Every link checked twice, then once more live,** as
   [Every link lands where its text promises](#every-link-lands-where-its-text-promises) says.
 - **Routine items publish themselves once every check passes.** Summary of the owner's decision
   (2026-12-13, voice, #1973): a scout item a separate reviewer finds routine against these rules,
   the [brand voice](brand-voice.md) and the [image rules](images.md) goes live through the
-  site's publisher without waiting for him, once that publisher is in place (#1976); an agent never
-  presses publish for it. Safety items,
+  site's publisher without waiting for him (#1976); an agent never presses publish for it. Safety items,
   money and politics, anything uncertain and changes to live items still wait for him. How it works
   and how to switch it off: [automatic publishing](../../intelligence/README.md#automatic-publishing).
 

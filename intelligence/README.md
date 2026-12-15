@@ -66,8 +66,8 @@ never runs:
 - **patterns** draws a short section for the owner from the scout's earlier reports in the run log
   (the same place, problem or topic in at least two runs), never a post
   ([`scheduled-run.md`](scheduled-run.md#patterns)).
-- **review** is the separate agent that judges each filed draft, one stage per check, for the
-  [automatic path](#automatic-publishing)
+- **review** is the separate reviewer's routine that judges each waiting draft, one stage per
+  check, and records it for the [automatic path](#automatic-publishing)
   ([`scheduled-run.md`](scheduled-run.md#reviewing-each-draft)).
 
 Each has a prompt in [`prompts/`](prompts/), an input and an output schema and its own evals, and
@@ -209,7 +209,7 @@ to run on a failure, an unknown source id, or an empty source list.
 The limit, in plain words: an item from a source that is not on the list, which both model stages
 misjudge, arrives as an ordinary unpublished draft without the safety flag. On the
 [automatic path](#automatic-publishing) the separate reviewer judges it again; if it misjudges it
-too, the publisher can put it live, and the live recheck and the report are what remain to catch
+too, the publisher can put it live, and staff taking it back from Admin is what remains to catch
 it. Where the switch is off, the editors' review is the last check. A new safety source
 is added to the list when it is added to the registry.
 
@@ -218,36 +218,52 @@ Until #336 is live, a run writes the same calls and its run log as a digest for 
 ## Automatic publishing
 
 Summary of the owner's decision (2026-12-13, voice, recorded on #1973): routine items go live
-without waiting for him, once every check passes. An agent never presses publish; the site does.
+without waiting for him, once every check passes. An agent never presses publish; the site does
+(decisions [0029](../docs/architecture/decisions/0029-filing-never-publishes.md) and
+[0030](../docs/architecture/decisions/0030-publisher-after-separate-review.md)).
 
-1. The scout drafts an accepted item through the connector, and never calls the tools that act on
-   the owner's word. Placing a picture is one of those tools, so how the item gets its own picture
-   on this path is settled by #1976.
-2. A [reviewer](prompts/review.md) that had no part in the draft judges it by meaning against the
-   stated rules: every link lands where its words promise
-   ([the link rule](../docs/guidelines/content-marketing.md#every-link-lands-where-its-text-promises)),
-   the [brand voice](../docs/guidelines/brand-voice.md) and its rules for explaining things,
-   the facts against the source, lead time, duplicates, and the picture on its card and page at
-   phone and desktop widths ([images](../docs/guidelines/images.md)). Each verdict is a stage in
-   the item's judgment; unsure is never routine.
-3. The site's publisher publishes a draft only when the [publish rule](../docs/architecture/decisions/0024-agent-publish-rule.md)
-   holds and every stage says routine, then checks its links again on the live page and takes it
-   back to a draft if one fails. Each publish and hold is recorded and listed in the next report.
+1. **The scout files and pictures.** Through its own connection (reading and suggesting only), the
+   [scheduled scout](scheduled-run.md#what-the-scout-writes) files each accepted item with
+   `submitSuggestion`, which only ever makes a held draft, then places that draft's own picture
+   from the approved library with `setDraftPictures`, before review
+   ([placing the picture](scheduled-run.md#placing-the-picture)). It never calls the tools that
+   act on the owner's word.
+2. **A separate reviewer judges.** A routine of its own, on its own connection (reading and
+   reviewing only, over OAuth), reads the waiting drafts with `findReviewQueue` and judges each by
+   [`prompts/review.md`](prompts/review.md), by meaning against the stated rules: every link lands
+   where its words promise ([the link rule](../docs/guidelines/content-marketing.md#every-link-lands-where-its-text-promises)),
+   the [brand voice](../docs/guidelines/brand-voice.md) and its rules for explaining things, the
+   facts against the source, lead time, duplicates, and the picture on its card and page at phone
+   and desktop widths ([images](../docs/guidelines/images.md)). It records the four stages with
+   `recordReview`, bound to the version it read, and publishes nothing
+   ([reviewing each draft](scheduled-run.md#reviewing-each-draft)). Unsure is never routine. The
+   server never lists a draft to the agent that filed it, nor records that agent's review of it.
+3. **The site's publisher decides.** A job on the site, every 15 minutes, publishes a reviewed
+   draft only when every stage is routine and its own fixed checks hold: the switch on, the
+   reviewer's connection still on and separate from the filer, the draft unchanged since the
+   version reviewed and never live, the [publish rule](../docs/architecture/decisions/0024-agent-publish-rule.md)'s
+   kind, categories and source, an approved library cover that is also the link preview, the lead
+   time, and every link (the site's own included) asked again right then. Anything else keeps the
+   draft, with its reasons on the review and the item in Admin
+   ([the publisher](../docs/architecture/agent-access.md#the-sites-publisher-publishrevieweddrafts)).
 
 Safety and police items, money and politics, anything uncertain and any change to a live item
-still wait for the owner. The reviewer runs on every draft, and its stages are recorded in the run's
-report, not sent with the draft, so nothing publishes when the scout files it. Until the publisher
-(#1976) is in place and the switch is on, every draft waits for an editor as before. Turning it off is one switch in Admin (Agents, Publish rule).
+still wait for the owner, and so does every draft while the switch is off. A recheck of the live
+page after publishing is separate work (#1977).
 
 ## Turning it off
 
-- **Pause:** set `enabled: false` in `pipeline.yaml` through a PR. The next run stops before
-  fetching anything.
-- **Stop at once:** an admin revokes the agent's API key in the CMS. Every call fails; nothing
-  else on the site changes.
+- **Pause:** set `enabled: false` in `pipeline.yaml` through a PR. The scout's next run stops
+  before fetching anything, and the reviewer's before reading the queue.
+- **Stop at once:** an admin switches off the agent's OAuth client (Admin, Agents, OAuth clients)
+  or revokes its API key in the CMS. Every call fails; nothing else on the site changes.
 - **Undo suggestions:** suggested drafts are never public. An editor deletes or rejects them.
-- **Stop automatic publishing:** switch off direct publishing in Admin (Agents, Publish rule).
-  Everything then waits as a draft; an item already live is taken back from the admin.
+- **Stop automatic publishing:** switch off direct publishing in Admin (Agents, Publish rule). The
+  publisher then reads nothing and every reviewed draft waits; an item already live is taken back
+  from the admin.
+- **Stop reviews:** switch off the reviewer's connection in Admin (Agents, OAuth clients, Claude
+  reviewer), or untick its review scope. No new review can be recorded, and the publisher holds
+  the reviews still pending on its next pass.
 
 ## Safety
 
