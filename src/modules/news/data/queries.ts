@@ -8,6 +8,7 @@ import { afterCursor, keysetSort, toFeedPage } from '@/platform/payload/keyset'
 import { PUBLISHED } from '@/platform/payload/published'
 
 import type { PostBookmark } from '../domain/bookmark'
+import type { PostListing } from '../domain/ports'
 import type { PostDetail, PostSitemapEntry, PostSummary } from '../domain/types'
 import { latestPostsWhere, searchMatch } from './filters'
 import {
@@ -57,7 +58,7 @@ async function findListingPage({
 export function findPostPage({
   page,
   limit,
-}: {
+}: PostListing & {
   page: number
   limit: number
 }): Promise<FeedPage<PostSummary>> {
@@ -71,13 +72,14 @@ export function findPostPage({
 export async function findPostsAfter({
   after,
   limit,
-}: {
+  ...listing
+}: PostListing & {
   after: PostBookmark
   limit: number
 }): Promise<FeedMore<PostSummary>> {
   const [result, total] = await Promise.all([
     findListingPage({ after, limit }),
-    countPublishedPosts(),
+    countPublishedPosts(listing),
   ])
 
   return { items: result.items, nextCursor: result.nextCursor, total }
@@ -160,8 +162,8 @@ export async function listPostSlugs(): Promise<PostSitemapEntry[]> {
   return result.docs.map(({ slug, updatedAt }) => ({ slug, updatedAt }))
 }
 
-/** How many posts are published. */
-export async function countPublishedPosts(): Promise<number> {
+/** How many posts the listing holds: every published one, until it has a field (#1817). */
+export async function countPublishedPosts(_listing: PostListing): Promise<number> {
   const payload = await getPayload({ config: configPromise })
 
   const { totalDocs } = await payload.count({

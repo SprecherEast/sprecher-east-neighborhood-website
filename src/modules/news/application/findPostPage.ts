@@ -1,6 +1,6 @@
 import type { FeedPage } from '@/platform/lib'
 
-import { POSTS_PAGE_SIZE } from '../domain/listing'
+import { NEWS_LIST, POSTS_PAGE_SIZE } from '../domain/listing'
 import type { PostStore } from '../domain/ports'
 import type { PostSummary } from '../domain/types'
 
@@ -9,5 +9,5 @@ export function findPostPage(
   posts: Pick<PostStore, 'findPage'>,
   page: number,
 ): Promise<FeedPage<PostSummary>> {
-  return posts.findPage({ page, limit: POSTS_PAGE_SIZE })
+  return posts.findPage({ ...NEWS_LIST, page, limit: POSTS_PAGE_SIZE })
 }
