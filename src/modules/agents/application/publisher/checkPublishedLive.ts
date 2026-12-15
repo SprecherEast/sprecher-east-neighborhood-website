@@ -70,7 +70,7 @@ async function findNow({ stores, review, lastTry }: Check, item: Item) {
   const links = linksOfItem(item)
   const site = await siteLinksOf(stores, links)
   const page = await livePageOf(stores.site, review.collection, review.item)
-  const urls = [...links.web, ...site.addresses]
+  const urls = [...site.web, ...site.addresses]
   const landings = [
     ...(typeof page === 'object' ? await stores.links.check([page.address]) : []),
     ...(urls.length > 0 ? await stores.links.check(urls) : []),
@@ -80,7 +80,7 @@ async function findNow({ stores, review, lastTry }: Check, item: Item) {
     : null
   if (control !== null) landings.push(...(await stores.links.check([control])))
   const found = liveCheckOutcome(
-    { page, control, site: site.addresses, links: links.web },
+    { page, control, site: site.addresses, links: site.web },
     landings,
     lastTry,
   )

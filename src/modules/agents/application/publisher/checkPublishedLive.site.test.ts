@@ -5,7 +5,9 @@ import type { ItemId } from '@/platform/lib'
 import type { LinkLanding } from '../../domain/linkLanding'
 import { LIVE_CHECK_HOLD } from '../../domain/liveCheck'
 import {
+  bodyOf,
   EVENT,
+  linkNode,
   minutesLater,
   POST,
   type PublisherHarness,
@@ -15,9 +17,9 @@ import {
 
 /*
  * The site's own addresses in the live check (#1977): a server error or a redirect on an item's
- * own page is told from the site's by the collection's control page, asked on the last try; and a
- * live path the site's own address can't make an address of is the site's trouble, never the
- * item's.
+ * own page is told from the site's by the collection's control page, asked on the last try; a
+ * link written as a full address on the site's own host is one of the site's addresses; and a live
+ * path the site's own address can't make an address of is the site's trouble, never the item's.
  */
 
 /** Where the site serves the harness's post, and its collection's control page. */
@@ -104,4 +106,24 @@ describe('a live path with no address on the site', () => {
     expect(h.reviewOf(id)).toMatchObject({ liveCheck: 'unreachable', reasons: [] })
     expect((await h.read(id))?.state.liveStatus).toBe('published')
   })
+})
+
+describe('a link written as a full address on the site’s own host', () => {
+  const SELF = 'https://www.site.example/events/tree-lighting'
+  const LINKING = { ...POST, body: bodyOf(`See [the lighting](${SELF}).`, linkNode(SELF)) }
+
+  it.each([
+    ['a server error', SERVER_ERROR],
+    ['a refused connection', { verdict: 'unreachable', error: 'ECONNREFUSED' } as Answer],
+  ])(
+    'is judged as the site’s own: %s waits, then is recorded unreachable, never a take-back',
+    async (_, answer) => {
+      const h = publisherHarness()
+      const id = await published(h, LINKING)
+      h.verdicts.set(SELF, answer)
+      expect(await threePasses(h, id)).toEqual(['waiting', 'waiting', 'unreachable'])
+      expect(h.reviewOf(id)).toMatchObject({ liveCheck: 'unreachable', reasons: [] })
+      expect((await h.read(id))?.state.liveStatus).toBe('published')
+    },
+  )
 })

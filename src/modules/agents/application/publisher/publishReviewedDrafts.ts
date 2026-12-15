@@ -132,7 +132,7 @@ async function settle(
 
   // The network last, once everything else holds; a check that fails is asked again later. A link
   // to the site is asked at the site's own public address, as any web address is
-  const urls = [...linksOfItem(item).web, ...site.addresses]
+  const urls = [...site.web, ...site.addresses]
   const links = linkOutcome(urls, urls.length > 0 ? await stores.links.check(urls) : [])
   if (links.retry) return 'waiting'
   if (links.holds.length > 0) return hold(stores, review, links.holds, clock.now)
