@@ -6,6 +6,7 @@ import { createMcpKey } from '@/platform/payload/testing/mcpRequest'
 import { NOT_OWN_DRAFT } from '../../domain/draftPictures'
 import { markerText, placedOf } from '../../domain/pictures'
 import { REVIEWED } from '../../domain/review.fixtures'
+import { registerClient, signIn } from '../../testing/oauthFlow'
 import {
   bootPublishOnRequest,
   type PublishOnRequestHarness,
@@ -32,14 +33,20 @@ vi.mock('./pictureLibraryDir', async () => {
 let h: PublishOnRequestHarness
 const OTHER = 'other-scout-key-for-tests-0123456789'
 const OTHER_RUN = 'other-scout-2026-12-14'
-const REVIEWER_KEY = 'reviewer-key-for-pictures-0123456789ab'
+/** The reviewer's OAuth token: only an OAuth connection is offered the review tools (#1976). */
+let reviewerToken: string
 
 beforeAll(async () => {
   h = await bootPublishOnRequest()
   const other = await createAccount(h.payload, 'agent', 'other-scout')
   await createMcpKey(h.payload, h.admin, other.id, OTHER)
   const reviewer = await createAccount(h.payload, 'agent', 'reviewer')
-  await createMcpKey(h.payload, h.admin, reviewer.id, REVIEWER_KEY, { scopes: ['read', 'review'] })
+  const reviewerClient = await registerClient(h.payload, h.admin, reviewer, {
+    name: 'Reviewer',
+    scopes: ['read', 'review'],
+  })
+  reviewerToken = (await signIn(h.payload, h.admin, reviewerClient, 'read review')).body
+    .access_token
   await h.payload.create({
     collection: 'agent-runs',
     data: {
@@ -153,17 +160,17 @@ describe('setDraftPictures', () => {
   it('makes a review recorded before it stale: the reviewer must read the draft again', async () => {
     const item = await heldDraft()
     const queue = JSON.parse(
-      (await h.mcp.tool('findReviewQueue', { limit: 50 }, REVIEWER_KEY)).text,
+      (await h.mcp.tool('findReviewQueue', { limit: 50 }, reviewerToken)).text,
     ) as { items: Array<{ id: number; version: string }> }
     const read = queue.items.find((packet) => packet.id === item.id)
     if (!read) throw new Error('The draft is not in the review queue')
     const review = { ...item, version: read.version, judgment: REVIEWED }
-    const kept = await h.mcp.tool('recordReview', review, REVIEWER_KEY)
+    const kept = await h.mcp.tool('recordReview', review, reviewerToken)
     expect(kept.isError, kept.text).toBe(false)
 
     const placed = await place({ ...item, pictures: ['cover-a', 'inline-b'] })
     expect(placed.isError, placed.text).toBe(false)
-    const again = await h.mcp.tool('recordReview', review, REVIEWER_KEY)
+    const again = await h.mcp.tool('recordReview', review, reviewerToken)
     expect(again.isError).toBe(true)
     expect(again.text).toContain('the draft changed after that version was read')
   })

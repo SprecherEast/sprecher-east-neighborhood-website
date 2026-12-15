@@ -17,9 +17,10 @@ vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }
 /**
  * The `review` scope at `/api/mcp` (#2044), through the real REST handler: a client or key holding
  * it with `suggest`, `publish` or `runs` is refused on save; a key, or a client and its token, that
- * got both anyway is served without `review` (fails closed); a reviewer's connection is offered only the review tools, and records a
- * review of another agent's draft under its own account, which the server sets; and a key with only
- * `suggest` is never offered them.
+ * got both anyway is served without `review` (fails closed); a reviewer's OAuth connection is
+ * offered only the review tools, and records a review of another agent's draft under its own
+ * account, which the server sets; and no API key is offered them, whatever its scopes, since the
+ * site's publisher counts only an OAuth reviewer's review (#1976).
  */
 
 let h: PublishRuleHarness
@@ -149,8 +150,9 @@ describe('a record that holds both anyway', () => {
       { name: 'findReviewQueue', arguments: {} },
       BOTH_KEY,
     )
+    // A key is refused the review tools whatever its scopes, so no scope challenge is sent (#1976)
     expect(result.status).toBe(403)
-    expect(result.headers.get('WWW-Authenticate')).toContain('scope="review"')
+    expect(result.headers.get('WWW-Authenticate')).toBeNull()
   })
 
   it('drops review from an OAuth client and its token that hold it beside suggest', async () => {
@@ -203,10 +205,18 @@ describe('a record that holds both anyway', () => {
 })
 
 describe('which tools each connection is offered', () => {
-  it('offers a reviewer’s client or key the read and review tools, and nothing else', async () => {
+  it('offers a reviewer’s client the read and review tools, and nothing else', async () => {
     expect((await h.mcp.tools(reviewerToken)).tools).toEqual([...READ, ...REVIEW].sort())
-    expect((await h.mcp.tools(REVIEWER_KEY)).tools).toEqual([...READ, ...REVIEW].sort())
   })
+
+  it.each(REVIEW)(
+    'offers a key holding review only the read tools, and refuses its call to %s (#1976)',
+    async (name) => {
+      expect((await h.mcp.tools(REVIEWER_KEY)).tools).toEqual(READ)
+      const result = await h.mcp.call('tools/call', { name, arguments: {} }, REVIEWER_KEY)
+      expect(result.status).toBe(403)
+    },
+  )
 
   it('never offers a key with only suggest the review tools, and refuses their call', async () => {
     const { tools } = await h.mcp.tools(SUGGESTER)

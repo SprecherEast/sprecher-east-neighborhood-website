@@ -231,8 +231,11 @@ reach (`domain/draftPictures.ts`, `application/pictures/setDraftPictures.ts`,
 
 ### The separate reviewer: `findReviewQueue` and `recordReview`
 
-Thin tools over the review log's use cases (#2043, `cms/tools/reviews.ts`), offered only with
-`review`, which no credential holds with `suggest`, `publish` or `runs` ([scopes](agent-oauth.md#scopes)).
+Thin tools over the review log's use cases (#2043, `cms/tools/reviews.ts`), offered only to an
+OAuth client with `review`, which no credential holds with `suggest`, `publish` or `runs`
+([scopes](agent-oauth.md#scopes)). An API key is never offered them and its call is refused
+(`OAUTH_ONLY_TOOLS`, #1976): reviews come only from an OAuth reviewer connection, the one the
+publisher checks.
 `findReviewQueue` reads the waiting drafts another agent filed, with the version a review must
 name; `recordReview` keeps a judgment of one, as the credential's account. Each refusal is in
 fixed words; recording publishes nothing.

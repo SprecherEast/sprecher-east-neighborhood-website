@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  callsRefusedTool,
   firstMissingScope,
   narrowAccess,
   parseRequestedScopes,
@@ -16,20 +17,30 @@ import { CEILING, NO_TOOLS } from './scopes.fixtures'
  */
 
 describe('the review scope', () => {
-  it('offers only the two review tools, with no collection box, to a key or a client', () => {
-    for (const credential of ['oauth', 'key'] as const) {
-      const access = narrowAccess(CEILING, ['review'], credential)
-      expect(access['payload-mcp-tool']).toEqual({
-        ...NO_TOOLS,
-        findReviewQueue: true,
-        recordReview: true,
-      })
-      const { 'payload-mcp-tool': _tools, ...collections } = access
-      expect(Object.values(collections).flatMap((value) => Object.values(value))).not.toContain(
-        true,
-      )
-    }
+  it('offers only the two review tools, with no collection box, to an OAuth client', () => {
+    const access = narrowAccess(CEILING, ['review'], 'oauth')
+    expect(access['payload-mcp-tool']).toEqual({
+      ...NO_TOOLS,
+      findReviewQueue: true,
+      recordReview: true,
+    })
+    const { 'payload-mcp-tool': _tools, ...collections } = access
+    expect(Object.values(collections).flatMap((value) => Object.values(value))).not.toContain(true)
   })
+
+  it('offers an API key holding it nothing, since only an OAuth reviewer’s review counts (#1976)', () => {
+    expect(narrowAccess(CEILING, ['read', 'review'], 'key')['payload-mcp-tool']).toEqual({
+      ...NO_TOOLS,
+    })
+  })
+
+  it.each(['findReviewQueue', 'recordReview'])(
+    'refuses an API key’s call to %s outright, and not a client’s',
+    (tool) => {
+      expect(callsRefusedTool([tool], 'key')).toBe(true)
+      expect(callsRefusedTool([tool], 'oauth')).toBe(false)
+    },
+  )
 
   it('is the only scope that offers them, so suggest alone never does', () => {
     expect(scopesGranting('findReviewQueue')).toEqual(['review'])

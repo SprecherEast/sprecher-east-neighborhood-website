@@ -61,7 +61,10 @@ What was missing is the step that reads a review and publishes, without any agen
    Publish in Admin does.
 6. **Off switches, nothing new on.** The Admin switch (Agents > Publish rule) is the off switch:
    off, a pass reads nothing and every review waits. Switching off or expiring the reviewer's
-   client, or unticking `review`, holds its pending reviews on the next pass.
+   client, or unticking `review`, holds its pending reviews on the next pass. Reviews come only
+   from an OAuth reviewer connection: the two review tools are offered to no API key
+   (`OAUTH_ONLY_TOOLS`), since the publisher reads only the reviewer's OAuth clients, and a key
+   that could record a review would leave one its off switch can't reach.
 7. **Logs** carry counts and review ids, never an item's text.
 8. **`SuggestionIntake.hold` goes.** Filing no longer falls back to a held draft (0029), and the
    publisher holds by settling the review and adding a line, so the kernel's `hold` had no caller;
