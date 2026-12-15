@@ -202,10 +202,17 @@ export function siteAddress(origin: string, path: string): string | null {
 
 /**
  * The link check's errors that say only "not now": its own deadline (`timeout`), and the DNS's
- * temporary failure, from the system's lookup (`EAI_AGAIN`) or the resolver's query timing out
- * (`ETIMEOUT`, c-ares's `dns.TIMEOUT`). Asked again on the next pass, until the review is too old.
+ * temporary failure, from the system's lookup (`EAI_AGAIN`), the resolver's query timing out
+ * (`ETIMEOUT`, c-ares's `dns.TIMEOUT`) or the name server failing to answer (`ESERVFAIL`). Asked
+ * again on the next pass, until the review is too old. Not `ECONNREFUSED`: the check gives the same
+ * code for a DNS server and for the link's own server refusing, and the second is no "not now".
  */
-const NOT_NOW_ERRORS: ReadonlySet<string> = new Set(['timeout', 'EAI_AGAIN', 'ETIMEOUT'])
+const NOT_NOW_ERRORS: ReadonlySet<string> = new Set([
+  'timeout',
+  'EAI_AGAIN',
+  'ETIMEOUT',
+  'ESERVFAIL',
+])
 
 /**
  * What the link check found for the addresses `asked`, for the publisher: no reason when every one

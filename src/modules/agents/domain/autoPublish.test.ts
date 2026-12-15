@@ -229,7 +229,7 @@ describe('linkOutcome', () => {
     },
   )
 
-  it.each(['timeout', 'EAI_AGAIN', 'ETIMEOUT'])(
+  it.each(['timeout', 'EAI_AGAIN', 'ETIMEOUT', 'ESERVFAIL'])(
     'asks again later when only a %s stood in the way',
     (error) => {
       expect(outcome(landing('lands'), landing('unreachable', { error }))).toEqual({
