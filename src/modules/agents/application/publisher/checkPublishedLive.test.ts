@@ -6,6 +6,7 @@ import { LINK_HOLD } from '../../domain/autoPublish'
 import { LIVE_CHECK_HOLD, takenBackLiveDecision } from '../../domain/liveCheck'
 import {
   CLOCK,
+  EVENT,
   LINKED_PAGE,
   POST,
   type PublisherHarness,
@@ -21,9 +22,8 @@ import {
  * version the publisher's own publish put live, and never publishes, whatever the Admin switch says.
  */
 
-/** Where the harness's published post lives on the site. */
-const PAGE_PATH = '/posts/holiday-pickup'
-const PAGE = `${SITE}${PAGE_PATH}`
+/** Where the site serves the harness's post once it is live: its slug, under posts. */
+const PAGE = `${SITE}/posts/${POST.slug}`
 
 /** A clock `minutes` after the harness's pass. */
 const minutesLater = (minutes: number) => ({
@@ -32,11 +32,10 @@ const minutesLater = (minutes: number) => ({
 })
 const LATER = minutesLater(15)
 
-/** A post the publisher published on the harness's pass, its page on the site; its id. */
+/** A post the publisher published on the harness's pass; its id. */
 async function publishedPost(h: PublisherHarness): Promise<ItemId> {
   const id = await h.ready()
   expect((await h.pass()).published).toHaveLength(1)
-  h.sitePages.set(`posts:${id}`, PAGE_PATH)
   return id
 }
 
@@ -79,6 +78,18 @@ describe('an item the publisher put live', () => {
     expect((await h.read(id))?.state.liveStatus).toBe('published')
   })
 
+  it('is checked at an event’s own page, under events, and stays live when it lands', async () => {
+    const h = publisherHarness()
+    const id = await h.ready(EVENT)
+    expect((await h.pass()).published).toHaveLength(1)
+    h.asked.length = 0
+
+    expect((await check(h)).lands).toEqual([h.reviewOf(id)?.id])
+    expect(h.asked[0]).toEqual([`${SITE}/events/${EVENT.slug}`])
+    expect(h.reviewOf(id)).toMatchObject({ liveCheck: 'lands', reasons: [] })
+    expect((await h.read(id, 'events'))?.state.liveStatus).toBe('published')
+  })
+
   it('is checked once: a later pass asks nothing more', async () => {
     const h = publisherHarness()
     await publishedPost(h)
@@ -112,7 +123,7 @@ describe('an item the publisher put live', () => {
   it('is taken back when the site no longer gives it a page', async () => {
     const h = publisherHarness()
     const id = await publishedPost(h)
-    h.sitePages.clear()
+    h.stores.site = { ...h.stores.site, itemPath: async () => null }
     await check(h)
     await expectTakenBack(h, id, [LIVE_CHECK_HOLD.page])
   })

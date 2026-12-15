@@ -1,6 +1,7 @@
 import { expect } from 'vitest'
 
 import type { ItemId, RichTextValue, SuggestedEvent, SuggestedItem } from '@/platform/lib'
+import { documentHref } from '@/platform/lib/documentHref'
 import { inMemoryCategoryStore } from '@/platform/lib/testing/inMemoryCategoryStore'
 
 import { checkPublishedLive } from '../application/publisher/checkPublishedLive'
@@ -19,8 +20,8 @@ import { FILED_EVENT, FILED_POST, REVIEWER, reviewHarness, SCOUT } from './revie
  * The publisher's world (#1976): the review use cases' fakes (`reviewHarness`: the scout `10` that
  * files on its run `scout-1`, the separate reviewer `11`), with everything else the publisher reads
  * in place for an item to go live: the switch on with its category listed, the reviewer's client on
- * with `review`, an approved library picture, the site at `SITE` with no published page named,
- * and links that land. `ready` files a draft, gives it that picture and records a complete routine
+ * with `review`, an approved library picture, the site at `SITE` with no published page named (an
+ * item live is served at its slug), and links that land. `ready` files a draft, gives it that picture and records a complete routine
  * review of it, so a test takes away one condition at a time. Every network answer is the fake link check's: no test reaches the network.
  */
 
@@ -136,6 +137,13 @@ export function publisherHarness() {
     site: {
       origin: SITE,
       publishedPath: async (collection, id) => sitePages.get(`${collection}:${id}`) ?? null,
+      // Where the site serves an item: its slug under its collection, while it is live
+      itemPath: async (collection, id) => {
+        const item = await deskOf(collection).read(id)
+        return item?.state.liveStatus === 'published' && item.slug
+          ? documentHref(collection, item.slug)
+          : null
+      },
     },
     links: {
       async check(urls) {

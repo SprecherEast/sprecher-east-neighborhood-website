@@ -4,6 +4,7 @@ import { LINK_HOLD, PUBLISHER_HOLD } from '../../domain/autoPublish'
 import { PASSED_LIVE_CHECK } from '../../domain/publisherReport'
 import {
   CLOCK,
+  EVENT,
   LINKED_PAGE,
   POST,
   postNumber,
@@ -33,14 +34,13 @@ describe('decisionsOfRun', () => {
     expect(await decisionsOfRun(h.stores, RUN)).toEqual([])
     h.settings.switchOn = true
     await h.pass()
-    h.sitePages.set(`posts:${live}`, '/posts/one')
 
     const entries = await decisionsOfRun(h.stores, RUN)
     expect(entries.map((entry) => entry.id).sort()).toEqual([live, held].sort())
     expect(entries.find((entry) => entry.id === live)).toMatchObject({
       outcome: 'published',
       title: postNumber(1).title,
-      address: `${SITE}/posts/one`,
+      address: `${SITE}/posts/${postNumber(1).slug}`,
       at: CLOCK.now.toISOString(),
     })
     expect(entries.find((entry) => entry.id === live)?.reasons).toContain(PASSED_LIVE_CHECK.toCome)
@@ -55,10 +55,8 @@ describe('decisionsOfRun', () => {
     const h = publisherHarness()
     const id = await h.ready()
     await h.pass()
-    h.sitePages.set(`posts:${id}`, '/posts/holiday-pickup')
     h.verdicts.set(LINKED_PAGE, { verdict: 'broken', status: 404 })
     await h.checkLive(LATER)
-    h.sitePages.clear()
     expect(await decisionsOfRun(h.stores, RUN)).toEqual([
       {
         outcome: 'taken-back',
@@ -72,10 +70,25 @@ describe('decisionsOfRun', () => {
     ])
   })
 
+  it('gives an event its address under events (#1977)', async () => {
+    const h = publisherHarness()
+    const id = await h.ready(EVENT)
+    await h.pass()
+    expect(await decisionsOfRun(h.stores, RUN)).toEqual([
+      expect.objectContaining({
+        outcome: 'published',
+        collection: 'events',
+        id,
+        address: `${SITE}/events/${EVENT.slug}`,
+      }),
+    ])
+  })
+
   it('gives no address for a publish no longer live, and nothing for a run with no decisions', async () => {
     const h = publisherHarness()
-    await h.ready()
+    const id = await h.ready()
     await h.pass()
+    await h.posts.desk.takeBack(id, { decision: 'Taken back by staff.' })
     const [entry] = await decisionsOfRun(h.stores, RUN)
     expect(entry).toMatchObject({ outcome: 'published', address: null })
     expect(await decisionsOfRun(h.stores, '2')).toEqual([])

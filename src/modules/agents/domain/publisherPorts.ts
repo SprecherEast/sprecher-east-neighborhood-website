@@ -105,11 +105,13 @@ export type ReviewerClients = { clientsActingAs(account: ItemId): Promise<OAuthC
 /**
  * The site itself, as the publisher asks its links: the public address visitors reach it at, and
  * the path a published document of it is served at (`documentHref`), `null` when no document of a
- * kind a link can name has that id, or it is not published.
+ * kind a link can name has that id, or it is not published. `itemPath` is the path an item of an
+ * agent's suggestion collection is live at, events included, which no link can name (#1977).
  */
 export type SiteDocuments = {
   origin: string
   publishedPath(collection: string, id: ItemId): Promise<string | null>
+  itemPath(collection: PendingReview['collection'], id: ItemId): Promise<string | null>
 }
 
 /** Whether a media item shows a picture of the approved library, its file unchanged (`mediaFor`). */
