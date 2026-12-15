@@ -1532,6 +1532,12 @@ export interface AgentReview {
   decidedAt?: string | null
   reasons?: string[] | null
   attempts?: number | null
+  /**
+   * Once published: whether its page and links landed when checked live, or it was taken back.
+   */
+  liveCheck?: ('lands' | 'taken-back' | 'skipped') | null
+  liveCheckedAt?: string | null
+  liveCheckTries?: number | null
   updatedAt: string
   createdAt: string
 }
@@ -2799,6 +2805,9 @@ export interface AgentReviewsSelect<T extends boolean = true> {
   decidedAt?: T
   reasons?: T
   attempts?: T
+  liveCheck?: T
+  liveCheckedAt?: T
+  liveCheckTries?: T
   updatedAt?: T
   createdAt?: T
 }

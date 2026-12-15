@@ -232,6 +232,9 @@ export function publishedEarlier(h: PublisherHarness, count: number, at: string)
       decidedAt: at,
       reasons: [],
       attempts: 0,
+      liveCheck: null,
+      liveCheckedAt: null,
+      liveCheckTries: 0,
     })
   }
 }

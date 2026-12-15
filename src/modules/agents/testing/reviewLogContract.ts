@@ -17,7 +17,7 @@ import { readReviewJudgment, type ReviewJudgment, type ReviewStatus } from '../d
  * tries first, then the oldest; a review is settled once, only while pending; one about to be
  * published is first claimed, by one runner only, then settled or released; and only published or
  * claimed ones count toward the daily limit, and a claim older than a moment can be found again.
- * No case names the store it runs on.
+ * The live check's cases are in `liveCheckLogContract.ts`. No case names the store it runs on.
  * Runners: `testing/inMemoryReviewLog.test.ts` (the fake) and `data/reviews/reviewLog.payload.test.ts`
  * (Payload, on an in-memory database).
  */
@@ -36,9 +36,11 @@ export type ReviewLogFixture = {
   statusOf(id: ItemId): Promise<{ status: ReviewStatus; decidedAt: string | null }>
   /** The reasons a review was settled with, read past access. */
   reasonsOf(id: ItemId): Promise<string[]>
+  /** Another stored run, whose reviews the report of `filingRun` never lists (#1977). */
+  otherRun: ItemId
 }
 
-const JUDGMENT = readReviewJudgment(REVIEWED) as ReviewJudgment
+export const JUDGMENT = readReviewJudgment(REVIEWED) as ReviewJudgment
 
 /** Runs the contract against the store `setup` gives. */
 export function describeReviewLogContract(name: string, setup: () => Promise<ReviewLogFixture>) {

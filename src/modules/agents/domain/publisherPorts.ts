@@ -1,5 +1,6 @@
 import type { ItemId } from '@/platform/lib'
 
+import type { LiveCheck } from './liveCheck'
 import type { OAuthClient } from './oauth/types'
 import type { SUGGESTION_COLLECTIONS } from './suggestion'
 
@@ -33,6 +34,28 @@ export type ReviewDecision = {
   at: string
 }
 
+/** A review the publisher settled as published, with how often its live check had to wait (#1977). */
+export type PublishedReview = PendingReview & { liveCheckTries: number }
+
+/** What the live check came to on a published review, every reason it took the item back, its time. */
+export type LiveCheckDecision = {
+  outcome: LiveCheck
+  reasons: readonly string[]
+  at: string
+}
+
+/**
+ * A review the publisher settled, published or held, as the report of the run that filed its item
+ * reads it (#1977): what it decided and why, when, and what the live check came to.
+ */
+export type SettledReview = Pick<PendingReview, 'id' | 'collection' | 'item' | 'title'> & {
+  status: 'published' | 'held'
+  reasons: string[]
+  decidedAt: string
+  liveCheck: LiveCheck | null
+  liveCheckedAt: string | null
+}
+
 /**
  * The review log as the publisher reads and settles it, as the server: no API write reaches it.
  * Every change of status is one conditional write that lands only on a review in the status it
@@ -59,6 +82,20 @@ export type ReviewDecisions = {
   publishedSince(at: string): Promise<number>
   /** The reviews still claimed since before `at` (an ISO date): left by a pass that stopped. */
   claimedBefore(at: string): Promise<PendingReview[]>
+  /**
+   * At most `limit` published reviews whose live check is still to come, published at or before
+   * `before` (an ISO date): those tried least first, then the oldest (#1977).
+   */
+  dueForLiveCheck(before: string, limit: number): Promise<PublishedReview[]>
+  /**
+   * Records the live check on a published review whose check is still to come, its reasons with it;
+   * `false` when it was checked already, or is no published review, and nothing changed.
+   */
+  settleLiveCheck(id: ItemId, decision: LiveCheckDecision): Promise<boolean>
+  /** Counts one more try on a published review whose live check has to wait for a later pass. */
+  liveCheckRetried(id: ItemId): Promise<void>
+  /** The reviews of the items the run `filingRun` filed that the publisher settled, published or held. */
+  settledOfRun(filingRun: ItemId): Promise<SettledReview[]>
 }
 
 /** The OAuth clients acting as an agent account, as stored now, read past access. */
