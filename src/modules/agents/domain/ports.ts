@@ -2,8 +2,11 @@ import type {
   Audience,
   BodyProblems,
   CategoryStore,
+  EventDraft,
   ItemId,
+  PostDraft,
   PublishedItems,
+  ReviewDesk,
   StoreAnswer,
   SuggestedEvent,
   SuggestedItem,
@@ -15,6 +18,7 @@ import type { Caller } from './caller'
 import type { ConsentRequest } from './oauth/consent'
 import type { Credential, Grantee, NewCredential, OAuthClient } from './oauth/types'
 import type { LinkLanding } from './linkLanding'
+import type { ReviewJudgment, ReviewStatus } from './review'
 import type { KeeperMark, PublishedType, StoredRun } from './runRetention'
 import type { SourceRunVerdict } from './sourceRun'
 import type { REVIEW_FLAGS, ReviewItemKind, SUGGESTION_COLLECTIONS } from './suggestion'
@@ -381,13 +385,59 @@ export type LinkCheck = {
   check(urls: readonly string[]): Promise<LinkLanding[]>
 }
 
+/*
+ * The review log (#2043): a separate reviewer's judgment of a waiting draft, bound to the version it
+ * read, kept where no agent can write (`cms/agentReviews.ts`), for the site's publisher (#1976).
+ */
+
+/** What a reviewer reads of the waiting drafts of one kind: the queue, each item and its body. */
+export type ReviewRead<Draft> = Pick<ReviewDesk<Draft, unknown>, 'waiting' | 'read' | 'markdownOf'>
+
+/** The review desks' reads, by the collection an item is in, and nothing else of them. */
+export type ReviewReads = { posts: ReviewRead<PostDraft>; events: ReviewRead<EventDraft> }
+
+/** An item a review names. */
+export type ReviewedRef = { collection: (typeof SUGGESTION_COLLECTIONS)[number]; item: ItemId }
+
+/** A review to keep: what was judged, by whom, and the run that filed the item. */
+export type NewReview = ReviewedRef & {
+  /** The item's title and the version token the reviewer read (`ReviewState.latestVersion`). */
+  title: string
+  version: string
+  judgment: ReviewJudgment
+  /** The reviewer's agent account, as the server checked it. */
+  reviewer: ItemId
+  /** The stored run that filed the item; `null` when it is no longer stored. */
+  filingRun: ItemId | null
+  /** When it was recorded, as an ISO date: the caller's time, never the store's clock. */
+  at: string
+}
+
+/** A review as kept. */
+export type StoredReview = NewReview & { id: ItemId; status: ReviewStatus }
+
+/**
+ * The reviews, written and read as the server: no API write reaches them. A reader acts only on
+ * `pendingOf` (a failed supersede can leave older ones pending) and checks the item's latest version
+ * again, since a save can land between the check and the write.
+ */
+export type ReviewLog = {
+  /**
+   * Keeps the review as `pending`, and marks every pending review of the same item stored before it
+   * `superseded` at its time: of reviews recorded at once, the one stored last stays pending. Its id.
+   */
+  record(review: NewReview): Promise<ItemId>
+  /** The pending review of this item, or `null`. */
+  pendingOf(ref: ReviewedRef): Promise<StoredReview | null>
+}
+
 /**
  * What a storage adapter offers the composition roots (decision 0026, rule L12): the store itself
  * for this request (`storage`), the sign-in's stores, tickets and viewers on it, and the
  * authorization server on those stores for the MCP address `resource` (#1926); and, for `cms.ts`,
  * the run log of one Payload request (`runLogFor`, #1930), and the categories as a visitor reads
- * them and the publish rule's settings on a store (#1933). `data/adapter.ts` exports exactly one
- * value of this type, and nothing else.
+ * them and the publish rule's settings on a store (#1933); and the review log of one request
+ * (`reviewLogFor`, #2043). `data/adapter.ts` exports exactly one value of this type, and nothing else.
  */
 export type AgentsAdapter<Storage, Request> = {
   storage(): Promise<Storage>
@@ -398,4 +448,5 @@ export type AgentsAdapter<Storage, Request> = {
   runLogFor(request: Request): RunLog
   categories(storage: Storage): CategoryStore
   publishRuleSettings(storage: Storage): PublishRuleSettingsStore
+  reviewLogFor(request: Request): ReviewLog
 }

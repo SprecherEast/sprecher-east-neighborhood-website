@@ -12,6 +12,7 @@ import {
   RUN_STATUSES,
   SOURCE_CHECK_STATUSES,
 } from '../../domain/runs'
+import { REVIEW_STAGES } from '../../domain/review'
 import { REVIEW_FLAGS, REVIEW_ITEM_KINDS } from '../../domain/suggestion'
 import { AgentRuns } from '../agentRuns'
 import { reportItemInput, submitSuggestionInput } from './schemas'
@@ -205,6 +206,10 @@ describe('the lists of values', () => {
     expect([...RUN_STATUSES]).toEqual(runSchema.properties.status.enum)
     const checked = runSchema.properties.sourcesChecked.items?.properties ?? {}
     expect([...SOURCE_CHECK_STATUSES]).toEqual(checked.status.enum)
+    const review = schemas['review.schema.json'] as unknown as {
+      $defs: { stage: { properties: { stage: { enum: string[] } } } }
+    }
+    expect([...REVIEW_STAGES].sort()).toEqual([...review.$defs.stage.properties.stage.enum].sort())
   })
 
   it('name the same run fields as the agent-runs collection', () => {
@@ -212,8 +217,8 @@ describe('the lists of values', () => {
       fields.flatMap((f) => (f && typeof f === 'object' && 'name' in f ? [String(f.name)] : []))
     const field = (name: string) =>
       AgentRuns.fields.find((f) => 'name' in f && f.name === name) as { fields: unknown[] }
-    // `agent`, `reviewItems` and the keeper mark are the site's own, on top of the contract
-    const siteOwn = ['agent', 'reviewItems', 'isKeeper', 'keptFor']
+    // `agent`, `reviewItems`, `reviews` and the keeper mark are the site's own, on top of the contract
+    const siteOwn = ['agent', 'reviewItems', 'reviews', 'isKeeper', 'keptFor']
     const own = named(AgentRuns.fields).filter((n) => !siteOwn.includes(n))
     expect(own.sort()).toEqual(Object.keys(runSchema.properties).sort())
     expect(named(field('sourcesChecked').fields).sort()).toEqual(Object.keys(checked()).sort())

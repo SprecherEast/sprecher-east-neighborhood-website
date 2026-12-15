@@ -6,6 +6,7 @@ import yaml from 'js-yaml'
 import { afterAll, describe, expect, it } from 'vitest'
 
 import { decidePublish, readJudgment } from '../src/modules/agents/domain/publishRule.ts'
+import { readReviewJudgment } from '../src/modules/agents/domain/review.ts'
 import { copyIntelligence, removeCopies, runCheck } from './check-intelligence-harness.mjs'
 
 // The separate reviewer of each scout draft (#1975): its output schema holds the judgment in the
@@ -58,6 +59,7 @@ describe('the review output schema', () => {
     const answer = output()
     expect(valid(answer), JSON.stringify(check.errors)).toBe(true)
     expect(readJudgment(answer.judgment)).not.toBeNull()
+    expect(readReviewJudgment(answer.judgment)).not.toBeNull()
   })
 
   it('gives the publish rule a judgment it reads for every verdict the schema allows', () => {

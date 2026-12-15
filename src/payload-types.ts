@@ -83,6 +83,7 @@ export interface Config {
     'email-confirmations': EmailConfirmation
     'agent-runs': AgentRun
     'agent-review-items': AgentReviewItem
+    'agent-reviews': AgentReview
     'oauth-clients': OauthClient
     'oauth-tokens': OauthToken
     redirects: Redirect
@@ -100,6 +101,7 @@ export interface Config {
   collectionsJoins: {
     'agent-runs': {
       reviewItems: 'agent-review-items'
+      reviews: 'agent-reviews'
     }
     'payload-folders': {
       documentsAndFolders: 'payload-folders' | 'media'
@@ -121,6 +123,7 @@ export interface Config {
     'email-confirmations': EmailConfirmationsSelect<false> | EmailConfirmationsSelect<true>
     'agent-runs': AgentRunsSelect<false> | AgentRunsSelect<true>
     'agent-review-items': AgentReviewItemsSelect<false> | AgentReviewItemsSelect<true>
+    'agent-reviews': AgentReviewsSelect<false> | AgentReviewsSelect<true>
     'oauth-clients': OauthClientsSelect<false> | OauthClientsSelect<true>
     'oauth-tokens': OauthTokensSelect<false> | OauthTokensSelect<true>
     redirects: RedirectsSelect<false> | RedirectsSelect<true>
@@ -1431,6 +1434,14 @@ export interface AgentRun {
     hasNextPage?: boolean
     totalDocs?: number
   }
+  /**
+   * What a separate AI agent judged of the drafts this run filed.
+   */
+  reviews?: {
+    docs?: (number | AgentReview)[]
+    hasNextPage?: boolean
+    totalDocs?: number
+  }
   updatedAt: string
   createdAt: string
 }
@@ -1477,6 +1488,49 @@ export interface AgentReviewItem {
       )[]
     | null
   sourceUrl?: string | null
+  updatedAt: string
+  createdAt: string
+}
+/**
+ * What a separate AI agent judged of each waiting draft, for the publisher. Only the site writes it.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "agent-reviews".
+ */
+export interface AgentReview {
+  id: number
+  itemCollection: 'events' | 'posts'
+  itemId: number
+  /**
+   * The item’s title when it was reviewed.
+   */
+  title: string
+  /**
+   * The version reviewed: any later save makes the review stale.
+   */
+  version: string
+  judgment:
+    | {
+        [k: string]: unknown
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null
+  /**
+   * The agent account that reviewed it.
+   */
+  reviewer?: (number | null) | User
+  /**
+   * The run that filed the item.
+   */
+  filingRun?: (number | null) | AgentRun
+  status: 'pending' | 'published' | 'held' | 'superseded'
+  reviewedAt: string
+  decidedAt?: string | null
+  reasons?: string[] | null
+  attempts?: number | null
   updatedAt: string
   createdAt: string
 }
@@ -1952,6 +2006,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'agent-review-items'
         value: number | AgentReviewItem
+      } | null)
+    | ({
+        relationTo: 'agent-reviews'
+        value: number | AgentReview
       } | null)
     | ({
         relationTo: 'oauth-clients'
@@ -2680,6 +2738,7 @@ export interface AgentRunsSelect<T extends boolean = true> {
   isKeeper?: T
   keptFor?: T
   reviewItems?: T
+  reviews?: T
   updatedAt?: T
   createdAt?: T
 }
@@ -2705,6 +2764,26 @@ export interface AgentReviewItemsSelect<T extends boolean = true> {
       }
   flags?: T
   sourceUrl?: T
+  updatedAt?: T
+  createdAt?: T
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "agent-reviews_select".
+ */
+export interface AgentReviewsSelect<T extends boolean = true> {
+  itemCollection?: T
+  itemId?: T
+  title?: T
+  version?: T
+  judgment?: T
+  reviewer?: T
+  filingRun?: T
+  status?: T
+  reviewedAt?: T
+  decidedAt?: T
+  reasons?: T
+  attempts?: T
   updatedAt?: T
   createdAt?: T
 }

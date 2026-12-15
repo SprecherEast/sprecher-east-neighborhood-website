@@ -23,6 +23,7 @@ import {
   Users,
 } from '@/modules/accounts/cms'
 import {
+  AgentReviews,
   AgentRuns,
   createAgentReviewItems,
   createMcpOptions,
@@ -225,6 +226,7 @@ export default buildConfig({
     EmailConfirmations,
     AgentRuns,
     createAgentReviewItems({ suggestions }),
+    AgentReviews,
     OAuthClients,
     OAuthTokens,
   ],
