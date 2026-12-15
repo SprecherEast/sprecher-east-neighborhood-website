@@ -8,7 +8,7 @@
   "required": ["runDate", "minLeadDays", "definition", "draft"],
   "properties": {
     "runDate": {
-      "description": "The day of the review run in the site's time zone.",
+      "description": "The day of the review run in the site's time zone, from the run's own clock.",
       "$ref": "common.schema.json#/$defs/date"
     },
     "minLeadDays": {

@@ -141,7 +141,7 @@
           "maximum": 5
         },
         "verdict": {
-          "description": "The reviewer's whole judgment (review.schema.json, judgment.verdict): routine only when every stage is.",
+          "description": "The reviewer's whole judgment (review.schema.json, record.judgment.verdict): routine only when every stage is.",
           "$ref": "review.schema.json#/$defs/verdict"
         },
         "failingStages": {
