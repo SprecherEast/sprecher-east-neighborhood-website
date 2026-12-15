@@ -183,7 +183,7 @@ export type PublishAnswer = SaveAnswer | { status: 'stale' }
 
 /** The way to act on an item the owner names, once the caller's rules have allowed it. */
 export type ReviewDesk<Draft, Changes> = {
-  /** The item, or `null` for an id the store never gave. */
+  /** The item, or `null` for an id the store never gave; a read that fails throws, never `null`. */
   read(id: ItemId): Promise<ReviewedItem<Draft> | null>
 
   /**

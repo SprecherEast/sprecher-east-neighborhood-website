@@ -52,6 +52,8 @@ const versionToken = ({ id, updatedAt }: { id: number | string; updatedAt: strin
  * which is the latest either. The title and body are in the version's own row, so the text a
  * judgment is bound to is whole; with no transactions, fields Payload keeps in rows of their own
  * (lists, relationships) can still be caught half-written by a save landing as they are read.
+ * `null` means no item has the id; a read that fails throws, so a caller waits rather than
+ * taking the item for gone.
  */
 export async function readStored(req: PayloadRequest, collection: Collection, id: ItemId) {
   const stored = toStoredId(id)
@@ -106,17 +108,16 @@ type VersionStamp = { _status?: 'draft' | 'published' | null; updatedAt: string 
  */
 async function readRows(req: PayloadRequest, collection: Collection, stored: number) {
   const { payload } = req
+  // `null` only when no row has the id: a read that fails throws, so it is never taken for gone
   const read = (draft: boolean) =>
-    payload
-      .findByID({
-        collection,
-        id: stored,
-        draft,
-        depth: 0,
-        overrideAccess: true,
-        disableErrors: true,
-      })
-      .catch(() => null)
+    payload.findByID({
+      collection,
+      id: stored,
+      draft,
+      depth: 0,
+      overrideAccess: true,
+      disableErrors: true,
+    })
   const history = () =>
     payload
       .findVersions({
@@ -183,7 +184,7 @@ export async function writeAsServer(
     })
     return { status: 'saved', slug: textOf(doc.slug) ?? item.slug, refreshed: true }
   } catch (error) {
-    const after = await readStored(req, collection, toItemId(stored))
+    const after = await readStored(req, collection, toItemId(stored)).catch(() => null)
     if (after && lastDecision(after.state.publishDecision) === decision) {
       req.payload.logger.warn(
         { err: error },

@@ -118,6 +118,23 @@ describe('an id that is no stored id', () => {
   })
 })
 
+describe('a read that fails', () => {
+  it('is not taken for an item that is gone: the desk’s read throws, and a publish changes nothing', async () => {
+    const id = await stored(false)
+    const { desk } = await store()
+    const { payload } = harness()
+    const failing = () => Promise.reject(new Error('database is locked'))
+    vi.spyOn(payload, 'findByID').mockImplementationOnce(failing)
+
+    await expect(desk.read(id)).rejects.toThrow('database is locked')
+
+    vi.spyOn(payload, 'findByID').mockImplementationOnce(failing)
+    await expect(desk.publish(id, { decision: 'Published.', approve: true })).rejects.toThrow()
+    vi.restoreAllMocks()
+    expect((await desk.read(id))?.state.liveStatus).toBe('draft')
+  })
+})
+
 describe('what a post keeps of its fields', () => {
   it('reads its card and link-preview text from its search-engine description', async () => {
     const id = await stored(false)
