@@ -45,7 +45,7 @@ publish and hold, so the owner sees what went live without opening Admin.
    `skipped`, nothing asked.
 2. **Once.** The review records the outcome (`liveCheck`, with `liveCheckedAt`) in one conditional
    write that lands only while none is recorded, so a publish is checked once: `lands`,
-   `taken-back`, `skipped`, `unreachable` (the site's own page could not be reached) or
+   `taken-back`, `skipped`, `unreachable` (the site's own page or links could not be confirmed) or
    `not-taken-back` (the site would not save the take-back). The review stays `published`, so it
    still counts toward the day's share. Reviews published before this change have none: those
    published within the day are checked after the deploy, older ones are `skipped`.
@@ -56,19 +56,27 @@ publish and hold, so the owner sees what went live without opening Admin.
    staff save landing in between is left alone (the review desk answers `stale`): `skipped`. The
    guard narrows that window rather than closing it: a save landing between the desk's own read and
    its write is taken back with the item, and staff publish it again in Admin.
-4. **What takes it back.** The item's own page, and its links to the site, are the site's own
-   addresses: only the site saying it has no such page (404 or 410) takes the item back. Any other
-   failure there (a refused or reset connection, a name or TLS failure, its edge turning the check
-   away with 401, 403 or 429, a server error, a redirect, a timeout, an address the guard refuses)
-   is about reaching the site, not about the item: asked again, and at the third try recorded
-   `unreachable`, the item left live. Every other link keeps the publish check's rules: one that
-   answers wrong (broken, moved elsewhere, refused, not a web address, or a site page no longer
-   published) takes the item back at once; a "not now" answer (a timeout, a DNS lookup that can't
-   answer just then, no answer at all) waits for the next pass, counted as a try, and at the third
-   try takes it back (fail closed), about half an hour after the first.
+4. **What takes it back.** The item's own page, and its links to the site (paths, documents, and
+   full addresses on the site's own host, a `www.` before it not counting, the same port), are the
+   site's own addresses: the site saying it has no such page (404 or 410) takes the item back. A
+   server error or a redirect on the item's own page is asked again, and at the third try the same
+   pass asks the collection's control page (`/events` or `/posts`) through the same guarded check:
+   when it lands, the trouble is this item's page, and the item is taken back; when it fails too,
+   the site is `unreachable`. Any other failure there (a refused or reset connection, a name or TLS
+   failure, its edge turning the check away with 401, 403 or 429, a server error or a redirect on a
+   link to the site, a timeout, an address the guard refuses, a live path the site's own address
+   can't make an address of) is about reaching the site, not about the item: asked again, and at
+   the third try recorded `unreachable`, the item left live. Every other link keeps the publish
+   check's rules: one that answers wrong (broken, moved elsewhere, refused, not a web address, or a
+   site page no longer published) takes the item back at once; a "not now" answer (a timeout, a DNS
+   lookup that can't answer just then, no answer at all) waits for the next pass, counted as a
+   try, and at the third try takes it back (fail closed), about half an hour after the first.
 5. **Every wait ends.** By the third try: a check that fails takes back the publisher's own version
    (fail closed); an item, or its history, that can't be read is `skipped`; a take-back the site
-   won't save is `not-taken-back`, with its reasons on the review.
+   won't save is `not-taken-back`, with its reasons on the review. A check that throws fails closed
+   because nothing vouches for the page, as the publish check holds an item it can't ask; a server
+   error with a failing control page is an answer that the whole site is down, which taking every
+   item back would not fix, so that is left to staff.
 6. **How.** Through the area's review desk, `takeBack`, the path `unpublishItem` uses: the item
    goes back to the review queue as a draft, with one fixed line naming the review, the time and
    each reason. The reasons are fixed words only (`LIVE_CHECK_HOLD`, the link check's, the
@@ -105,8 +113,10 @@ publish and hold, so the owner sees what went live without opening Admin.
 - The owner reads every automatic publish and hold in the next report, with the address to open.
 - Harder: a live item can be taken back up to about 45 minutes after it went live, also with
   publishing switched off; a busy pass checks 5. An item taken back needs staff, or a new review
-  of a new version, to go live again. A page that fails with a server error for this item alone
-  stays live until staff, told by the log, act.
+  of a new version, to go live again. A page that fails with a server error or a redirect for this
+  item alone is taken back at its third try, once the collection's control page lands, which costs
+  one more request; while the whole site fails, every item stays live until staff, told by the
+  log, act.
 - Each read of a run by an agent costs one query on the review log and one per item still live.
 
 ## Links

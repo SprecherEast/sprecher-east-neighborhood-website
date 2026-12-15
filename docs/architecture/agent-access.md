@@ -311,10 +311,12 @@ version its own publish put live, read from the history as `confirmLive` reads i
 saved, published or took back since is `skipped` and left alone. It asks the item's own page at the
 site's public address (an event's under `/events/`, a post's under `/posts/`), then every link the
 publish check asked, through the same guarded check. On the site's own addresses (the page, and
-links to the site) only "no such page" (404, 410) takes the item back; any other failure (a refused
-or reset connection, a name or TLS failure, 401, 403 or 429 from its edge, a server error, a
-redirect, a timeout) is the site's reachability: asked again, and at the third try recorded
-`unreachable`, the item left live. Any other link that answers wrong, an address that is no web
+links to the site, full addresses on its own host included) "no such page" (404, 410) takes the
+item back, and so does a server error or a redirect on the item's own page at the third try, when
+the collection's control page (`/events` or `/posts`), asked in that pass, lands; any other failure
+(a refused or reset connection, a name or TLS failure, 401, 403 or 429 from its edge, a server
+error or redirect while the control page fails too, a timeout, a live path with no address) is the
+site's reachability: asked again, and at the third try recorded `unreachable`, the item left live. Any other link that answers wrong, an address that is no web
 address, or a site page no longer published takes it back at once; a "not now" answer waits, and at
 the third try takes it back. By the third try a check that fails takes back the publisher's own
 version, an item that can't be read is `skipped`, and a take-back the site won't save is
