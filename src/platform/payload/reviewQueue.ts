@@ -87,10 +87,10 @@ export const REVIEW_QUEUE_FIELDS: Field[] = [
     admin: SIDEBAR,
   },
   {
-    // Set by `holdSuggestions` from the publish rule's ticket (#1502), and added to by the server
-    // writes of the tools that act on the owner's word (publishing, pictures and revisions: #1659,
-    // #1671, #1488), never from what is sent: no API write reaches it, staff's included, and field
-    // access is checked before the hook runs
+    // Set by `holdSuggestions` from the filing's ticket (#1502), and added to by the server writes
+    // of the site's publisher (#1976) and of the tools that act on the owner's word (publishing,
+    // pictures and revisions: #1659, #1671, #1488), never from what is sent: no API write reaches
+    // it, staff's included, and field access is checked before the hook runs
     name: 'publishDecision',
     type: 'textarea',
     label: 'Publish rule',
@@ -100,7 +100,7 @@ export const REVIEW_QUEUE_FIELDS: Field[] = [
       ...SIDEBAR,
       readOnly: true,
       description:
-        'Why an AI agent’s item was published at once or kept as a draft, and what the owner’s AI tool changed on his word.',
+        'How an AI agent’s draft was filed, why the site’s publisher published it after a separate review or kept it as a draft, and what the owner’s AI tool changed on his word.',
     },
   },
   {

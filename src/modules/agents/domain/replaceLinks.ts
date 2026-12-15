@@ -91,3 +91,56 @@ export function replaceLinksIn(
     unmatched: replacements.flatMap((_, i) => (used.has(i) ? [] : [i])),
   }
 }
+
+/**
+ * Every address the text links to, each once, in the order met: the same two kinds of link
+ * `replaceLinksIn` changes (an editor link node's address and a block's `linkUrl`), wherever they
+ * sit. A link to one of the site's own documents (`internal`) has no address and is left out; the
+ * caller decides which addresses it checks (#1976).
+ */
+export function linksIn(content: unknown): string[] {
+  const found = new Set<string>()
+  const walk = (value: unknown): void => {
+    if (Array.isArray(value)) return value.forEach(walk)
+    if (!isNode(value)) return
+    const address = addressOf(value)
+    if (address !== null) found.add(address)
+    if (typeof value.linkUrl === 'string') found.add(value.linkUrl)
+    Object.values(value).forEach(walk)
+  }
+  walk(content)
+  return [...found]
+}
+
+/** A link to one of the site's own documents, as stored: `null` for a part it doesn't name. */
+export type DocumentLink = { collection: string | null; id: string | null }
+
+/** The document an internal link node names, as stored (an id, or the document read with it). */
+function documentOf(node: Node): DocumentLink | null {
+  if (!isLinkNode(node) || !isNode(node.fields)) return null
+  const { linkType, doc } = node.fields as Node
+  if (linkType !== 'internal') return null
+  const named = isNode(doc) ? doc : {}
+  const value = isNode(named.value) ? named.value.id : named.value
+  const id = typeof value === 'number' || typeof value === 'string' ? String(value) : null
+  const collection = typeof named.relationTo === 'string' ? named.relationTo : null
+  return id === null || collection === null ? { collection: null, id: null } : { collection, id }
+}
+
+/**
+ * Every document of the site the text links to (an editor link node of type `internal`), each
+ * once, in the order met; a link that names no document is given once with no collection or id,
+ * so a caller can't take it for one that resolves (#1976).
+ */
+export function internalLinksIn(content: unknown): DocumentLink[] {
+  const found = new Map<string, DocumentLink>()
+  const walk = (value: unknown): void => {
+    if (Array.isArray(value)) return value.forEach(walk)
+    if (!isNode(value)) return
+    const named = documentOf(value)
+    if (named !== null) found.set(`${named.collection}:${named.id}`, named)
+    Object.values(value).forEach(walk)
+  }
+  walk(content)
+  return [...found.values()]
+}

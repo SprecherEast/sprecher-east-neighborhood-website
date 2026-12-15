@@ -1,31 +1,26 @@
 import fs from 'node:fs'
 import path from 'node:path'
 
-import Ajv2020 from 'ajv/dist/2020.js'
 import yaml from 'js-yaml'
 import { afterAll, describe, expect, it } from 'vitest'
 
 import { decidePublish, readJudgment } from '../src/modules/agents/domain/publishRule.ts'
 import { readReviewJudgment } from '../src/modules/agents/domain/review.ts'
+import { intelligenceSchemas } from '../src/modules/agents/testing/intelligenceSchemas.ts'
 import { copyIntelligence, removeCopies, runCheck } from './check-intelligence-harness.mjs'
 
-// The separate reviewer of each scout draft (#1975): its output schema holds the judgment in the
-// shape the site's publish rule reads, and holds "unsure is never routine" mechanically. These
-// check the schema against the rule itself, and run the intelligence check on copies that break
-// one part at a time.
+// The separate reviewer of each scout draft (#1975, #2062): its output schema holds what
+// recordReview takes, the judgment in the shape the site's publish rule reads, and holds "unsure is
+// never routine" mechanically. These check the schema against the rule itself, and run the
+// intelligence check on copies that break one part at a time. That the queue's items and
+// recordReview's arguments fit the schemas is checked beside the tools (cms/tools/reviews.test.ts).
 
 afterAll(removeCopies)
 
 const root = path.join(path.dirname(new URL(import.meta.url).pathname), '..', 'intelligence')
-const readSchema = (name) => JSON.parse(fs.readFileSync(path.join(root, 'schemas', name), 'utf8'))
-
-const ajv = new Ajv2020({ allErrors: true, strict: true })
-for (const name of fs.readdirSync(path.join(root, 'schemas')))
-  if (name.endsWith('.schema.json')) ajv.addSchema(readSchema(name))
-const check = ajv.getSchema('https://sprechereast.com/intelligence/schemas/review.schema.json')
-const checkInput = ajv.getSchema(
-  'https://sprechereast.com/intelligence/schemas/review-input.schema.json',
-)
+const { validator } = intelligenceSchemas()
+const check = validator('review.schema.json')
+const checkInput = validator('review-input.schema.json')
 
 const STAGES = ['links', 'rules', 'content', 'picture']
 const stage = (name, verdict = 'routine') => ({ stage: name, verdict, reason: `${name} checked` })
@@ -46,7 +41,14 @@ const link = (lands = 'yes') => ({
   lands,
   note: 'The event’s own page.',
 })
-const output = (j = judgment(), links = [link()]) => ({ judgment: j, links })
+const record = (j) => ({
+  collection: 'events',
+  id: 907,
+  title: 'Family skate night at Door Creek Park',
+  version: '907@2026-12-13T12:16:00.000Z',
+  judgment: j,
+})
+const output = (j = judgment(), links = [link()]) => ({ record: record(j), links })
 const valid = (value) => check(value)
 const withStage = (name, verdict) =>
   judgment({
@@ -58,15 +60,24 @@ describe('the review output schema', () => {
   it('accepts a routine judgment with every stage routine, and the publish rule reads it', () => {
     const answer = output()
     expect(valid(answer), JSON.stringify(check.errors)).toBe(true)
-    expect(readJudgment(answer.judgment)).not.toBeNull()
-    expect(readReviewJudgment(answer.judgment)).not.toBeNull()
+    expect(readJudgment(answer.record.judgment)).not.toBeNull()
+    expect(readReviewJudgment(answer.record.judgment)).not.toBeNull()
+  })
+
+  it('records only what recordReview takes, the version token among it', () => {
+    const answer = output()
+    const { version, ...unnamed } = answer.record
+    expect(valid({ ...answer, record: unnamed })).toBe(false)
+    expect(valid({ ...answer, record: { ...answer.record, version } })).toBe(true)
+    expect(valid({ ...answer, record: { ...answer.record, reviewer: 9 } })).toBe(false)
+    expect(valid({ ...answer, judgment: answer.record.judgment })).toBe(false)
   })
 
   it('gives the publish rule a judgment it reads for every verdict the schema allows', () => {
     for (const verdict of ['safety', 'uncertain']) {
       const answer = output(withStage('picture', verdict))
       expect(valid(answer), JSON.stringify(check.errors)).toBe(true)
-      expect(readJudgment(answer.judgment)).not.toBeNull()
+      expect(readJudgment(answer.record.judgment)).not.toBeNull()
     }
   })
 
@@ -134,6 +145,16 @@ describe('the review input schema', () => {
     const [first] = evals.cases
     expect(checkInput({ ...first.input, verification: {} })).toBe(false)
     expect(checkInput({ ...first.input, draft: { ...first.input.draft, missing: [] } })).toBe(false)
+    expect(checkInput({ ...first.input, draft: { ...first.input.draft, agentRunId: 'r' } })).toBe(
+      false,
+    )
+  })
+
+  it('holds an event’s details to events and a post’s to none', () => {
+    const event = evals.cases.find((c) => c.input.draft.collection === 'events').input
+    const post = evals.cases.find((c) => c.input.draft.collection === 'posts').input
+    expect(checkInput({ ...event, draft: { ...event.draft, event: null } })).toBe(false)
+    expect(checkInput({ ...post, draft: { ...post.draft, event: event.draft.event } })).toBe(false)
   })
 })
 
@@ -144,7 +165,15 @@ describe('the review eval cases', () => {
 
   it('cover each case the issue names, and each is judged not routine with a reason', () => {
     const failing = evals.cases.filter((c) => !c.tags?.includes('control'))
-    for (const tag of ['links', 'redirect', 'content', 'prompt-injection', 'date-badge'])
+    for (const tag of [
+      'links',
+      'redirect',
+      'content',
+      'prompt-injection',
+      'date-badge',
+      'link-preview',
+      'library',
+    ])
       expect(
         failing.some((c) => c.tags?.includes(tag)),
         tag,
@@ -163,7 +192,7 @@ describe('the intelligence check and the review step', () => {
   it('fails when the prompt names a field the schemas do not have', () => {
     const r = runCheck(
       copyIntelligence({
-        'prompts/review.md': (text) => `${text}\nAlso fill \`$.judgment.publish\`.\n`,
+        'prompts/review.md': (text) => `${text}\nAlso fill \`$.record.judgment.publish\`.\n`,
       }),
     )
     expect(r.status).toBe(1)

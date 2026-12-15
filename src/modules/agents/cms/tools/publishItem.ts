@@ -1,7 +1,7 @@
 import { APIError, type PayloadRequest } from 'payload'
 import { z } from 'zod'
 
-import type { SaveAnswer } from '@/platform/lib'
+import type { PublishAnswer, SaveAnswer } from '@/platform/lib'
 import { getServerSideURL } from '@/platform/lib/getURL'
 import { documentHref } from '@/platform/lib/documentHref'
 import { toItemId } from '@/platform/payload/storedId'
@@ -83,11 +83,12 @@ export function requireOwnersConnection(req: PayloadRequest) {
 export const refuse = (message: string) => new APIError(message, 400, null, true)
 
 /**
- * What the review desk saved. A save it refuses becomes the tool's own refusal, and the item stays
- * as it was; the reason stays in the log, for staff.
+ * What the review desk saved. A save it refuses (or a publish it finds stale, though these tools
+ * name no version) becomes the tool's own refusal, and the item stays as it was; the reason stays in
+ * the log, for staff.
  */
-export function saved(answer: SaveAnswer): Extract<SaveAnswer, { status: 'saved' }> {
-  if (answer.status === 'refused') throw refuse(NOT_SAVED)
+export function saved(answer: PublishAnswer): Extract<SaveAnswer, { status: 'saved' }> {
+  if (answer.status !== 'saved') throw refuse(NOT_SAVED)
   return answer
 }
 

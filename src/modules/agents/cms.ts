@@ -2,15 +2,19 @@
 // publish rule's settings (#1502), the MCP plugin options (#336, #1501), built from the areas' suggestion
 // contracts (#1872) with the suggest flow bound to them (#1933), and the run log's keeper hooks and
 // retention task (#1698), bound to its upkeep, which reads what is published through the same
-// contracts (#1874, #1931), and the reviewer's tools and `setDraftPictures` bound to theirs (#2044),
-// for payload.config.ts. It is
+// contracts (#1874, #1931), the reviewer's tools and `setDraftPictures` bound to theirs (#2044), and
+// the publisher's job bound to its own (#1976), for payload.config.ts. It is
 // Payload's composition root, as server.ts is Next.js's (decision 0026 §1.4, the owner's decision
 // of 2026-12-12 on #1809): it binds the tools and hooks to the use cases through the area's
 // adapter, so they know only the flows port (#1930). Nothing it loads may be server-only, because
 // the Payload CLI (migrations, seed) loads it outside Next.js.
 import { randomBytes } from 'node:crypto'
 
+import { getServerSideURL } from '@/platform/lib/getURL'
+import { startOfToday } from '@/platform/lib/timezone'
+
 import { draftPictureFlows } from './application/pictures/draftPictureFlows'
+import { publisherFlows } from './application/publisher/publisherFlows'
 import { reviewFlows } from './application/reviews/reviewFlows'
 import { agentFlows } from './application/runs/agentFlows'
 import { runUpkeep } from './application/runs/runUpkeep'
@@ -20,14 +24,16 @@ import {
   type AgentFlowsFor,
   type DraftPictureFlowsFor,
   flowsOf,
+  type PublisherFlowsFor,
   type ReviewFlowsFor,
   type RunUpkeepFor,
   type SuggestionFlowsFor,
 } from './cms/flows'
 import { withRunKeepers as keepersOn } from './cms/keepers'
 import { createMcpOptions as mcpOptions } from './cms/mcp'
+import { createPublisherTask as publisherOn } from './cms/publisher'
 import { createRunRetentionTask as retentionOn } from './cms/runRetention'
-import { payloadPictureLibrary } from './cms/tools/pictureLibrary'
+import { libraryFiles, payloadPictureLibrary } from './cms/tools/pictureLibrary'
 import {
   desksOf,
   intakesOf,
@@ -137,3 +143,34 @@ export const createMcpOptions = ({ suggestions }: Contracts) =>
     reviewFor: reviewFor(suggestions),
     draftPicturesFor: draftPicturesFor(suggestions),
   })
+
+/**
+ * The publisher's flow of one request (#1976): the review desks' read, Markdown writer, publish and
+ * draft save alone, the review log's decisions, the run log's owner read, the categories, the
+ * approved pictures, the reviewer's clients and accounts, the publish rule's settings, the site's
+ * own documents at its public address and the link check, with the time and the site's own day
+ * read here.
+ */
+const publisherFor = (suggestions: SuggestionStores): PublisherFlowsFor => {
+  const desks = desksOf(suggestions, ['read', 'markdownOf', 'publish', 'confirmLive', 'saveDraft'])
+  return (req) =>
+    publisherFlows(
+      {
+        settings: agentsAdapter.publishRuleSettings(req.payload),
+        reviews: agentsAdapter.reviewDecisionsFor(req),
+        reviewers: agentsAdapter.reviewerClients(req.payload),
+        accounts: agentsAdapter.oauthStores(req.payload).accounts,
+        desks: { posts: desks.posts(req), events: desks.events(req) },
+        runLog: agentsAdapter.runLogFor(req),
+        categories: agentsAdapter.categories(req.payload),
+        pictures: agentsAdapter.approvedPicturesFor(req, libraryFiles),
+        site: agentsAdapter.siteDocuments(req.payload, getServerSideURL()),
+        links: agentsAdapter.linkCheck(),
+      },
+      () => ({ now: new Date(), today: startOfToday().slice(0, 10) }),
+    )
+}
+
+/** The publisher's job (#1976): one pass every 15 minutes on its own queue. */
+export const createPublisherTask = ({ suggestions }: Contracts) =>
+  publisherOn(publisherFor(suggestions))

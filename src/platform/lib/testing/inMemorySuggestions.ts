@@ -8,6 +8,7 @@ import type {
   SuggestedItem,
   Suggestions,
 } from '../suggestions'
+import { lastDecision, TAKEN_BACK_UNREVIEWED } from '../decisionRecord'
 import { listLimit } from '../paging'
 import { blankToNull } from '../reviewQueue'
 import { markdownOf, readMarkdown } from './inMemoryBodyReader'
@@ -96,20 +97,6 @@ function intakeOf<Suggestion extends SuggestedItem, Draft extends Pictured, Chan
       })
       return { status: 'stored', id, published: filing.publish }
     },
-
-    async hold(id, decision) {
-      const item = items.get(id)
-      if (!item) throw new Error(`No item ${id} to hold`)
-      // The reason replaces the record, as the real store does (the kernel's `hold`)
-      item.versions.push({
-        ...latestOf(item),
-        id: shop.nextVersion(),
-        status: 'draft',
-        moderationStatus: 'suggested',
-        publishDecision: decision,
-      })
-      item.live = null
-    },
   }
 }
 
@@ -136,7 +123,11 @@ function deskOf<Suggestion extends SuggestedItem, Draft extends Pictured, Change
       return markdownOf(body)
     },
 
-    async publish(id, { decision, approve, sourceRunId }) {
+    async publish(id, { decision, approve, sourceRunId, version }) {
+      const stored = items.get(id)
+      if (stored && version !== undefined && shop.readOf(stored).state.latestVersion !== version) {
+        return { status: 'stale' }
+      }
       return act(id, (item) => {
         const answer = save(
           item,
@@ -147,6 +138,27 @@ function deskOf<Suggestion extends SuggestedItem, Draft extends Pictured, Change
         if (sourceRunId !== undefined) item.sourceRunId = sourceRunId
         return answer
       })
+    },
+
+    async confirmLive(id, { decision, version }) {
+      const item = items.get(id)
+      if (!item) return { status: 'stale' }
+      // As the real store reads the history: the version below the one that publish wrote
+      const newest = [...item.versions].reverse()
+      const endsWithIt = (at: number) => lastDecision(newest[at]?.publishDecision) === decision
+      const at = newest.findIndex(
+        (v, i) => v.status === 'published' && endsWithIt(i) && !endsWithIt(i + 1),
+      )
+      const below = at >= 0 ? newest[at + 1] : undefined
+      if (shop.historyUnreadable || below === undefined) return { status: 'liveUnreviewed' }
+      if (below.id === version) return { status: 'confirmed' }
+      // Someone published another version just before: it stays live as they published it
+      if (below.status === 'published') return { status: 'stale' }
+      if (item.live) {
+        save(item, { status: 'draft', moderationStatus: 'suggested' }, TAKEN_BACK_UNREVIEWED)
+        item.live = null
+      }
+      return { status: 'stale' }
     },
 
     async takeBack(id, { decision }) {

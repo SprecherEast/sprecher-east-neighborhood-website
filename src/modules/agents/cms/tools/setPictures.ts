@@ -3,7 +3,7 @@ import type { PayloadRequest } from 'payload'
 import { z } from 'zod'
 
 import type { ItemId, RichTextValue } from '@/platform/lib'
-import { toItemId, toStoredId } from '@/platform/payload/storedId'
+import { toItemId, toStoredIds } from '@/platform/payload/storedId'
 
 import {
   markersIn,
@@ -50,9 +50,6 @@ const shape = {
 const input = z.object(shape).strict()
 type PicturesInput = z.infer<typeof input>
 
-/** The stored ids of the categories, for the category's picture; an id naming none is left out. */
-const storedIds = (ids: readonly ItemId[]): number[] => ids.flatMap((id) => toStoredId(id) ?? [])
-
 /** A media item's id, as the contract carries it. */
 const pictureId = (id: number | null): ItemId | null => (id === null ? null : toItemId(id))
 
@@ -93,7 +90,7 @@ export async function setPictures(
     ? pictureId(media.get(cover) ?? null)
     : revision
       ? read.livePictures.coverId
-      : pictureId(await categoryImage(req, storedIds(draft.categoryIds)))
+      : pictureId(await categoryImage(req, toStoredIds(draft.categoryIds)))
   // The pictures the text asks for, the cover included where a line names it
   const inText = new Map([...media].filter(([name]) => markers.includes(name)))
 

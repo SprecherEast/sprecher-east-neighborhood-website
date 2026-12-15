@@ -61,7 +61,7 @@
       "$ref": "patterns-input.schema.json"
     },
     "reviewInput": {
-      "description": "What the separate reviewer is given (schemas/review-input.schema.json): one filed draft, its sources and, in a case, what its links and picture showed.",
+      "description": "What the separate reviewer is given (schemas/review-input.schema.json): one item of the review queue with the run's facts and, in a case, what its pages and its cover picture showed.",
       "$ref": "review-input.schema.json"
     },
     "candidateInput": {

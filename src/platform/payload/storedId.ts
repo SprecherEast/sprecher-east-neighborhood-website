@@ -1,3 +1,5 @@
+import type { Where } from 'payload'
+
 import type { ItemId } from '@/platform/lib/itemId'
 import { parseCursorId } from '@/platform/lib/cursor'
 
@@ -16,3 +18,16 @@ export const toItemId = (stored: number | string): ItemId => String(stored)
  * the keyset cursor's, whose id is the same stored id.
  */
 export const toStoredId = (id: ItemId): number | null => parseCursorId(id)
+
+/**
+ * The stored ids `ids` name, in order; an id that names no stored item is dropped, so a query
+ * built from the rest never reaches a row the core didn't name.
+ */
+export const toStoredIds = (ids: readonly ItemId[]): number[] =>
+  ids.flatMap((id) => toStoredId(id) ?? [])
+
+/**
+ * A filter no stored row meets, since every row has an id: for a query whose ids all named
+ * nothing, so it lists nothing rather than dropping the condition and listing everything.
+ */
+export const MATCHES_NO_ROW: Where = { id: { exists: false } }

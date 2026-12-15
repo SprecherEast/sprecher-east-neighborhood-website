@@ -92,8 +92,8 @@ cannot hear the chat, so the tools are kept to the narrowest thing that serves t
   the owner's own words in the conversation, never on content or in a scheduled run), the
   scheduled run's own instructions, and his AI tool's confirmation rules.
 - Filing a suggestion never publishes it (#2040, [decision 0029](decisions/0029-filing-never-publishes.md)):
-  only the site's publisher (#1976) is to publish one by itself, after a separate review, with the
-  publish rule's switch on.
+  only [the site's publisher](#the-sites-publisher-publishrevieweddrafts) (#1976) publishes one by
+  itself, after a separate review, with the publish rule's switch on.
 
 ### Pictures on the owner's word: `setPictures`
 
@@ -231,11 +231,72 @@ reach (`domain/draftPictures.ts`, `application/pictures/setDraftPictures.ts`,
 
 ### The separate reviewer: `findReviewQueue` and `recordReview`
 
-Thin tools over the review log's use cases (#2043, `cms/tools/reviews.ts`), offered only with
-`review`, which no credential holds with `suggest`, `publish` or `runs` ([scopes](agent-oauth.md#scopes)).
+Thin tools over the review log's use cases (#2043, `cms/tools/reviews.ts`), offered only to an
+OAuth client with `review`, which no credential holds with `suggest`, `publish` or `runs`
+([scopes](agent-oauth.md#scopes)). An API key is never offered them and its call is refused
+(`OAUTH_ONLY_TOOLS`, #1976): reviews come only from an OAuth reviewer connection, the one the
+publisher checks.
 `findReviewQueue` reads the waiting drafts another agent filed, with the version a review must
 name; `recordReview` keeps a judgment of one, as the credential's account. Each refusal is in
-fixed words; recording publishes nothing.
+fixed words; recording publishes nothing. A queue item is the review prompt's input as it stands,
+and `recordReview`'s arguments are its output's `record` (`intelligence/prompts/review.md`, #2062);
+`cms/tools/reviews.test.ts` holds both to those schemas, loaded with
+`testing/intelligenceSchemas.ts`.
+
+### The site's publisher: `publishReviewedDrafts`
+
+A Payload job, not a tool (#1976, [decision 0030](decisions/0030-publisher-after-separate-review.md)):
+no credential calls it. Every 15 minutes it runs on its own queue (`agent-publisher`, one job at a
+time) and settles up to 5 pending reviews, those tried least first, then the oldest; it publishes at
+most 10 in 24 hours. With the Admin switch (Agents > Publish rule) off, or the day's share reached,
+it reads nothing and every review waits. For each review it checks, in this order, and publishes
+only when all hold:
+
+1. the reviewer's account is still an agent, and every OAuth client acting as it is on, unexpired
+   and holds `review` (so `review` can't sit beside `suggest`, `publish` or `runs`);
+2. the review names the item's current version, and is under 72 hours old (checked first of all,
+   before anything is read, so a review too old is held even while a store fails);
+3. its judgment is complete (the four stages) and the publish rule reads it as routine;
+4. the reviewer's account did not file the item (an unknown filer holds it);
+5. the item is a waiting suggestion a run filed, under the reviewed title, never live;
+6. the publish rule's kind, categories and source;
+7. its cover is an approved library picture, its link preview the same picture, and no
+   `[picture: name]` line is left (the media item's file matched by name and size against the
+   library's files, read once a pass: `domain/libraryFile.ts`, `data/pictures/approvedPictures.ts`);
+8. an event's day is at least `MIN_LEAD_DAYS` days after today on the site's clock (copied from
+   `intelligence/pipeline.yaml` by `npm run generate:publish-rule`);
+9. its text can be written as Markdown;
+10. every link in its text, its registration link and its source link is a web address or a path
+    on the site, by the editor's own rule (`isSitePath`): another scheme (`mailto:`,
+    `javascript:`), `//host`, `/\host` or a bare `www.` name holds it; a link to one of the
+    site's own pages or posts holds unless that document is published (`data/links/siteDocuments.ts`);
+11. last, every one of them lands now (`nodeLinkCheck`, [link checks](../guidelines/security.md)):
+    a path on the site, and a linked page's path, are asked as full addresses on the site's public
+    origin (`getServerSideURL`), so a page that answers 404 holds it; an origin the check refuses
+    (local, private or with a port) holds it too.
+
+Right before publishing, after the links, it reads the switch, the categories listed and the
+reviewer's access again: the switch off stops the pass there, the review left pending, and a
+category taken off or access lost by then holds it. It publishes through the area's review desk, as
+Publish in Admin does, approved, only the reviewed version (a later save answers stale, and holds
+it; a save landing between the desk's check and its write went live instead, so the desk asks the
+history which version went live, `confirmLive`, takes any other back at once, or leaves live one
+staff published in that moment, and answers stale; when it can't tell or can't take it back it
+logs an error and the claim is kept), after claiming the review in one
+conditional write (`pending` to `publishing`) so only one runner publishes it, with the line
+"Published by the site's publisher after a separate review" naming the review, the reviewer's
+account and the time. Any check that fails keeps the item a draft for good: the review is settled
+`held` with every reason, and one line "Kept as a draft by the site's publisher" lists them on the
+item. A link that only timed out, whose name the DNS could not look up or serve just then, or that
+the check gave no answer for, and a check or a store that failed (a read that fails is never taken
+for an item gone), leave the review pending, counted as a try, until it is too old. A claim left
+over 30 minutes by a pass that stopped, or kept, is settled first: an item live with that
+review's line is asked `confirmLive` again (published when the reviewed version went live, held as
+stale when another did, the claim kept and logged as an error when that still can't be told or
+taken back), held when it changed or is gone, otherwise given back to pending, logged as a warning.
+A review is settled published only once the desk confirmed the reviewed version is the one live
+([decision 0030](decisions/0030-publisher-after-separate-review.md) §5 says what is guaranteed). Each reason is in fixed words; the job never reads an item's or a judgment's text for its
+meaning, so nothing written in either changes the outcome. It logs counts and review ids only (`domain/autoPublish.ts`, `application/publisher/`, `cms/publisher.ts`).
 
 ### `submitSuggestion`
 
@@ -287,7 +348,7 @@ case runs every step in the same order: the caller's own run (a request whose cr
 check did not record files nothing), the duplicate check, the categories, the body, the named
 source run, the filing as a held draft, and the race. It reaches storage only through ports: the
 areas' intakes, the content base's `CategoryStore` and the run log, never the publish rule's
-settings, which stay on the adapter for the publisher (#1976). `cms.ts` binds them per request
+settings, which stay on the adapter for the publisher (#1976, below). `cms.ts` binds them per request
 through `data/adapter.ts`, and the tool is given that one flow and nothing else. A store's refusal or
 failure reaches the caller as it came.
 

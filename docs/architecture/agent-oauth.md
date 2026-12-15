@@ -73,7 +73,7 @@ them in `overrideAuth`, after the credential is known.
 | `suggest` | `submitSuggestion`, `reportItem`, `setDraftPictures`, which puts approved library pictures on a draft its own run filed (#2044), and its own run log (`findAgentRuns`, `createAgentRuns`, `updateAgentRuns`), which the tools attach to                                                                                       |
 | `publish` | `publishItem` and `unpublishItem`, on the owner's word (#1659), `setPictures`, which puts approved library pictures on a held suggestion (#1671), and `draftRevision`, which drafts a revision of a live item he names (#1488); it never lets `submitSuggestion` publish, since filing never publishes (#2040, decision 0029) |
 | `runs`    | `findAgentRuns` over every agent's runs and reports, read only (#1698)                                                                                                                                                                                                                                                        |
-| `review`  | `findReviewQueue` and `recordReview`: read the drafts another agent filed and record a judgment of one (#2043, #2044); never held with `suggest`, `publish` or `runs`                                                                                                                                                         |
+| `review`  | `findReviewQueue` and `recordReview`, to an OAuth client only (#1976): read the drafts another agent filed and record a judgment of one (#2043, #2044); never held with `suggest`, `publish` or `runs`                                                                                                                        |
 
 - **Narrow only.** The settings the plugin serves are rebuilt as the overlap of the scopes and the
   key's own boxes (or, for OAuth, the address's options). The agent account's collection access is still
@@ -102,7 +102,10 @@ them in `overrideAuth`, after the credential is known.
   agent that judges a draft never filed it, never publishes it, and can't read who filed it. Saving a client or key that holds both
   is refused (`scopeConflict`), and a record that holds both anyway, saved before the rule, has
   `review` dropped at every request (`separateScopes`), so it fails closed. Who reviewed is the
-  credential's account, never an argument. An API key may hold it.
+  credential's account, never an argument. Its two tools are offered only to an OAuth client
+  (`OAUTH_ONLY_TOOLS`, #1976): an API key may still be saved with `review`, as with `publish`, but is
+  offered neither tool and its call to one is refused, because the site's publisher counts a review
+  only while every OAuth client of the reviewer's account is on and holds `review`.
 - **A request gets the minimal scope.** With no `scope` it gets `read`; the metadata and the `401`
   advertise every scope, so a standard client can ask for what it needs; the client's record caps
   what any token gets, and a new client's record holds `read` only. A request names scopes from our list or is refused (`invalid_scope`); what the

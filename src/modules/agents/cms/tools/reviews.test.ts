@@ -6,6 +6,7 @@ import type { ReviewFlows, ReviewPacket } from '../../domain/reviewPorts'
 import { REVIEWED } from '../../domain/review.fixtures'
 import type { Scope } from '../../domain/scopes'
 import pinned from '../../testing/reviewTools.json'
+import { intelligenceSchemas } from '../../testing/intelligenceSchemas'
 import { requestOf } from '../../testing/ownersDesk'
 import type * as scopes from '../scopes'
 import { scopesOfRequest } from '../scopes'
@@ -15,7 +16,8 @@ import { findReviewQueueTool, recordReviewTool } from './reviews'
  * The reviewer's two tools at the edge (#2044): each runs only with `review`, hands its use case
  * the caller the server checked and nothing an argument says about who is calling, words every
  * refusal in fixed words and answers ids as numbers. Through the real MCP handler and Payload's
- * stores: `cms/scopes.review.payload.test.ts`. Also here: what an AI sees of them is pinned.
+ * stores: `cms/scopes.review.payload.test.ts`. Also here: what an AI sees of them is pinned, and
+ * held to the reviewer's contract in `intelligence/schemas/` (#2062).
  */
 
 // `requireScope` and `callerOfRequest` read the request inside their own module, so they follow the mock here.
@@ -140,5 +142,33 @@ describe('both tools', () => {
       input: z.toJSONSchema(z.object(tool.parameters)),
     }))
     expect(JSON.stringify(seen)).toBe(JSON.stringify(pinned))
+  })
+})
+
+describe('the reviewer’s contract in intelligence/schemas', () => {
+  // The review prompt is given one queue item as its `$.draft` and sends its `$.record` to
+  // recordReview as it stands, so the tools and the contract can't drift apart silently (#2062)
+  const { validator: part } = intelligenceSchemas()
+
+  it('takes every item the queue answers, an event and a post, as the review input’s draft', async () => {
+    const post = { ...PACKET, collection: 'posts', id: '8', coverId: null, event: null }
+    flows.findReviewQueue.mockResolvedValue([PACKET, post])
+    const { items } = text(await findReviewQueueTool(reach).handler({}, requestOf()))
+    const draft = part('review-input.schema.json#/properties/draft')
+    for (const item of items) expect(draft(item), JSON.stringify(draft.errors)).toBe(true)
+    expect(draft({ ...items[0], filedBy: 9 })).toBe(false)
+  })
+
+  it('records exactly the arguments recordReview takes, the judgment the server reads', () => {
+    const record = part('review.schema.json#/$defs/record')
+    const tool = pinned.find(({ name }) => name === 'recordReview')?.input
+    const schema = record.schema as { properties: object; required: string[] }
+    expect(Object.keys(schema.properties).sort()).toEqual(
+      Object.keys(tool?.properties ?? {}).sort(),
+    )
+    expect([...schema.required].sort()).toEqual([...(tool?.required ?? [])].sort())
+    const sent = { ...INPUT, version: PACKET.version }
+    expect(record(sent), JSON.stringify(record.errors)).toBe(true)
+    expect(record({ ...sent, reviewer: 9 })).toBe(false)
   })
 })

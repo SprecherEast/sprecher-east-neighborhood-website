@@ -58,8 +58,8 @@ function toPostSource(
   return label ? { name: label, url: link } : null
 }
 
-/** A post document as a card or sidebar item shows it. */
-export function toPostSummary(doc: SummaryDoc): PostSummary {
+/** A post document as a card or sidebar item shows it: always a post. */
+export function toPostSummary(doc: SummaryDoc): PostSummary & { kind: 'post' } {
   return {
     id: toItemId(doc.id),
     kind: 'post',

@@ -57,14 +57,19 @@ One item with `$.candidate`, `$.taxonomy` (the site's category tree), `$.verific
    itself publishes about this item: no logos, ads, stock banners or images from other sites. They
    are links for the editor to ask about; the site never copies them. Leave it empty when there
    are none.
-8. Set `$.confidence`: `high` when everything is confirmed, `medium` with minor gaps, `low`
+8. Leave the item's own illustration out of the text. Once the draft is filed, the scout places it
+   as the cover from the approved picture library
+   ([placing the picture](../scheduled-run.md#placing-the-picture)), so `$.bodyMarkdown` holds no
+   `[picture: name]` line: a line no picture replaces keeps the item from going live, and the filed
+   text can't be changed.
+9. Set `$.confidence`: `high` when everything is confirmed, `medium` with minor gaps, `low`
    otherwise.
-9. For an incident, hazard or safety item an editor approved, follow coverage.md, "Public interest and
-   context": a calm factual title and summary, attribution, confirmed or reported, no trend
-   claim, the place as precisely as the source gives it, what is not known in `$.missing`, and
-   no `$.imageCandidates` that dramatize it (police tape, a stock crime photo): a picture of the
-   place, or the source's own image if it does not dramatize.
-10. Never state an end time, duration, address or price the input doesn't give. List every
+10. For an incident, hazard or safety item an editor approved, follow coverage.md, "Public interest and
+    context": a calm factual title and summary, attribution, confirmed or reported, no trend
+    claim, the place as precisely as the source gives it, what is not known in `$.missing`, and
+    no `$.imageCandidates` that dramatize it (police tape, a stock crime photo): a picture of the
+    place, or the source's own image if it does not dramatize.
+11. Never state an end time, duration, address or price the input doesn't give. List every
     missing or unconfirmed fact in `$.missing`, in plain words ("start time not
     published", "address not confirmed"), from `$.verification.unknowns`. The submit stage sends
     these to the editor as a review note.
