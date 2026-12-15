@@ -22,8 +22,8 @@ Notes load when the work reads, writes or edits their files ([0019](../architect
 - [Disclosure](../../src/platform/ui/disclosure/README.md): the open-and-close box, its looks and its scrolling.
 - [Form fields](../../src/platform/ui/form-fields/README.md): fields, form, money input, shared control box.
 - [Maps, figures and zoom](../../src/platform/ui/maps-figures-zoom/README.md): pictures, captions, credits, enlarge dialog and the map embed.
-- [Toast, alerts and progress](../../src/platform/ui/notices/README.md): toast, alert tones, dismissible notice, progress bar.
-- [Page behaviors](../../src/platform/ui/page-behaviors/README.md): version check, load more, admin bar, live preview.
+- [Toast, alerts and progress](../../src/platform/ui/notices/README.md): toast, alert tones, dismissible notice, progress bar, page placeholder.
+- [Page behaviors](../../src/platform/ui/page-behaviors/README.md): version check, page-move progress bar, load more, admin bar, live preview.
 - [Photo surfaces](../../src/platform/ui/photo-surfaces/README.md): faded photo backdrops and the two frosted glass looks.
 - [Showcase](../../src/platform/ui/showcase/README.md): Storybook, the native showcase and the examples files.
 - [Switch](../../src/platform/ui/switch/README.md): the on-or-off switch and its field.

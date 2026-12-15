@@ -6,6 +6,25 @@ import { adapterFileConfig, boundariesConfig } from './eslint.boundaries.config.
 import { themeTokensConfig } from './eslint.theme.config.mjs'
 import { uiKitConfig } from './eslint.ui-kit.config.mjs'
 
+// The import rules of block 4b, named so that RouteLink can keep every one but its own (#1966)
+const fontImports = {
+  group: ['next/font/*'],
+  message: 'Define fonts in src/platform/theme/fonts.ts and import them from there',
+}
+const linkImports = {
+  group: ['next/link'],
+  importNames: ['default'],
+  allowTypeImports: true,
+  message:
+    'Use Link, Button or AppLink from src/platform/ui, so the link shows the page-move progress bar (#1966)',
+}
+const developerImports = {
+  // The developer pages import the site, never the other way round (#1530)
+  // the repository's own developer/ folder, however far up the path goes; a `developer/` inside src stays allowed
+  regex: '^(?:\\.\\./)+developer(?:/|$)',
+  message: 'The site never imports the developer pages (developer/ is a separate project, #1530)',
+}
+
 export default [
   // ─── 1. Global ignores ───────────────────────────────────────────────────────
   {
@@ -89,6 +108,8 @@ export default [
   },
 
   // ─── 4b. One font definition (#1447): the site's fonts are defined in one file and imported ──────
+  // Links go through the kit's AppLink (#1966): it carries the page-move progress bar's signal, so a
+  // `next/link` imported anywhere else would load its page with no feedback. Type imports stay allowed.
   {
     files: ['src/**/*.{ts,tsx}', '.storybook/**/*.{ts,tsx}', 'developer/**/*.{ts,tsx}'],
     ignores: ['src/platform/theme/fonts.ts', '**/*.test.{ts,tsx}'],
@@ -96,21 +117,17 @@ export default [
       'no-restricted-imports': [
         'error',
         {
-          patterns: [
-            {
-              group: ['next/font/*'],
-              message: 'Define fonts in src/platform/theme/fonts.ts and import them from there',
-            },
-            {
-              // The developer pages import the site, never the other way round (#1530)
-              // the repository's own developer/ folder, however far up the path goes; a `developer/` inside src stays allowed
-              regex: '^(?:\\.\\./)+developer(?:/|$)',
-              message:
-                'The site never imports the developer pages (developer/ is a separate project, #1530)',
-            },
-          ],
+          patterns: [fontImports, linkImports, developerImports],
         },
       ],
+    },
+  },
+
+  // RouteLink is the one file that wraps next/link; the font and developer rules still hold there
+  {
+    files: ['src/platform/ui/RouteLink.client.tsx'],
+    rules: {
+      'no-restricted-imports': ['error', { patterns: [fontImports, developerImports] }],
     },
   },
 

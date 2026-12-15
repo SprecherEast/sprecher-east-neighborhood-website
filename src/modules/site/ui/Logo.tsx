@@ -1,7 +1,7 @@
 import clsx from 'clsx'
-import NextLink from 'next/link'
 import React from 'react'
 
+import { AppLink } from '@/platform/ui/AppLink'
 import { TOUCH_MIN_HEIGHT } from '@/platform/ui/layoutSizes'
 
 interface Props {
@@ -34,11 +34,11 @@ export const LogoLink = ({
   logoClassName?: string
   onClick?: () => void
 }) => (
-  <NextLink
+  <AppLink
     href="/"
     onClick={onClick}
     className={clsx('inline-flex shrink-0 items-center', TOUCH_MIN_HEIGHT, className)}
   >
     <Logo className={logoClassName} />
-  </NextLink>
+  </AppLink>
 )

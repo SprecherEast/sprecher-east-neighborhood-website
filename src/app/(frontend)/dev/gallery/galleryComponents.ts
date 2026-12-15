@@ -23,6 +23,7 @@ export const GALLERY_COMPONENTS = [
   'EmptyState',
   'Disclosure',
   'ProgressBar',
+  'PagePlaceholder',
   'BarTrack',
   'ShareBill',
   'Tabs',

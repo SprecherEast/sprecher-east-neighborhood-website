@@ -16,6 +16,7 @@ import { organizationJsonLd } from '@/platform/seo/organizationJsonLd'
 import { SITE_NAME } from '@/platform/seo/siteName'
 import { LikelyHumanClicks } from '@/platform/analytics/LikelyHumanClicks.client'
 import { UmamiScript } from '@/platform/analytics/UmamiScript'
+import { NavigationProgress } from '@/platform/ui/NavigationProgress.client'
 import { VersionCheck } from '@/platform/ui/VersionCheck.client'
 import { draftMode } from 'next/headers'
 
@@ -23,6 +24,9 @@ import './globals.css'
 import { getServerSideURL } from '@/platform/lib/getURL'
 import { Button } from '@/platform/ui'
 import { TabLinkScript } from '@/platform/theme/TabLinkScript'
+
+// The page's main content: the skip link jumps to it, and it is marked busy while a page loads
+const MAIN_ID = 'main-content'
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const { isEnabled } = await draftMode()
@@ -44,7 +48,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body>
         <Providers>
           <Button
-            href="#main-content"
+            href={`#${MAIN_ID}`}
             size="sm"
             className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-60 focus:px-4"
           >
@@ -63,10 +67,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               mobileAccountMenu={<AccountMenu variant="drawer" />}
             />
           </AccountProvider>
-          <main id="main-content">{children}</main>
+          <main id={MAIN_ID}>{children}</main>
           <SiteFooter />
           {/* The active theme's decorative layer, if it has one (#409) */}
           <ThemeDecoration />
+          {/* The thin bar along the top while the next page loads (#1966) */}
+          <NavigationProgress target={MAIN_ID} />
           <VersionCheck />
           {/* Counts visits and likely-human clicks, but never a draft preview (#950, #975); the admin has its own layout */}
           {!isEnabled && (
