@@ -301,21 +301,32 @@ meaning, so nothing written in either changes the outcome. It logs counts and re
 
 ### The live check after a publish
 
-The same job's second step (#1977, [decision 0031](decisions/0031-publisher-live-check-and-report.md)).
-Each pass, after publishing, it takes up to 5 reviews it settled `published` at least 10 minutes
-before whose live check is still to come, those tried least first, then the oldest
-(`LIVE_CHECK_LIMITS`). It acts only on the version its own publish put live, read from the history
-as `confirmLive` reads it; an item staff saved, published or took back since is `skipped` and left
-alone. It asks the item's own page at the site's public address, then every link the publish check
-asked, through the same guarded check: a page or link that answers wrong, an address that is no
-web address, or a site page no longer published takes the item back at once; a "not now" answer, a
-check or a store that fails, waits for the next pass, and at the third try takes it back. It reads
-the item again first, and takes it back through the review desk's `takeBack` (the path of
-`unpublishItem`) with one fixed line, "Taken back by the site's publisher after its live check",
+The same job's second step (#1977, [decision 0031](decisions/0031-publisher-live-check-and-report.md)),
+run and logged on its own, so a publish step that fails still lets it run (the job fails once both
+have run). Each pass, after publishing, it takes up to 5 reviews it settled `published` at least 10
+minutes before whose live check is still to come, those tried least first, then the oldest
+(`LIVE_CHECK_LIMITS`), so an item is first checked on the next pass, about 15 minutes after its
+publish; one published more than a day before is `skipped`, nothing asked. It acts only on the
+version its own publish put live, read from the history as `confirmLive` reads it; an item staff
+saved, published or took back since is `skipped` and left alone. It asks the item's own page at the
+site's public address (an event's under `/events/`, a post's under `/posts/`), then every link the
+publish check asked, through the same guarded check. On the site's own addresses (the page, and
+links to the site) only "no such page" (404, 410) takes the item back; any other failure (a refused
+or reset connection, a name or TLS failure, 401, 403 or 429 from its edge, a server error, a
+redirect, a timeout) is the site's reachability: asked again, and at the third try recorded
+`unreachable`, the item left live. Any other link that answers wrong, an address that is no web
+address, or a site page no longer published takes it back at once; a "not now" answer waits, and at
+the third try takes it back. By the third try a check that fails takes back the publisher's own
+version, an item that can't be read is `skipped`, and a take-back the site won't save is
+`not-taken-back`. It reads the item again first, and takes it back through the review desk's
+`takeBack` (the path of `unpublishItem`), naming the version it just read so a staff save in between
+is left alone, with one fixed line, "Taken back by the site's publisher after its live check",
 naming the review, the time and each reason. The review stays `published` and records the outcome
-once (`liveCheck`: `lands`, `taken-back` or `skipped`, with `liveCheckedAt`, the reasons and the
-tries), in one conditional write. It never publishes, so it runs whatever the Admin switch says
-(`domain/liveCheck.ts`, `application/publisher/checkPublishedLive.ts`, `data/reviews/liveCheckLog.ts`).
+once (`liveCheck`: `lands`, `taken-back`, `skipped`, `unreachable` or `not-taken-back`, with
+`liveCheckedAt`, the reasons and the tries), in one conditional write; `unreachable`,
+`not-taken-back` and an item not read by the last try are logged as errors, for staff. It never
+publishes, so it runs whatever the Admin switch says (`domain/liveCheck.ts`,
+`application/publisher/checkPublishedLive.ts`, `data/reviews/liveCheckLog.ts`).
 
 ### `submitSuggestion`
 
@@ -429,7 +440,9 @@ items from `agent-review-items`, and `publisherDecisions` (#1977), worked out on
 never stored: each item the run filed that the site's publisher published (with its live address
 and why it passed), held, or took back after its live check, with its reasons, in fixed words only
 (`cms/publisherDecisions.ts`, `application/publisher/publisherReport.ts`). The scout reads it on its
-own runs for its report; it shows no review's judgment, and staff read the run's reviews in Admin. Admins read every run in Admin (Agents → Agent Runs); an agent reads only its own,
+own runs for its report; it shows no review's judgment (a hold for anything the separate review
+found reads as one line, that the review did not clear it for automatic publishing), it is not
+stored when an agent sends it, and staff read the run's reviews in Admin. Admins read every run in Admin (Agents → Agent Runs); an agent reads only its own,
 to pick up its cursors. Runs, keys and suggestions are in the Payload database, so the backups
 (#148) cover them.
 

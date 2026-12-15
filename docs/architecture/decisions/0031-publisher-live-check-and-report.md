@@ -39,51 +39,72 @@ publish and hold, so the owner sees what went live without opening Admin.
 ## Decision
 
 1. **When.** A review the publisher settled `published` is due its live check 10 minutes after the
-   publish (`LIVE_CHECK_LIMITS` in `domain/liveCheck.ts`). Each pass checks at most 5, fewest tries
-   first, then the oldest, after its publish step.
-2. **Once.** The review records the outcome (`liveCheck`: `lands`, `taken-back` or `skipped`, with
-   `liveCheckedAt`) in one conditional write that lands only while none is recorded, so a publish
-   is checked once. The review stays `published`, so it still counts toward the day's share.
-   Reviews published before this change have none, and are checked after the deploy.
+   publish (`LIVE_CHECK_LIMITS` in `domain/liveCheck.ts`), so its first check is on the job's next
+   pass, about 15 minutes after the publish. Each pass checks at most 5, fewest tries first, then
+   the oldest, after its publish step. A publish more than a day old when its check comes due is
+   `skipped`, nothing asked.
+2. **Once.** The review records the outcome (`liveCheck`, with `liveCheckedAt`) in one conditional
+   write that lands only while none is recorded, so a publish is checked once: `lands`,
+   `taken-back`, `skipped`, `unreachable` (the site's own page could not be reached) or
+   `not-taken-back` (the site would not save the take-back). The review stays `published`, so it
+   still counts toward the day's share. Reviews published before this change have none: those
+   published within the day are checked after the deploy, older ones are `skipped`.
 3. **Only the publisher's own version.** As `confirmLive` reads it (0030 §5): the item is live and
    its latest version is the one the publisher's line ends, and the version before it is not.
-   Staff saved, published or took it back since: `skipped`, and the item is not touched. A history
-   that can't be read waits, and after the last try is `skipped`. The item is read again right
-   before a take-back, and changed by then, it is `skipped`.
-4. **What takes it back.** The page or a link that answers wrong (broken, moved elsewhere, refused,
-   not a web address, or a site page no longer published) takes the item back at once. A "not
-   now" answer (a timeout, a DNS lookup that can't answer just then, no answer at all) or a check
-   or store that fails waits for the next pass, counted as a try; at the third try it takes the
-   item back (fail closed), about half an hour after the first.
-5. **How.** Through the area's review desk, `takeBack`, the path `unpublishItem` uses: the item
+   Staff saved, published or took it back since: `skipped`, and the item is not touched. The item
+   is read again right before a take-back, and the take-back names the version just read, so a
+   staff save landing in between is left alone (the review desk answers `stale`): `skipped`.
+4. **What takes it back.** The item's own page, and its links to the site, are the site's own
+   addresses: only the site saying it has no such page (404 or 410) takes the item back. Any other
+   failure there (a refused or reset connection, a name or TLS failure, its edge turning the check
+   away with 401, 403 or 429, a server error, a redirect, a timeout, an address the guard refuses)
+   is about reaching the site, not about the item: asked again, and at the third try recorded
+   `unreachable`, the item left live. Every other link keeps the publish check's rules: one that
+   answers wrong (broken, moved elsewhere, refused, not a web address, or a site page no longer
+   published) takes the item back at once; a "not now" answer (a timeout, a DNS lookup that can't
+   answer just then, no answer at all) waits for the next pass, counted as a try, and at the third
+   try takes it back (fail closed), about half an hour after the first.
+5. **Every wait ends.** By the third try: a check that fails takes back the publisher's own version
+   (fail closed); an item, or its history, that can't be read is `skipped`; a take-back the site
+   won't save is `not-taken-back`, with its reasons on the review.
+6. **How.** Through the area's review desk, `takeBack`, the path `unpublishItem` uses: the item
    goes back to the review queue as a draft, with one fixed line naming the review, the time and
    each reason. The reasons are fixed words only (`LIVE_CHECK_HOLD`, the link check's, the
    publisher's), stored on the review. When the take-back saved but the review was not yet
    recorded, the next pass reads the line on the item and records it. The scout can't place a
    picture on an item once taken back (`draftPictures.ts`).
-6. **The Admin switch.** Off, the publisher publishes nothing, as before; the live check still runs,
+7. **The Admin switch.** Off, the publisher publishes nothing, as before; the live check still runs,
    because it only takes back and never publishes. Switching publishing off should not leave a
-   broken item live. This amends 0030 §6, "off, a pass reads nothing", for this step alone.
-7. **Development and previews.** The guard refuses a local address and any port, so where the
-   site's public address is one (`localhost:3000`), every live page check fails and an item put
-   live there is taken back: closed, as 0030 §2 already fails links to the site.
-8. **The report.** A run's read gives, to an agent only, `publisherDecisions`: each item that run
+   broken item live. This amends 0030 §6, "off, a pass reads nothing", for this step alone. The
+   job's two steps run and log on their own: one that fails leaves the other to run, and fails
+   the job once both have run.
+8. **Development and previews.** The guard refuses a local address and any port, so where the
+   site's public address is one (`localhost:3000`), the item's own page can't be asked: an item put
+   live there is recorded `unreachable` and stays live, logged as an error, while 0030 §2 already
+   holds an item linking to the site there.
+9. **The report.** A run's read gives, to an agent only, `publisherDecisions`: each item that run
    filed which the publisher published (with the address it is live at now and why it passed),
    held, or took back after its live check (with every reason), in fixed words only, ids as
-   numbers. Nothing is stored; staff read the run's reviews in Admin. A read that fails gives
-   `null` and is logged, so the run still reads. The scout lists, under "Published automatically"
-   and "Held", every decision since its last run, from this run and its earlier ones
+   numbers. It never tells how the reviewer judged: a hold for anything the separate review found
+   reads as one line, that the review did not clear it for automatic publishing. Nothing is
+   stored, and a field an agent sends is not kept; staff read the run's reviews in Admin. A read
+   that fails gives `null` and is logged, so the run still reads. The scout lists, under
+   "Published automatically" and "Held", every decision since its previous run ended, from this
+   run and its earlier ones
    ([scheduled run](../../../intelligence/scheduled-run.md#what-the-sites-publisher-decided)).
-9. **Logs** carry counts and review ids, never an item's text.
+10. **Logs** carry counts and review ids, never an item's text. An item `unreachable`,
+    `not-taken-back`, or not read by its last try is logged as an error, for staff.
 
 ## Consequences
 
 - An item the publisher put live is checked once more as a neighbor opens it, and stays live only
-  when its page and links still land, or staff changed it first.
+  when its page and links still land, or staff changed it first; a site that can't be reached
+  leaves it live and tells staff, so an outage takes nothing back.
 - The owner reads every automatic publish and hold in the next report, with the address to open.
-- Harder: a live item can be taken back up to about an hour after it went live, also with
+- Harder: a live item can be taken back up to about 45 minutes after it went live, also with
   publishing switched off; a busy pass checks 5. An item taken back needs staff, or a new review
-  of a new version, to go live again.
+  of a new version, to go live again. A page that fails with a server error for this item alone
+  stays live until staff, told by the log, act.
 - Each read of a run by an agent costs one query on the review log and one per item still live.
 
 ## Links

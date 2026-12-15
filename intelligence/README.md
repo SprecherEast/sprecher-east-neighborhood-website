@@ -246,9 +246,10 @@ without waiting for him, once every check passes. An agent never presses publish
    time, and every link (the site's own included) asked again right then. Anything else keeps the
    draft, with its reasons on the review and the item in Admin
    ([the publisher](../docs/architecture/agent-access.md#the-sites-publisher-publishrevieweddrafts)).
-4. **The publisher checks it live.** Some minutes after a publish, the same job asks the item's own
-   page and its links once more; one that fails takes the item back to a draft, with the reason on
-   the review and the item, and the scout's next report lists every publish and hold
+4. **The publisher checks it live.** About 15 minutes after a publish, the same job asks the item's
+   own page and its links once more; one that fails takes the item back to a draft, with the reason
+   on the review and the item (a site it can't reach leaves the item live and tells staff), and the
+   scout's next report lists every publish and hold
    ([decision 0031](../docs/architecture/decisions/0031-publisher-live-check-and-report.md),
    [the report](scheduled-run.md#what-the-sites-publisher-decided)).
 
