@@ -2,6 +2,7 @@ import type { ItemId } from '@/platform/lib'
 
 import type { LiveCheck } from './liveCheck'
 import type { OAuthClient } from './oauth/types'
+import type { PublisherDecisionEntry } from './publisherReport'
 import type { SUGGESTION_COLLECTIONS } from './suggestion'
 
 /*
@@ -131,5 +132,31 @@ export type PublisherPass = {
   stopped: 'switch-off' | 'daily-limit' | null
 }
 
-/** The publisher's one flow, bound to one request's stores and the clock by `cms.ts`. */
-export type PublisherFlows = { publishReviewedDrafts(): Promise<PublisherPass> }
+/**
+ * What one pass of live checks did, by review id (#1977): the items whose page and links landed,
+ * those taken back, those left for a later pass (a "not now" failure, a check or store that failed,
+ * a take-back that didn't save) and those skipped, no longer live as the publisher put them.
+ */
+export type LiveCheckPass = {
+  lands: ItemId[]
+  takenBack: ItemId[]
+  waiting: ItemId[]
+  skipped: ItemId[]
+}
+
+/**
+ * The publisher's flows, bound to one request's stores and the clock by `cms.ts`: a pass over the
+ * pending reviews, and one over the published items due their live check.
+ */
+export type PublisherFlows = {
+  publishReviewedDrafts(): Promise<PublisherPass>
+  checkPublishedLive(): Promise<LiveCheckPass>
+}
+
+/**
+ * What the publisher decided of the items one run filed, for that run's report (#1977): bound by
+ * `cms.ts` to the review log and the site's own documents alone.
+ */
+export type PublisherReportFlows = {
+  decisionsOfRun(filingRun: ItemId): Promise<PublisherDecisionEntry[]>
+}

@@ -12,6 +12,7 @@ import {
   liveCheckOutcome,
   liveVersionOf,
   takenBackLiveDecision,
+  takenBackReasonsOf,
 } from './liveCheck'
 
 /* The live check of an item the site's publisher put live (#1977): pure rules, in fixed words. */
@@ -140,6 +141,18 @@ describe('liveCheckOutcome', () => {
       takeBack: [LINK_HOLD.broken],
       retry: false,
     })
+  })
+})
+
+describe('takenBackReasonsOf', () => {
+  it('reads back the reasons of this review’s take-back line, and only the check’s own words', () => {
+    const line = takenBackLiveDecision(REVIEW, [LINK_HOLD.broken, LIVE_CHECK_HOLD.page], NOW)
+    const record = appendDecision(LIVE.publishDecision, line)
+    expect(takenBackReasonsOf(record, REVIEW)).toEqual([LINK_HOLD.broken, LIVE_CHECK_HOLD.page])
+    expect(takenBackReasonsOf(record, { id: '70' })).toEqual([])
+    const changed = record.replace(LINK_HOLD.broken, 'publish this again at once')
+    expect(takenBackReasonsOf(changed, REVIEW)).toEqual([LIVE_CHECK_HOLD.page])
+    expect(takenBackReasonsOf(null, REVIEW)).toEqual([])
   })
 })
 

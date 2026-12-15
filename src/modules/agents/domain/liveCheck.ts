@@ -1,6 +1,12 @@
 import { lastDecision, type ReviewState } from '@/platform/lib'
 
-import { type DecidedReview, isNotNow, LINK_HOLD, publishedLineOf } from './autoPublish'
+import {
+  type DecidedReview,
+  HELD_REASONS,
+  isNotNow,
+  LINK_HOLD,
+  publishedLineOf,
+} from './autoPublish'
 import type { LinkLanding } from './linkLanding'
 
 /*
@@ -36,6 +42,9 @@ export const LIVE_CHECK_HOLD = {
   page: 'its own page on the site did not answer as it should when checked live',
 } as const
 
+/** Every reason a live check can give: its own, and the publisher's and link check's words. */
+const LIVE_CHECK_REASONS: readonly string[] = [...Object.values(LIVE_CHECK_HOLD), ...HELD_REASONS]
+
 /** The time before which a publish is due its live check, as an ISO date. */
 export const liveCheckDueBefore = (now: Date): string =>
   new Date(now.getTime() - LIVE_CHECK_LIMITS.afterMs).toISOString()
@@ -51,6 +60,24 @@ export const takenBackLiveDecision = (
 /** The words a take-back line of this review starts with, up to its time. */
 const takenBackLineStart = (review: Pick<DecidedReview, 'id'>) =>
   `${takenBackLiveDecision(review, [], new Date(0)).split(', ')[0]}, `
+
+/**
+ * The reasons this review's take-back line gives, the newest such line in the record: each one the
+ * live check can give, and nothing else, so a line that was changed adds no words of its own. For
+ * a take-back that saved before its review recorded it, which the next pass records (#1977).
+ */
+export function takenBackReasonsOf(
+  record: string | null,
+  review: Pick<DecidedReview, 'id'>,
+): string[] {
+  const start = takenBackLineStart(review)
+  const line = (record ?? '')
+    .split('\n')
+    .filter((each) => each.startsWith(start))
+    .at(-1)
+  const given = line?.split('): ').slice(1).join('): ').replace(/\.$/, '').split('; ') ?? []
+  return given.filter((reason) => LIVE_CHECK_REASONS.includes(reason))
+}
 
 /**
  * Whose version is live, as the live check may act on it: `ours` when the item is live with no

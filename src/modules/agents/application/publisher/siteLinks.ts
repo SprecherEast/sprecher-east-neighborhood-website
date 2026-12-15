@@ -1,5 +1,24 @@
-import { type ItemLinks, PUBLISHER_HOLD, siteAddress } from '../../domain/autoPublish'
-import type { PublisherStores } from './publisherStores'
+import type { ItemId } from '@/platform/lib'
+
+import { type ItemLinks, linksOf, PUBLISHER_HOLD, siteAddress } from '../../domain/autoPublish'
+import type { Item, PublisherStores } from './publisherStores'
+
+/** Every address the item links to: its text's, its registration link and its source link. */
+export const linksOfItem = ({ draft, provenance }: Item): ItemLinks =>
+  linksOf(draft.body, draft.registrationUrl, provenance.sourceUrl)
+
+/**
+ * The address an item of the site is live at, on the site's public origin (#1977): `null` when it
+ * is not published now, or that address can't be read.
+ */
+export async function livePageOf(
+  site: PublisherStores['site'],
+  collection: string,
+  id: ItemId,
+): Promise<string | null> {
+  const path = await site.publishedPath(collection, id)
+  return path === null ? null : siteAddress(site.origin, path)
+}
 
 /**
  * The item's links to the site itself as full addresses on its public origin, for the link check to

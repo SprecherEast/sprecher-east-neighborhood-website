@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { describePass } from './publisher'
+import { describeLiveChecks, describePass } from './publisher'
 
 /* The publisher's job logs one line a pass (#1976): counts and review ids, never an item's text. */
 
@@ -32,6 +32,16 @@ describe('the log line', () => {
     const pass = { published: [], held: [], waiting: [], recovered: [], liveUnreviewed: ['8'] }
     expect(describePass({ ...pass, stopped: null })).toBe(
       'Publisher: published 0; held 0; waiting 0; live, not confirmed as reviewed 1 (reviews 8)',
+    )
+  })
+})
+
+describe('the live check’s log line (#1977)', () => {
+  it('names counts and review ids only, each outcome', () => {
+    expect(
+      describeLiveChecks({ lands: ['4'], takenBack: ['5'], waiting: [], skipped: ['6'] }),
+    ).toBe(
+      'Publisher live check: landed 1 (reviews 4); taken back 1 (reviews 5); waiting 0; skipped 1 (reviews 6)',
     )
   })
 })

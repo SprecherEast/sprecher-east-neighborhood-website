@@ -3,6 +3,7 @@ import { expect } from 'vitest'
 import type { ItemId, RichTextValue, SuggestedEvent, SuggestedItem } from '@/platform/lib'
 import { inMemoryCategoryStore } from '@/platform/lib/testing/inMemoryCategoryStore'
 
+import { checkPublishedLive } from '../application/publisher/checkPublishedLive'
 import {
   type PublisherClock,
   publishReviewedDrafts,
@@ -174,6 +175,9 @@ export function publisherHarness() {
   /** One pass at `clock`. */
   const pass = (clock: PublisherClock = CLOCK) => publishReviewedDrafts(stores, clock)
 
+  /** One pass of live checks at `clock` (#1977). */
+  const checkLive = (clock: PublisherClock = CLOCK) => checkPublishedLive(stores, clock.now)
+
   /** The review of the item `id`, as the fake keeps it now (the newest one). */
   const reviewOf = (id: ItemId) => world.reviews.reviews.filter((r) => r.item === id).at(-1)
 
@@ -191,6 +195,7 @@ export function publisherHarness() {
     read,
     ready,
     pass,
+    checkLive,
     reviewOf,
   }
 }

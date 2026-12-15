@@ -5,7 +5,8 @@ import { AGENT_PUBLISHER_QUEUE } from '@/platform/payload/jobRunners'
 
 import type { LinkLanding } from '../domain/linkLanding'
 import { OAUTH_CLIENTS } from '../domain/oauth/constants'
-import { PUBLISHER_HOLD } from '../domain/autoPublish'
+import { LINK_HOLD, PUBLISHER_HOLD } from '../domain/autoPublish'
+import { LIVE_CHECK_LIMITS } from '../domain/liveCheck'
 import { REVIEWED } from '../domain/review.fixtures'
 import { registerClient, signIn } from '../testing/oauthFlow'
 import { bootPublishRule, type PublishRuleHarness, SUGGESTER } from '../testing/publishRuleHarness'
@@ -41,7 +42,8 @@ vi.mock('../data/links/linkCheck', () => ({
  * it, a separate reviewer records a routine review through its own connection, and the job, queued
  * on its own queue and run as Payload's runner runs it, publishes the draft with one line naming the
  * review, or keeps it a draft, with the reason on the item and on the review. The Admin switch is the
- * off switch. Each rule on its own: `application/publisher/*.test.ts`.
+ * off switch. Once the item has been live a few minutes, the same job checks it live and takes it
+ * back when a link no longer lands (#1977). Each rule on its own: `application/publisher/*.test.ts`.
  */
 
 let h: PublishRuleHarness
@@ -184,5 +186,68 @@ describe('the publisher’s job', () => {
     await runPass()
     expect(await reviewOf(slow.review)).toMatchObject({ status: 'pending', attempts: 1 })
     expect(await h.isPublished('posts', slow.id)).toBe(false)
+  })
+})
+
+/** Moves a review's publish back past the live check's wait, as if it had been live a while. */
+const liveAWhile = (review: number) =>
+  h.payload.update({
+    collection: 'agent-reviews',
+    id: review,
+    data: {
+      decidedAt: new Date(Date.now() - LIVE_CHECK_LIMITS.afterMs - 60_000).toISOString(),
+    },
+    overrideAccess: true,
+  })
+
+describe('the publisher’s live check (#1977)', () => {
+  it('checks a published item once it has been live a while, and leaves it live when its links land', async () => {
+    const draft = await reviewedDraft()
+    await runPass()
+    await liveAWhile(draft.review)
+    network.asked.length = 0
+    await runPass()
+    expect(await reviewOf(draft.review)).toMatchObject({ status: 'published', liveCheck: 'lands' })
+    expect(await h.isPublished('posts', draft.id)).toBe(true)
+    // Its own page on the site, then its links
+    expect(network.asked.flat()).toContain(draft.sourceUrl)
+    expect(network.asked.flat().some((url) => url.includes('/posts/'))).toBe(true)
+
+    network.asked.length = 0
+    await runPass()
+    expect(network.asked).toEqual([])
+  })
+
+  it('takes a published item back to a draft when a link no longer lands, with the reason', async () => {
+    const draft = await reviewedDraft()
+    await runPass()
+    expect(await h.isPublished('posts', draft.id)).toBe(true)
+    await liveAWhile(draft.review)
+    network.verdicts.set(draft.sourceUrl, { verdict: 'broken', status: 404 })
+    await runPass()
+    expect(await h.isPublished('posts', draft.id)).toBe(false)
+    const review = await reviewOf(draft.review)
+    expect(review).toMatchObject({ status: 'published', liveCheck: 'taken-back' })
+    expect(review.reasons).toEqual([LINK_HOLD.broken])
+    const doc = await stored(draft.id)
+    expect(doc).toMatchObject({ moderationStatus: 'suggested' })
+    expect(String(doc.publishDecision).split('\n').at(-1)).toMatch(
+      new RegExp(
+        `^Taken back by the site's publisher after its live check \\(review ${draft.review}, .*\\): ${LINK_HOLD.broken}\\.$`,
+      ),
+    )
+  })
+
+  it('still takes back with the Admin switch off, and publishes nothing then', async () => {
+    const live = await reviewedDraft()
+    await runPass()
+    const waiting = await reviewedDraft()
+    await h.setSwitch(false)
+    await liveAWhile(live.review)
+    network.verdicts.set(live.sourceUrl, { verdict: 'broken', status: 404 })
+    await runPass()
+    expect(await h.isPublished('posts', live.id)).toBe(false)
+    expect(await h.isPublished('posts', waiting.id)).toBe(false)
+    expect(await reviewOf(waiting.review)).toMatchObject({ status: 'pending' })
   })
 })

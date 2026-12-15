@@ -6,7 +6,6 @@ import {
   isTooOld,
   leadTimeHolds,
   linkOutcome,
-  linksOf,
   pictureHolds,
   PUBLISHER_HOLD,
   PUBLISHER_LIMITS,
@@ -31,7 +30,7 @@ import {
   type Settled,
 } from './publisherStores'
 import { recoverClaims } from './recoverClaims'
-import { siteLinksOf } from './siteLinks'
+import { linksOfItem, siteLinksOf } from './siteLinks'
 
 export type { PublisherClock, PublisherStores } from './publisherStores'
 
@@ -44,10 +43,6 @@ const JUDGMENT_HOLDS: ReadonlySet<string> = new Set([
   HOLD.topic,
   HOLD.flag,
 ])
-
-/** Every address the item links to: its text's, its registration link and its source link. */
-const linksOfItem = ({ draft, provenance }: Item) =>
-  linksOf(draft.body, draft.registrationUrl, provenance.sourceUrl)
 
 /** Whether the review's account may still review: an agent, with every client of it on and holding `review`. */
 async function reviewerStillReviews(stores: PublisherStores, review: PendingReview, now: Date) {
