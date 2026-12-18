@@ -3,7 +3,7 @@ import type { PayloadRequest } from 'payload'
 import type { DraftPictureFlows } from '../domain/draftPicturePorts'
 import type { AgentFlows, RunUpkeep, SuggestionFlows } from '../domain/ports'
 import type { ReviewFlows } from '../domain/reviewPorts'
-import type { PublisherFlows } from '../domain/publisherPorts'
+import type { PublisherFlows, PublisherReportFlows } from '../domain/publisherPorts'
 
 /**
  * How a tool or hook reaches the core (decision 0026 §3.2, the owner's decision of 2026-12-12 on
@@ -88,3 +88,9 @@ export const runChecksOf = (req: PayloadRequest): ReturnType<RunChecks> | null =
  * clients and the link check.
  */
 export type PublisherFlowsFor = (req: PayloadRequest) => PublisherFlows
+
+/**
+ * How a run's read reaches what the site's publisher decided of the items it filed (#1977): bound
+ * by `cms.ts` to that request's review log and the site's own documents alone.
+ */
+export type PublisherReportFor = (req: PayloadRequest) => PublisherReportFlows

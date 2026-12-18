@@ -161,7 +161,11 @@ function deskOf<Suggestion extends SuggestedItem, Draft extends Pictured, Change
       return { status: 'stale' }
     },
 
-    async takeBack(id, { decision }) {
+    async takeBack(id, { decision, version }) {
+      const stored = items.get(id)
+      if (stored && version !== undefined && shop.readOf(stored).state.latestVersion !== version) {
+        return { status: 'stale' }
+      }
       return act(id, (item) => {
         const answer = save(item, { status: 'draft', moderationStatus: 'suggested' }, decision)
         item.live = null

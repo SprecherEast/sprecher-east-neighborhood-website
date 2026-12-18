@@ -1,8 +1,10 @@
 import { expect } from 'vitest'
 
 import type { ItemId, RichTextValue, SuggestedEvent, SuggestedItem } from '@/platform/lib'
+import { documentHref } from '@/platform/lib/documentHref'
 import { inMemoryCategoryStore } from '@/platform/lib/testing/inMemoryCategoryStore'
 
+import { checkPublishedLive } from '../application/publisher/checkPublishedLive'
 import {
   type PublisherClock,
   publishReviewedDrafts,
@@ -18,8 +20,8 @@ import { FILED_EVENT, FILED_POST, REVIEWER, reviewHarness, SCOUT } from './revie
  * The publisher's world (#1976): the review use cases' fakes (`reviewHarness`: the scout `10` that
  * files on its run `scout-1`, the separate reviewer `11`), with everything else the publisher reads
  * in place for an item to go live: the switch on with its category listed, the reviewer's client on
- * with `review`, an approved library picture, the site at `SITE` with no published page named,
- * and links that land. `ready` files a draft, gives it that picture and records a complete routine
+ * with `review`, an approved library picture, the site at `SITE` with no published page named (an
+ * item live is served at its slug), and links that land. `ready` files a draft, gives it that picture and records a complete routine
  * review of it, so a test takes away one condition at a time. Every network answer is the fake link check's: no test reaches the network.
  */
 
@@ -86,11 +88,14 @@ export const postNumber = (n: number): SuggestedItem => ({
   contentHash: String(n).padStart(64, '0'),
 })
 
-/** A later time, `hours` after the harness's pass. */
-export const hoursLater = (hours: number) => ({
-  now: new Date(CLOCK.now.getTime() + hours * 3600_000),
+/** A later time, `minutes` after the harness's pass. */
+export const minutesLater = (minutes: number) => ({
+  now: new Date(CLOCK.now.getTime() + minutes * 60_000),
   today: CLOCK.today,
 })
+
+/** A later time, `hours` after the harness's pass. */
+export const hoursLater = (hours: number) => minutesLater(hours * 60)
 
 export type PublisherHarness = ReturnType<typeof publisherHarness>
 
@@ -135,6 +140,13 @@ export function publisherHarness() {
     site: {
       origin: SITE,
       publishedPath: async (collection, id) => sitePages.get(`${collection}:${id}`) ?? null,
+      // Where the site serves an item: its slug under its collection, while it is live
+      itemPath: async (collection, id) => {
+        const item = await deskOf(collection).read(id)
+        return item?.state.liveStatus === 'published' && item.slug
+          ? documentHref(collection, item.slug)
+          : null
+      },
     },
     links: {
       async check(urls) {
@@ -174,6 +186,9 @@ export function publisherHarness() {
   /** One pass at `clock`. */
   const pass = (clock: PublisherClock = CLOCK) => publishReviewedDrafts(stores, clock)
 
+  /** One pass of live checks at `clock` (#1977). */
+  const checkLive = (clock: PublisherClock = CLOCK) => checkPublishedLive(stores, clock.now)
+
   /** The review of the item `id`, as the fake keeps it now (the newest one). */
   const reviewOf = (id: ItemId) => world.reviews.reviews.filter((r) => r.item === id).at(-1)
 
@@ -191,6 +206,7 @@ export function publisherHarness() {
     read,
     ready,
     pass,
+    checkLive,
     reviewOf,
   }
 }
@@ -232,6 +248,9 @@ export function publishedEarlier(h: PublisherHarness, count: number, at: string)
       decidedAt: at,
       reasons: [],
       attempts: 0,
+      liveCheck: null,
+      liveCheckedAt: null,
+      liveCheckTries: 0,
     })
   }
 }

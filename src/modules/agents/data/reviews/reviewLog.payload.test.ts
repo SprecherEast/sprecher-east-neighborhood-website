@@ -6,6 +6,7 @@ import { bootPayload, createAccount } from '@/platform/payload/testing/inMemoryP
 
 import { REVIEWED } from '../../domain/review.fixtures'
 import { readReviewJudgment, type ReviewJudgment } from '../../domain/review'
+import { describeLiveCheckContract } from '../../testing/liveCheckLogContract'
 import { describeReviewLogContract, type ReviewLogFixture } from '../../testing/reviewLogContract'
 
 /**
@@ -27,19 +28,22 @@ async function setup() {
   await createAccount(payload, 'admin', 'ana')
   const scout = await createAccount(payload, 'agent', 'scout')
   const reviewer = await createAccount(payload, 'agent', 'reviewer')
-  const run = await payload.create({
-    collection: 'agent-runs',
-    data: {
-      runId: 'scout-reviewed',
-      agentName: 'Scout',
-      pipelineVersion: 1,
-      repoCommit: 'd'.repeat(40),
-      status: 'succeeded',
-      startedAt: '2026-12-14T08:00:00.000Z',
-    },
-    user: scout,
-    overrideAccess: false,
-  })
+  const runOf = (runId: string) =>
+    payload.create({
+      collection: 'agent-runs',
+      data: {
+        runId,
+        agentName: 'Scout',
+        pipelineVersion: 1,
+        repoCommit: 'd'.repeat(40),
+        status: 'succeeded',
+        startedAt: '2026-12-14T08:00:00.000Z',
+      },
+      user: scout,
+      overrideAccess: false,
+    })
+  const run = await runOf('scout-reviewed')
+  const other = await runOf('scout-other')
   const req = await createLocalReq({ user: reviewer }, payload)
   /** A review as stored, read past access. */
   const stored = (id: string) =>
@@ -55,6 +59,7 @@ async function setup() {
     decisions: agentsAdapter.reviewDecisionsFor(req),
     reviewer: toItemId(reviewer.id),
     filingRun: toItemId(run.id),
+    otherRun: toItemId(other.id),
     items: ['7', '8'] as [string, string],
     statusOf: async (id: string) => {
       const doc = await stored(id)
@@ -65,6 +70,7 @@ async function setup() {
 }
 
 describeReviewLogContract('the Payload store', boot)
+describeLiveCheckContract('the Payload store', boot)
 
 describe('the Payload store’s writes', () => {
   afterEach(() => {
@@ -102,6 +108,22 @@ describe('the Payload store’s writes', () => {
     expect(update).not.toHaveBeenCalled()
     expect(updateOne).not.toHaveBeenCalled()
     expect((await f.statusOf(first)).status).toBe('superseded')
+  })
+
+  it('marks a review changed when its live check counts a try (#1977)', async () => {
+    const f = await boot()
+    const id = await f.reviews.record(review(f))
+    await f.decisions.decide(id, { status: 'published', reasons: [], at: new Date().toISOString() })
+    const stored = () =>
+      f.payload.findByID({ collection: 'agent-reviews', id: Number(id), overrideAccess: true })
+    const before = (await stored()).updatedAt
+    await new Promise((resolve) => setTimeout(resolve, 5))
+
+    await f.decisions.liveCheckRetried(id)
+
+    const after = await stored()
+    expect(after.liveCheckTries).toBe(1)
+    expect(Date.parse(after.updatedAt)).toBeGreaterThan(Date.parse(before))
   })
 
   it('never leaves a review held with no reasons when the process stops between its writes', async () => {

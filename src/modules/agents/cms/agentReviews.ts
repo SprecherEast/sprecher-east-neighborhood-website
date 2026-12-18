@@ -2,6 +2,7 @@ import type { CollectionConfig } from 'payload'
 
 import { isAdminOrEditor, isNoOne } from '@/platform/payload/roles'
 
+import { LIVE_CHECKS } from '../domain/liveCheck'
 import { JUDGMENT_CAPS } from '../domain/publishRule'
 import { AGENT_REVIEWS, REVIEW_STATUSES, VERSION_MAX_LENGTH } from '../domain/review'
 import { AGENT_RUNS } from '../domain/runs'
@@ -12,7 +13,9 @@ import { SUGGESTION_CAPS as CAPS, SUGGESTION_COLLECTIONS } from '../domain/sugge
  * version it read, for the site's publisher (#1976). Only the server writes it (`recordReview`
  * through the review log's store, `data/reviews/reviewLog.ts`): no API write reaches it, admins
  * included, so neither the agent that filed a draft nor anyone else can change what was judged.
- * Staff read it, and each review shows under the run that filed the item.
+ * Staff read it, and each review shows under the run that filed the item. Once the publisher put
+ * an item live, its live check is recorded here too (#1977): what it came to, when, and how often
+ * it had to wait.
  */
 
 const DAY_AND_TIME = { date: { pickerAppearance: 'dayAndTime' } } as const
@@ -28,7 +31,7 @@ export const AgentReviews: CollectionConfig = {
   admin: {
     group: 'Agents',
     useAsTitle: 'title',
-    defaultColumns: ['title', 'itemCollection', 'status', 'reviewedAt', 'reviewer'],
+    defaultColumns: ['title', 'itemCollection', 'status', 'liveCheck', 'reviewedAt', 'reviewer'],
     description:
       'What a separate AI agent judged of each waiting draft, for the publisher. Only the site writes it.',
   },
@@ -91,6 +94,19 @@ export const AgentReviews: CollectionConfig = {
     // on save, so a change here needs no migration
     { name: 'reasons', type: 'text', hasMany: true, maxRows: 60, maxLength: JUDGMENT_CAPS.reason },
     { name: 'attempts', type: 'number', min: 0, defaultValue: 0 },
+    {
+      name: 'liveCheck',
+      type: 'select',
+      index: true,
+      options: [...LIVE_CHECKS],
+      admin: {
+        position: 'sidebar',
+        description:
+          'Once published: whether its page and links landed when checked live, or it was taken back.',
+      },
+    },
+    { name: 'liveCheckedAt', type: 'date', admin: { position: 'sidebar', ...DAY_AND_TIME } },
+    { name: 'liveCheckTries', type: 'number', min: 0, defaultValue: 0 },
   ],
   timestamps: true,
 }

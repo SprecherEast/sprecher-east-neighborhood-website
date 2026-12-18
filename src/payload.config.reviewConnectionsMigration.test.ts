@@ -91,8 +91,8 @@ afterAll(async () => {
 })
 
 describe('on a database built by the real migrations', () => {
-  it('is a migration that ships, last in line', () => {
-    expect(migrations.at(-1)?.name).toBe(MIGRATION)
+  it('is a migration that ships', () => {
+    expect(migrations.map((migration) => migration.name)).toContain(MIGRATION)
   })
 
   it('adds an agent account and a public client for the reviewer and for the scout', async () => {

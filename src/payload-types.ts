@@ -1426,6 +1426,15 @@ export interface AgentRun {
    * The run’s full report in Markdown, as its agent wrote it. Kept 90 days, or for good when something it led to is published.
    */
   report?: string | null
+  publisherDecisions?:
+    | {
+        [k: string]: unknown
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null
   /**
    * Kept for good: a published item points to this run. Set by the site.
    */
@@ -1536,6 +1545,12 @@ export interface AgentReview {
   decidedAt?: string | null
   reasons?: string[] | null
   attempts?: number | null
+  /**
+   * Once published: whether its page and links landed when checked live, or it was taken back.
+   */
+  liveCheck?: ('lands' | 'taken-back' | 'skipped') | null
+  liveCheckedAt?: string | null
+  liveCheckTries?: number | null
   updatedAt: string
   createdAt: string
 }
@@ -2755,6 +2770,7 @@ export interface AgentRunsSelect<T extends boolean = true> {
         usd?: T
       }
   report?: T
+  publisherDecisions?: T
   isKeeper?: T
   keptFor?: T
   reviewItems?: T
@@ -2804,6 +2820,9 @@ export interface AgentReviewsSelect<T extends boolean = true> {
   decidedAt?: T
   reasons?: T
   attempts?: T
+  liveCheck?: T
+  liveCheckedAt?: T
+  liveCheckTries?: T
   updatedAt?: T
   createdAt?: T
 }

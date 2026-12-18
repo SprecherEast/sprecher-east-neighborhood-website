@@ -23,10 +23,13 @@ import type {
  * the one way it keeps an item a draft for good (`hold`).
  */
 
-/** A review desk as the publisher reaches it: read, write Markdown, publish, confirm, save a line. */
+/**
+ * A review desk as the publisher reaches it: read, write Markdown, publish, confirm, save a line,
+ * and take back an item its live check failed (#1977).
+ */
 type PublisherDesk<Draft, Changes> = Pick<
   ReviewDesk<Draft, Changes>,
-  'read' | 'markdownOf' | 'publish' | 'confirmLive' | 'saveDraft'
+  'read' | 'markdownOf' | 'publish' | 'confirmLive' | 'saveDraft' | 'takeBack'
 >
 
 /** A draft as the publisher reads it, whichever collection it is in. */

@@ -1,6 +1,8 @@
 import type { ItemId } from '@/platform/lib'
 
+import type { LiveCheck } from './liveCheck'
 import type { OAuthClient } from './oauth/types'
+import type { PublisherDecisionEntry } from './publisherReport'
 import type { SUGGESTION_COLLECTIONS } from './suggestion'
 
 /*
@@ -34,6 +36,31 @@ export type ReviewDecision = {
 }
 
 /**
+ * A review the publisher settled as published, with when (an ISO date) and how often its live
+ * check had to wait (#1977).
+ */
+export type PublishedReview = PendingReview & { publishedAt: string; liveCheckTries: number }
+
+/** What the live check came to on a published review, every reason it took the item back, its time. */
+export type LiveCheckDecision = {
+  outcome: LiveCheck
+  reasons: readonly string[]
+  at: string
+}
+
+/**
+ * A review the publisher settled, published or held, as the report of the run that filed its item
+ * reads it (#1977): what it decided and why, when, and what the live check came to.
+ */
+export type SettledReview = Pick<PendingReview, 'id' | 'collection' | 'item' | 'title'> & {
+  status: 'published' | 'held'
+  reasons: string[]
+  decidedAt: string
+  liveCheck: LiveCheck | null
+  liveCheckedAt: string | null
+}
+
+/**
  * The review log as the publisher reads and settles it, as the server: no API write reaches it.
  * Every change of status is one conditional write that lands only on a review in the status it
  * expects, so of two runners only one moves it: a review is held once, or claimed once and then
@@ -59,6 +86,20 @@ export type ReviewDecisions = {
   publishedSince(at: string): Promise<number>
   /** The reviews still claimed since before `at` (an ISO date): left by a pass that stopped. */
   claimedBefore(at: string): Promise<PendingReview[]>
+  /**
+   * At most `limit` published reviews whose live check is still to come, published at or before
+   * `before` (an ISO date): those tried least first, then the oldest (#1977).
+   */
+  dueForLiveCheck(before: string, limit: number): Promise<PublishedReview[]>
+  /**
+   * Records the live check on a published review whose check is still to come, its reasons with it;
+   * `false` when it was checked already, or is no published review, and nothing changed.
+   */
+  settleLiveCheck(id: ItemId, decision: LiveCheckDecision): Promise<boolean>
+  /** Counts one more try on a published review whose live check has to wait for a later pass. */
+  liveCheckRetried(id: ItemId): Promise<void>
+  /** The reviews of the items the run `filingRun` filed that the publisher settled, published or held. */
+  settledOfRun(filingRun: ItemId): Promise<SettledReview[]>
 }
 
 /** The OAuth clients acting as an agent account, as stored now, read past access. */
@@ -67,11 +108,13 @@ export type ReviewerClients = { clientsActingAs(account: ItemId): Promise<OAuthC
 /**
  * The site itself, as the publisher asks its links: the public address visitors reach it at, and
  * the path a published document of it is served at (`documentHref`), `null` when no document of a
- * kind a link can name has that id, or it is not published.
+ * kind a link can name has that id, or it is not published. `itemPath` is the path an item of an
+ * agent's suggestion collection is live at, events included, which no link can name (#1977).
  */
 export type SiteDocuments = {
   origin: string
   publishedPath(collection: string, id: ItemId): Promise<string | null>
+  itemPath(collection: PendingReview['collection'], id: ItemId): Promise<string | null>
 }
 
 /** Whether a media item shows a picture of the approved library, its file unchanged (`mediaFor`). */
@@ -94,5 +137,37 @@ export type PublisherPass = {
   stopped: 'switch-off' | 'daily-limit' | null
 }
 
-/** The publisher's one flow, bound to one request's stores and the clock by `cms.ts`. */
-export type PublisherFlows = { publishReviewedDrafts(): Promise<PublisherPass> }
+/**
+ * What one pass of live checks did, by review id (#1977): the items whose page and links landed,
+ * those taken back, those left for a later pass (a "not now" failure, a check or store that failed,
+ * a take-back that didn't save) and those skipped, no longer live as the publisher put them or
+ * published more than a day before. By the last try, three more are for staff: `unreachable`, the
+ * site's own page or links could not be confirmed (the item stays live); `notTakenBack`, the site would not
+ * save the take-back; and `unchecked`, the item could not be read, recorded as skipped.
+ */
+export type LiveCheckPass = {
+  lands: ItemId[]
+  takenBack: ItemId[]
+  waiting: ItemId[]
+  skipped: ItemId[]
+  unreachable: ItemId[]
+  notTakenBack: ItemId[]
+  unchecked: ItemId[]
+}
+
+/**
+ * The publisher's flows, bound to one request's stores and the clock by `cms.ts`: a pass over the
+ * pending reviews, and one over the published items due their live check.
+ */
+export type PublisherFlows = {
+  publishReviewedDrafts(): Promise<PublisherPass>
+  checkPublishedLive(): Promise<LiveCheckPass>
+}
+
+/**
+ * What the publisher decided of the items one run filed, for that run's report (#1977): bound by
+ * `cms.ts` to the review log and the site's own documents alone.
+ */
+export type PublisherReportFlows = {
+  decisionsOfRun(filingRun: ItemId): Promise<PublisherDecisionEntry[]>
+}

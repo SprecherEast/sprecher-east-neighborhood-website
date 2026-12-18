@@ -3794,13 +3794,6 @@
           "notNull": false,
           "autoincrement": false
         },
-        "active_until": {
-          "name": "active_until",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
         "generate_slug": {
           "name": "generate_slug",
           "type": "integer",
@@ -4354,13 +4347,6 @@
         },
         "version_published_at": {
           "name": "version_published_at",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "version_active_until": {
-          "name": "version_active_until",
           "type": "text",
           "primaryKey": false,
           "notNull": false,
@@ -8905,6 +8891,28 @@
           "autoincrement": false,
           "default": 0
         },
+        "live_check": {
+          "name": "live_check",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "live_checked_at": {
+          "name": "live_checked_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "live_check_tries": {
+          "name": "live_check_tries",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false,
+          "default": 0
+        },
         "updated_at": {
           "name": "updated_at",
           "type": "text",
@@ -8946,6 +8954,11 @@
         "agent_reviews_status_idx": {
           "name": "agent_reviews_status_idx",
           "columns": ["status"],
+          "isUnique": false
+        },
+        "agent_reviews_live_check_idx": {
+          "name": "agent_reviews_live_check_idx",
+          "columns": ["live_check"],
           "isUnique": false
         },
         "agent_reviews_updated_at_idx": {
@@ -13564,6 +13577,6 @@
   "internal": {
     "indexes": {}
   },
-  "id": "bc102815-3346-4223-a290-e66dd04beadc",
+  "id": "1a35541b-201b-44e5-bfaa-086208aad89f",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

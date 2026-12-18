@@ -200,6 +200,22 @@ export function siteAddress(origin: string, path: string): string | null {
   return address.origin === site.origin ? address.href : null
 }
 
+/** A host as the site's own reads it: lower case, a `www.` before it not counting. */
+const bareHost = (url: URL) => url.hostname.replace(/^www\./, '')
+
+/**
+ * Whether a web address is on the site's own host, written in full: the host the site's own public
+ * address names, a `www.` before either not counting, and the same port, by http or https. The
+ * publisher sorts it with the site's own addresses (#1977); an origin that is no web address has
+ * none.
+ */
+export function isOnSite(origin: string, address: string): boolean {
+  if (!isWebLinkAddress(origin) || !isWebLinkAddress(address)) return false
+  const site = new URL(origin)
+  const link = new URL(address)
+  return bareHost(link) === bareHost(site) && link.port === site.port
+}
+
 /**
  * The link check's errors that say only "not now": its own deadline (`timeout`), and the DNS's
  * temporary failure, from the system's lookup (`EAI_AGAIN`), the resolver's query timing out
@@ -213,6 +229,10 @@ const NOT_NOW_ERRORS: ReadonlySet<string> = new Set([
   'ETIMEOUT',
   'ESERVFAIL',
 ])
+
+/** Whether the check said only "not now" of this link (`NOT_NOW_ERRORS`), or gave no answer for it. */
+export const isNotNow = (link: LinkLanding | undefined): boolean =>
+  link === undefined || (link.verdict === 'unreachable' && NOT_NOW_ERRORS.has(link.error ?? ''))
 
 /**
  * What the link check found for the addresses `asked`, for the publisher: no reason when every one
@@ -229,9 +249,8 @@ export function linkOutcome(
   let retry = false
   for (const url of new Set(asked)) {
     const link = byUrl.get(url)
-    if (link === undefined) retry = true
-    else if (link.verdict === 'unreachable' && NOT_NOW_ERRORS.has(link.error ?? '')) retry = true
-    else if (link.verdict !== 'lands') holds.add(LINK_HOLD[link.verdict])
+    if (isNotNow(link)) retry = true
+    else if (link !== undefined && link.verdict !== 'lands') holds.add(LINK_HOLD[link.verdict])
   }
   return holds.size > 0 ? { holds: [...holds], retry: false } : { holds: [], retry }
 }

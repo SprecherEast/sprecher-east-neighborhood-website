@@ -14,7 +14,7 @@ import {
 import { REVIEW_STAGES } from '../../domain/review'
 import { REVIEW_FLAGS, REVIEW_ITEM_KINDS } from '../../domain/suggestion'
 import { intelligenceSchemas } from '../../testing/intelligenceSchemas'
-import { AgentRuns } from '../agentRuns'
+import { createAgentRuns } from '../agentRuns'
 import { reportItemInput, submitSuggestionInput } from './schemas'
 
 /**
@@ -22,6 +22,8 @@ import { reportItemInput, submitSuggestionInput } from './schemas'
  * every sample, including the submit evals' items, gets the same verdict from both, and the lists
  * of values match, so the two can't drift apart silently.
  */
+
+const AgentRuns = createAgentRuns(() => ({ decisionsOfRun: async () => [] }))
 
 const root = path.resolve(__dirname, '../../../../..')
 // js-yaml comes with eslint and has no types here; JSON_SCHEMA keeps dates as strings
@@ -221,8 +223,9 @@ describe('the lists of values', () => {
       fields.flatMap((f) => (f && typeof f === 'object' && 'name' in f ? [String(f.name)] : []))
     const field = (name: string) =>
       AgentRuns.fields.find((f) => 'name' in f && f.name === name) as { fields: unknown[] }
-    // `agent`, `reviewItems`, `reviews` and the keeper mark are the site's own, on top of the contract
-    const siteOwn = ['agent', 'reviewItems', 'reviews', 'isKeeper', 'keptFor']
+    // `agent`, `reviewItems`, `reviews`, the keeper mark and the publisher's decisions are the
+    // site's own, on top of the contract
+    const siteOwn = ['agent', 'reviewItems', 'reviews', 'isKeeper', 'keptFor', 'publisherDecisions']
     const own = named(AgentRuns.fields).filter((n) => !siteOwn.includes(n))
     expect(own.sort()).toEqual(Object.keys(runSchema.properties).sort())
     expect(named(field('sourcesChecked').fields).sort()).toEqual(Object.keys(checked()).sort())
