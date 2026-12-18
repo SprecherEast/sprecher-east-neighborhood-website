@@ -5,3 +5,6 @@
  * naming nothing.
  */
 export type AccountId = number
+
+/** A saved passkey's id, the store's own number on the same terms as `AccountId` (#1890). */
+export type PasskeyId = number

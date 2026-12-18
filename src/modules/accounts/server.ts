@@ -7,17 +7,18 @@ import 'server-only'
 import type { Role } from '@/platform/lib'
 import { nextBackgroundTasks, oncePerRequest } from '@/platform/service/next'
 
+import type { AccountId } from './domain/ids'
 import type { Sessions } from './domain/ports'
 import type { SocialProvider } from './domain/socialSignIn'
 import { accountsAdapter } from './data/adapter'
 import { getVerificationLinkStatus as linkStatus } from './application/getVerificationLinkStatus'
+import { getOwnPasskeys as ownPasskeys } from './application/removePasskey'
 import * as access from './application/requireUser'
 import * as socialSignIn from './application/socialSignIn'
 import { admitToPage } from './ui/admitToPage'
 
 export { arePasskeysOn } from './application/addPasskey'
 export { getGoogleConnection, hasPendingGoogleLink } from './application/connectGoogle'
-export { getOwnPasskeys } from './application/removePasskey'
 export { getEnabledSocialProviders, startSocialSignIn } from './application/socialSignIn'
 
 /**
@@ -38,6 +39,12 @@ export const requireUser = async () => admitToPage(await access.requireUser(sess
  */
 export const requireRole = async (...roles: [Role, ...Role[]]) =>
   admitToPage(await access.requireRole(sessions, ...roles))
+
+/**
+ * The account's passkeys for its page, read from the adapter's passkeys. The page passes its own
+ * signed-in account (`requireUser`).
+ */
+export const getOwnPasskeys = (account: AccountId) => ownPasskeys(accountsAdapter.passkeys, account)
 
 /** Where a confirmation link stands when its page opens, read from the adapter's sign-ups. */
 export const getVerificationLinkStatus = (value: unknown) =>

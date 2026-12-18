@@ -11,15 +11,18 @@ vi.mock('@payloadcms/next/auth', () => ({ login: vi.fn() }))
 import { nextBackgroundTasks } from '@/platform/service/next'
 
 import { removePasskey } from './actions'
+import { accountsAdapter } from './data/adapter'
 
 beforeEach(() => {
   useCases.removePasskey.mockReset().mockResolvedValue({ ok: true })
 })
 
 describe('removePasskey', () => {
-  it('parses the input again and passes on only the passkey’s id, with the Next.js background tasks', async () => {
+  it('parses the input again and passes on only the passkey’s id, with the adapter’s ports and the Next.js background tasks', async () => {
     expect(await removePasskey({ passkeyId: 12, accountId: 8, userId: 8 })).toEqual({ ok: true })
+    const { passkeys, sessions, emails } = accountsAdapter
     expect(useCases.removePasskey).toHaveBeenCalledExactlyOnceWith(
+      { passkeys, sessions, emails },
       { passkeyId: 12 },
       nextBackgroundTasks,
     )

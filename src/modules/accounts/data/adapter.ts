@@ -3,6 +3,7 @@ import 'server-only'
 import { ADMIN_ROUTE } from '@/platform/payload/adminRoutes'
 
 import type { AccountsAdapter } from '../domain/ports'
+import { sendEmailToAccount } from './accountEmail'
 import {
   confirmationRefusal,
   orRefusal,
@@ -11,8 +12,15 @@ import {
   signInRefusal,
   signUpRefusal,
 } from './failures'
+import { deleteOwnPasskey, findPasskeyById, listPasskeys } from './passkeys'
 import { sendResetLink, setPasswordFromLink } from './passwordReset'
-import { endSession, getCurrentUser, setOwnPassword, startSession } from './session'
+import {
+  endSession,
+  getCurrentUser,
+  getSignInSession,
+  setOwnPassword,
+  startSession,
+} from './session'
 import {
   createResidentAccount,
   deleteFailedSignUp,
@@ -29,8 +37,10 @@ import {
  * the one data/ file `actions.ts` and `server.ts` may import, exporting one value of the port's
  * `AccountsAdapter` type and nothing else. Payload's auth does the work (hashing, sessions, the
  * lockout, reset tokens, 0026 §5); here its refusals become the port's outcomes (`failures.ts`),
- * and any other failure is thrown on for the use case to answer as a server error. The admin's
- * address is Payload's admin panel, which only data/ may read from the adapter kit (rule L10).
+ * and any other failure is thrown on for the use case to answer as a server error. The passkeys
+ * are the stored rows' reads and conditional delete (`passkeys.ts`), and the mail goes through
+ * Payload's email transport (`accountEmail.ts`), as before the port (#1890). The admin's address
+ * is Payload's admin panel, which only data/ may read from the adapter kit (rule L10).
  */
 export const accountsAdapter: AccountsAdapter = {
   accounts: {
@@ -78,7 +88,11 @@ export const accountsAdapter: AccountsAdapter = {
     rememberConfirmedLink: recordVerifiedToken,
   },
 
-  sessions: { current: getCurrentUser, end: endSession },
+  sessions: { current: getCurrentUser, signInSession: getSignInSession, end: endSession },
+
+  passkeys: { listFor: listPasskeys, find: findPasskeyById, removeOwn: deleteOwnPasskey },
+
+  emails: { send: ({ to, ...email }) => sendEmailToAccount(to, email) },
 
   adminPath: ADMIN_ROUTE,
 }

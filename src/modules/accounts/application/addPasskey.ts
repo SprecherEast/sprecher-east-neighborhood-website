@@ -8,7 +8,7 @@ import { takeChallenge, createChallenge } from '../data/passkeyChallenges'
 import { saveChallengeCookie, takeChallengeCookie } from '../data/passkeyChallengeCookie'
 import { getPasskeyRelyingParty } from '../data/passkeySettings'
 import { countPasskeys, getOrCreateUserHandle, listPasskeys, savePasskey } from '../data/passkeys'
-import { getSignInSession, type SignInSession } from '../data/session'
+import { getSignInSession } from '../data/session'
 import { makeRegistrationOptions, verifyNewPasskey } from '../data/webauthn'
 import type {
   AddPasskeyFailure,
@@ -17,6 +17,7 @@ import type {
 } from '../domain/addPasskey'
 import { toPasskeyAddedEmail } from '../domain/passkeyEmail'
 import { decideAddPasskey, DEFAULT_PASSKEY_LABEL, toPasskeyLabel } from '../domain/passkeys'
+import type { SignInSession } from '../domain/ports'
 import { PASSKEY_OPTIONS_LIMITS, PASSKEY_OPTIONS_PER_ACCOUNT_LIMITS } from '../domain/requestLimits'
 import type { ActionResult } from '../domain/types'
 import { createRequestGuard, NO_ROBOT_CHECK } from './guardPublicRequest'

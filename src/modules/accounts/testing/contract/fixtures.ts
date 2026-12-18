@@ -1,5 +1,6 @@
+import type { AccountId } from '../../domain/ids'
 import type { AccountStore } from '../../domain/ports'
-import type { SeedAccount } from '../accountStoreContract'
+import type { SeedAccount, Seeded } from '../accountStoreContract'
 
 /** The accounts the contract's cases use. */
 export const ADA = { email: 'ada@example.com', password: 'ada-password-for-contract' }
@@ -32,6 +33,9 @@ export const NEWCOMER = {
 export const ACCOUNTS: SeedAccount[] = [ADA, GRACE, { ...UNCONFIRMED, confirmed: false }]
 
 export const NEW_PASSWORD = 'a-brand-new-password-1'
+
+/** A minute, for the cases that move the clock. */
+export const MINUTE = 60_000
 const WRONG_PASSWORD = 'not-the-password-at-all'
 
 /** Wrong passwords enough to lock any account, and more. */
@@ -64,4 +68,21 @@ export function mailedLink(lastLink: (email: string) => string | null, email: st
   const token = lastLink(email)
   if (!token) throw new Error(`No link was mailed to ${email}`)
   return token
+}
+
+/**
+ * Signs `account` in in browser `browser`, which the store then answers, and gives its id, read
+ * from that browser's session: the contract never makes an account id itself.
+ */
+export async function signInAs(
+  { store, sessions, useBrowser: answerFrom }: Pick<Seeded, 'store' | 'sessions' | 'useBrowser'>,
+  browser: string,
+  { email, password }: { email: string; password: string },
+): Promise<AccountId> {
+  answerFrom(browser)
+  if ((await signIn(store, email, password)) !== 'signed-in')
+    throw new Error(`${email} can't sign in`)
+  const session = await sessions.signInSession()
+  if (!session) throw new Error(`${email} is not signed in`)
+  return session.accountId
 }
