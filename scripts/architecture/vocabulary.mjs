@@ -188,6 +188,14 @@ export const PLATFORM_SERVICES = [
 export const FRAMEWORK_ADAPTERS_FOLDER = 'src/platform/service/next/'
 
 /**
+ * The Payload adapter kit's one folder the app shell may import (rule G10's listed exception, the
+ * owner's decision of 2026-12-13, #1865): the Payload-made parts that show on public pages, which
+ * the site layout renders (the admin bar). Nothing else goes there: no query, no access function,
+ * no collection helper. It is still the adapter kit for every other rule (G7, L10).
+ */
+export const PAYLOAD_SITE_FOLDER = 'src/platform/payload/site/'
+
+/**
  * The one definition of "Payload": the package names (globs) and the config alias. The payload
  * family below matches from it and the boundary lint reads it, so the two cannot drift.
  */

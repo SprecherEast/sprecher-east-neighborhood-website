@@ -112,6 +112,33 @@ describe.each([
   })
 })
 
+// G10's one listed exception (#1865): the app shell may render the Payload-made parts that show on
+// public pages, from the adapter kit's `site/` folder, and only from there. Every other kit file
+// stays closed to the shell, and the folder stays closed to everyone else the kit is closed to
+describe("G10's exception: the adapter kit's site/ folder", () => {
+  const layout = 'src/app/(frontend)/layout.tsx'
+  const bar = "import { AdminBar } from '@/platform/payload/site/AdminBar.client'"
+
+  it('lets the app shell import from the site/ folder', async () => {
+    expect(await messagesFor(layout, bar)).toEqual([])
+    expect(await messagesFor('src/app/(frontend)/posts/[slug]/page.tsx', bar)).toEqual([])
+  })
+
+  it.each([
+    "import { PUBLISHED } from '@/platform/payload/published'",
+    "import { isStaff } from '@/platform/payload/roles'",
+    "import { x } from '@/platform/payload/previewCopy/classification'",
+    "import { BeforeLogin } from '@/platform/payload/admin/BeforeLogin'",
+  ])('still refuses any other adapter kit file from the app shell: %s', async (source) => {
+    expect(await fails(layout, source, 'G10')).toBe(true)
+  })
+
+  it('keeps the folder closed to screens and the design system', async () => {
+    expect(await fails('src/modules/news/ui/Example.tsx', bar, 'L10')).toBe(true)
+    expect(await fails('src/platform/ui/Example.tsx', bar, 'G7')).toBe(true)
+  })
+})
+
 describe('tests, stories and testing/ stay out, as in the scan', () => {
   it.each([
     'src/modules/news/application/example.test.ts',
