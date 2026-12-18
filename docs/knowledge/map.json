@@ -57,7 +57,7 @@
       "src/modules/site/domain/nav.ts",
       "src/modules/site/domain/forum.ts",
       "src/modules/site/domain/cacheTags.ts",
-      "src/modules/site/ui/SiteHeader.tsx",
+      "src/modules/site/ui/headerButtons.ts",
       "src/modules/site/ui/SiteHeaderBar.client.tsx",
       "src/modules/site/ui/HeaderNav.client.tsx",
       "src/modules/site/ui/SiteFooter.tsx",

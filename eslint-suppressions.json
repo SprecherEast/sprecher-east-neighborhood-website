@@ -99,11 +99,6 @@
       "count": 2
     }
   },
-  "src/modules/site/application/getForumUrl.ts": {
-    "boundaries/dependencies": {
-      "count": 2
-    }
-  },
   "src/modules/site/application/getRedirectTarget.ts": {
     "boundaries/dependencies": {
       "count": 3
@@ -114,24 +109,9 @@
       "count": 1
     }
   },
-  "src/modules/site/data/globals.ts": {
-    "boundaries/dependencies": {
-      "count": 1
-    }
-  },
   "src/modules/site/data/redirects.ts": {
     "boundaries/dependencies": {
       "count": 1
-    }
-  },
-  "src/modules/site/ui/SiteFooter.tsx": {
-    "boundaries/dependencies": {
-      "count": 2
-    }
-  },
-  "src/modules/site/ui/SiteHeader.tsx": {
-    "boundaries/dependencies": {
-      "count": 2
     }
   },
   "src/platform/lib/cn.ts": {
