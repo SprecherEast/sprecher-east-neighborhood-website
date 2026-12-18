@@ -149,3 +149,32 @@ describe('tests, stories and testing/ stay out, as in the scan', () => {
     expect(await messagesFor(file, "import type { Post } from '@/payload-types'")).toEqual([])
   })
 })
+
+// G5 allows one route left to run Payload itself, the seed. The preview route asks Accounts who is
+// signed in (#1859), so it is an ordinary app shell file: Payload, generated types and the adapter
+// kit's role checks are refused there again
+describe('G5: only the seed route runs Payload', () => {
+  const preview = 'src/app/(frontend)/next/preview/route.ts'
+  const runPayload = "import { getPayload } from 'payload'"
+
+  it.each([
+    runPayload,
+    "import configPromise from '@payload-config'",
+    "import type { User } from '@/payload-types'",
+    "import { hasAdminOrEditor } from '@/platform/payload/roles'",
+  ])('refuses the preview route: %s', async (source) => {
+    expect(await messagesFor(preview, source)).not.toEqual([])
+  })
+
+  it('lets the preview route ask Accounts and the kernel', async () => {
+    const source = [
+      "import { getCurrentUser } from '@/modules/accounts/server'",
+      "import { roleMay } from '@/platform/lib'",
+    ].join('\n')
+    expect(await messagesFor(preview, source)).toEqual([])
+  })
+
+  it('still lets the seed route run Payload', async () => {
+    expect(await messagesFor('src/app/(frontend)/next/seed/route.ts', runPayload)).toEqual([])
+  })
+})

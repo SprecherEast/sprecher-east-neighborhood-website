@@ -47,7 +47,7 @@ export const GROUPS_RULES = [
     'app shell',
     'Payload runtime',
     'import',
-    { allowed: '2 routes: preview, seed' },
+    { allowed: '1 route: seed' },
   ),
   rule(
     'G6',

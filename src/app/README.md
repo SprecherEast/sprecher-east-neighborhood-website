@@ -42,9 +42,9 @@ The files that put the business areas together. The root layout, home page, erro
 
 ## Boundaries
 
-- **May rely on:** every business area through its entry files, the [Shared kernel](../platform/lib/README.md), the [UI kit](../platform/ui/README.md) and the Theme, and [Platform services](../platform/service/README.md). Payload only in `payload.config.ts` and in the preview and seed routes, the two exceptions lint allows. The model is [0026](../../docs/architecture/decisions/0026-architecture-model.md) (§1.2; rules G2 and G5 in §2.1).
+- **May rely on:** every business area through its entry files, the [Shared kernel](../platform/lib/README.md), the [UI kit](../platform/ui/README.md) and the Theme, and [Platform services](../platform/service/README.md). Payload only in `payload.config.ts` and in the seed route, the one exception lint allows; the preview route asks Accounts who is signed in (`getCurrentUser`) and lets only a role the kernel's permission rules allow to edit content turn on draft mode (#1859). The model is [0026](../../docs/architecture/decisions/0026-architecture-model.md) (§1.2; rules G2 and G5 in §2.1).
 - **Must not rely on:** an area's inner folders (G2) or any other Payload code (G5), both enforced by lint (`eslint.boundaries.config.mjs`); nor the [Payload adapter kit](../platform/payload/README.md) (G10, planned: nothing enforces it yet).
-- **To remove** (planned, 0026 §3.1, items by number): the preview route's Payload queries and generated types, which go through Site pages and News (28); the imports of the adapter kit's `roles`, `isSeedEnabled` and `adminRoutes`, in the preview and seed routes and the proxy, whose pure parts move to the kernel (29; the sitemap and the page for any address now take `documentHref` and `HOME_PAGE_SLUG` from the kernel, #1860).
+- **To remove** (planned, 0026 §3.1, items by number): the imports of the adapter kit's `roles`, `isSeedEnabled` and `adminRoutes`, in the seed route and the proxy, whose pure parts move to the kernel (29; the sitemap and the page for any address now take `documentHref` and `HOME_PAGE_SLUG` from the kernel, #1860, and the preview route asks Accounts, #1859, which also clears 28).
 
 ## Decisions
 
