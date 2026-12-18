@@ -12,7 +12,17 @@ import {
   signInRefusal,
   signUpRefusal,
 } from './failures'
-import { deleteOwnPasskey, findPasskeyById, listPasskeys } from './passkeys'
+import { takeChallengeCookie, saveChallengeCookie } from './passkeyChallengeCookie'
+import { createChallenge, takeChallenge } from './passkeyChallenges'
+import {
+  countPasskeys,
+  deleteOwnPasskey,
+  findPasskeyById,
+  getOrCreateUserHandle,
+  listPasskeys,
+  savePasskey,
+} from './passkeys'
+import { getPasskeyRelyingParty } from './passkeySettings'
 import { sendResetLink, setPasswordFromLink } from './passwordReset'
 import {
   endSession,
@@ -31,6 +41,7 @@ import {
   verifyAccountToken,
   wasVerifiedWithToken,
 } from './signUp'
+import { makeRegistrationOptions, verifyNewPasskey } from './webauthn'
 
 /*
  * The Payload adapter, as the composition root binds it (decision 0026 §1.4 and §3.2, rule L12):
@@ -38,9 +49,13 @@ import {
  * `AccountsAdapter` type and nothing else. Payload's auth does the work (hashing, sessions, the
  * lockout, reset tokens, 0026 §5); here its refusals become the port's outcomes (`failures.ts`),
  * and any other failure is thrown on for the use case to answer as a server error. The passkeys
- * are the stored rows' reads and conditional delete (`passkeys.ts`), and the mail goes through
- * Payload's email transport (`accountEmail.ts`), as before the port (#1890). The admin's address
- * is Payload's admin panel, which only data/ may read from the adapter kit (rule L10).
+ * are the stored rows' reads, insert, user handle and conditional delete (`passkeys.ts`), a
+ * challenge is its stored row and the signed cookie that ties it to this browser, taken in that
+ * order (`passkeyChallenges.ts`, `passkeyChallengeCookie.ts`), the ceremony is the WebAuthn
+ * library's wrapper (`webauthn.ts`), the relying party the server setting (`passkeySettings.ts`),
+ * and the mail goes through Payload's email transport (`accountEmail.ts`), as before the ports
+ * (#1890, #1891). The admin's address is Payload's admin panel, which only data/ may read from the
+ * adapter kit (rule L10).
  */
 export const accountsAdapter: AccountsAdapter = {
   accounts: {
@@ -90,7 +105,31 @@ export const accountsAdapter: AccountsAdapter = {
 
   sessions: { current: getCurrentUser, signInSession: getSignInSession, end: endSession },
 
-  passkeys: { listFor: listPasskeys, find: findPasskeyById, removeOwn: deleteOwnPasskey },
+  passkeys: {
+    listFor: listPasskeys,
+    countFor: countPasskeys,
+    find: findPasskeyById,
+    userHandleFor: getOrCreateUserHandle,
+    save: async (passkey) => ((await savePasskey(passkey)).saved ? 'saved' : 'credential-taken'),
+    removeOwn: deleteOwnPasskey,
+  },
+
+  challenges: {
+    async issue({ purpose, challenge, account, now }) {
+      const row = await createChallenge({ purpose, challenge, accountId: account, now })
+      await saveChallengeCookie(row, now)
+    },
+    async takeForThisBrowser({ purpose, now }) {
+      // The cookie first, cleared whatever it holds, then the row it names, once
+      const row = await takeChallengeCookie(now)
+      const taken = row === null ? null : await takeChallenge({ id: row, purpose, now })
+      return taken && { challenge: taken.challenge, account: taken.accountId }
+    },
+  },
+
+  ceremony: { makeRegistrationOptions, verifyNewPasskey },
+
+  relyingParty: getPasskeyRelyingParty,
 
   emails: { send: ({ to, ...email }) => sendEmailToAccount(to, email) },
 

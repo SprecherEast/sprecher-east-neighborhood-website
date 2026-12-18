@@ -9,11 +9,6 @@
       "count": 3
     }
   },
-  "src/modules/accounts/application/addPasskey.ts": {
-    "boundaries/dependencies": {
-      "count": 8
-    }
-  },
   "src/modules/accounts/application/connectGoogle.ts": {
     "boundaries/dependencies": {
       "count": 5

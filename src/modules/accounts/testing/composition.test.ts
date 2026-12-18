@@ -5,7 +5,8 @@ import { nextBackgroundTasks } from '@/platform/service/next'
 
 import { ADA, EDITH, signInAs } from './contract/fixtures'
 import type { InMemoryAccountStore } from './inMemoryAccountStore'
-import { newPasskey } from './passkeyFixtures'
+import { newPasskey, TEST_RELYING_PARTY } from './passkeyFixtures'
+import type { ScriptedPasskeyCeremony } from './scriptedPasskeyCeremony'
 
 /**
  * The composition root binds the adapters. The Next.js background tasks adapter (#1835): the
@@ -17,7 +18,9 @@ import { newPasskey } from './passkeyFixtures'
  * `server.ts` answers who is signed in and gates pages from the adapter's sessions, and
  * `actions.ts` signs out through them and gives staff the adapter's admin address. The passkeys
  * (#1890): `server.ts` lists the account's own from the adapter's passkeys, and `actions.ts`
- * removes one through them, the sessions and the adapter's mail.
+ * removes one through them, the sessions and the adapter's mail. Adding one (#1891): `server.ts`
+ * says whether passkeys are on from the adapter's relying party, and `actions.ts` asks for the
+ * options and adds the passkey through the adapter's passkeys, challenges, ceremony and sessions.
  */
 
 const flow = vi.hoisted(() => ({
@@ -37,11 +40,23 @@ vi.mock('../data/adapter', async () => {
   const { inMemoryAccountStore } = await import('./inMemoryAccountStore')
   const { recordingEmailSender } = await import('@/platform/lib/testing/recordingEmailSender')
   const { ADA, EDITH } = await import('./contract/fixtures')
+  const { TEST_RELYING_PARTY } = await import('./passkeyFixtures')
+  const { scriptedPasskeyCeremony } = await import('./scriptedPasskeyCeremony')
   const accounts = inMemoryAccountStore([ADA, EDITH])
-  const { signUps, sessions, passkeys } = accounts
+  const { signUps, sessions, passkeys, challenges } = accounts
   const emails = recordingEmailSender()
   return {
-    accountsAdapter: { accounts, signUps, sessions, passkeys, emails, adminPath: ADMIN_PATH },
+    accountsAdapter: {
+      accounts,
+      signUps,
+      sessions,
+      passkeys,
+      challenges,
+      ceremony: scriptedPasskeyCeremony(),
+      relyingParty: () => TEST_RELYING_PARTY,
+      emails,
+      adminPath: ADMIN_PATH,
+    },
   }
 })
 
@@ -52,6 +67,7 @@ const actions = await import('../actions')
 const adapter = (await import('../data/adapter')).accountsAdapter
 const accounts = adapter.accounts as InMemoryAccountStore
 const emails = adapter.emails as RecordingEmailSender
+const ceremony = adapter.ceremony as ScriptedPasskeyCeremony
 
 describe('server.ts', () => {
   it('finishes a provider sign-in with the Next.js background tasks', async () => {
@@ -151,6 +167,25 @@ describe('the passkeys', () => {
 
     expect(await server.getOwnPasskeys(ada)).toEqual([])
     expect(emails.sent.map(({ to }) => to)).toEqual([ADA.email])
+    await actions.signOut()
+  })
+})
+
+describe('adding a passkey', () => {
+  it('asks for the options and adds the passkey through the adapter, mailing its note', async () => {
+    const { sessions, useBrowser } = accounts
+    const ada = await signInAs({ store: accounts, sessions, useBrowser }, 'first', ADA)
+    const sentBefore = emails.sent.length
+    expect(server.arePasskeysOn()).toBe(true)
+
+    const started = await actions.getPasskeyOptions()
+    if (!started.ok) throw new Error(`the options gave ${started.failure}`)
+    const answer = ceremony.answerTo(started.options.challenge, TEST_RELYING_PARTY)
+    expect(await actions.addPasskey({ answer, label: 'Laptop' })).toEqual({ ok: true })
+    for (const task of answered.splice(0)) await task()
+
+    expect(await server.getOwnPasskeys(ada)).toMatchObject([{ label: 'Laptop' }])
+    expect(emails.sent.slice(sentBefore).map(({ to }) => to)).toEqual([ADA.email])
     await actions.signOut()
   })
 })

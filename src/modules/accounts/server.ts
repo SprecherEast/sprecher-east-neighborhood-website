@@ -11,13 +11,13 @@ import type { AccountId } from './domain/ids'
 import type { Sessions } from './domain/ports'
 import type { SocialProvider } from './domain/socialSignIn'
 import { accountsAdapter } from './data/adapter'
+import { arePasskeysOn as passkeysOn } from './application/addPasskey'
 import { getVerificationLinkStatus as linkStatus } from './application/getVerificationLinkStatus'
 import { getOwnPasskeys as ownPasskeys } from './application/removePasskey'
 import * as access from './application/requireUser'
 import * as socialSignIn from './application/socialSignIn'
 import { admitToPage } from './ui/admitToPage'
 
-export { arePasskeysOn } from './application/addPasskey'
 export { getGoogleConnection, hasPendingGoogleLink } from './application/connectGoogle'
 export { getEnabledSocialProviders, startSocialSignIn } from './application/socialSignIn'
 
@@ -45,6 +45,9 @@ export const requireRole = async (...roles: [Role, ...Role[]]) =>
  * signed-in account (`requireUser`).
  */
 export const getOwnPasskeys = (account: AccountId) => ownPasskeys(accountsAdapter.passkeys, account)
+
+/** Whether passkeys are on: the adapter's relying party, which is none while they are off. */
+export const arePasskeysOn = () => passkeysOn(accountsAdapter)
 
 /** Where a confirmation link stands when its page opens, read from the adapter's sign-ups. */
 export const getVerificationLinkStatus = (value: unknown) =>

@@ -1,7 +1,7 @@
 import { runUseCase } from '@/platform/service'
 
 import { parseLinkToken } from '../domain/linkToken'
-import type { SignUpStore } from '../domain/ports'
+import type { SignUpStore } from '../domain/signUpPorts'
 import type { VerificationLinkStatus } from '../domain/types'
 
 /**

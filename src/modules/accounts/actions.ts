@@ -60,8 +60,19 @@ import { verifyAccountFromLink } from './application/verifyAccountFromLink'
 const robotCheck = new TurnstileVerifier()
 
 // The store of accounts the password, sign-up and confirmation flows use, its sessions, and the
-// passkeys and mail removing one uses: Payload's, through its adapter (decision 0026 §3.2)
-const { accounts, signUps, sessions, passkeys, emails, adminPath } = accountsAdapter
+// passkeys, challenges, ceremony, relying party and mail adding and removing one use: Payload's,
+// through its adapter (decision 0026 §3.2)
+const {
+  accounts,
+  signUps,
+  sessions,
+  passkeys,
+  challenges,
+  ceremony,
+  relyingParty,
+  emails,
+  adminPath,
+} = accountsAdapter
 
 /** The robot-check token the form sent (anything else is none) and the connection's IP. */
 async function toPublicRequest(robotCheckToken: unknown): Promise<PublicRequest> {
@@ -96,7 +107,10 @@ export async function changePassword(input: unknown): Promise<ActionResult<Passw
  * account comes from the session, which must be a recent sign-in. Fixed failure codes only.
  */
 export async function getPasskeyOptions(): Promise<StartAddPasskeyResult> {
-  return startAddPasskey(parseClientIp(await headers()))
+  return startAddPasskey(
+    { passkeys, challenges, ceremony, sessions, relyingParty },
+    parseClientIp(await headers()),
+  )
 }
 
 /**
@@ -107,7 +121,11 @@ export async function getPasskeyOptions(): Promise<StartAddPasskeyResult> {
 export async function addPasskey(input: unknown): Promise<ActionResult<AddPasskeyFailure>> {
   const parsed = addPasskeySchema.safeParse(input)
   if (!parsed.success) return { ok: false, failure: 'failed' }
-  return finishAddPasskey(parsed.data, nextBackgroundTasks)
+  return finishAddPasskey(
+    { passkeys, challenges, ceremony, sessions, relyingParty, emails },
+    parsed.data,
+    nextBackgroundTasks,
+  )
 }
 
 /**

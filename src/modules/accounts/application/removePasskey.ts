@@ -4,7 +4,8 @@ import { runUseCase } from '@/platform/service'
 import type { AccountId, PasskeyId } from '../domain/ids'
 import { toPasskeyRemovedEmail } from '../domain/passkeyEmail'
 import { decideRemovePasskey } from '../domain/passkeys'
-import type { PasskeyStore, Sessions } from '../domain/ports'
+import type { PasskeyStore } from '../domain/passkeyPorts'
+import type { Sessions } from '../domain/ports'
 import {
   toPasskeyListItem,
   type PasskeyListItem,

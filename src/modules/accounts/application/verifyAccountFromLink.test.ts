@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { HumanVerifier } from '@/platform/lib'
 
-import type { SignUpStore } from '../domain/ports'
+import type { SignUpStore } from '../domain/signUpPorts'
 import { NEWCOMER, UNKNOWN_LINK } from '../testing/contract/fixtures'
 import { inMemoryAccountStore, type InMemoryAccountStore } from '../testing/inMemoryAccountStore'
 import { verifyAccountFromLink } from './verifyAccountFromLink'

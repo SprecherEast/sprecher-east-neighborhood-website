@@ -1,18 +1,21 @@
 import type { EmailSender } from '@/platform/lib'
 
 import type { SignInValues } from './credentials'
-import type { AccountId, PasskeyId } from './ids'
-import type { StoredPasskey } from './passkeys'
+import type { AccountId } from './ids'
+import type { PasskeyCeremony, PasskeyChallenges, PasskeyStore } from './passkeyPorts'
+import type { RelyingParty } from './passkeys'
+import type { SignUpStore } from './signUpPorts'
 import type { CurrentUser } from './types'
 
 /*
- * The Accounts storage port (decision 0026 §3.2, #1838, #1884, #1886, #1888, #1890): what the
- * password, sign-up and confirmation flows, the sessions and listing and removing your own
- * passkeys ask of a store of accounts, in their own words, and only that. Payload's auth stays the
- * engine behind it (0026 §5): it hashes the passwords, keeps the sessions, locks an account after
- * wrong passwords and makes the reset and confirmation links; the Payload adapter reaches it and
- * rebuilds none of it. The contract tests (`testing/accountStoreContract.ts`) hold every store to
- * these promises:
+ * The Accounts storage port (decision 0026 §3.2, #1838, #1884, #1886, #1888, #1890, #1891): what
+ * the password, sign-up and confirmation flows, the sessions, and adding, listing and removing your
+ * own passkeys ask of a store of accounts, in their own words, and only that. Sign-up and
+ * confirming are in `signUpPorts.ts`, the passkeys, their challenges and the ceremony in
+ * `passkeyPorts.ts`. Payload's auth stays the engine behind it (0026 §5): it hashes the passwords,
+ * keeps the sessions, locks an account after wrong passwords and makes the reset and confirmation
+ * links; the Payload adapter reaches it and rebuilds none of it. The contract tests
+ * (`testing/accountStoreContract.ts`) hold every store to these promises:
  *
  * - The account is the session's own, or the link's, never one a caller names. A password change
  *   reads it from the session of the browser that asks. Sign-up names an address, and the store
@@ -85,97 +88,6 @@ export type AccountStore = {
   }): Promise<PasswordChangeOutcome>
 }
 
-/** How making a guest account ended: `address-taken` when an account already uses the address. */
-export type SignUpOutcome = 'created' | 'address-taken'
-
-/**
- * What a resend of a confirmation link did: `sent` a new link, nothing because no account that
- * uses the address waits for confirming (`none`), or nothing because its resends reached the cap
- * (`capped`, `VERIFICATION_RESENDS`).
- */
-export type ConfirmationResendOutcome = 'sent' | 'none' | 'capped'
-
-/**
- * A confirmation link that still waits to be opened: the account it confirms, and whether whoever
- * opens it must choose the password first, as for a resent link.
- */
-export type PendingConfirmation = { account: AccountId; setsPassword: boolean }
-
-/** How opening a confirmation link ended: `invalid-link` for one that is unknown or used. */
-export type ConfirmationOutcome = 'confirmed' | 'invalid-link'
-
-/**
- * How setting the password a resent link asks for ended: `invalid-link` when no account waits for
- * this link to set its password (an unknown or used link, a first link, an account that is
- * confirmed or gone) or the store refuses the password, so the link can't be used.
- */
-export type ConfirmationPasswordOutcome = 'set' | 'invalid-link'
-
-/**
- * Signing up (#1884) and confirming the account from its link (#1886): what those flows ask of the
- * store of accounts. The account's role and state are the store's to set, never the caller's: a new
- * account is always a guest whose address is unconfirmed, so it can't sign in until its
- * confirmation link is opened. A sign-up's answers never reach the visitor: the use case answers
- * the same either way, so none tells whether an address has an account. Addresses arrive as the
- * sign-up form parses them, trimmed and in lower case. A confirmation link is known by its token
- * alone, and only the person who holds it learns what it did.
- */
-export type SignUpStore = {
-  /**
-   * Makes a guest account with this name, address and password, unconfirmed, and mails it its
-   * confirmation link. An address another account uses answers `address-taken` and changes
-   * nothing, that account included.
-   */
-  createGuestAccount(account: {
-    name: string
-    email: string
-    newPassword: string
-  }): Promise<SignUpOutcome>
-
-  /**
-   * Deletes the unconfirmed account made for `email` at or after `since`, when a sign-up failed
-   * after storing it, so the address isn't left taken by an account that can't be confirmed. A
-   * confirmed account, or one older than `since`, is never touched.
-   */
-  removeUnfinished(email: string, since: Date): Promise<void>
-
-  /**
-   * Mails a new confirmation link to the unconfirmed account that uses `email`, within its resend
-   * cap at `now`. The new link replaces the old one, which stops working, and whoever opens it
-   * chooses the password, since the first sign-up's may not be theirs.
-   */
-  resendConfirmationLink(email: string, now: Date): Promise<ConfirmationResendOutcome>
-
-  /** The account a confirmation link still waits to confirm; `null` for an unknown or used link. */
-  findPendingConfirmation(token: string): Promise<PendingConfirmation | null>
-
-  /**
-   * Whether this link confirmed its account and was remembered (`rememberConfirmedLink`), so the
-   * same link opened again can say so. Answers yes or no, never the account.
-   */
-  wasConfirmedWith(token: string): Promise<boolean>
-
-  /**
-   * Sets the password whoever opened a resent link chose, on the account that link still waits to
-   * confirm, and only while the link asks for one: only the mailbox's owner holds the link, so
-   * only they choose it. Any other link changes nothing and answers `invalid-link`.
-   */
-  setPasswordBeforeConfirming(
-    token: string,
-    newPassword: string,
-  ): Promise<ConfirmationPasswordOutcome>
-
-  /** Confirms the account that holds this link. A link works once: then it is `invalid-link`. */
-  confirm(token: string): Promise<ConfirmationOutcome>
-
-  /**
-   * Remembers that this link confirmed `account`, so `wasConfirmedWith` can answer it later. It
-   * takes the account, the one `findPendingConfirmation` answered for the link, because confirming
-   * clears the link's token; it writes only that record.
-   */
-  rememberConfirmedLink(account: AccountId, token: string): Promise<void>
-}
-
 /**
  * The account signed in in this browser, its address, and when this sign-in began: the start of
  * the session itself, so staying signed in never makes an old sign-in look new. `null` when the
@@ -211,31 +123,10 @@ export type Sessions = {
 }
 
 /**
- * An account's saved passkeys, as listing and removing your own ask of them (#1890). Every member
- * that changes or lists passkeys takes the account, which the use case reads from the session and
- * never from a form or a caller; a passkey the store never gave, or one that is gone, names
- * nothing. Removing carries the account in its own condition, so it never removes another
- * account's passkey, whatever the caller checked before.
- */
-export type PasskeyStore = {
-  /** The account's passkeys, oldest first; none for an account that has none. */
-  listFor(account: AccountId): Promise<StoredPasskey[]>
-
-  /** The passkey with this id, on whichever account, or `null` when the store holds none. */
-  find(passkey: PasskeyId): Promise<StoredPasskey | null>
-
-  /**
-   * Removes the passkey only while it is this account's, and answers whether it did: another
-   * account's passkey, an unknown one and one already removed answer `false` and change nothing.
-   * Two removals of one passkey at the same moment may both answer `true`.
-   */
-  removeOwn(account: AccountId, passkey: PasskeyId): Promise<boolean>
-}
-
-/**
  * What a storage adapter offers the composition root (decision 0026, rule L12): its store of
- * accounts, its sign-ups, its sessions, its passkeys, how it mails an account's own address (the
- * kernel's Email sender port, #1808), and where the store's own admin screens open, which the
+ * accounts, its sign-ups, its sessions, its passkeys with their challenges and ceremony, the
+ * relying party passkeys use (`null` while they are off), how it mails an account's own address
+ * (the kernel's Email sender port, #1808), and where the store's own admin screens open, which the
  * header links staff to (#378). `data/adapter.ts` exports exactly one value of this type, and
  * nothing else.
  */
@@ -244,6 +135,9 @@ export type AccountsAdapter = {
   signUps: SignUpStore
   sessions: Sessions
   passkeys: PasskeyStore
+  challenges: PasskeyChallenges
+  ceremony: PasskeyCeremony
+  relyingParty(): RelyingParty | null
   emails: EmailSender
   adminPath: string
 }

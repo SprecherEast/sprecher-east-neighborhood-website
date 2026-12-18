@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { BackgroundTasks, HumanVerifier } from '@/platform/lib'
 import { queuedBackgroundTasks } from '@/platform/lib/testing/queuedBackgroundTasks'
 
-import type { SignUpStore } from '../domain/ports'
+import type { SignUpStore } from '../domain/signUpPorts'
 import { VERIFICATION_RESENDS } from '../domain/verificationResends'
 import { inMemoryAccountStore, type InMemoryAccountStore } from '../testing/inMemoryAccountStore'
 import { signUpResident } from './signUpResident'

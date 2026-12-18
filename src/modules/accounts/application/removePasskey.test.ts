@@ -12,9 +12,8 @@ import {
 import type { AccountId } from '../domain/ids'
 import { RECENT_SIGN_IN_WINDOW_MS } from '../domain/signInSession'
 import { ACCOUNTS, ADA, GRACE, signInAs } from '../testing/contract/fixtures'
-import { testPasskeyId } from '../testing/ids'
 import { inMemoryAccountStore, type InMemoryAccountStore } from '../testing/inMemoryAccountStore'
-import { newPasskey } from '../testing/passkeyFixtures'
+import { NEVER_GIVEN_PASSKEY, newPasskey } from '../testing/passkeyFixtures'
 import { getOwnPasskeys, removePasskey, type PasskeyRemovalPorts } from './removePasskey'
 
 // Removing a passkey on the in-memory store, held to the storage port's contract (#1890): the
@@ -76,7 +75,7 @@ describe('removePasskey', () => {
     const graces = give(grace, 'Security key')
 
     expect(await removePasskey(ports, { passkeyId: graces }, background)).toEqual(FAILED)
-    expect(await removePasskey(ports, { passkeyId: testPasskeyId(987_654) }, background)).toEqual(
+    expect(await removePasskey(ports, { passkeyId: NEVER_GIVEN_PASSKEY }, background)).toEqual(
       FAILED,
     )
 

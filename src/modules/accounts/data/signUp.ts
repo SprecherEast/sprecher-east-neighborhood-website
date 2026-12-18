@@ -15,7 +15,7 @@ import type {
   ConfirmationPasswordOutcome,
   ConfirmationResendOutcome,
   PendingConfirmation,
-} from '../domain/ports'
+} from '../domain/signUpPorts'
 import { SIGN_UP_CONTEXT } from '../domain/signUpContext'
 import { USERS } from '../domain/usersCollection'
 import { takeResend } from '../domain/verificationResends'
