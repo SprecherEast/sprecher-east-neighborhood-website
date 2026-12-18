@@ -9,6 +9,7 @@ import {
   GENERATED_TYPES_FILE,
   LAYER_FOLDER_NAMES,
   PAYLOAD_SITE_FOLDER,
+  PAYLOAD_SITE_FOLDER_NAME,
   PAYLOAD_SOURCES,
   PLATFORM_SERVICES,
   BUILD_GUARDS,
@@ -146,12 +147,11 @@ const NEXT_AND_REACT = ['next', 'next/**', 'react', 'react/**', 'react-dom', 're
 const ADAPTER_KIT = { to: { element: { type: 'platform', fileInternalPath: 'payload/**' } } }
 // ...and what the app shell may not import of it: all of it but the `site/` folder, G10's one
 // listed exception (#1865), named in the model; a name that only starts like it is still the kit
-const SITE_FOLDER = PAYLOAD_SITE_FOLDER.replace(/^src\/platform\/payload\/(.+)\/$/, '$1')
 const ADAPTER_KIT_BUT_SITE = {
   to: {
     element: {
       type: 'platform',
-      fileInternalPath: ['payload/*', `payload/!(${SITE_FOLDER})/**`],
+      fileInternalPath: ['payload/*', `payload/!(${PAYLOAD_SITE_FOLDER_NAME})/**`],
     },
   },
 }

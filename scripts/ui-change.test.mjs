@@ -52,6 +52,16 @@ describe('isUiChange (#868): is a browser test of the screens due', () => {
     }
   })
 
+  // The Payload-made parts on public pages live in the adapter kit's one site/ folder (#1865);
+  // the rest of the kit draws nothing on the site
+  it("counts the adapter kit's site/ folder, and only that folder of the kit", () => {
+    expect(isUiChange([code('src/platform/payload/site/AdminBar.client.tsx')])).toBe(true)
+    expect(isUiPath('src/platform/payload/site/AdminBar.scss')).toBe(true)
+    expect(isUiPath('src/platform/payload/roles.ts')).toBe(false)
+    expect(isUiPath('src/platform/payload/siteMap.ts')).toBe(false)
+    expect(isUiPath('src/platform/payload/admin/BeforeLogin.tsx')).toBe(false)
+  })
+
   it('counts a file moved out of a ui folder', () => {
     const moved = file('src/modules/events/domain/EventCard.tsx', {
       status: 'renamed',

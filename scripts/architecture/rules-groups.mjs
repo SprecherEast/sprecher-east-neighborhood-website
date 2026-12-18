@@ -1,10 +1,10 @@
 // Dependency rules between groups (record 2.1).
 
 import { rule } from './rule.mjs'
-import { GENERATED_TYPES_ALIAS, PAYLOAD_SITE_FOLDER } from './vocabulary.mjs'
+import { GENERATED_TYPES_ALIAS, PAYLOAD_SITE_FOLDER_NAME } from './vocabulary.mjs'
 
 // G10's one listed exception, as the adapter kit names it: `site/` (#1865)
-const SITE_FOLDER = PAYLOAD_SITE_FOLDER.slice('src/platform/payload/'.length)
+const SITE_FOLDER = `${PAYLOAD_SITE_FOLDER_NAME}/`
 
 export const GROUPS_RULES = [
   rule(
