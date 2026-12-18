@@ -3,6 +3,7 @@ import 'server-only'
 import type { Page } from '@/payload-types'
 
 import type { SitePagesAdapter } from '../domain/ports'
+import { getFooterContent, getHeaderLinks } from './globals'
 import { type toPageDetail, toPageHeroProps } from './mappers'
 import { getPageBySlug, getPageDraftBySlug, listPageSlugs } from './pages'
 
@@ -20,6 +21,8 @@ export const sitePagesAdapter: SitePagesAdapter<StoredPageBlock, Page['hero']> =
   pages: { getBySlug: getPageBySlug, listSlugs: listPageSlugs },
   // The editor's preview: the latest draft, behind draft mode in server.ts
   preview: { getBySlug: getPageDraftBySlug },
+  // The header's and footer's links, uncached: server.ts caches them until an editor saves
+  navigation: { getHeaderLinks, getFooter: getFooterContent },
   // The starter home page's hero, which doesn't come from the store
   toHero: toPageHeroProps,
 }
