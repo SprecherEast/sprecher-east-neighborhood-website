@@ -15,6 +15,7 @@ const post: PostDetail = {
   description: 'Public hearings.',
   image: null,
   source: null,
+  currentUntil: null,
   heroImage: null,
   backdrop: null,
   content: {

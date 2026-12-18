@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 
 import { bootPayload, NO_REVALIDATE, paragraph } from '@/platform/payload/testing/inMemoryPayload'
 
-import { NEWS_LIST } from '../domain/listing'
+import { NEWS_LIST, TODAY } from '../testing/contract/fixtures'
 import type { PostStore } from '../domain/ports'
 
 /**
@@ -65,7 +65,7 @@ describe('the post source in queries (#483)', () => {
   })
 
   it('reaches the latest posts an archive block lists', async () => {
-    const docs = await posts.findLatest({ limit: 5 })
+    const docs = await posts.findLatest({ today: TODAY, limit: 5 })
     expect(docs.find((doc) => doc.slug === 'council-recap')?.source).toEqual(expected)
   })
 
@@ -88,7 +88,7 @@ describe('ids in queries (#1826)', () => {
     const own = await posts.getBySlug('own-news')
     if (!own) throw new Error('own-news should be published')
     const slugs = async (excludeIds: string[]) =>
-      (await posts.findLatest({ limit: 5, excludeIds })).map(({ slug }) => slug).sort()
+      (await posts.findLatest({ today: TODAY, limit: 5, excludeIds })).map(({ slug }) => slug).sort()
 
     expect(await slugs([own.id])).toEqual(['council-recap'])
     expect(await slugs(['not-an-id'])).toEqual(['council-recap', 'own-news'])

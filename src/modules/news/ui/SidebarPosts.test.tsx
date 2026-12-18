@@ -19,6 +19,7 @@ const post: PostSummary = {
   description: null,
   image: null,
   source: null,
+  currentUntil: null,
 }
 
 describe('SidebarPosts', () => {

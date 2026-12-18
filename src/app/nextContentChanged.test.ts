@@ -148,7 +148,8 @@ describe('nextContentChanged', () => {
     expect(() =>
       nextContentChanged(site).announce({ area: 'news', type: 'post', id: 'a' }),
     ).toThrow('could not be refreshed')
-    expect(next.revalidatePath).toHaveBeenCalledTimes(5)
+    // The post's page, the News list, Past news (#1817), their numbered pages and the CMS pages
+    expect(next.revalidatePath).toHaveBeenCalledTimes(7)
     expect(expireTag.mock.calls).toEqual([['posts-sitemap']])
   })
 })
