@@ -1548,7 +1548,7 @@ export interface AgentReview {
   /**
    * Once published: whether its page and links landed when checked live, or it was taken back.
    */
-  liveCheck?: ('lands' | 'taken-back' | 'skipped') | null
+  liveCheck?: ('lands' | 'taken-back' | 'skipped' | 'unreachable' | 'not-taken-back') | null
   liveCheckedAt?: string | null
   liveCheckTries?: number | null
   updatedAt: string
