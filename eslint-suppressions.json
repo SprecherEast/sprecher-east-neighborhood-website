@@ -99,21 +99,6 @@
       "count": 2
     }
   },
-  "src/modules/site/application/getRedirectTarget.ts": {
-    "boundaries/dependencies": {
-      "count": 3
-    }
-  },
-  "src/modules/site/data/documents.ts": {
-    "boundaries/dependencies": {
-      "count": 1
-    }
-  },
-  "src/modules/site/data/redirects.ts": {
-    "boundaries/dependencies": {
-      "count": 1
-    }
-  },
   "src/platform/lib/cn.ts": {
     "boundaries/dependencies": {
       "count": 2

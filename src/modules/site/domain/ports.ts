@@ -1,6 +1,7 @@
 import type { PageHeroProps } from './hero'
 import type { FooterContent, HeaderNavLink } from './nav'
 import type { PageDetail } from './page'
+import type { LinkedItem, RedirectDestination } from './redirect'
 import type { PageSitemapEntry } from './types'
 
 /*
@@ -44,14 +45,38 @@ export type NavigationStore = {
 }
 
 /**
+ * The redirects editors set, and the ones a rename leaves (#1917): where the redirect that starts
+ * at an address leads. A store goes by what the editor chose, an address or an item, and gives
+ * `null` when no redirect starts there or it leads nowhere. The contract tests
+ * (`testing/redirectStoreContract.ts`) hold every store to it.
+ */
+export type RedirectStore = {
+  /** Where the redirect that starts at `address` leads, or `null`. */
+  findFrom(address: string): Promise<RedirectDestination | null>
+}
+
+/**
+ * The address of an item a redirect leads to, as a visitor may see it (#1917). `null` for a draft,
+ * a deleted item, one the visitor may not read, and one whose slug isn't one safe part of an
+ * address, so a redirect never shows a draft or leads off the site.
+ */
+export type ItemAddresses = {
+  /** The address `item` is published at, or `null`. */
+  addressOf(item: LinkedItem): Promise<string | null>
+}
+
+/**
  * What a storage adapter offers the composition root (decision 0026, rule L12): its stores (pages,
- * the preview and the navigation), and the translator of a stored hero (`StoredHero`, the
- * adapter's own shape) for the starter home page, which doesn't come from the store. `data/adapter.ts` exports exactly one value of this type, and
+ * the preview, the navigation, the redirects and the addresses they lead to), and the translator
+ * of a stored hero (`StoredHero`, the adapter's own shape) for the starter home page, which
+ * doesn't come from the store. `data/adapter.ts` exports exactly one value of this type, and
  * nothing else.
  */
 export type SitePagesAdapter<Block, StoredHero> = {
   pages: PageStore<Block>
   preview: PagePreviewStore<Block>
   navigation: NavigationStore
+  redirects: RedirectStore
+  itemAddresses: ItemAddresses
   toHero(stored: StoredHero): PageHeroProps | null
 }

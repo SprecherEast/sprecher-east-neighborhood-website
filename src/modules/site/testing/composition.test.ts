@@ -7,8 +7,9 @@ import type * as platformService from '@/platform/service/next'
  * The Site pages composition root (#1915, #1916): in draft mode it reads the editor's preview,
  * otherwise the visitor's store, and one request reads a page once (the page and its metadata share
  * it). The header and footer are read through the navigation store, each cached until an editor
- * saves it, and drawn from plain props. The adapter is the in-memory fake: `about` is published
- * with a newer draft, `soon` was never published.
+ * saves it, and drawn from plain props. A redirect is followed through the redirect store, each
+ * look-up cached under the tag that expires it (#1917). The adapter is the in-memory fake: `about`
+ * is published with a newer draft, `soon` was never published, and a redirect leads to `about`.
  */
 
 const state = vi.hoisted(() => ({
@@ -41,6 +42,8 @@ vi.mock('@/platform/service/next', async (importOriginal) => ({
 vi.mock('../data/adapter', async () => {
   const { fakePage, inMemoryPageStores } = await import('./inMemoryPageStore')
   const { inMemoryNavigationStore } = await import('./inMemoryNavigationStore')
+  const { inMemoryRedirectStores } = await import('./inMemoryRedirectStore')
+  const { OLD_TO_ABOUT } = await import('./redirectFixtures')
   const about = fakePage({ slug: 'about', title: 'About us' })
   const { pages, preview } = inMemoryPageStores([
     { published: about, draft: { ...about, title: 'About us, rewritten' } },
@@ -61,6 +64,7 @@ vi.mock('../data/adapter', async () => {
           forumAddress: 'https://forum.example.org',
         },
       }),
+      ...inMemoryRedirectStores(OLD_TO_ABOUT),
       toHero: () => ({ variant: 'low', body: 'starter' }),
     },
   }
@@ -158,5 +162,28 @@ describe('the Site pages composition root', () => {
     const { getForumUrl } = await import('../server')
 
     expect(await getForumUrl()).toBe('https://forum.example.org/')
+  })
+
+  it('follows a redirect through the store, each look-up cached under the tag that expires it', async () => {
+    const { PayloadRedirects } = await import('../server')
+    const { PayloadRedirects: RedirectView } = await import('../ui/PayloadRedirects')
+    const { ABOUT_ADDRESS, ABOUT_PAGE, OLD_ADDRESS } = await import('./redirectFixtures')
+
+    const followed: ReactElement = await PayloadRedirects({ url: OLD_ADDRESS })
+    expect(isValidElement(followed) && followed.type).toBe(RedirectView)
+    expect(followed.props).toEqual({ target: ABOUT_ADDRESS, disableNotFound: undefined })
+
+    const none: ReactElement = await PayloadRedirects({ url: ABOUT_ADDRESS, disableNotFound: true })
+    expect(none.props).toEqual({ target: null, disableNotFound: true })
+
+    // The tags the hooks expire, unchanged; new key parts, as the cached values changed shape
+    expect(state.cached).toContainEqual({
+      keys: ['redirect-destination'],
+      options: { tags: ['redirects'], revalidate: 600 },
+    })
+    expect(state.cached).toContainEqual({
+      keys: ['item-address', ABOUT_PAGE.type, ABOUT_PAGE.id],
+      options: { tags: [`pages_${ABOUT_PAGE.id}`], revalidate: 600 },
+    })
   })
 })
