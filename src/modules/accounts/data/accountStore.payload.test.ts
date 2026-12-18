@@ -13,7 +13,8 @@ import {
  * Next's request APIs are replaced, by a cookie jar for each browser: the request carries the
  * current browser's auth token, and the auth cookie Payload's sign-in sets goes into its jar.
  * Payload's Next.js sign-in helper is replaced by the `login` operation it runs and the cookie it
- * sets. A mailed link is read from the reset email Payload sends.
+ * sets. A mailed link is read from the email Payload sends: a reset or a confirmation link, by the
+ * page it opens.
  */
 
 const AUTH_COOKIE = 'payload-token'
@@ -44,25 +45,30 @@ vi.mock('@payloadcms/next/auth', () => ({
   },
 }))
 
-/** The token in a reset email's link (`…/reset-password?token=…`). */
-const tokenIn = (html: string) => /[?&]token=([A-Za-z0-9_-]+)/.exec(html)?.[1] ?? null
+/** The token in an email's link to `page` (`…/reset-password?token=…`), or null. */
+const tokenIn = (html: string, page: string) =>
+  new RegExp(`/${page}\\?token=([A-Za-z0-9_-]+)`).exec(html)?.[1] ?? null
 
 async function payloadHarness(): Promise<AccountStoreHarness> {
   payload = (await bootPayload()).payload
   // Loaded after Payload boots: the config reads its environment when it is imported
-  const { accounts: store } = (await import('./adapter')).accountsAdapter
-  const mailed = new Map<string, string>()
-  // The reset email goes through the email adapter; the note after a reset through `sendEmail`
-  payload.email.sendEmail = (async ({ to, html }: { to: string; html: string }) => {
-    const token = tokenIn(html)
-    if (token) mailed.set(to, token)
+  const { accounts: store, signUps } = (await import('./adapter')).accountsAdapter
+  const mailed = { resets: new Map<string, string>(), confirmations: new Map<string, string>() }
+  // Payload's own emails go through the email adapter, the site's through `sendEmail`
+  const capture = (async ({ to, html }: { to: string; html: string }) => {
+    const reset = tokenIn(html, 'reset-password')
+    if (reset) mailed.resets.set(to, reset)
+    const confirmation = tokenIn(html, 'verify-account')
+    if (confirmation) mailed.confirmations.set(to, confirmation)
   }) as never
-  payload.sendEmail = (async () => undefined) as never
+  payload.email.sendEmail = capture
+  payload.sendEmail = capture
 
   return {
     async seed(accounts) {
       await payload.delete({ collection: 'users', where: { id: { exists: true } }, overrideAccess: true })
-      mailed.clear()
+      mailed.resets.clear()
+      mailed.confirmations.clear()
       browsers.tokens.clear()
       browsers.current = 'first'
       for (const { email, password, confirmed = true } of accounts) {
@@ -76,7 +82,23 @@ async function payloadHarness(): Promise<AccountStoreHarness> {
       }
       return {
         store,
-        lastResetLink: (email) => mailed.get(email) ?? null,
+        signUps,
+        lastResetLink: (email) => mailed.resets.get(email) ?? null,
+        lastConfirmationLink: (email) => mailed.confirmations.get(email) ?? null,
+        confirmWithLink: (token) =>
+          payload.verifyEmail({ collection: 'users', token }).then(
+            () => true,
+            () => false,
+          ),
+        async linkSetsPassword(token) {
+          const { docs } = await payload.find({
+            collection: 'users',
+            where: { _verificationToken: { equals: token } },
+            overrideAccess: true,
+            showHiddenFields: true,
+          })
+          return docs[0]?.verificationSetsPassword === true
+        },
         useBrowser: (name) => {
           browsers.current = name
         },

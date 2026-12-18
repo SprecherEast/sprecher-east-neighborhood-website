@@ -10,6 +10,7 @@ import { getServerSideURL } from '@/platform/lib/getURL'
 import { sha256Hex } from '@/platform/payload/sha256'
 
 import type { SignUpValues, VerifyAccountValues } from '../domain/credentials'
+import type { ConfirmationResendOutcome } from '../domain/ports'
 import { SIGN_UP_CONTEXT } from '../domain/signUpContext'
 import { USERS } from '../domain/usersCollection'
 import { takeResend } from '../domain/verificationResends'
@@ -66,9 +67,6 @@ export async function deleteFailedSignUp(email: string, since: Date): Promise<vo
   })
 }
 
-/** What a resend did: sent a new link, or nothing (no unverified account, or the cap is reached). */
-export type ResendOutcome = 'sent' | 'none' | 'capped'
-
 /**
  * Sends a new verification link to the account that uses `email`, if it isn't verified yet and
  * its resend count allows it (#289). Payload 3.91 has no resend: its `sendVerificationEmail`
@@ -77,7 +75,10 @@ export type ResendOutcome = 'sent' | 'none' | 'capped'
  * working, and the new one asks for a password before it opens the account. Writes with `db.updateOne`, as Payload's own `verifyEmail` does: the token and the
  * count are server-only fields, and no hook applies to them.
  */
-export async function resendVerification(email: string, now: Date): Promise<ResendOutcome> {
+export async function resendVerification(
+  email: string,
+  now: Date,
+): Promise<ConfirmationResendOutcome> {
   const payload = await getPayload({ config: configPromise })
   const { docs } = await payload.find({
     collection: USERS,

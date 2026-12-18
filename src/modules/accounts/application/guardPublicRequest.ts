@@ -1,5 +1,3 @@
-import 'server-only'
-
 import { type HumanVerifier, SlidingWindowCounter } from '@/platform/lib'
 
 import type { RequestLimits } from '../domain/requestLimits'

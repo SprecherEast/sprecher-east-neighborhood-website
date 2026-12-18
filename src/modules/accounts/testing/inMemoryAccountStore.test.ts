@@ -5,7 +5,16 @@ import { inMemoryAccountStore } from './inMemoryAccountStore'
 const harness: AccountStoreHarness = {
   async seed(accounts) {
     const store = inMemoryAccountStore(accounts)
-    return { store, lastResetLink: store.lastResetLink, useBrowser: store.useBrowser }
+    const { signUps } = store
+    return {
+      store,
+      signUps,
+      lastResetLink: store.lastResetLink,
+      lastConfirmationLink: signUps.lastConfirmationLink,
+      confirmWithLink: signUps.confirmWithLink,
+      linkSetsPassword: signUps.linkSetsPassword,
+      useBrowser: store.useBrowser,
+    }
   },
 }
 
