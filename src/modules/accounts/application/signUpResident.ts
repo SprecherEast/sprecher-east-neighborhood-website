@@ -2,7 +2,7 @@ import type { BackgroundTasks, HumanVerifier } from '@/platform/lib'
 import { logServerFailure, runUseCase } from '@/platform/service'
 
 import type { SignUpValues } from '../domain/credentials'
-import type { SignUpOutcome, SignUpStore } from '../domain/ports'
+import type { SignUpOutcome, SignUpStore } from '../domain/signUpPorts'
 import { SIGN_UP_LIMITS } from '../domain/requestLimits'
 import type { ActionResult, SignUpFailure } from '../domain/types'
 import { createRequestGuard, type PublicRequest } from './guardPublicRequest'

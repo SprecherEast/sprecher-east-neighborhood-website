@@ -8,35 +8,27 @@ import {
   type WebAuthnCredential,
 } from '@simplewebauthn/server'
 
-import type { PasskeyCreationOptions, RegistrationAnswer } from '../domain/addPasskey'
-import { CHALLENGE_TTL_MS, type PasskeyDeviceType, type RelyingParty } from '../domain/passkeys'
+import { SITE_NAME } from '@/platform/seo/siteName'
+
+import type {
+  PasskeyCreationOptions,
+  RegistrationAnswer,
+  VerifiedPasskey,
+} from '../domain/addPasskey'
+import type { RegistrationRequest } from '../domain/passkeyPorts'
+import { CHALLENGE_TTL_MS, type RelyingParty } from '../domain/passkeys'
 import type { AuthenticationAnswer, PasskeyRequestOptions } from '../domain/signInWithPasskey'
 
 // The one place the WebAuthn server library is called (decision 0021). It takes and returns the
 // module's plain types; the domain and the use cases never import the library. Cryptography and
 // the response checks stay in the library: the signature, the challenge, the origin, the relying
 // party ID and user verification. Everything about an account is ours (`application/addPasskey.ts`).
-// Swapping the library means rewriting this file behind its tests.
-
-/** The name a passkey manager shows for the site. */
-const RELYING_PARTY_NAME = 'Sprecher East'
+// Adding a passkey reaches the registration half through the ceremony port (`PasskeyCeremony`,
+// #1891), which the adapter binds to it. Swapping the library means rewriting this file behind
+// its tests.
 
 /** The bytes of a user handle: `getOrCreateUserHandle` makes 32 random bytes, stored as base64url. */
 const USER_HANDLE_BYTES = 32
-
-/** A passkey the library has verified, as the store keeps it. */
-export type VerifiedPasskey = {
-  credentialId: string
-  /** base64url text of the COSE public key */
-  publicKey: string
-  counter: number
-  transports: string[]
-  deviceType: PasskeyDeviceType
-  backedUp: boolean
-}
-
-/** A passkey the account already has, so the browser doesn't offer the same device twice. */
-export type ExistingCredential = { credentialId: string; transports: string[] }
 
 /**
  * The options for adding a passkey, and the challenge the library made for them (it is random,
@@ -52,16 +44,11 @@ export async function makeRegistrationOptions({
   userName,
   userHandle,
   existing,
-}: {
-  relyingParty: RelyingParty
-  userName: string
-  userHandle: string
-  existing: readonly ExistingCredential[]
-}): Promise<{ options: PasskeyCreationOptions; challenge: string }> {
+}: RegistrationRequest): Promise<{ options: PasskeyCreationOptions; challenge: string }> {
   const userID = Buffer.from(userHandle, 'base64url')
   if (userID.length !== USER_HANDLE_BYTES) throw new Error('The stored user handle is not usable')
   const options = await generateRegistrationOptions({
-    rpName: RELYING_PARTY_NAME,
+    rpName: SITE_NAME, // the name a passkey manager shows for the site
     rpID: relyingParty.id,
     userName,
     userID: new Uint8Array(userID),

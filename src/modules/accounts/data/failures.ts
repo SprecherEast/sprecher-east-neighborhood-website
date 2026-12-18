@@ -3,12 +3,11 @@ import 'server-only'
 import { APIError } from 'payload'
 
 import type {
-  ConfirmationOutcome,
   PasswordChangeOutcome,
   PasswordResetOutcome,
   PasswordSignInOutcome,
-  SignUpOutcome,
 } from '../domain/ports'
+import type { ConfirmationOutcome, SignUpOutcome } from '../domain/signUpPorts'
 
 // Payload refuses with an APIError carrying an HTTP status; these turn it into the module's own
 // words, the same split the sign-in and password forms made by status before (#204). Only a

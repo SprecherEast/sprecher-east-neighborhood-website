@@ -12,6 +12,7 @@ const harness: AccountStoreHarness = {
       signUps,
       sessions: store.sessions,
       passkeys: store.passkeys,
+      challenges: store.challenges,
       addPasskey: async (account, label) => store.passkeys.add(newPasskey(account, { label })),
       lastResetLink: store.lastResetLink,
       lastConfirmationLink: signUps.lastConfirmationLink,

@@ -15,7 +15,7 @@ import {
 
 import { RECENT_SIGN_IN_WINDOW_MS } from '../domain/signInSession'
 import type { AccountsAdapter } from '../domain/ports'
-import { newPasskey } from '../testing/passkeyStore'
+import { NEVER_GIVEN_PASSKEY, newPasskey } from '../testing/passkeyFixtures'
 import type * as Flow from './removePasskey'
 import type * as Store from '../data/passkeys'
 
@@ -158,7 +158,7 @@ describe('removing what isn’t yours', () => {
 
   it('answers the same for a passkey that does not exist', async () => {
     await signInAs(ada)
-    expect(await remove(987654)).toEqual({
+    expect(await remove(NEVER_GIVEN_PASSKEY)).toEqual({
       ok: false,
       failure: 'failed',
     })

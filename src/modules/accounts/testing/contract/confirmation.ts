@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import type { SignUpStore } from '../../domain/ports'
+import type { SignUpStore } from '../../domain/signUpPorts'
 import type { AccountStoreHarness } from '../accountStoreContract'
 import { ACCOUNTS, mailedLink, NEW_PASSWORD, NEWCOMER, signIn, UNKNOWN_LINK } from './fixtures'
 

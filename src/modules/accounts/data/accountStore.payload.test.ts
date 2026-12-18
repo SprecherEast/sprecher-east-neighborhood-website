@@ -12,28 +12,46 @@ import { newPasskey } from '../testing/passkeyFixtures'
 /**
  * The Payload adapter against the Accounts storage port's contract, on in-memory SQLite. Only
  * Next's request APIs are replaced, by a cookie jar for each browser: the request carries the
- * current browser's auth token, and the auth cookie Payload's sign-in sets goes into its jar.
+ * current browser's auth token, the auth cookie Payload's sign-in sets goes into its jar, and so
+ * does a passkey challenge's signed cookie, which a cookie set to expire leaves.
  * Payload's Next.js sign-in helper is replaced by the `login` operation it runs and the cookie it
  * sets. A mailed link is read from the email Payload sends: a reset or a confirmation link, by the
  * page it opens. A passkey is seeded with the store's own save, the one adding a passkey uses.
  */
 
-const AUTH_COOKIE = 'payload-token'
-const browsers = vi.hoisted(() => ({ current: 'first', tokens: new Map<string, string>() }))
+const browsers = vi.hoisted(() => {
+  const jars = new Map<string, Map<string, string>>()
+  const state = {
+    current: 'first',
+    jars,
+    /** The cookies the current browser holds. */
+    jar() {
+      const jar = jars.get(state.current) ?? new Map<string, string>()
+      jars.set(state.current, jar)
+      return jar
+    },
+  }
+  return state
+})
+const AUTH_COOKIE = vi.hoisted(() => 'payload-token')
 
 vi.mock('next/headers', () => ({
   headers: async () => {
-    const token = browsers.tokens.get(browsers.current)
+    const token = browsers.jar().get(AUTH_COOKIE)
     // As a header: Payload applies its CSRF rules to a cookie, and the test has no origin
     return new Headers(token ? { authorization: `JWT ${token}` } : {})
   },
   cookies: async () => ({
-    get: (name: string) =>
-      name === AUTH_COOKIE ? { value: browsers.tokens.get(browsers.current) } : undefined,
-    set: (name: string, value: string) => {
-      if (name === AUTH_COOKIE) browsers.tokens.set(browsers.current, value)
+    get: (name: string) => {
+      const value = browsers.jar().get(name)
+      return value === undefined ? undefined : { value }
     },
-    delete: () => browsers.tokens.delete(browsers.current),
+    set: (name: string, value: string, options: { maxAge?: number } = {}) => {
+      if (options.maxAge === 0) browsers.jar().delete(name)
+      else browsers.jar().set(name, value)
+    },
+    delete: (cookie: string | { name: string }) =>
+      browsers.jar().delete(typeof cookie === 'string' ? cookie : cookie.name),
   }),
 }))
 
@@ -41,7 +59,7 @@ let payload: Payload
 vi.mock('@payloadcms/next/auth', () => ({
   login: async ({ email, password }: { email: string; password: string }) => {
     const result = await payload.login({ collection: 'users', data: { email, password } })
-    if (result.token) browsers.tokens.set(browsers.current, result.token)
+    if (result.token) browsers.jar().set(AUTH_COOKIE, result.token)
     return result
   },
 }))
@@ -53,7 +71,7 @@ const tokenIn = (html: string, page: string) =>
 async function payloadHarness(): Promise<AccountStoreHarness> {
   payload = (await bootPayload()).payload
   // Loaded after Payload boots: the config reads its environment when it is imported
-  const { accounts: store, signUps, sessions, passkeys } = (await import('./adapter'))
+  const { accounts: store, signUps, sessions, passkeys, challenges } = (await import('./adapter'))
     .accountsAdapter
   const { savePasskey } = await import('./passkeys')
   const mailed = { resets: new Map<string, string>(), confirmations: new Map<string, string>() }
@@ -73,7 +91,8 @@ async function payloadHarness(): Promise<AccountStoreHarness> {
       await payload.delete({ collection: 'passkeys', where: { id: { exists: true } }, overrideAccess: true })
       mailed.resets.clear()
       mailed.confirmations.clear()
-      browsers.tokens.clear()
+      await payload.delete({ collection: 'passkey-challenges', where: { id: { exists: true } }, overrideAccess: true })
+      browsers.jars.clear()
       browsers.current = 'first'
       for (const { email, password, confirmed = true, name, role = 'guest' } of accounts) {
         const { id } = await payload.create({
@@ -91,6 +110,7 @@ async function payloadHarness(): Promise<AccountStoreHarness> {
         signUps,
         sessions,
         passkeys,
+        challenges,
         async addPasskey(account, label) {
           const saved = await savePasskey(newPasskey(account, { label }))
           if (!saved.saved) throw new Error('The passkey was not saved')

@@ -12,6 +12,11 @@ vi.mock('@payloadcms/next/auth', () => ({ login: vi.fn() }))
 import { nextBackgroundTasks } from '@/platform/service/next'
 
 import { addPasskey, getPasskeyOptions } from './actions'
+import { accountsAdapter } from './data/adapter'
+
+// The ports the actions hand the use cases: the adapter's, with its mail for the finish only
+const { passkeys, challenges, ceremony, sessions, relyingParty, emails } = accountsAdapter
+const startPorts = { passkeys, challenges, ceremony, sessions, relyingParty }
 
 const answer = {
   id: 'abc',
@@ -28,23 +33,24 @@ beforeEach(() => {
 })
 
 describe('getPasskeyOptions', () => {
-  it('takes no input and passes only the connection’s address on, never an account', async () => {
+  it('takes no input and passes only the adapter’s ports and the connection’s address on, never an account', async () => {
     request.headers = new Headers({ 'x-forwarded-for': '203.0.113.9' })
     expect(await getPasskeyOptions()).toEqual({ ok: true, options: { challenge: 'c' } })
-    expect(useCases.startAddPasskey).toHaveBeenCalledExactlyOnceWith('203.0.113.9')
+    expect(useCases.startAddPasskey).toHaveBeenCalledExactlyOnceWith(startPorts, '203.0.113.9')
   })
 
   it('passes no address when the request names none', async () => {
     await getPasskeyOptions()
-    expect(useCases.startAddPasskey).toHaveBeenCalledExactlyOnceWith(null)
+    expect(useCases.startAddPasskey).toHaveBeenCalledExactlyOnceWith(startPorts, null)
   })
 })
 
 describe('addPasskey', () => {
-  it('parses the input again and passes on only the answer and the label', async () => {
+  it('parses the input again and passes on only the answer and the label, with the adapter’s ports', async () => {
     const result = await addPasskey({ answer: { ...answer, extra: 1 }, label: 'My phone' })
     expect(result).toEqual({ ok: true })
     expect(useCases.finishAddPasskey).toHaveBeenCalledExactlyOnceWith(
+      { ...startPorts, emails },
       { answer: { ...answer, authenticatorAttachment: undefined }, label: 'My phone' },
       nextBackgroundTasks,
     )

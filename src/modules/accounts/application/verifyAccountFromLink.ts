@@ -2,7 +2,7 @@ import type { HumanVerifier } from '@/platform/lib'
 import { runAction, runUseCase } from '@/platform/service'
 
 import type { VerifyAccountValues } from '../domain/credentials'
-import type { SignUpStore } from '../domain/ports'
+import type { SignUpStore } from '../domain/signUpPorts'
 import { serverError, type ActionResult, type VerifyAccountFailure } from '../domain/types'
 
 /**
