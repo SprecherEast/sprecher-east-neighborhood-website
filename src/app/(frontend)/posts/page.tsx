@@ -1,30 +1,17 @@
 import type { Metadata } from 'next/types'
 
-import React from 'react'
-
-import { findPostPage, PostsFeed } from '@/modules/news/server'
-import { PageHeader } from '@/platform/ui/PageHeader'
-import { PAGE_SHELL } from '@/platform/ui/layoutSizes'
+import { NewsListPage, newsListText } from '@/modules/news/server'
 
 export const dynamic = 'force-static'
+// Also when a post's "Current until" day ends and it moves to Past news (#1817)
 export const revalidate = 600
 
-export default async function Page() {
-  // First page is rendered on the server; more posts load as the reader scrolls.
-  const posts = await findPostPage(1)
-
-  return (
-    <div className={PAGE_SHELL}>
-      <PageHeader eyebrow="News" title="News & Updates" />
-
-      <PostsFeed initial={posts} />
-    </div>
-  )
+/** The News list: its first page, rendered on the server; more posts load as the reader scrolls. */
+export default function Page() {
+  return <NewsListPage shelf="current" page={1} />
 }
 
 export function generateMetadata(): Metadata {
-  return {
-    title: 'News & Updates',
-    description: 'Latest news and updates from the Sprecher East neighborhood.',
-  }
+  const { metaTitle, metaDescription } = newsListText('current')
+  return { title: metaTitle, description: metaDescription }
 }

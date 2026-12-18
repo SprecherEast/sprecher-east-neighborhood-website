@@ -5,6 +5,7 @@ import { AUDIENCES, type Audience } from '@/platform/lib'
 import {
   CATEGORY_SLUG,
   CONTENT_HASH,
+  DATE,
   DATE_TIME,
   EXTERNAL_ID,
   HTTP_URL,
@@ -53,6 +54,10 @@ export const submitSuggestionShape = {
   allDay: optional(z.boolean()),
   venue: optional(text(CAPS.venue)),
   address: optional(text(CAPS.address)),
+  // Posts only (#1817): the last day the post is current; from the next, it is Past news
+  activeUntil: optional(z.string().regex(DATE)).describe(
+    'Posts only, optional: the last day, YYYY-MM-DD, the post is current news.',
+  ),
   sourceName: text(CAPS.sourceName),
   sourceUrl: webAddress,
   externalId: externalId.describe('The source id, a colon, the source’s own id.'),
@@ -102,6 +107,10 @@ export const submitSuggestionInput = z
   .refine((s) => s.collection !== 'events' || Boolean(s.startsAt), {
     message: 'An event needs startsAt',
     path: ['startsAt'],
+  })
+  .refine((s) => s.collection === 'posts' || !isSet(s.activeUntil), {
+    message: 'Only a post has activeUntil',
+    path: ['activeUntil'],
   })
 
 export const reportItemInput = z

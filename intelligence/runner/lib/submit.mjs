@@ -19,6 +19,10 @@ export function suggestionArguments(item, runId) {
     allDay: draft.allDay,
     venue: draft.venue,
     address: draft.address,
+    // A post's last current day, when the draft gives one (#1817); an event has none
+    ...(draft.collection === 'posts' && draft.activeUntil
+      ? { activeUntil: draft.activeUntil }
+      : {}),
     audience: draft.audience,
     sourceName: candidate.sourceName,
     sourceUrl: candidate.sourceUrl,

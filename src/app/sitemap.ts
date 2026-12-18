@@ -28,6 +28,8 @@ type Entry = { path: string; lastModified: string }
 const LISTING_PATHS = [
   '/search',
   '/posts',
+  // Past news (#1817): its posts stay listed below, at their own addresses
+  '/past-news',
   '/events',
   '/faq',
   ...RESOURCE_GROUPS.map(({ id }) => resourceGroupHref(id)),

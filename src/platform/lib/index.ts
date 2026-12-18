@@ -68,4 +68,5 @@ export type {
   SuggestionIntake,
   Suggestions,
 } from './suggestions'
+export type { SuggestedPost } from './suggestedPost'
 export type { ActionResult } from './actionResult'

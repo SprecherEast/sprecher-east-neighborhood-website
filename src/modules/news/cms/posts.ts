@@ -36,6 +36,8 @@ export const createPosts = ({
     slug: true,
     categories: true,
     publishedAt: true,
+    // A related post or a picked one is a card too, and a card says its last current day (#1817)
+    activeUntil: true,
     meta: {
       image: true,
       description: true,
@@ -124,6 +126,22 @@ export const createPosts = ({
             return value
           },
         ],
+      },
+    },
+    // The last day a post is current (#1817): from the next day it leaves the News list and the
+    // latest-news lists for Past news, keeping its address. Empty keeps it current. The rule is
+    // News's (`domain/current.ts`); this is only where it is stored.
+    {
+      name: 'activeUntil',
+      type: 'date',
+      label: 'Current until',
+      admin: {
+        date: { pickerAppearance: 'dayOnly', displayFormat: 'MMM d, yyyy' },
+        description:
+          'Optional: the last day this post is current news. The next day it moves from the ' +
+          'News list to Past news and keeps its address, so links to it still work. Leave ' +
+          'empty to keep it on the News list.',
+        position: 'sidebar',
       },
     },
     {
