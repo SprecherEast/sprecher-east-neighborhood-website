@@ -1,10 +1,11 @@
-import 'server-only'
-
 import { toPageNumbers } from '@/platform/lib'
 
-import * as queries from '../data/queries'
+import { NEWS_LIST, POSTS_PAGE_SIZE } from '../domain/listing'
+import type { PostStore } from '../domain/ports'
 
-/** The numbers of the news listing's pages (`/posts/page/<n>`), for static pages. */
-export async function listPostPageNumbers(): Promise<number[]> {
-  return toPageNumbers(await queries.countPublishedPosts(), queries.POSTS_PAGE_SIZE)
+/** The numbers of the News list's pages (`/posts/page/<n>`), for static pages. */
+export async function listPostPageNumbers(
+  posts: Pick<PostStore, 'countPublished'>,
+): Promise<number[]> {
+  return toPageNumbers(await posts.countPublished(NEWS_LIST), POSTS_PAGE_SIZE)
 }

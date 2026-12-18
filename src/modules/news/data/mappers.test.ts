@@ -5,8 +5,7 @@ import { toImageRef } from '@/platform/payload/imageRef'
 
 import {
   type SEARCH_RESULT_FIELDS,
-  toCategoryIds,
-  toPickedPosts,
+  toArchiveRequest,
   toPostDetail,
   toPostSummary,
   toSearchResult,
@@ -140,31 +139,45 @@ describe('toPostDetail', () => {
   })
 })
 
-describe('toCategoryIds', () => {
-  it('takes the id of each category, loaded or not, as the core’s opaque id', () => {
-    expect(toCategoryIds([news, 2])).toEqual(['1', '2'])
+describe('toArchiveRequest (#617)', () => {
+  it('asks for the latest posts in the block’s categories, loaded or not, as opaque ids', () => {
+    expect(toArchiveRequest({ populateBy: 'collection', limit: 6, categories: [news, 2] })).toEqual({
+      source: 'latest',
+      limit: 6,
+      categoryIds: ['1', '2'],
+    })
   })
 
-  it('returns an empty list when no categories are set', () => {
-    expect(toCategoryIds(null)).toEqual([])
-    expect(toCategoryIds(undefined)).toEqual([])
-  })
-})
-
-describe('toPickedPosts', () => {
-  it('shows the picked posts the reader may see, in the editor’s order', () => {
+  it('leaves an empty limit and empty categories for the use case to read', () => {
+    expect(toArchiveRequest({ populateBy: 'collection' })).toEqual({
+      source: 'latest',
+      limit: null,
+      categoryIds: [],
+    })
     expect(
-      toPickedPosts([
-        { relationTo: 'posts', value: related },
-        { relationTo: 'posts', value: 9 },
-        { relationTo: 'posts', value: doc },
-      ]),
-    ).toEqual([toPostSummary(related), toPostSummary(doc)])
+      toArchiveRequest({ populateBy: 'collection', limit: null, categories: null }),
+    ).toMatchObject({ limit: null, categoryIds: [] })
   })
 
-  it('returns an empty list when nothing is picked', () => {
-    expect(toPickedPosts(null)).toEqual([])
-    expect(toPickedPosts(undefined)).toEqual([])
+  it('gives the picked posts the reader may see, in the editor’s order', () => {
+    expect(
+      toArchiveRequest({
+        populateBy: 'selection',
+        selectedDocs: [
+          { relationTo: 'posts', value: related },
+          { relationTo: 'posts', value: 9 },
+          { relationTo: 'posts', value: doc },
+        ],
+      }),
+    ).toEqual({ source: 'picked', posts: [toPostSummary(related), toPostSummary(doc)] })
+  })
+
+  it('gives no posts when nothing is picked', () => {
+    expect(toArchiveRequest({ populateBy: 'selection', selectedDocs: null })).toEqual({
+      source: 'picked',
+      posts: [],
+    })
+    expect(toArchiveRequest({})).toEqual({ source: 'picked', posts: [] })
   })
 })
 

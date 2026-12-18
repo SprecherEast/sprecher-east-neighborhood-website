@@ -1,18 +1,17 @@
 import { describe, expect, it, vi } from 'vitest'
 
-const findPostsAfter = vi.hoisted(() =>
-  vi.fn(async () => ({ items: [], nextCursor: null, total: 0 })),
-)
-vi.mock('./data/queries', () => ({ findPostsAfter }))
+// The store's "Load more" read, watched: the action hands it only a bookmark it checked
+const findAfter = vi.hoisted(() => vi.fn(async () => ({ items: [], nextCursor: null, total: 0 })))
+vi.mock('./data/adapter', () => ({ newsAdapter: { posts: { findAfter } } }))
 
 import { loadMorePosts } from './actions'
 
 const CURSOR = '2026-10-19T14:30:00.000Z|42'
 
 describe('loadMorePosts', () => {
-  it('passes a valid cursor to the use case', async () => {
+  it('passes a valid bookmark to the store, with the page size', async () => {
     await loadMorePosts(CURSOR)
-    expect(findPostsAfter).toHaveBeenCalledWith({ key: '2026-10-19T14:30:00.000Z', id: 42 })
+    expect(findAfter).toHaveBeenCalledWith({ after: CURSOR, limit: 12 })
   })
 
   it.each([
@@ -22,8 +21,8 @@ describe('loadMorePosts', () => {
     ['a cursor that is too long', `${CURSOR}${'0'.repeat(64)}`],
     ['a Payload query', { publishedAt: { exists: true } }],
   ])('refuses %s without querying', async (_label, cursor) => {
-    findPostsAfter.mockClear()
+    findAfter.mockClear()
     await expect(loadMorePosts(cursor)).rejects.toThrow('Invalid request')
-    expect(findPostsAfter).not.toHaveBeenCalled()
+    expect(findAfter).not.toHaveBeenCalled()
   })
 })

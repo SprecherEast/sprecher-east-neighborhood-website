@@ -1,4 +1,101 @@
-import type { PostChanges, PostDraft, SuggestedItem, Suggestions } from '@/platform/lib'
+import type {
+  FeedMore,
+  FeedPage,
+  ItemId,
+  PostChanges,
+  PostDraft,
+  SuggestedItem,
+  Suggestions,
+} from '@/platform/lib'
+
+import type { ArchiveRequest } from './archive'
+import type { PostBookmark } from './bookmark'
+import type { PostDetail, PostSitemapEntry, PostSummary } from './types'
+
+/*
+ * The News read port (decision 0026 §3.2, #1876): what the use cases ask of a store of posts, in
+ * their own words. A store holds the posts a visitor may see, and only those: a draft, a post taken
+ * back and an edit not yet published stay inside the store that keeps them, and editor preview is
+ * the Payload adapter's business, not this contract's. The contract tests
+ * (`testing/postStoreContract.ts`) hold every store to it.
+ *
+ * Order: the News list runs newest first; posts published at the same instant run the one added
+ * later first, so the order is total and "Load more" skips and repeats nothing (#125); a post with
+ * no date comes after every dated one.
+ *
+ * Ids (a post's, a category's) are the kernel's opaque `ItemId`: the use cases only hand back an id
+ * a store gave, and a store treats an id it never gave as naming nothing, never as an error. Paging
+ * results are the kernel's `FeedPage` and `FeedMore`, in the site's own words (#1826).
+ *
+ * Every method that lists or counts posts takes one query object, so a later filter is one more
+ * field of it. The News list's paging and its count take a `PostListing`, as Events' take an
+ * `EventListing`: the "current until" date (#1817) adds to it which shelf a listing holds (the News
+ * list's current posts, or Past news) and the day it is read on, in that one place. `findLatest`
+ * takes its own query object, which can gain the same fields; a post's own page and the sitemap
+ * keep every post.
+ */
+
+/**
+ * Which posts a listing holds. Today the News list holds every post a visitor may see, so it has
+ * no field yet (`NEWS_LIST` in `listing.ts`); #1817 adds its shelf and the day it is read on.
+ */
+export type PostListing = Record<never, never>
+
+export type PostStore = {
+  /** Page `page` of a listing, `limit` a page (its `pageSize`), in the listing's order. */
+  findPage(query: PostListing & { page: number; limit: number }): Promise<FeedPage<PostSummary>>
+
+  /**
+   * The `limit` posts that follow `after`, a bookmark this store returned, in the listing's order;
+   * and how many the listing holds now. A post that left the listing meanwhile makes it skip and
+   * repeat nothing else (#125).
+   */
+  findAfter(
+    query: PostListing & { after: PostBookmark; limit: number },
+  ): Promise<FeedMore<PostSummary>>
+
+  /**
+   * The newest `limit` posts, leaving out `excludeIds`, and only those in one of `categoryIds` when
+   * any are given.
+   */
+  findLatest(query: {
+    limit: number
+    excludeIds?: readonly ItemId[]
+    categoryIds?: readonly ItemId[]
+  }): Promise<PostSummary[]>
+
+  /**
+   * The post at `slug`, or `null` when no post a visitor may see has it. Its related posts are the
+   * ones a visitor may see, in the order editors set them; its authors are names, in that order
+   * too.
+   */
+  getBySlug(slug: string): Promise<PostDetail | null>
+
+  /** Every post's slug and last edit, for static pages and the sitemap. */
+  listSlugs(): Promise<PostSitemapEntry[]>
+
+  /** How many posts the listing holds. */
+  countPublished(listing: PostListing): Promise<number>
+}
+
+/**
+ * The editor's preview: one post by slug, as its latest edit stands, drafts included. Not a
+ * visitor's view, so not part of `PostStore`: only the composition root uses it, when the request
+ * is a preview.
+ */
+export type PostPreviewStore = Pick<PostStore, 'getBySlug'>
+
+/**
+ * What a storage adapter offers the composition root (decision 0026, rule L12): its stores, and the
+ * translator of a stored archive block (`StoredArchive`, the adapter's own shape) into the use
+ * case's request. `data/adapter.ts` exports exactly one value of this type, and nothing else.
+ * Search and "top issues" join it in #1877.
+ */
+export type NewsAdapter<StoredArchive> = {
+  posts: PostStore
+  preview: PostPreviewStore
+  toArchiveRequest(block: StoredArchive): ArchiveRequest
+}
 
 /*
  * The News suggestion port (decision 0026 §3.2, #1871): how AI agent access files a suggested post
