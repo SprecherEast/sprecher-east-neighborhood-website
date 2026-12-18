@@ -188,6 +188,18 @@ export const PLATFORM_SERVICES = [
 export const FRAMEWORK_ADAPTERS_FOLDER = 'src/platform/service/next/'
 
 /**
+ * The Payload adapter kit's one folder the app shell may import (rule G10's listed exception, the
+ * owner's decision of 2026-12-13, #1865): the Payload-made parts that show on public pages, which
+ * the site layout renders (the admin bar). A file there imports no other file of the kit and
+ * nothing that queries content (the `payload` package, the config, the generated types), so it
+ * can't pass the kit or a query on (payload-site.test.mjs pins both). It is still the adapter kit
+ * for every other rule (G7, L10). Its name inside the kit:
+ */
+export const PAYLOAD_SITE_FOLDER_NAME = 'site'
+/** The same folder from the repository root: the one place its path is written */
+export const PAYLOAD_SITE_FOLDER = `src/platform/payload/${PAYLOAD_SITE_FOLDER_NAME}/`
+
+/**
  * The one definition of "Payload": the package names (globs) and the config alias. The payload
  * family below matches from it and the boundary lint reads it, so the two cannot drift.
  */

@@ -5,7 +5,13 @@
 frontend:
   - changed-files:
       - any-glob-to-any-file:
-          ['src/app/**', 'src/modules/*/ui/**', 'src/platform/ui/**', 'src/platform/richtext/**']
+          [
+            'src/app/**',
+            'src/modules/*/ui/**',
+            'src/platform/ui/**',
+            'src/platform/richtext/**',
+            'src/platform/payload/site/**',
+          ]
 
 cms:
   - changed-files:
@@ -50,6 +56,7 @@ shared-component:
             'src/themes/**',
             'src/platform/lib/**',
             'src/platform/turnstile/**',
+            'src/platform/payload/site/**',
             'src/app/(frontend)/globals.css',
             'src/app/(frontend)/layout.tsx',
             'src/modules/site/ui/SiteHeader*',

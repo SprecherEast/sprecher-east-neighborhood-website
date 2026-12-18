@@ -26,6 +26,9 @@ export const TEXTS = {
   'src/app/sitemap.ts': "import { documentHref } from '@/platform/payload/documentHref'\n",
   'src/payload.config.ts': "import { documentHref } from '@/platform/payload/documentHref'\n",
   'src/platform/payload/documentHref.ts': 'export const documentHref = 1\n',
+  // ...and the shell may import the kit's site/ folder, G10's one exception (near miss, #1865)
+  'src/app/layout.tsx': "import { Bar } from '@/platform/payload/site/Bar'\n",
+  'src/platform/payload/site/Bar.tsx': 'export const Bar = 1\n',
   'src/platform/service/run.ts': 'export const run = 1\n',
   // L1: a domain file imports a Node built-in (breaks), its own layer and the kernel (near misses)
   'src/modules/news/domain/hash.ts':

@@ -155,9 +155,9 @@ describe('safeKitFiles: the kit files an example may import', () => {
 describe('safeKitFiles: on this repository', () => {
   const safe = safeKitFilesIn(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'))
 
-  it('keeps the plain components and drops the ones that reach the admin, live preview or the URL helpers', () => {
+  it('keeps the plain components and drops the ones that reach live preview or the URL helpers', () => {
     expect(safe.has('src/platform/ui/Button.tsx')).toBe(true)
-    for (const file of ['AdminBar.client', 'LivePreviewListener.client', 'Breadcrumbs', 'Media']) {
+    for (const file of ['LivePreviewListener.client', 'Breadcrumbs', 'Media']) {
       expect(safe.has(`src/platform/ui/${file}.tsx`), file).toBe(false)
     }
     expect([...safe].filter((file) => /\/testing\/|\.(test|stories)\./.test(file))).toEqual([])

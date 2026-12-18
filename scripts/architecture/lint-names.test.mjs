@@ -1,6 +1,8 @@
+import { createRequire } from 'node:module'
+
 import { describe, expect, it } from 'vitest'
 
-import { ENTRY_FILE_NAMES, LAYER_FOLDER_NAMES, RULES } from './model.mjs'
+import { ENTRY_FILE_NAMES, LAYER_FOLDER_NAMES, PAYLOAD_SITE_FOLDER, RULES } from './model.mjs'
 import { boundariesConfig } from '../../eslint.boundaries.config.mjs'
 
 describe('names the boundary lint takes from the model', () => {
@@ -14,6 +16,42 @@ describe('names the boundary lint takes from the model', () => {
 
   it('does not count the preview route among the shell importing the adapter kit (G10)', () => {
     expect(RULES.find((r) => r.id === 'G10').items).toEqual([29])
+  })
+
+  // One folder of the adapter kit, named once, that the shell may import (#1865)
+  it("names G10's one exception once, inside the adapter kit, in the rule and the lint", () => {
+    expect(PAYLOAD_SITE_FOLDER).toBe('src/platform/payload/site/')
+    expect(RULES.find((r) => r.id === 'G10').title).toContain('`site/`')
+    const policies = boundariesConfig.rules['boundaries/dependencies'][1].policies
+    const g10 = policies.find((p) => p.message?.endsWith('(G10)'))
+    expect(g10.message).toContain(PAYLOAD_SITE_FOLDER.slice('src/'.length))
+    expect(JSON.stringify(g10.disallow)).toContain('!(site)')
+  })
+
+  // Lint flags only imports that resolve to a real file, so lint-every-area.test.mjs can't try a
+  // folder that doesn't exist; this runs G10's globs through the matcher the plugin itself uses
+  it('refuses every kit path but the site/ folder itself, look-alike names included (G10)', () => {
+    const fromPlugin = createRequire(
+      createRequire(import.meta.url).resolve('eslint-plugin-boundaries'),
+    )
+    const picomatch = createRequire(fromPlugin.resolve('@boundaries/elements'))('picomatch')
+    const policies = boundariesConfig.rules['boundaries/dependencies'][1].policies
+    const globs = policies.find((p) => p.message?.endsWith('(G10)')).disallow.to.element
+      .fileInternalPath
+    const refused = (file) => picomatch.isMatch(file, globs)
+    for (const file of [
+      'payload/roles.ts',
+      'payload/site.ts',
+      'payload/siteMap.ts',
+      'payload/admin/BeforeLogin.tsx',
+      'payload/sitex/a.ts',
+      'payload/siteMap/c.ts',
+      'payload/site-tools/deep/d.ts',
+    ]) {
+      expect(refused(file), file).toBe(true)
+    }
+    expect(refused('payload/site/AdminBar.client.tsx')).toBe(false)
+    expect(refused('payload/site/nested/part.tsx')).toBe(false)
   })
 })
 
