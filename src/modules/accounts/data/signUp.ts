@@ -10,6 +10,7 @@ import { getServerSideURL } from '@/platform/lib/getURL'
 import { sha256Hex } from '@/platform/payload/sha256'
 
 import type { SignUpValues, VerifyAccountValues } from '../domain/credentials'
+import type { ConfirmationResendOutcome } from '../domain/ports'
 import { SIGN_UP_CONTEXT } from '../domain/signUpContext'
 import { USERS } from '../domain/usersCollection'
 import { takeResend } from '../domain/verificationResends'
@@ -47,11 +48,12 @@ export async function createResidentAccount({
  * when its verification email then failed (#187). Without it the address would be stuck: SQLite
  * runs Payload's `create` without a transaction, so the account stays, a second sign-up is refused
  * as a duplicate, and an unverified account gets no reset email. Verified accounts, and accounts
- * older than this request, are never touched.
+ * older than this request, are never touched. Payload's delete by `where` answers an account it
+ * couldn't delete in `errors` rather than throwing; that is thrown here, so the failure is logged.
  */
 export async function deleteFailedSignUp(email: string, since: Date): Promise<void> {
   const payload = await getPayload({ config: configPromise })
-  await payload.delete({
+  const { errors = [] } = await payload.delete({
     collection: USERS,
     where: {
       and: [
@@ -64,10 +66,9 @@ export async function deleteFailedSignUp(email: string, since: Date): Promise<vo
     // Visitors can't delete accounts (`delete: isAdmin`); this undoes the server's own create
     overrideAccess: true,
   })
+  // Payload's message may name the account, so none of it is kept
+  if (errors.length > 0) throw new Error('Payload could not delete an unfinished sign-up')
 }
-
-/** What a resend did: sent a new link, or nothing (no unverified account, or the cap is reached). */
-export type ResendOutcome = 'sent' | 'none' | 'capped'
 
 /**
  * Sends a new verification link to the account that uses `email`, if it isn't verified yet and
@@ -77,7 +78,10 @@ export type ResendOutcome = 'sent' | 'none' | 'capped'
  * working, and the new one asks for a password before it opens the account. Writes with `db.updateOne`, as Payload's own `verifyEmail` does: the token and the
  * count are server-only fields, and no hook applies to them.
  */
-export async function resendVerification(email: string, now: Date): Promise<ResendOutcome> {
+export async function resendVerification(
+  email: string,
+  now: Date,
+): Promise<ConfirmationResendOutcome> {
   const payload = await getPayload({ config: configPromise })
   const { docs } = await payload.find({
     collection: USERS,

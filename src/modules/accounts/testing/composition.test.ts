@@ -8,8 +8,8 @@ import type { InMemoryAccountStore } from './inMemoryAccountStore'
  * The composition root binds the adapters. The Next.js background tasks adapter (#1835): the
  * provider sign-in's finish, which connects Google and sends its note after the answer, gets it
  * from `server.ts`; the route passes only what the request holds. The storage adapter (#1838):
- * `actions.ts` hands the four password flows the store `data/adapter.ts` exports, here the
- * in-memory one, so every answer below comes from it.
+ * `actions.ts` hands the four password flows and sign-up (#1884) the store `data/adapter.ts`
+ * exports, here the in-memory one, so every answer below comes from it.
  */
 
 const flow = vi.hoisted(() => ({
@@ -26,7 +26,8 @@ vi.mock('next/headers', () => ({ headers: async () => new Headers() }))
 vi.mock('next/server', () => ({ after: (task: () => unknown) => answered.push(task) }))
 vi.mock('../data/adapter', async () => {
   const { inMemoryAccountStore } = await import('./inMemoryAccountStore')
-  return { accountsAdapter: { accounts: inMemoryAccountStore([ADA]) } }
+  const accounts = inMemoryAccountStore([ADA])
+  return { accountsAdapter: { accounts, signUps: accounts.signUps } }
 })
 
 const { finishSocialSignIn } = await import('../server')
@@ -67,5 +68,19 @@ describe('actions.ts', () => {
       ok: true,
     })
     expect(await actions.signIn({ email: ADA.email, password: ADA.password })).toEqual({ ok: true })
+  })
+
+  it('runs sign-up on the adapter’s sign-ups', async () => {
+    vi.stubEnv('TURNSTILE_SECRET_KEY', '')
+    const email = 'newcomer@example.com'
+    const values = { name: 'New Neighbor', email, ...twice }
+
+    expect(await actions.signUp(values)).toEqual({ ok: true })
+
+    expect(accounts.signUps.lastConfirmationLink(email)).not.toBeNull()
+    expect(await actions.signIn({ email, password: NEW })).toEqual({
+      ok: false,
+      failure: 'wrong-credentials',
+    })
   })
 })
