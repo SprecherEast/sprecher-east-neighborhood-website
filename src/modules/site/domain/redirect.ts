@@ -8,6 +8,8 @@ import type { ItemId } from '@/platform/lib/itemId'
 /**
  * The kinds of item a redirect may lead to, each with its content type as addresses
  * (`documentHref`) and cache tags name it. Written once: the stores and the cache read it here.
+ * They are the collections the redirects plugin offers (`REDIRECT_TARGETS` in the Payload adapter
+ * kit, which the domain can't import); `data/` holds the two to the same set when it compiles.
  */
 export const LINKED_ITEM_CONTENT_TYPES = { page: 'pages', post: 'posts', event: 'events' } as const
 
@@ -24,10 +26,3 @@ export type LinkedItem = { readonly type: LinkedItemType; readonly id: ItemId }
 export type RedirectDestination =
   | { readonly kind: 'address'; readonly address: string }
   | { readonly kind: 'item'; readonly item: LinkedItem }
-
-/**
- * Whether `address` is a path on this site: it starts with one `/`, so a browser never reads it
- * as another host (`//host` or `/\host`). An item's address must be one, so a redirect to an item
- * never leads off the site, whatever a store gives.
- */
-export const isSiteAddress = (address: string): boolean => /^\/(?![/\\])/.test(address)

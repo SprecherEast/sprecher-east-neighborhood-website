@@ -10,7 +10,11 @@ import {
 } from '../domain/redirect'
 import { rememberOldAddress } from '../domain/rememberOldAddress'
 import { inMemoryRedirectStores, type FakeItem, type FakeRedirect } from './inMemoryRedirectStore'
-import { describeRedirectStoreContract, type SeedDestination } from './redirectStoreContract'
+import {
+  describeRedirectStoreContract,
+  notSeeded,
+  type SeedDestination,
+} from './redirectStoreContract'
 
 /**
  * The in-memory fake against the redirect store's contract. A published item with a safe slug
@@ -76,7 +80,7 @@ describeRedirectStoreContract('the in-memory fake', async () => ({
 
     const itemOf = (name: string): LinkedItem => {
       const item = linked.get(name)
-      if (!item) throw new Error(`No item named ${name} was seeded.`)
+      if (!item) throw notSeeded(name)
       return item
     }
     const toDestination = (to?: SeedDestination): RedirectDestination | null => {

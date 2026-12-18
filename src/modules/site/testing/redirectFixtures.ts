@@ -6,12 +6,19 @@ import type { FakeRedirects } from './inMemoryRedirectStore'
  * and the composition root's test read these instead of each spelling its own.
  */
 
-/** The address a redirect starts at. */
+/** The address a redirect starts at, and one no redirect starts at. */
 export const OLD_ADDRESS = '/old'
+export const UNMATCHED_ADDRESS = '/other'
 
 /** An address an editor typed, on the site, and one off it. */
 export const TYPED_ADDRESS = '/new'
 export const OFF_SITE_ADDRESS = 'https://example.org/x'
+
+/** Addresses that start like a path on the site, which a browser reads as another host. */
+export const OFF_SITE_LOOKALIKES = ['//evil.example', '/\\evil.example']
+
+/** Slugs that aren't one safe part of an address: each would lead off the site or up a level. */
+export const UNSAFE_SLUGS = [...OFF_SITE_LOOKALIKES, '/evil.example', '\\evil.example', '../admin']
 
 /** A published page a redirect leads to: its slug and its address. */
 export const ABOUT_SLUG = 'about'

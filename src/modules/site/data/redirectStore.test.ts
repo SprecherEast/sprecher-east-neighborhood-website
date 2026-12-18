@@ -8,6 +8,7 @@ import { toItemId } from '@/platform/payload/storedId'
 import { LINKED_ITEM_CONTENT_TYPES, type LinkedItem } from '../domain/redirect'
 import {
   describeRedirectStoreContract,
+  notSeeded,
   type RedirectStoreHarness,
   type SeedDestination,
   type SeedItem,
@@ -73,13 +74,13 @@ async function payloadHarness(): Promise<RedirectStoreHarness> {
 
       const itemOf = (name: string) => {
         const item = linked.get(name)
-        if (!item) throw new Error(`No item named ${name} was seeded.`)
+        if (!item) throw notSeeded(name)
         return { type: item.type, id: item.id }
       }
       const field = (to: SeedDestination) => {
         if ('address' in to) return { url: to.address }
         const { type, stored } = linked.get(to.item) ?? {}
-        if (!type || stored === undefined) throw new Error(`No item named ${to.item} was seeded.`)
+        if (!type || stored === undefined) throw notSeeded(to.item)
         return { reference: { relationTo: LINKED_ITEM_CONTENT_TYPES[type], value: stored } }
       }
 

@@ -10,13 +10,17 @@ const mocks = vi.hoisted(() => ({
 }))
 vi.mock('next/navigation', () => ({ redirect: mocks.redirect, notFound: mocks.notFound }))
 
+import { TYPED_ADDRESS } from '../testing/redirectFixtures'
+
 import { PayloadRedirects } from './PayloadRedirects'
 
 beforeEach(() => vi.clearAllMocks())
 
 describe('PayloadRedirects', () => {
   it('sends the visitor to the redirect’s target', () => {
-    expect(() => PayloadRedirects({ target: '/new' })).toThrow('NEXT_REDIRECT /new')
+    expect(() => PayloadRedirects({ target: TYPED_ADDRESS })).toThrow(
+      `NEXT_REDIRECT ${TYPED_ADDRESS}`,
+    )
   })
 
   it('answers 404 when no redirect applies', () => {
@@ -29,8 +33,8 @@ describe('PayloadRedirects', () => {
   })
 
   it('still follows a redirect set over a page that exists', () => {
-    expect(() => PayloadRedirects({ target: '/new', disableNotFound: true })).toThrow(
-      'NEXT_REDIRECT /new',
+    expect(() => PayloadRedirects({ target: TYPED_ADDRESS, disableNotFound: true })).toThrow(
+      `NEXT_REDIRECT ${TYPED_ADDRESS}`,
     )
   })
 })

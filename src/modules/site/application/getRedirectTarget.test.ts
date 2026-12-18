@@ -4,10 +4,13 @@ import { inMemoryRedirectStores, type FakeRedirects } from '../testing/inMemoryR
 import {
   ABOUT_ADDRESS,
   ABOUT_PAGE,
+  ABOUT_SLUG,
   OFF_SITE_ADDRESS,
+  OFF_SITE_LOOKALIKES,
   OLD_ADDRESS,
   OLD_TO_ABOUT,
   TYPED_ADDRESS,
+  UNMATCHED_ADDRESS,
 } from '../testing/redirectFixtures'
 
 import { getRedirectTarget } from './getRedirectTarget'
@@ -31,7 +34,7 @@ const aboutAt = (address: string | null): FakeRedirects => ({
 
 describe('getRedirectTarget', () => {
   it('is null when no redirect starts at the address', async () => {
-    expect(await follow(OLD_TO_ABOUT, '/other')).toBeNull()
+    expect(await follow(OLD_TO_ABOUT, UNMATCHED_ADDRESS)).toBeNull()
   })
 
   it.each([TYPED_ADDRESS, OFF_SITE_ADDRESS])(
@@ -62,7 +65,9 @@ describe('getRedirectTarget', () => {
     expect(await follow(held, ABOUT_ADDRESS)).toBeNull()
   })
 
-  it.each(['//evil.example', '/\\evil.example', OFF_SITE_ADDRESS, 'about'])(
+  // A space or a later backslash too: the kernel's rule for a site path refuses them (`isSitePath`)
+  const notSitePaths = [...OFF_SITE_LOOKALIKES, `${ABOUT_ADDRESS}\\x`, `${ABOUT_ADDRESS} x`]
+  it.each([...notSitePaths, OFF_SITE_ADDRESS, ABOUT_SLUG])(
     'follows no redirect to an item whose address %j is no path on this site',
     async (address) => {
       expect(await follow(aboutAt(address))).toBeNull()

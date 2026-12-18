@@ -9,6 +9,8 @@ import {
   OFF_SITE_ADDRESS,
   OLD_ADDRESS,
   TYPED_ADDRESS,
+  UNMATCHED_ADDRESS,
+  UNSAFE_SLUGS,
 } from './redirectFixtures'
 
 /*
@@ -55,8 +57,8 @@ export type SeededRedirects = {
 /** A store under test: `seed` replaces the items and redirects it holds with these. */
 export type RedirectStoreHarness = { seed(state: SeedRedirects): Promise<SeededRedirects> }
 
-/** Slugs that aren't one safe part of an address: each would lead off the site or up a level. */
-const UNSAFE_SLUGS = ['/evil.example', '\\evil.example', '../admin', '//evil.example']
+/** What a runner throws for a seeded name it doesn't hold. */
+export const notSeeded = (name: string): Error => new Error(`No item named ${name} was seeded.`)
 
 const post = (slug: string, renamedFrom?: string[]): SeedItem => ({
   type: 'post',
@@ -85,7 +87,7 @@ export function describeRedirectStoreContract(
         redirects: [{ from: OLD_ADDRESS, to: { address: TYPED_ADDRESS } }],
       })
 
-      expect(await store.redirects.findFrom('/other')).toBeNull()
+      expect(await store.redirects.findFrom(UNMATCHED_ADDRESS)).toBeNull()
     })
 
     it('leads to the address an editor typed, on the site or off it', async () => {

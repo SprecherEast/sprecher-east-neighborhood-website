@@ -5,6 +5,7 @@ import { getPayload } from 'payload'
 
 import { isAddressSegment } from '@/platform/lib'
 import { documentHref } from '@/platform/lib/documentHref'
+import type { RedirectTarget } from '@/platform/payload/redirectRecords'
 import { toStoredId } from '@/platform/payload/storedId'
 
 import { LINKED_ITEM_CONTENT_TYPES, type LinkedItem } from '../domain/redirect'
@@ -18,7 +19,8 @@ import { LINKED_ITEM_CONTENT_TYPES, type LinkedItem } from '../domain/redirect'
 export async function getItemAddress({ type, id }: LinkedItem): Promise<string | null> {
   const storedId = toStoredId(id)
   if (storedId === null) return null
-  const collection = LINKED_ITEM_CONTENT_TYPES[type]
+  // One the plugin offers: a kind of item added to the domain alone fails to compile here
+  const collection: RedirectTarget = LINKED_ITEM_CONTENT_TYPES[type]
   const payload = await getPayload({ config: configPromise })
 
   const item = await payload.findByID({
