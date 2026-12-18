@@ -8,8 +8,9 @@ import type { InMemoryAccountStore } from './inMemoryAccountStore'
  * The composition root binds the adapters. The Next.js background tasks adapter (#1835): the
  * provider sign-in's finish, which connects Google and sends its note after the answer, gets it
  * from `server.ts`; the route passes only what the request holds. The storage adapter (#1838):
- * `actions.ts` hands the four password flows and sign-up (#1884) the store `data/adapter.ts`
- * exports, here the in-memory one, so every answer below comes from it.
+ * `actions.ts` hands the four password flows, sign-up (#1884) and confirming from a link (#1886)
+ * the store `data/adapter.ts` exports, here the in-memory one, so every answer below comes from it,
+ * and `server.ts` reads a confirmation link's status from the same store.
  */
 
 const flow = vi.hoisted(() => ({
@@ -30,7 +31,7 @@ vi.mock('../data/adapter', async () => {
   return { accountsAdapter: { accounts, signUps: accounts.signUps } }
 })
 
-const { finishSocialSignIn } = await import('../server')
+const { finishSocialSignIn, getVerificationLinkStatus } = await import('../server')
 const actions = await import('../actions')
 // The fake the adapter was replaced with, to read the link it mailed
 const accounts = (await import('../data/adapter')).accountsAdapter.accounts as InMemoryAccountStore
@@ -82,5 +83,18 @@ describe('actions.ts', () => {
       ok: false,
       failure: 'wrong-credentials',
     })
+  })
+
+  it('confirms an account from its link on the adapter’s sign-ups, which server.ts reads', async () => {
+    vi.stubEnv('TURNSTILE_SECRET_KEY', '')
+    const email = 'next-door@example.com'
+    expect(await actions.signUp({ name: 'Next Door', email, ...twice })).toEqual({ ok: true })
+    const token = accounts.signUps.lastConfirmationLink(email) ?? ''
+
+    expect(await getVerificationLinkStatus(token)).toBe('pending')
+    expect(await actions.verifyAccount({ token })).toEqual({ ok: true })
+
+    expect(await getVerificationLinkStatus(token)).toBe('already-verified')
+    expect(await actions.signIn({ email, password: NEW })).toEqual({ ok: true })
   })
 })

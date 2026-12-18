@@ -1,19 +1,28 @@
 import type { SignInValues } from './credentials'
+import type { AccountId } from './ids'
 
 /*
- * The Accounts storage port (decision 0026 §3.2, #1838, #1884): what the password and sign-up
- * flows ask of a store of accounts, in their own words, and only that. Payload's auth stays the
- * engine behind it (0026 §5): it hashes the passwords, keeps the sessions, locks an account after
- * wrong passwords and makes the reset and confirmation links; the Payload adapter reaches it and
- * rebuilds none of it. The contract tests (`testing/accountStoreContract.ts`) hold every store to
- * these promises:
+ * The Accounts storage port (decision 0026 §3.2, #1838, #1884, #1886): what the password, sign-up
+ * and confirmation flows ask of a store of accounts, in their own words, and only that. Payload's
+ * auth stays the engine behind it (0026 §5): it hashes the passwords, keeps the sessions, locks an
+ * account after wrong passwords and makes the reset and confirmation links; the Payload adapter
+ * reaches it and rebuilds none of it. The contract tests (`testing/accountStoreContract.ts`) hold
+ * every store to these promises:
  *
- * - The account is the session's own. No method names an account to act on: a password change reads
- *   it from the session of the browser that asks, never from the caller. Sign-up names an address,
- *   and the store decides everything about the account but its name, address and password.
+ * - The account is the session's own, or the link's, never one a caller names. A password change
+ *   reads it from the session of the browser that asks. Sign-up names an address, and the store
+ *   decides everything about the account but its name, address and password. A confirmation link
+ *   names its account by its token, the proof only the mailbox holds, so every confirmation member
+ *   that changes an account is keyed by the token, and the store finds the account itself. The one
+ *   member that takes an account is `rememberConfirmedLink`, because the store clears the token
+ *   when it confirms: the use case hands back the account `findPendingConfirmation` answered for
+ *   that token, and the member only keeps a record of the link. The account never reaches the
+ *   visitor.
  * - No answer a visitor gets tells whether an address has an account. Sending a reset link answers
  *   the same for every address, and a sign-in has one refusal, whichever check failed. Sign-up's
- *   `address-taken` stays with the use case, which answers it like `created`.
+ *   `address-taken` stays with the use case, which answers it like `created`. The answers are the
+ *   same but their timing is not: a new address answers more slowly than a taken one, since the
+ *   store hashes its password and mails its link before it answers (tracked in #290).
  * - Every answer is an outcome in these words, never the store's error. A store throws only when it
  *   fails on its own side: a use case answers that as a server error, the one failure it logs, and
  *   forgot password, which sends after its answer has gone out, logs it from the background task.
@@ -81,11 +90,29 @@ export type SignUpOutcome = 'created' | 'address-taken'
 export type ConfirmationResendOutcome = 'sent' | 'none' | 'capped'
 
 /**
- * Signing up (#1884): what the sign-up flow asks of the store of accounts. The account's role and
- * state are the store's to set, never the caller's: a new account is always a guest whose address
- * is unconfirmed, so it can't sign in until its confirmation link is opened. Neither answer reaches
- * the visitor: the use case answers the same either way, so none tells whether an address has an
- * account. Addresses arrive as the sign-up form parses them, trimmed and in lower case.
+ * A confirmation link that still waits to be opened: the account it confirms, and whether whoever
+ * opens it must choose the password first, as for a resent link.
+ */
+export type PendingConfirmation = { account: AccountId; setsPassword: boolean }
+
+/** How opening a confirmation link ended: `invalid-link` for one that is unknown or used. */
+export type ConfirmationOutcome = 'confirmed' | 'invalid-link'
+
+/**
+ * How setting the password a resent link asks for ended: `invalid-link` when no account waits for
+ * this link to set its password (an unknown or used link, a first link, an account that is
+ * confirmed or gone) or the store refuses the password, so the link can't be used.
+ */
+export type ConfirmationPasswordOutcome = 'set' | 'invalid-link'
+
+/**
+ * Signing up (#1884) and confirming the account from its link (#1886): what those flows ask of the
+ * store of accounts. The account's role and state are the store's to set, never the caller's: a new
+ * account is always a guest whose address is unconfirmed, so it can't sign in until its
+ * confirmation link is opened. A sign-up's answers never reach the visitor: the use case answers
+ * the same either way, so none tells whether an address has an account. Addresses arrive as the
+ * sign-up form parses them, trimmed and in lower case. A confirmation link is known by its token
+ * alone, and only the person who holds it learns what it did.
  */
 export type SignUpStore = {
   /**
@@ -112,6 +139,35 @@ export type SignUpStore = {
    * chooses the password, since the first sign-up's may not be theirs.
    */
   resendConfirmationLink(email: string, now: Date): Promise<ConfirmationResendOutcome>
+
+  /** The account a confirmation link still waits to confirm; `null` for an unknown or used link. */
+  findPendingConfirmation(token: string): Promise<PendingConfirmation | null>
+
+  /**
+   * Whether this link confirmed its account and was remembered (`rememberConfirmedLink`), so the
+   * same link opened again can say so. Answers yes or no, never the account.
+   */
+  wasConfirmedWith(token: string): Promise<boolean>
+
+  /**
+   * Sets the password whoever opened a resent link chose, on the account that link still waits to
+   * confirm, and only while the link asks for one: only the mailbox's owner holds the link, so
+   * only they choose it. Any other link changes nothing and answers `invalid-link`.
+   */
+  setPasswordBeforeConfirming(
+    token: string,
+    newPassword: string,
+  ): Promise<ConfirmationPasswordOutcome>
+
+  /** Confirms the account that holds this link. A link works once: then it is `invalid-link`. */
+  confirm(token: string): Promise<ConfirmationOutcome>
+
+  /**
+   * Remembers that this link confirmed `account`, so `wasConfirmedWith` can answer it later. It
+   * takes the account, the one `findPendingConfirmation` answered for the link, because confirming
+   * clears the link's token; it writes only that record.
+   */
+  rememberConfirmedLink(account: AccountId, token: string): Promise<void>
 }
 
 /**

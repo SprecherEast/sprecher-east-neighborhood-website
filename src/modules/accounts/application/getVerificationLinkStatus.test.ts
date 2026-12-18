@@ -1,47 +1,53 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const data = { findPendingVerification: vi.fn(), wasVerifiedWithToken: vi.fn() }
-vi.mock('server-only', () => ({}))
-vi.mock('../data/signUp', () => ({
-  findPendingVerification: (token: string) => data.findPendingVerification(token),
-  wasVerifiedWithToken: (token: string) => data.wasVerifiedWithToken(token),
-}))
-
+import { NEWCOMER, UNKNOWN_LINK } from '../testing/contract/fixtures'
+import { inMemoryAccountStore, type InMemoryAccountStore } from '../testing/inMemoryAccountStore'
 import { getVerificationLinkStatus } from './getVerificationLinkStatus'
 
-const TOKEN = '0123456789abcdef0123456789abcdef01234567'
+// Where a confirmation link stands when its page opens (#391), on the in-memory store of accounts
+// held to the same contract as Payload's (#1886). It changes nothing.
 
-beforeEach(() => {
-  data.findPendingVerification.mockReset().mockResolvedValue(null)
-  data.wasVerifiedWithToken.mockReset().mockResolvedValue(false)
+let signUps: InMemoryAccountStore['signUps']
+
+beforeEach(async () => {
+  vi.restoreAllMocks()
   vi.spyOn(console, 'error').mockImplementation(() => {})
+  signUps = inMemoryAccountStore([]).signUps
+  await signUps.createGuestAccount(NEWCOMER)
 })
 
+const mailed = () => signUps.lastConfirmationLink(NEWCOMER.email) ?? ''
+
 describe('getVerificationLinkStatus (#391)', () => {
-  it('leaves a link that still holds its token pending', async () => {
-    data.findPendingVerification.mockResolvedValue({ id: 9, setsPassword: false })
-    expect(await getVerificationLinkStatus(TOKEN)).toBe('pending')
-    expect(data.wasVerifiedWithToken).not.toHaveBeenCalled()
+  it('leaves a link that still waits pending, and changes nothing', async () => {
+    const wasConfirmedWith = vi.spyOn(signUps, 'wasConfirmedWith')
+    expect(await getVerificationLinkStatus(signUps, mailed())).toBe('pending')
+    expect(wasConfirmedWith).not.toHaveBeenCalled()
+    expect(await signUps.findPendingConfirmation(mailed())).not.toBeNull()
   })
 
-  it('says a link that verified its account is already verified', async () => {
-    data.wasVerifiedWithToken.mockResolvedValue(true)
-    expect(await getVerificationLinkStatus(TOKEN)).toBe('already-verified')
-    expect(data.wasVerifiedWithToken).toHaveBeenCalledExactlyOnceWith(TOKEN)
+  it('says a link that confirmed its account is already verified', async () => {
+    const token = mailed()
+    const pending = await signUps.findPendingConfirmation(token)
+    if (!pending) throw new Error('The mailed link should still wait')
+    await signUps.confirm(token)
+    await signUps.rememberConfirmedLink(pending.account, token)
+    expect(await getVerificationLinkStatus(signUps, token)).toBe('already-verified')
   })
 
   it('says a link no account knows isn’t valid', async () => {
-    expect(await getVerificationLinkStatus(TOKEN)).toBe('invalid')
+    expect(await getVerificationLinkStatus(signUps, UNKNOWN_LINK)).toBe('invalid')
   })
 
   it('reads nothing for a token that can’t be one', async () => {
-    expect(await getVerificationLinkStatus(['x'])).toBe('invalid')
-    expect(data.findPendingVerification).not.toHaveBeenCalled()
+    const find = vi.spyOn(signUps, 'findPendingConfirmation')
+    expect(await getVerificationLinkStatus(signUps, ['x'])).toBe('invalid')
+    expect(find).not.toHaveBeenCalled()
   })
 
   it('falls back to the Confirm button when the read fails, logging only the error’s name', async () => {
-    data.findPendingVerification.mockRejectedValue(new TypeError('db'))
-    expect(await getVerificationLinkStatus(TOKEN)).toBe('pending')
+    vi.spyOn(signUps, 'findPendingConfirmation').mockRejectedValue(new TypeError('db'))
+    expect(await getVerificationLinkStatus(signUps, mailed())).toBe('pending')
     expect(console.error).toHaveBeenCalledExactlyOnceWith(
       'Reading a verification link failed on the server (TypeError)',
     )
