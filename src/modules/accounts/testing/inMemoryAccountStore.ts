@@ -6,14 +6,16 @@ import type { AccountStore, Sessions, SignUpStore } from '../domain/ports'
 import { type ResendCount, takeResend } from '../domain/verificationResends'
 import type { SeedAccount } from './accountStoreContract'
 import { testAccountId } from './ids'
+import { inMemoryPasskeyStore, type InMemoryPasskeyStore } from './inMemoryPasskeyStore'
 
 /*
  * An in-memory store of accounts for the use-case tests, held to the Accounts storage port's
  * contract (`accountStoreContract.ts`) like the Payload adapter, so it behaves as Payload's auth
  * does on what the contract checks: addresses in any case, one refusal, the lockout, reset links
- * that work once for their lifetime, sessions per browser that a sign-out or a reset ends, and
- * sign-ups: unconfirmed guests whose confirmation link works once, is replaced by a resend, within
- * the cap, and is remembered once it confirmed its account.
+ * that work once for their lifetime, sessions per browser that a sign-out or a reset ends, each
+ * knowing when it began, sign-ups: unconfirmed guests whose confirmation link works once, is
+ * replaced by a resend, within the cap, and is remembered once it confirmed its account, and the
+ * accounts' passkeys (`inMemoryPasskeyStore.ts`).
  */
 
 /**
@@ -33,6 +35,8 @@ export type InMemoryAccountStore = AccountStore & {
   signUps: InMemorySignUpStore
   /** Who is signed in in the browser the store answers, the adapter's `sessions`. */
   sessions: Sessions
+  /** The accounts' passkeys, the adapter's `passkeys`. */
+  passkeys: InMemoryPasskeyStore
   /** The token of the last reset link mailed to `email`, or `null` when none was. */
   lastResetLink(email: string): string | null
   /** Answers requests from browser `name` from now on; it starts in browser `first`. */
@@ -53,7 +57,8 @@ type Held = {
   failedTries: number
   lockedUntil: number
   link: { token: string; expires: number } | null
-  sessions: Set<string>
+  /** Each session the account holds, by its id, and when that sign-in began. */
+  sessions: Map<string, Date>
   /** When the account was made, for removing an unfinished sign-up. */
   createdAt: number
   /** The confirmation link it holds, if any. */
@@ -74,7 +79,7 @@ const toHeld = (
   failedTries: 0,
   lockedUntil: 0,
   link: null,
-  sessions: new Set(),
+  sessions: new Map(),
   createdAt: Date.now(),
   confirmation: null,
   confirmedWith: null,
@@ -199,6 +204,14 @@ export function inMemoryAccountStore(accounts: FakeAccount[]): InMemoryAccountSt
       return { id, email, name: name || null, role }
     },
 
+    async signInSession() {
+      const signedIn = sessionAccount()
+      if (!signedIn) return null
+      const { account, session } = signedIn
+      const signedInAt = account.sessions.get(session) ?? null
+      return { accountId: account.id, email: account.email, signedInAt }
+    },
+
     async end() {
       const signedIn = sessionAccount()
       signedIn?.account.sessions.delete(signedIn.session)
@@ -209,6 +222,7 @@ export function inMemoryAccountStore(accounts: FakeAccount[]): InMemoryAccountSt
   return {
     signUps,
     sessions,
+    passkeys: inMemoryPasskeyStore(),
 
     async sendResetLink(email) {
       const account = held.get(toKey(email))
@@ -233,7 +247,7 @@ export function inMemoryAccountStore(accounts: FakeAccount[]): InMemoryAccountSt
       const account = held.get(toKey(email))
       if (!checkPassword(account, password)) return 'refused'
       const session = next('session')
-      account.sessions.add(session)
+      account.sessions.set(session, new Date())
       browsers.set(browser, { email: account.email, session })
       return 'signed-in'
     },
@@ -245,7 +259,8 @@ export function inMemoryAccountStore(accounts: FakeAccount[]): InMemoryAccountSt
       if (!checkPassword(account, currentPassword)) return 'wrong-password'
       // Never `rejected`: the contract checks no rule of the store's on a changed password
       account.password = newPassword
-      account.sessions = new Set([session])
+      for (const other of account.sessions.keys())
+        if (other !== session) account.sessions.delete(other)
       return 'changed'
     },
 

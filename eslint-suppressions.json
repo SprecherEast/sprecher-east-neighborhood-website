@@ -19,11 +19,6 @@
       "count": 4
     }
   },
-  "src/modules/accounts/application/removePasskey.ts": {
-    "boundaries/dependencies": {
-      "count": 4
-    }
-  },
   "src/modules/accounts/application/signInWithPasskey.ts": {
     "boundaries/dependencies": {
       "count": 8

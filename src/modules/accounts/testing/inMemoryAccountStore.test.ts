@@ -1,5 +1,6 @@
 import { describeAccountStoreContract, type AccountStoreHarness } from './accountStoreContract'
 import { inMemoryAccountStore } from './inMemoryAccountStore'
+import { newPasskey } from './passkeyFixtures'
 
 /** The in-memory fake against the Accounts storage port's contract: a fresh store for each seed. */
 const harness: AccountStoreHarness = {
@@ -10,6 +11,8 @@ const harness: AccountStoreHarness = {
       store,
       signUps,
       sessions: store.sessions,
+      passkeys: store.passkeys,
+      addPasskey: async (account, label) => store.passkeys.add(newPasskey(account, { label })),
       lastResetLink: store.lastResetLink,
       lastConfirmationLink: signUps.lastConfirmationLink,
       useBrowser: store.useBrowser,

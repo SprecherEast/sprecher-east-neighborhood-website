@@ -7,6 +7,7 @@ import {
   describeAccountStoreContract,
   type AccountStoreHarness,
 } from '../testing/accountStoreContract'
+import { newPasskey } from '../testing/passkeyFixtures'
 
 /**
  * The Payload adapter against the Accounts storage port's contract, on in-memory SQLite. Only
@@ -14,7 +15,7 @@ import {
  * current browser's auth token, and the auth cookie Payload's sign-in sets goes into its jar.
  * Payload's Next.js sign-in helper is replaced by the `login` operation it runs and the cookie it
  * sets. A mailed link is read from the email Payload sends: a reset or a confirmation link, by the
- * page it opens.
+ * page it opens. A passkey is seeded with the store's own save, the one adding a passkey uses.
  */
 
 const AUTH_COOKIE = 'payload-token'
@@ -52,7 +53,9 @@ const tokenIn = (html: string, page: string) =>
 async function payloadHarness(): Promise<AccountStoreHarness> {
   payload = (await bootPayload()).payload
   // Loaded after Payload boots: the config reads its environment when it is imported
-  const { accounts: store, signUps, sessions } = (await import('./adapter')).accountsAdapter
+  const { accounts: store, signUps, sessions, passkeys } = (await import('./adapter'))
+    .accountsAdapter
+  const { savePasskey } = await import('./passkeys')
   const mailed = { resets: new Map<string, string>(), confirmations: new Map<string, string>() }
   // Payload's own emails go through the email adapter, the site's through `sendEmail`
   const capture = (async ({ to, html }: { to: string; html: string }) => {
@@ -67,6 +70,7 @@ async function payloadHarness(): Promise<AccountStoreHarness> {
   return {
     async seed(accounts) {
       await payload.delete({ collection: 'users', where: { id: { exists: true } }, overrideAccess: true })
+      await payload.delete({ collection: 'passkeys', where: { id: { exists: true } }, overrideAccess: true })
       mailed.resets.clear()
       mailed.confirmations.clear()
       browsers.tokens.clear()
@@ -86,6 +90,12 @@ async function payloadHarness(): Promise<AccountStoreHarness> {
         store,
         signUps,
         sessions,
+        passkeys,
+        async addPasskey(account, label) {
+          const saved = await savePasskey(newPasskey(account, { label }))
+          if (!saved.saved) throw new Error('The passkey was not saved')
+          return saved.id
+        },
         lastResetLink: (email) => mailed.resets.get(email) ?? null,
         lastConfirmationLink: (email) => mailed.confirmations.get(email) ?? null,
         useBrowser: (name) => {

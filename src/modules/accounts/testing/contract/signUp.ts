@@ -6,14 +6,13 @@ import {
   ACCOUNTS,
   ADA,
   mailedLink,
+  MINUTE,
   NEW_PASSWORD,
   NEWCOMER,
   NOBODY,
   signIn,
   UNCONFIRMED,
 } from './fixtures'
-
-const MINUTE = 60_000
 
 /**
  * The contract's cases on signing up: what a new account is, that a taken address changes nothing,

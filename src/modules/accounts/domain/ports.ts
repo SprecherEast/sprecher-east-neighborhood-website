@@ -1,14 +1,18 @@
+import type { EmailSender } from '@/platform/lib'
+
 import type { SignInValues } from './credentials'
-import type { AccountId } from './ids'
+import type { AccountId, PasskeyId } from './ids'
+import type { StoredPasskey } from './passkeys'
 import type { CurrentUser } from './types'
 
 /*
- * The Accounts storage port (decision 0026 §3.2, #1838, #1884, #1886): what the password, sign-up
- * and confirmation flows ask of a store of accounts, in their own words, and only that. Payload's
- * auth stays the engine behind it (0026 §5): it hashes the passwords, keeps the sessions, locks an
- * account after wrong passwords and makes the reset and confirmation links; the Payload adapter
- * reaches it and rebuilds none of it. The contract tests (`testing/accountStoreContract.ts`) hold
- * every store to these promises:
+ * The Accounts storage port (decision 0026 §3.2, #1838, #1884, #1886, #1888, #1890): what the
+ * password, sign-up and confirmation flows, the sessions and listing and removing your own
+ * passkeys ask of a store of accounts, in their own words, and only that. Payload's auth stays the
+ * engine behind it (0026 §5): it hashes the passwords, keeps the sessions, locks an account after
+ * wrong passwords and makes the reset and confirmation links; the Payload adapter reaches it and
+ * rebuilds none of it. The contract tests (`testing/accountStoreContract.ts`) hold every store to
+ * these promises:
  *
  * - The account is the session's own, or the link's, never one a caller names. A password change
  *   reads it from the session of the browser that asks. Sign-up names an address, and the store
@@ -18,7 +22,8 @@ import type { CurrentUser } from './types'
  *   member that takes an account is `rememberConfirmedLink`, because the store clears the token
  *   when it confirms: the use case hands back the account `findPendingConfirmation` answered for
  *   that token, and the member only keeps a record of the link. The account never reaches the
- *   visitor.
+ *   visitor. The passkey store's members take an account too: the one the use case read from the
+ *   session (`signInSession()`), never one a form sends.
  * - No answer a visitor gets tells whether an address has an account. Sending a reset link answers
  *   the same for every address, and a sign-in has one refusal, whichever check failed. Sign-up's
  *   `address-taken` stays with the use case, which answers it like `created`. The answers are the
@@ -172,15 +177,30 @@ export type SignUpStore = {
 }
 
 /**
+ * The account signed in in this browser, its address, and when this sign-in began: the start of
+ * the session itself, so staying signed in never makes an old sign-in look new. `null` when the
+ * time can't be read, which counts as not recent (`isRecentSignIn`).
+ */
+export type SignInSession = { accountId: AccountId; email: string; signedInAt: Date | null }
+
+/**
  * Who is signed in in this browser, and signing it out (#1888). The account is the session's own:
  * no member takes an account or an address, so nothing a form or a caller sends can name one. A
  * session ends when it is signed out, when its time runs out, or when the account's password is
- * reset (`setPasswordFromLink`); from then on `current()` answers null, whatever the browser still
- * sends. A sign-in in one browser is not one in another, and neither is a sign-out.
+ * reset (`setPasswordFromLink`); from then on `current()` and `signInSession()` answer null,
+ * whatever the browser still sends. A sign-in in one browser is not one in another, and neither
+ * is a sign-out.
  */
 export type Sessions = {
   /** The account signed in in this browser while its session lasts, or null for nobody. */
   current(): Promise<CurrentUser | null>
+
+  /**
+   * The same account with when this browser's sign-in began, for a step that needs a recent
+   * sign-in (#1890), or null for nobody. Read afresh at each call, never remembered, so the check
+   * sees this moment.
+   */
+  signInSession(): Promise<SignInSession | null>
 
   /**
    * Signs this browser out: its session ends and the browser forgets it, even when the session is
@@ -191,8 +211,31 @@ export type Sessions = {
 }
 
 /**
+ * An account's saved passkeys, as listing and removing your own ask of them (#1890). Every member
+ * that changes or lists passkeys takes the account, which the use case reads from the session and
+ * never from a form or a caller; a passkey the store never gave, or one that is gone, names
+ * nothing. Removing carries the account in its own condition, so it never removes another
+ * account's passkey, whatever the caller checked before.
+ */
+export type PasskeyStore = {
+  /** The account's passkeys, oldest first; none for an account that has none. */
+  listFor(account: AccountId): Promise<StoredPasskey[]>
+
+  /** The passkey with this id, on whichever account, or `null` when the store holds none. */
+  find(passkey: PasskeyId): Promise<StoredPasskey | null>
+
+  /**
+   * Removes the passkey only while it is this account's, and answers whether it did: another
+   * account's passkey, an unknown one and one already removed answer `false` and change nothing.
+   * Two removals of one passkey at the same moment may both answer `true`.
+   */
+  removeOwn(account: AccountId, passkey: PasskeyId): Promise<boolean>
+}
+
+/**
  * What a storage adapter offers the composition root (decision 0026, rule L12): its store of
- * accounts, its sign-ups, its sessions, and where the store's own admin screens open, which the
+ * accounts, its sign-ups, its sessions, its passkeys, how it mails an account's own address (the
+ * kernel's Email sender port, #1808), and where the store's own admin screens open, which the
  * header links staff to (#378). `data/adapter.ts` exports exactly one value of this type, and
  * nothing else.
  */
@@ -200,5 +243,7 @@ export type AccountsAdapter = {
   accounts: AccountStore
   signUps: SignUpStore
   sessions: Sessions
+  passkeys: PasskeyStore
+  emails: EmailSender
   adminPath: string
 }
