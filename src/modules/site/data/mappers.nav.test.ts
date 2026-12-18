@@ -1,13 +1,15 @@
 import { describe, expect, it } from 'vitest'
 
-import type { Header } from '@/payload-types'
+import type { Footer, Header } from '@/payload-types'
 
-import { toHeaderNavLinks } from './mappers'
+import { toFooterContent, toHeaderNavLinks } from './mappers'
+
+const item = (label: string, url: string, newTab = false) => ({
+  link: { type: 'custom' as const, label, url, newTab },
+})
+const gone = { link: { type: 'reference' as const, label: 'Gone', reference: null } }
 
 describe('toHeaderNavLinks', () => {
-  const item = (label: string, url: string, newTab = false) => ({
-    link: { type: 'custom' as const, label, url, newTab },
-  })
   const header = (...navItems: NonNullable<Header['navItems']>): Header => ({ id: 1, navItems })
 
   it('turns the editors’ nav items into plain links, in order', () => {
@@ -31,12 +33,14 @@ describe('toHeaderNavLinks', () => {
     ])
   })
 
-  it('leaves out a Contact link, which the header shows as its own button', () => {
-    expect(toHeaderNavLinks(header(item('Events', '/events'), item('Contact', '/contact')))).toHaveLength(1)
+  it('keeps a Contact link: the header bar leaves it out beside its own button (#1916)', () => {
+    expect(toHeaderNavLinks(header(item('Events', '/events'), item('Contact', '/contact')))).toEqual([
+      { href: '/events', label: 'Events', external: false },
+      { href: '/contact', label: 'Contact', external: false },
+    ])
   })
 
   it('keeps an item’s submenu links as its children, in order, dropping ones that go nowhere', () => {
-    const gone = { link: { type: 'reference' as const, label: 'Gone', reference: null } }
     const menu = {
       ...item('Resources', '/resources'),
       subItems: [item('Utilities', '/resources/utilities'), gone, item('City', 'https://x.test', true)],
@@ -56,17 +60,43 @@ describe('toHeaderNavLinks', () => {
   })
 
   it('leaves an item with no usable submenu links a plain link', () => {
-    const gone = { link: { type: 'reference' as const, label: 'Gone', reference: null } }
-
     expect(toHeaderNavLinks(header({ ...item('Resources', '/resources'), subItems: [gone] }))).toEqual([
       { href: '/resources', label: 'Resources', external: false },
     ])
   })
 
   it('leaves out a link that goes nowhere, and copes with no nav items', () => {
-    const gone = { link: { type: 'reference' as const, label: 'Gone', reference: null } }
-
     expect(toHeaderNavLinks(header(gone))).toEqual([])
     expect(toHeaderNavLinks({})).toEqual([])
+  })
+})
+
+describe('toFooterContent', () => {
+  const footer = (fields: Omit<Footer, 'id'>): Footer => ({ id: 1, ...fields })
+
+  it('turns the footer’s links into plain links, in order, leaving out ones that go nowhere', () => {
+    expect(
+      toFooterContent(footer({ navItems: [item('Map', '/map'), gone, item('City', 'https://x.test', true)] })),
+    ).toEqual({
+      links: [
+        { href: '/map', label: 'Map', external: false },
+        { href: 'https://x.test', label: 'City', external: true },
+      ],
+      forumAddress: null,
+    })
+  })
+
+  it('gives the forum address as stored, for the forum rule to check', () => {
+    expect(toFooterContent(footer({ forumUrl: 'http://not-https.test' })).forumAddress).toBe(
+      'http://not-https.test',
+    )
+  })
+
+  it('gives no forum address and no links for an empty footer', () => {
+    expect(toFooterContent(footer({ navItems: null, forumUrl: '' }))).toEqual({
+      links: [],
+      forumAddress: null,
+    })
+    expect(toFooterContent({})).toEqual({ links: [], forumAddress: null })
   })
 })

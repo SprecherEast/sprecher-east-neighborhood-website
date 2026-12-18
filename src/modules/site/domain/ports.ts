@@ -1,4 +1,5 @@
 import type { PageHeroProps } from './hero'
+import type { FooterContent, HeaderNavLink } from './nav'
 import type { PageDetail } from './page'
 import type { PageSitemapEntry } from './types'
 
@@ -27,13 +28,30 @@ export type PageStore<Block> = {
 export type PagePreviewStore<Block> = Pick<PageStore<Block>, 'getBySlug'>
 
 /**
- * What a storage adapter offers the composition root (decision 0026, rule L12): its stores, and the
- * translator of a stored hero (`StoredHero`, the adapter's own shape) for the starter home page,
- * which doesn't come from the store. `data/adapter.ts` exports exactly one value of this type, and
+ * The header's and footer's links (#1916), resolved: in the editor's order, as plain `href`,
+ * `label` and `external`, with a link that has no address or whose target can't be resolved left
+ * out. A header item keeps its usable submenu links as `children`, and with none it is a plain
+ * link. The store leaves every such link in, whatever page it opens: which ones a screen draws
+ * beside its own buttons is the screen's choice. The contract tests
+ * (`testing/navigationStoreContract.ts`) hold every store to it.
+ */
+export type NavigationStore = {
+  /** The header's items, each a link or a menu of links. */
+  getHeaderLinks(): Promise<HeaderNavLink[]>
+
+  /** The footer's links, and the forum's address as stored. */
+  getFooter(): Promise<FooterContent>
+}
+
+/**
+ * What a storage adapter offers the composition root (decision 0026, rule L12): its stores (pages,
+ * the preview and the navigation), and the translator of a stored hero (`StoredHero`, the
+ * adapter's own shape) for the starter home page, which doesn't come from the store. `data/adapter.ts` exports exactly one value of this type, and
  * nothing else.
  */
 export type SitePagesAdapter<Block, StoredHero> = {
   pages: PageStore<Block>
   preview: PagePreviewStore<Block>
+  navigation: NavigationStore
   toHero(stored: StoredHero): PageHeroProps | null
 }
