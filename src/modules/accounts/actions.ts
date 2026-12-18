@@ -59,9 +59,9 @@ import { verifyAccountFromLink } from './application/verifyAccountFromLink'
 // The robot check on the public forms that send email (decision 0003)
 const robotCheck = new TurnstileVerifier()
 
-// The store of accounts the password, sign-up and confirmation flows use, and its sessions:
-// Payload's, through its adapter (decision 0026 §3.2)
-const { accounts, signUps, sessions, adminPath } = accountsAdapter
+// The store of accounts the password, sign-up and confirmation flows use, its sessions, and the
+// passkeys and mail removing one uses: Payload's, through its adapter (decision 0026 §3.2)
+const { accounts, signUps, sessions, passkeys, emails, adminPath } = accountsAdapter
 
 /** The robot-check token the form sent (anything else is none) and the connection's IP. */
 async function toPublicRequest(robotCheckToken: unknown): Promise<PublicRequest> {
@@ -119,7 +119,7 @@ export async function addPasskey(input: unknown): Promise<ActionResult<AddPasske
 export async function removePasskey(input: unknown): Promise<ActionResult<RemovePasskeyFailure>> {
   const parsed = removePasskeySchema.safeParse(input)
   if (!parsed.success) return { ok: false, failure: 'failed' }
-  return removeOwnPasskey(parsed.data, nextBackgroundTasks)
+  return removeOwnPasskey({ passkeys, sessions, emails }, parsed.data, nextBackgroundTasks)
 }
 
 /**

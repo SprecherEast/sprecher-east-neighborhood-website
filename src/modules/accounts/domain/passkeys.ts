@@ -2,6 +2,7 @@
 // party, the switch, the challenge's lifetime and the label. Pure: no Payload, no Next.js and no
 // WebAuthn library, which never sees an account.
 
+import type { AccountId, PasskeyId } from './ids'
 import { isRecentSignIn } from './signInSession'
 import { canSignInTo, type SocialAccount } from './socialSignIn'
 
@@ -36,8 +37,8 @@ export type PasskeyDeviceType = 'singleDevice' | 'multiDevice'
 
 /** A saved passkey, as the rules read it. The public key is base64url text. */
 export type StoredPasskey = {
-  id: number
-  accountId: number
+  id: PasskeyId
+  accountId: AccountId
   credentialId: string
   publicKey: string
   counter: number

@@ -1,21 +1,67 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import type { AccountStoreHarness } from '../accountStoreContract'
-import { ACCOUNTS, ADA, EDITH, GRACE, mailedLink, NEW_PASSWORD, signIn } from './fixtures'
+import { ACCOUNTS, ADA, EDITH, GRACE, mailedLink, MINUTE, NEW_PASSWORD, signIn } from './fixtures'
 
 /** Ada, Grace, the unconfirmed account and Edith, a named editor. */
 const WITH_EDITH = [...ACCOUNTS, EDITH]
 
-/** The contract's cases on who is signed in in this browser, and signing it out (#1888). */
+/**
+ * The contract's cases on who is signed in in this browser, when that sign-in began (#1890), and
+ * signing it out (#1888).
+ */
 export function describeSessions(harness: () => AccountStoreHarness) {
   describe('who is signed in here, and signing out', () => {
     it('answers nobody before a sign-in, and after a refused one', async () => {
       const { store, sessions } = await harness().seed(WITH_EDITH)
       expect(await sessions.current()).toBeNull()
+      expect(await sessions.signInSession()).toBeNull()
 
       expect(await signIn(store, ADA.email, GRACE.password)).toBe('refused')
 
       expect(await sessions.current()).toBeNull()
+      expect(await sessions.signInSession()).toBeNull()
+    })
+
+    it('answers when this browser’s sign-in began, for the account signed in here', async () => {
+      const { store, sessions } = await harness().seed(WITH_EDITH)
+      const began = Date.now()
+      vi.useFakeTimers({ toFake: ['Date'], now: began })
+      expect(await signIn(store, ADA.email, ADA.password)).toBe('signed-in')
+
+      // Later, still signed in: the time stays the sign-in's own
+      vi.setSystemTime(began + MINUTE)
+
+      const current = await sessions.current()
+      expect(await sessions.signInSession()).toEqual({
+        accountId: current?.id,
+        email: ADA.email,
+        signedInAt: new Date(began),
+      })
+    })
+
+    it('answers each browser its own sign-in, and nobody once it signed out', async () => {
+      const { store, sessions, useBrowser } = await harness().seed(WITH_EDITH)
+      const began = Date.now()
+      vi.useFakeTimers({ toFake: ['Date'], now: began })
+      expect(await signIn(store, ADA.email, ADA.password)).toBe('signed-in')
+
+      useBrowser('another')
+      expect(await sessions.signInSession()).toBeNull()
+      vi.setSystemTime(began + MINUTE)
+      expect(await signIn(store, GRACE.email, GRACE.password)).toBe('signed-in')
+      expect(await sessions.signInSession()).toMatchObject({
+        email: GRACE.email,
+        signedInAt: new Date(began + MINUTE),
+      })
+
+      useBrowser('first')
+      expect(await sessions.signInSession()).toMatchObject({
+        email: ADA.email,
+        signedInAt: new Date(began),
+      })
+      await sessions.end()
+      expect(await sessions.signInSession()).toBeNull()
     })
 
     it('answers the account signed in here, with its name, address and role', async () => {
@@ -105,6 +151,7 @@ export function describeSessions(harness: () => AccountStoreHarness) {
       expect(await store.setPasswordFromLink({ token, newPassword: NEW_PASSWORD })).toBe('set')
 
       expect(await sessions.current()).toBeNull()
+      expect(await sessions.signInSession()).toBeNull()
       await sessions.end()
       expect(await sessions.current()).toBeNull()
     })

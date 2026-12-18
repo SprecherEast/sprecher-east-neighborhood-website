@@ -1,9 +1,11 @@
 import { describe, expect, it, vi } from 'vitest'
 
+import type { RecordingEmailSender } from '@/platform/lib/testing/recordingEmailSender'
 import { nextBackgroundTasks } from '@/platform/service/next'
 
-import { ADA, EDITH } from './contract/fixtures'
+import { ADA, EDITH, signInAs } from './contract/fixtures'
 import type { InMemoryAccountStore } from './inMemoryAccountStore'
+import { newPasskey } from './passkeyFixtures'
 
 /**
  * The composition root binds the adapters. The Next.js background tasks adapter (#1835): the
@@ -13,7 +15,9 @@ import type { InMemoryAccountStore } from './inMemoryAccountStore'
  * the store `data/adapter.ts` exports, here the in-memory one, so every answer below comes from it,
  * and `server.ts` reads a confirmation link's status from the same store. The sessions (#1888):
  * `server.ts` answers who is signed in and gates pages from the adapter's sessions, and
- * `actions.ts` signs out through them and gives staff the adapter's admin address.
+ * `actions.ts` signs out through them and gives staff the adapter's admin address. The passkeys
+ * (#1890): `server.ts` lists the account's own from the adapter's passkeys, and `actions.ts`
+ * removes one through them, the sessions and the adapter's mail.
  */
 
 const flow = vi.hoisted(() => ({
@@ -31,17 +35,23 @@ vi.mock('next/headers', () => ({ headers: async () => new Headers() }))
 vi.mock('next/server', () => ({ after: (task: () => unknown) => answered.push(task) }))
 vi.mock('../data/adapter', async () => {
   const { inMemoryAccountStore } = await import('./inMemoryAccountStore')
+  const { recordingEmailSender } = await import('@/platform/lib/testing/recordingEmailSender')
   const { ADA, EDITH } = await import('./contract/fixtures')
   const accounts = inMemoryAccountStore([ADA, EDITH])
-  const { signUps, sessions } = accounts
-  return { accountsAdapter: { accounts, signUps, sessions, adminPath: ADMIN_PATH } }
+  const { signUps, sessions, passkeys } = accounts
+  const emails = recordingEmailSender()
+  return {
+    accountsAdapter: { accounts, signUps, sessions, passkeys, emails, adminPath: ADMIN_PATH },
+  }
 })
 
 const server = await import('../server')
 const { finishSocialSignIn, getVerificationLinkStatus } = server
 const actions = await import('../actions')
-// The fake the adapter was replaced with, to read the link it mailed
-const accounts = (await import('../data/adapter')).accountsAdapter.accounts as InMemoryAccountStore
+// The fakes the adapter was replaced with, to read the links and notes they mailed
+const adapter = (await import('../data/adapter')).accountsAdapter
+const accounts = adapter.accounts as InMemoryAccountStore
+const emails = adapter.emails as RecordingEmailSender
 
 describe('server.ts', () => {
   it('finishes a provider sign-in with the Next.js background tasks', async () => {
@@ -126,5 +136,21 @@ describe('the sessions', () => {
 
     await actions.signOut()
     expect(await server.getCurrentUser()).toBeNull()
+  })
+})
+
+describe('the passkeys', () => {
+  it('lists and removes the signed-in account’s own passkey through the adapter, mailing its note', async () => {
+    const { sessions, useBrowser } = accounts
+    const ada = await signInAs({ store: accounts, sessions, useBrowser }, 'first', ADA)
+    const phone = accounts.passkeys.add(newPasskey(ada, { label: 'Phone' }))
+
+    expect(await server.getOwnPasskeys(ada)).toMatchObject([{ id: phone, label: 'Phone' }])
+    expect(await actions.removePasskey({ passkeyId: phone })).toEqual({ ok: true })
+    for (const task of answered.splice(0)) await task()
+
+    expect(await server.getOwnPasskeys(ada)).toEqual([])
+    expect(emails.sent.map(({ to }) => to)).toEqual([ADA.email])
+    await actions.signOut()
   })
 })
