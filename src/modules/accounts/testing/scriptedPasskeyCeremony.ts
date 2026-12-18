@@ -1,7 +1,9 @@
+import { SITE_NAME } from '@/platform/seo/siteName'
+
 import type { RegistrationAnswer, VerifiedPasskey } from '../domain/addPasskey'
 import type { PasskeyCeremony, RegistrationRequest } from '../domain/passkeyPorts'
 import type { RelyingParty } from '../domain/passkeys'
-import { newCredentialId } from './passkeyFixtures'
+import { newChallenge, newCredentialId, verifiedPasskey } from './passkeyFixtures'
 
 /*
  * A scripted double of the passkey ceremony port for the use-case tests (#1891). The ceremony is
@@ -38,20 +40,13 @@ function decode(clientDataJSON: string): ClientData | null {
   }
 }
 
-/** The passkey the double verifies for an answer, as the library would describe it. */
-const verifiedFrom = ({ id, response }: RegistrationAnswer): VerifiedPasskey => ({
-  credentialId: id,
-  publicKey: `public-key-of-${id}`,
-  counter: 0,
-  transports: response.transports ?? [],
-  deviceType: 'multiDevice',
-  backedUp: true,
-})
+/** The passkey the double verifies for an answer: the fixture's, with the answer's transports. */
+const verifiedFrom = ({ id, response }: RegistrationAnswer): VerifiedPasskey =>
+  verifiedPasskey(id, { transports: response.transports ?? [] })
 
 export function scriptedPasskeyCeremony(): ScriptedPasskeyCeremony {
   const requests: RegistrationRequest[] = []
   const checks: ScriptedPasskeyCeremony['checks'] = []
-  let made = 0
 
   return {
     requests,
@@ -59,11 +54,11 @@ export function scriptedPasskeyCeremony(): ScriptedPasskeyCeremony {
 
     async makeRegistrationOptions(request) {
       requests.push(request)
-      const challenge = `challenge-${++made}`
+      const challenge = newChallenge()
       const { relyingParty, userName, userHandle, existing } = request
       const options = {
         challenge,
-        rp: { name: 'Sprecher East', id: relyingParty.id },
+        rp: { name: SITE_NAME, id: relyingParty.id },
         user: { id: userHandle, name: userName, displayName: userName },
         pubKeyCredParams: [{ type: 'public-key', alg: -7 }],
         excludeCredentials: existing.map(({ credentialId: id, transports }) => ({

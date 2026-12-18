@@ -8,9 +8,10 @@ import {
   signIn,
   type Account,
 } from '@/platform/payload/testing/inMemoryPayload'
+import { SITE_NAME } from '@/platform/seo/siteName'
 
 import type { AddPasskeyInput, PasskeyCreationOptions } from '../domain/addPasskey'
-import { MAX_PASSKEYS_PER_ACCOUNT } from '../domain/passkeys'
+import { DEFAULT_PASSKEY_LABEL, MAX_PASSKEYS_PER_ACCOUNT } from '../domain/passkeys'
 import type { AccountsAdapter } from '../domain/ports'
 import { RECENT_SIGN_IN_WINDOW_MS } from '../domain/signInSession'
 import { newPasskey, TEST_RELYING_PARTY } from '../testing/passkeyFixtures'
@@ -38,6 +39,7 @@ vi.mock('next/headers', () => ({
 
 const { origin: ORIGIN, id: RP_ID } = TEST_RELYING_PARTY
 const COOKIE = 'sprecher-east-passkey-challenge'
+const FAILED = { ok: false, failure: 'failed' }
 
 let payload: Payload
 let flow: typeof Flow
@@ -106,7 +108,7 @@ describe('a good add', () => {
     const options = await start()
 
     expect(options).toMatchObject({
-      rp: { id: RP_ID, name: 'Sprecher East' },
+      rp: { id: RP_ID, name: SITE_NAME },
       attestation: 'none',
       authenticatorSelection: { residentKey: 'required', userVerification: 'required' },
     })
@@ -117,7 +119,7 @@ describe('a good add', () => {
     })
     expect(options.user.id).toBe(stored?.passkeyUserHandle)
     expect(Buffer.from(stored?.passkeyUserHandle ?? '', 'base64url')).toHaveLength(32)
-    expect(options.user.name).toBe('Sprecher East passkey')
+    expect(options.user.name).toBe(DEFAULT_PASSKEY_LABEL)
     expect(cookieNow()).toBeTruthy()
 
     const answer = answerTo(options)
@@ -146,7 +148,7 @@ describe('a replay, a copy, or a wrong answer', () => {
     expect(await finish({ answer })).toEqual({ ok: true })
 
     request.jar.set(COOKIE, cookie)
-    expect(await finish({ answer })).toEqual({ ok: false, failure: 'failed' })
+    expect(await finish({ answer })).toEqual(FAILED)
     expect(await passkeysOf(bob)).toHaveLength(1)
   })
 
@@ -158,10 +160,7 @@ describe('a replay, a copy, or a wrong answer', () => {
 
     await signInAs(bob)
     request.jar.set(COOKIE, adasCookie)
-    expect(await finish({ answer: answerTo(options) })).toEqual({
-      ok: false,
-      failure: 'failed',
-    })
+    expect(await finish({ answer: answerTo(options) })).toEqual(FAILED)
     expect(await passkeysOf(bob)).toHaveLength(before)
   })
 
@@ -176,16 +175,10 @@ describe('a replay, a copy, or a wrong answer', () => {
     const options = await start()
     const cookie = cookieNow() ?? ''
     const count = (await passkeysOf(ada)).length
-    expect(await finish({ answer: answerTo(options, over) })).toEqual({
-      ok: false,
-      failure: 'failed',
-    })
+    expect(await finish({ answer: answerTo(options, over) })).toEqual(FAILED)
     // A good answer afterwards is too late: the challenge is gone
     request.jar.set(COOKIE, cookie)
-    expect(await finish({ answer: answerTo(options) })).toEqual({
-      ok: false,
-      failure: 'failed',
-    })
+    expect(await finish({ answer: answerTo(options) })).toEqual(FAILED)
     expect(await passkeysOf(ada)).toHaveLength(count)
   })
 
@@ -199,7 +192,7 @@ describe('a replay, a copy, or a wrong answer', () => {
     const taken = Buffer.from(adas?.credentialId ?? '', 'base64url')
     const answer = answerTo(options, { credentialId: taken })
     expect(answer.id).toBe(adas?.credentialId)
-    expect(await finish({ answer })).toEqual({ ok: false, failure: 'failed' })
+    expect(await finish({ answer })).toEqual(FAILED)
 
     const after = (await passkeysOf(ada)).find((p) => p.credentialId === adas?.credentialId)
     expect(after?.publicKey).toBe(adas?.publicKey)
@@ -249,10 +242,7 @@ describe('a recent sign-in', () => {
     // The challenge was used up too: a copy of the cookie, with a fresh sign-in, adds nothing
     await signInAs(ada)
     request.jar.set(COOKIE, cookie)
-    expect(await finish({ answer: answerTo(options) })).toEqual({
-      ok: false,
-      failure: 'failed',
-    })
+    expect(await finish({ answer: answerTo(options) })).toEqual(FAILED)
     expect(await passkeysOf(ada)).toHaveLength(count)
   })
 })
@@ -283,13 +273,13 @@ describe('with the switch off', () => {
     const challengesBefore = (await payload.db.count({ collection: 'passkey-challenges' }))
       .totalDocs
     expect(flow.arePasskeysOn(adapter)).toBe(false)
-    expect(await startNow()).toEqual({ ok: false, failure: 'failed' })
+    expect(await startNow()).toEqual(FAILED)
     const fake = softwareRegistration({
       options: { challenge: 'x' } as PasskeyCreationOptions,
       origin: ORIGIN,
       rpID: RP_ID,
     })
-    expect(await finish({ answer: fake })).toEqual({ ok: false, failure: 'failed' })
+    expect(await finish({ answer: fake })).toEqual(FAILED)
     expect((await payload.db.count({ collection: 'passkey-challenges' })).totalDocs).toBe(
       challengesBefore,
     )

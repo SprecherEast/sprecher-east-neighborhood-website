@@ -8,6 +8,8 @@ import { testPasskeyId } from './ids'
  * storage port's contract (`contract/passkeys.ts`) like the Payload adapter: a list is one
  * account's, oldest first, a save only ever adds and never over a stored credential ID, each
  * account keeps one user handle, and a removal happens only while the passkey is that account's.
+ * Two saves or two handle asks at the same moment hold here as on Payload: each call reads and
+ * writes with no `await` in between, so JavaScript runs it whole before the next one starts.
  */
 
 export type InMemoryPasskeyStore = PasskeyStore & {

@@ -2,11 +2,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { RegistrationAnswer } from '../domain/addPasskey'
 import type { AccountId } from '../domain/ids'
-import { CHALLENGE_TTL_MS, MAX_PASSKEYS_PER_ACCOUNT } from '../domain/passkeys'
+import {
+  CHALLENGE_TTL_MS,
+  DEFAULT_PASSKEY_LABEL,
+  MAX_PASSKEYS_PER_ACCOUNT,
+} from '../domain/passkeys'
 import { RECENT_SIGN_IN_WINDOW_MS } from '../domain/signInSession'
 import { addPasskeyWorld, NOW, type AddPasskeyWorld } from '../testing/addPasskeyFakes'
 import { ACCOUNTS, ADA, GRACE } from '../testing/contract/fixtures'
-import { newPasskey, TEST_RELYING_PARTY } from '../testing/passkeyFixtures'
+import { newChallenge, newPasskey, TEST_RELYING_PARTY } from '../testing/passkeyFixtures'
 import { finishAddPasskey } from './addPasskey'
 
 // The second step of adding a passkey on the fakes (#1891): the order of the checks, what each
@@ -51,7 +55,7 @@ describe('finishAddPasskey', () => {
     expect(await finish(answer, 'My phone')).toEqual({ ok: true })
 
     expect(world.ceremony.checks).toEqual([
-      { challenge: 'issued-challenge-1', relyingParty: TEST_RELYING_PARTY },
+      { challenge: world.issued[0], relyingParty: TEST_RELYING_PARTY },
     ])
     expect(await world.store.passkeys.listFor(ada)).toMatchObject([
       { accountId: ada, credentialId: answer.id, label: 'My phone', counter: 0 },
@@ -70,7 +74,7 @@ describe('finishAddPasskey', () => {
     await finish(await world.answerFor(ada), undefined)
     await finish(await world.answerFor(ada), '  Ada’s\n  laptop  ')
 
-    expect(await labelsOf(ada)).toEqual(['Sprecher East passkey', 'Ada’s laptop'])
+    expect(await labelsOf(ada)).toEqual([DEFAULT_PASSKEY_LABEL, 'Ada’s laptop'])
   })
 
   it('still adds when the note can’t be sent: the failure stays in the background task', async () => {
@@ -125,14 +129,10 @@ describe('finishAddPasskey', () => {
   })
 
   it('refuses a challenge that belongs to no account', async () => {
-    await world.store.challenges.issue({
-      purpose: 'add',
-      challenge: 'no-account',
-      account: null,
-      now: NOW,
-    })
+    const challenge = newChallenge()
+    await world.store.challenges.issue({ purpose: 'add', challenge, account: null, now: NOW })
 
-    expect(await finish(world.ceremony.answerTo('no-account', TEST_RELYING_PARTY))).toEqual(FAILED)
+    expect(await finish(world.ceremony.answerTo(challenge, TEST_RELYING_PARTY))).toEqual(FAILED)
 
     expect(world.ceremony.checks).toEqual([])
     expect(await labelsOf(ada)).toEqual([])
@@ -198,7 +198,7 @@ describe('finishAddPasskey', () => {
 
   it('refuses an answer the ceremony doesn’t verify, saving nothing', async () => {
     await world.answerFor(ada)
-    const forAnother = world.ceremony.answerTo('another-challenge', TEST_RELYING_PARTY)
+    const forAnother = world.ceremony.answerTo(newChallenge(), TEST_RELYING_PARTY)
 
     expect(await finish(forAnother)).toEqual(FAILED)
 

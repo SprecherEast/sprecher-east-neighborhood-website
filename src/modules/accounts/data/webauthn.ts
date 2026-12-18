@@ -8,6 +8,8 @@ import {
   type WebAuthnCredential,
 } from '@simplewebauthn/server'
 
+import { SITE_NAME } from '@/platform/seo/siteName'
+
 import type {
   PasskeyCreationOptions,
   RegistrationAnswer,
@@ -24,9 +26,6 @@ import type { AuthenticationAnswer, PasskeyRequestOptions } from '../domain/sign
 // Adding a passkey reaches the registration half through the ceremony port (`PasskeyCeremony`,
 // #1891), which the adapter binds to it. Swapping the library means rewriting this file behind
 // its tests.
-
-/** The name a passkey manager shows for the site. */
-const RELYING_PARTY_NAME = 'Sprecher East'
 
 /** The bytes of a user handle: `getOrCreateUserHandle` makes 32 random bytes, stored as base64url. */
 const USER_HANDLE_BYTES = 32
@@ -49,7 +48,7 @@ export async function makeRegistrationOptions({
   const userID = Buffer.from(userHandle, 'base64url')
   if (userID.length !== USER_HANDLE_BYTES) throw new Error('The stored user handle is not usable')
   const options = await generateRegistrationOptions({
-    rpName: RELYING_PARTY_NAME,
+    rpName: SITE_NAME, // the name a passkey manager shows for the site
     rpID: relyingParty.id,
     userName,
     userID: new Uint8Array(userID),

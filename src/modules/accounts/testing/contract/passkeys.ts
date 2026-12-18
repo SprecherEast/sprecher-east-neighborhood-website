@@ -7,8 +7,9 @@ import { ACCOUNTS, ADA, GRACE, MINUTE, signInAs } from './fixtures'
 /**
  * The contract's cases on an account's passkeys (#1890, #1891): a list holds only that account's,
  * oldest first, and the count follows it; a passkey the store never gave is none; a save only ever
- * adds, never over a stored credential ID; an account keeps one user handle; and a removal happens
- * only while the passkey is that account's, once.
+ * adds, never over a stored credential ID, also for saves made at once; an account keeps one user
+ * handle, also when asked for it at once; and a removal happens only while the passkey is that
+ * account's, once.
  */
 export function describePasskeys(harness: () => AccountStoreHarness) {
   describe('an account’s passkeys', () => {
@@ -103,6 +104,19 @@ export function describePasskeys(harness: () => AccountStoreHarness) {
       expect(await passkeys.listFor(grace)).toEqual([])
     })
 
+    it('saves one of several saves of the same credential made at once, on any account', async () => {
+      const { passkeys, ada, grace } = await adaAndGrace()
+      const first = newPasskey(ada, { label: 'Phone' })
+      const copies = [first, { ...first, accountId: grace }, { ...first, label: 'Again' }]
+
+      const outcomes = await Promise.all(copies.map((copy) => passkeys.save(copy)))
+
+      expect(outcomes.filter((outcome) => outcome === 'saved')).toHaveLength(1)
+      expect(outcomes.filter((outcome) => outcome === 'credential-taken')).toHaveLength(2)
+      const held = [...(await passkeys.listFor(ada)), ...(await passkeys.listFor(grace))]
+      expect(held.map(({ credentialId }) => credentialId)).toEqual([first.credentialId])
+    })
+
     it('counts the account’s passkeys as they are saved and removed', async () => {
       const { passkeys, addPasskey, ada, grace } = await adaAndGrace()
       expect(await passkeys.countFor(ada)).toBe(0)
@@ -127,6 +141,17 @@ export function describePasskeys(harness: () => AccountStoreHarness) {
       expect(graces).not.toBe(adas)
       expect([adas, graces]).not.toContain(ADA.email)
       expect([adas, graces]).not.toContain(String(ada))
+    })
+
+    it('gives one user handle when it is asked for at once, and the same on a later ask', async () => {
+      const { passkeys, ada } = await adaAndGrace()
+
+      const handles = await Promise.all(
+        Array.from({ length: 5 }, () => passkeys.userHandleFor(ada)),
+      )
+
+      expect(new Set(handles).size).toBe(1)
+      expect(await passkeys.userHandleFor(ada)).toBe(handles[0])
     })
   })
 }

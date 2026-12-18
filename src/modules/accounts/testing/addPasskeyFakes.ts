@@ -13,7 +13,7 @@ import type { AccountId } from '../domain/ids'
 import type { SeedAccount } from './accountStoreContract'
 import { signInAs } from './contract/fixtures'
 import { inMemoryAccountStore, type InMemoryAccountStore } from './inMemoryAccountStore'
-import { TEST_RELYING_PARTY } from './passkeyFixtures'
+import { newChallenge, TEST_RELYING_PARTY } from './passkeyFixtures'
 import { scriptedPasskeyCeremony, type ScriptedPasskeyCeremony } from './scriptedPasskeyCeremony'
 
 /**
@@ -32,6 +32,8 @@ export type AddPasskeyWorld = {
   background: QueuedBackgroundTasks
   /** The ports as the composition root binds them, on the fakes above. */
   ports: AddPasskeyPorts
+  /** The challenges `answerFor` issued, oldest first. */
+  readonly issued: string[]
   /** Turns passkeys off, as an unset switch or an unusable site address does. */
   switchOff(): void
   /** Signs `account` in in the browser the store answers, now; gives its id. */
@@ -54,7 +56,7 @@ export function addPasskeyWorld(seed: SeedAccount[]): AddPasskeyWorld {
   let on = true
   const { passkeys, challenges, sessions } = store
   const relyingParty = () => (on ? TEST_RELYING_PARTY : null)
-  let issued = 0
+  const issued: string[] = []
 
   return {
     store,
@@ -62,13 +64,15 @@ export function addPasskeyWorld(seed: SeedAccount[]): AddPasskeyWorld {
     emails,
     background: queuedBackgroundTasks(),
     ports: { passkeys, challenges, ceremony, sessions, relyingParty, emails },
+    issued,
     switchOff() {
       on = false
     },
     signIn: (account) =>
       signInAs({ store, sessions, useBrowser: store.useBrowser }, 'first', account),
     async answerFor(account, credentialId) {
-      const challenge = `issued-challenge-${++issued}`
+      const challenge = newChallenge()
+      issued.push(challenge)
       await challenges.issue({ purpose: 'add', challenge, account, now: new Date() })
       return ceremony.answerTo(challenge, TEST_RELYING_PARTY, credentialId)
     },

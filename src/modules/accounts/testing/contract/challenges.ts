@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { CHALLENGE_TTL_MS } from '../../domain/passkeys'
 import type { AccountStoreHarness } from '../accountStoreContract'
+import { newChallenge } from '../passkeyFixtures'
 import { ACCOUNTS, ADA, MINUTE, signInAs } from './fixtures'
 
 /**
@@ -21,10 +22,11 @@ export function describeChallenges(harness: () => AccountStoreHarness) {
     it('is taken once, by its own browser, with the account it was issued for', async () => {
       const { challenges, ada } = await signedInAda()
       const now = new Date()
-      await challenges.issue({ purpose: 'add', challenge: 'challenge-a', account: ada, now })
+      const challenge = newChallenge()
+      await challenges.issue({ purpose: 'add', challenge, account: ada, now })
 
       expect(await challenges.takeForThisBrowser({ purpose: 'add', now })).toEqual({
-        challenge: 'challenge-a',
+        challenge,
         account: ada,
       })
       expect(await challenges.takeForThisBrowser({ purpose: 'add', now })).toBeNull()
@@ -33,10 +35,11 @@ export function describeChallenges(harness: () => AccountStoreHarness) {
     it('keeps a challenge issued for no account as none', async () => {
       const { challenges } = await signedInAda()
       const now = new Date()
-      await challenges.issue({ purpose: 'sign-in', challenge: 'challenge-b', account: null, now })
+      const challenge = newChallenge()
+      await challenges.issue({ purpose: 'sign-in', challenge, account: null, now })
 
       expect(await challenges.takeForThisBrowser({ purpose: 'sign-in', now })).toEqual({
-        challenge: 'challenge-b',
+        challenge,
         account: null,
       })
     })
@@ -44,21 +47,23 @@ export function describeChallenges(harness: () => AccountStoreHarness) {
     it('can’t be taken from another browser, which leaves it for its own', async () => {
       const { challenges, useBrowser, ada } = await signedInAda()
       const now = new Date()
-      await challenges.issue({ purpose: 'add', challenge: 'challenge-c', account: ada, now })
+      const challenge = newChallenge()
+      await challenges.issue({ purpose: 'add', challenge, account: ada, now })
 
       useBrowser('another')
       expect(await challenges.takeForThisBrowser({ purpose: 'add', now })).toBeNull()
 
       useBrowser('first')
       expect(await challenges.takeForThisBrowser({ purpose: 'add', now })).toMatchObject({
-        challenge: 'challenge-c',
+        challenge,
       })
     })
 
     it('is none for the other purpose, and the browser’s copy is used up', async () => {
       const { challenges, ada } = await signedInAda()
       const now = new Date()
-      await challenges.issue({ purpose: 'add', challenge: 'challenge-d', account: ada, now })
+      const challenge = newChallenge()
+      await challenges.issue({ purpose: 'add', challenge, account: ada, now })
 
       expect(await challenges.takeForThisBrowser({ purpose: 'sign-in', now })).toBeNull()
       expect(await challenges.takeForThisBrowser({ purpose: 'add', now })).toBeNull()
@@ -67,12 +72,8 @@ export function describeChallenges(harness: () => AccountStoreHarness) {
     it('is none once its time has run out, and the browser’s copy is used up', async () => {
       const { challenges, ada } = await signedInAda()
       const issued = new Date()
-      await challenges.issue({
-        purpose: 'add',
-        challenge: 'challenge-e',
-        account: ada,
-        now: issued,
-      })
+      const challenge = newChallenge()
+      await challenges.issue({ purpose: 'add', challenge, account: ada, now: issued })
       const late = new Date(issued.getTime() + CHALLENGE_TTL_MS)
 
       expect(await challenges.takeForThisBrowser({ purpose: 'add', now: late })).toBeNull()
@@ -82,27 +83,24 @@ export function describeChallenges(harness: () => AccountStoreHarness) {
     it('lives its whole lifetime: a moment before the end it is still answered', async () => {
       const { challenges, ada } = await signedInAda()
       const issued = new Date()
-      await challenges.issue({
-        purpose: 'add',
-        challenge: 'challenge-f',
-        account: ada,
-        now: issued,
-      })
+      const challenge = newChallenge()
+      await challenges.issue({ purpose: 'add', challenge, account: ada, now: issued })
       const almost = new Date(issued.getTime() + CHALLENGE_TTL_MS - MINUTE)
 
       expect(await challenges.takeForThisBrowser({ purpose: 'add', now: almost })).toMatchObject({
-        challenge: 'challenge-f',
+        challenge,
       })
     })
 
     it('holds one challenge per browser: a new one replaces the one before', async () => {
       const { challenges, ada } = await signedInAda()
       const now = new Date()
-      await challenges.issue({ purpose: 'add', challenge: 'challenge-old', account: ada, now })
-      await challenges.issue({ purpose: 'add', challenge: 'challenge-new', account: ada, now })
+      const [older, newer] = [newChallenge(), newChallenge()]
+      await challenges.issue({ purpose: 'add', challenge: older, account: ada, now })
+      await challenges.issue({ purpose: 'add', challenge: newer, account: ada, now })
 
       expect(await challenges.takeForThisBrowser({ purpose: 'add', now })).toMatchObject({
-        challenge: 'challenge-new',
+        challenge: newer,
       })
       expect(await challenges.takeForThisBrowser({ purpose: 'add', now })).toBeNull()
     })

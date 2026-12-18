@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { MAX_PASSKEYS_PER_ACCOUNT } from '../domain/passkeys'
+import { DEFAULT_PASSKEY_LABEL, MAX_PASSKEYS_PER_ACCOUNT } from '../domain/passkeys'
 import { PASSKEY_OPTIONS_LIMITS } from '../domain/requestLimits'
 import { RECENT_SIGN_IN_WINDOW_MS } from '../domain/signInSession'
 import { addPasskeyWorld, NOW, type AddPasskeyWorld } from '../testing/addPasskeyFakes'
@@ -42,20 +42,20 @@ describe('startAddPasskey', () => {
     const old = newPasskey(ada, { transports: ['usb'] })
     world.store.passkeys.add(old)
 
-    expect(await startAddPasskey(world.ports, '1.2.3.4')).toMatchObject({
-      ok: true,
-      options: { challenge: 'challenge-1' },
-    })
+    const started = await startAddPasskey(world.ports, '1.2.3.4')
+
+    expect(started).toMatchObject({ ok: true, options: { challenge: expect.any(String) } })
+    const challenge = started.ok ? started.options.challenge : 'none'
     expect(world.ceremony.requests).toEqual([
       {
         relyingParty: TEST_RELYING_PARTY,
-        userName: 'Sprecher East passkey',
+        userName: DEFAULT_PASSKEY_LABEL,
         userHandle: await world.store.passkeys.userHandleFor(ada),
         existing: [{ credentialId: old.credentialId, transports: ['usb'] }],
       },
     ])
     expect(await world.store.challenges.takeForThisBrowser({ purpose: 'add', now: NOW })).toEqual({
-      challenge: 'challenge-1',
+      challenge,
       account: ada,
     })
   })
