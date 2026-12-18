@@ -9,6 +9,10 @@ import { expect, expectAccessible, test } from './support/test'
 
 const WIDTHS = [320, 430, 768, 1024, 1280, 1920]
 const TARGET = 44
+/** Tailwind's `lg` breakpoint, where the UI kit's small button stops growing to a touch target */
+const LG_WIDTH = 1024
+/** The small button's height from `lg` up (`min-h-9`) */
+const DESKTOP_MIN = 36
 const NEWEST = PAST_POST_COUNT - 1
 
 /** Whether the page is wider than the window, which would make a reader scroll sideways */
@@ -41,7 +45,10 @@ test.describe('Past news', () => {
 
     const more = page.getByRole('link', { name: 'Load more past posts' })
     const box = await more.boundingBox()
-    expect(box?.height).toBeGreaterThanOrEqual(TARGET)
+    // The UI kit's small button is a 44 px target on a phone and shrinks from its `lg` width up,
+    // where a mouse points (`TOUCH_MIN_HEIGHT`, src/platform/ui/layoutSizes.ts)
+    const phone = (page.viewportSize()?.width ?? 0) < LG_WIDTH
+    expect(box?.height).toBeGreaterThanOrEqual(phone ? TARGET : DESKTOP_MIN)
     await more.click()
     await expect(cards).toHaveCount(PAST_POST_COUNT)
     await expect(page.getByText(`That's all ${PAST_POST_COUNT} past posts`)).toBeVisible()
