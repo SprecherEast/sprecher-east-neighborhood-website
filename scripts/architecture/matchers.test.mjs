@@ -134,6 +134,8 @@ describe('the rule matchers (record 3.3, steps 3 and 4)', () => {
     // a name that only starts like the folder is not the folder
     expect(at(shell, 'src/platform/payload/siteMap.ts')).toEqual(['G10'])
     expect(at(shell, 'src/platform/payload/site.ts')).toEqual(['G10'])
+    expect(at(shell, 'src/platform/payload/sitex/a.ts')).toEqual(['G10'])
+    expect(at(shell, 'src/platform/payload/siteMap/c.ts')).toEqual(['G10'])
     // the folder is still the adapter kit for everyone else the kit is closed to
     expect(
       at('src/modules/news/ui/Card.tsx', 'src/platform/payload/site/AdminBar.client.tsx'),

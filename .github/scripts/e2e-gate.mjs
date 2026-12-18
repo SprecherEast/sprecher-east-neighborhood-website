@@ -39,6 +39,8 @@ const TEST_INFRASTRUCTURE = [
   // The rules that decide, so one diff can't narrow them and change the UI
   /^\.github\/scripts\/(?:e2e-gate|pr-body|knowledge-sync)\.mjs$/,
   /^scripts\/(?:ui-change|behavior-change)\.mjs$/,
+  // ...and the architecture names ui-change.mjs reads its UI paths from (the kit's site/ folder)
+  /^scripts\/architecture\/vocabulary\.mjs$/,
 ]
 /**
  * Code the suite walks through, or the seed and fixtures it imports: a change to any of it that

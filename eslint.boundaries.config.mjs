@@ -146,12 +146,18 @@ const NEXT_AND_REACT = ['next', 'next/**', 'react', 'react/**', 'react-dom', 're
 // The Payload adapter kit (platform/payload/): only data/, cms/ and the config use it
 const ADAPTER_KIT = { to: { element: { type: 'platform', fileInternalPath: 'payload/**' } } }
 // ...and what the app shell may not import of it: all of it but the `site/` folder, G10's one
-// listed exception (#1865), named in the model; a name that only starts like it is still the kit
+// listed exception (#1865), named in the model. The kit's top-level files, every folder not named
+// like it, and every folder whose name only starts like it: micromatch's `!(site)` skips a segment
+// that merely starts with `site` (`sitex/`, `siteMap/`), so `site?*` catches those back
 const ADAPTER_KIT_BUT_SITE = {
   to: {
     element: {
       type: 'platform',
-      fileInternalPath: ['payload/*', `payload/!(${PAYLOAD_SITE_FOLDER_NAME})/**`],
+      fileInternalPath: [
+        'payload/*',
+        `payload/!(${PAYLOAD_SITE_FOLDER_NAME})/**`,
+        `payload/${PAYLOAD_SITE_FOLDER_NAME}?*/**`,
+      ],
     },
   },
 }
