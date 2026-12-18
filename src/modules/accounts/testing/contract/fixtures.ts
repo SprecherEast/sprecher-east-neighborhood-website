@@ -11,6 +11,13 @@ export const UNCONFIRMED = {
 }
 export const NOBODY = 'nobody@example.com'
 
+/** Someone signing up with an address no account uses. */
+export const NEWCOMER = {
+  name: 'New Neighbor',
+  email: 'newcomer@example.com',
+  newPassword: 'newcomer-password-for-contract',
+}
+
 /** Ada, Grace and the unconfirmed account. */
 export const ACCOUNTS: SeedAccount[] = [ADA, GRACE, { ...UNCONFIRMED, confirmed: false }]
 

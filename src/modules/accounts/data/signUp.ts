@@ -10,7 +10,8 @@ import { getServerSideURL } from '@/platform/lib/getURL'
 import { sha256Hex } from '@/platform/payload/sha256'
 
 import type { SignUpValues, VerifyAccountValues } from '../domain/credentials'
-import type { ConfirmationResendOutcome } from '../domain/ports'
+import type { AccountId } from '../domain/ids'
+import type { ConfirmationResendOutcome, PendingConfirmation } from '../domain/ports'
 import { SIGN_UP_CONTEXT } from '../domain/signUpContext'
 import { USERS } from '../domain/usersCollection'
 import { takeResend } from '../domain/verificationResends'
@@ -125,12 +126,10 @@ export async function resendVerification(
 }
 
 /**
- * Whether the account a verification link belongs to was resent its link, so that whoever opens
- * it must choose the password (#289). `null` when no account holds the token.
+ * The account a verification link belongs to, and whether it was resent its link, so that whoever
+ * opens it must choose the password (#289). `null` when no account holds the token.
  */
-export async function findPendingVerification(
-  token: string,
-): Promise<{ id: number; setsPassword: boolean } | null> {
+export async function findPendingVerification(token: string): Promise<PendingConfirmation | null> {
   const payload = await getPayload({ config: configPromise })
   const { docs } = await payload.find({
     collection: USERS,
@@ -144,7 +143,7 @@ export async function findPendingVerification(
   })
   const account = docs[0]
   return account
-    ? { id: account.id, setsPassword: account.verificationSetsPassword === true }
+    ? { account: account.id, setsPassword: account.verificationSetsPassword === true }
     : null
 }
 
@@ -153,7 +152,10 @@ export async function findPendingVerification(
  * Payload's `update`, which hashes it. No user runs this, so `requireCurrentPassword` lets it
  * through, as it does for the seed.
  */
-export async function setPasswordFromVerification(id: number, password: string): Promise<void> {
+export async function setPasswordFromVerification(
+  id: AccountId,
+  password: string,
+): Promise<void> {
   const payload = await getPayload({ config: configPromise })
   await payload.update({
     collection: USERS,
@@ -183,7 +185,7 @@ export async function verifyAccountToken({
  * token, so the same link opened again can say "already confirmed". Written with `db.updateOne`,
  * like the resend: a server-only field, and no hook needs to run.
  */
-export async function recordVerifiedToken(id: number, token: string): Promise<void> {
+export async function recordVerifiedToken(id: AccountId, token: string): Promise<void> {
   const payload = await getPayload({ config: configPromise })
   await payload.db.updateOne({
     collection: USERS,

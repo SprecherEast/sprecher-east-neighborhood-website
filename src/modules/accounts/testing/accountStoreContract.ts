@@ -1,18 +1,19 @@
 import { afterEach, beforeAll, describe, vi } from 'vitest'
 
 import type { AccountStore, SignUpStore } from '../domain/ports'
+import { describeConfirmation } from './contract/confirmation'
 import { describePasswordChange } from './contract/passwordChange'
 import { describeResetLinks } from './contract/resetLinks'
 import { describeSignIn } from './contract/signIn'
 import { describeSignUp } from './contract/signUp'
 
 /*
- * The Accounts storage port's contract (decision 0026 §3.2, #1838, #1884): one suite, run against
- * every store of accounts, so the in-memory fake the use-case tests rely on behaves as the real store
- * does on what the port promises: the account is the session's own, no answer a visitor gets tells
+ * The Accounts storage port's contract (decision 0026 §3.2, #1838, #1884, #1886): one suite, run
+ * against every store of accounts, so the in-memory fake the use-case tests rely on behaves as the
+ * real store does on what the port promises: the account is the session's own, no answer a visitor gets tells
  * whether an address has an account, and a refusal never says which check failed. No case names the
  * store it runs on; the cases are in `contract/signIn.ts`, `contract/resetLinks.ts`,
- * `contract/passwordChange.ts` and `contract/signUp.ts`. Runners:
+ * `contract/passwordChange.ts`, `contract/signUp.ts` and `contract/confirmation.ts`. Runners:
  * `testing/inMemoryAccountStore.test.ts` (the fake) and `data/accountStore.payload.test.ts` (the
  * real store).
  */
@@ -30,14 +31,6 @@ export type Seeded = {
    * none.
    */
   lastConfirmationLink(email: string): string | null
-  /**
-   * Confirms the account that holds this link, directly: true when it did, false for a link no
-   * account holds. It skips what the verify page asks first (the robot check, and a password for a
-   * resent link); not the port's yet (#1886).
-   */
-  confirmWithLink(token: string): Promise<boolean>
-  /** Whether whoever opens this confirmation link chooses the password; false for an unknown one. */
-  linkSetsPassword(token: string): Promise<boolean>
   /**
    * From now on the store answers requests from browser `name`, which keeps its own sign-in (none
    * at first). The store starts in browser `first`.
@@ -73,5 +66,6 @@ export function describeAccountStoreContract(
     describeResetLinks(() => harness)
     describePasswordChange(() => harness)
     describeSignUp(() => harness)
+    describeConfirmation(() => harness)
   })
 }

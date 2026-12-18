@@ -85,20 +85,6 @@ async function payloadHarness(): Promise<AccountStoreHarness> {
         signUps,
         lastResetLink: (email) => mailed.resets.get(email) ?? null,
         lastConfirmationLink: (email) => mailed.confirmations.get(email) ?? null,
-        confirmWithLink: (token) =>
-          payload.verifyEmail({ collection: 'users', token }).then(
-            () => true,
-            () => false,
-          ),
-        async linkSetsPassword(token) {
-          const { docs } = await payload.find({
-            collection: 'users',
-            where: { _verificationToken: { equals: token } },
-            overrideAccess: true,
-            showHiddenFields: true,
-          })
-          return docs[0]?.verificationSetsPassword === true
-        },
         useBrowser: (name) => {
           browsers.current = name
         },

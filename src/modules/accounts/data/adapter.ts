@@ -2,6 +2,7 @@ import 'server-only'
 
 import type { AccountsAdapter } from '../domain/ports'
 import {
+  confirmationRefusal,
   orRefusal,
   passwordChangeRefusal,
   resetRefusal,
@@ -10,7 +11,16 @@ import {
 } from './failures'
 import { sendResetLink, setPasswordFromLink } from './passwordReset'
 import { setOwnPassword, startSession } from './session'
-import { createResidentAccount, deleteFailedSignUp, resendVerification } from './signUp'
+import {
+  createResidentAccount,
+  deleteFailedSignUp,
+  findPendingVerification,
+  recordVerifiedToken,
+  resendVerification,
+  setPasswordFromVerification,
+  verifyAccountToken,
+  wasVerifiedWithToken,
+} from './signUp'
 
 /*
  * The Payload adapter, as the composition root binds it (decision 0026 §1.4 and §3.2, rule L12):
@@ -48,5 +58,23 @@ export const accountsAdapter: AccountsAdapter = {
     removeUnfinished: deleteFailedSignUp,
 
     resendConfirmationLink: resendVerification,
+
+    findPendingConfirmation: findPendingVerification,
+
+    wasConfirmedWith: wasVerifiedWithToken,
+
+    setPasswordBeforeConfirming: (account, newPassword) =>
+      orRefusal(async () => {
+        await setPasswordFromVerification(account, newPassword)
+        return 'set' as const
+      }, confirmationRefusal),
+
+    confirm: (token) =>
+      orRefusal(async () => {
+        await verifyAccountToken({ token })
+        return 'confirmed' as const
+      }, confirmationRefusal),
+
+    rememberConfirmedLink: recordVerifiedToken,
   },
 }
