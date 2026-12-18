@@ -46,7 +46,7 @@ export type AddPasskeyWorld = {
 }
 
 /** The moment the tests run at. */
-export const NOW = new Date('2026-11-19T12:00:00.000Z')
+export { NOW } from './passkeyFixtures'
 
 /** A store holding `seed`, with passkeys on and nobody signed in. */
 export function addPasskeyWorld(seed: SeedAccount[]): AddPasskeyWorld {

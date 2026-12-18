@@ -1,7 +1,11 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import type { AccountStoreHarness } from '../accountStoreContract'
-import { NEVER_GIVEN_PASSKEY as NEVER_GIVEN, newPasskey } from '../passkeyFixtures'
+import {
+  NEVER_GIVEN_PASSKEY as NEVER_GIVEN,
+  newPasskey,
+  OTHER_PUBLIC_KEY,
+} from '../passkeyFixtures'
 import { ACCOUNTS, ADA, GRACE, MINUTE, signInAs } from './fixtures'
 
 /**
@@ -94,7 +98,7 @@ export function describePasskeys(harness: () => AccountStoreHarness) {
       const first = newPasskey(ada, { label: 'Phone' })
       expect(await passkeys.save(first)).toBe('saved')
 
-      const again = { ...first, label: 'Again', publicKey: 'another-public-key' }
+      const again = { ...first, label: 'Again', publicKey: OTHER_PUBLIC_KEY }
       expect(await passkeys.save(again)).toBe('credential-taken')
       expect(await passkeys.save({ ...again, accountId: grace })).toBe('credential-taken')
 

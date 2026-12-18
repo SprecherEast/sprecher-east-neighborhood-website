@@ -17,15 +17,20 @@ import type {
 } from '../domain/addPasskey'
 import type { RegistrationRequest } from '../domain/passkeyPorts'
 import { CHALLENGE_TTL_MS, type RelyingParty } from '../domain/passkeys'
-import type { AuthenticationAnswer, PasskeyRequestOptions } from '../domain/signInWithPasskey'
+import type {
+  AuthenticationAnswer,
+  PasskeyRequestOptions,
+  StoredCredential,
+  VerifiedAnswer,
+} from '../domain/signInWithPasskey'
 
 // The one place the WebAuthn server library is called (decision 0021). It takes and returns the
 // module's plain types; the domain and the use cases never import the library. Cryptography and
 // the response checks stay in the library: the signature, the challenge, the origin, the relying
 // party ID and user verification. Everything about an account is ours (`application/addPasskey.ts`).
-// Adding a passkey reaches the registration half through the ceremony port (`PasskeyCeremony`,
-// #1891), which the adapter binds to it. Swapping the library means rewriting this file behind
-// its tests.
+// Adding a passkey reaches the registration half and signing in the authentication half, both
+// through the ceremony port (`PasskeyCeremony`, #1891, #1893), which the adapter binds to them.
+// Swapping the library means rewriting this file behind its tests.
 
 /** The bytes of a user handle: `getOrCreateUserHandle` makes 32 random bytes, stored as base64url. */
 const USER_HANDLE_BYTES = 32
@@ -139,17 +144,6 @@ export async function makeAuthenticationOptions({
   })
   return { options, challenge: options.challenge }
 }
-
-/** The stored passkey an answer is checked against: its public key is base64url text of the COSE key. */
-export type StoredCredential = {
-  credentialId: string
-  publicKey: string
-  counter: number
-  transports: string[]
-}
-
-/** What a verified sign-in answer says: the credential used and the counter to keep. */
-export type VerifiedAnswer = { credentialId: string; newCounter: number }
 
 /**
  * Checks a sign-in answer against the challenge taken for it and the stored passkey, at the one

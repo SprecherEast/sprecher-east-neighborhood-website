@@ -6,16 +6,24 @@ import type {
 } from './addPasskey'
 import type { AccountId, PasskeyId } from './ids'
 import type { ChallengePurpose, NewPasskey, RelyingParty, StoredPasskey } from './passkeys'
+import type {
+  AuthenticationAnswer,
+  PasskeyRequestOptions,
+  StoredCredential,
+  VerifiedAnswer,
+} from './signInWithPasskey'
 
 /*
  * The passkey part of the Accounts storage port (`ports.ts`, decision 0026 §3.2): an account's
  * saved passkeys (#1890), the one-time challenges a ceremony is checked against, and the ceremony
- * itself, adding a passkey's half of the WebAuthn library (#1891). Every member that reads or
- * changes an account's passkeys takes the account, which the use case reads from the session
- * (`signInSession()`) and never from a form or a caller. The contract's cases in
- * `testing/contract/passkeys.ts` and `testing/contract/challenges.ts` hold every store to these
- * promises; the ceremony is a library, not a store, so its proof is the library's own tests on a
- * software authenticator (`data/webauthn.*.test.ts`).
+ * itself, the WebAuthn library's halves for adding a passkey (#1891) and signing in with one
+ * (#1893). Every member that reads or changes an account's passkeys takes the account: adding,
+ * listing and removing read it from the session (`signInSession()`), and signing in from the
+ * passkey the answer names once the ceremony verified it, never from a form or a caller. The
+ * contract's cases in `testing/contract/passkeys.ts`, `testing/contract/passkeyUse.ts` and
+ * `testing/contract/challenges.ts` hold every store to these promises; the ceremony is a library,
+ * not a store, so its proof is the library's own tests on a software authenticator
+ * (`data/webauthn.*.test.ts`).
  */
 
 /**
@@ -39,12 +47,29 @@ export type PasskeyStore = {
   /** The passkey with this id, on whichever account, or `null` when the store holds none. */
   find(passkey: PasskeyId): Promise<StoredPasskey | null>
 
+  /** The passkey with this credential ID, on whichever account, or `null` when none has it. */
+  findByCredentialId(credentialId: string): Promise<StoredPasskey | null>
+
   /**
    * The account's user handle, which its passkeys carry: made on the first ask, random and
    * opaque, never the address or the account's id, and the same value on every later ask, also
    * when two asks come at the same moment.
    */
   userHandleFor(account: AccountId): Promise<string>
+
+  /**
+   * The account's user handle as stored, or `null` while it has none (or the store holds no such
+   * account): it only reads, so signing in never makes one.
+   */
+  findUserHandle(account: AccountId): Promise<string | null>
+
+  /**
+   * Records a use of the passkey at `now`: the time always, and the signature counter only when
+   * `counter` is higher than the stored one, so two uses finishing at once can't lower it and one
+   * that always reports zero keeps zero. Answers whether the counter went up; a passkey the store
+   * doesn't hold answers `false` and changes nothing.
+   */
+  recordUse(passkey: PasskeyId, counter: number, now: Date): Promise<boolean>
 
   /**
    * Stores a new passkey on `passkey.accountId`, added now. It only ever adds: a credential ID
@@ -103,9 +128,10 @@ export type RegistrationRequest = {
 }
 
 /**
- * Adding a passkey's half of the WebAuthn ceremony (#1891): an established library behind a port,
- * so the cryptography and the response checks (signature, challenge, origin, relying party ID,
- * user verification) stay the library's, and everything about an account stays ours.
+ * The WebAuthn ceremony, adding a passkey's half (#1891) and signing in's (#1893): an established
+ * library behind a port, so the cryptography and the response checks (signature, challenge,
+ * origin, relying party ID, user verification, the counter) stay the library's, and everything
+ * about an account stays ours.
  */
 export type PasskeyCeremony = {
   /** The options for the browser, and the random challenge the library made for them. */
@@ -122,4 +148,25 @@ export type PasskeyCeremony = {
     challenge: string
     relyingParty: RelyingParty
   }): Promise<VerifiedPasskey | null>
+
+  /**
+   * The options for signing in, naming no account and listing no credential (the passkeys are
+   * discoverable), and the random challenge the library made for them.
+   */
+  makeAuthenticationOptions(request: {
+    relyingParty: RelyingParty
+  }): Promise<{ options: PasskeyRequestOptions; challenge: string }>
+
+  /**
+   * Checks a sign-in answer against `challenge` and the stored `credential`, at the relying
+   * party's one origin and ID, with the screen lock required and a counter that isn't zero
+   * required to go up. Answers the credential and its new counter, or `null` for every other
+   * outcome, so no failure says why.
+   */
+  verifyPasskeyAnswer(check: {
+    answer: AuthenticationAnswer
+    challenge: string
+    relyingParty: RelyingParty
+    credential: StoredCredential
+  }): Promise<VerifiedAnswer | null>
 }

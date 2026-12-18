@@ -6,9 +6,11 @@ import type { AccountId, PasskeyId } from '../domain/ids'
 import type { PasskeyChallenges, PasskeyStore } from '../domain/passkeyPorts'
 import type { AccountStore, Sessions } from '../domain/ports'
 import type { SignUpStore } from '../domain/signUpPorts'
+import { describeAccountSignIn } from './contract/accountSignIn'
 import { describeChallenges } from './contract/challenges'
 import { describeConfirmation } from './contract/confirmation'
 import { describePasskeys } from './contract/passkeys'
+import { describePasskeyUse } from './contract/passkeyUse'
 import { describePasswordChange } from './contract/passwordChange'
 import { describeResetLinks } from './contract/resetLinks'
 import { describeSessions } from './contract/sessions'
@@ -17,14 +19,15 @@ import { describeSignUp } from './contract/signUp'
 
 /*
  * The Accounts storage port's contract (decision 0026 §3.2, #1838, #1884, #1886, #1888, #1890,
- * #1891):
+ * #1891, #1893):
  * one suite, run against every store of accounts, so the in-memory fake the use-case tests rely on
  * behaves as the real store does on what the port promises: the account is the session's own or
  * the link's, no answer a visitor gets tells whether an address has an account, and a refusal
  * never says which check failed. No case names the store it runs on; the cases are in
  * `contract/signIn.ts`, `contract/resetLinks.ts`, `contract/passwordChange.ts`,
- * `contract/signUp.ts`, `contract/confirmation.ts`, `contract/sessions.ts`, `contract/passkeys.ts`
- * and `contract/challenges.ts`. Runners: `testing/inMemoryAccountStore.test.ts` (the fake) and
+ * `contract/signUp.ts`, `contract/confirmation.ts`, `contract/sessions.ts`,
+ * `contract/accountSignIn.ts`, `contract/passkeys.ts`, `contract/passkeyUse.ts` and
+ * `contract/challenges.ts`. Runners: `testing/inMemoryAccountStore.test.ts` (the fake) and
  * `data/accountStore.payload.test.ts` (the real store).
  */
 
@@ -64,6 +67,11 @@ export type Seeded = {
    * at first). The store starts in browser `first`.
    */
   useBrowser(name: string): void
+  /**
+   * The id the store gave the seeded account that uses `email`: read from the store, so the
+   * contract never makes an account id itself.
+   */
+  idOf(email: string): AccountId
 }
 
 /**
@@ -96,7 +104,9 @@ export function describeAccountStoreContract(
     describeSignUp(() => harness)
     describeConfirmation(() => harness)
     describeSessions(() => harness)
+    describeAccountSignIn(() => harness)
     describePasskeys(() => harness)
+    describePasskeyUse(() => harness)
     describeChallenges(() => harness)
   })
 }

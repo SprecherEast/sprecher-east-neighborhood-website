@@ -11,6 +11,9 @@ import { testAccountId } from './ids'
  * the store so each part stays small (#1891).
  */
 
+/** A session an account holds: when that sign-in began, and until when it lasts (epoch ms). */
+export type HeldSession = { since: Date; until: number }
+
 /** An account as the in-memory store holds it. */
 export type Held = {
   id: AccountId
@@ -22,8 +25,8 @@ export type Held = {
   failedTries: number
   lockedUntil: number
   link: { token: string; expires: number } | null
-  /** Each session the account holds, by its id, and when that sign-in began. */
-  sessions: Map<string, Date>
+  /** Each session the account holds, by its id. */
+  sessions: Map<string, HeldSession>
   /** When the account was made, for removing an unfinished sign-up. */
   createdAt: number
   /** The confirmation link it holds, if any. */

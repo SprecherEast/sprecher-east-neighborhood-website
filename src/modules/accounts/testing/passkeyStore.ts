@@ -2,7 +2,9 @@ import type { Payload } from 'payload'
 
 import { createAccount } from '@/platform/payload/testing/inMemoryPayload'
 
-export { newPasskey } from './passkeyFixtures'
+import { NOW } from './passkeyFixtures'
+
+export { newPasskey, NOW } from './passkeyFixtures'
 
 // Shared setup of the passkey store's tests against real Payload on an in-memory SQLite database
 // (#1313). A test file mocks `server-only` itself, then boots Payload with
@@ -16,6 +18,5 @@ export async function makeAccount(payload: Payload): Promise<number> {
   return (await createAccount(payload, 'guest', `person-${n}`)).id
 }
 
-/** Seconds-free clock for the tests: a fixed moment and offsets from it. */
-export const NOW = new Date('2026-11-19T12:00:00.000Z')
+/** Offsets from the tests' fixed moment, `NOW`. */
 export const minutesAfter = (n: number): Date => new Date(NOW.getTime() + n * 60_000)

@@ -1,10 +1,13 @@
 import type { VerifiedPasskey } from '../domain/addPasskey'
 import type { AccountId } from '../domain/ids'
 import type { NewPasskey, RelyingParty } from '../domain/passkeys'
-import { testPasskeyId } from './ids'
+import { testAccountId, testPasskeyId } from './ids'
 
 // The values passkey tests use, on any store: pure, so the in-memory fakes, the scripted ceremony
-// and the tests against Payload (`passkeyStore.ts`) make them the same way (#1890, #1891).
+// and the tests against Payload (`passkeyStore.ts`) make them the same way (#1890, #1891, #1893).
+
+/** The moment the passkey tests run at. */
+export const NOW = new Date('2026-11-19T12:00:00.000Z')
 
 let made = 0
 let challenges = 0
@@ -38,6 +41,15 @@ export function newPasskey(accountId: AccountId, over: Partial<NewPasskey> = {})
 
 /** A passkey id shaped like a store's own that no store ever gave. */
 export const NEVER_GIVEN_PASSKEY = testPasskeyId(987_654)
+
+/** An account id shaped like a store's own that no store ever gave. */
+export const NEVER_GIVEN_ACCOUNT = testAccountId(987_654)
+
+/** A public key no fixture credential has, for a save that tries to replace a stored one. */
+export const OTHER_PUBLIC_KEY = 'public-key-of-no-credential'
+
+/** A user handle no store gives, for an answer that names someone else. */
+export const OTHER_USER_HANDLE = 'user-handle-of-nobody'
 
 /** The relying party the tests' site address makes: its host as the ID, its address the origin. */
 export const TEST_RELYING_PARTY: RelyingParty = {

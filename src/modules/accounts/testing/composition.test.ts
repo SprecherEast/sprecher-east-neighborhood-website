@@ -5,7 +5,7 @@ import { nextBackgroundTasks } from '@/platform/service/next'
 
 import { ADA, EDITH, signInAs } from './contract/fixtures'
 import type { InMemoryAccountStore } from './inMemoryAccountStore'
-import { newPasskey, TEST_RELYING_PARTY } from './passkeyFixtures'
+import { newCredentialId, newPasskey, TEST_RELYING_PARTY } from './passkeyFixtures'
 import type { ScriptedPasskeyCeremony } from './scriptedPasskeyCeremony'
 
 /**
@@ -21,6 +21,8 @@ import type { ScriptedPasskeyCeremony } from './scriptedPasskeyCeremony'
  * removes one through them, the sessions and the adapter's mail. Adding one (#1891): `server.ts`
  * says whether passkeys are on from the adapter's relying party, and `actions.ts` asks for the
  * options and adds the passkey through the adapter's passkeys, challenges, ceremony and sessions.
+ * Signing in with one (#1893): `actions.ts` asks for the options and signs the passkey's owner in
+ * through the adapter's challenges, ceremony, passkeys, store of accounts and sessions.
  */
 
 const flow = vi.hoisted(() => ({
@@ -186,6 +188,28 @@ describe('adding a passkey', () => {
 
     expect(await server.getOwnPasskeys(ada)).toMatchObject([{ label: 'Laptop' }])
     expect(emails.sent.slice(sentBefore).map(({ to }) => to)).toEqual([ADA.email])
+    await actions.signOut()
+  })
+})
+
+describe('signing in with a passkey', () => {
+  it('asks for the options and signs the passkey’s owner in through the adapter', async () => {
+    await actions.signOut()
+    const ada = accounts.idOf(ADA.email)
+    const credentialId = newCredentialId()
+    accounts.passkeys.add(newPasskey(ada, { credentialId }))
+    const userHandle = await accounts.passkeys.userHandleFor(ada)
+
+    const started = await actions.getPasskeyLoginOptions()
+    if (!started.ok) throw new Error(`the options gave ${started.failure}`)
+    const answer = ceremony.signInAnswer(started.options.challenge, TEST_RELYING_PARTY, {
+      credentialId,
+      userHandle,
+      counter: 1,
+    })
+    expect(await actions.logInWithPasskey({ answer })).toEqual({ ok: true })
+
+    expect(await server.getCurrentUser()).toMatchObject({ id: ada, email: ADA.email })
     await actions.signOut()
   })
 })

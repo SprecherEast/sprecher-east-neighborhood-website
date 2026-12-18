@@ -17,6 +17,7 @@ const harness: AccountStoreHarness = {
       lastResetLink: store.lastResetLink,
       lastConfirmationLink: signUps.lastConfirmationLink,
       useBrowser: store.useBrowser,
+      idOf: store.idOf,
     }
   },
 }

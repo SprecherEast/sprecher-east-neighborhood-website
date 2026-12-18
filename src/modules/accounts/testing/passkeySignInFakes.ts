@@ -1,86 +1,117 @@
 import { vi } from 'vitest'
 
+import type { PasskeySignInPorts } from '../application/signInWithPasskey'
+import type { AccountId, PasskeyId } from '../domain/ids'
 import type { AuthenticationAnswer } from '../domain/signInWithPasskey'
+import type { SeedAccount } from './accountStoreContract'
+import { ACCOUNTS, AGENT } from './contract/fixtures'
+import { inMemoryAccountStore, type InMemoryAccountStore } from './inMemoryAccountStore'
+import { newChallenge, newPasskey, NOW, TEST_RELYING_PARTY } from './passkeyFixtures'
+import { scriptedPasskeyCeremony, type ScriptedPasskeyCeremony } from './scriptedPasskeyCeremony'
 
 /**
- * Fakes of the data layer for the two steps of signing in with a passkey (#1315), for
- * `application/signInWithPasskey.test.ts`. The test names the modules with
- * `vi.mock(path, async () => (await import('../testing/passkeySignInFakes')).modules.<name>)`, then
- * calls `resetFakes()` before each test. The real library and real Payload are in
- * `signInWithPasskey.payload.test.ts`.
+ * The world the two steps of signing in with a passkey run in on the fakes (#1315, #1893), for
+ * `application/signInWithPasskey.test.ts` and `application/signInWithPasskey.finish.test.ts`: the
+ * in-memory store of accounts with its passkeys,
+ * challenges and sessions, the scripted ceremony, and a relying party that is on until a test
+ * switches it off. No module is mocked; the real library and real Payload are in
+ * `signInWithPasskey.payload.test.ts` and `signInWithPasskey.refused.payload.test.ts`.
  */
-export const data = {
-  relyingParty: vi.fn(),
-  createChallenge: vi.fn(),
-  takeChallenge: vi.fn(),
-  saveChallengeCookie: vi.fn(),
-  takeChallengeCookie: vi.fn(),
-  makeAuthenticationOptions: vi.fn(),
-  verifyPasskeyAnswer: vi.fn(),
-  findPasskeyByCredentialId: vi.fn(),
-  findUserHandle: vi.fn(),
-  recordPasskeyUse: vi.fn(),
-  findAccountById: vi.fn(),
-  startSessionFor: vi.fn(),
+export type PasskeySignInWorld = {
+  store: InMemoryAccountStore
+  ceremony: ScriptedPasskeyCeremony
+  /** The ports as the composition root binds them, on the fakes above. */
+  ports: PasskeySignInPorts
+  /** Turns passkeys off, as an unset switch or an unusable site address does. */
+  switchOff(): void
+  /** Takes this browser's sign-in challenge, as the finishing step would. */
+  takeChallengeHere(): Promise<{ challenge: string; account: AccountId | null } | null>
+  /**
+   * Gives the account that uses `email` (or, for `owner`, the id named) a passkey with this
+   * counter, and the user handle adding one makes; signed in nowhere.
+   */
+  holder(owner: string | AccountId, counter?: number): Promise<Holder>
+  /**
+   * Issues a sign-in challenge in the browser the store answers, as asking for the options does,
+   * and gives it.
+   */
+  challenge(): Promise<string>
+  /**
+   * The answer the holder's device gives to `challenge` (a new one issued in this browser when
+   * left out): its credential, its handle unless `userHandle` names another or `null` none, and
+   * its counter plus one unless `counter` says.
+   */
+  answerFor(
+    who: Holder,
+    over?: { challenge?: string; userHandle?: string | null; counter?: number },
+  ): Promise<AuthenticationAnswer>
 }
 
-/** The module replacements, by the data module they stand for. */
-export const modules = {
-  settings: { getPasskeyRelyingParty: data.relyingParty },
-  challenges: { createChallenge: data.createChallenge, takeChallenge: data.takeChallenge },
-  cookie: {
-    saveChallengeCookie: data.saveChallengeCookie,
-    takeChallengeCookie: data.takeChallengeCookie,
-  },
-  webauthn: {
-    makeAuthenticationOptions: data.makeAuthenticationOptions,
-    verifyPasskeyAnswer: data.verifyPasskeyAnswer,
-  },
-  passkeys: {
-    findPasskeyByCredentialId: data.findPasskeyByCredentialId,
-    findUserHandle: data.findUserHandle,
-    recordPasskeyUse: data.recordPasskeyUse,
-  },
-  accounts: { findAccountById: data.findAccountById },
-  session: { startSessionFor: data.startSessionFor },
+/** An account that holds a passkey: its id, the passkey's id and credential, and its handle. */
+export type Holder = {
+  account: AccountId
+  passkey: PasskeyId
+  credentialId: string
+  handle: string
+  counter: number
 }
 
-export const NOW = new Date('2026-11-19T12:00:00.000Z')
-export const relyingParty = { id: 'sprecher-east.example', origin: 'https://sprecher-east.example' }
-export const FAILED = { ok: false, failure: 'failed' }
-export const answer = {
-  id: 'abc',
-  rawId: 'abc',
-  type: 'public-key',
-  clientExtensionResults: {},
-  response: { clientDataJSON: 'x', authenticatorData: 'y', signature: 'z', userHandle: 'handle-7' },
-} as AuthenticationAnswer
-export const passkey = {
-  id: 3,
-  accountId: 7,
-  credentialId: 'abc',
-  publicKey: 'AQID',
-  counter: 4,
-  transports: ['internal'],
-}
-export const account = { id: 7, role: 'resident', verified: true, lockedUntil: null }
+/** A store holding `seed`, with passkeys on and nobody signed in. */
+export function passkeySignInWorld(seed: SeedAccount[]): PasskeySignInWorld {
+  const store = inMemoryAccountStore(seed)
+  const ceremony = scriptedPasskeyCeremony()
+  let on = true
+  const { passkeys, challenges, sessions } = store
+  const relyingParty = () => (on ? TEST_RELYING_PARTY : null)
 
-export const resetFakes = () => {
-  for (const fn of Object.values(data)) fn.mockReset()
-  data.relyingParty.mockReturnValue(relyingParty)
-  data.makeAuthenticationOptions.mockResolvedValue({ options: { challenge: 'c' }, challenge: 'c' })
-  data.createChallenge.mockResolvedValue(12)
-  data.takeChallengeCookie.mockResolvedValue(12)
-  data.takeChallenge.mockResolvedValue({
-    id: 12,
-    purpose: 'sign-in',
-    challenge: 'c',
-    accountId: null,
-  })
-  data.findPasskeyByCredentialId.mockResolvedValue(passkey)
-  data.verifyPasskeyAnswer.mockResolvedValue({ credentialId: 'abc', newCounter: 5 })
-  data.findAccountById.mockResolvedValue(account)
-  data.findUserHandle.mockResolvedValue('handle-7')
-  data.recordPasskeyUse.mockResolvedValue({ counterRaised: true })
-  data.startSessionFor.mockResolvedValue(undefined)
+  const issue = async () => {
+    const challenge = newChallenge()
+    await challenges.issue({ purpose: 'sign-in', challenge, account: null, now: new Date() })
+    return challenge
+  }
+
+  return {
+    store,
+    ceremony,
+    ports: { accounts: store, passkeys, challenges, ceremony, sessions, relyingParty },
+    switchOff() {
+      on = false
+    },
+    takeChallengeHere: () => challenges.takeForThisBrowser({ purpose: 'sign-in', now: new Date() }),
+    async holder(owner, counter = 0) {
+      const account = typeof owner === 'string' ? store.idOf(owner) : owner
+      const handle = await passkeys.userHandleFor(account)
+      const saved = newPasskey(account, { counter })
+      const passkey = passkeys.add(saved)
+      return { account, passkey, credentialId: saved.credentialId, handle, counter }
+    },
+    challenge: issue,
+    async answerFor(who, { challenge, userHandle = who.handle, counter = who.counter + 1 } = {}) {
+      return ceremony.signInAnswer(challenge ?? (await issue()), TEST_RELYING_PARTY, {
+        credentialId: who.credentialId,
+        userHandle: userHandle ?? undefined,
+        counter,
+      })
+    },
+  }
+}
+
+/** Ada, Grace, the unconfirmed account and an agent: the accounts the sign-in tests hold. */
+export const SIGN_IN_SEED: SeedAccount[] = [...ACCOUNTS, AGENT]
+
+/**
+ * A world for one test: the clock stopped at `NOW` and the server's logs silenced (a test reads
+ * them through `console.error`). Undo it with `leaveWorld` after each test.
+ */
+export function enterWorld(): PasskeySignInWorld {
+  vi.useFakeTimers({ now: NOW, toFake: ['Date'] })
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  vi.spyOn(console, 'warn').mockImplementation(() => {})
+  return passkeySignInWorld(SIGN_IN_SEED)
+}
+
+/** Restarts the clock and removes every spy, after `enterWorld`. */
+export function leaveWorld(): void {
+  vi.useRealTimers()
+  vi.restoreAllMocks()
 }

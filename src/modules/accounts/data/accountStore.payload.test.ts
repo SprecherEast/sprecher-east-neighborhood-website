@@ -94,6 +94,7 @@ async function payloadHarness(): Promise<AccountStoreHarness> {
       await payload.delete({ collection: 'passkey-challenges', where: { id: { exists: true } }, overrideAccess: true })
       browsers.jars.clear()
       browsers.current = 'first'
+      const ids = new Map<string, number>()
       for (const { email, password, confirmed = true, name, role = 'guest' } of accounts) {
         const { id } = await payload.create({
           collection: 'users',
@@ -104,6 +105,7 @@ async function payloadHarness(): Promise<AccountStoreHarness> {
         // The role again: the first account on an empty database is made an admin
         // (`cms/firstAccountIsAdmin.ts`)
         await payload.db.updateOne({ collection: 'users', id, data: { _verified: confirmed, role } })
+        ids.set(email, id)
       }
       return {
         store,
@@ -120,6 +122,11 @@ async function payloadHarness(): Promise<AccountStoreHarness> {
         lastConfirmationLink: (email) => mailed.confirmations.get(email) ?? null,
         useBrowser: (name) => {
           browsers.current = name
+        },
+        idOf(email) {
+          const id = ids.get(email)
+          if (id === undefined) throw new Error(`No seeded account uses ${email}`)
+          return id
         },
       }
     },

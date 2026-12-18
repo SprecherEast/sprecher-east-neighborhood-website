@@ -60,8 +60,8 @@ import { verifyAccountFromLink } from './application/verifyAccountFromLink'
 const robotCheck = new TurnstileVerifier()
 
 // The store of accounts the password, sign-up and confirmation flows use, its sessions, and the
-// passkeys, challenges, ceremony, relying party and mail adding and removing one use: Payload's,
-// through its adapter (decision 0026 §3.2)
+// passkeys, challenges, ceremony, relying party and mail adding, removing and signing in with one
+// use: Payload's, through its adapter (decision 0026 §3.2)
 const {
   accounts,
   signUps,
@@ -145,7 +145,7 @@ export async function removePasskey(input: unknown): Promise<ActionResult<Remove
  * passkeys are discoverable, so the device offers its own. Fixed failure codes only.
  */
 export async function getPasskeyLoginOptions(): Promise<StartPasskeySignInResult> {
-  return startPasskeySignIn(parseClientIp(await headers()))
+  return startPasskeySignIn({ challenges, ceremony, relyingParty }, parseClientIp(await headers()))
 }
 
 /**
@@ -159,7 +159,10 @@ export async function logInWithPasskey(
 ): Promise<ActionResult<PasskeySignInFailure>> {
   const parsed = passkeySignInSchema.safeParse(input)
   if (!parsed.success) return { ok: false, failure: 'failed' }
-  return finishPasskeySignIn(parsed.data)
+  return finishPasskeySignIn(
+    { accounts, passkeys, challenges, ceremony, sessions, relyingParty },
+    parsed.data,
+  )
 }
 
 /**
