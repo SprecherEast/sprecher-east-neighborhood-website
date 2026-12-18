@@ -17,7 +17,8 @@ import {
  * on an empty SQLite file, then this one. It switches the publish rule on with the Community
  * category alone, the owner's word (2026-12-13), replacing whatever list was there; with no
  * Community category it switches it off, so it never stays on with another list. Rolling back
- * switches it off and clears the list. The settings are read as the publisher reads them: the global, past access.
+ * switches it off and clears the list. The settings are read as the publisher reads them: the
+ * global, past access.
  */
 
 const MIGRATION = '20261218_120910_publish_switch_on'
