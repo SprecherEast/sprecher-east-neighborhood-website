@@ -46,11 +46,11 @@ const CHART_LIBRARIES = [
 ]
 
 // Pages and routes that still query Payload themselves. Each leaves this list when its area moves
-// to a module (#131 to #136); any other file in src/app/ that does it fails lint (#137).
-const STILL_QUERYING_PAYLOAD = [
-  '(frontend)/next/preview/route.ts',
-  '(frontend)/next/seed/route.ts',
-].map((file) => `src/app/${file}`.replace(/[\\()[\]{}*?!+@]/g, '\\$&')) // escape glob characters
+// to a module (#131 to #136; the preview route asks Accounts, #1859); any other file in src/app/
+// that does it fails lint (#137).
+const STILL_QUERYING_PAYLOAD = ['(frontend)/next/seed/route.ts'].map(
+  (file) => `src/app/${file}`.replace(/[\\()[\]{}*?!+@]/g, '\\$&'), // escape glob characters
+)
 
 // Inside a module, what each part must not import from the same module (rules 1, 4 and 5).
 // Entry files never import each other; inner folders import folders, not entry files.
