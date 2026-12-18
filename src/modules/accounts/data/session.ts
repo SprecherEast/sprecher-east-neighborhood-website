@@ -12,7 +12,6 @@ import {
   logoutOperation,
 } from 'payload'
 import { addSessionToUser } from 'payload/shared'
-import { cache } from 'react'
 
 import type { User } from '@/payload-types'
 
@@ -42,13 +41,13 @@ async function getSessionPayloadUser(): Promise<SessionAccount | null> {
 }
 
 /**
- * Who is signed in for this request, or null, checked by Payload's Local API. Cached per request,
- * so a page, its metadata and the checks it makes ask Payload once.
+ * Who is signed in for this request, or null, checked by Payload's Local API: the sessions port's
+ * `current()`. Not cached here: `server.ts` asks it once per request where it binds it.
  */
-export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
+export async function getCurrentUser(): Promise<CurrentUser | null> {
   const user = await getSessionPayloadUser()
   return user ? toCurrentUser(user) : null
-})
+}
 
 /** The signed-in account behind this request and when its session was started. */
 export type SignInSession = { accountId: number; email: string; signedInAt: Date | null }

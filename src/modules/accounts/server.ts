@@ -1,22 +1,43 @@
 // Server-only entry: who is signed in and what they may open, and the components pages and the
 // layout render. It binds the Next.js adapter of the Background tasks port to the use cases that
-// send work after the answer, and the storage adapter to those that read the store (decision 0026
-// §3.2).
+// send work after the answer, the storage adapter to those that read the store, and the
+// per-request memo to who is signed in (decision 0026 §3.2).
 import 'server-only'
 
-import { nextBackgroundTasks } from '@/platform/service/next'
+import type { Role } from '@/platform/lib'
+import { nextBackgroundTasks, oncePerRequest } from '@/platform/service/next'
 
+import type { Sessions } from './domain/ports'
 import type { SocialProvider } from './domain/socialSignIn'
 import { accountsAdapter } from './data/adapter'
 import { getVerificationLinkStatus as linkStatus } from './application/getVerificationLinkStatus'
+import * as access from './application/requireUser'
 import * as socialSignIn from './application/socialSignIn'
+import { admitToPage } from './ui/admitToPage'
 
-export { getCurrentUser } from './data/session'
 export { arePasskeysOn } from './application/addPasskey'
 export { getGoogleConnection, hasPendingGoogleLink } from './application/connectGoogle'
 export { getOwnPasskeys } from './application/removePasskey'
-export { requireRole, requireUser } from './application/requireUser'
 export { getEnabledSocialProviders, startSocialSignIn } from './application/socialSignIn'
+
+/**
+ * Who is signed in for this request, or null: the adapter's sessions, asked once per request, so
+ * a page, its metadata and the checks it makes share one answer.
+ */
+export const getCurrentUser = oncePerRequest(() => accountsAdapter.sessions.current())
+
+/** The sessions as the page checks read them: this request's one answer. */
+const sessions: Sessions = { ...accountsAdapter.sessions, current: getCurrentUser }
+
+/** The signed-in user. A visitor is sent to the sign-in page instead. */
+export const requireUser = async () => admitToPage(await access.requireUser(sessions))
+
+/**
+ * The signed-in user, if their role is one of `roles`. A visitor is sent to the sign-in page;
+ * anyone signed in with another role gets the 404 page, so a page they may not use stays hidden.
+ */
+export const requireRole = async (...roles: [Role, ...Role[]]) =>
+  admitToPage(await access.requireRole(sessions, ...roles))
 
 /** Where a confirmation link stands when its page opens, read from the adapter's sign-ups. */
 export const getVerificationLinkStatus = (value: unknown) =>

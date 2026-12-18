@@ -52,7 +52,7 @@ const tokenIn = (html: string, page: string) =>
 async function payloadHarness(): Promise<AccountStoreHarness> {
   payload = (await bootPayload()).payload
   // Loaded after Payload boots: the config reads its environment when it is imported
-  const { accounts: store, signUps } = (await import('./adapter')).accountsAdapter
+  const { accounts: store, signUps, sessions } = (await import('./adapter')).accountsAdapter
   const mailed = { resets: new Map<string, string>(), confirmations: new Map<string, string>() }
   // Payload's own emails go through the email adapter, the site's through `sendEmail`
   const capture = (async ({ to, html }: { to: string; html: string }) => {
@@ -71,18 +71,21 @@ async function payloadHarness(): Promise<AccountStoreHarness> {
       mailed.confirmations.clear()
       browsers.tokens.clear()
       browsers.current = 'first'
-      for (const { email, password, confirmed = true } of accounts) {
+      for (const { email, password, confirmed = true, name, role = 'guest' } of accounts) {
         const { id } = await payload.create({
           collection: 'users',
-          data: { email, password, name: email, role: 'guest' },
+          data: { email, password, name, role },
           disableVerificationEmail: true,
           overrideAccess: true,
         })
-        await payload.db.updateOne({ collection: 'users', id, data: { _verified: confirmed } })
+        // The role again: the first account on an empty database is made an admin
+        // (`cms/firstAccountIsAdmin.ts`)
+        await payload.db.updateOne({ collection: 'users', id, data: { _verified: confirmed, role } })
       }
       return {
         store,
         signUps,
+        sessions,
         lastResetLink: (email) => mailed.resets.get(email) ?? null,
         lastConfirmationLink: (email) => mailed.confirmations.get(email) ?? null,
         useBrowser: (name) => {

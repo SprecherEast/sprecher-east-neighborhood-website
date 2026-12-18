@@ -9,6 +9,7 @@ const harness: AccountStoreHarness = {
     return {
       store,
       signUps,
+      sessions: store.sessions,
       lastResetLink: store.lastResetLink,
       lastConfirmationLink: signUps.lastConfirmationLink,
       useBrowser: store.useBrowser,

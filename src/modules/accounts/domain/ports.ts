@@ -1,5 +1,6 @@
 import type { SignInValues } from './credentials'
 import type { AccountId } from './ids'
+import type { CurrentUser } from './types'
 
 /*
  * The Accounts storage port (decision 0026 §3.2, #1838, #1884, #1886): what the password, sign-up
@@ -171,8 +172,33 @@ export type SignUpStore = {
 }
 
 /**
- * What a storage adapter offers the composition root (decision 0026, rule L12): its store of
- * accounts and its sign-ups. `data/adapter.ts` exports exactly one value of this type, and nothing
- * else.
+ * Who is signed in in this browser, and signing it out (#1888). The account is the session's own:
+ * no member takes an account or an address, so nothing a form or a caller sends can name one. A
+ * session ends when it is signed out, when its time runs out, or when the account's password is
+ * reset (`setPasswordFromLink`); from then on `current()` answers null, whatever the browser still
+ * sends. A sign-in in one browser is not one in another, and neither is a sign-out.
  */
-export type AccountsAdapter = { accounts: AccountStore; signUps: SignUpStore }
+export type Sessions = {
+  /** The account signed in in this browser while its session lasts, or null for nobody. */
+  current(): Promise<CurrentUser | null>
+
+  /**
+   * Signs this browser out: its session ends and the browser forgets it, even when the session is
+   * already gone or the store fails to end it (it then throws once the browser is signed out).
+   * Signing out a browser where nobody is signed in is fine and changes nothing.
+   */
+  end(): Promise<void>
+}
+
+/**
+ * What a storage adapter offers the composition root (decision 0026, rule L12): its store of
+ * accounts, its sign-ups, its sessions, and where the store's own admin screens open, which the
+ * header links staff to (#378). `data/adapter.ts` exports exactly one value of this type, and
+ * nothing else.
+ */
+export type AccountsAdapter = {
+  accounts: AccountStore
+  signUps: SignUpStore
+  sessions: Sessions
+  adminPath: string
+}

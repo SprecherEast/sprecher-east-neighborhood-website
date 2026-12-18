@@ -9,11 +9,6 @@
       "count": 3
     }
   },
-  "src/modules/accounts/actions.ts": {
-    "boundaries/dependencies": {
-      "count": 1
-    }
-  },
   "src/modules/accounts/application/addPasskey.ts": {
     "boundaries/dependencies": {
       "count": 8
@@ -29,19 +24,9 @@
       "count": 4
     }
   },
-  "src/modules/accounts/application/getAccountSummary.ts": {
-    "boundaries/dependencies": {
-      "count": 2
-    }
-  },
   "src/modules/accounts/application/removePasskey.ts": {
     "boundaries/dependencies": {
       "count": 4
-    }
-  },
-  "src/modules/accounts/application/requireUser.ts": {
-    "boundaries/dependencies": {
-      "count": 3
     }
   },
   "src/modules/accounts/application/signInWithPasskey.ts": {
@@ -61,20 +46,10 @@
   },
   "src/modules/accounts/data/session.ts": {
     "boundaries/dependencies": {
-      "count": 2
+      "count": 1
     }
   },
   "src/modules/accounts/domain/signedValue.ts": {
-    "boundaries/dependencies": {
-      "count": 1
-    }
-  },
-  "src/modules/accounts/server.ts": {
-    "boundaries/dependencies": {
-      "count": 1
-    }
-  },
-  "src/modules/accounts/ui/AccountMenu.client.tsx": {
     "boundaries/dependencies": {
       "count": 1
     }

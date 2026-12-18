@@ -32,17 +32,16 @@ import {
   type StartPasskeySignInResult,
 } from './domain/signInWithPasskey'
 import type {
-  AccountSummary,
   ActionResult,
   ForgotPasswordFailure,
   PasswordFailure,
   ResetPasswordFailure,
+  SignedInAccount,
   SignInFailure,
   SignUpFailure,
   VerifyAccountFailure,
 } from './domain/types'
 import { accountsAdapter } from './data/adapter'
-import { endSession } from './data/session'
 import { finishAddPasskey, startAddPasskey } from './application/addPasskey'
 import { removePasskey as removeOwnPasskey } from './application/removePasskey'
 import { changeOwnPassword } from './application/changeOwnPassword'
@@ -60,9 +59,9 @@ import { verifyAccountFromLink } from './application/verifyAccountFromLink'
 // The robot check on the public forms that send email (decision 0003)
 const robotCheck = new TurnstileVerifier()
 
-// The store of accounts the password, sign-up and confirmation flows use: Payload's, through its
-// adapter (decision 0026 §3.2)
-const { accounts, signUps } = accountsAdapter
+// The store of accounts the password, sign-up and confirmation flows use, and its sessions:
+// Payload's, through its adapter (decision 0026 §3.2)
+const { accounts, signUps, sessions, adminPath } = accountsAdapter
 
 /** The robot-check token the form sent (anything else is none) and the connection's IP. */
 async function toPublicRequest(robotCheckToken: unknown): Promise<PublicRequest> {
@@ -79,7 +78,7 @@ export async function signIn(input: unknown): Promise<ActionResult<SignInFailure
 
 /** Signs out of this session and clears the auth cookie. */
 export async function signOut(): Promise<void> {
-  await endSession()
+  await sessions.end()
 }
 
 /**
@@ -228,9 +227,14 @@ export async function verifyAccount(
 }
 
 /**
- * The header's view of who is signed in, or null. An action, not a server render, because most
- * pages are static and the header stays mounted across navigation.
+ * The header's view of who is signed in, or null, with the admin's address for staff only. An
+ * action, not a server render, because most pages are static and the header stays mounted across
+ * navigation.
  */
-export async function getSignedInAccount(): Promise<AccountSummary | null> {
-  return getAccountSummary()
+export async function getSignedInAccount(): Promise<SignedInAccount | null> {
+  const summary = await getAccountSummary(sessions)
+  if (!summary) return null
+  return summary.staff
+    ? { name: summary.name, staff: true, adminPath }
+    : { name: summary.name, staff: false }
 }
