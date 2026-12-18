@@ -42,6 +42,7 @@ const {
   hasPastNews,
   listPostPageNumbers,
   listPostSlugs,
+  numberedNewsListRoute,
   postPageParams,
 } = await import('../server')
 
@@ -77,6 +78,18 @@ describe('the News composition root (#1876)', () => {
     expect(slugs((await findPostPage('current', 1)).items)).not.toContain('leaf-pickup')
     expect(await hasPastNews()).toBe(true)
     expect(slugs(await findArchivePosts({ populateBy: 'collection' }))).not.toContain('leaf-pickup')
+  })
+
+  it('defines both shelves’ numbered pages once: title, static params, page 1 included', async () => {
+    const params = (pageNumber: string) => ({ params: Promise.resolve({ pageNumber }) })
+    const news = numberedNewsListRoute('current')
+    const past = numberedNewsListRoute('past')
+
+    // Page 1 names its number in the tab, as every numbered page does
+    expect(await news.generateMetadata(params('1'))).toEqual({ title: 'News & Updates — Page 1' })
+    expect(await past.generateMetadata(params('2'))).toEqual({ title: 'Past News — Page 2' })
+    expect(await news.generateStaticParams()).toEqual([{ pageNumber: '1' }])
+    expect(await past.generateStaticParams()).toEqual([])
   })
 
   it('lists an archive block’s posts from the request its stored block makes', async () => {

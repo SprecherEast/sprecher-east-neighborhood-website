@@ -113,6 +113,18 @@ describe('the flow it calls', () => {
     expect(flows.submitSuggestion).toHaveBeenCalledTimes(1)
   })
 
+  it('refuses a day that doesn’t exist, which would roll into the next month (#1817)', async () => {
+    for (const day of ['2026-02-31', '2026-02-29', '2026-04-31', '2026-13-01', '2026-00-10']) {
+      await expect(call({ ...POST, activeUntil: day })).rejects.toThrow()
+    }
+    // A leap day is a real day
+    await call({ ...POST, activeUntil: '2028-02-29' })
+    expect(flows.submitSuggestion).toHaveBeenCalledExactlyOnceWith(CALLER, {
+      ...POST,
+      activeUntil: '2028-02-29',
+    })
+  })
+
   it('lets a failure of the flow through as it was', async () => {
     const failure = new Error('database down')
     flows.submitSuggestion.mockRejectedValueOnce(failure)
