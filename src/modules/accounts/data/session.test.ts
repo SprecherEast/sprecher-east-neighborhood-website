@@ -26,10 +26,34 @@ vi.mock('next/headers', () => ({
   cookies: async () => ({ delete: edges.deleteCookie }),
 }))
 
-import { endSession } from './session'
+import { resident } from '../testing/actionEdges'
+import { endSession, getCurrentUser } from './session'
 
 beforeEach(() => {
   for (const fn of Object.values(edges)) fn.mockReset()
+})
+
+describe('getCurrentUser', () => {
+  it('answers the account Payload signed in, with only its id, address, name and role', async () => {
+    edges.auth.mockResolvedValue({ user: resident })
+    expect(await getCurrentUser()).toEqual({
+      id: resident.id,
+      email: resident.email,
+      name: resident.name,
+      role: resident.role,
+    })
+  })
+
+  it('answers nobody for a visitor', async () => {
+    edges.auth.mockResolvedValue({ user: null })
+    expect(await getCurrentUser()).toBeNull()
+  })
+
+  // An MCP API key sent as a header authenticates as the key document itself (#336)
+  it('answers nobody for an API key acting as itself', async () => {
+    edges.auth.mockResolvedValue({ user: { id: 3, collection: 'payload-mcp-api-keys' } })
+    expect(await getCurrentUser()).toBeNull()
+  })
 })
 
 describe('endSession', () => {

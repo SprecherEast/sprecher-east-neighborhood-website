@@ -1,5 +1,7 @@
 import 'server-only'
 
+import { ADMIN_ROUTE } from '@/platform/payload/adminRoutes'
+
 import type { AccountsAdapter } from '../domain/ports'
 import {
   confirmationRefusal,
@@ -10,7 +12,7 @@ import {
   signUpRefusal,
 } from './failures'
 import { sendResetLink, setPasswordFromLink } from './passwordReset'
-import { setOwnPassword, startSession } from './session'
+import { endSession, getCurrentUser, setOwnPassword, startSession } from './session'
 import {
   createResidentAccount,
   deleteFailedSignUp,
@@ -27,7 +29,8 @@ import {
  * the one data/ file `actions.ts` and `server.ts` may import, exporting one value of the port's
  * `AccountsAdapter` type and nothing else. Payload's auth does the work (hashing, sessions, the
  * lockout, reset tokens, 0026 §5); here its refusals become the port's outcomes (`failures.ts`),
- * and any other failure is thrown on for the use case to answer as a server error.
+ * and any other failure is thrown on for the use case to answer as a server error. The admin's
+ * address is Payload's admin panel, which only data/ may read from the adapter kit (rule L10).
  */
 export const accountsAdapter: AccountsAdapter = {
   accounts: {
@@ -74,4 +77,8 @@ export const accountsAdapter: AccountsAdapter = {
 
     rememberConfirmedLink: recordVerifiedToken,
   },
+
+  sessions: { current: getCurrentUser, end: endSession },
+
+  adminPath: ADMIN_ROUTE,
 }

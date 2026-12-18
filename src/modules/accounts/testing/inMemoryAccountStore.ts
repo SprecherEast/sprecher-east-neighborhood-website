@@ -1,20 +1,26 @@
+import { ROLES, type Role } from '@/platform/lib'
+
 import type { AccountId } from '../domain/ids'
 import { RESET_LINK_LIFETIME_MS } from '../domain/linkLifetimes'
-import type { AccountStore, SignUpStore } from '../domain/ports'
+import type { AccountStore, Sessions, SignUpStore } from '../domain/ports'
 import { type ResendCount, takeResend } from '../domain/verificationResends'
+import type { SeedAccount } from './accountStoreContract'
 import { testAccountId } from './ids'
 
 /*
  * An in-memory store of accounts for the use-case tests, held to the Accounts storage port's
  * contract (`accountStoreContract.ts`) like the Payload adapter, so it behaves as Payload's auth
  * does on what the contract checks: addresses in any case, one refusal, the lockout, reset links
- * that work once for their lifetime, sessions per browser, and sign-ups: unconfirmed guests whose
- * confirmation link works once, is replaced by a resend, within the cap, and is remembered once it
- * confirmed its account.
+ * that work once for their lifetime, sessions per browser that a sign-out or a reset ends, and
+ * sign-ups: unconfirmed guests whose confirmation link works once, is replaced by a resend, within
+ * the cap, and is remembered once it confirmed its account.
  */
 
-/** An account to hold. `confirmed: false` is one whose address was never confirmed. */
-export type FakeAccount = { email: string; password: string; confirmed?: boolean }
+/**
+ * An account to hold, as the contract seeds one: `confirmed: false` is one whose address was never
+ * confirmed; no `name` is none, and no `role` a guest.
+ */
+export type FakeAccount = SeedAccount
 
 /** The fake's sign-ups, with the confirmation links it mailed, which the contract reads. */
 export type InMemorySignUpStore = SignUpStore & {
@@ -25,6 +31,8 @@ export type InMemorySignUpStore = SignUpStore & {
 export type InMemoryAccountStore = AccountStore & {
   /** The same accounts' sign-ups, the adapter's `signUps`. */
   signUps: InMemorySignUpStore
+  /** Who is signed in in the browser the store answers, the adapter's `sessions`. */
+  sessions: Sessions
   /** The token of the last reset link mailed to `email`, or `null` when none was. */
   lastResetLink(email: string): string | null
   /** Answers requests from browser `name` from now on; it starts in browser `first`. */
@@ -39,6 +47,8 @@ type Held = {
   id: AccountId
   email: string
   password: string
+  name: string | null
+  role: Role
   confirmed: boolean
   failedTries: number
   lockedUntil: number
@@ -54,11 +64,13 @@ type Held = {
 }
 
 /** A new account as the store holds it, signed in nowhere. */
-const toHeld = (id: AccountId, email: string, password: string, confirmed: boolean): Held => ({
+const toHeld = (
+  id: AccountId,
+  account: Pick<Held, 'email' | 'password' | 'name' | 'role' | 'confirmed'>,
+): Held => ({
+  ...account,
   id,
-  email: toKey(email),
-  password,
-  confirmed,
+  email: toKey(account.email),
   failedTries: 0,
   lockedUntil: 0,
   link: null,
@@ -73,12 +85,12 @@ const toHeld = (id: AccountId, email: string, password: string, confirmed: boole
 export function inMemoryAccountStore(accounts: FakeAccount[]): InMemoryAccountStore {
   const held = new Map<string, Held>()
   let made = 0
-  const hold = (email: string, password: string, confirmed: boolean) => {
-    const account = toHeld(testAccountId(++made), email, password, confirmed)
+  const hold = ({ name, role = ROLES.guest, confirmed = true, ...rest }: FakeAccount) => {
+    const account = toHeld(testAccountId(++made), { ...rest, name: name ?? null, role, confirmed })
     held.set(account.email, account)
     return account
   }
-  for (const { email, password, confirmed = true } of accounts) hold(email, password, confirmed)
+  for (const account of accounts) hold(account)
   const mailed = new Map<string, string>()
   const confirmationsMailed = new Map<string, string>()
   const browsers = new Map<string, { email: string; session: string }>()
@@ -121,9 +133,9 @@ export function inMemoryAccountStore(accounts: FakeAccount[]): InMemoryAccountSt
   const withId = (id: AccountId) => [...held.values()].find((account) => account.id === id)
 
   const signUps: InMemorySignUpStore = {
-    async createGuestAccount({ email, newPassword }) {
+    async createGuestAccount({ name, email, newPassword }) {
       if (held.has(toKey(email))) return 'address-taken'
-      mailConfirmation(hold(email, newPassword, false), false)
+      mailConfirmation(hold({ name, email, password: newPassword, confirmed: false }), false)
       return 'created'
     },
 
@@ -178,8 +190,25 @@ export function inMemoryAccountStore(accounts: FakeAccount[]): InMemoryAccountSt
     lastConfirmationLink: (email) => confirmationsMailed.get(toKey(email)) ?? null,
   }
 
+  const sessions: Sessions = {
+    async current() {
+      const signedIn = sessionAccount()
+      if (!signedIn) return null
+      const { id, email, name, role } = signedIn.account
+      // An empty name is none, as the store's own reads answer it
+      return { id, email, name: name || null, role }
+    },
+
+    async end() {
+      const signedIn = sessionAccount()
+      signedIn?.account.sessions.delete(signedIn.session)
+      browsers.delete(browser)
+    },
+  }
+
   return {
     signUps,
+    sessions,
 
     async sendResetLink(email) {
       const account = held.get(toKey(email))

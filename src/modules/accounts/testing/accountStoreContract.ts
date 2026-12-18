@@ -1,29 +1,43 @@
 import { afterEach, beforeAll, describe, vi } from 'vitest'
 
-import type { AccountStore, SignUpStore } from '../domain/ports'
+import type { Role } from '@/platform/lib'
+
+import type { AccountStore, Sessions, SignUpStore } from '../domain/ports'
 import { describeConfirmation } from './contract/confirmation'
 import { describePasswordChange } from './contract/passwordChange'
 import { describeResetLinks } from './contract/resetLinks'
+import { describeSessions } from './contract/sessions'
 import { describeSignIn } from './contract/signIn'
 import { describeSignUp } from './contract/signUp'
 
 /*
- * The Accounts storage port's contract (decision 0026 §3.2, #1838, #1884, #1886): one suite, run
- * against every store of accounts, so the in-memory fake the use-case tests rely on behaves as the
- * real store does on what the port promises: the account is the session's own or the link's, no
- * answer a visitor gets tells whether an address has an account, and a refusal never says which
- * check failed. No case names the store it runs on; the cases are in `contract/signIn.ts`,
- * `contract/resetLinks.ts`, `contract/passwordChange.ts`, `contract/signUp.ts` and
- * `contract/confirmation.ts`. Runners: `testing/inMemoryAccountStore.test.ts` (the fake) and
- * `data/accountStore.payload.test.ts` (the real store).
+ * The Accounts storage port's contract (decision 0026 §3.2, #1838, #1884, #1886, #1888): one
+ * suite, run against every store of accounts, so the in-memory fake the use-case tests rely on
+ * behaves as the real store does on what the port promises: the account is the session's own or
+ * the link's, no answer a visitor gets tells whether an address has an account, and a refusal
+ * never says which check failed. No case names the store it runs on; the cases are in
+ * `contract/signIn.ts`, `contract/resetLinks.ts`, `contract/passwordChange.ts`,
+ * `contract/signUp.ts`, `contract/confirmation.ts` and `contract/sessions.ts`. Runners:
+ * `testing/inMemoryAccountStore.test.ts` (the fake) and `data/accountStore.payload.test.ts` (the
+ * real store).
  */
 
-/** An account to store. `confirmed: false` is one whose address was never confirmed. */
-export type SeedAccount = { email: string; password: string; confirmed?: boolean }
+/**
+ * An account to store. `confirmed: false` is one whose address was never confirmed; it has no name
+ * unless `name` gives one, and is a guest unless `role` says otherwise.
+ */
+export type SeedAccount = {
+  email: string
+  password: string
+  confirmed?: boolean
+  name?: string
+  role?: Role
+}
 
 export type Seeded = {
   store: AccountStore
   signUps: SignUpStore
+  sessions: Sessions
   /** The token of the last reset link the store mailed to `email`, or `null` when it mailed none. */
   lastResetLink(email: string): string | null
   /**
@@ -67,5 +81,6 @@ export function describeAccountStoreContract(
     describePasswordChange(() => harness)
     describeSignUp(() => harness)
     describeConfirmation(() => harness)
+    describeSessions(() => harness)
   })
 }

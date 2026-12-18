@@ -128,10 +128,10 @@ describe('getSignedInAccount', () => {
     expect(await getSignedInAccount()).toEqual({ name: 'Ada', staff: false })
   })
 
-  it('marks admins and editors as staff, never sending the role (#378)', async () => {
+  it('marks admins and editors as staff with the admin’s address, never sending the role (#378)', async () => {
     for (const role of ['admin', 'editor']) {
       edges.auth.mockResolvedValue({ user: { ...resident, role } })
-      expect(await getSignedInAccount()).toEqual({ name: 'Ada', staff: true })
+      expect(await getSignedInAccount()).toEqual({ name: 'Ada', staff: true, adminPath: '/admin' })
     }
     edges.auth.mockResolvedValue({ user: { ...resident, role: 'agent' } })
     expect(await getSignedInAccount()).toEqual({ name: 'Ada', staff: false })

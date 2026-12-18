@@ -3,7 +3,6 @@
 import { usePathname } from 'next/navigation'
 import React from 'react'
 
-import { ADMIN_ROUTE } from '@/platform/payload/adminRoutes'
 import { Button, Link } from '@/platform/ui'
 
 import { ACCOUNT_PATH, SIGN_IN_PATH, SIGN_UP_PATH } from '../domain/paths'
@@ -11,10 +10,10 @@ import { useAccount } from './AccountProvider.client'
 
 /**
  * The header's account links: "Log In" and "Sign Up" for a visitor (#296); the account's name
- * and "Sign Out" when signed in. The mobile menu also has "Dashboard" (the admin) for an admin or
- * editor (#378), as the admin bar is hidden on phones; on desktop the admin bar has it, and one
- * more link in the bar would overflow it at 960 px (#383). `bar` is the desktop header,
- * `drawer` the mobile menu.
+ * and "Sign Out" when signed in. The mobile menu also has "Dashboard" (the admin, at the address
+ * the server gives staff) for an admin or editor (#378), as the admin bar is hidden on phones; on
+ * desktop the admin bar has it, and one more link in the bar would overflow it at 960 px (#383).
+ * `bar` is the desktop header, `drawer` the mobile menu.
  */
 export function AccountMenu({ variant }: { variant: 'bar' | 'drawer' }) {
   const { account, loading, signOut } = useAccount()
@@ -92,7 +91,7 @@ export function AccountMenu({ variant }: { variant: 'bar' | 'drawer' }) {
         {label}
       </Link>
       {account.staff ? (
-        <Link href={ADMIN_ROUTE} variant="nav">
+        <Link href={account.adminPath} variant="nav">
           Dashboard
         </Link>
       ) : null}

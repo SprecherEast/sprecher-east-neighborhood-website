@@ -10,6 +10,13 @@ export const UNCONFIRMED = {
   password: 'unconfirmed-password-for-contract',
 }
 export const NOBODY = 'nobody@example.com'
+/** A named editor, staff: the session answers its name and role. */
+export const EDITH = {
+  email: 'edith@example.com',
+  password: 'edith-password-for-contract',
+  name: 'Edith Editor',
+  role: 'editor',
+} as const
 
 /** A confirmation link no account was ever mailed, shaped like a real one. */
 export const UNKNOWN_LINK = '0123456789abcdef0123456789abcdef01234567'
