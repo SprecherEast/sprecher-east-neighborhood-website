@@ -6,7 +6,6 @@ import {
   isTooOld,
   leadTimeHolds,
   linkOutcome,
-  linksOf,
   pictureHolds,
   PUBLISHER_HOLD,
   PUBLISHER_LIMITS,
@@ -19,7 +18,7 @@ import { markerLinesIn } from '../../domain/pictures'
 import type { PublishRuleSettings } from '../../domain/ports'
 import type { PendingReview, PublisherPass } from '../../domain/publisherPorts'
 import { canPublish } from '../../domain/publishOnRequest'
-import { categoriesAllowed, decidePublish, HOLD } from '../../domain/publishRule'
+import { categoriesAllowed, decidePublish, HOLD, JUDGMENT_HOLDS } from '../../domain/publishRule'
 import { readReviewJudgment } from '../../domain/review'
 import { filedByAnother } from '../reviews/separation'
 import {
@@ -31,23 +30,9 @@ import {
   type Settled,
 } from './publisherStores'
 import { recoverClaims } from './recoverClaims'
-import { siteLinksOf } from './siteLinks'
+import { linksOfItem, siteLinksOf } from './siteLinks'
 
 export type { PublisherClock, PublisherStores } from './publisherStores'
-
-/** What the judgment says, of the publish rule's reasons; the rest are the item's kind and source. */
-const JUDGMENT_HOLDS: ReadonlySet<string> = new Set([
-  HOLD.unreadable,
-  HOLD.definition,
-  HOLD.notRoutine,
-  HOLD.stage,
-  HOLD.topic,
-  HOLD.flag,
-])
-
-/** Every address the item links to: its text's, its registration link and its source link. */
-const linksOfItem = ({ draft, provenance }: Item) =>
-  linksOf(draft.body, draft.registrationUrl, provenance.sourceUrl)
 
 /** Whether the review's account may still review: an agent, with every client of it on and holding `review`. */
 async function reviewerStillReviews(stores: PublisherStores, review: PendingReview, now: Date) {
@@ -147,7 +132,7 @@ async function settle(
 
   // The network last, once everything else holds; a check that fails is asked again later. A link
   // to the site is asked at the site's own public address, as any web address is
-  const urls = [...linksOfItem(item).web, ...site.addresses]
+  const urls = [...site.web, ...site.addresses]
   const links = linkOutcome(urls, urls.length > 0 ? await stores.links.check(urls) : [])
   if (links.retry) return 'waiting'
   if (links.holds.length > 0) return hold(stores, review, links.holds, clock.now)

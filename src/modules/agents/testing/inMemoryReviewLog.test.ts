@@ -1,14 +1,16 @@
 import { inMemoryReviewLog } from './inMemoryReviewLog'
-import { describeReviewLogContract } from './reviewLogContract'
+import { describeLiveCheckContract } from './liveCheckLogContract'
+import { describeReviewLogContract, type ReviewLogFixture } from './reviewLogContract'
 
-/** The in-memory fake against the review log's storage contract. */
-describeReviewLogContract('the in-memory fake', async () => {
+/** A fresh fake, as each contract's fixture. */
+const fake = async (): Promise<ReviewLogFixture> => {
   const reviews = inMemoryReviewLog()
   return {
     reviews,
     decisions: reviews,
     reviewer: '11',
     filingRun: '1',
+    otherRun: '2',
     items: ['7', '8'],
     statusOf: async (id) => {
       const review = reviews.reviews.find((each) => each.id === id)
@@ -17,4 +19,8 @@ describeReviewLogContract('the in-memory fake', async () => {
     },
     reasonsOf: async (id) => reviews.reviews.find((each) => each.id === id)?.reasons ?? [],
   }
-})
+}
+
+/** The in-memory fake against the review log's storage contracts. */
+describeReviewLogContract('the in-memory fake', fake)
+describeLiveCheckContract('the in-memory fake', fake)

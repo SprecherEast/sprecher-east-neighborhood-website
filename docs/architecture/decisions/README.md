@@ -35,7 +35,8 @@ that supersedes the old one; don't edit history.
 | [0027](0027-revise-on-owners-word.md)                        | An OAuth-only tool drafts a revision of a live item the owner names | 2026-12-11 | Proposed; extends 0025 point 1                   |
 | [0028](0028-load-heavy-client-parts-where-used.md)           | Heavy client parts load lazily through one entry, within a budget   | 2026-12-14 | Proposed; adds to 0026                           |
 | [0029](0029-filing-never-publishes.md)                       | Filing never publishes; only the site's publisher does              | 2026-12-14 | Proposed; amends 0024's write path               |
-| [0030](0030-publisher-after-separate-review.md)              | The site's publisher publishes only after a separate review         | 2026-12-15 | Proposed; runs 0024's rule, after 0029           |
+| [0030](0030-publisher-after-separate-review.md)              | The site's publisher publishes only after a separate review         | 2026-12-15 | Proposed; runs 0024's rule; 6 amended by 0031    |
+| [0031](0031-publisher-live-check-and-report.md)              | The publisher checks its items live; reports list its decisions     | 2026-12-15 | Proposed; adds to 0030                           |
 
 Template for a new record: **Context** (the problem and the forces), **Decision**, **Consequences**
 (what gets easier, what gets harder), **Links** (issues, PRs, sources).

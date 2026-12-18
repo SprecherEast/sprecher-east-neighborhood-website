@@ -7,8 +7,10 @@ import { sqliteTable } from '@/platform/payload/sqliteTable'
 import { toItemId, toStoredId } from '@/platform/payload/storedId'
 
 import type { ReviewedRef, ReviewLog, StoredReview } from '../../domain/ports'
-import type { PendingReview, ReviewDecision, ReviewDecisions } from '../../domain/publisherPorts'
+import type { ReviewDecision, ReviewDecisions } from '../../domain/publisherPorts'
 import { AGENT_REVIEWS as REVIEWS, readReviewJudgment, type ReviewStatus } from '../../domain/review'
+import { payloadLiveChecks } from './liveCheckLog'
+import { REVIEWS_TABLE, toPendingReview, writeReasons } from './reviewRows'
 
 /*
  * The review log on Payload (#2043), for one request: written and read as the server, past access,
@@ -22,10 +24,6 @@ import { AGENT_REVIEWS as REVIEWS, readReviewJudgment, type ReviewStatus } from 
  * the Payload command line loads outside Next.js.
  */
 
-/** The reviews' table in the database, for the writes that must land on a row in one status. */
-const REVIEWS_TABLE = 'agent_reviews'
-/** The table Payload keeps a review's reasons in, a row each (its `hasMany` text field). */
-const REASONS_TABLE = 'agent_reviews_texts'
 
 /** The stored id of an item a review names; an id the store never gave is refused. */
 function storedItem(item: string): number {
@@ -121,21 +119,6 @@ export const payloadReviewLog = (req: PayloadRequest): ReviewLog => ({
   },
 })
 
-/** A pending review as the publisher reads it: its judgment as kept, read again by the publisher. */
-const toPendingReview = (doc: AgentReview): PendingReview => {
-  const reviewer = relationId(doc.reviewer)
-  return {
-    id: toItemId(doc.id),
-    collection: doc.itemCollection,
-    item: toItemId(doc.itemId),
-    title: doc.title,
-    version: doc.version,
-    judgment: doc.judgment,
-    reviewer: reviewer === null ? null : toItemId(reviewer),
-    at: doc.reviewedAt,
-  }
-}
-
 /**
  * Moves a review from the status `from` to another in one `UPDATE` that matches only a row still in
  * `from`, so of two runners that read it at once only one moves it (Payload's own `update` finds the
@@ -165,28 +148,11 @@ async function moveReview(
  * conditional write (`moveReview`), so a review is held once, or claimed by one runner and then
  * published or held once, its reasons written just before, while it is still in the status the
  * runner expects; a try counted the same way; the reviews published or claimed since a moment,
- * for the daily limit; and the claims made before a moment, left by a pass that stopped.
+ * for the daily limit; and the claims made before a moment, left by a pass that stopped. For the
+ * live check (#1977): the published reviews due it, its outcome recorded once, the same way, and
+ * its tries; and the published and held reviews of a run's items, for that run's report.
  */
 export const payloadReviewDecisions = (req: PayloadRequest): ReviewDecisions => {
-  /**
-   * Replaces a review's reasons, only while it is still in `from`: each statement lands only on a
-   * review in that status, and none touches the review's own row, so a status another runner just
-   * wrote is never written back (Payload's own update writes the whole row it found).
-   */
-  async function writeReasons(stored: number, from: ReviewStatus, reasons: readonly string[]) {
-    const { db } = sqliteTable(req.payload, REASONS_TABLE)
-    const stillFrom = sql`EXISTS (SELECT 1 FROM ${sql.identifier(REVIEWS_TABLE)} WHERE id = ${stored} AND status = ${from})`
-    const rows = sql.identifier(REASONS_TABLE)
-    await db.run(
-      sql`DELETE FROM ${rows} WHERE parent_id = ${stored} AND path = 'reasons' AND ${stillFrom}`,
-    )
-    for (const [at, reason] of reasons.entries()) {
-      await db.run(
-        sql`INSERT INTO ${rows} ("order", parent_id, path, text) SELECT ${at + 1}, ${stored}, 'reasons', ${reason} WHERE ${stillFrom}`,
-      )
-    }
-  }
-
   /**
    * Writes the reasons while the review is still in `from`, then settles it with one conditional
    * write: the reasons sit in a table of their own, so they can't share that write, and written
@@ -196,7 +162,9 @@ export const payloadReviewDecisions = (req: PayloadRequest): ReviewDecisions => 
   async function settleFrom(id: ItemId, from: ReviewStatus, decision: ReviewDecision) {
     const stored = toStoredId(id)
     if (stored === null) return false
-    if (decision.reasons.length > 0) await writeReasons(stored, from, decision.reasons)
+    if (decision.reasons.length > 0) {
+      await writeReasons(req, stored, sql`status = ${from}`, decision.reasons)
+    }
     const moved = await moveReview(req, id, from, {
       status: decision.status,
       decidedAt: decision.at,
@@ -205,6 +173,8 @@ export const payloadReviewDecisions = (req: PayloadRequest): ReviewDecisions => 
   }
 
   return {
+    ...payloadLiveChecks(req),
+
     async pending(limit) {
       const most = Math.max(0, Math.floor(limit))
       if (most === 0) return []

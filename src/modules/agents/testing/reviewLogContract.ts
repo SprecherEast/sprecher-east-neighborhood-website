@@ -17,7 +17,7 @@ import { readReviewJudgment, type ReviewJudgment, type ReviewStatus } from '../d
  * tries first, then the oldest; a review is settled once, only while pending; one about to be
  * published is first claimed, by one runner only, then settled or released; and only published or
  * claimed ones count toward the daily limit, and a claim older than a moment can be found again.
- * No case names the store it runs on.
+ * The live check's cases are in `liveCheckLogContract.ts`. No case names the store it runs on.
  * Runners: `testing/inMemoryReviewLog.test.ts` (the fake) and `data/reviews/reviewLog.payload.test.ts`
  * (Payload, on an in-memory database).
  */
@@ -36,30 +36,39 @@ export type ReviewLogFixture = {
   statusOf(id: ItemId): Promise<{ status: ReviewStatus; decidedAt: string | null }>
   /** The reasons a review was settled with, read past access. */
   reasonsOf(id: ItemId): Promise<string[]>
+  /** Another stored run, whose reviews the report of `filingRun` never lists (#1977). */
+  otherRun: ItemId
 }
 
-const JUDGMENT = readReviewJudgment(REVIEWED) as ReviewJudgment
+export const JUDGMENT = readReviewJudgment(REVIEWED) as ReviewJudgment
+
+/**
+ * New reviews of `fixture()`'s items, by its reviewer, filed on its run, the first a minute after
+ * `start` and each later one a minute after the one before.
+ */
+export function reviewsFrom(start: string, fixture: () => ReviewLogFixture) {
+  let at = Date.parse(start)
+  return (item: ItemId, collection: 'posts' | 'events' = 'posts'): NewReview => {
+    at += 60_000
+    const { reviewer, filingRun } = fixture()
+    return {
+      collection,
+      item,
+      title: 'Holiday trash pickup moves a day',
+      version: `${item}@${new Date(at).toISOString()}`,
+      judgment: JUDGMENT,
+      reviewer,
+      filingRun,
+      at: new Date(at).toISOString(),
+    }
+  }
+}
 
 /** Runs the contract against the store `setup` gives. */
 export function describeReviewLogContract(name: string, setup: () => Promise<ReviewLogFixture>) {
   describe(`the review log: ${name}`, () => {
     let f: ReviewLogFixture
-    let at = Date.parse('2026-12-14T10:00:00.000Z')
-
-    /** A review of `item` in `collection`, each recorded a minute after the one before. */
-    const review = (item: ItemId, collection: 'posts' | 'events' = 'posts'): NewReview => {
-      at += 60_000
-      return {
-        collection,
-        item,
-        title: 'Holiday trash pickup moves a day',
-        version: `${item}@${new Date(at).toISOString()}`,
-        judgment: JUDGMENT,
-        reviewer: f.reviewer,
-        filingRun: f.filingRun,
-        at: new Date(at).toISOString(),
-      }
-    }
+    const review = reviewsFrom('2026-12-14T10:00:00.000Z', () => f)
 
     beforeAll(async () => {
       f = await setup()
