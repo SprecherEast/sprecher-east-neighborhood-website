@@ -38,7 +38,7 @@ export async function verifyAccountFromLink(
       }
       if (pending?.setsPassword) {
         if (!newPassword) return { ok: false, failure: 'needs-password' }
-        const set = await signUps.setPasswordBeforeConfirming(pending.account, newPassword)
+        const set = await signUps.setPasswordBeforeConfirming(token, newPassword)
         if (set !== 'set') return { ok: false, failure: set }
       }
       const outcome = await signUps.confirm(token)

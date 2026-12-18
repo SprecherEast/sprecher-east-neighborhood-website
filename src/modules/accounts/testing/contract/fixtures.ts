@@ -11,6 +11,9 @@ export const UNCONFIRMED = {
 }
 export const NOBODY = 'nobody@example.com'
 
+/** A confirmation link no account was ever mailed, shaped like a real one. */
+export const UNKNOWN_LINK = '0123456789abcdef0123456789abcdef01234567'
+
 /** Someone signing up with an address no account uses. */
 export const NEWCOMER = {
   name: 'New Neighbor',

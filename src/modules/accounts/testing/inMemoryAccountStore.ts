@@ -155,11 +155,11 @@ export function inMemoryAccountStore(accounts: FakeAccount[]): InMemoryAccountSt
     wasConfirmedWith: async (token) =>
       [...held.values()].some(({ confirmedWith }) => confirmedWith === token),
 
-    async setPasswordBeforeConfirming(id, newPassword) {
-      const account = withId(id)
-      if (!account) return 'invalid-link'
+    async setPasswordBeforeConfirming(token, newPassword) {
+      const account = holding(token)
+      if (!account?.confirmation?.setsPassword) return 'invalid-link'
       account.password = newPassword
-      if (account.confirmation) account.confirmation.setsPassword = false
+      account.confirmation.setsPassword = false
       return 'set'
     },
 

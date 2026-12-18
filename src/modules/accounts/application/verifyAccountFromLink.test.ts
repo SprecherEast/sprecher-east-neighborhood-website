@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { HumanVerifier } from '@/platform/lib'
 
 import type { SignUpStore } from '../domain/ports'
+import { NEWCOMER, UNKNOWN_LINK } from '../testing/contract/fixtures'
 import { inMemoryAccountStore, type InMemoryAccountStore } from '../testing/inMemoryAccountStore'
 import { verifyAccountFromLink } from './verifyAccountFromLink'
 
@@ -10,9 +11,7 @@ import { verifyAccountFromLink } from './verifyAccountFromLink'
 // contract as Payload's: the button and the robot check first (#303), a link that works once, a
 // resent link that asks for a password (#289), and "already confirmed" when pressed again (#391).
 
-const NEWCOMER = { name: 'New Neighbor', email: 'newcomer@example.com', newPassword: 'first-pw-1' }
 const CHOSEN = 'chosen-password-1'
-const UNKNOWN_LINK = '0123456789abcdef0123456789abcdef01234567'
 
 /** A robot check that is on and passes only the token "human". */
 const checkOn: HumanVerifier = {

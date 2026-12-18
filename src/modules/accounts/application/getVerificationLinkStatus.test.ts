@@ -1,13 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { NEWCOMER, UNKNOWN_LINK } from '../testing/contract/fixtures'
 import { inMemoryAccountStore, type InMemoryAccountStore } from '../testing/inMemoryAccountStore'
 import { getVerificationLinkStatus } from './getVerificationLinkStatus'
 
 // Where a confirmation link stands when its page opens (#391), on the in-memory store of accounts
 // held to the same contract as Payload's (#1886). It changes nothing.
-
-const NEWCOMER = { name: 'New Neighbor', email: 'newcomer@example.com', newPassword: 'first-pw-1' }
-const UNKNOWN_LINK = '0123456789abcdef0123456789abcdef01234567'
 
 let signUps: InMemoryAccountStore['signUps']
 

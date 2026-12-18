@@ -12,9 +12,12 @@ import type { AccountId } from './ids'
  * - The account is the session's own, or the link's, never one a caller names. A password change
  *   reads it from the session of the browser that asks. Sign-up names an address, and the store
  *   decides everything about the account but its name, address and password. A confirmation link
- *   names its account by its token, the proof only the mailbox holds: the store answers the
- *   account the link confirms, the use case hands that same account back to set its password or
- *   remember the link, and it never reaches the visitor.
+ *   names its account by its token, the proof only the mailbox holds, so every confirmation member
+ *   that changes an account is keyed by the token, and the store finds the account itself. The one
+ *   member that takes an account is `rememberConfirmedLink`, because the store clears the token
+ *   when it confirms: the use case hands back the account `findPendingConfirmation` answered for
+ *   that token, and the member only keeps a record of the link. The account never reaches the
+ *   visitor.
  * - No answer a visitor gets tells whether an address has an account. Sending a reset link answers
  *   the same for every address, and a sign-in has one refusal, whichever check failed. Sign-up's
  *   `address-taken` stays with the use case, which answers it like `created`. The answers are the
@@ -96,8 +99,9 @@ export type PendingConfirmation = { account: AccountId; setsPassword: boolean }
 export type ConfirmationOutcome = 'confirmed' | 'invalid-link'
 
 /**
- * How setting the password a resent link asks for ended: `invalid-link` when the store refuses it,
- * as for an account that is gone, so the link can't be used.
+ * How setting the password a resent link asks for ended: `invalid-link` when no account waits for
+ * this link to set its password (an unknown or used link, a first link, an account that is
+ * confirmed or gone) or the store refuses the password, so the link can't be used.
  */
 export type ConfirmationPasswordOutcome = 'set' | 'invalid-link'
 
@@ -146,18 +150,23 @@ export type SignUpStore = {
   wasConfirmedWith(token: string): Promise<boolean>
 
   /**
-   * Sets the password whoever opened a resent link chose, on the account the link confirms, before
-   * it is confirmed: only the mailbox's owner holds the link, so only they choose it.
+   * Sets the password whoever opened a resent link chose, on the account that link still waits to
+   * confirm, and only while the link asks for one: only the mailbox's owner holds the link, so
+   * only they choose it. Any other link changes nothing and answers `invalid-link`.
    */
   setPasswordBeforeConfirming(
-    account: AccountId,
+    token: string,
     newPassword: string,
   ): Promise<ConfirmationPasswordOutcome>
 
   /** Confirms the account that holds this link. A link works once: then it is `invalid-link`. */
   confirm(token: string): Promise<ConfirmationOutcome>
 
-  /** Remembers that this link confirmed `account`, so `wasConfirmedWith` can answer it later. */
+  /**
+   * Remembers that this link confirmed `account`, so `wasConfirmedWith` can answer it later. It
+   * takes the account, the one `findPendingConfirmation` answered for the link, because confirming
+   * clears the link's token; it writes only that record.
+   */
   rememberConfirmedLink(account: AccountId, token: string): Promise<void>
 }
 

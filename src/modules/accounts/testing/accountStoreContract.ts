@@ -10,12 +10,12 @@ import { describeSignUp } from './contract/signUp'
 /*
  * The Accounts storage port's contract (decision 0026 §3.2, #1838, #1884, #1886): one suite, run
  * against every store of accounts, so the in-memory fake the use-case tests rely on behaves as the
- * real store does on what the port promises: the account is the session's own, no answer a visitor gets tells
- * whether an address has an account, and a refusal never says which check failed. No case names the
- * store it runs on; the cases are in `contract/signIn.ts`, `contract/resetLinks.ts`,
- * `contract/passwordChange.ts`, `contract/signUp.ts` and `contract/confirmation.ts`. Runners:
- * `testing/inMemoryAccountStore.test.ts` (the fake) and `data/accountStore.payload.test.ts` (the
- * real store).
+ * real store does on what the port promises: the account is the session's own or the link's, no
+ * answer a visitor gets tells whether an address has an account, and a refusal never says which
+ * check failed. No case names the store it runs on; the cases are in `contract/signIn.ts`,
+ * `contract/resetLinks.ts`, `contract/passwordChange.ts`, `contract/signUp.ts` and
+ * `contract/confirmation.ts`. Runners: `testing/inMemoryAccountStore.test.ts` (the fake) and
+ * `data/accountStore.payload.test.ts` (the real store).
  */
 
 /** An account to store. `confirmed: false` is one whose address was never confirmed. */

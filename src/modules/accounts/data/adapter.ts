@@ -63,11 +63,8 @@ export const accountsAdapter: AccountsAdapter = {
 
     wasConfirmedWith: wasVerifiedWithToken,
 
-    setPasswordBeforeConfirming: (account, newPassword) =>
-      orRefusal(async () => {
-        await setPasswordFromVerification(account, newPassword)
-        return 'set' as const
-      }, confirmationRefusal),
+    setPasswordBeforeConfirming: (token, newPassword) =>
+      orRefusal(() => setPasswordFromVerification(token, newPassword), confirmationRefusal),
 
     confirm: (token) =>
       orRefusal(async () => {

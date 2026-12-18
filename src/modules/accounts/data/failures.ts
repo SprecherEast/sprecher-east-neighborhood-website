@@ -75,8 +75,8 @@ export function resetRefusal(
 
 /**
  * Any refusal while confirming from a link is a dead link, as the verify page has always read it
- * (#187): 403 when Payload doesn't know the token or it was used, 404 when the account it belonged
- * to is gone, 400 when Payload won't take the password a resent link set.
+ * (#187): 403 when Payload doesn't know the token or it was used. Setting the password a resent
+ * link chose reads its refusals the same way, inside `setPasswordFromVerification`.
  */
 export function confirmationRefusal(
   error: unknown,

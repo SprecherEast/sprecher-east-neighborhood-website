@@ -2,10 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { SignUpStore } from '../../domain/ports'
 import type { AccountStoreHarness } from '../accountStoreContract'
-import { ACCOUNTS, mailedLink, NEW_PASSWORD, NEWCOMER, signIn } from './fixtures'
-
-/** A link no account was ever mailed, shaped like a real one. */
-const UNKNOWN_LINK = '0123456789abcdef0123456789abcdef01234567'
+import { ACCOUNTS, mailedLink, NEW_PASSWORD, NEWCOMER, signIn, UNKNOWN_LINK } from './fixtures'
 
 /** Someone else signing up, whose link must stay theirs. */
 const NEIGHBOR = { ...NEWCOMER, name: 'Next Door', email: 'next-door@example.com' }
@@ -20,9 +17,10 @@ async function pendingFor(signUps: SignUpStore, token: string) {
 /**
  * The contract's cases on opening a confirmation link (#1886): a link the store never mailed finds
  * and confirms nothing; a link confirms its account once, which can then sign in; a resent link
- * sets the password it is given first; a link whose account is gone is dead; and only the link that
- * confirmed an account, once remembered, is known as confirmed. The verify page's own checks (the
- * button, the robot check, asking for the password) are the use case's, not the store's.
+ * sets the password it is given first, and no other link does, nor one whose account is confirmed
+ * or gone; and only the link that confirmed an account, once remembered, is known as confirmed.
+ * The verify page's own checks (the button, the robot check, asking for the password) are the use
+ * case's, not the store's.
  */
 export function describeConfirmation(harness: () => AccountStoreHarness) {
   describe('confirming an account from its link', () => {
@@ -31,6 +29,9 @@ export function describeConfirmation(harness: () => AccountStoreHarness) {
 
       expect(await signUps.findPendingConfirmation(UNKNOWN_LINK)).toBeNull()
       expect(await signUps.wasConfirmedWith(UNKNOWN_LINK)).toBe(false)
+      expect(await signUps.setPasswordBeforeConfirming(UNKNOWN_LINK, NEW_PASSWORD)).toBe(
+        'invalid-link',
+      )
       expect(await signUps.confirm(UNKNOWN_LINK)).toBe('invalid-link')
     })
 
@@ -53,9 +54,8 @@ export function describeConfirmation(harness: () => AccountStoreHarness) {
       await signUps.resendConfirmationLink(NEWCOMER.email, new Date())
       const token = mailedLink(lastConfirmationLink, NEWCOMER.email)
 
-      const pending = await pendingFor(signUps, token)
-      expect(pending.setsPassword).toBe(true)
-      expect(await signUps.setPasswordBeforeConfirming(pending.account, NEW_PASSWORD)).toBe('set')
+      expect(await signUps.findPendingConfirmation(token)).toMatchObject({ setsPassword: true })
+      expect(await signUps.setPasswordBeforeConfirming(token, NEW_PASSWORD)).toBe('set')
       // The password is chosen: the link now only confirms
       expect(await signUps.findPendingConfirmation(token)).toMatchObject({ setsPassword: false })
       expect(await signUps.confirm(token)).toBe('confirmed')
@@ -71,13 +71,36 @@ export function describeConfirmation(harness: () => AccountStoreHarness) {
       await signUps.createGuestAccount(NEWCOMER)
       await signUps.resendConfirmationLink(NEWCOMER.email, new Date())
       const token = mailedLink(lastConfirmationLink, NEWCOMER.email)
-      const { account } = await pendingFor(signUps, token)
 
       await signUps.removeUnfinished(NEWCOMER.email, since)
 
-      expect(await signUps.setPasswordBeforeConfirming(account, NEW_PASSWORD)).toBe('invalid-link')
+      expect(await signUps.setPasswordBeforeConfirming(token, NEW_PASSWORD)).toBe('invalid-link')
       expect(await signUps.findPendingConfirmation(token)).toBeNull()
       expect(await signUps.confirm(token)).toBe('invalid-link')
+    })
+
+    it('sets no password from a resent link once its account is confirmed', async () => {
+      const { store, signUps, lastConfirmationLink } = await harness().seed(ACCOUNTS)
+      await signUps.createGuestAccount(NEWCOMER)
+      await signUps.resendConfirmationLink(NEWCOMER.email, new Date())
+      const token = mailedLink(lastConfirmationLink, NEWCOMER.email)
+      expect(await signUps.confirm(token)).toBe('confirmed')
+
+      expect(await signUps.setPasswordBeforeConfirming(token, NEW_PASSWORD)).toBe('invalid-link')
+      expect(await signIn(store, NEWCOMER.email, NEW_PASSWORD)).toBe('refused')
+      expect(await signIn(store, NEWCOMER.email, NEWCOMER.newPassword)).toBe('signed-in')
+    })
+
+    it('sets no password from a first link, which then still confirms', async () => {
+      const { store, signUps, lastConfirmationLink } = await harness().seed(ACCOUNTS)
+      await signUps.createGuestAccount(NEWCOMER)
+      const token = mailedLink(lastConfirmationLink, NEWCOMER.email)
+
+      expect(await signUps.setPasswordBeforeConfirming(token, NEW_PASSWORD)).toBe('invalid-link')
+      expect(await signUps.findPendingConfirmation(token)).toMatchObject({ setsPassword: false })
+      expect(await signUps.confirm(token)).toBe('confirmed')
+      expect(await signIn(store, NEWCOMER.email, NEW_PASSWORD)).toBe('refused')
+      expect(await signIn(store, NEWCOMER.email, NEWCOMER.newPassword)).toBe('signed-in')
     })
 
     it('knows a link as confirmed once it is remembered, and that link only', async () => {
