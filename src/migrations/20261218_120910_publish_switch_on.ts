@@ -6,8 +6,8 @@ import { MigrateDownArgs, MigrateUpArgs, sql } from '@payloadcms/db-sqlite'
  * Meetings, development, and taxes and budget stay off the list: city decisions, politics and money
  * wait for the owner. Site settings change only through a reviewed migration, never the browser
  * admin; an admin can still switch it off or change the list in Admin (Agents, Publish rule) at any
- * time, and the publisher reads both again before each publish. With no Community category it sets
- * nothing, so the switch keeps its state, off on a site that never turned it on. The categories go
+ * time, and the publisher reads both again before each publish. With no Community category it
+ * switches it off and leaves the list, so it never stays on with another list. The categories go
  * in first, so a step that fails never leaves the switch on with another list.
  */
 export const DIRECT_PUBLISHING_CATEGORY = 'community'
@@ -20,10 +20,13 @@ const COMMUNITY = sql`SELECT \`id\` FROM \`categories\`
 /** The global's list, on every settings row (Payload keeps one). */
 const clearCategories = sql`DELETE FROM \`publish_rule_settings_rels\` WHERE \`path\` = 'categories';`
 
+const switchOff = sql`UPDATE \`publish_rule_settings\` SET \`direct_publishing\` = 0, \`updated_at\` = ${NOW};`
+
 export async function up({ db, payload }: MigrateUpArgs): Promise<void> {
   const community = (await db.all(COMMUNITY)) as unknown[]
   if (community.length === 0) {
-    payload.logger.warn('No Community category: direct publishing was left as it was.')
+    await db.run(switchOff)
+    payload.logger.warn('No Community category: direct publishing was switched off.')
     return
   }
   // A site that never saved the global has no row yet
@@ -39,8 +42,6 @@ export async function up({ db, payload }: MigrateUpArgs): Promise<void> {
 
 /** Switches it off first, then clears the list. */
 export async function down({ db }: MigrateDownArgs): Promise<void> {
-  await db.run(
-    sql`UPDATE \`publish_rule_settings\` SET \`direct_publishing\` = 0, \`updated_at\` = ${NOW};`,
-  )
+  await db.run(switchOff)
   await db.run(clearCategories)
 }

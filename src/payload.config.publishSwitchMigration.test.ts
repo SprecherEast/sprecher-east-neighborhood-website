@@ -16,8 +16,8 @@ import {
  * Turning direct publishing on (#1658), run the way production runs it: every migration before it
  * on an empty SQLite file, then this one. It switches the publish rule on with the Community
  * category alone, the owner's word (2026-12-13), replacing whatever list was there; with no
- * Community category it sets nothing, so the switch stays off. Rolling back switches it off and
- * clears the list. The settings are read as the publisher reads them: the global, past access.
+ * Community category it switches it off, so it never stays on with another list. Rolling back
+ * switches it off and clears the list. The settings are read as the publisher reads them: the global, past access.
  */
 
 const MIGRATION = '20261218_120910_publish_switch_on'
@@ -52,10 +52,24 @@ describe('turning direct publishing on', () => {
     expect(DIRECT_PUBLISHING_CATEGORY).toBe('community')
   })
 
-  it('sets nothing where there is no Community category, so the switch stays off', async () => {
+  it('leaves the switch off where there is no Community category', async () => {
     await category('meeting')
     await database.run(up)
     expect(await settings()).toEqual({ on: false, slugs: [] })
+  })
+
+  it('switches it off where it was on with another list and there is no Community category', async () => {
+    const meeting = await database.query<{ id: number }>(
+      `SELECT id FROM categories WHERE slug = 'meeting'`,
+    )
+    await database.payload.updateGlobal({
+      slug: 'publish-rule-settings',
+      data: { directPublishing: true, categories: [Number(meeting[0]?.id)] },
+      overrideAccess: true,
+    })
+    expect(await settings()).toEqual({ on: true, slugs: ['meeting'] })
+    await database.run(up)
+    expect(await settings()).toEqual({ on: false, slugs: ['meeting'] })
   })
 
   it('switches it on with the Community category alone', async () => {
