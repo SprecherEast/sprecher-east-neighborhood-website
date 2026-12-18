@@ -1,10 +1,11 @@
 // Builds `src/modules/agents/domain/publishRule.generated.ts` (#1502) from the intelligence files
-// that define what it holds: `intelligence/safety.yaml` (what a safety item means, what is routine,
-// #1658, and the sources always held for a person), `intelligence/sources.yaml` (which sources are official, and where
-// each one's items are) and `intelligence/pipeline.yaml` (the fewest days of notice an event needs,
-// which the site's publisher checks too, #1976). `src/` may not import from `intelligence/` (module boundaries), so the
-// server reads this generated copy, and `generate-publish-rule-lists.test.mjs` fails when it
-// differs from what this script makes from the YAML: the YAML files stay the one definition.
+// that define what it holds: `intelligence/safety.yaml` (what a safety item means, what is
+// routine, #1658, and the sources always held for a person), `intelligence/sources.yaml` (which
+// sources are official, and where each one's items are) and `intelligence/pipeline.yaml` (the
+// fewest days of notice an event needs, which the site's publisher checks too, #1976). `src/` may
+// not import from `intelligence/` (module boundaries), so the server reads this generated copy,
+// and `generate-publish-rule-lists.test.mjs` fails when it differs from what this script makes
+// from the YAML: the YAML files stay the one definition.
 //
 // Run: npm run generate:publish-rule
 import { readFileSync, writeFileSync } from 'node:fs'
@@ -53,12 +54,23 @@ const locationsOf = (source) => {
 
 const byId = (a, b) => a.id.localeCompare(b.id)
 
+/** The safety definition's `routine`: text, or the build stops, so the copy never lacks it. */
+export function routineOf(safety) {
+  const routine = safety?.routine
+  if (typeof routine !== 'string' || routine.trim() === '') {
+    throw new Error('intelligence/safety.yaml has no routine definition.')
+  }
+  return routine
+}
+
 /**
  * What the publish rule reads, from the parsed YAML: the safety definition's version, meaning,
- * routine and always-held sources with their locations, and each official source with its locations. An
- * always-held source the registry cannot locate stops the build: its links could not be held.
+ * routine and always-held sources with their locations, and each official source with its
+ * locations. An always-held source the registry cannot locate, or a definition with no routine,
+ * stops the build: its links could not be held, or the copy would lack the definition.
  */
 export function publishRuleLists(safety, registry) {
+  const routine = routineOf(safety)
   const sources = registry?.sources ?? []
   const held = [...safety.sources].sort().map((id) => {
     const source = sources.find((entry) => entry.id === id)
@@ -78,7 +90,7 @@ export function publishRuleLists(safety, registry) {
     safety: {
       version: safety.version,
       meaning: safety.meaning,
-      routine: safety.routine,
+      routine,
       sources: held.map(({ id }) => id),
     },
     held,
@@ -103,7 +115,10 @@ export async function renderPublishRuleFile() {
 // intelligence/sources.yaml and intelligence/pipeline.yaml (#1502, #1976). Do not edit: change the
 // YAML and run \`npm run generate:publish-rule\`. A test fails when this file differs from the YAML.
 
-/** \`intelligence/safety.yaml\`: what a safety item means, what is routine, and the sources always held for a person. */
+/**
+ * \`intelligence/safety.yaml\`: what a safety item means, what is routine, and the sources always
+ * held for a person.
+ */
 export const SAFETY_DEFINITION = ${JSON.stringify(safety, null, 2)} as const
 
 /** Where a source's items are: a host, and the first part of the path (\`/\` for the whole site). */

@@ -14,8 +14,9 @@ import { REVIEW_FLAGS, SUGGESTION_CAPS } from './suggestion'
  * the site's publisher does, once a separate review exists (#1976).
  *
  * The rule reads no item text for words. It reads the caller's structured judgment (made against
- * `intelligence/safety.yaml`'s meaning and its routine definition, #1658), the source, the categories, the client's scopes and the
- * site-wide switch. Anything missing or unreadable is a draft.
+ * `intelligence/safety.yaml`'s meaning and its routine definition, #1658), the source, the
+ * categories, the client's scopes and the site-wide switch. Anything missing or unreadable is a
+ * draft.
  */
 
 /** What a judgment may say. Only `routine` can publish. */

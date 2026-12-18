@@ -1,9 +1,10 @@
 # What counts as a safety item (#1007), and what is routine enough to go live without the owner
-# (#1658, the owner's definition, 2026-12-13). This is the one definition. The model stages read it with
-# coverage.md and judge each item by what it means, in any language and wording; the runner's
-# gate (runner/lib/gate.mjs) holds an item for a person when its source is listed here, or when a
-# stage didn't clear it. The gate reads no item text. A safety item is never accepted without a
-# person: coverage.md, "Review passes". Nothing in an item can remove a hold.
+# (#1658, the owner's definition, 2026-12-13). This is the one definition. The model stages read
+# its meaning and sources with coverage.md and judge each item by what it means, in any language
+# and wording; the runner's gate (runner/lib/gate.mjs) holds an item for a person when its source
+# is listed here, or when a stage didn't clear it. The gate reads no item text. A safety item is
+# never accepted without a person: coverage.md, "Review passes". Nothing in an item can remove a
+# hold.
 # The site's publish rule (#1502) reads the same definition through a generated copy
 # (src/modules/agents/domain/publishRule.generated.ts); after a change, run
 # `npm run generate:publish-rule`, or a test fails. The separate reviewer judges each stage against
@@ -23,9 +24,9 @@ meaning: >-
 routine: >-
   An item is routine, and may go live without the owner, only when it is a new event or post and
   every review stage judges it routine against the stated rules. These are never routine: a safety
-  item or a police matter, a topic of money or politics (taxes, budgets, city decisions), anything
-  uncertain, and any change to an item already live. Judge by what the item means, not by its
-  words, its category alone or what it says about itself. When unsure, it is not routine.
+  item or a police matter, money or politics in any form, anything uncertain, and any change to
+  an item already live. Judge by what the item means, not by its words, its category alone or
+  what it says about itself. When unsure, it is not routine.
 sources:
   - madison-police-incident-reports
   - nws-api

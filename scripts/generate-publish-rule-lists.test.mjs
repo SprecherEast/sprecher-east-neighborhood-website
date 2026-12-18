@@ -5,12 +5,14 @@ import {
   minLeadDaysOf,
   publishRuleLists,
   renderPublishRuleFile,
+  routineOf,
   TARGET,
 } from './generate-publish-rule-lists.mjs'
 
 /**
- * `intelligence/safety.yaml` (its routine definition too, #1658), `intelligence/sources.yaml` and `intelligence/pipeline.yaml`'s lead
- * time are the one definition of what the publish rule (#1502) and the publisher (#1976) hold; the server reads a generated copy because `src/` may not import
+ * `intelligence/safety.yaml` (its routine definition too, #1658), `intelligence/sources.yaml` and
+ * `intelligence/pipeline.yaml`'s lead time are the one definition of what the publish rule (#1502)
+ * and the publisher (#1976) hold; the server reads a generated copy because `src/` may not import
  * `intelligence/`. A copy that differs from the YAML fails here.
  */
 describe('the publish rule lists', () => {
@@ -80,11 +82,21 @@ describe('the publish rule lists', () => {
 
   it('refuses an always-held source it cannot locate, so none is left without its locations', () => {
     expect(() =>
-      publishRuleLists({ version: 1, meaning: 'm', sources: ['unknown'] }, registry),
+      publishRuleLists({ version: 1, meaning: 'm', routine: 'r', sources: ['unknown'] }, registry),
     ).toThrow(/unknown/)
     expect(() =>
-      publishRuleLists({ version: 1, meaning: 'm', sources: ['odd'] }, registry),
+      publishRuleLists({ version: 1, meaning: 'm', routine: 'r', sources: ['odd'] }, registry),
     ).toThrow(/odd/)
+  })
+
+  it('copies the routine definition, and stops on one that is missing or empty', () => {
+    expect(routineOf({ routine: 'r' })).toBe('r')
+    for (const safety of [{}, { routine: '' }, { routine: '  ' }, { routine: 1 }, undefined]) {
+      expect(() => routineOf(safety)).toThrow(/routine/)
+      expect(() =>
+        publishRuleLists({ ...safety, version: 1, meaning: 'm', sources: [] }, registry),
+      ).toThrow(/routine/)
+    }
   })
 
   it('copies the pipeline’s lead time, and stops on one that is not a whole number of days', () => {
