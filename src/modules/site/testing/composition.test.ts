@@ -1,15 +1,29 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { isValidElement, type ReactElement } from 'react'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import type * as platformService from '@/platform/service/next'
 
 /**
- * The Site pages composition root (#1915): in draft mode it reads the editor's preview, otherwise
- * the visitor's store, and one request reads a page once (the page and its metadata share it). The
- * adapter is the in-memory fake: `about` is published with a newer draft, `soon` was never published.
+ * The Site pages composition root (#1915, #1916): in draft mode it reads the editor's preview,
+ * otherwise the visitor's store, and one request reads a page once (the page and its metadata share
+ * it). The header and footer are read through the navigation store, each cached until an editor
+ * saves it, and drawn from plain props. The adapter is the in-memory fake: `about` is published
+ * with a newer draft, `soon` was never published.
  */
 
-const state = vi.hoisted(() => ({ draft: false, reads: [] as string[] }))
+const state = vi.hoisted(() => ({
+  draft: false,
+  reads: [] as string[],
+  cached: [] as { keys: string[]; options: unknown }[],
+}))
 vi.mock('next/headers', () => ({ draftMode: async () => ({ isEnabled: state.draft }) }))
+// The data cache records how each read is cached, and calls through
+vi.mock('next/cache', () => ({
+  unstable_cache: (read: () => unknown, keys: string[], options: unknown) => {
+    state.cached.push({ keys, options })
+    return read
+  },
+}))
 
 vi.mock('@/platform/service/next', async (importOriginal) => ({
   ...(await importOriginal<typeof platformService>()),
@@ -26,6 +40,7 @@ vi.mock('@/platform/service/next', async (importOriginal) => ({
 
 vi.mock('../data/adapter', async () => {
   const { fakePage, inMemoryPageStores } = await import('./inMemoryPageStore')
+  const { inMemoryNavigationStore } = await import('./inMemoryNavigationStore')
   const about = fakePage({ slug: 'about', title: 'About us' })
   const { pages, preview } = inMemoryPageStores([
     { published: about, draft: { ...about, title: 'About us, rewritten' } },
@@ -39,15 +54,28 @@ vi.mock('../data/adapter', async () => {
     sitePagesAdapter: {
       pages: { ...pages, getBySlug: counted('pages', pages.getBySlug) },
       preview: { getBySlug: counted('preview', preview.getBySlug) },
+      navigation: inMemoryNavigationStore({
+        header: [{ label: 'Events', href: '/events' }],
+        footer: {
+          links: [{ label: 'Map', href: '/map' }],
+          forumAddress: 'https://forum.example.org',
+        },
+      }),
       toHero: () => ({ variant: 'low', body: 'starter' }),
     },
   }
 })
 
+// The first load compiles the module graph, which takes seconds; each test then loads it afresh
+beforeAll(async () => {
+  await import('../server')
+}, 60_000)
+
 afterEach(() => {
   vi.resetModules()
   state.draft = false
   state.reads = []
+  state.cached = []
 })
 
 describe('the Site pages composition root', () => {
@@ -81,5 +109,54 @@ describe('the Site pages composition root', () => {
 
     expect((await listPageSlugs()).map(({ slug }) => slug)).toEqual(['about'])
     expect(toSiteHero({ type: 'lowImpact' })).toEqual({ variant: 'low', body: 'starter' })
+  })
+
+  it('caches the header and footer each under the tag saving it expires, with keys of their own', async () => {
+    await import('../server')
+
+    // New key parts: the cached value is the store's, so an entry of the old shape is never read
+    expect(state.cached).toContainEqual({
+      keys: ['header-links'],
+      options: { tags: ['global_header'] },
+    })
+    expect(state.cached).toContainEqual({
+      keys: ['footer-content'],
+      options: { tags: ['global_footer'] },
+    })
+  })
+
+  it('draws the header bar from the store’s links, with the account slots it is given', async () => {
+    const { SiteHeader } = await import('../server')
+    // From the same module load as the server's, so the two are one component
+    const { SiteHeaderBar } = await import('../ui/SiteHeaderBar.client')
+
+    const header: ReactElement = await SiteHeader({
+      accountMenu: 'bar',
+      mobileAccountMenu: 'drawer',
+    })
+    expect(isValidElement(header) && header.type).toBe(SiteHeaderBar)
+    expect(header.props).toEqual({
+      links: [{ href: '/events', label: 'Events', external: false }],
+      accountMenu: 'bar',
+      mobileAccountMenu: 'drawer',
+    })
+  })
+
+  it('draws the footer from the store’s links and forum address', async () => {
+    const { SiteFooter } = await import('../server')
+    const { SiteFooter: FooterView } = await import('../ui/SiteFooter')
+
+    const footer: ReactElement = await SiteFooter()
+    expect(isValidElement(footer) && footer.type).toBe(FooterView)
+    expect(footer.props).toEqual({
+      links: [{ href: '/map', label: 'Map', external: false }],
+      forumAddress: 'https://forum.example.org',
+    })
+  })
+
+  it('gives the forum link from the footer’s forum address', async () => {
+    const { getForumUrl } = await import('../server')
+
+    expect(await getForumUrl()).toBe('https://forum.example.org/')
   })
 })

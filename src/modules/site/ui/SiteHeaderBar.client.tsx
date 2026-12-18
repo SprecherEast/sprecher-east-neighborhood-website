@@ -8,9 +8,10 @@ import { Menu } from 'lucide-react'
 import { LogoLink } from './Logo'
 import type { HeaderNavLink } from '../domain/nav'
 import { HeaderNav } from './HeaderNav.client'
+import { CONTACT_PATH, withoutHeaderButtons } from './headerButtons'
 
 interface SiteHeaderBarProps {
-  /** The nav links the editors set, already resolved */
+  /** The nav links the editors set, already resolved; one for the Contact page is left out */
   links: HeaderNavLink[]
   /** The account links in the desktop bar */
   accountMenu: ReactNode
@@ -27,6 +28,9 @@ export const SiteHeaderBar: React.FC<SiteHeaderBarProps> = ({
   const [mobileOpen, setMobileOpen] = useState(false)
   const pathname = usePathname()
   const closeMobileMenu = useCallback(() => setMobileOpen(false), [])
+  // The bar has its own Contact button, so an editor's Contact item would show twice
+  const navLinks = withoutHeaderButtons(links)
+  const contactCurrent = pathname === CONTACT_PATH ? 'page' : undefined
 
   const closeOnLinkOrButton = useCallback(
     (event: React.MouseEvent) => {
@@ -72,12 +76,12 @@ export const SiteHeaderBar: React.FC<SiteHeaderBarProps> = ({
             Contact gap and the account name), so a signed-in header still fits a phone's desktop
             mode, about 980px (#545) */}
         <div className="hidden items-center gap-1 lg:flex">
-          <HeaderNav links={links} pathname={pathname} />
+          <HeaderNav links={navLinks} pathname={pathname} />
           {accountMenu}
           <Button
-            href="/contact"
+            href={CONTACT_PATH}
             size="sm"
-            aria-current={pathname === '/contact' ? 'page' : undefined}
+            aria-current={contactCurrent}
             className="ml-3 compact:ml-2"
           >
             Contact
@@ -101,16 +105,16 @@ export const SiteHeaderBar: React.FC<SiteHeaderBarProps> = ({
           }
         >
           <div id="mobile-menu" className="container flex flex-col gap-2 py-4">
-            <HeaderNav links={links} pathname={pathname} mobile onNavigate={closeMobileMenu} />
+            <HeaderNav links={navLinks} pathname={pathname} mobile onNavigate={closeMobileMenu} />
             {/* Following a link or signing out in the account links closes the menu too */}
             <div className="contents" onClick={closeOnLinkOrButton}>
               {mobileAccountMenu}
             </div>
             <Button
-              href="/contact"
+              href={CONTACT_PATH}
               fullWidth
               onClick={closeMobileMenu}
-              aria-current={pathname === '/contact' ? 'page' : undefined}
+              aria-current={contactCurrent}
               className="mt-2"
             >
               Contact
