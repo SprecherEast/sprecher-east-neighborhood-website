@@ -48,11 +48,12 @@ export async function createResidentAccount({
  * when its verification email then failed (#187). Without it the address would be stuck: SQLite
  * runs Payload's `create` without a transaction, so the account stays, a second sign-up is refused
  * as a duplicate, and an unverified account gets no reset email. Verified accounts, and accounts
- * older than this request, are never touched.
+ * older than this request, are never touched. Payload's delete by `where` answers an account it
+ * couldn't delete in `errors` rather than throwing; that is thrown here, so the failure is logged.
  */
 export async function deleteFailedSignUp(email: string, since: Date): Promise<void> {
   const payload = await getPayload({ config: configPromise })
-  await payload.delete({
+  const { errors = [] } = await payload.delete({
     collection: USERS,
     where: {
       and: [
@@ -65,6 +66,8 @@ export async function deleteFailedSignUp(email: string, since: Date): Promise<vo
     // Visitors can't delete accounts (`delete: isAdmin`); this undoes the server's own create
     overrideAccess: true,
   })
+  // Payload's message may name the account, so none of it is kept
+  if (errors.length > 0) throw new Error('Payload could not delete an unfinished sign-up')
 }
 
 /**

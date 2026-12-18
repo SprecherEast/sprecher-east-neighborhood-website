@@ -31,8 +31,9 @@ export type Seeded = {
    */
   lastConfirmationLink(email: string): string | null
   /**
-   * Opens a confirmation link as its page does once the person presses Confirm: true when it
-   * confirmed an account, false for a link no account holds. Not the port's yet (#1886).
+   * Confirms the account that holds this link, directly: true when it did, false for a link no
+   * account holds. It skips what the verify page asks first (the robot check, and a password for a
+   * resent link); not the port's yet (#1886).
    */
   confirmWithLink(token: string): Promise<boolean>
   /** Whether whoever opens this confirmation link chooses the password; false for an unknown one. */

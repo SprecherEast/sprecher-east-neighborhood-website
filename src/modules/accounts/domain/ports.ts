@@ -85,7 +85,7 @@ export type ConfirmationResendOutcome = 'sent' | 'none' | 'capped'
  * state are the store's to set, never the caller's: a new account is always a guest whose address
  * is unconfirmed, so it can't sign in until its confirmation link is opened. Neither answer reaches
  * the visitor: the use case answers the same either way, so none tells whether an address has an
- * account.
+ * account. Addresses arrive as the sign-up form parses them, trimmed and in lower case.
  */
 export type SignUpStore = {
   /**
