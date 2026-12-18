@@ -1,26 +1,25 @@
+import type { AccountId } from '../domain/ids'
 import { RESET_LINK_LIFETIME_MS } from '../domain/linkLifetimes'
 import type { AccountStore, SignUpStore } from '../domain/ports'
 import { type ResendCount, takeResend } from '../domain/verificationResends'
+import { testAccountId } from './ids'
 
 /*
  * An in-memory store of accounts for the use-case tests, held to the Accounts storage port's
  * contract (`accountStoreContract.ts`) like the Payload adapter, so it behaves as Payload's auth
  * does on what the contract checks: addresses in any case, one refusal, the lockout, reset links
  * that work once for their lifetime, sessions per browser, and sign-ups: unconfirmed guests whose
- * confirmation link works once and is replaced by a resend, within the cap.
+ * confirmation link works once, is replaced by a resend, within the cap, and is remembered once it
+ * confirmed its account.
  */
 
 /** An account to hold. `confirmed: false` is one whose address was never confirmed. */
 export type FakeAccount = { email: string; password: string; confirmed?: boolean }
 
-/** The fake's sign-ups, with what the contract reads about the confirmation links it mailed. */
+/** The fake's sign-ups, with the confirmation links it mailed, which the contract reads. */
 export type InMemorySignUpStore = SignUpStore & {
   /** The token of the last confirmation link mailed to `email`, or `null` when none was. */
   lastConfirmationLink(email: string): string | null
-  /** Confirms the account that holds this link, once: true when it did. */
-  confirmWithLink(token: string): Promise<boolean>
-  /** Whether whoever opens this link chooses the password; false for one no account holds. */
-  linkSetsPassword(token: string): Promise<boolean>
 }
 
 export type InMemoryAccountStore = AccountStore & {
@@ -37,6 +36,7 @@ const LOCK_AFTER = 5
 const LOCK_FOR_MS = 10 * 60_000
 
 type Held = {
+  id: AccountId
   email: string
   password: string
   confirmed: boolean
@@ -48,11 +48,14 @@ type Held = {
   createdAt: number
   /** The confirmation link it holds, if any. */
   confirmation: { token: string; setsPassword: boolean } | null
+  /** The link that confirmed it, once remembered. */
+  confirmedWith: string | null
   resends: ResendCount
 }
 
 /** A new account as the store holds it, signed in nowhere. */
-const toHeld = (email: string, password: string, confirmed: boolean): Held => ({
+const toHeld = (id: AccountId, email: string, password: string, confirmed: boolean): Held => ({
+  id,
   email: toKey(email),
   password,
   confirmed,
@@ -62,15 +65,20 @@ const toHeld = (email: string, password: string, confirmed: boolean): Held => ({
   sessions: new Set(),
   createdAt: Date.now(),
   confirmation: null,
+  confirmedWith: null,
   resends: { resends: 0, since: null },
 })
 
 /** A store holding `accounts`, signed in nowhere. */
 export function inMemoryAccountStore(accounts: FakeAccount[]): InMemoryAccountStore {
   const held = new Map<string, Held>()
-  for (const { email, password, confirmed = true } of accounts) {
-    held.set(toKey(email), toHeld(email, password, confirmed))
+  let made = 0
+  const hold = (email: string, password: string, confirmed: boolean) => {
+    const account = toHeld(testAccountId(++made), email, password, confirmed)
+    held.set(account.email, account)
+    return account
   }
+  for (const { email, password, confirmed = true } of accounts) hold(email, password, confirmed)
   const mailed = new Map<string, string>()
   const confirmationsMailed = new Map<string, string>()
   const browsers = new Map<string, { email: string; session: string }>()
@@ -109,12 +117,13 @@ export function inMemoryAccountStore(accounts: FakeAccount[]): InMemoryAccountSt
   const holding = (token: string) =>
     [...held.values()].find(({ confirmation }) => confirmation?.token === token)
 
+  /** The account with this id, if the store still holds it. */
+  const withId = (id: AccountId) => [...held.values()].find((account) => account.id === id)
+
   const signUps: InMemorySignUpStore = {
     async createGuestAccount({ email, newPassword }) {
       if (held.has(toKey(email))) return 'address-taken'
-      const account = toHeld(email, newPassword, false)
-      held.set(account.email, account)
-      mailConfirmation(account, false)
+      mailConfirmation(hold(email, newPassword, false), false)
       return 'created'
     },
 
@@ -136,14 +145,37 @@ export function inMemoryAccountStore(accounts: FakeAccount[]): InMemoryAccountSt
       return 'sent'
     },
 
-    lastConfirmationLink: (email) => confirmationsMailed.get(toKey(email)) ?? null,
-    async confirmWithLink(token) {
+    async findPendingConfirmation(token) {
       const account = holding(token)
-      if (!account) return false
-      Object.assign(account, { confirmed: true, confirmation: null })
-      return true
+      return account?.confirmation
+        ? { account: account.id, setsPassword: account.confirmation.setsPassword }
+        : null
     },
-    linkSetsPassword: async (token) => holding(token)?.confirmation?.setsPassword === true,
+
+    wasConfirmedWith: async (token) =>
+      [...held.values()].some(({ confirmedWith }) => confirmedWith === token),
+
+    async setPasswordBeforeConfirming(token, newPassword) {
+      const account = holding(token)
+      if (!account?.confirmation?.setsPassword) return 'invalid-link'
+      account.password = newPassword
+      account.confirmation.setsPassword = false
+      return 'set'
+    },
+
+    async confirm(token) {
+      const account = holding(token)
+      if (!account) return 'invalid-link'
+      Object.assign(account, { confirmed: true, confirmation: null })
+      return 'confirmed'
+    },
+
+    async rememberConfirmedLink(id, token) {
+      const account = withId(id)
+      if (account) account.confirmedWith = token
+    },
+
+    lastConfirmationLink: (email) => confirmationsMailed.get(toKey(email)) ?? null,
   }
 
   return {

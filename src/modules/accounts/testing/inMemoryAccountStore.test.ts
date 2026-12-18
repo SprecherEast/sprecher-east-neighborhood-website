@@ -11,8 +11,6 @@ const harness: AccountStoreHarness = {
       signUps,
       lastResetLink: store.lastResetLink,
       lastConfirmationLink: signUps.lastConfirmationLink,
-      confirmWithLink: signUps.confirmWithLink,
-      linkSetsPassword: signUps.linkSetsPassword,
       useBrowser: store.useBrowser,
     }
   },

@@ -3,12 +3,12 @@ import 'server-only'
 import { APIError } from 'payload'
 
 import type {
+  ConfirmationOutcome,
   PasswordChangeOutcome,
   PasswordResetOutcome,
   PasswordSignInOutcome,
   SignUpOutcome,
 } from '../domain/ports'
-import type { VerifyAccountFailure } from '../domain/types'
 
 // Payload refuses with an APIError carrying an HTTP status; these turn it into the module's own
 // words, the same split the sign-in and password forms made by status before (#204). Only a
@@ -73,7 +73,13 @@ export function resetRefusal(
   return null
 }
 
-/** Any refusal (403: Payload doesn't know the token, or it was used) is a dead link. */
-export function toVerifyAccountFailure(error: unknown): VerifyAccountFailure {
-  return isRefusal(error) ? 'invalid-link' : 'server-error'
+/**
+ * Any refusal while confirming from a link is a dead link, as the verify page has always read it
+ * (#187): 403 when Payload doesn't know the token or it was used. Setting the password a resent
+ * link chose reads its refusals the same way, inside `setPasswordFromVerification`.
+ */
+export function confirmationRefusal(
+  error: unknown,
+): Extract<ConfirmationOutcome, 'invalid-link'> | null {
+  return isRefusal(error) ? 'invalid-link' : null
 }

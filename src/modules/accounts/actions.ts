@@ -60,8 +60,8 @@ import { verifyAccountFromLink } from './application/verifyAccountFromLink'
 // The robot check on the public forms that send email (decision 0003)
 const robotCheck = new TurnstileVerifier()
 
-// The store of accounts the password and sign-up flows use: Payload's, through its adapter
-// (decision 0026 §3.2)
+// The store of accounts the password, sign-up and confirmation flows use: Payload's, through its
+// adapter (decision 0026 §3.2)
 const { accounts, signUps } = accountsAdapter
 
 /** The robot-check token the form sent (anything else is none) and the connection's IP. */
@@ -214,8 +214,8 @@ export async function signUp(
 }
 
 /**
- * Verifies an account from its link's token, once the robot check passes (#303). Input that
- * doesn't parse is a dead link.
+ * Confirms an account from its link's token, once the robot check passes (#303), through the
+ * adapter's sign-ups. Input that doesn't parse is a dead link.
  */
 export async function verifyAccount(
   input: unknown,
@@ -224,7 +224,7 @@ export async function verifyAccount(
   const parsed = verifyAccountSchema.safeParse(input)
   if (!parsed.success) return { ok: false, failure: 'invalid-link' }
   const token = typeof robotCheckToken === 'string' ? robotCheckToken : null
-  return verifyAccountFromLink(parsed.data, token, robotCheck)
+  return verifyAccountFromLink(signUps, parsed.data, token, robotCheck)
 }
 
 /**

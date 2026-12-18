@@ -34,11 +34,6 @@
       "count": 2
     }
   },
-  "src/modules/accounts/application/getVerificationLinkStatus.ts": {
-    "boundaries/dependencies": {
-      "count": 2
-    }
-  },
   "src/modules/accounts/application/removePasskey.ts": {
     "boundaries/dependencies": {
       "count": 4
@@ -57,11 +52,6 @@
   "src/modules/accounts/application/socialSignIn.ts": {
     "boundaries/dependencies": {
       "count": 5
-    }
-  },
-  "src/modules/accounts/application/verifyAccountFromLink.ts": {
-    "boundaries/dependencies": {
-      "count": 3
     }
   },
   "src/modules/accounts/data/authCookies.ts": {
