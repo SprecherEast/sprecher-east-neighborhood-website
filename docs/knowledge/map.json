@@ -202,7 +202,6 @@
       "src/platform/ui/page-behaviors/**",
       "src/platform/ui/VersionCheck.*",
       "src/platform/ui/LoadMore.*",
-      "src/platform/ui/AdminBar.*",
       "src/platform/ui/LivePreviewListener.*",
       "src/platform/ui/NavigationProgress.*",
       "src/platform/ui/navigationPending.*",

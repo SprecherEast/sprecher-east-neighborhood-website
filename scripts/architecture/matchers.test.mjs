@@ -124,6 +124,27 @@ describe('the rule matchers (record 3.3, steps 3 and 4)', () => {
     expect(ids(imported('src/app/(frontend)/events/page.tsx', 'next/cache'))).toEqual([])
   })
 
+  // G10's one listed exception (#1865): the shell may render the Payload-made parts of public pages
+  it("lets the app shell use the adapter kit's site/ folder, and no other kit file (G10)", () => {
+    const shell = 'src/app/(frontend)/layout.tsx'
+    const at = (file, resolved) => ids(imported(file, `@/${resolved.slice(4, -4)}`, resolved))
+    expect(at(shell, 'src/platform/payload/site/AdminBar.client.tsx')).toEqual([])
+    expect(at(shell, 'src/platform/payload/roles.ts')).toEqual(['G10'])
+    expect(at(shell, 'src/platform/payload/previewCopy/run.ts')).toEqual(['G10'])
+    // a name that only starts like the folder is not the folder
+    expect(at(shell, 'src/platform/payload/siteMap.ts')).toEqual(['G10'])
+    expect(at(shell, 'src/platform/payload/site.ts')).toEqual(['G10'])
+    expect(at(shell, 'src/platform/payload/sitex/a.ts')).toEqual(['G10'])
+    expect(at(shell, 'src/platform/payload/siteMap/c.ts')).toEqual(['G10'])
+    // the folder is still the adapter kit for everyone else the kit is closed to
+    expect(
+      at('src/modules/news/ui/Card.tsx', 'src/platform/payload/site/AdminBar.client.tsx'),
+    ).toEqual(['L10'])
+    expect(at('src/platform/ui/Card.tsx', 'src/platform/payload/site/AdminBar.client.tsx')).toEqual(
+      ['G7'],
+    )
+  })
+
   it('counts nothing from the seed, the permanent exception', () => {
     expect(
       ids(imported('src/endpoints/seed/home.ts', '@/payload-types', 'src/payload-types.ts')),

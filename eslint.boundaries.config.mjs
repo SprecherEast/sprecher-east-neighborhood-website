@@ -8,6 +8,8 @@ import {
   FRAMEWORK_ADAPTERS_FOLDER,
   GENERATED_TYPES_FILE,
   LAYER_FOLDER_NAMES,
+  PAYLOAD_SITE_FOLDER,
+  PAYLOAD_SITE_FOLDER_NAME,
   PAYLOAD_SOURCES,
   PLATFORM_SERVICES,
   BUILD_GUARDS,
@@ -143,6 +145,22 @@ const NOT_PURE = (alsoGuard) => ({
 const NEXT_AND_REACT = ['next', 'next/**', 'react', 'react/**', 'react-dom', 'react-dom/**']
 // The Payload adapter kit (platform/payload/): only data/, cms/ and the config use it
 const ADAPTER_KIT = { to: { element: { type: 'platform', fileInternalPath: 'payload/**' } } }
+// ...and what the app shell may not import of it: all of it but the `site/` folder, G10's one
+// listed exception (#1865), named in the model. The kit's top-level files, every folder not named
+// like it, and every folder whose name only starts like it: micromatch's `!(site)` skips a segment
+// that merely starts with `site` (`sitex/`, `siteMap/`), so `site?*` catches those back
+const ADAPTER_KIT_BUT_SITE = {
+  to: {
+    element: {
+      type: 'platform',
+      fileInternalPath: [
+        'payload/*',
+        `payload/!(${PAYLOAD_SITE_FOLDER_NAME})/**`,
+        `payload/${PAYLOAD_SITE_FOLDER_NAME}?*/**`,
+      ],
+    },
+  },
+}
 // Platform services' framework adapters (#1837), the whole folder: only an area's entry files bind them (L3)
 const FRAMEWORK_ADAPTERS = {
   to: {
@@ -421,9 +439,8 @@ export const boundariesConfig = {
           },
           {
             from: [APP_SOURCE, ROOT_SOURCE],
-            disallow: ADAPTER_KIT,
-            message:
-              'The app shell uses platform services only through what they export for it, never the Payload adapter kit: ask the area for what the page needs (G10)',
+            disallow: ADAPTER_KIT_BUT_SITE,
+            message: `The app shell uses platform services only through what they export for it, never the Payload adapter kit but its listed ${PAYLOAD_SITE_FOLDER.slice('src/'.length)} folder: ask the area for what the page needs (G10)`,
           },
         ],
       },

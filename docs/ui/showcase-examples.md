@@ -37,7 +37,7 @@ defineExample({ purpose, render, settings?, of? })` with `defineExample` from `.
     `./example` from a file in the kit's own folder only) and kit components on the **safe list**,
     by `@/platform/ui/<name>` or by a relative path to a file in its own folder (one plain name
     or folder path per step: a `.` or `..` step, `testing/`, a test, a story or an examples file is
-    refused). The safe list is the only list, in every folder: `./Media`, `./AdminBar.client`,
+    refused). The safe list is the only list, in every folder: `./Media`, `./LivePreviewListener.client`,
     `./example` beside rich text and `./RichText` are refused, so a component off the list cannot
     have examples until a reviewed change puts it on it (#1539 for rich text). No dynamic `import()`,
     `require`, `import x = require` or `import.meta`, and no re-export.
@@ -46,7 +46,7 @@ defineExample({ purpose, render, settings?, of? })` with `defineExample` from `.
     package, `server-only`, a Node built-in (`fs`, `node:…`), `next/dist/server`, a server folder
     (`modules`, `app`, `endpoints`, `platform/payload`, `platform/service`), `process`,
     `globalThis.process`, `import.meta`, `module` or an import whose path is not a literal
-    (`scripts/reference/kitFiles.mjs`). Today that drops `AdminBar`, `LivePreviewListener`,
+    (`scripts/reference/kitFiles.mjs`). Today that drops `LivePreviewListener`,
     `Breadcrumbs`, `Media` and the others that reach the URL helpers.
   - **Markup** (`scripts/reference/examplesMarkup.mjs`): a JSX tag is one of a short list of plain
     elements (`div`, `span`, `p`, `ul`, `ol`, `li`, `strong`, `em`, `small`, `code`, `pre`, `br`,

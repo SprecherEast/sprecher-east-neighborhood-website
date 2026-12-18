@@ -22,6 +22,7 @@ import {
   COMPOSITION_ROOT,
   FRAMEWORK_ADAPTERS_FOLDER,
   GENERATED_TYPES_FILE,
+  PAYLOAD_SITE_FOLDER,
   PAYLOAD_SOURCES,
   SEED_FOLDER,
   matchesSources,
@@ -92,11 +93,13 @@ export const MATCHERS = {
     f.from.group === 'design' &&
     (f.to.family === 'payload' || f.to.group === 'services'),
   G9: (f) => isImport(f) && f.to.path === GENERATED_TYPES_FILE && !generatedTypesAllowed(f.from),
+  // The kit's site/ folder is G10's one listed exception (#1865); every other rule counts it
   G10: (f) =>
     isImport(f) &&
     f.from.group === 'shell' &&
     f.from.path !== COMPOSITION_ROOT &&
-    isAdapterKit(f.to),
+    isAdapterKit(f.to) &&
+    !f.to.path?.startsWith(PAYLOAD_SITE_FOLDER),
   L1: (f) =>
     isImport(f) &&
     inLayer(f.from, 'domain/') &&
