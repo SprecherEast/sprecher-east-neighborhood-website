@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { migrations } from '@/migrations'
-import { down, up } from '@/migrations/20261218_124131_current_until'
+import { down, up } from '@/migrations/20261218_130314_current_until'
 import {
   createMigratedDatabase,
   insertRawRow,
@@ -15,7 +15,7 @@ import {
  * an editor sets one; rolling back removes it again and keeps the posts.
  */
 
-const MIGRATION = '20261218_124131_current_until'
+const MIGRATION = '20261218_130314_current_until'
 let database: TestDatabase
 let postId: number
 
