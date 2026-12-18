@@ -3794,13 +3794,6 @@
           "notNull": false,
           "autoincrement": false
         },
-        "active_until": {
-          "name": "active_until",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
         "generate_slug": {
           "name": "generate_slug",
           "type": "integer",
@@ -4354,13 +4347,6 @@
         },
         "version_published_at": {
           "name": "version_published_at",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "version_active_until": {
-          "name": "version_active_until",
           "type": "text",
           "primaryKey": false,
           "notNull": false,
@@ -13591,6 +13577,6 @@
   "internal": {
     "indexes": {}
   },
-  "id": "1021c2e7-bf45-438c-bdfc-d23772a28ba9",
+  "id": "ee43bce4-0537-4f59-b499-b0869df862a8",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

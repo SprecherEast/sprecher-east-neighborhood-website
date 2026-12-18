@@ -424,6 +424,12 @@ client holding `runs`, is "not found" either way.
   bodies at 256 KB (`ops/caddy/form-limits.caddy`).
 - **No password**: agent accounts can't sign in with a password
   (`accounts/cms/noPasswordSignInForAgents.ts`), so the key is their only credential.
+- **Official sources** (#1850): the publish rule's generated copy lists the locations of every
+  `official` source in `intelligence/sources.yaml`, whatever its result, so a link to an official
+  page stays checkable even when scout doesn't read it. Registering an official source therefore
+  widens where a routine item may be published from, to that source's own locations only (a link
+  elsewhere on its host is held), so a review of a registry change reads each new official
+  source's locations.
 - **Keys as principals**: Payload also lets a key authenticate a REST request as the key document
   itself. Role checks (`platform/payload/roles.ts`) and the site's session lookup trust only
   `users`, so such a request counts as signed out.
