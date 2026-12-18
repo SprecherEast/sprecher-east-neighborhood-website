@@ -231,7 +231,7 @@ const WORK = {
       '.github/scripts/e2e-gate.mjs',
       'next.config.js',
       'src/modules/news/ui/postJsonLd.ts',
-      'src/platform/ui/AdminBar.scss',
+      'src/platform/payload/site/AdminBar.scss',
       'src/platform/richtext/RichText.tsx',
       'src/platform/richtext/serialize.ts',
       'tailwind.config.mjs',

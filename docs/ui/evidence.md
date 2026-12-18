@@ -11,7 +11,8 @@ form-builder field files under `src/blocks/Form/` (`Width/`, `Error/` and the re
 `login/LoginForm.tsx` and `account/ChangePasswordForm.tsx` to `src/modules/accounts/ui/`
 (`SignInForm.client.tsx`, `ChangePasswordForm.client.tsx`). #137 moved the plugin setup from
 `src/plugins/index.ts` into `src/payload.config.ts`, and the theme providers and
-`ThemeSelector` from `src/providers/` to `src/platform/theme/`.
+`ThemeSelector` from `src/providers/` to `src/platform/theme/`. #1865 moved the admin bar from
+`src/platform/ui/AdminBar.client.tsx` to `src/platform/payload/site/AdminBar.client.tsx`.
 
 ## Duplication
 
