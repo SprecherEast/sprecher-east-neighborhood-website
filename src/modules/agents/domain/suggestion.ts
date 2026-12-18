@@ -37,8 +37,6 @@ export const EXTERNAL_ID = /^[a-z0-9-]+:.+$/
 export const CONTENT_HASH = /^[a-f0-9]{64}$/
 /** A date-time with seconds optional and a zone (`Z` or an offset). */
 export const DATE_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/
-/** `common.schema.json#/$defs/date`: a calendar day, with no time or zone. */
-export const DATE = /^\d{4}-\d{2}-\d{2}$/
 /**
  * `common.schema.json#/$defs/categorySlug`: a category's slug in the shared tree (#362), as
  * Payload's slug field makes it ("Sports & Recreation" becomes `sports--recreation`).

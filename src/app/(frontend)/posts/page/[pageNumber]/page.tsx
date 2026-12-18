@@ -1,27 +1,11 @@
-import type { Metadata } from 'next/types'
-
-import { notFound } from 'next/navigation'
-
-import { NewsListPage, newsListText, postPageParams } from '@/modules/news/server'
-import { parsePageNumber } from '@/platform/lib'
+import { numberedNewsListRoute } from '@/modules/news/server'
 
 export const revalidate = 600
 
-type Args = { params: Promise<{ pageNumber: string }> }
+// The News list's crawlable no-JavaScript pages: /posts loads more posts as you scroll, and its
+// "Load more" control links here when JavaScript is unavailable
+const route = numberedNewsListRoute('current')
 
-/**
- * Crawlable, no-JavaScript fallback for the News list. /posts loads more posts as you scroll; its
- * "Load more" control links here when JavaScript is unavailable.
- */
-export default async function Page({ params }: Args) {
-  const page = parsePageNumber((await params).pageNumber)
-  if (page === null) notFound()
-
-  return <NewsListPage shelf="current" page={page} />
-}
-
-export async function generateMetadata({ params }: Args): Promise<Metadata> {
-  return { title: newsListText('current', Number((await params).pageNumber) || 1).metaTitle }
-}
-
-export const generateStaticParams = () => postPageParams('current')
+export default route.Page
+export const generateMetadata = route.generateMetadata
+export const generateStaticParams = route.generateStaticParams

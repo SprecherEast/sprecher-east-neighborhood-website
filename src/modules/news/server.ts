@@ -6,9 +6,12 @@
 // they join the adapter (#1877).
 import 'server-only'
 
+import type { Metadata } from 'next'
 import { draftMode } from 'next/headers'
+import { notFound } from 'next/navigation'
 import { createElement } from 'react'
 
+import { parsePageNumber } from '@/platform/lib'
 import { startOfToday } from '@/platform/lib/timezone'
 import { oncePerRequest } from '@/platform/service/next'
 
@@ -20,6 +23,7 @@ import * as listing from './application/findPostPage'
 import * as pageNumbers from './application/listPostPageNumbers'
 import * as recent from './application/findRecentPosts'
 import { NewsListPage as NewsList } from './ui/NewsListPage'
+import { newsListText } from './ui/newsListText'
 import { withPostHref } from './ui/postHref'
 
 const { posts, preview, toArchiveRequest } = newsAdapter
@@ -78,21 +82,43 @@ export async function postPageParams(shelf: NewsShelf) {
 }
 
 /**
- * The News list or Past news (#1817), page `page`, with its posts read: and, on the News list,
- * whether Past news holds a post, for the link under it.
+ * The News list or Past news (#1817), its own page or numbered page `page`, with its posts read:
+ * and, on the News list, whether Past news holds a post, for the link under it.
  */
-export async function NewsListPage({ shelf, page }: { shelf: NewsShelf; page: number }) {
+export async function NewsListPage({ shelf, page }: { shelf: NewsShelf; page?: number }) {
   const [shown, past] = await Promise.all([
-    findPostPage(shelf, page),
+    findPostPage(shelf, page ?? 1),
     shelf === 'current' ? hasPastNews() : false,
   ])
   return createElement(NewsList, { shelf, page, posts: shown, hasPastNews: past })
 }
 
+type NumberedPageArgs = { params: Promise<{ pageNumber: string }> }
+
+/**
+ * A shelf's crawlable no-JavaScript pages (`/posts/page/<n>`, `/past-news/page/<n>`, #1817): the
+ * route's page, its tab title and its static params, one definition for both shelves. Its list
+ * page loads more as you scroll, and its "Load more" links here when JavaScript is unavailable.
+ */
+export function numberedNewsListRoute(shelf: NewsShelf) {
+  return {
+    async Page({ params }: NumberedPageArgs) {
+      const page = parsePageNumber((await params).pageNumber)
+      if (page === null) notFound()
+      return createElement(NewsListPage, { shelf, page })
+    },
+    async generateMetadata({ params }: NumberedPageArgs): Promise<Metadata> {
+      const page = parsePageNumber((await params).pageNumber) ?? 1
+      return { title: newsListText(shelf, page).metaTitle }
+    },
+    generateStaticParams: () => postPageParams(shelf),
+  }
+}
+
 export { findSearchResults } from './data/queries'
 export { toTopIssuesBlockProps } from './data/mappers'
 
-export { newsListText } from './ui/newsListText'
+export { newsListText }
 export { PostGrid } from './ui/PostGrid'
 export { postByline, postHeaderProps } from './ui/postHeader'
 export { postJsonLd } from './ui/postJsonLd'

@@ -5,7 +5,6 @@ import { AUDIENCES, type Audience } from '@/platform/lib'
 import {
   CATEGORY_SLUG,
   CONTENT_HASH,
-  DATE,
   DATE_TIME,
   EXTERNAL_ID,
   HTTP_URL,
@@ -54,8 +53,9 @@ export const submitSuggestionShape = {
   allDay: optional(z.boolean()),
   venue: optional(text(CAPS.venue)),
   address: optional(text(CAPS.address)),
-  // Posts only (#1817): the last day the post is current; from the next, it is Past news
-  activeUntil: optional(z.string().regex(DATE)).describe(
+  // Posts only (#1817): the last day the post is current; from the next, it is Past news. Zod's
+  // calendar date refuses a day that doesn't exist (Feb 31), which the plain pattern let through
+  activeUntil: optional(z.iso.date()).describe(
     'Posts only, optional: the last day, YYYY-MM-DD, the post is current news.',
   ),
   sourceName: text(CAPS.sourceName),

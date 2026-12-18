@@ -8,7 +8,7 @@ export const revalidate = 600
 
 /** The News list: its first page, rendered on the server; more posts load as the reader scrolls. */
 export default function Page() {
-  return <NewsListPage shelf="current" page={1} />
+  return <NewsListPage shelf="current" />
 }
 
 export function generateMetadata(): Metadata {

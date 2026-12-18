@@ -11,7 +11,7 @@ export const revalidate = 600
  * outside `/posts/<slug>`, so no post's address can be this page's.
  */
 export default function Page() {
-  return <NewsListPage shelf="past" page={1} />
+  return <NewsListPage shelf="past" />
 }
 
 export function generateMetadata(): Metadata {

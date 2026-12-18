@@ -36,7 +36,8 @@ export const createPosts = ({
     slug: true,
     categories: true,
     publishedAt: true,
-    // A related post or a picked one is a card too, and a card says its last current day (#1817)
+    // A related post or a picked one is read as a card too, and the card carries its last current
+    // day (#1817), which the shelf rule reads; no card shows it
     activeUntil: true,
     meta: {
       image: true,
