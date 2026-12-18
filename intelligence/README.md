@@ -253,8 +253,9 @@ without waiting for him, once every check passes. An agent never presses publish
    ([decision 0031](../docs/architecture/decisions/0031-publisher-live-check-and-report.md),
    [the report](scheduled-run.md#what-the-sites-publisher-decided)).
 
-Safety and police items, money and politics, anything uncertain and any change to a live item
-still wait for the owner, and so does every draft while the switch is off.
+What counts as routine is defined once, in [`safety.yaml`](safety.yaml)'s `routine` (the owner's
+definition, 2026-12-13, #1658); everything else waits for the owner, and so does every draft
+while the switch is off.
 
 ## Turning it off
 
@@ -263,9 +264,12 @@ still wait for the owner, and so does every draft while the switch is off.
 - **Stop at once:** an admin switches off the agent's OAuth client (Admin, Agents, OAuth clients)
   or revokes its API key in the CMS. Every call fails; nothing else on the site changes.
 - **Undo suggestions:** suggested drafts are never public. An editor deletes or rejects them.
-- **Stop automatic publishing:** switch off direct publishing in Admin (Agents, Publish rule). The
-  publisher then publishes nothing and every reviewed draft waits; its live check still takes back
-  an item it put live whose page or links fail. An item already live is taken back from the admin.
+- **Stop automatic publishing:** a reviewed migration switched direct publishing on, with the
+  Community category alone (#1658); the owner or any admin can switch it off, or change the
+  categories, in Admin (Agents, Publish rule) at any time. Off, the publisher stops on its next
+  pass, or before its next publish when a pass is running: it publishes nothing and every reviewed
+  draft waits; its live check still takes back an item it put live whose page or links fail. An
+  item already live is taken back from the admin.
 - **Stop reviews:** switch off the reviewer's connection in Admin (Agents, OAuth clients, Claude
   reviewer), or untick its review scope. No new review can be recorded, and the publisher holds
   the reviews still pending on its next pass.

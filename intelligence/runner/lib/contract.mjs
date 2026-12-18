@@ -28,9 +28,14 @@ export function loadContract(dir) {
   const areaText = readFileSync(path.join(dir, areaFile), 'utf8')
   const area = yaml.load(areaText, { schema: yaml.JSON_SCHEMA })
   const safetyFile = pipeline.safety ?? 'safety.yaml'
-  const safetyText = readFileSync(path.join(dir, safetyFile), 'utf8')
-  const safetyDefinition = yaml.load(safetyText, { schema: yaml.JSON_SCHEMA })
-  // The model stages read the area words and the safety definition with the policy
+  const safetyDefinition = readYaml(path.join(dir, safetyFile))
+  // The model stages read the area words and what a safety item is with the policy: the
+  // definition's meaning and always-held sources, never its `routine`, which is the separate
+  // reviewer's and the site's publisher's, not a scout stage's (#1658)
+  const safetyText = yaml.dump(
+    { meaning: safetyDefinition?.meaning, sources: safetyDefinition?.sources },
+    { lineWidth: 100, skipInvalid: true },
+  )
   const coverage = `${readFileSync(path.join(dir, pipeline.coverage ?? 'coverage.md'), 'utf8').trimEnd()}
 
 ## The area's words (${areaFile})

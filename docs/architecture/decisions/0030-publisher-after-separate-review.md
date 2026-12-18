@@ -131,6 +131,22 @@ What was missing is the step that reads a review and publishes, without any agen
 - The link check runs from the server, behind the guards of #2042, and asks the site's own pages
   at its public address, as a neighbor would open them.
 
+## Addendum: switched on (#1658, 2026-12-18)
+
+What routine means is the owner's definition (2026-12-13, recorded on #1658), kept once as `routine`
+in `intelligence/safety.yaml` beside the safety meaning; the reviewer judges against it and the
+publish rule's generated copy carries it, with the drift test of 0024 point 5; the scout stages are
+given only the safety meaning and the always-held sources. A reviewed migration
+(`20261218_120910_publish_switch_on`), since site settings never change through the browser admin,
+sets the switch on with the Community category alone and replaces any list there: meetings,
+development, and taxes and budget are city decisions, politics or money, which wait for the owner.
+With no Community category it switches it off, so it never stays on with another list; rolling it
+back switches it off and clears the list. The owner, or any admin, can still switch it off or change
+the list in Admin at any time: the publisher reads both at the start of a pass and again before each
+publish (point 6). The migration runs after the live check's own (`20261215_055932_live_check`), so
+the switch comes on only once the publisher already checks each item live after publishing and takes
+back one that fails ([0031](0031-publisher-live-check-and-report.md)).
+
 ## Links
 
 #1976, #1973, #2040, #2043, #2044, #2042, #2047; decisions [0024](0024-agent-publish-rule.md) and
