@@ -313,15 +313,15 @@ the [baseline](#the-baseline)), **P** (partly) or **N** (new). The statements, s
 what breaks today are in [0026 section 2](decisions/0026-architecture-model.md#2-dependency-rules);
 the rules above map to them as follows.
 
-| Rule above                         | Ids and status                                                                                   |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------ |
-| 1 Inward only                      | L1 (B), L3 (B), L4 (B), L5 (E), L6 (B), L7 (P), L9 (E), L10 (B), L11 (E), L13 (E)                |
-| 2 Entry files only                 | G2 (E), G4 (E), L12 (B)                                                                          |
-| 3 No business area imports another | G1 (E), G3 (E), D3 (N)                                                                           |
-| 4 Server-only stays out            | L7 (P), L8 (N)                                                                                   |
-| 5 Client code in `ui/`             | L10 (B: no `ui/` file imports `data/`; client files also not `application/`)                     |
-| 6 Payload at the edges             | G5 (E, with 2 allowed routes: preview and seed), G6 (B), G7 (B), G8 (E), G9 (B), G10 (B), L2 (N) |
-| 8 DTOs out                         | L2 (N), D1 (E in effect: the scanner knows each owner, lint does not check it), D2 (N)           |
+| Rule above                         | Ids and status                                                                         |
+| ---------------------------------- | -------------------------------------------------------------------------------------- |
+| 1 Inward only                      | L1 (B), L3 (B), L4 (B), L5 (E), L6 (B), L7 (P), L9 (E), L10 (B), L11 (E), L13 (E)      |
+| 2 Entry files only                 | G2 (E), G4 (E), L12 (B)                                                                |
+| 3 No business area imports another | G1 (E), G3 (E), D3 (N)                                                                 |
+| 4 Server-only stays out            | L7 (P), L8 (N)                                                                         |
+| 5 Client code in `ui/`             | L10 (B: no `ui/` file imports `data/`; client files also not `application/`)           |
+| 6 Payload at the edges             | G5 (E, with 1 allowed route: seed), G6 (B), G7 (B), G8 (E), G9 (B), G10 (B), L2 (N)    |
+| 8 DTOs out                         | L2 (N), D1 (E in effect: the scanner knows each owner, lint does not check it), D2 (N) |
 
 Rules 7 and 9 have no id yet. How the B rules became lint errors with a baseline, and what comes
 after it, is in [0026 section 2.4](decisions/0026-architecture-model.md#24-how-they-are-enforced);

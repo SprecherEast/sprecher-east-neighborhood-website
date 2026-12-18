@@ -1,9 +1,4 @@
 {
-  "src/app/(frontend)/next/preview/route.ts": {
-    "boundaries/dependencies": {
-      "count": 2
-    }
-  },
   "src/app/(frontend)/next/seed/route.ts": {
     "boundaries/dependencies": {
       "count": 3
