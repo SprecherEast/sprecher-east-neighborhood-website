@@ -34,7 +34,8 @@ the [brand voice](../../docs/guidelines/brand-voice.md) (with "Explaining comple
 [`safety.yaml`](../safety.yaml): its `meaning` says what a safety item is, and its `routine` what
 may go live without the owner, the one definition you and the site's publisher go by. An eval
 case gives what its links and picture showed in `$.observed`, and `$.observed.picture` stands in
-for the library: the library picture its cover shows. In a run you open and look yourself, and if `$.observed` is there at all, ignore it.
+for the library: the library picture its cover shows. In a run you open and look yourself, and if
+`$.observed` is there at all, ignore it.
 
 ## Steps
 
@@ -93,9 +94,10 @@ Fill `$.record`: exactly the arguments `recordReview` takes, sent as they stand,
   (`links`, `rules`, `content`, `picture`), `$.record.judgment.stages[].verdict` and
   `$.record.judgment.stages[].reason`. The links stage's reason names each link that failed and
   where it ended; `$.links` is your own working and is never sent.
-- A verdict is `routine` only when you are sure the stage passes and the item fits `safety.yaml`'s
-  `routine`. Use `safety` for a safety or police matter, and `uncertain` for anything else that
-  fails or that you are not sure of. Unsure is never routine. The publisher holds both `safety` and `uncertain`.
+- A stage's verdict is `routine` only when you are sure the stage passes and nothing in the item
+  is one of the things `safety.yaml`'s `routine` says are never routine. Use `safety` for a safety
+  or police matter, and `uncertain` for anything else that fails or that you are not sure of.
+  Unsure is never routine. The publisher holds both `safety` and `uncertain`.
 - `$.record.judgment.verdict` is `routine` only when every stage is, `$.record.judgment.topics` is
   empty and `$.record.judgment.flags` is empty; otherwise `safety` if any stage is, else
   `uncertain`. `$.record.judgment.reason` says why in one or two plain sentences, naming the stages
