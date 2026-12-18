@@ -2,7 +2,12 @@ import 'server-only'
 
 import { APIError } from 'payload'
 
-import type { PasswordChangeOutcome, PasswordResetOutcome, PasswordSignInOutcome } from '../domain/ports'
+import type {
+  PasswordChangeOutcome,
+  PasswordResetOutcome,
+  PasswordSignInOutcome,
+  SignUpOutcome,
+} from '../domain/ports'
 import type { VerifyAccountFailure } from '../domain/types'
 
 // Payload refuses with an APIError carrying an HTTP status; these turn it into the module's own
@@ -38,6 +43,14 @@ export async function orRefusal<Answer, Refusal>(
 /** Any refusal below 500 is `refused`, so no answer reveals whether an account exists. */
 export function signInRefusal(error: unknown): Extract<PasswordSignInOutcome, 'refused'> | null {
   return isRefusal(error) ? 'refused' : null
+}
+
+/**
+ * Payload refuses a new account (400) when another already uses the address; the form was parsed
+ * before, so any refusal below 500 is the address taken, as sign-up has always read it (#187).
+ */
+export function signUpRefusal(error: unknown): Extract<SignUpOutcome, 'address-taken'> | null {
+  return isRefusal(error) ? 'address-taken' : null
 }
 
 /** 401 and 403: the session is gone or no longer allowed; 400: Payload refused the password. */

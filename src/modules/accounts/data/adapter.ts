@@ -6,9 +6,11 @@ import {
   passwordChangeRefusal,
   resetRefusal,
   signInRefusal,
+  signUpRefusal,
 } from './failures'
 import { sendResetLink, setPasswordFromLink } from './passwordReset'
 import { setOwnPassword, startSession } from './session'
+import { createResidentAccount, deleteFailedSignUp, resendVerification } from './signUp'
 
 /*
  * The Payload adapter, as the composition root binds it (decision 0026 §1.4 and §3.2, rule L12):
@@ -34,5 +36,17 @@ export const accountsAdapter: AccountsAdapter = {
       }, signInRefusal),
 
     changeOwnPassword: (change) => orRefusal(() => setOwnPassword(change), passwordChangeRefusal),
+  },
+
+  signUps: {
+    createGuestAccount: (account) =>
+      orRefusal(async () => {
+        await createResidentAccount(account)
+        return 'created' as const
+      }, signUpRefusal),
+
+    removeUnfinished: deleteFailedSignUp,
+
+    resendConfirmationLink: resendVerification,
   },
 }

@@ -42,9 +42,9 @@ export async function lockOut(store: AccountStore, email: string): Promise<void>
   for (let i = 0; i < MANY_TRIES; i++) await signIn(store, email, WRONG_PASSWORD)
 }
 
-/** The reset link the store mailed to `email`, which the case expects it to have mailed. */
-export function mailedLink(lastResetLink: (email: string) => string | null, email: string) {
-  const token = lastResetLink(email)
-  if (!token) throw new Error(`No reset link was mailed to ${email}`)
+/** The token of the last link the store mailed to `email`, which the case expects it to have mailed. */
+export function mailedLink(lastLink: (email: string) => string | null, email: string) {
+  const token = lastLink(email)
+  if (!token) throw new Error(`No link was mailed to ${email}`)
   return token
 }

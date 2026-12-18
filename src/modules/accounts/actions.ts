@@ -60,8 +60,9 @@ import { verifyAccountFromLink } from './application/verifyAccountFromLink'
 // The robot check on the public forms that send email (decision 0003)
 const robotCheck = new TurnstileVerifier()
 
-// The store of accounts the password flows use: Payload's, through its adapter (decision 0026 §3.2)
-const { accounts } = accountsAdapter
+// The store of accounts the password and sign-up flows use: Payload's, through its adapter
+// (decision 0026 §3.2)
+const { accounts, signUps } = accountsAdapter
 
 /** The robot-check token the form sent (anything else is none) and the connection's IP. */
 async function toPublicRequest(robotCheckToken: unknown): Promise<PublicRequest> {
@@ -192,7 +193,7 @@ export async function resetPassword(input: unknown): Promise<ActionResult<ResetP
 }
 
 /**
- * Creates a guest account and has Payload email its verification link (#187). The role is
+ * Creates a guest account and has the store email its confirmation link (#187). The role is
  * always guest. `robotCheckToken` is the Turnstile token the form got (decision 0007). Input
  * that doesn't parse, a failed robot check and too many sign-ups are refused; past those, the
  * answer is the same whether or not an account already uses the email.
@@ -204,6 +205,7 @@ export async function signUp(
   const parsed = signUpSchema.safeParse(input)
   if (!parsed.success) return { ok: false, failure: 'rejected' }
   return signUpResident(
+    signUps,
     parsed.data,
     await toPublicRequest(robotCheckToken),
     robotCheck,

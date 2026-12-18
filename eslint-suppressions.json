@@ -39,11 +39,6 @@
       "count": 2
     }
   },
-  "src/modules/accounts/application/guardPublicRequest.ts": {
-    "boundaries/dependencies": {
-      "count": 1
-    }
-  },
   "src/modules/accounts/application/removePasskey.ts": {
     "boundaries/dependencies": {
       "count": 4
@@ -57,11 +52,6 @@
   "src/modules/accounts/application/signInWithPasskey.ts": {
     "boundaries/dependencies": {
       "count": 8
-    }
-  },
-  "src/modules/accounts/application/signUpResident.ts": {
-    "boundaries/dependencies": {
-      "count": 3
     }
   },
   "src/modules/accounts/application/socialSignIn.ts": {
