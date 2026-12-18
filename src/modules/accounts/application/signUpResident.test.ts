@@ -65,7 +65,7 @@ describe('signUpResident', () => {
     expect(store.signUps.lastConfirmationLink(PENDING.email)).toBeNull()
     await background.runAll()
     const token = store.signUps.lastConfirmationLink(PENDING.email) ?? ''
-    expect(await store.signUps.linkSetsPassword(token)).toBe(true)
+    expect(await store.signUps.findPendingConfirmation(token)).toMatchObject({ setsPassword: true })
   })
 
   it('stops resending at the cap, saying so in the log only', async () => {

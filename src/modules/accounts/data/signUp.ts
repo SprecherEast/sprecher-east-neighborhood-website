@@ -10,7 +10,12 @@ import { getServerSideURL } from '@/platform/lib/getURL'
 import { sha256Hex } from '@/platform/payload/sha256'
 
 import type { SignUpValues, VerifyAccountValues } from '../domain/credentials'
-import type { ConfirmationResendOutcome } from '../domain/ports'
+import type { AccountId } from '../domain/ids'
+import type {
+  ConfirmationPasswordOutcome,
+  ConfirmationResendOutcome,
+  PendingConfirmation,
+} from '../domain/ports'
 import { SIGN_UP_CONTEXT } from '../domain/signUpContext'
 import { USERS } from '../domain/usersCollection'
 import { takeResend } from '../domain/verificationResends'
@@ -75,8 +80,9 @@ export async function deleteFailedSignUp(email: string, since: Date): Promise<vo
  * its resend count allows it (#289). Payload 3.91 has no resend: its `sendVerificationEmail`
  * isn't exported. So this does what Payload's `create` does: a new token, the same way Payload
  * makes it, then the same branded email, now with Payload's `sendEmail`. The old link stops
- * working, and the new one asks for a password before it opens the account. Writes with `db.updateOne`, as Payload's own `verifyEmail` does: the token and the
- * count are server-only fields, and no hook applies to them.
+ * working, and the new one asks for a password before it opens the account. Writes with
+ * `db.updateOne`, as Payload's own `verifyEmail` does: the token and the count are server-only
+ * fields, and no hook applies to them.
  */
 export async function resendVerification(
   email: string,
@@ -125,12 +131,10 @@ export async function resendVerification(
 }
 
 /**
- * Whether the account a verification link belongs to was resent its link, so that whoever opens
- * it must choose the password (#289). `null` when no account holds the token.
+ * The account a verification link belongs to, and whether it was resent its link, so that whoever
+ * opens it must choose the password (#289). `null` when no account holds the token.
  */
-export async function findPendingVerification(
-  token: string,
-): Promise<{ id: number; setsPassword: boolean } | null> {
+export async function findPendingVerification(token: string): Promise<PendingConfirmation | null> {
   const payload = await getPayload({ config: configPromise })
   const { docs } = await payload.find({
     collection: USERS,
@@ -144,25 +148,41 @@ export async function findPendingVerification(
   })
   const account = docs[0]
   return account
-    ? { id: account.id, setsPassword: account.verificationSetsPassword === true }
+    ? { account: account.id, setsPassword: account.verificationSetsPassword === true }
     : null
 }
 
 /**
  * Sets the password the person chose on the verify page and clears the flag (#289), with
- * Payload's `update`, which hashes it. No user runs this, so `requireCurrentPassword` lets it
- * through, as it does for the seed.
+ * Payload's `update`, which hashes it, on the account that holds this link while the link asks
+ * for a password: `invalid-link` when none does. No user runs this, so `requireCurrentPassword`
+ * lets it through, as it does for the seed. Payload's update by `where` answers an account it
+ * refused in `errors` rather than throwing: a refusal reads as a dead link, as it did by id, and
+ * any other failure is thrown, so it is logged.
  */
-export async function setPasswordFromVerification(id: number, password: string): Promise<void> {
+export async function setPasswordFromVerification(
+  token: string,
+  password: string,
+): Promise<ConfirmationPasswordOutcome> {
   const payload = await getPayload({ config: configPromise })
-  await payload.update({
+  const { docs, errors } = await payload.update({
     collection: USERS,
-    id,
+    where: {
+      and: [
+        { _verificationToken: { equals: token } },
+        { verificationSetsPassword: { equals: true } },
+      ],
+    },
     data: { password, verificationSetsPassword: false },
     depth: 0,
     // Visitors can't update accounts; holding this account's link is the proof
     overrideAccess: true,
   })
+  // Payload's message may name the account, so none of it is kept
+  if (errors.some(({ isPublic }) => !isPublic)) {
+    throw new Error('Payload could not set the password a confirmation link chose')
+  }
+  return docs.length > 0 ? 'set' : 'invalid-link'
 }
 
 /**
@@ -183,7 +203,7 @@ export async function verifyAccountToken({
  * token, so the same link opened again can say "already confirmed". Written with `db.updateOne`,
  * like the resend: a server-only field, and no hook needs to run.
  */
-export async function recordVerifiedToken(id: number, token: string): Promise<void> {
+export async function recordVerifiedToken(id: AccountId, token: string): Promise<void> {
   const payload = await getPayload({ config: configPromise })
   await payload.db.updateOne({
     collection: USERS,

@@ -91,14 +91,20 @@ describe('verifyAccount: a resent link', () => {
 
   it('sets the chosen password, then verifies the email', async () => {
     edges.find.mockResolvedValue(holding(true))
-    edges.update.mockResolvedValue({ id: 9 })
+    edges.update.mockResolvedValue({ docs: [{ id: 9 }], errors: [] })
     edges.verifyEmail.mockResolvedValue(true)
     expect(
       await verifyAccount({ token, newPassword: password, confirmPassword: password }),
     ).toEqual({ ok: true })
+    // Keyed by the link, never by an account id: only a pending link that sets a password matches
     expect(edges.update).toHaveBeenCalledExactlyOnceWith({
       collection: 'users',
-      id: 9,
+      where: {
+        and: [
+          { _verificationToken: { equals: token } },
+          { verificationSetsPassword: { equals: true } },
+        ],
+      },
       data: { password, verificationSetsPassword: false },
       depth: 0,
       overrideAccess: true,
@@ -106,6 +112,31 @@ describe('verifyAccount: a resent link', () => {
     expect(edges.verifyEmail).toHaveBeenCalledExactlyOnceWith({ collection: 'users', token })
     expect(edges.update.mock.invocationCallOrder[0]).toBeLessThan(
       edges.verifyEmail.mock.invocationCallOrder[0] ?? 0,
+    )
+  })
+
+  it('confirms nothing when no pending link that sets a password matches: a dead link', async () => {
+    edges.find.mockResolvedValue(holding(true))
+    edges.update.mockResolvedValue({ docs: [], errors: [] })
+    expect(
+      await verifyAccount({ token, newPassword: password, confirmPassword: password }),
+    ).toEqual({ ok: false, failure: 'invalid-link' })
+    expect(edges.verifyEmail).not.toHaveBeenCalled()
+    expect(console.error).not.toHaveBeenCalled()
+  })
+
+  it('answers a failure Payload reports while setting the password as a server error', async () => {
+    edges.find.mockResolvedValue(holding(true))
+    edges.update.mockResolvedValue({
+      docs: [],
+      errors: [{ id: 9, isPublic: false, message: 'Database down' }],
+    })
+    expect(
+      await verifyAccount({ token, newPassword: password, confirmPassword: password }),
+    ).toEqual({ ok: false, failure: 'server-error' })
+    expect(edges.verifyEmail).not.toHaveBeenCalled()
+    expect(console.error).toHaveBeenCalledExactlyOnceWith(
+      'Account verification failed on the server (Error)',
     )
   })
 
