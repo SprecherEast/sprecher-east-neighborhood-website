@@ -12,6 +12,9 @@ const here = path.dirname(fileURLToPath(import.meta.url))
 describe.each(['posts/[slug]/page.tsx', 'events/[slug]/page.tsx'])('%s', (file) => {
   it('renders no card preview', () => {
     const source = readFileSync(path.join(here, file), 'utf8')
-    expect(source.replace(/LivePreviewListener|preview=\{draft/g, '')).not.toMatch(/preview/i)
+    const withoutListener = source
+      .replace(/preview=\{draft \? <LivePreviewListener \/> : null\}/g, '')
+      .replace(/LivePreviewListener/g, '')
+    expect(withoutListener).not.toMatch(/preview/i)
   })
 })

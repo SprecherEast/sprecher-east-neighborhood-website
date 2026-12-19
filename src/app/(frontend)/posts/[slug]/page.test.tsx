@@ -11,8 +11,13 @@ const mocks = vi.hoisted(() => ({
   richText: vi.fn(),
   redirects: vi.fn(),
   forumPrompt: vi.fn(),
+  draft: { isEnabled: false },
 }))
-vi.mock('next/headers', () => ({ draftMode: async () => ({ isEnabled: false }) }))
+vi.mock('next/headers', () => ({ draftMode: async () => ({ isEnabled: mocks.draft.isEnabled }) }))
+// The listener talks to Payload's admin and the Next router, which a page test has no use for
+vi.mock('@/platform/ui/LivePreviewListener.client', () => ({
+  LivePreviewListener: () => <div data-testid="live-preview" />,
+}))
 vi.mock('@/modules/news/server', () => ({
   findRecentPosts: async () => [],
   getPostBySlug: mocks.getPostBySlug,
@@ -46,7 +51,10 @@ vi.mock('@/modules/site/server', () => ({
 import PostPage from './page'
 
 afterEach(cleanup)
-beforeEach(() => vi.clearAllMocks())
+beforeEach(() => {
+  vi.clearAllMocks()
+  mocks.draft.isEnabled = false
+})
 
 const params = (slug: string) => ({ params: Promise.resolve({ slug }) })
 
@@ -103,6 +111,19 @@ describe('/posts/[slug]', () => {
       '/get-involved',
     )
     expect(screen.queryByText(/stronger Sprecher East community/)).toBeNull()
+  })
+
+  it('mounts the Live Preview listener only in draft mode (#1864)', async () => {
+    const content = { root: { type: 'root', children: [] } }
+    mocks.getPostBySlug.mockResolvedValue({ slug: 'park-cleanup', title: 'Park cleanup', content })
+
+    render(await PostPage(params('park-cleanup')))
+    expect(screen.queryByTestId('live-preview')).toBeNull()
+
+    cleanup()
+    mocks.draft.isEnabled = true
+    render(await PostPage(params('park-cleanup')))
+    expect(screen.getByTestId('live-preview')).toBeTruthy()
   })
 
   it('follows a redirect, or answers 404, when there is no such post', async () => {
