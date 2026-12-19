@@ -25,18 +25,30 @@ count() { grep -cE "$1" 2>/dev/null || true; } # reads stdin; prints 0 when noth
 # is reduced to a fixed vocabulary, and sets are skipped, so no address or set content can come out.
 nft_block_rules() {
   awk '
-    function clean(s) { return (s ~ /^[A-Za-z0-9_.-]+$/ && length(s) <= 40) ? s : "?" }
+    function clean(s) { return (s ~ /^[A-Za-z0-9_.-]+$/ && s !~ /[0-9][.:]/ && length(s) <= 40) ? s : "?" }
     function where() { return fam " " tab " " chain }
     function add(p) { parts = parts (parts == "" ? "" : " + ") p }
-    /^[[:space:]]*table [^{]*[{][[:space:]]*$/ { fam = clean($2); tab = (NF == 4) ? clean($3) : "?"; intable = 1; blk = ""; next }
-    /^[[:space:]]*}[[:space:]]*$/ { if (blk != "") blk = ""; else intable = 0; next }
+    # Marks a chain and every chain it jumps or goes to, once, and reports its source-address block rules.
+    function reach(c, word,   n, i, t) {
+      if ((c in seen) || !(c in known)) return
+      seen[c] = 1
+      for (i = 0; i < srcn[c]; i++) printf "S\t%s\n", word
+      n = split(jmp[c], t, " ")
+      for (i = 1; i <= n; i++) reach(substr(c, 1, index(c, SUBSEP)) t[i], word)
+    }
+    /^[[:space:]]*table [^{]*[{][[:space:]]*$/ { fam = clean($2); tab = (NF == 4) ? clean($3) : "?"; key = $2 " " $3; intable = 1; blk = ""; next }
+    /^[[:space:]]*}[[:space:]]*$/ { if (blk != "") blk = ""; else intable = 0; curmap = ""; next }
     !intable { next }
-    blk == "" && /^[[:space:]]*chain [^{]*[{][[:space:]]*$/ { chain = clean($2); hook = "no hook"; blk = "chain"; next }
+    blk == "" && /^[[:space:]]*chain [^{]*[{][[:space:]]*$/ { chain = clean($2); raw = key SUBSEP $2; known[raw] = 1; hook = "no hook"; blk = "chain"; next }
+    blk == "" && /^[[:space:]]*map [^{]*[{][[:space:]]*$/ { curmap = key SUBSEP $2; blk = "other"; next }
     blk == "" && /[{][[:space:]]*$/ { blk = "other"; next }
+    blk == "other" && curmap != "" && /(^|[[:space:]])(drop|reject)([[:space:]]|,|$)/ { mapdrop[curmap] = 1; next }
     blk != "chain" { next }
     /^[[:space:]]*type [^;]*;/ {
       if (match($0, /hook [A-Za-z]+/)) {
         hook = substr($0, RSTART, RLENGTH)
+        word = substr(hook, 6)
+        if (word == "input" || word == "prerouting" || word == "ingress") base[raw] = word
         if (match($0, /priority [^;]*/)) { prio = substr($0, RSTART + 9, RLENGTH - 9); gsub(/[^A-Za-z0-9 +-]/, "", prio); hook = hook ", priority " prio }
       }
       if ($0 ~ /policy drop/) printf "P\t%s\t%s\tpolicy drop\t0\n", where(), hook
@@ -49,11 +61,22 @@ nft_block_rules() {
       dock = (s ~ /(iifname|oifname|iif|oif)[[:space:]]+(!=[[:space:]]+)?"(docker|br-|veth)/)
       ifc = (s ~ /(^|[[:space:]])(iifname|oifname|iif|oif)[[:space:]]/)
       gsub(/"[^"]*"/, "", s)
-      if (s !~ /(^|[[:space:]])(drop|reject)([[:space:]]|$)/) next
+      t = s
+      while (match(t, /(jump|goto)[[:space:]]+[A-Za-z0-9_.-]+/)) {
+        split(substr(t, RSTART, RLENGTH), tok, /[[:space:]]+/)
+        jmp[raw] = jmp[raw] " " tok[2]
+        t = substr(t, RSTART + RLENGTH)
+      }
+      block = (s ~ /(^|[[:space:]])(drop|reject)([[:space:]]|$)/)
+      if (!block && match(s, /vmap[[:space:]]+@[A-Za-z0-9_.-]+/)) {
+        split(substr(s, RSTART, RLENGTH), tok, /[[:space:]]+@/)
+        block = ((key SUBSEP tok[2]) in mapdrop)
+      }
+      if (!block) next
       parts = ""
       src = (s ~ /saddr/)
-      if (s ~ /saddr[[:space:]]+(!=[[:space:]]+|==[[:space:]]+)?@/ || s ~ /saddr[[:space:]]+[.][[:space:]]/) add("source set"); else if (src) add("source address")
-      if (s ~ /daddr[[:space:]]+(!=[[:space:]]+|==[[:space:]]+)?@/ || s ~ /daddr[[:space:]]+[.][[:space:]]/) add("destination set"); else if (s ~ /daddr/) add("destination address")
+      if (s ~ /saddr[[:space:]]+(!=[[:space:]]+|==[[:space:]]+|vmap[[:space:]]+)?@/ || s ~ /saddr[[:space:]]+[.][[:space:]]/) add("source set"); else if (src) add("source address")
+      if (s ~ /daddr[[:space:]]+(!=[[:space:]]+|==[[:space:]]+|vmap[[:space:]]+)?@/ || s ~ /daddr[[:space:]]+[.][[:space:]]/) add("destination set"); else if (s ~ /daddr/) add("destination address")
       if (s ~ /sport/) add("source port")
       if (s ~ /dport/) add("destination port")
       else if (s !~ /sport/ && s ~ /(^|[[:space:]])(tcp|udp|icmp|icmpv6|sctp|l4proto|protocol)[[:space:]]/) add("protocol")
@@ -61,8 +84,11 @@ nft_block_rules() {
       if (s ~ /limit rate/) add("rate limit")
       if (lo) add("interface lo"); else if (dock) add("Docker isolation"); else if (ifc) add("other interface")
       if (parts == "") parts = "all traffic"
+      if (src) srcn[raw]++
       printf "B\t%s\t%s\t%s\t%d\n", where(), hook, parts, src
     }
+    # Source-address block rules count when their chain is a hooked base chain or is reached from one.
+    END { for (c in base) reach(c, base[c]) }
   '
 }
 
@@ -123,27 +149,26 @@ flush firewalls
 if has nft && [ -z "${unreadable:-}" ]; then
   src_rules=0 base_drops=0
   while read -r n rest; do
-    IFS=$'\t' read -r kind where hook desc src <<<"$rest"
+    IFS=$'\t' read -r kind where hook desc _ <<<"$rest"
     case "$kind" in
       B) add "$where [$hook]: $n x $desc" ;;
       P) add "$where [$hook]: drop policy" ;;
+      S) src_rules=$((src_rules + n)) ;;
     esac
-    case "$hook" in "hook input"* | "hook prerouting"*)
-      [ "$kind" = P ] && base_drops=$((base_drops + n))
-      [ "$kind" = B ] && [ "$src" = 1 ] && src_rules=$((src_rules + n)) ;;
+    case "$hook" in "hook input"* | "hook prerouting"* | "hook ingress"*)
+      [ "$kind" = P ] && base_drops=$((base_drops + n)) ;;
     esac
   done < <(sort <<<"$blocks" | uniq -c | grep -v "^[[:space:]]*1[[:space:]]*$")
   if [ "$src_rules" -gt 0 ]; then
-    verdict="yes, $src_rules input or prerouting block rules match a source address or set"
+    verdict="yes, $src_rules input, prerouting or ingress block rules match a source address or set, in a hooked chain or one it jumps to"
   elif [ "$base_drops" -gt 0 ]; then
-    verdict="only by default: $base_drops input or prerouting chains drop what no rule accepts, and no block rule there matches a source address"
+    verdict="only by default: $base_drops input, prerouting or ingress chains drop what no rule accepts, and no block rule there matches a source address"
   else
-    verdict="no, no input or prerouting block rule matches a source address and no such chain drops by default"
+    verdict="no, no input, prerouting or ingress block rule matches a source address and no such chain drops by default"
   fi
   add "nftables could drop a runner's whole address: $verdict"
   flush "nftables block rules"
 fi
-
 
 # The SSH server's own limits, and how much login noise it gets (a sign of what a ban tool reacts to).
 if has sshd && limits=$(t sshd -T 2>/dev/null); then

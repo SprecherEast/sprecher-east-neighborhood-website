@@ -88,7 +88,7 @@ beforeEach(() => {
 afterEach(() => fs.rmSync(dir, { recursive: true, force: true }))
 
 // A bin folder holding only what the script needs, with `nft` printing the sample (or failing)
-function run(ruleset) {
+function run(ruleset, awk = 'awk') {
   const bin = path.join(dir, 'bin')
   fs.rmSync(bin, { recursive: true, force: true })
   fs.mkdirSync(bin, { recursive: true })
@@ -96,7 +96,6 @@ function run(ruleset) {
     'bash',
     'grep',
     'sed',
-    'awk',
     'sort',
     'uniq',
     'tr',
@@ -110,6 +109,10 @@ function run(ruleset) {
       .trim()
     fs.symlinkSync(found, path.join(bin, tool))
   }
+  const awkPath = spawnSync('bash', ['-c', `command -v ${awk}`])
+    .stdout.toString()
+    .trim()
+  fs.symlinkSync(awkPath, path.join(bin, 'awk'))
   write(path.join(dir, 'ruleset.txt'), ruleset ?? '')
   write(
     path.join(bin, 'nft'),
@@ -163,14 +166,14 @@ describe('nftables block rules', () => {
   it('states that input block rules could drop by source address', () => {
     const { blocks } = run(DOCKER + OWN)
     expect(blocks).toContain(
-      "nftables could drop a runner's whole address: yes, 3 input or prerouting block rules match a source address or set",
+      "nftables could drop a runner's whole address: yes, 3 input, prerouting or ingress block rules match a source address or set, in a hooked chain or one it jumps to",
     )
   })
 
   it('says no when only Docker and port rules exist, and none drops by default on input', () => {
     const { blocks } = run(DOCKER)
     expect(blocks).toContain(
-      'whole address: no, no input or prerouting block rule matches a source address',
+      'whole address: no, no input, prerouting or ingress block rule matches a source address',
     )
   })
 
@@ -179,7 +182,9 @@ describe('nftables block rules', () => {
       'table inet f {\n\tchain input {\n\t\ttype filter hook input priority filter; policy drop;\n\t\ttcp dport 22 accept\n\t}\n}\n',
     )
     expect(blocks).toContain('inet f input [hook input, priority filter]: drop policy')
-    expect(blocks).toContain('whole address: only by default: 1 input or prerouting chains drop')
+    expect(blocks).toContain(
+      'whole address: only by default: 1 input, prerouting or ingress chains drop',
+    )
   })
 
   it('never prints an address, a set member or a comment', () => {
@@ -204,5 +209,123 @@ describe('nftables block rules', () => {
     const unreadable = run(null)
     expect(unreadable.firewalls).toContain("nftables: can't be read")
     expect(unreadable.blocks).toBe('')
+  })
+})
+
+const YES = "nftables could drop a runner's whole address: yes, 1 input"
+const NO = "nftables could drop a runner's whole address: no,"
+
+describe('block rules reached from a hooked chain, and names', () => {
+  it('counts a source drop in a regular chain that input jumps to, even through another jump', () => {
+    const { blocks } = run(`table ip filter {
+	chain INPUT {
+		type filter hook input priority filter; policy accept;
+		counter packets 10 bytes 600 jump ufw-before
+	}
+	chain ufw-before {
+		counter packets 1 bytes 60 goto ufw-user-input
+	}
+	chain ufw-user-input {
+		ip saddr 198.51.100.0/24 counter packets 0 bytes 0 drop
+	}
+}`)
+    expect(blocks).toContain('ip filter ufw-user-input [no hook]: 1 x source address')
+    expect(blocks).toContain(YES)
+    expect(blocks).not.toContain('198.51')
+  })
+
+  it('does not count a source drop in a chain nothing hooked reaches, or one only forward reaches', () => {
+    const lone = run(`table ip filter {
+	chain orphan {
+		ip saddr 198.51.100.9 drop
+	}
+	chain FORWARD {
+		type filter hook forward priority filter; policy accept;
+		jump orphan
+	}
+}`)
+    expect(lone.blocks).toContain(NO)
+  })
+
+  it('survives a jump loop', () => {
+    const { blocks } = run(`table ip f {
+	chain a {
+		type filter hook input priority filter; policy accept;
+		jump b
+	}
+	chain b {
+		ip saddr 192.0.2.5 drop
+		jump a
+	}
+}`)
+    expect(blocks).toContain(YES)
+  })
+
+  it('counts a netdev ingress hook', () => {
+    const { blocks } = run(`table netdev f {
+	chain ingress {
+		type filter hook ingress device "lo" priority filter; policy accept;
+		ip saddr 192.0.2.5 drop
+	}
+}`)
+    expect(blocks).toContain('netdev f ingress [hook ingress, priority filter]: 1 x source address')
+    expect(blocks).toContain(YES)
+  })
+
+  it('treats a verdict map that can resolve to drop as a block rule, without printing its contents', () => {
+    const ruleset = `table inet f {
+	map bans {
+		type ipv4_addr : verdict
+		elements = { 203.0.113.9 : drop,
+			     203.0.113.10 : accept }
+	}
+	map fine {
+		type ipv4_addr : verdict
+		elements = { 203.0.113.11 : accept }
+	}
+	chain input {
+		type filter hook input priority filter; policy accept;
+		ip saddr vmap @bans
+		ip saddr vmap @fine
+		ip saddr vmap { 192.0.2.8 : drop }
+	}
+}`
+    const { blocks, out } = run(ruleset)
+    expect(blocks).toContain('inet f input [hook input, priority filter]: 1 x source set')
+    expect(blocks).toContain('1 x source address')
+    expect(blocks).toContain('yes, 2 input')
+    expect(out).not.toMatch(/\d+\.\d+\.\d+\.\d+|bans|fine/)
+  })
+
+  it('prints ? for a table or chain name that holds an address', () => {
+    const { out, blocks } = run(`table ip 192.0.2.77 {
+	chain c {
+		type filter hook input priority 0; policy accept;
+		tcp dport 25 drop
+	}
+}
+table inet weird {
+	chain ban_100.64.3.3 {
+		drop
+	}
+	chain 2001:db8::99 {
+		drop
+	}
+}`)
+    expect(blocks).toContain('ip ? c [hook input, priority 0]: 1 x destination port')
+    expect(blocks).toContain('inet weird ? [no hook]: 2 x all traffic')
+    expect(out).not.toMatch(/192\.0\.2|100\.64|db8/)
+  })
+
+  const have = (tool) => spawnSync('bash', ['-c', `command -v ${tool}`]).status === 0
+  it.skipIf(!have('mawk') || !have('gawk'))('prints the same under mawk and gawk', () => {
+    const ruleset =
+      DOCKER +
+      OWN +
+      `table ip x {\n\tchain INPUT {\n\t\ttype filter hook input priority filter; policy accept;\n\t\tjump u\n\t}\n\tchain u {\n\t\tip saddr 192.0.2.5 drop\n\t}\n}\n`
+    const a = run(ruleset, 'mawk').out
+    const b = run(ruleset, 'gawk').out
+    expect(a).toContain('ip x u [no hook]')
+    expect(a).toBe(b)
   })
 })
