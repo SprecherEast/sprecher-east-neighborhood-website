@@ -1,15 +1,23 @@
 import type { AccountId } from '../domain/ids'
 import type { PasskeyChallenges } from '../domain/passkeyPorts'
-import type { AccountStore, ProviderLinks, Sessions } from '../domain/ports'
+import type {
+  AccountStore,
+  PendingLinks,
+  ProviderLinks,
+  Sessions,
+  SignInFlows,
+} from '../domain/ports'
 import { RESET_LINK_LIFETIME_MS } from '../domain/linkLifetimes'
 import { REMEMBER_ME_LIFETIME_MS } from '../domain/sessionLifetimes'
-import type { SignInStanding } from '../domain/socialSignIn'
+import { toAccountName, type SignInStanding } from '../domain/socialSignIn'
 import type { SeedAccount } from './accountStoreContract'
+import { browserProviderCopies } from './browserProviderCopies'
 import { type Held, heldAccounts, toKey } from './heldAccounts'
 import { inMemoryPasskeyChallenges } from './inMemoryPasskeyChallenges'
 import { inMemoryPasskeyStore, type InMemoryPasskeyStore } from './inMemoryPasskeyStore'
-import { inMemoryPendingLinks, type InMemoryPendingLinks } from './inMemoryPendingLinks'
+import { inMemoryPendingLinks } from './inMemoryPendingLinks'
 import { inMemoryProviderLinks } from './inMemoryProviderLinks'
+import { inMemorySignInFlows } from './inMemorySignInFlows'
 import { inMemorySignUpStore, type InMemorySignUpStore } from './inMemorySignUpStore'
 
 /*
@@ -20,9 +28,11 @@ import { inMemorySignUpStore, type InMemorySignUpStore } from './inMemorySignUpS
  * ends, each knowing when it began, a session started for an account a passkey proved, an
  * account's standing for that sign-in, sign-ups (`inMemorySignUpStore.ts`), the accounts' passkeys
  * (`inMemoryPasskeyStore.ts`) with the challenges each browser holds
- * (`inMemoryPasskeyChallenges.ts`), their provider links (`inMemoryProviderLinks.ts`) and Google's
- * answers parked for the password step (`inMemoryPendingLinks.ts`). The accounts themselves are in
- * `heldAccounts.ts`.
+ * (`inMemoryPasskeyChallenges.ts`), their provider links (`inMemoryProviderLinks.ts`), the accounts
+ * a provider's identity makes, Google's answers parked for the password step
+ * (`inMemoryPendingLinks.ts`) and the sign-ins each browser started (`inMemorySignInFlows.ts`),
+ * which share each browser's one copy (`browserProviderCopies.ts`).
+ * The accounts themselves are in `heldAccounts.ts`.
  */
 
 /**
@@ -43,7 +53,9 @@ export type InMemoryAccountStore = AccountStore & {
   /** The accounts' provider links, the adapter's `providerLinks`. */
   providerLinks: ProviderLinks
   /** Google's answers parked for each browser, the adapter's `pendingLinks`. */
-  pendingLinks: InMemoryPendingLinks
+  pendingLinks: PendingLinks
+  /** The sign-ins each browser started, the adapter's `signInFlows`. */
+  signInFlows: SignInFlows
   /** The token of the last reset link mailed to `email`, or `null` when none was. */
   lastResetLink(email: string): string | null
   /** Answers requests from browser `name` from now on; it starts in browser `first`. */
@@ -136,13 +148,18 @@ export function inMemoryAccountStore(seed: FakeAccount[]): InMemoryAccountStore 
     },
   }
 
+  const providerLinks = inMemoryProviderLinks((account) => accounts.withId(account) !== undefined)
+  // A started sign-in and a parked answer share each browser's one copy, as they share a cookie
+  const providerCopies = browserProviderCopies()
+
   return {
     signUps: inMemorySignUpStore(accounts),
     sessions,
     passkeys: inMemoryPasskeyStore(),
     challenges: inMemoryPasskeyChallenges(() => browser),
-    providerLinks: inMemoryProviderLinks((account) => accounts.withId(account) !== undefined),
-    pendingLinks: inMemoryPendingLinks(() => browser),
+    providerLinks,
+    pendingLinks: inMemoryPendingLinks(() => browser, providerCopies),
+    signInFlows: inMemorySignInFlows(() => browser, providerCopies),
 
     async sendResetLink(email) {
       const account = accounts.byEmail(email)
@@ -193,6 +210,18 @@ export function inMemoryAccountStore(seed: FakeAccount[]): InMemoryAccountStore 
     },
 
     isPasswordFor: async (email, password) => checkPassword(accounts.byEmail(email), password),
+
+    async createConfirmedFromProvider({ provider, subject, email, name }) {
+      // As Payload's create: an address or an identity another account holds is refused whole
+      const holder = await providerLinks.accountLinkedTo(provider, subject)
+      if (accounts.byEmail(email) || holder !== null) {
+        throw new Error('An account already uses the address or holds the identity')
+      }
+      const password = crypto.randomUUID()
+      const held = accounts.hold({ email, password, name: toAccountName(name) ?? undefined })
+      await providerLinks.link(held.id, provider, subject)
+      return held.id
+    },
 
     lastResetLink: (email) => mailed.get(toKey(email)) ?? null,
     useBrowser(name) {

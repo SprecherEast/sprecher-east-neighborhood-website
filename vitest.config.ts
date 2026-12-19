@@ -32,7 +32,7 @@ export default defineConfig({
     ],
     environment: 'node',
     setupFiles: ['./vitest.setup.ts'],
-    // Every test starts clean: spies, stubbed env vars and stubbed globals are undone after each.
+    // Every test starts clean: spies, stubbed env vars and stubbed globals are undone before each.
     restoreMocks: true,
     unstubEnvs: true,
     unstubGlobals: true,

@@ -11,7 +11,7 @@ import {
   SOCIAL_LINK_KEY_PURPOSE,
   toPendingLinkId,
 } from '../domain/socialCookies'
-import { SOCIAL_PROVIDERS, type SocialProfile, type SocialProvider } from '../domain/socialSignIn'
+import { SOCIAL_PROVIDERS, type SocialProvider } from '../domain/socialSignIn'
 import { hostCookie, signingKeyFor } from './authCookies'
 
 // What Google said while a neighbor enters their password to connect it (#1338, decision 0020):
@@ -27,7 +27,7 @@ const isProvider = (value: string): value is SocialProvider =>
 
 /** Stores Google's checked answer (it needs a verified email) and gives the row's identifier. */
 export async function createPendingLink(
-  { provider, subject, email }: SocialProfile & { email: string },
+  { provider, subject, email }: PendingLink,
   now: Date,
 ): Promise<number> {
   const payload = await getPayload({ config: configPromise })

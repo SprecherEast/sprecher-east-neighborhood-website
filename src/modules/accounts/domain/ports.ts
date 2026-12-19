@@ -4,15 +4,16 @@ import type { SignInValues } from './credentials'
 import type { AccountId } from './ids'
 import type { PasskeyCeremony, PasskeyChallenges, PasskeyStore } from './passkeyPorts'
 import type { RelyingParty } from './passkeys'
-import type { SignInStanding, SocialProvider } from './socialSignIn'
+import type { SocialFlow } from './socialCookies'
+import type { SignInStanding, SocialProfile, SocialProvider } from './socialSignIn'
 import type { SignUpStore } from './signUpPorts'
 import type { CurrentUser } from './types'
 
 /*
  * The Accounts storage port (decision 0026 §3.2, #1838, #1884, #1886, #1888, #1890, #1891,
- * #1893, #1895, #1896): what the password, sign-up and confirmation flows, the sessions, adding,
- * listing, removing and signing in with passkeys, the Google card and connecting Google ask of a
- * store of accounts, in their own words, and only that. Sign-up and
+ * #1893, #1895, #1896, #1898): what the password, sign-up and confirmation flows, the sessions,
+ * adding, listing, removing and signing in with passkeys, the Google card, connecting Google and
+ * signing in with it ask of a store of accounts, in their own words, and only that. Sign-up and
  * confirming are in `signUpPorts.ts`, the passkeys, their challenges and the ceremony in
  * `passkeyPorts.ts`. Payload's auth stays the engine behind it (0026 §5): it hashes the passwords,
  * keeps the sessions, locks an account after wrong passwords and makes the reset and confirmation
@@ -32,7 +33,10 @@ import type { CurrentUser } from './types'
  *   owner's standing and starts its session (`signInStanding`, `startFor`) for the account that
  *   holds the passkey the ceremony verified, the store's own answer, never one a caller names. The
  *   provider links take the account the use case read from the session, or the one that uses the
- *   address Google verified, never one a form sends. A pending connection is this browser's own.
+ *   address Google verified, never one a form sends. Signing in with a provider starts the
+ *   session of the account the provider's identity is linked to, read from the links, or of the
+ *   one the store makes for the address the provider verified (`createConfirmedFromProvider`),
+ *   never one a caller names. A pending connection and a started sign-in are this browser's own.
  * - No answer a visitor gets tells whether an address has an account. Sending a reset link answers
  *   the same for every address, and a sign-in has one refusal, whichever check failed. Sign-up's
  *   `address-taken` stays with the use case, which answers it like `created`. The answers are the
@@ -113,6 +117,15 @@ export type AccountStore = {
    * an unconfirmed account answer `false` like a wrong password. Signs no browser in (#1896).
    */
   isPasswordFor(email: string, password: string): Promise<boolean>
+
+  /**
+   * Makes the account for a provider's identity whose address no account uses (#1898), and answers
+   * it: a guest, its address confirmed because the provider verified it, so it is mailed no link,
+   * with the provider's name and a password nobody knows, linked to that identity. It signs no
+   * browser in. The caller checked that the provider verified the address and that no account
+   * uses it or holds the identity; when one does after all, it throws and makes nothing.
+   */
+  createConfirmedFromProvider(identity: PendingLink & { name: string | null }): Promise<AccountId>
 }
 
 /**
@@ -125,11 +138,13 @@ export type SignInSession = { accountId: AccountId; email: string; signedInAt: D
 /**
  * Who is signed in in this browser, signing it in to an account and signing it out (#1888,
  * #1893). The account read is the session's own: no reading member takes an account or an
- * address, so nothing a form or a caller sends can name one; `startFor` takes the account a
- * passkey's check proved, never one from input. A session ends when it is signed out, when its
- * time runs out, or when the account's password is reset (`setPasswordFromLink`); from then on
- * `current()` and `signInSession()` answer null, whatever the browser still sends. A sign-in in
- * one browser is not one in another, and neither is a sign-out.
+ * address, so nothing a form or a caller sends can name one. `startFor` takes an account a check
+ * proved, never one from input: the owner of the passkey the ceremony verified, the account
+ * whose password the Google password step checked (#1896), or the account a provider's identity
+ * is linked to or the store just made for it (#1898). A session ends when it is signed out, when
+ * its time runs out, or when the account's password is reset (`setPasswordFromLink`); from then
+ * on `current()` and `signInSession()` answer null, whatever the browser still sends. A sign-in
+ * in one browser is not one in another, and neither is a sign-out.
  */
 export type Sessions = {
   /** The account signed in in this browser while its session lasts, or null for nobody. */
@@ -198,8 +213,18 @@ export type PendingLink = { provider: SocialProvider; subject: string; email: st
  * the account that uses its address (#1338, #1896): the stored answer and the browser's copy of
  * it are two things, as the row and the signed cookie are on Payload. It lasts the flow's ten
  * minutes (`PENDING_LINK_TTL_MS`) and is used once, only from the browser it was parked for.
+ * The browser's copy is the one a started sign-in uses (`SignInFlows`; one cookie on Payload): a
+ * browser holds one of the two, so a sign-in started later ends the parked answer, and a take of
+ * either uses up whichever this browser holds (#1898).
  */
 export type PendingLinks = {
+  /**
+   * Parks what the provider said for this browser at `now` (#1898), as the sign-in callback does
+   * when an account already uses its verified address: the answer `takeForThisBrowser` then
+   * gives. A later one replaces this browser's copy, and so does a sign-in started later.
+   */
+  openForThisBrowser(link: PendingLink, now: Date): Promise<void>
+
   /**
    * Whether this browser holds a parked answer that is unused and within its lifetime at `now`.
    * It only reads, so a page can say an answer ran out before the person types.
@@ -209,16 +234,62 @@ export type PendingLinks = {
   /**
    * Uses up this browser's parked answer and answers what the provider said, or `null` when it is
    * missing, used, another browser's or past its lifetime at `now`. The browser's copy is used up
-   * whatever it answers, and of two takes at the same moment at most one answers it.
+   * whatever it answers, a started sign-in included, and of two takes at the same moment at most
+   * one answers it.
    */
   takeForThisBrowser(now: Date): Promise<PendingLink | null>
 }
 
 /**
+ * A sign-in provider's protocol (#1898): the checks a new sign-in keeps, where to send the person,
+ * and checking the provider's answer. It wraps a library (`openid-client` for Google), not a
+ * store, so it has no contract suite: the library's own tests are its proof
+ * (`data/oauthProviders.test.ts`).
+ */
+export type SignInProviders = {
+  /**
+   * New random checks (`state`, a PKCE verifier and a `nonce`) for a sign-in with `provider`,
+   * bound to `linkTo`, the signed-in account a flow connects the provider to, or `null` for a
+   * sign-in.
+   */
+  newFlow(provider: SocialProvider, linkTo: AccountId | null): SocialFlow
+
+  /** Where to send the person to sign in, carrying the flow's checks; throws when unreachable. */
+  authorizationUrl(flow: SocialFlow, redirectUri: string): Promise<URL>
+
+  /**
+   * What the provider said about the person, from its answer at `callbackUrl` (this site's own
+   * address with the answer's query string), once every check of `flow` passed; throws when one
+   * fails, the person cancelled, or the provider doesn't answer.
+   */
+  finishAuthorization(flow: SocialFlow, callbackUrl: URL): Promise<SocialProfile>
+}
+
+/**
+ * The sign-ins this browser started (#1898), kept in the browser itself (a signed cookie on
+ * Payload) while the person is at the provider: a flow lasts ten minutes (`SOCIAL_FLOW_TTL_MS`),
+ * is read back only by the browser that started it, and only once. It shares the browser's one
+ * copy with a parked answer (`PendingLinks`; the same cookie on Payload): a browser holds one of
+ * the two, so either replaces the other, and taking either uses up whichever it holds.
+ */
+export type SignInFlows = {
+  /** Keeps `flow` in this browser from `now`; a later one, or a parked answer, replaces it. */
+  rememberInThisBrowser(flow: SocialFlow, now: Date): Promise<void>
+
+  /**
+   * The flow this browser started, or `null` when it holds none, or one past its lifetime at
+   * `now`. The browser's copy is used up whatever it answers, a parked answer included, so a flow
+   * is taken once.
+   */
+  takeFromThisBrowser(now: Date): Promise<SocialFlow | null>
+}
+
+/**
  * What a storage adapter offers the composition root (decision 0026, rule L12): its store of
  * accounts, its sign-ups, its sessions, its passkeys with their challenges and ceremony, the
- * relying party passkeys use (`null` while they are off), the accounts' provider links (#1895) and
- * the answers parked while the password step waits (#1896), how it mails an account's own address
+ * relying party passkeys use (`null` while they are off), the accounts' provider links (#1895),
+ * the answers parked while the password step waits (#1896), the sign-in providers and the flows
+ * this browser started (#1898), how it mails an account's own address
  * (the kernel's Email sender port, #1808), and where the store's own admin screens open, which the
  * header links staff to (#378). `data/adapter.ts` exports exactly one value of this type, and
  * nothing else.
@@ -233,6 +304,8 @@ export type AccountsAdapter = {
   relyingParty(): RelyingParty | null
   providerLinks: ProviderLinks
   pendingLinks: PendingLinks
+  providers: SignInProviders
+  signInFlows: SignInFlows
   emails: EmailSender
   adminPath: string
 }

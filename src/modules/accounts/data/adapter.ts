@@ -13,6 +13,7 @@ import {
   signInRefusal,
   signUpRefusal,
 } from './failures'
+import { authorizationUrl, finishAuthorization, newSocialFlow } from './oauthProviders'
 import { takeChallengeCookie, saveChallengeCookie } from './passkeyChallengeCookie'
 import { createChallenge, takeChallenge } from './passkeyChallenges'
 import {
@@ -48,16 +49,21 @@ import {
   wasVerifiedWithToken,
 } from './signUp'
 import {
+  createVerifiedAccount,
   findAccountByEmail,
   findAccountById,
   findAccountBySubject,
   hasLinkedSubject,
   linkSubject,
+  saveSocialFlow,
+  takeSocialFlow,
   unlinkSubject,
 } from './socialAccounts'
 import {
+  createPendingLink,
   isPendingLinkOpen,
   readPendingLinkCookie,
+  savePendingLinkCookie,
   takePendingLink,
   takePendingLinkCookie,
 } from './socialLinkRequests'
@@ -87,12 +93,16 @@ const toStanding = ({ role, verified, lockedUntil }: SignInStanding): SignInStan
  * ceremony is the WebAuthn library's wrapper (`webauthn.ts`), the relying party the server setting
  * (`passkeySettings.ts`), an owner's standing the account's stored row and its provider links
  * that row's provider column, read, written and cleared in one conditional write
- * (`socialAccounts.ts`), a parked Google answer its stored row and the signed cookie that ties it
- * to this browser, taken in that order (`socialLinkRequests.ts`), a password checked by Payload's
- * own login and a passkey's session made as that login makes one (`session.ts`), and the mail goes
- * through Payload's email transport (`accountEmail.ts`), as before the ports (#1890, #1891, #1893,
- * #1895, #1896). The admin's address is Payload's admin panel, which only data/ may read from the
- * adapter kit (rule L10).
+ * (`socialAccounts.ts`), an account a provider makes Payload's own create with the collection's
+ * guest rule (`createVerifiedAccount`), a parked Google answer its stored row and the signed
+ * cookie that ties it to this browser, taken in that order (`socialLinkRequests.ts`), a started
+ * sign-in its signed flow cookie (`socialAccounts.ts`; the parked answer's cookie is the same
+ * one, set again), the providers' protocol `openid-client`'s wrapper (`oauthProviders.ts`), a
+ * password checked by Payload's own login and a passkey's or a provider's session made as that
+ * login makes one (`session.ts`), and the mail goes through Payload's email transport
+ * (`accountEmail.ts`), as before the ports (#1890, #1891, #1893, #1895, #1896, #1898). The
+ * admin's address is Payload's admin panel, which only data/ may read from the adapter kit
+ * (rule L10).
  */
 export const accountsAdapter: AccountsAdapter = {
   accounts: {
@@ -123,6 +133,8 @@ export const accountsAdapter: AccountsAdapter = {
     },
 
     isPasswordFor,
+
+    createConfirmedFromProvider: createVerifiedAccount,
   },
 
   signUps: {
@@ -203,6 +215,9 @@ export const accountsAdapter: AccountsAdapter = {
   },
 
   pendingLinks: {
+    async openForThisBrowser(link, now) {
+      await savePendingLinkCookie(await createPendingLink(link, now), now)
+    },
     async isOpenForThisBrowser(now) {
       const id = await readPendingLinkCookie(now)
       return id !== null && (await isPendingLinkOpen(id, now))
@@ -213,6 +228,10 @@ export const accountsAdapter: AccountsAdapter = {
       return id === null ? null : takePendingLink(id, now)
     },
   },
+
+  providers: { newFlow: newSocialFlow, authorizationUrl, finishAuthorization },
+
+  signInFlows: { rememberInThisBrowser: saveSocialFlow, takeFromThisBrowser: takeSocialFlow },
 
   emails: { send: ({ to, ...email }) => sendEmailToAccount(to, email) },
 

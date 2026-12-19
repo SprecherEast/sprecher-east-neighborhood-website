@@ -6,14 +6,15 @@ import type { AccountId, PasskeyId } from '../domain/ids'
 import type { PasskeyChallenges, PasskeyStore } from '../domain/passkeyPorts'
 import type {
   AccountStore,
-  PendingLink,
   PendingLinks,
   ProviderLinks,
   Sessions,
+  SignInFlows,
 } from '../domain/ports'
 import type { SocialProvider } from '../domain/socialSignIn'
 import type { SignUpStore } from '../domain/signUpPorts'
 import { describeAccountSignIn } from './contract/accountSignIn'
+import { describeBrowserProviderCopy } from './contract/browserProviderCopy'
 import { describeChallenges } from './contract/challenges'
 import { describeConfirmation } from './contract/confirmation'
 import { describePasskeys } from './contract/passkeys'
@@ -21,15 +22,17 @@ import { describePasskeyUse } from './contract/passkeyUse'
 import { describePasswordChange } from './contract/passwordChange'
 import { describePasswordCheck } from './contract/passwordCheck'
 import { describePendingLinks } from './contract/pendingLinks'
+import { describeProviderAccounts } from './contract/providerAccounts'
 import { describeProviderLinks } from './contract/providerLinks'
 import { describeResetLinks } from './contract/resetLinks'
 import { describeSessions } from './contract/sessions'
 import { describeSignIn } from './contract/signIn'
+import { describeSignInFlows } from './contract/signInFlows'
 import { describeSignUp } from './contract/signUp'
 
 /*
  * The Accounts storage port's contract (decision 0026 §3.2, #1838, #1884, #1886, #1888, #1890,
- * #1891, #1893, #1895, #1896):
+ * #1891, #1893, #1895, #1896, #1898):
  * one suite, run against every store of accounts, so the in-memory fake the use-case tests rely on
  * behaves as the real store does on what the port promises: the account is the session's own or
  * the link's, no answer a visitor gets tells whether an address has an account, and a refusal
@@ -37,8 +40,10 @@ import { describeSignUp } from './contract/signUp'
  * `contract/signIn.ts`, `contract/resetLinks.ts`, `contract/passwordChange.ts`,
  * `contract/signUp.ts`, `contract/confirmation.ts`, `contract/sessions.ts`,
  * `contract/accountSignIn.ts`, `contract/passkeys.ts`, `contract/passkeyUse.ts`,
- * `contract/challenges.ts`, `contract/providerLinks.ts`, `contract/passwordCheck.ts` and
- * `contract/pendingLinks.ts`. Runners:
+ * `contract/challenges.ts`, `contract/providerLinks.ts`, `contract/passwordCheck.ts`,
+ * `contract/pendingLinks.ts`, `contract/providerAccounts.ts`, `contract/signInFlows.ts` and
+ * `contract/browserProviderCopy.ts`.
+ * Runners:
  * `testing/inMemoryAccountStore.test.ts` (the fake) and `data/accountStore.payload.test.ts` (the
  * real store).
  */
@@ -76,11 +81,8 @@ export type Seeded = {
   linkProvider(account: AccountId, provider: SocialProvider, subject: string): Promise<void>
   /** Google's answers parked for the password step, tied to the browser the store answers. */
   pendingLinks: PendingLinks
-  /**
-   * Parks Google's answer for the browser the store answers, at `now`, as the sign-in callback
-   * does when an account already uses its address.
-   */
-  parkPendingLink(link: PendingLink, now: Date): Promise<void>
+  /** The sign-ins started with a provider, tied to the browser the store answers. */
+  signInFlows: SignInFlows
   /** The token of the last reset link the store mailed to `email`, or `null` when it mailed none. */
   lastResetLink(email: string): string | null
   /**
@@ -137,5 +139,8 @@ export function describeAccountStoreContract(
     describeProviderLinks(() => harness)
     describePasswordCheck(() => harness)
     describePendingLinks(() => harness)
+    describeProviderAccounts(() => harness)
+    describeSignInFlows(() => harness)
+    describeBrowserProviderCopy(() => harness)
   })
 }
