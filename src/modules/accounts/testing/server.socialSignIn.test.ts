@@ -4,16 +4,16 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 // answers the `/auth/` routes (#1898, #1904). It reads the time, whether the provider has keys and
 // the site's own address itself, and turns the outcome into the route's address.
 const useCases = vi.hoisted(() => ({ startSocialSignIn: vi.fn(), finishSocialSignIn: vi.fn() }))
-vi.mock('./application/socialSignIn', () => useCases)
+vi.mock('../application/socialSignIn', () => useCases)
 vi.mock('next/headers', () => ({ headers: async () => new Headers() }))
 vi.mock('@payload-config', () => ({ default: {} }))
 vi.mock('payload', async (importActual) => ({ ...(await importActual<object>()) }))
 
 import { nextBackgroundTasks, nextWebRequest } from '@/platform/service/next'
 
-import { accountsAdapter } from './data/adapter'
-import { finishSocialSignIn, getEnabledSocialProviders, startSocialSignIn } from './server'
-import { SITE_ADDRESS, switchGoogleOn } from './testing/googleFixtures'
+import { accountsAdapter } from '../data/adapter'
+import { finishSocialSignIn, getEnabledSocialProviders, startSocialSignIn } from '../server'
+import { SITE_ADDRESS, switchGoogleOn } from './googleFixtures'
 
 const { providers, signInFlows, accounts, providerLinks, pendingLinks, sessions, emails } =
   accountsAdapter.on(nextWebRequest)
