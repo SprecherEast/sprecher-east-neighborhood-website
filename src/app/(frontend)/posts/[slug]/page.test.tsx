@@ -38,6 +38,8 @@ vi.mock('@/modules/site/server', () => ({
     mocks.forumPrompt(props)
     return null
   },
+}))
+vi.mock('../../redirects', () => ({
   PayloadRedirects: (props: unknown) => {
     mocks.redirects(props)
     return null

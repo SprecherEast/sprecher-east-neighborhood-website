@@ -2,9 +2,11 @@ import type { Payload } from 'payload'
 import { vi } from 'vitest'
 
 import { isAddressSegment } from '@/platform/lib'
+import { documentHref } from '@/platform/lib/documentHref'
 import { bootPayload, NO_REVALIDATE, paragraph } from '@/platform/payload/testing/inMemoryPayload'
-import { toItemId } from '@/platform/payload/storedId'
+import { toItemId, toStoredId } from '@/platform/payload/storedId'
 
+import type { ItemAddresses } from '../domain/ports'
 import { LINKED_ITEM_CONTENT_TYPES, type LinkedItem } from '../domain/redirect'
 import {
   describeRedirectStoreContract,
@@ -29,7 +31,26 @@ const COLLECTIONS = ['redirects', ...Object.values(LINKED_ITEM_CONTENT_TYPES)] a
 async function payloadHarness(): Promise<RedirectStoreHarness> {
   const { payload }: { payload: Payload } = await bootPayload()
   // Loaded after Payload boots: the config reads its environment when it is imported
-  const { redirects, itemAddresses } = (await import('./adapter')).sitePagesAdapter
+  const { redirects, pageAddresses } = (await import('./adapter')).sitePagesAdapter
+  // Posts and events are News' and Events' to read, and the app shell joins them to this area's
+  // pages (#1919); a module can't import another, so this stands in for them, read as a visitor
+  // does. Their own lookups are held to the same rule by their own contracts.
+  const itemAddresses: ItemAddresses = {
+    async addressOf({ type, id }) {
+      if (type === 'page') return pageAddresses.addressOf(id)
+      const collection = LINKED_ITEM_CONTENT_TYPES[type]
+      const stored = toStoredId(id)
+      if (stored === null) return null
+      const item = await payload.findByID({
+        collection,
+        id: stored,
+        depth: 0,
+        overrideAccess: false,
+        disableErrors: true,
+      })
+      return isAddressSegment(item?.slug) ? documentHref(collection, item.slug) : null
+    },
+  }
   const write = { overrideAccess: true }
 
   /** The item saved at `slug`: published, or a draft never published. */

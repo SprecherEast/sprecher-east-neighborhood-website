@@ -1,7 +1,9 @@
+import type { ItemId } from '@/platform/lib/itemId'
+
 import type { PageHeroProps } from './hero'
 import type { FooterContent, HeaderNavLink } from './nav'
 import type { PageDetail } from './page'
-import type { LinkedItem, RedirectDestination } from './redirect'
+import type { LinkedItem, LinkedItemType, RedirectDestination } from './redirect'
 import type { PageSitemapEntry } from './types'
 
 /*
@@ -58,16 +60,33 @@ export type RedirectStore = {
 /**
  * The address of an item a redirect leads to, as a visitor may see it (#1917). `null` for a draft,
  * a deleted item, one the visitor may not read, and one whose slug isn't one safe part of an
- * address, so a redirect never shows a draft or leads off the site.
+ * address, so a redirect never shows a draft or leads off the site. It answers for every kind of
+ * item a redirect may lead to: Site pages answers for its own pages (`PageAddresses`), and the
+ * kinds other areas own come from them (`OtherItemAddresses`), joined in the app shell (#1919).
  */
 export type ItemAddresses = {
   /** The address `item` is published at, or `null`. */
   addressOf(item: LinkedItem): Promise<string | null>
 }
 
+/** The address of the page with this `id`, as a visitor may see it, or `null` (as `ItemAddresses`). */
+export type PageAddresses = {
+  addressOf(id: ItemId): Promise<string | null>
+}
+
+/**
+ * How Site pages asks the areas that own the other kinds of item a redirect may lead to: each
+ * gives the address of the item with this `id` as a visitor may see it, or `null` (as
+ * `ItemAddresses`). Site pages imports no other area, so the app shell hands these in (#1919).
+ */
+export type OtherItemAddresses = Record<
+  Exclude<LinkedItemType, 'page'>,
+  (id: ItemId) => Promise<string | null>
+>
+
 /**
  * What a storage adapter offers the composition root (decision 0026, rule L12): its stores (pages,
- * the preview, the navigation, the redirects and the addresses they lead to), and the translator
+ * the preview, the navigation, the redirects and the addresses of the pages they lead to), and the translator
  * of a stored hero (`StoredHero`, the adapter's own shape) for the starter home page, which
  * doesn't come from the store. `data/adapter.ts` exports exactly one value of this type, and
  * nothing else.
@@ -77,6 +96,6 @@ export type SitePagesAdapter<Block, StoredHero> = {
   preview: PagePreviewStore<Block>
   navigation: NavigationStore
   redirects: RedirectStore
-  itemAddresses: ItemAddresses
+  pageAddresses: PageAddresses
   toHero(stored: StoredHero): PageHeroProps | null
 }

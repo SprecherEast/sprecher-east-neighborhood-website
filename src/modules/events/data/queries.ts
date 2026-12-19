@@ -154,6 +154,27 @@ export function findEventDraftBySlug(slug: string): Promise<EventDetail | null> 
   return findBySlug(slug, true)
 }
 
+/**
+ * The slug of the published event with `id`, as a visitor may read it: access rules apply, so a
+ * draft or an event a visitor can't read gives `null`, and so does an id that names no stored event.
+ */
+export async function findEventSlug(id: ItemId): Promise<string | null> {
+  const storedId = toStoredId(id)
+  if (storedId === null) return null
+  const payload = await getPayload({ config: configPromise })
+
+  const event = await payload.findByID({
+    collection: 'events',
+    id: storedId,
+    depth: 0,
+    overrideAccess: false,
+    disableErrors: true,
+    select: { slug: true },
+  })
+
+  return event?.slug ?? null
+}
+
 /** Every published event's slug and last edit. */
 export async function listEventSlugs(): Promise<EventSitemapEntry[]> {
   const payload = await getPayload({ config: configPromise })

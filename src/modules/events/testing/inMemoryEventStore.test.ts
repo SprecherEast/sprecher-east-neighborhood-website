@@ -11,23 +11,29 @@ const harness: EventStoreHarness = {
       categories.map(({ key }, index) => [key, String(index + 1)]),
     )
     const eventIds = Object.fromEntries(events.map(({ slug }, index) => [slug, String(index + 1)]))
-    const store = inMemoryEventStore({
-      events: events
-        .filter(({ hidden }) => !hidden)
-        .map(({ slug, date, cancelled = false, officialBody = null, categories: keys = [] }) =>
-          fakeEvent({
-            id: eventIds[slug] ?? '',
-            slug,
-            date,
-            cancelled,
-            officialBody,
-            categories: categories
-              .filter(({ key }) => keys.includes(key))
-              .map(({ key, title }) => ({ id: categoryIds[key] ?? '', title })),
-          }),
-        ),
-    })
-    return { store, eventIds, categoryIds }
+    const held = events
+      .filter(({ hidden }) => !hidden)
+      .map(({ slug, date, cancelled = false, officialBody = null, categories: keys = [] }) =>
+        fakeEvent({
+          id: eventIds[slug] ?? '',
+          slug,
+          date,
+          cancelled,
+          officialBody,
+          categories: categories
+            .filter(({ key }) => keys.includes(key))
+            .map(({ key, title }) => ({ id: categoryIds[key] ?? '', title })),
+        }),
+      )
+    return {
+      store: inMemoryEventStore({ events: held }),
+      eventIds,
+      categoryIds,
+      async remove(slug) {
+        const index = held.findIndex((event) => event.slug === slug)
+        if (index >= 0) held.splice(index, 1)
+      },
+    }
   },
 }
 

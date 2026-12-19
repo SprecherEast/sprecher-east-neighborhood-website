@@ -1,3 +1,6 @@
+import { isAddressSegment } from '@/platform/lib'
+import { documentHref } from '@/platform/lib/documentHref'
+
 import type { EventScope } from '../domain/scope'
 
 /*
@@ -20,4 +23,13 @@ export function eventsListHref(
   return categorySlug
     ? `/events/category/${categorySlug}/list/${scope}/${page}`
     : `/events/list/${scope}/${page}`
+}
+
+/**
+ * The address an event is published at, from the slug its store gave, for another area's redirect
+ * (#1919). `null` when there is no slug, or it isn't one safe part of an address, so a redirect
+ * never leads off the site or up a level.
+ */
+export function eventAddress(slug: string | null): string | null {
+  return isAddressSegment(slug) ? documentHref('events', slug) : null
 }

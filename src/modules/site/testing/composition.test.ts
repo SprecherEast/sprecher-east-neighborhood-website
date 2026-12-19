@@ -44,6 +44,15 @@ vi.mock('../data/adapter', async () => {
   const { inMemoryNavigationStore } = await import('./inMemoryNavigationStore')
   const { inMemoryRedirectStores } = await import('./inMemoryRedirectStore')
   const { OLD_TO_ABOUT } = await import('./redirectFixtures')
+  const { redirects, itemAddresses } = inMemoryRedirectStores({
+    // Beside the About page's, a redirect to a post and one to an event, whose owners give addresses
+    redirects: [
+      ...(OLD_TO_ABOUT.redirects ?? []),
+      { from: '/old-post', to: { kind: 'item', item: { type: 'post', id: '7' } } },
+      { from: '/old-event', to: { kind: 'item', item: { type: 'event', id: '8' } } },
+    ],
+    items: OLD_TO_ABOUT.items,
+  })
   const about = fakePage({ slug: 'about', title: 'About us' })
   const { pages, preview } = inMemoryPageStores([
     { published: about, draft: { ...about, title: 'About us, rewritten' } },
@@ -64,7 +73,8 @@ vi.mock('../data/adapter', async () => {
           forumAddress: 'https://forum.example.org',
         },
       }),
-      ...inMemoryRedirectStores(OLD_TO_ABOUT),
+      redirects,
+      pageAddresses: { addressOf: (id: string) => itemAddresses.addressOf({ type: 'page', id }) },
       toHero: () => ({ variant: 'low', body: 'starter' }),
     },
   }
@@ -165,9 +175,13 @@ describe('the Site pages composition root', () => {
   })
 
   it('follows a redirect through the store, each look-up cached under the tag that expires it', async () => {
-    const { PayloadRedirects } = await import('../server')
+    const { createRedirects } = await import('../server')
     const { PayloadRedirects: RedirectView } = await import('../ui/PayloadRedirects')
     const { ABOUT_ADDRESS, ABOUT_PAGE, OLD_ADDRESS } = await import('./redirectFixtures')
+    const PayloadRedirects = createRedirects({
+      post: async (id) => (id === '7' ? '/posts/park-cleanup' : null),
+      event: async () => null,
+    })
 
     const followed: ReactElement = await PayloadRedirects({ url: OLD_ADDRESS })
     expect(isValidElement(followed) && followed.type).toBe(RedirectView)
@@ -184,6 +198,25 @@ describe('the Site pages composition root', () => {
     expect(state.cached).toContainEqual({
       keys: ['item-address', ABOUT_PAGE.type, ABOUT_PAGE.id],
       options: { tags: [`pages_${ABOUT_PAGE.id}`], revalidate: 600 },
+    })
+  })
+
+  it('asks the owner of a post or an event for its address, and sends the visitor nowhere when it has none', async () => {
+    const { createRedirects } = await import('../server')
+    const PayloadRedirects = createRedirects({
+      post: async (id) => (id === '7' ? '/posts/park-cleanup' : null),
+      event: async () => null,
+    })
+
+    const toPost: ReactElement = await PayloadRedirects({ url: '/old-post' })
+    expect(toPost.props).toEqual({ target: '/posts/park-cleanup', disableNotFound: undefined })
+
+    // An event its owner gives no address for (a draft, say) is not shown through a redirect
+    const toEvent: ReactElement = await PayloadRedirects({ url: '/old-event' })
+    expect(toEvent.props).toEqual({ target: null, disableNotFound: undefined })
+    expect(state.cached).toContainEqual({
+      keys: ['item-address', 'post', '7'],
+      options: { tags: ['posts_7'], revalidate: 600 },
     })
   })
 })

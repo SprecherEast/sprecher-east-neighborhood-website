@@ -7,6 +7,7 @@ import 'server-only'
 
 import { draftMode } from 'next/headers'
 
+import type { ItemId } from '@/platform/lib'
 import { oncePerRequest } from '@/platform/service/next'
 
 import { newsAdapter } from './data/adapter'
@@ -14,7 +15,7 @@ import * as archive from './application/findArchivePosts'
 import * as listing from './application/findPostPage'
 import * as pageNumbers from './application/listPostPageNumbers'
 import * as recent from './application/findRecentPosts'
-import { withPostHref } from './ui/postHref'
+import { postAddress, withPostHref } from './ui/postHref'
 
 const { posts, preview, toArchiveRequest } = newsAdapter
 
@@ -42,6 +43,12 @@ export async function getPostBySlug(slug: string) {
   const post = await findPostBySlug(slug)
   return post && withPostHref(post)
 }
+
+/**
+ * The address of the post with `id` as a visitor may see it, or `null` for a draft, a deleted post
+ * or an id no post has: how another area's redirect lands a visitor on a post (#1919).
+ */
+export const findPostAddress = async (id: ItemId) => postAddress(await posts.findSlug(id))
 
 /** Every post's address and last edit, for static pages and the sitemap. */
 export const listPostSlugs = () => posts.listSlugs()

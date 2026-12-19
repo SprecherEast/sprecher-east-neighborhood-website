@@ -1,3 +1,4 @@
+import { isAddressSegment } from '@/platform/lib'
 import { documentHref } from '@/platform/lib/documentHref'
 
 import type { PostKind, PostSummary } from '../domain/types'
@@ -21,4 +22,13 @@ export function withPostHref<T extends Pick<PostSummary, 'kind' | 'slug'>>(
   post: T,
 ): T & { href: string } {
   return { ...post, href: postHref(post) }
+}
+
+/**
+ * The address a post is published at, from the slug its store gave, for another area's redirect
+ * (#1919). `null` when there is no slug, or it isn't one safe part of an address, so a redirect
+ * never leads off the site or up a level.
+ */
+export function postAddress(slug: string | null): string | null {
+  return isAddressSegment(slug) ? documentHref('posts', slug) : null
 }
