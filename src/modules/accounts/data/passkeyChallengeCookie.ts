@@ -1,5 +1,3 @@
-import 'server-only'
-
 import type { WebRequest } from '@/platform/lib'
 
 import { PASSKEY_CHALLENGE_COOKIE, PASSKEY_CHALLENGE_KEY_PURPOSE, toChallengeId } from '../domain/addPasskey'

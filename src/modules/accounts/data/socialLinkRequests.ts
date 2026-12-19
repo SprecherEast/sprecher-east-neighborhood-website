@@ -1,8 +1,3 @@
-import 'server-only'
-
-import configPromise from '@payload-config'
-import { getPayload } from 'payload'
-
 import type { WebRequest } from '@/platform/lib'
 
 import { PENDING_LINK_TTL_MS, SOCIAL_LINK_REQUESTS } from '../domain/googleLink'
@@ -15,6 +10,7 @@ import {
 } from '../domain/socialCookies'
 import { SOCIAL_PROVIDERS, type SocialProvider } from '../domain/socialSignIn'
 import { hostCookie, signingKeyFor } from './authCookies'
+import { sitePayload } from './sitePayload'
 
 // What Google said while a neighbor enters their password to connect it (#1338, decision 0020):
 // the Google id and the verified email, kept on the server and tied to the browser by the flow's
@@ -32,7 +28,7 @@ export async function createPendingLink(
   { provider, subject, email }: PendingLink,
   now: Date,
 ): Promise<number> {
-  const payload = await getPayload({ config: configPromise })
+  const payload = await sitePayload()
   const doc = await payload.create({
     collection: SOCIAL_LINK_REQUESTS,
     data: {
@@ -53,7 +49,7 @@ export async function createPendingLink(
  * record once (`takePendingLink`).
  */
 export async function isPendingLinkOpen(id: number, now: Date): Promise<boolean> {
-  const payload = await getPayload({ config: configPromise })
+  const payload = await sitePayload()
   const { totalDocs } = await payload.db.count({
     collection: SOCIAL_LINK_REQUESTS,
     where: {
@@ -76,7 +72,7 @@ export async function isPendingLinkOpen(id: number, now: Date): Promise<boolean>
  */
 export async function takePendingLink(id: number, now: Date): Promise<PendingLink | null> {
   if (!Number.isSafeInteger(id) || id <= 0) return null
-  const payload = await getPayload({ config: configPromise })
+  const payload = await sitePayload()
   const at = now.toISOString()
   const row = (await payload.db.updateOne({
     collection: SOCIAL_LINK_REQUESTS,

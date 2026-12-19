@@ -1,5 +1,3 @@
-import 'server-only'
-
 import * as client from 'openid-client'
 
 import type { SocialFlow } from '../domain/socialCookies'

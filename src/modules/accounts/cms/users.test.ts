@@ -1,4 +1,9 @@
-import { generatePayloadCookie, type SanitizedCollectionConfig } from 'payload'
+import {
+  generatePayloadCookie,
+  type CollectionAfterOperationHook,
+  type PayloadRequest,
+  type SanitizedCollectionConfig,
+} from 'payload'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import {
@@ -18,8 +23,12 @@ import { requireCurrentPassword } from './requireCurrentPassword'
 import { RESET_LINK_LIFETIME_MS } from '../domain/linkLifetimes'
 import { guestOnlyFromProviders } from './guestOnlyFromProviders'
 import { deletePasskeysWithAccount } from './deletePasskeysWithAccount'
-import { passwordResetNote } from './passwordResetNote'
-import { Users } from './users'
+import { testAccountId } from '../testing/ids'
+import { recordingHookFlows } from '../testing/recordingHookFlows'
+import { createUsers } from './users'
+
+const flows = recordingHookFlows()
+const Users = createUsers({ flowsFor: () => flows })
 
 describe('Users', () => {
   it('uses the shared role checks for every operation', () => {
@@ -81,8 +90,9 @@ describe('Users', () => {
     expect(forgot?.expiration).toBe(RESET_LINK_LIFETIME_MS)
   })
 
-  it('asks for the current password before anyone changes their own (#233), takes forgot password from the site only (#282), sends no reset email to an unverified account (#187), and sends a note after a reset (#1353)', () => {
-    expect(Users.hooks).toEqual({
+  it('asks for the current password before anyone changes their own (#233), takes forgot password from the site only (#282), sends no reset email to an unverified account (#187), and sends a note after a reset (#1353)', async () => {
+    const { afterOperation, ...hooks } = Users.hooks ?? {}
+    expect(hooks).toEqual({
       beforeChange: [
         firstAccountIsAdmin,
         requireCurrentPassword,
@@ -92,8 +102,19 @@ describe('Users', () => {
       beforeDelete: [deletePasskeysWithAccount],
       beforeLogin: [noPasswordSignInForAgents],
       beforeOperation: [forgotPasswordFromSiteOnly, noResetEmailWhileUnverified],
-      afterOperation: [passwordResetNote],
     })
+    // The note after a reset, through the flows the collection is given (#1901)
+    expect(afterOperation).toHaveLength(1)
+    const [note] = (afterOperation ?? []) as CollectionAfterOperationHook[]
+    const account = testAccountId(7)
+    await note?.({
+      args: {} as never,
+      collection: {} as never,
+      operation: 'resetPassword',
+      req: {} as PayloadRequest,
+      result: { user: { id: account } } as never,
+    })
+    expect(flows.resets).toEqual([account])
   })
 
   it('keeps the passkey user handle server-only and unique (#1313)', () => {

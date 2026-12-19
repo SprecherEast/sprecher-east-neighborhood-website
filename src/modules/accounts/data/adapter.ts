@@ -1,11 +1,17 @@
-import 'server-only'
+import type { PayloadRequest } from 'payload'
 
-import type { WebRequest } from '@/platform/lib'
+import type { EmailSender, WebRequest } from '@/platform/lib'
 import { ADMIN_ROUTE } from '@/platform/payload/adminRoutes'
 
-import type { AccountsAdapter, AccountsRequestAdapter } from '../domain/ports'
+import type { PasskeyStore } from '../domain/passkeyPorts'
+import type {
+  AccountHookStores,
+  AccountsAdapter,
+  AccountsRequestAdapter,
+  ProviderLinks,
+} from '../domain/ports'
 import type { SignInStanding } from '../domain/socialSignIn'
-import { sendEmailToAccount } from './accountEmail'
+import { emailOfAccount, sendEmailToAccount } from './accountEmail'
 import {
   confirmationRefusal,
   orRefusal,
@@ -82,13 +88,52 @@ const toStanding = ({ role, verified, lockedUntil }: SignInStanding): SignInStan
   lockedUntil,
 })
 
+/** The passkeys: the stored rows' reads, insert, user handle, counter update and delete. */
+const passkeys: PasskeyStore = {
+  listFor: (account) => listPasskeys(account),
+  countFor: countPasskeys,
+  find: findPasskeyById,
+  findByCredentialId: findPasskeyByCredentialId,
+  userHandleFor: getOrCreateUserHandle,
+  findUserHandle,
+  recordUse: async (passkey, counter, now) =>
+    (await recordPasskeyUse(passkey, counter, now)).counterRaised,
+  save: async (passkey) => ((await savePasskey(passkey)).saved ? 'saved' : 'credential-taken'),
+  removeOwn: deleteOwnPasskey,
+}
+
+/** The provider links: the account row's provider column, written in one conditional write. */
+const providerLinks: ProviderLinks = {
+  isLinked: (account, provider) => hasLinkedSubject(account, provider),
+  accountLinkedTo: async (provider, subject) =>
+    (await findAccountBySubject(provider, subject))?.id ?? null,
+  link: linkSubject,
+  unlink: unlinkSubject,
+}
+
+/** Mail to an account's own address, through Payload's email transport. */
+const emails: EmailSender = { send: ({ to, ...email }) => sendEmailToAccount(to, email) }
+
+/**
+ * The stores a CMS hook's notes run on, bound to the hook's own request as Contact forms' are
+ * (#1881): every read and the mail go through `req.payload`, and the reads take `req`, so they
+ * join its transaction (#1901). Fresh objects holding only the members the port names, so a note
+ * can reach no write, even at runtime.
+ */
+const hookStoresFor = (req: PayloadRequest): AccountHookStores => ({
+  accounts: { emailOf: (account) => emailOfAccount(account, req) },
+  passkeys: { listFor: (account) => listPasskeys(account, req) },
+  providerLinks: { isLinked: (account, provider) => hasLinkedSubject(account, provider, req) },
+  emails: { send: ({ to, ...email }) => sendEmailToAccount(to, email, req) },
+})
+
 /*
  * The Payload adapter, as the composition root binds it (decision 0026 §1.4 and §3.2, rule L12):
- * the one data/ file `actions.ts` and `server.ts` may import, exporting one value of the port's
- * `AccountsRequestAdapter` type and nothing else: the stores for the request it is given (the
- * kernel's Web request port, #1899), which every data/ file that reads the request or sets a cookie
- * takes as an argument, so none imports Next.js. Payload's auth does the work (hashing, sessions,
- * the lockout, reset tokens, 0026 §5); here its refusals become the port's outcomes
+ * the one data/ file `actions.ts`, `server.ts` and `cms.ts` may import, exporting one value of the
+ * port's `AccountsRequestAdapter` type and nothing else: the stores for the request it is given
+ * (the kernel's Web request port, #1899), which every data/ file that reads the request or sets a
+ * cookie takes as an argument, so none imports Next.js. Payload's auth does the work (hashing,
+ * sessions, the lockout, reset tokens, 0026 §5); here its refusals become the port's outcomes
  * (`failures.ts`), and any other failure is thrown on for the use case to answer as a server error.
  * The passkeys are the stored rows' reads, insert, user handle, conditional counter update and
  * conditional delete (`passkeys.ts`), a challenge is its stored row and the signed cookie that ties
@@ -103,8 +148,12 @@ const toStanding = ({ role, verified, lockedUntil }: SignInStanding): SignInStan
  * again), the providers' protocol `openid-client`'s wrapper (`oauthProviders.ts`), a password
  * checked by Payload's own login and a passkey's or a provider's session made as that login makes
  * one (`session.ts`), and the mail goes through Payload's email transport (`accountEmail.ts`), as
- * before the ports (#1890, #1891, #1893, #1895, #1896, #1898). The admin's address is Payload's
- * admin panel, which only data/ may read from the adapter kit (rule L10).
+ * before the ports (#1890, #1891, #1893, #1895, #1896, #1898). The CMS hooks' notes read and mail
+ * through the same data/ files, inside the hook's own request (`hookStoresFor`, #1901). The admin's address is Payload's admin panel, which only data/ may
+ * read from the adapter kit (rule L10). No `server-only` guard here or in the data/ files this
+ * loads: `cms.ts` loads it for `payload.config.ts`, which the Payload command line loads outside
+ * Next.js, and they reach the site's Payload through `sitePayload.ts`, which imports the config
+ * only when first called.
  */
 const storesFor = (web: WebRequest): AccountsAdapter => ({
   accounts: {
@@ -138,6 +187,8 @@ const storesFor = (web: WebRequest): AccountsAdapter => ({
     isPasswordFor,
 
     createConfirmedFromProvider: createVerifiedAccount,
+
+    emailOf: (account) => emailOfAccount(account),
   },
 
   signUps: {
@@ -174,18 +225,7 @@ const storesFor = (web: WebRequest): AccountsAdapter => ({
     end: () => endSession(web),
   },
 
-  passkeys: {
-    listFor: listPasskeys,
-    countFor: countPasskeys,
-    find: findPasskeyById,
-    findByCredentialId: findPasskeyByCredentialId,
-    userHandleFor: getOrCreateUserHandle,
-    findUserHandle,
-    recordUse: async (passkey, counter, now) =>
-      (await recordPasskeyUse(passkey, counter, now)).counterRaised,
-    save: async (passkey) => ((await savePasskey(passkey)).saved ? 'saved' : 'credential-taken'),
-    removeOwn: deleteOwnPasskey,
-  },
+  passkeys,
 
   challenges: {
     async issue({ purpose, challenge, account, now }) {
@@ -209,13 +249,7 @@ const storesFor = (web: WebRequest): AccountsAdapter => ({
 
   relyingParty: getPasskeyRelyingParty,
 
-  providerLinks: {
-    isLinked: hasLinkedSubject,
-    accountLinkedTo: async (provider, subject) =>
-      (await findAccountBySubject(provider, subject))?.id ?? null,
-    link: linkSubject,
-    unlink: unlinkSubject,
-  },
+  providerLinks,
 
   pendingLinks: {
     async openForThisBrowser(link, now) {
@@ -239,7 +273,7 @@ const storesFor = (web: WebRequest): AccountsAdapter => ({
     takeFromThisBrowser: (now) => takeSocialFlow(web, now),
   },
 
-  emails: { send: ({ to, ...email }) => sendEmailToAccount(to, email) },
+  emails,
 
   adminPath: ADMIN_ROUTE,
 })
@@ -248,10 +282,11 @@ const storesFor = (web: WebRequest): AccountsAdapter => ({
 // caller, and a test comparing what an action passed on, gets the same stores
 const bound = new WeakMap<WebRequest, AccountsAdapter>()
 
-export const accountsAdapter: AccountsRequestAdapter = {
+export const accountsAdapter: AccountsRequestAdapter<PayloadRequest> = {
   on(web) {
     const stores = bound.get(web) ?? storesFor(web)
     bound.set(web, stores)
     return stores
   },
+  hooksFor: hookStoresFor,
 }

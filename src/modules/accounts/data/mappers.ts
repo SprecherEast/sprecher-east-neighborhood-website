@@ -1,5 +1,3 @@
-import 'server-only'
-
 import { ROLES, type Role } from '@/platform/lib'
 
 import type { CurrentUser } from '../domain/types'

@@ -1,9 +1,6 @@
-import 'server-only'
-
 import { randomBytes } from 'node:crypto'
 
-import configPromise from '@payload-config'
-import { getPayload, type Payload } from 'payload'
+import type { PayloadRequest } from 'payload'
 
 import { ROLES, type WebRequest } from '@/platform/lib'
 
@@ -24,16 +21,13 @@ import {
 import { readSignedValue, signValue } from '../domain/signedValue'
 import { USERS } from '../domain/usersCollection'
 import { hostCookie, signingKeyFor } from './authCookies'
+import { payloadFor, sitePayload } from './sitePayload'
 
 // The account side of a sign-in without a password (#188, decision 0020): finding and creating
 // accounts, and the signed flow cookie. Starting the session is `data/session.ts`.
 
 /** A password nobody knows, for an account a provider creates: Payload's accounts need one. */
 const unknownPassword = () => randomBytes(32).toString('base64url')
-
-async function payloadClient(): Promise<Payload> {
-  return getPayload({ config: configPromise })
-}
 
 /** What the sign-in rule needs to know about an account. */
 type AccountRow = {
@@ -56,7 +50,7 @@ export async function findAccountBySubject(
   provider: SocialProvider,
   subject: string,
 ): Promise<SocialAccount | null> {
-  const payload = await payloadClient()
+  const payload = await sitePayload()
   // The database adapter, as Payload's own login reads accounts: it returns `lockUntil` and
   // `_verified`, which the collection's access never shows
   const row = (await payload.db.findOne({
@@ -68,7 +62,7 @@ export async function findAccountBySubject(
 
 /** The account with this id, or null: who a passkey belongs to, for the sign-in rule (#1315). */
 export async function findAccountById(id: number): Promise<SocialAccount | null> {
-  const payload = await payloadClient()
+  const payload = await sitePayload()
   const row = (await payload.db.findOne({
     collection: USERS,
     where: { id: { equals: id } },
@@ -78,7 +72,7 @@ export async function findAccountById(id: number): Promise<SocialAccount | null>
 
 /** The account that uses this email, or null. */
 export async function findAccountByEmail(email: string): Promise<SocialAccount | null> {
-  const payload = await payloadClient()
+  const payload = await sitePayload()
   const row = (await payload.db.findOne({
     collection: USERS,
     where: { email: { equals: email } },
@@ -86,17 +80,22 @@ export async function findAccountByEmail(email: string): Promise<SocialAccount |
   return row ? toSocialAccount(row) : null
 }
 
-/** Whether this account already has an identity from the provider linked. */
+/**
+ * Whether this account already has an identity from the provider linked; a CMS hook's inside its
+ * own request (`req`).
+ */
 export async function hasLinkedSubject(
   accountId: number,
   provider: SocialProvider,
+  req?: PayloadRequest,
 ): Promise<boolean> {
-  const payload = await payloadClient()
+  const payload = await payloadFor(req)
   const { totalDocs } = await payload.db.count({
     collection: USERS,
     where: {
       and: [{ id: { equals: accountId } }, { [SOCIAL_SUBJECT_FIELDS[provider]]: { exists: true } }],
     },
+    req,
   })
   return totalDocs > 0
 }
@@ -112,7 +111,7 @@ export async function linkSubject(
   provider: SocialProvider,
   subject: string,
 ): Promise<boolean> {
-  const payload = await payloadClient()
+  const payload = await sitePayload()
   const field = SOCIAL_SUBJECT_FIELDS[provider]
   try {
     const written = await payload.db.updateOne({
@@ -134,7 +133,7 @@ export async function linkSubject(
  * cleared it. The caller has already checked who may disconnect.
  */
 export async function unlinkSubject(accountId: number, provider: SocialProvider): Promise<boolean> {
-  const payload = await payloadClient()
+  const payload = await sitePayload()
   const field = SOCIAL_SUBJECT_FIELDS[provider]
   const written = await payload.db.updateOne({
     collection: USERS,
@@ -152,7 +151,7 @@ export async function createVerifiedAccount(
   profile: PendingLink & { name: string | null },
 ): Promise<number> {
   if (!profile.email) throw new Error('No email to create an account with')
-  const payload = await payloadClient()
+  const payload = await sitePayload()
   const account = await payload.create({
     collection: USERS,
     data: {

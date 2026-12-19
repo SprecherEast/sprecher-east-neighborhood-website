@@ -1,11 +1,7 @@
-import 'server-only'
-
-import configPromise from '@payload-config'
 import {
   createLocalReq,
   generateExpiredPayloadCookie,
   getFieldsToSign,
-  getPayload,
   jwtSign,
   logoutOperation,
 } from 'payload'
@@ -24,6 +20,7 @@ import { setPayloadAuthCookie } from './authCookies'
 import { isRefusal } from './failures'
 import { toCurrentUser } from './mappers'
 import { keepSignedIn } from './rememberedSession'
+import { sitePayload } from './sitePayload'
 
 /** An account from the users collection, as Payload's auth returns it. */
 type SessionAccount = User & { collection: typeof USERS }
@@ -36,7 +33,7 @@ type SessionAccount = User & { collection: typeof USERS }
  * account counts: an MCP API key sent as a header authenticates as the key itself (#336).
  */
 async function getSessionPayloadUser(web: WebRequest): Promise<SessionAccount | null> {
-  const payload = await getPayload({ config: configPromise })
+  const payload = await sitePayload()
   const { user } = await payload.auth({ headers: await web.headers() })
   if (!user || user.collection !== USERS || !('email' in user)) return null
   return { ...user, collection: USERS }
@@ -83,7 +80,7 @@ export async function startSession(
   { email, password, rememberMe }: SignInValues,
 ): Promise<void> {
   // As the helper asked: a sign-in also starts the job runners, if nothing started them yet
-  const payload = await getPayload({ config: configPromise, cron: true })
+  const payload = await sitePayload({ cron: true })
   const { token } = await payload.login({ collection: USERS, data: { email, password } })
   if (token) await setPayloadAuthCookie(web, token)
   if (!rememberMe) return
@@ -107,7 +104,7 @@ export async function startSessionFor(
   accountId: number,
   { rememberMe = false }: { rememberMe?: boolean } = {},
 ): Promise<void> {
-  const payload = await getPayload({ config: configPromise })
+  const payload = await sitePayload()
   const users = payload.collections[USERS].config
   // The stored row, as Payload's login reads it, so the new session is added to its sessions
   const row = await payload.db.findOne<User>({
@@ -142,7 +139,7 @@ export async function startSessionFor(
  * from Payload's own expired cookie, so the right one is deleted.
  */
 export async function endSession(web: WebRequest): Promise<void> {
-  const payload = await getPayload({ config: configPromise })
+  const payload = await sitePayload()
   const users = payload.collections[USERS]
   try {
     const user = await getSessionPayloadUser(web)
@@ -174,7 +171,7 @@ export async function setOwnPassword(
 ): Promise<Exclude<PasswordChangeOutcome, 'rejected'>> {
   const user = await getSessionPayloadUser(web)
   if (!user) return 'signed-out'
-  const payload = await getPayload({ config: configPromise })
+  const payload = await sitePayload()
   if (!(await isPasswordFor(user.email, currentPassword))) return 'wrong-password'
   await payload.update({
     collection: USERS,
@@ -198,7 +195,7 @@ export async function setOwnPassword(
  * password changes (nobody holds its token). Throws when Payload fails rather than refuses.
  */
 export async function isPasswordFor(email: string, password: string): Promise<boolean> {
-  const payload = await getPayload({ config: configPromise })
+  const payload = await sitePayload()
   try {
     await payload.login({
       collection: USERS,

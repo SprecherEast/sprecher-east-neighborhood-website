@@ -126,6 +126,12 @@ export type AccountStore = {
    * uses it or holds the identity; when one does after all, it throws and makes nothing.
    */
   createConfirmedFromProvider(identity: PendingLink & { name: string | null }): Promise<AccountId>
+
+  /**
+   * The account's own address, as stored, or `null` for an account the store doesn't hold or one
+   * with none (#1901): where its notes go. It only reads, and never by a visitor's request.
+   */
+  emailOf(account: AccountId): Promise<string | null>
 }
 
 /**
@@ -314,9 +320,48 @@ export type AccountsAdapter = {
  * they answer, read and answered through the kernel's Web request port, so the stores import no
  * framework and the browser a session, a challenge or a flow belongs to is the request's own.
  * `server.ts` and `actions.ts` hand it the Next.js adapter. `data/adapter.ts` exports exactly one
- * value of this type, and nothing else.
+ * value of this type, and nothing else. `HookRequest` is the CMS's own request, which this layer
+ * never reads (as Contact forms' adapter takes it, #1881).
  */
-export type AccountsRequestAdapter = {
+export type AccountsRequestAdapter<HookRequest> = {
   /** The stores for this request; the same ones each time it is asked for the same request. */
   on(request: WebRequest): AccountsAdapter
+  /**
+   * The stores the CMS hooks' flows run on (#1901), inside the hook's own request (its
+   * transaction). They read an account and mail its own address, and touch no browser, so a hook
+   * gets them for the admin's operations, the REST routes and the Local API alike.
+   */
+  hooksFor(request: HookRequest): AccountHookStores
+}
+
+/**
+ * What the CMS hooks' notes read and mail through (#1901): an account's own address, its
+ * passkeys and its provider links, and the Email sender. Only reading members, so a note can
+ * change nothing.
+ */
+export type AccountHookStores = {
+  accounts: Pick<AccountStore, 'emailOf'>
+  passkeys: Pick<PasskeyStore, 'listFor'>
+  providerLinks: Pick<ProviderLinks, 'isLinked'>
+  emails: EmailSender
+}
+
+/** Where a flow reports what went wrong without stopping: the CMS's logger, in tests a spy. */
+export type AccountLog = {
+  error(message: string): void
+}
+
+/**
+ * What Accounts' CMS hooks ask of the core, in the area's own words (decision 0026 §3.2, the
+ * owner's decision of 2026-12-12 on #1809, #1901): a hook knows only this port, and `cms.ts`, the
+ * CMS's composition root, binds it to the use cases and the adapter for each request
+ * (`application/accountHookFlows.ts`). Each note goes to the account's own address, read from the
+ * store, and a failure is logged and never reaches the operation the hook runs in: both always
+ * resolve.
+ */
+export type AccountHookFlows = {
+  /** A passkey of `account` was deleted in the CMS: mails the account its label and the time. */
+  passkeyWasRemoved(removed: { account: AccountId; label: string }): Promise<void>
+  /** The account's password was reset: mails it what can still log in. */
+  passwordWasReset(account: AccountId): Promise<void>
 }

@@ -1,9 +1,4 @@
-import 'server-only'
-
 import { randomBytes } from 'node:crypto'
-
-import configPromise from '@payload-config'
-import { getPayload } from 'payload'
 
 import { ROLES } from '@/platform/lib'
 import { getServerSideURL } from '@/platform/lib/getURL'
@@ -20,6 +15,7 @@ import { SIGN_UP_CONTEXT } from '../domain/signUpContext'
 import { USERS } from '../domain/usersCollection'
 import { takeResend } from '../domain/verificationResends'
 import { toVerifyAccountEmail, toVerifyAccountLink } from '../domain/verifyAccountEmail'
+import { sitePayload } from './sitePayload'
 
 /**
  * Creates a guest account with Payload's `create` operation (#187). With `auth.verify` on the
@@ -32,7 +28,7 @@ export async function createResidentAccount({
   email,
   newPassword,
 }: Pick<SignUpValues, 'name' | 'email' | 'newPassword'>): Promise<void> {
-  const payload = await getPayload({ config: configPromise })
+  const payload = await sitePayload()
   await payload.create({
     collection: USERS,
     // Built here from the parsed form only: the role is always guest, and nothing else a
@@ -57,7 +53,7 @@ export async function createResidentAccount({
  * couldn't delete in `errors` rather than throwing; that is thrown here, so the failure is logged.
  */
 export async function deleteFailedSignUp(email: string, since: Date): Promise<void> {
-  const payload = await getPayload({ config: configPromise })
+  const payload = await sitePayload()
   const { errors = [] } = await payload.delete({
     collection: USERS,
     where: {
@@ -88,7 +84,7 @@ export async function resendVerification(
   email: string,
   now: Date,
 ): Promise<ConfirmationResendOutcome> {
-  const payload = await getPayload({ config: configPromise })
+  const payload = await sitePayload()
   const { docs } = await payload.find({
     collection: USERS,
     where: { email: { equals: email } },
@@ -135,7 +131,7 @@ export async function resendVerification(
  * opens it must choose the password (#289). `null` when no account holds the token.
  */
 export async function findPendingVerification(token: string): Promise<PendingConfirmation | null> {
-  const payload = await getPayload({ config: configPromise })
+  const payload = await sitePayload()
   const { docs } = await payload.find({
     collection: USERS,
     where: { _verificationToken: { equals: token } },
@@ -164,7 +160,7 @@ export async function setPasswordFromVerification(
   token: string,
   password: string,
 ): Promise<ConfirmationPasswordOutcome> {
-  const payload = await getPayload({ config: configPromise })
+  const payload = await sitePayload()
   const { docs, errors } = await payload.update({
     collection: USERS,
     where: {
@@ -194,7 +190,7 @@ export async function setPasswordFromVerification(
 export async function verifyAccountToken({
   token,
 }: Pick<VerifyAccountValues, 'token'>): Promise<void> {
-  const payload = await getPayload({ config: configPromise })
+  const payload = await sitePayload()
   await payload.verifyEmail({ collection: USERS, token })
 }
 
@@ -204,7 +200,7 @@ export async function verifyAccountToken({
  * like the resend: a server-only field, and no hook needs to run.
  */
 export async function recordVerifiedToken(id: AccountId, token: string): Promise<void> {
-  const payload = await getPayload({ config: configPromise })
+  const payload = await sitePayload()
   await payload.db.updateOne({
     collection: USERS,
     id,
@@ -218,7 +214,7 @@ export async function recordVerifiedToken(id: AccountId, token: string): Promise
  * Only a yes or no comes back, never the account.
  */
 export async function wasVerifiedWithToken(token: string): Promise<boolean> {
-  const payload = await getPayload({ config: configPromise })
+  const payload = await sitePayload()
   const { docs } = await payload.find({
     collection: USERS,
     where: { verifiedTokenHash: { equals: sha256Hex(token) } },

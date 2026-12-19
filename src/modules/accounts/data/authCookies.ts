@@ -1,13 +1,11 @@
-import 'server-only'
-
-import configPromise from '@payload-config'
-import { generatePayloadCookie, getPayload } from 'payload'
+import { generatePayloadCookie } from 'payload'
 
 import type { WebRequest } from '@/platform/lib'
 
 import { purposeKey } from '../domain/signedValue'
 import { hostCookieName } from '../domain/socialCookies'
 import { USERS } from '../domain/usersCollection'
+import { sitePayload } from './sitePayload'
 
 // The cookies the accounts module sets by hand, with their flags in one place: they come from the
 // users collection's `auth.cookies` (`cms/users.ts`), so a change there reaches every sign-in
@@ -15,7 +13,7 @@ import { USERS } from '../domain/usersCollection'
 // request it is given (the Web request port, #1899), so no file here imports Next.js.
 
 async function authConfig() {
-  const payload = await getPayload({ config: configPromise })
+  const payload = await sitePayload()
   return { payload, auth: payload.collections[USERS].config.auth }
 }
 
