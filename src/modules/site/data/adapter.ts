@@ -4,7 +4,7 @@ import type { Page } from '@/payload-types'
 
 import type { SitePagesAdapter } from '../domain/ports'
 import { getFooterContent, getHeaderLinks } from './globals'
-import { getItemAddress } from './documents'
+import { getPageAddress } from './documents'
 import { type toPageDetail, toPageHeroProps } from './mappers'
 import { getPageBySlug, getPageDraftBySlug, listPageSlugs } from './pages'
 import { findRedirectFrom } from './redirects'
@@ -25,9 +25,9 @@ export const sitePagesAdapter: SitePagesAdapter<StoredPageBlock, Page['hero']> =
   preview: { getBySlug: getPageDraftBySlug },
   // The header's and footer's links, uncached: server.ts caches them until an editor saves
   navigation: { getHeaderLinks, getFooter: getFooterContent },
-  // The redirects and the addresses their items are published at, uncached: server.ts caches them
+  // The redirects and the addresses of the pages they lead to, uncached: server.ts caches them
   redirects: { findFrom: findRedirectFrom },
-  itemAddresses: { addressOf: getItemAddress },
+  pageAddresses: { addressOf: getPageAddress },
   // The starter home page's hero, which doesn't come from the store
   toHero: toPageHeroProps,
 }

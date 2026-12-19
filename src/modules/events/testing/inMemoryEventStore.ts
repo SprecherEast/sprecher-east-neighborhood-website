@@ -122,6 +122,10 @@ export function inMemoryEventStore({
       return detail
     },
 
+    async findSlug(id) {
+      return events.find((event) => event.id === id)?.slug ?? null
+    },
+
     async listSlugs() {
       return events.map(({ slug, updatedAt }) => ({
         slug,

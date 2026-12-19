@@ -12,20 +12,26 @@ import { oncePerRequest } from '@/platform/service/next'
 
 import * as forum from './application/getForumUrl'
 import * as redirectTarget from './application/getRedirectTarget'
+import { joinItemAddresses } from './application/joinItemAddresses'
 import {
   globalCacheTag,
   linkedItemCacheTag,
   LOOKUP_CACHE_SECONDS,
   REDIRECTS_CACHE_TAG,
 } from './domain/cacheTags'
-import type { ItemAddresses, NavigationStore, RedirectStore } from './domain/ports'
+import type {
+  ItemAddresses,
+  NavigationStore,
+  OtherItemAddresses,
+  RedirectStore,
+} from './domain/ports'
 import { sitePagesAdapter } from './data/adapter'
 import type { PageBlockComponents as BlockComponentsOf } from './ui/RenderBlocks'
 import { PayloadRedirects as RedirectView } from './ui/PayloadRedirects'
 import { SiteFooter as FooterView } from './ui/SiteFooter'
 import { SiteHeaderBar } from './ui/SiteHeaderBar.client'
 
-const { pages, preview, navigation, redirects, itemAddresses } = sitePagesAdapter
+const { pages, preview, navigation, redirects, pageAddresses } = sitePagesAdapter
 
 /**
  * The header and footer, each cached until an editor saves it: saving expires its tag
@@ -54,20 +60,6 @@ const cachedRedirects: RedirectStore = {
     ['redirect-destination'],
     { tags: [REDIRECTS_CACHE_TAG], revalidate: LOOKUP_CACHE_SECONDS },
   ),
-}
-
-/**
- * The address of an item a redirect leads to, cached under the item's own tag, which taking an
- * address expires (`cms/rememberOldAddresses.ts`), and for at most `LOOKUP_CACHE_SECONDS`; other
- * edits show up in time. Keyed by the store's words, so an entry that held the stored item is
- * never read as an address.
- */
-const cachedItemAddresses: ItemAddresses = {
-  addressOf: (item) =>
-    unstable_cache(() => itemAddresses.addressOf(item), ['item-address', item.type, item.id], {
-      tags: [linkedItemCacheTag(item)],
-      revalidate: LOOKUP_CACHE_SECONDS,
-    })(),
 }
 
 /**
@@ -103,17 +95,34 @@ export async function SiteFooter() {
 }
 
 /**
- * Follows the redirect editors set for `url`, or the one a rename left, at render time: a match
- * sends the visitor on; with none, the page answers 404, unless `disableNotFound` (a page that
- * exists renders it to honour redirects set over it).
+ * The component that follows the redirect editors set for `url`, or the one a rename left, at
+ * render time: a match sends the visitor on; with none, the page answers 404, unless
+ * `disableNotFound` (a page that exists renders it to honour redirects set over it).
+ *
+ * The addresses of the posts and events a redirect may lead to are their owners' to give, so the
+ * app shell hands them in (decision 0008, #1919); the address of an item is cached under the
+ * item's own tag, which taking an address expires (`cms/rememberOldAddresses.ts`), and for at most
+ * `LOOKUP_CACHE_SECONDS`; other edits show up in time. Keyed by the store's words, so an entry that
+ * held the stored item is never read as an address.
  */
-export async function PayloadRedirects(props: { url: string; disableNotFound?: boolean }) {
-  const target = await redirectTarget.getRedirectTarget(
-    cachedRedirects,
-    cachedItemAddresses,
-    props.url,
-  )
-  return createElement(RedirectView, { target, disableNotFound: props.disableNotFound })
+export function createRedirects(others: OtherItemAddresses) {
+  const itemAddresses = joinItemAddresses(pageAddresses, others)
+  const cachedItemAddresses: ItemAddresses = {
+    addressOf: (item) =>
+      unstable_cache(() => itemAddresses.addressOf(item), ['item-address', item.type, item.id], {
+        tags: [linkedItemCacheTag(item)],
+        revalidate: LOOKUP_CACHE_SECONDS,
+      })(),
+  }
+
+  return async function PayloadRedirects(props: { url: string; disableNotFound?: boolean }) {
+    const target = await redirectTarget.getRedirectTarget(
+      cachedRedirects,
+      cachedItemAddresses,
+      props.url,
+    )
+    return createElement(RedirectView, { target, disableNotFound: props.disableNotFound })
+  }
 }
 
 export { ForumPrompt } from './ui/ForumPrompt'

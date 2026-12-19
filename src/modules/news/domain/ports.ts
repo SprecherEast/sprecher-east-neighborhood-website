@@ -71,6 +71,13 @@ export type PostStore = {
    */
   getBySlug(slug: string): Promise<PostDetail | null>
 
+  /**
+   * The slug of the post a visitor may see with this `id`, or `null` for a draft, a post taken
+   * back, a deleted one and an id the store never gave. Another area's redirect asks it to land a
+   * visitor on a post (#1919); the address is made at the edge (`ui/postHref.ts`).
+   */
+  findSlug(id: ItemId): Promise<string | null>
+
   /** Every post's slug and last edit, for static pages and the sitemap. */
   listSlugs(): Promise<PostSitemapEntry[]>
 

@@ -5,7 +5,6 @@ import { ArrowRight } from 'lucide-react'
 import React from 'react'
 
 import { isPastEvent } from '@/modules/events'
-import { PayloadRedirects } from '@/modules/site/server'
 import { startOfToday } from '@/platform/lib/timezone'
 import { articleColumnClass } from '@/platform/richtext/articleColumn'
 import { articleToc } from '@/platform/richtext/articleToc'
@@ -28,6 +27,8 @@ import {
 import { Alert, Button } from '@/platform/ui'
 import { generateMeta } from '@/platform/seo/generateMeta'
 import { Text } from '@/platform/ui/Text'
+
+import { PayloadRedirects } from '../../redirects'
 
 // A scheduled publish or unpublish runs outside a request, where Next can't refresh the cache, so
 // the page also re-renders every 10 minutes (#141, decision 0011)

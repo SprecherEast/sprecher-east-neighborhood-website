@@ -3,7 +3,7 @@ import type { Metadata } from 'next'
 import { draftMode } from 'next/headers'
 import React from 'react'
 
-import { ForumPrompt, getForumUrl, PayloadRedirects } from '@/modules/site/server'
+import { ForumPrompt, getForumUrl } from '@/modules/site/server'
 import { articleColumnClass, splitLeadingWideBlocks } from '@/platform/richtext/articleColumn'
 import { articleToc } from '@/platform/richtext/articleToc'
 import { RichText } from '@/platform/richtext/RichText'
@@ -21,6 +21,8 @@ import {
   SidebarPosts,
 } from '@/modules/news/server'
 import { generateMeta } from '@/platform/seo/generateMeta'
+
+import { PayloadRedirects } from '../../redirects'
 
 // A scheduled publish or unpublish runs outside a request, where Next can't refresh the cache, so
 // the page also re-renders every 10 minutes (#141, decision 0011)

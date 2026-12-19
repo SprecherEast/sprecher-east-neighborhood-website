@@ -70,6 +70,13 @@ export type EventStore = {
   /** The event at `slug`, or `null` when no event a visitor may see has it. */
   getBySlug(slug: string): Promise<EventDetail | null>
 
+  /**
+   * The slug of the event a visitor may see with this `id`, or `null` for a draft, an event taken
+   * back, a deleted one and an id the store never gave. Another area's redirect asks it to land a
+   * visitor on an event (#1919); the address is made at the edge (`ui/eventsHref.ts`).
+   */
+  findSlug(id: ItemId): Promise<string | null>
+
   /** Every event's slug and last edit, for static pages and the sitemap. */
   listSlugs(): Promise<EventSitemapEntry[]>
 
