@@ -8,26 +8,32 @@ import type { ImageRef } from '@/platform/lib'
 import { PageBackdrop } from './PageBackdrop'
 import { expectAccessible } from './testing/expectAccessible'
 
-// The image's quality and priority are props of next/image, and the allowed qualities are applied
-// by next.config.js, which Vitest doesn't load: draw a plain img that shows the props it got
+// The image's quality and when it loads are props of next/image, and the allowed qualities are
+// applied by next.config.js, which Vitest doesn't load: draw a plain img that shows the props it got
 vi.mock('next/image', () => ({
   default: ({
     alt,
     className,
     quality,
-    priority,
+    preload,
+    fetchPriority,
+    loading,
   }: {
     alt: string
     className?: string
     quality?: number
-    priority?: boolean
+    preload?: boolean
+    fetchPriority?: string
+    loading?: string
   }) => (
     // eslint-disable-next-line @next/next/no-img-element -- a test double for next/image
     <img
       alt={alt}
       className={className}
       data-quality={quality}
-      data-priority={String(!!priority)}
+      data-preload={String(!!preload)}
+      data-fetch-priority={fetchPriority}
+      data-loading={loading}
     />
   ),
 }))
@@ -122,15 +128,34 @@ describe('PageBackdrop', () => {
     )
   })
 
-  // At the top of the page it is likely the largest picture (LCP): a lazy load would delay it
-  it('loads the photo at once, not lazily', () => {
+  // At the top of the page it is likely the largest picture (LCP): a lazy load would delay it. One
+  // flag marks it (#2036), mapped to what Next.js 16's image docs advise, not to `preload`
+  it("loads the photo at once, at high priority, when it is the first screen's picture", () => {
     const { container } = render(
       <PageBackdrop image={image}>
         <p>Content</p>
       </PageBackdrop>,
     )
 
-    expect(container.querySelector('img')?.getAttribute('data-priority')).toBe('true')
+    const img = container.querySelector('img')
+    expect(img?.getAttribute('data-loading')).toBe('eager')
+    expect(img?.getAttribute('data-fetch-priority')).toBe('high')
+    expect(img?.getAttribute('data-preload')).toBe('false')
+  })
+
+  // One early picture per page (#2036, #794): when the hero draws its own photo, that photo is the
+  // first screen's picture, so the faint backdrop waits and doesn't compete with it
+  it("loads lazily, at the usual priority, when another picture is the first screen's", () => {
+    const { container } = render(
+      <PageBackdrop image={image} firstScreen={false}>
+        <p>Content</p>
+      </PageBackdrop>,
+    )
+
+    const img = container.querySelector('img')
+    expect(img?.getAttribute('data-loading')).toBe('lazy')
+    expect(img?.getAttribute('data-fetch-priority')).toBeNull()
+    expect(img?.getAttribute('data-preload')).toBe('false')
   })
 
   it('keeps the page content above the photo in its own stacking context', () => {

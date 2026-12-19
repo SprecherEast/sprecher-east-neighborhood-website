@@ -15,7 +15,7 @@ Instead of centering everything in a tall void, anchor content to the bottom-lef
 <div className="relative -mt-[var(--header-height)] min-h-[var(--page-min-height)]">
   {/* Background image */}
   <div className="absolute inset-0">
-    <Media fill imgClassName="object-cover" priority resource={media} />
+    <Media fill imgClassName="object-cover" firstScreen resource={media} />
   </div>
 
   {/* Gradient scrim — darkens bottom where text lives */}
@@ -67,7 +67,7 @@ Place the hero's text on a frosted glass panel that sits on top of the image: th
 <div className="relative -mt-[var(--header-height)] min-h-[var(--page-min-height)]">
   {/* Background image — stays vivid */}
   <div className="absolute inset-0">
-    <Media fill imgClassName="object-cover" priority resource={media} />
+    <Media fill imgClassName="object-cover" firstScreen resource={media} />
   </div>
 
   {/* Subtle overall scrim so the glass panel doesn't float in brightness */}
