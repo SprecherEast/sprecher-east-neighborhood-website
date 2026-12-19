@@ -44,6 +44,7 @@ describe('the target ports of section 3.2', () => {
       'chart-adapter',
       'categorized',
       'account-reference',
+      'data-links',
       'suggestion-intake',
       'image-ref',
       'permissions',
@@ -186,6 +187,16 @@ describe('selects', () => {
     expect(
       selects(port, finding({ rule: 'L8', area: 'contact', target: 'payload.sendEmail' })),
     ).toBe(false)
+  })
+
+  it('takes a D2 finding on an area’s type, in any area, for that area’s declared data links (#1879)', () => {
+    const toPosts = finding({ rule: 'D2', area: 'site', target: 'collection:posts' })
+    expect(selects(byId.get('port:data-links:news'), toPosts)).toBe(true)
+    expect(selects(byId.get('port:data-links:events'), toPosts)).toBe(false)
+    const toEvents = finding({ rule: 'D2', area: 'news', target: 'collection:events' })
+    expect(selects(byId.get('port:data-links:events'), toEvents)).toBe(true)
+    const toCategories = finding({ rule: 'D2', area: 'news', target: 'collection:categories' })
+    expect(selects(byId.get('port:data-links:news'), toCategories)).toBe(false)
   })
 
   it('gives Contact forms’ own email sends to its storage ports, not the shared email sender (#1882)', () => {
