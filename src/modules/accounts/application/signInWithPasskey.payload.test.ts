@@ -22,8 +22,9 @@ import {
  * Signing in with a passkey end to end, the good paths (#1315, decision 0021), with real Payload on
  * in-memory SQLite and the real WebAuthn library, answered by a software authenticator
  * (`testing/passkeySignInHarness.ts`): the options, the stored challenge, the browser's cookie,
- * the checks, the counter and the session Payload's own auth then accepts. A real device can't be
- * driven here. Only Next's request APIs are replaced. The refusals are in
+ * the checks, the counter and the session Payload's own auth then accepts, through the use cases
+ * bound to the real adapter (#1893). A real device can't be driven here. Only Next's request APIs
+ * are replaced. The refusals are in
  * `signInWithPasskey.refused.payload.test.ts`.
  */
 

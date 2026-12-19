@@ -19,6 +19,13 @@ export const EDITH = {
   role: 'editor',
 } as const
 
+/** An AI agent's account: it may never be signed in to but with its MCP key. */
+export const AGENT = {
+  email: 'agent@example.com',
+  password: 'agent-password-for-contract',
+  role: 'agent',
+} as const
+
 /** A confirmation link no account was ever mailed, shaped like a real one. */
 export const UNKNOWN_LINK = '0123456789abcdef0123456789abcdef01234567'
 

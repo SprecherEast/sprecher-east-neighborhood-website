@@ -28,6 +28,7 @@ const down: AccountStore = {
   setPasswordFromLink: fail,
   signIn: fail,
   changeOwnPassword: fail,
+  signInStanding: fail,
 }
 
 const passes: HumanVerifier = { isEnabled: () => true, verify: async () => ({ ok: true }) }

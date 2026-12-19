@@ -1,6 +1,7 @@
 // What signing in with a passkey asks of the browser and answers it (#1315, decision 0021): the
-// fixed failure codes, the options and answer shapes. The rules of who a passkey signs in are in
-// `passkeys.ts` (`decideUsePasskey`). Pure: no Payload, Next.js or WebAuthn library.
+// fixed failure codes, the options and answer shapes, and what the ceremony checks an answer
+// against and gives back (#1893). The rules of who a passkey signs in are in `passkeys.ts`
+// (`decideUsePasskey`). Pure: no Payload, Next.js or WebAuthn library.
 
 import { z } from 'zod'
 
@@ -62,3 +63,17 @@ export const passkeySignInSchema = z.strictObject({
 })
 
 export type PasskeySignInValues = z.output<typeof passkeySignInSchema>
+
+/**
+ * The stored passkey a sign-in answer is checked against: its public key is base64url text of
+ * the COSE key, as the passkey store keeps it.
+ */
+export type StoredCredential = {
+  credentialId: string
+  publicKey: string
+  counter: number
+  transports: string[]
+}
+
+/** What a verified sign-in answer says: the credential used and the counter to keep. */
+export type VerifiedAnswer = { credentialId: string; newCounter: number }

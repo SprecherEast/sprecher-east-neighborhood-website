@@ -1,6 +1,8 @@
+import type { AccountId } from '../domain/ids'
 import type { PasskeyChallenges } from '../domain/passkeyPorts'
 import type { AccountStore, Sessions } from '../domain/ports'
 import { RESET_LINK_LIFETIME_MS } from '../domain/linkLifetimes'
+import { REMEMBER_ME_LIFETIME_MS } from '../domain/sessionLifetimes'
 import type { SeedAccount } from './accountStoreContract'
 import { type Held, heldAccounts, toKey } from './heldAccounts'
 import { inMemoryPasskeyChallenges } from './inMemoryPasskeyChallenges'
@@ -11,8 +13,9 @@ import { inMemorySignUpStore, type InMemorySignUpStore } from './inMemorySignUpS
  * An in-memory store of accounts for the use-case tests, held to the Accounts storage port's
  * contract (`accountStoreContract.ts`) like the Payload adapter, so it behaves as Payload's auth
  * does on what the contract checks: addresses in any case, one refusal, the lockout, reset links
- * that work once for their lifetime, sessions per browser that a sign-out or a reset ends, each
- * knowing when it began, sign-ups (`inMemorySignUpStore.ts`), and the accounts' passkeys
+ * that work once for their lifetime, sessions per browser that a sign-out, a reset or their time
+ * ends, each knowing when it began, a session started for an account a passkey proved, an
+ * account's standing for that sign-in, sign-ups (`inMemorySignUpStore.ts`), and the accounts' passkeys
  * (`inMemoryPasskeyStore.ts`) with the challenges each browser holds
  * (`inMemoryPasskeyChallenges.ts`). The accounts themselves are in `heldAccounts.ts`.
  */
@@ -36,11 +39,16 @@ export type InMemoryAccountStore = AccountStore & {
   lastResetLink(email: string): string | null
   /** Answers requests from browser `name` from now on; it starts in browser `first`. */
   useBrowser(name: string): void
+  /** The id the store gave the account that uses `email`, for a test to start from. */
+  idOf(email: string): AccountId
 }
 
 /** Wrong passwords that lock an account, and for how long: Payload's defaults, which the site keeps. */
 const LOCK_AFTER = 5
 const LOCK_FOR_MS = 10 * 60_000
+
+/** How long a sign-in lasts without "Keep me signed in": Payload's default, which the site keeps. */
+const SIGN_IN_FOR_MS = 2 * 60 * 60_000
 
 /** A store holding the `seed` accounts, signed in nowhere. */
 export function inMemoryAccountStore(seed: FakeAccount[]): InMemoryAccountStore {
@@ -67,7 +75,19 @@ export function inMemoryAccountStore(seed: FakeAccount[]): InMemoryAccountStore 
     const signedIn = browsers.get(browser)
     if (!signedIn) return null
     const account = accounts.byEmail(signedIn.email)
-    return account?.sessions.has(signedIn.session) ? { account, session: signedIn.session } : null
+    const held = account?.sessions.get(signedIn.session)
+    return account && held && held.until > Date.now()
+      ? { account, session: signedIn.session }
+      : null
+  }
+
+  /** Signs this browser in to `account` with a new session, for two hours or a week. */
+  function begin(account: Held, rememberMe: boolean): void {
+    const session = accounts.next('session')
+    const since = new Date()
+    const until = since.getTime() + (rememberMe ? REMEMBER_ME_LIFETIME_MS : SIGN_IN_FOR_MS)
+    account.sessions.set(session, { since, until })
+    browsers.set(browser, { email: account.email, session })
   }
 
   const sessions: Sessions = {
@@ -83,8 +103,14 @@ export function inMemoryAccountStore(seed: FakeAccount[]): InMemoryAccountStore 
       const signedIn = sessionAccount()
       if (!signedIn) return null
       const { account, session } = signedIn
-      const signedInAt = account.sessions.get(session) ?? null
+      const signedInAt = account.sessions.get(session)?.since ?? null
       return { accountId: account.id, email: account.email, signedInAt }
+    },
+
+    async startFor(account, { rememberMe }) {
+      const held = accounts.withId(account)
+      if (!held) throw new Error('The account to sign in to is gone')
+      begin(held, rememberMe)
     },
 
     async end() {
@@ -119,12 +145,10 @@ export function inMemoryAccountStore(seed: FakeAccount[]): InMemoryAccountStore 
       return 'set'
     },
 
-    async signIn({ email, password }) {
+    async signIn({ email, password, rememberMe }) {
       const account = accounts.byEmail(email)
       if (!checkPassword(account, password)) return 'refused'
-      const session = accounts.next('session')
-      account.sessions.set(session, new Date())
-      browsers.set(browser, { email: account.email, session })
+      begin(account, rememberMe)
       return 'signed-in'
     },
 
@@ -140,9 +164,21 @@ export function inMemoryAccountStore(seed: FakeAccount[]): InMemoryAccountStore 
       return 'changed'
     },
 
+    async signInStanding(account) {
+      const held = accounts.withId(account)
+      if (!held) return null
+      const lockedUntil = held.lockedUntil > 0 ? new Date(held.lockedUntil) : null
+      return { role: held.role, verified: held.confirmed, lockedUntil }
+    },
+
     lastResetLink: (email) => mailed.get(toKey(email)) ?? null,
     useBrowser(name) {
       browser = name
+    },
+    idOf(email) {
+      const held = accounts.byEmail(email)
+      if (!held) throw new Error(`No account uses ${email}`)
+      return held.id
     },
   }
 }

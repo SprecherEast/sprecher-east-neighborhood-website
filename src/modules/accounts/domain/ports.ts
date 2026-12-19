@@ -4,13 +4,15 @@ import type { SignInValues } from './credentials'
 import type { AccountId } from './ids'
 import type { PasskeyCeremony, PasskeyChallenges, PasskeyStore } from './passkeyPorts'
 import type { RelyingParty } from './passkeys'
+import type { SignInStanding } from './socialSignIn'
 import type { SignUpStore } from './signUpPorts'
 import type { CurrentUser } from './types'
 
 /*
- * The Accounts storage port (decision 0026 §3.2, #1838, #1884, #1886, #1888, #1890, #1891): what
- * the password, sign-up and confirmation flows, the sessions, and adding, listing and removing your
- * own passkeys ask of a store of accounts, in their own words, and only that. Sign-up and
+ * The Accounts storage port (decision 0026 §3.2, #1838, #1884, #1886, #1888, #1890, #1891,
+ * #1893): what the password, sign-up and confirmation flows, the sessions, and adding, listing,
+ * removing and signing in with passkeys ask of a store of accounts, in their own words, and only
+ * that. Sign-up and
  * confirming are in `signUpPorts.ts`, the passkeys, their challenges and the ceremony in
  * `passkeyPorts.ts`. Payload's auth stays the engine behind it (0026 §5): it hashes the passwords,
  * keeps the sessions, locks an account after wrong passwords and makes the reset and confirmation
@@ -26,7 +28,9 @@ import type { CurrentUser } from './types'
  *   when it confirms: the use case hands back the account `findPendingConfirmation` answered for
  *   that token, and the member only keeps a record of the link. The account never reaches the
  *   visitor. The passkey store's members take an account too: the one the use case read from the
- *   session (`signInSession()`), never one a form sends.
+ *   session (`signInSession()`), never one a form sends. Signing in with a passkey reads the
+ *   owner's standing and starts its session (`signInStanding`, `startFor`) for the account that
+ *   holds the passkey the ceremony verified, the store's own answer, never one a caller names.
  * - No answer a visitor gets tells whether an address has an account. Sending a reset link answers
  *   the same for every address, and a sign-in has one refusal, whichever check failed. Sign-up's
  *   `address-taken` stays with the use case, which answers it like `created`. The answers are the
@@ -86,6 +90,13 @@ export type AccountStore = {
     currentPassword: string
     newPassword: string
   }): Promise<PasswordChangeOutcome>
+
+  /**
+   * What signing in by a way that isn't a password needs to know about an account (#1893): its
+   * role, whether its address is verified, and until when it is locked; `null` for an account
+   * the store doesn't hold. It only reads, and the use case never shows it to the visitor.
+   */
+  signInStanding(account: AccountId): Promise<SignInStanding | null>
 }
 
 /**
@@ -96,12 +107,13 @@ export type AccountStore = {
 export type SignInSession = { accountId: AccountId; email: string; signedInAt: Date | null }
 
 /**
- * Who is signed in in this browser, and signing it out (#1888). The account is the session's own:
- * no member takes an account or an address, so nothing a form or a caller sends can name one. A
- * session ends when it is signed out, when its time runs out, or when the account's password is
- * reset (`setPasswordFromLink`); from then on `current()` and `signInSession()` answer null,
- * whatever the browser still sends. A sign-in in one browser is not one in another, and neither
- * is a sign-out.
+ * Who is signed in in this browser, signing it in to an account and signing it out (#1888,
+ * #1893). The account read is the session's own: no reading member takes an account or an
+ * address, so nothing a form or a caller sends can name one; `startFor` takes the account a
+ * passkey's check proved, never one from input. A session ends when it is signed out, when its
+ * time runs out, or when the account's password is reset (`setPasswordFromLink`); from then on
+ * `current()` and `signInSession()` answer null, whatever the browser still sends. A sign-in in
+ * one browser is not one in another, and neither is a sign-out.
  */
 export type Sessions = {
   /** The account signed in in this browser while its session lasts, or null for nobody. */
@@ -113,6 +125,14 @@ export type Sessions = {
    * sees this moment.
    */
   signInSession(): Promise<SignInSession | null>
+
+  /**
+   * Signs this browser in to `account` with a new session that starts now, as a password sign-in
+   * would once the password matched: for two hours, or a week with `rememberMe` ("Keep me signed
+   * in"). It checks nothing about the account: the caller decided it may be signed in to. Throws
+   * for an account the store doesn't hold, and signs nobody in.
+   */
+  startFor(account: AccountId, options: { rememberMe: boolean }): Promise<void>
 
   /**
    * Signs this browser out: its session ends and the browser forgets it, even when the session is

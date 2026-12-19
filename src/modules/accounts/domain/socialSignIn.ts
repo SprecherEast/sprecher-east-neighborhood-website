@@ -72,13 +72,19 @@ export type SocialProfile = {
   name: string | null
 }
 
-/** An account the rule may act on, as much of it as the rule needs. */
-export type SocialAccount = {
-  id: number
+/**
+ * What the sign-in rule needs to know about an account: its role, whether its address is
+ * verified, and until when it is locked (`null` for never). Passkey sign-in reads it through the
+ * store's `signInStanding` (#1893).
+ */
+export type SignInStanding = {
   role: string
   verified: boolean
   lockedUntil: Date | null
 }
+
+/** An account the rule may act on, as much of it as the rule needs. */
+export type SocialAccount = SignInStanding & { id: number }
 
 /**
  * Why a sign-in with a provider didn't open an account. Fixed codes only: the page shows a fixed
@@ -107,7 +113,7 @@ const SIGN_IN_ROLES = new Set(['admin', 'editor', 'guest', 'resident'])
  * Whether an account may be signed in to at all, by any way but its password: not locked (#140),
  * verified, and not an agent. Passkey sign-in (decision 0021) asks the same.
  */
-export function canSignInTo(account: SocialAccount, now: Date): boolean {
+export function canSignInTo(account: SignInStanding, now: Date): boolean {
   const locked = account.lockedUntil !== null && account.lockedUntil > now
   return !locked && account.verified && SIGN_IN_ROLES.has(account.role)
 }

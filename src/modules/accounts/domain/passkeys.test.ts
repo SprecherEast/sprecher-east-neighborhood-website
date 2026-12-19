@@ -214,7 +214,7 @@ describe('decideRemovePasskey: who may remove one', () => {
 })
 
 describe('decideUsePasskey: who may sign in with one', () => {
-  const owner = { id: 7, role: 'guest', verified: true, lockedUntil: null }
+  const owner = { role: 'guest', verified: true, lockedUntil: null }
   const base = {
     passkeyOwnerId: 7,
     ownerHandle: 'handle-of-seven',
@@ -236,7 +236,6 @@ describe('decideUsePasskey: who may sign in with one', () => {
     ['no handle stored for the owner', { ownerHandle: null }],
     ['both handles empty', { ownerHandle: '', answerHandle: '' }],
     ['no owner found', { owner: null }],
-    ['an owner other than the credential’s', { owner: { ...owner, id: 8 } }],
   ])('refuses %s', (_name, over) => {
     expect(decideUsePasskey({ ...base, ...over })).toEqual({ ok: false })
   })

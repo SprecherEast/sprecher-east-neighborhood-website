@@ -14,11 +14,6 @@
       "count": 4
     }
   },
-  "src/modules/accounts/application/signInWithPasskey.ts": {
-    "boundaries/dependencies": {
-      "count": 8
-    }
-  },
   "src/modules/accounts/application/socialSignIn.ts": {
     "boundaries/dependencies": {
       "count": 5

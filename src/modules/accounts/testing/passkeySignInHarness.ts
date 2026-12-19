@@ -7,8 +7,15 @@ import {
   type Account,
 } from '@/platform/payload/testing/inMemoryPayload'
 
-import type { PasskeyRequestOptions } from '../domain/signInWithPasskey'
-import type * as Flow from '../application/signInWithPasskey'
+import type { AccountsAdapter } from '../domain/ports'
+import type {
+  PasskeyRequestOptions,
+  PasskeySignInFailure,
+  PasskeySignInValues,
+  StartPasskeySignInResult,
+} from '../domain/signInWithPasskey'
+import type { ActionResult } from '../domain/types'
+import { newPasskey, TEST_RELYING_PARTY } from './passkeyFixtures'
 import {
   newSoftwareCredential,
   softwareAssertion,
@@ -16,15 +23,15 @@ import {
 } from './softwareAuthenticator'
 
 /**
- * What the passkey sign-in tests against real Payload share (#1315): the replaced request APIs,
- * the booted site with two accounts, an account that holds a passkey, and the answer a software
- * authenticator gives. A test file names the request APIs with
+ * What the passkey sign-in tests against real Payload share (#1315, #1893): the replaced request
+ * APIs, the booted site with two accounts, the two use cases bound to the real adapter as the
+ * actions bind them, an account that holds a passkey, and the answer a software authenticator
+ * gives. A test file names the request APIs with
  * `vi.mock('next/headers', async () => (await import('../testing/passkeySignInHarness')).nextHeaders)`,
  * calls `boot()` once and `resetRequest()` before each test.
  */
 
-export const ORIGIN = 'https://sprecher-east.example'
-export const RP_ID = 'sprecher-east.example'
+export const { origin: ORIGIN, id: RP_ID } = TEST_RELYING_PARTY
 export const CHALLENGE_COOKIE = 'sprecher-east-passkey-challenge'
 export const FAILED = { ok: false, failure: 'failed' }
 
@@ -49,16 +56,32 @@ export const nextHeaders = {
 
 export const nextServer = { after: () => {} }
 
-export type Site = { payload: Payload; flow: typeof Flow; ada: Account; bob: Account }
+/** The two steps of signing in with a passkey, bound to the real adapter's ports. */
+export type BoundFlow = {
+  startPasskeySignIn(ip: string | null): Promise<StartPasskeySignInResult>
+  finishPasskeySignIn(values: PasskeySignInValues): Promise<ActionResult<PasskeySignInFailure>>
+}
+
+export type Site = { payload: Payload; flow: BoundFlow; ada: Account; bob: Account }
+
+/** The real adapter, loaded once Payload booted; `holder` saves through its passkey store. */
+let adapter: AccountsAdapter
 
 /** Boots Payload on in-memory SQLite with the switch on, and makes `ada` and `bob`. */
 export async function boot(): Promise<Site> {
   vi.stubEnv('PASSKEYS_ENABLED', 'true')
   vi.stubEnv('NEXT_PUBLIC_SERVER_URL', ORIGIN)
   const { payload } = await bootPayload()
+  // Loaded after Payload boots: the config reads its environment when it is imported
+  adapter = (await import('../data/adapter')).accountsAdapter
+  const { startPasskeySignIn, finishPasskeySignIn } =
+    await import('../application/signInWithPasskey')
   return {
     payload,
-    flow: await import('../application/signInWithPasskey'),
+    flow: {
+      startPasskeySignIn: (ip) => startPasskeySignIn(adapter, ip),
+      finishPasskeySignIn: (values) => finishPasskeySignIn(adapter, values),
+    },
     ada: await createAccount(payload, 'guest', 'ada'),
     bob: await createAccount(payload, 'resident', 'bob'),
   }
@@ -74,21 +97,14 @@ export function resetRequest(): void {
 
 export type Holder = { account: Account; credential: SoftwareCredential; handle: string }
 
-/** An account that holds a passkey, saved as adding one stores it (`data/passkeys.ts`). */
+/** An account that holds a passkey, saved through the adapter's store as adding one saves it. */
 export async function holder(account: Account): Promise<Holder> {
-  const { getOrCreateUserHandle, savePasskey } = await import('../data/passkeys')
+  const { passkeys } = adapter
   const credential = newSoftwareCredential()
-  const handle = await getOrCreateUserHandle(account.id)
-  await savePasskey({
-    accountId: account.id,
-    credentialId: credential.credentialId,
-    publicKey: credential.publicKey,
-    counter: 0,
-    transports: ['internal'],
-    deviceType: 'multiDevice',
-    backedUp: true,
-    label: 'Test passkey',
-  })
+  const handle = await passkeys.userHandleFor(account.id)
+  const { credentialId, publicKey } = credential
+  const saved = await passkeys.save({ ...newPasskey(account.id), credentialId, publicKey })
+  if (saved !== 'saved') throw new Error('The passkey was not saved')
   return { account, credential, handle }
 }
 

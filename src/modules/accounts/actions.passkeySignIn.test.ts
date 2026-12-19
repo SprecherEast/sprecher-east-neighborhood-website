@@ -10,6 +10,12 @@ vi.mock('payload', async (importActual) => ({ ...(await importActual<object>()) 
 vi.mock('@payloadcms/next/auth', () => ({ login: vi.fn() }))
 
 import { getPasskeyLoginOptions, logInWithPasskey } from './actions'
+import { accountsAdapter } from './data/adapter'
+
+// The ports the actions hand the use cases: the adapter's, with no account store for the options
+const { accounts, passkeys, challenges, ceremony, sessions, relyingParty } = accountsAdapter
+const startPorts = { challenges, ceremony, relyingParty }
+const finishPorts = { accounts, passkeys, challenges, ceremony, sessions, relyingParty }
 
 const answer = {
   id: 'abc',
@@ -33,23 +39,23 @@ beforeEach(() => {
 })
 
 describe('getPasskeyLoginOptions', () => {
-  it('takes no input and passes only the connection’s address on', async () => {
+  it('takes no input and passes only the adapter’s ports and the connection’s address on', async () => {
     request.headers = new Headers({ 'x-forwarded-for': '203.0.113.9' })
     expect(await getPasskeyLoginOptions()).toEqual({ ok: true, options: { challenge: 'c' } })
-    expect(useCases.startPasskeySignIn).toHaveBeenCalledExactlyOnceWith('203.0.113.9')
+    expect(useCases.startPasskeySignIn).toHaveBeenCalledExactlyOnceWith(startPorts, '203.0.113.9')
   })
 
   it('passes no address when the request names none', async () => {
     await getPasskeyLoginOptions()
-    expect(useCases.startPasskeySignIn).toHaveBeenCalledExactlyOnceWith(null)
+    expect(useCases.startPasskeySignIn).toHaveBeenCalledExactlyOnceWith(startPorts, null)
   })
 })
 
 describe('logInWithPasskey', () => {
-  it('parses the input again and passes on only the answer and "Keep me signed in"', async () => {
+  it('parses the input again and passes on only the answer and "Keep me signed in", with the adapter’s ports', async () => {
     const result = await logInWithPasskey({ answer: { ...answer, extra: 1 }, rememberMe: true })
     expect(result).toEqual({ ok: true })
-    expect(useCases.finishPasskeySignIn).toHaveBeenCalledExactlyOnceWith({
+    expect(useCases.finishPasskeySignIn).toHaveBeenCalledExactlyOnceWith(finishPorts, {
       answer: { ...answer, authenticatorAttachment: undefined },
       rememberMe: true,
     })
@@ -57,7 +63,7 @@ describe('logInWithPasskey', () => {
 
   it('leaves "Keep me signed in" off when the caller says nothing, as for a password', async () => {
     await logInWithPasskey({ answer })
-    expect(useCases.finishPasskeySignIn.mock.calls[0]?.[0].rememberMe).toBe(false)
+    expect(useCases.finishPasskeySignIn.mock.calls[0]?.[1].rememberMe).toBe(false)
   })
 
   it('reads a null user handle or attachment as none', async () => {
@@ -68,7 +74,7 @@ describe('logInWithPasskey', () => {
         response: { ...answer.response, userHandle: null },
       },
     })
-    const sent = useCases.finishPasskeySignIn.mock.calls[0]?.[0].answer
+    const sent = useCases.finishPasskeySignIn.mock.calls[0]?.[1].answer
     expect(sent.authenticatorAttachment).toBeUndefined()
     expect(sent.response.userHandle).toBeUndefined()
   })

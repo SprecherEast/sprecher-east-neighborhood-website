@@ -4,10 +4,11 @@ import type { NewPasskey, StoredPasskey } from '../domain/passkeys'
 import { testPasskeyId } from './ids'
 
 /*
- * An in-memory store of passkeys for the use-case tests (#1890, #1891), held to the Accounts
- * storage port's contract (`contract/passkeys.ts`) like the Payload adapter: a list is one
- * account's, oldest first, a save only ever adds and never over a stored credential ID, each
- * account keeps one user handle, and a removal happens only while the passkey is that account's.
+ * An in-memory store of passkeys for the use-case tests (#1890, #1891, #1893), held to the
+ * Accounts storage port's contract (`contract/passkeys.ts`, `contract/passkeyUse.ts`) like the
+ * Payload adapter: a list is one account's, oldest first, a save only ever adds and never over a
+ * stored credential ID, each account keeps one user handle, a removal happens only while the
+ * passkey is that account's, and a use raises the counter only when the new one is higher.
  * Two saves or two handle asks at the same moment hold here as on Payload: each call reads and
  * writes with no `await` in between, so JavaScript runs it whole before the next one starts.
  */
@@ -44,6 +45,22 @@ export function inMemoryPasskeyStore(): InMemoryPasskeyStore {
     async find(passkey) {
       const found = held.get(passkey)
       return found ? { ...found } : null
+    },
+
+    async findByCredentialId(credentialId) {
+      const found = [...held.values()].find((passkey) => passkey.credentialId === credentialId)
+      return found ? { ...found } : null
+    },
+
+    findUserHandle: async (account) => handles.get(account) ?? null,
+
+    async recordUse(passkey, counter, now) {
+      const found = held.get(passkey)
+      if (!found) return false
+      found.lastUsedAt = new Date(now)
+      if (counter <= found.counter) return false
+      found.counter = counter
+      return true
     },
 
     async userHandleFor(account) {

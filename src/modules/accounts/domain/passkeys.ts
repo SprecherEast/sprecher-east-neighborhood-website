@@ -4,7 +4,7 @@
 
 import type { AccountId, PasskeyId } from './ids'
 import { isRecentSignIn } from './signInSession'
-import { canSignInTo, type SocialAccount } from './socialSignIn'
+import { canSignInTo, type SignInStanding } from './socialSignIn'
 
 /** The collection that holds the saved passkeys. */
 export const PASSKEYS = 'passkeys'
@@ -211,9 +211,10 @@ export function decideRemovePasskey({
 
 /**
  * Who a passkey signs in, once the library has verified the answer: the credential's owner, when
- * the answer's user handle equals the handle stored for that owner, and the account may be signed
- * in to (not locked, verified, not an agent). One answer for every refusal, so no one can tell
- * which check failed.
+ * the answer's user handle equals the handle stored for that owner, and the owner may be signed in
+ * to (not locked, verified, not an agent). `owner` is the standing the store answered for the
+ * passkey's own account (`signInStanding`), so it can name no other one. One answer for every
+ * refusal, so no one can tell which check failed.
  */
 export function decideUsePasskey({
   passkeyOwnerId,
@@ -222,13 +223,13 @@ export function decideUsePasskey({
   owner,
   now,
 }: {
-  passkeyOwnerId: number
+  passkeyOwnerId: AccountId
   ownerHandle: string | null
   answerHandle: string | null
-  owner: SocialAccount | null
+  owner: SignInStanding | null
   now: Date
-}): { ok: true; accountId: number } | { ok: false } {
+}): { ok: true; accountId: AccountId } | { ok: false } {
   if (!ownerHandle || !answerHandle || ownerHandle !== answerHandle) return { ok: false }
-  if (!owner || owner.id !== passkeyOwnerId || !canSignInTo(owner, now)) return { ok: false }
-  return { ok: true, accountId: owner.id }
+  if (!owner || !canSignInTo(owner, now)) return { ok: false }
+  return { ok: true, accountId: passkeyOwnerId }
 }

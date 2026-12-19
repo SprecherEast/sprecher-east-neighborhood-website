@@ -1,15 +1,8 @@
-import 'server-only'
-
 import { runUseCase } from '@/platform/service'
 
-import { saveChallengeCookie, takeChallengeCookie } from '../data/passkeyChallengeCookie'
-import { createChallenge, takeChallenge } from '../data/passkeyChallenges'
-import { getPasskeyRelyingParty } from '../data/passkeySettings'
-import { findPasskeyByCredentialId, findUserHandle, recordPasskeyUse } from '../data/passkeys'
-import { startSessionFor } from '../data/session'
-import { findAccountById } from '../data/socialAccounts'
-import { makeAuthenticationOptions, verifyPasskeyAnswer } from '../data/webauthn'
-import { decideUsePasskey } from '../domain/passkeys'
+import type { PasskeyCeremony, PasskeyChallenges, PasskeyStore } from '../domain/passkeyPorts'
+import { decideUsePasskey, type RelyingParty } from '../domain/passkeys'
+import type { AccountStore, Sessions } from '../domain/ports'
 import { PASSKEY_SIGN_IN_LIMITS } from '../domain/requestLimits'
 import type {
   PasskeySignInFailure,
@@ -19,80 +12,110 @@ import type {
 import type { ActionResult } from '../domain/types'
 import { createRequestGuard, NO_ROBOT_CHECK } from './guardPublicRequest'
 
-// Signing in with a passkey from `/login` (#1315, decision 0021): two steps, with no account known
-// until the answer is checked. Every reason that isn't "too many" is one `failed`, so no answer
-// says whether an account exists or which check refused. The WebAuthn library is reached only
-// through `data/webauthn.ts`, and the session is Payload's own, started by `data/session.ts`.
+// Signing in with a passkey from `/login` (#1315, decision 0021), through the passkey store, the
+// challenges, the ceremony, the owner's standing and the sessions ports (#1893): two steps, with
+// no account known until the answer is checked. The account signed in is the one that holds the
+// verified passkey, never one the input names. Every reason that isn't "too many" is one `failed`,
+// so no answer says whether an account exists or which check refused. The WebAuthn library is
+// reached only through the ceremony port, and the session is the store's own (Payload's auth).
 
 const optionsGuard = createRequestGuard('Passkey sign-in options', PASSKEY_SIGN_IN_LIMITS)
 
 const FAILED = { ok: false, failure: 'failed' } as const
 
 /**
- * Step one: the options for the browser to ask for a passkey with. The per-connection and the
- * per-connection limit comes first; then the library's options are made, their challenge stored and
- * tied to this browser by a signed cookie. They name no account. `ip` is the connection's address,
- * for the limit only.
+ * What signing in with a passkey asks of the composition root: the store of passkeys, the owner's
+ * standing, the challenges tied to this browser, the ceremony, the sessions it starts and the
+ * relying party (`null` while passkeys are off).
  */
-export function startPasskeySignIn(ip: string | null): Promise<StartPasskeySignInResult> {
-  return runUseCase<StartPasskeySignInResult>('Passkey sign-in options', () => start(ip), FAILED)
+export type PasskeySignInPorts = {
+  accounts: Pick<AccountStore, 'signInStanding'>
+  passkeys: Pick<PasskeyStore, 'findByCredentialId' | 'findUserHandle' | 'recordUse'>
+  challenges: PasskeyChallenges
+  ceremony: Pick<PasskeyCeremony, 'makeAuthenticationOptions' | 'verifyPasskeyAnswer'>
+  sessions: Pick<Sessions, 'startFor'>
+  relyingParty(): RelyingParty | null
 }
 
-async function start(ip: string | null): Promise<StartPasskeySignInResult> {
-  const relyingParty = getPasskeyRelyingParty()
+/** Asking for the options reads no account and starts no session. */
+export type StartPasskeySignInPorts = Pick<
+  PasskeySignInPorts,
+  'challenges' | 'ceremony' | 'relyingParty'
+>
+
+/**
+ * Step one: the options for the browser to ask for a passkey with. The per-connection limit comes
+ * first; then the ceremony's options are made, and their challenge issued for no account and tied
+ * to this browser. They name no account. `ip` is the connection's address, for the limit only.
+ */
+export function startPasskeySignIn(
+  ports: StartPasskeySignInPorts,
+  ip: string | null,
+): Promise<StartPasskeySignInResult> {
+  return runUseCase<StartPasskeySignInResult>(
+    'Passkey sign-in options',
+    () => start(ports, ip),
+    FAILED,
+  )
+}
+
+async function start(
+  { challenges, ceremony, relyingParty: relyingPartyNow }: StartPasskeySignInPorts,
+  ip: string | null,
+): Promise<StartPasskeySignInResult> {
+  const relyingParty = relyingPartyNow()
   if (!relyingParty) return FAILED
   if (await optionsGuard({ token: null, ip }, NO_ROBOT_CHECK)) {
     return { ok: false, failure: 'too-many' }
   }
   const now = new Date()
-  const { options, challenge } = await makeAuthenticationOptions({ relyingParty })
-  const challengeId = await createChallenge({
-    purpose: 'sign-in',
-    challenge,
-    accountId: null,
-    now,
-  })
-  await saveChallengeCookie(challengeId, now)
+  const { options, challenge } = await ceremony.makeAuthenticationOptions({ relyingParty })
+  await challenges.issue({ purpose: 'sign-in', challenge, account: null, now })
   return { ok: true, options }
 }
 
 /**
- * Step two: checks the browser's answer and signs in the passkey's owner. The challenge is taken
- * once from this browser's cookie before anything else, so any failed answer uses it up. The
- * credential is found by its ID; the library checks the signature, challenge, origin, relying
- * party ID, screen lock and counter (a framed answer is refused by the adapter); then the answer's
- * user handle must be the owner's, and the owner may be signed in to (not locked, verified, not an
+ * Step two: checks the browser's answer and signs in the passkey's owner. This browser's
+ * challenge is taken once before anything else, so any failed answer uses it up. The credential
+ * is found by its ID; the ceremony checks the signature, challenge, origin, relying party ID,
+ * screen lock and counter (a framed answer is refused by the adapter); then the answer's user
+ * handle must be the owner's, and the owner may be signed in to (not locked, verified, not an
  * agent). Only then are the counter and last use recorded and the session started, with "Keep me
  * signed in" when asked for. A counter that should have gone up and didn't (two sign-ins at once
  * with the same one) is refused too.
  */
-export function finishPasskeySignIn({
-  answer,
-  rememberMe,
-}: PasskeySignInValues): Promise<ActionResult<PasskeySignInFailure>> {
+export function finishPasskeySignIn(
+  ports: PasskeySignInPorts,
+  { answer, rememberMe }: PasskeySignInValues,
+): Promise<ActionResult<PasskeySignInFailure>> {
   return runUseCase<ActionResult<PasskeySignInFailure>>(
     'Passkey sign-in',
-    () => finish({ answer, rememberMe }),
+    () => finish(ports, { answer, rememberMe }),
     FAILED,
   )
 }
 
-async function finish({
-  answer,
-  rememberMe,
-}: PasskeySignInValues): Promise<ActionResult<PasskeySignInFailure>> {
-  const relyingParty = getPasskeyRelyingParty()
+async function finish(
+  {
+    accounts,
+    passkeys,
+    challenges,
+    ceremony,
+    sessions,
+    relyingParty: relyingPartyNow,
+  }: PasskeySignInPorts,
+  { answer, rememberMe }: PasskeySignInValues,
+): Promise<ActionResult<PasskeySignInFailure>> {
+  const relyingParty = relyingPartyNow()
   if (!relyingParty) return FAILED
   const now = new Date()
   // The browser's challenge is used up first, whatever else is wrong, so no copy of it stays usable
-  const challengeId = await takeChallengeCookie(now)
-  const challenge =
-    challengeId === null ? null : await takeChallenge({ id: challengeId, purpose: 'sign-in', now })
+  const challenge = await challenges.takeForThisBrowser({ purpose: 'sign-in', now })
   if (!challenge) return FAILED
 
-  const passkey = await findPasskeyByCredentialId(answer.id)
+  const passkey = await passkeys.findByCredentialId(answer.id)
   if (!passkey) return FAILED
-  const verified = await verifyPasskeyAnswer({
+  const verified = await ceremony.verifyPasskeyAnswer({
     answer,
     challenge: challenge.challenge,
     relyingParty,
@@ -107,15 +130,15 @@ async function finish({
 
   const decision = decideUsePasskey({
     passkeyOwnerId: passkey.accountId,
-    ownerHandle: await findUserHandle(passkey.accountId),
+    ownerHandle: await passkeys.findUserHandle(passkey.accountId),
     answerHandle: answer.response.userHandle ?? null,
-    owner: await findAccountById(passkey.accountId),
+    owner: await accounts.signInStanding(passkey.accountId),
     now,
   })
   if (!decision.ok) return FAILED
 
-  const { counterRaised } = await recordPasskeyUse(passkey.id, verified.newCounter, now)
+  const counterRaised = await passkeys.recordUse(passkey.id, verified.newCounter, now)
   if (!counterRaised && verified.newCounter > 0) return FAILED
-  await startSessionFor(decision.accountId, { rememberMe })
+  await sessions.startFor(decision.accountId, { rememberMe })
   return { ok: true }
 }
