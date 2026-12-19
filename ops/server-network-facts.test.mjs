@@ -466,4 +466,77 @@ ${rules}
         expect(run(hooked(body), 'mawk').out).toBe(run(hooked(body), 'gawk').out)
     },
   )
+
+  it("counts an ipset match as a source match, for a direct ban and through CrowdSec's chain", () => {
+    const direct = run(`table ip filter {
+	chain INPUT {
+		type filter hook input priority filter; policy accept;
+		ip protocol tcp tcp dport 22 xt match "set" counter packets 0 bytes 0 reject
+	}
+}`)
+    expect(direct.blocks).toContain('1 x ipset match + destination port')
+    expect(direct.blocks).toContain('whole address: yes,')
+    const crowd = run(`table ip filter {
+	chain INPUT {
+		type filter hook input priority filter; policy accept;
+		counter packets 9 bytes 90 jump CROWDSEC_CHAIN
+	}
+	chain CROWDSEC_CHAIN {
+		xt match "set" counter packets 0 bytes 0 drop
+	}
+}`)
+    expect(crowd.blocks).toContain('ip filter CROWDSEC_CHAIN [no hook]: 1 x ipset match')
+    expect(crowd.blocks).toContain('whole address: yes,')
+    expect(crowd.blocks).not.toContain('all traffic')
+  })
+
+  it('treats a final reject with a protocol clause as dropping by default', () => {
+    for (const last of [
+      'counter packets 0 bytes 0 reject with icmp type host-prohibited',
+      'reject with icmpv6 type admin-prohibited',
+      'counter reject with tcp reset',
+    ]) {
+      const { blocks } = run(`table inet f {
+	chain input {
+		type filter hook input priority filter; policy accept;
+		tcp dport 22 ip saddr 203.0.113.0/24 accept
+		${last}
+	}
+}`)
+      expect(blocks, last).toContain('only by default')
+    }
+  })
+
+  it('sees a drop that is not the last element of an inline verdict map', () => {
+    const body = (v) => `table inet t {
+	chain in {
+		type filter hook input priority filter; policy accept;
+		${v}
+	}
+}`
+    expect(
+      run(body('ip saddr vmap { 192.0.2.1 : drop, 192.0.2.2 : accept, 192.0.2.3 : accept }'))
+        .blocks,
+    ).toContain('whole address: yes,')
+    expect(run(body('ct state vmap { invalid : drop, established : accept }')).blocks).toContain(
+      '1 x connection state',
+    )
+  })
+
+  it('prints the CrowdSec iptables chain name as it is', () => {
+    const { blocks } = run(`table ip filter {
+	chain CROWDSEC_CHAIN {
+		drop
+	}
+}`)
+    expect(blocks).toContain('ip filter CROWDSEC_CHAIN [no hook]')
+  })
+
+  it.skipIf(!have('mawk') || !have('gawk'))(
+    'prints the same under both for ipset and reject-with rulesets',
+    () => {
+      const r = `table ip filter {\n\tchain INPUT {\n\t\ttype filter hook input priority filter; policy accept;\n\t\txt match "set" counter drop\n\t\treject with icmp type host-prohibited\n\t\tip saddr vmap { 192.0.2.1 : drop, 192.0.2.2 : accept }\n\t}\n}\n`
+      expect(run(r, 'mawk').out).toBe(run(r, 'gawk').out)
+    },
+  )
 })

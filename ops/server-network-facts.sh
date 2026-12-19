@@ -29,7 +29,7 @@ count() { grep -cE "$1" 2>/dev/null || true; } # reads stdin; prints 0 when noth
 # jump, never printed; quoted text (comments, interface names) is reduced to a fixed vocabulary.
 nft_block_rules() {
   awk '
-    function known_name(s) { return (s ~ /^(filter|nat|raw|mangle|security|route|INPUT|FORWARD|OUTPUT|PREROUTING|POSTROUTING|input|forward|output|prerouting|postrouting|ingress|egress|DOCKER[A-Z-]*|DOCKER-ISOLATION-STAGE-[12]|ufw6?-[a-z-]+|f2b-[A-Za-z-]+|crowdsec[a-z-]*)$/) }
+    function known_name(s) { return (s ~ /^(filter|nat|raw|mangle|security|route|INPUT|FORWARD|OUTPUT|PREROUTING|POSTROUTING|input|forward|output|prerouting|postrouting|ingress|egress|DOCKER[A-Z-]*|DOCKER-ISOLATION-STAGE-[12]|ufw6?-[a-z-]+|f2b-[A-Za-z-]+|crowdsec[a-z-]*|CROWDSEC[A-Z_]*)$/) }
     function where() { return fam " " tab " " chain }
     function add(p) { parts = parts (parts == "" ? "" : " + ") p }
     function pre(c) { return substr(c, 1, index(c, SUBSEP)) }
@@ -111,11 +111,13 @@ nft_block_rules() {
       dock = (s ~ /(iifname|oifname|iif|oif)[[:space:]]+(!=[[:space:]]+)?"(docker|br-|veth)/)
       ifc = (s ~ /(^|[[:space:]])(iifname|oifname|iif|oif)[[:space:]]/)
       persrc = (s ~ /xt match "(recent|hashlimit|connlimit)"/)
+      ipset = (s ~ /xt match "set"/)
       gsub(/"[^"]*"/, "", s)
       fibrp = (s ~ /fib[[:space:]]+saddr/)
-      src = ((s ~ /saddr/ && !fibrp) || persrc)
+      sub(/reject with .*/, "reject", s)
+      src = ((s ~ /saddr/ && !fibrp) || persrc || ipset)
       tg = targets(s)
-      block = (s ~ /(^|[[:space:]])(drop|reject)([[:space:]]|$)/)
+      block = (s ~ /(^|[[:space:]])(drop|reject)([[:space:]]|,|$)/)
       if (match(s, /vmap[[:space:]]+@[^[:space:]]+/)) {
         split(substr(s, RSTART, RLENGTH), tok, /[[:space:]]+@/)
         nm = key SUBSEP tok[2]
@@ -134,6 +136,7 @@ nft_block_rules() {
       else if (s ~ /saddr[[:space:]]+(!=[[:space:]]+|==[[:space:]]+|vmap[[:space:]]+)?@/ || s ~ /saddr[[:space:]]+[.][[:space:]]/) add("source set")
       else if (s ~ /saddr/) add("source address")
       if (persrc) add("per-source rate")
+      if (ipset) add("ipset match")
       if (s ~ /daddr[[:space:]]+(!=[[:space:]]+|==[[:space:]]+|vmap[[:space:]]+)?@/ || s ~ /daddr[[:space:]]+[.][[:space:]]/) add("destination set"); else if (s ~ /daddr/) add("destination address")
       if (s ~ /sport/) add("source port")
       if (s ~ /dport/) add("destination port")
