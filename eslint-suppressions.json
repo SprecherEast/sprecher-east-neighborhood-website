@@ -4,16 +4,6 @@
       "count": 3
     }
   },
-  "src/modules/accounts/data/authCookies.ts": {
-    "boundaries/dependencies": {
-      "count": 1
-    }
-  },
-  "src/modules/accounts/data/session.ts": {
-    "boundaries/dependencies": {
-      "count": 1
-    }
-  },
   "src/modules/accounts/domain/signedValue.ts": {
     "boundaries/dependencies": {
       "count": 1

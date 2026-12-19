@@ -1,6 +1,7 @@
 import type { Payload } from 'payload'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { inMemoryWebRequest } from '@/platform/lib/testing/inMemoryWebRequest'
 import {
   bootPayload,
   createAccount,
@@ -18,17 +19,8 @@ import type * as Session from './session'
  */
 
 vi.mock('server-only', () => ({}))
-const cookieJar = vi.hoisted(() => new Map<string, { value: string } & Record<string, unknown>>())
-vi.mock('next/headers', () => ({
-  headers: async () => new Headers(),
-  cookies: async () => ({
-    get: (name: string) => cookieJar.get(name),
-    set: (name: string, value: string, options: Record<string, unknown> = {}) =>
-      options.maxAge === 0 ? cookieJar.delete(name) : cookieJar.set(name, { ...options, value }),
-    delete: (name: string) => cookieJar.delete(name),
-  }),
-}))
-vi.mock('@payloadcms/next/auth', () => ({ login: vi.fn() }))
+const web = inMemoryWebRequest()
+const cookieJar = web.jar
 
 let payload: Payload
 let session: typeof Session
@@ -40,7 +32,7 @@ beforeAll(async () => {
   ada = await createAccount(payload, 'guest', 'ada')
 }, 60_000)
 afterAll(() => vi.unstubAllEnvs())
-beforeEach(() => cookieJar.clear())
+beforeEach(() => web.reset())
 
 /** What Payload's auth says about the cookie this browser now holds, sent as a browser sends it. */
 const whoHolds = async () => {
@@ -58,7 +50,7 @@ const claim = (token: string, name: 'exp' | 'sid') =>
 
 describe('startSessionFor', () => {
   it('sets Payload’s own auth cookie, which Payload’s auth accepts as that account', async () => {
-    await session.startSessionFor(ada.id)
+    await session.startSessionFor(web, ada.id)
     expect(cookieJar.get('payload-token')).toMatchObject({
       httpOnly: true,
       path: '/',
@@ -68,7 +60,7 @@ describe('startSessionFor', () => {
   })
 
   it('records a session on the account that the token names, so signing out ends it', async () => {
-    await session.startSessionFor(ada.id)
+    await session.startSessionFor(web, ada.id)
     const token = cookieJar.get('payload-token')?.value ?? ''
     const stored = await payload.findByID({
       collection: 'users',
@@ -82,14 +74,14 @@ describe('startSessionFor', () => {
 
   it('lasts Payload’s two hours without "Keep me signed in"', async () => {
     const before = Date.now()
-    await session.startSessionFor(ada.id)
+    await session.startSessionFor(web, ada.id)
     const token = cookieJar.get('payload-token')?.value ?? ''
     expect(claim(token, 'exp') * 1000 - before).toBeLessThan(2 * 60 * 60 * 1000 + 5_000)
   })
 
   it('lasts a week with it: token, stored session and cookie, and Payload still accepts it', async () => {
     const before = Date.now()
-    await session.startSessionFor(ada.id, { rememberMe: true })
+    await session.startSessionFor(web, ada.id, { rememberMe: true })
     const cookie = cookieJar.get('payload-token') as { value: string; expires: Date }
     expect(cookie.expires.getTime() - before).toBeGreaterThan(REMEMBER_ME_LIFETIME_MS - 5_000)
     expect(claim(cookie.value, 'exp') * 1000 - before).toBeGreaterThan(
@@ -99,7 +91,7 @@ describe('startSessionFor', () => {
   })
 
   it('throws, setting no cookie, for an account that is gone', async () => {
-    await expect(session.startSessionFor(9_999_999)).rejects.toThrow('gone')
+    await expect(session.startSessionFor(web, 9_999_999)).rejects.toThrow('gone')
     expect(cookieJar.has('payload-token')).toBe(false)
   })
 })

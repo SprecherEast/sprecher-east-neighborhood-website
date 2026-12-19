@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
   edges,
-  nextAuthWithEdges,
   nextHeadersWithEdges,
   payloadWithEdges,
   resetEdges,
@@ -12,7 +11,6 @@ import {
 } from './testing/actionEdges'
 
 vi.mock('payload', async (importActual) => payloadWithEdges(await importActual()))
-vi.mock('@payloadcms/next/auth', () => nextAuthWithEdges())
 vi.mock('@payload-config', () => ({ default: {} }))
 vi.mock('next/headers', () => nextHeadersWithEdges())
 
@@ -28,31 +26,35 @@ beforeEach(resetEdges)
 // changePassword: actions.changePassword.test.ts
 
 describe('signIn', () => {
-  it('signs in with Payload’s own helper, the trimmed email and the password exactly as typed', async () => {
-    edges.signInHelper.mockResolvedValue({ user: resident, token: 't' })
+  it('signs in with Payload’s login operation, the trimmed email and the password exactly as typed', async () => {
+    edges.login.mockResolvedValue({ user: resident, token: 't' })
     const typed = ' Correct Horse '
     expect(await signIn({ email: ' Ada@example.com ', password: typed })).toEqual({ ok: true })
-    // The helper runs Payload's login operation and sets the auth cookie from the users
-    // collection's auth settings (@payloadcms/next 3.91, utilities/setPayloadAuthCookie)
-    expect(edges.signInHelper).toHaveBeenCalledExactlyOnceWith({
+    expect(edges.login).toHaveBeenCalledExactlyOnceWith({
       collection: 'users',
-      config: {},
-      email: 'Ada@example.com',
-      password: typed,
+      data: { email: 'Ada@example.com', password: typed },
     })
+    // Then the auth cookie, on this request, from the users collection's auth settings, as
+    // Payload's own Next.js helper set it (the whole header: `data/setCookieHeaders.payload.test.ts`)
+    expect(edges.setCookie).toHaveBeenCalledExactlyOnceWith(
+      'payload-token',
+      't',
+      expect.objectContaining({ httpOnly: true, path: '/', sameSite: 'lax', secure: false }),
+    )
   })
 
   it('asks for the long sign-in only when the box is ticked, and never after a refusal (#587)', async () => {
     // A refused password stays the same failure, and nothing reads or writes the account's session
-    edges.signInHelper.mockRejectedValueOnce(new AuthenticationError())
+    edges.login.mockRejectedValueOnce(new AuthenticationError())
     expect(await signIn({ email: 'a@example.com', password, rememberMe: true })).toEqual({
       ok: false,
       failure: 'wrong-credentials',
     })
     expect(edges.find).not.toHaveBeenCalled()
     expect(edges.dbUpdateOne).not.toHaveBeenCalled()
+    expect(edges.setCookie).not.toHaveBeenCalled()
     // Unticked: the account's session is left as Payload made it
-    edges.signInHelper.mockResolvedValue({ user: resident, token: 't' })
+    edges.login.mockResolvedValue({ user: resident, token: 't' })
     expect(await signIn({ email: 'a@example.com', password, rememberMe: false })).toEqual({
       ok: true,
     })
@@ -69,16 +71,16 @@ describe('signIn', () => {
     ]) {
       expect(await signIn(input)).toEqual({ ok: false, failure: 'wrong-credentials' })
     }
-    expect(edges.signInHelper).not.toHaveBeenCalled()
+    expect(edges.login).not.toHaveBeenCalled()
   })
 
   it('gives the same failure for every refusal, and a separate one for a server failure', async () => {
-    edges.signInHelper.mockRejectedValueOnce(new AuthenticationError())
+    edges.login.mockRejectedValueOnce(new AuthenticationError())
     expect(await signIn({ email: 'a@example.com', password })).toEqual({
       ok: false,
       failure: 'wrong-credentials',
     })
-    edges.signInHelper.mockRejectedValueOnce(new APIError('Database down', 500))
+    edges.login.mockRejectedValueOnce(new APIError('Database down', 500))
     expect(await signIn({ email: 'a@example.com', password })).toEqual({
       ok: false,
       failure: 'server-error',

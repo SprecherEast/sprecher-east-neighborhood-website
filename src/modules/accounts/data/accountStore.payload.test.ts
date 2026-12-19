@@ -1,6 +1,6 @@
 import type { Payload } from 'payload'
-import { vi } from 'vitest'
-
+import type { WebRequest } from '@/platform/lib'
+import { inMemoryWebRequest, type InMemoryWebRequest } from '@/platform/lib/testing/inMemoryWebRequest'
 import { bootPayload } from '@/platform/payload/testing/inMemoryPayload'
 
 import {
@@ -10,61 +10,42 @@ import {
 import { newPasskey } from '../testing/passkeyFixtures'
 
 /**
- * The Payload adapter against the Accounts storage port's contract, on in-memory SQLite. Only
- * Next's request APIs are replaced, by a cookie jar for each browser: the request carries the
- * current browser's auth token, the auth cookie Payload's sign-in sets goes into its jar, and so
- * does a passkey challenge's signed cookie, which a cookie set to expire leaves.
- * Payload's Next.js sign-in helper is replaced by the `login` operation it runs and the cookie it
- * sets. A mailed link is read from the email Payload sends: a reset or a confirmation link, by the
+ * The Payload adapter against the Accounts storage port's contract, on in-memory SQLite. The
+ * adapter is given the Web request port's in-memory double, one browser for each person: the
+ * request carries the current browser's auth token, the auth cookie a sign-in sets goes into its
+ * jar, and so does a passkey challenge's signed cookie, which a cookie set to expire leaves.
+ * A mailed link is read from the email Payload sends: a reset or a confirmation link, by the
  * page it opens. A passkey is seeded with the store's own save, the one adding a passkey uses, and
  * a provider link with the conditional write connecting Google uses. Google's parked answer and a
  * started sign-in are signed cookies in the current browser's jar, as the passkey challenge is.
  */
 
-const browsers = vi.hoisted(() => {
-  const jars = new Map<string, Map<string, string>>()
-  const state = {
-    current: 'first',
-    jars,
-    /** The cookies the current browser holds. */
-    jar() {
-      const jar = jars.get(state.current) ?? new Map<string, string>()
-      jars.set(state.current, jar)
-      return jar
-    },
-  }
-  return state
-})
-const AUTH_COOKIE = vi.hoisted(() => 'payload-token')
+/** One in-memory browser for each name, so a test can switch between people. */
+const browsers = new Map<string, InMemoryWebRequest>()
+let current = 'first'
+const browser = () => {
+  const found = browsers.get(current) ?? inMemoryWebRequest()
+  browsers.set(current, found)
+  return found
+}
 
-vi.mock('next/headers', () => ({
-  headers: async () => {
-    const token = browsers.jar().get(AUTH_COOKIE)
-    // As a header: Payload applies its CSRF rules to a cookie, and the test has no origin
+/**
+ * The request the current browser sends. Its auth token goes as a header: Payload applies its
+ * CSRF rules to a cookie, and the test has no origin.
+ */
+const web: WebRequest = {
+  async headers() {
+    const token = await browser().cookies.get('payload-token')
     return new Headers(token ? { authorization: `JWT ${token}` } : {})
   },
-  cookies: async () => ({
-    get: (name: string) => {
-      const value = browsers.jar().get(name)
-      return value === undefined ? undefined : { value }
-    },
-    set: (name: string, value: string, options: { maxAge?: number } = {}) => {
-      if (options.maxAge === 0) browsers.jar().delete(name)
-      else browsers.jar().set(name, value)
-    },
-    delete: (cookie: string | { name: string }) =>
-      browsers.jar().delete(typeof cookie === 'string' ? cookie : cookie.name),
-  }),
-}))
+  cookies: {
+    get: (name) => browser().cookies.get(name),
+    set: (name, value, flags) => browser().cookies.set(name, value, flags),
+    clear: (name, scope) => browser().cookies.clear(name, scope),
+  },
+}
 
 let payload: Payload
-vi.mock('@payloadcms/next/auth', () => ({
-  login: async ({ email, password }: { email: string; password: string }) => {
-    const result = await payload.login({ collection: 'users', data: { email, password } })
-    if (result.token) browsers.jar().set(AUTH_COOKIE, result.token)
-    return result
-  },
-}))
 
 /** The token in an email's link to `page` (`…/reset-password?token=…`), or null. */
 const tokenIn = (html: string, page: string) =>
@@ -73,7 +54,7 @@ const tokenIn = (html: string, page: string) =>
 async function payloadHarness(): Promise<AccountStoreHarness> {
   payload = (await bootPayload()).payload
   // Loaded after Payload boots: the config reads its environment when it is imported
-  const adapter = (await import('./adapter')).accountsAdapter
+  const adapter = (await import('./adapter')).accountsAdapter.on(web)
   const { accounts: store, signUps, sessions, passkeys, challenges } = adapter
   const { providerLinks, pendingLinks, signInFlows } = adapter
   const { savePasskey } = await import('./passkeys')
@@ -97,8 +78,8 @@ async function payloadHarness(): Promise<AccountStoreHarness> {
       mailed.confirmations.clear()
       await payload.delete({ collection: 'passkey-challenges', where: { id: { exists: true } }, overrideAccess: true })
       await payload.delete({ collection: 'social-link-requests', where: { id: { exists: true } }, overrideAccess: true })
-      browsers.jars.clear()
-      browsers.current = 'first'
+      browsers.clear()
+      current = 'first'
       const ids = new Map<string, number>()
       for (const { email, password, confirmed = true, name, role = 'guest' } of accounts) {
         const { id } = await payload.create({
@@ -133,7 +114,7 @@ async function payloadHarness(): Promise<AccountStoreHarness> {
         lastResetLink: (email) => mailed.resets.get(email) ?? null,
         lastConfirmationLink: (email) => mailed.confirmations.get(email) ?? null,
         useBrowser: (name) => {
-          browsers.current = name
+          current = name
         },
         idOf(email) {
           const id = ids.get(email)

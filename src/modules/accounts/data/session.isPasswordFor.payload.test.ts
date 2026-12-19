@@ -4,15 +4,10 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 /**
  * The password check the connect-Google step goes through (#1338): Payload's own `login`, so a
  * wrong password counts towards the lockout (#140) and an unverified account is refused, against
- * real Payload on in-memory SQLite. Only Next's request APIs are replaced.
+ * real Payload on in-memory SQLite. It reads no request.
  */
 
 vi.mock('server-only', () => ({}))
-vi.mock('next/headers', () => ({
-  headers: async () => new Headers(),
-  cookies: async () => ({ set: vi.fn(), get: vi.fn(), delete: vi.fn() }),
-}))
-vi.mock('@payloadcms/next/auth', () => ({ login: vi.fn() }))
 
 const PASSWORD = 'is-password-for-test-password'
 let payload: Payload

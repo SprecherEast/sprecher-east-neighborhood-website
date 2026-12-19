@@ -4,10 +4,8 @@
 // (https://nextjs.org/docs/app/guides/data-security). Each one parses its input again and finds
 // the account from the session, never from what the caller sends.
 
-import { headers } from 'next/headers'
-
 import { parseClientIp } from '@/platform/lib'
-import { nextBackgroundTasks } from '@/platform/service/next'
+import { nextBackgroundTasks, nextWebRequest } from '@/platform/service/next'
 import { TurnstileVerifier } from '@/platform/turnstile/turnstileVerifier'
 
 import { addPasskeySchema } from './domain/addPasskey'
@@ -62,7 +60,7 @@ const robotCheck = new TurnstileVerifier()
 // The store of accounts the password, sign-up and confirmation flows use, its sessions, the
 // passkeys, challenges, ceremony, relying party and mail adding, removing and signing in with one
 // use, and the provider links and parked answers connecting and disconnecting Google use:
-// Payload's, through its adapter (decision 0026 §3.2)
+// Payload's, through its adapter, for the request Next.js is answering (decision 0026 §3.2)
 const {
   accounts,
   signUps,
@@ -75,12 +73,15 @@ const {
   pendingLinks,
   emails,
   adminPath,
-} = accountsAdapter
+} = accountsAdapter.on(nextWebRequest)
+
+/** The connection's IP, from the request's headers (the per-IP limits' key). */
+const clientIp = async () => parseClientIp(await nextWebRequest.headers())
 
 /** The robot-check token the form sent (anything else is none) and the connection's IP. */
 async function toPublicRequest(robotCheckToken: unknown): Promise<PublicRequest> {
   const token = typeof robotCheckToken === 'string' ? robotCheckToken : null
-  return { token, ip: parseClientIp(await headers()) }
+  return { token, ip: await clientIp() }
 }
 
 /** Signs in with an email and password. Input that doesn't parse reads like a wrong password. */
@@ -112,7 +113,7 @@ export async function changePassword(input: unknown): Promise<ActionResult<Passw
 export async function getPasskeyOptions(): Promise<StartAddPasskeyResult> {
   return startAddPasskey(
     { passkeys, challenges, ceremony, sessions, relyingParty },
-    parseClientIp(await headers()),
+    await clientIp(),
   )
 }
 
@@ -148,7 +149,7 @@ export async function removePasskey(input: unknown): Promise<ActionResult<Remove
  * passkeys are discoverable, so the device offers its own. Fixed failure codes only.
  */
 export async function getPasskeyLoginOptions(): Promise<StartPasskeySignInResult> {
-  return startPasskeySignIn({ challenges, ceremony, relyingParty }, parseClientIp(await headers()))
+  return startPasskeySignIn({ challenges, ceremony, relyingParty }, await clientIp())
 }
 
 /**
@@ -180,7 +181,7 @@ export async function connectGoogle(input: unknown): Promise<ActionResult<Connec
   return connectGoogleWithPassword(
     { pendingLinks, accounts, providerLinks, sessions, emails },
     parsed.data,
-    parseClientIp(await headers()),
+    await clientIp(),
     nextBackgroundTasks,
   )
 }

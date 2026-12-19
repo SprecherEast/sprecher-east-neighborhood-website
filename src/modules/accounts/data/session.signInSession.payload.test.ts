@@ -2,19 +2,17 @@ import type { Payload } from 'payload'
 import type { User } from '@/payload-types'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
+import { inMemoryWebRequest } from '@/platform/lib/testing/inMemoryWebRequest'
+
 /**
  * When a person signed in (#1314, decision 0021) against real Payload on in-memory SQLite: the
  * session a token names carries its own start time, a refresh doesn't move it, and a token whose
- * session is gone, or no token, gives no session. Only Next's request APIs are replaced.
+ * session is gone, or no token, gives no session. The request is the Web request port's
+ * in-memory double.
  */
 
 vi.mock('server-only', () => ({}))
-const request = vi.hoisted(() => ({ headers: new Headers() }))
-vi.mock('next/headers', () => ({
-  headers: async () => request.headers,
-  cookies: async () => ({ set: vi.fn(), get: vi.fn(), delete: vi.fn() }),
-}))
-vi.mock('@payloadcms/next/auth', () => ({ login: vi.fn() }))
+const web = inMemoryWebRequest()
 
 const PASSWORD = 'sign-in-session-test-password'
 let payload: Payload
@@ -51,7 +49,7 @@ const signInAs = async () => {
     collection: 'users',
     data: { email: 'ada@example.com', password: PASSWORD },
   })
-  request.headers = new Headers({ authorization: `JWT ${token}` })
+  web.sent = new Headers({ authorization: `JWT ${token}` })
   return token ?? ''
 }
 
@@ -60,7 +58,7 @@ describe('getSignInSession', () => {
     const before = Date.now()
     await signInAs()
     const { getSignInSession } = await import('./session')
-    const session = await getSignInSession()
+    const session = await getSignInSession(web)
     expect(session).toMatchObject({ accountId, email: 'ada@example.com' })
     expect(session?.signedInAt?.getTime()).toBeGreaterThanOrEqual(before - 1000)
     expect(session?.signedInAt?.getTime()).toBeLessThanOrEqual(Date.now())
@@ -71,16 +69,16 @@ describe('getSignInSession', () => {
     await new Promise((resolve) => setTimeout(resolve, 20))
     await signInAs()
     const { getSignInSession } = await import('./session')
-    const second = (await getSignInSession())?.signedInAt?.getTime() ?? 0
-    request.headers = new Headers({ authorization: `JWT ${first}` })
-    const earlier = (await getSignInSession())?.signedInAt?.getTime() ?? Number.POSITIVE_INFINITY
+    const second = (await getSignInSession(web))?.signedInAt?.getTime() ?? 0
+    web.sent = new Headers({ authorization: `JWT ${first}` })
+    const earlier = (await getSignInSession(web))?.signedInAt?.getTime() ?? Number.POSITIVE_INFINITY
     expect(earlier).toBeLessThan(second)
   })
 
   it('isn’t moved by a refresh: staying signed in doesn’t make an old session look new', async () => {
     await signInAs()
     const { getSignInSession } = await import('./session')
-    const started = (await getSignInSession())?.signedInAt?.getTime()
+    const started = (await getSignInSession(web))?.signedInAt?.getTime()
     await new Promise((resolve) => setTimeout(resolve, 20))
     const stored = await payload.db.findOne<User>({
       collection: 'users',
@@ -97,13 +95,13 @@ describe('getSignInSession', () => {
       },
       returning: false,
     })
-    expect((await getSignInSession())?.signedInAt?.getTime()).toBe(started)
+    expect((await getSignInSession(web))?.signedInAt?.getTime()).toBe(started)
   })
 
   it('gives nothing when nobody is signed in', async () => {
-    request.headers = new Headers()
+    web.sent = new Headers()
     const { getSignInSession } = await import('./session')
-    expect(await getSignInSession()).toBeNull()
+    expect(await getSignInSession(web)).toBeNull()
   })
 
   it('gives nothing once the session is gone, even with the token', async () => {
@@ -115,6 +113,6 @@ describe('getSignInSession', () => {
       returning: false,
     })
     const { getSignInSession } = await import('./session')
-    expect(await getSignInSession()).toBeNull()
+    expect(await getSignInSession(web)).toBeNull()
   })
 })

@@ -6,9 +6,8 @@ vi.mock('./application/disconnectGoogle', () => useCases)
 vi.mock('next/headers', () => ({ headers: async () => new Headers() }))
 vi.mock('@payload-config', () => ({ default: {} }))
 vi.mock('payload', async (importActual) => ({ ...(await importActual<object>()) }))
-vi.mock('@payloadcms/next/auth', () => ({ login: vi.fn() }))
 
-import { nextBackgroundTasks } from '@/platform/service/next'
+import { nextBackgroundTasks, nextWebRequest } from '@/platform/service/next'
 
 import { disconnectGoogle } from './actions'
 import { accountsAdapter } from './data/adapter'
@@ -22,7 +21,7 @@ describe('disconnectGoogle (#1353)', () => {
     const call = disconnectGoogle as (...args: unknown[]) => ReturnType<typeof disconnectGoogle>
     expect(await call({ accountId: 8 })).toEqual({ ok: true })
     // Only the adapter's ports and the Next.js background tasks the note goes out through
-    const { providerLinks, sessions, emails } = accountsAdapter
+    const { providerLinks, sessions, emails } = accountsAdapter.on(nextWebRequest)
     expect(useCases.disconnectGoogle).toHaveBeenCalledExactlyOnceWith(
       { providerLinks, sessions, emails },
       nextBackgroundTasks,

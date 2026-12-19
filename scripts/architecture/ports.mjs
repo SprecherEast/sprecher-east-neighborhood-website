@@ -159,10 +159,18 @@ export const PORTS = [
   port({
     key: 'session',
     name: 'Session and cookies',
-    areas: ['accounts'],
-    home: DOMAIN,
-    usedBy: { text: 'Accounts use cases', paths: [`${AREA}/application`] },
-    implementedBy: { text: 'A web adapter split from `data/`' },
+    // the kernel's web request port (#1899): Site pages and AI agent access can bind it too
+    home: KERNEL,
+    file: `${KERNEL}/webRequest.ts`,
+    usedBy: {
+      text: 'Accounts `data/`, given the request by the composition root',
+      paths: ['src/modules/accounts/data'],
+    },
+    implementedBy: {
+      text: 'The Next.js adapter in `platform/service` (`nextWebRequest`, #1899)',
+      paths: ['src/platform/service'],
+    },
+    boundIn: ['src/modules/accounts/server.ts', 'src/modules/accounts/actions.ts'],
     replaces: [19],
     resolves: [{ rule: 'L6' }],
   }),

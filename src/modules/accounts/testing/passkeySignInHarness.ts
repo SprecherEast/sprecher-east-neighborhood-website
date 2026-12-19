@@ -1,6 +1,7 @@
 import type { Payload } from 'payload'
 import { vi } from 'vitest'
 
+import { inMemoryWebRequest } from '@/platform/lib/testing/inMemoryWebRequest'
 import {
   bootPayload,
   createAccount,
@@ -23,38 +24,19 @@ import {
 } from './softwareAuthenticator'
 
 /**
- * What the passkey sign-in tests against real Payload share (#1315, #1893): the replaced request
- * APIs, the booted site with two accounts, the two use cases bound to the real adapter as the
- * actions bind them, an account that holds a passkey, and the answer a software authenticator
- * gives. A test file names the request APIs with
- * `vi.mock('next/headers', async () => (await import('../testing/passkeySignInHarness')).nextHeaders)`,
- * calls `boot()` once and `resetRequest()` before each test.
+ * What the passkey sign-in tests against real Payload share (#1315, #1893): the browser's request,
+ * the booted site with two accounts, the two use cases bound to the real adapter as the actions
+ * bind them, an account that holds a passkey, and the answer a software authenticator gives. The
+ * request is the Web request port's in-memory double (#1899). A test file calls `boot()` once and
+ * `resetRequest()` before each test.
  */
 
 export const { origin: ORIGIN, id: RP_ID } = TEST_RELYING_PARTY
 export const CHALLENGE_COOKIE = 'sprecher-east-passkey-challenge'
 export const FAILED = { ok: false, failure: 'failed' }
 
-export const request = {
-  headers: new Headers(),
-  jar: new Map<string, { value: string } & Record<string, unknown>>(),
-}
-
-/** Next's request APIs: the headers the test sets, and a cookie jar. */
-export const nextHeaders = {
-  headers: async () => request.headers,
-  cookies: async () => ({
-    get: (name: string) => request.jar.get(name),
-    set: (name: string, value: string, options: Record<string, unknown> = {}) =>
-      options.maxAge === 0
-        ? request.jar.delete(name)
-        : request.jar.set(name, { ...options, value }),
-    delete: (target: string | { name: string }) =>
-      request.jar.delete(typeof target === 'string' ? target : target.name),
-  }),
-}
-
-export const nextServer = { after: () => {} }
+/** The browser: the headers it sends (`sent`) and the cookies it holds (`jar`). */
+export const request = inMemoryWebRequest()
 
 /** The two steps of signing in with a passkey, bound to the real adapter's ports. */
 export type BoundFlow = {
@@ -73,7 +55,7 @@ export async function boot(): Promise<Site> {
   vi.stubEnv('NEXT_PUBLIC_SERVER_URL', ORIGIN)
   const { payload } = await bootPayload()
   // Loaded after Payload boots: the config reads its environment when it is imported
-  adapter = (await import('../data/adapter')).accountsAdapter
+  adapter = (await import('../data/adapter')).accountsAdapter.on(request)
   const { startPasskeySignIn, finishPasskeySignIn } =
     await import('../application/signInWithPasskey')
   return {
@@ -91,8 +73,7 @@ export async function boot(): Promise<Site> {
 export function resetRequest(): void {
   vi.stubEnv('PASSKEYS_ENABLED', 'true')
   vi.stubEnv('NEXT_PUBLIC_SERVER_URL', ORIGIN)
-  request.jar.clear()
-  request.headers = new Headers()
+  request.reset()
 }
 
 export type Holder = { account: Account; credential: SoftwareCredential; handle: string }

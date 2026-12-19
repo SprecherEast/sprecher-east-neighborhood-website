@@ -1,6 +1,7 @@
 import type { Payload } from 'payload'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { inMemoryWebRequest } from '@/platform/lib/testing/inMemoryWebRequest'
 import { queuedBackgroundTasks } from '@/platform/lib/testing/queuedBackgroundTasks'
 import {
   bootPayload,
@@ -22,20 +23,11 @@ import type * as Flow from './addPasskey'
  * Adding a passkey end to end (#1314, decision 0021), with real Payload on in-memory SQLite and the
  * real WebAuthn library, answered by a software authenticator (a real device can't be driven here):
  * the use cases bound to the real adapter (#1891), so the real session, options, stored challenge,
- * cookie, checks, saved passkey and Payload's email. Only Next's request APIs are replaced; the
- * note waits in the queued background tasks double.
+ * cookie, checks, saved passkey and Payload's email. The request is the Web request port's
+ * in-memory double; the note waits in the queued background tasks double.
  */
 vi.mock('server-only', () => ({}))
-const request = vi.hoisted(() => ({ headers: new Headers(), jar: new Map<string, string>() }))
-vi.mock('next/headers', () => ({
-  headers: async () => request.headers,
-  cookies: async () => ({
-    get: (name: string) => (request.jar.has(name) ? { value: request.jar.get(name) } : undefined),
-    set: (name: string, value: string, options: { maxAge?: number } = {}) => {
-      void (options.maxAge === 0 ? request.jar.delete(name) : request.jar.set(name, value))
-    },
-  }),
-}))
+const request = inMemoryWebRequest()
 
 const { origin: ORIGIN, id: RP_ID } = TEST_RELYING_PARTY
 const COOKIE = 'sprecher-east-passkey-challenge'
@@ -54,7 +46,7 @@ beforeAll(async () => {
   vi.stubEnv('NEXT_PUBLIC_SERVER_URL', ORIGIN)
   payload = (await bootPayload()).payload
   flow = await import('./addPasskey')
-  adapter = (await import('../data/adapter')).accountsAdapter
+  adapter = (await import('../data/adapter')).accountsAdapter.on(request)
   ada = await createAccount(payload, 'guest', 'ada')
   bob = await createAccount(payload, 'guest', 'bob')
 }, 60_000)
@@ -64,14 +56,14 @@ afterAll(() => vi.unstubAllEnvs())
 beforeEach(() => {
   vi.stubEnv('PASSKEYS_ENABLED', 'true')
   vi.stubEnv('NEXT_PUBLIC_SERVER_URL', ORIGIN)
-  request.jar.clear()
+  request.reset()
   background = queuedBackgroundTasks()
   sendEmail = vi.fn().mockResolvedValue(undefined)
   payload.sendEmail = sendEmail as never
 })
 
 const signInAs = async (account: Account) => {
-  request.headers = new Headers({ authorization: `JWT ${await signIn(payload, account)}` })
+  request.sent = new Headers({ authorization: `JWT ${await signIn(payload, account)}` })
 }
 
 /** Asks for the options as the action does: through the adapter's ports. */
@@ -100,7 +92,7 @@ const passkeysOf = async (account: Account) =>
     })
   ).docs
 
-const cookieNow = () => request.jar.get(COOKIE)
+const cookieNow = () => request.jar.get(COOKIE)?.value
 
 describe('a good add', () => {
   it('makes the options, then saves the passkey on the session’s account and tells its address', async () => {
@@ -147,7 +139,7 @@ describe('a replay, a copy, or a wrong answer', () => {
     const answer = answerTo(options)
     expect(await finish({ answer })).toEqual({ ok: true })
 
-    request.jar.set(COOKIE, cookie)
+    request.jar.set(COOKIE, { name: COOKIE, value: cookie })
     expect(await finish({ answer })).toEqual(FAILED)
     expect(await passkeysOf(bob)).toHaveLength(1)
   })
@@ -159,7 +151,7 @@ describe('a replay, a copy, or a wrong answer', () => {
     const before = (await passkeysOf(bob)).length
 
     await signInAs(bob)
-    request.jar.set(COOKIE, adasCookie)
+    request.jar.set(COOKIE, { name: COOKIE, value: adasCookie })
     expect(await finish({ answer: answerTo(options) })).toEqual(FAILED)
     expect(await passkeysOf(bob)).toHaveLength(before)
   })
@@ -177,7 +169,7 @@ describe('a replay, a copy, or a wrong answer', () => {
     const count = (await passkeysOf(ada)).length
     expect(await finish({ answer: answerTo(options, over) })).toEqual(FAILED)
     // A good answer afterwards is too late: the challenge is gone
-    request.jar.set(COOKIE, cookie)
+    request.jar.set(COOKIE, { name: COOKIE, value: cookie })
     expect(await finish({ answer: answerTo(options) })).toEqual(FAILED)
     expect(await passkeysOf(ada)).toHaveLength(count)
   })
@@ -241,7 +233,7 @@ describe('a recent sign-in', () => {
     })
     // The challenge was used up too: a copy of the cookie, with a fresh sign-in, adds nothing
     await signInAs(ada)
-    request.jar.set(COOKIE, cookie)
+    request.jar.set(COOKIE, { name: COOKIE, value: cookie })
     expect(await finish({ answer: answerTo(options) })).toEqual(FAILED)
     expect(await passkeysOf(ada)).toHaveLength(count)
   })

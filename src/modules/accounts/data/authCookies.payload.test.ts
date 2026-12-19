@@ -1,23 +1,22 @@
 import type { Payload } from 'payload'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { inMemoryWebRequest } from '@/platform/lib/testing/inMemoryWebRequest'
+
 import type * as AuthCookies from './authCookies'
 
 /**
  * The accounts module's hand-set cookies against real Payload, with the production setting: their
  * flags come from the users collection's `auth.cookies`, and the flow cookie is `__Host-` prefixed
- * (decision 0020). No file, no network.
+ * (decision 0020). Each is set on the request it is given, here the Web request port's cookie jar.
+ * No file, no network.
  */
 
 vi.mock('server-only', () => ({}))
-const jar = vi.hoisted(() => new Map<string, { value: string } & Record<string, unknown>>())
-vi.mock('next/headers', () => ({
-  cookies: async () => ({
-    get: (name: string) => jar.get(name),
-    set: (name: string, value: string, options: Record<string, unknown> = {}) =>
-      jar.set(name, { ...options, value }),
-  }),
-}))
+const web = inMemoryWebRequest()
+const { jar } = web
+/** The last cookie the answer set or cleared. */
+const lastAnswered = () => web.answered.at(-1)
 
 let payload: Payload
 let cookies: typeof AuthCookies
@@ -32,13 +31,13 @@ beforeAll(async () => {
   cookies = await import('./authCookies')
 }, 60_000)
 
-beforeEach(() => jar.clear())
+beforeEach(() => web.reset())
 
 describe('setPayloadAuthCookie', () => {
   it('takes Secure and SameSite from the users collection, as Payload’s own sign-in does', async () => {
     const { cookies: settings } = payload.collections.users.config.auth
     expect(settings.secure).toBe(true)
-    await cookies.setPayloadAuthCookie('token-1')
+    await cookies.setPayloadAuthCookie(web, 'token-1')
     expect(jar.get('payload-token')).toMatchObject({
       value: 'token-1',
       httpOnly: true,
@@ -49,9 +48,9 @@ describe('setPayloadAuthCookie', () => {
   })
 
   it('lasts the length it is given, or the collection’s own', async () => {
-    await cookies.setPayloadAuthCookie('t', 7 * 24 * 3600)
+    await cookies.setPayloadAuthCookie(web, 't', 7 * 24 * 3600)
     const week = new Date(String(jar.get('payload-token')?.expires)).getTime()
-    await cookies.setPayloadAuthCookie('t')
+    await cookies.setPayloadAuthCookie(web, 't')
     const own = new Date(String(jar.get('payload-token')?.expires)).getTime()
     expect(week).toBeGreaterThan(own + 24 * 3600 * 1000)
   })
@@ -59,7 +58,7 @@ describe('setPayloadAuthCookie', () => {
 
 describe('hostCookie', () => {
   it('is __Host- prefixed, Secure, Path=/, with no Domain, in production', async () => {
-    const cookie = await cookies.hostCookie('sprecher-east-social-flow')
+    const cookie = await cookies.hostCookie(web, 'sprecher-east-social-flow')
     expect(cookie.name).toBe('__Host-sprecher-east-social-flow')
     await cookie.set('v', 600)
     const saved = jar.get('__Host-sprecher-east-social-flow')
@@ -76,9 +75,12 @@ describe('hostCookie', () => {
   })
 
   it('is cleared by an expired copy that is still Secure, so a browser accepts it', async () => {
-    const cookie = await cookies.hostCookie('sprecher-east-social-flow')
+    const cookie = await cookies.hostCookie(web, 'sprecher-east-social-flow')
+    await cookie.set('v', 600)
     await cookie.clear()
-    expect(jar.get('__Host-sprecher-east-social-flow')).toMatchObject({
+    expect(jar.has('__Host-sprecher-east-social-flow')).toBe(false)
+    expect(lastAnswered()).toMatchObject({
+      name: '__Host-sprecher-east-social-flow',
       value: '',
       maxAge: 0,
       secure: true,
@@ -87,7 +89,7 @@ describe('hostCookie', () => {
   })
 
   it('is SameSite=Strict when asked, for a cookie only our own pages send back', async () => {
-    const cookie = await cookies.hostCookie('sprecher-east-passkey-challenge', 'strict')
+    const cookie = await cookies.hostCookie(web, 'sprecher-east-passkey-challenge', 'strict')
     expect(cookie.name).toBe('__Host-sprecher-east-passkey-challenge')
     await cookie.set('v', 300)
     expect(jar.get('__Host-sprecher-east-passkey-challenge')).toMatchObject({
@@ -98,7 +100,8 @@ describe('hostCookie', () => {
       maxAge: 300,
     })
     await cookie.clear()
-    expect(jar.get('__Host-sprecher-east-passkey-challenge')).toMatchObject({
+    expect(lastAnswered()).toMatchObject({
+      name: '__Host-sprecher-east-passkey-challenge',
       sameSite: 'strict',
       maxAge: 0,
     })

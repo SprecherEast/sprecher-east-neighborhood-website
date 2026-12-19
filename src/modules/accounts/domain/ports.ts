@@ -1,4 +1,4 @@
-import type { EmailSender } from '@/platform/lib'
+import type { EmailSender, WebRequest } from '@/platform/lib'
 
 import type { SignInValues } from './credentials'
 import type { AccountId } from './ids'
@@ -291,8 +291,7 @@ export type SignInFlows = {
  * the answers parked while the password step waits (#1896), the sign-in providers and the flows
  * this browser started (#1898), how it mails an account's own address
  * (the kernel's Email sender port, #1808), and where the store's own admin screens open, which the
- * header links staff to (#378). `data/adapter.ts` exports exactly one value of this type, and
- * nothing else.
+ * header links staff to (#378), for one request: `AccountsRequestAdapter` gives it.
  */
 export type AccountsAdapter = {
   accounts: AccountStore
@@ -308,4 +307,16 @@ export type AccountsAdapter = {
   signInFlows: SignInFlows
   emails: EmailSender
   adminPath: string
+}
+
+/**
+ * The storage adapter as the entry files bind it (rule L12, #1899): its stores for the request
+ * they answer, read and answered through the kernel's Web request port, so the stores import no
+ * framework and the browser a session, a challenge or a flow belongs to is the request's own.
+ * `server.ts` and `actions.ts` hand it the Next.js adapter. `data/adapter.ts` exports exactly one
+ * value of this type, and nothing else.
+ */
+export type AccountsRequestAdapter = {
+  /** The stores for this request; the same ones each time it is asked for the same request. */
+  on(request: WebRequest): AccountsAdapter
 }

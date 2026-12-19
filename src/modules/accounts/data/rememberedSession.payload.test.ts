@@ -1,27 +1,23 @@
 import type { Payload } from 'payload'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
+import { inMemoryWebRequest } from '@/platform/lib/testing/inMemoryWebRequest'
+
 import { REMEMBER_ME_LIFETIME_MS } from '../domain/sessionLifetimes'
 
 /**
  * "Keep me signed in" (#587) against Payload itself, on in-memory SQLite: what a sign-in with and
  * without the box leaves in the cookie, the token and the stored session, and that Payload
- * accepts the longer token until the week is over. Only Next's request APIs and the cookie its
- * sign-in helper sets are replaced; the helper's `login` runs Payload's own `login` operation.
+ * accepts the longer token until the week is over. The request is the Web request port's
+ * in-memory double, so every cookie the sign-in sets is in `web.answered`.
  */
 
 const HOUR = 60 * 60 * 1000
-const edges = vi.hoisted(() => ({ setCookie: vi.fn() }))
+const web = inMemoryWebRequest()
+/** The session cookies the sign-in set, in order. */
+const tokens = () => web.answered.filter(({ name }) => name === 'payload-token')
 
 let payload: Payload
-vi.mock('next/headers', () => ({
-  headers: async () => new Headers(),
-  cookies: async () => ({ set: edges.setCookie, delete: vi.fn() }),
-}))
-vi.mock('@payloadcms/next/auth', () => ({
-  login: async ({ email, password }: { email: string; password: string }) =>
-    payload.login({ collection: 'users', data: { email, password } }),
-}))
 
 const PASSWORD = 'remember-me-test-password'
 
@@ -55,13 +51,13 @@ beforeAll(async () => {
 
 afterEach(() => {
   vi.useRealTimers()
-  edges.setCookie.mockReset()
+  web.reset()
 })
 afterAll(() => vi.unstubAllEnvs())
 
 const signIn = async (rememberMe: boolean) => {
   const { startSession } = await import('./session')
-  await startSession({ email: 'ada@example.com', password: PASSWORD, rememberMe })
+  await startSession(web, { email: 'ada@example.com', password: PASSWORD, rememberMe })
 }
 
 /** Ada's stored sessions: id and when each ends. */
@@ -90,11 +86,14 @@ const claim = (token: string, name: 'exp' | 'sid' | 'id') =>
   JSON.parse(Buffer.from(token.split('.')[1] ?? '', 'base64url').toString('utf8'))[name]
 
 describe('startSession with "Keep me signed in"', () => {
-  it('leaves a sign-in without the box as Payload makes it: no cookie of ours, two hours', async () => {
+  it('leaves a sign-in without the box as Payload makes it: one cookie, two hours', async () => {
     const before = Date.now()
     await signIn(false)
 
-    expect(edges.setCookie).not.toHaveBeenCalled()
+    const [cookie, ...more] = tokens()
+    expect(more).toEqual([])
+    expect(Number(cookie?.expires?.getTime()) - before).toBeGreaterThan(2 * HOUR - 5_000)
+    expect(Number(cookie?.expires?.getTime()) - before).toBeLessThan(2 * HOUR + 5_000)
     const ends = (await sessions()).map((session) => session.ends - before)
     expect(ends.at(-1)).toBeGreaterThan(2 * HOUR - 5_000)
     expect(ends.at(-1)).toBeLessThan(2 * HOUR + 5_000)
@@ -104,15 +103,10 @@ describe('startSession with "Keep me signed in"', () => {
     const before = Date.now()
     await signIn(true)
 
-    const [name, token, options] = edges.setCookie.mock.calls.at(-1) as [
-      string,
-      string,
-      { expires: Date; httpOnly: boolean; path: string; secure: boolean; sameSite: string },
-    ]
-    expect(name).toBe('payload-token')
+    const { value: token, expires, ...options } = tokens().at(-1) ?? { value: '' }
     expect(options).toMatchObject({ httpOnly: true, path: '/', sameSite: 'lax' })
-    expect(options.expires.getTime() - before).toBeGreaterThan(REMEMBER_ME_LIFETIME_MS - 5_000)
-    expect(options.expires.getTime() - before).toBeLessThan(REMEMBER_ME_LIFETIME_MS + 5_000)
+    expect(Number(expires?.getTime()) - before).toBeGreaterThan(REMEMBER_ME_LIFETIME_MS - 5_000)
+    expect(Number(expires?.getTime()) - before).toBeLessThan(REMEMBER_ME_LIFETIME_MS + 5_000)
 
     expect(claim(token, 'exp') * 1000 - before).toBeGreaterThan(REMEMBER_ME_LIFETIME_MS - 5_000)
     const session = (await sessions()).find(({ id }) => id === claim(token, 'sid'))
@@ -122,7 +116,7 @@ describe('startSession with "Keep me signed in"', () => {
 
   it('stays valid when the account signs in again later, which clears the expired sessions', async () => {
     await signIn(true)
-    const token = edges.setCookie.mock.calls.at(-1)?.[1] as string
+    const token = String(tokens().at(-1)?.value)
 
     vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 3 * HOUR })
     await signIn(false) // a later short sign-in; Payload drops every session past its end first
@@ -133,7 +127,7 @@ describe('startSession with "Keep me signed in"', () => {
 
   it('signs the person out once the week is over', async () => {
     await signIn(true)
-    const token = edges.setCookie.mock.calls.at(-1)?.[1] as string
+    const token = String(tokens().at(-1)?.value)
 
     vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + REMEMBER_ME_LIFETIME_MS - HOUR })
     expect(await whoIs(token)).not.toBeNull()
@@ -195,7 +189,7 @@ describe('keepSignedIn against sessions that change meanwhile', () => {
     const before = await sessions()
 
     const { keepSignedIn } = await import('./rememberedSession')
-    await keepSignedIn(mine)
+    await keepSignedIn(web, mine)
 
     const after = await sessions()
     expect(after.some(({ id }) => id === claim(other, 'sid'))).toBe(false)
@@ -214,9 +208,9 @@ describe('keepSignedIn against sessions that change meanwhile', () => {
     await revoke(claim(mine, 'id'), claim(mine, 'sid'))
 
     const { keepSignedIn } = await import('./rememberedSession')
-    await expect(keepSignedIn(mine)).rejects.toThrow('no longer exists')
+    await expect(keepSignedIn(web, mine)).rejects.toThrow('no longer exists')
 
-    expect(edges.setCookie).not.toHaveBeenCalled()
+    expect(web.answered).toEqual([])
     expect(await sessions()).not.toContainEqual(expect.objectContaining({ id: claim(mine, 'sid') }))
   })
 })
