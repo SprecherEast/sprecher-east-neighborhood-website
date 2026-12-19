@@ -1,10 +1,13 @@
+import fs from 'node:fs'
+
 import { beforeAll, describe, expect, it } from 'vitest'
 
-import { CONTENT_BASE } from '../architecture/model.mjs'
+import { AREAS, CONTENT_BASE, DATA_LINKS_FILE } from '../architecture/model.mjs'
 import { describeFields } from '../content-types/fields.mjs'
 
 /*
- * The content base's declared data links (rule D2, #1778) name real fields. The scan names a field
+ * The declared data links (rule D2), the content base's (#1778) and each business area's (#1879),
+ * name real fields. The scan names a field
  * by the data model's path (`describeFields`: `layout{archive}.categories`, `rows[].category`, a
  * field in unnamed tabs at its parent's level), so this resolves each row with that same function
  * on the loaded Payload config: the test accepts exactly the paths the scan matches.
@@ -51,6 +54,26 @@ describe('the content base’s declared data links', async () => {
     (_name, { from, field, to }) => {
       expect(CONTENT_BASE.types).toContain(to)
       expect(targetsOf(from, field)).toEqual([to])
+    },
+  )
+})
+
+describe('each business area’s declared data links', async () => {
+  const lists = await Promise.all(
+    AREAS.map(async ({ folder }) => {
+      const file = `src/modules/${folder}/${DATA_LINKS_FILE}`
+      if (!fs.existsSync(file)) return []
+      const { DATA_LINKS } = await import(`../../${file}`)
+      return DATA_LINKS.map((link) => [`${folder}, ${link.from}: ${link.field}`, link])
+    }),
+  )
+
+  // A link field may point at several types (a page, a post or an event): the row names one of them
+  it.each(lists.flat())(
+    '%s is a relation field that can point at the type it names',
+    (_name, link) => {
+      expect(CONTENT_BASE.types).not.toContain(link.to)
+      expect(targetsOf(link.from, link.field)).toContain(link.to)
     },
   )
 })

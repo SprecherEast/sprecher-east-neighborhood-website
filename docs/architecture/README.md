@@ -234,6 +234,14 @@ mapper builds them with the adapter kit's `toImageRef` and `toRichTextValue`, th
 Payload media record or editor document becomes the core's type. The kernel imports no Payload
 package, editor type or generated type, and lint fails it (G6).
 
+**A link to another area's content is declared by the area that owns it** (rule D2, #1879). A
+relation field may point at another area's content type only when that owner lists it: an area
+keeps a `DATA_LINKS` list in its own `cms/dataLinks.ts`, one row per field (the content type that
+holds it, the field's path as the data model names it, and the owner's type), and the shared
+content base keeps its list in the Payload adapter kit (`categoryLinks.ts`). A row counts only for
+a type its owner owns. `npm run knowledge:map` reads the lists and counts every undeclared link as
+a D2 finding ([0026](decisions/0026-architecture-model.md) §3.2).
+
 What this buys:
 
 - **Another presentation can reuse the core.** Use cases return plain objects, so an iCal feed, a
