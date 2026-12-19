@@ -61,6 +61,22 @@ messages (#1926). We supply storage, the checks it
 leaves to a model, and everything it does not do: discovery, the resource, consent, audience
 checks on every call.
 
+### How the sign-in is bound
+
+- **The two pages** (#1925, #1927): their use cases take the ports first (`ClientRegistry`,
+  `AgentAccounts` for the agent's display name, `ConsentTickets`), then this site's addresses, the
+  request and the time, and read no session, clock or storage of their own. `server.ts` and
+  `actions.ts` read the headers, the clock and the addresses and bind them to `data/adapter.ts`, and
+  the ticket is signed on the adapter's side with the site secret over the admin's stored id, so the
+  secret never reaches a use case.
+- **The approval** (#1926): its use case (`decideConsent`) takes its ports the same way
+  (`ClientRegistry`, `ConsentTickets`, `AuthorizationServer`), with this site's addresses and the
+  time: it checks the admin, the ticket, the client and its address, the request and the scopes
+  again, in that order, and only then asks the authorization server for a code.
+- **The library's storage** (#1924): the library's model reaches storage only through the sign-in's
+  three ports in `domain/ports.ts` (`ClientRegistry`, `CredentialStore`, `AgentAccounts`), with ids
+  as the kernel's `ItemId` and the clock passed in, and `data/adapter.ts` binds them.
+
 ## Scopes
 
 Each client, and each MCP API key, holds named scopes and an optional expiry (#1499), set in Admin

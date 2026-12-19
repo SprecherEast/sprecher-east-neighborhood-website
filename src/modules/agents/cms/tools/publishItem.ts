@@ -6,28 +6,19 @@ import { getServerSideURL } from '@/platform/lib/getURL'
 import { documentHref } from '@/platform/lib/documentHref'
 import { toItemId } from '@/platform/payload/storedId'
 
+import { isOwnersConnection } from '../../domain/caller'
+import type { OwnersWordRefusal } from '../../domain/ownersWordPorts'
 import {
-  canPublish,
-  canTakeBack,
   NOT_PUBLISHABLE,
   NOT_SAVED,
   NOT_TAKEN_BACK,
   NOT_YET_REFRESHED,
-  onRequestDecision,
-  takenBackDecision,
 } from '../../domain/publishOnRequest'
-import { canPublishRevision, revisionPublishedDecision } from '../../domain/revision'
-import {
-  markerLinesIn,
-  misplacedLine,
-  misplacedLinesIn,
-  PICTURE_LINES_LEFT,
-} from '../../domain/pictures'
 import { SUGGESTION_CAPS, SUGGESTION_COLLECTIONS } from '../../domain/suggestion'
-import { credentialOfRequest, notAllowed, scopesOfRequest } from '../scopes'
-import { checkSourceRun, SOURCE_RUN_HELP } from '../sourceRun'
-import { toToolAnswer } from './runs'
-import { deskFor, type DeskReach } from './suggestionStores'
+import type { OwnersWordReach } from '../flows'
+import { callerOfRequest, credentialOfRequest, notAllowed, scopesOfRequest } from '../scopes'
+import { answerId, toToolAnswer } from './runs'
+import { SOURCE_RUN_HELP } from './schemas'
 
 /**
  * The two tools that publish on the owner's word (#1659). The owner names an item in chat; his
@@ -39,8 +30,11 @@ import { deskFor, type DeskReach } from './suggestionStores'
  * deletes anything: publishing makes the item's latest draft live, as Publish in Admin does. Both
  * reach the item only through the review desk of the suggestion contract its area binds (#1873):
  * `publishItem` its `read` and `publish`, `unpublishItem` its `read` and `takeBack`, and nothing
- * else. The item is read and saved back to back on the server; the database runs without
- * transactions, so a staff save landing in the same instant is not seen.
+ * else. The order of the checks is their use cases' in `application/ownersWord/` (#1934); this edge
+ * reads the input, hands them the caller the server checked (`callerOfRequest`), never anything
+ * from the arguments, and words and logs their answers. The item is read and saved back to back on
+ * the server; the database runs without transactions, so a staff save landing in the same instant
+ * is not seen.
  */
 
 export const itemShape = {
@@ -71,13 +65,14 @@ const publishInput = z.object(publishShape).strict()
 type PublishInput = z.infer<typeof publishInput>
 
 /**
- * Checked before any tool runs (`cms/scopes.ts`) and again here, so this tool never runs without
- * them: the `publish` scope, and an OAuth credential, since an API key has no person behind it.
+ * Checked before any tool runs (`cms/scopes.ts`) and again here, so `setPictures` and
+ * `draftRevision` never run without them: the owner's connection (`isOwnersConnection`), the
+ * `publish` scope and an OAuth credential, since an API key has no person behind it. The two
+ * tools below have it checked by their use cases.
  */
 export function requireOwnersConnection(req: PayloadRequest) {
-  if (!scopesOfRequest(req).includes('publish') || credentialOfRequest(req) !== 'oauth') {
-    throw notAllowed()
-  }
+  const connection = { scopes: scopesOfRequest(req), credential: credentialOfRequest(req) }
+  if (!isOwnersConnection(connection)) throw notAllowed()
 }
 
 export const refuse = (message: string) => new APIError(message, 400, null, true)
@@ -92,77 +87,75 @@ export function saved(answer: PublishAnswer): Extract<SaveAnswer, { status: 'sav
   return answer
 }
 
+/** Each refusal as the agent saw it before the flows moved (#1934): the same status and words. */
+function refusalOf(refusal: OwnersWordRefusal): APIError {
+  switch (refusal.refused) {
+    case 'not-allowed':
+      return notAllowed()
+    case 'not-publishable':
+      return refuse(NOT_PUBLISHABLE)
+    case 'not-taken-back':
+      return refuse(NOT_TAKEN_BACK)
+    case 'picture-line':
+      return refuse(refusal.problem)
+    case 'not-saved':
+      return refuse(NOT_SAVED)
+  }
+}
+
+/**
+ * Reads the input, hands the `publishItem` use case the caller the server checked, and words its
+ * answer: the slug becomes the item's public address on this site, and the publish is logged.
+ */
 export async function publishItem(
   req: PayloadRequest,
-  { sourceRunId, ...args }: PublishInput,
-  desks: DeskReach<'read' | 'publish'>,
+  { id, ...args }: PublishInput,
+  reach: OwnersWordReach<'publishItem'>,
 ) {
-  requireOwnersConnection(req)
-  const desk = deskFor(desks, req, args.collection)
-  const id = toItemId(args.id)
-  const item = await desk.read(id)
-  // A held suggestion, or a live item's revision drafted by `draftRevision` (#1488)
-  const revision = item !== null && canPublishRevision(item.state, args.title)
-  if (!item || (!revision && !canPublish(item.state, args.title))) throw refuse(NOT_PUBLISHABLE)
-  // A picture line, wherever it sits, would go live as text (#1488, #1848)
-  const [misplaced] = misplacedLinesIn(item.draft.body)
-  if (misplaced) throw refuse(misplacedLine(misplaced, 'published', revision))
-  if (markerLinesIn(item.draft.body).length > 0) throw refuse(PICTURE_LINES_LEFT)
-  // A run the caller may not name refuses the publish with the same answer; the item stays held
-  const cited = await checkSourceRun(req, sourceRunId)
-  if (cited === 'refuse') throw refuse(NOT_PUBLISHABLE)
-  const agentId = req.user?.id ?? 'unknown'
-  const at = new Date()
-  const decision = revision
-    ? revisionPublishedDecision(agentId, at)
-    : onRequestDecision(agentId, at)
-  const answer = saved(
-    await desk.publish(id, {
-      decision,
-      // A revision keeps the item's review status: staff content stays staff content
-      approve: !revision,
-      // A revision keeps where the item came from
-      ...(cited === 'record' && !revision ? { sourceRunId } : {}),
-    }),
-  )
-  const slug = answer.slug ?? item.slug
+  const published = await reach(req).publishItem(callerOfRequest(req), {
+    ...args,
+    id: toItemId(id),
+  })
+  if ('refused' in published) throw refusalOf(published)
   req.payload.logger.info(
-    `Published on request: ${args.collection} ${args.id} by agent account ${agentId}`,
+    `Published on request: ${args.collection} ${id} by agent account ${published.by}`,
   )
+  const { slug } = published
   return {
-    status: 'published' as const,
-    collection: args.collection,
-    id: args.id,
-    url: slug ? `${getServerSideURL()}${documentHref(args.collection, slug)}` : null,
+    status: published.status,
+    collection: published.collection,
+    id: answerId(published.id),
+    url: slug ? `${getServerSideURL()}${documentHref(published.collection, slug)}` : null,
   }
 }
 
+/**
+ * Reads the input, hands the `unpublishItem` use case the caller the server checked, and words its
+ * answer, with a note when the steps after saving did not run; the take-back is logged.
+ */
 export async function unpublishItem(
   req: PayloadRequest,
-  args: Input,
-  desks: DeskReach<'read' | 'takeBack'>,
+  { id, ...args }: Input,
+  reach: OwnersWordReach<'unpublishItem'>,
 ) {
-  requireOwnersConnection(req)
-  const desk = deskFor(desks, req, args.collection)
-  const id = toItemId(args.id)
-  const item = await desk.read(id)
-  if (!item || !canTakeBack(item.state, args.title)) throw refuse(NOT_TAKEN_BACK)
-  const agentId = req.user?.id ?? 'unknown'
-  const decision = takenBackDecision(agentId, new Date())
-  const { refreshed } = saved(await desk.takeBack(id, { decision }))
+  const takenBack = await reach(req).unpublishItem(callerOfRequest(req), {
+    ...args,
+    id: toItemId(id),
+  })
+  if ('refused' in takenBack) throw refusalOf(takenBack)
   req.payload.logger.info(
-    `Taken back on request: ${args.collection} ${args.id} by agent account ${agentId}`,
+    `Taken back on request: ${args.collection} ${id} by agent account ${takenBack.by}`,
   )
   return {
-    status: 'unpublished' as const,
-    collection: args.collection,
-    id: args.id,
-    ...(refreshed ? {} : { note: NOT_YET_REFRESHED }),
+    status: takenBack.status,
+    collection: takenBack.collection,
+    id: answerId(takenBack.id),
+    ...(takenBack.refreshed ? {} : { note: NOT_YET_REFRESHED }),
   }
 }
 
-/** The tool, given only the desks' `read` and `publish` (`desksOf`). */
-export const publishItemTool = (desks: DeskReach<'read' | 'publish'>) => ({
+/** The tool, given only its own flow, which `cms.ts` binds to the desks' `read` and `publish`. */
+export const publishItemTool = (reach: OwnersWordReach<'publishItem'>) => ({
   name: 'publishItem',
   description:
     'Publish one item the site owner has just named in this conversation, and only when they ' +
@@ -174,11 +167,11 @@ export const publishItemTool = (desks: DeskReach<'read' | 'publish'>) => ({
     'nothing changes. Name the run it was reviewed from in sourceRunId when there is one.',
   parameters: publishShape,
   handler: async (args: Record<string, unknown>, req: PayloadRequest) =>
-    toToolAnswer(await publishItem(req, publishInput.parse(args), desks)),
+    toToolAnswer(await publishItem(req, publishInput.parse(args), reach)),
 })
 
-/** The tool, given only the desks' `read` and `takeBack` (`desksOf`). */
-export const unpublishItemTool = (desks: DeskReach<'read' | 'takeBack'>) => ({
+/** The tool, given only its own flow, which `cms.ts` binds to the desks' `read` and `takeBack`. */
+export const unpublishItemTool = (reach: OwnersWordReach<'unpublishItem'>) => ({
   name: 'unpublishItem',
   description:
     'Take back an item that publishItem published, when the site owner asks in their own words: ' +
@@ -187,5 +180,5 @@ export const unpublishItemTool = (desks: DeskReach<'read' | 'takeBack'>) => ({
     'failed; it never touches anything else.',
   parameters: itemShape,
   handler: async (args: Record<string, unknown>, req: PayloadRequest) =>
-    toToolAnswer(await unpublishItem(req, input.parse(args), desks)),
+    toToolAnswer(await unpublishItem(req, input.parse(args), reach)),
 })
