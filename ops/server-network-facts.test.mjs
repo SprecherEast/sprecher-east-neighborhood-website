@@ -166,7 +166,7 @@ describe('nftables block rules', () => {
   it('states that input block rules could drop by source address', () => {
     const { blocks } = run(DOCKER + OWN)
     expect(blocks).toContain(
-      "nftables could drop a runner's whole address: yes, 3 input, prerouting or ingress block rules match a source address or set, in a hooked chain or one it jumps to",
+      "nftables could drop a runner's whole address: yes, 3 input, prerouting or ingress block rules match a source address or set, in a hooked chain or one it reaches by jump",
     )
   })
 
@@ -181,9 +181,9 @@ describe('nftables block rules', () => {
     const { blocks } = run(
       'table inet f {\n\tchain input {\n\t\ttype filter hook input priority filter; policy drop;\n\t\ttcp dport 22 accept\n\t}\n}\n',
     )
-    expect(blocks).toContain('inet f input [hook input, priority filter]: drop policy')
+    expect(blocks).toContain('inet table#1 input [hook input, priority filter]: drop policy')
     expect(blocks).toContain(
-      'whole address: only by default: 1 input, prerouting or ingress chains drop',
+      'whole address: only by default: 1 drop policies or unconditional drops',
     )
   })
 
@@ -268,7 +268,9 @@ describe('block rules reached from a hooked chain, and names', () => {
 		ip saddr 192.0.2.5 drop
 	}
 }`)
-    expect(blocks).toContain('netdev f ingress [hook ingress, priority filter]: 1 x source address')
+    expect(blocks).toContain(
+      'netdev table#1 ingress [hook ingress, priority filter]: 1 x source address',
+    )
     expect(blocks).toContain(YES)
   })
 
@@ -291,30 +293,56 @@ describe('block rules reached from a hooked chain, and names', () => {
 	}
 }`
     const { blocks, out } = run(ruleset)
-    expect(blocks).toContain('inet f input [hook input, priority filter]: 1 x source set')
+    expect(blocks).toContain('inet table#1 input [hook input, priority filter]: 1 x source set')
     expect(blocks).toContain('1 x source address')
     expect(blocks).toContain('yes, 2 input')
     expect(out).not.toMatch(/\d+\.\d+\.\d+\.\d+|bans|fine/)
   })
 
-  it('prints ? for a table or chain name that holds an address', () => {
+  it('prints a neutral placeholder for any table or chain name off the list of well-known names', () => {
     const { out, blocks } = run(`table ip 192.0.2.77 {
 	chain c {
 		type filter hook input priority 0; policy accept;
 		tcp dport 25 drop
 	}
 }
-table inet weird {
-	chain ban_100.64.3.3 {
+table inet ban-198-51-100-7 {
+	chain ban_203_0_113_9 {
 		drop
 	}
 	chain 2001:db8::99 {
 		drop
 	}
+	chain input {
+		type filter hook input priority filter; policy accept;
+		tcp dport 22 drop
+	}
+	chain 198-51-100-7 {
+		drop
+	}
+}
+table ip filter {
+	chain ufw-user-input {
+		drop
+	}
+	chain f2b-sshd {
+		drop
+	}
+	chain DOCKER-ISOLATION-STAGE-2 {
+		drop
+	}
 }`)
-    expect(blocks).toContain('ip ? c [hook input, priority 0]: 1 x destination port')
-    expect(blocks).toContain('inet weird ? [no hook]: 2 x all traffic')
-    expect(out).not.toMatch(/192\.0\.2|100\.64|db8/)
+    expect(blocks).toContain('ip table#1 chain#1 [hook input, priority 0]: 1 x destination port')
+    expect(blocks).toContain('inet table#2 chain#1 [no hook]: 1 x all traffic')
+    expect(blocks).toContain('inet table#2 chain#2 [no hook]: 1 x all traffic')
+    expect(blocks).toContain(
+      'inet table#2 input [hook input, priority filter]: 1 x destination port',
+    )
+    expect(blocks).toContain('inet table#2 chain#3 [no hook]: 1 x all traffic')
+    expect(blocks).toContain('ip filter ufw-user-input [no hook]: 1 x all traffic')
+    expect(blocks).toContain('ip filter f2b-sshd [no hook]: 1 x all traffic')
+    expect(blocks).toContain('ip filter DOCKER-ISOLATION-STAGE-2 [no hook]: 1 x all traffic')
+    expect(out).not.toMatch(/\d+[-_.:]\d+|192|198|203|db8/)
   })
 
   const have = (tool) => spawnSync('bash', ['-c', `command -v ${tool}`]).status === 0
@@ -325,7 +353,117 @@ table inet weird {
       `table ip x {\n\tchain INPUT {\n\t\ttype filter hook input priority filter; policy accept;\n\t\tjump u\n\t}\n\tchain u {\n\t\tip saddr 192.0.2.5 drop\n\t}\n}\n`
     const a = run(ruleset, 'mawk').out
     const b = run(ruleset, 'gawk').out
-    expect(a).toContain('ip x u [no hook]')
+    expect(a).toContain('ip table#1 chain#1 [no hook]')
     expect(a).toBe(b)
   })
+
+  const hooked = (rules) => `table ip filter {
+	set bans {
+		type ipv4_addr
+		elements = { 203.0.113.9 }
+	}
+	map m {
+		type ipv4_addr : verdict
+		elements = { 203.0.113.9 : jump blk, 203.0.113.10 : accept }
+	}
+	chain blk {
+		log prefix "banned 203.0.113.9 " drop
+	}
+	chain INPUT {
+		type filter hook input priority filter; policy accept;
+${rules}
+	}
+	chain a/b {
+		ip saddr 198.51.100.1 drop
+	}
+	chain ban@1 {
+		reject
+	}
+	chain x:y {
+		reject
+	}
+	chain a$b {
+		reject
+	}
+}`
+
+  it('counts a source match that only jumps to a chain that blocks', () => {
+    const { blocks, out } = run(hooked('\t\tip saddr 198.51.100.7 jump blk'))
+    expect(blocks).toContain('ip filter chain#1 [no hook]: 1 x all traffic')
+    expect(blocks).toContain(YES)
+    expect(out).not.toMatch(/198|203|banned/)
+  })
+
+  it('counts a source set match, a named map with a jump element and an inline map with goto', () => {
+    expect(run(hooked('\t\tip saddr @bans goto blk')).blocks).toContain(YES)
+    expect(run(hooked('\t\tip saddr vmap @m')).blocks).toContain(YES)
+    expect(
+      run(hooked('\t\tip saddr vmap { 192.0.2.8 : accept, 192.0.2.9 : goto blk }')).blocks,
+    ).toContain(YES)
+  })
+
+  it('counts a per-source rate rule that jumps to a chain that rejects (ufw limit)', () => {
+    const { blocks } = run(`table ip filter {
+	chain INPUT {
+		type filter hook input priority filter; policy accept;
+		tcp dport 22 xt match "recent" counter packets 0 bytes 0 jump ufw-user-limit
+	}
+	chain ufw-user-limit {
+		reject with icmp type port-unreachable
+	}
+}`)
+    expect(blocks).toContain(YES)
+  })
+
+  it('does not count a jump with no source match, even to a chain that blocks', () => {
+    expect(run(hooked('\t\ttcp dport 22 jump blk')).blocks).toContain(NO)
+    expect(run(hooked('\t\tip saddr 198.51.100.7 jump nowhere')).blocks).toContain(NO)
+  })
+
+  it('follows a jump target whole, whatever characters its name holds', () => {
+    for (const name of ['a/b', 'ban@1', 'x:y', 'a$b']) {
+      const body = `\t\tip saddr 198.51.100.7 jump ${name}`
+      expect(run(hooked(body)).blocks, name).toContain('whole address: yes,')
+    }
+    expect(run(hooked('\t\tip saddr 198.51.100.7 jump a')).blocks).toContain(NO)
+  })
+
+  it('treats a final drop-all rule in an input chain as dropping by default', () => {
+    const { blocks } = run(`table inet f {
+	chain input {
+		type filter hook input priority filter; policy accept;
+		tcp dport 22 ip saddr @admins accept
+		counter packets 4 bytes 240 reject with icmpx admin-prohibited
+	}
+}`)
+    expect(blocks).toContain(
+      'whole address: only by default: 1 drop policies or unconditional drops',
+    )
+    const viaJump = run(hooked('\t\tjump blk').replace('chain INPUT', 'chain INPUT'))
+    expect(viaJump.blocks).toContain('only by default')
+  })
+
+  it('does not call a reverse-path check an address ban', () => {
+    const { blocks } = run(`table inet f {
+	chain input {
+		type filter hook input priority filter; policy accept;
+		fib saddr . iif oif missing drop
+	}
+}`)
+    expect(blocks).toContain('1 x reverse-path check')
+    expect(blocks).toContain(NO)
+  })
+
+  it.skipIf(!have('mawk') || !have('gawk'))(
+    'prints the same under both for jumps, maps and odd names',
+    () => {
+      for (const body of [
+        '\t\tip saddr vmap @m',
+        '\t\tip saddr 198.51.100.7 jump a/b',
+        '\t\tip saddr @bans goto blk',
+        '\t\tjump blk',
+      ])
+        expect(run(hooked(body), 'mawk').out).toBe(run(hooked(body), 'gawk').out)
+    },
+  )
 })
