@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import type { RecordingEmailSender } from '@/platform/lib/testing/recordingEmailSender'
 import { nextBackgroundTasks } from '@/platform/service/next'
@@ -78,10 +78,6 @@ const adapter = (await import('../data/adapter')).accountsAdapter
 const accounts = adapter.accounts as InMemoryAccountStore
 const emails = adapter.emails as RecordingEmailSender
 const ceremony = adapter.ceremony as ScriptedPasskeyCeremony
-
-afterEach(() => {
-  vi.unstubAllEnvs()
-})
 
 describe('server.ts', () => {
   const { sessions, providerLinks } = adapter

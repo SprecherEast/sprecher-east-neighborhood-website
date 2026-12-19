@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { AccountId } from '../domain/ids'
 import { ACCOUNTS, ADA, GRACE } from '../testing/contract/fixtures'
@@ -18,9 +18,6 @@ beforeEach(() => {
   store = inMemoryAccountStore(ACCOUNTS)
   ada = store.idOf(ADA.email)
   grace = store.idOf(GRACE.email)
-})
-afterEach(() => {
-  vi.unstubAllEnvs()
 })
 
 describe('getGoogleConnection', () => {

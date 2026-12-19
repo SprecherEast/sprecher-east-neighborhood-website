@@ -32,8 +32,8 @@ export const GOOGLE_NOW_IN_NOTE = 'Dec 5, 2026, 6:00 AM CST'
 
 /**
  * Switches Google on for a test, with keys that reach no real Google: the one place tests set
- * them. A test that calls it clears them with `vi.unstubAllEnvs()` in its `afterEach`, so a failed
- * assertion never leaves them set for the tests after it.
+ * them. The test config (`unstubEnvs: true` in `vitest.config.ts`) undoes stubbed env vars after
+ * each test, so a failed assertion never leaves them set and a caller needs no cleanup of its own.
  */
 export function switchGoogleOn(): void {
   vi.stubEnv('GOOGLE_CLIENT_ID', 'google-id')

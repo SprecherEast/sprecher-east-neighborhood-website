@@ -3,15 +3,15 @@ import { describe, expect, it } from 'vitest'
 import type { AccountStoreHarness } from '../accountStoreContract'
 import { GOOGLE, newGoogleSubject } from '../googleFixtures'
 import { NEVER_GIVEN_ACCOUNT } from '../passkeyFixtures'
-import { ACCOUNTS, ADA, GRACE, signInAs } from './fixtures'
+import { ACCOUNTS, ADA, EDITH, GRACE, signInAs } from './fixtures'
 
 /**
  * The contract's cases on the accounts' provider links (#1895, #1896): an account with no link is
  * not linked and has nothing to remove; a link is that account's alone; linking answers yes only
  * while the account has none and no account holds the identity, so an identity is never moved
- * from one account to another; removing it answers yes once, then no, also for removals made at
- * once, and leaves other accounts' links as they were; and the identity removed can be linked
- * again.
+ * from one account to another, and of several accounts that link one identity at once exactly
+ * one gets it; removing it answers yes once, then no, also for removals made at once, and leaves
+ * other accounts' links as they were; and the identity removed can be linked again.
  */
 export function describeProviderLinks(harness: () => AccountStoreHarness) {
   describe('the accounts’ provider links', () => {
@@ -91,6 +91,27 @@ export function describeProviderLinks(harness: () => AccountStoreHarness) {
       )
 
       expect(links.filter(Boolean)).toHaveLength(1)
+    })
+
+    it('links one identity to one of several accounts that link it at once', async () => {
+      const seeded = await harness().seed([...ACCOUNTS, EDITH])
+      const accounts = [
+        await signInAs(seeded, 'first', ADA),
+        await signInAs(seeded, 'another', GRACE),
+        await signInAs(seeded, 'third', EDITH),
+      ]
+      const subject = newGoogleSubject()
+
+      const links = await Promise.all(
+        accounts.map((account) => seeded.providerLinks.link(account, GOOGLE, subject)),
+      )
+
+      expect(links.filter(Boolean)).toHaveLength(1)
+      const winner = accounts[links.indexOf(true)]
+      expect(await seeded.providerLinks.accountLinkedTo(GOOGLE, subject)).toBe(winner)
+      for (const account of accounts) {
+        expect(await seeded.providerLinks.isLinked(account, GOOGLE)).toBe(account === winner)
+      }
     })
 
     it('removes the account’s own link once, and leaves another account’s', async () => {
