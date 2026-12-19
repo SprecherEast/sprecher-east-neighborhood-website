@@ -24,5 +24,7 @@ export type Caller = {
  * a credential holding `publish` that signed in with OAuth, since an API key has no person behind
  * it, whatever its scopes. No caller, or one the server recorded no credential for, is not.
  */
-export const isOwnersConnection = (caller: Pick<Caller, 'scopes' | 'credential'> | null): boolean =>
+export const isOwnersConnection = <Connection extends Pick<Caller, 'scopes' | 'credential'>>(
+  caller: Connection | null,
+): caller is Connection =>
   caller !== null && caller.scopes.includes('publish') && caller.credential === 'oauth'

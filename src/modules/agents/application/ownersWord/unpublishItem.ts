@@ -28,7 +28,7 @@ export async function unpublishItem(
   { collection, id, title }: NamedItem,
   now: Date,
 ): Promise<TakenBack | OwnersWordRefusal> {
-  if (caller === null || !isOwnersConnection(caller)) return { refused: 'not-allowed' }
+  if (!isOwnersConnection(caller)) return { refused: 'not-allowed' }
   const desk: TakeBackDesk = desks[collection]
   const item = await desk.read(id)
   if (!item || !canTakeBack(item.state, title)) return { refused: 'not-taken-back' }

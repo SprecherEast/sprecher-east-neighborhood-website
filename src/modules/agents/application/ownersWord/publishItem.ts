@@ -40,7 +40,7 @@ export async function publishItem(
   { collection, id, title, sourceRunId }: PublishRequest,
   now: Date,
 ): Promise<Published | OwnersWordRefusal> {
-  if (caller === null || !isOwnersConnection(caller)) return { refused: 'not-allowed' }
+  if (!isOwnersConnection(caller)) return { refused: 'not-allowed' }
   const desk: PublishDesk = desks[collection]
   const item = await desk.read(id)
   const revision = item !== null && canPublishRevision(item.state, title)
