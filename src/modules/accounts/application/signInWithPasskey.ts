@@ -46,29 +46,31 @@ export type StartPasskeySignInPorts = Pick<
 /**
  * Step one: the options for the browser to ask for a passkey with. The per-connection limit comes
  * first; then the ceremony's options are made, and their challenge issued for no account and tied
- * to this browser. They name no account. `ip` is the connection's address, for the limit only.
+ * to this browser. They name no account. `now` is the moment the composition root read for this
+ * request; `ip` is the connection's address, for the limit only.
  */
 export function startPasskeySignIn(
   ports: StartPasskeySignInPorts,
+  now: Date,
   ip: string | null,
 ): Promise<StartPasskeySignInResult> {
   return runUseCase<StartPasskeySignInResult>(
     'Passkey sign-in options',
-    () => start(ports, ip),
+    () => start(ports, now, ip),
     FAILED,
   )
 }
 
 async function start(
   { challenges, ceremony, relyingParty: relyingPartyNow }: StartPasskeySignInPorts,
+  now: Date,
   ip: string | null,
 ): Promise<StartPasskeySignInResult> {
   const relyingParty = relyingPartyNow()
   if (!relyingParty) return FAILED
-  if (await optionsGuard({ token: null, ip }, NO_ROBOT_CHECK)) {
+  if (await optionsGuard({ token: null, ip }, NO_ROBOT_CHECK, now)) {
     return { ok: false, failure: 'too-many' }
   }
-  const now = new Date()
   const { options, challenge } = await ceremony.makeAuthenticationOptions({ relyingParty })
   await challenges.issue({ purpose: 'sign-in', challenge, account: null, now })
   return { ok: true, options }
@@ -82,15 +84,17 @@ async function start(
  * handle must be the owner's, and the owner may be signed in to (not locked, verified, not an
  * agent). Only then are the counter and last use recorded and the session started, with "Keep me
  * signed in" when asked for. A counter that should have gone up and didn't (two sign-ins at once
- * with the same one) is refused too.
+ * with the same one) is refused too. Every check uses `now`, the moment the composition root
+ * read for this request.
  */
 export function finishPasskeySignIn(
   ports: PasskeySignInPorts,
+  now: Date,
   { answer, rememberMe }: PasskeySignInValues,
 ): Promise<ActionResult<PasskeySignInFailure>> {
   return runUseCase<ActionResult<PasskeySignInFailure>>(
     'Passkey sign-in',
-    () => finish(ports, { answer, rememberMe }),
+    () => finish(ports, now, { answer, rememberMe }),
     FAILED,
   )
 }
@@ -104,11 +108,11 @@ async function finish(
     sessions,
     relyingParty: relyingPartyNow,
   }: PasskeySignInPorts,
+  now: Date,
   { answer, rememberMe }: PasskeySignInValues,
 ): Promise<ActionResult<PasskeySignInFailure>> {
   const relyingParty = relyingPartyNow()
   if (!relyingParty) return FAILED
-  const now = new Date()
   // The browser's challenge is used up first, whatever else is wrong, so no copy of it stays usable
   const challenge = await challenges.takeForThisBrowser({ purpose: 'sign-in', now })
   if (!challenge) return FAILED

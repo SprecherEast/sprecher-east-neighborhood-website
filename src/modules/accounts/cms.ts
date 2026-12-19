@@ -18,12 +18,16 @@ export { SocialLinkRequests } from './cms/socialLinkRequests'
 export { noVerifyMutation } from './cms/verifyFromSiteOnly'
 
 /**
- * The flows of one request: the notes' use cases on this request's hook stores and its log, and the
- * checks and clean-up, the store's own members for this request with no use case between (decision
- * 0016, #1902).
+ * The flows of one request: the notes' use cases on this request's hook stores, its log and the
+ * server's clock, read when a note's hook runs (#1904), and the checks and clean-up, the store's own
+ * members for this request with no use case between (decision 0016, #1902).
  */
 const flowsFor: AccountFlowsFor = (req) => ({
-  ...accountHookFlows({ ...accountsAdapter.hooksFor(req), log: req.payload.logger }),
+  ...accountHookFlows({
+    ...accountsAdapter.hooksFor(req),
+    log: req.payload.logger,
+    clock: () => new Date(),
+  }),
   ...accountsAdapter.housekeepingFor(req),
 })
 

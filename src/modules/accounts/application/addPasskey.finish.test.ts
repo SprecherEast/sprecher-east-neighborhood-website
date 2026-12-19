@@ -26,7 +26,7 @@ const FAILED = { ok: false, failure: 'failed' }
 const SIGN_IN_AGAIN = { ok: false, failure: 'sign-in-again' }
 
 const finish = (answer: RegistrationAnswer, label?: string) =>
-  finishAddPasskey(world.ports, { answer, label }, world.background)
+  finishAddPasskey(world.ports, () => new Date(), { answer, label }, world.background)
 
 const labelsOf = async (account: AccountId) =>
   (await world.store.passkeys.listFor(account)).map(({ label }) => label)

@@ -39,7 +39,7 @@ afterEach(leaveWorld)
 
 describe('finishPasskeySignIn', () => {
   const finish = (answer: AuthenticationAnswer, rememberMe = false) =>
-    finishPasskeySignIn(w.ports, { answer, rememberMe })
+    finishPasskeySignIn(w.ports, new Date(), { answer, rememberMe })
   const signedInHere = async () => (await w.store.sessions.current())?.id ?? null
 
   it('signs in the passkey’s owner only, after recording the use, and says so', async () => {

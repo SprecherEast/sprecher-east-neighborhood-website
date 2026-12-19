@@ -28,25 +28,27 @@ export type GoogleDisconnectPorts = {
 /**
  * Clears the session's account's Google link, in one conditional write, and sends the account's
  * address a note with the time and no link, after the link is gone, as a background task once the
- * answer has gone out. A failed note is only logged.
+ * answer has gone out. A failed note is only logged. `now` is the moment the composition root
+ * read for this request.
  */
 export function disconnectGoogle(
   ports: GoogleDisconnectPorts,
+  now: Date,
   background: BackgroundTasks,
 ): Promise<ActionResult<DisconnectGoogleFailure>> {
   return runUseCase<ActionResult<DisconnectGoogleFailure>>(
     'Google disconnect',
-    () => disconnect(ports, background),
+    () => disconnect(ports, now, background),
     FAILED,
   )
 }
 
 async function disconnect(
   { providerLinks, sessions, emails }: GoogleDisconnectPorts,
+  now: Date,
   background: BackgroundTasks,
 ): Promise<ActionResult<DisconnectGoogleFailure>> {
   const session = await sessions.signInSession()
-  const now = new Date()
   if (!session || !isRecentSignIn(session.signedInAt, now)) {
     return { ok: false, failure: 'sign-in-again' }
   }

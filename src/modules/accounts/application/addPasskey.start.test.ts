@@ -42,7 +42,7 @@ describe('startAddPasskey', () => {
     const old = newPasskey(ada, { transports: ['usb'] })
     world.store.passkeys.add(old)
 
-    const started = await startAddPasskey(world.ports, '1.2.3.4')
+    const started = await startAddPasskey(world.ports, new Date(), '1.2.3.4')
 
     expect(started).toMatchObject({ ok: true, options: { challenge: expect.any(String) } })
     const challenge = started.ok ? started.options.challenge : 'none'
@@ -65,7 +65,10 @@ describe('startAddPasskey', () => {
     world.switchOff()
     const signInSession = vi.spyOn(world.store.sessions, 'signInSession')
 
-    expect(await startAddPasskey(world.ports, null)).toEqual({ ok: false, failure: 'failed' })
+    expect(await startAddPasskey(world.ports, new Date(), null)).toEqual({
+      ok: false,
+      failure: 'failed',
+    })
 
     expect(signInSession).not.toHaveBeenCalled()
     expect(world.ceremony.requests).toEqual([])
@@ -83,7 +86,7 @@ describe('startAddPasskey', () => {
   ])('asks for a new sign-in for %s, making nothing', async (_name, arrange) => {
     await arrange()
 
-    expect(await startAddPasskey(world.ports, '1.2.3.4')).toEqual({
+    expect(await startAddPasskey(world.ports, new Date(), '1.2.3.4')).toEqual({
       ok: false,
       failure: 'sign-in-again',
     })
@@ -96,7 +99,10 @@ describe('startAddPasskey', () => {
     const ada = await world.signIn(ADA)
     for (let i = 0; i < MAX_PASSKEYS_PER_ACCOUNT; i++) world.store.passkeys.add(newPasskey(ada))
 
-    expect(await startAddPasskey(world.ports, '1.2.3.4')).toEqual({ ok: false, failure: 'cap' })
+    expect(await startAddPasskey(world.ports, new Date(), '1.2.3.4')).toEqual({
+      ok: false,
+      failure: 'cap',
+    })
 
     expect(await holdsChallenge()).toBe(false)
   })
@@ -105,25 +111,26 @@ describe('startAddPasskey', () => {
     const answers = []
     for (let n = 0; n < 11; n++) {
       await world.signIn(neighbor(n))
-      answers.push(await startAddPasskey(world.ports, '9.9.9.9'))
+      answers.push(await startAddPasskey(world.ports, new Date(), '9.9.9.9'))
     }
     expect(answers.slice(0, 10).every((a) => a.ok)).toBe(true)
     expect(answers[10]).toEqual({ ok: false, failure: 'too-many' })
 
     await world.signIn(neighbor(11))
-    expect(await startAddPasskey(world.ports, '8.8.8.8')).toMatchObject({ ok: true })
+    expect(await startAddPasskey(world.ports, new Date(), '8.8.8.8')).toMatchObject({ ok: true })
   })
 
   it('limits each account across connections, without blocking another account or any connection', async () => {
     await world.signIn(neighbor(12))
     const results = []
-    for (let i = 0; i < 11; i++) results.push(await startAddPasskey(world.ports, `10.0.0.${i}`))
+    for (let i = 0; i < 11; i++)
+      results.push(await startAddPasskey(world.ports, new Date(), `10.0.0.${i}`))
     expect(results.slice(0, 10).every((a) => a.ok)).toBe(true)
     expect(results[10]).toEqual({ ok: false, failure: 'too-many' })
 
     // Another account, on the same fresh connection the first was refused on, is not blocked
     await world.signIn(neighbor(13))
-    expect(await startAddPasskey(world.ports, '10.0.0.10')).toMatchObject({ ok: true })
+    expect(await startAddPasskey(world.ports, new Date(), '10.0.0.10')).toMatchObject({ ok: true })
     expect(PASSKEY_OPTIONS_LIMITS).not.toHaveProperty('siteWide')
   })
 })

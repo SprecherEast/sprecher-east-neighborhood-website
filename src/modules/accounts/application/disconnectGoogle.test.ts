@@ -53,7 +53,7 @@ afterEach(() => {
 
 describe('disconnectGoogle', () => {
   it('clears the session’s own Google link, then sends the note after the response', async () => {
-    expect(await disconnectGoogle(ports, background)).toEqual({ ok: true })
+    expect(await disconnectGoogle(ports, new Date(), background)).toEqual({ ok: true })
 
     expect(await isLinked(ada)).toBe(false)
     expect(await isLinked(grace)).toBe(true)
@@ -70,7 +70,7 @@ describe('disconnectGoogle', () => {
     await store.sessions.end()
     const unlink = vi.spyOn(store.providerLinks, 'unlink')
 
-    expect(await disconnectGoogle(ports, background)).toEqual(SIGN_IN_AGAIN)
+    expect(await disconnectGoogle(ports, new Date(), background)).toEqual(SIGN_IN_AGAIN)
 
     expect(unlink).not.toHaveBeenCalled()
     expect(await isLinked(ada)).toBe(true)
@@ -79,7 +79,7 @@ describe('disconnectGoogle', () => {
   it('asks for a fresh sign-in when the sign-in is too old, and changes nothing', async () => {
     vi.setSystemTime(GOOGLE_NOW.getTime() + RECENT_SIGN_IN_WINDOW_MS + 1)
 
-    expect(await disconnectGoogle(ports, background)).toEqual(SIGN_IN_AGAIN)
+    expect(await disconnectGoogle(ports, new Date(), background)).toEqual(SIGN_IN_AGAIN)
 
     expect(await isLinked(ada)).toBe(true)
     expect(background.queued).toEqual([])
@@ -90,15 +90,15 @@ describe('disconnectGoogle', () => {
     if (!session) throw new Error('Ada is not signed in')
     vi.spyOn(store.sessions, 'signInSession').mockResolvedValue({ ...session, signedInAt: null })
 
-    expect(await disconnectGoogle(ports, background)).toEqual(SIGN_IN_AGAIN)
+    expect(await disconnectGoogle(ports, new Date(), background)).toEqual(SIGN_IN_AGAIN)
 
     expect(await isLinked(ada)).toBe(true)
   })
 
   it('fails with no note when the account has no Google link to clear, such as a second click', async () => {
-    expect(await disconnectGoogle(ports, background)).toEqual({ ok: true })
+    expect(await disconnectGoogle(ports, new Date(), background)).toEqual({ ok: true })
 
-    expect(await disconnectGoogle(ports, background)).toEqual(FAILED)
+    expect(await disconnectGoogle(ports, new Date(), background)).toEqual(FAILED)
 
     expect(background.queued).toEqual(['Google disconnected note'])
     expect(await isLinked(grace)).toBe(true)
@@ -107,7 +107,7 @@ describe('disconnectGoogle', () => {
   it('answers failed, never a throw, when the store breaks, and sends nothing', async () => {
     vi.spyOn(store.providerLinks, 'unlink').mockRejectedValue(new Error('db down'))
 
-    expect(await disconnectGoogle(ports, background)).toEqual(FAILED)
+    expect(await disconnectGoogle(ports, new Date(), background)).toEqual(FAILED)
 
     expect(background.queued).toEqual([])
   })
@@ -115,7 +115,7 @@ describe('disconnectGoogle', () => {
   it('keeps the disconnect when the note fails to send', async () => {
     emails.failNext(new Error('smtp down'))
 
-    expect(await disconnectGoogle(ports, background)).toEqual({ ok: true })
+    expect(await disconnectGoogle(ports, new Date(), background)).toEqual({ ok: true })
     await background.runAll()
 
     expect(background.failed).toEqual(['Google disconnected note'])

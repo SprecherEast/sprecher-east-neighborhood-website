@@ -10,6 +10,7 @@ import {
 } from '@/platform/lib/testing/recordingEmailSender'
 
 import { PENDING_LINK_TTL_MS } from '../domain/googleLink'
+import { toGoogleConnectedEmail } from '../domain/googleConnectedEmail'
 import type { AccountId } from '../domain/ids'
 import { RECENT_SIGN_IN_WINDOW_MS } from '../domain/signInSession'
 import type { SocialProfile } from '../domain/socialSignIn'
@@ -28,7 +29,6 @@ import {
   type GoogleLinkFinishPorts,
   type GoogleLinkStartPorts,
   hasPendingGoogleLink,
-  toAccount,
 } from './connectGoogle'
 
 // Connecting Google from the account page (#1338, decision 0020) on the in-memory store, held to
@@ -56,6 +56,8 @@ const adasAnswer = (over: Partial<SocialProfile> = {}): SocialProfile => ({
 const linkedTo = (subject: string) => store.providerLinks.accountLinkedTo(GOOGLE, subject)
 const isLinked = (account: AccountId) => store.providerLinks.isLinked(account, GOOGLE)
 const later = (ms: number) => vi.setSystemTime(GOOGLE_NOW.getTime() + ms)
+/** The request's moment and the clock, as `server.ts` hands them in: both the test's own. */
+const times = () => ({ now: new Date(), clock: () => new Date() })
 
 beforeEach(async () => {
   vi.useFakeTimers({ now: GOOGLE_NOW, toFake: ['Date'] })
@@ -81,7 +83,7 @@ describe('beginGoogleLink (from the account page)', () => {
   })
 
   it('asks for a new sign-in when the session is old or gone', async () => {
-    const again = { ok: false, to: '/account?social=sign-in-again' }
+    const again = { ok: false, refused: 'sign-in-again' }
     later(RECENT_SIGN_IN_WINDOW_MS + MINUTE)
     expect(await beginGoogleLink(start, GOOGLE, new Date())).toEqual(again)
     await store.sessions.end()
@@ -90,14 +92,17 @@ describe('beginGoogleLink (from the account page)', () => {
 
   it('has nothing to connect when the account already has Google', async () => {
     await store.providerLinks.link(ada, GOOGLE, newGoogleSubject())
-    expect(await beginGoogleLink(start, GOOGLE, new Date())).toEqual({ ok: false, to: '/account' })
+    expect(await beginGoogleLink(start, GOOGLE, new Date())).toEqual({
+      ok: false,
+      refused: 'not-started',
+    })
   })
 
   it('starts nothing from a link on another site, and reads no session there', async () => {
     const signInSession = vi.spyOn(store.sessions, 'signInSession')
     expect(await beginGoogleLink(start, GOOGLE, new Date(), { fromAnotherSite: true })).toEqual({
       ok: false,
-      to: '/account',
+      refused: 'not-started',
     })
     expect(signInSession).not.toHaveBeenCalled()
   })
@@ -106,9 +111,7 @@ describe('beginGoogleLink (from the account page)', () => {
 describe('finishGoogleLink (from the account page)', () => {
   it('attaches Google to the session’s account and notes it, with no link in the note', async () => {
     const answer = adasAnswer()
-    expect(await finishGoogleLink(finish, ada, answer, new Date(), background)).toBe(
-      '/account?social=linked',
-    )
+    expect(await finishGoogleLink(finish, ada, answer, times(), background)).toBe('linked')
     expect(await linkedTo(answer.subject)).toBe(ada)
     expect(emails.sent).toEqual([])
     expect(background.queued).toEqual(['Google connected note'])
@@ -120,27 +123,35 @@ describe('finishGoogleLink (from the account page)', () => {
     expect(note?.text).not.toMatch(/https?:/)
   })
 
+  it('checks at the request’s moment, and dates the note when it is sent (#1904)', async () => {
+    // Far enough on that a check made at this moment would refuse: only the note reads it
+    const sentAt = new Date(GOOGLE_NOW.getTime() + RECENT_SIGN_IN_WINDOW_MS + MINUTE)
+    const clock = vi.fn(() => sentAt)
+    expect(
+      await finishGoogleLink(finish, ada, adasAnswer(), { now: GOOGLE_NOW, clock }, background),
+    ).toBe('linked')
+    expect(clock).toHaveBeenCalledOnce()
+    await background.runAll()
+    expect(emails.sent).toEqual([{ ...toGoogleConnectedEmail({ at: sentAt }), to: ADA.email }])
+  })
+
   it('refuses when the sign-in went old at Google, writing nothing', async () => {
     later(RECENT_SIGN_IN_WINDOW_MS + MINUTE)
-    expect(await finishGoogleLink(finish, ada, adasAnswer(), new Date(), background)).toBe(
-      '/account?social=sign-in-again',
+    expect(await finishGoogleLink(finish, ada, adasAnswer(), times(), background)).toBe(
+      'sign-in-again',
     )
     expect(await isLinked(ada)).toBe(false)
   })
 
   it('refuses a Google email Google didn’t verify, linking and noting nothing', async () => {
     const answer = adasAnswer({ emailVerified: false })
-    expect(await finishGoogleLink(finish, ada, answer, new Date(), background)).toBe(
-      '/account?social=failed',
-    )
+    expect(await finishGoogleLink(finish, ada, answer, times(), background)).toBe('failed')
     expect(await isLinked(ada)).toBe(false)
     expect(background.queued).toEqual([])
   })
 
   it('refuses a flow that belongs to another account than the session', async () => {
-    expect(await finishGoogleLink(finish, grace, adasAnswer(), new Date(), background)).toBe(
-      '/account?social=failed',
-    )
+    expect(await finishGoogleLink(finish, grace, adasAnswer(), times(), background)).toBe('failed')
     expect(await isLinked(ada)).toBe(false)
     expect(await isLinked(grace)).toBe(false)
     expect(background.queued).toEqual([])
@@ -148,8 +159,8 @@ describe('finishGoogleLink (from the account page)', () => {
 
   it('refuses with no session at all', async () => {
     await store.sessions.end()
-    expect(await finishGoogleLink(finish, ada, adasAnswer(), new Date(), background)).toBe(
-      '/account?social=sign-in-again',
+    expect(await finishGoogleLink(finish, ada, adasAnswer(), times(), background)).toBe(
+      'sign-in-again',
     )
     expect(await isLinked(ada)).toBe(false)
   })
@@ -157,9 +168,7 @@ describe('finishGoogleLink (from the account page)', () => {
   it('refuses a Google identity already on any account, and changes nothing', async () => {
     const answer = adasAnswer()
     await store.providerLinks.link(grace, GOOGLE, answer.subject)
-    expect(await finishGoogleLink(finish, ada, answer, new Date(), background)).toBe(
-      '/account?social=taken',
-    )
+    expect(await finishGoogleLink(finish, ada, answer, times(), background)).toBe('taken')
     expect(await linkedTo(answer.subject)).toBe(grace)
     expect(await isLinked(ada)).toBe(false)
   })
@@ -167,27 +176,21 @@ describe('finishGoogleLink (from the account page)', () => {
   it('answers failed, and sends no note, when the link isn’t written (the account already has one)', async () => {
     await store.providerLinks.link(ada, GOOGLE, newGoogleSubject())
     const answer = adasAnswer()
-    expect(await finishGoogleLink(finish, ada, answer, new Date(), background)).toBe(
-      '/account?social=failed',
-    )
+    expect(await finishGoogleLink(finish, ada, answer, times(), background)).toBe('failed')
     expect(await linkedTo(answer.subject)).toBeNull()
     expect(background.queued).toEqual([])
   })
 
   it('logs a failure as the fixed message only', async () => {
     vi.spyOn(store.providerLinks, 'link').mockRejectedValue(new Error('db down: secret detail'))
-    expect(await finishGoogleLink(finish, ada, adasAnswer(), new Date(), background)).toBe(
-      '/account?social=failed',
-    )
+    expect(await finishGoogleLink(finish, ada, adasAnswer(), times(), background)).toBe('failed')
     expect(console.error).toHaveBeenCalled()
     expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toContain('secret detail')
   })
 
   it('never lets a failed note undo the link', async () => {
     emails.failNext(new Error('smtp down'))
-    expect(await finishGoogleLink(finish, ada, adasAnswer(), new Date(), background)).toBe(
-      '/account?social=linked',
-    )
+    expect(await finishGoogleLink(finish, ada, adasAnswer(), times(), background)).toBe('linked')
     await background.runAll()
     expect(background.failed).toEqual(['Google connected note'])
     expect(await isLinked(ada)).toBe(true)
@@ -196,27 +199,21 @@ describe('finishGoogleLink (from the account page)', () => {
 
 describe('hasPendingGoogleLink', () => {
   it('is true only while this browser holds an open answer, and reads without taking', async () => {
-    expect(await hasPendingGoogleLink(store.pendingLinks)).toBe(false)
+    expect(await hasPendingGoogleLink(store.pendingLinks, new Date())).toBe(false)
     await store.pendingLinks.openForThisBrowser(googleAnswerFor(ADA.email), new Date())
 
-    expect(await hasPendingGoogleLink(store.pendingLinks)).toBe(true)
-    expect(await hasPendingGoogleLink(store.pendingLinks)).toBe(true)
+    expect(await hasPendingGoogleLink(store.pendingLinks, new Date())).toBe(true)
+    expect(await hasPendingGoogleLink(store.pendingLinks, new Date())).toBe(true)
     store.useBrowser('another')
-    expect(await hasPendingGoogleLink(store.pendingLinks)).toBe(false)
+    expect(await hasPendingGoogleLink(store.pendingLinks, new Date())).toBe(false)
     store.useBrowser('first')
     later(PENDING_LINK_TTL_MS)
-    expect(await hasPendingGoogleLink(store.pendingLinks)).toBe(false)
+    expect(await hasPendingGoogleLink(store.pendingLinks, new Date())).toBe(false)
   })
 
   it('is false once the answer is taken', async () => {
     await store.pendingLinks.openForThisBrowser(googleAnswerFor(ADA.email), new Date())
     await store.pendingLinks.takeForThisBrowser(new Date())
-    expect(await hasPendingGoogleLink(store.pendingLinks)).toBe(false)
-  })
-})
-
-describe('toAccount', () => {
-  it('sends a fixed code to the account page', () => {
-    expect(toAccount('linked')).toBe('/account?social=linked')
+    expect(await hasPendingGoogleLink(store.pendingLinks, new Date())).toBe(false)
   })
 })

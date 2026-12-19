@@ -69,7 +69,8 @@ const save = async (account: Account, label = 'My phone') => {
 const countOf = (account: Account) => store.countPasskeys(account.id)
 
 /** Removes a passkey as the action does: through the adapter's passkeys, sessions and mail. */
-const remove = (passkeyId: number) => flow.removePasskey(adapter, { passkeyId }, background)
+const remove = (passkeyId: number) =>
+  flow.removePasskey(adapter, new Date(), { passkeyId }, background)
 
 const ageSession = async (account: Account, ms: number) => {
   const row = await payload.db.findOne<{

@@ -22,6 +22,7 @@ describe('removePasskey', () => {
     const { passkeys, sessions, emails } = accountsAdapter.on(nextWebRequest)
     expect(useCases.removePasskey).toHaveBeenCalledExactlyOnceWith(
       { passkeys, sessions, emails },
+      expect.any(Date),
       { passkeyId: 12 },
       nextBackgroundTasks,
     )

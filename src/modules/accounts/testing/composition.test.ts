@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import type { RecordingEmailSender } from '@/platform/lib/testing/recordingEmailSender'
-import { nextBackgroundTasks, nextWebRequest } from '@/platform/service/next'
+import { nextWebRequest } from '@/platform/service/next'
 
 import { ADA, EDITH, signInAs } from './contract/fixtures'
 import { GOOGLE, googleAnswerFor, newGoogleSubject, switchGoogleOn } from './googleFixtures'
@@ -28,17 +28,11 @@ import type { ScriptedPasskeyCeremony } from './scriptedPasskeyCeremony'
  * and `actions.ts` disconnects it through them, the sessions and the adapter's mail. Connecting
  * Google (#1896): `server.ts` asks the adapter's pending links whether the password step is open,
  * and `actions.ts` connects through those, the store of accounts and the sessions. Signing in with
- * Google (#1898): `server.ts` hands the provider sign-in the adapter's providers, this browser's
- * flows, the store of accounts, provider links, pending links, sessions and mail. The request
- * (#1899): both bind the adapter to the Next.js web request, so it reads this request's cookies.
+ * Google (#1898): `server.ts` hands the provider sign-in the adapter's ports with the time, the
+ * keys and the site's address (`server.socialSignIn.test.ts`, #1904). The request (#1899): both
+ * bind the adapter to the Next.js web request, so it reads this request's cookies.
  */
 
-const flow = vi.hoisted(() => ({
-  finishSocialSignIn: vi.fn(),
-  getEnabledSocialProviders: vi.fn(),
-  startSocialSignIn: vi.fn(),
-}))
-vi.mock('../application/socialSignIn', () => flow)
 vi.mock('@payload-config', () => ({ default: {} }))
 
 // Where the adapter says its admin opens: not the real one, so the header's link is the adapter's
@@ -85,7 +79,7 @@ vi.mock('../data/adapter', async () => {
 })
 
 const server = await import('../server')
-const { finishSocialSignIn, getVerificationLinkStatus } = server
+const { getVerificationLinkStatus } = server
 const actions = await import('../actions')
 // The fakes the adapter was replaced with, to read the links and notes they mailed
 // What server.ts and actions.ts bound the adapter to as they loaded
@@ -98,38 +92,6 @@ const ceremony = adapter.ceremony as ScriptedPasskeyCeremony
 describe('the request', () => {
   it('binds the adapter to the Next.js web request, in server.ts and actions.ts alike', () => {
     expect(boundByModules).toEqual([nextWebRequest, nextWebRequest])
-  })
-})
-
-describe('server.ts', () => {
-  const { providers, signInFlows, sessions, providerLinks, pendingLinks } = adapter
-
-  it('starts a provider sign-in with the adapter’s providers, flows, sessions and links', async () => {
-    flow.startSocialSignIn.mockResolvedValue('/account')
-    const link = { link: true, fromAnotherSite: false }
-
-    expect(await server.startSocialSignIn('google', '10.0.0.1', link)).toBe('/account')
-    expect(flow.startSocialSignIn).toHaveBeenCalledExactlyOnceWith(
-      { providers, signInFlows, sessions, providerLinks },
-      'google',
-      '10.0.0.1',
-      link,
-    )
-  })
-
-  it('finishes a provider sign-in with the adapter and the Next.js background tasks', async () => {
-    flow.finishSocialSignIn.mockResolvedValue('/account?social=linked')
-
-    expect(await finishSocialSignIn('google', '?code=c&state=s', '10.0.0.1')).toBe(
-      '/account?social=linked',
-    )
-    expect(flow.finishSocialSignIn).toHaveBeenCalledExactlyOnceWith(
-      { providers, signInFlows, accounts, providerLinks, pendingLinks, sessions, emails },
-      'google',
-      '?code=c&state=s',
-      '10.0.0.1',
-      nextBackgroundTasks,
-    )
   })
 })
 

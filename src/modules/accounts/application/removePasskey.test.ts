@@ -59,7 +59,9 @@ describe('removePasskey', () => {
     const phone = give(ada)
     give(ada, 'Laptop')
 
-    expect(await removePasskey(ports, { passkeyId: phone }, background)).toEqual({ ok: true })
+    expect(await removePasskey(ports, new Date(), { passkeyId: phone }, background)).toEqual({
+      ok: true,
+    })
 
     expect(await labelsOf(ada)).toEqual(['Laptop'])
     expect(emails.sent).toEqual([])
@@ -74,10 +76,12 @@ describe('removePasskey', () => {
   it('refuses another account’s passkey with the same failure as a missing one, and leaves it', async () => {
     const graces = give(grace, 'Security key')
 
-    expect(await removePasskey(ports, { passkeyId: graces }, background)).toEqual(FAILED)
-    expect(await removePasskey(ports, { passkeyId: NEVER_GIVEN_PASSKEY }, background)).toEqual(
+    expect(await removePasskey(ports, new Date(), { passkeyId: graces }, background)).toEqual(
       FAILED,
     )
+    expect(
+      await removePasskey(ports, new Date(), { passkeyId: NEVER_GIVEN_PASSKEY }, background),
+    ).toEqual(FAILED)
 
     expect(await labelsOf(grace)).toEqual(['Security key'])
     expect(background.queued).toEqual([])
@@ -88,7 +92,9 @@ describe('removePasskey', () => {
     await store.sessions.end()
     const find = vi.spyOn(store.passkeys, 'find')
 
-    expect(await removePasskey(ports, { passkeyId: phone }, background)).toEqual(SIGN_IN_AGAIN)
+    expect(await removePasskey(ports, new Date(), { passkeyId: phone }, background)).toEqual(
+      SIGN_IN_AGAIN,
+    )
 
     expect(find).not.toHaveBeenCalled()
     expect(await labelsOf(ada)).toEqual(['My phone'])
@@ -98,7 +104,9 @@ describe('removePasskey', () => {
     const phone = give(ada)
     vi.setSystemTime(NOW.getTime() + RECENT_SIGN_IN_WINDOW_MS + 1)
 
-    expect(await removePasskey(ports, { passkeyId: phone }, background)).toEqual(SIGN_IN_AGAIN)
+    expect(await removePasskey(ports, new Date(), { passkeyId: phone }, background)).toEqual(
+      SIGN_IN_AGAIN,
+    )
 
     expect(await labelsOf(ada)).toEqual(['My phone'])
     expect(background.queued).toEqual([])
@@ -106,9 +114,11 @@ describe('removePasskey', () => {
 
   it('sends no note when the removal finds nothing, such as a second click after the first went through', async () => {
     const phone = give(ada)
-    expect(await removePasskey(ports, { passkeyId: phone }, background)).toEqual({ ok: true })
+    expect(await removePasskey(ports, new Date(), { passkeyId: phone }, background)).toEqual({
+      ok: true,
+    })
 
-    expect(await removePasskey(ports, { passkeyId: phone }, background)).toEqual(FAILED)
+    expect(await removePasskey(ports, new Date(), { passkeyId: phone }, background)).toEqual(FAILED)
 
     expect(background.queued).toEqual(['Passkey removed note'])
   })
@@ -117,7 +127,7 @@ describe('removePasskey', () => {
     const phone = give(ada)
     vi.spyOn(store.passkeys, 'removeOwn').mockRejectedValue(new Error('db down'))
 
-    expect(await removePasskey(ports, { passkeyId: phone }, background)).toEqual(FAILED)
+    expect(await removePasskey(ports, new Date(), { passkeyId: phone }, background)).toEqual(FAILED)
 
     expect(background.queued).toEqual([])
   })
@@ -126,7 +136,9 @@ describe('removePasskey', () => {
     const phone = give(ada)
     emails.failNext(new Error('smtp down'))
 
-    expect(await removePasskey(ports, { passkeyId: phone }, background)).toEqual({ ok: true })
+    expect(await removePasskey(ports, new Date(), { passkeyId: phone }, background)).toEqual({
+      ok: true,
+    })
     await background.runAll()
 
     expect(background.failed).toEqual(['Passkey removed note'])
@@ -136,7 +148,9 @@ describe('removePasskey', () => {
   it('lets the last passkey go: email and password remain', async () => {
     const phone = give(ada)
 
-    expect(await removePasskey(ports, { passkeyId: phone }, background)).toEqual({ ok: true })
+    expect(await removePasskey(ports, new Date(), { passkeyId: phone }, background)).toEqual({
+      ok: true,
+    })
 
     expect(await labelsOf(ada)).toEqual([])
   })

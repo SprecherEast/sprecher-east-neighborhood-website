@@ -61,8 +61,8 @@ export async function boot(): Promise<Site> {
   return {
     payload,
     flow: {
-      startPasskeySignIn: (ip) => startPasskeySignIn(adapter, ip),
-      finishPasskeySignIn: (values) => finishPasskeySignIn(adapter, values),
+      startPasskeySignIn: (ip) => startPasskeySignIn(adapter, new Date(), ip),
+      finishPasskeySignIn: (values) => finishPasskeySignIn(adapter, new Date(), values),
     },
     ada: await createAccount(payload, 'guest', 'ada'),
     bob: await createAccount(payload, 'resident', 'bob'),

@@ -39,7 +39,7 @@ afterEach(() => {
 })
 
 const signUp = (signUps: SignUpStore, email: string, background: BackgroundTasks) =>
-  signUpResident(signUps, newcomer(email), request, passes, background)
+  signUpResident(signUps, () => new Date(), newcomer(email), request, passes, background)
 
 describe('signUpResident', () => {
   it('answers the same for a new and a taken address, and mails only the new one', async () => {
@@ -66,6 +66,49 @@ describe('signUpResident', () => {
     await background.runAll()
     const token = store.signUps.lastConfirmationLink(PENDING.email) ?? ''
     expect(await store.signUps.findPendingConfirmation(token)).toMatchObject({ setsPassword: true })
+  })
+
+  it('counts and stores a resend at the moment it runs, not when the sign-up came in (#1904)', async () => {
+    const resend = vi.spyOn(store.signUps, 'resendConfirmationLink')
+    const background = queuedBackgroundTasks()
+    await signUp(store.signUps, PENDING.email, background)
+
+    const runsAt = new Date(Date.now() + 30_000)
+    vi.setSystemTime(runsAt)
+    await background.runAll()
+
+    expect(resend).toHaveBeenCalledExactlyOnceWith(PENDING.email, runsAt)
+  })
+
+  it('removes only what was made since the robot check passed, read after it (#1904)', async () => {
+    const removeUnfinished = vi.fn(async () => {})
+    const verifiedAt = new Date(Date.now() + 2_000)
+    // The robot check takes a while, as Turnstile's answer does
+    const slowCheck: HumanVerifier = {
+      isEnabled: () => true,
+      verify: async () => {
+        vi.setSystemTime(verifiedAt)
+        return { ok: true }
+      },
+    }
+    const failing: SignUpStore = {
+      ...store.signUps,
+      createGuestAccount: async () => {
+        throw new TypeError('Mail down')
+      },
+      removeUnfinished,
+    }
+
+    await signUpResident(
+      failing,
+      () => new Date(),
+      newcomer('new@example.com'),
+      request,
+      slowCheck,
+      queuedBackgroundTasks(),
+    )
+
+    expect(removeUnfinished).toHaveBeenCalledExactlyOnceWith('new@example.com', verifiedAt)
   })
 
   it('stops resending at the cap, saying so in the log only', async () => {
@@ -150,7 +193,14 @@ describe('signUpResident', () => {
     }
 
     expect(
-      await signUpResident(store.signUps, newcomer('new@example.com'), request, fails, background),
+      await signUpResident(
+        store.signUps,
+        () => new Date(),
+        newcomer('new@example.com'),
+        request,
+        fails,
+        background,
+      ),
     ).toEqual({ ok: false, failure: 'robot-check' })
 
     expect(store.signUps.lastConfirmationLink('new@example.com')).toBeNull()

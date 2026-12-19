@@ -9,6 +9,7 @@ import {
   type RecordingEmailSender,
 } from '@/platform/lib/testing/recordingEmailSender'
 
+import { toGoogleConnectedEmail } from '../domain/googleConnectedEmail'
 import { PENDING_LINK_TTL_MS } from '../domain/googleLink'
 import type { AccountId } from '../domain/ids'
 import type { PendingLink } from '../domain/ports'
@@ -42,7 +43,7 @@ let answer: PendingLink
 // Each test is a different connection, so the limit counts each on its own
 let connection = 0
 const connect = (password = ADA.password, ip = `10.1.0.${++connection}`) =>
-  connectGoogleWithPassword(ports, { password }, ip, background)
+  connectGoogleWithPassword(ports, () => new Date(), { password }, ip, background)
 const linkedTo = (subject: string) => store.providerLinks.accountLinkedTo(GOOGLE, subject)
 /** Parks Google's answer for `email` in this browser, as the sign-in callback does. */
 const park = async (email: string) => {
@@ -79,6 +80,21 @@ describe('connectGoogleWithPassword (the password step at sign-in)', () => {
     expect(background.queued).toEqual(['Google connected note'])
     await background.runAll()
     expect(emails.sent.map(({ to }) => to)).toEqual([ADA.email])
+  })
+
+  it('dates the note when it is sent, once the password checked out (#1904)', async () => {
+    // The password check takes a while, as a slow hash does
+    const sentAt = new Date(GOOGLE_NOW.getTime() + 2_000)
+    const isPasswordFor = store.isPasswordFor.bind(store)
+    vi.spyOn(store, 'isPasswordFor').mockImplementation(async (email, password) => {
+      vi.setSystemTime(sentAt)
+      return isPasswordFor(email, password)
+    })
+
+    expect(await connect()).toEqual({ ok: true })
+    await background.runAll()
+
+    expect(emails.sent).toEqual([{ ...toGoogleConnectedEmail({ at: sentAt }), to: ADA.email }])
   })
 
   it('links the account that uses the verified address, never the one signed in here', async () => {

@@ -46,28 +46,30 @@ export async function getOwnPasskeys(
  * ok and both send a note; that has no security effect. A good removal sends the account's address
  * the label and time, with no link, after the passkey is gone, as a background task once the
  * answer has gone out. Removing the last passkey is allowed: email and password, and forgot
- * password, remain, and no account is made from a passkey.
+ * password, remain, and no account is made from a passkey. `now` is the moment the composition
+ * root read for this request.
  */
 export function removePasskey(
   ports: PasskeyRemovalPorts,
+  now: Date,
   { passkeyId }: RemovePasskeyInput,
   background: BackgroundTasks,
 ): Promise<ActionResult<RemovePasskeyFailure>> {
   return runUseCase<ActionResult<RemovePasskeyFailure>>(
     'Passkey remove',
-    () => remove(ports, passkeyId, background),
+    () => remove(ports, now, passkeyId, background),
     FAILED,
   )
 }
 
 async function remove(
   { passkeys, sessions, emails }: PasskeyRemovalPorts,
+  now: Date,
   passkeyId: PasskeyId,
   background: BackgroundTasks,
 ): Promise<ActionResult<RemovePasskeyFailure>> {
   const session = await sessions.signInSession()
   if (!session) return { ok: false, failure: 'sign-in-again' }
-  const now = new Date()
   const passkey = await passkeys.find(passkeyId)
   const decision = decideRemovePasskey({
     accountId: session.accountId,
