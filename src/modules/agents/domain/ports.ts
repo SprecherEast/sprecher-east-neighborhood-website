@@ -17,7 +17,6 @@ import type { ConsentRequest } from './oauth/consent'
 import type { Credential, Grantee, NewCredential, OAuthClient } from './oauth/types'
 import type { LinkLanding } from './linkLanding'
 import type { ReviewJudgment, ReviewStatus } from './review'
-import type { LibraryFile } from './libraryFile'
 import type { ReviewDesks } from './reviewDesks'
 import type {
   ApprovedPictures,
@@ -438,15 +437,36 @@ export type ReviewLog = {
 }
 
 /**
+ * The approved picture library (`modules/agents/pictures/`), as the server reads it now: the only
+ * pictures an agent may put on an item, the owner's `setPictures` (#1671, #1935) and the scout's
+ * `setDraftPictures` (#2044) alike. Agents never upload.
+ */
+export type PictureLibrary = {
+  /** The names of every approved picture, the manifest checked against its rules on each read. */
+  names(): Promise<ReadonlySet<string>>
+  /**
+   * The media item that shows this approved picture, made from the library file the first time it
+   * is used and found again after; a name the library no longer lists rejects, and makes nothing.
+   */
+  mediaOf(name: string): Promise<PictureMedia>
+}
+
+/**
+ * A picture's media item: its id, and the same item as a picture block in a body names it (the
+ * store's own id, which a body keeps as it is).
+ */
+export type PictureMedia = { id: ItemId; inBody: number | string }
+
+/**
  * What a storage adapter offers the composition roots (decision 0026, rule L12): the store itself
  * for this request (`storage`), the sign-in's stores, tickets and viewers on it, and the
  * authorization server on those stores for the MCP address `resource` (#1926); and, for `cms.ts`,
  * the run log of one Payload request (`runLogFor`, #1930), and the categories as a visitor reads
  * them and the publish rule's settings on a store (#1933); and the review log of one request
  * (`reviewLogFor`, #2043); and, for the publisher (#1976), the review log's decisions of one
- * request, the reviewer's clients, the link check, and the approved-pictures check of one request
- * on the library's files as the caller reads them. `data/adapter.ts` exports exactly one value of
- * this type, and nothing else.
+ * request, the reviewer's clients, the link check, and the approved-pictures check of one request;
+ * and the approved picture library of one request (`pictureLibraryFor`, #2044, #1935).
+ * `data/adapter.ts` exports exactly one value of this type, and nothing else.
  */
 export type AgentsAdapter<Storage, Request> = {
   storage(): Promise<Storage>
@@ -461,9 +481,7 @@ export type AgentsAdapter<Storage, Request> = {
   reviewDecisionsFor(request: Request): ReviewDecisions
   reviewerClients(storage: Storage): ReviewerClients
   linkCheck(): LinkCheck
-  approvedPicturesFor(
-    request: Request,
-    files: () => Promise<readonly LibraryFile[]>,
-  ): ApprovedPictures
+  pictureLibraryFor(request: Request): PictureLibrary
+  approvedPicturesFor(request: Request): ApprovedPictures
   siteDocuments(storage: Storage, origin: string): SiteDocuments
 }

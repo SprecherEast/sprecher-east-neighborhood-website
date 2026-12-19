@@ -14,7 +14,7 @@ import type {
 } from '@/platform/lib'
 import { toStoredId } from '@/platform/payload/storedId'
 
-import type { AnyCollectionDesk, DeskMethod, ReviewDesks } from '../../domain/reviewDesks'
+import type { DeskMethod, ReviewDesks } from '../../domain/reviewDesks'
 import type { PublishedReads } from '../../domain/ports'
 import type { PublishedType } from '../../domain/runRetention'
 
@@ -49,13 +49,10 @@ export const intakesOf = (stores: SuggestionStores): SuggestionIntakes => ({
 /** A method of the review desk, by name (the core's own). */
 export type { DeskMethod }
 
-/** A desk as a tool on the owner's word reads it, whichever collection is named (the core's own). */
-export type OwnersDesk<Method extends DeskMethod> = AnyCollectionDesk<Method>
-
 /**
- * The review desks, by collection, cut down to the methods named: all a tool on the owner's word
+ * The review desks, by collection, cut down to the methods named: all a flow on the owner's word
  * may reach (least privilege, as `intakesOf`). Each desk writes as the server with access bypassed,
- * so the tool checks the owner's connection and the review rules before any call.
+ * so the flow checks the owner's connection and the review rules before any call.
  */
 export type DeskReach<Method extends DeskMethod> = {
   [Collection in keyof ReviewDesks<Method>]: (
@@ -87,13 +84,6 @@ export const desksOf = <Method extends DeskMethod>(
   posts: (req) => partOf(stores.posts(req).desk, methods),
   events: (req) => partOf(stores.events(req).desk, methods),
 })
-
-/** The desk of the collection an agent names, read as `OwnersDesk`. */
-export const deskFor = <Method extends DeskMethod>(
-  reach: DeskReach<Method>,
-  req: PayloadRequest,
-  collection: 'posts' | 'events',
-): OwnersDesk<Method> => (collection === 'posts' ? reach.posts(req) : reach.events(req))
 
 /**
  * The published reads of each content type, by collection: all the run log may reach (#1874). It
@@ -143,14 +133,17 @@ export const publishedReadsFor = (reach: PublishedReach, req: PayloadRequest): P
   posts: reach.posts(req),
 })
 
-/** How the area that owns an item reads a body written in Markdown, by collection. */
-export type BodyReaders = {
+/**
+ * How the area that owns an item reads a body written in Markdown, by collection, per request:
+ * `cms.ts` binds each to the request as the core's `BodyReaders` (`draftRevision`, #1935).
+ */
+export type BodyReaderReach = {
   posts: (req: PayloadRequest) => SuggestionIntake<SuggestedItem>['readBody']
   events: (req: PayloadRequest) => SuggestionIntake<SuggestedEvent>['readBody']
 }
 
 /** The intakes' body readers alone: reading Markdown stores nothing. */
-export const bodyReadersOf = (stores: SuggestionStores): BodyReaders => ({
+export const bodyReadersOf = (stores: SuggestionStores): BodyReaderReach => ({
   posts: (req) => partOf(stores.posts(req).intake, ['readBody']).readBody,
   events: (req) => partOf(stores.events(req).intake, ['readBody']).readBody,
 })

@@ -9,7 +9,7 @@ import pinned from '../../testing/submitSuggestionTools.json'
 import type { SuggestionFlowsFor } from '../flows'
 import { callerOfRequest } from '../scopes'
 import type * as scopes from '../scopes'
-import { categoryImage, submitSuggestionTool } from './submitSuggestion'
+import { submitSuggestionTool } from './submitSuggestion'
 import { intakesOf, type SuggestionStores } from './suggestionStores'
 
 /*
@@ -235,28 +235,5 @@ describe('what the flow may reach', () => {
     expect(reached.posts(req)).toBe(posts)
     expect(reached.events(req)).toBe(events)
     expect(reached.posts(req)).not.toHaveProperty('desk')
-  })
-})
-
-describe('categoryImage, for setPictures', () => {
-  /** `news` (no picture) under `city` (picture 20), as the categories' store reads them. */
-  const DOCS = [
-    { id: 3, parent: 4, defaultImage: null },
-    { id: 4, parent: null, defaultImage: 20 },
-  ]
-  const find = vi.fn(async ({ where }: { where: { id: { in: number[] } } }) => ({
-    docs: DOCS.filter(({ id }) => where.id.in.includes(id)),
-  }))
-  const withCategories = { payload: { find } } as unknown as PayloadRequest
-
-  it('gives the first category’s picture, or its parent’s, by stored id', async () => {
-    expect(await categoryImage(withCategories, [3])).toBe(20)
-    expect(find).toHaveBeenCalledWith(expect.objectContaining({ collection: 'categories' }))
-  })
-
-  it('gives none for no categories, without a read', async () => {
-    find.mockClear()
-    expect(await categoryImage(withCategories, [])).toBeNull()
-    expect(find).not.toHaveBeenCalled()
   })
 })

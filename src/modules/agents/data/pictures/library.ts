@@ -5,15 +5,17 @@ import type { PayloadRequest } from 'payload'
 
 import { toItemId } from '@/platform/payload/storedId'
 
-import { type LibraryPicture, libraryManifest } from '../../domain/pictures'
-import type { PictureLibrary } from '../../domain/draftPicturePorts'
 import { type LibraryFile, libraryFileOf, showsLibraryFile } from '../../domain/libraryFile'
-import { libraryDir } from './pictureLibraryDir'
+import { type LibraryPicture, libraryManifest } from '../../domain/pictures'
+import type { PictureLibrary } from '../../domain/ports'
+import { libraryDir } from './libraryDir'
 
 /**
  * The approved picture library (#1671): the folder `modules/agents/pictures/`, read from the
  * release on the server. A picture is in it only once a reviewed change put it there, so these
  * files are the only pictures `setPictures` and `setDraftPictures` (#2044) ever add to the site.
+ * The `PictureLibrary` port's Payload side (#1935), bound through `data/adapter.ts`; the use cases
+ * never read a file or make media themselves.
  */
 
 const MIME_TYPES: Record<string, string> = {
@@ -89,8 +91,9 @@ export async function mediaFor(req: PayloadRequest, picture: LibraryPicture) {
 }
 
 /**
- * The library as the core reads it (`PictureLibrary`, #2044), for `setDraftPictures`: the manifest
- * read again on each call, and each picture's media item found or made as the server (`mediaFor`).
+ * The library as the core reads it (`PictureLibrary`, #2044, #1935), for `setPictures` and
+ * `setDraftPictures`: the manifest read again on each call, and each picture's media item found or
+ * made as the server (`mediaFor`).
  */
 export const payloadPictureLibrary = (req: PayloadRequest): PictureLibrary => ({
   names: async () => new Set((await readLibrary()).map((picture) => picture.name)),

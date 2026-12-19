@@ -32,7 +32,6 @@ import { reportItemTool } from './tools/reportItem'
 import { findReviewQueueTool, recordReviewTool } from './tools/reviews'
 import { setDraftPicturesTool } from './tools/setDraftPictures'
 import { submitSuggestionTool } from './tools/submitSuggestion'
-import { bodyReadersOf, desksOf, type SuggestionStores } from './tools/suggestionStores'
 
 type Answer = { content: Array<{ text: string; type: string }> }
 
@@ -127,23 +126,22 @@ const checkAgentKeyFor = (optionsOf: () => MCPPluginConfig) =>
  * library pictures on its own waiting draft (`setDraftPictures`); with `review`, which is never
  * held with `suggest`, `publish` or `runs`, a separate reviewer reads the waiting drafts and records its
  * judgment of one (`findReviewQueue`, `recordReview`, #2044) for the site's publisher.
- * The per-key checkboxes in Admin can only narrow that. Suggestions are filed, and the tools on
- * the owner's word act on an item, through the suggestion contracts News and Events bind
- * (`suggestions`, by collection), which `payload.config.ts`, the composition root, passes in
- * (#1872, #1873). The run log is reached through the area's flows (`flowsFor`), a suggestion is
- * filed through the suggest flow (`suggestFor`), and an item is published or taken back through
- * the owner's-word flows (`ownersWordFor`), all of which `cms.ts` binds (#1930, #1933, #1934).
+ * The per-key checkboxes in Admin can only narrow that. Every tool reaches the core through the
+ * flows `cms.ts` binds (#1930, #1933, #1934, #1935): the run log through `flowsFor`, filing through
+ * the suggest flow (`suggestFor`), the reviewer's tools through `reviewFor`, the scout's pictures
+ * through `draftPicturesFor`, and the four tools on the owner's word (publish, take back, revise,
+ * pictures) through `ownersWordFor`; those flows reach the items only through the suggestion
+ * contracts News and Events bind, which `payload.config.ts`, the composition root, passes to
+ * `cms.ts` (#1872, #1873).
  * Each tool is given only the part it needs.
  */
 export function createMcpOptions({
-  suggestions,
   flowsFor,
   suggestFor,
   reviewFor,
   draftPicturesFor,
   ownersWordFor,
 }: {
-  suggestions: SuggestionStores
   flowsFor: AgentFlowsFor
   suggestFor: SuggestionFlowsFor
   reviewFor: ReviewFlowsFor
@@ -191,14 +189,11 @@ export function createMcpOptions({
         reportItemTool(flowsOf(flowsFor, ['reportItem'])),
         // Its own waiting draft only: the flow checks the run that filed it (#2044)
         setDraftPicturesTool(draftPicturesFor),
-        // The tools on the owner's word: each only the review-desk methods it calls
+        // The tools on the owner's word: each only its own flow, on the desk methods it calls
         publishItemTool(flowsOf(ownersWordFor, ['publishItem'])),
         unpublishItemTool(flowsOf(ownersWordFor, ['unpublishItem'])),
-        setPicturesTool(desksOf(suggestions, ['read', 'saveDraft'])),
-        draftRevisionTool({
-          desks: desksOf(suggestions, ['read', 'saveDraft']),
-          bodies: bodyReadersOf(suggestions),
-        }),
+        setPicturesTool(flowsOf(ownersWordFor, ['setPictures'])),
+        draftRevisionTool(flowsOf(ownersWordFor, ['draftRevision'])),
         // The separate reviewer's tools: the review desks' reads and the review log (#2044)
         findReviewQueueTool(reviewFor),
         recordReviewTool(reviewFor),

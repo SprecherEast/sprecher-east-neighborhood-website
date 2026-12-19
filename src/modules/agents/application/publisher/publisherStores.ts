@@ -1,4 +1,4 @@
-import type { CategoryStore, EventDraft, PostDraft, ReviewedItem } from '@/platform/lib'
+import type { CategoryStore, ReviewedItem } from '@/platform/lib'
 
 import { heldDecision } from '../../domain/autoPublish'
 import type { AgentAccounts, LinkCheck, PublishRuleSettingsStore, RunLog } from '../../domain/ports'
@@ -9,7 +9,7 @@ import type {
   ReviewerClients,
   SiteDocuments,
 } from '../../domain/publisherPorts'
-import type { AnyCollectionDesk, ReviewDesks } from '../../domain/reviewDesks'
+import type { AnyCollectionDesk, PostOrEventDraft, ReviewDesks } from '../../domain/reviewDesks'
 
 /*
  * What the publisher's steps share (#1976): the stores of one pass, the item as it reads it, and
@@ -23,7 +23,7 @@ import type { AnyCollectionDesk, ReviewDesks } from '../../domain/reviewDesks'
 type PublisherMethod = 'read' | 'markdownOf' | 'publish' | 'confirmLive' | 'saveDraft' | 'takeBack'
 
 /** A draft as the publisher reads it, whichever collection it is in. */
-export type Draft = PostDraft & Partial<EventDraft>
+export type Draft = PostOrEventDraft
 export type Item = ReviewedItem<Draft>
 
 /** The stores of one pass, each only as far as the publisher needs it. */

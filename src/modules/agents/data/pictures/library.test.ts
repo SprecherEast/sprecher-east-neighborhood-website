@@ -2,8 +2,8 @@ import { lstatSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
-import { readLibrary } from './pictureLibrary'
-import { libraryDir } from './pictureLibraryDir'
+import { readLibrary } from './library'
+import { libraryDir } from './libraryDir'
 
 /**
  * The approved picture library as it ships (#1671): every entry passes the manifest's rules, every
