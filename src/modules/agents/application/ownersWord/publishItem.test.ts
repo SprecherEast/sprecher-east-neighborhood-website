@@ -60,6 +60,7 @@ describe('a held suggestion', () => {
       collection: 'posts',
       id: held,
       slug: FILED_POST.slug,
+      by: OWNER.id,
     })
     const item = await w.read(held)
     expect(item.state).toMatchObject({ liveStatus: 'published', moderationStatus: 'approved' })

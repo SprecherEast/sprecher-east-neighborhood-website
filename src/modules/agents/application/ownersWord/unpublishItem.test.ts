@@ -70,6 +70,7 @@ describe('what publishItem published, unsaved since', () => {
       collection: 'posts',
       id: item,
       refreshed: true,
+      by: OWNER.id,
     })
     const read = await w.read(item)
     expect(read.state).toMatchObject({ liveStatus: 'draft', moderationStatus: 'suggested' })

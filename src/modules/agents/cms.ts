@@ -139,17 +139,21 @@ const draftPicturesFor = (suggestions: SuggestionStores): DraftPictureFlowsFor =
 }
 
 /**
- * The flows of the two tools on the owner's word of one request (#1934): the review desks' read,
- * publish and take-back alone, never their draft save or an intake, and the run log, each on that
- * request, with the time read here.
+ * The flows of the two tools on the owner's word of one request (#1934), each on its own stores:
+ * publishing on the review desks' read and publish and the run log, taking back on the desks' read
+ * and take-back alone, never a draft save or an intake, with the time read here.
  */
 const ownersWordFor = (suggestions: SuggestionStores): OwnersWordFlowsFor => {
-  const desks = desksOf(suggestions, ['read', 'publish', 'takeBack'])
+  const publishing = desksOf(suggestions, ['read', 'publish'])
+  const takingBack = desksOf(suggestions, ['read', 'takeBack'])
   return (req) =>
     ownersWordFlows(
       {
-        desks: { posts: desks.posts(req), events: desks.events(req) },
-        runLog: agentsAdapter.runLogFor(req),
+        publish: {
+          desks: { posts: publishing.posts(req), events: publishing.events(req) },
+          runLog: agentsAdapter.runLogFor(req),
+        },
+        takeBack: { desks: { posts: takingBack.posts(req), events: takingBack.events(req) } },
       },
       () => new Date(),
     )

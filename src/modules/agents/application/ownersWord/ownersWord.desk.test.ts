@@ -91,6 +91,7 @@ describe('publishItem', () => {
       collection: 'posts',
       id: '7',
       slug: 'door-creek-skating',
+      by: '2',
     })
   })
 
@@ -166,6 +167,7 @@ describe('unpublishItem', () => {
       collection: 'posts',
       id: '7',
       refreshed: true,
+      by: '2',
     })
     expect(desk.takeBack).toHaveBeenCalledWith('7', {
       decision: `Taken back to the review queue on request through the AI agent address (agent account 2, ${AT.toISOString()}).`,

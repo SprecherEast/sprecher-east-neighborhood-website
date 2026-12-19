@@ -86,8 +86,7 @@ cannot hear the chat, so the tools are kept to the narrowest thing that serves t
   `unpublishItem` in `application/ownersWord/`, #1934), in this order: the owner's connection
   before anything is read, the item, a picture line, the named source run, then the one write. The
   tool reads its input, hands them the caller the server checked (`Caller`, never from an
-  argument), and words their answers; `cms.ts` binds them per request to the desks' `read`,
-  `publish` and `takeBack` and the run log, and each tool gets only its own flow.
+  argument), and words their answers ([binding](#how-the-code-is-bound)).
 - **Who has them, mechanically:** an OAuth credential with the `publish` scope, checked before the
   tool runs and again inside it. An API key never gets them, whatever its scopes, because no person
   is behind its calls: they are not offered to it and a call to them is a `403`. Local Scout and
@@ -440,6 +439,40 @@ client holding `runs`, is "not found" either way.
 - **Keys as principals**: Payload also lets a key authenticate a REST request as the key document
   itself. Role checks (`platform/payload/roles.ts`) and the site's session lookup trust only
   `users`, so such a request counts as signed out.
+
+## How the code is bound
+
+Where the tools, hooks and the task meet the core (decision 0026 §3.2; the rules and their tests
+are in the [area note](../../src/modules/agents/README.md#rules-and-the-tests-that-protect-them)).
+
+- **`cms.ts` is Payload's composition root** (#1881, #1930): it binds each flow to
+  `data/adapter.ts` per request, builds the review-items collection and the MCP options with them,
+  and each tool or hook gets only the flow it calls (`flowsOf` in `cms/flows.ts`). Since `cms.ts`
+  loads `data/adapter.ts`, neither it nor the data/ files it loads carry `server-only`, and the
+  sign-in's Payload is loaded only when first asked for (`data/oauth/context.ts`), so the config
+  never loads itself.
+- **The run log** (#1930): the agent flows (`AgentFlows`, `application/runs/agentFlows.ts`) get
+  only the run-log methods they call (`AgentLog`). The Payload run log (`data/runs/runLog.ts`)
+  keeps today's four queries with their access: the caller's own for finding its run and adding a
+  report (a second lock), bypassed only to read a named run's owner and for the hook's ownership
+  check.
+- **The run log's upkeep** (#1874, #1931): `src/payload.config.ts` passes the areas' suggestion
+  contracts to `withRunKeepers`, `createAgentReviewItems` (the report hook) and
+  `createRunRetentionTask` in `cms.ts`, which builds the upkeep (`RunUpkeep`) on only two reads,
+  `published.fromRuns` for the items naming a run and `published.among` for the items its reports
+  point at, events before posts (`publishedOf` and `publishedReadsFor` in
+  `cms/tools/suggestionStores.ts`), never an intake or a review desk. The keeper hooks
+  (`withRunKeepers`, `refreshAfterReport` in `cms/keepers.ts`) and the task (`cms/runRetention.ts`,
+  its schedule and log line) read their input and call the upkeep flow. The published reads are
+  checked where they are bound: an id that is no stored id stops the pass. The Payload tests run
+  the deletion on the same reads and the same binding (`testing/publishedOnPayload.ts`).
+- **Filing** (#1933): `cms.ts` binds `submitSuggestion` per request (`suggestionFlows`) to the
+  areas' intakes, the categories' store and the run log, and the tool gets it alone
+  (`SuggestionFlowsFor` in `cms/flows.ts`).
+- **The owner's word** (#1934): `cms.ts` binds `publishItem` on the review desks' `read` and
+  `publish` and the run log, and `unpublishItem` on the desks' `read` and `takeBack` alone
+  (`ownersWordFlows`, each cut with `desksOf`); `cms/mcp.ts` gives each tool only its own flow
+  (`testing/ownersWordComposition.test.ts`).
 
 ## Run history (`agent-runs`)
 

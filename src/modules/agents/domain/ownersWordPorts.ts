@@ -20,8 +20,21 @@ import type { SUGGESTION_COLLECTIONS } from './suggestion'
 /** A kind of item the owner may name: the tools' `collection` argument. */
 export type OwnersWordCollection = (typeof SUGGESTION_COLLECTIONS)[number]
 
+/** A method of the review desk, by name. */
+export type DeskMethod = keyof ReviewDesk<PostDraft, PostChanges>
+
+/**
+ * A review desk as a flow on the owner's word reads it, whichever collection is named, cut down to
+ * the methods named: an event's draft is a post's with its day, times and registration link, and
+ * its changes may name those too.
+ */
+export type OwnersWordDesk<Method extends DeskMethod> = Pick<
+  ReviewDesk<PostDraft & Partial<EventDraft>, EventChanges>,
+  Method
+>
+
 /** The review desks, by collection, cut down to the methods named (least privilege). */
-export type OwnersWordDesks<Method extends keyof ReviewDesk<PostDraft, PostChanges>> = {
+export type OwnersWordDesks<Method extends DeskMethod> = {
   posts: Pick<ReviewDesk<PostDraft, PostChanges>, Method>
   events: Pick<ReviewDesk<EventDraft, EventChanges>, Method>
 }
@@ -37,20 +50,22 @@ export type NamedItem = {
 /** A publish the owner asked for, which may name the run the item was reviewed from (#1698). */
 export type PublishRequest = NamedItem & { sourceRunId?: string }
 
-/** What went live: the item, and its slug when the store knows one. */
+/** What went live: the item, its slug when the store knows one, and the account that acted. */
 export type Published = {
   status: 'published'
   collection: OwnersWordCollection
   id: ItemId
   slug: string | null
+  by: ItemId
 }
 
-/** What was taken back, and whether the steps after saving ran (`refreshed`). */
+/** What was taken back, whether the steps after saving ran (`refreshed`), and who acted. */
 export type TakenBack = {
   status: 'unpublished'
   collection: OwnersWordCollection
   id: ItemId
   refreshed: boolean
+  by: ItemId
 }
 
 /**

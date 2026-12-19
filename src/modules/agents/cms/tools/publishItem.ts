@@ -112,11 +112,13 @@ export async function publishItem(
   { id, ...args }: PublishInput,
   reach: OwnersWordReach<'publishItem'>,
 ) {
-  const caller = callerOfRequest(req)
-  const published = await reach(req).publishItem(caller, { ...args, id: toItemId(id) })
+  const published = await reach(req).publishItem(callerOfRequest(req), {
+    ...args,
+    id: toItemId(id),
+  })
   if ('refused' in published) throw refusalOf(published)
   req.payload.logger.info(
-    `Published on request: ${args.collection} ${id} by agent account ${caller?.id}`,
+    `Published on request: ${args.collection} ${id} by agent account ${published.by}`,
   )
   const { slug } = published
   return {
@@ -136,11 +138,13 @@ export async function unpublishItem(
   { id, ...args }: Input,
   reach: OwnersWordReach<'unpublishItem'>,
 ) {
-  const caller = callerOfRequest(req)
-  const takenBack = await reach(req).unpublishItem(caller, { ...args, id: toItemId(id) })
+  const takenBack = await reach(req).unpublishItem(callerOfRequest(req), {
+    ...args,
+    id: toItemId(id),
+  })
   if ('refused' in takenBack) throw refusalOf(takenBack)
   req.payload.logger.info(
-    `Taken back on request: ${args.collection} ${id} by agent account ${caller?.id}`,
+    `Taken back on request: ${args.collection} ${id} by agent account ${takenBack.by}`,
   )
   return {
     status: takenBack.status,

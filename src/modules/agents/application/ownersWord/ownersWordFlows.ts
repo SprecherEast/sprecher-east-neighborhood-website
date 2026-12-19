@@ -3,15 +3,15 @@ import { publishItem } from './publishItem'
 import { unpublishItem } from './unpublishItem'
 
 /**
- * The flows the two tools on the owner's word ask of the core (#1934), bound to one request's
- * stores: the review desks' read, publish and take-back, and the run log's owner read. `cms.ts`
- * binds it with the clock, and each tool is given only its own flow; the use cases' tests run them
- * on fakes.
+ * The flows the two tools on the owner's word ask of the core (#1934), each bound to its own stores
+ * of one request (least privilege): publishing to the review desks' read and publish and the run
+ * log's owner read, taking back to the desks' read and take-back alone. `cms.ts` binds them with the
+ * clock, and each tool is given only its own flow; the use cases' tests run them on fakes.
  */
 export const ownersWordFlows = (
-  stores: PublishStores & TakeBackStores,
+  stores: { publish: PublishStores; takeBack: TakeBackStores },
   now: () => Date,
 ): OwnersWordFlows => ({
-  publishItem: (caller, request) => publishItem(stores, caller, request, now()),
-  unpublishItem: (caller, request) => unpublishItem(stores, caller, request, now()),
+  publishItem: (caller, request) => publishItem(stores.publish, caller, request, now()),
+  unpublishItem: (caller, request) => unpublishItem(stores.takeBack, caller, request, now()),
 })

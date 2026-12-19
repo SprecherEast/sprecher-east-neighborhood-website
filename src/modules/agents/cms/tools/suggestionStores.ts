@@ -15,6 +15,7 @@ import type {
 } from '@/platform/lib'
 import { toStoredId } from '@/platform/payload/storedId'
 
+import type { DeskMethod, OwnersWordDesk } from '../../domain/ownersWordPorts'
 import type { PublishedReads } from '../../domain/ports'
 import type { PublishedType } from '../../domain/runRetention'
 
@@ -46,17 +47,11 @@ export const intakesOf = (stores: SuggestionStores): SuggestionIntakes => ({
   events: (req) => stores.events(req).intake,
 })
 
-/** A method of the review desk, by name. */
-export type DeskMethod = keyof ReviewDesk<PostDraft, PostChanges>
+/** A method of the review desk, by name (the core's own). */
+export type { DeskMethod }
 
-/**
- * A desk as a tool on the owner's word reads it, whichever collection is named: an event's draft is
- * a post's with its day, times and registration link, and its changes may name those too.
- */
-export type OwnersDesk<Method extends DeskMethod> = Pick<
-  ReviewDesk<PostDraft & Partial<EventDraft>, EventChanges>,
-  Method
->
+/** A desk as a tool on the owner's word reads it: the core's one definition (`OwnersWordDesk`). */
+export type OwnersDesk<Method extends DeskMethod> = OwnersWordDesk<Method>
 
 /**
  * The review desks, by collection, cut down to the methods named: all a tool on the owner's word

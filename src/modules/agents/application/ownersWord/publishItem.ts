@@ -1,7 +1,6 @@
-import type { EventDraft, PostChanges, PostDraft, ReviewDesk } from '@/platform/lib'
-
 import { type Caller, isOwnersConnection } from '../../domain/caller'
 import type {
+  OwnersWordDesk,
   OwnersWordRefusal,
   Published,
   PublishRequest,
@@ -16,12 +15,6 @@ import {
 import { canPublish, onRequestDecision } from '../../domain/publishOnRequest'
 import { canPublishRevision, revisionPublishedDecision } from '../../domain/revision'
 import { checkSourceRun } from '../runs/checkSourceRun'
-
-/** A review desk as publishing reaches it, whichever collection is named. */
-type PublishDesk = Pick<
-  ReviewDesk<PostDraft & Partial<EventDraft>, PostChanges>,
-  'read' | 'publish'
->
 
 /**
  * Publishes the item the owner named (#1659, #1934), with every step in this order: the owner's
@@ -41,7 +34,7 @@ export async function publishItem(
   now: Date,
 ): Promise<Published | OwnersWordRefusal> {
   if (!isOwnersConnection(caller)) return { refused: 'not-allowed' }
-  const desk: PublishDesk = desks[collection]
+  const desk: OwnersWordDesk<'read' | 'publish'> = desks[collection]
   const item = await desk.read(id)
   const revision = item !== null && canPublishRevision(item.state, title)
   if (!item || (!revision && !canPublish(item.state, title))) return { refused: 'not-publishable' }
@@ -70,5 +63,5 @@ export async function publishItem(
   })
   // A save the store refuses (or a publish it finds stale, though this one names no version)
   if (answer.status !== 'saved') return { refused: 'not-saved' }
-  return { status: 'published', collection, id, slug: answer.slug ?? item.slug }
+  return { status: 'published', collection, id, slug: answer.slug ?? item.slug, by: caller.id }
 }

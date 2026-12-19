@@ -52,12 +52,14 @@ beforeEach(() => {
       collection,
       id,
       slug: SLUG,
+      by: OWNER.id,
     })),
     unpublishItem: vi.fn(async (_caller, { collection, id }) => ({
       status: 'unpublished' as const,
       collection,
       id,
       refreshed: true,
+      by: OWNER.id,
     })),
   }
 })
@@ -90,6 +92,7 @@ describe('publishItem', () => {
       collection: 'posts',
       id: '7',
       slug: null,
+      by: OWNER.id,
     })
     expect((await publish()).url).toBeNull()
   })
@@ -111,6 +114,7 @@ describe('unpublishItem', () => {
       collection: 'posts',
       id: '7',
       refreshed: false,
+      by: OWNER.id,
     })
     expect(await unpublish()).toMatchObject({ note: NOT_YET_REFRESHED })
   })

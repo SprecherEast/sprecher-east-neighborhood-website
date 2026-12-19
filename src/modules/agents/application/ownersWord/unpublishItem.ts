@@ -1,19 +1,12 @@
-import type { EventDraft, PostChanges, PostDraft, ReviewDesk } from '@/platform/lib'
-
 import { type Caller, isOwnersConnection } from '../../domain/caller'
 import type {
   NamedItem,
+  OwnersWordDesk,
   OwnersWordRefusal,
   TakenBack,
   TakeBackStores,
 } from '../../domain/ownersWordPorts'
 import { canTakeBack, takenBackDecision } from '../../domain/publishOnRequest'
-
-/** A review desk as a take-back reaches it, whichever collection is named. */
-type TakeBackDesk = Pick<
-  ReviewDesk<PostDraft & Partial<EventDraft>, PostChanges>,
-  'read' | 'takeBack'
->
 
 /**
  * Takes back to the review queue the item the owner named (#1659, #1934): the owner's connection,
@@ -29,10 +22,10 @@ export async function unpublishItem(
   now: Date,
 ): Promise<TakenBack | OwnersWordRefusal> {
   if (!isOwnersConnection(caller)) return { refused: 'not-allowed' }
-  const desk: TakeBackDesk = desks[collection]
+  const desk: OwnersWordDesk<'read' | 'takeBack'> = desks[collection]
   const item = await desk.read(id)
   if (!item || !canTakeBack(item.state, title)) return { refused: 'not-taken-back' }
   const answer = await desk.takeBack(id, { decision: takenBackDecision(caller.id, now) })
   if (answer.status !== 'saved') return { refused: 'not-saved' }
-  return { status: 'unpublished', collection, id, refreshed: answer.refreshed }
+  return { status: 'unpublished', collection, id, refreshed: answer.refreshed, by: caller.id }
 }
