@@ -7,7 +7,7 @@ import type {
   ReviewDesk,
   StoreAnswer,
   SuggestedEvent,
-  SuggestedItem,
+  SuggestedPost,
   SuggestionIntake,
   Viewer,
 } from '@/platform/lib'
@@ -320,7 +320,7 @@ export type PublishRuleSettingsStore = { read(): Promise<PublishRuleSettings> }
 
 /** The ways in for new items of one request, by the collection an agent names: only the intakes. */
 export type IntakesByCollection = {
-  posts: SuggestionIntake<SuggestedItem>
+  posts: SuggestionIntake<SuggestedPost>
   events: SuggestionIntake<SuggestedEvent>
 }
 
@@ -337,6 +337,8 @@ export type SuggestionRequest = {
   allDay?: boolean | null
   venue?: string | null
   address?: string | null
+  /** Posts only (#1817): the last day, `YYYY-MM-DD`, the post is current news. */
+  activeUntil?: string | null
   sourceName: string
   sourceUrl: string
   externalId: string

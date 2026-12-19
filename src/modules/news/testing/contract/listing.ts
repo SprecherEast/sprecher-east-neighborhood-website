@@ -1,9 +1,17 @@
 import { describe, expect, it } from 'vitest'
 
 import { toPostBookmark } from '../../domain/bookmark'
-import { NEWS_LIST } from '../../domain/listing'
 import type { PostStoreHarness, SeedPost } from '../postStoreContract'
-import { bookmarkAt, hoursAgo, inOrder, readAll, SHUFFLED, slugs } from './fixtures'
+import {
+  bookmarkAt,
+  hoursAgo,
+  inOrder,
+  NEWS_LIST,
+  readAll,
+  SHUFFLED,
+  slugs,
+  TODAY,
+} from './fixtures'
 
 /** The contract's cases on the News list: what it holds, its order, and paging. */
 export function describeListing(harness: () => PostStoreHarness) {
@@ -20,7 +28,7 @@ export function describeListing(harness: () => PostStoreHarness) {
 
       expect(slugs(await readAll(store, 1))).toEqual(['news', 'older'])
       expect(await store.findPage({ ...NEWS_LIST, page: 1, limit: 12 })).toMatchObject({ total: 2 })
-      expect(slugs(await store.findLatest({ limit: 12 }))).toEqual(['news', 'older'])
+      expect(slugs(await store.findLatest({ today: TODAY, limit: 12 }))).toEqual(['news', 'older'])
       expect(await store.getBySlug('draft')).toBeNull()
       expect(await store.getBySlug('taken-back')).toBeNull()
       expect(slugs(await store.listSlugs()).sort()).toEqual(['news', 'older'])
@@ -36,7 +44,7 @@ export function describeListing(harness: () => PostStoreHarness) {
       expect((await store.findPage({ ...NEWS_LIST, page: 1, limit: 12 })).items[0]?.title).toBe(
         'news',
       )
-      expect((await store.findLatest({ limit: 1 }))[0]?.title).toBe('news')
+      expect((await store.findLatest({ today: TODAY, limit: 1 }))[0]?.title).toBe('news')
     })
   })
 

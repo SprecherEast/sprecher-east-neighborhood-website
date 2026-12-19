@@ -359,7 +359,12 @@
   },
   {
     "note": "src/modules/news/README.md",
-    "paths": ["src/modules/news/**", "src/app/(frontend)/posts/**", "src/app/(frontend)/search/**"]
+    "paths": [
+      "src/modules/news/**",
+      "src/app/(frontend)/posts/**",
+      "src/app/(frontend)/past-news/**",
+      "src/app/(frontend)/search/**"
+    ]
   },
   {
     "note": "src/app/README.md",

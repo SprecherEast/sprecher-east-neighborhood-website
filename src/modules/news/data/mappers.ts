@@ -28,6 +28,7 @@ export const SUMMARY_FIELDS = {
   meta: true,
   sourceName: true,
   sourceUrl: true,
+  activeUntil: true,
 } as const
 
 type SummaryDoc = Pick<Post, 'id' | keyof typeof SUMMARY_FIELDS>
@@ -58,6 +59,12 @@ function toPostSource(
   return label ? { name: label, url: link } : null
 }
 
+/**
+ * "Current until" as the day the editor picked, `YYYY-MM-DD` (#1817). The admin's day-only picker
+ * stores noon on that day and an agent may send midnight UTC; either way the date part is the day.
+ */
+const toDay = (stored: string | null | undefined): string | null => stored?.slice(0, 10) || null
+
 /** A post document as a card or sidebar item shows it: always a post. */
 export function toPostSummary(doc: SummaryDoc): PostSummary & { kind: 'post' } {
   return {
@@ -70,6 +77,7 @@ export function toPostSummary(doc: SummaryDoc): PostSummary & { kind: 'post' } {
     description: doc.meta?.description ?? null,
     image: toImageRef(doc.meta?.image),
     source: toPostSource(doc.sourceName, doc.sourceUrl),
+    currentUntil: toDay(doc.activeUntil),
   }
 }
 
@@ -175,6 +183,8 @@ export function toSearchResult(
     description: doc.meta?.description ?? null,
     image: toImageRef(doc.meta?.image),
     source: toPostSource(doc.sourceName, doc.sourceUrl),
+    // Search lists every post, whatever its day, and the index doesn't copy it (#1817)
+    currentUntil: null,
     cancelled: doc.cancelled === true,
   }
 }

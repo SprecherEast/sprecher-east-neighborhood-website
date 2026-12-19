@@ -4,12 +4,13 @@ import type {
   ItemId,
   PostChanges,
   PostDraft,
-  SuggestedItem,
+  SuggestedPost,
   Suggestions,
 } from '@/platform/lib'
 
 import type { ArchiveRequest } from './archive'
 import type { PostBookmark } from './bookmark'
+import type { NewsShelf } from './current'
 import type { PostDetail, PostSitemapEntry, PostSummary } from './types'
 
 /*
@@ -29,17 +30,17 @@ import type { PostDetail, PostSitemapEntry, PostSummary } from './types'
  *
  * Every method that lists or counts posts takes one query object, so a later filter is one more
  * field of it. The News list's paging and its count take a `PostListing`, as Events' take an
- * `EventListing`: the "current until" date (#1817) adds to it which shelf a listing holds (the News
- * list's current posts, or Past news) and the day it is read on, in that one place. `findLatest`
- * takes its own query object, which can gain the same fields; a post's own page and the sitemap
- * keep every post.
+ * `EventListing`: which shelf a listing holds (the News list's current posts, or Past news) and the
+ * day it is read on, the "current until" rule's (#1817, `current.ts`). `findLatest` lists current
+ * posts only, on the day it is given; a post's own page, its related posts and the sitemap keep
+ * every post, whatever its day.
  */
 
 /**
- * Which posts a listing holds. Today the News list holds every post a visitor may see, so it has
- * no field yet (`NEWS_LIST` in `listing.ts`); #1817 adds its shelf and the day it is read on.
+ * Which posts a listing holds: the shelf, read on `today` (the site-timezone date as midnight UTC,
+ * `startOfToday()`).
  */
-export type PostListing = Record<never, never>
+export type PostListing = { shelf: NewsShelf; today: string }
 
 export type PostStore = {
   /** Page `page` of a listing, `limit` a page (its `pageSize`), in the listing's order. */
@@ -55,10 +56,11 @@ export type PostStore = {
   ): Promise<FeedMore<PostSummary>>
 
   /**
-   * The newest `limit` posts, leaving out `excludeIds`, and only those in one of `categoryIds` when
-   * any are given.
+   * The newest `limit` posts current on `today`, leaving out `excludeIds`, and only those in one of
+   * `categoryIds` when any are given.
    */
   findLatest(query: {
+    today: string
     limit: number
     excludeIds?: readonly ItemId[]
     categoryIds?: readonly ItemId[]
@@ -110,4 +112,4 @@ export type NewsAdapter<StoredArchive> = {
  * `cms/suggestions.ts` binds the Payload store to it; `testing/suggestionsContract.ts` holds every
  * store to it.
  */
-export type PostSuggestions = Suggestions<SuggestedItem, PostDraft, PostChanges>
+export type PostSuggestions = Suggestions<SuggestedPost, PostDraft, PostChanges>

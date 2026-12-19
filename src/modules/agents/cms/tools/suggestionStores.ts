@@ -8,7 +8,7 @@ import type {
   PublishedItem,
   PublishedItems,
   SuggestedEvent,
-  SuggestedItem,
+  SuggestedPost,
   SuggestionIntake,
   Suggestions,
 } from '@/platform/lib'
@@ -26,7 +26,7 @@ import type { PublishedType } from '../../domain/runRetention'
  * since the store acts for its caller.
  */
 export type SuggestionStores = {
-  posts: (req: PayloadRequest) => Suggestions<SuggestedItem, PostDraft, PostChanges>
+  posts: (req: PayloadRequest) => Suggestions<SuggestedPost, PostDraft, PostChanges>
   events: (req: PayloadRequest) => Suggestions<SuggestedEvent, EventDraft, EventChanges>
 }
 
@@ -36,7 +36,7 @@ export type SuggestionStores = {
  * reach it, whatever it is given (least privilege).
  */
 export type SuggestionIntakes = {
-  posts: (req: PayloadRequest) => SuggestionIntake<SuggestedItem>
+  posts: (req: PayloadRequest) => SuggestionIntake<SuggestedPost>
   events: (req: PayloadRequest) => SuggestionIntake<SuggestedEvent>
 }
 
@@ -138,7 +138,7 @@ export const publishedReadsFor = (reach: PublishedReach, req: PayloadRequest): P
  * `cms.ts` binds each to the request as the core's `BodyReaders` (`draftRevision`, #1935).
  */
 export type BodyReaderReach = {
-  posts: (req: PayloadRequest) => SuggestionIntake<SuggestedItem>['readBody']
+  posts: (req: PayloadRequest) => SuggestionIntake<SuggestedPost>['readBody']
   events: (req: PayloadRequest) => SuggestionIntake<SuggestedEvent>['readBody']
 }
 

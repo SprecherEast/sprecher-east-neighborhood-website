@@ -5,6 +5,7 @@ import type {
   StoreAnswer,
   SuggestedEvent,
   SuggestedItem,
+  SuggestedPost,
   SuggestionIntake,
 } from '@/platform/lib'
 import { SITE_TIMEZONE } from '@/platform/lib/timezone'
@@ -54,15 +55,15 @@ async function resolveCategories(
 
 /**
  * What is suggested, in the contract's words (#1872): the content, the card text, the categories
- * and their picture, and the provenance; for an event, its day, times and place in the site
- * timezone. Checked in this order, as before: the categories, then the body, read by the area's
- * own intake, then an event's start.
+ * and their picture, and the provenance; for a post, the last day it is current news, or none
+ * (#1817); for an event, its day, times and place in the site timezone. Checked in this order, as
+ * before: the categories, then the body, read by the area's own intake, then an event's start.
  */
 async function toSuggestion(
   { categories }: SubmitStores,
   intake: Pick<SuggestionIntake<SuggestedItem>, 'readBody'>,
   request: SuggestionRequest,
-): Promise<{ item: SuggestedItem } | { event: SuggestedEvent } | SubmitRefusal> {
+): Promise<{ post: SuggestedPost } | { event: SuggestedEvent } | SubmitRefusal> {
   const chosen = await resolveCategories(categories, request.categories)
   if ('refused' in chosen) return chosen
   const reading = await intake.readBody(request.bodyMarkdown)
@@ -80,7 +81,9 @@ async function toSuggestion(
     contentHash: request.contentHash,
     audience: request.audience,
   }
-  if (request.collection === 'posts') return { item }
+  if (request.collection === 'posts') {
+    return { post: { ...item, currentUntil: request.activeUntil ?? null } }
+  }
   const { startsAt } = request
   if (!startsAt) return { refused: 'no-start' }
   const { date, timeStart, timeEnd } = toEventSchedule({ ...request, startsAt }, SITE_TIMEZONE)
@@ -161,7 +164,7 @@ export async function submitSuggestion(
   const filed =
     'event' in built
       ? await file(stores.suggestions.events, built.event, reasons, runs)
-      : await file(intake, built.item, reasons, runs)
+      : await file(stores.suggestions.posts, built.post, reasons, runs)
   if ('refused' in filed || filed.status === 'created') return filed
 
   // Another call stored the same item between the check and the store
