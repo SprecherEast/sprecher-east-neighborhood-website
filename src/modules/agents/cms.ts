@@ -14,6 +14,7 @@ import { randomBytes } from 'node:crypto'
 import { getServerSideURL } from '@/platform/lib/getURL'
 import { startOfToday } from '@/platform/lib/timezone'
 
+import { ownersWordFlows } from './application/ownersWord/ownersWordFlows'
 import { draftPictureFlows } from './application/pictures/draftPictureFlows'
 import { publisherFlows, publisherReportFlows } from './application/publisher/publisherFlows'
 import { reviewFlows } from './application/reviews/reviewFlows'
@@ -26,6 +27,7 @@ import {
   type AgentFlowsFor,
   type DraftPictureFlowsFor,
   flowsOf,
+  type OwnersWordFlowsFor,
   type PublisherFlowsFor,
   type PublisherReportFor,
   type ReviewFlowsFor,
@@ -136,6 +138,23 @@ const draftPicturesFor = (suggestions: SuggestionStores): DraftPictureFlowsFor =
     )
 }
 
+/**
+ * The flows of the two tools on the owner's word of one request (#1934): the review desks' read,
+ * publish and take-back alone, never their draft save or an intake, and the run log, each on that
+ * request, with the time read here.
+ */
+const ownersWordFor = (suggestions: SuggestionStores): OwnersWordFlowsFor => {
+  const desks = desksOf(suggestions, ['read', 'publish', 'takeBack'])
+  return (req) =>
+    ownersWordFlows(
+      {
+        desks: { posts: desks.posts(req), events: desks.events(req) },
+        runLog: agentsAdapter.runLogFor(req),
+      },
+      () => new Date(),
+    )
+}
+
 /** The MCP plugin's options, with the tools bound to this area's flows. */
 export const createMcpOptions = ({ suggestions }: Contracts) =>
   mcpOptions({
@@ -144,6 +163,7 @@ export const createMcpOptions = ({ suggestions }: Contracts) =>
     suggestFor: suggestFor(suggestions),
     reviewFor: reviewFor(suggestions),
     draftPicturesFor: draftPicturesFor(suggestions),
+    ownersWordFor: ownersWordFor(suggestions),
   })
 
 /**

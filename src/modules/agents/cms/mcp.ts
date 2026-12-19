@@ -19,9 +19,8 @@ import {
   type AgentFlowsFor,
   type DraftPictureFlowsFor,
   flowsOf,
-  recordRunChecks,
+  type OwnersWordFlowsFor,
   type ReviewFlowsFor,
-  type RunChecks,
   type SuggestionFlowsFor,
 } from './flows'
 import { authenticateOAuth } from './oauth/authenticateBearer'
@@ -92,7 +91,7 @@ const authenticateKey = async (
  * valid credential, 401 pointing at the OAuth metadata. Last, the credential's scopes narrow what
  * the plugin serves, and a call outside them is a 403 naming the scope it needs (`cms/scopes.ts`).
  */
-const checkAgentKeyFor = (optionsOf: () => MCPPluginConfig, runChecks: RunChecks) =>
+const checkAgentKeyFor = (optionsOf: () => MCPPluginConfig) =>
   async function checkAgentKey(
     req: PayloadRequest,
     defaultSettings: (apiKey?: null | string) => Promise<MCPAccessSettings>,
@@ -109,10 +108,7 @@ const checkAgentKeyFor = (optionsOf: () => MCPPluginConfig, runChecks: RunChecks
           : await authenticateKey(defaultSettings, new Date(now))
       if (!hasAgent(settings.user)) throw new UnauthorizedError()
       if (!requests.tryTake(String(settings.id), MCP_LIMITS.perKey, now)) throw tooMany()
-      const narrowed = await applyScopes(req, settings, scopes, credential)
-      // For the tool that checks a run with only its request (`cms/flows.ts`)
-      recordRunChecks(req, runChecks)
-      return narrowed
+      return await applyScopes(req, settings, scopes, credential)
     } catch (error) {
       if (error instanceof UnauthorizedError) challenge(req)
       throw error
@@ -134,9 +130,10 @@ const checkAgentKeyFor = (optionsOf: () => MCPPluginConfig, runChecks: RunChecks
  * The per-key checkboxes in Admin can only narrow that. Suggestions are filed, and the tools on
  * the owner's word act on an item, through the suggestion contracts News and Events bind
  * (`suggestions`, by collection), which `payload.config.ts`, the composition root, passes in
- * (#1872, #1873). The run log is reached through the area's flows (`flowsFor`), and a suggestion is
- * filed through the suggest flow (`suggestFor`), both of which `cms.ts` binds (#1930, #1933). Each
- * tool is given only the part it needs.
+ * (#1872, #1873). The run log is reached through the area's flows (`flowsFor`), a suggestion is
+ * filed through the suggest flow (`suggestFor`), and an item is published or taken back through
+ * the owner's-word flows (`ownersWordFor`), all of which `cms.ts` binds (#1930, #1933, #1934).
+ * Each tool is given only the part it needs.
  */
 export function createMcpOptions({
   suggestions,
@@ -144,12 +141,14 @@ export function createMcpOptions({
   suggestFor,
   reviewFor,
   draftPicturesFor,
+  ownersWordFor,
 }: {
   suggestions: SuggestionStores
   flowsFor: AgentFlowsFor
   suggestFor: SuggestionFlowsFor
   reviewFor: ReviewFlowsFor
   draftPicturesFor: DraftPictureFlowsFor
+  ownersWordFor: OwnersWordFlowsFor
 }): MCPPluginConfig {
   const options: MCPPluginConfig = {
     collections: {
@@ -184,7 +183,7 @@ export function createMcpOptions({
     },
     overrideApiKeyCollection: adminOnlyApiKeys,
     // An OAuth token reaches what these options offer (`authenticateOAuth`)
-    overrideAuth: checkAgentKeyFor(() => options, flowsOf(flowsFor, ['checkSourceRun'])),
+    overrideAuth: checkAgentKeyFor(() => options),
     mcp: {
       tools: [
         // Only its flow, on the intakes: the suggest-scope tool never holds the review desks
@@ -193,8 +192,8 @@ export function createMcpOptions({
         // Its own waiting draft only: the flow checks the run that filed it (#2044)
         setDraftPicturesTool(draftPicturesFor),
         // The tools on the owner's word: each only the review-desk methods it calls
-        publishItemTool(desksOf(suggestions, ['read', 'publish'])),
-        unpublishItemTool(desksOf(suggestions, ['read', 'takeBack'])),
+        publishItemTool(flowsOf(ownersWordFor, ['publishItem'])),
+        unpublishItemTool(flowsOf(ownersWordFor, ['unpublishItem'])),
         setPicturesTool(desksOf(suggestions, ['read', 'saveDraft'])),
         draftRevisionTool({
           desks: desksOf(suggestions, ['read', 'saveDraft']),

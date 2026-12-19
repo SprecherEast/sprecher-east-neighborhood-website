@@ -27,7 +27,6 @@ import type {
   SiteDocuments,
 } from './publisherPorts'
 import type { KeeperMark, PublishedType, StoredRun } from './runRetention'
-import type { SourceRunVerdict } from './sourceRun'
 import type { REVIEW_FLAGS, ReviewItemKind, SUGGESTION_COLLECTIONS } from './suggestion'
 
 /*
@@ -304,8 +303,6 @@ export type AgentFlows = {
     caller: Caller | null,
     report: NewReport & { runId: string },
   ): Promise<Reported | 'not-found'>
-  /** Whether the run the caller names as an item's source may be recorded (`judgeSourceRun`). */
-  checkSourceRun(caller: Caller | null, named: string | null | undefined): Promise<SourceRunVerdict>
   /** Whether the caller may report on the run stored under `run`: only when it owns it. */
   mayReportOn(caller: Caller, run: ItemId): Promise<boolean>
 }

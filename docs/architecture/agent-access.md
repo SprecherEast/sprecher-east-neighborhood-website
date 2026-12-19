@@ -40,7 +40,8 @@ The owner names an item in chat and his AI tool publishes it here (#1659). Summa
 (2026-12-02, Claude Duet chat, recorded on #1659): publishing goes through the MCP only, his word
 in chat naming the item is the approval, and no admin sign-in is needed, not even once. The server
 cannot hear the chat, so the tools are kept to the narrowest thing that serves that request
-(`domain/publishOnRequest.ts`, `cms/tools/publishItem.ts`):
+(`domain/publishOnRequest.ts`, the use cases in `application/ownersWord/`, and the thin tool in
+`cms/tools/publishItem.ts`, #1934):
 
 - **Arguments:** `collection` (`events` | `posts`), `id` and the item's exact `title`. A title that
   is not exactly the item's (spaces at the ends aside) refuses the call, so the item the owner named
@@ -80,7 +81,13 @@ cannot hear the chat, so the tools are kept to the narrowest thing that serves t
   calls (`desksOf` in `cms/tools/suggestionStores.ts`): `publishItem` `read` and `publish`,
   `unpublishItem` `read` and `takeBack`, `setPictures` and `draftRevision` `read` and `saveDraft`,
   and `draftRevision` also the area's `readBody`. The desk writes as the server and checks nothing
-  itself, so every rule above runs in the tool first; a save the desk refuses is the second answer.
+  itself, so every rule above runs first; a save the desk refuses is the second answer. For
+  `publishItem` and `unpublishItem` the rules run in their use cases (`publishItem`,
+  `unpublishItem` in `application/ownersWord/`, #1934), in this order: the owner's connection
+  before anything is read, the item, a picture line, the named source run, then the one write. The
+  tool reads its input, hands them the caller the server checked (`Caller`, never from an
+  argument), and words their answers; `cms.ts` binds them per request to the desks' `read`,
+  `publish` and `takeBack` and the run log, and each tool gets only its own flow.
 - **Who has them, mechanically:** an OAuth credential with the `publish` scope, checked before the
   tool runs and again inside it. An API key never gets them, whatever its scopes, because no person
   is behind its calls: they are not offered to it and a call to them is a `403`. Local Scout and
