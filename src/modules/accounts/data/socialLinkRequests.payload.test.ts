@@ -4,7 +4,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { inMemoryWebRequest } from '@/platform/lib/testing/inMemoryWebRequest'
 
 import { PENDING_LINK_TTL_MS } from '../domain/googleLink'
-import { purposeKey, signValue } from '../domain/signedValue'
+import { purposeKey, signValue } from './signedValue'
 import { toSocialFlow } from '../domain/socialCookies'
 import type * as Links from './socialLinkRequests'
 
@@ -143,7 +143,7 @@ describe('the pending-link cookie', () => {
     await links.savePendingLinkCookie(web, 31, now)
     const value = cookieJar.get('sprecher-east-social-flow')?.value
     expect(value).toBeTruthy()
-    const { readSignedValue } = await import('../domain/signedValue')
+    const { readSignedValue } = await import('./signedValue')
     expect(readSignedValue(value, purposeKey(SECRET, 'social-flow'), now)).toBeNull()
     expect(toSocialFlow({ pid: 31 })).toBeNull()
   })

@@ -1,9 +1,4 @@
 {
-  "src/modules/accounts/domain/signedValue.ts": {
-    "boundaries/dependencies": {
-      "count": 1
-    }
-  },
   "src/modules/agents/domain/oauth/secrets.ts": {
     "boundaries/dependencies": {
       "count": 1

@@ -1,5 +1,4 @@
 import type { ForgotPasswordValues, ResetPasswordValues } from '../domain/credentials'
-import { USERS } from '../domain/usersCollection'
 import { sitePayload } from './sitePayload'
 
 /**
@@ -11,7 +10,7 @@ import { sitePayload } from './sitePayload'
 export async function sendResetLink({ email }: ForgotPasswordValues): Promise<void> {
   const payload = await sitePayload()
   await payload.forgotPassword({
-    collection: USERS,
+    collection: 'users',
     data: { email },
     // As `POST /api/users/forgot-password` runs it: no user, so nothing to bypass
     overrideAccess: false,
@@ -32,7 +31,7 @@ export async function setPasswordFromLink({
 }: Pick<ResetPasswordValues, 'token' | 'newPassword'>): Promise<void> {
   const payload = await sitePayload()
   await payload.resetPassword({
-    collection: USERS,
+    collection: 'users',
     data: { token, password: newPassword },
     // As `POST /api/users/reset-password` runs it: the returned user is read with access rules
     overrideAccess: false,

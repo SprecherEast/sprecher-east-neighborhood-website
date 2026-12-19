@@ -2,7 +2,6 @@ import type { PayloadRequest } from 'payload'
 
 import type { OutgoingEmail } from '@/platform/lib'
 
-import { USERS } from '../domain/usersCollection'
 import { payloadFor } from './sitePayload'
 
 /**
@@ -29,7 +28,7 @@ export async function sendEmailToAccount(
 export async function emailOfAccount(id: number, req?: PayloadRequest): Promise<string | null> {
   const payload = await payloadFor(req)
   const row = (await payload.db.findOne({
-    collection: USERS,
+    collection: 'users',
     where: { id: { equals: id } },
     req,
   })) as { email?: string | null } | null

@@ -16,9 +16,6 @@ import { SOCIAL_RESULT_PARAM } from './socialSignIn'
 /** How long Google's checked answer waits for the password: the flow's own ten minutes. */
 export const PENDING_LINK_TTL_MS = 10 * 60 * 1000
 
-/** The collection that holds those answers. */
-export const SOCIAL_LINK_REQUESTS = 'social-link-requests'
-
 /** Where a signed-in neighbor starts connecting Google: a GET form posts here from `/account`. */
 export const socialLinkPath = (provider: string) => `/auth/${provider}/link`
 

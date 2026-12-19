@@ -1,7 +1,7 @@
 import type { PayloadRequest } from 'payload'
 import { describe, expect, it, vi } from 'vitest'
 
-import { SIGN_UP_CONTEXT } from '../domain/signUpContext'
+import { SIGN_UP_CONTEXT } from '@/platform/payload/hookContextKeys'
 import { ADA } from '../testing/contract/fixtures'
 import { inMemoryAccountStore } from '../testing/inMemoryAccountStore'
 import { recordingHookFlows } from '../testing/recordingHookFlows'

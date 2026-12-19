@@ -3,7 +3,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { inMemoryWebRequest } from '@/platform/lib/testing/inMemoryWebRequest'
 
 import { CHALLENGE_TTL_MS } from '../domain/passkeys'
-import { signValue } from '../domain/signedValue'
+import { signValue } from './signedValue'
 import type * as AuthCookies from './authCookies'
 import type * as ChallengeCookie from './passkeyChallengeCookie'
 

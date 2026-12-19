@@ -2,9 +2,8 @@ import { generatePayloadCookie } from 'payload'
 
 import type { WebRequest } from '@/platform/lib'
 
-import { purposeKey } from '../domain/signedValue'
+import { purposeKey } from './signedValue'
 import { hostCookieName } from '../domain/socialCookies'
-import { USERS } from '../domain/usersCollection'
 import { sitePayload } from './sitePayload'
 
 // The cookies the accounts module sets by hand, with their flags in one place: they come from the
@@ -14,7 +13,7 @@ import { sitePayload } from './sitePayload'
 
 async function authConfig() {
   const payload = await sitePayload()
-  return { payload, auth: payload.collections[USERS].config.auth }
+  return { payload, auth: payload.collections.users.config.auth }
 }
 
 /**
@@ -76,7 +75,7 @@ export async function hostCookie(
 }
 
 /**
- * The key a signed value for one purpose is made with (`domain/signedValue.ts`), derived from
+ * The key a signed value for one purpose is made with (`signedValue.ts`), derived from
  * Payload's secret, so a value signed for one purpose never reads as another.
  */
 export async function signingKeyFor(purpose: string): Promise<Buffer> {

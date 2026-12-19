@@ -2,7 +2,9 @@ import { randomBytes } from 'node:crypto'
 
 import type { PayloadRequest } from 'payload'
 
+import type { User } from '@/payload-types'
 import { ROLES, type WebRequest } from '@/platform/lib'
+import { SOCIAL_SIGN_IN_CONTEXT } from '@/platform/payload/hookContextKeys'
 
 import type { PendingLink } from '../domain/ports'
 import {
@@ -12,19 +14,21 @@ import {
   type SocialFlow,
 } from '../domain/socialCookies'
 import {
-  SOCIAL_SIGN_IN_CONTEXT,
-  SOCIAL_SUBJECT_FIELDS,
   toAccountName,
   type SocialAccount,
   type SocialProvider,
 } from '../domain/socialSignIn'
-import { readSignedValue, signValue } from '../domain/signedValue'
-import { USERS } from '../domain/usersCollection'
+import { readSignedValue, signValue } from './signedValue'
 import { hostCookie, signingKeyFor } from './authCookies'
 import { payloadFor, sitePayload } from './sitePayload'
 
 // The account side of a sign-in without a password (#188, decision 0020): finding and creating
 // accounts, and the signed flow cookie. Starting the session is `data/session.ts`.
+
+/** The account field that holds each provider's subject: the identity, never the email. */
+const SOCIAL_SUBJECT_FIELDS = {
+  google: 'googleSub',
+} as const satisfies Record<SocialProvider, keyof User>
 
 /** A password nobody knows, for an account a provider creates: Payload's accounts need one. */
 const unknownPassword = () => randomBytes(32).toString('base64url')
@@ -54,7 +58,7 @@ export async function findAccountBySubject(
   // The database adapter, as Payload's own login reads accounts: it returns `lockUntil` and
   // `_verified`, which the collection's access never shows
   const row = (await payload.db.findOne({
-    collection: USERS,
+    collection: 'users',
     where: { [SOCIAL_SUBJECT_FIELDS[provider]]: { equals: subject } },
   })) as AccountRow | null
   return row ? toSocialAccount(row) : null
@@ -64,7 +68,7 @@ export async function findAccountBySubject(
 export async function findAccountById(id: number): Promise<SocialAccount | null> {
   const payload = await sitePayload()
   const row = (await payload.db.findOne({
-    collection: USERS,
+    collection: 'users',
     where: { id: { equals: id } },
   })) as AccountRow | null
   return row ? toSocialAccount(row) : null
@@ -74,7 +78,7 @@ export async function findAccountById(id: number): Promise<SocialAccount | null>
 export async function findAccountByEmail(email: string): Promise<SocialAccount | null> {
   const payload = await sitePayload()
   const row = (await payload.db.findOne({
-    collection: USERS,
+    collection: 'users',
     where: { email: { equals: email } },
   })) as AccountRow | null
   return row ? toSocialAccount(row) : null
@@ -91,7 +95,7 @@ export async function hasLinkedSubject(
 ): Promise<boolean> {
   const payload = await payloadFor(req)
   const { totalDocs } = await payload.db.count({
-    collection: USERS,
+    collection: 'users',
     where: {
       and: [{ id: { equals: accountId } }, { [SOCIAL_SUBJECT_FIELDS[provider]]: { exists: true } }],
     },
@@ -115,7 +119,7 @@ export async function linkSubject(
   const field = SOCIAL_SUBJECT_FIELDS[provider]
   try {
     const written = await payload.db.updateOne({
-      collection: USERS,
+      collection: 'users',
       where: { and: [{ id: { equals: accountId } }, { [field]: { exists: false } }] },
       data: { [field]: subject, updatedAt: new Date().toISOString() },
     })
@@ -136,7 +140,7 @@ export async function unlinkSubject(accountId: number, provider: SocialProvider)
   const payload = await sitePayload()
   const field = SOCIAL_SUBJECT_FIELDS[provider]
   const written = await payload.db.updateOne({
-    collection: USERS,
+    collection: 'users',
     where: { and: [{ id: { equals: accountId } }, { [field]: { exists: true } }] },
     data: { [field]: null, updatedAt: new Date().toISOString() },
   })
@@ -153,7 +157,7 @@ export async function createVerifiedAccount(
   if (!profile.email) throw new Error('No email to create an account with')
   const payload = await sitePayload()
   const account = await payload.create({
-    collection: USERS,
+    collection: 'users',
     data: {
       name: toAccountName(profile.name),
       email: profile.email,

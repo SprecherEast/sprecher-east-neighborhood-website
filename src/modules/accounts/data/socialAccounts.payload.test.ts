@@ -3,7 +3,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { inMemoryWebRequest } from '@/platform/lib/testing/inMemoryWebRequest'
 
-import { purposeKey, signValue } from '../domain/signedValue'
+import { purposeKey, signValue } from './signedValue'
 import type * as SocialAccounts from './socialAccounts'
 
 /**

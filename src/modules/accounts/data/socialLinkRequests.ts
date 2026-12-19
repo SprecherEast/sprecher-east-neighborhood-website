@@ -1,8 +1,8 @@
 import type { WebRequest } from '@/platform/lib'
 
-import { PENDING_LINK_TTL_MS, SOCIAL_LINK_REQUESTS } from '../domain/googleLink'
+import { PENDING_LINK_TTL_MS } from '../domain/googleLink'
 import type { PendingLink } from '../domain/ports'
-import { readSignedValue, signValue } from '../domain/signedValue'
+import { readSignedValue, signValue } from './signedValue'
 import {
   SOCIAL_FLOW_COOKIE,
   SOCIAL_LINK_KEY_PURPOSE,
@@ -30,7 +30,7 @@ export async function createPendingLink(
 ): Promise<number> {
   const payload = await sitePayload()
   const doc = await payload.create({
-    collection: SOCIAL_LINK_REQUESTS,
+    collection: 'social-link-requests',
     data: {
       provider,
       subject,
@@ -51,7 +51,7 @@ export async function createPendingLink(
 export async function isPendingLinkOpen(id: number, now: Date): Promise<boolean> {
   const payload = await sitePayload()
   const { totalDocs } = await payload.db.count({
-    collection: SOCIAL_LINK_REQUESTS,
+    collection: 'social-link-requests',
     where: {
       and: [
         { id: { equals: id } },
@@ -75,7 +75,7 @@ export async function takePendingLink(id: number, now: Date): Promise<PendingLin
   const payload = await sitePayload()
   const at = now.toISOString()
   const row = (await payload.db.updateOne({
-    collection: SOCIAL_LINK_REQUESTS,
+    collection: 'social-link-requests',
     where: {
       and: [
         { id: { equals: id } },

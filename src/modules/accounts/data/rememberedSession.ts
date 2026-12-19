@@ -5,7 +5,6 @@ import { jwtSign } from 'payload'
 import type { WebRequest } from '@/platform/lib'
 
 import { REMEMBER_ME_LIFETIME_MS } from '../domain/sessionLifetimes'
-import { USERS } from '../domain/usersCollection'
 import { setPayloadAuthCookie } from './authCookies'
 import { sitePayload } from './sitePayload'
 
@@ -49,7 +48,7 @@ export async function keepSignedIn(web: WebRequest, token: string): Promise<void
   // change just revoked, and drop one a sign-in elsewhere just added. A session that no longer
   // exists changes no row, and then nothing is extended.
   const adapter = payload.db as unknown as SQLiteAdapter
-  const sessionsTable = adapter.tables[`${USERS}_sessions`]
+  const sessionsTable = adapter.tables['users_sessions']
   if (!sessionsTable) throw new Error('The users collection stores no sessions')
   const extended = await adapter.drizzle
     .update(sessionsTable)
