@@ -36,6 +36,15 @@ describe('POST /next/seed', () => {
     auth.mockResolvedValue({ user: signedIn })
     const response = await POST()
     expect(response.status).toBe(403)
+    expect(auth).not.toHaveBeenCalled()
+    expect(seed).not.toHaveBeenCalled()
+  })
+
+  it("decides by what Accounts says, not by Payload's own user", async () => {
+    getCurrentUser.mockResolvedValue(user('resident'))
+    auth.mockResolvedValue({ user: user('admin') })
+    const response = await POST()
+    expect(response.status).toBe(403)
     expect(seed).not.toHaveBeenCalled()
   })
 
