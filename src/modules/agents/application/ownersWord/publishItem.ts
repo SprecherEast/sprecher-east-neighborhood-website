@@ -1,11 +1,11 @@
 import { type Caller, isOwnersConnection } from '../../domain/caller'
 import type {
-  OwnersWordDesk,
   OwnersWordRefusal,
   Published,
   PublishRequest,
   PublishStores,
 } from '../../domain/ownersWordPorts'
+import type { AnyCollectionDesk } from '../../domain/reviewDesks'
 import {
   markerLinesIn,
   misplacedLine,
@@ -34,7 +34,7 @@ export async function publishItem(
   now: Date,
 ): Promise<Published | OwnersWordRefusal> {
   if (!isOwnersConnection(caller)) return { refused: 'not-allowed' }
-  const desk: OwnersWordDesk<'read' | 'publish'> = desks[collection]
+  const desk: AnyCollectionDesk<'read' | 'publish'> = desks[collection]
   const item = await desk.read(id)
   const revision = item !== null && canPublishRevision(item.state, title)
   if (!item || (!revision && !canPublish(item.state, title))) return { refused: 'not-publishable' }

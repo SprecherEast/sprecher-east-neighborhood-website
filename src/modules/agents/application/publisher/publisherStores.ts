@@ -1,12 +1,4 @@
-import type {
-  CategoryStore,
-  EventChanges,
-  EventDraft,
-  PostChanges,
-  PostDraft,
-  ReviewDesk,
-  ReviewedItem,
-} from '@/platform/lib'
+import type { CategoryStore, EventDraft, PostDraft, ReviewedItem } from '@/platform/lib'
 
 import { heldDecision } from '../../domain/autoPublish'
 import type { AgentAccounts, LinkCheck, PublishRuleSettingsStore, RunLog } from '../../domain/ports'
@@ -17,6 +9,7 @@ import type {
   ReviewerClients,
   SiteDocuments,
 } from '../../domain/publisherPorts'
+import type { AnyCollectionDesk, ReviewDesks } from '../../domain/reviewDesks'
 
 /*
  * What the publisher's steps share (#1976): the stores of one pass, the item as it reads it, and
@@ -24,13 +17,10 @@ import type {
  */
 
 /**
- * A review desk as the publisher reaches it: read, write Markdown, publish, confirm, save a line,
+ * What the publisher asks of a review desk: read, write Markdown, publish, confirm, save a line,
  * and take back an item its live check failed (#1977).
  */
-type PublisherDesk<Draft, Changes> = Pick<
-  ReviewDesk<Draft, Changes>,
-  'read' | 'markdownOf' | 'publish' | 'confirmLive' | 'saveDraft' | 'takeBack'
->
+type PublisherMethod = 'read' | 'markdownOf' | 'publish' | 'confirmLive' | 'saveDraft' | 'takeBack'
 
 /** A draft as the publisher reads it, whichever collection it is in. */
 export type Draft = PostDraft & Partial<EventDraft>
@@ -42,10 +32,7 @@ export type PublisherStores = {
   reviews: ReviewDecisions
   reviewers: ReviewerClients
   accounts: Pick<AgentAccounts, 'isAgent'>
-  desks: {
-    posts: PublisherDesk<PostDraft, PostChanges>
-    events: PublisherDesk<EventDraft, EventChanges>
-  }
+  desks: ReviewDesks<PublisherMethod>
   runLog: Pick<RunLog, 'ownerOf'>
   categories: Pick<CategoryStore, 'findByIds'>
   pictures: ApprovedPictures
@@ -66,7 +53,7 @@ export type Settled = 'published' | 'held' | 'waiting' | 'liveUnreviewed' | 'sto
 export const deskOf = (
   stores: PublisherStores,
   review: PendingReview,
-): PublisherDesk<Draft, PostChanges> => stores.desks[review.collection]
+): AnyCollectionDesk<PublisherMethod> => stores.desks[review.collection]
 
 /**
  * Keeps the item a draft for good: settles the review as held with every reason (a pending review,

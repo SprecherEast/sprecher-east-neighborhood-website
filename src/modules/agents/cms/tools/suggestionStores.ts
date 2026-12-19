@@ -7,7 +7,6 @@ import type {
   PostDraft,
   PublishedItem,
   PublishedItems,
-  ReviewDesk,
   SuggestedEvent,
   SuggestedItem,
   SuggestionIntake,
@@ -15,7 +14,7 @@ import type {
 } from '@/platform/lib'
 import { toStoredId } from '@/platform/payload/storedId'
 
-import type { DeskMethod, OwnersWordDesk } from '../../domain/ownersWordPorts'
+import type { AnyCollectionDesk, DeskMethod, ReviewDesks } from '../../domain/reviewDesks'
 import type { PublishedReads } from '../../domain/ports'
 import type { PublishedType } from '../../domain/runRetention'
 
@@ -50,8 +49,8 @@ export const intakesOf = (stores: SuggestionStores): SuggestionIntakes => ({
 /** A method of the review desk, by name (the core's own). */
 export type { DeskMethod }
 
-/** A desk as a tool on the owner's word reads it: the core's one definition (`OwnersWordDesk`). */
-export type OwnersDesk<Method extends DeskMethod> = OwnersWordDesk<Method>
+/** A desk as a tool on the owner's word reads it, whichever collection is named (the core's own). */
+export type OwnersDesk<Method extends DeskMethod> = AnyCollectionDesk<Method>
 
 /**
  * The review desks, by collection, cut down to the methods named: all a tool on the owner's word
@@ -59,8 +58,9 @@ export type OwnersDesk<Method extends DeskMethod> = OwnersWordDesk<Method>
  * so the tool checks the owner's connection and the review rules before any call.
  */
 export type DeskReach<Method extends DeskMethod> = {
-  posts: (req: PayloadRequest) => Pick<ReviewDesk<PostDraft, PostChanges>, Method>
-  events: (req: PayloadRequest) => Pick<ReviewDesk<EventDraft, EventChanges>, Method>
+  [Collection in keyof ReviewDesks<Method>]: (
+    req: PayloadRequest,
+  ) => ReviewDesks<Method>[Collection]
 }
 
 /** Only the named methods of a part of a contract, each still called on its own part. */

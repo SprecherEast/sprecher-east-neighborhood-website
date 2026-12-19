@@ -1,14 +1,8 @@
-import type {
-  EventChanges,
-  EventDraft,
-  ItemId,
-  PostChanges,
-  PostDraft,
-  ReviewDesk,
-} from '@/platform/lib'
+import type { ItemId } from '@/platform/lib'
 
 import type { Caller } from './caller'
 import type { RunLog } from './ports'
+import type { ReviewDesks } from './reviewDesks'
 import type { SUGGESTION_COLLECTIONS } from './suggestion'
 
 /*
@@ -19,25 +13,6 @@ import type { SUGGESTION_COLLECTIONS } from './suggestion'
 
 /** A kind of item the owner may name: the tools' `collection` argument. */
 export type OwnersWordCollection = (typeof SUGGESTION_COLLECTIONS)[number]
-
-/** A method of the review desk, by name. */
-export type DeskMethod = keyof ReviewDesk<PostDraft, PostChanges>
-
-/**
- * A review desk as a flow on the owner's word reads it, whichever collection is named, cut down to
- * the methods named: an event's draft is a post's with its day, times and registration link, and
- * its changes may name those too.
- */
-export type OwnersWordDesk<Method extends DeskMethod> = Pick<
-  ReviewDesk<PostDraft & Partial<EventDraft>, EventChanges>,
-  Method
->
-
-/** The review desks, by collection, cut down to the methods named (least privilege). */
-export type OwnersWordDesks<Method extends DeskMethod> = {
-  posts: Pick<ReviewDesk<PostDraft, PostChanges>, Method>
-  events: Pick<ReviewDesk<EventDraft, EventChanges>, Method>
-}
 
 /** The item the owner named, as the tool's checked arguments give it. */
 export type NamedItem = {
@@ -85,12 +60,12 @@ export type OwnersWordRefusal =
 
 /** The stores publishing reads and writes: the desks' `read` and `publish`, and the run log's owner read. */
 export type PublishStores = {
-  desks: OwnersWordDesks<'read' | 'publish'>
+  desks: ReviewDesks<'read' | 'publish'>
   runLog: Pick<RunLog, 'ownerOf'>
 }
 
 /** The stores a take-back reads and writes: the desks' `read` and `takeBack`, nothing else. */
-export type TakeBackStores = { desks: OwnersWordDesks<'read' | 'takeBack'> }
+export type TakeBackStores = { desks: ReviewDesks<'read' | 'takeBack'> }
 
 /** The flows the two tools on the owner's word ask of the core, bound to one request by `cms.ts`. */
 export type OwnersWordFlows = {

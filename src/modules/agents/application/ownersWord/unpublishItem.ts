@@ -1,11 +1,11 @@
 import { type Caller, isOwnersConnection } from '../../domain/caller'
 import type {
   NamedItem,
-  OwnersWordDesk,
   OwnersWordRefusal,
   TakenBack,
   TakeBackStores,
 } from '../../domain/ownersWordPorts'
+import type { AnyCollectionDesk } from '../../domain/reviewDesks'
 import { canTakeBack, takenBackDecision } from '../../domain/publishOnRequest'
 
 /**
@@ -22,7 +22,7 @@ export async function unpublishItem(
   now: Date,
 ): Promise<TakenBack | OwnersWordRefusal> {
   if (!isOwnersConnection(caller)) return { refused: 'not-allowed' }
-  const desk: OwnersWordDesk<'read' | 'takeBack'> = desks[collection]
+  const desk: AnyCollectionDesk<'read' | 'takeBack'> = desks[collection]
   const item = await desk.read(id)
   if (!item || !canTakeBack(item.state, title)) return { refused: 'not-taken-back' }
   const answer = await desk.takeBack(id, { decision: takenBackDecision(caller.id, now) })
