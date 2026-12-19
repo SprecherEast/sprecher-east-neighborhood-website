@@ -6,20 +6,20 @@ import { googleAnswerFor } from '../googleFixtures'
 import { ACCOUNTS, ADA, GRACE, MINUTE } from './fixtures'
 
 /**
- * The contract's cases on Google's answers parked for the password step (#1896): an answer is
- * open and taken only in the browser it was parked for, once, within its lifetime, and a take uses
- * up the browser's copy whatever it answers.
+ * The contract's cases on Google's answers parked for the password step (#1896, #1898): an answer
+ * opened for a browser is the one taken there, open and taken only in that browser, once, within
+ * its lifetime, and a take uses up the browser's copy whatever it answers.
  */
 export function describePendingLinks(harness: () => AccountStoreHarness) {
   describe('Google’s answers parked for the password step', () => {
     /** The store, answering the first browser, with nothing parked anywhere. */
     const seeded = async () => harness().seed(ACCOUNTS)
 
-    it('is open in its own browser, then taken once, with what Google said', async () => {
-      const { pendingLinks, parkPendingLink } = await seeded()
+    it('is open in the browser it was opened for, then taken once, with what Google said', async () => {
+      const { pendingLinks } = await seeded()
       const now = new Date()
       const answer = googleAnswerFor(ADA.email)
-      await parkPendingLink(answer, now)
+      await pendingLinks.openForThisBrowser(answer, now)
 
       expect(await pendingLinks.isOpenForThisBrowser(now)).toBe(true)
       expect(await pendingLinks.takeForThisBrowser(now)).toEqual(answer)
@@ -37,10 +37,10 @@ export function describePendingLinks(harness: () => AccountStoreHarness) {
     })
 
     it('can’t be taken from another browser, which leaves it for its own', async () => {
-      const { pendingLinks, parkPendingLink, useBrowser } = await seeded()
+      const { pendingLinks, useBrowser } = await seeded()
       const now = new Date()
       const answer = googleAnswerFor(ADA.email)
-      await parkPendingLink(answer, now)
+      await pendingLinks.openForThisBrowser(answer, now)
 
       useBrowser('another')
       expect(await pendingLinks.isOpenForThisBrowser(now)).toBe(false)
@@ -51,9 +51,9 @@ export function describePendingLinks(harness: () => AccountStoreHarness) {
     })
 
     it('is closed and none once its time has run out, and the browser’s copy is used up', async () => {
-      const { pendingLinks, parkPendingLink } = await seeded()
+      const { pendingLinks } = await seeded()
       const parked = new Date()
-      await parkPendingLink(googleAnswerFor(ADA.email), parked)
+      await pendingLinks.openForThisBrowser(googleAnswerFor(ADA.email), parked)
       const late = new Date(parked.getTime() + PENDING_LINK_TTL_MS)
 
       expect(await pendingLinks.isOpenForThisBrowser(late)).toBe(false)
@@ -62,10 +62,10 @@ export function describePendingLinks(harness: () => AccountStoreHarness) {
     })
 
     it('lives its whole lifetime: a moment before the end it is still open and taken', async () => {
-      const { pendingLinks, parkPendingLink } = await seeded()
+      const { pendingLinks } = await seeded()
       const parked = new Date()
       const answer = googleAnswerFor(ADA.email)
-      await parkPendingLink(answer, parked)
+      await pendingLinks.openForThisBrowser(answer, parked)
       const almost = new Date(parked.getTime() + PENDING_LINK_TTL_MS - MINUTE)
 
       expect(await pendingLinks.isOpenForThisBrowser(almost)).toBe(true)
@@ -73,21 +73,21 @@ export function describePendingLinks(harness: () => AccountStoreHarness) {
     })
 
     it('holds one answer per browser: a new one replaces the one before', async () => {
-      const { pendingLinks, parkPendingLink } = await seeded()
+      const { pendingLinks } = await seeded()
       const now = new Date()
       const [older, newer] = [googleAnswerFor(ADA.email), googleAnswerFor(GRACE.email)]
-      await parkPendingLink(older, now)
-      await parkPendingLink(newer, now)
+      await pendingLinks.openForThisBrowser(older, now)
+      await pendingLinks.openForThisBrowser(newer, now)
 
       expect(await pendingLinks.takeForThisBrowser(now)).toEqual(newer)
       expect(await pendingLinks.takeForThisBrowser(now)).toBeNull()
     })
 
     it('answers one of several takes made at once', async () => {
-      const { pendingLinks, parkPendingLink } = await seeded()
+      const { pendingLinks } = await seeded()
       const now = new Date()
       const answer = googleAnswerFor(ADA.email)
-      await parkPendingLink(answer, now)
+      await pendingLinks.openForThisBrowser(answer, now)
 
       const takes = await Promise.all(
         Array.from({ length: 3 }, () => pendingLinks.takeForThisBrowser(now)),

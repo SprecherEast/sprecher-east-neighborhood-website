@@ -16,9 +16,9 @@ import { newPasskey } from '../testing/passkeyFixtures'
  * does a passkey challenge's signed cookie, which a cookie set to expire leaves.
  * Payload's Next.js sign-in helper is replaced by the `login` operation it runs and the cookie it
  * sets. A mailed link is read from the email Payload sends: a reset or a confirmation link, by the
- * page it opens. A passkey is seeded with the store's own save, the one adding a passkey uses, a
- * provider link with the conditional write connecting Google uses, and Google's parked answer with
- * the stored record and signed cookie the sign-in callback writes.
+ * page it opens. A passkey is seeded with the store's own save, the one adding a passkey uses, and
+ * a provider link with the conditional write connecting Google uses. Google's parked answer and a
+ * started sign-in are signed cookies in the current browser's jar, as the passkey challenge is.
  */
 
 const browsers = vi.hoisted(() => {
@@ -73,11 +73,11 @@ const tokenIn = (html: string, page: string) =>
 async function payloadHarness(): Promise<AccountStoreHarness> {
   payload = (await bootPayload()).payload
   // Loaded after Payload boots: the config reads its environment when it is imported
-  const { accounts: store, signUps, sessions, passkeys, challenges, providerLinks, pendingLinks } =
-    (await import('./adapter')).accountsAdapter
+  const adapter = (await import('./adapter')).accountsAdapter
+  const { accounts: store, signUps, sessions, passkeys, challenges } = adapter
+  const { providerLinks, pendingLinks, signInFlows } = adapter
   const { savePasskey } = await import('./passkeys')
   const { linkSubject } = await import('./socialAccounts')
-  const { createPendingLink, savePendingLinkCookie } = await import('./socialLinkRequests')
   const mailed = { resets: new Map<string, string>(), confirmations: new Map<string, string>() }
   // Payload's own emails go through the email adapter, the site's through `sendEmail`
   const capture = (async ({ to, html }: { to: string; html: string }) => {
@@ -129,10 +129,7 @@ async function payloadHarness(): Promise<AccountStoreHarness> {
             throw new Error('The link was not stored')
         },
         pendingLinks,
-        async parkPendingLink(link, now) {
-          const answer = { ...link, emailVerified: true, name: null }
-          await savePendingLinkCookie(await createPendingLink(answer, now), now)
-        },
+        signInFlows,
         lastResetLink: (email) => mailed.resets.get(email) ?? null,
         lastConfirmationLink: (email) => mailed.confirmations.get(email) ?? null,
         useBrowser: (name) => {

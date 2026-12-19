@@ -7,6 +7,7 @@ import { getPayload, type Payload } from 'payload'
 
 import { ROLES } from '@/platform/lib'
 
+import type { PendingLink } from '../domain/ports'
 import {
   SOCIAL_FLOW_COOKIE,
   SOCIAL_FLOW_TTL_MS,
@@ -18,7 +19,6 @@ import {
   SOCIAL_SUBJECT_FIELDS,
   toAccountName,
   type SocialAccount,
-  type SocialProfile,
   type SocialProvider,
 } from '../domain/socialSignIn'
 import { readSignedValue, signValue } from '../domain/signedValue'
@@ -148,7 +148,9 @@ export async function unlinkSubject(accountId: number, provider: SocialProvider)
  * A new guest account for a sign-in, already verified, since Google verified the email:
  * Payload sends no verification email. The role is forced to guest by the collection too.
  */
-export async function createVerifiedAccount(profile: SocialProfile): Promise<number> {
+export async function createVerifiedAccount(
+  profile: PendingLink & { name: string | null },
+): Promise<number> {
   if (!profile.email) throw new Error('No email to create an account with')
   const payload = await payloadClient()
   const account = await payload.create({

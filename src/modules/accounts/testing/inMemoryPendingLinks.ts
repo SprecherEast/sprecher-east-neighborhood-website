@@ -11,16 +11,8 @@ import type { PendingLink, PendingLinks } from '../domain/ports'
 
 type Parked = { link: PendingLink; expires: number; used: boolean }
 
-export type InMemoryPendingLinks = PendingLinks & {
-  /**
-   * Parks Google's answer for this browser at `now`, as the sign-in callback does when an account
-   * already uses its address; a later park replaces this browser's copy.
-   */
-  park(link: PendingLink, now: Date): void
-}
-
 /** Answers tied to the browser `browser()` names at each call. */
-export function inMemoryPendingLinks(browser: () => string): InMemoryPendingLinks {
+export function inMemoryPendingLinks(browser: () => string): PendingLinks {
   const parked: Parked[] = []
   // Each browser's copy: which answer it holds, and until when, as the signed cookie says
   const copies = new Map<string, { index: number; expires: number }>()
@@ -34,7 +26,7 @@ export function inMemoryPendingLinks(browser: () => string): InMemoryPendingLink
   }
 
   return {
-    park(link, now) {
+    async openForThisBrowser(link, now) {
       const expires = now.getTime() + PENDING_LINK_TTL_MS
       parked.push({ link: { ...link }, expires, used: false })
       copies.set(browser(), { index: parked.length - 1, expires })

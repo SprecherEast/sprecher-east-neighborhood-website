@@ -26,9 +26,10 @@ import type { ScriptedPasskeyCeremony } from './scriptedPasskeyCeremony'
  * through the adapter's challenges, ceremony, passkeys, store of accounts and sessions. Google's
  * card (#1895): `server.ts` reads whether the account has Google from the adapter's provider links,
  * and `actions.ts` disconnects it through them, the sessions and the adapter's mail. Connecting
- * Google (#1896): `server.ts` hands the provider sign-in the adapter's sessions, provider links and
- * mail, and asks its pending links whether the password step is open, and `actions.ts` connects
- * through those, the store of accounts and the sessions.
+ * Google (#1896): `server.ts` asks the adapter's pending links whether the password step is open,
+ * and `actions.ts` connects through those, the store of accounts and the sessions. Signing in with
+ * Google (#1898): `server.ts` hands the provider sign-in the adapter's providers, this browser's
+ * flows, the store of accounts, provider links, pending links, sessions and mail.
  */
 
 const flow = vi.hoisted(() => ({
@@ -50,8 +51,10 @@ vi.mock('../data/adapter', async () => {
   const { ADA, EDITH } = await import('./contract/fixtures')
   const { TEST_RELYING_PARTY } = await import('./passkeyFixtures')
   const { scriptedPasskeyCeremony } = await import('./scriptedPasskeyCeremony')
+  const { scriptedSignInProviders } = await import('./scriptedSignInProviders')
   const accounts = inMemoryAccountStore([ADA, EDITH])
-  const { signUps, sessions, passkeys, challenges, providerLinks, pendingLinks } = accounts
+  const { signUps, sessions, passkeys, challenges, providerLinks, pendingLinks, signInFlows } =
+    accounts
   const emails = recordingEmailSender()
   return {
     accountsAdapter: {
@@ -64,6 +67,8 @@ vi.mock('../data/adapter', async () => {
       relyingParty: () => TEST_RELYING_PARTY,
       providerLinks,
       pendingLinks,
+      providers: scriptedSignInProviders(),
+      signInFlows,
       emails,
       adminPath: ADMIN_PATH,
     },
@@ -80,15 +85,15 @@ const emails = adapter.emails as RecordingEmailSender
 const ceremony = adapter.ceremony as ScriptedPasskeyCeremony
 
 describe('server.ts', () => {
-  const { sessions, providerLinks } = adapter
+  const { providers, signInFlows, sessions, providerLinks, pendingLinks } = adapter
 
-  it('starts a provider sign-in with the adapter’s sessions and provider links', async () => {
+  it('starts a provider sign-in with the adapter’s providers, flows, sessions and links', async () => {
     flow.startSocialSignIn.mockResolvedValue('/account')
     const link = { link: true, fromAnotherSite: false }
 
     expect(await server.startSocialSignIn('google', '10.0.0.1', link)).toBe('/account')
     expect(flow.startSocialSignIn).toHaveBeenCalledExactlyOnceWith(
-      { sessions, providerLinks },
+      { providers, signInFlows, sessions, providerLinks },
       'google',
       '10.0.0.1',
       link,
@@ -102,7 +107,7 @@ describe('server.ts', () => {
       '/account?social=linked',
     )
     expect(flow.finishSocialSignIn).toHaveBeenCalledExactlyOnceWith(
-      { sessions, providerLinks, emails },
+      { providers, signInFlows, accounts, providerLinks, pendingLinks, sessions, emails },
       'google',
       '?code=c&state=s',
       '10.0.0.1',
@@ -262,7 +267,7 @@ describe('connecting Google', () => {
     await actions.signOut()
     const ada = accounts.idOf(ADA.email)
     const sentBefore = emails.sent.length
-    accounts.pendingLinks.park(googleAnswerFor(ADA.email), new Date())
+    await accounts.pendingLinks.openForThisBrowser(googleAnswerFor(ADA.email), new Date())
     expect(await server.hasPendingGoogleLink()).toBe(true)
 
     expect(await actions.connectGoogle({ password: ADA.password })).toEqual({ ok: true })

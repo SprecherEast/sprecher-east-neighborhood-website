@@ -197,7 +197,7 @@ describe('finishGoogleLink (from the account page)', () => {
 describe('hasPendingGoogleLink', () => {
   it('is true only while this browser holds an open answer, and reads without taking', async () => {
     expect(await hasPendingGoogleLink(store.pendingLinks)).toBe(false)
-    store.pendingLinks.park(googleAnswerFor(ADA.email), new Date())
+    await store.pendingLinks.openForThisBrowser(googleAnswerFor(ADA.email), new Date())
 
     expect(await hasPendingGoogleLink(store.pendingLinks)).toBe(true)
     expect(await hasPendingGoogleLink(store.pendingLinks)).toBe(true)
@@ -209,7 +209,7 @@ describe('hasPendingGoogleLink', () => {
   })
 
   it('is false once the answer is taken', async () => {
-    store.pendingLinks.park(googleAnswerFor(ADA.email), new Date())
+    await store.pendingLinks.openForThisBrowser(googleAnswerFor(ADA.email), new Date())
     await store.pendingLinks.takeForThisBrowser(new Date())
     expect(await hasPendingGoogleLink(store.pendingLinks)).toBe(false)
   })

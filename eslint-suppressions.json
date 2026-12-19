@@ -4,11 +4,6 @@
       "count": 3
     }
   },
-  "src/modules/accounts/application/socialSignIn.ts": {
-    "boundaries/dependencies": {
-      "count": 5
-    }
-  },
   "src/modules/accounts/data/authCookies.ts": {
     "boundaries/dependencies": {
       "count": 1

@@ -20,7 +20,7 @@ const harness: AccountStoreHarness = {
           throw new Error('The link was not stored')
       },
       pendingLinks: store.pendingLinks,
-      parkPendingLink: async (link, now) => store.pendingLinks.park(link, now),
+      signInFlows: store.signInFlows,
       lastResetLink: store.lastResetLink,
       lastConfirmationLink: signUps.lastConfirmationLink,
       useBrowser: store.useBrowser,

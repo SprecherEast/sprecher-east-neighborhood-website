@@ -45,12 +45,12 @@ const connect = (password = ADA.password, ip = `10.1.0.${++connection}`) =>
   connectGoogleWithPassword(ports, { password }, ip, background)
 const linkedTo = (subject: string) => store.providerLinks.accountLinkedTo(GOOGLE, subject)
 /** Parks Google's answer for `email` in this browser, as the sign-in callback does. */
-const park = (email: string) => {
+const park = async (email: string) => {
   answer = googleAnswerFor(email)
-  store.pendingLinks.park(answer, new Date())
+  await store.pendingLinks.openForThisBrowser(answer, new Date())
 }
 
-beforeEach(() => {
+beforeEach(async () => {
   vi.useFakeTimers({ now: GOOGLE_NOW, toFake: ['Date'] })
   vi.spyOn(console, 'error').mockImplementation(() => {})
   store = inMemoryAccountStore([...ACCOUNTS, AGENT])
@@ -59,7 +59,7 @@ beforeEach(() => {
   const { pendingLinks, providerLinks, sessions } = store
   ports = { pendingLinks, accounts: store, providerLinks, sessions, emails }
   ada = store.idOf(ADA.email)
-  park(ADA.email)
+  await park(ADA.email)
 })
 afterEach(() => {
   vi.useRealTimers()
@@ -136,7 +136,7 @@ describe('connectGoogleWithPassword (the password step at sign-in)', () => {
     'gives the one failure for %s even when the password checks out',
     async (_, email, arrange) => {
       await arrange()
-      park(email)
+      await park(email)
       // Even past the password check, the sign-in rule still says no
       vi.spyOn(store, 'isPasswordFor').mockResolvedValue(true)
       expect(await connect()).toEqual(FAILED)
@@ -152,7 +152,7 @@ describe('connectGoogleWithPassword (the password step at sign-in)', () => {
   })
 
   it('gives the one failure when no account uses the email any more', async () => {
-    park(NOBODY)
+    await park(NOBODY)
     vi.spyOn(store, 'isPasswordFor').mockResolvedValue(true)
     expect(await connect()).toEqual(FAILED)
     expect(await linkedTo(answer.subject)).toBeNull()
@@ -184,7 +184,7 @@ describe('connectGoogleWithPassword (the password step at sign-in)', () => {
   it('stops one connection after 30 tries an hour, before the parked answer is touched', async () => {
     for (let i = 0; i < 30; i++) await connect(WRONG_PASSWORD, '10.9.9.9')
     const take = vi.spyOn(store.pendingLinks, 'takeForThisBrowser')
-    park(ADA.email)
+    await park(ADA.email)
     expect(await connect(ADA.password, '10.9.9.9')).toEqual({ ok: false, failure: 'too-many' })
     expect(take).not.toHaveBeenCalled()
     expect(await store.pendingLinks.isOpenForThisBrowser(new Date())).toBe(true)

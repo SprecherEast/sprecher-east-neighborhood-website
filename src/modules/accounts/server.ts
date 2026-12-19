@@ -68,26 +68,33 @@ export const getVerificationLinkStatus = (value: unknown) =>
 export const hasPendingGoogleLink = () => pendingGoogleLink(accountsAdapter.pendingLinks)
 
 /**
- * Starts a provider sign-in. Connecting Google from the account page reads who is signed in and
- * their links from the adapter.
+ * Starts a provider sign-in through the adapter's providers and this browser's flows; connecting
+ * Google from the account page also reads who is signed in and their links from the adapter.
  */
 export const startSocialSignIn = (
   provider: SocialProvider,
   ip: string | null,
   options?: Parameters<typeof socialSignIn.startSocialSignIn>[3],
 ) => {
-  const { sessions, providerLinks } = accountsAdapter
-  return socialSignIn.startSocialSignIn({ sessions, providerLinks }, provider, ip, options)
+  const { providers, signInFlows, sessions, providerLinks } = accountsAdapter
+  return socialSignIn.startSocialSignIn(
+    { providers, signInFlows, sessions, providerLinks },
+    provider,
+    ip,
+    options,
+  )
 }
 
 /**
- * Finishes a provider sign-in. Connecting Google links through the adapter, and its note goes out
+ * Finishes a provider sign-in through the adapter: its providers, this browser's flows, the store
+ * of accounts, the links, the parked answers and the sessions. Connecting Google's note goes out
  * through the adapter's mail after the answer.
  */
 export const finishSocialSignIn = (provider: SocialProvider, search: string, ip: string | null) => {
-  const { sessions, providerLinks, emails } = accountsAdapter
+  const { providers, signInFlows, accounts, providerLinks, pendingLinks, sessions, emails } =
+    accountsAdapter
   return socialSignIn.finishSocialSignIn(
-    { sessions, providerLinks, emails },
+    { providers, signInFlows, accounts, providerLinks, pendingLinks, sessions, emails },
     provider,
     search,
     ip,
