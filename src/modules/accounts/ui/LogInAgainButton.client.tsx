@@ -6,7 +6,7 @@ import React from 'react'
 import { Button } from '@/platform/ui'
 
 import { signOut } from '../actions'
-import { SIGN_IN_PATH } from '../domain/paths'
+import { SIGN_IN_PATH } from '../paths'
 
 /**
  * "Log in again" for a step that needs a recent sign-in (adding a passkey, connecting Google): it

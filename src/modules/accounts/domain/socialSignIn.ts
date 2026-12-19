@@ -46,12 +46,6 @@ export function parseSocialProvider(value: unknown): SocialProvider | null {
 /** The query parameter `/login` reads to show how a provider sign-in ended. */
 export const SOCIAL_RESULT_PARAM = 'social'
 
-/** Where a provider sends the person back, on this site's own address. */
-export const socialCallbackPath = (provider: SocialProvider) => `/auth/${provider}/callback`
-
-/** Where a sign-in with a provider starts. */
-export const socialStartPath = (provider: SocialProvider) => `/auth/${provider}`
-
 /** What a provider said about the person, once its answer was checked. */
 export type SocialProfile = {
   provider: SocialProvider

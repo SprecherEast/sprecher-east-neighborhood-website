@@ -7,7 +7,7 @@ import { Alert, Button } from '@/platform/ui'
 import { BrandLogo } from '@/platform/ui/BrandLogo'
 
 import { getPasskeyLoginOptions, logInWithPasskey } from '../actions'
-import { ACCOUNT_PATH } from '../domain/paths'
+import { ACCOUNT_PATH } from '../paths'
 import { PasskeyButtonRoom } from './PasskeyButtonRoom'
 import { PasskeyButtonStack } from './PasskeyButtonStack'
 import { SIGN_IN_BUTTON_SIZE } from './signInButton'

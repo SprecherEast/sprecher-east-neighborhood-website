@@ -4,7 +4,7 @@ import { toVerifyAccountEmail, toVerifyAccountLink } from './verifyAccountEmail'
 
 describe('toVerifyAccountLink', () => {
   it('points at the site’s verify page, not /admin, with the token', () => {
-    expect(toVerifyAccountLink('https://sprechereast.com', 'a1b2c3')).toBe(
+    expect(toVerifyAccountLink('https://sprechereast.com', '/verify-account', 'a1b2c3')).toBe(
       'https://sprechereast.com/verify-account?token=a1b2c3',
     )
   })

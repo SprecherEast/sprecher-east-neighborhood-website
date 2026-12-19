@@ -186,8 +186,12 @@ src/modules/events/
 Entry files are for code outside the business area. Inside it, import the folder you need directly, so
 the entry files never import each other. The one exception: `ui/` may import its own business area's
 `actions.ts`, because server actions must live in a `'use server'` file (the "Load more" feeds).
-`index.ts` exports only types and pure rules from `domain/`, so importing it never pulls in React,
-Payload or server-only code; lint forbids it from re-exporting `ui/`. The components pages render
+`index.ts` exports only types and pure rules from `domain/`, and the area's page addresses from its
+address file, so importing it never pulls in React, Payload or server-only code; lint forbids it from
+re-exporting `ui/`. The address file (`paths.ts`, beside the entry files, rule L11, #1981) holds the
+addresses of the area's own pages as constants and pure string helpers and imports nothing: a page
+address is a fact about this site's screens, so `ui/`, `data/`, `cms/` and the entry files import it,
+and `domain/` and `application/` never do (lint refuses both). Only Accounts has one today. The components pages render
 are exported from `server.ts`. If a client component outside the business area ever needs one of its
 components, add a client-safe entry for them then.
 
@@ -199,17 +203,18 @@ The site's core idea (what an event is, which categories it can have, who may se
 TypeScript in the middle. Payload, Next.js, outside services and the look sit around it, so each
 can be upgraded or replaced without rewriting the core.
 
-| Layer or entry file (record 1.4) | Where          | Role                                                                                                       |
-| -------------------------------- | -------------- | ---------------------------------------------------------------------------------------------------------- |
-| Domain rules                     | `domain/`      | Core: types and rules. Ports in `domain/` are the target; today's two ports sit elsewhere (see **Today**). |
-| Entry: contract                  | `index.ts`     | Core: the area's published language, types and pure rules from `domain/`, safe anywhere.                   |
-| Application layer                | `application/` | Core: its files are use cases; who asks, apply rules, return our own types (target: load through a port).  |
-| Data access                      | `data/`        | Driven adapter and anticorruption layer: Payload documents become our types.                               |
-| CMS schema                       | `cms/`         | Adapter: collection config (storage side), hooks, endpoints, MCP tools.                                    |
-| Entry: CMS registration          | `cms.ts`       | Wiring: binds hooks to use cases and `data/adapter.ts`, exports what `payload.config.ts` registers.        |
-| Screens                          | `ui/`          | Driving adapter: renders our types.                                                                        |
-| Entry: server actions            | `actions.ts`   | Driving adapter (Next.js server actions): validates input and calls a use case.                            |
-| Entry: composition               | `server.ts`    | Wiring: exports use cases and screens to the app shell (target: binds ports to adapters).                  |
+| Layer or entry file (record 1.4) | Where          | Role                                                                                                         |
+| -------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------ |
+| Domain rules                     | `domain/`      | Core: types and rules. Ports in `domain/` are the target; today's two ports sit elsewhere (see **Today**).   |
+| Entry: contract                  | `index.ts`     | Core: the area's published language, types and pure rules from `domain/`, safe anywhere.                     |
+| Address file                     | `paths.ts`     | Adapter: the area's page addresses, importing nothing; `index.ts` publishes them, the core never reads them. |
+| Application layer                | `application/` | Core: its files are use cases; who asks, apply rules, return our own types (target: load through a port).    |
+| Data access                      | `data/`        | Driven adapter and anticorruption layer: Payload documents become our types.                                 |
+| CMS schema                       | `cms/`         | Adapter: collection config (storage side), hooks, endpoints, MCP tools.                                      |
+| Entry: CMS registration          | `cms.ts`       | Wiring: binds hooks to use cases and `data/adapter.ts`, exports what `payload.config.ts` registers.          |
+| Screens                          | `ui/`          | Driving adapter: renders our types.                                                                          |
+| Entry: server actions            | `actions.ts`   | Driving adapter (Next.js server actions): validates input and calls a use case.                              |
+| Entry: composition               | `server.ts`    | Wiring: exports use cases and screens to the app shell (target: binds ports to adapters).                    |
 
 The core is `domain/`, `application/` and the shared kernel. Driving adapters call the core, driven
 adapters are called by it through a port. The labels to use in prose are in the record's section 4.

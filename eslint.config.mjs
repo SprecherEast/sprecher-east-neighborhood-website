@@ -2,7 +2,11 @@ import nextVitals from 'eslint-config-next/core-web-vitals'
 import tseslint from 'typescript-eslint'
 import unusedImports from 'eslint-plugin-unused-imports'
 import eslintConfigPrettier from 'eslint-config-prettier'
-import { adapterFileConfig, boundariesConfig } from './eslint.boundaries.config.mjs'
+import {
+  adapterFileConfig,
+  addressFileConfig,
+  boundariesConfig,
+} from './eslint.boundaries.config.mjs'
 import { themeTokensConfig } from './eslint.theme.config.mjs'
 import { uiKitConfig } from './eslint.ui-kit.config.mjs'
 
@@ -139,6 +143,9 @@ export default [
 
   // ─── 6b. A storage adapter's one file exports only its adapter (rule L12, #1777) ──
   adapterFileConfig(themeTokensConfig.rules['no-restricted-syntax']),
+
+  // ─── 6c. An area's address file imports nothing (rule L11, #1981) ─────────────
+  addressFileConfig(themeTokensConfig.rules['no-restricted-syntax']),
 
   // ─── 7. The UI kit's controls, no raw form elements outside it (#465) ────────
   uiKitConfig,

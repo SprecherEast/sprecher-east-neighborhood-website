@@ -10,7 +10,7 @@ import { Button, Field, Form, type FormStatus, Link } from '@/platform/ui'
 
 import { signIn } from '../actions'
 import { signInSchema, type SignInInput } from '../domain/credentials'
-import { ACCOUNT_PATH, FORGOT_PASSWORD_PATH, SIGN_UP_PATH } from '../domain/paths'
+import { ACCOUNT_PATH, FORGOT_PASSWORD_PATH, SIGN_UP_PATH } from '../paths'
 import { REMEMBER_ME_LIFETIME_MS } from '../domain/sessionLifetimes'
 import type { SignInFailure } from '../domain/types'
 import { PasskeyButtonRoom } from './PasskeyButtonRoom'

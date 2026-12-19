@@ -7,7 +7,7 @@ import { Button } from '@/platform/ui/Button'
 import { Card } from '@/platform/ui/Card'
 import { Text } from '@/platform/ui/Text'
 
-import { socialLinkPath } from '../domain/googleLink'
+import { socialLinkPath } from '../paths'
 import { DisconnectGoogle } from './DisconnectGoogle.client'
 import { LINK_RESULT_NOTICES, parseLinkResult } from './googleLinkMessages'
 import { LogInAgainButton } from './LogInAgainButton.client'

@@ -10,7 +10,7 @@ vi.mock('next/navigation', () => ({
   },
 }))
 
-import { SIGN_IN_PATH } from '../domain/paths'
+import { SIGN_IN_PATH } from '../paths'
 import { EDITH } from '../testing/contract/fixtures'
 import { testAccountId } from '../testing/ids'
 import { admitToPage } from './admitToPage'

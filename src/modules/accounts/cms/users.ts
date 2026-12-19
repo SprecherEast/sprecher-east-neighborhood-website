@@ -1,6 +1,6 @@
 import type { CollectionConfig } from 'payload'
 
-import { ROLES } from '@/platform/lib'
+import { ACCOUNTS_COLLECTION, ROLES } from '@/platform/lib'
 import { getServerSideURL } from '@/platform/lib/getURL'
 import {
   isAdmin,
@@ -13,6 +13,7 @@ import {
 import { RESET_LINK_LIFETIME_MS } from '../domain/linkLifetimes'
 import { toResetPasswordEmail, toResetPasswordLink } from '../domain/resetEmail'
 import { toVerifyAccountEmail, toVerifyAccountLink } from '../domain/verifyAccountEmail'
+import { RESET_PASSWORD_PATH, VERIFY_ACCOUNT_PATH } from '../paths'
 import { firstAccountIsAdmin } from './firstAccountIsAdmin'
 import { forgotPasswordFromSiteOnly } from './forgotPasswordFromSiteOnly'
 import { verifyEndpointFromSiteOnly } from './verifyFromSiteOnly'
@@ -27,11 +28,11 @@ import { passwordResetNote } from './passwordResetNote'
 
 /** The reset email for a token Payload just made: its link opens the site's reset page. */
 const resetEmailFor = (token = '') =>
-  toResetPasswordEmail(toResetPasswordLink(getServerSideURL(), token))
+  toResetPasswordEmail(toResetPasswordLink(getServerSideURL(), RESET_PASSWORD_PATH, token))
 
 /** The verification email for a new account's token: its link opens the site's verify page. */
 const verifyEmailFor = (token = '') =>
-  toVerifyAccountEmail(toVerifyAccountLink(getServerSideURL(), token))
+  toVerifyAccountEmail(toVerifyAccountLink(getServerSideURL(), VERIFY_ACCOUNT_PATH, token))
 
 /** The flows the accounts' hooks use, and no other (#1902). */
 type UsersFlows =
@@ -47,7 +48,8 @@ export const createUsers = ({
 }: {
   flowsFor: AccountFlowsFor<UsersFlows>
 }): CollectionConfig => ({
-  slug: 'users',
+  // The kernel's name for the accounts collection, which AI agent access and the role checks read
+  slug: ACCOUNTS_COLLECTION,
   access: {
     admin: isAdminOrEditorBoolean,
     create: isAdmin,

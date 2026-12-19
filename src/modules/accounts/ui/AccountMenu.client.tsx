@@ -5,7 +5,7 @@ import React from 'react'
 
 import { Button, Link } from '@/platform/ui'
 
-import { ACCOUNT_PATH, SIGN_IN_PATH, SIGN_UP_PATH } from '../domain/paths'
+import { ACCOUNT_PATH, SIGN_IN_PATH, SIGN_UP_PATH } from '../paths'
 import { useAccount } from './AccountProvider.client'
 
 /**
