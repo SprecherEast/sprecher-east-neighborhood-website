@@ -1,7 +1,7 @@
 import type { PayloadRequest } from 'payload'
 
 import type { EmailSender, WebRequest } from '@/platform/lib'
-import { ADMIN_ROUTE } from '@/platform/payload/adminRoutes'
+import { ADMIN_ROUTE } from '@/platform/lib/adminRoutes'
 
 import type { PasskeyStore } from '../domain/passkeyPorts'
 import type {

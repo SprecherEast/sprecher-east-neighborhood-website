@@ -3,7 +3,7 @@ import { NextRequest } from 'next/server'
 import { describe, expect, it } from 'vitest'
 
 import { MAX_PAGE } from '@/platform/lib'
-import { ADMIN_FORGOT_PATH, ADMIN_VERIFY_PREFIX } from '@/platform/payload/adminRoutes'
+import { ADMIN_FORGOT_PATH, ADMIN_VERIFY_PREFIX } from '@/platform/lib/adminRoutes'
 
 import { config, isValidPagingPath, proxy } from './proxy'
 
