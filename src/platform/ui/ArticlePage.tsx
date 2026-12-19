@@ -7,7 +7,6 @@ import { Breadcrumbs, type BreadcrumbItem } from './Breadcrumbs'
 import { DetailLayout } from './DetailLayout'
 import { FeaturedImage } from './FeaturedImage'
 import { JsonLd } from './JsonLd'
-import { LivePreviewListener } from './LivePreviewListener.client'
 import { MetaBar, type MetaBarAlign, type MetaBarItem } from './MetaBar'
 import { PageHeader, type PageHeaderProps } from './PageHeader'
 
@@ -28,8 +27,12 @@ export type ArticlePageProps = {
    * import, so the page passes it in.
    */
   redirects: React.ReactNode
-  /** Draft mode: refresh the page when an editor saves in Admin's Live Preview (#363) */
-  draft: boolean
+  /**
+   * What the page mounts for the editor's live preview, drawn where the redirects are. The layout
+   * does not know editor preview exists: the page passes the listener in draft mode and nothing
+   * otherwise (#363, #1864).
+   */
+  preview?: React.ReactNode
   /**
    * The article's picture, shown whole under the metadata bar (`FeaturedImage`, #1013, #1023): full
    * width above the text on a phone, to the right of it from a tablet, with the text beside it. The
@@ -76,7 +79,7 @@ export type ArticlePageProps = {
 export function ArticlePage({
   jsonLd,
   redirects,
-  draft,
+  preview,
   image,
   imageOverlay,
   lead,
@@ -96,7 +99,7 @@ export function ArticlePage({
 
       {redirects}
 
-      {draft && <LivePreviewListener />}
+      {preview}
 
       <PageHeader {...header} />
 

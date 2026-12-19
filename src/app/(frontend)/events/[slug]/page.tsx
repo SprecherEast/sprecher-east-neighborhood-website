@@ -25,6 +25,7 @@ import {
   listEventSlugs,
 } from '@/modules/events/server'
 import { Alert, Button } from '@/platform/ui'
+import { LivePreviewListener } from '@/platform/ui/LivePreviewListener.client'
 import { generateMeta } from '@/platform/seo/generateMeta'
 import { Text } from '@/platform/ui/Text'
 
@@ -66,7 +67,7 @@ export default async function EventPage({ params: paramsPromise }: Args) {
       className="pb-24"
       jsonLd={eventJsonLd(event)}
       redirects={<PayloadRedirects disableNotFound url={url} />}
-      draft={draft}
+      preview={draft ? <LivePreviewListener /> : null}
       image={event.image}
       // The date badge the card lays over the picture, kept on the page too (#1829)
       imageOverlay={<DateBadge date={event.date} size="lg" placement="picture" />}
