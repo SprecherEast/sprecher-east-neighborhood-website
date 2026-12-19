@@ -2,6 +2,8 @@ import type { Payload } from 'payload'
 
 import { createAccount } from '@/platform/payload/testing/inMemoryPayload'
 
+import type { AccountId } from '../domain/ids'
+import { testAccountId } from './ids'
 import { NOW } from './passkeyFixtures'
 
 export { newPasskey, NOW } from './passkeyFixtures'
@@ -12,10 +14,10 @@ export { newPasskey, NOW } from './passkeyFixtures'
 
 let counter = 0
 
-/** A guest account, made with access bypassed; gives its id. */
-export async function makeAccount(payload: Payload): Promise<number> {
+/** A guest account, made with access bypassed; gives its id, as the core's id. */
+export async function makeAccount(payload: Payload): Promise<AccountId> {
   const n = ++counter
-  return (await createAccount(payload, 'guest', `person-${n}`)).id
+  return testAccountId((await createAccount(payload, 'guest', `person-${n}`)).id)
 }
 
 /** Offsets from the tests' fixed moment, `NOW`. */

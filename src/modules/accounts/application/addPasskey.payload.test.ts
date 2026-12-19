@@ -17,6 +17,7 @@ import type { AccountsAdapter } from '../domain/ports'
 import { RECENT_SIGN_IN_WINDOW_MS } from '../domain/signInSession'
 import { newPasskey, TEST_RELYING_PARTY } from '../testing/passkeyFixtures'
 import { softwareRegistration } from '../testing/softwareAuthenticator'
+import { testAccountId } from '../testing/ids'
 import type * as Flow from './addPasskey'
 
 /**
@@ -245,11 +246,11 @@ describe('the cap', () => {
     const carl = await createAccount(payload, 'guest', 'carl')
     await signInAs(carl)
     for (let i = 0; i < MAX_PASSKEYS_PER_ACCOUNT - 1; i++) {
-      await adapter.passkeys.save(newPasskey(carl.id))
+      await adapter.passkeys.save(newPasskey(testAccountId(carl.id)))
     }
     const options = await start()
     // Another add lands while this answer is on its way
-    await adapter.passkeys.save(newPasskey(carl.id))
+    await adapter.passkeys.save(newPasskey(testAccountId(carl.id)))
     expect(await finish({ answer: answerTo(options) })).toEqual({
       ok: false,
       failure: 'cap',

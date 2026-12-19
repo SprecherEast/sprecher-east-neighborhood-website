@@ -8,6 +8,8 @@ import {
   type AccountStoreHarness,
 } from '../testing/accountStoreContract'
 import { newPasskey } from '../testing/passkeyFixtures'
+import { testAccountId } from '../testing/ids'
+import type { AccountId } from '../domain/ids'
 
 /**
  * The Payload adapter against the Accounts storage port's contract, on in-memory SQLite. The
@@ -85,7 +87,7 @@ async function payloadHarness(): Promise<AccountStoreHarness> {
       await payload.delete({ collection: 'social-link-requests', where: { id: { exists: true } }, overrideAccess: true })
       browsers.clear()
       current = 'first'
-      const ids = new Map<string, number>()
+      const ids = new Map<string, AccountId>()
       for (const { email, password, confirmed = true, name, role = 'guest' } of accounts) {
         const { id } = await payload.create({
           collection: 'users',
@@ -96,7 +98,7 @@ async function payloadHarness(): Promise<AccountStoreHarness> {
         // The role again: the first account on an empty database is made an admin
         // (`cms/firstAccountIsAdmin.ts`)
         await payload.db.updateOne({ collection: 'users', id, data: { _verified: confirmed, role } })
-        ids.set(email, id)
+        ids.set(email, testAccountId(id))
       }
       return {
         store,

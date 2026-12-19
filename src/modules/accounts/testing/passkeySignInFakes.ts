@@ -27,10 +27,10 @@ export type PasskeySignInWorld = {
   /** Takes this browser's sign-in challenge, as the finishing step would. */
   takeChallengeHere(): Promise<{ challenge: string; account: AccountId | null } | null>
   /**
-   * Gives the account that uses `email` (or, for `owner`, the id named) a passkey with this
-   * counter, and the user handle adding one makes; signed in nowhere.
+   * Gives the account that uses the email `owner` (or the account `owner` names) a passkey with
+   * this counter, and the user handle adding one makes; signed in nowhere.
    */
-  holder(owner: string | AccountId, counter?: number): Promise<Holder>
+  holder(owner: string | { account: AccountId }, counter?: number): Promise<Holder>
   /**
    * Issues a sign-in challenge in the browser the store answers, as asking for the options does,
    * and gives it.
@@ -79,7 +79,7 @@ export function passkeySignInWorld(seed: SeedAccount[]): PasskeySignInWorld {
     },
     takeChallengeHere: () => challenges.takeForThisBrowser({ purpose: 'sign-in', now: new Date() }),
     async holder(owner, counter = 0) {
-      const account = typeof owner === 'string' ? store.idOf(owner) : owner
+      const account = typeof owner === 'string' ? store.idOf(owner) : owner.account
       const handle = await passkeys.userHandleFor(account)
       const saved = newPasskey(account, { counter })
       const passkey = passkeys.add(saved)

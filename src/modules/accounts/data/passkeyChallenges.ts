@@ -1,14 +1,23 @@
-import {
-  CHALLENGE_PURPOSES,
-  toChallengeExpiry,
-  type ChallengePurpose,
-  type TakenChallenge,
-} from '../domain/passkeys'
+import { isStoredId, toStoredId } from '@/platform/payload/storedId'
+
+import type { AccountId } from '../domain/ids'
+import { CHALLENGE_PURPOSES, toChallengeExpiry, type ChallengePurpose } from '../domain/passkeys'
 import { toAccountId, type AccountRelation } from './accountRelation'
 import { sitePayload } from './sitePayload'
 
 // The one-time challenges of passkey sign-in and adding (#1313, decision 0021). Written by the
 // server with access bypassed: no one may read or write the collection through an API.
+
+/**
+ * A challenge row taken once: what the answer is checked against. The row's own id stays here, in
+ * the browser's cookie and the row; the core gets the challenge and the account (#1908).
+ */
+export type TakenChallenge = {
+  id: number
+  purpose: ChallengePurpose
+  challenge: string
+  accountId: AccountId | null
+}
 
 /** What a stored challenge row holds, as the database adapter returns it. */
 type ChallengeRow = {
@@ -31,9 +40,13 @@ export async function createChallenge({
 }: {
   purpose: ChallengePurpose
   challenge: string
-  accountId: number | null
+  accountId: AccountId | null
   now: Date
 }): Promise<number> {
+  const account = accountId === null ? null : toStoredId(accountId)
+  // An add's challenge is for the session's own account, which the store gave: one that reads as
+  // no stored id would make a challenge for no account, so it throws instead
+  if (accountId !== null && account === null) throw new Error('A challenge names no account')
   const payload = await sitePayload()
   const doc = await payload.create({
     collection: 'passkey-challenges',
@@ -41,7 +54,7 @@ export async function createChallenge({
       purpose,
       challenge,
       expiresAt: toChallengeExpiry(now).toISOString(),
-      account: accountId,
+      account,
     },
     depth: 0,
     overrideAccess: true,
@@ -72,7 +85,7 @@ export async function takeChallenge({
   purpose: ChallengePurpose
   now: Date
 }): Promise<TakenChallenge | null> {
-  if (!Number.isSafeInteger(id) || id <= 0 || !CHALLENGE_PURPOSES.includes(purpose)) return null
+  if (!isStoredId(id) || !CHALLENGE_PURPOSES.includes(purpose)) return null
   const payload = await sitePayload()
   const at = now.toISOString()
   const row = (await payload.db.updateOne({

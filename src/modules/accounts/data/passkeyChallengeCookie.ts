@@ -1,7 +1,8 @@
 import type { WebRequest } from '@/platform/lib'
 
-import { PASSKEY_CHALLENGE_COOKIE, PASSKEY_CHALLENGE_KEY_PURPOSE, toChallengeId } from '../domain/addPasskey'
+import { PASSKEY_CHALLENGE_COOKIE, PASSKEY_CHALLENGE_KEY_PURPOSE } from '../domain/addPasskey'
 import { CHALLENGE_TTL_MS } from '../domain/passkeys'
+import { toChallengeId } from './cookieContents'
 import { readSignedValue, signValue } from './signedValue'
 import { hostCookie, signingKeyFor } from './authCookies'
 

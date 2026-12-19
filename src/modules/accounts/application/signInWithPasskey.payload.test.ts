@@ -3,6 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import { createAccount } from '@/platform/payload/testing/inMemoryPayload'
 
 import { REMEMBER_ME_LIFETIME_MS } from '../domain/sessionLifetimes'
+import { testAccountId } from '../testing/ids'
 import {
   answerTo,
   boot,
@@ -118,7 +119,7 @@ describe('a good sign-in', () => {
     })
     const { getSignInSession } = await import('../data/session')
     const session = await getSignInSession(request)
-    expect(session?.accountId).toBe(site.ada.id)
+    expect(session?.accountId).toBe(testAccountId(site.ada.id))
     expect(Date.now() - (session?.signedInAt?.getTime() ?? 0)).toBeLessThan(60_000)
   })
 })

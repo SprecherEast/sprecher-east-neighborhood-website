@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { ACCOUNTS, ADA, GRACE } from '../testing/contract/fixtures'
 import { inMemoryAccountStore } from '../testing/inMemoryAccountStore'
+import { testStoredId } from '../testing/ids'
 import { newPasskey } from '../testing/passkeyFixtures'
 import { recordingHookFlows } from '../testing/recordingHookFlows'
 import { deletePasskeysWithAccount } from './deletePasskeysWithAccount'
@@ -26,7 +27,8 @@ describe('deletePasskeysWithAccount (#1313)', () => {
   it('forgets the deleted account’s passkeys before it goes, and no one else’s', async () => {
     const { store, ada, grace, flowsFor, run } = setUp()
 
-    await run(ada)
+    // Payload hands the hook the stored id; the flows get the core's id (#1908)
+    await run(testStoredId(ada))
 
     expect(await store.passkeys.listFor(ada)).toEqual([])
     expect(await store.passkeys.listFor(grace)).toHaveLength(1)
@@ -35,14 +37,14 @@ describe('deletePasskeysWithAccount (#1313)', () => {
 
   it('reads an id a Local API caller passes as text', async () => {
     const { store, ada, run } = setUp()
-    await run(String(ada))
+    await run(String(testStoredId(ada)))
     expect(await store.passkeys.listFor(ada)).toEqual([])
   })
 
   it('does not hide a failure: the account’s delete stops with it', async () => {
     const { ada, flows, run } = setUp()
     vi.spyOn(flows, 'forgetPasskeysOf').mockRejectedValue(new Error('database is locked'))
-    await expect(run(ada)).rejects.toThrow('database is locked')
+    await expect(run(testStoredId(ada))).rejects.toThrow('database is locked')
   })
 
   it.each(['not-an-id', '', 0, -3, 1.5])(

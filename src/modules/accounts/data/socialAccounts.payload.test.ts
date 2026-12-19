@@ -3,6 +3,8 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { inMemoryWebRequest } from '@/platform/lib/testing/inMemoryWebRequest'
 
+import type { AccountId } from '../domain/ids'
+import { testAccountId, testStoredId } from '../testing/ids'
 import { purposeKey, signValue } from './signedValue'
 import type * as SocialAccounts from './socialAccounts'
 
@@ -32,8 +34,14 @@ beforeEach(() => {
   web.reset()
 })
 
-const stored = (id: number) =>
-  payload.findByID({ collection: 'users', id, depth: 0, overrideAccess: true, showHiddenFields: true })
+const stored = (id: AccountId) =>
+  payload.findByID({
+    collection: 'users',
+    id: testStoredId(id),
+    depth: 0,
+    overrideAccess: true,
+    showHiddenFields: true,
+  })
 
 const profile = (over: Record<string, unknown> = {}) => ({
   provider: 'google' as const,
@@ -89,7 +97,12 @@ describe('finding accounts', () => {
     const google = profile()
     const id = await data.createVerifiedAccount(google)
     const until = new Date(Date.now() + 60_000).toISOString()
-    await payload.db.updateOne({ collection: 'users', id, data: { lockUntil: until }, returning: false })
+    await payload.db.updateOne({
+      collection: 'users',
+      id: testStoredId(id),
+      data: { lockUntil: until },
+      returning: false,
+    })
     expect(await data.findAccountBySubject('google', google.subject)).toEqual({
       id,
       role: 'guest',
@@ -117,7 +130,7 @@ describe('linking a Google identity to an account (#1338)', () => {
       disableVerificationEmail: true,
       overrideAccess: true,
     })
-    return user.id
+    return testAccountId(user.id)
   }
 
   it('writes the link while the account has none, and says so', async () => {
@@ -162,8 +175,9 @@ describe('unlinkSubject (#1353)', () => {
       disableVerificationEmail: true,
       overrideAccess: true,
     })
-    expect(await data.linkSubject(id, 'google', subject)).toBe(true)
-    return id
+    const account = testAccountId(id)
+    expect(await data.linkSubject(account, 'google', subject)).toBe(true)
+    return account
   }
 
   it('clears the link the account has, and says so; Google then finds no account', async () => {

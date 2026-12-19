@@ -9,6 +9,7 @@ import {
 } from '@/platform/payload/testing/inMemoryPayload'
 
 import { REMEMBER_ME_LIFETIME_MS } from '../domain/sessionLifetimes'
+import { testAccountId } from '../testing/ids'
 import type * as Session from './session'
 
 /**
@@ -50,7 +51,7 @@ const claim = (token: string, name: 'exp' | 'sid') =>
 
 describe('startSessionFor', () => {
   it('sets Payload’s own auth cookie, which Payload’s auth accepts as that account', async () => {
-    await session.startSessionFor(web, ada.id)
+    await session.startSessionFor(web, testAccountId(ada.id))
     expect(cookieJar.get('payload-token')).toMatchObject({
       httpOnly: true,
       path: '/',
@@ -60,7 +61,7 @@ describe('startSessionFor', () => {
   })
 
   it('records a session on the account that the token names, so signing out ends it', async () => {
-    await session.startSessionFor(web, ada.id)
+    await session.startSessionFor(web, testAccountId(ada.id))
     const token = cookieJar.get('payload-token')?.value ?? ''
     const stored = await payload.findByID({
       collection: 'users',
@@ -74,14 +75,14 @@ describe('startSessionFor', () => {
 
   it('lasts Payload’s two hours without "Keep me signed in"', async () => {
     const before = Date.now()
-    await session.startSessionFor(web, ada.id)
+    await session.startSessionFor(web, testAccountId(ada.id))
     const token = cookieJar.get('payload-token')?.value ?? ''
     expect(claim(token, 'exp') * 1000 - before).toBeLessThan(2 * 60 * 60 * 1000 + 5_000)
   })
 
   it('lasts a week with it: token, stored session and cookie, and Payload still accepts it', async () => {
     const before = Date.now()
-    await session.startSessionFor(web, ada.id, { rememberMe: true })
+    await session.startSessionFor(web, testAccountId(ada.id), { rememberMe: true })
     const cookie = cookieJar.get('payload-token') as { value: string; expires: Date }
     expect(cookie.expires.getTime() - before).toBeGreaterThan(REMEMBER_ME_LIFETIME_MS - 5_000)
     expect(claim(cookie.value, 'exp') * 1000 - before).toBeGreaterThan(
@@ -90,8 +91,13 @@ describe('startSessionFor', () => {
     expect(await whoHolds()).toMatchObject({ id: ada.id })
   })
 
+  it('throws, setting no cookie, for an id that names no account (#1908)', async () => {
+    await expect(session.startSessionFor(web, 'not-an-account')).rejects.toThrow('gone')
+    expect(cookieJar.has('payload-token')).toBe(false)
+  })
+
   it('throws, setting no cookie, for an account that is gone', async () => {
-    await expect(session.startSessionFor(web, 9_999_999)).rejects.toThrow('gone')
+    await expect(session.startSessionFor(web, testAccountId(9_999_999))).rejects.toThrow('gone')
     expect(cookieJar.has('payload-token')).toBe(false)
   })
 })

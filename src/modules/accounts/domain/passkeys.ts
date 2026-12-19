@@ -47,14 +47,6 @@ export type StoredPasskey = {
 /** What the data layer saves: the id and the times are set there. */
 export type NewPasskey = Omit<StoredPasskey, 'id' | 'addedAt' | 'lastUsedAt'>
 
-/** A challenge row taken once: what the answer is checked against. */
-export type TakenChallenge = {
-  id: number
-  purpose: ChallengePurpose
-  challenge: string
-  accountId: number | null
-}
-
 /** The relying party: the site's own host as the ID, and its exact address as the origin. */
 export type RelyingParty = { id: string; origin: string }
 
@@ -164,7 +156,7 @@ export function decideAddPasskey({
   signedInAt,
   now,
 }: {
-  accountId: number | null
+  accountId: AccountId | null
   existingCount: number
   signedInAt: Date | null
   now: Date
@@ -192,8 +184,8 @@ export function decideRemovePasskey({
   signedInAt,
   now,
 }: {
-  accountId: number | null
-  passkeyOwnerId: number | null
+  accountId: AccountId | null
+  passkeyOwnerId: AccountId | null
   signedInAt: Date | null
   now: Date
 }): { ok: true } | { ok: false; reason: RemovePasskeyRefusal } {

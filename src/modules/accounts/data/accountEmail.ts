@@ -1,6 +1,9 @@
 import type { PayloadRequest } from 'payload'
 
 import type { OutgoingEmail } from '@/platform/lib'
+import { toStoredId } from '@/platform/payload/storedId'
+
+import type { AccountId } from '../domain/ids'
 
 import { payloadFor } from './sitePayload'
 
@@ -25,7 +28,12 @@ export async function sendEmailToAccount(
  * access rule of the collection's stands between a note and its account; a CMS hook's inside its
  * own request (`req`).
  */
-export async function emailOfAccount(id: number, req?: PayloadRequest): Promise<string | null> {
+export async function emailOfAccount(
+  account: AccountId,
+  req?: PayloadRequest,
+): Promise<string | null> {
+  const id = toStoredId(account)
+  if (id === null) return null
   const payload = await payloadFor(req)
   const row = (await payload.db.findOne({
     collection: 'users',

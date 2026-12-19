@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { MATCHES_NO_ROW, toItemId, toStoredId, toStoredIds } from './storedId'
+import { MATCHES_NO_ROW, isStoredId, toItemId, toStoredId, toStoredIds } from './storedId'
 
 describe('the stored id and the kernel’s opaque id (#1826)', () => {
   it('gives the core a stored id as text, and reads it back unchanged', () => {
@@ -23,6 +23,19 @@ describe('the stored id and the kernel’s opaque id (#1826)', () => {
   ])('reads %s as no stored id', (_label, id) => {
     expect(toStoredId(id)).toBeNull()
   })
+})
+
+describe('a stored id as the database keeps it (#1908)', () => {
+  it.each([1, 7, Number.MAX_SAFE_INTEGER])('takes %j, a whole number above zero', (value) => {
+    expect(isStoredId(value)).toBe(true)
+  })
+
+  it.each([0, -1, 1.5, Number.MAX_SAFE_INTEGER + 1, Number.NaN, '7', null, undefined, {}])(
+    'refuses %j',
+    (value) => {
+      expect(isStoredId(value)).toBe(false)
+    },
+  )
 })
 
 describe('the stored ids a list of the core’s ids names', () => {

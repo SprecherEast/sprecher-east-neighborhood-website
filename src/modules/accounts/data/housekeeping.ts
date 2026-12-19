@@ -1,5 +1,7 @@
 import type { CollectionSlug, PayloadRequest } from 'payload'
 
+import { toStoredId } from '@/platform/payload/storedId'
+
 import type { AccountId } from '../domain/ids'
 
 /*
@@ -70,8 +72,11 @@ export async function addressesWithAccounts(
  * one passkey sends, right, since the account is going. Neither collection has versions.
  */
 export async function forgetPasskeysOf(account: AccountId, req: PayloadRequest): Promise<void> {
+  // An id that is no stored id names no account, so it has nothing to forget (#1908)
+  const accountId = toStoredId(account)
+  if (accountId === null) return
   for (const collection of ['passkeys', 'passkey-challenges'] as const) {
-    await req.payload.db.deleteMany({ collection, where: { account: { equals: account } }, req })
+    await req.payload.db.deleteMany({ collection, where: { account: { equals: accountId } }, req })
   }
 }
 

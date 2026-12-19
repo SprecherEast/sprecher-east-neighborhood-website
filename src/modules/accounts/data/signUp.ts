@@ -4,6 +4,7 @@ import { ROLES } from '@/platform/lib'
 import { getServerSideURL } from '@/platform/lib/getURL'
 import { SIGN_UP_CONTEXT } from '@/platform/payload/hookContextKeys'
 import { sha256Hex } from '@/platform/payload/sha256'
+import { toItemId, toStoredId } from '@/platform/payload/storedId'
 
 import type { SignUpValues, VerifyAccountValues } from '../domain/credentials'
 import type { AccountId } from '../domain/ids'
@@ -145,7 +146,7 @@ export async function findPendingVerification(token: string): Promise<PendingCon
   })
   const account = docs[0]
   return account
-    ? { account: account.id, setsPassword: account.verificationSetsPassword === true }
+    ? { account: toItemId(account.id), setsPassword: account.verificationSetsPassword === true }
     : null
 }
 
@@ -200,7 +201,10 @@ export async function verifyAccountToken({
  * token, so the same link opened again can say "already confirmed". Written with `db.updateOne`,
  * like the resend: a server-only field, and no hook needs to run.
  */
-export async function recordVerifiedToken(id: AccountId, token: string): Promise<void> {
+export async function recordVerifiedToken(account: AccountId, token: string): Promise<void> {
+  // The account found for the link, which the store gave; one that is no stored id names nothing
+  const id = toStoredId(account)
+  if (id === null) return
   const payload = await sitePayload()
   await payload.db.updateOne({
     collection: 'users',

@@ -19,6 +19,8 @@ import type { AccountsAdapter } from '../domain/ports'
 import { NEVER_GIVEN_PASSKEY, newPasskey } from '../testing/passkeyFixtures'
 import type * as Flow from './removePasskey'
 import type * as Store from '../data/passkeys'
+import { testAccountId } from '../testing/ids'
+import type { PasskeyId } from '../domain/ids'
 
 /**
  * Seeing and removing passkeys end to end (#1316, decision 0021), with real Payload on in-memory
@@ -61,15 +63,15 @@ const signInAs = async (account: Account) => {
 }
 
 const save = async (account: Account, label = 'My phone') => {
-  const saved = await store.savePasskey(newPasskey(account.id, { label }))
+  const saved = await store.savePasskey(newPasskey(testAccountId(account.id), { label }))
   if (!saved.saved) throw new Error('not saved')
   return saved.id
 }
 
-const countOf = (account: Account) => store.countPasskeys(account.id)
+const countOf = (account: Account) => store.countPasskeys(testAccountId(account.id))
 
 /** Removes a passkey as the action does: through the adapter's passkeys, sessions and mail. */
-const remove = (passkeyId: number) =>
+const remove = (passkeyId: PasskeyId) =>
   flow.removePasskey(adapter, new Date(), { passkeyId }, background)
 
 const ageSession = async (account: Account, ms: number) => {
@@ -97,7 +99,7 @@ describe('listing', () => {
   it('lists the account’s own passkeys as plain items, and no one else’s', async () => {
     await save(ada, 'Phone')
     await save(bob, 'Bob’s key')
-    const items = await flow.getOwnPasskeys(adapter.passkeys, ada.id)
+    const items = await flow.getOwnPasskeys(adapter.passkeys, testAccountId(ada.id))
     expect(items.map((item) => item.label)).toEqual(['Phone'])
     expect(Object.keys(items[0] ?? {}).sort()).toEqual(['addedAt', 'id', 'label', 'lastUsedAt'])
   })

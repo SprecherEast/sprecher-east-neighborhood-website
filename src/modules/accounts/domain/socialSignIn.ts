@@ -1,6 +1,8 @@
 // Sign in with Google (#188, decision 0020): the providers, when each is on, and the
 // rule for what a provider's answer may do to an account. Pure: no Payload, no Next.js.
 
+import type { AccountId } from './ids'
+
 /**
  * The providers the site can sign in with: OpenID Connect providers, so another one is a new entry
  * here and in `data/oauthProviders.ts`. Only Google is on (#312).
@@ -69,7 +71,7 @@ export type SignInStanding = {
 }
 
 /** An account the rule may act on, as much of it as the rule needs. */
-export type SocialAccount = SignInStanding & { id: number }
+export type SocialAccount = SignInStanding & { id: AccountId }
 
 /**
  * Why a sign-in with a provider didn't open an account. Fixed codes only: the page shows a fixed
@@ -80,7 +82,7 @@ export type SocialSignInFailure = 'failed' | 'no-email' | 'unavailable' | 'too-m
 /** What to do with a provider's answer. */
 export type SocialDecision =
   /** A returning person, found by the provider's subject */
-  | { kind: 'sign-in'; accountId: number }
+  | { kind: 'sign-in'; accountId: AccountId }
   /** A verified email no account uses: a new guest account, already verified */
   | { kind: 'create-verified' }
   /**

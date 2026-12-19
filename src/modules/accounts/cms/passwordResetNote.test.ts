@@ -1,7 +1,7 @@
 import type { PayloadRequest } from 'payload'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { testAccountId } from '../testing/ids'
+import { testAccountId, testStoredId } from '../testing/ids'
 import { recordingHookFlows, type RecordingHookFlows } from '../testing/recordingHookFlows'
 import { passwordResetNote } from './passwordResetNote'
 
@@ -11,7 +11,8 @@ import { passwordResetNote } from './passwordResetNote'
 
 const req = { payload: {} } as unknown as PayloadRequest
 const ADA = testAccountId(7)
-const result = { token: 't', user: { id: ADA, email: 'ada@example.com' } }
+// Payload's result names the account by its stored id, which the hook gives as the core's
+const result = { token: 't', user: { id: testStoredId(ADA), email: 'ada@example.com' } }
 let flows: RecordingHookFlows
 let flowsFor: ReturnType<typeof vi.fn<(req: PayloadRequest) => RecordingHookFlows>>
 

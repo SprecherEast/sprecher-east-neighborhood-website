@@ -4,14 +4,17 @@
 
 import { z } from 'zod'
 
+import type { PasskeyId } from './ids'
 import type { StoredPasskey } from './passkeys'
 
 /**
- * The input to remove a passkey: its id and nothing else. Parsed again on the server because
- * anyone can call an action directly; a field the caller adds, such as an account, is dropped,
- * since the account always comes from the session.
+ * The input to remove a passkey: its id, as the list gave it, and nothing else. Parsed again on
+ * the server because anyone can call an action directly; a field the caller adds, such as an
+ * account, is dropped, since the account always comes from the session. The id is the core's
+ * opaque text (#1908): one the store never gave names no passkey, so it is refused like a missing
+ * one, without a lookup.
  */
-export const removePasskeySchema = z.object({ passkeyId: z.number().int().positive().safe() })
+export const removePasskeySchema = z.object({ passkeyId: z.string().min(1) })
 
 export type RemovePasskeyInput = z.infer<typeof removePasskeySchema>
 
@@ -25,7 +28,7 @@ export type RemovePasskeyFailure = 'sign-in-again' | 'failed'
 
 /** One passkey in the account page's list: the times are ISO text, safe to pass to the browser. */
 export type PasskeyListItem = {
-  id: number
+  id: PasskeyId
   label: string
   addedAt: string
   lastUsedAt: string | null

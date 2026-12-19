@@ -9,6 +9,7 @@ import {
   type SocialProfile,
   toAccountName,
 } from './socialSignIn'
+import { testAccountId } from '../testing/ids'
 
 const now = new Date('2026-10-27T12:00:00Z')
 
@@ -21,7 +22,7 @@ const google = (over: Partial<SocialProfile> = {}): SocialProfile => ({
   ...over,
 })
 const account = (over: Partial<SocialAccount> = {}): SocialAccount => ({
-  id: 7,
+  id: testAccountId(7),
   role: 'guest',
   verified: true,
   lockedUntil: null,
@@ -60,7 +61,7 @@ describe('decideSocialSignIn', () => {
   it('signs a returning person in by the subject, whatever the email now is', () => {
     expect(decide(google({ email: 'new@example.com' }), account(), null)).toEqual({
       kind: 'sign-in',
-      accountId: 7,
+      accountId: testAccountId(7),
     })
   })
 

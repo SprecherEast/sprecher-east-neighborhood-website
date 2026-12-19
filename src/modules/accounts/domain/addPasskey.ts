@@ -103,9 +103,3 @@ export const addPasskeySchema = z.strictObject({
 })
 
 export type AddPasskeyInput = z.output<typeof addPasskeySchema>
-
-/** The challenge row a signed cookie's data names, or null when it isn't a row's identifier. */
-export function toChallengeId(data: Record<string, unknown> | null): number | null {
-  const id = data?.cid
-  return typeof id === 'number' && Number.isSafeInteger(id) && id > 0 ? id : null
-}

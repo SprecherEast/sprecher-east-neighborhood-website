@@ -22,6 +22,7 @@ import {
   softwareAssertion,
   type SoftwareCredential,
 } from './softwareAuthenticator'
+import { testAccountId } from './ids'
 
 /**
  * What the passkey sign-in tests against real Payload share (#1315, #1893): the browser's request,
@@ -82,9 +83,13 @@ export type Holder = { account: Account; credential: SoftwareCredential; handle:
 export async function holder(account: Account): Promise<Holder> {
   const { passkeys } = adapter
   const credential = newSoftwareCredential()
-  const handle = await passkeys.userHandleFor(account.id)
+  const handle = await passkeys.userHandleFor(testAccountId(account.id))
   const { credentialId, publicKey } = credential
-  const saved = await passkeys.save({ ...newPasskey(account.id), credentialId, publicKey })
+  const saved = await passkeys.save({
+    ...newPasskey(testAccountId(account.id)),
+    credentialId,
+    publicKey,
+  })
   if (saved !== 'saved') throw new Error('The passkey was not saved')
   return { account, credential, handle }
 }

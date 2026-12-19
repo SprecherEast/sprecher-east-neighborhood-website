@@ -5,7 +5,7 @@ import { inMemoryWebRequest } from '@/platform/lib/testing/inMemoryWebRequest'
 
 import { PENDING_LINK_TTL_MS } from '../domain/googleLink'
 import { purposeKey, signValue } from './signedValue'
-import { toSocialFlow } from '../domain/socialCookies'
+import { toSocialFlow } from './cookieContents'
 import type * as Links from './socialLinkRequests'
 
 /**

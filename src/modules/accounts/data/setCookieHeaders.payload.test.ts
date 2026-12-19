@@ -15,6 +15,7 @@ import type * as ChallengeCookie from './passkeyChallengeCookie'
 import type * as Session from './session'
 import type * as SocialAccounts from './socialAccounts'
 import type * as SocialLinkRequests from './socialLinkRequests'
+import { testAccountId } from '../testing/ids'
 
 /**
  * Every `Set-Cookie` header the accounts module sends, through the Web request port and its
@@ -118,11 +119,11 @@ describe('the auth cookie', () => {
   })
 
   it('a passkey or Google sign-in sends the same cookie, short and long', async () => {
-    const short = await sentBy(() => session.startSessionFor(nextWebRequest, ada.id))
+    const short = await sentBy(() => session.startSessionFor(nextWebRequest, testAccountId(ada.id)))
     expect(short.line).toBe(MAIN.signIn)
     expect(short.claims).toMatchObject({ id: ada.id, exp: exp(2) })
     const options = { rememberMe: true }
-    const long = await sentBy(() => session.startSessionFor(nextWebRequest, ada.id, options))
+    const long = await sentBy(() => session.startSessionFor(nextWebRequest, testAccountId(ada.id), options))
     expect(long.line).toBe(MAIN.keepSignedIn)
   })
 

@@ -1,8 +1,8 @@
-// The cookie a sign-in with a provider uses (#188, decision 0020), and what it may hold. It is
+// The cookie a sign-in with a provider uses (#188, decision 0020), and what a flow is. It is
 // signed (`data/signedValue.ts`), HttpOnly, SameSite=Lax and Secure in production.
 
-import { isAccountId } from './ids'
-import { parseSocialProvider, type SocialProvider } from './socialSignIn'
+import type { AccountId } from './ids'
+import type { SocialProvider } from './socialSignIn'
 
 /**
  * The flow cookie: what the start of a sign-in made (`state`, a PKCE verifier, a `nonce`), read
@@ -20,35 +20,15 @@ export type SocialFlow = {
    * The account a signed-in neighbor started this flow from, to connect Google to it (#1338), or
    * null for a sign-in. Signed with the rest, so the callback can't be pointed at another account.
    */
-  linkAccountId: number | null
-}
-
-/** A signed flow cookie's data as a flow, or null when it isn't one. */
-export function toSocialFlow(data: Record<string, unknown> | null): SocialFlow | null {
-  if (!data) return null
-  const provider = parseSocialProvider(data.provider)
-  const { state, codeVerifier, nonce } = data
-  if (!provider || typeof state !== 'string' || typeof codeVerifier !== 'string') return null
-  if (typeof nonce !== 'string') return null
-  const { linkAccountId } = data
-  if (linkAccountId !== undefined && linkAccountId !== null && !isAccountId(linkAccountId)) {
-    return null
-  }
-  return { provider, state, codeVerifier, nonce, linkAccountId: linkAccountId ?? null }
+  linkAccountId: AccountId | null
 }
 
 /** The purpose of the key the pending-link cookie is signed with, apart from the flow's. */
 export const SOCIAL_LINK_KEY_PURPOSE = 'social-link'
 
-/**
- * The pending record a signed cookie's data names, or null when it isn't one (#1338). The cookie
- * is the flow's own, set again once Google's answer is checked and an account already uses its
- * verified email. It carries only the stored record's row (`pid`), never the Google id or the
- * email, and is signed under `SOCIAL_LINK_KEY_PURPOSE`.
- */
-export function toPendingLinkId(data: Record<string, unknown> | null): number | null {
-  return data && isAccountId(data.pid) ? data.pid : null
-}
+// The pending-link cookie is the flow's own, set again once Google's answer is checked and an
+// account already uses its verified email, signed under `SOCIAL_LINK_KEY_PURPOSE`. What each
+// cookie holds, as the store writes it, is `data/cookieContents.ts` (#1908).
 
 /**
  * The cookie's name where it can be `__Host-` prefixed: browsers accept that prefix only on a

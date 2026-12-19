@@ -10,8 +10,10 @@ import { addSessionToUser } from 'payload/shared'
 import type { User } from '@/payload-types'
 import type { WebRequest } from '@/platform/lib'
 import { CURRENT_PASSWORD_CONFIRMED } from '@/platform/payload/hookContextKeys'
+import { toItemId, toStoredId } from '@/platform/payload/storedId'
 
 import type { PasswordChangeValues, SignInValues } from '../domain/credentials'
+import type { AccountId } from '../domain/ids'
 import type { PasswordChangeOutcome, SignInSession } from '../domain/ports'
 import { sessionStartedAt } from '../domain/signInSession'
 import type { CurrentUser } from '../domain/types'
@@ -60,7 +62,7 @@ export async function getSignInSession(web: WebRequest): Promise<SignInSession |
   if (!user) return null
   const sessionId = (user as { _sid?: unknown })._sid
   return {
-    accountId: user.id,
+    accountId: toItemId(user.id),
     email: user.email,
     signedInAt: sessionStartedAt(user.sessions, sessionId),
   }
@@ -100,9 +102,12 @@ export async function startSession(
  */
 export async function startSessionFor(
   web: WebRequest,
-  accountId: number,
+  account: AccountId,
   { rememberMe = false }: { rememberMe?: boolean } = {},
 ): Promise<void> {
+  // An id that is no stored id names no account: gone, as for a deleted one
+  const accountId = toStoredId(account)
+  if (accountId === null) throw new Error('The account to sign in to is gone')
   const payload = await sitePayload()
   const users = payload.collections.users.config
   // The stored row, as Payload's login reads it, so the new session is added to its sessions

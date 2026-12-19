@@ -9,6 +9,13 @@ import { parseCursorId } from '@/platform/lib/cursor'
  * ways: the core never does arithmetic on an id, and an id that is no stored id names nothing.
  */
 
+/**
+ * Whether `value` is a stored id as the database keeps it, a whole number above zero: for a row id
+ * read from where the store wrote it, such as a signed cookie, before it is used (#1338, #1908).
+ */
+export const isStoredId = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isSafeInteger(value) && value > 0
+
 /** A stored id (or one already text, as a hook may get it) as the core's id. */
 export const toItemId = (stored: number | string): ItemId => String(stored)
 

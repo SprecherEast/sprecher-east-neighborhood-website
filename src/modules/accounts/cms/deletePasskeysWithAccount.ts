@@ -1,6 +1,7 @@
 import type { CollectionBeforeDeleteHook } from 'payload'
 
-import { isAccountId } from '../domain/ids'
+import { isStoredId, toItemId } from '@/platform/payload/storedId'
+
 import type { AccountFlowsFor } from './flows'
 
 /**
@@ -18,6 +19,6 @@ export const deletePasskeysWithAccount =
     // The id Payload deletes: its REST and GraphQL hand it over as a number already, and a Local
     // API caller may pass it as text
     const account = Number(id)
-    if (!isAccountId(account)) throw new Error('The account to delete has no valid id')
-    await flowsFor(req).forgetPasskeysOf(account)
+    if (!isStoredId(account)) throw new Error('The account to delete has no valid id')
+    await flowsFor(req).forgetPasskeysOf(toItemId(account))
   }
