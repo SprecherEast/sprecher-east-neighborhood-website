@@ -13,7 +13,7 @@ Two things that fill an empty database: the demo seed (pages, posts, events, FAQ
 ## How the pieces link
 
 - **Demo seed:** `index.ts` clears nearly everything, then writes the home, about, get-involved, contact, privacy and association pages, three posts, events, categories, FAQ and resources, with pictures from the files beside it; copy lives in the `*-page.ts` and `data/` files and the rich text is built by `helpers/lexical.ts`, which re-exports the shared Lexical builders in `src/platform/lib/lexicalNodes.ts` (#1671). It writes with `disableRevalidate`, so no page refreshes (see [Site pages](../../modules/site/README.md)).
-- **Run from:** the admin dashboard's seed button (`src/platform/payload/admin/SeedButton.client.tsx`) calling `/next/seed` ([the app shell](../../app/README.md)); `isSeedEnabled` decides whether it exists.
+- **Run from:** the admin dashboard's seed button (`src/platform/payload/admin/SeedButton.client.tsx`) calling `/next/seed` ([the app shell](../../app/README.md)); `isSeedEnabled` (`src/platform/lib/isSeedEnabled.ts`) decides whether it exists, and the route lets only an admin run it, asking Accounts who is asking.
 - **Preview accounts:** `preview-accounts.ts` names one account per role that signs in with a password, `preview-database.ts` makes or refreshes them and `run-preview-seed.ts` is the script the deploy runs; the passwords come from the deploy's private file (`ops/preview-accounts.sh`), never from here ([`ops/previews.md`](../../../ops/previews.md#the-workflow-1075)).
 - **Libraries doing real work:** Payload's Local API and database adapter.
 
