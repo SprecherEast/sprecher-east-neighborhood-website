@@ -2,13 +2,12 @@ import type { PluginConfig } from '@payloadcms/plugin-form-builder/types'
 import { FixedToolbarFeature, HeadingFeature, lexicalEditor } from '@payloadcms/richtext-lexical'
 import type { PayloadRequest } from 'payload'
 
-import type { EmailConfirmer } from '@/platform/lib/emailConfirmation'
 import type { EmailSender } from '@/platform/lib/emailSender'
 import { anyone } from '@/platform/payload/anyone'
 import { isAdmin, isAdminOrEditor, isAdminOrEditorFieldAccess } from '@/platform/payload/roles'
 
 import { acknowledgeConfirmedSender } from './acknowledgeSender'
-import type { ContactFlowsFor } from './flows'
+import type { ContactFlowsFor, EmailConfirmerFor } from './flows'
 import { guardFormEmails } from './guardFormEmails'
 import { limitSubmissionSize } from './limitSubmissionSize'
 import { rateLimitSubmissions } from './rateLimits'
@@ -30,7 +29,7 @@ export const createFormBuilderOptions = ({
   emailSenderFor,
   flowsFor,
 }: {
-  emailConfirmerFor: (req: PayloadRequest) => EmailConfirmer
+  emailConfirmerFor: EmailConfirmerFor
   emailSenderFor: (req: PayloadRequest) => EmailSender
   flowsFor: ContactFlowsFor
 }): PluginConfig => ({

@@ -5,12 +5,12 @@ import type {
   PayloadRequest,
 } from 'payload'
 
-import type { EmailConfirmedListener, EmailConfirmer } from '@/platform/lib/emailConfirmation'
+import type { EmailConfirmedListener } from '@/platform/lib/emailConfirmation'
 import { isAdminFieldAccess, serverOnlyFieldAccess } from '@/platform/payload/roles'
 import { toItemId } from '@/platform/payload/storedId'
 
 import type { SubmittedRow } from '../domain/senderEmail'
-import type { ContactFlowsFor } from './flows'
+import type { ContactFlowsFor, EmailConfirmerFor } from './flows'
 import { takeHeldEmails } from './heldEmails'
 import { takeEmailToAddress } from './rateLimits'
 
@@ -61,10 +61,7 @@ export const senderEmailFields: Field[] = [
  * for that request (`confirmerFor`, which `payload.config.ts` hands in).
  */
 export const recordSenderEmail =
-  (
-    confirmerFor: (req: PayloadRequest) => EmailConfirmer,
-    flowsFor: ContactFlowsFor,
-  ): CollectionBeforeChangeHook =>
+  (confirmerFor: EmailConfirmerFor, flowsFor: ContactFlowsFor): CollectionBeforeChangeHook =>
   async ({ data, operation, req }) => {
     if (operation !== 'create') return data
     const formId = typeof data.form === 'object' && data.form !== null ? data.form.id : data.form
@@ -92,10 +89,7 @@ export const recordSenderEmail =
  * their access, which hides both fields.
  */
 export const requestSenderConfirmation =
-  (
-    confirmerFor: (req: PayloadRequest) => EmailConfirmer,
-    flowsFor: ContactFlowsFor,
-  ): CollectionAfterChangeHook =>
+  (confirmerFor: EmailConfirmerFor, flowsFor: ContactFlowsFor): CollectionAfterChangeHook =>
   async ({ data, doc, operation, req }) => {
     if (operation === 'create' && typeof data.senderEmail === 'string' && !data.emailConfirmed) {
       await flowsFor(req)
