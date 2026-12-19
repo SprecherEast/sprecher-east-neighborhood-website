@@ -2,12 +2,28 @@ import { createRequire } from 'node:module'
 
 import { describe, expect, it } from 'vitest'
 
-import { ENTRY_FILE_NAMES, LAYER_FOLDER_NAMES, PAYLOAD_SITE_FOLDER, RULES } from './model.mjs'
+import {
+  ADDRESS_FILE,
+  ENTRY_FILE_NAMES,
+  LAYER_FOLDER_NAMES,
+  PAYLOAD_SITE_FOLDER,
+  RULES,
+} from './model.mjs'
 import { boundariesConfig } from '../../eslint.boundaries.config.mjs'
 
 describe('names the boundary lint takes from the model', () => {
   it('lists the four entry file names, without the extension', () => {
     expect(ENTRY_FILE_NAMES).toEqual(['index', 'server', 'actions', 'cms'])
+  })
+
+  // The address file is no entry file: code outside the area reads it through index.ts (L11, #1981)
+  it('names the address file once, outside the entry files, in the rule and the lint', () => {
+    expect(ADDRESS_FILE).toBe('paths.ts')
+    expect(ENTRY_FILE_NAMES).not.toContain('paths')
+    expect(RULES.find((r) => r.id === 'L11').title).toContain(ADDRESS_FILE)
+    const policies = boundariesConfig.rules['boundaries/dependencies'][1].policies
+    const core = policies.filter((p) => JSON.stringify(p.disallow ?? {}).includes(ADDRESS_FILE))
+    expect(core.map((p) => p.message.match(/\(L\d+\)$/)?.[0])).toEqual(['(L1)', '(L3)'])
   })
 
   it('lists the five layer folders, without the slash', () => {

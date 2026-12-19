@@ -8,8 +8,7 @@ import { Button, Link } from '@/platform/ui'
 import { ButtonRow } from '@/platform/ui/ButtonRow'
 import { Card } from '@/platform/ui/Card'
 
-import { SIGN_UP_PATH } from '../domain/paths'
-import { toSignUpHref } from '../domain/signUpLink'
+import { SIGN_UP_PATH, toSignUpHref } from '../paths'
 
 /**
  * The account offer after a contact sender confirms their email (#187): an account is offered,

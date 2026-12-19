@@ -57,7 +57,20 @@ export const AREAS = [
   { folder: 'verification', name: 'Email verification', subdomain: 'generic' },
 ]
 
-/** The layers inside an area and its entry files (record 1.4). `folder` is what `classify` returns. */
+/**
+ * The area's address file (rule L11, the owner's decision of 2026-12-13 on #1904, #1981): the
+ * addresses of the area's own pages, a fact about this website's screens and not a rule, so they
+ * stay out of the core. It holds constants and pure string helpers only and imports nothing;
+ * `ui/`, `data/`, `cms/` and the entry files may import it, `domain/` and `application/` may not,
+ * and `index.ts` may publish it to code outside the area, which reads it only there. Relative to
+ * the area's folder; written for every area, though only Accounts has one.
+ */
+export const ADDRESS_FILE = 'paths.ts'
+
+/**
+ * The layers inside an area, its entry files and its address file (record 1.4). `folder` is what
+ * `classify` returns.
+ */
 export const LAYERS = [
   { folder: 'domain/', name: 'Domain rules', role: 'core' },
   { folder: 'application/', name: 'Application layer', role: 'core' },
@@ -68,12 +81,16 @@ export const LAYERS = [
   { folder: 'server.ts', name: 'Entry: composition', role: 'wiring' },
   { folder: 'actions.ts', name: 'Entry: server actions', role: 'adapter' },
   { folder: 'cms.ts', name: 'Entry: CMS registration', role: 'adapter' },
+  { folder: ADDRESS_FILE, name: 'Address file', role: 'adapter' },
 ]
 
-/** The entry file names, without the extension: the only files code outside an area may import. */
-export const ENTRY_FILE_NAMES = LAYERS.filter((l) => l.folder.endsWith('.ts')).map((l) =>
-  l.folder.slice(0, -'.ts'.length),
-)
+/**
+ * The entry file names, without the extension: the only files code outside an area may import. The
+ * address file is not one: code outside the area reads it through `index.ts`.
+ */
+export const ENTRY_FILE_NAMES = LAYERS.filter(
+  (l) => l.folder.endsWith('.ts') && l.folder !== ADDRESS_FILE,
+).map((l) => l.folder.slice(0, -'.ts'.length))
 
 /** The layer folder names, without the slash. */
 export const LAYER_FOLDER_NAMES = LAYERS.filter((l) => l.folder.endsWith('/')).map((l) =>

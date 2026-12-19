@@ -1,6 +1,7 @@
 // Dependency rules between layers inside an area (record 2.2).
 
 import { rule } from './rule.mjs'
+import { ADDRESS_FILE } from './vocabulary.mjs'
 
 export const LAYERS_RULES = [
   rule(
@@ -124,10 +125,10 @@ export const LAYERS_RULES = [
   ),
   rule(
     'L11',
-    'index.ts exports from domain/ only',
+    `index.ts exports from domain/ and the area's address file (${ADDRESS_FILE}), which holds the area's page addresses and imports nothing`,
     'enforced',
     'index.ts',
-    'anything but domain/',
+    `anything but domain/ and ${ADDRESS_FILE}`,
     'import',
   ),
   rule(

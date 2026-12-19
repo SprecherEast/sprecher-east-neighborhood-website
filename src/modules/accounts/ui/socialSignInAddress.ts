@@ -1,11 +1,7 @@
 import type { SocialSignInOutcome } from '../application/socialSignIn'
-import { connectGooglePath, googleCardPath } from '../domain/googleLink'
-import { ACCOUNT_PATH, SIGN_IN_PATH } from '../domain/paths'
-import {
-  SOCIAL_RESULT_PARAM,
-  socialCallbackPath,
-  type SocialProvider,
-} from '../domain/socialSignIn'
+import { SOCIAL_RESULT_PARAM, type SocialProvider } from '../domain/socialSignIn'
+import { ACCOUNT_PATH, connectGooglePath, SIGN_IN_PATH, socialCallbackPath } from '../paths'
+import { googleCardPath } from './googleCardAddress'
 
 // The site's own addresses for a provider sign-in (#1904): the use cases answer outcomes in the
 // area's words and read no site address, and the composition root (`server.ts`) uses these two to

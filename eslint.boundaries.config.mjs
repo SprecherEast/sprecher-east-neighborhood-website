@@ -4,6 +4,7 @@ import boundaries from 'eslint-plugin-boundaries'
 
 import {
   ADAPTER_FILE,
+  ADDRESS_FILE,
   ENTRY_FILE_NAMES,
   FRAMEWORK_ADAPTERS_FOLDER,
   GENERATED_TYPES_FILE,
@@ -239,6 +240,20 @@ export const boundariesConfig = {
             // A limit that names its own rule (the client one) doesn't get rule 1 added
             message: why.includes('(rule ') ? why : `${why} (${rule(1)})`,
           })),
+          // The area's address file (L11, the owner's decision of 2026-12-13, #1981): ui/, data/,
+          // cms/ and the entry files may import it and index.ts publish it; the core names no page
+          // address, which L1 and L3 already say: neither lists the file among what it may import
+          ...[
+            ['domain', 'domain/ names no page address', 'L1'],
+            ['application', 'A use case names no page address', 'L3'],
+          ].map(([folder, why, id]) => ({
+            from: { element: { type: 'module', fileInternalPath: layers(folder) } },
+            disallow: {
+              to: { element: { type: 'module', fileInternalPath: ADDRESS_FILE } },
+              dependency: OWN,
+            },
+            message: `${why}: ${ADDRESS_FILE} is for ui/, data/, cms/ and the entry files, and code outside the area reads it through index.ts (${id})`,
+          })),
           {
             from: [
               { element: { type: 'app' } },
@@ -473,4 +488,26 @@ const ADAPTER_EXPORTS = [
 export const adapterFileConfig = (themeRule) => ({
   files: [`src/modules/*/${ADAPTER_FILE}`],
   rules: { 'no-restricted-syntax': [...themeRule, ...ADAPTER_EXPORTS] },
+})
+
+// The address file (rule L11, #1981): constants and pure string helpers that import nothing, so
+// index.ts can publish them anywhere, the proxy and client components included. Any import, export
+// from another file, dynamic import or require is refused, type-only ones too; its selectors are
+// added to the theme's, which flat config would otherwise replace for this file.
+const ADDRESS_FILE_IMPORTS = [
+  'ImportDeclaration',
+  'ImportExpression',
+  'ExportAllDeclaration',
+  'ExportNamedDeclaration[source]',
+  'TSImportEqualsDeclaration',
+  'TSImportType',
+  "CallExpression[callee.name='require']",
+].map((selector) => ({
+  selector,
+  message: `${ADDRESS_FILE} holds the area's page addresses as constants and pure string helpers and imports nothing, so index.ts can publish it anywhere (L11)`,
+}))
+
+export const addressFileConfig = (themeRule) => ({
+  files: [`src/modules/*/${ADDRESS_FILE}`],
+  rules: { 'no-restricted-syntax': [...themeRule, ...ADDRESS_FILE_IMPORTS] },
 })

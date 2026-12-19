@@ -4,7 +4,7 @@ import { toResetPasswordEmail, toResetPasswordLink } from './resetEmail'
 
 describe('toResetPasswordLink', () => {
   it('points at the site’s reset page, not /admin, with the token', () => {
-    expect(toResetPasswordLink('https://sprechereast.com', 'a1b2c3')).toBe(
+    expect(toResetPasswordLink('https://sprechereast.com', '/reset-password', 'a1b2c3')).toBe(
       'https://sprechereast.com/reset-password?token=a1b2c3',
     )
   })

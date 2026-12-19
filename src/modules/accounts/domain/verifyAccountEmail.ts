@@ -1,11 +1,13 @@
 import { type OutgoingEmail, toEmailHtml } from '@/platform/lib'
 
 import { toLinkWithToken } from './linkToken'
-import { VERIFY_ACCOUNT_PATH } from './paths'
 
-/** The link in a verification email: the site's own verify page, with Payload's token. */
-export const toVerifyAccountLink = (siteUrl: string, token: string): string =>
-  toLinkWithToken(siteUrl, VERIFY_ACCOUNT_PATH, token)
+/**
+ * The link in a verification email: the site's own verify page, with Payload's token. The page's
+ * address is the caller's (`paths.ts`), since the core names no page (#1981).
+ */
+export const toVerifyAccountLink = (siteUrl: string, verifyPage: string, token: string): string =>
+  toLinkWithToken(siteUrl, verifyPage, token)
 
 /**
  * The email Payload sends when an account is created (`auth.verify`, #187). The account can't

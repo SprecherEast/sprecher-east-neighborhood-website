@@ -14,6 +14,7 @@ import type {
 } from '../domain/signUpPorts'
 import { takeResend } from '../domain/verificationResends'
 import { toVerifyAccountEmail, toVerifyAccountLink } from '../domain/verifyAccountEmail'
+import { VERIFY_ACCOUNT_PATH } from '../paths'
 import { sitePayload } from './sitePayload'
 
 /**
@@ -115,7 +116,8 @@ export async function resendVerification(
     },
     returning: false,
   })
-  const message = toVerifyAccountEmail(toVerifyAccountLink(getServerSideURL(), token))
+  const link = toVerifyAccountLink(getServerSideURL(), VERIFY_ACCOUNT_PATH, token)
+  const message = toVerifyAccountEmail(link)
   await payload.sendEmail({
     to: account.email,
     subject: message.subject,
