@@ -18,7 +18,7 @@ The Rich-text adapter of the Platform services group in the [architecture model]
 - **Headings and anchors:** the heading id and the "On this page" menu both read `headingAnchors.ts`, so they match; a document's first heading becomes a hero title (`splitHeadingFromBody.ts`, used by `src/modules/site/ui/PageHero.tsx`).
 - **The one reader of rich text:** the core carries rich text as the kernel's opaque `RichTextValue`; `lexicalTree.ts` is where this adapter reads it as the Lexical document it is (`toEditorState`, `lexicalRoot`, `withRootChildren`, and `countNodes`, the one walk that counts matching nodes, inside section tabs too when given `nodesWithin`, as the Markdown writer does, #2041), and a stored field nested in a block becomes one through the [Payload adapter kit](../payload/README.md)'s `toRichTextValue`. `RichText` also takes a document as Payload stores it, for blocks still typed by Payload (the contact form's messages, until #1771 gives Contact forms its own types) (#1697).
 - **Renderers are passed in by the caller,** so `RichText.tsx` imports no block and a block can hold rich text without an import cycle (#135); post and event pages pass `richTextBlocks.tsx`, and their CMS configs (`src/modules/news/cms/posts.ts`, `src/modules/events/cms/events.ts`) pass the block lists (`blockConfigs.ts`).
-- **Libraries doing real work:** `@payloadcms/richtext-lexical` (editor and tree), `prism-react-renderer` (code blocks); chart drawing and the menu are in the [UI kit](../ui/README.md); colours are [Theme](../theme/README.md) tokens.
+- **Libraries doing real work:** `@payloadcms/richtext-lexical` (editor and tree), `prism-react-renderer` (code blocks, imported only by `Code.client.tsx`, which only its lazy entry loads); chart drawing and the menu are in the [UI kit](../ui/README.md); colours are [Theme](../theme/README.md) tokens.
 
 ## Behaviors and events
 
@@ -28,6 +28,7 @@ The Rich-text adapter of the Platform services group in the [architecture model]
 - **A banner can be closed by the visitor** and hidden after its end time (`BannerBlock.tsx`); the media block has `section` and `inline` placements (`MediaBlock.tsx`, #541).
 - **Section tabs** (#1333) split an article into two to four tabs, each a label (at most `SECTION_TABS_LIMITS.label`) and its own rich-text field, drawn on the server so with scripting off the tabs show one after another (`editorial/SectionTabs.tsx`, `SectionTabsBlock.tsx`). **Fact tabs** show a heading, the figure and how sure we are, then charts, timeline, definition and pictures (`editorial/FactTabs.tsx`, `FactCard.tsx`).
 - **Plain text for structured data** blocks separated by a blank line (`toPlainText.ts`).
+- **A code block's highlighter loads only on a page that shows one** (#2038, [decision 0028](../../../docs/architecture/decisions/0028-load-heavy-client-parts-where-used.md)): `CodeBlock.tsx` draws the lazy entry `Code.lazy.client.tsx`, which loads `Code.client.tsx` (and `prism-react-renderer`) with `next/dynamic`, server render on, so a page with a code block preloads the highlighter and a page without one never fetches it. The entry draws the frame, the rows and the copy button; the highlighter only colours the lines. Until it arrives the rows show the same code plain (split as it splits them, `codeLines.ts`), so nothing below the block moves, and the copy button works meanwhile; the server sends the highlighted rows too, swapped in by a script, so with scripting off the code shows plain. If the highlighter never arrives, the plain rows and the copy button stay, for visitors and crawlers alike (a React error boundary around the highlighted rows only), not the error page.
 
 ## Shared pieces it uses
 
@@ -40,6 +41,7 @@ The Rich-text adapter of the Platform services group in the [architecture model]
 - **A fact tab's label stops at one short limit** so it fits its button down to 320 px; labels already stored are not changed (`FACT_TABS_LIMITS.label`, #1112; `src/payload.config.factTabs.test.ts`).
 - **A timeline has at most one "Next up" milestone,** and status is never shown by colour alone (`editorial/timelineBlockConfig.ts`, `timelineStatus.ts`; `timelineBlockConfig.test.ts`).
 - **List blocks count rows the way Admin sends them:** a number during form building is the count, on a real save it is no rows; a field of only spaces is empty (`editorial/rowCount.ts`, `editorial/filledText.ts`, #676; `src/payload.config.rowCounts.test.ts`).
+- **The code block's placeholder has the highlighted block's rows,** empty lines included, and the highlighter's chunk is fetched only where a code block shows, without anything moving while it arrives, on a phone too; the code copies before it arrives, and stays plain and copyable if it fails to load (`Code.lazy.client.test.tsx`, `codeLines.test.ts`, `e2e/codeBlockLazy.spec.ts`).
 - **Every fact tab and heading has a link of its own** (`editorial/tabAnchors.ts`, #1097); article width: `articleColumn.test.ts`; menu and ids: `articleToc.test.tsx`, `headingAnchors.test.ts`; title split: `splitHeadingFromBody.test.ts`; block lists and renderers: `RichText.test.tsx`, `richTextBlocks.test.tsx`, `src/payload.config.test.ts`.
 
 ## Boundaries
@@ -50,7 +52,7 @@ The Rich-text adapter of the Platform services group in the [architecture model]
 
 ## Decisions
 
-[0013](../../../docs/architecture/decisions/0013-cms-content-through-mappers.md) (plain props from mappers), epic #506 (explainer blocks), #640 and #664 (Markdown tags).
+[0013](../../../docs/architecture/decisions/0013-cms-content-through-mappers.md) (plain props from mappers), [0028](../../../docs/architecture/decisions/0028-load-heavy-client-parts-where-used.md) (the code block's highlighter behind a lazy entry), epic #506 (explainer blocks), #640 and #664 (Markdown tags).
 
 ## Known gaps
 
