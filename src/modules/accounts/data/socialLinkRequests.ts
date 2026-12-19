@@ -3,6 +3,8 @@ import 'server-only'
 import configPromise from '@payload-config'
 import { getPayload } from 'payload'
 
+import type { WebRequest } from '@/platform/lib'
+
 import { PENDING_LINK_TTL_MS, SOCIAL_LINK_REQUESTS } from '../domain/googleLink'
 import type { PendingLink } from '../domain/ports'
 import { readSignedValue, signValue } from '../domain/signedValue'
@@ -92,28 +94,33 @@ export async function takePendingLink(id: number, now: Date): Promise<PendingLin
 }
 
 // The pending-link cookie: the flow's own cookie, set again with the record's row, signed under
-// its own key so it never reads as a flow, and `__Host-` prefixed where cookies are Secure.
+// its own key so it never reads as a flow, and `__Host-` prefixed where cookies are Secure. Set and
+// read on the request it is given (the Web request port, #1899).
 
 /** Keeps the record's row in this browser for the record's lifetime. */
-export async function savePendingLinkCookie(id: number, now: Date): Promise<void> {
+export async function savePendingLinkCookie(
+  web: WebRequest,
+  id: number,
+  now: Date,
+): Promise<void> {
   const value = signValue(
     { pid: id },
     await signingKeyFor(SOCIAL_LINK_KEY_PURPOSE),
     now,
     PENDING_LINK_TTL_MS,
   )
-  await (await hostCookie(SOCIAL_FLOW_COOKIE)).set(value, PENDING_LINK_TTL_MS / 1000)
+  await (await hostCookie(web, SOCIAL_FLOW_COOKIE)).set(value, PENDING_LINK_TTL_MS / 1000)
 }
 
 /** The record this browser was given, or null: reads the cookie and leaves it. */
-export async function readPendingLinkCookie(now: Date): Promise<number | null> {
-  const value = await (await hostCookie(SOCIAL_FLOW_COOKIE)).read()
+export async function readPendingLinkCookie(web: WebRequest, now: Date): Promise<number | null> {
+  const value = await (await hostCookie(web, SOCIAL_FLOW_COOKIE)).read()
   return toPendingLinkId(readSignedValue(value, await signingKeyFor(SOCIAL_LINK_KEY_PURPOSE), now))
 }
 
 /** The record this browser was given, or null. Clears the cookie either way, so it serves one try. */
-export async function takePendingLinkCookie(now: Date): Promise<number | null> {
-  const cookie = await hostCookie(SOCIAL_FLOW_COOKIE)
+export async function takePendingLinkCookie(web: WebRequest, now: Date): Promise<number | null> {
+  const cookie = await hostCookie(web, SOCIAL_FLOW_COOKIE)
   const value = await cookie.read()
   await cookie.clear()
   return toPendingLinkId(readSignedValue(value, await signingKeyFor(SOCIAL_LINK_KEY_PURPOSE), now))

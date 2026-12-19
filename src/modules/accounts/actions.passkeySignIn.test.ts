@@ -7,13 +7,15 @@ const request = vi.hoisted(() => ({ headers: new Headers() }))
 vi.mock('next/headers', () => ({ headers: async () => request.headers }))
 vi.mock('@payload-config', () => ({ default: {} }))
 vi.mock('payload', async (importActual) => ({ ...(await importActual<object>()) }))
-vi.mock('@payloadcms/next/auth', () => ({ login: vi.fn() }))
+
+import { nextWebRequest } from '@/platform/service/next'
 
 import { getPasskeyLoginOptions, logInWithPasskey } from './actions'
 import { accountsAdapter } from './data/adapter'
 
 // The ports the actions hand the use cases: the adapter's, with no account store for the options
-const { accounts, passkeys, challenges, ceremony, sessions, relyingParty } = accountsAdapter
+const { accounts, passkeys, challenges, ceremony, sessions, relyingParty } =
+  accountsAdapter.on(nextWebRequest)
 const startPorts = { challenges, ceremony, relyingParty }
 const finishPorts = { accounts, passkeys, challenges, ceremony, sessions, relyingParty }
 

@@ -7,15 +7,15 @@ const request = vi.hoisted(() => ({ headers: new Headers() }))
 vi.mock('next/headers', () => ({ headers: async () => request.headers }))
 vi.mock('@payload-config', () => ({ default: {} }))
 vi.mock('payload', async (importActual) => ({ ...(await importActual<object>()) }))
-vi.mock('@payloadcms/next/auth', () => ({ login: vi.fn() }))
 
-import { nextBackgroundTasks } from '@/platform/service/next'
+import { nextBackgroundTasks, nextWebRequest } from '@/platform/service/next'
 
 import { addPasskey, getPasskeyOptions } from './actions'
 import { accountsAdapter } from './data/adapter'
 
 // The ports the actions hand the use cases: the adapter's, with its mail for the finish only
-const { passkeys, challenges, ceremony, sessions, relyingParty, emails } = accountsAdapter
+const { passkeys, challenges, ceremony, sessions, relyingParty, emails } =
+  accountsAdapter.on(nextWebRequest)
 const startPorts = { passkeys, challenges, ceremony, sessions, relyingParty }
 
 const answer = {

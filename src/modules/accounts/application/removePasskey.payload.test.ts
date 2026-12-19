@@ -1,6 +1,7 @@
 import type { Payload } from 'payload'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { inMemoryWebRequest } from '@/platform/lib/testing/inMemoryWebRequest'
 import {
   queuedBackgroundTasks,
   type QueuedBackgroundTasks,
@@ -22,15 +23,11 @@ import type * as Store from '../data/passkeys'
 /**
  * Seeing and removing passkeys end to end (#1316, decision 0021), with real Payload on in-memory
  * SQLite: the use cases bound to the real adapter (#1890), so the real session, the real data
- * layer, the real delete and Payload's email. Only Next's request APIs are replaced, and the note
- * waits in the queued background tasks double until the test runs it.
+ * layer, the real delete and Payload's email. The request is the Web request port's in-memory
+ * double, and the note waits in the queued background tasks double until the test runs it.
  */
 vi.mock('server-only', () => ({}))
-const request = vi.hoisted(() => ({ headers: new Headers() }))
-vi.mock('next/headers', () => ({
-  headers: async () => request.headers,
-  cookies: async () => ({ get: () => undefined, set: () => undefined }),
-}))
+const request = inMemoryWebRequest()
 
 let payload: Payload
 let flow: typeof Flow
@@ -45,7 +42,7 @@ beforeAll(async () => {
   payload = (await bootPayload()).payload
   flow = await import('./removePasskey')
   store = await import('../data/passkeys')
-  adapter = (await import('../data/adapter')).accountsAdapter
+  adapter = (await import('../data/adapter')).accountsAdapter.on(request)
   ada = await createAccount(payload, 'guest', 'ada')
   bob = await createAccount(payload, 'guest', 'bob')
 }, 60_000)
@@ -60,7 +57,7 @@ beforeEach(async () => {
 })
 
 const signInAs = async (account: Account) => {
-  request.headers = new Headers({ authorization: `JWT ${await signIn(payload, account)}` })
+  request.sent = new Headers({ authorization: `JWT ${await signIn(payload, account)}` })
 }
 
 const save = async (account: Account, label = 'My phone') => {
@@ -166,7 +163,7 @@ describe('removing what isn’t yours', () => {
 
   it('refuses when nobody is signed in', async () => {
     const id = await save(ada)
-    request.headers = new Headers()
+    request.sent = new Headers()
     expect(await remove(id)).toEqual({
       ok: false,
       failure: 'sign-in-again',

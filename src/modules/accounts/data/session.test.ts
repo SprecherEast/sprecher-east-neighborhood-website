@@ -7,7 +7,7 @@ const authConfig = vi.hoisted(() => ({
   cookies: { sameSite: 'Strict', secure: true, domain: 'example.test' },
   tokenExpiration: 600,
 }))
-const edges = vi.hoisted(() => ({ auth: vi.fn(), deleteCookie: vi.fn() }))
+const edges = vi.hoisted(() => ({ auth: vi.fn() }))
 
 vi.mock('payload', async (importActual) => ({
   ...(await importActual<typeof PayloadModule>()),
@@ -19,24 +19,25 @@ vi.mock('payload', async (importActual) => ({
   logoutOperation: vi.fn(),
   createLocalReq: async () => ({}),
 }))
-vi.mock('@payloadcms/next/auth', () => ({ login: vi.fn() }))
 vi.mock('@payload-config', () => ({ default: {} }))
-vi.mock('next/headers', () => ({
-  headers: async () => new Headers(),
-  cookies: async () => ({ delete: edges.deleteCookie }),
-}))
+
+import { inMemoryWebRequest } from '@/platform/lib/testing/inMemoryWebRequest'
 
 import { resident } from '../testing/actionEdges'
 import { endSession, getCurrentUser } from './session'
 
+// The request each call answers: the cookie jar of the Web request port
+const web = inMemoryWebRequest()
+
 beforeEach(() => {
   for (const fn of Object.values(edges)) fn.mockReset()
+  web.reset()
 })
 
 describe('getCurrentUser', () => {
   it('answers the account Payload signed in, with only its id, address, name and role', async () => {
     edges.auth.mockResolvedValue({ user: resident })
-    expect(await getCurrentUser()).toEqual({
+    expect(await getCurrentUser(web)).toEqual({
       id: resident.id,
       email: resident.email,
       name: resident.name,
@@ -46,25 +47,37 @@ describe('getCurrentUser', () => {
 
   it('answers nobody for a visitor', async () => {
     edges.auth.mockResolvedValue({ user: null })
-    expect(await getCurrentUser()).toBeNull()
+    expect(await getCurrentUser(web)).toBeNull()
   })
 
   // An MCP API key sent as a header authenticates as the key document itself (#336)
   it('answers nobody for an API key acting as itself', async () => {
     edges.auth.mockResolvedValue({ user: { id: 3, collection: 'payload-mcp-api-keys' } })
-    expect(await getCurrentUser()).toBeNull()
+    expect(await getCurrentUser(web)).toBeNull()
+  })
+
+  it('asks Payload about the headers of the request it is given', async () => {
+    edges.auth.mockResolvedValue({ user: null })
+    web.sent = new Headers({ authorization: 'JWT abc' })
+    await getCurrentUser(web)
+    const [{ headers }] = edges.auth.mock.calls[0] as [{ headers: Headers }]
+    expect(headers.get('authorization')).toBe('JWT abc')
   })
 })
 
 describe('endSession', () => {
-  it('deletes the auth cookie by the name, domain and path Payload gives it', async () => {
+  it('clears the auth cookie by the name, domain and path Payload gives it', async () => {
     edges.auth.mockResolvedValue({ user: null })
-    await endSession()
-    expect(edges.deleteCookie).toHaveBeenCalledExactlyOnceWith({
-      name: 'site-token',
-      domain: 'example.test',
-      path: '/',
-      secure: true,
-    })
+    await endSession(web)
+    expect(web.answered).toEqual([
+      {
+        name: 'site-token',
+        value: '',
+        domain: 'example.test',
+        path: '/',
+        secure: true,
+        expires: new Date(0),
+      },
+    ])
   })
 })

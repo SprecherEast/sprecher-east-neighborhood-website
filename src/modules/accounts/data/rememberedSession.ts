@@ -5,6 +5,8 @@ import type { SQLiteAdapter } from '@payloadcms/db-sqlite'
 import { and, eq } from '@payloadcms/db-sqlite/drizzle'
 import { getPayload, jwtSign } from 'payload'
 
+import type { WebRequest } from '@/platform/lib'
+
 import { REMEMBER_ME_LIFETIME_MS } from '../domain/sessionLifetimes'
 import { USERS } from '../domain/usersCollection'
 import { setPayloadAuthCookie } from './authCookies'
@@ -32,13 +34,14 @@ function readClaims(token: string): Record<string, unknown> & { id: number | str
  *   sessions past it the next time the account signs in anywhere, which would end this one early;
  * - the token, signed again with the same claims (the same session id, so signing out still
  *   revokes it) and the longer expiry;
- * - the auth cookie, with the same name, scope and flags as Payload's, and the longer expiry.
+ * - the auth cookie on this request, with the same name, scope and flags as Payload's, and the
+ *   longer expiry.
  *
  * Call it only once the person was checked (Payload accepted the password, or the passkey was verified and the account may sign in), with the token that sign-in made. The session
  * is extended first: if a later step throws, the browser still holds the short token and the
  * server holds a session that outlives it, which is harmless.
  */
-export async function keepSignedIn(token: string): Promise<void> {
+export async function keepSignedIn(web: WebRequest, token: string): Promise<void> {
   const { id, sid, ...claims } = readClaims(token)
   const payload = await getPayload({ config: configPromise })
   const seconds = REMEMBER_ME_LIFETIME_MS / 1000
@@ -62,5 +65,5 @@ export async function keepSignedIn(token: string): Promise<void> {
     secret: payload.secret,
     tokenExpiration: seconds,
   })
-  await setPayloadAuthCookie(longToken, seconds)
+  await setPayloadAuthCookie(web, longToken, seconds)
 }

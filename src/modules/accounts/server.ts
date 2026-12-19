@@ -1,11 +1,12 @@
 // Server-only entry: who is signed in and what they may open, and the components pages and the
 // layout render. It binds the Next.js adapter of the Background tasks port to the use cases that
-// send work after the answer, the storage adapter to those that read the store, and the
-// per-request memo to who is signed in (decision 0026 §3.2).
+// send work after the answer, the storage adapter, for the request Next.js is answering (the Web
+// request port), to those that read the store, and the per-request memo to who is signed in
+// (decision 0026 §3.2).
 import 'server-only'
 
 import type { Role } from '@/platform/lib'
-import { nextBackgroundTasks, oncePerRequest } from '@/platform/service/next'
+import { nextBackgroundTasks, nextWebRequest, oncePerRequest } from '@/platform/service/next'
 
 import type { AccountId } from './domain/ids'
 import type { Sessions } from './domain/ports'
@@ -22,14 +23,17 @@ import { admitToPage } from './ui/admitToPage'
 
 export { getEnabledSocialProviders } from './application/socialSignIn'
 
+/** The adapter's stores, for whichever request Next.js is answering when one is called. */
+const adapter = accountsAdapter.on(nextWebRequest)
+
 /**
  * Who is signed in for this request, or null: the adapter's sessions, asked once per request, so
  * a page, its metadata and the checks it makes share one answer.
  */
-export const getCurrentUser = oncePerRequest(() => accountsAdapter.sessions.current())
+export const getCurrentUser = oncePerRequest(() => adapter.sessions.current())
 
 /** The sessions as the page checks read them: this request's one answer. */
-const sessions: Sessions = { ...accountsAdapter.sessions, current: getCurrentUser }
+const sessions: Sessions = { ...adapter.sessions, current: getCurrentUser }
 
 /** The signed-in user. A visitor is sent to the sign-in page instead. */
 export const requireUser = async () => admitToPage(await access.requireUser(sessions))
@@ -45,27 +49,26 @@ export const requireRole = async (...roles: [Role, ...Role[]]) =>
  * The account's passkeys for its page, read from the adapter's passkeys. The page passes its own
  * signed-in account (`requireUser`).
  */
-export const getOwnPasskeys = (account: AccountId) => ownPasskeys(accountsAdapter.passkeys, account)
+export const getOwnPasskeys = (account: AccountId) => ownPasskeys(adapter.passkeys, account)
 
 /**
  * What the account page's Google card shows, read from the adapter's provider links. The page
  * passes its own signed-in account (`requireUser`).
  */
 export const getGoogleConnection = (account: AccountId) =>
-  googleConnection(accountsAdapter.providerLinks, account)
+  googleConnection(adapter.providerLinks, account)
 
 /** Whether passkeys are on: the adapter's relying party, which is none while they are off. */
-export const arePasskeysOn = () => passkeysOn(accountsAdapter)
+export const arePasskeysOn = () => passkeysOn(adapter)
 
 /** Where a confirmation link stands when its page opens, read from the adapter's sign-ups. */
-export const getVerificationLinkStatus = (value: unknown) =>
-  linkStatus(accountsAdapter.signUps, value)
+export const getVerificationLinkStatus = (value: unknown) => linkStatus(adapter.signUps, value)
 
 /**
  * Whether this browser holds Google's answer the password step can use, for its page, read from
  * the adapter's pending links.
  */
-export const hasPendingGoogleLink = () => pendingGoogleLink(accountsAdapter.pendingLinks)
+export const hasPendingGoogleLink = () => pendingGoogleLink(adapter.pendingLinks)
 
 /**
  * Starts a provider sign-in through the adapter's providers and this browser's flows; connecting
@@ -76,7 +79,7 @@ export const startSocialSignIn = (
   ip: string | null,
   options?: Parameters<typeof socialSignIn.startSocialSignIn>[3],
 ) => {
-  const { providers, signInFlows, sessions, providerLinks } = accountsAdapter
+  const { providers, signInFlows, sessions, providerLinks } = adapter
   return socialSignIn.startSocialSignIn(
     { providers, signInFlows, sessions, providerLinks },
     provider,
@@ -92,7 +95,7 @@ export const startSocialSignIn = (
  */
 export const finishSocialSignIn = (provider: SocialProvider, search: string, ip: string | null) => {
   const { providers, signInFlows, accounts, providerLinks, pendingLinks, sessions, emails } =
-    accountsAdapter
+    adapter
   return socialSignIn.finishSocialSignIn(
     { providers, signInFlows, accounts, providerLinks, pendingLinks, sessions, emails },
     provider,

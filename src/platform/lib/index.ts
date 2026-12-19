@@ -69,3 +69,4 @@ export type {
   Suggestions,
 } from './suggestions'
 export type { ActionResult } from './actionResult'
+export type { CookieFlags, CookieScope, WebCookies, WebRequest } from './webRequest'

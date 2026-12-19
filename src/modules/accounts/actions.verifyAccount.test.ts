@@ -3,16 +3,9 @@ import { createHash } from 'node:crypto'
 import type * as PayloadModule from 'payload'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import {
-  edges,
-  nextAuthWithEdges,
-  nextHeadersWithEdges,
-  payloadWithEdges,
-  resetEdges,
-} from './testing/actionEdges'
+import { edges, nextHeadersWithEdges, payloadWithEdges, resetEdges } from './testing/actionEdges'
 
 vi.mock('payload', async (importActual) => payloadWithEdges(await importActual()))
-vi.mock('@payloadcms/next/auth', () => nextAuthWithEdges())
 vi.mock('@payload-config', () => ({ default: {} }))
 vi.mock('next/headers', () => nextHeadersWithEdges())
 
@@ -45,7 +38,7 @@ describe('verifyAccount', () => {
     )
     expect(edges.verifyEmail).toHaveBeenCalledExactlyOnceWith({ collection: 'users', token })
     expect(edges.update).not.toHaveBeenCalled()
-    expect(edges.signInHelper).not.toHaveBeenCalled()
+    expect(edges.setCookie).not.toHaveBeenCalled()
   })
 
   it('reads an unknown or used token as a dead link', async () => {

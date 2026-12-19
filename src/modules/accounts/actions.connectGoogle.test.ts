@@ -7,9 +7,8 @@ const request = vi.hoisted(() => ({ headers: new Headers() }))
 vi.mock('next/headers', () => ({ headers: async () => request.headers }))
 vi.mock('@payload-config', () => ({ default: {} }))
 vi.mock('payload', async (importActual) => ({ ...(await importActual<object>()) }))
-vi.mock('@payloadcms/next/auth', () => ({ login: vi.fn() }))
 
-import { nextBackgroundTasks } from '@/platform/service/next'
+import { nextBackgroundTasks, nextWebRequest } from '@/platform/service/next'
 
 import { connectGoogle } from './actions'
 import { accountsAdapter } from './data/adapter'
@@ -23,7 +22,8 @@ describe('connectGoogle (#1338)', () => {
   it('passes on the password and the connection’s address, as typed', async () => {
     expect(await connectGoogle({ password: ' pass ' })).toEqual({ ok: true })
     // Only the adapter's ports, then what the caller sent: no account or address of its choosing
-    const { pendingLinks, accounts, providerLinks, sessions, emails } = accountsAdapter
+    const { pendingLinks, accounts, providerLinks, sessions, emails } =
+      accountsAdapter.on(nextWebRequest)
     expect(useCases.connectGoogleWithPassword).toHaveBeenCalledExactlyOnceWith(
       { pendingLinks, accounts, providerLinks, sessions, emails },
       { password: ' pass ' },

@@ -5,7 +5,7 @@ import { randomBytes } from 'node:crypto'
 import configPromise from '@payload-config'
 import { getPayload, type Payload } from 'payload'
 
-import { ROLES } from '@/platform/lib'
+import { ROLES, type WebRequest } from '@/platform/lib'
 
 import type { PendingLink } from '../domain/ports'
 import {
@@ -173,17 +173,18 @@ export async function createVerifiedAccount(
   return account.id
 }
 
-// The signed flow cookie, with its own key derived from Payload's secret (`signingKeyFor`)
+// The signed flow cookie, with its own key derived from Payload's secret (`signingKeyFor`), set and
+// read on the request it is given (the Web request port, #1899)
 
 /** Keeps a new sign-in's checks in this browser for the callback. */
-export async function saveSocialFlow(flow: SocialFlow, now: Date): Promise<void> {
+export async function saveSocialFlow(web: WebRequest, flow: SocialFlow, now: Date): Promise<void> {
   const value = signValue(flow, await signingKeyFor('social-flow'), now, SOCIAL_FLOW_TTL_MS)
-  await (await hostCookie(SOCIAL_FLOW_COOKIE)).set(value, SOCIAL_FLOW_TTL_MS / 1000)
+  await (await hostCookie(web, SOCIAL_FLOW_COOKIE)).set(value, SOCIAL_FLOW_TTL_MS / 1000)
 }
 
 /** The sign-in this browser started, or null. Clears it, so the browser sends it no more; the server keeps no record of it. */
-export async function takeSocialFlow(now: Date): Promise<SocialFlow | null> {
-  const cookie = await hostCookie(SOCIAL_FLOW_COOKIE)
+export async function takeSocialFlow(web: WebRequest, now: Date): Promise<SocialFlow | null> {
+  const cookie = await hostCookie(web, SOCIAL_FLOW_COOKIE)
   const value = await cookie.read()
   await cookie.clear()
   return toSocialFlow(readSignedValue(value, await signingKeyFor('social-flow'), now))
