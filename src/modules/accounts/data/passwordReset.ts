@@ -1,10 +1,7 @@
-import 'server-only'
-
-import configPromise from '@payload-config'
-import { getPayload } from 'payload'
 
 import type { ForgotPasswordValues, ResetPasswordValues } from '../domain/credentials'
 import { USERS } from '../domain/usersCollection'
+import { sitePayload } from './sitePayload'
 
 /**
  * Asks Payload's `forgotPassword` operation to email a reset link. Payload makes the token, sets
@@ -13,7 +10,7 @@ import { USERS } from '../domain/usersCollection'
  * Payload fails, for example when the email can't be sent.
  */
 export async function sendResetLink({ email }: ForgotPasswordValues): Promise<void> {
-  const payload = await getPayload({ config: configPromise })
+  const payload = await sitePayload()
   await payload.forgotPassword({
     collection: USERS,
     data: { email },
@@ -34,7 +31,7 @@ export async function setPasswordFromLink({
   token,
   newPassword,
 }: Pick<ResetPasswordValues, 'token' | 'newPassword'>): Promise<void> {
-  const payload = await getPayload({ config: configPromise })
+  const payload = await sitePayload()
   await payload.resetPassword({
     collection: USERS,
     data: { token, password: newPassword },

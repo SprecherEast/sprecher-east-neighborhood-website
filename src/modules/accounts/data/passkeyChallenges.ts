@@ -1,7 +1,3 @@
-import 'server-only'
-
-import configPromise from '@payload-config'
-import { getPayload } from 'payload'
 
 import {
   CHALLENGE_PURPOSES,
@@ -11,6 +7,7 @@ import {
   type TakenChallenge,
 } from '../domain/passkeys'
 import { toAccountId, type AccountRelation } from './accountRelation'
+import { sitePayload } from './sitePayload'
 
 // The one-time challenges of passkey sign-in and adding (#1313, decision 0021). Written by the
 // server with access bypassed: no one may read or write the collection through an API.
@@ -39,7 +36,7 @@ export async function createChallenge({
   accountId: number | null
   now: Date
 }): Promise<number> {
-  const payload = await getPayload({ config: configPromise })
+  const payload = await sitePayload()
   const doc = await payload.create({
     collection: PASSKEY_CHALLENGES,
     data: {
@@ -78,7 +75,7 @@ export async function takeChallenge({
   now: Date
 }): Promise<TakenChallenge | null> {
   if (!Number.isSafeInteger(id) || id <= 0 || !CHALLENGE_PURPOSES.includes(purpose)) return null
-  const payload = await getPayload({ config: configPromise })
+  const payload = await sitePayload()
   const at = now.toISOString()
   const row = (await payload.db.updateOne({
     collection: PASSKEY_CHALLENGES,

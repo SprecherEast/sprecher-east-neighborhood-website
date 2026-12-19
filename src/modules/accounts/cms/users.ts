@@ -23,6 +23,7 @@ import { requireConfirmedEmailChange } from './requireConfirmedEmailChange'
 import { requireCurrentPassword } from './requireCurrentPassword'
 import { guestOnlyFromProviders } from './guestOnlyFromProviders'
 import { deletePasskeysWithAccount } from './deletePasskeysWithAccount'
+import type { AccountFlowsFor } from './flows'
 import { passwordResetNote } from './passwordResetNote'
 
 /** The reset email for a token Payload just made: its link opens the site's reset page. */
@@ -33,7 +34,11 @@ const resetEmailFor = (token = '') =>
 const verifyEmailFor = (token = '') =>
   toVerifyAccountEmail(toVerifyAccountLink(getServerSideURL(), token))
 
-export const Users: CollectionConfig = {
+/**
+ * The accounts collection. The note after a reset goes through the flows `cms.ts` binds for each
+ * request (#1901).
+ */
+export const createUsers = ({ flowsFor }: { flowsFor: AccountFlowsFor }): CollectionConfig => ({
   slug: USERS,
   access: {
     admin: isAdminOrEditorBoolean,
@@ -95,7 +100,7 @@ export const Users: CollectionConfig = {
     beforeOperation: [forgotPasswordFromSiteOnly, noResetEmailWhileUnverified],
     // After a reset, a note to the account listing what can still log in: a reset keeps a
     // connected Google login and the passkeys (#1353)
-    afterOperation: [passwordResetNote],
+    afterOperation: [passwordResetNote(flowsFor)],
   },
   fields: [
     {
@@ -182,4 +187,4 @@ export const Users: CollectionConfig = {
     },
   ],
   timestamps: true,
-}
+})

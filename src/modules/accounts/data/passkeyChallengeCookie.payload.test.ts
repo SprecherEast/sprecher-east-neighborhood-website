@@ -30,6 +30,9 @@ beforeAll(async () => {
   vi.stubEnv('SMTP_HOST', '')
   cookies = await import('./passkeyChallengeCookie')
   keys = await import('./authCookies')
+  // The stores load the config at their first call (`sitePayload.ts`): load it here, while the
+  // settings above hold, since the test config undoes them before each test
+  await (await import('@payload-config')).default
 }, 60_000)
 
 beforeEach(() => web.reset())

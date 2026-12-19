@@ -1,5 +1,3 @@
-import 'server-only'
-
 import { APIError } from 'payload'
 
 import type {

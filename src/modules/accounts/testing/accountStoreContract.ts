@@ -13,6 +13,7 @@ import type {
 } from '../domain/ports'
 import type { SocialProvider } from '../domain/socialSignIn'
 import type { SignUpStore } from '../domain/signUpPorts'
+import { describeAccountAddress } from './contract/accountAddress'
 import { describeAccountSignIn } from './contract/accountSignIn'
 import { describeBrowserProviderCopy } from './contract/browserProviderCopy'
 import { describeChallenges } from './contract/challenges'
@@ -32,17 +33,17 @@ import { describeSignUp } from './contract/signUp'
 
 /*
  * The Accounts storage port's contract (decision 0026 §3.2, #1838, #1884, #1886, #1888, #1890,
- * #1891, #1893, #1895, #1896, #1898):
+ * #1891, #1893, #1895, #1896, #1898, #1901):
  * one suite, run against every store of accounts, so the in-memory fake the use-case tests rely on
  * behaves as the real store does on what the port promises: the account is the session's own or
  * the link's, no answer a visitor gets tells whether an address has an account, and a refusal
  * never says which check failed. No case names the store it runs on; the cases are in
  * `contract/signIn.ts`, `contract/resetLinks.ts`, `contract/passwordChange.ts`,
  * `contract/signUp.ts`, `contract/confirmation.ts`, `contract/sessions.ts`,
- * `contract/accountSignIn.ts`, `contract/passkeys.ts`, `contract/passkeyUse.ts`,
- * `contract/challenges.ts`, `contract/providerLinks.ts`, `contract/passwordCheck.ts`,
- * `contract/pendingLinks.ts`, `contract/providerAccounts.ts`, `contract/signInFlows.ts` and
- * `contract/browserProviderCopy.ts`.
+ * `contract/accountSignIn.ts`, `contract/accountAddress.ts`, `contract/passkeys.ts`,
+ * `contract/passkeyUse.ts`, `contract/challenges.ts`, `contract/providerLinks.ts`,
+ * `contract/passwordCheck.ts`, `contract/pendingLinks.ts`, `contract/providerAccounts.ts`,
+ * `contract/signInFlows.ts` and `contract/browserProviderCopy.ts`.
  * Runners:
  * `testing/inMemoryAccountStore.test.ts` (the fake) and `data/accountStore.payload.test.ts` (the
  * real store).
@@ -133,6 +134,7 @@ export function describeAccountStoreContract(
     describeConfirmation(() => harness)
     describeSessions(() => harness)
     describeAccountSignIn(() => harness)
+    describeAccountAddress(() => harness)
     describePasskeys(() => harness)
     describePasskeyUse(() => harness)
     describeChallenges(() => harness)

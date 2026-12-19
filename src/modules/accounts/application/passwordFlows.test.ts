@@ -32,6 +32,7 @@ const down: AccountStore = {
   findByEmail: fail,
   isPasswordFor: fail,
   createConfirmedFromProvider: fail,
+  emailOf: fail,
 }
 
 const passes: HumanVerifier = { isEnabled: () => true, verify: async () => ({ ok: true }) }

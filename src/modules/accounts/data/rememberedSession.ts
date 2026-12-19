@@ -1,15 +1,13 @@
-import 'server-only'
-
-import configPromise from '@payload-config'
 import type { SQLiteAdapter } from '@payloadcms/db-sqlite'
 import { and, eq } from '@payloadcms/db-sqlite/drizzle'
-import { getPayload, jwtSign } from 'payload'
+import { jwtSign } from 'payload'
 
 import type { WebRequest } from '@/platform/lib'
 
 import { REMEMBER_ME_LIFETIME_MS } from '../domain/sessionLifetimes'
 import { USERS } from '../domain/usersCollection'
 import { setPayloadAuthCookie } from './authCookies'
+import { sitePayload } from './sitePayload'
 
 /** The claims Payload signed into a sign-in token, without the times it adds when it signs. */
 function readClaims(token: string): Record<string, unknown> & { id: number | string; sid: string } {
@@ -43,7 +41,7 @@ function readClaims(token: string): Record<string, unknown> & { id: number | str
  */
 export async function keepSignedIn(web: WebRequest, token: string): Promise<void> {
   const { id, sid, ...claims } = readClaims(token)
-  const payload = await getPayload({ config: configPromise })
+  const payload = await sitePayload()
   const seconds = REMEMBER_ME_LIFETIME_MS / 1000
 
   // One UPDATE of this session's own row. Not a read and a write-back of the account's whole

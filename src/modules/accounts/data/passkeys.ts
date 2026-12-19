@@ -1,9 +1,6 @@
-import 'server-only'
-
 import { randomBytes } from 'node:crypto'
 
-import configPromise from '@payload-config'
-import { getPayload, type Payload, type Where } from 'payload'
+import type { Where } from 'payload'
 
 import {
   PASSKEYS,
@@ -13,15 +10,12 @@ import {
 } from '../domain/passkeys'
 import { USERS } from '../domain/usersCollection'
 import { toAccountId, type AccountRelation } from './accountRelation'
+import { sitePayload } from './sitePayload'
 
 // The saved passkeys and the per-account user handle (#1313, decision 0021). Written by the
 // server with access bypassed: create and update are refused to everyone through the API, and no
 // resident reads the collection. Reads use the database adapter, as the accounts code does, which
 // returns the hidden fields too.
-
-async function payloadClient(): Promise<Payload> {
-  return getPayload({ config: configPromise })
-}
 
 /** What a stored passkey row holds, as the database adapter returns it. */
 type PasskeyRow = {
@@ -65,7 +59,7 @@ const toStoredPasskey = (row: PasskeyRow): StoredPasskey => ({
 export async function savePasskey(
   passkey: NewPasskey,
 ): Promise<{ saved: true; id: number } | { saved: false }> {
-  const payload = await payloadClient()
+  const payload = await sitePayload()
   try {
     const doc = await payload.create({
       collection: PASSKEYS,
@@ -98,7 +92,7 @@ export async function savePasskey(
 export async function findPasskeyByCredentialId(
   credentialId: string,
 ): Promise<StoredPasskey | null> {
-  const payload = await payloadClient()
+  const payload = await sitePayload()
   const row = (await payload.db.findOne({
     collection: PASSKEYS,
     where: { credentialId: { equals: credentialId } },
@@ -108,7 +102,7 @@ export async function findPasskeyByCredentialId(
 
 /** The passkey with this id, on whichever account, or null. */
 export async function findPasskeyById(id: number): Promise<StoredPasskey | null> {
-  const payload = await payloadClient()
+  const payload = await sitePayload()
   const row = (await payload.db.findOne({
     collection: PASSKEYS,
     where: { id: { equals: id } },
@@ -118,7 +112,7 @@ export async function findPasskeyById(id: number): Promise<StoredPasskey | null>
 
 /** An account's passkeys, oldest first. */
 export async function listPasskeys(accountId: number): Promise<StoredPasskey[]> {
-  const payload = await payloadClient()
+  const payload = await sitePayload()
   const { docs } = await payload.db.find({
     collection: PASSKEYS,
     where: { account: { equals: accountId } },
@@ -130,7 +124,7 @@ export async function listPasskeys(accountId: number): Promise<StoredPasskey[]> 
 
 /** How many passkeys an account has, for the cap. */
 export async function countPasskeys(accountId: number): Promise<number> {
-  const payload = await payloadClient()
+  const payload = await sitePayload()
   const { totalDocs } = await payload.db.count({
     collection: PASSKEYS,
     where: { account: { equals: accountId } },
@@ -148,7 +142,7 @@ export async function recordPasskeyUse(
   counter: number,
   at: Date,
 ): Promise<{ counterRaised: boolean }> {
-  const payload = await payloadClient()
+  const payload = await sitePayload()
   const time = at.toISOString()
   const raised = await payload.db.updateOne({
     collection: PASSKEYS,
@@ -172,7 +166,7 @@ export async function recordPasskeyUse(
  * asked to remove it.
  */
 export async function deleteOwnPasskey(accountId: number, passkeyId: number): Promise<boolean> {
-  const payload = await payloadClient()
+  const payload = await sitePayload()
   const where: Where = {
     and: [{ id: { equals: passkeyId } }, { account: { equals: accountId } }],
   }
@@ -186,7 +180,7 @@ type HandleRow = { id: number; passkeyUserHandle?: string | null }
 
 /** The account's stored user handle, or null when none was made yet. */
 export async function findUserHandle(accountId: number): Promise<string | null> {
-  const payload = await payloadClient()
+  const payload = await sitePayload()
   const row = (await payload.db.findOne({
     collection: USERS,
     where: { id: { equals: accountId } },
@@ -203,7 +197,7 @@ export async function findUserHandle(accountId: number): Promise<string | null> 
 export async function getOrCreateUserHandle(accountId: number): Promise<string> {
   const existing = await findUserHandle(accountId)
   if (existing) return existing
-  const payload = await payloadClient()
+  const payload = await sitePayload()
   const handle = randomBytes(32).toString('base64url')
   const written = (await payload.db.updateOne({
     collection: USERS,

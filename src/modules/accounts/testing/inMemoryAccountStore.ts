@@ -25,13 +25,13 @@ import { inMemorySignUpStore, type InMemorySignUpStore } from './inMemorySignUpS
  * contract (`accountStoreContract.ts`) like the Payload adapter, so it behaves as Payload's auth
  * does on what the contract checks: addresses in any case, one refusal, the lockout, reset links
  * that work once for their lifetime, sessions per browser that a sign-out, a reset or their time
- * ends, each knowing when it began, a session started for an account a passkey proved, an
- * account's standing for that sign-in, sign-ups (`inMemorySignUpStore.ts`), the accounts' passkeys
+ * ends, each knowing when it began, a session started for an account a passkey proved, an account's
+ * standing for that sign-in, sign-ups (`inMemorySignUpStore.ts`), the accounts' passkeys
  * (`inMemoryPasskeyStore.ts`) with the challenges each browser holds
  * (`inMemoryPasskeyChallenges.ts`), their provider links (`inMemoryProviderLinks.ts`), the accounts
- * a provider's identity makes, Google's answers parked for the password step
- * (`inMemoryPendingLinks.ts`) and the sign-ins each browser started (`inMemorySignInFlows.ts`),
- * which share each browser's one copy (`browserProviderCopies.ts`).
+ * a provider's identity makes, each account's own address, Google's answers parked for the password
+ * step (`inMemoryPendingLinks.ts`) and the sign-ins each browser started
+ * (`inMemorySignInFlows.ts`), which share each browser's one copy (`browserProviderCopies.ts`).
  * The accounts themselves are in `heldAccounts.ts`.
  */
 
@@ -222,6 +222,8 @@ export function inMemoryAccountStore(seed: FakeAccount[]): InMemoryAccountStore 
       await providerLinks.link(held.id, provider, subject)
       return held.id
     },
+
+    emailOf: async (account) => accounts.withId(account)?.email ?? null,
 
     lastResetLink: (email) => mailed.get(toKey(email)) ?? null,
     useBrowser(name) {
