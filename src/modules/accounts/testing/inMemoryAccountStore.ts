@@ -11,6 +11,7 @@ import { RESET_LINK_LIFETIME_MS } from '../domain/linkLifetimes'
 import { REMEMBER_ME_LIFETIME_MS } from '../domain/sessionLifetimes'
 import { toAccountName, type SignInStanding } from '../domain/socialSignIn'
 import type { SeedAccount } from './accountStoreContract'
+import { browserProviderCopies } from './browserProviderCopies'
 import { type Held, heldAccounts, toKey } from './heldAccounts'
 import { inMemoryPasskeyChallenges } from './inMemoryPasskeyChallenges'
 import { inMemoryPasskeyStore, type InMemoryPasskeyStore } from './inMemoryPasskeyStore'
@@ -29,7 +30,8 @@ import { inMemorySignUpStore, type InMemorySignUpStore } from './inMemorySignUpS
  * (`inMemoryPasskeyStore.ts`) with the challenges each browser holds
  * (`inMemoryPasskeyChallenges.ts`), their provider links (`inMemoryProviderLinks.ts`), the accounts
  * a provider's identity makes, Google's answers parked for the password step
- * (`inMemoryPendingLinks.ts`) and the sign-ins each browser started (`inMemorySignInFlows.ts`).
+ * (`inMemoryPendingLinks.ts`) and the sign-ins each browser started (`inMemorySignInFlows.ts`),
+ * which share each browser's one copy (`browserProviderCopies.ts`).
  * The accounts themselves are in `heldAccounts.ts`.
  */
 
@@ -147,6 +149,8 @@ export function inMemoryAccountStore(seed: FakeAccount[]): InMemoryAccountStore 
   }
 
   const providerLinks = inMemoryProviderLinks((account) => accounts.withId(account) !== undefined)
+  // A started sign-in and a parked answer share each browser's one copy, as they share a cookie
+  const providerCopies = browserProviderCopies()
 
   return {
     signUps: inMemorySignUpStore(accounts),
@@ -154,8 +158,8 @@ export function inMemoryAccountStore(seed: FakeAccount[]): InMemoryAccountStore 
     passkeys: inMemoryPasskeyStore(),
     challenges: inMemoryPasskeyChallenges(() => browser),
     providerLinks,
-    pendingLinks: inMemoryPendingLinks(() => browser),
-    signInFlows: inMemorySignInFlows(() => browser),
+    pendingLinks: inMemoryPendingLinks(() => browser, providerCopies),
+    signInFlows: inMemorySignInFlows(() => browser, providerCopies),
 
     async sendResetLink(email) {
       const account = accounts.byEmail(email)

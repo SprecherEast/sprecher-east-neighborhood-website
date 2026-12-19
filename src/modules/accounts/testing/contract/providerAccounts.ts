@@ -20,8 +20,9 @@ const newcomer = (name: string | null = NEWCOMER.name) => ({
  */
 export function describeProviderAccounts(harness: () => AccountStoreHarness) {
   describe('accounts made from a provider’s identity', () => {
-    it('makes a confirmed guest linked to the identity, signed in nowhere', async () => {
-      const { store, providerLinks, sessions } = await harness().seed(ACCOUNTS)
+    it('makes a confirmed guest linked to the identity, mailed nothing, signed in nowhere', async () => {
+      const seeded = await harness().seed(ACCOUNTS)
+      const { store, providerLinks, sessions, lastConfirmationLink, lastResetLink } = seeded
       const google = newcomer()
 
       const account = await store.createConfirmedFromProvider(google)
@@ -33,6 +34,8 @@ export function describeProviderAccounts(harness: () => AccountStoreHarness) {
       })
       expect(await providerLinks.accountLinkedTo(GOOGLE, google.subject)).toBe(account)
       expect(await store.findByEmail(NEWCOMER.email)).toMatchObject({ account })
+      expect(lastConfirmationLink(NEWCOMER.email)).toBeNull()
+      expect(lastResetLink(NEWCOMER.email)).toBeNull()
       expect(await sessions.current()).toBeNull()
     })
 

@@ -46,6 +46,12 @@ export const googleFlow = (
   }
 }
 
+/** The site's own address in the Google tests: where Google sends the person back. */
+export const SITE_ADDRESS = 'https://sprechereast.com'
+
+/** Google's sign-in page, where the scripted provider sends the person with the flow's checks. */
+export const GOOGLE_SIGN_IN_ADDRESS = 'https://accounts.google.com/o/oauth2/auth'
+
 /** The moment the Google tests run at. */
 export const GOOGLE_NOW = new Date('2026-12-05T12:00:00.000Z')
 

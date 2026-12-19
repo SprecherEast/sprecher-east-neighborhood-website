@@ -1,7 +1,7 @@
 import type { SignInProviders } from '../domain/ports'
 import type { SocialFlow } from '../domain/socialCookies'
 import type { SocialProfile } from '../domain/socialSignIn'
-import { googleFlow } from './googleFixtures'
+import { GOOGLE_SIGN_IN_ADDRESS, googleFlow } from './googleFixtures'
 
 /*
  * A scripted double of the sign-in providers port for the use-case tests (#1898). The port wraps
@@ -28,7 +28,7 @@ export type ScriptedSignInProviders = SignInProviders & {
 
 /** A double whose authorization address is `authorizeAt` with the flow's checks added. */
 export function scriptedSignInProviders(
-  authorizeAt = 'https://accounts.google.com/o/oauth2/auth',
+  authorizeAt = GOOGLE_SIGN_IN_ADDRESS,
 ): ScriptedSignInProviders {
   const flows: SocialFlow[] = []
   const checked: URL[] = []

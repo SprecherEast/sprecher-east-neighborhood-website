@@ -213,12 +213,15 @@ export type PendingLink = { provider: SocialProvider; subject: string; email: st
  * the account that uses its address (#1338, #1896): the stored answer and the browser's copy of
  * it are two things, as the row and the signed cookie are on Payload. It lasts the flow's ten
  * minutes (`PENDING_LINK_TTL_MS`) and is used once, only from the browser it was parked for.
+ * The browser's copy is the one a started sign-in uses (`SignInFlows`; one cookie on Payload): a
+ * browser holds one of the two, so a sign-in started later ends the parked answer, and a take of
+ * either uses up whichever this browser holds (#1898).
  */
 export type PendingLinks = {
   /**
    * Parks what the provider said for this browser at `now` (#1898), as the sign-in callback does
    * when an account already uses its verified address: the answer `takeForThisBrowser` then
-   * gives. A later one replaces this browser's copy.
+   * gives. A later one replaces this browser's copy, and so does a sign-in started later.
    */
   openForThisBrowser(link: PendingLink, now: Date): Promise<void>
 
@@ -231,7 +234,8 @@ export type PendingLinks = {
   /**
    * Uses up this browser's parked answer and answers what the provider said, or `null` when it is
    * missing, used, another browser's or past its lifetime at `now`. The browser's copy is used up
-   * whatever it answers, and of two takes at the same moment at most one answers it.
+   * whatever it answers, a started sign-in included, and of two takes at the same moment at most
+   * one answers it.
    */
   takeForThisBrowser(now: Date): Promise<PendingLink | null>
 }
@@ -264,15 +268,18 @@ export type SignInProviders = {
 /**
  * The sign-ins this browser started (#1898), kept in the browser itself (a signed cookie on
  * Payload) while the person is at the provider: a flow lasts ten minutes (`SOCIAL_FLOW_TTL_MS`),
- * is read back only by the browser that started it, and only once.
+ * is read back only by the browser that started it, and only once. It shares the browser's one
+ * copy with a parked answer (`PendingLinks`; the same cookie on Payload): a browser holds one of
+ * the two, so either replaces the other, and taking either uses up whichever it holds.
  */
 export type SignInFlows = {
-  /** Keeps `flow` in this browser from `now`; a later one replaces it. */
+  /** Keeps `flow` in this browser from `now`; a later one, or a parked answer, replaces it. */
   rememberInThisBrowser(flow: SocialFlow, now: Date): Promise<void>
 
   /**
    * The flow this browser started, or `null` when it holds none, or one past its lifetime at
-   * `now`. The browser's copy is used up whatever it answers, so a flow is taken once.
+   * `now`. The browser's copy is used up whatever it answers, a parked answer included, so a flow
+   * is taken once.
    */
   takeFromThisBrowser(now: Date): Promise<SocialFlow | null>
 }

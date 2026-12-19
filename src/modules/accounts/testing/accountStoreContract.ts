@@ -14,6 +14,7 @@ import type {
 import type { SocialProvider } from '../domain/socialSignIn'
 import type { SignUpStore } from '../domain/signUpPorts'
 import { describeAccountSignIn } from './contract/accountSignIn'
+import { describeBrowserProviderCopy } from './contract/browserProviderCopy'
 import { describeChallenges } from './contract/challenges'
 import { describeConfirmation } from './contract/confirmation'
 import { describePasskeys } from './contract/passkeys'
@@ -40,7 +41,8 @@ import { describeSignUp } from './contract/signUp'
  * `contract/signUp.ts`, `contract/confirmation.ts`, `contract/sessions.ts`,
  * `contract/accountSignIn.ts`, `contract/passkeys.ts`, `contract/passkeyUse.ts`,
  * `contract/challenges.ts`, `contract/providerLinks.ts`, `contract/passwordCheck.ts`,
- * `contract/pendingLinks.ts`, `contract/providerAccounts.ts` and `contract/signInFlows.ts`.
+ * `contract/pendingLinks.ts`, `contract/providerAccounts.ts`, `contract/signInFlows.ts` and
+ * `contract/browserProviderCopy.ts`.
  * Runners:
  * `testing/inMemoryAccountStore.test.ts` (the fake) and `data/accountStore.payload.test.ts` (the
  * real store).
@@ -139,5 +141,6 @@ export function describeAccountStoreContract(
     describePendingLinks(() => harness)
     describeProviderAccounts(() => harness)
     describeSignInFlows(() => harness)
+    describeBrowserProviderCopy(() => harness)
   })
 }

@@ -10,7 +10,13 @@ import {
   signInAs,
   UNCONFIRMED,
 } from '../testing/contract/fixtures'
-import { GOOGLE, googleFlow, newGoogleSubject, switchGoogleOn } from '../testing/googleFixtures'
+import {
+  GOOGLE,
+  googleFlow,
+  newGoogleSubject,
+  SITE_ADDRESS,
+  switchGoogleOn,
+} from '../testing/googleFixtures'
 import {
   googleProfile,
   socialSignInWorld,
@@ -41,7 +47,7 @@ const linkNew = async (account: AccountId) => {
 
 beforeEach(() => {
   switchGoogleOn()
-  vi.stubEnv('NEXT_PUBLIC_SERVER_URL', 'https://sprechereast.com')
+  vi.stubEnv('NEXT_PUBLIC_SERVER_URL', SITE_ADDRESS)
   vi.spyOn(console, 'error').mockImplementation(() => {})
   vi.spyOn(console, 'warn').mockImplementation(() => {})
   world = socialSignInWorld([...ACCOUNTS, AGENT])
@@ -73,7 +79,7 @@ describe('finishSocialSignIn: the answer’s checks', () => {
 
   it('checks the answer on this site’s own callback address', async () => {
     await callback()
-    expect(world.providers.checked[0]?.origin).toBe('https://sprechereast.com')
+    expect(world.providers.checked[0]?.origin).toBe(SITE_ADDRESS)
     expect(world.providers.checked[0]?.pathname).toBe('/auth/google/callback')
   })
 

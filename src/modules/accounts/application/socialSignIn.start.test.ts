@@ -2,7 +2,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { AccountId } from '../domain/ids'
 import { ACCOUNTS, ADA, signInAs } from '../testing/contract/fixtures'
-import { GOOGLE, newGoogleSubject, switchGoogleOn } from '../testing/googleFixtures'
+import {
+  GOOGLE,
+  GOOGLE_SIGN_IN_ADDRESS,
+  newGoogleSubject,
+  SITE_ADDRESS,
+  switchGoogleOn,
+} from '../testing/googleFixtures'
 import { socialSignInWorld, type SocialSignInWorld } from '../testing/socialSignInFakes'
 import { finishSocialSignIn, startSocialSignIn } from './socialSignIn'
 
@@ -25,7 +31,7 @@ const signInAda = (): Promise<AccountId> => {
 
 beforeEach(() => {
   switchGoogleOn()
-  vi.stubEnv('NEXT_PUBLIC_SERVER_URL', 'https://sprechereast.com')
+  vi.stubEnv('NEXT_PUBLIC_SERVER_URL', SITE_ADDRESS)
   vi.spyOn(console, 'error').mockImplementation(() => {})
   vi.spyOn(console, 'warn').mockImplementation(() => {})
   world = socialSignInWorld(ACCOUNTS)
@@ -35,10 +41,8 @@ describe('startSocialSignIn', () => {
   it('keeps the checks in this browser and sends the person to the provider', async () => {
     const to = new URL(await start('10.1.1.1'))
     const [made] = world.providers.flows
-    expect(to.origin + to.pathname).toBe('https://accounts.google.com/o/oauth2/auth')
-    expect(to.searchParams.get('redirect_uri')).toBe(
-      'https://sprechereast.com/auth/google/callback',
-    )
+    expect(to.origin + to.pathname).toBe(GOOGLE_SIGN_IN_ADDRESS)
+    expect(to.searchParams.get('redirect_uri')).toBe(`${SITE_ADDRESS}/auth/google/callback`)
     expect(to.searchParams.get('state')).toBe(made?.state)
     expect(await keptFlow()).toEqual({ ...made, linkAccountId: null })
   })
@@ -46,9 +50,7 @@ describe('startSocialSignIn', () => {
   it('stops one connection after 30 starts an hour, and answers the fixed message', async () => {
     const answers = []
     for (let i = 0; i < 31; i++) answers.push(await start('10.8.8.8'))
-    expect(answers.slice(0, 30).every((to) => to.startsWith('https://accounts.google.com/'))).toBe(
-      true,
-    )
+    expect(answers.slice(0, 30).every((to) => to.startsWith(GOOGLE_SIGN_IN_ADDRESS))).toBe(true)
     expect(answers[30]).toBe('/login?social=too-many')
   })
 
@@ -62,7 +64,7 @@ describe('startSocialSignIn', () => {
 
   it('starts a link from the account page bound to the session’s account', async () => {
     const ada = await signInAda()
-    expect(await startLink('10.2.2.2')).toMatch(/^https:\/\/accounts\.google\.com\//)
+    expect((await startLink('10.2.2.2')).startsWith(GOOGLE_SIGN_IN_ADDRESS)).toBe(true)
     expect(await keptFlow()).toMatchObject({ linkAccountId: ada })
   })
 
