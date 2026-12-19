@@ -63,7 +63,7 @@ describe('each business area’s declared data links', async () => {
     AREAS.map(async ({ folder }) => {
       const file = areaDataLinksFile(folder)
       if (!fs.existsSync(file)) return []
-      const { DATA_LINKS } = await import(`../../${file}`)
+      const { DATA_LINKS } = await import(/* @vite-ignore */ `../../${file}`)
       return DATA_LINKS.map((link) => [`${folder}, ${link.from}: ${link.field}`, link])
     }),
   )

@@ -239,7 +239,7 @@ relation field may point at another area's content type only when that owner lis
 keeps a `DATA_LINKS` list in its own `cms/dataLinks.ts`, one row per field (the content type that
 holds it, the field's path as the data model names it, and the owner's type), and the shared
 content base keeps its list in the Payload adapter kit (`categoryLinks.ts`). A row counts only for
-a type its owner owns. `npm run knowledge:map` reads the lists and counts every undeclared link as
+a type its owner owns, and the scan fails on one that names another's. `npm run knowledge:map` reads the lists and counts every undeclared link as
 a D2 finding ([0026](decisions/0026-architecture-model.md) §3.2).
 
 What this buys:

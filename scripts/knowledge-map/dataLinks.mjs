@@ -19,6 +19,7 @@ import {
   DATA_LINKS_EXPORT,
   areaDataLinksFile,
 } from '../architecture/model.mjs'
+import { ownersOf } from './findings.mjs'
 
 const PARTS = ['from', 'field', 'to']
 
@@ -64,15 +65,35 @@ function declaredIn(file, text) {
   return rows
 }
 
+/** Each owner's list: the content base's, then one per business area. */
+const CONTRACTS = [
+  { owner: CONTENT_BASE.key, file: CONTENT_BASE.dataLinks },
+  ...AREAS.map(({ folder }) => ({ owner: folder, file: areaDataLinksFile(folder) })),
+]
+
 /** Every declared data link: `{ owner, from, field, to }`. */
 export function readDataLinks({ files, read }) {
-  const contracts = [
-    { owner: CONTENT_BASE.key, file: CONTENT_BASE.dataLinks },
-    ...AREAS.map(({ folder }) => ({ owner: folder, file: areaDataLinksFile(folder) })),
-  ]
-  return contracts
-    .filter(({ file }) => files.includes(file))
-    .flatMap(({ owner, file }) =>
-      declaredIn(file, read(file) ?? '').map((row) => ({ owner, ...row })),
-    )
+  return CONTRACTS.filter(({ file }) => files.includes(file)).flatMap(({ owner, file }) =>
+    declaredIn(file, read(file) ?? '').map((row) => ({ owner, ...row })),
+  )
+}
+
+/**
+ * A scan error for each declared row whose owner does not own the type it names (#1879): the D2
+ * check ignores such a row, so it would sit in a list allowing nothing. Ownership is the one the
+ * D2 check reads (`ownersOf`), so the two never disagree. The fix is to move the row to the list
+ * of the type's owner.
+ */
+export function unownedDataLinks(contentTypes, dataLinks) {
+  const owners = ownersOf(contentTypes)
+  const ownerOfType = new Map(
+    contentTypes.nodes.filter((node) => owners.has(node.id)).map((n) => [n.name, owners.get(n.id)]),
+  )
+  return dataLinks
+    .filter((link) => ownerOfType.get(link.to) !== link.owner)
+    .map((link) => ({
+      rule: 'DATA-LINK-NOT-OWNED',
+      node: CONTRACTS.find((contract) => contract.owner === link.owner)?.file ?? link.owner,
+      message: `${link.from}: ${link.field} → ${link.to} is declared by ${link.owner}, which does not own ${link.to}, so it allows nothing: move the row to the list of the owner of ${link.to} (decision 0026 rule D2)`,
+    }))
 }

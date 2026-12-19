@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { areaDataLinksFile } from '../architecture/model.mjs'
 import { inputs } from './fixture.mjs'
 import { scanGraph } from './scan.mjs'
 
@@ -58,5 +59,20 @@ describe('scanGraph: the to-build layer (#1707)', () => {
     expect(line('layer:agents/cms', 'port:suggestion-intake:events', 'uses').status).toBe(
       'to-build',
     )
+  })
+})
+
+describe('scanGraph: a declared data link in the wrong owner’s list (#1879)', () => {
+  it('fails the scan, naming the list the row sits in', () => {
+    const list = areaDataLinksFile('events')
+    const base = inputs()
+    // `media` is no area's, so Events' row for it can allow nothing
+    const text = "export const DATA_LINKS = [{ from: 'events', field: 'image', to: 'media' }]"
+    const { errors } = scanGraph({
+      ...base,
+      files: [...base.files, list].sort(),
+      read: (file) => (file === list ? text : base.read(file)),
+    })
+    expect(errors.map((e) => [e.rule, e.node])).toEqual([['DATA-LINK-NOT-OWNED', list]])
   })
 })
