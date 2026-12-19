@@ -1,13 +1,11 @@
 import type { WebRequest } from '@/platform/lib'
+import { isStoredId } from '@/platform/payload/storedId'
 
 import { PENDING_LINK_TTL_MS } from '../domain/googleLink'
 import type { PendingLink } from '../domain/ports'
 import { readSignedValue, signValue } from './signedValue'
-import {
-  SOCIAL_FLOW_COOKIE,
-  SOCIAL_LINK_KEY_PURPOSE,
-  toPendingLinkId,
-} from '../domain/socialCookies'
+import { SOCIAL_FLOW_COOKIE, SOCIAL_LINK_KEY_PURPOSE } from '../domain/socialCookies'
+import { toPendingLinkId } from './cookieContents'
 import { SOCIAL_PROVIDERS, type SocialProvider } from '../domain/socialSignIn'
 import { hostCookie, signingKeyFor } from './authCookies'
 import { sitePayload } from './sitePayload'
@@ -71,7 +69,7 @@ export async function isPendingLinkOpen(id: number, now: Date): Promise<boolean>
  * identifier is inside the `where`, never the `id` argument, which would skip the conditions.
  */
 export async function takePendingLink(id: number, now: Date): Promise<PendingLink | null> {
-  if (!Number.isSafeInteger(id) || id <= 0) return null
+  if (!isStoredId(id)) return null
   const payload = await sitePayload()
   const at = now.toISOString()
   const row = (await payload.db.updateOne({

@@ -19,8 +19,8 @@ const SECRET = 's3cret'
 const PAGE = '/posts/hello'
 const PARAMS = { path: PAGE, collection: 'posts', slug: 'hello', previewSecret: SECRET }
 
-/** Who Accounts says is signed in, as its `CurrentUser`. */
-const user = (role: string) => ({ id: 1, email: 'someone@example.com', name: null, role })
+/** Who Accounts says is signed in, as its `CurrentUser`, whose id is text (#1908). */
+const user = (role: string) => ({ id: '1', email: 'someone@example.com', name: null, role })
 
 const previewRequest = (params: Partial<Record<keyof typeof PARAMS, string | null>> = {}) => {
   const url = new URL('https://sprechereast.example/next/preview')

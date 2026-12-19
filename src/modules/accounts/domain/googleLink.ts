@@ -9,6 +9,7 @@
 import { z } from 'zod'
 
 import { MAX_PASSWORD_LENGTH } from './credentials'
+import type { AccountId } from './ids'
 import { isRecentSignIn } from './signInSession'
 
 /** How long Google's checked answer waits for the password: the flow's own ten minutes. */
@@ -50,7 +51,7 @@ export function decideStartLink({
   signedInAt,
   now,
 }: {
-  accountId: number | null
+  accountId: AccountId | null
   signedInAt: Date | null
   now: Date
 }): { ok: true } | { ok: false; result: Extract<LinkResult, 'sign-in-again'> } {
@@ -77,9 +78,9 @@ export function decideFinishLink({
   emailVerified,
   now,
 }: {
-  flowAccountId: number
-  session: { accountId: number; signedInAt: Date | null } | null
-  linkedAccountId: number | null
+  flowAccountId: AccountId
+  session: { accountId: AccountId; signedInAt: Date | null } | null
+  linkedAccountId: AccountId | null
   /** Whether Google says it confirmed the email: the same rule as signing in with Google */
   emailVerified: boolean
   now: Date

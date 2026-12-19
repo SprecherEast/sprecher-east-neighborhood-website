@@ -1,5 +1,7 @@
 import type { CollectionAfterDeleteHook } from 'payload'
 
+import { toItemId } from '@/platform/payload/storedId'
+
 import type { AccountFlowsFor } from './flows'
 
 /**
@@ -17,5 +19,5 @@ export const passkeyRemovedNote =
     // The row's own account, stored as its id or populated as the account
     const account = typeof doc.account === 'object' ? doc.account?.id : doc.account
     if (typeof account !== 'number') return
-    await flowsFor(req).passkeyWasRemoved({ account, label: String(doc.label) })
+    await flowsFor(req).passkeyWasRemoved({ account: toItemId(account), label: String(doc.label) })
   }

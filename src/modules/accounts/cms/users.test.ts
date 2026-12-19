@@ -23,7 +23,7 @@ import { requireConfirmedEmailChange } from './requireConfirmedEmailChange'
 import { requireCurrentPassword } from './requireCurrentPassword'
 import { RESET_LINK_LIFETIME_MS } from '../domain/linkLifetimes'
 import { guestOnlyFromProviders } from './guestOnlyFromProviders'
-import { testAccountId } from '../testing/ids'
+import { testAccountId, testStoredId } from '../testing/ids'
 import { recordingHookFlows } from '../testing/recordingHookFlows'
 import { createUsers } from './users'
 
@@ -124,7 +124,7 @@ describe('Users', () => {
     expect(isFirst).toHaveBeenCalledOnce()
     const [deleteHook] = (beforeDelete ?? []) as CollectionBeforeDeleteHook[]
     await deleteHook?.({ collection: {} as never, context: {}, id: 7, req })
-    expect(forget).toHaveBeenCalledExactlyOnceWith(7)
+    expect(forget).toHaveBeenCalledExactlyOnceWith(testAccountId(7))
     const forgot = { data: { email: 'first@example.com' }, req }
     await (noResetEmail as CollectionBeforeOperationHook)({
       args: forgot,
@@ -144,7 +144,7 @@ describe('Users', () => {
       collection: {} as never,
       operation: 'resetPassword',
       req,
-      result: { user: { id: account } } as never,
+      result: { user: { id: testStoredId(account) } } as never,
     })
     expect(flows.resets).toEqual([account])
   })

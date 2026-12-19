@@ -1,7 +1,7 @@
 import type { PayloadRequest } from 'payload'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { testAccountId } from '../testing/ids'
+import { testAccountId, testStoredId } from '../testing/ids'
 import { recordingHookFlows, type RecordingHookFlows } from '../testing/recordingHookFlows'
 import { passkeyRemovedNote } from './passkeyRemovedNote'
 
@@ -10,6 +10,8 @@ import { passkeyRemovedNote } from './passkeyRemovedNote'
 
 const req = { payload: {} } as unknown as PayloadRequest
 const ADA = testAccountId(7)
+// The row as Payload hands it over: the account's stored id, which the hook gives as the core's
+const ADA_ROW = testStoredId(ADA)
 let flows: RecordingHookFlows
 let flowsFor: ReturnType<typeof vi.fn<(req: PayloadRequest) => RecordingHookFlows>>
 
@@ -23,13 +25,13 @@ beforeEach(() => {
 
 describe('passkeyRemovedNote (#1316)', () => {
   it('tells the flows of its own request which account’s passkey went, and its label', async () => {
-    await run({ id: 12, account: ADA, label: 'My phone' })
+    await run({ id: 12, account: ADA_ROW, label: 'My phone' })
     expect(flowsFor).toHaveBeenCalledExactlyOnceWith(req)
     expect(flows.removed).toEqual([{ account: ADA, label: 'My phone' }])
   })
 
   it('reads the account from a populated relationship too', async () => {
-    await run({ id: 12, account: { id: ADA }, label: 'Key' })
+    await run({ id: 12, account: { id: ADA_ROW }, label: 'Key' })
     expect(flows.removed).toEqual([{ account: ADA, label: 'Key' }])
   })
 

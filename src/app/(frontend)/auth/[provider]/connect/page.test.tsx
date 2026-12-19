@@ -55,7 +55,7 @@ describe('/auth/[provider]/connect', () => {
 
   it('answers 404 for a provider the site doesn’t know, and moves a signed-in person on', async () => {
     await expect(page('apple')).rejects.toThrow('NEXT_NOT_FOUND')
-    mocks.getCurrentUser.mockResolvedValue({ id: 7 })
+    mocks.getCurrentUser.mockResolvedValue({ id: '7' })
     await expect(page()).rejects.toThrow('NEXT_REDIRECT /account')
   })
 

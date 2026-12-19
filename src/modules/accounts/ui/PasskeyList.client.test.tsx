@@ -7,6 +7,7 @@ import { FORM_MESSAGES } from '@/platform/ui'
 import { expectAccessible } from '@/platform/ui/testing/expectAccessible'
 
 import type { PasskeyListItem } from '../domain/removePasskey'
+import { testPasskeyId } from '../testing/ids'
 
 const mocks = vi.hoisted(() => ({
   removePasskey: vi.fn(),
@@ -22,13 +23,13 @@ vi.mock('next/navigation', () => ({
 import { PasskeyList } from './PasskeyList.client'
 
 const phone: PasskeyListItem = {
-  id: 1,
+  id: testPasskeyId(1),
   label: 'My phone',
   addedAt: '2026-01-03T15:00:00.000Z',
   lastUsedAt: '2026-01-05T15:00:00.000Z',
 }
 const laptop: PasskeyListItem = {
-  id: 2,
+  id: testPasskeyId(2),
   label: 'Work laptop',
   addedAt: '2026-01-04T15:00:00.000Z',
   lastUsedAt: null,
@@ -130,7 +131,7 @@ describe('PasskeyList: removing', () => {
     await confirmRemove('My phone')
     const status = await screen.findByRole('status')
     expect(status.textContent).toContain('Passkey removed.')
-    expect(mocks.removePasskey).toHaveBeenCalledExactlyOnceWith({ passkeyId: 1 })
+    expect(mocks.removePasskey).toHaveBeenCalledExactlyOnceWith({ passkeyId: phone.id })
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(screen.getAllByRole('listitem')).toHaveLength(1)
     expect(screen.queryByText('My phone')).toBeNull()

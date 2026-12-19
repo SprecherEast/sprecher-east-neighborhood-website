@@ -8,7 +8,7 @@ import {
   serverOnlyFieldAccess,
 } from '@/platform/payload/roles'
 
-import { testAccountId } from '../testing/ids'
+import { testAccountId, testStoredId } from '../testing/ids'
 import { recordingHookFlows } from '../testing/recordingHookFlows'
 import { createPasskeys } from './passkeys'
 
@@ -83,7 +83,7 @@ describe('Passkeys collection (decision 0021)', () => {
     const [note] = (Passkeys.hooks?.afterDelete ?? []) as CollectionAfterDeleteHook[]
     const account = testAccountId(7)
     await note?.({
-      doc: { id: 3, account, label: 'Phone' },
+      doc: { id: 3, account: testStoredId(account), label: 'Phone' },
       id: 3,
       req: {} as PayloadRequest,
       collection: {} as never,

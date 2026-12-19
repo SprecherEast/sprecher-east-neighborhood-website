@@ -32,10 +32,11 @@ import { describeSessions } from './contract/sessions'
 import { describeSignIn } from './contract/signIn'
 import { describeSignInFlows } from './contract/signInFlows'
 import { describeSignUp } from './contract/signUp'
+import { describeUnknownIds } from './contract/unknownIds'
 
 /*
  * The Accounts storage port's contract (decision 0026 §3.2, #1838, #1884, #1886, #1888, #1890,
- * #1891, #1893, #1895, #1896, #1898, #1901, #1902):
+ * #1891, #1893, #1895, #1896, #1898, #1901, #1902, #1908):
  * one suite, run against every store of accounts, so the in-memory fake the use-case tests rely on
  * behaves as the real store does on what the port promises: the account is the session's own or
  * the link's, no answer a visitor gets tells whether an address has an account, and a refusal
@@ -45,7 +46,8 @@ import { describeSignUp } from './contract/signUp'
  * `contract/accountSignIn.ts`, `contract/accountAddress.ts`, `contract/passkeys.ts`,
  * `contract/passkeyUse.ts`, `contract/challenges.ts`, `contract/providerLinks.ts`,
  * `contract/passwordCheck.ts`, `contract/pendingLinks.ts`, `contract/providerAccounts.ts`,
- * `contract/signInFlows.ts`, `contract/browserProviderCopy.ts` and `contract/housekeeping.ts`.
+ * `contract/signInFlows.ts`, `contract/browserProviderCopy.ts`, `contract/housekeeping.ts` and
+ * `contract/unknownIds.ts`.
  * Runners:
  * `testing/inMemoryAccountStore.test.ts` (the fake) and `data/accountStore.payload.test.ts` (the
  * real store).
@@ -149,5 +151,6 @@ export function describeAccountStoreContract(
     describeSignInFlows(() => harness)
     describeBrowserProviderCopy(() => harness)
     describeHousekeeping(() => harness)
+    describeUnknownIds(() => harness)
   })
 }

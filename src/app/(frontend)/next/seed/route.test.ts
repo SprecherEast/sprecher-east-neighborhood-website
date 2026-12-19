@@ -17,7 +17,8 @@ vi.mock('@/endpoints/seed', () => ({ seed }))
 vi.mock('@/modules/accounts/server', () => ({ getCurrentUser }))
 vi.mock('next/headers', () => ({ headers: async () => new Headers() }))
 
-const user = (role: string) => ({ id: 1, role })
+// Who Accounts says is signed in; its id is the core's text id (#1908)
+const user = (role: string) => ({ id: '1', role })
 
 beforeEach(() => {
   auth.mockReset()

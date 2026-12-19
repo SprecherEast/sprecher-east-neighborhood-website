@@ -3,6 +3,7 @@ import type { User } from '@/payload-types'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { inMemoryWebRequest } from '@/platform/lib/testing/inMemoryWebRequest'
+import { testAccountId } from '../testing/ids'
 
 /**
  * When a person signed in (#1314, decision 0021) against real Payload on in-memory SQLite: the
@@ -59,7 +60,7 @@ describe('getSignInSession', () => {
     await signInAs()
     const { getSignInSession } = await import('./session')
     const session = await getSignInSession(web)
-    expect(session).toMatchObject({ accountId, email: 'ada@example.com' })
+    expect(session).toMatchObject({ accountId: testAccountId(accountId), email: 'ada@example.com' })
     expect(session?.signedInAt?.getTime()).toBeGreaterThanOrEqual(before - 1000)
     expect(session?.signedInAt?.getTime()).toBeLessThanOrEqual(Date.now())
   })

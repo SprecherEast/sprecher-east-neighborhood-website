@@ -159,7 +159,7 @@ export async function finishSocialSignIn(
   // The flow is read and used up first so a refusal goes back to the page that started it; the
   // per-connection limit still comes before anything is sent to the provider
   const flow = await ports.signInFlows.takeFromThisBrowser(now)
-  const link = typeof flow?.linkAccountId === 'number'
+  const link = (flow?.linkAccountId ?? null) !== null
   if (await signInGuard({ token: null, ip }, NO_ROBOT_CHECK, clock())) {
     return failure(link, 'too-many')
   }

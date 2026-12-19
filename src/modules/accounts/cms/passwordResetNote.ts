@@ -1,5 +1,7 @@
 import type { CollectionAfterOperationHook } from 'payload'
 
+import { toItemId } from '@/platform/payload/storedId'
+
 import type { AccountFlowsFor } from './flows'
 
 /**
@@ -15,6 +17,6 @@ export const passwordResetNote =
   async ({ operation, req, result }) => {
     if (operation !== 'resetPassword') return result
     const account = (result as { user?: { id?: unknown } } | undefined)?.user?.id
-    if (typeof account === 'number') await flowsFor(req).passwordWasReset(account)
+    if (typeof account === 'number') await flowsFor(req).passwordWasReset(toItemId(account))
     return result
   }

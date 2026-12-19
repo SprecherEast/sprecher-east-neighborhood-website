@@ -3,7 +3,9 @@ import { beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { bootPayload } from '@/platform/payload/testing/inMemoryPayload'
 
+import type { AccountId } from '../domain/ids'
 import type { NewPasskey } from '../domain/passkeys'
+import { testAccountId, testPasskeyId, testStoredId } from '../testing/ids'
 import {
   NOW as now,
   makeAccount as account,
@@ -90,7 +92,7 @@ describe('saving a passkey only inserts', () => {
   })
 
   it('does not hide other failures as a duplicate', async () => {
-    await expect(passkeys.savePasskey(passkey(9_999_999))).rejects.toThrow()
+    await expect(passkeys.savePasskey(passkey(testAccountId(9_999_999)))).rejects.toThrow()
   })
 })
 
@@ -140,7 +142,7 @@ describe('the signature counter is written only when higher', () => {
   })
 
   it('does nothing for a passkey that is gone', async () => {
-    expect(await passkeys.recordPasskeyUse(9_999_999, 5, minutes(1))).toEqual({ counterRaised: false })
+    expect(await passkeys.recordPasskeyUse(testPasskeyId(9_999_999), 5, minutes(1))).toEqual({ counterRaised: false })
   })
 })
 
@@ -172,11 +174,11 @@ describe('removing a passkey', () => {
 })
 
 describe('the user handle', () => {
-  const storedHandle = async (id: number) =>
+  const storedHandle = async (id: AccountId) =>
     (
       (await payload.findByID({
         collection: 'users',
-        id,
+        id: testStoredId(id),
         depth: 0,
         overrideAccess: true,
         showHiddenFields: true,
@@ -217,7 +219,10 @@ describe('the user handle', () => {
       const args = spy.mock.calls[0]?.[0] as unknown as { id?: unknown; where: unknown }
       expect(args.id).toBeUndefined()
       expect(args.where).toEqual({
-        and: [{ id: { equals: accountId } }, { passkeyUserHandle: { exists: false } }],
+        and: [
+          { id: { equals: testStoredId(accountId) } },
+          { passkeyUserHandle: { exists: false } },
+        ],
       })
       spy.mockClear()
       await passkeys.getOrCreateUserHandle(accountId)
@@ -228,7 +233,7 @@ describe('the user handle', () => {
   })
 
   it('fails for an account that does not exist', async () => {
-    await expect(passkeys.getOrCreateUserHandle(9_999_999)).rejects.toThrow()
+    await expect(passkeys.getOrCreateUserHandle(testAccountId(9_999_999))).rejects.toThrow()
   })
 })
 
@@ -248,7 +253,7 @@ describe('deleting an account', () => {
       now,
     })
 
-    await payload.delete({ collection: 'users', id: gone, overrideAccess: true })
+    await payload.delete({ collection: 'users', id: testStoredId(gone), overrideAccess: true })
 
     expect(await passkeys.countPasskeys(gone)).toBe(0)
     expect(await passkeys.findPasskeyByCredentialId(goneKey.credentialId)).toBeNull()

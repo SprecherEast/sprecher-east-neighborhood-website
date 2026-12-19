@@ -137,7 +137,10 @@ describe('finishPasskeySignIn', () => {
       'the ceremony refuses a counter that is not above the stored one',
       (ada) => w.answerFor(ada, { counter: ada.counter }),
     ],
-    ['the owner is gone', async () => w.answerFor(await w.holder(NEVER_GIVEN_ACCOUNT))],
+    [
+      'the owner is gone',
+      async () => w.answerFor(await w.holder({ account: NEVER_GIVEN_ACCOUNT })),
+    ],
     [
       'the owner is locked',
       async (ada) => {

@@ -24,6 +24,7 @@ vi.mock('@payload-config', () => ({ default: {} }))
 import { inMemoryWebRequest } from '@/platform/lib/testing/inMemoryWebRequest'
 
 import { resident } from '../testing/actionEdges'
+import { testAccountId } from '../testing/ids'
 import { endSession, getCurrentUser } from './session'
 
 // The request each call answers: the cookie jar of the Web request port
@@ -38,7 +39,7 @@ describe('getCurrentUser', () => {
   it('answers the account Payload signed in, with only its id, address, name and role', async () => {
     edges.auth.mockResolvedValue({ user: resident })
     expect(await getCurrentUser(web)).toEqual({
-      id: resident.id,
+      id: testAccountId(resident.id),
       email: resident.email,
       name: resident.name,
       role: resident.role,
