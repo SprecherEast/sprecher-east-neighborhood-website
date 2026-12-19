@@ -7,8 +7,7 @@ import {
   serverOnlyFieldAccess,
 } from '@/platform/payload/roles'
 
-import { PASSKEY_LABEL_MAX_LENGTH, PASSKEYS } from '../domain/passkeys'
-import { USERS } from '../domain/usersCollection'
+import { PASSKEY_LABEL_MAX_LENGTH } from '../domain/passkeys'
 import type { AccountFlowsFor } from './flows'
 import { passkeyRemovedNote } from './passkeyRemovedNote'
 
@@ -36,7 +35,7 @@ export const createPasskeys = ({
 }: {
   flowsFor: AccountFlowsFor<'passkeyWasRemoved'>
 }): CollectionConfig => ({
-  slug: PASSKEYS,
+  slug: 'passkeys',
   access: {
     read: isAdmin,
     delete: isAdmin,
@@ -56,7 +55,7 @@ export const createPasskeys = ({
     {
       name: 'account',
       type: 'relationship',
-      relationTo: USERS,
+      relationTo: 'users',
       required: true,
       index: true,
       access: supportView,

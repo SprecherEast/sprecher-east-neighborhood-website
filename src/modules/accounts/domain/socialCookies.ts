@@ -1,5 +1,5 @@
 // The cookie a sign-in with a provider uses (#188, decision 0020), and what it may hold. It is
-// signed (`signedValue.ts`), HttpOnly, SameSite=Lax and Secure in production.
+// signed (`data/signedValue.ts`), HttpOnly, SameSite=Lax and Secure in production.
 
 import { isAccountId } from './ids'
 import { parseSocialProvider, type SocialProvider } from './socialSignIn'

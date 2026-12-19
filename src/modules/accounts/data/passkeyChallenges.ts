@@ -1,6 +1,5 @@
 import {
   CHALLENGE_PURPOSES,
-  PASSKEY_CHALLENGES,
   toChallengeExpiry,
   type ChallengePurpose,
   type TakenChallenge,
@@ -37,7 +36,7 @@ export async function createChallenge({
 }): Promise<number> {
   const payload = await sitePayload()
   const doc = await payload.create({
-    collection: PASSKEY_CHALLENGES,
+    collection: 'passkey-challenges',
     data: {
       purpose,
       challenge,
@@ -77,7 +76,7 @@ export async function takeChallenge({
   const payload = await sitePayload()
   const at = now.toISOString()
   const row = (await payload.db.updateOne({
-    collection: PASSKEY_CHALLENGES,
+    collection: 'passkey-challenges',
     where: {
       and: [
         { id: { equals: id } },

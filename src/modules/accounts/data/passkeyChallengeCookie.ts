@@ -2,7 +2,7 @@ import type { WebRequest } from '@/platform/lib'
 
 import { PASSKEY_CHALLENGE_COOKIE, PASSKEY_CHALLENGE_KEY_PURPOSE, toChallengeId } from '../domain/addPasskey'
 import { CHALLENGE_TTL_MS } from '../domain/passkeys'
-import { readSignedValue, signValue } from '../domain/signedValue'
+import { readSignedValue, signValue } from './signedValue'
 import { hostCookie, signingKeyFor } from './authCookies'
 
 // The cookie that ties a passkey challenge to the browser that asked for it (decision 0021). It

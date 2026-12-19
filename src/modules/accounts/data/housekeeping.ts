@@ -1,9 +1,6 @@
 import type { CollectionSlug, PayloadRequest } from 'payload'
 
 import type { AccountId } from '../domain/ids'
-import { SOCIAL_LINK_REQUESTS } from '../domain/googleLink'
-import { PASSKEY_CHALLENGES, PASSKEYS } from '../domain/passkeys'
-import { USERS } from '../domain/usersCollection'
 
 /*
  * The checks and clean-up Accounts' CMS hooks and retention tasks run (#1902), moved here from
@@ -18,7 +15,7 @@ import { USERS } from '../domain/usersCollection'
  * (`overrideAccess: true`): it must see every account.
  */
 export async function isFirstAccount(req: PayloadRequest): Promise<boolean> {
-  const { totalDocs } = await req.payload.count({ collection: USERS, overrideAccess: true, req })
+  const { totalDocs } = await req.payload.count({ collection: 'users', overrideAccess: true, req })
   return totalDocs === 0
 }
 
@@ -29,7 +26,7 @@ export async function isFirstAccount(req: PayloadRequest): Promise<boolean> {
  */
 export async function isAwaitingConfirmation(email: string, req: PayloadRequest): Promise<boolean> {
   const { docs } = await req.payload.find({
-    collection: USERS,
+    collection: 'users',
     // Payload's forgot password looks the account up the same way: the email trimmed and lowercase
     where: { email: { equals: email.trim().toLowerCase() } },
     limit: 1,
@@ -54,7 +51,7 @@ export async function addressesWithAccounts(
 ): Promise<ReadonlySet<string>> {
   if (emails.length === 0) return new Set()
   const { docs } = await req.payload.find({
-    collection: USERS,
+    collection: 'users',
     where: { email: { in: [...emails] } },
     select: { email: true },
     pagination: false,
@@ -73,7 +70,7 @@ export async function addressesWithAccounts(
  * one passkey sends, right, since the account is going. Neither collection has versions.
  */
 export async function forgetPasskeysOf(account: AccountId, req: PayloadRequest): Promise<void> {
-  for (const collection of [PASSKEYS, PASSKEY_CHALLENGES] as const) {
+  for (const collection of ['passkeys', 'passkey-challenges'] as const) {
     await req.payload.db.deleteMany({ collection, where: { account: { equals: account } }, req })
   }
 }
@@ -96,8 +93,8 @@ async function deleteExpiredRows(
 
 /** The passkey challenges past their expiry (#1313): a used one expires soon after, too. */
 export const deleteExpiredChallenges = (now: Date, req: PayloadRequest) =>
-  deleteExpiredRows(PASSKEY_CHALLENGES, now, req)
+  deleteExpiredRows('passkey-challenges', now, req)
 
 /** Google's answers parked for the password step, past their expiry (#1338). */
 export const deleteExpiredLinkRequests = (now: Date, req: PayloadRequest) =>
-  deleteExpiredRows(SOCIAL_LINK_REQUESTS, now, req)
+  deleteExpiredRows('social-link-requests', now, req)

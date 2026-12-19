@@ -9,19 +9,10 @@ export const SOCIAL_PROVIDERS = ['google'] as const
 
 export type SocialProvider = (typeof SOCIAL_PROVIDERS)[number]
 
-/** Set in the context of every create from a provider: the users collection then forces the
- * guest role (`guestOnlyFromProviders`). */
-export const SOCIAL_SIGN_IN_CONTEXT = 'socialSignIn'
-
 /** The provider's name as residents read it on the buttons. */
 export const SOCIAL_PROVIDER_NAMES: Record<SocialProvider, string> = {
   google: 'Google',
 }
-
-/** The account field that holds each provider's subject: the identity, never the email. */
-export const SOCIAL_SUBJECT_FIELDS = {
-  google: 'googleSub',
-} as const satisfies Record<SocialProvider, string>
 
 /** The `.env.local` keys each provider needs. A provider is on only when both are set. */
 const PROVIDER_KEYS: Record<SocialProvider, { id: string; secret: string }> = {

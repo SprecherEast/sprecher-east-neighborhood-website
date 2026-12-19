@@ -9,13 +9,12 @@ import { addSessionToUser } from 'payload/shared'
 
 import type { User } from '@/payload-types'
 import type { WebRequest } from '@/platform/lib'
+import { CURRENT_PASSWORD_CONFIRMED } from '@/platform/payload/hookContextKeys'
 
 import type { PasswordChangeValues, SignInValues } from '../domain/credentials'
-import { CURRENT_PASSWORD_CONFIRMED } from '../domain/passwordConfirmation'
 import type { PasswordChangeOutcome, SignInSession } from '../domain/ports'
 import { sessionStartedAt } from '../domain/signInSession'
 import type { CurrentUser } from '../domain/types'
-import { USERS } from '../domain/usersCollection'
 import { setPayloadAuthCookie } from './authCookies'
 import { isRefusal } from './failures'
 import { toCurrentUser } from './mappers'
@@ -23,7 +22,7 @@ import { keepSignedIn } from './rememberedSession'
 import { sitePayload } from './sitePayload'
 
 /** An account from the users collection, as Payload's auth returns it. */
-type SessionAccount = User & { collection: typeof USERS }
+type SessionAccount = User & { collection: 'users' }
 
 // Every function here acts on the request it is given (the Web request port, #1899): its headers
 // say who is signed in, and its answer carries the auth cookie.
@@ -35,8 +34,8 @@ type SessionAccount = User & { collection: typeof USERS }
 async function getSessionPayloadUser(web: WebRequest): Promise<SessionAccount | null> {
   const payload = await sitePayload()
   const { user } = await payload.auth({ headers: await web.headers() })
-  if (!user || user.collection !== USERS || !('email' in user)) return null
-  return { ...user, collection: USERS }
+  if (!user || user.collection !== 'users' || !('email' in user)) return null
+  return { ...user, collection: 'users' }
 }
 
 /**
@@ -81,7 +80,7 @@ export async function startSession(
 ): Promise<void> {
   // As the helper asked: a sign-in also starts the job runners, if nothing started them yet
   const payload = await sitePayload({ cron: true })
-  const { token } = await payload.login({ collection: USERS, data: { email, password } })
+  const { token } = await payload.login({ collection: 'users', data: { email, password } })
   if (token) await setPayloadAuthCookie(web, token)
   if (!rememberMe) return
   // Payload always returns the token here; if it ever stops, fail rather than keep a short sign-in
@@ -105,10 +104,10 @@ export async function startSessionFor(
   { rememberMe = false }: { rememberMe?: boolean } = {},
 ): Promise<void> {
   const payload = await sitePayload()
-  const users = payload.collections[USERS].config
+  const users = payload.collections.users.config
   // The stored row, as Payload's login reads it, so the new session is added to its sessions
   const row = await payload.db.findOne<User>({
-    collection: USERS,
+    collection: 'users',
     where: { id: { equals: accountId } },
   })
   if (!row) throw new Error('The account to sign in to is gone')
@@ -140,7 +139,7 @@ export async function startSessionFor(
  */
 export async function endSession(web: WebRequest): Promise<void> {
   const payload = await sitePayload()
-  const users = payload.collections[USERS]
+  const users = payload.collections.users
   try {
     const user = await getSessionPayloadUser(web)
     if (user) {
@@ -174,7 +173,7 @@ export async function setOwnPassword(
   const payload = await sitePayload()
   if (!(await isPasswordFor(user.email, currentPassword))) return 'wrong-password'
   await payload.update({
-    collection: USERS,
+    collection: 'users',
     id: user.id,
     data: { password: newPassword },
     depth: 0,
@@ -198,7 +197,7 @@ export async function isPasswordFor(email: string, password: string): Promise<bo
   const payload = await sitePayload()
   try {
     await payload.login({
-      collection: USERS,
+      collection: 'users',
       data: { email, password },
       overrideAccess: false,
     })

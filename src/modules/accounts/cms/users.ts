@@ -12,7 +12,6 @@ import {
 
 import { RESET_LINK_LIFETIME_MS } from '../domain/linkLifetimes'
 import { toResetPasswordEmail, toResetPasswordLink } from '../domain/resetEmail'
-import { USERS } from '../domain/usersCollection'
 import { toVerifyAccountEmail, toVerifyAccountLink } from '../domain/verifyAccountEmail'
 import { firstAccountIsAdmin } from './firstAccountIsAdmin'
 import { forgotPasswordFromSiteOnly } from './forgotPasswordFromSiteOnly'
@@ -48,7 +47,7 @@ export const createUsers = ({
 }: {
   flowsFor: AccountFlowsFor<UsersFlows>
 }): CollectionConfig => ({
-  slug: USERS,
+  slug: 'users',
   access: {
     admin: isAdminOrEditorBoolean,
     create: isAdmin,

@@ -6,12 +6,6 @@ import type { AccountId, PasskeyId } from './ids'
 import { isRecentSignIn } from './signInSession'
 import { canSignInTo, type SignInStanding } from './socialSignIn'
 
-/** The collection that holds the saved passkeys. */
-export const PASSKEYS = 'passkeys'
-
-/** The collection that holds the one-time challenges. */
-export const PASSKEY_CHALLENGES = 'passkey-challenges'
-
 /** What a challenge is for: adding a passkey (a signed-in account) or signing in with one. */
 export const CHALLENGE_PURPOSES = ['add', 'sign-in'] as const
 

@@ -1,6 +1,7 @@
 import { APIError, type CollectionBeforeChangeHook } from 'payload'
 
-import { EMAIL_CHANGE_NOT_ALLOWED, NEW_EMAIL_CONFIRMED } from '../domain/emailChange'
+import { NEW_EMAIL_CONFIRMED } from '@/platform/payload/hookContextKeys'
+import { EMAIL_CHANGE_NOT_ALLOWED } from '../domain/emailChange'
 import { isOwnAccount } from './isOwnAccount'
 
 const normalize = (email: unknown) => (typeof email === 'string' ? email.trim().toLowerCase() : '')

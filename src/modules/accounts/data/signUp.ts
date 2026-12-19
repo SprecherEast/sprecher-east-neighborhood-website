@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto'
 
 import { ROLES } from '@/platform/lib'
 import { getServerSideURL } from '@/platform/lib/getURL'
+import { SIGN_UP_CONTEXT } from '@/platform/payload/hookContextKeys'
 import { sha256Hex } from '@/platform/payload/sha256'
 
 import type { SignUpValues, VerifyAccountValues } from '../domain/credentials'
@@ -11,8 +12,6 @@ import type {
   ConfirmationResendOutcome,
   PendingConfirmation,
 } from '../domain/signUpPorts'
-import { SIGN_UP_CONTEXT } from '../domain/signUpContext'
-import { USERS } from '../domain/usersCollection'
 import { takeResend } from '../domain/verificationResends'
 import { toVerifyAccountEmail, toVerifyAccountLink } from '../domain/verifyAccountEmail'
 import { sitePayload } from './sitePayload'
@@ -30,7 +29,7 @@ export async function createResidentAccount({
 }: Pick<SignUpValues, 'name' | 'email' | 'newPassword'>): Promise<void> {
   const payload = await sitePayload()
   await payload.create({
-    collection: USERS,
+    collection: 'users',
     // Built here from the parsed form only: the role is always guest, and nothing else a
     // visitor sends (such as `_verified`) can reach the account
     data: { name, email, password: newPassword, role: ROLES.guest },
@@ -55,7 +54,7 @@ export async function createResidentAccount({
 export async function deleteFailedSignUp(email: string, since: Date): Promise<void> {
   const payload = await sitePayload()
   const { errors = [] } = await payload.delete({
-    collection: USERS,
+    collection: 'users',
     where: {
       and: [
         { email: { equals: email } },
@@ -86,7 +85,7 @@ export async function resendVerification(
 ): Promise<ConfirmationResendOutcome> {
   const payload = await sitePayload()
   const { docs } = await payload.find({
-    collection: USERS,
+    collection: 'users',
     where: { email: { equals: email } },
     limit: 1,
     depth: 0,
@@ -105,7 +104,7 @@ export async function resendVerification(
 
   const token = randomBytes(20).toString('hex')
   await payload.db.updateOne({
-    collection: USERS,
+    collection: 'users',
     id: account.id,
     data: {
       _verificationToken: token,
@@ -133,7 +132,7 @@ export async function resendVerification(
 export async function findPendingVerification(token: string): Promise<PendingConfirmation | null> {
   const payload = await sitePayload()
   const { docs } = await payload.find({
-    collection: USERS,
+    collection: 'users',
     where: { _verificationToken: { equals: token } },
     limit: 1,
     depth: 0,
@@ -162,7 +161,7 @@ export async function setPasswordFromVerification(
 ): Promise<ConfirmationPasswordOutcome> {
   const payload = await sitePayload()
   const { docs, errors } = await payload.update({
-    collection: USERS,
+    collection: 'users',
     where: {
       and: [
         { _verificationToken: { equals: token } },
@@ -191,7 +190,7 @@ export async function verifyAccountToken({
   token,
 }: Pick<VerifyAccountValues, 'token'>): Promise<void> {
   const payload = await sitePayload()
-  await payload.verifyEmail({ collection: USERS, token })
+  await payload.verifyEmail({ collection: 'users', token })
 }
 
 /**
@@ -202,7 +201,7 @@ export async function verifyAccountToken({
 export async function recordVerifiedToken(id: AccountId, token: string): Promise<void> {
   const payload = await sitePayload()
   await payload.db.updateOne({
-    collection: USERS,
+    collection: 'users',
     id,
     data: { verifiedTokenHash: sha256Hex(token) },
     returning: false,
@@ -216,7 +215,7 @@ export async function recordVerifiedToken(id: AccountId, token: string): Promise
 export async function wasVerifiedWithToken(token: string): Promise<boolean> {
   const payload = await sitePayload()
   const { docs } = await payload.find({
-    collection: USERS,
+    collection: 'users',
     where: { verifiedTokenHash: { equals: sha256Hex(token) } },
     select: { verifiedTokenHash: true },
     limit: 1,

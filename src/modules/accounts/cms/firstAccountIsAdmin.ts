@@ -2,7 +2,7 @@ import type { CollectionBeforeChangeHook } from 'payload'
 
 import { ROLES } from '@/platform/lib'
 
-import { SIGN_UP_CONTEXT } from '../domain/signUpContext'
+import { SIGN_UP_CONTEXT } from '@/platform/payload/hookContextKeys'
 import type { AccountFlowsFor } from './flows'
 
 /**

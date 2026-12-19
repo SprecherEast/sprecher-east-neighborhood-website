@@ -2,13 +2,11 @@ import { randomBytes } from 'node:crypto'
 
 import type { PayloadRequest, Where } from 'payload'
 
-import {
-  PASSKEYS,
-  type NewPasskey,
-  type PasskeyDeviceType,
-  type StoredPasskey,
+import type {
+  NewPasskey,
+  PasskeyDeviceType,
+  StoredPasskey,
 } from '../domain/passkeys'
-import { USERS } from '../domain/usersCollection'
 import { toAccountId, type AccountRelation } from './accountRelation'
 import { payloadFor, sitePayload } from './sitePayload'
 
@@ -62,7 +60,7 @@ export async function savePasskey(
   const payload = await sitePayload()
   try {
     const doc = await payload.create({
-      collection: PASSKEYS,
+      collection: 'passkeys',
       data: {
         account: passkey.accountId,
         credentialId: passkey.credentialId,
@@ -79,7 +77,7 @@ export async function savePasskey(
     return { saved: true, id: doc.id }
   } catch (error) {
     const { totalDocs } = await payload.count({
-      collection: PASSKEYS,
+      collection: 'passkeys',
       where: { credentialId: { equals: passkey.credentialId } },
       overrideAccess: true,
     })
@@ -94,7 +92,7 @@ export async function findPasskeyByCredentialId(
 ): Promise<StoredPasskey | null> {
   const payload = await sitePayload()
   const row = (await payload.db.findOne({
-    collection: PASSKEYS,
+    collection: 'passkeys',
     where: { credentialId: { equals: credentialId } },
   })) as PasskeyRow | null
   return row ? toStoredPasskey(row) : null
@@ -104,7 +102,7 @@ export async function findPasskeyByCredentialId(
 export async function findPasskeyById(id: number): Promise<StoredPasskey | null> {
   const payload = await sitePayload()
   const row = (await payload.db.findOne({
-    collection: PASSKEYS,
+    collection: 'passkeys',
     where: { id: { equals: id } },
   })) as PasskeyRow | null
   return row ? toStoredPasskey(row) : null
@@ -117,7 +115,7 @@ export async function listPasskeys(
 ): Promise<StoredPasskey[]> {
   const payload = await payloadFor(req)
   const { docs } = await payload.db.find({
-    collection: PASSKEYS,
+    collection: 'passkeys',
     where: { account: { equals: accountId } },
     sort: 'createdAt',
     pagination: false,
@@ -130,7 +128,7 @@ export async function listPasskeys(
 export async function countPasskeys(accountId: number): Promise<number> {
   const payload = await sitePayload()
   const { totalDocs } = await payload.db.count({
-    collection: PASSKEYS,
+    collection: 'passkeys',
     where: { account: { equals: accountId } },
   })
   return totalDocs
@@ -149,13 +147,13 @@ export async function recordPasskeyUse(
   const payload = await sitePayload()
   const time = at.toISOString()
   const raised = await payload.db.updateOne({
-    collection: PASSKEYS,
+    collection: 'passkeys',
     where: { and: [{ id: { equals: id } }, { counter: { less_than: counter } }] },
     data: { counter, lastUsedAt: time, updatedAt: time },
   })
   if (raised) return { counterRaised: true }
   await payload.db.updateOne({
-    collection: PASSKEYS,
+    collection: 'passkeys',
     where: { id: { equals: id } },
     data: { lastUsedAt: time, updatedAt: time },
     returning: false,
@@ -174,9 +172,9 @@ export async function deleteOwnPasskey(accountId: number, passkeyId: number): Pr
   const where: Where = {
     and: [{ id: { equals: passkeyId } }, { account: { equals: accountId } }],
   }
-  const { totalDocs } = await payload.db.count({ collection: PASSKEYS, where })
+  const { totalDocs } = await payload.db.count({ collection: 'passkeys', where })
   if (totalDocs === 0) return false
-  await payload.db.deleteMany({ collection: PASSKEYS, where })
+  await payload.db.deleteMany({ collection: 'passkeys', where })
   return true
 }
 
@@ -186,7 +184,7 @@ type HandleRow = { id: number; passkeyUserHandle?: string | null }
 export async function findUserHandle(accountId: number): Promise<string | null> {
   const payload = await sitePayload()
   const row = (await payload.db.findOne({
-    collection: USERS,
+    collection: 'users',
     where: { id: { equals: accountId } },
   })) as HandleRow | null
   return row?.passkeyUserHandle || null
@@ -204,7 +202,7 @@ export async function getOrCreateUserHandle(accountId: number): Promise<string> 
   const payload = await sitePayload()
   const handle = randomBytes(32).toString('base64url')
   const written = (await payload.db.updateOne({
-    collection: USERS,
+    collection: 'users',
     where: { and: [{ id: { equals: accountId } }, { passkeyUserHandle: { exists: false } }] },
     data: { passkeyUserHandle: handle, updatedAt: new Date().toISOString() },
   })) as HandleRow | null

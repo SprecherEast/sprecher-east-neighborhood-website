@@ -1,7 +1,7 @@
 import type * as PayloadModule from 'payload'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { CURRENT_PASSWORD_CONFIRMED } from './domain/passwordConfirmation'
+import { CURRENT_PASSWORD_CONFIRMED } from '@/platform/payload/hookContextKeys'
 import {
   edges,
   nextHeadersWithEdges,
