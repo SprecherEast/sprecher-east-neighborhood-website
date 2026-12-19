@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
+import { MAX_ITEM_ID_LENGTH } from '@/platform/lib/itemId'
+
 import { MATCHES_NO_ROW, isStoredId, toItemId, toStoredId, toStoredIds } from './storedId'
 
 describe('the stored id and the kernel’s opaque id (#1826)', () => {
@@ -7,6 +9,10 @@ describe('the stored id and the kernel’s opaque id (#1826)', () => {
     expect(toItemId(42)).toBe('42')
     expect(toStoredId(toItemId(42))).toBe(42)
     expect(toStoredId(toItemId(Number.MAX_SAFE_INTEGER))).toBe(Number.MAX_SAFE_INTEGER)
+  })
+
+  it('gives ids within the kernel’s length, so an edge may refuse longer text (#1908)', () => {
+    expect(toItemId(Number.MAX_SAFE_INTEGER).length).toBeLessThanOrEqual(MAX_ITEM_ID_LENGTH)
   })
 
   it.each([

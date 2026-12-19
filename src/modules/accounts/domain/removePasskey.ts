@@ -4,6 +4,8 @@
 
 import { z } from 'zod'
 
+import { MAX_ITEM_ID_LENGTH } from '@/platform/lib/itemId'
+
 import type { PasskeyId } from './ids'
 import type { StoredPasskey } from './passkeys'
 
@@ -12,9 +14,11 @@ import type { StoredPasskey } from './passkeys'
  * the server because anyone can call an action directly; a field the caller adds, such as an
  * account, is dropped, since the account always comes from the session. The id is the core's
  * opaque text (#1908): one the store never gave names no passkey, so it is refused like a missing
- * one, without a lookup.
+ * one, without a lookup, and text longer than any id is refused here.
  */
-export const removePasskeySchema = z.object({ passkeyId: z.string().min(1) })
+export const removePasskeySchema = z.object({
+  passkeyId: z.string().min(1).max(MAX_ITEM_ID_LENGTH),
+})
 
 export type RemovePasskeyInput = z.infer<typeof removePasskeySchema>
 
