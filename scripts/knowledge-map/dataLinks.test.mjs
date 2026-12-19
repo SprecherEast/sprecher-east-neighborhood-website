@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
-import { AREAS, CONTENT_BASE, DATA_LINKS_FILE } from '../architecture/model.mjs'
+import { AREAS, CONTENT_BASE, areaDataLinksFile } from '../architecture/model.mjs'
 import { readDataLinks } from './dataLinks.mjs'
 import { buildFindings } from './findings.mjs'
 
@@ -54,7 +54,7 @@ describe('the data links an owner declares', () => {
   })
 
   it('reads each business area’s list from its own file, with the area as the owner', () => {
-    const file = `src/modules/events/${DATA_LINKS_FILE}`
+    const file = areaDataLinksFile('events')
     const text =
       "export const DATA_LINKS = [{ from: 'search', field: 'doc', to: 'events' }] as const"
     const read = (path) => (path === file ? text : '')
@@ -78,7 +78,7 @@ describe('the data links an owner declares', () => {
     expect(links).toContainEqual({ owner, from: 'events', field: 'categories', to: 'categories' })
   })
 
-  const areaLists = AREAS.map(({ folder }) => [folder, `src/modules/${folder}/${DATA_LINKS_FILE}`])
+  const areaLists = AREAS.map(({ folder }) => [folder, areaDataLinksFile(folder)])
 
   it.each(areaLists.filter(([, file]) => fs.existsSync(file)))(
     'reads exactly the list %s holds',

@@ -2,7 +2,7 @@ import fs from 'node:fs'
 
 import { beforeAll, describe, expect, it } from 'vitest'
 
-import { AREAS, CONTENT_BASE, DATA_LINKS_FILE } from '../architecture/model.mjs'
+import { AREAS, CONTENT_BASE, areaDataLinksFile } from '../architecture/model.mjs'
 import { describeFields } from '../content-types/fields.mjs'
 
 /*
@@ -61,7 +61,7 @@ describe('the content base’s declared data links', async () => {
 describe('each business area’s declared data links', async () => {
   const lists = await Promise.all(
     AREAS.map(async ({ folder }) => {
-      const file = `src/modules/${folder}/${DATA_LINKS_FILE}`
+      const file = areaDataLinksFile(folder)
       if (!fs.existsSync(file)) return []
       const { DATA_LINKS } = await import(`../../${file}`)
       return DATA_LINKS.map((link) => [`${folder}, ${link.from}: ${link.field}`, link])

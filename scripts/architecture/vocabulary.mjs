@@ -137,6 +137,9 @@ export const DATA_LINKS_EXPORT = 'DATA_LINKS'
  */
 export const DATA_LINKS_FILE = 'cms/dataLinks.ts'
 
+/** The file of one business area's data links, from its folder name (`AREAS[].folder`). */
+export const areaDataLinksFile = (folder) => `src/modules/${folder}/${DATA_LINKS_FILE}`
+
 /**
  * The operations of Payload's Local API (record 3.3, step 4: L8 and D3), as the installed `payload`
  * package names them on its `BasePayload` class. Any call on `payload.db` (the database adapter) or

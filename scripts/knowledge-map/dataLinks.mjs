@@ -3,7 +3,7 @@
  * #1879): a relation field of another owner's content type that points at the owner's types is
  * allowed once the owner's contract lists it. Each owner keeps one `DATA_LINKS` list: the shared
  * content base beside its categorized trait's store (`CONTENT_BASE.dataLinks`), and each business
- * area in its own `cms/dataLinks.ts` (`DATA_LINKS_FILE`). A row counts only for a type its owner
+ * area in its own `cms/dataLinks.ts` (`areaDataLinksFile`). A row counts only for a type its owner
  * owns, which the D2 check decides (`findings.mjs`), so no owner can allow a link to another's.
  * The list is read from the file's text, as written: only rows that are object literals with a
  * plain string `from` (the content type's slug), `field` (the field's path, as the data model
@@ -13,7 +13,12 @@
  */
 import ts from 'typescript'
 
-import { AREAS, CONTENT_BASE, DATA_LINKS_EXPORT, DATA_LINKS_FILE } from '../architecture/model.mjs'
+import {
+  AREAS,
+  CONTENT_BASE,
+  DATA_LINKS_EXPORT,
+  areaDataLinksFile,
+} from '../architecture/model.mjs'
 
 const PARTS = ['from', 'field', 'to']
 
@@ -63,10 +68,7 @@ function declaredIn(file, text) {
 export function readDataLinks({ files, read }) {
   const contracts = [
     { owner: CONTENT_BASE.key, file: CONTENT_BASE.dataLinks },
-    ...AREAS.map(({ folder }) => ({
-      owner: folder,
-      file: `src/modules/${folder}/${DATA_LINKS_FILE}`,
-    })),
+    ...AREAS.map(({ folder }) => ({ owner: folder, file: areaDataLinksFile(folder) })),
   ]
   return contracts
     .filter(({ file }) => files.includes(file))

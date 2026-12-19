@@ -1,11 +1,8 @@
 /*
- * The data links Events declares (decision 0026 rule D2, #1879): each relation field of another
- * owner's content type that points at a type Events owns. Each row names the content type that
- * holds the field (`from`, its slug), the field's path as the data model names it (`field`) and
- * the Events type it points at (`to`). The scan reads this list from the file's text
- * (`scripts/knowledge-map/dataLinks.mjs`), so it stays plain string literals, and a row whose
- * `to` Events does not own allows nothing; a test checks each row names a real relation field to
- * its type. The rows are Payload's vocabulary, so they sit in `cms/`, not in `domain/`.
+ * The data links Events declares (decision 0026 rule D2, §3.2): the relation fields of other
+ * owners' content types that may point at Events' types, one row each: the content type holding
+ * the field (`from`), its path as the data model names it (`field`) and Events' type (`to`).
+ * The map scan reads the list as written text, so it stays plain string literals.
  */
 export const DATA_LINKS = [
   // The search index copies each event (the search plugin's setup in `src/payload.config.ts`)
