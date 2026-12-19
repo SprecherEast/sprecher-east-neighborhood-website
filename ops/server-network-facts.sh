@@ -6,8 +6,8 @@
 # Not run from a file on the server: the deploy workflow sends this script to `bash -s` over SSH,
 # like ops/server-facts.sh. It changes nothing, and prints states and counts only, never an address,
 # because the Actions log of this public repository can be read by anyone.
-# It prints four GitHub annotations (who checked, ban tools, firewalls, SSH), because GitHub shows only
-# about ten per step; a tool that isn't installed, or can't be read as this account, says so. Each
+# It prints five GitHub annotations (who checked, ban tools, firewalls, nftables block rules, SSH), because GitHub shows only
+# about ten per step; the block rules list family, table, chain, hook and a general match (#2089); a tool that isn't installed, or can't be read as this account, says so. Each
 # slow tool gets 20 seconds at most, and the workflow step two minutes.
 set -uo pipefail
 
@@ -18,6 +18,53 @@ flush() { echo "::notice title=Server network ($1)::${line:-nothing to report}";
 t() { timeout 20 "$@"; }
 has() { command -v "$1" >/dev/null 2>&1; }
 count() { grep -cE "$1" 2>/dev/null || true; } # reads stdin; prints 0 when nothing matches
+
+# Reads `nft list ruleset` on stdin; prints one tab-separated line per block rule (B) or drop policy (P):
+# kind, "family table chain", hook and priority (or "no hook"), a general match description, and 1 when
+# the rule matches a source address or set. Names are checked, quoted text (comments, interface names)
+# is reduced to a fixed vocabulary, and sets are skipped, so no address or set content can come out.
+nft_block_rules() {
+  awk '
+    function clean(s) { return (s ~ /^[A-Za-z0-9_.-]+$/ && length(s) <= 40) ? s : "?" }
+    function where() { return fam " " tab " " chain }
+    function add(p) { parts = parts (parts == "" ? "" : " + ") p }
+    /^[[:space:]]*table [^{]*[{][[:space:]]*$/ { fam = clean($2); tab = (NF == 4) ? clean($3) : "?"; intable = 1; blk = ""; next }
+    /^[[:space:]]*}[[:space:]]*$/ { if (blk != "") blk = ""; else intable = 0; next }
+    !intable { next }
+    blk == "" && /^[[:space:]]*chain [^{]*[{][[:space:]]*$/ { chain = clean($2); hook = "no hook"; blk = "chain"; next }
+    blk == "" && /[{][[:space:]]*$/ { blk = "other"; next }
+    blk != "chain" { next }
+    /^[[:space:]]*type [^;]*;/ {
+      if (match($0, /hook [A-Za-z]+/)) {
+        hook = substr($0, RSTART, RLENGTH)
+        if (match($0, /priority [^;]*/)) { prio = substr($0, RSTART + 9, RLENGTH - 9); gsub(/[^A-Za-z0-9 +-]/, "", prio); hook = hook ", priority " prio }
+      }
+      if ($0 ~ /policy drop/) printf "P\t%s\t%s\tpolicy drop\t0\n", where(), hook
+      next
+    }
+    {
+      s = $0
+      gsub(/comment "[^"]*"/, "", s)
+      lo = (s ~ /(iifname|oifname|iif|oif)[[:space:]]+(!=[[:space:]]+)?"lo"/)
+      dock = (s ~ /(iifname|oifname|iif|oif)[[:space:]]+(!=[[:space:]]+)?"(docker|br-|veth)/)
+      ifc = (s ~ /(^|[[:space:]])(iifname|oifname|iif|oif)[[:space:]]/)
+      gsub(/"[^"]*"/, "", s)
+      if (s !~ /(^|[[:space:]])(drop|reject)([[:space:]]|$)/) next
+      parts = ""
+      src = (s ~ /saddr/)
+      if (s ~ /saddr[[:space:]]+(!=[[:space:]]+|==[[:space:]]+)?@/ || s ~ /saddr[[:space:]]+[.][[:space:]]/) add("source set"); else if (src) add("source address")
+      if (s ~ /daddr[[:space:]]+(!=[[:space:]]+|==[[:space:]]+)?@/ || s ~ /daddr[[:space:]]+[.][[:space:]]/) add("destination set"); else if (s ~ /daddr/) add("destination address")
+      if (s ~ /sport/) add("source port")
+      if (s ~ /dport/) add("destination port")
+      else if (s !~ /sport/ && s ~ /(^|[[:space:]])(tcp|udp|icmp|icmpv6|sctp|l4proto|protocol)[[:space:]]/) add("protocol")
+      if (s ~ /ct state/) add("connection state")
+      if (s ~ /limit rate/) add("rate limit")
+      if (lo) add("interface lo"); else if (dock) add("Docker isolation"); else if (ifc) add("other interface")
+      if (parts == "") parts = "all traffic"
+      printf "B\t%s\t%s\t%s\t%d\n", where(), hook, parts, src
+    }
+  '
+}
 
 echo "::notice title=Server network::checked as $( [ "$(id -u)" = 0 ] && echo root || echo "a non-root account, so some tools can't be read" )"
 
@@ -62,12 +109,41 @@ if has iptables; then
 fi
 if has nft; then
   if ruleset=$(t nft list ruleset 2>/dev/null); then
-    add "nftables: $(count '^[[:space:]]*table ' <<<"$ruleset") tables, $(count '(^|[[:space:]])(drop|reject)([[:space:]]|$)' <<<"$ruleset") drop or reject rules"
+    blocks=$(nft_block_rules <<<"$ruleset")
+    add "nftables: $(count '^[[:space:]]*table ' <<<"$ruleset") tables, $(count '^B' <<<"$blocks") drop or reject rules"
   else
+    blocks=""; unreadable=1
     add "nftables: can't be read"
   fi
 fi
 flush firewalls
+
+# Where each nftables block rule sits (#2089), so the server's own firewall can be ruled in or out.
+# Only family, table, chain, hook and a general kind of match are printed, never an address or a set's contents.
+if has nft && [ -z "${unreadable:-}" ]; then
+  src_rules=0 base_drops=0
+  while read -r n rest; do
+    IFS=$'\t' read -r kind where hook desc src <<<"$rest"
+    case "$kind" in
+      B) add "$where [$hook]: $n x $desc" ;;
+      P) add "$where [$hook]: drop policy" ;;
+    esac
+    case "$hook" in "hook input"* | "hook prerouting"*)
+      [ "$kind" = P ] && base_drops=$((base_drops + n))
+      [ "$kind" = B ] && [ "$src" = 1 ] && src_rules=$((src_rules + n)) ;;
+    esac
+  done < <(sort <<<"$blocks" | uniq -c | grep -v "^[[:space:]]*1[[:space:]]*$")
+  if [ "$src_rules" -gt 0 ]; then
+    verdict="yes, $src_rules input or prerouting block rules match a source address or set"
+  elif [ "$base_drops" -gt 0 ]; then
+    verdict="only by default: $base_drops input or prerouting chains drop what no rule accepts, and no block rule there matches a source address"
+  else
+    verdict="no, no input or prerouting block rule matches a source address and no such chain drops by default"
+  fi
+  add "nftables could drop a runner's whole address: $verdict"
+  flush "nftables block rules"
+fi
+
 
 # The SSH server's own limits, and how much login noise it gets (a sign of what a ban tool reacts to).
 if has sshd && limits=$(t sshd -T 2>/dev/null); then
