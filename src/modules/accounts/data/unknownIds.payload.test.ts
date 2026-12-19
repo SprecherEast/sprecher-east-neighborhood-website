@@ -24,6 +24,8 @@ import type * as SocialAccounts from './socialAccounts'
  * takes ids from the store or the session throws, or does nothing, before any write: none reaches
  * the database with no account, which would make a row for no one or, as a filter, match the rows
  * that have none. The port's side, on both stores, is the contract's `contract/unknownIds.ts`.
+ * Starting a session for such an id reads no row and sets no cookie: that case sits with the
+ * session's other cookie checks, in `session.startSessionFor.payload.test.ts`.
  */
 
 vi.mock('server-only', () => ({}))

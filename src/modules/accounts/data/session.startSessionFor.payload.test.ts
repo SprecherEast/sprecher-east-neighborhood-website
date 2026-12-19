@@ -9,7 +9,7 @@ import {
 } from '@/platform/payload/testing/inMemoryPayload'
 
 import { REMEMBER_ME_LIFETIME_MS } from '../domain/sessionLifetimes'
-import { testAccountId } from '../testing/ids'
+import { idsNamingNothing, testAccountId } from '../testing/ids'
 import type * as Session from './session'
 
 /**
@@ -91,8 +91,17 @@ describe('startSessionFor', () => {
     expect(await whoHolds()).toMatchObject({ id: ada.id })
   })
 
-  it('throws, setting no cookie, for an id that names no account (#1908)', async () => {
-    await expect(session.startSessionFor(web, 'not-an-account')).rejects.toThrow('gone')
+  it('throws, reading no row and setting no cookie, for an id that names no account (#1908)', async () => {
+    // Without the guard each would still throw, but only after a read for an account of null
+    const reads = vi.spyOn(payload.db, 'findOne')
+    try {
+      for (const named of idsNamingNothing(testAccountId(ada.id))) {
+        await expect(session.startSessionFor(web, named)).rejects.toThrow('gone')
+      }
+      expect(reads).not.toHaveBeenCalled()
+    } finally {
+      reads.mockRestore()
+    }
     expect(cookieJar.has('payload-token')).toBe(false)
   })
 
