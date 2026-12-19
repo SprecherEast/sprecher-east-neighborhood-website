@@ -23,6 +23,7 @@ import {
   finishGoogleLink,
   type GoogleLinkFinishPorts,
   type GoogleLinkStartPorts,
+  type RequestTimes,
 } from './connectGoogle'
 import { createRequestGuard, NO_ROBOT_CHECK } from './guardPublicRequest'
 
@@ -53,9 +54,11 @@ export type SocialSignInOutcome =
 
 /**
  * What the composition root reads for the provider a sign-in starts with: whether its keys are
- * set, and the address on this site the provider sends the person back to.
+ * set, and how to build the address on this site the provider sends the person back to. The
+ * address is built inside the sign-in's own failure handling, so a site address that is set
+ * wrong ends as a failed sign-in, as any other start that goes wrong does.
  */
-export type ProviderSettings = { on: boolean; returnTo: string }
+export type ProviderSettings = { on: boolean; returnAddress: () => URL }
 
 const refused = (failure: SocialSignInFailure): SocialSignInOutcome => ({
   kind: 'sign-in-refused',
@@ -123,7 +126,7 @@ export async function startSocialSignIn(
       linkTo = begun.accountId
     }
     const flow = ports.providers.newFlow(provider, linkTo)
-    const url = await ports.providers.authorizationUrl(flow, settings.returnTo)
+    const url = await ports.providers.authorizationUrl(flow, settings.returnAddress().href)
     await ports.signInFlows.rememberInThisBrowser(flow, now)
     return { kind: 'to-provider', url }
   } catch (error) {
@@ -133,46 +136,57 @@ export async function startSocialSignIn(
 }
 
 /**
- * Finishes a sign-in from the provider's answer (`answer`: the address on this site it sent the
- * person back to, query string and all, which the composition root builds). Checks it against
- * the flow this browser started, then follows the sign-in rule (`decideSocialSignIn`). Answers
- * `signed-in`, the password step, a refused sign-in with a fixed reason, or, for a connect from
- * the account page, how it ended. A failure is logged as the error's class name only (it comes
- * from `openid-client` for a protocol failure), never Google's text, and never shown. Connecting
- * Google sends its note as a background task (`background`), after the answer. `now` is the
- * moment the composition root read for this request.
+ * Finishes a sign-in from the provider's answer. `answer` builds the address on this site the
+ * provider sent the person back to, query string and all, as the composition root hands it in; it
+ * is built once the flow is used up, inside the failure handling, so one that can't be built fails
+ * like any other bad answer. Checks it against the flow this browser started, then follows the
+ * sign-in rule (`decideSocialSignIn`). Answers `signed-in`, the password step, a refused sign-in
+ * with a fixed reason, or, for a connect from the account page, how it ended. A failure is logged
+ * as the error's class name only (it comes from `openid-client` for a protocol failure), never
+ * Google's text, and never shown. Connecting Google sends its note as a background task
+ * (`background`), after the answer. `clock` is the composition root's: the checks use the time
+ * read from it when the request starts, and each limit and the note the time when it comes.
  */
 export async function finishSocialSignIn(
   ports: SocialSignInFinishPorts,
-  now: Date,
+  clock: () => Date,
   provider: SocialProvider,
-  answer: URL,
+  answer: () => URL,
   ip: string | null,
   background: BackgroundTasks,
 ): Promise<SocialSignInOutcome> {
+  const now = clock()
   // The flow is read and used up first so a refusal goes back to the page that started it; the
   // per-connection limit still comes before anything is sent to the provider
   const flow = await ports.signInFlows.takeFromThisBrowser(now)
   const link = typeof flow?.linkAccountId === 'number'
-  if (await signInGuard({ token: null, ip }, NO_ROBOT_CHECK, now)) return failure(link, 'too-many')
+  if (await signInGuard({ token: null, ip }, NO_ROBOT_CHECK, clock())) {
+    return failure(link, 'too-many')
+  }
   // No flow, or one for another provider: this browser didn't start this sign-in
   if (!flow || flow.provider !== provider) return refused('failed')
 
   let profile: SocialProfile
   try {
-    profile = await ports.providers.finishAuthorization(flow, answer)
+    profile = await ports.providers.finishAuthorization(flow, answer())
   } catch (error) {
     // Includes the person pressing Cancel at the provider: an `error` answer fails the checks
     logServerFailure(`${provider} sign-in`, error)
     return failure(link, 'failed')
   }
   if (flow.linkAccountId !== null) {
-    const result = await finishGoogleLink(ports, flow.linkAccountId, profile, now, background)
+    const result = await finishGoogleLink(
+      ports,
+      flow.linkAccountId,
+      profile,
+      { now, clock },
+      background,
+    )
     return { kind: 'link-ended', result }
   }
 
   try {
-    return await signInWith(ports, profile, ip, now)
+    return await signInWith(ports, profile, ip, { now, clock })
   } catch (error) {
     logServerFailure(`${provider} sign-in account`, error)
     return refused('failed')
@@ -187,7 +201,7 @@ async function signInWith(
   { accounts, providerLinks, pendingLinks, sessions }: SocialSignInFinishPorts,
   profile: SocialProfile,
   ip: string | null,
-  now: Date,
+  { now, clock }: RequestTimes,
 ): Promise<SocialSignInOutcome> {
   const bySubject = await linkedAccount({ accounts, providerLinks }, profile)
   const found = !bySubject && profile.email ? await accounts.findByEmail(profile.email) : null
@@ -212,7 +226,7 @@ async function signInWith(
       await pendingLinks.openForThisBrowser({ provider, subject, email }, now)
       return { kind: 'ask-password', provider }
     case 'create-verified': {
-      if (await newAccountGuard({ token: null, ip }, NO_ROBOT_CHECK, now)) {
+      if (await newAccountGuard({ token: null, ip }, NO_ROBOT_CHECK, clock())) {
         return refused('too-many')
       }
       if (!email) throw new Error('No email to create an account with')

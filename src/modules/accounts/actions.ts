@@ -3,7 +3,8 @@
 // Server actions are public endpoints: anyone can call them with any input
 // (https://nextjs.org/docs/app/guides/data-security). Each one parses its input again and finds
 // the account from the session, never from what the caller sends. The time a use case checks
-// against is read here, on the server, never taken from the caller (#1904).
+// against is read here, on the server, never taken from the caller: the moment of the request, or
+// the server's clock where a use case reads the time again later (#1904).
 
 import { parseClientIp } from '@/platform/lib'
 import { nextBackgroundTasks, nextWebRequest } from '@/platform/service/next'
@@ -189,7 +190,7 @@ export async function connectGoogle(input: unknown): Promise<ActionResult<Connec
   if (!parsed.success) return { ok: false, failure: 'failed' }
   return connectGoogleWithPassword(
     { pendingLinks, accounts, providerLinks, sessions, emails },
-    new Date(),
+    () => new Date(),
     parsed.data,
     await clientIp(),
     nextBackgroundTasks,
@@ -246,7 +247,7 @@ export async function signUp(
   if (!parsed.success) return { ok: false, failure: 'rejected' }
   return signUpResident(
     signUps,
-    new Date(),
+    () => new Date(),
     parsed.data,
     await toPublicRequest(robotCheckToken),
     robotCheck,

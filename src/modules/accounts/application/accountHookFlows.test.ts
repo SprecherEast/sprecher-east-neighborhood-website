@@ -7,6 +7,7 @@ import {
 
 import type { AccountId } from '../domain/ids'
 import { toPasskeyRemovedEmail } from '../domain/passkeyEmail'
+import { toPasswordResetNote } from '../domain/passwordResetNote'
 import type { AccountHookFlows } from '../domain/ports'
 import { ACCOUNTS, ADA, GRACE } from '../testing/contract/fixtures'
 import { GOOGLE, GOOGLE_NOW, GOOGLE_NOW_IN_NOTE, newGoogleSubject } from '../testing/googleFixtures'
@@ -21,6 +22,7 @@ import { accountHookFlows } from './accountHookFlows'
 let store: InMemoryAccountStore
 let emails: RecordingEmailSender
 let log: { error: ReturnType<typeof vi.fn<(message: string) => void>> }
+let clock: ReturnType<typeof vi.fn<() => Date>>
 let flows: AccountHookFlows
 let ada: AccountId
 let grace: AccountId
@@ -30,12 +32,15 @@ beforeEach(() => {
   store = inMemoryAccountStore(ACCOUNTS)
   emails = recordingEmailSender()
   log = { error: vi.fn<(message: string) => void>() }
+  // The clock `cms.ts` binds, here the test's own stopped one
+  clock = vi.fn(() => new Date())
   flows = accountHookFlows({
     accounts: store,
     passkeys: store.passkeys,
     providerLinks: store.providerLinks,
     emails,
     log,
+    clock,
   })
   ada = store.idOf(ADA.email)
   grace = store.idOf(GRACE.email)
@@ -53,6 +58,19 @@ describe('passkeyWasRemoved (#1316)', () => {
     ])
     expect(emails.sent[0]?.text).toContain(GOOGLE_NOW_IN_NOTE)
     expect(emails.sent[0]?.text + (emails.sent[0]?.html ?? '')).not.toMatch(/https?:|href=/)
+  })
+
+  it('dates the note from the clock it was given, read when the hook runs (#1904)', async () => {
+    expect(clock).not.toHaveBeenCalled()
+    const later = new Date(GOOGLE_NOW.getTime() + 3_600_000)
+    clock.mockReturnValueOnce(later)
+
+    await flows.passkeyWasRemoved({ account: ada, label: 'Kitchen tablet' })
+
+    expect(clock).toHaveBeenCalledOnce()
+    expect(emails.sent).toEqual([
+      { ...toPasskeyRemovedEmail({ label: 'Kitchen tablet', at: later }), to: ADA.email },
+    ])
   })
 
   it('sends nothing for an account the store doesn’t hold', async () => {
@@ -85,6 +103,18 @@ describe('passwordWasReset (#1353)', () => {
     expect(lines.filter((line) => line.startsWith('Passkey'))).toEqual([
       'Passkey “Work laptop”, added Dec 5, 2026',
       'Passkey “My phone”, added Dec 5, 2026',
+    ])
+  })
+
+  it('dates the note from the clock it was given, read when the hook runs (#1904)', async () => {
+    const later = new Date(GOOGLE_NOW.getTime() + 3_600_000)
+    clock.mockReturnValueOnce(later)
+
+    await flows.passwordWasReset(ada)
+
+    expect(clock).toHaveBeenCalledOnce()
+    expect(emails.sent).toEqual([
+      { ...toPasswordResetNote({ at: later, providers: [], passkeys: [] }), to: ADA.email },
     ])
   })
 

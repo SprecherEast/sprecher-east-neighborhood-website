@@ -15,11 +15,13 @@ import {
   ASK_PASSWORD,
   googleProfile,
   linkEnded,
+  missetReturnAddress,
   SIGNED_IN,
   signInRefused,
   socialSignInWorld,
   type SocialSignInWorld,
 } from '../testing/socialSignInFakes'
+import { finishSocialSignIn } from './socialSignIn'
 
 // Finishing a sign-in with Google (#188, decision 0020) on the fakes, held to the storage port's
 // contract (#1898): the account is the one the identity is linked to, or a new one the store makes
@@ -83,6 +85,33 @@ describe('finishSocialSignIn: the answer’s checks', () => {
     expect(console.error).toHaveBeenCalledOnce()
     expect(await signedIn()).toBeNull()
   })
+
+  it.each([
+    ['a sign-in', null, signInRefused('failed')],
+    ['a connect from the account page', 'ada', linkEnded('failed')],
+  ] as const)(
+    'fails %s, using up its flow, when the site’s address is set wrong (#1904)',
+    async (_, linkTo, outcome) => {
+      const flow = googleFlow(linkTo && ada)
+      await world.store.signInFlows.rememberInThisBrowser(flow, new Date())
+      const search = world.providers.answerFor(flow, googleProfile())
+      const answer = missetReturnAddress(search)
+
+      expect(
+        await finishSocialSignIn(
+          world.ports,
+          () => new Date(),
+          GOOGLE,
+          answer,
+          nextIp(),
+          world.background,
+        ),
+      ).toEqual(outcome)
+      expect(world.providers.checked).toEqual([])
+      expect(await world.store.signInFlows.takeFromThisBrowser(new Date())).toBeNull()
+      expect(console.error).toHaveBeenCalledWith('google sign-in failed on the server (TypeError)')
+    },
+  )
 
   it('uses a flow once: the same answer again finds no flow', async () => {
     const flow = googleFlow()

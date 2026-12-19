@@ -11,6 +11,7 @@ import {
 import {
   GOOGLE_OFF,
   GOOGLE_ON,
+  GOOGLE_ON_MISSET_SITE,
   linkEnded,
   SIGNED_IN,
   signInRefused,
@@ -115,6 +116,16 @@ describe('startSocialSignIn', () => {
     await signInAda()
     await start('10.2.2.5')
     expect(await keptFlow()).toMatchObject({ linkAccountId: null })
+  })
+
+  it('fails the start, logging it, when the site’s address is set wrong (#1904)', async () => {
+    expect(await start('10.1.1.2', {}, GOOGLE_ON_MISSET_SITE)).toEqual(signInRefused('failed'))
+    await signInAda()
+    expect(await startLink('10.1.1.3', GOOGLE_ON_MISSET_SITE)).toEqual(linkEnded('failed'))
+    expect(await keptFlow()).toBeNull()
+    expect(console.error).toHaveBeenCalledWith(
+      'google sign-in start failed on the server (TypeError)',
+    )
   })
 
   it('refuses the sign-in when the provider is off or can’t be reached', async () => {

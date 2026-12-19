@@ -2,7 +2,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 // The use cases are replaced: this tests what `server.ts` hands a provider sign-in and what it
 // answers the `/auth/` routes (#1898, #1904). It reads the time, whether the provider has keys and
-// the site's own address itself, and turns the outcome into the route's address.
+// the site's own address itself, and turns the outcome into the route's address. It hands in the
+// return address as a function the use case calls inside its failure handling, so a site address
+// that is set wrong ends as a failed sign-in, as on the routes before.
 const useCases = vi.hoisted(() => ({ startSocialSignIn: vi.fn(), finishSocialSignIn: vi.fn() }))
 vi.mock('../application/socialSignIn', () => useCases)
 vi.mock('next/headers', () => ({ headers: async () => new Headers() }))
@@ -14,6 +16,7 @@ import { nextBackgroundTasks, nextWebRequest } from '@/platform/service/next'
 import { accountsAdapter } from '../data/adapter'
 import { finishSocialSignIn, getEnabledSocialProviders, startSocialSignIn } from '../server'
 import { SITE_ADDRESS, switchGoogleOn } from './googleFixtures'
+import { expectLiveClock } from './liveClock'
 
 const { providers, signInFlows, accounts, providerLinks, pendingLinks, sessions, emails } =
   accountsAdapter.on(nextWebRequest)
@@ -38,10 +41,22 @@ describe('startSocialSignIn', () => {
       { providers, signInFlows, sessions, providerLinks },
       NOW,
       'google',
-      { on: true, returnTo: `${SITE_ADDRESS}/auth/google/callback` },
+      { on: true, returnAddress: expect.any(Function) },
       '10.0.0.1',
       link,
     )
+    const { returnAddress } = useCases.startSocialSignIn.mock.calls[0]?.[3]
+    expect(returnAddress()).toEqual(new URL(`${SITE_ADDRESS}/auth/google/callback`))
+  })
+
+  it('leaves building the return address to the use case, so a wrong site address fails there', async () => {
+    switchGoogleOn()
+    vi.stubEnv('NEXT_PUBLIC_SERVER_URL', 'example.org')
+    useCases.startSocialSignIn.mockResolvedValue({ kind: 'sign-in-refused', failure: 'failed' })
+
+    expect(await startSocialSignIn('google', null)).toBe('/login?social=failed')
+    const { returnAddress } = useCases.startSocialSignIn.mock.calls[0]?.[3]
+    expect(returnAddress).toThrow(TypeError)
   })
 
   it('says the provider is off when its keys aren’t set, and shows it nowhere', async () => {
@@ -72,12 +87,25 @@ describe('finishSocialSignIn', () => {
     )
     expect(useCases.finishSocialSignIn).toHaveBeenCalledExactlyOnceWith(
       { providers, signInFlows, accounts, providerLinks, pendingLinks, sessions, emails },
-      NOW,
+      expect.any(Function),
       'google',
-      new URL(`${SITE_ADDRESS}/auth/google/callback?code=c&state=s`),
+      expect.any(Function),
       '10.0.0.1',
       nextBackgroundTasks,
     )
+    const [, clock, , answer] = useCases.finishSocialSignIn.mock.calls[0] ?? []
+    expect(answer()).toEqual(new URL(`${SITE_ADDRESS}/auth/google/callback?code=c&state=s`))
+    // Read anew each time: the note to a connect is dated when it is sent
+    expectLiveClock(clock)
+  })
+
+  it('leaves building the answer’s address to the use case, after it uses up the flow', async () => {
+    vi.stubEnv('NEXT_PUBLIC_SERVER_URL', 'example.org')
+    useCases.finishSocialSignIn.mockResolvedValue({ kind: 'link-ended', result: 'failed' })
+
+    expect(await finishSocialSignIn('google', '?code=c', null)).toBe('/account?social=failed')
+    const answer = useCases.finishSocialSignIn.mock.calls[0]?.[3]
+    expect(answer).toThrow(TypeError)
   })
 
   it('answers the address of each way a sign-in ends', async () => {

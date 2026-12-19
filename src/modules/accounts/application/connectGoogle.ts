@@ -88,6 +88,13 @@ export async function beginGoogleLink(
 }
 
 /**
+ * The times a provider flow uses (#1904): `now`, the moment the composition root read for the
+ * request, which its checks use, and the composition root's `clock`, for what happens later (a
+ * limit counted, a note sent), read at that moment.
+ */
+export type RequestTimes = { now: Date; clock: () => Date }
+
+/**
  * Finishing a link from the account page, once Google's answer is checked. The account is the
  * session's, never the flow's alone: the flow's account must match it, the sign-in must still be
  * recent, and the Google identity must be on no account. Answers how the connect ended, which the
@@ -97,7 +104,7 @@ export async function finishGoogleLink(
   { sessions, providerLinks, emails }: GoogleLinkFinishPorts,
   flowAccountId: AccountId,
   profile: SocialProfile,
-  now: Date,
+  { now, clock }: RequestTimes,
   background: BackgroundTasks,
 ): Promise<LinkResult> {
   try {
@@ -114,7 +121,7 @@ export async function finishGoogleLink(
     if (!(await providerLinks.link(session.accountId, profile.provider, profile.subject))) {
       return 'failed'
     }
-    notifyConnected(emails, session.email, now, background)
+    notifyConnected(emails, session.email, clock(), background)
     return 'linked'
   } catch (error) {
     logServerFailure(`${profile.provider} connect`, error)
@@ -145,33 +152,35 @@ export async function hasPendingGoogleLink(
  *  4. The link is written only while the account has none and the Google identity is on no
  *     other account; only then the session starts.
  * Every refusal is one `failed`, so no answer says which check refused or whether an account
- * exists. The account is read from the record's verified email, never from input. Every check
- * uses `now`, the moment the composition root read for this request.
+ * exists. The account is read from the record's verified email, never from input. `clock` is the
+ * composition root's: the limit reads it first, every other check uses the time read from it
+ * after, and the note the time read when it is sent.
  */
 export function connectGoogleWithPassword(
   ports: GoogleConnectPorts,
-  now: Date,
+  clock: () => Date,
   { password }: ConnectGoogleValues,
   ip: string | null,
   background: BackgroundTasks,
 ): Promise<ActionResult<ConnectGoogleFailure>> {
   return runUseCase<ActionResult<ConnectGoogleFailure>>(
     'Google connect',
-    () => connect(ports, now, password, ip, background),
+    () => connect(ports, clock, password, ip, background),
     FAILED,
   )
 }
 
 async function connect(
   { pendingLinks, accounts, providerLinks, sessions, emails }: GoogleConnectPorts,
-  now: Date,
+  clock: () => Date,
   password: string,
   ip: string | null,
   background: BackgroundTasks,
 ): Promise<ActionResult<ConnectGoogleFailure>> {
-  if (await passwordGuard({ token: null, ip }, NO_ROBOT_CHECK, now)) {
+  if (await passwordGuard({ token: null, ip }, NO_ROBOT_CHECK, clock())) {
     return { ok: false, failure: 'too-many' }
   }
+  const now = clock()
   const pending = await pendingLinks.takeForThisBrowser(now)
   if (!pending) return FAILED
 
@@ -184,7 +193,7 @@ async function connect(
   if (!(await providerLinks.link(found.account, pending.provider, pending.subject))) return FAILED
 
   await sessions.startFor(found.account, { rememberMe: false })
-  notifyConnected(emails, pending.email, now, background)
+  notifyConnected(emails, pending.email, clock(), background)
   return { ok: true }
 }
 

@@ -12,6 +12,7 @@ import { nextBackgroundTasks, nextWebRequest } from '@/platform/service/next'
 
 import { addPasskey, getPasskeyOptions } from './actions'
 import { accountsAdapter } from './data/adapter'
+import { expectLiveClock } from './testing/liveClock'
 
 // The ports the actions hand the use cases: the adapter's, with its mail for the finish only
 const { passkeys, challenges, ceremony, sessions, relyingParty, emails } =
@@ -57,12 +58,25 @@ describe('addPasskey', () => {
   it('parses the input again and passes on only the answer and the label, with the adapter’s ports', async () => {
     const result = await addPasskey({ answer: { ...answer, extra: 1 }, label: 'My phone' })
     expect(result).toEqual({ ok: true })
-    expect(useCases.finishAddPasskey).toHaveBeenCalledExactlyOnceWith(
-      { ...startPorts, emails },
-      expect.any(Function),
-      { answer: { ...answer, authenticatorAttachment: undefined }, label: 'My phone' },
-      nextBackgroundTasks,
-    )
+    expect(useCases.finishAddPasskey).toHaveBeenCalledOnce()
+    const [ports, , input, background] = useCases.finishAddPasskey.mock.calls[0] ?? []
+    expect(ports).toEqual({ ...startPorts, emails })
+    expect(input).toEqual({
+      answer: { ...answer, authenticatorAttachment: undefined },
+      label: 'My phone',
+    })
+    expect(background).toBe(nextBackgroundTasks)
+  })
+
+  it('hands the use case the server’s own clock, read anew each time (#1904)', async () => {
+    vi.useFakeTimers({ now: new Date('2026-12-05T12:00:00.000Z'), toFake: ['Date'] })
+    try {
+      await addPasskey({ answer })
+      // Read again just before saving, so a sign-in that went old during the add is refused
+      expectLiveClock(useCases.finishAddPasskey.mock.calls[0]?.[1])
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it.each([

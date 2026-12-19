@@ -58,11 +58,26 @@ export type SocialSignInWorld = {
 /** Google with its keys set, sending the person back to the site's own return address. */
 export const GOOGLE_ON: ProviderSettings = {
   on: true,
-  returnTo: socialReturnAddress(GOOGLE, SITE_ADDRESS).href,
+  returnAddress: () => socialReturnAddress(GOOGLE, SITE_ADDRESS),
 }
 
 /** Google with no keys. */
 export const GOOGLE_OFF: ProviderSettings = { ...GOOGLE_ON, on: false }
+
+/**
+ * The site's return address, with `search`, on a site address set without a scheme, as
+ * `server.ts` hands it in: building it throws, as `new URL` does (#1904).
+ */
+export const missetReturnAddress =
+  (search = ''): (() => URL) =>
+  () =>
+    socialReturnAddress(GOOGLE, 'example.org', search)
+
+/** Google with its keys set, on a site address set without a scheme. */
+export const GOOGLE_ON_MISSET_SITE: ProviderSettings = {
+  on: true,
+  returnAddress: missetReturnAddress(),
+}
 
 // The outcomes the tests expect, in the area's words (#1904); `ui/socialSignInAddress.test.ts`
 // pins the address each one sends the person to.
@@ -115,9 +130,9 @@ export function socialSignInWorld(seed: SeedAccount[]): SocialSignInWorld {
   const finish = (search: string, ip: string) =>
     finishSocialSignIn(
       ports,
-      new Date(),
+      () => new Date(),
       GOOGLE,
-      socialReturnAddress(GOOGLE, SITE_ADDRESS, search),
+      () => socialReturnAddress(GOOGLE, SITE_ADDRESS, search),
       ip,
       background,
     )

@@ -89,7 +89,7 @@ export const startSocialSignIn = async (
   const { providers, signInFlows, sessions, providerLinks } = adapter
   const settings = {
     on: getEnabledSocialProviders().includes(provider),
-    returnTo: socialReturnAddress(provider, getServerSideURL()).href,
+    returnAddress: () => socialReturnAddress(provider, getServerSideURL()),
   }
   return socialSignInAddress(
     await socialSignIn.startSocialSignIn(
@@ -119,9 +119,9 @@ export const finishSocialSignIn = async (
   return socialSignInAddress(
     await socialSignIn.finishSocialSignIn(
       { providers, signInFlows, accounts, providerLinks, pendingLinks, sessions, emails },
-      new Date(),
+      () => new Date(),
       provider,
-      socialReturnAddress(provider, getServerSideURL(), search),
+      () => socialReturnAddress(provider, getServerSideURL(), search),
       ip,
       nextBackgroundTasks,
     ),

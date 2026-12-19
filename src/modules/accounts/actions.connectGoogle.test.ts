@@ -12,6 +12,7 @@ import { nextBackgroundTasks, nextWebRequest } from '@/platform/service/next'
 
 import { connectGoogle } from './actions'
 import { accountsAdapter } from './data/adapter'
+import { expectLiveClock } from './testing/liveClock'
 
 beforeEach(() => {
   useCases.connectGoogleWithPassword.mockReset().mockResolvedValue({ ok: true })
@@ -26,7 +27,7 @@ describe('connectGoogle (#1338)', () => {
       accountsAdapter.on(nextWebRequest)
     expect(useCases.connectGoogleWithPassword).toHaveBeenCalledExactlyOnceWith(
       { pendingLinks, accounts, providerLinks, sessions, emails },
-      expect.any(Date),
+      expect.any(Function),
       { password: ' pass ' },
       '203.0.113.9',
       nextBackgroundTasks,
@@ -42,6 +43,17 @@ describe('connectGoogle (#1338)', () => {
   ])('gives the one failure for %s, without calling the use case', async (_, input) => {
     expect(await connectGoogle(input)).toEqual({ ok: false, failure: 'failed' })
     expect(useCases.connectGoogleWithPassword).not.toHaveBeenCalled()
+  })
+
+  it('hands the use case the server’s own clock, read anew each time (#1904)', async () => {
+    vi.useFakeTimers({ now: new Date('2026-12-05T12:00:00.000Z'), toFake: ['Date'] })
+    try {
+      await connectGoogle({ password: 'x' })
+      // The note is dated when it is sent, after the password check
+      expectLiveClock(useCases.connectGoogleWithPassword.mock.calls[0]?.[1])
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('passes no address when the request names none', async () => {

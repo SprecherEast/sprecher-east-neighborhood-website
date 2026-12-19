@@ -18,20 +18,22 @@ const guard = createRequestGuard('Sign-up', SIGN_UP_LIMITS)
  *
  * When that account isn't confirmed yet, its link is sent again, up to the resend cap (#289),
  * after the answer, as a background task (`background`), so the reply takes no longer for it.
- * `now` is the moment the composition root read for this request: the limits count back from it,
- * an unfinished account is one made since it, and a resend is stored at it.
+ * `clock` is the composition root's, read when each moment happens: the limits count back from
+ * the request's start, an unfinished account is one made since the robot check passed, and a
+ * resend counts its cap and is stored at the moment it runs (#1904).
  */
 export async function signUpResident(
   signUps: SignUpStore,
-  now: Date,
+  clock: () => Date,
   { name, email, newPassword }: SignUpValues,
   request: PublicRequest,
   verifier: HumanVerifier,
   background: BackgroundTasks,
 ): Promise<ActionResult<SignUpFailure>> {
-  const blocked = await guard(request, verifier, now)
+  const blocked = await guard(request, verifier, clock())
   if (blocked) return { ok: false, failure: blocked }
 
+  const startedAt = clock()
   let outcome: SignUpOutcome
   try {
     outcome = await signUps.createGuestAccount({ name, email, newPassword })
@@ -39,14 +41,14 @@ export async function signUpResident(
     logServerFailure('Sign-up', error)
     // The account may be stored with its email unsent: remove it so the address isn't stuck
     await signUps
-      .removeUnfinished(email, now)
+      .removeUnfinished(email, startedAt)
       .catch((cleanupError: unknown) => logServerFailure('Sign-up cleanup', cleanupError))
     return { ok: true }
   }
   // An account that already uses the email: nothing to log or undo, but if it isn't confirmed
   // yet, its owner may have lost the first link
   if (outcome === 'address-taken') {
-    background.run('Sign-up verification resend', () => resendLostLink(signUps, email, now))
+    background.run('Sign-up verification resend', () => resendLostLink(signUps, email, clock))
   }
   return { ok: true }
 }
@@ -60,9 +62,9 @@ const resending = new Map<string, Promise<void>>()
  * Resends the confirmation link if the account is unconfirmed and under its cap; logs the rest.
  * Waits for any resend already running for this address.
  */
-function resendLostLink(signUps: SignUpStore, email: string, now: Date): Promise<void> {
+function resendLostLink(signUps: SignUpStore, email: string, clock: () => Date): Promise<void> {
   const next = (resending.get(email) ?? Promise.resolve()).then(() =>
-    resendOnce(signUps, email, now),
+    resendOnce(signUps, email, clock),
   )
   resending.set(email, next)
   void next.finally(() => {
@@ -72,10 +74,10 @@ function resendLostLink(signUps: SignUpStore, email: string, now: Date): Promise
 }
 
 // Logs its own failure and never throws, so a failed resend doesn't stop the next one in the chain
-async function resendOnce(signUps: SignUpStore, email: string, now: Date): Promise<void> {
+async function resendOnce(signUps: SignUpStore, email: string, clock: () => Date): Promise<void> {
   const outcome = await runUseCase(
     'Sign-up verification resend',
-    () => signUps.resendConfirmationLink(email, now),
+    () => signUps.resendConfirmationLink(email, clock()),
     null,
   )
   if (outcome === 'capped') console.warn('Sign-up verification resend capped for an account')
