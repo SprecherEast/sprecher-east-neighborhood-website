@@ -45,8 +45,8 @@ Part of the [project facts](../project.md), split by topic so a task loads only 
   GitHub re-run the failed jobs once, on a fresh runner, when every failed job ended that way; the
   re-run keeps the run's commit and build, and the run turns green when it deploys. Every `ssh vps`
   connection, previews included, gives up a dropped connection after 20 seconds and tries it three
-  times. Preflight also reports the server's own firewall and ban tools
-  (`ops/server-network-facts.sh`). A private connection for deploys would remove the cause; that
+  times. Preflight also reports the server's own firewall and ban tools, and where each nftables block rule
+  sits (`ops/server-network-facts.sh`). A private connection for deploys would remove the cause; that
   choice waits for the owner.
   The server scripts are in [`ops/`](../../ops/README.md)
 - **Branches**: GitHub deletes a pull request's branch when the pull request merges (the repository
