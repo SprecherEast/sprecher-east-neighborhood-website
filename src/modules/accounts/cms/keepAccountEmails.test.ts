@@ -13,7 +13,7 @@ describe('keepAccountEmails (#274)', () => {
     const flows = recordingHookFlows(inMemoryAccountStore(ACCOUNTS).housekeeping)
     const flowsFor = vi.fn(() => flows)
 
-    const kept = await keepAccountEmails(flowsFor)([ADA.email, NOBODY], req)
+    const kept = await keepAccountEmails(flowsFor)(req)([ADA.email, NOBODY])
 
     expect([...kept]).toEqual([ADA.email])
     expect(flowsFor).toHaveBeenCalledExactlyOnceWith(req)
@@ -21,6 +21,6 @@ describe('keepAccountEmails (#274)', () => {
 
   it('keeps nothing for no addresses', async () => {
     const flows = recordingHookFlows(inMemoryAccountStore(ACCOUNTS).housekeeping)
-    expect((await keepAccountEmails(() => flows)([], req)).size).toBe(0)
+    expect((await keepAccountEmails(() => flows)(req)([])).size).toBe(0)
   })
 })

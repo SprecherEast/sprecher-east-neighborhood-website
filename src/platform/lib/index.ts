@@ -26,6 +26,11 @@ export { escapeMarkup } from './escapeMarkup'
 export { toEmailHtml, type OutgoingEmail } from './emailLayout'
 export { appendDecision, lastDecision, TAKEN_BACK_UNREVIEWED } from './decisionRecord'
 export type { AddressedEmail, EmailSender } from './emailSender'
+export type {
+  ConfirmedEmailKeeper,
+  EmailConfirmedListener,
+  EmailConfirmer,
+} from './emailConfirmation'
 export { cursorAfterLast, parseCursor, type SortCursor, type SortOrder } from './cursor'
 export {
   listLimit,

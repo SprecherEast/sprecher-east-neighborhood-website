@@ -1,4 +1,5 @@
 import type { SlidingWindowCounter } from '@/platform/lib'
+import type { EmailConfirmedListener } from '@/platform/lib/emailConfirmation'
 import type { EmailSender } from '@/platform/lib/emailSender'
 import type { HumanVerifier } from '@/platform/lib/humanCheck'
 
@@ -25,7 +26,7 @@ export type ConfirmAttempt = Parameters<ConfirmationFlows['confirmFromLink']>[0]
  */
 export type ConfirmFromLinkDeps = {
   store: ConfirmationStore
-  listeners: readonly ((address: string) => Promise<void>)[]
+  listeners: readonly EmailConfirmedListener[]
   emailSender: EmailSender
   humanVerifier: HumanVerifier
   tries: Pick<SlidingWindowCounter, 'tryTake'>

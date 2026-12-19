@@ -12,6 +12,7 @@ import { rateLimitSubmissions } from './rateLimits'
 
 // The safeguards are only as good as their wiring: each must be registered, in this order.
 const emailConfirmer = { isConfirmed: vi.fn(async () => false), request: vi.fn(async () => {}) }
+const emailConfirmerFor = vi.fn(() => emailConfirmer)
 const emailSender = recordingEmailSender()
 const flows = inMemoryContact({
   '1': { emails: [{ emailTo: 'info@example.org' }] },
@@ -20,7 +21,7 @@ const flows = inMemoryContact({
 })
 const flowsFor = vi.fn(() => flows)
 const formBuilderOptions = createFormBuilderOptions({
-  emailConfirmer,
+  emailConfirmerFor,
   emailSenderFor: () => emailSender,
   flowsFor,
 })
@@ -81,7 +82,8 @@ describe('formBuilderOptions: safeguards', () => {
     expect(afterChange).toHaveLength(2)
     const req = { context: {} }
     await afterChange[0]?.({ data, doc: {}, operation: 'create', req } as never)
-    expect(emailConfirmer.request).toHaveBeenCalledWith('ana@example.com', req)
+    expect(emailConfirmerFor).toHaveBeenLastCalledWith(req)
+    expect(emailConfirmer.request).toHaveBeenCalledWith('ana@example.com')
   })
 
   it('thanks a confirmed sender through the email sender it was given (#1808)', async () => {

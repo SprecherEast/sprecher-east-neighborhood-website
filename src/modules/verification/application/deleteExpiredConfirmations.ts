@@ -1,14 +1,8 @@
 import { toConfirmedCutoff, toUnconfirmedCutoff } from '@/platform/lib'
+import type { ConfirmedEmailKeeper } from '@/platform/lib/emailConfirmation'
 
 import type { ConfirmationStore } from '../domain/ports'
 import type { ConfirmationsDeleted } from '../domain/types'
-
-/**
- * Asked before a confirmed address is deleted: of these addresses, which does another area still
- * need (a message that is still kept, an account)? Those stay. `cms.ts` binds each keeper
- * `payload.config.ts` hands it to the request the retention task runs in.
- */
-export type ConfirmedAddressKeeper = (addresses: readonly string[]) => Promise<ReadonlySet<string>>
 
 /**
  * Applies the owner's retention rules to the confirmed and unconfirmed addresses (#274), at `now`:
@@ -17,14 +11,15 @@ export type ConfirmedAddressKeeper = (addresses: readonly string[]) => Promise<R
  *   message still kept, which means one from the last 12 months or on hold; an account).
  * A keeper that fails stops the run before anything confirmed is deleted; the next run tries
  * again. Each delete re-checks its condition in the store, so a fresh link or confirmation in
- * between survives.
+ * between survives. The keepers are other areas' (the kernel's `ConfirmedEmailKeeper`), already
+ * bound to the request the task runs in.
  */
 export async function deleteExpiredConfirmations(
   store: Pick<
     ConfirmationStore,
     'deleteUnconfirmedLastSentBefore' | 'listConfirmedBefore' | 'deleteStillConfirmedBefore'
   >,
-  keepers: readonly ConfirmedAddressKeeper[],
+  keepers: readonly ConfirmedEmailKeeper[],
   now: number,
 ): Promise<ConfirmationsDeleted> {
   const unconfirmed = await store.deleteUnconfirmedLastSentBefore(toUnconfirmedCutoff(now))

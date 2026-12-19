@@ -214,7 +214,7 @@ describe("the CMS hooks' and retention tasks' checks and clean-up, as cms.ts bin
     const hook = hookRequest()
     hook.payload.db.count.mockResolvedValue({ totalDocs: 2 })
 
-    expect([...(await keepAccountEmails(['ada@example.com'], hook.req))]).toEqual([
+    expect([...(await keepAccountEmails(hook.req)(['ada@example.com']))]).toEqual([
       'ada@example.com',
     ])
     for (const task of [passkeyChallengeRetentionTask, socialLinkRetentionTask]) {
