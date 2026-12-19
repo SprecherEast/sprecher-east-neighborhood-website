@@ -1,5 +1,4 @@
-import { isAddressSegment } from '@/platform/lib'
-import { documentHref } from '@/platform/lib/documentHref'
+import { documentHref, safeDocumentHref } from '@/platform/lib/documentHref'
 
 import type { PostKind, PostSummary } from '../domain/types'
 
@@ -30,5 +29,5 @@ export function withPostHref<T extends Pick<PostSummary, 'kind' | 'slug'>>(
  * never leads off the site or up a level.
  */
 export function postAddress(slug: string | null): string | null {
-  return isAddressSegment(slug) ? documentHref('posts', slug) : null
+  return safeDocumentHref('posts', slug)
 }

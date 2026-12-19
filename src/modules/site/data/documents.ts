@@ -3,10 +3,9 @@ import 'server-only'
 import configPromise from '@payload-config'
 import { getPayload } from 'payload'
 
-import { isAddressSegment } from '@/platform/lib'
 import type { ItemId } from '@/platform/lib/itemId'
-import { documentHref } from '@/platform/lib/documentHref'
-import { toStoredId } from '@/platform/payload/storedId'
+import { safeDocumentHref } from '@/platform/lib/documentHref'
+import { findVisibleSlug } from '@/platform/payload/visibleSlug'
 
 /**
  * The address of the page with `id`, as a visitor may see it: access rules apply, so a draft or a
@@ -16,17 +15,6 @@ import { toStoredId } from '@/platform/payload/storedId'
  * item's tag, which taking an address expires.
  */
 export async function getPageAddress(id: ItemId): Promise<string | null> {
-  const storedId = toStoredId(id)
-  if (storedId === null) return null
-  const payload = await getPayload({ config: configPromise })
-
-  const page = await payload.findByID({
-    collection: 'pages',
-    id: storedId,
-    depth: 0,
-    overrideAccess: false,
-    disableErrors: true,
-  })
-
-  return isAddressSegment(page?.slug) ? documentHref('pages', page.slug) : null
+  const slug = await findVisibleSlug(await getPayload({ config: configPromise }), 'pages', id)
+  return safeDocumentHref('pages', slug)
 }

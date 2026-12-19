@@ -1,5 +1,4 @@
-import { isAddressSegment } from '@/platform/lib'
-import { documentHref } from '@/platform/lib/documentHref'
+import { safeDocumentHref } from '@/platform/lib/documentHref'
 
 import type { EventScope } from '../domain/scope'
 
@@ -31,5 +30,5 @@ export function eventsListHref(
  * never leads off the site or up a level.
  */
 export function eventAddress(slug: string | null): string | null {
-  return isAddressSegment(slug) ? documentHref('events', slug) : null
+  return safeDocumentHref('events', slug)
 }

@@ -2,9 +2,10 @@ import type { Payload } from 'payload'
 import { vi } from 'vitest'
 
 import { isAddressSegment } from '@/platform/lib'
-import { documentHref } from '@/platform/lib/documentHref'
+import { safeDocumentHref } from '@/platform/lib/documentHref'
+import { findVisibleSlug } from '@/platform/payload/visibleSlug'
 import { bootPayload, NO_REVALIDATE, paragraph } from '@/platform/payload/testing/inMemoryPayload'
-import { toItemId, toStoredId } from '@/platform/payload/storedId'
+import { toItemId } from '@/platform/payload/storedId'
 
 import type { ItemAddresses } from '../domain/ports'
 import { LINKED_ITEM_CONTENT_TYPES, type LinkedItem } from '../domain/redirect'
@@ -38,17 +39,8 @@ async function payloadHarness(): Promise<RedirectStoreHarness> {
   const itemAddresses: ItemAddresses = {
     async addressOf({ type, id }) {
       if (type === 'page') return pageAddresses.addressOf(id)
-      const collection = LINKED_ITEM_CONTENT_TYPES[type]
-      const stored = toStoredId(id)
-      if (stored === null) return null
-      const item = await payload.findByID({
-        collection,
-        id: stored,
-        depth: 0,
-        overrideAccess: false,
-        disableErrors: true,
-      })
-      return isAddressSegment(item?.slug) ? documentHref(collection, item.slug) : null
+      const slug = await findVisibleSlug(payload, LINKED_ITEM_CONTENT_TYPES[type], id)
+      return safeDocumentHref(LINKED_ITEM_CONTENT_TYPES[type], slug)
     },
   }
   const write = { overrideAccess: true }

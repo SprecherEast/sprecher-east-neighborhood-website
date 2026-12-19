@@ -12,6 +12,7 @@ import {
 import { afterCursor, keysetSort, toFeedPage } from '@/platform/payload/keyset'
 import { PUBLISHED } from '@/platform/payload/published'
 import { toStoredId } from '@/platform/payload/storedId'
+import { findVisibleSlug } from '@/platform/payload/visibleSlug'
 
 import type { EventBookmark } from '../domain/bookmark'
 import type { EventListing } from '../domain/ports'
@@ -159,20 +160,7 @@ export function findEventDraftBySlug(slug: string): Promise<EventDetail | null> 
  * draft or an event a visitor can't read gives `null`, and so does an id that names no stored event.
  */
 export async function findEventSlug(id: ItemId): Promise<string | null> {
-  const storedId = toStoredId(id)
-  if (storedId === null) return null
-  const payload = await getPayload({ config: configPromise })
-
-  const event = await payload.findByID({
-    collection: 'events',
-    id: storedId,
-    depth: 0,
-    overrideAccess: false,
-    disableErrors: true,
-    select: { slug: true },
-  })
-
-  return event?.slug ?? null
+  return findVisibleSlug(await getPayload({ config: configPromise }), 'events', id)
 }
 
 /** Every published event's slug and last edit. */
