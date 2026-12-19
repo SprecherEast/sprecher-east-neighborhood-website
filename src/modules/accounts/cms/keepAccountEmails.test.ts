@@ -1,31 +1,26 @@
 import type { PayloadRequest } from 'payload'
 import { describe, expect, it, vi } from 'vitest'
 
+import { ACCOUNTS, ADA, NOBODY } from '../testing/contract/fixtures'
+import { inMemoryAccountStore } from '../testing/inMemoryAccountStore'
+import { recordingHookFlows } from '../testing/recordingHookFlows'
 import { keepAccountEmails } from './keepAccountEmails'
 
+const req = { payload: {} } as unknown as PayloadRequest
+
 describe('keepAccountEmails (#274)', () => {
-  it('keeps the addresses an account uses, looked up with access bypassed', async () => {
-    const find = vi.fn(async () => ({ docs: [{ id: 3, email: 'resident@example.com' }] }))
-    const req = { payload: { find } } as unknown as PayloadRequest
+  it('keeps the addresses an account uses, asked of its own request’s flows', async () => {
+    const flows = recordingHookFlows(inMemoryAccountStore(ACCOUNTS).housekeeping)
+    const flowsFor = vi.fn(() => flows)
 
-    const kept = await keepAccountEmails(['resident@example.com', 'sender@example.com'], req)
+    const kept = await keepAccountEmails(flowsFor)([ADA.email, NOBODY], req)
 
-    expect([...kept]).toEqual(['resident@example.com'])
-    expect(find).toHaveBeenCalledWith(
-      expect.objectContaining({
-        collection: 'users',
-        where: { email: { in: ['resident@example.com', 'sender@example.com'] } },
-        select: { email: true },
-        overrideAccess: true,
-        req,
-      }),
-    )
+    expect([...kept]).toEqual([ADA.email])
+    expect(flowsFor).toHaveBeenCalledExactlyOnceWith(req)
   })
 
-  it('asks nothing for no addresses', async () => {
-    const find = vi.fn()
-    const req = { payload: { find } } as unknown as PayloadRequest
-    expect((await keepAccountEmails([], req)).size).toBe(0)
-    expect(find).not.toHaveBeenCalled()
+  it('keeps nothing for no addresses', async () => {
+    const flows = recordingHookFlows(inMemoryAccountStore(ACCOUNTS).housekeeping)
+    expect((await keepAccountEmails(() => flows)([], req)).size).toBe(0)
   })
 })

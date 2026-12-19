@@ -6,6 +6,7 @@ import { ADMIN_ROUTE } from '@/platform/lib/adminRoutes'
 import type { PasskeyStore } from '../domain/passkeyPorts'
 import type {
   AccountHookStores,
+  AccountHousekeeping,
   AccountsAdapter,
   AccountsRequestAdapter,
   ProviderLinks,
@@ -20,6 +21,14 @@ import {
   signInRefusal,
   signUpRefusal,
 } from './failures'
+import {
+  addressesWithAccounts,
+  deleteExpiredChallenges,
+  deleteExpiredLinkRequests,
+  forgetPasskeysOf,
+  isAwaitingConfirmation,
+  isFirstAccount,
+} from './housekeeping'
 import { authorizationUrl, finishAuthorization, newSocialFlow } from './oauthProviders'
 import { takeChallengeCookie, saveChallengeCookie } from './passkeyChallengeCookie'
 import { createChallenge, takeChallenge } from './passkeyChallenges'
@@ -127,6 +136,20 @@ const hookStoresFor = (req: PayloadRequest): AccountHookStores => ({
   emails: { send: ({ to, ...email }) => sendEmailToAccount(to, email, req) },
 })
 
+/**
+ * The checks and clean-up the CMS hooks and retention tasks run (#1902), on the same terms as
+ * `hookStoresFor`: every read and delete through the hook's own `req.payload`, taking `req`, so it
+ * joins that request's transaction. A fresh object holding only the port's members.
+ */
+const housekeepingFor = (req: PayloadRequest): AccountHousekeeping => ({
+  isFirstAccount: () => isFirstAccount(req),
+  isAwaitingConfirmation: (email) => isAwaitingConfirmation(email, req),
+  addressesWithAccounts: (emails) => addressesWithAccounts(emails, req),
+  forgetPasskeysOf: (account) => forgetPasskeysOf(account, req),
+  deleteExpiredChallenges: (now) => deleteExpiredChallenges(now, req),
+  deleteExpiredLinkRequests: (now) => deleteExpiredLinkRequests(now, req),
+})
+
 /*
  * The Payload adapter, as the composition root binds it (decision 0026 §1.4 and §3.2, rule L12):
  * the one data/ file `actions.ts`, `server.ts` and `cms.ts` may import, exporting one value of the
@@ -149,7 +172,9 @@ const hookStoresFor = (req: PayloadRequest): AccountHookStores => ({
  * checked by Payload's own login and a passkey's or a provider's session made as that login makes
  * one (`session.ts`), and the mail goes through Payload's email transport (`accountEmail.ts`), as
  * before the ports (#1890, #1891, #1893, #1895, #1896, #1898). The CMS hooks' notes read and mail
- * through the same data/ files, inside the hook's own request (`hookStoresFor`, #1901). The admin's address is Payload's admin panel, which only data/ may
+ * through the same data/ files, inside the hook's own request (`hookStoresFor`, #1901), and so do
+ * the hooks' and retention tasks' checks and clean-up (`housekeepingFor`, `housekeeping.ts`,
+ * #1902). The admin's address is Payload's admin panel, which only data/ may
  * read from the adapter kit (rule L10). No `server-only` guard here or in the data/ files this
  * loads: `cms.ts` loads it for `payload.config.ts`, which the Payload command line loads outside
  * Next.js, and they reach the site's Payload through `sitePayload.ts`, which imports the config
@@ -289,4 +314,5 @@ export const accountsAdapter: AccountsRequestAdapter<PayloadRequest> = {
     return stores
   },
   hooksFor: hookStoresFor,
+  housekeepingFor,
 }

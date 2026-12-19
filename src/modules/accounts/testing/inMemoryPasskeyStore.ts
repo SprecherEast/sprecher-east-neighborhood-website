@@ -16,6 +16,8 @@ import { testPasskeyId } from './ids'
 export type InMemoryPasskeyStore = PasskeyStore & {
   /** Holds a passkey as if it was saved now, for a test to start from; gives its id. */
   add(passkey: NewPasskey): PasskeyId
+  /** Forgets every passkey of `account`, as deleting the account does (`inMemoryHousekeeping.ts`). */
+  removeAllOf(account: AccountId): void
 }
 
 export function inMemoryPasskeyStore(): InMemoryPasskeyStore {
@@ -33,6 +35,10 @@ export function inMemoryPasskeyStore(): InMemoryPasskeyStore {
 
   return {
     add,
+
+    removeAllOf(account) {
+      for (const { id } of ofAccount(account)) held.delete(id)
+    },
 
     async listFor(account) {
       return ofAccount(account)

@@ -1,4 +1,4 @@
-import type { Payload } from 'payload'
+import { createLocalReq, type Payload } from 'payload'
 import type { WebRequest } from '@/platform/lib'
 import { inMemoryWebRequest, type InMemoryWebRequest } from '@/platform/lib/testing/inMemoryWebRequest'
 import { bootPayload } from '@/platform/payload/testing/inMemoryPayload'
@@ -18,6 +18,8 @@ import { newPasskey } from '../testing/passkeyFixtures'
  * page it opens. A passkey is seeded with the store's own save, the one adding a passkey uses, and
  * a provider link with the conditional write connecting Google uses. Google's parked answer and a
  * started sign-in are signed cookies in the current browser's jar, as the passkey challenge is.
+ * The CMS hooks' and retention tasks' checks and clean-up run inside a request of their own, as a
+ * hook's or a task's do.
  */
 
 /** One in-memory browser for each name, so a test can switch between people. */
@@ -54,7 +56,10 @@ const tokenIn = (html: string, page: string) =>
 async function payloadHarness(): Promise<AccountStoreHarness> {
   payload = (await bootPayload()).payload
   // Loaded after Payload boots: the config reads its environment when it is imported
-  const adapter = (await import('./adapter')).accountsAdapter.on(web)
+  const { accountsAdapter } = await import('./adapter')
+  const adapter = accountsAdapter.on(web)
+  // The CMS hooks' and retention tasks' checks and clean-up, inside a request of their own
+  const housekeeping = accountsAdapter.housekeepingFor(await createLocalReq({}, payload))
   const { accounts: store, signUps, sessions, passkeys, challenges } = adapter
   const { providerLinks, pendingLinks, signInFlows } = adapter
   const { savePasskey } = await import('./passkeys')
@@ -111,6 +116,7 @@ async function payloadHarness(): Promise<AccountStoreHarness> {
         },
         pendingLinks,
         signInFlows,
+        housekeeping,
         lastResetLink: (email) => mailed.resets.get(email) ?? null,
         lastConfirmationLink: (email) => mailed.confirmations.get(email) ?? null,
         useBrowser: (name) => {
