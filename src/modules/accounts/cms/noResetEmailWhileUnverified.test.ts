@@ -1,56 +1,58 @@
 import type { PayloadRequest } from 'payload'
 import { describe, expect, it, vi } from 'vitest'
 
+import { ACCOUNTS } from '../testing/contract/fixtures'
+import { inMemoryAccountStore } from '../testing/inMemoryAccountStore'
+import { recordingHookFlows } from '../testing/recordingHookFlows'
 import { noResetEmailWhileUnverified } from './noResetEmailWhileUnverified'
 
-/** Runs the hook for an operation, with Payload's find answering `docs`. */
-async function run(operation: string, data: unknown, docs: unknown[] = []) {
-  const find = vi.fn(async () => ({ docs }))
-  const req = { payload: { find } } as unknown as PayloadRequest
+// The rule of #187 in the hook, the lookup in the flows of its own request (#1902): on the
+// contract's accounts, `unconfirmed@example.com` never confirmed its address.
+
+const req = { payload: {} } as unknown as PayloadRequest
+
+/** Runs the hook for an operation on the contract's accounts. */
+async function run(operation: string, data: unknown) {
+  const flows = recordingHookFlows(inMemoryAccountStore(ACCOUNTS).housekeeping)
+  const asked = vi.spyOn(flows, 'isAwaitingConfirmation')
+  const flowsFor = vi.fn(() => flows)
   const args = { data, req }
-  const result = await noResetEmailWhileUnverified({
+  const result = await noResetEmailWhileUnverified(flowsFor)({
     args,
     operation,
     req,
-  } as unknown as Parameters<typeof noResetEmailWhileUnverified>[0])
-  return { args, result, find }
+  } as unknown as Parameters<ReturnType<typeof noResetEmailWhileUnverified>>[0])
+  return { args, result, asked, flowsFor }
 }
 
 describe('noResetEmailWhileUnverified', () => {
   it('turns the reset email off for an account whose email isn’t verified', async () => {
-    const { args, result, find } = await run('forgotPassword', { email: ' Ana@Example.com ' }, [
-      { id: 9, _verified: false },
-    ])
+    const { args, result, asked, flowsFor } = await run('forgotPassword', {
+      email: ' Unconfirmed@Example.com ',
+    })
     expect(result).toEqual({ ...args, disableEmail: true })
-    expect(find).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({
-        collection: 'users',
-        where: { email: { equals: 'ana@example.com' } },
-        overrideAccess: true,
-        showHiddenFields: true,
-      }),
-    )
+    expect(asked).toHaveBeenCalledExactlyOnceWith('unconfirmed@example.com')
+    expect(flowsFor).toHaveBeenCalledExactlyOnceWith(req)
   })
 
   it.each([
-    ['a verified account', [{ id: 1, _verified: true }]],
-    ['an account from before verification (null)', [{ id: 1, _verified: null }]],
-    ['no account', []],
-  ])('leaves the email on for %s', async (_, docs) => {
-    const { args, result } = await run('forgotPassword', { email: 'ana@example.com' }, docs)
+    ['a verified account', 'ada@example.com'],
+    ['no account', 'nobody@example.com'],
+  ])('leaves the email on for %s', async (_, email) => {
+    const { args, result } = await run('forgotPassword', { email })
     expect(result).toBe(args)
   })
 
   it('does nothing for other operations or a request without an email', async () => {
     for (const [operation, data] of [
-      ['login', { email: 'ana@example.com' }],
-      ['create', { email: 'ana@example.com' }],
+      ['login', { email: 'unconfirmed@example.com' }],
+      ['create', { email: 'unconfirmed@example.com' }],
       ['forgotPassword', {}],
       ['forgotPassword', { email: '  ' }],
     ] as const) {
-      const { args, result, find } = await run(operation, data)
+      const { args, result, asked } = await run(operation, data)
       expect(result).toBe(args)
-      expect(find).not.toHaveBeenCalled()
+      expect(asked).not.toHaveBeenCalled()
     }
   })
 })

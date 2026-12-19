@@ -1,6 +1,7 @@
 import type { AccountId } from '../domain/ids'
 import type { PasskeyChallenges } from '../domain/passkeyPorts'
 import type {
+  AccountHousekeeping,
   AccountStore,
   PendingLinks,
   ProviderLinks,
@@ -13,6 +14,7 @@ import { toAccountName, type SignInStanding } from '../domain/socialSignIn'
 import type { SeedAccount } from './accountStoreContract'
 import { browserProviderCopies } from './browserProviderCopies'
 import { type Held, heldAccounts, toKey } from './heldAccounts'
+import { inMemoryHousekeeping } from './inMemoryHousekeeping'
 import { inMemoryPasskeyChallenges } from './inMemoryPasskeyChallenges'
 import { inMemoryPasskeyStore, type InMemoryPasskeyStore } from './inMemoryPasskeyStore'
 import { inMemoryPendingLinks } from './inMemoryPendingLinks'
@@ -31,8 +33,9 @@ import { inMemorySignUpStore, type InMemorySignUpStore } from './inMemorySignUpS
  * (`inMemoryPasskeyChallenges.ts`), their provider links (`inMemoryProviderLinks.ts`), the accounts
  * a provider's identity makes, each account's own address, Google's answers parked for the password
  * step (`inMemoryPendingLinks.ts`) and the sign-ins each browser started
- * (`inMemorySignInFlows.ts`), which share each browser's one copy (`browserProviderCopies.ts`).
- * The accounts themselves are in `heldAccounts.ts`.
+ * (`inMemorySignInFlows.ts`), which share each browser's one copy (`browserProviderCopies.ts`),
+ * and the CMS's checks and clean-up on all of them (`inMemoryHousekeeping.ts`). The accounts
+ * themselves are in `heldAccounts.ts`.
  */
 
 /**
@@ -56,6 +59,8 @@ export type InMemoryAccountStore = AccountStore & {
   pendingLinks: PendingLinks
   /** The sign-ins each browser started, the adapter's `signInFlows`. */
   signInFlows: SignInFlows
+  /** The CMS hooks' and retention tasks' checks and clean-up, the adapter's `housekeepingFor`. */
+  housekeeping: AccountHousekeeping
   /** The token of the last reset link mailed to `email`, or `null` when none was. */
   lastResetLink(email: string): string | null
   /** Answers requests from browser `name` from now on; it starts in browser `first`. */
@@ -152,14 +157,19 @@ export function inMemoryAccountStore(seed: FakeAccount[]): InMemoryAccountStore 
   // A started sign-in and a parked answer share each browser's one copy, as they share a cookie
   const providerCopies = browserProviderCopies()
 
+  const passkeys = inMemoryPasskeyStore()
+  const challenges = inMemoryPasskeyChallenges(() => browser)
+  const pendingLinks = inMemoryPendingLinks(() => browser, providerCopies)
+
   return {
     signUps: inMemorySignUpStore(accounts),
     sessions,
-    passkeys: inMemoryPasskeyStore(),
-    challenges: inMemoryPasskeyChallenges(() => browser),
+    passkeys,
+    challenges,
     providerLinks,
-    pendingLinks: inMemoryPendingLinks(() => browser, providerCopies),
+    pendingLinks,
     signInFlows: inMemorySignInFlows(() => browser, providerCopies),
+    housekeeping: inMemoryHousekeeping({ accounts, passkeys, challenges, pendingLinks }),
 
     async sendResetLink(email) {
       const account = accounts.byEmail(email)

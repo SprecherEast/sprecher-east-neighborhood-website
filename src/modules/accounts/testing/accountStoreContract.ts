@@ -5,6 +5,7 @@ import type { Role } from '@/platform/lib'
 import type { AccountId, PasskeyId } from '../domain/ids'
 import type { PasskeyChallenges, PasskeyStore } from '../domain/passkeyPorts'
 import type {
+  AccountHousekeeping,
   AccountStore,
   PendingLinks,
   ProviderLinks,
@@ -18,6 +19,7 @@ import { describeAccountSignIn } from './contract/accountSignIn'
 import { describeBrowserProviderCopy } from './contract/browserProviderCopy'
 import { describeChallenges } from './contract/challenges'
 import { describeConfirmation } from './contract/confirmation'
+import { describeHousekeeping } from './contract/housekeeping'
 import { describePasskeys } from './contract/passkeys'
 import { describePasskeyUse } from './contract/passkeyUse'
 import { describePasswordChange } from './contract/passwordChange'
@@ -33,7 +35,7 @@ import { describeSignUp } from './contract/signUp'
 
 /*
  * The Accounts storage port's contract (decision 0026 §3.2, #1838, #1884, #1886, #1888, #1890,
- * #1891, #1893, #1895, #1896, #1898, #1901):
+ * #1891, #1893, #1895, #1896, #1898, #1901, #1902):
  * one suite, run against every store of accounts, so the in-memory fake the use-case tests rely on
  * behaves as the real store does on what the port promises: the account is the session's own or
  * the link's, no answer a visitor gets tells whether an address has an account, and a refusal
@@ -43,7 +45,7 @@ import { describeSignUp } from './contract/signUp'
  * `contract/accountSignIn.ts`, `contract/accountAddress.ts`, `contract/passkeys.ts`,
  * `contract/passkeyUse.ts`, `contract/challenges.ts`, `contract/providerLinks.ts`,
  * `contract/passwordCheck.ts`, `contract/pendingLinks.ts`, `contract/providerAccounts.ts`,
- * `contract/signInFlows.ts` and `contract/browserProviderCopy.ts`.
+ * `contract/signInFlows.ts`, `contract/browserProviderCopy.ts` and `contract/housekeeping.ts`.
  * Runners:
  * `testing/inMemoryAccountStore.test.ts` (the fake) and `data/accountStore.payload.test.ts` (the
  * real store).
@@ -84,6 +86,8 @@ export type Seeded = {
   pendingLinks: PendingLinks
   /** The sign-ins started with a provider, tied to the browser the store answers. */
   signInFlows: SignInFlows
+  /** The checks and clean-up of the CMS hooks and retention tasks, as `cms.ts` binds them. */
+  housekeeping: AccountHousekeeping
   /** The token of the last reset link the store mailed to `email`, or `null` when it mailed none. */
   lastResetLink(email: string): string | null
   /**
@@ -144,5 +148,6 @@ export function describeAccountStoreContract(
     describeProviderAccounts(() => harness)
     describeSignInFlows(() => harness)
     describeBrowserProviderCopy(() => harness)
+    describeHousekeeping(() => harness)
   })
 }

@@ -1,6 +1,9 @@
 import {
   generatePayloadCookie,
   type CollectionAfterOperationHook,
+  type CollectionBeforeChangeHook,
+  type CollectionBeforeDeleteHook,
+  type CollectionBeforeOperationHook,
   type PayloadRequest,
   type SanitizedCollectionConfig,
 } from 'payload'
@@ -14,15 +17,12 @@ import {
   serverOnlyFieldAccess,
 } from '@/platform/payload/roles'
 
-import { firstAccountIsAdmin } from './firstAccountIsAdmin'
 import { forgotPasswordFromSiteOnly } from './forgotPasswordFromSiteOnly'
-import { noResetEmailWhileUnverified } from './noResetEmailWhileUnverified'
 import { noPasswordSignInForAgents } from './noPasswordSignInForAgents'
 import { requireConfirmedEmailChange } from './requireConfirmedEmailChange'
 import { requireCurrentPassword } from './requireCurrentPassword'
 import { RESET_LINK_LIFETIME_MS } from '../domain/linkLifetimes'
 import { guestOnlyFromProviders } from './guestOnlyFromProviders'
-import { deletePasskeysWithAccount } from './deletePasskeysWithAccount'
 import { testAccountId } from '../testing/ids'
 import { recordingHookFlows } from '../testing/recordingHookFlows'
 import { createUsers } from './users'
@@ -91,18 +91,50 @@ describe('Users', () => {
   })
 
   it('asks for the current password before anyone changes their own (#233), takes forgot password from the site only (#282), sends no reset email to an unverified account (#187), and sends a note after a reset (#1353)', async () => {
-    const { afterOperation, ...hooks } = Users.hooks ?? {}
-    expect(hooks).toEqual({
-      beforeChange: [
-        firstAccountIsAdmin,
-        requireCurrentPassword,
-        requireConfirmedEmailChange,
-        guestOnlyFromProviders,
-      ],
-      beforeDelete: [deletePasskeysWithAccount],
-      beforeLogin: [noPasswordSignInForAgents],
-      beforeOperation: [forgotPasswordFromSiteOnly, noResetEmailWhileUnverified],
-    })
+    const { afterOperation, beforeChange, beforeDelete, beforeOperation, ...hooks } =
+      Users.hooks ?? {}
+    expect(hooks).toEqual({ beforeLogin: [noPasswordSignInForAgents] })
+    // The hooks that ask the core are bound to the flows the collection is given (#1901, #1902);
+    // each one's own tests prove what it does with them
+    const [firstAdmin, ...changeGuards] = beforeChange ?? []
+    expect(changeGuards).toEqual([
+      requireCurrentPassword,
+      requireConfirmedEmailChange,
+      guestOnlyFromProviders,
+    ])
+    expect(beforeDelete).toHaveLength(1)
+    const [siteOnly, noResetEmail] = beforeOperation ?? []
+    expect(siteOnly).toBe(forgotPasswordFromSiteOnly)
+    expect(beforeOperation).toHaveLength(2)
+
+    const req = {} as PayloadRequest
+    const isFirst = vi.spyOn(flows, 'isFirstAccount')
+    const forget = vi.spyOn(flows, 'forgetPasskeysOf')
+    const awaiting = vi.spyOn(flows, 'isAwaitingConfirmation')
+    const data = { email: 'first@example.com' }
+    expect(
+      await (firstAdmin as CollectionBeforeChangeHook)({
+        collection: {} as never,
+        context: {},
+        data,
+        operation: 'create',
+        req,
+      }),
+    ).toEqual({ ...data, role: 'admin' })
+    expect(isFirst).toHaveBeenCalledOnce()
+    const [deleteHook] = (beforeDelete ?? []) as CollectionBeforeDeleteHook[]
+    await deleteHook?.({ collection: {} as never, context: {}, id: 7, req })
+    expect(forget).toHaveBeenCalledExactlyOnceWith(7)
+    const forgot = { data: { email: 'first@example.com' }, req }
+    await (noResetEmail as CollectionBeforeOperationHook)({
+      args: forgot,
+      collection: {} as never,
+      context: {},
+      operation: 'forgotPassword',
+      req,
+    } as never)
+    expect(awaiting).toHaveBeenCalledExactlyOnceWith('first@example.com')
+
     // The note after a reset, through the flows the collection is given (#1901)
     expect(afterOperation).toHaveLength(1)
     const [note] = (afterOperation ?? []) as CollectionAfterOperationHook[]
@@ -111,7 +143,7 @@ describe('Users', () => {
       args: {} as never,
       collection: {} as never,
       operation: 'resetPassword',
-      req: {} as PayloadRequest,
+      req,
       result: { user: { id: account } } as never,
     })
     expect(flows.resets).toEqual([account])

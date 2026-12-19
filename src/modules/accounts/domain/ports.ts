@@ -332,6 +332,11 @@ export type AccountsRequestAdapter<HookRequest> = {
    * gets them for the admin's operations, the REST routes and the Local API alike.
    */
   hooksFor(request: HookRequest): AccountHookStores
+  /**
+   * The checks and clean-up the CMS hooks and retention tasks run (#1902), inside the hook's or
+   * task's own request (its transaction), on the same terms as `hooksFor`.
+   */
+  housekeepingFor(request: HookRequest): AccountHousekeeping
 }
 
 /**
@@ -365,3 +370,38 @@ export type AccountHookFlows = {
   /** The account's password was reset: mails it what can still log in. */
   passwordWasReset(account: AccountId): Promise<void>
 }
+
+/**
+ * The checks and clean-up Accounts' CMS hooks and retention tasks run on the stored accounts and
+ * their short-lived rows (#1902): plain reads and deletes, so `cms.ts` binds each to the store's
+ * own member with no use case between (decision 0016). The rules stay in the hooks: "the first
+ * account is an admin, except from sign-up" and "no reset email while unconfirmed" only ask these.
+ * Unlike the notes, a failure is thrown, so the operation or the task it runs in fails with it.
+ * The contract tests (`testing/contract/housekeeping.ts`) hold every store to these promises.
+ */
+export type AccountHousekeeping = {
+  /** Whether the store holds no account yet, so the one being made is the first (#354). */
+  isFirstAccount(): Promise<boolean>
+  /**
+   * Whether the account that uses `email` (in any case) has never confirmed its address (#187);
+   * `false` for a confirmed account and for an address no account uses.
+   */
+  isAwaitingConfirmation(email: string): Promise<boolean>
+  /** Those of `emails` (as stored, in lower case) that an account uses (#274). */
+  addressesWithAccounts(emails: readonly string[]): Promise<ReadonlySet<string>>
+  /** Deletes `account`'s passkeys and the challenges issued for it, and no one else's (#1313). */
+  forgetPasskeysOf(account: AccountId): Promise<void>
+  /** Deletes the passkey challenges whose time ran out before `now`, and says how many. */
+  deleteExpiredChallenges(now: Date): Promise<number>
+  /**
+   * Deletes Google's answers parked for the password step whose time ran out before `now`, and
+   * says how many.
+   */
+  deleteExpiredLinkRequests(now: Date): Promise<number>
+}
+
+/**
+ * Everything a CMS hook or retention task asks of the core for its own request (#1901, #1902):
+ * the notes' flows and the housekeeping. `cms/flows.ts` names the binding, `cms.ts` makes it.
+ */
+export type AccountCmsFlows = AccountHookFlows & AccountHousekeeping

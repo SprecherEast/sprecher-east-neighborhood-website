@@ -5,6 +5,7 @@ import {
   type BrowserProviderCopy,
   takeCopy,
 } from './browserProviderCopies'
+import { forgetRows } from './forgetRows'
 
 /*
  * Google's answers parked for the password step, in memory, for the use-case tests (#1896), the
@@ -17,12 +18,18 @@ import {
 
 type Parked = { link: PendingLink; expires: number; used: boolean }
 
+export type InMemoryPendingLinks = PendingLinks & {
+  /** Forgets the answers whose time ran out before `now`, and says how many. */
+  removeExpired(now: Date): number
+}
+
 /** Answers tied to the browser `browser()` names at each call, its copy in the shared `copies`. */
 export function inMemoryPendingLinks(
   browser: () => string,
   copies: BrowserProviderCopies,
-): PendingLinks {
-  const parked: Parked[] = []
+): InMemoryPendingLinks {
+  // A forgotten answer leaves a gap (`forgetRows`)
+  const parked: (Parked | undefined)[] = []
 
   /** The answer `copy` names, while the copy and the answer are both within their lifetime. */
   function answerIn(copy: BrowserProviderCopy | undefined, now: Date): Parked | null {
@@ -32,6 +39,8 @@ export function inMemoryPendingLinks(
   }
 
   return {
+    removeExpired: (now) => forgetRows(parked, ({ expires }) => expires < now.getTime()),
+
     async openForThisBrowser(link, now) {
       const expires = now.getTime() + PENDING_LINK_TTL_MS
       parked.push({ link: { ...link }, expires, used: false })

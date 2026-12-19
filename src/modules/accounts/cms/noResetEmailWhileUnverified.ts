@@ -1,6 +1,6 @@
 import type { CollectionBeforeOperationHook } from 'payload'
 
-import { USERS } from '../domain/usersCollection'
+import type { AccountFlowsFor } from './flows'
 
 /**
  * Sends no reset email to an account whose email isn't verified yet (#187). Payload 3.91's forgot
@@ -9,34 +9,20 @@ import { USERS } from '../domain/usersCollection'
  * (the same answer for every email, so nobody learns an account exists); only its email is off,
  * through the operation's own `disableEmail` option. The reset token it stores reaches nobody.
  *
- * Unverified means `_verified === false`, as Payload's sign-in reads it: accounts from before
- * verification was turned on are verified by the migration that added it.
+ * Whether the account awaits confirmation is asked of the flows of its own request (`flowsFor`,
+ * bound in `cms.ts`, #1902), which look the address up as Payload does and read `_verified` as its
+ * sign-in reads it: accounts from before verification was turned on are verified by the migration
+ * that added it.
  */
-export const noResetEmailWhileUnverified: CollectionBeforeOperationHook = async ({
-  args,
-  operation,
-  req,
-}) => {
-  if (operation !== 'forgotPassword') return args
-  const email = toLookupEmail(args.data)
-  if (!email) return args
-
-  const { docs } = await req.payload.find({
-    collection: USERS,
-    // Payload looks the account up the same way: the email trimmed and lowercase
-    where: { email: { equals: email } },
-    limit: 1,
-    depth: 0,
-    pagination: false,
-    // A visitor asking for a reset link may read no account: the server reads this one flag
-    // to decide, and nothing about it reaches the visitor
-    overrideAccess: true,
-    showHiddenFields: true,
-    req,
-  })
-  const unverified = docs[0]?._verified === false
-  return unverified ? { ...args, disableEmail: true } : args
-}
+export const noResetEmailWhileUnverified =
+  (flowsFor: AccountFlowsFor): CollectionBeforeOperationHook =>
+  async ({ args, operation, req }) => {
+    if (operation !== 'forgotPassword') return args
+    const email = toLookupEmail(args.data)
+    if (!email) return args
+    const unverified = await flowsFor(req).isAwaitingConfirmation(email)
+    return unverified ? { ...args, disableEmail: true } : args
+  }
 
 /** The email the request names, as Payload's forgot password looks it up, or `null`. */
 function toLookupEmail(data: unknown): string | null {
