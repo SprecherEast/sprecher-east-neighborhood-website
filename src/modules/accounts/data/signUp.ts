@@ -1,19 +1,22 @@
-import 'server-only'
-
 import { randomBytes } from 'node:crypto'
-
-import configPromise from '@payload-config'
-import { getPayload } from 'payload'
 
 import { ROLES } from '@/platform/lib'
 import { getServerSideURL } from '@/platform/lib/getURL'
+import { SIGN_UP_CONTEXT } from '@/platform/payload/hookContextKeys'
 import { sha256Hex } from '@/platform/payload/sha256'
+import { toItemId, toStoredId } from '@/platform/payload/storedId'
 
 import type { SignUpValues, VerifyAccountValues } from '../domain/credentials'
-import { SIGN_UP_CONTEXT } from '../domain/signUpContext'
-import { USERS } from '../domain/usersCollection'
+import type { AccountId } from '../domain/ids'
+import type {
+  ConfirmationPasswordOutcome,
+  ConfirmationResendOutcome,
+  PendingConfirmation,
+} from '../domain/signUpPorts'
 import { takeResend } from '../domain/verificationResends'
 import { toVerifyAccountEmail, toVerifyAccountLink } from '../domain/verifyAccountEmail'
+import { VERIFY_ACCOUNT_PATH } from '../paths'
+import { sitePayload } from './sitePayload'
 
 /**
  * Creates a guest account with Payload's `create` operation (#187). With `auth.verify` on the
@@ -26,9 +29,9 @@ export async function createResidentAccount({
   email,
   newPassword,
 }: Pick<SignUpValues, 'name' | 'email' | 'newPassword'>): Promise<void> {
-  const payload = await getPayload({ config: configPromise })
+  const payload = await sitePayload()
   await payload.create({
-    collection: USERS,
+    collection: 'users',
     // Built here from the parsed form only: the role is always guest, and nothing else a
     // visitor sends (such as `_verified`) can reach the account
     data: { name, email, password: newPassword, role: ROLES.guest },
@@ -47,12 +50,13 @@ export async function createResidentAccount({
  * when its verification email then failed (#187). Without it the address would be stuck: SQLite
  * runs Payload's `create` without a transaction, so the account stays, a second sign-up is refused
  * as a duplicate, and an unverified account gets no reset email. Verified accounts, and accounts
- * older than this request, are never touched.
+ * older than this request, are never touched. Payload's delete by `where` answers an account it
+ * couldn't delete in `errors` rather than throwing; that is thrown here, so the failure is logged.
  */
 export async function deleteFailedSignUp(email: string, since: Date): Promise<void> {
-  const payload = await getPayload({ config: configPromise })
-  await payload.delete({
-    collection: USERS,
+  const payload = await sitePayload()
+  const { errors = [] } = await payload.delete({
+    collection: 'users',
     where: {
       and: [
         { email: { equals: email } },
@@ -64,23 +68,26 @@ export async function deleteFailedSignUp(email: string, since: Date): Promise<vo
     // Visitors can't delete accounts (`delete: isAdmin`); this undoes the server's own create
     overrideAccess: true,
   })
+  // Payload's message may name the account, so none of it is kept
+  if (errors.length > 0) throw new Error('Payload could not delete an unfinished sign-up')
 }
-
-/** What a resend did: sent a new link, or nothing (no unverified account, or the cap is reached). */
-export type ResendOutcome = 'sent' | 'none' | 'capped'
 
 /**
  * Sends a new verification link to the account that uses `email`, if it isn't verified yet and
  * its resend count allows it (#289). Payload 3.91 has no resend: its `sendVerificationEmail`
  * isn't exported. So this does what Payload's `create` does: a new token, the same way Payload
  * makes it, then the same branded email, now with Payload's `sendEmail`. The old link stops
- * working, and the new one asks for a password before it opens the account. Writes with `db.updateOne`, as Payload's own `verifyEmail` does: the token and the
- * count are server-only fields, and no hook applies to them.
+ * working, and the new one asks for a password before it opens the account. Writes with
+ * `db.updateOne`, as Payload's own `verifyEmail` does: the token and the count are server-only
+ * fields, and no hook applies to them.
  */
-export async function resendVerification(email: string, now: Date): Promise<ResendOutcome> {
-  const payload = await getPayload({ config: configPromise })
+export async function resendVerification(
+  email: string,
+  now: Date,
+): Promise<ConfirmationResendOutcome> {
+  const payload = await sitePayload()
   const { docs } = await payload.find({
-    collection: USERS,
+    collection: 'users',
     where: { email: { equals: email } },
     limit: 1,
     depth: 0,
@@ -99,7 +106,7 @@ export async function resendVerification(email: string, now: Date): Promise<Rese
 
   const token = randomBytes(20).toString('hex')
   await payload.db.updateOne({
-    collection: USERS,
+    collection: 'users',
     id: account.id,
     data: {
       _verificationToken: token,
@@ -110,7 +117,8 @@ export async function resendVerification(email: string, now: Date): Promise<Rese
     },
     returning: false,
   })
-  const message = toVerifyAccountEmail(toVerifyAccountLink(getServerSideURL(), token))
+  const link = toVerifyAccountLink(getServerSideURL(), VERIFY_ACCOUNT_PATH, token)
+  const message = toVerifyAccountEmail(link)
   await payload.sendEmail({
     to: account.email,
     subject: message.subject,
@@ -121,15 +129,13 @@ export async function resendVerification(email: string, now: Date): Promise<Rese
 }
 
 /**
- * Whether the account a verification link belongs to was resent its link, so that whoever opens
- * it must choose the password (#289). `null` when no account holds the token.
+ * The account a verification link belongs to, and whether it was resent its link, so that whoever
+ * opens it must choose the password (#289). `null` when no account holds the token.
  */
-export async function findPendingVerification(
-  token: string,
-): Promise<{ id: number; setsPassword: boolean } | null> {
-  const payload = await getPayload({ config: configPromise })
+export async function findPendingVerification(token: string): Promise<PendingConfirmation | null> {
+  const payload = await sitePayload()
   const { docs } = await payload.find({
-    collection: USERS,
+    collection: 'users',
     where: { _verificationToken: { equals: token } },
     limit: 1,
     depth: 0,
@@ -140,25 +146,41 @@ export async function findPendingVerification(
   })
   const account = docs[0]
   return account
-    ? { id: account.id, setsPassword: account.verificationSetsPassword === true }
+    ? { account: toItemId(account.id), setsPassword: account.verificationSetsPassword === true }
     : null
 }
 
 /**
  * Sets the password the person chose on the verify page and clears the flag (#289), with
- * Payload's `update`, which hashes it. No user runs this, so `requireCurrentPassword` lets it
- * through, as it does for the seed.
+ * Payload's `update`, which hashes it, on the account that holds this link while the link asks
+ * for a password: `invalid-link` when none does. No user runs this, so `requireCurrentPassword`
+ * lets it through, as it does for the seed. Payload's update by `where` answers an account it
+ * refused in `errors` rather than throwing: a refusal reads as a dead link, as it did by id, and
+ * any other failure is thrown, so it is logged.
  */
-export async function setPasswordFromVerification(id: number, password: string): Promise<void> {
-  const payload = await getPayload({ config: configPromise })
-  await payload.update({
-    collection: USERS,
-    id,
+export async function setPasswordFromVerification(
+  token: string,
+  password: string,
+): Promise<ConfirmationPasswordOutcome> {
+  const payload = await sitePayload()
+  const { docs, errors } = await payload.update({
+    collection: 'users',
+    where: {
+      and: [
+        { _verificationToken: { equals: token } },
+        { verificationSetsPassword: { equals: true } },
+      ],
+    },
     data: { password, verificationSetsPassword: false },
     depth: 0,
     // Visitors can't update accounts; holding this account's link is the proof
     overrideAccess: true,
   })
+  // Payload's message may name the account, so none of it is kept
+  if (errors.some(({ isPublic }) => !isPublic)) {
+    throw new Error('Payload could not set the password a confirmation link chose')
+  }
+  return docs.length > 0 ? 'set' : 'invalid-link'
 }
 
 /**
@@ -170,8 +192,8 @@ export async function setPasswordFromVerification(id: number, password: string):
 export async function verifyAccountToken({
   token,
 }: Pick<VerifyAccountValues, 'token'>): Promise<void> {
-  const payload = await getPayload({ config: configPromise })
-  await payload.verifyEmail({ collection: USERS, token })
+  const payload = await sitePayload()
+  await payload.verifyEmail({ collection: 'users', token })
 }
 
 /**
@@ -179,10 +201,13 @@ export async function verifyAccountToken({
  * token, so the same link opened again can say "already confirmed". Written with `db.updateOne`,
  * like the resend: a server-only field, and no hook needs to run.
  */
-export async function recordVerifiedToken(id: number, token: string): Promise<void> {
-  const payload = await getPayload({ config: configPromise })
+export async function recordVerifiedToken(account: AccountId, token: string): Promise<void> {
+  // The account found for the link, which the store gave; one that is no stored id names nothing
+  const id = toStoredId(account)
+  if (id === null) return
+  const payload = await sitePayload()
   await payload.db.updateOne({
-    collection: USERS,
+    collection: 'users',
     id,
     data: { verifiedTokenHash: sha256Hex(token) },
     returning: false,
@@ -194,9 +219,9 @@ export async function recordVerifiedToken(id: number, token: string): Promise<vo
  * Only a yes or no comes back, never the account.
  */
 export async function wasVerifiedWithToken(token: string): Promise<boolean> {
-  const payload = await getPayload({ config: configPromise })
+  const payload = await sitePayload()
   const { docs } = await payload.find({
-    collection: USERS,
+    collection: 'users',
     where: { verifiedTokenHash: { equals: sha256Hex(token) } },
     select: { verifiedTokenHash: true },
     limit: 1,

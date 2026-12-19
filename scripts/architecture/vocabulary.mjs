@@ -57,7 +57,20 @@ export const AREAS = [
   { folder: 'verification', name: 'Email verification', subdomain: 'generic' },
 ]
 
-/** The layers inside an area and its entry files (record 1.4). `folder` is what `classify` returns. */
+/**
+ * The area's address file (rule L11, the owner's decision of 2026-12-13 on #1904, #1981): the
+ * addresses of the area's own pages, a fact about this website's screens and not a rule, so they
+ * stay out of the core. It holds constants and pure string helpers only and imports nothing;
+ * `ui/`, `data/`, `cms/` and the entry files may import it, `domain/` and `application/` may not,
+ * and `index.ts` may publish it to code outside the area, which reads it only there. Relative to
+ * the area's folder; written for every area, though only Accounts has one.
+ */
+export const ADDRESS_FILE = 'paths.ts'
+
+/**
+ * The layers inside an area, its entry files and its address file (record 1.4). `folder` is what
+ * `classify` returns.
+ */
 export const LAYERS = [
   { folder: 'domain/', name: 'Domain rules', role: 'core' },
   { folder: 'application/', name: 'Application layer', role: 'core' },
@@ -68,12 +81,16 @@ export const LAYERS = [
   { folder: 'server.ts', name: 'Entry: composition', role: 'wiring' },
   { folder: 'actions.ts', name: 'Entry: server actions', role: 'adapter' },
   { folder: 'cms.ts', name: 'Entry: CMS registration', role: 'adapter' },
+  { folder: ADDRESS_FILE, name: 'Address file', role: 'adapter' },
 ]
 
-/** The entry file names, without the extension: the only files code outside an area may import. */
-export const ENTRY_FILE_NAMES = LAYERS.filter((l) => l.folder.endsWith('.ts')).map((l) =>
-  l.folder.slice(0, -'.ts'.length),
-)
+/**
+ * The entry file names, without the extension: the only files code outside an area may import. The
+ * address file is not one: code outside the area reads it through `index.ts`.
+ */
+export const ENTRY_FILE_NAMES = LAYERS.filter(
+  (l) => l.folder.endsWith('.ts') && l.folder !== ADDRESS_FILE,
+).map((l) => l.folder.slice(0, -'.ts'.length))
 
 /** The layer folder names, without the slash. */
 export const LAYER_FOLDER_NAMES = LAYERS.filter((l) => l.folder.endsWith('/')).map((l) =>
@@ -131,6 +148,16 @@ export const CONTENT_BASE = {
 export const DATA_LINKS_EXPORT = 'DATA_LINKS'
 
 /**
+ * Where a business area declares the data links to the content types it owns (rule D2, #1879):
+ * its `DATA_LINKS` list, in the same rows as the content base's. Relative to the area's folder:
+ * `cms/`, because the rows name collection slugs and stored field paths, Payload's vocabulary.
+ */
+export const DATA_LINKS_FILE = 'cms/dataLinks.ts'
+
+/** The file of one business area's data links, from its folder name (`AREAS[].folder`). */
+export const areaDataLinksFile = (folder) => `src/modules/${folder}/${DATA_LINKS_FILE}`
+
+/**
  * The operations of Payload's Local API (record 3.3, step 4: L8 and D3), as the installed `payload`
  * package names them on its `BasePayload` class. Any call on `payload.db` (the database adapter) or
  * `payload.jobs` (the job queue) is an operation too.
@@ -186,6 +213,18 @@ export const PLATFORM_SERVICES = [
  * its entry or by an adapter's own file, and a new adapter put in it is covered without a change.
  */
 export const FRAMEWORK_ADAPTERS_FOLDER = 'src/platform/service/next/'
+
+/**
+ * The Payload adapter kit's one folder the app shell may import (rule G10's listed exception, the
+ * owner's decision of 2026-12-13, #1865): the Payload-made parts that show on public pages, which
+ * the site layout renders (the admin bar). A file there imports no other file of the kit and
+ * nothing that queries content (the `payload` package, the config, the generated types), so it
+ * can't pass the kit or a query on (payload-site.test.mjs pins both). It is still the adapter kit
+ * for every other rule (G7, L10). Its name inside the kit:
+ */
+export const PAYLOAD_SITE_FOLDER_NAME = 'site'
+/** The same folder from the repository root: the one place its path is written */
+export const PAYLOAD_SITE_FOLDER = `src/platform/payload/${PAYLOAD_SITE_FOLDER_NAME}/`
 
 /**
  * The one definition of "Payload": the package names (globs) and the config alias. The payload

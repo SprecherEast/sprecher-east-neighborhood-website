@@ -1,27 +1,28 @@
-import type { CollectionSlug, PayloadRequest } from 'payload'
-import { getPayload } from 'payload'
-
 import { draftMode } from 'next/headers'
 import { redirect } from 'next/navigation'
 import type { NextRequest } from 'next/server'
 
-import configPromise from '@payload-config'
+import { getCurrentUser } from '@/modules/accounts/server'
+import { roleMay } from '@/platform/lib'
+import { logServerFailure } from '@/platform/service'
 
-import { hasAdminOrEditor } from '@/platform/payload/roles'
-import type { User } from '@/payload-types'
+const REFUSED = 'You are not allowed to preview this page'
 
+/**
+ * Turns on editor preview (draft mode) and opens the page. Who is asking comes from Accounts,
+ * which counts only an account from the users collection, so an MCP API key or OAuth token never
+ * turns it on (#336); the kernel's permission rules decide who may (#1859).
+ */
 export async function GET(req: NextRequest): Promise<Response> {
-  const payload = await getPayload({ config: configPromise })
-
   const { searchParams } = new URL(req.url)
 
   const path = searchParams.get('path')
-  const collection = searchParams.get('collection') as CollectionSlug
+  const collection = searchParams.get('collection')
   const slug = searchParams.get('slug')
   const previewSecret = searchParams.get('previewSecret')
 
   if (previewSecret !== process.env.PREVIEW_SECRET) {
-    return new Response('You are not allowed to preview this page', { status: 403 })
+    return new Response(REFUSED, { status: 403 })
   }
 
   if (!path || !collection || !slug) {
@@ -35,21 +36,18 @@ export async function GET(req: NextRequest): Promise<Response> {
   let user
 
   try {
-    user = await payload.auth({
-      req: req as unknown as PayloadRequest,
-      headers: req.headers,
-    })
+    user = await getCurrentUser()
   } catch (error) {
-    payload.logger.error({ err: error }, 'Error verifying token for live preview')
-    return new Response('You are not allowed to preview this page', { status: 403 })
+    logServerFailure('Checking who may preview', error)
+    return new Response(REFUSED, { status: 403 })
   }
 
   const draft = await draftMode()
 
   // Draft mode makes pages read with access overridden, so only staff may turn it on (#140)
-  if (!hasAdminOrEditor((user?.user ?? null) as User | null)) {
+  if (!roleMay(user?.role, 'editContent')) {
     draft.disable()
-    return new Response('You are not allowed to preview this page', { status: 403 })
+    return new Response(REFUSED, { status: 403 })
   }
 
   draft.enable()

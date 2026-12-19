@@ -200,3 +200,21 @@ describe('EventCard, compact, in a row of cards (#741)', () => {
     expect(card.className).not.toContain('items-center')
   })
 })
+
+describe('EventCard, its picture under the date badge (#1842)', () => {
+  it('zooms the picture on hover from its top-left corner, so the drawing moves away from the badge', () => {
+    const picture = {
+      id: 1,
+      url: '/api/media/file/drawing.webp',
+      alt: 'A drawing of the event',
+      width: 1600,
+      height: 900,
+      mimeType: 'image/webp',
+    }
+    const { container } = render(<EventCard event={{ ...event, image: picture }} />)
+    const img = container.querySelector('article img') as HTMLElement
+
+    expect(img.className).toContain('group-hover:scale-105')
+    expect(img.className).toContain('origin-top-left')
+  })
+})

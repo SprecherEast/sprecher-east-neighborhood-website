@@ -1,11 +1,13 @@
 import { type OutgoingEmail, toEmailHtml } from '@/platform/lib'
 
 import { toLinkWithToken } from './linkToken'
-import { RESET_PASSWORD_PATH } from './paths'
 
-/** The link in a reset email: the site's own reset page, with Payload's token. */
-export const toResetPasswordLink = (siteUrl: string, token: string): string =>
-  toLinkWithToken(siteUrl, RESET_PASSWORD_PATH, token)
+/**
+ * The link in a reset email: the site's own reset page, with Payload's token. The page's address is
+ * the caller's (`paths.ts`), since the core names no page (#1981).
+ */
+export const toResetPasswordLink = (siteUrl: string, resetPage: string, token: string): string =>
+  toLinkWithToken(siteUrl, resetPage, token)
 
 /**
  * The email Payload's forgot-password operation sends (`auth.forgotPassword`). Payload sends

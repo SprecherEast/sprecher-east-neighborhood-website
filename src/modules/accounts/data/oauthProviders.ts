@@ -1,7 +1,6 @@
-import 'server-only'
-
 import * as client from 'openid-client'
 
+import type { AccountId } from '../domain/ids'
 import type { SocialFlow } from '../domain/socialCookies'
 import { providerKeys, type SocialProfile, type SocialProvider } from '../domain/socialSignIn'
 
@@ -64,7 +63,7 @@ function configFor(provider: SocialProvider): Promise<client.Configuration> {
  */
 export function newSocialFlow(
   provider: SocialProvider,
-  linkAccountId: number | null = null,
+  linkAccountId: AccountId | null = null,
 ): SocialFlow {
   return {
     provider,

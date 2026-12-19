@@ -25,7 +25,7 @@ vi.mock('@/modules/events/server', () => ({
   OfficialAgenda: () => null,
   SidebarEvents: () => null,
 }))
-vi.mock('@/modules/site/server', () => ({ PayloadRedirects: () => null }))
+vi.mock('../../redirects', () => ({ PayloadRedirects: () => null }))
 vi.mock('@/platform/richtext/RichText', () => ({ RichText: () => null }))
 vi.mock('@/platform/seo/generateMeta', () => ({ generateMeta: async () => ({}) }))
 

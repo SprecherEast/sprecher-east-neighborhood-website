@@ -1,9 +1,11 @@
 import type { Payload } from 'payload'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { inMemoryWebRequest } from '@/platform/lib/testing/inMemoryWebRequest'
+
 import { PENDING_LINK_TTL_MS } from '../domain/googleLink'
-import { purposeKey, signValue } from '../domain/signedValue'
-import { toSocialFlow } from '../domain/socialCookies'
+import { purposeKey, signValue } from './signedValue'
+import { toSocialFlow } from './cookieContents'
 import type * as Links from './socialLinkRequests'
 
 /**
@@ -14,14 +16,8 @@ import type * as Links from './socialLinkRequests'
  */
 
 vi.mock('server-only', () => ({}))
-const cookieJar = vi.hoisted(() => new Map<string, { value: string } & Record<string, unknown>>())
-vi.mock('next/headers', () => ({
-  cookies: async () => ({
-    get: (name: string) => cookieJar.get(name),
-    set: (name: string, value: string, options: Record<string, unknown> = {}) =>
-      options.maxAge === 0 ? cookieJar.delete(name) : cookieJar.set(name, { ...options, value }),
-  }),
-}))
+const web = inMemoryWebRequest()
+const cookieJar = web.jar
 
 let payload: Payload
 let links: typeof Links
@@ -37,7 +33,7 @@ beforeAll(async () => {
 }, 60_000)
 
 beforeEach(() => {
-  cookieJar.clear()
+  web.reset()
 })
 
 const google = {
@@ -83,6 +79,21 @@ describe('the pending record', () => {
     expect(await links.takePendingLink(999_999, new Date())).toBeNull()
   })
 
+  it('takes nothing for an identifier that is no stored id, before any query (#1908)', async () => {
+    const now = new Date()
+    const id = await links.createPendingLink(google, now)
+    const take = vi.spyOn(payload.db, 'updateOne')
+    try {
+      for (const notStored of [0, -1, id + 0.5, Number.NaN, Number.MAX_SAFE_INTEGER + 1]) {
+        expect(await links.takePendingLink(notStored, now)).toBeNull()
+      }
+      expect(take).not.toHaveBeenCalled()
+    } finally {
+      take.mockRestore()
+    }
+    expect(await links.isPendingLinkOpen(id, now)).toBe(true)
+  })
+
   it('is closed to every API call, even an admin’s, and keeps its fields from the page', async () => {
     const id = await links.createPendingLink(google, new Date())
     const admin = { id: 1, collection: 'users', role: 'admin', email: 'admin@example.com' }
@@ -103,7 +114,7 @@ describe('the pending record', () => {
 describe('the pending-link cookie', () => {
   it('carries only the row, in the flow’s own cookie, flags and lifetime', async () => {
     const now = new Date()
-    await links.savePendingLinkCookie(31, now)
+    await links.savePendingLinkCookie(web, 31, now)
     expect(cookieJar.get('sprecher-east-social-flow')).toMatchObject({
       path: '/',
       httpOnly: true,
@@ -116,21 +127,21 @@ describe('the pending-link cookie', () => {
 
   it('is read without being used up, and taken once', async () => {
     const now = new Date()
-    await links.savePendingLinkCookie(31, now)
-    expect(await links.readPendingLinkCookie(now)).toBe(31)
-    expect(await links.readPendingLinkCookie(now)).toBe(31)
-    expect(await links.takePendingLinkCookie(now)).toBe(31)
-    expect(await links.takePendingLinkCookie(now)).toBeNull()
+    await links.savePendingLinkCookie(web, 31, now)
+    expect(await links.readPendingLinkCookie(web, now)).toBe(31)
+    expect(await links.readPendingLinkCookie(web, now)).toBe(31)
+    expect(await links.takePendingLinkCookie(web, now)).toBe(31)
+    expect(await links.takePendingLinkCookie(web, now)).toBeNull()
   })
 
   it('refuses an expired or altered cookie', async () => {
     const now = new Date()
-    await links.savePendingLinkCookie(31, now)
-    expect(await links.takePendingLinkCookie(new Date(now.getTime() + PENDING_LINK_TTL_MS + 1000))).toBeNull()
-    await links.savePendingLinkCookie(31, now)
+    await links.savePendingLinkCookie(web, 31, now)
+    expect(await links.takePendingLinkCookie(web, new Date(now.getTime() + PENDING_LINK_TTL_MS + 1000))).toBeNull()
+    await links.savePendingLinkCookie(web, 31, now)
     const saved = cookieJar.get('sprecher-east-social-flow')
-    cookieJar.set('sprecher-east-social-flow', { ...saved, value: `x${saved?.value}` })
-    expect(await links.takePendingLinkCookie(now)).toBeNull()
+    cookieJar.set('sprecher-east-social-flow', { name: 'sprecher-east-social-flow', ...saved, value: `x${saved?.value}` })
+    expect(await links.takePendingLinkCookie(web, now)).toBeNull()
   })
 
   it('never reads a sign-in flow as a pending link, nor the other way round', async () => {
@@ -141,13 +152,13 @@ describe('the pending-link cookie', () => {
       now,
       60_000,
     )
-    cookieJar.set('sprecher-east-social-flow', { value: flowValue })
-    expect(await links.takePendingLinkCookie(now)).toBeNull()
+    cookieJar.set('sprecher-east-social-flow', { name: 'sprecher-east-social-flow', value: flowValue })
+    expect(await links.takePendingLinkCookie(web, now)).toBeNull()
 
-    await links.savePendingLinkCookie(31, now)
+    await links.savePendingLinkCookie(web, 31, now)
     const value = cookieJar.get('sprecher-east-social-flow')?.value
     expect(value).toBeTruthy()
-    const { readSignedValue } = await import('../domain/signedValue')
+    const { readSignedValue } = await import('./signedValue')
     expect(readSignedValue(value, purposeKey(SECRET, 'social-flow'), now)).toBeNull()
     expect(toSocialFlow({ pid: 31 })).toBeNull()
   })

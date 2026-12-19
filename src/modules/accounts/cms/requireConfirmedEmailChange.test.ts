@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { NEW_EMAIL_CONFIRMED } from '../domain/emailChange'
+import { NEW_EMAIL_CONFIRMED } from '@/platform/payload/hookContextKeys'
 import { requireConfirmedEmailChange } from './requireConfirmedEmailChange'
 
 type HookArgs = Parameters<typeof requireConfirmedEmailChange>[0]

@@ -5,6 +5,7 @@ import type {
   CallToActionBlock,
   ContentBlock,
   EventsThisWeekBlock,
+  Footer,
   FormBlock,
   Header,
   MapBlock,
@@ -16,7 +17,7 @@ import type {
 import { toGoogleMapsEmbedUrl } from '@/platform/lib/googleMapsEmbed'
 import { toImageRef } from '@/platform/payload/imageRef'
 import { toRichTextValue } from '@/platform/payload/richTextValue'
-import { resolveLink } from '@/platform/payload/resolveLink'
+import { type CmsLink, resolveLink } from '@/platform/payload/resolveLink'
 
 import type {
   ArchiveBlockProps,
@@ -31,7 +32,7 @@ import type {
 } from '../domain/blocks'
 import type { PageHeroProps } from '../domain/hero'
 import type { PageDetail, PageLayoutBlock } from '../domain/page'
-import { type HeaderNavLink, isHeaderButtonPath } from '../domain/nav'
+import type { FooterContent, HeaderNavLink, NavLink } from '../domain/nav'
 
 type StoredColumn = NonNullable<ContentBlock['columns']>[number]
 type StoredSize = StoredColumn['size']
@@ -254,28 +255,36 @@ export function toPageHeroProps({
   return { variant, ...(body && { body }), ...(image && { image }), links: resolved }
 }
 
+/** A stored nav link as a plain link, or `null` when it goes nowhere. */
+function toNavLink(link: CmsLink | null | undefined): NavLink | null {
+  const resolved = resolveLink(link)
+  return resolved ? { href: resolved.href, label: resolved.label, external: resolved.external } : null
+}
+
 /**
  * The header's nav as plain links (decision 0013): each stored link resolved to an address, with
- * the ones that go nowhere and the Contact page (the header has its own button) left out.
+ * the ones that go nowhere left out. Every other link stays, a Contact page included: the header
+ * bar leaves that one out beside its own button (`ui/headerButtons.ts`, #1916).
  */
 export function toHeaderNavLinks({ navItems }: Pick<Header, 'navItems'>): HeaderNavLink[] {
   return (navItems ?? []).flatMap(({ link, subItems }) => {
-    const resolved = resolveLink(link)
-    if (!resolved || isHeaderButtonPath(resolved.href)) return []
+    const resolved = toNavLink(link)
+    if (!resolved) return []
 
-    const children = (subItems ?? []).flatMap(({ link: subLink }) => {
-      const child = resolveLink(subLink)
-      return child ? [{ href: child.href, label: child.label, external: child.external }] : []
-    })
+    const children = (subItems ?? []).flatMap(({ link: subLink }) => toNavLink(subLink) ?? [])
 
-    return [
-      {
-        href: resolved.href,
-        label: resolved.label,
-        external: resolved.external,
-        // With no usable submenu link the item stays a plain link
-        ...(children.length > 0 && { children }),
-      },
-    ]
+    // With no usable submenu link the item stays a plain link
+    return [children.length > 0 ? { ...resolved, children } : resolved]
   })
+}
+
+/**
+ * The footer's links, resolved as the header's are, and the forum's address as stored (`null` for
+ * none): `toForumUrl` in `domain/forum.ts` decides whether it may be linked.
+ */
+export function toFooterContent({ navItems, forumUrl }: Pick<Footer, 'navItems' | 'forumUrl'>): FooterContent {
+  return {
+    links: (navItems ?? []).flatMap(({ link }) => toNavLink(link) ?? []),
+    forumAddress: forumUrl || null,
+  }
 }

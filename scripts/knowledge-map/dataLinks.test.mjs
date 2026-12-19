@@ -1,13 +1,14 @@
 import fs from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
-import { CONTENT_BASE } from '../architecture/model.mjs'
-import { readDataLinks } from './dataLinks.mjs'
+import { AREAS, CONTENT_BASE, areaDataLinksFile } from '../architecture/model.mjs'
+import { readDataLinks, unownedDataLinks } from './dataLinks.mjs'
 import { buildFindings } from './findings.mjs'
 
 /*
- * The data links an owner declares in its contract (rule D2, #1778): a relation field pointing at
- * the shared content base's types is allowed once the base's contract lists it.
+ * The data links an owner declares in its contract (rule D2, #1778, #1879): a relation field
+ * pointing at the shared content base's types, or at a type a business area owns, is allowed once
+ * that owner's list declares it.
  */
 const FILE = CONTENT_BASE.dataLinks
 const scan = (text) => readDataLinks({ files: [FILE], read: () => text })
@@ -52,6 +53,23 @@ describe('the data links an owner declares', () => {
     expect(readDataLinks({ files: [], read: () => 'never read' })).toEqual([])
   })
 
+  it('reads each business area’s list from its own file, with the area as the owner', () => {
+    const file = areaDataLinksFile('events')
+    const text =
+      "export const DATA_LINKS = [{ from: 'search', field: 'doc', to: 'events' }] as const"
+    const read = (path) => (path === file ? text : '')
+
+    expect(readDataLinks({ files: [file], read })).toEqual([
+      { owner: 'events', from: 'search', field: 'doc', to: 'events' },
+    ])
+  })
+
+  it('reads an area’s list only at the fixed path, in the area’s own folder', () => {
+    const text = "export const DATA_LINKS = [{ from: 'a', field: 'b', to: 'c' }]"
+    const elsewhere = ['src/modules/events/data/dataLinks.ts', 'src/modules/dataLinks.ts']
+    expect(readDataLinks({ files: elsewhere, read: () => text })).toEqual([])
+  })
+
   it('reads exactly the list the code holds, so a row it can’t read fails here, not silently', async () => {
     const { DATA_LINKS } = await import('../../src/platform/payload/categoryLinks.ts')
     const links = readDataLinks({ files: [FILE], read: (file) => fs.readFileSync(file, 'utf8') })
@@ -59,6 +77,18 @@ describe('the data links an owner declares', () => {
     expect(links).toEqual(DATA_LINKS.map((link) => ({ owner, ...link })))
     expect(links).toContainEqual({ owner, from: 'events', field: 'categories', to: 'categories' })
   })
+
+  const areaLists = AREAS.map(({ folder }) => [folder, areaDataLinksFile(folder)])
+
+  it.each(areaLists.filter(([, file]) => fs.existsSync(file)))(
+    'reads exactly the list %s holds',
+    async (area, file) => {
+      const { DATA_LINKS } = await import(/* @vite-ignore */ `../../${file}`)
+      const links = readDataLinks({ files: [file], read: (path) => fs.readFileSync(path, 'utf8') })
+
+      expect(links).toEqual(DATA_LINKS.map((link) => ({ owner: area, ...link })))
+    },
+  )
 })
 
 describe('rule D2 with the declared links', () => {
@@ -134,6 +164,45 @@ describe('rule D2 with the declared links', () => {
 
   it('does not let an owner declare a link to a type it does not own', () => {
     const declared = [{ owner, from: 'events', field: 'categories', to: 'posts' }]
+    expect(d2(declared)).toHaveLength(4)
+  })
+
+  it('allows a link a business area declares to a type it owns', () => {
+    const declared = [{ owner: 'news', from: 'events', field: 'categories', to: 'posts' }]
+    expect(d2(declared)).toEqual([
+      'events: categories (many) → collection:categories',
+      'events: other (one) → collection:categories',
+      'posts: categories (many) → collection:categories',
+    ])
+  })
+
+  it('fails the scan on a row whose owner does not own the type it names, naming its list', () => {
+    const misplaced = [
+      { owner: 'events', from: 'events', field: 'categories', to: 'posts' },
+      { owner, from: 'events', field: 'categories', to: 'posts' },
+      { owner: 'news', from: 'events', field: 'categories', to: 'no-such-type' },
+    ]
+    expect(unownedDataLinks(contentTypes, misplaced).map((e) => [e.rule, e.node])).toEqual([
+      ['DATA-LINK-NOT-OWNED', areaDataLinksFile('events')],
+      ['DATA-LINK-NOT-OWNED', FILE],
+      ['DATA-LINK-NOT-OWNED', areaDataLinksFile('news')],
+    ])
+  })
+
+  it('passes every row its owner owns', () => {
+    const owned = [
+      { owner: 'news', from: 'events', field: 'categories', to: 'posts' },
+      { owner, from: 'events', field: 'categories', to: 'categories' },
+    ]
+    expect(unownedDataLinks(contentTypes, owned)).toEqual([])
+  })
+
+  it('ignores a row a business area writes for a type it does not own', () => {
+    // posts are News's: Events can't allow a link to them, and can't allow one to the base's types
+    const declared = [
+      { owner: 'events', from: 'events', field: 'categories', to: 'posts' },
+      { owner: 'events', from: 'posts', field: 'categories', to: 'categories' },
+    ]
     expect(d2(declared)).toHaveLength(4)
   })
 })

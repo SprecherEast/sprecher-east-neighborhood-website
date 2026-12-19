@@ -10,10 +10,7 @@ import { SlidingWindowCounter } from '@/platform/lib'
 import type { EmailSender } from '@/platform/lib/emailSender'
 import { getServerSideURL } from '@/platform/lib/getURL'
 import type { HumanVerifier } from '@/platform/lib/humanCheck'
-import type {
-  ConfirmedEmailKeeper,
-  EmailConfirmedListener,
-} from '@/platform/payload/emailConfirmer'
+import type { ConfirmedEmailKeeper, EmailConfirmedListener } from '@/platform/lib/emailConfirmation'
 import { TurnstileVerifier } from '@/platform/turnstile/turnstileVerifier'
 
 import { confirmEmailFromLink } from './application/confirmEmailFromLink'
@@ -30,21 +27,25 @@ import { verificationAdapter } from './data/adapter'
 
 /**
  * Email verification, put together once: the `email-confirmations` collection with its confirm
- * endpoint, the confirmer other modules use, and the hourly retention task.
- * - `onConfirmed` runs once per address when its link is clicked (decision 0008).
- * - `keepers` are asked before a confirmed address is deleted (#274).
+ * endpoint, the confirmer other areas use (`emailConfirmerFor`, one for each asking request), and
+ * the hourly retention task. The contract is the kernel's (`src/platform/lib/emailConfirmation.ts`,
+ * #1903); each side is bound to a request by `payload.config.ts`, as the email sender is.
+ * - `onConfirmedFor` gives the listeners that run once per address when its link is clicked,
+ *   bound to the confirming request, so their work stays in its transaction (decision 0008).
+ * - `keepersFor` gives the keepers asked before a confirmed address is deleted, bound to the
+ *   retention task's request (#274).
  * - `emailSenderFor` sends the confirmation and welcome emails inside a request (the kernel's Email
  *   sender port).
  * - `humanVerifier` is the robot check the Confirm button must pass (#303); Turnstile by default.
  */
 export function createEmailVerification({
-  onConfirmed,
-  keepers,
+  onConfirmedFor,
+  keepersFor,
   emailSenderFor,
   humanVerifier = new TurnstileVerifier(),
 }: {
-  onConfirmed: readonly EmailConfirmedListener[]
-  keepers: readonly ConfirmedEmailKeeper[]
+  onConfirmedFor: (req: PayloadRequest) => readonly EmailConfirmedListener[]
+  keepersFor: (req: PayloadRequest) => readonly ConfirmedEmailKeeper[]
   emailSenderFor: (req: PayloadRequest) => EmailSender
   humanVerifier?: HumanVerifier
 }) {
@@ -63,7 +64,7 @@ export function createEmailVerification({
       confirmEmailFromLink(
         {
           store: verificationAdapter.confirmationsFor(req),
-          listeners: onConfirmed.map((listener) => (address: string) => listener(address, req)),
+          listeners: onConfirmedFor(req),
           emailSender: emailSenderFor(req),
           humanVerifier,
           tries,
@@ -93,14 +94,14 @@ export function createEmailVerification({
     deleteExpired: () =>
       deleteExpiredConfirmations(
         verificationAdapter.confirmationsFor(req),
-        keepers.map((keeper) => (addresses: readonly string[]) => keeper(addresses, req)),
+        keepersFor(req),
         Date.now(),
       ),
   })
 
   return {
     collection: createEmailConfirmations({ flowsFor }),
-    emailConfirmer: emailConfirmer(flowsFor),
+    emailConfirmerFor: emailConfirmer(flowsFor),
     retentionTask: confirmationRetentionTask(flowsFor),
   }
 }

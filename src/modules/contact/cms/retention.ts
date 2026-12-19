@@ -1,19 +1,21 @@
-import type { TaskConfig } from 'payload'
+import type { PayloadRequest, TaskConfig } from 'payload'
 
-import type { ConfirmedEmailKeeper } from '@/platform/payload/emailConfirmer'
+import type { ConfirmedEmailKeeper } from '@/platform/lib/emailConfirmation'
 import { RETENTION_SCHEDULE, withoutPersonalData } from '@/platform/payload/retentionJobs'
 
 import type { ContactFlowsFor } from './flows'
 
 /**
  * For the verification module (#274): a confirmed address stays while a message from it is still
- * kept, because it was sent in the last 12 months or is on hold. Asks the flows of the task's own
- * request (`flowsFor`, bound in `cms.ts`); `payload.config.ts` hands it over (decision 0008).
+ * kept, because it was sent in the last 12 months or is on hold. The kernel's
+ * `ConfirmedEmailKeeper` for the retention task's request, whose flows it asks (`flowsFor`, bound
+ * in `cms.ts`); `payload.config.ts` hands it over (decision 0008).
  */
 export const keepSendersWithMessages =
-  (flowsFor: ContactFlowsFor): ConfirmedEmailKeeper =>
-  (emails, req) =>
-    flowsFor(req).sendersWithMessages(emails)
+  (flowsFor: ContactFlowsFor) =>
+  (req: PayloadRequest): ConfirmedEmailKeeper =>
+  (addresses) =>
+    flowsFor(req).sendersWithMessages(addresses)
 
 /** The task's slug in Payload's jobs queue. */
 export const CONTACT_RETENTION_TASK = 'deleteExpiredContactMessages'

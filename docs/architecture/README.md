@@ -186,8 +186,12 @@ src/modules/events/
 Entry files are for code outside the business area. Inside it, import the folder you need directly, so
 the entry files never import each other. The one exception: `ui/` may import its own business area's
 `actions.ts`, because server actions must live in a `'use server'` file (the "Load more" feeds).
-`index.ts` exports only types and pure rules from `domain/`, so importing it never pulls in React,
-Payload or server-only code; lint forbids it from re-exporting `ui/`. The components pages render
+`index.ts` exports only types and pure rules from `domain/`, and the area's page addresses from its
+address file, so importing it never pulls in React, Payload or server-only code; lint forbids it from
+re-exporting `ui/`. The address file (`paths.ts`, beside the entry files, rule L11, #1981) holds the
+addresses of the area's own pages as constants and pure string helpers and imports nothing: a page
+address is a fact about this site's screens, so `ui/`, `data/`, `cms/` and the entry files import it,
+and `domain/` and `application/` never do (lint refuses both). Only Accounts has one today. The components pages render
 are exported from `server.ts`. If a client component outside the business area ever needs one of its
 components, add a client-safe entry for them then.
 
@@ -199,17 +203,18 @@ The site's core idea (what an event is, which categories it can have, who may se
 TypeScript in the middle. Payload, Next.js, outside services and the look sit around it, so each
 can be upgraded or replaced without rewriting the core.
 
-| Layer or entry file (record 1.4) | Where          | Role                                                                                                       |
-| -------------------------------- | -------------- | ---------------------------------------------------------------------------------------------------------- |
-| Domain rules                     | `domain/`      | Core: types and rules. Ports in `domain/` are the target; today's two ports sit elsewhere (see **Today**). |
-| Entry: contract                  | `index.ts`     | Core: the area's published language, types and pure rules from `domain/`, safe anywhere.                   |
-| Application layer                | `application/` | Core: its files are use cases; who asks, apply rules, return our own types (target: load through a port).  |
-| Data access                      | `data/`        | Driven adapter and anticorruption layer: Payload documents become our types.                               |
-| CMS schema                       | `cms/`         | Adapter: collection config (storage side), hooks, endpoints, MCP tools.                                    |
-| Entry: CMS registration          | `cms.ts`       | Wiring: binds hooks to use cases and `data/adapter.ts`, exports what `payload.config.ts` registers.        |
-| Screens                          | `ui/`          | Driving adapter: renders our types.                                                                        |
-| Entry: server actions            | `actions.ts`   | Driving adapter (Next.js server actions): validates input and calls a use case.                            |
-| Entry: composition               | `server.ts`    | Wiring: exports use cases and screens to the app shell (target: binds ports to adapters).                  |
+| Layer or entry file (record 1.4) | Where          | Role                                                                                                         |
+| -------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------ |
+| Domain rules                     | `domain/`      | Core: types and rules. Ports in `domain/` are the target; today's two ports sit elsewhere (see **Today**).   |
+| Entry: contract                  | `index.ts`     | Core: the area's published language, types and pure rules from `domain/`, safe anywhere.                     |
+| Address file                     | `paths.ts`     | Adapter: the area's page addresses, importing nothing; `index.ts` publishes them, the core never reads them. |
+| Application layer                | `application/` | Core: its files are use cases; who asks, apply rules, return our own types (target: load through a port).    |
+| Data access                      | `data/`        | Driven adapter and anticorruption layer: Payload documents become our types.                                 |
+| CMS schema                       | `cms/`         | Adapter: collection config (storage side), hooks, endpoints, MCP tools.                                      |
+| Entry: CMS registration          | `cms.ts`       | Wiring: binds hooks to use cases and `data/adapter.ts`, exports what `payload.config.ts` registers.          |
+| Screens                          | `ui/`          | Driving adapter: renders our types.                                                                          |
+| Entry: server actions            | `actions.ts`   | Driving adapter (Next.js server actions): validates input and calls a use case.                              |
+| Entry: composition               | `server.ts`    | Wiring: exports use cases and screens to the app shell (target: binds ports to adapters).                    |
 
 The core is `domain/`, `application/` and the shared kernel. Driving adapters call the core, driven
 adapters are called by it through a port. The labels to use in prose are in the record's section 4.
@@ -233,6 +238,14 @@ to translating Payload's shapes ([0026](decisions/0026-architecture-model.md) §
 mapper builds them with the adapter kit's `toImageRef` and `toRichTextValue`, the one place a
 Payload media record or editor document becomes the core's type. The kernel imports no Payload
 package, editor type or generated type, and lint fails it (G6).
+
+**A link to another area's content is declared by the area that owns it** (rule D2, #1879). A
+relation field may point at another area's content type only when that owner lists it: an area
+keeps a `DATA_LINKS` list in its own `cms/dataLinks.ts`, one row per field (the content type that
+holds it, the field's path as the data model names it, and the owner's type), and the shared
+content base keeps its list in the Payload adapter kit (`categoryLinks.ts`). A row counts only for
+a type its owner owns, and the scan fails on one that names another's. `npm run knowledge:map` reads the lists and counts every undeclared link as
+a D2 finding ([0026](decisions/0026-architecture-model.md) §3.2).
 
 What this buys:
 
@@ -313,15 +326,15 @@ the [baseline](#the-baseline)), **P** (partly) or **N** (new). The statements, s
 what breaks today are in [0026 section 2](decisions/0026-architecture-model.md#2-dependency-rules);
 the rules above map to them as follows.
 
-| Rule above                         | Ids and status                                                                                   |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------ |
-| 1 Inward only                      | L1 (B), L3 (B), L4 (B), L5 (E), L6 (B), L7 (P), L9 (E), L10 (B), L11 (E), L13 (E)                |
-| 2 Entry files only                 | G2 (E), G4 (E), L12 (B)                                                                          |
-| 3 No business area imports another | G1 (E), G3 (E), D3 (N)                                                                           |
-| 4 Server-only stays out            | L7 (P), L8 (N)                                                                                   |
-| 5 Client code in `ui/`             | L10 (B: no `ui/` file imports `data/`; client files also not `application/`)                     |
-| 6 Payload at the edges             | G5 (E, with 2 allowed routes: preview and seed), G6 (B), G7 (B), G8 (E), G9 (B), G10 (B), L2 (N) |
-| 8 DTOs out                         | L2 (N), D1 (E in effect: the scanner knows each owner, lint does not check it), D2 (N)           |
+| Rule above                         | Ids and status                                                                         |
+| ---------------------------------- | -------------------------------------------------------------------------------------- |
+| 1 Inward only                      | L1 (B), L3 (B), L4 (B), L5 (E), L6 (B), L7 (P), L9 (E), L10 (B), L11 (E), L13 (E)      |
+| 2 Entry files only                 | G2 (E), G4 (E), L12 (B)                                                                |
+| 3 No business area imports another | G1 (E), G3 (E), D3 (N)                                                                 |
+| 4 Server-only stays out            | L7 (P), L8 (N)                                                                         |
+| 5 Client code in `ui/`             | L10 (B: no `ui/` file imports `data/`; client files also not `application/`)           |
+| 6 Payload at the edges             | G5 (E, with 1 allowed route: seed), G6 (B), G7 (B), G8 (E), G9 (B), G10 (B), L2 (N)    |
+| 8 DTOs out                         | L2 (N), D1 (E in effect: the scanner knows each owner, lint does not check it), D2 (N) |
 
 Rules 7 and 9 have no id yet. How the B rules became lint errors with a baseline, and what comes
 after it, is in [0026 section 2.4](decisions/0026-architecture-model.md#24-how-they-are-enforced);

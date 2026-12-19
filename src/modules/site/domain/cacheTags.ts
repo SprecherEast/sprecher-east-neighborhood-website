@@ -1,3 +1,7 @@
+import type { ItemId } from '@/platform/lib/itemId'
+
+import { LINKED_ITEM_CONTENT_TYPES, type LinkedItem } from './redirect'
+
 // The cache tags of what the site module reads through Next's data cache. Each is written once:
 // the read that caches under it and the hook that expires it use the same name.
 
@@ -11,7 +15,12 @@ export const REDIRECTS_CACHE_TAG = 'redirects'
 export const PAGES_SITEMAP_CACHE_TAG = 'pages-sitemap'
 
 /** The tag of a cached page, post or event a redirect points at, by its stored id. */
-export const documentCacheTag = (collection: string, id: number): string => `${collection}_${id}`
+export const documentCacheTag = (collection: string, id: number | ItemId): string =>
+  `${collection}_${id}`
+
+/** The same tag for an item a redirect leads to, so taking an address expires its look-up. */
+export const linkedItemCacheTag = ({ type, id }: LinkedItem): string =>
+  documentCacheTag(LINKED_ITEM_CONTENT_TYPES[type], id)
 
 /**
  * How long, in seconds, a cached redirect look-up is kept at most. A save expires its tag inside

@@ -103,6 +103,38 @@ export function describeLookups(harness: () => PostStoreHarness) {
       expect(await store.getBySlug('no-such-post')).toBeNull()
     })
 
+    it('gives the slug of a post by its id', async () => {
+      const { store, postIds } = await seed()
+
+      expect(await store.findSlug(postIds.both ?? '')).toBe('both')
+    })
+
+    it.each(['not-an-id', '', '-1', '1.5', '999999'])(
+      'gives nothing for the id %j, which the store never gave',
+      async (id) => {
+        const { store } = await seed()
+
+        expect(await store.findSlug(id)).toBeNull()
+      },
+    )
+
+    it('gives nothing for a draft, a post taken back or a deleted post, so a redirect reveals none', async () => {
+      const { store, postIds, remove } = await harness().seed({
+        posts: [
+          { slug: 'draft', publishedAt: hoursAgo(1), hidden: 'draft' },
+          { slug: 'taken-back', publishedAt: hoursAgo(2), hidden: 'taken-back' },
+          { slug: 'gone', publishedAt: hoursAgo(3) },
+          { slug: 'kept', publishedAt: hoursAgo(4) },
+        ],
+      })
+      await remove('gone')
+
+      expect(await store.findSlug(postIds.draft ?? '')).toBeNull()
+      expect(await store.findSlug(postIds['taken-back'] ?? '')).toBeNull()
+      expect(await store.findSlug(postIds.gone ?? '')).toBeNull()
+      expect(await store.findSlug(postIds.kept ?? '')).toBe('kept')
+    })
+
     it('names its authors in the order editors set them', async () => {
       const { store } = await harness().seed({
         posts: [

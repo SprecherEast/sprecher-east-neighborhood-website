@@ -54,13 +54,15 @@ export const EventCard: React.FC<{
 
   return (
     <Card as="article" padding="none" interactive>
-      {/* Image area with date badge overlay; a size container, so the badge keeps its share (#1829) */}
+      {/* Image area with date badge overlay; a size container, so the badge keeps its share (#1829).
+          The hover zoom grows from the top-left corner, so the drawing moves away from the badge,
+          which doesn't zoom, and never under it (#1842). */}
       <CardMedia className="@container">
         {image ? (
           <Media
             resource={image}
             fill
-            imgClassName="h-full w-full object-cover transition-transform duration-300 motion-safe:group-hover:scale-105"
+            imgClassName="h-full w-full origin-top-left object-cover transition-transform duration-300 motion-safe:group-hover:scale-105"
           />
         ) : (
           <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-primary/10 to-surface">

@@ -125,6 +125,10 @@ export function inMemoryPostStore(posts: StoredFakePost[] = []): PostStore {
       return { ...detail, relatedPosts }
     },
 
+    async findSlug(id) {
+      return posts.find((post) => post.id === id)?.slug ?? null
+    },
+
     async listSlugs() {
       return posts.map(({ slug, updatedAt }) => ({ slug, updatedAt }))
     },

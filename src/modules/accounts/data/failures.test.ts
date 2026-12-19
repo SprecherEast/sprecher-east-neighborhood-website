@@ -3,6 +3,7 @@ import {
   AuthenticationError,
   Forbidden,
   LockedAuth,
+  NotFound,
   UnauthorizedError,
   UnverifiedEmail,
   ValidationError,
@@ -10,11 +11,13 @@ import {
 import { describe, expect, it, vi } from 'vitest'
 
 import {
+  confirmationRefusal,
   isRefusal,
   orRefusal,
   passwordChangeRefusal,
   resetRefusal,
   signInRefusal,
+  signUpRefusal,
 } from './failures'
 
 const invalid = () =>
@@ -37,6 +40,20 @@ describe('signInRefusal', () => {
     expect(signInRefusal(new APIError('Database down', 500))).toBeNull()
     expect(signInRefusal(new Error('Email is required.'))).toBeNull()
     expect(signInRefusal('not an error')).toBeNull()
+  })
+})
+
+describe('signUpRefusal', () => {
+  it('reads Payload’s refusal of a new account as the address taken', () => {
+    const taken = new ValidationError({
+      errors: [{ message: 'A user with the given email is already registered.', path: 'email' }],
+    })
+    expect(signUpRefusal(taken)).toBe('address-taken')
+  })
+
+  it('is no answer for a failure on our side', () => {
+    expect(signUpRefusal(new APIError('Database down', 500))).toBeNull()
+    expect(signUpRefusal(new Error('SMTP down'))).toBeNull()
   })
 })
 
@@ -91,6 +108,23 @@ describe('resetRefusal', () => {
     expect(resetRefusal(new APIError('Database down', 500))).toBeNull()
     expect(resetRefusal(new APIError('Too many', 429))).toBeNull()
     expect(resetRefusal(new Error('boom'))).toBeNull()
+  })
+})
+
+describe('confirmationRefusal', () => {
+  it('reads any refusal as a dead link: an unknown or used token, an account gone', () => {
+    for (const error of [
+      new APIError('Verification token is invalid.', 403),
+      new NotFound(),
+      invalid(),
+    ]) {
+      expect(confirmationRefusal(error)).toBe('invalid-link')
+    }
+  })
+
+  it('is no answer for a failure on our side', () => {
+    expect(confirmationRefusal(new APIError('Database down', 500))).toBeNull()
+    expect(confirmationRefusal(new Error('boom'))).toBeNull()
   })
 })
 

@@ -1,28 +1,13 @@
-import { randomBytes } from 'node:crypto'
 import type { PayloadRequest } from 'payload'
 import { z } from 'zod'
 
-import type { ItemId, RichTextValue } from '@/platform/lib'
-import { toItemId, toStoredIds } from '@/platform/payload/storedId'
+import { toItemId } from '@/platform/payload/storedId'
 
-import {
-  markersIn,
-  MAX_PICTURES,
-  misplacedLine,
-  misplacedLinesIn,
-  NOT_A_HELD_DRAFT,
-  PICTURE_NAME,
-  picturesDecision,
-  placePictures,
-  planProblem,
-} from '../../domain/pictures'
-import { canPublish } from '../../domain/publishOnRequest'
-import { canPublishRevision } from '../../domain/revision'
-import { mediaFor, readLibrary } from './pictureLibrary'
-import { itemShape, refuse, requireOwnersConnection, saved } from './publishItem'
-import { toToolAnswer } from './runs'
-import { categoryImage } from './submitSuggestion'
-import { deskFor, type DeskReach } from './suggestionStores'
+import { MAX_PICTURES, PICTURE_NAME } from '../../domain/pictures'
+import type { OwnersWordReach } from '../flows'
+import { callerOfRequest } from '../scopes'
+import { itemShape, refusalOf } from './publishItem'
+import { answerId, toToolAnswer } from './runs'
 
 /**
  * Puts approved pictures on a held draft, on the owner's word (#1671). Agents never upload: every
@@ -30,10 +15,12 @@ import { deskFor, type DeskReach } from './suggestionStores'
  * the cover (the item's hero image and its link-preview image), and each other one takes the
  * place of a `[picture: name]` line in the draft's text. Only the owner's Claude connection gets
  * it (OAuth and `publish`, as `publishItem`), only on an item still waiting in the review queue
- * or a live item's revision `draftRevision` drafted (#1488),
- * and each call replaces what the last one placed: an empty list takes every picture back out. It
- * reaches the item only through the review desk of the suggestion contract its area binds (#1873),
- * its `read` and `saveDraft`.
+ * or a live item's revision `draftRevision` drafted (#1488), and each call replaces what the last
+ * one placed: an empty list takes every picture back out. The flow is the `setPictures` use case in
+ * `application/ownersWord/` (#1935), which reaches the item only through the review desk's `read`
+ * and `saveDraft` and the library through its port; this edge reads the input, hands the flow the
+ * caller the server checked (`callerOfRequest`), never anything from the arguments, and words and
+ * logs its answer.
  */
 
 const shape = {
@@ -50,76 +37,32 @@ const shape = {
 const input = z.object(shape).strict()
 type PicturesInput = z.infer<typeof input>
 
-/** A media item's id, as the contract carries it. */
-const pictureId = (id: number | null): ItemId | null => (id === null ? null : toItemId(id))
-
+/**
+ * Reads the input, hands the `setPictures` use case the caller the server checked, and words its
+ * answer; what it placed is logged.
+ */
 export async function setPictures(
   req: PayloadRequest,
-  args: PicturesInput,
-  desks: DeskReach<'read' | 'saveDraft'>,
+  { id, ...args }: PicturesInput,
+  reach: OwnersWordReach<'setPictures'>,
 ) {
-  requireOwnersConnection(req)
-  const desk = deskFor(desks, req, args.collection)
-  const id = toItemId(args.id)
-  const read = await desk.read(id)
-  // A held suggestion, or a live item's pending revision named by its own title (#1488)
-  const revision = read !== null && canPublishRevision(read.state, args.title)
-  if (!read || !(revision || canPublish(read.state, args.title))) throw refuse(NOT_A_HELD_DRAFT)
-  const { draft } = read
-
-  // A line beside other words, or in a list, a heading or a block, can't take a picture; an
-  // empty list only takes pictures out
-  const [misplaced] = args.pictures.length > 0 ? misplacedLinesIn(draft.body) : []
-  if (misplaced) throw refuse(misplacedLine(misplaced, 'changed', revision))
-
-  const library = await readLibrary()
-  const byName = new Map(library.map((picture) => [picture.name, picture]))
-  const markers = markersIn(draft.body)
-  const problem = planProblem(args.pictures, new Set(byName.keys()), markers)
-  if (problem) throw refuse(problem)
-
-  // Every name is in the library now; each becomes its media item, made on first use
-  const media = new Map<string, number>()
-  for (const name of args.pictures) {
-    const picture = byName.get(name)
-    if (picture) media.set(name, await mediaFor(req, picture))
-  }
-  const [cover] = args.pictures
-  // With no cover, a revision gets the live cover back, and a suggestion its category's picture
-  const coverId = cover
-    ? pictureId(media.get(cover) ?? null)
-    : revision
-      ? read.livePictures.coverId
-      : pictureId(await categoryImage(req, toStoredIds(draft.categoryIds)))
-  // The pictures the text asks for, the cover included where a line names it
-  const inText = new Map([...media].filter(([name]) => markers.includes(name)))
-
-  const agentId = req.user?.id ?? 'unknown'
-  const decision = picturesDecision(agentId, new Date(), args.pictures)
-  const changes = {
-    coverId,
-    body: placePictures(draft.body, inText, () => randomBytes(12).toString('hex')) as RichTextValue,
-    // Posts and events both build their link preview from its own picture; with no cover, a
-    // revision gets the live one back, which staff may have chosen apart from the cover
-    previewImageId: cover || !revision ? coverId : read.livePictures.previewImageId,
-  }
-  // On a revision only the draft version changes; the live version stays up
-  saved(await desk.saveDraft(id, changes, { decision, versionOnly: revision }))
+  const set = await reach(req).setPictures(callerOfRequest(req), { ...args, id: toItemId(id) })
+  if ('refused' in set) throw refusalOf(set)
   req.payload.logger.info(
-    `Pictures set on request: ${args.collection} ${args.id} by agent account ${agentId}: ` +
+    `Pictures set on request: ${args.collection} ${id} by agent account ${set.by}: ` +
       (args.pictures.join(', ') || 'none'),
   )
   return {
-    status: 'pictures-set' as const,
-    collection: args.collection,
-    id: args.id,
-    cover: cover ?? null,
-    inText: [...inText.keys()],
+    status: set.status,
+    collection: set.collection,
+    id: answerId(set.id),
+    cover: set.cover,
+    inText: set.inText,
   }
 }
 
-/** The tool, given only the desks' `read` and `saveDraft` (`desksOf`). */
-export const setPicturesTool = (desks: DeskReach<'read' | 'saveDraft'>) => ({
+/** The tool, given only its own flow, which `cms.ts` binds to the desks' `read` and `saveDraft`. */
+export const setPicturesTool = (reach: OwnersWordReach<'setPictures'>) => ({
   name: 'setPictures',
   description:
     'Put pictures from the site’s approved library on one draft still waiting in the review ' +
@@ -131,5 +74,5 @@ export const setPicturesTool = (desks: DeskReach<'read' | 'saveDraft'>) => ({
     'Answers {"status":"pictures-set","collection","id","cover","inText"}.',
   parameters: shape,
   handler: async (args: Record<string, unknown>, req: PayloadRequest) =>
-    toToolAnswer(await setPictures(req, input.parse(args), desks)),
+    toToolAnswer(await setPictures(req, input.parse(args), reach)),
 })

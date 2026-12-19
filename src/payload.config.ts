@@ -70,7 +70,7 @@ import { emailAdapterFromEnv } from '@/platform/email/emailAdapter'
 import { payloadEmailSender } from '@/platform/email/payloadEmailSender'
 import { restrictEditLocks } from '@/platform/payload/restrictEditLocks'
 import { restrictJobStats } from '@/platform/payload/restrictJobStats'
-import { ADMIN_FORGOT_ROUTE, ADMIN_ROUTE } from '@/platform/payload/adminRoutes'
+import { ADMIN_FORGOT_ROUTE, ADMIN_ROUTE } from '@/platform/lib/adminRoutes'
 import { JOB_RUNNERS } from '@/platform/payload/jobRunners'
 import { documentHref } from '@/platform/lib/documentHref'
 import { expireCacheTag } from '@/platform/payload/expireCacheTag'
@@ -97,14 +97,15 @@ const Pages = createPagesCollection({
 })
 // Email confirmation by link (#183): once an address is confirmed, its contact messages are too.
 // Retention (#274): a confirmed address stays while a message from it is kept, or an account
-// uses it
+// uses it. Each side is bound to one request, as the email sender is: the listener to the
+// confirming request and the keepers to the task's, so their work stays in its transaction (#1903)
 const {
   collection: EmailConfirmations,
-  emailConfirmer,
+  emailConfirmerFor,
   retentionTask: confirmationRetentionTask,
 } = createEmailVerification({
-  onConfirmed: [markSubmissionsConfirmed],
-  keepers: [keepSendersWithMessages, keepAccountEmails],
+  onConfirmedFor: (req) => [markSubmissionsConfirmed(req)],
+  keepersFor: (req) => [keepSendersWithMessages(req), keepAccountEmails(req)],
   emailSenderFor: payloadEmailSender,
 })
 
@@ -151,7 +152,7 @@ const plugins: Plugin[] = [
   // is confirmed through the verification module's confirmer (#183), and the thank-you goes
   // through the email sender port, bound here to Payload's transport (#1808)
   formBuilderPlugin(
-    createFormBuilderOptions({ emailConfirmer, emailSenderFor: payloadEmailSender }),
+    createFormBuilderOptions({ emailConfirmerFor, emailSenderFor: payloadEmailSender }),
   ),
   // Search belongs to news; it also indexes events, which the module doesn't name (0008)
   searchPlugin({ ...searchOptions, collections: ['posts', 'events'] }),

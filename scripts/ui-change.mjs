@@ -5,12 +5,15 @@
  * comment-only and formatting-only edits, tests and docs never count. Input is a file of GitHub's
  * `pulls.listFiles`: `{ filename, previous_filename?, status, patch? }`.
  */
+import { PAYLOAD_SITE_FOLDER } from './architecture/vocabulary.mjs'
 import { classifyFile } from './behavior-change.mjs'
 
 /**
  * Where the pixels come from, by path. The UI kit, the rich-text renderer and the theme under
  * `src/platform/`, the theme files, any module's `ui/` folder, the Turnstile widget, and the
- * frontend's pages, layouts and components (`.tsx`) under `src/app/(frontend)/`. Any stylesheet in
+ * frontend's pages, layouts and components (`.tsx`) under `src/app/(frontend)/`, and the Payload
+ * adapter kit's one folder of parts shown on public pages (`PAYLOAD_SITE_FOLDER`, the admin bar,
+ * #1865), read from the architecture model so it can't drift from the lint. Any stylesheet in
  * `src`, the Tailwind and PostCSS config, and the tab and home-screen icons in `src/app/` count
  * too. Server actions, route handlers, data and domain code do not, even when they change what a
  * page says: the knowledge check covers those, this one only asks whether a browser test of the
@@ -18,6 +21,7 @@ import { classifyFile } from './behavior-change.mjs'
  */
 const UI_PATHS = [
   /^src\/platform\/(?:ui|richtext|theme|turnstile)\/.+\.(?:[cm]?[jt]sx?|s?css)$/,
+  new RegExp(`^${PAYLOAD_SITE_FOLDER}.+\\.(?:[cm]?[jt]sx?|s?css)$`),
   /^src\/themes\/.+\.(?:s?css|[cm]?[jt]sx?)$/,
   /^src\/modules\/[^/]+\/ui\/.+\.(?:[cm]?[jt]sx?|s?css)$/,
   /^src\/app\/\(frontend\)\/.+\.tsx$/,

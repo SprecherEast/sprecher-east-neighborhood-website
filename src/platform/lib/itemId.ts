@@ -9,3 +9,10 @@
 
 /** An item's id, opaque to the core: text a store gave, handed back to it unchanged. */
 export type ItemId = string
+
+/**
+ * The longest text an id may be, with room for every store's ids (whole numbers, object ids,
+ * UUIDs): an edge that takes an id from a form or a URL refuses longer text before any lookup
+ * (#1908). Each store's adapter checks its own ids fit (the Payload kit's `storedId.test.ts`).
+ */
+export const MAX_ITEM_ID_LENGTH = 64

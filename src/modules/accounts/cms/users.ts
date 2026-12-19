@@ -1,6 +1,6 @@
 import type { CollectionConfig } from 'payload'
 
-import { ROLES } from '@/platform/lib'
+import { ACCOUNTS_COLLECTION, ROLES } from '@/platform/lib'
 import { getServerSideURL } from '@/platform/lib/getURL'
 import {
   isAdmin,
@@ -12,8 +12,8 @@ import {
 
 import { RESET_LINK_LIFETIME_MS } from '../domain/linkLifetimes'
 import { toResetPasswordEmail, toResetPasswordLink } from '../domain/resetEmail'
-import { USERS } from '../domain/usersCollection'
 import { toVerifyAccountEmail, toVerifyAccountLink } from '../domain/verifyAccountEmail'
+import { RESET_PASSWORD_PATH, VERIFY_ACCOUNT_PATH } from '../paths'
 import { firstAccountIsAdmin } from './firstAccountIsAdmin'
 import { forgotPasswordFromSiteOnly } from './forgotPasswordFromSiteOnly'
 import { verifyEndpointFromSiteOnly } from './verifyFromSiteOnly'
@@ -23,18 +23,33 @@ import { requireConfirmedEmailChange } from './requireConfirmedEmailChange'
 import { requireCurrentPassword } from './requireCurrentPassword'
 import { guestOnlyFromProviders } from './guestOnlyFromProviders'
 import { deletePasskeysWithAccount } from './deletePasskeysWithAccount'
+import type { AccountFlowsFor } from './flows'
 import { passwordResetNote } from './passwordResetNote'
 
 /** The reset email for a token Payload just made: its link opens the site's reset page. */
 const resetEmailFor = (token = '') =>
-  toResetPasswordEmail(toResetPasswordLink(getServerSideURL(), token))
+  toResetPasswordEmail(toResetPasswordLink(getServerSideURL(), RESET_PASSWORD_PATH, token))
 
 /** The verification email for a new account's token: its link opens the site's verify page. */
 const verifyEmailFor = (token = '') =>
-  toVerifyAccountEmail(toVerifyAccountLink(getServerSideURL(), token))
+  toVerifyAccountEmail(toVerifyAccountLink(getServerSideURL(), VERIFY_ACCOUNT_PATH, token))
 
-export const Users: CollectionConfig = {
-  slug: USERS,
+/** The flows the accounts' hooks use, and no other (#1902). */
+type UsersFlows =
+  'isFirstAccount' | 'isAwaitingConfirmation' | 'forgetPasskeysOf' | 'passwordWasReset'
+
+/**
+ * The accounts collection. The note after a reset (#1901) and the checks and clean-up of the first
+ * account, the reset email and the passkeys (#1902) go through the flows `cms.ts` binds for each
+ * request.
+ */
+export const createUsers = ({
+  flowsFor,
+}: {
+  flowsFor: AccountFlowsFor<UsersFlows>
+}): CollectionConfig => ({
+  // The kernel's name for the accounts collection, which AI agent access and the role checks read
+  slug: ACCOUNTS_COLLECTION,
   access: {
     admin: isAdminOrEditorBoolean,
     create: isAdmin,
@@ -80,22 +95,22 @@ export const Users: CollectionConfig = {
     // your own email only through the confirm-by-link flow (#555). An account a Google sign-in
     // creates is always a guest (#188)
     beforeChange: [
-      firstAccountIsAdmin,
+      firstAccountIsAdmin(flowsFor),
       requireCurrentPassword,
       requireConfirmedEmailChange,
       guestOnlyFromProviders,
     ],
     // An account's passkeys go with it (#1313)
-    beforeDelete: [deletePasskeysWithAccount],
+    beforeDelete: [deletePasskeysWithAccount(flowsFor)],
     // An agent's MCP API key is its only credential (#336)
     beforeLogin: [noPasswordSignInForAgents],
     // Forgot password only from the site's page (#282), then no reset email to an account whose
     // email isn't verified yet (#187). The site-only check runs first, so a refused request never
     // reaches the account lookup.
-    beforeOperation: [forgotPasswordFromSiteOnly, noResetEmailWhileUnverified],
+    beforeOperation: [forgotPasswordFromSiteOnly, noResetEmailWhileUnverified(flowsFor)],
     // After a reset, a note to the account listing what can still log in: a reset keeps a
     // connected Google login and the passkeys (#1353)
-    afterOperation: [passwordResetNote],
+    afterOperation: [passwordResetNote(flowsFor)],
   },
   fields: [
     {
@@ -182,4 +197,4 @@ export const Users: CollectionConfig = {
     },
   ],
   timestamps: true,
-}
+})

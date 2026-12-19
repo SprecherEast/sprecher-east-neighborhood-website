@@ -3,6 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import { createAccount } from '@/platform/payload/testing/inMemoryPayload'
 
 import { REMEMBER_ME_LIFETIME_MS } from '../domain/sessionLifetimes'
+import { testAccountId } from '../testing/ids'
 import {
   answerTo,
   boot,
@@ -22,15 +23,13 @@ import {
  * Signing in with a passkey end to end, the good paths (#1315, decision 0021), with real Payload on
  * in-memory SQLite and the real WebAuthn library, answered by a software authenticator
  * (`testing/passkeySignInHarness.ts`): the options, the stored challenge, the browser's cookie,
- * the checks, the counter and the session Payload's own auth then accepts. A real device can't be
- * driven here. Only Next's request APIs are replaced. The refusals are in
+ * the checks, the counter and the session Payload's own auth then accepts, through the use cases
+ * bound to the real adapter (#1893). A real device can't be driven here. The request is the Web
+ * request port's in-memory double. The refusals are in
  * `signInWithPasskey.refused.payload.test.ts`.
  */
 
 vi.mock('server-only', () => ({}))
-vi.mock('next/headers', async () => (await import('../testing/passkeySignInHarness')).nextHeaders)
-vi.mock('next/server', async () => (await import('../testing/passkeySignInHarness')).nextServer)
-vi.mock('@payloadcms/next/auth', () => ({ login: vi.fn() }))
 
 let site: Site
 const whoHolds = () => holds(site)
@@ -72,9 +71,9 @@ describe('a good sign-in', () => {
     const token = request.jar.get('payload-token')?.value ?? ''
     expect(await whoHolds()).not.toBeNull()
 
-    request.headers = new Headers({ authorization: `JWT ${token}` })
+    request.sent = new Headers({ authorization: `JWT ${token}` })
     const { endSession } = await import('../data/session')
-    await endSession()
+    await endSession(request)
 
     expect(request.jar.has('payload-token')).toBe(false)
     const { user } = await site.payload.auth({
@@ -115,12 +114,12 @@ describe('a good sign-in', () => {
     const adas = await holder(site.ada)
     const options = await start(site)
     await site.flow.finishPasskeySignIn({ answer: answerTo(adas, options), rememberMe: false })
-    request.headers = new Headers({
+    request.sent = new Headers({
       authorization: `JWT ${request.jar.get('payload-token')?.value}`,
     })
     const { getSignInSession } = await import('../data/session')
-    const session = await getSignInSession()
-    expect(session?.accountId).toBe(site.ada.id)
+    const session = await getSignInSession(request)
+    expect(session?.accountId).toBe(testAccountId(site.ada.id))
     expect(Date.now() - (session?.signedInAt?.getTime() ?? 0)).toBeLessThan(60_000)
   })
 })

@@ -47,8 +47,13 @@ vi.mock('../data/adapter', async () => {
   }
 })
 
-const { findEventFilterMenu, findEventPage, findEventsThisWeek, findUpcomingEvents } =
-  await import('../server')
+const {
+  findEventAddress,
+  findEventFilterMenu,
+  findEventPage,
+  findEventsThisWeek,
+  findUpcomingEvents,
+} = await import('../server')
 
 const slugs = (items: readonly { slug: string }[]) => items.map(({ slug }) => slug)
 
@@ -68,5 +73,10 @@ describe('the Events composition root (#1827)', () => {
       ['Coming up', ['today'], { href: '/events', label: 'See all events' }],
       ['Family', ['today'], { href: '/events/category/family', label: 'See all Family events' }],
     ])
+  })
+
+  it('gives the address of an event by its id, and none for an id no event has (#1919)', async () => {
+    expect(await findEventAddress('2')).toBe('/events/today')
+    expect(await findEventAddress('99')).toBeNull()
   })
 })

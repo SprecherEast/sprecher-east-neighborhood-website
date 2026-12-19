@@ -1,11 +1,4 @@
-import type {
-  EventChanges,
-  EventDraft,
-  PostChanges,
-  PostDraft,
-  ReviewDesk,
-  RichTextValue,
-} from '@/platform/lib'
+import type { RichTextValue } from '@/platform/lib'
 
 import type { Caller } from '../../domain/caller'
 import {
@@ -19,17 +12,14 @@ import type {
   DraftPicturesRefusal,
   DraftPicturesRequest,
   DraftPicturesSet,
-  PictureLibrary,
-  PictureMedia,
 } from '../../domain/draftPicturePorts'
-import type { RunLog } from '../../domain/ports'
-
-/** A review desk as this flow reaches it: the item's read and a draft save, nothing else. */
-type DraftDesk<Draft, Changes> = Pick<ReviewDesk<Draft, Changes>, 'read' | 'saveDraft'>
+import type { PictureLibrary, PictureMedia, RunLog } from '../../domain/ports'
+import type { AnyCollectionDesk, ReviewDesks } from '../../domain/reviewDesks'
 
 /** The stores of one request placing pictures on a draft, each only as far as it needs. */
 export type DraftPictureStores = {
-  desks: { posts: DraftDesk<PostDraft, PostChanges>; events: DraftDesk<EventDraft, EventChanges> }
+  /** The item's read and a draft save, nothing else. */
+  desks: ReviewDesks<'read' | 'saveDraft'>
   runLog: Pick<RunLog, 'findOwnRun'>
   library: PictureLibrary
 }
@@ -56,8 +46,7 @@ export async function setDraftPictures(
   if (caller === null || caller.credential === null || !caller.scopes.includes('suggest')) {
     return refuse('not-found')
   }
-  const desk: DraftDesk<PostDraft & Partial<EventDraft>, PostChanges> =
-    stores.desks[request.collection]
+  const desk: AnyCollectionDesk<'read' | 'saveDraft'> = stores.desks[request.collection]
   const item = await desk.read(request.id)
   if (!item || !mayPlaceDraftPictures(item.state, request.title)) return refuse('not-found')
   const run = item.provenance.agentRunId

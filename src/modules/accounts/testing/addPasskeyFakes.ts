@@ -1,87 +1,80 @@
-import { vi } from 'vitest'
+import {
+  queuedBackgroundTasks,
+  type QueuedBackgroundTasks,
+} from '@/platform/lib/testing/queuedBackgroundTasks'
+import {
+  recordingEmailSender,
+  type RecordingEmailSender,
+} from '@/platform/lib/testing/recordingEmailSender'
 
-import { queuedBackgroundTasks } from '@/platform/lib/testing/queuedBackgroundTasks'
-
+import type { AddPasskeyPorts } from '../application/addPasskey'
 import type { RegistrationAnswer } from '../domain/addPasskey'
+import type { AccountId } from '../domain/ids'
+import type { SeedAccount } from './accountStoreContract'
+import { signInAs } from './contract/fixtures'
+import { inMemoryAccountStore, type InMemoryAccountStore } from './inMemoryAccountStore'
+import { newChallenge, TEST_RELYING_PARTY } from './passkeyFixtures'
+import { scriptedPasskeyCeremony, type ScriptedPasskeyCeremony } from './scriptedPasskeyCeremony'
 
 /**
- * Fakes of the data layer for the two steps of adding a passkey (#1314), shared by
- * `application/addPasskey.start.test.ts` and `application/addPasskey.finish.test.ts`. Each test file
- * names the modules with `vi.mock(path, async () => (await import(...)).modules.<name>)`, then
- * calls `resetFakes()` before each test. The real library and real Payload are in
+ * The world the two steps of adding a passkey run in on the fakes (#1314, #1891), shared by
+ * `application/addPasskey.start.test.ts` and `application/addPasskey.finish.test.ts`: the
+ * in-memory store of accounts with its passkeys, challenges and sessions, the scripted ceremony,
+ * the kernel's recording email sender and queued background tasks, and a relying party that is on
+ * until a test switches it off. No module is mocked; the real library and real Payload are in
  * `addPasskey.payload.test.ts`.
  */
-export const data = {
-  relyingParty: vi.fn(),
-  getSignInSession: vi.fn(),
-  countPasskeys: vi.fn(),
-  listPasskeys: vi.fn(),
-  getOrCreateUserHandle: vi.fn(),
-  savePasskey: vi.fn(),
-  createChallenge: vi.fn(),
-  takeChallenge: vi.fn(),
-  saveChallengeCookie: vi.fn(),
-  takeChallengeCookie: vi.fn(),
-  makeRegistrationOptions: vi.fn(),
-  verifyNewPasskey: vi.fn(),
-  sendEmailToAccount: vi.fn(),
+export type AddPasskeyWorld = {
+  store: InMemoryAccountStore
+  ceremony: ScriptedPasskeyCeremony
+  emails: RecordingEmailSender
   /** The background tasks port the use case is given: the note waits here until the answer is out */
-  background: queuedBackgroundTasks(),
+  background: QueuedBackgroundTasks
+  /** The ports as the composition root binds them, on the fakes above. */
+  ports: AddPasskeyPorts
+  /** The challenges `answerFor` issued, oldest first. */
+  readonly issued: string[]
+  /** Turns passkeys off, as an unset switch or an unusable site address does. */
+  switchOff(): void
+  /** Signs `account` in in the browser the store answers, now; gives its id. */
+  signIn(account: { email: string; password: string }): Promise<AccountId>
+  /**
+   * Issues an adding challenge for `account` in the browser the store answers, as asking for the
+   * options does, and gives a browser's answer to it.
+   */
+  answerFor(account: AccountId, credentialId?: string): Promise<RegistrationAnswer>
 }
 
-/** The module replacements, by the data module they stand for. */
-export const modules = {
-  settings: { getPasskeyRelyingParty: data.relyingParty },
-  session: { getSignInSession: data.getSignInSession },
-  passkeys: {
-    countPasskeys: data.countPasskeys,
-    listPasskeys: data.listPasskeys,
-    getOrCreateUserHandle: data.getOrCreateUserHandle,
-    savePasskey: data.savePasskey,
-  },
-  challenges: { createChallenge: data.createChallenge, takeChallenge: data.takeChallenge },
-  cookie: {
-    saveChallengeCookie: data.saveChallengeCookie,
-    takeChallengeCookie: data.takeChallengeCookie,
-  },
-  webauthn: {
-    makeRegistrationOptions: data.makeRegistrationOptions,
-    verifyNewPasskey: data.verifyNewPasskey,
-  },
-  email: { sendEmailToAccount: data.sendEmailToAccount },
-}
+/** The moment the tests run at. */
+export { NOW } from './passkeyFixtures'
 
-export const relyingParty = { id: 'sprecher-east.example', origin: 'https://sprecher-east.example' }
-export const NOW = new Date('2026-11-19T12:00:00.000Z')
-export const session = {
-  accountId: 7,
-  email: 'ada@example.com',
-  signedInAt: new Date(NOW.getTime() - 60_000),
-}
-export const answer = { id: 'abc' } as RegistrationAnswer
-export const verified = {
-  credentialId: 'abc',
-  publicKey: 'pk',
-  counter: 0,
-  transports: ['internal'],
-  deviceType: 'multiDevice' as const,
-  backedUp: true,
-}
+/** A store holding `seed`, with passkeys on and nobody signed in. */
+export function addPasskeyWorld(seed: SeedAccount[]): AddPasskeyWorld {
+  const store = inMemoryAccountStore(seed)
+  const ceremony = scriptedPasskeyCeremony()
+  const emails = recordingEmailSender()
+  let on = true
+  const { passkeys, challenges, sessions } = store
+  const relyingParty = () => (on ? TEST_RELYING_PARTY : null)
+  const issued: string[] = []
 
-/** Everything works: a recent session, a good challenge for it, a verified answer. */
-export function resetFakes(): void {
-  for (const fn of Object.values(data)) if (typeof fn === 'function') fn.mockReset()
-  data.background = queuedBackgroundTasks()
-  data.relyingParty.mockReturnValue(relyingParty)
-  data.getSignInSession.mockResolvedValue(session)
-  data.countPasskeys.mockResolvedValue(0)
-  data.listPasskeys.mockResolvedValue([{ credentialId: 'old', transports: ['usb'], label: 'x' }])
-  data.getOrCreateUserHandle.mockResolvedValue('handle')
-  data.makeRegistrationOptions.mockResolvedValue({ options: { challenge: 'c' }, challenge: 'c' })
-  data.createChallenge.mockResolvedValue(12)
-  data.takeChallengeCookie.mockResolvedValue(12)
-  data.takeChallenge.mockResolvedValue({ id: 12, purpose: 'add', challenge: 'c', accountId: 7 })
-  data.verifyNewPasskey.mockResolvedValue(verified)
-  data.savePasskey.mockResolvedValue({ saved: true, id: 1 })
-  data.sendEmailToAccount.mockResolvedValue(undefined)
+  return {
+    store,
+    ceremony,
+    emails,
+    background: queuedBackgroundTasks(),
+    ports: { passkeys, challenges, ceremony, sessions, relyingParty, emails },
+    issued,
+    switchOff() {
+      on = false
+    },
+    signIn: (account) =>
+      signInAs({ store, sessions, useBrowser: store.useBrowser }, 'first', account),
+    async answerFor(account, credentialId) {
+      const challenge = newChallenge()
+      issued.push(challenge)
+      await challenges.issue({ purpose: 'add', challenge, account, now: new Date() })
+      return ceremony.answerTo(challenge, TEST_RELYING_PARTY, credentialId)
+    },
+  }
 }

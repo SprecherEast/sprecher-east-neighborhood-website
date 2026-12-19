@@ -6,6 +6,7 @@ import { getPayload } from 'payload'
 import { parseCursor, type FeedMore, type FeedPage, type ItemId } from '@/platform/lib'
 import { afterCursor, keysetSort, toFeedPage } from '@/platform/payload/keyset'
 import { PUBLISHED } from '@/platform/payload/published'
+import { findVisibleSlug } from '@/platform/payload/visibleSlug'
 
 import type { PostBookmark } from '../domain/bookmark'
 import type { PostListing } from '../domain/ports'
@@ -146,6 +147,14 @@ export function getPostBySlug(slug: string): Promise<PostDetail | null> {
  */
 export function findPostDraftBySlug(slug: string): Promise<PostDetail | null> {
   return findBySlug(slug, true)
+}
+
+/**
+ * The slug of the published post with `id`, as a visitor may read it: access rules apply, so a
+ * draft or a post a visitor can't read gives `null`, and so does an id that names no stored post.
+ */
+export async function findPostSlug(id: ItemId): Promise<string | null> {
+  return findVisibleSlug(await getPayload({ config: configPromise }), 'posts', id)
 }
 
 /** Every published post's slug and last edit. */

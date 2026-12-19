@@ -13,13 +13,13 @@ import { p, root } from '@/platform/lib/lexicalNodes'
 
 import { ON_REQUEST_PREFIX } from '../domain/publishOnRequest'
 import { REVISION_PREFIX } from '../domain/revision'
-import type { DeskReach, SuggestionStores } from '../cms/tools/suggestionStores'
+import type { SuggestionStores } from '../cms/tools/suggestionStores'
 
 /*
- * Stubbed review desks for the unit tests of the tools on the owner's word (#1873): what each tool
- * asks of the suggestion contract, and the items it reads, in the states the review rules allow or
- * refuse. The whole call through the real MCP handler and the Payload store is in the
- * `*.payload.test.ts` files beside the tools.
+ * Stubbed review desks for the unit tests of the flows on the owner's word (#1873, #1934, #1935):
+ * what each flow asks of the suggestion contract, and the items it reads, in the states the review
+ * rules allow or refuse. The whole call through the real MCP handler and the Payload store is in
+ * the `*.payload.test.ts` files beside the tools.
  */
 
 export const TITLE = 'Door Creek skating'
@@ -124,12 +124,6 @@ export function deskOf(found: ReviewedItem<EventDraft> | null) {
   }
 }
 export type StubDesk = ReturnType<typeof deskOf>
-
-/** The same desk for both collections: the tools pick it by the collection named. */
-export const reachOf = (desk: StubDesk) =>
-  ({ posts: () => desk, events: () => desk }) as unknown as DeskReach<
-    'read' | 'publish' | 'takeBack' | 'saveDraft'
-  >
 
 /** A whole contract per collection, so a test can see which parts a tool is given. */
 export const storesOf = (posts: StubDesk, events: StubDesk) =>

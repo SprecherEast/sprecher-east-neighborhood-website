@@ -90,6 +90,7 @@ describe('e2eDecision: do the browser tests run', () => {
       '.github/scripts/knowledge-sync.mjs',
       'scripts/ui-change.mjs',
       'scripts/behavior-change.mjs',
+      'scripts/architecture/vocabulary.mjs',
     ]) {
       expect(decide([code(name)]).run, name).toBe(true)
     }

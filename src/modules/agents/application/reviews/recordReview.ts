@@ -1,9 +1,8 @@
-import type { EventDraft, PostDraft } from '@/platform/lib'
-
 import type { Caller } from '../../domain/caller'
 import type { ReviewLog, ReviewRead, ReviewReads, RunLog } from '../../domain/ports'
 import type { Recorded, ReviewRefusal } from '../../domain/reviewPorts'
 import { canPublish } from '../../domain/publishOnRequest'
+import type { PostOrEventDraft } from '../../domain/reviewDesks'
 import { readReviewInput, readReviewJudgment } from '../../domain/review'
 import { filedByAnother } from './separation'
 
@@ -36,9 +35,7 @@ export async function recordReview(
   const judgment = readReviewJudgment(request.judgment)
   if (judgment === null) return refuse('unreadable')
 
-  const desk: Pick<ReviewRead<PostDraft & Partial<EventDraft>>, 'read'> = stores.desks[
-    request.collection
-  ]
+  const desk: Pick<ReviewRead<PostOrEventDraft>, 'read'> = stores.desks[request.collection]
   const item = await desk.read(request.id)
   if (!item || !canPublish(item.state, request.title)) return refuse('not-found')
   const { agentRunId } = item.provenance

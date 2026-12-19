@@ -73,3 +73,13 @@ export type PostSitemapEntry = {
   slug: string
   updatedAt: string
 }
+
+/**
+ * What a link from another owner's content to a post stands for (decision 0026 rule D2, #1879):
+ * the post's opaque id and its slug, from which a screen makes its address. The links themselves
+ * are declared in `cms/dataLinks.ts`.
+ */
+export type PostReference = {
+  id: ItemId
+  slug: string
+}

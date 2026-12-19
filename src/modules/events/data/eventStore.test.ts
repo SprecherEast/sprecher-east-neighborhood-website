@@ -48,7 +48,14 @@ async function payloadHarness(): Promise<EventStoreHarness> {
           await payload.update({ collection: 'events', id, data: edit, draft: true, ...write })
         }
       }
-      return { store: eventStore, eventIds, categoryIds }
+      return {
+        store: eventStore,
+        eventIds,
+        categoryIds,
+        async remove(slug) {
+          await payload.delete({ collection: 'events', where: { slug: { equals: slug } }, ...write })
+        },
+      }
     },
   }
 }

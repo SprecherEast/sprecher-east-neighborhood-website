@@ -14,13 +14,18 @@ import {
   SUGGESTION_CAPS as CAPS,
   SUGGESTION_COLLECTIONS,
 } from '../../domain/suggestion'
-import { SOURCE_RUN_HELP } from '../sourceRun'
 
 /**
  * The arguments of the agents' two MCP tools (#336), as `intelligence/schemas/suggestion.schema.json`
  * and `report.schema.json` define them (#344), with a size cap on every one. The MCP server checks
  * them before the handler runs; the handler parses them again, with the cross-field rules.
  */
+
+/** What the tools that take `sourceRunId` tell the calling AI about naming the run (#1698). */
+export const SOURCE_RUN_HELP =
+  'Optional. The runId of the run whose report this item was reviewed from, such as a scheduled ' +
+  'scout run: your own run, or any run when your client may read every agent’s runs. The site ' +
+  'keeps that run while the item is published.'
 
 export const text = (max: number) => z.string().trim().min(1).max(max)
 const optional = <T extends z.ZodType>(schema: T) => schema.nullable().optional()
@@ -67,7 +72,7 @@ export const submitSuggestionShape = {
     .max(AUDIENCES.length)
     .refine(unique, 'Each audience once'),
   runId,
-  // Checked by the server before it is recorded (#1698, `cms/sourceRun.ts`)
+  // Checked by the server before it is recorded (#1698, `checkSourceRun` in `application/runs/`)
   sourceRunId: optional(text(CAPS.runId)).describe(SOURCE_RUN_HELP),
   // Accepted and never read (#2040): filing never publishes, so a caller that still sends a
   // judgment (#1502) gets the same draft and answer, and none is an error to retry in other words

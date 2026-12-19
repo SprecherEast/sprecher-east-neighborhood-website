@@ -1,7 +1,7 @@
 import type { Payload } from 'payload'
 import { beforeAll, describe, expect, it } from 'vitest'
 
-import { SIGN_UP_CONTEXT } from '../domain/signUpContext'
+import { SIGN_UP_CONTEXT } from '@/platform/payload/hookContextKeys'
 import { bootPayload } from '@/platform/payload/testing/inMemoryPayload'
 
 /**

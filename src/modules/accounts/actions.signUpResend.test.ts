@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
   edges,
-  nextAuthWithEdges,
   nextHeadersWithEdges,
   nextServerWithEdges,
   payloadWithEdges,
@@ -14,7 +13,6 @@ import {
 } from './testing/actionEdges'
 
 vi.mock('payload', async (importActual) => payloadWithEdges(await importActual()))
-vi.mock('@payloadcms/next/auth', () => nextAuthWithEdges())
 vi.mock('@payload-config', () => ({ default: {} }))
 vi.mock('next/headers', () => nextHeadersWithEdges())
 vi.mock('next/server', async (importActual) => nextServerWithEdges(await importActual()))
@@ -92,6 +90,20 @@ describe('signUp: resending a lost verification link', () => {
       }),
     )
     expect(edges.sendEmail.mock.calls[0]?.[0].html).toContain(`/verify-account?token=${token}`)
+  })
+
+  it('stores the resend at the moment it runs, not when the sign-up came in (#1904)', async () => {
+    edges.find.mockResolvedValue({
+      docs: [{ id: 9, email: 'ana@example.com', _verified: false, verificationResends: 0 }],
+    })
+    await signUp(input)
+    // The resend runs after the answer, which can be a while later
+    vi.setSystemTime(Date.now() + 90_000)
+    await runAfterTasks()
+
+    expect(edges.dbUpdateOne.mock.calls[0]?.[0].data.verificationResendsSince).toBe(
+      new Date().toISOString(),
+    )
   })
 
   it('stops resending after three in three hours, without saying so', async () => {

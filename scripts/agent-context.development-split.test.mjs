@@ -231,7 +231,7 @@ const WORK = {
       '.github/scripts/e2e-gate.mjs',
       'next.config.js',
       'src/modules/news/ui/postJsonLd.ts',
-      'src/platform/ui/AdminBar.scss',
+      'src/platform/payload/site/AdminBar.scss',
       'src/platform/richtext/RichText.tsx',
       'src/platform/richtext/serialize.ts',
       'tailwind.config.mjs',
@@ -400,6 +400,10 @@ const ENTRY_ONLY = [
   [/^src\/(environment\.d\.ts|payload-types\.ts)$/, 'generated types'],
   [/^src\/migrations\//, 'generated database migrations and their snapshots'],
   [/^src\/modules\/[^/]+\/index\.ts$/, 'module barrels: exports only'],
+  [
+    /^src\/modules\/[^/]+\/paths(\.test)?\.ts$/,
+    "an area's address file and its test: page addresses as constants, importing nothing (L11)",
+  ],
   [/^src\/modules\/[^/]+\/testing\//, 'test fakes and harnesses'],
   [/^src\/platform\/seo\//, 'metadata helpers: the Next.js guideline governs them'],
   [

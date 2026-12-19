@@ -36,6 +36,7 @@ vi.mock('../data/adapter', async () => {
 
 const {
   findArchivePosts,
+  findPostAddress,
   findPostPage,
   findRecentPosts,
   getPostBySlug,
@@ -114,5 +115,10 @@ describe('the News composition root (#1876)', () => {
     draft.isEnabled = true
 
     expect(await getPostBySlug('post-1')).toMatchObject({ title: 'Latest draft' })
+  })
+
+  it('gives the address of a post by its id, and none for an id no post has (#1919)', async () => {
+    expect(await findPostAddress('2')).toBe('/posts/post-2')
+    expect(await findPostAddress('99')).toBeNull()
   })
 })

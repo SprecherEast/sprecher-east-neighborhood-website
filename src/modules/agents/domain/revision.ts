@@ -3,8 +3,8 @@
  * event, the live version stays up, and `publishItem` makes the revision live once he names it.
  * The server can't hear the chat, so these rules keep the tool to the narrowest thing that serves
  * that request: one live item, named by id and its exact live title, with nothing pending on it
- * but a revision these tools drafted, unsaved by anyone since. Pure rules; `cms/tools/draftRevision.ts`
- * and `cms/tools/publishItem.ts` apply them.
+ * but a revision these tools drafted, unsaved by anyone since. Pure rules; the use cases in
+ * `application/ownersWord/` apply them (#1934, #1935).
  */
 
 import { lastDecision } from '@/platform/lib'
@@ -41,6 +41,16 @@ export const revisionPublishedDecision = (agentId: number | string, at: Date): s
 export const NOT_REVISABLE =
   'Nothing was changed: no live item with that id and that exact title can take a revision now. ' +
   'A draft someone else is working on may be waiting on it.'
+
+/** Why a new text was refused: it leaves out pictures or blocks the current text holds (`lostFromText`). */
+export const textLeavesOut = (lost: readonly string[]): string =>
+  `Nothing was changed: the new text leaves out ${lost.join(', ')} from the current text. ` +
+  'Keep them in, or ask staff to change it in Admin.'
+
+/** Why a link fix was refused: these replacements, by their place in the list, match no link. */
+export const linksNotFound = (unmatched: readonly number[]): string =>
+  `Nothing was changed: no link in the current text has the address in replaceLinks ` +
+  `${unmatched.map((i) => `#${i + 1}`).join(', ')}. Check it is the address exactly as the text has it.`
 
 /** What the rules read about an item: `ItemState`, with its live title and its latest version's status. */
 export type RevisionState = ItemState & {

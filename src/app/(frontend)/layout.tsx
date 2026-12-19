@@ -3,7 +3,7 @@ import type { Metadata } from 'next'
 import { cn } from '@/platform/lib/cn'
 import React from 'react'
 
-import { AdminBar } from '@/platform/ui/AdminBar.client'
+import { AdminBar } from '@/platform/payload/site/AdminBar.client'
 import { ThemeDecoration } from '@/platform/theme/ThemeDecoration'
 import { JsonLd } from '@/platform/ui/JsonLd'
 import { SiteFooter, SiteHeader } from '@/modules/site/server'

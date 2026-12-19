@@ -6,21 +6,8 @@ import type { SUGGESTION_COLLECTIONS } from './suggestion'
 /*
  * Pictures on a draft the caller filed (#2044): the scout places approved library pictures on its
  * own waiting draft, as the owner's `setPictures` does on his word (#1671), never on anyone else's.
+ * The library itself is the area's `PictureLibrary` port (`ports.ts`), which both flows read.
  */
-
-/** The approved picture library (`modules/agents/pictures/`), as the server reads it now. */
-export type PictureLibrary = {
-  /** The names of every approved picture. */
-  names(): Promise<ReadonlySet<string>>
-  /** The media item that shows this approved picture, made the first time it is used. */
-  mediaOf(name: string): Promise<PictureMedia>
-}
-
-/**
- * A picture's media item: its id, and the same item as a picture block in a body names it (the
- * store's own id, which a body keeps as it is).
- */
-export type PictureMedia = { id: ItemId; inBody: number | string }
 
 /** Which draft and which pictures, as the tool's checked arguments give them. */
 export type DraftPicturesRequest = {

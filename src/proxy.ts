@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from 'next/server'
 import { FORGOT_PASSWORD_PATH, VERIFY_ACCOUNT_PATH } from '@/modules/accounts'
 import { isCategorySlug, isEventScope } from '@/modules/events'
 import { parsePageNumber } from '@/platform/lib'
-import { ADMIN_FORGOT_PATH, ADMIN_VERIFY_PREFIX } from '@/platform/payload/adminRoutes'
+import { ADMIN_FORGOT_PATH, ADMIN_VERIFY_PREFIX } from '@/platform/lib/adminRoutes'
 
 /** `<scope>/<n>`: a valid event scope and page number. */
 const isEventListTail = ([scope, page, ...rest]: string[]) =>

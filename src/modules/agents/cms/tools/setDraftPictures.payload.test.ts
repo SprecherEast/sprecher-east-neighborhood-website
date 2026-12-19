@@ -16,7 +16,7 @@ import { PUBLISHER } from '../../testing/publishRuleHarness'
 // A published item refreshes the site's pages, which needs Next.js; here it only records the call
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }))
 // A small library of two pictures, in place of the real one
-vi.mock('./pictureLibraryDir', async () => {
+vi.mock('../../data/pictures/libraryDir', async () => {
   const path = await import('node:path')
   const dir = path.join(process.cwd(), 'src', 'modules', 'agents', 'testing', 'pictures')
   return { libraryDir: () => dir }

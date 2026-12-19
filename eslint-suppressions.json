@@ -1,104 +1,4 @@
 {
-  "src/app/(frontend)/next/preview/route.ts": {
-    "boundaries/dependencies": {
-      "count": 2
-    }
-  },
-  "src/app/(frontend)/next/seed/route.ts": {
-    "boundaries/dependencies": {
-      "count": 3
-    }
-  },
-  "src/modules/accounts/actions.ts": {
-    "boundaries/dependencies": {
-      "count": 1
-    }
-  },
-  "src/modules/accounts/application/addPasskey.ts": {
-    "boundaries/dependencies": {
-      "count": 8
-    }
-  },
-  "src/modules/accounts/application/connectGoogle.ts": {
-    "boundaries/dependencies": {
-      "count": 5
-    }
-  },
-  "src/modules/accounts/application/disconnectGoogle.ts": {
-    "boundaries/dependencies": {
-      "count": 4
-    }
-  },
-  "src/modules/accounts/application/getAccountSummary.ts": {
-    "boundaries/dependencies": {
-      "count": 2
-    }
-  },
-  "src/modules/accounts/application/getVerificationLinkStatus.ts": {
-    "boundaries/dependencies": {
-      "count": 2
-    }
-  },
-  "src/modules/accounts/application/guardPublicRequest.ts": {
-    "boundaries/dependencies": {
-      "count": 1
-    }
-  },
-  "src/modules/accounts/application/removePasskey.ts": {
-    "boundaries/dependencies": {
-      "count": 4
-    }
-  },
-  "src/modules/accounts/application/requireUser.ts": {
-    "boundaries/dependencies": {
-      "count": 3
-    }
-  },
-  "src/modules/accounts/application/signInWithPasskey.ts": {
-    "boundaries/dependencies": {
-      "count": 8
-    }
-  },
-  "src/modules/accounts/application/signUpResident.ts": {
-    "boundaries/dependencies": {
-      "count": 3
-    }
-  },
-  "src/modules/accounts/application/socialSignIn.ts": {
-    "boundaries/dependencies": {
-      "count": 5
-    }
-  },
-  "src/modules/accounts/application/verifyAccountFromLink.ts": {
-    "boundaries/dependencies": {
-      "count": 3
-    }
-  },
-  "src/modules/accounts/data/authCookies.ts": {
-    "boundaries/dependencies": {
-      "count": 1
-    }
-  },
-  "src/modules/accounts/data/session.ts": {
-    "boundaries/dependencies": {
-      "count": 2
-    }
-  },
-  "src/modules/accounts/domain/signedValue.ts": {
-    "boundaries/dependencies": {
-      "count": 1
-    }
-  },
-  "src/modules/accounts/server.ts": {
-    "boundaries/dependencies": {
-      "count": 1
-    }
-  },
-  "src/modules/accounts/ui/AccountMenu.client.tsx": {
-    "boundaries/dependencies": {
-      "count": 1
-    }
-  },
   "src/modules/agents/domain/oauth/secrets.ts": {
     "boundaries/dependencies": {
       "count": 1
@@ -109,57 +9,12 @@
       "count": 2
     }
   },
-  "src/modules/site/application/getForumUrl.ts": {
-    "boundaries/dependencies": {
-      "count": 2
-    }
-  },
-  "src/modules/site/application/getRedirectTarget.ts": {
-    "boundaries/dependencies": {
-      "count": 3
-    }
-  },
-  "src/modules/site/data/documents.ts": {
-    "boundaries/dependencies": {
-      "count": 1
-    }
-  },
-  "src/modules/site/data/globals.ts": {
-    "boundaries/dependencies": {
-      "count": 1
-    }
-  },
-  "src/modules/site/data/redirects.ts": {
-    "boundaries/dependencies": {
-      "count": 1
-    }
-  },
-  "src/modules/site/ui/SiteFooter.tsx": {
-    "boundaries/dependencies": {
-      "count": 2
-    }
-  },
-  "src/modules/site/ui/SiteHeader.tsx": {
-    "boundaries/dependencies": {
-      "count": 2
-    }
-  },
   "src/platform/lib/cn.ts": {
     "boundaries/dependencies": {
       "count": 2
     }
   },
-  "src/platform/ui/AdminBar.client.tsx": {
-    "boundaries/dependencies": {
-      "count": 2
-    }
-  },
   "src/platform/ui/LivePreviewListener.client.tsx": {
-    "boundaries/dependencies": {
-      "count": 1
-    }
-  },
-  "src/proxy.ts": {
     "boundaries/dependencies": {
       "count": 1
     }

@@ -1,7 +1,11 @@
 import type { Payload } from 'payload'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { purposeKey, signValue } from '../domain/signedValue'
+import { inMemoryWebRequest } from '@/platform/lib/testing/inMemoryWebRequest'
+
+import type { AccountId } from '../domain/ids'
+import { testAccountId, testStoredId } from '../testing/ids'
+import { purposeKey, signValue } from './signedValue'
 import type * as SocialAccounts from './socialAccounts'
 
 /**
@@ -11,14 +15,8 @@ import type * as SocialAccounts from './socialAccounts'
  */
 
 vi.mock('server-only', () => ({}))
-const cookieJar = vi.hoisted(() => new Map<string, { value: string } & Record<string, unknown>>())
-vi.mock('next/headers', () => ({
-  cookies: async () => ({
-    get: (name: string) => cookieJar.get(name),
-    set: (name: string, value: string, options: Record<string, unknown> = {}) =>
-      options.maxAge === 0 ? cookieJar.delete(name) : cookieJar.set(name, { ...options, value }),
-  }),
-}))
+const web = inMemoryWebRequest()
+const cookieJar = web.jar
 
 let payload: Payload
 let data: typeof SocialAccounts
@@ -33,11 +31,17 @@ beforeAll(async () => {
 }, 60_000)
 
 beforeEach(() => {
-  cookieJar.clear()
+  web.reset()
 })
 
-const stored = (id: number) =>
-  payload.findByID({ collection: 'users', id, depth: 0, overrideAccess: true, showHiddenFields: true })
+const stored = (id: AccountId) =>
+  payload.findByID({
+    collection: 'users',
+    id: testStoredId(id),
+    depth: 0,
+    overrideAccess: true,
+    showHiddenFields: true,
+  })
 
 const profile = (over: Record<string, unknown> = {}) => ({
   provider: 'google' as const,
@@ -93,7 +97,12 @@ describe('finding accounts', () => {
     const google = profile()
     const id = await data.createVerifiedAccount(google)
     const until = new Date(Date.now() + 60_000).toISOString()
-    await payload.db.updateOne({ collection: 'users', id, data: { lockUntil: until }, returning: false })
+    await payload.db.updateOne({
+      collection: 'users',
+      id: testStoredId(id),
+      data: { lockUntil: until },
+      returning: false,
+    })
     expect(await data.findAccountBySubject('google', google.subject)).toEqual({
       id,
       role: 'guest',
@@ -121,7 +130,7 @@ describe('linking a Google identity to an account (#1338)', () => {
       disableVerificationEmail: true,
       overrideAccess: true,
     })
-    return user.id
+    return testAccountId(user.id)
   }
 
   it('writes the link while the account has none, and says so', async () => {
@@ -166,8 +175,9 @@ describe('unlinkSubject (#1353)', () => {
       disableVerificationEmail: true,
       overrideAccess: true,
     })
-    expect(await data.linkSubject(id, 'google', subject)).toBe(true)
-    return id
+    const account = testAccountId(id)
+    expect(await data.linkSubject(account, 'google', subject)).toBe(true)
+    return account
   }
 
   it('clears the link the account has, and says so; Google then finds no account', async () => {
@@ -201,27 +211,27 @@ describe('the signed flow cookie', () => {
   it('give back a flow once, and refuse one that was changed', async () => {
     const now = new Date()
     const flow = { provider: 'google' as const, state: 's', codeVerifier: 'v', nonce: 'n', linkAccountId: null }
-    await data.saveSocialFlow(flow, now)
+    await data.saveSocialFlow(web, flow, now)
     expect(cookieJar.get('sprecher-east-social-flow')).toMatchObject({
       path: '/',
       httpOnly: true,
       sameSite: 'lax',
       maxAge: 600,
     })
-    expect(await data.takeSocialFlow(now)).toEqual(flow)
-    expect(await data.takeSocialFlow(now)).toBeNull()
+    expect(await data.takeSocialFlow(web, now)).toEqual(flow)
+    expect(await data.takeSocialFlow(web, now)).toBeNull()
 
-    await data.saveSocialFlow(flow, now)
+    await data.saveSocialFlow(web, flow, now)
     const saved = cookieJar.get('sprecher-east-social-flow')
-    cookieJar.set('sprecher-east-social-flow', { ...saved, value: `x${saved?.value}` })
-    expect(await data.takeSocialFlow(now)).toBeNull()
+    cookieJar.set('sprecher-east-social-flow', { name: 'sprecher-east-social-flow', ...saved, value: `x${saved?.value}` })
+    expect(await data.takeSocialFlow(web, now)).toBeNull()
   })
 
   it('never reads a value signed for another purpose as a flow', async () => {
     const now = new Date()
     const key = purposeKey(payload.secret, 'another-purpose')
     const value = signValue({ provider: 'google', state: 's', codeVerifier: 'v', nonce: 'n' }, key, now, 60_000)
-    cookieJar.set('sprecher-east-social-flow', { value })
-    expect(await data.takeSocialFlow(now)).toBeNull()
+    cookieJar.set('sprecher-east-social-flow', { name: 'sprecher-east-social-flow', value })
+    expect(await data.takeSocialFlow(web, now)).toBeNull()
   })
 })

@@ -11,6 +11,7 @@ vi.mock('./PasskeyList.client', () => ({
 vi.mock('./AddPasskeyLoader.client', () => ({ AddPasskey: () => <form aria-label="Add" /> }))
 
 import { PasskeysCard } from './PasskeysCard'
+import { testPasskeyId } from '../testing/ids'
 
 afterEach(cleanup)
 
@@ -19,7 +20,12 @@ describe('PasskeysCard', () => {
     render(
       <PasskeysCard
         passkeys={[
-          { id: 1, label: 'My phone', addedAt: '2026-01-03T00:00:00.000Z', lastUsedAt: null },
+          {
+            id: testPasskeyId(1),
+            label: 'My phone',
+            addedAt: '2026-01-03T00:00:00.000Z',
+            lastUsedAt: null,
+          },
         ]}
       />,
     )

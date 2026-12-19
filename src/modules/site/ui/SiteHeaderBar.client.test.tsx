@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -25,10 +25,10 @@ beforeEach(() => {
 })
 afterEach(cleanup)
 
-const renderHeader = () =>
+const renderHeader = (navLinks = links) =>
   render(
     <SiteHeaderBar
-      links={links}
+      links={navLinks}
       accountMenu={<Link href="/account">Bar account</Link>}
       mobileAccountMenu={
         <>
@@ -102,5 +102,20 @@ describe('SiteHeaderBar', () => {
 
     expect(lg).toBe('60rem')
     expect(queries).toContain(`(min-width: ${lg})`)
+  })
+
+  it('leaves out an editor’s Contact item, which it shows as its own button, in the bar and the menu', async () => {
+    renderHeader([
+      { href: '/events', label: 'Events', external: false },
+      { href: '/contact', label: 'Contact', external: false },
+    ])
+
+    expect(screen.getByRole('link', { name: 'Events' })).toBeTruthy()
+    expect(screen.getAllByRole('link', { name: 'Contact' })).toHaveLength(1)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Open menu' }))
+    const menu = within(screen.getByRole('dialog', { name: 'Menu' }))
+    expect(menu.getByRole('link', { name: 'Events' })).toBeTruthy()
+    expect(menu.getAllByRole('link', { name: 'Contact' })).toHaveLength(1)
   })
 })

@@ -8,7 +8,7 @@ import { Button, Field, Form, FORM_MESSAGES, type FormStatus } from '@/platform/
 
 import { connectGoogle } from '../actions'
 import { connectGoogleSchema } from '../domain/googleLink'
-import { ACCOUNT_PATH } from '../domain/paths'
+import { ACCOUNT_PATH } from '../paths'
 import { ConnectGoogleClosed } from './ConnectGoogleClosed'
 import { GUARD_MESSAGES } from './guardMessages'
 
