@@ -21,8 +21,9 @@ import { verifyHumanSubmission } from './verifyHumanSubmission'
  * The form-builder plugin's options: who may read and change forms and submissions, the
  * safeguards every public submission passes (size, rate limit, robot check, email rules), and
  * the sender's email confirmation (#183), through the confirmer `payload.config.ts` binds for each
- * request (#1903), and the thank-you email, through the email sender it binds the same way (#1808). The hooks reach
- * the core through `flowsFor`, which `cms.ts` binds to the area's adapter (#1881).
+ * request (#1903), and the thank-you email, through the email sender it binds the same way
+ * (#1808). The hooks reach the core through `flowsFor`, which `cms.ts` binds to the area's adapter
+ * (#1881).
  */
 export const createFormBuilderOptions = ({
   emailConfirmerFor,
