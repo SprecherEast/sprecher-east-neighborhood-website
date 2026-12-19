@@ -12,7 +12,7 @@ import { ACCOUNTS, ADA, GRACE, MINUTE, NOBODY, UNCONFIRMED } from './fixtures'
  * the first account is first only while none is stored; only an unconfirmed account awaits
  * confirmation; only addresses an account uses come back; forgetting an account's passkeys takes
  * its passkeys and challenges and no one else's; and a sweep takes the rows whose time ran out
- * before it and leaves every live one, the rest of the store untouched.
+ * before it, used or not, and leaves every live one, the rest of the store untouched.
  */
 export function describeHousekeeping(harness: () => AccountStoreHarness) {
   describe('the CMS hooks’ checks and clean-up', () => {
@@ -27,6 +27,7 @@ export function describeHousekeeping(harness: () => AccountStoreHarness) {
 
       expect(await housekeeping.isAwaitingConfirmation(UNCONFIRMED.email)).toBe(true)
       expect(await housekeeping.isAwaitingConfirmation(UNCONFIRMED.email.toUpperCase())).toBe(true)
+      expect(await housekeeping.isAwaitingConfirmation(` ${UNCONFIRMED.email} `)).toBe(true)
       expect(await housekeeping.isAwaitingConfirmation(ADA.email)).toBe(false)
       expect(await housekeeping.isAwaitingConfirmation(NOBODY)).toBe(false)
     })
@@ -106,6 +107,29 @@ export function describeHousekeeping(harness: () => AccountStoreHarness) {
       })
       expect(await passkeys.listFor(ada)).toHaveLength(1)
       expect(await store.emailOf(ada)).toBe(ADA.email)
+    })
+
+    it('sweeps a used challenge like an unused one: gone once expired, kept while live', async () => {
+      const { housekeeping, challenges, useBrowser, idOf } = await harness().seed(ACCOUNTS)
+      const ada = idOf(ADA.email)
+      const start = Date.now()
+      const at = (ms: number) => new Date(start + ms)
+      // Each taken as soon as it is issued: used, then expiring at its usual time
+      const issueAndTake = async (now: Date) => {
+        await challenges.issue({ purpose: 'add', challenge: newChallenge(), account: ada, now })
+        expect(await challenges.takeForThisBrowser({ purpose: 'add', now })).not.toBeNull()
+      }
+      await issueAndTake(at(0))
+      useBrowser('another')
+      await issueAndTake(at(4 * MINUTE))
+      const sweep = at(CHALLENGE_TTL_MS + 1)
+
+      // The first, used and expired, goes; the second, used but live, stays until its time runs out
+      expect(await housekeeping.deleteExpiredChallenges(sweep)).toBe(1)
+      expect(await housekeeping.deleteExpiredChallenges(sweep)).toBe(0)
+      expect(
+        await housekeeping.deleteExpiredChallenges(at(4 * MINUTE + CHALLENGE_TTL_MS + 1)),
+      ).toBe(1)
     })
 
     it('sweeps Google’s parked answers whose time ran out and keeps live ones', async () => {

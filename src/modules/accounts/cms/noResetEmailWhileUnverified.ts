@@ -15,17 +15,20 @@ import type { AccountFlowsFor } from './flows'
  * that added it.
  */
 export const noResetEmailWhileUnverified =
-  (flowsFor: AccountFlowsFor): CollectionBeforeOperationHook =>
+  (flowsFor: AccountFlowsFor<'isAwaitingConfirmation'>): CollectionBeforeOperationHook =>
   async ({ args, operation, req }) => {
     if (operation !== 'forgotPassword') return args
-    const email = toLookupEmail(args.data)
+    const email = toRequestedEmail(args.data)
     if (!email) return args
     const unverified = await flowsFor(req).isAwaitingConfirmation(email)
     return unverified ? { ...args, disableEmail: true } : args
   }
 
-/** The email the request names, as Payload's forgot password looks it up, or `null`. */
-function toLookupEmail(data: unknown): string | null {
+/**
+ * The email the request names, as given, or `null` when it names none. The store looks it up in
+ * any case, trimmed and lowercase, as Payload's forgot password does.
+ */
+function toRequestedEmail(data: unknown): string | null {
   const email = data && typeof data === 'object' && 'email' in data ? data.email : null
-  return typeof email === 'string' && email.trim() ? email.trim().toLowerCase() : null
+  return typeof email === 'string' && email.trim() ? email : null
 }

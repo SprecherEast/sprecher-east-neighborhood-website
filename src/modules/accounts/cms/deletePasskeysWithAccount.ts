@@ -1,5 +1,6 @@
 import type { CollectionBeforeDeleteHook } from 'payload'
 
+import { isAccountId } from '../domain/ids'
 import type { AccountFlowsFor } from './flows'
 
 /**
@@ -9,13 +10,14 @@ import type { AccountFlowsFor } from './flows'
  * own request (`flowsFor`, bound in `cms.ts`, #1902), so the rows go in the delete's transaction.
  * The store deletes them on the database adapter, which runs no hooks: that skips the note an
  * admin's delete of one passkey sends (`passkeyRemovedNote`), right, since the account is going. A
- * failure stops the account's delete with it, and so does an id that names no account.
+ * failure stops the account's delete with it, and so does an id no account can have.
  */
 export const deletePasskeysWithAccount =
-  (flowsFor: AccountFlowsFor): CollectionBeforeDeleteHook =>
+  (flowsFor: AccountFlowsFor<'forgetPasskeysOf'>): CollectionBeforeDeleteHook =>
   async ({ id, req }) => {
-    // The id Payload deletes, a number in every request, as the URL's text on a REST one
+    // The id Payload deletes: its REST and GraphQL hand it over as a number already, and a Local
+    // API caller may pass it as text
     const account = Number(id)
-    if (!Number.isSafeInteger(account)) throw new Error('The account to delete has no valid id')
+    if (!isAccountId(account)) throw new Error('The account to delete has no valid id')
     await flowsFor(req).forgetPasskeysOf(account)
   }

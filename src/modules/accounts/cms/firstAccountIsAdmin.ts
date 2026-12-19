@@ -16,7 +16,7 @@ import type { AccountFlowsFor } from './flows'
  * (`flowsFor`, bound in `cms.ts`), which count every account, access ignored (#1902).
  */
 export const firstAccountIsAdmin =
-  (flowsFor: AccountFlowsFor): CollectionBeforeChangeHook =>
+  (flowsFor: AccountFlowsFor<'isFirstAccount'>): CollectionBeforeChangeHook =>
   async ({ context, data, operation, req }) => {
     if (operation !== 'create') return data
     // The public sign-up sets this (`SIGN_UP_CONTEXT`): it always makes a guest, even on an empty database

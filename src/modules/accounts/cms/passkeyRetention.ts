@@ -15,7 +15,7 @@ export const PASSKEY_CHALLENGE_RETENTION_TASK = 'deleteExpiredPasskeyChallenges'
  * open stays. It logs a count only.
  */
 export const passkeyChallengeRetentionTask = (
-  flowsFor: AccountFlowsFor,
+  flowsFor: AccountFlowsFor<'deleteExpiredChallenges'>,
 ): TaskConfig<{ input: object; output: { deleted: number } }> => ({
   slug: PASSKEY_CHALLENGE_RETENTION_TASK,
   label: 'Delete expired passkey challenges',

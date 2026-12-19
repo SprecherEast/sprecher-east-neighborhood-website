@@ -33,7 +33,7 @@ describe('deletePasskeysWithAccount (#1313)', () => {
     expect(flowsFor).toHaveBeenCalledExactlyOnceWith(req)
   })
 
-  it('reads the id as REST hands it, as text', async () => {
+  it('reads an id a Local API caller passes as text', async () => {
     const { store, ada, run } = setUp()
     await run(String(ada))
     expect(await store.passkeys.listFor(ada)).toEqual([])
@@ -45,10 +45,13 @@ describe('deletePasskeysWithAccount (#1313)', () => {
     await expect(run(ada)).rejects.toThrow('database is locked')
   })
 
-  it('stops the delete for an id that names no account, forgetting nothing', async () => {
-    const { flows, run } = setUp()
-    const forget = vi.spyOn(flows, 'forgetPasskeysOf')
-    await expect(run('not-an-id')).rejects.toThrow('The account to delete has no valid id')
-    expect(forget).not.toHaveBeenCalled()
-  })
+  it.each(['not-an-id', '', 0, -3, 1.5])(
+    'stops the delete for %j, which no account can have, forgetting nothing',
+    async (id) => {
+      const { flows, run } = setUp()
+      const forget = vi.spyOn(flows, 'forgetPasskeysOf')
+      await expect(run(id)).rejects.toThrow('The account to delete has no valid id')
+      expect(forget).not.toHaveBeenCalled()
+    },
+  )
 })

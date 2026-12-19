@@ -31,7 +31,8 @@ describe('noResetEmailWhileUnverified', () => {
       email: ' Unconfirmed@Example.com ',
     })
     expect(result).toEqual({ ...args, disableEmail: true })
-    expect(asked).toHaveBeenCalledExactlyOnceWith('unconfirmed@example.com')
+    // As given: the store looks it up trimmed and lowercase, as Payload does
+    expect(asked).toHaveBeenCalledExactlyOnceWith(' Unconfirmed@Example.com ')
     expect(flowsFor).toHaveBeenCalledExactlyOnceWith(req)
   })
 

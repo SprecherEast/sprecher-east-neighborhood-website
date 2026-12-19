@@ -9,6 +9,6 @@ import type { AccountFlowsFor } from './flows'
  * (decision 0008).
  */
 export const keepAccountEmails =
-  (flowsFor: AccountFlowsFor): ConfirmedEmailKeeper =>
+  (flowsFor: AccountFlowsFor<'addressesWithAccounts'>): ConfirmedEmailKeeper =>
   (emails, req) =>
     flowsFor(req).addressesWithAccounts(emails)

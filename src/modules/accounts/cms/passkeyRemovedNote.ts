@@ -12,7 +12,7 @@ import type { AccountFlowsFor } from './flows'
  * the second sends none, since the account is going.
  */
 export const passkeyRemovedNote =
-  (flowsFor: AccountFlowsFor): CollectionAfterDeleteHook =>
+  (flowsFor: AccountFlowsFor<'passkeyWasRemoved'>): CollectionAfterDeleteHook =>
   async ({ doc, req }) => {
     // The row's own account, stored as its id or populated as the account
     const account = typeof doc.account === 'object' ? doc.account?.id : doc.account

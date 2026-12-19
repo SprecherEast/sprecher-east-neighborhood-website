@@ -7,9 +7,10 @@ import { USERS } from '../domain/usersCollection'
 
 /*
  * The checks and clean-up Accounts' CMS hooks and retention tasks run (#1902), moved here from
- * `cms/` unchanged: each runs on the hook's or task's own request (`req.payload`, with `req` passed
- * on), so it stays in that request's transaction, and none is reached by a visitor's request. The
- * adapter binds them as the port's housekeeping (`housekeepingFor`).
+ * `cms/` with the same queries; the address a reset names is now trimmed and lowercased here
+ * rather than in the hook. Each runs on the hook's or task's own request (`req.payload`, with `req`
+ * passed on), so it stays in that request's transaction, and none is reached by a visitor's
+ * request. The adapter binds them as the port's housekeeping (`housekeepingFor`).
  */
 
 /**

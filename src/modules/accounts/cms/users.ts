@@ -34,12 +34,20 @@ const resetEmailFor = (token = '') =>
 const verifyEmailFor = (token = '') =>
   toVerifyAccountEmail(toVerifyAccountLink(getServerSideURL(), token))
 
+/** The flows the accounts' hooks use, and no other (#1902). */
+type UsersFlows =
+  'isFirstAccount' | 'isAwaitingConfirmation' | 'forgetPasskeysOf' | 'passwordWasReset'
+
 /**
  * The accounts collection. The note after a reset (#1901) and the checks and clean-up of the first
  * account, the reset email and the passkeys (#1902) go through the flows `cms.ts` binds for each
  * request.
  */
-export const createUsers = ({ flowsFor }: { flowsFor: AccountFlowsFor }): CollectionConfig => ({
+export const createUsers = ({
+  flowsFor,
+}: {
+  flowsFor: AccountFlowsFor<UsersFlows>
+}): CollectionConfig => ({
   slug: USERS,
   access: {
     admin: isAdminOrEditorBoolean,

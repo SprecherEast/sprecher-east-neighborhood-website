@@ -13,7 +13,7 @@ export const SOCIAL_LINK_RETENTION_TASK = 'deleteExpiredSocialLinkRequests'
  * their expiry when it runs and say how many. It logs a count only.
  */
 export const socialLinkRetentionTask = (
-  flowsFor: AccountFlowsFor,
+  flowsFor: AccountFlowsFor<'deleteExpiredLinkRequests'>,
 ): TaskConfig<{ input: object; output: { deleted: number } }> => ({
   slug: SOCIAL_LINK_RETENTION_TASK,
   label: 'Delete expired pending Google links',

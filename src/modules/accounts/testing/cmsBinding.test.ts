@@ -230,6 +230,19 @@ describe("the CMS hooks' and retention tasks' checks and clean-up, as cms.ts bin
     expect(getPayload).not.toHaveBeenCalled()
   })
 
+  it('issues no delete when nothing expired', async () => {
+    const hook = hookRequest()
+    hook.payload.db.count.mockResolvedValue({ totalDocs: 0 })
+
+    for (const task of [passkeyChallengeRetentionTask, socialLinkRetentionTask]) {
+      const handler = task.handler as TaskHandler<never>
+      expect(await handler({ req: hook.req } as never)).toEqual({ output: { deleted: 0 } })
+    }
+
+    expect(hook.payload.db.count).toHaveBeenCalledTimes(2)
+    expect(hook.payload.db.deleteMany).not.toHaveBeenCalled()
+  })
+
   it('gives the checks and clean-up only the members the port names', () => {
     const housekeeping = accountsAdapter.housekeepingFor(hookRequest().req)
     expect(Object.keys(housekeeping).sort()).toEqual([

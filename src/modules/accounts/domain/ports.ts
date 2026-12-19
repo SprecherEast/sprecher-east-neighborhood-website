@@ -383,8 +383,9 @@ export type AccountHousekeeping = {
   /** Whether the store holds no account yet, so the one being made is the first (#354). */
   isFirstAccount(): Promise<boolean>
   /**
-   * Whether the account that uses `email` (in any case) has never confirmed its address (#187);
-   * `false` for a confirmed account and for an address no account uses.
+   * Whether the account that uses `email` (in any case, spaces around it ignored, as Payload's
+   * forgot password looks it up) has never confirmed its address (#187); `false` for a confirmed
+   * account and for an address no account uses.
    */
   isAwaitingConfirmation(email: string): Promise<boolean>
   /** Those of `emails` (as stored, in lower case) that an account uses (#274). */
