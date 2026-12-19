@@ -10,10 +10,15 @@ const mockEvent = vi.hoisted(() => ({
   date: '2026-11-07T00:00:00.000Z',
   cancelled: false,
   registrationUrl: 'https://example.com/register' as string | null,
+  draft: false,
 }))
 
 // The modules are replaced: this tests the page's wiring, not events or the renderer
-vi.mock('next/headers', () => ({ draftMode: async () => ({ isEnabled: false }) }))
+vi.mock('next/headers', () => ({ draftMode: async () => ({ isEnabled: mockEvent.draft }) }))
+// The listener talks to Payload's admin and the Next router, which a page test has no use for
+vi.mock('@/platform/ui/LivePreviewListener.client', () => ({
+  LivePreviewListener: () => <div data-testid="live-preview" />,
+}))
 vi.mock('@/modules/events/server', () => ({
   eventByline: () => [{ label: 'When', value: 'Sat, Nov 7' }],
   eventHeaderProps: () => ({ title: 'Leaf raking' }),
@@ -38,6 +43,7 @@ beforeEach(() => {
   mockEvent.cancelled = false
   mockEvent.registrationUrl = 'https://example.com/register'
   mockEvent.image = null
+  mockEvent.draft = false
 })
 
 afterEach(() => {
@@ -145,5 +151,20 @@ describe('/events/[slug] date badge on the picture (#1829)', () => {
 
     expect(container.querySelector('figure')).toBeNull()
     expect(screen.queryByText('Nov')).toBeNull()
+  })
+})
+
+describe('/events/[slug] live preview (#1864)', () => {
+  const open = async () =>
+    render(await EventPage({ params: Promise.resolve({ slug: 'leaf-raking' }) }))
+
+  it('mounts the Live Preview listener only in draft mode', async () => {
+    await open()
+    expect(screen.queryByTestId('live-preview')).toBeNull()
+
+    cleanup()
+    mockEvent.draft = true
+    await open()
+    expect(screen.getByTestId('live-preview')).toBeTruthy()
   })
 })

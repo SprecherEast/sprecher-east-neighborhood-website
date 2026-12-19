@@ -9,6 +9,7 @@ import { articleToc } from '@/platform/richtext/articleToc'
 import { RichText } from '@/platform/richtext/RichText'
 import { richTextBlocks } from '@/platform/richtext/richTextBlocks'
 import { ArticlePage } from '@/platform/ui/ArticlePage'
+import { LivePreviewListener } from '@/platform/ui/LivePreviewListener.client'
 import { SidebarCTA } from '@/platform/ui/SidebarCTA'
 import { findUpcomingEvents, SidebarEvents } from '@/modules/events/server'
 import {
@@ -72,7 +73,7 @@ export default async function Post({ params: paramsPromise }: Args) {
       jsonLd={postJsonLd(post)}
       // Allows redirects for valid pages too
       redirects={<PayloadRedirects disableNotFound url={url} />}
-      draft={draft}
+      preview={draft ? <LivePreviewListener /> : null}
       image={post.heroImage}
       lead={
         lead && (
