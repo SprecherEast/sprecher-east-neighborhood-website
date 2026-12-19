@@ -79,6 +79,21 @@ describe('the pending record', () => {
     expect(await links.takePendingLink(999_999, new Date())).toBeNull()
   })
 
+  it('takes nothing for an identifier that is no stored id, before any query (#1908)', async () => {
+    const now = new Date()
+    const id = await links.createPendingLink(google, now)
+    const take = vi.spyOn(payload.db, 'updateOne')
+    try {
+      for (const notStored of [0, -1, id + 0.5, Number.NaN, Number.MAX_SAFE_INTEGER + 1]) {
+        expect(await links.takePendingLink(notStored, now)).toBeNull()
+      }
+      expect(take).not.toHaveBeenCalled()
+    } finally {
+      take.mockRestore()
+    }
+    expect(await links.isPendingLinkOpen(id, now)).toBe(true)
+  })
+
   it('is closed to every API call, even an admin’s, and keeps its fields from the page', async () => {
     const id = await links.createPendingLink(google, new Date())
     const admin = { id: 1, collection: 'users', role: 'admin', email: 'admin@example.com' }
