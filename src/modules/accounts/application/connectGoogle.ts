@@ -6,12 +6,10 @@ import {
   decideFinishLink,
   decideStartLink,
   type ConnectGoogleFailure,
-  googleCardPath,
   type ConnectGoogleValues,
   type LinkResult,
 } from '../domain/googleLink'
 import type { AccountId } from '../domain/ids'
-import { ACCOUNT_PATH } from '../domain/paths'
 import type { AccountStore, PendingLinks, ProviderLinks, Sessions } from '../domain/ports'
 import { SOCIAL_SIGN_IN_LIMITS } from '../domain/requestLimits'
 import type { ActionResult } from '../domain/types'
@@ -22,10 +20,8 @@ import { createRequestGuard, NO_ROBOT_CHECK } from './guardPublicRequest'
 // the two ways in, through the Accounts ports (#1896). Both end in the provider links' `link`,
 // which writes the link only while the account has none and no account holds the identity.
 // Nothing is linked by an email alone, and Google without the password never signs in to the
-// existing account.
-
-/** Back to the account page with how the connect ended: a fixed code, never Google's text. */
-export const toAccount = (result: LinkResult) => googleCardPath(result)
+// existing account. Each answers in the area's words, never a page address, and takes the moment
+// the composition root read for the request (#1904).
 
 // The password step counts per connection, like every other step of a provider sign-in
 const passwordGuard = createRequestGuard('Google connect', SOCIAL_SIGN_IN_LIMITS)
@@ -58,28 +54,35 @@ export type GoogleConnectPorts = {
 }
 
 /**
+ * Why a link from the account page didn't start: the sign-in isn't recent (`sign-in-again`), or
+ * there is nothing to start (`not-started`: the account already has Google, or the start came
+ * from another site), which sends the person back to the account page, where the button is.
+ */
+export type LinkStartRefusal = 'sign-in-again' | 'not-started'
+
+/**
  * Starting a link from the account page: the session must be a recent sign-in, and an account
  * that already has Google has nothing to connect. Answers the account the flow is bound to, or
- * where to send the person instead. A start from a link on another site reads no session (from
- * Payload 3.94 the cookie would count there, so any site's link could start a connect for a
- * neighbor who signed in recently): it goes to the account page, where the button is.
+ * why it didn't start. A start from a link on another site reads no session (from Payload 3.94
+ * the cookie would count there, so any site's link could start a connect for a neighbor who
+ * signed in recently): it starts nothing.
  */
 export async function beginGoogleLink(
   { sessions, providerLinks }: GoogleLinkStartPorts,
   provider: SocialProvider,
   now: Date,
   { fromAnotherSite = false }: { fromAnotherSite?: boolean } = {},
-): Promise<{ ok: true; accountId: AccountId } | { ok: false; to: string }> {
-  if (fromAnotherSite) return { ok: false, to: ACCOUNT_PATH }
+): Promise<{ ok: true; accountId: AccountId } | { ok: false; refused: LinkStartRefusal }> {
+  if (fromAnotherSite) return { ok: false, refused: 'not-started' }
   const session = await sessions.signInSession()
   const decision = decideStartLink({
     accountId: session?.accountId ?? null,
     signedInAt: session?.signedInAt ?? null,
     now,
   })
-  if (!decision.ok || !session) return { ok: false, to: toAccount('sign-in-again') }
+  if (!decision.ok || !session) return { ok: false, refused: 'sign-in-again' }
   if (await providerLinks.isLinked(session.accountId, provider)) {
-    return { ok: false, to: ACCOUNT_PATH }
+    return { ok: false, refused: 'not-started' }
   }
   return { ok: true, accountId: session.accountId }
 }
@@ -87,7 +90,8 @@ export async function beginGoogleLink(
 /**
  * Finishing a link from the account page, once Google's answer is checked. The account is the
  * session's, never the flow's alone: the flow's account must match it, the sign-in must still be
- * recent, and the Google identity must be on no account. Answers where to send the person.
+ * recent, and the Google identity must be on no account. Answers how the connect ended, which the
+ * account page's Google card shows: a fixed code, never Google's text.
  */
 export async function finishGoogleLink(
   { sessions, providerLinks, emails }: GoogleLinkFinishPorts,
@@ -95,7 +99,7 @@ export async function finishGoogleLink(
   profile: SocialProfile,
   now: Date,
   background: BackgroundTasks,
-): Promise<string> {
+): Promise<LinkResult> {
   try {
     const session = await sessions.signInSession()
     const decision = decideFinishLink({
@@ -106,23 +110,27 @@ export async function finishGoogleLink(
       now,
     })
     if (decision.kind === 'refuse' || !session)
-      return toAccount(decision.kind === 'refuse' ? decision.result : 'failed')
+      return decision.kind === 'refuse' ? decision.result : 'failed'
     if (!(await providerLinks.link(session.accountId, profile.provider, profile.subject))) {
-      return toAccount('failed')
+      return 'failed'
     }
-    notifyConnected(emails, session.email, background)
-    return toAccount('linked')
+    notifyConnected(emails, session.email, now, background)
+    return 'linked'
   } catch (error) {
     logServerFailure(`${profile.provider} connect`, error)
-    return toAccount('failed')
+    return 'failed'
   }
 }
 
-/** Whether this browser still holds a pending link the password step can use, for its page. */
+/**
+ * Whether this browser still holds a pending link the password step can use at `now`, for its
+ * page.
+ */
 export async function hasPendingGoogleLink(
   pendingLinks: Pick<PendingLinks, 'isOpenForThisBrowser'>,
+  now: Date,
 ): Promise<boolean> {
-  return pendingLinks.isOpenForThisBrowser(new Date())
+  return pendingLinks.isOpenForThisBrowser(now)
 }
 
 /**
@@ -137,31 +145,33 @@ export async function hasPendingGoogleLink(
  *  4. The link is written only while the account has none and the Google identity is on no
  *     other account; only then the session starts.
  * Every refusal is one `failed`, so no answer says which check refused or whether an account
- * exists. The account is read from the record's verified email, never from input.
+ * exists. The account is read from the record's verified email, never from input. Every check
+ * uses `now`, the moment the composition root read for this request.
  */
 export function connectGoogleWithPassword(
   ports: GoogleConnectPorts,
+  now: Date,
   { password }: ConnectGoogleValues,
   ip: string | null,
   background: BackgroundTasks,
 ): Promise<ActionResult<ConnectGoogleFailure>> {
   return runUseCase<ActionResult<ConnectGoogleFailure>>(
     'Google connect',
-    () => connect(ports, password, ip, background),
+    () => connect(ports, now, password, ip, background),
     FAILED,
   )
 }
 
 async function connect(
   { pendingLinks, accounts, providerLinks, sessions, emails }: GoogleConnectPorts,
+  now: Date,
   password: string,
   ip: string | null,
   background: BackgroundTasks,
 ): Promise<ActionResult<ConnectGoogleFailure>> {
-  if (await passwordGuard({ token: null, ip }, NO_ROBOT_CHECK)) {
+  if (await passwordGuard({ token: null, ip }, NO_ROBOT_CHECK, now)) {
     return { ok: false, failure: 'too-many' }
   }
-  const now = new Date()
   const pending = await pendingLinks.takeForThisBrowser(now)
   if (!pending) return FAILED
 
@@ -174,16 +184,20 @@ async function connect(
   if (!(await providerLinks.link(found.account, pending.provider, pending.subject))) return FAILED
 
   await sessions.startFor(found.account, { rememberMe: false })
-  notifyConnected(emails, pending.email, background)
+  notifyConnected(emails, pending.email, now, background)
   return { ok: true }
 }
 
 /**
- * The note to the account's address, after the link is stored, as a background task once the
- * answer has gone out: a failed send is only logged.
+ * The note to the account's address, with the time `at`, after the link is stored, as a background
+ * task once the answer has gone out: a failed send is only logged.
  */
-function notifyConnected(emails: EmailSender, to: string, background: BackgroundTasks): void {
-  const at = new Date()
+function notifyConnected(
+  emails: EmailSender,
+  to: string,
+  at: Date,
+  background: BackgroundTasks,
+): void {
   background.run('Google connected note', () =>
     emails.send({ ...toGoogleConnectedEmail({ at }), to }),
   )

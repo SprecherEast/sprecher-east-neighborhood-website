@@ -126,7 +126,9 @@ describe('requestPasswordReset', () => {
   it('answers the same for a known and an unknown address, and sends only after answering', async () => {
     const background = queuedBackgroundTasks()
     for (const email of [ADA.email, 'nobody@example.com']) {
-      expect(await requestPasswordReset(store, { email }, request, passes, background)).toEqual({
+      expect(
+        await requestPasswordReset(store, new Date(), { email }, request, passes, background),
+      ).toEqual({
         ok: true,
       })
     }
@@ -140,7 +142,9 @@ describe('requestPasswordReset', () => {
   it('answers the same when the store fails to send, which fails after the answer', async () => {
     const background = queuedBackgroundTasks()
     const values = { email: ADA.email }
-    expect(await requestPasswordReset(down, values, request, passes, background)).toEqual({
+    expect(
+      await requestPasswordReset(down, new Date(), values, request, passes, background),
+    ).toEqual({
       ok: true,
     })
     await background.runAll()
@@ -150,7 +154,9 @@ describe('requestPasswordReset', () => {
   it('refuses a failed robot check and sends nothing', async () => {
     const background = queuedBackgroundTasks()
     const values = { email: ADA.email }
-    expect(await requestPasswordReset(store, values, request, fails, background)).toEqual({
+    expect(
+      await requestPasswordReset(store, new Date(), values, request, fails, background),
+    ).toEqual({
       ok: false,
       failure: 'robot-check',
     })

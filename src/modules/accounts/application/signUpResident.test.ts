@@ -39,7 +39,7 @@ afterEach(() => {
 })
 
 const signUp = (signUps: SignUpStore, email: string, background: BackgroundTasks) =>
-  signUpResident(signUps, newcomer(email), request, passes, background)
+  signUpResident(signUps, new Date(), newcomer(email), request, passes, background)
 
 describe('signUpResident', () => {
   it('answers the same for a new and a taken address, and mails only the new one', async () => {
@@ -150,7 +150,14 @@ describe('signUpResident', () => {
     }
 
     expect(
-      await signUpResident(store.signUps, newcomer('new@example.com'), request, fails, background),
+      await signUpResident(
+        store.signUps,
+        new Date(),
+        newcomer('new@example.com'),
+        request,
+        fails,
+        background,
+      ),
     ).toEqual({ ok: false, failure: 'robot-check' })
 
     expect(store.signUps.lastConfirmationLink('new@example.com')).toBeNull()

@@ -36,12 +36,20 @@ describe('getPasskeyOptions', () => {
   it('takes no input and passes only the adapter’s ports and the connection’s address on, never an account', async () => {
     request.headers = new Headers({ 'x-forwarded-for': '203.0.113.9' })
     expect(await getPasskeyOptions()).toEqual({ ok: true, options: { challenge: 'c' } })
-    expect(useCases.startAddPasskey).toHaveBeenCalledExactlyOnceWith(startPorts, '203.0.113.9')
+    expect(useCases.startAddPasskey).toHaveBeenCalledExactlyOnceWith(
+      startPorts,
+      expect.any(Date),
+      '203.0.113.9',
+    )
   })
 
   it('passes no address when the request names none', async () => {
     await getPasskeyOptions()
-    expect(useCases.startAddPasskey).toHaveBeenCalledExactlyOnceWith(startPorts, null)
+    expect(useCases.startAddPasskey).toHaveBeenCalledExactlyOnceWith(
+      startPorts,
+      expect.any(Date),
+      null,
+    )
   })
 })
 
@@ -51,6 +59,7 @@ describe('addPasskey', () => {
     expect(result).toEqual({ ok: true })
     expect(useCases.finishAddPasskey).toHaveBeenCalledExactlyOnceWith(
       { ...startPorts, emails },
+      expect.any(Function),
       { answer: { ...answer, authenticatorAttachment: undefined }, label: 'My phone' },
       nextBackgroundTasks,
     )

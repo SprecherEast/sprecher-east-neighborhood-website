@@ -67,7 +67,7 @@ const signInAs = async (account: Account) => {
 }
 
 /** Asks for the options as the action does: through the adapter's ports. */
-const startNow = () => flow.startAddPasskey(adapter, null)
+const startNow = () => flow.startAddPasskey(adapter, new Date(), null)
 
 const start = async () => {
   const result = await startNow()
@@ -76,7 +76,8 @@ const start = async () => {
 }
 
 /** Adds the passkey as the action does: through the adapter's ports and mail. */
-const finish = (input: AddPasskeyInput) => flow.finishAddPasskey(adapter, input, background)
+const finish = (input: AddPasskeyInput) =>
+  flow.finishAddPasskey(adapter, () => new Date(), input, background)
 
 const answerTo = (options: PasskeyCreationOptions, over = {}) =>
   softwareRegistration({ options, origin: ORIGIN, rpID: RP_ID, ...over })

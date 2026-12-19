@@ -21,7 +21,7 @@ afterEach(leaveWorld)
 
 describe('startPasskeySignIn', () => {
   it('gives the ceremony’s options, naming no account, with a challenge tied to this browser', async () => {
-    const started = await startPasskeySignIn(w.ports, '1.2.3.4')
+    const started = await startPasskeySignIn(w.ports, new Date(), '1.2.3.4')
     if (!started.ok) throw new Error(`start gave ${started.failure}`)
 
     expect(started.options).not.toHaveProperty('allowCredentials')
@@ -37,38 +37,38 @@ describe('startPasskeySignIn', () => {
 
   it('is refused with the one failure, and the ceremony not called, when the switch is off', async () => {
     w.switchOff()
-    expect(await startPasskeySignIn(w.ports, null)).toEqual(FAILED)
+    expect(await startPasskeySignIn(w.ports, new Date(), null)).toEqual(FAILED)
     expect(w.ceremony.signInRequests).toEqual([])
     expect(await w.takeChallengeHere()).toBeNull()
   })
 
   it('answers the same fixed failure when the ceremony or the store throws', async () => {
     vi.spyOn(w.ceremony, 'makeAuthenticationOptions').mockRejectedValueOnce(new Error('boom'))
-    expect(await startPasskeySignIn(w.ports, null)).toEqual(FAILED)
+    expect(await startPasskeySignIn(w.ports, new Date(), null)).toEqual(FAILED)
     vi.spyOn(w.store.challenges, 'issue').mockRejectedValueOnce(new Error('db down'))
-    expect(await startPasskeySignIn(w.ports, null)).toEqual(FAILED)
+    expect(await startPasskeySignIn(w.ports, new Date(), null)).toEqual(FAILED)
     expect(await w.takeChallengeHere()).toBeNull()
   })
 
   it('stores nothing past the per-connection limit, and counts each connection alone', async () => {
     const issue = vi.spyOn(w.store.challenges, 'issue')
     for (let i = 0; i < PASSKEY_SIGN_IN_LIMITS.perConnection; i++) {
-      expect((await startPasskeySignIn(w.ports, '10.0.0.1')).ok).toBe(true)
+      expect((await startPasskeySignIn(w.ports, new Date(), '10.0.0.1')).ok).toBe(true)
     }
     issue.mockClear()
-    expect(await startPasskeySignIn(w.ports, '10.0.0.1')).toEqual({
+    expect(await startPasskeySignIn(w.ports, new Date(), '10.0.0.1')).toEqual({
       ok: false,
       failure: 'too-many',
     })
     expect(issue).not.toHaveBeenCalled()
-    expect((await startPasskeySignIn(w.ports, '10.0.0.2')).ok).toBe(true)
+    expect((await startPasskeySignIn(w.ports, new Date(), '10.0.0.2')).ok).toBe(true)
   })
 
   it('has no site-wide count: many connections each within their own limit are all served', async () => {
     expect(PASSKEY_SIGN_IN_LIMITS).not.toHaveProperty('siteWide')
     for (let connection = 0; connection < 700; connection++) {
       const ip = `172.16.${connection >> 8}.${connection & 255}`
-      expect((await startPasskeySignIn(w.ports, ip)).ok).toBe(true)
+      expect((await startPasskeySignIn(w.ports, new Date(), ip)).ok).toBe(true)
     }
   })
 })

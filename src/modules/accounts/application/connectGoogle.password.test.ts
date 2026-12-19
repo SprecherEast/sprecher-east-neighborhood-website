@@ -42,7 +42,7 @@ let answer: PendingLink
 // Each test is a different connection, so the limit counts each on its own
 let connection = 0
 const connect = (password = ADA.password, ip = `10.1.0.${++connection}`) =>
-  connectGoogleWithPassword(ports, { password }, ip, background)
+  connectGoogleWithPassword(ports, new Date(), { password }, ip, background)
 const linkedTo = (subject: string) => store.providerLinks.accountLinkedTo(GOOGLE, subject)
 /** Parks Google's answer for `email` in this browser, as the sign-in callback does. */
 const park = async (email: string) => {

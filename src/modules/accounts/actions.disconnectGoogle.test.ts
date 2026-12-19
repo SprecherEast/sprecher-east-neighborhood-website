@@ -24,8 +24,22 @@ describe('disconnectGoogle (#1353)', () => {
     const { providerLinks, sessions, emails } = accountsAdapter.on(nextWebRequest)
     expect(useCases.disconnectGoogle).toHaveBeenCalledExactlyOnceWith(
       { providerLinks, sessions, emails },
+      expect.any(Date),
       nextBackgroundTasks,
     )
+  })
+
+  it('hands the use case the server’s own clock, never a time from the caller', async () => {
+    vi.useFakeTimers({ now: new Date('2026-12-05T12:00:00.000Z'), toFake: ['Date'] })
+    try {
+      const call = disconnectGoogle as (...args: unknown[]) => ReturnType<typeof disconnectGoogle>
+      await call({ now: '2000-01-01T00:00:00.000Z' })
+      expect(useCases.disconnectGoogle.mock.calls[0]?.[1]).toEqual(
+        new Date('2026-12-05T12:00:00.000Z'),
+      )
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('hands on what the use case answers, such as a request to log in again', async () => {

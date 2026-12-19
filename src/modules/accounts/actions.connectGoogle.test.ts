@@ -26,6 +26,7 @@ describe('connectGoogle (#1338)', () => {
       accountsAdapter.on(nextWebRequest)
     expect(useCases.connectGoogleWithPassword).toHaveBeenCalledExactlyOnceWith(
       { pendingLinks, accounts, providerLinks, sessions, emails },
+      expect.any(Date),
       { password: ' pass ' },
       '203.0.113.9',
       nextBackgroundTasks,
@@ -46,6 +47,6 @@ describe('connectGoogle (#1338)', () => {
   it('passes no address when the request names none', async () => {
     request.headers = new Headers()
     await connectGoogle({ password: 'x' })
-    expect(useCases.connectGoogleWithPassword.mock.calls[0]?.[2]).toBeNull()
+    expect(useCases.connectGoogleWithPassword.mock.calls[0]?.[3]).toBeNull()
   })
 })

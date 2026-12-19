@@ -2,7 +2,8 @@
 
 // Server actions are public endpoints: anyone can call them with any input
 // (https://nextjs.org/docs/app/guides/data-security). Each one parses its input again and finds
-// the account from the session, never from what the caller sends.
+// the account from the session, never from what the caller sends. The time a use case checks
+// against is read here, on the server, never taken from the caller (#1904).
 
 import { parseClientIp } from '@/platform/lib'
 import { nextBackgroundTasks, nextWebRequest } from '@/platform/service/next'
@@ -113,6 +114,7 @@ export async function changePassword(input: unknown): Promise<ActionResult<Passw
 export async function getPasskeyOptions(): Promise<StartAddPasskeyResult> {
   return startAddPasskey(
     { passkeys, challenges, ceremony, sessions, relyingParty },
+    new Date(),
     await clientIp(),
   )
 }
@@ -127,6 +129,7 @@ export async function addPasskey(input: unknown): Promise<ActionResult<AddPasske
   if (!parsed.success) return { ok: false, failure: 'failed' }
   return finishAddPasskey(
     { passkeys, challenges, ceremony, sessions, relyingParty, emails },
+    () => new Date(),
     parsed.data,
     nextBackgroundTasks,
   )
@@ -141,7 +144,12 @@ export async function addPasskey(input: unknown): Promise<ActionResult<AddPasske
 export async function removePasskey(input: unknown): Promise<ActionResult<RemovePasskeyFailure>> {
   const parsed = removePasskeySchema.safeParse(input)
   if (!parsed.success) return { ok: false, failure: 'failed' }
-  return removeOwnPasskey({ passkeys, sessions, emails }, parsed.data, nextBackgroundTasks)
+  return removeOwnPasskey(
+    { passkeys, sessions, emails },
+    new Date(),
+    parsed.data,
+    nextBackgroundTasks,
+  )
 }
 
 /**
@@ -149,7 +157,7 @@ export async function removePasskey(input: unknown): Promise<ActionResult<Remove
  * passkeys are discoverable, so the device offers its own. Fixed failure codes only.
  */
 export async function getPasskeyLoginOptions(): Promise<StartPasskeySignInResult> {
-  return startPasskeySignIn({ challenges, ceremony, relyingParty }, await clientIp())
+  return startPasskeySignIn({ challenges, ceremony, relyingParty }, new Date(), await clientIp())
 }
 
 /**
@@ -165,6 +173,7 @@ export async function logInWithPasskey(
   if (!parsed.success) return { ok: false, failure: 'failed' }
   return finishPasskeySignIn(
     { accounts, passkeys, challenges, ceremony, sessions, relyingParty },
+    new Date(),
     parsed.data,
   )
 }
@@ -180,6 +189,7 @@ export async function connectGoogle(input: unknown): Promise<ActionResult<Connec
   if (!parsed.success) return { ok: false, failure: 'failed' }
   return connectGoogleWithPassword(
     { pendingLinks, accounts, providerLinks, sessions, emails },
+    new Date(),
     parsed.data,
     await clientIp(),
     nextBackgroundTasks,
@@ -191,7 +201,7 @@ export async function connectGoogle(input: unknown): Promise<ActionResult<Connec
  * session, which must be a recent sign-in. Fixed failure codes only.
  */
 export async function disconnectGoogle(): Promise<ActionResult<DisconnectGoogleFailure>> {
-  return disconnectOwnGoogle({ providerLinks, sessions, emails }, nextBackgroundTasks)
+  return disconnectOwnGoogle({ providerLinks, sessions, emails }, new Date(), nextBackgroundTasks)
 }
 
 /**
@@ -207,6 +217,7 @@ export async function forgotPassword(
   if (!parsed.success) return { ok: false, failure: 'rejected' }
   return requestPasswordReset(
     accounts,
+    new Date(),
     parsed.data,
     await toPublicRequest(robotCheckToken),
     robotCheck,
@@ -235,6 +246,7 @@ export async function signUp(
   if (!parsed.success) return { ok: false, failure: 'rejected' }
   return signUpResident(
     signUps,
+    new Date(),
     parsed.data,
     await toPublicRequest(robotCheckToken),
     robotCheck,

@@ -76,28 +76,30 @@ async function refusal(
  * Step one: the options for the browser to make a passkey with. The session must be a recent
  * sign-in, and the account under the cap; then the per-connection and per-account limits; then the
  * ceremony's options are made, their challenge issued for this account and tied to this browser.
- * `ip` is the connection's address, for the limit only.
+ * `now` is the moment the composition root read for this request; `ip` is the connection's
+ * address, for the limit only.
  */
 export function startAddPasskey(
   ports: StartAddPasskeyPorts,
+  now: Date,
   ip: string | null,
 ): Promise<StartAddPasskeyResult> {
-  return runUseCase<StartAddPasskeyResult>('Passkey options', () => start(ports, ip), FAILED)
+  return runUseCase<StartAddPasskeyResult>('Passkey options', () => start(ports, now, ip), FAILED)
 }
 
 async function start(
   { passkeys, challenges, ceremony, sessions, relyingParty: relyingPartyNow }: StartAddPasskeyPorts,
+  now: Date,
   ip: string | null,
 ): Promise<StartAddPasskeyResult> {
   const relyingParty = relyingPartyNow()
   if (!relyingParty) return FAILED
   const session = await sessions.signInSession()
-  const now = new Date()
   const refused = await refusal(passkeys, session, now)
   if (refused || !session) return { ok: false, failure: refused ?? 'sign-in-again' }
   const blocked =
-    (await connectionGuard({ token: null, ip }, NO_ROBOT_CHECK)) ??
-    (await accountGuard({ token: null, ip: `account:${session.accountId}` }, NO_ROBOT_CHECK))
+    (await connectionGuard({ token: null, ip }, NO_ROBOT_CHECK, now)) ??
+    (await accountGuard({ token: null, ip: `account:${session.accountId}` }, NO_ROBOT_CHECK, now))
   if (blocked) return { ok: false, failure: 'too-many' }
 
   const { options, challenge } = await ceremony.makeRegistrationOptions({
@@ -120,16 +122,19 @@ async function start(
  * still be a recent sign-in now, so the challenge's lifetime can't stretch the window. The cap is
  * counted again right before saving, since two adds at the same moment can both pass the first
  * count. A good add sends the account's address a note, after the passkey is stored, as a
- * background task once the answer has gone out.
+ * background task once the answer has gone out. The time comes from `clock`, which the composition
+ * root hands in: read once when the add begins and again once the answer is verified, so the
+ * window is checked at the moment of saving and the note carries that moment.
  */
 export function finishAddPasskey(
   ports: AddPasskeyPorts,
+  clock: () => Date,
   { answer, label }: AddPasskeyInput,
   background: BackgroundTasks,
 ): Promise<ActionResult<AddPasskeyFailure>> {
   return runUseCase<ActionResult<AddPasskeyFailure>>(
     'Passkey add',
-    () => finish(ports, { answer, label }, background),
+    () => finish(ports, clock, { answer, label }, background),
     FAILED,
   )
 }
@@ -143,12 +148,13 @@ async function finish(
     relyingParty: relyingPartyNow,
     emails,
   }: AddPasskeyPorts,
+  clock: () => Date,
   { answer, label }: AddPasskeyInput,
   background: BackgroundTasks,
 ): Promise<ActionResult<AddPasskeyFailure>> {
   const relyingParty = relyingPartyNow()
   if (!relyingParty) return FAILED
-  const now = new Date()
+  const now = clock()
   // The browser's challenge is used up first, whatever else is wrong, so no copy of it stays usable
   const challenge = await challenges.takeForThisBrowser({ purpose: 'add', now })
   const session = await sessions.signInSession()
@@ -163,7 +169,7 @@ async function finish(
   })
   if (!verified) return FAILED
 
-  const addedAt = new Date()
+  const addedAt = clock()
   const late = await refusal(passkeys, session, addedAt)
   if (late) return { ok: false, failure: late }
   const chosen = toPasskeyLabel(label)
