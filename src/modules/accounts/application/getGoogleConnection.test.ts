@@ -1,8 +1,8 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { AccountId } from '../domain/ids'
 import { ACCOUNTS, ADA, GRACE } from '../testing/contract/fixtures'
-import { GOOGLE, newGoogleSubject } from '../testing/googleFixtures'
+import { GOOGLE, newGoogleSubject, switchGoogleOn } from '../testing/googleFixtures'
 import { inMemoryAccountStore, type InMemoryAccountStore } from '../testing/inMemoryAccountStore'
 import { getGoogleConnection } from './getGoogleConnection'
 
@@ -14,28 +14,24 @@ let ada: AccountId
 let grace: AccountId
 
 beforeEach(() => {
-  vi.stubEnv('GOOGLE_CLIENT_ID', 'google-id')
-  vi.stubEnv('GOOGLE_CLIENT_SECRET', 'google-secret')
+  switchGoogleOn()
   store = inMemoryAccountStore(ACCOUNTS)
   ada = store.idOf(ADA.email)
   grace = store.idOf(GRACE.email)
-})
-afterEach(() => {
-  vi.unstubAllEnvs()
 })
 
 describe('getGoogleConnection', () => {
   it('offers the button to an account with no Google, and says connected once it has one', async () => {
     expect(await getGoogleConnection(store.providerLinks, ada)).toBe('available')
 
-    store.providerLinks.link(ada, GOOGLE, newGoogleSubject())
+    await store.providerLinks.link(ada, GOOGLE, newGoogleSubject())
 
     expect(await getGoogleConnection(store.providerLinks, ada)).toBe('connected')
     expect(await getGoogleConnection(store.providerLinks, grace)).toBe('available')
   })
 
   it('is off without Google’s keys, linked or not, and reads no link then', async () => {
-    store.providerLinks.link(ada, GOOGLE, newGoogleSubject())
+    await store.providerLinks.link(ada, GOOGLE, newGoogleSubject())
     vi.stubEnv('GOOGLE_CLIENT_SECRET', '')
     const isLinked = vi.spyOn(store.providerLinks, 'isLinked')
 

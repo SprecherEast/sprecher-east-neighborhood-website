@@ -3,6 +3,7 @@ import 'server-only'
 import { ADMIN_ROUTE } from '@/platform/payload/adminRoutes'
 
 import type { AccountsAdapter } from '../domain/ports'
+import type { SignInStanding } from '../domain/socialSignIn'
 import { sendEmailToAccount } from './accountEmail'
 import {
   confirmationRefusal,
@@ -31,6 +32,7 @@ import {
   endSession,
   getCurrentUser,
   getSignInSession,
+  isPasswordFor,
   setOwnPassword,
   startSession,
   startSessionFor,
@@ -45,13 +47,33 @@ import {
   verifyAccountToken,
   wasVerifiedWithToken,
 } from './signUp'
-import { findAccountById, hasLinkedSubject, unlinkSubject } from './socialAccounts'
+import {
+  findAccountByEmail,
+  findAccountById,
+  findAccountBySubject,
+  hasLinkedSubject,
+  linkSubject,
+  unlinkSubject,
+} from './socialAccounts'
+import {
+  isPendingLinkOpen,
+  readPendingLinkCookie,
+  takePendingLink,
+  takePendingLinkCookie,
+} from './socialLinkRequests'
 import {
   makeAuthenticationOptions,
   makeRegistrationOptions,
   verifyNewPasskey,
   verifyPasskeyAnswer,
 } from './webauthn'
+
+/** The part of a stored account the sign-in rule reads. */
+const toStanding = ({ role, verified, lockedUntil }: SignInStanding): SignInStanding => ({
+  role,
+  verified,
+  lockedUntil,
+})
 
 /*
  * The Payload adapter, as the composition root binds it (decision 0026 §1.4 and §3.2, rule L12):
@@ -64,10 +86,12 @@ import {
  * browser, taken in that order (`passkeyChallenges.ts`, `passkeyChallengeCookie.ts`), the
  * ceremony is the WebAuthn library's wrapper (`webauthn.ts`), the relying party the server setting
  * (`passkeySettings.ts`), an owner's standing the account's stored row and its provider links
- * that row's provider column, read and cleared in one conditional write (`socialAccounts.ts`), a
- * passkey's session Payload's own, made as its login makes one (`session.ts`), and the mail goes
- * through Payload's email transport (`accountEmail.ts`), as before the ports (#1890, #1891,
- * #1893, #1895). The admin's address is Payload's admin panel, which only data/ may read from the
+ * that row's provider column, read, written and cleared in one conditional write
+ * (`socialAccounts.ts`), a parked Google answer its stored row and the signed cookie that ties it
+ * to this browser, taken in that order (`socialLinkRequests.ts`), a password checked by Payload's
+ * own login and a passkey's session made as that login makes one (`session.ts`), and the mail goes
+ * through Payload's email transport (`accountEmail.ts`), as before the ports (#1890, #1891, #1893,
+ * #1895, #1896). The admin's address is Payload's admin panel, which only data/ may read from the
  * adapter kit (rule L10).
  */
 export const accountsAdapter: AccountsAdapter = {
@@ -90,8 +114,15 @@ export const accountsAdapter: AccountsAdapter = {
 
     async signInStanding(account) {
       const found = await findAccountById(account)
-      return found && { role: found.role, verified: found.verified, lockedUntil: found.lockedUntil }
+      return found && toStanding(found)
     },
+
+    async findByEmail(email) {
+      const found = await findAccountByEmail(email)
+      return found && { account: found.id, standing: toStanding(found) }
+    },
+
+    isPasswordFor,
   },
 
   signUps: {
@@ -163,7 +194,25 @@ export const accountsAdapter: AccountsAdapter = {
 
   relyingParty: getPasskeyRelyingParty,
 
-  providerLinks: { isLinked: hasLinkedSubject, unlink: unlinkSubject },
+  providerLinks: {
+    isLinked: hasLinkedSubject,
+    accountLinkedTo: async (provider, subject) =>
+      (await findAccountBySubject(provider, subject))?.id ?? null,
+    link: linkSubject,
+    unlink: unlinkSubject,
+  },
+
+  pendingLinks: {
+    async isOpenForThisBrowser(now) {
+      const id = await readPendingLinkCookie(now)
+      return id !== null && (await isPendingLinkOpen(id, now))
+    },
+    async takeForThisBrowser(now) {
+      // The cookie first, cleared whatever it holds, then the record it names, once
+      const id = await takePendingLinkCookie(now)
+      return id === null ? null : takePendingLink(id, now)
+    },
+  },
 
   emails: { send: ({ to, ...email }) => sendEmailToAccount(to, email) },
 

@@ -43,8 +43,8 @@ beforeEach(async () => {
   const browsers = { store, sessions: store.sessions, useBrowser: store.useBrowser }
   grace = await signInAs(browsers, 'another', GRACE)
   ada = await signInAs(browsers, 'first', ADA)
-  store.providerLinks.link(ada, GOOGLE, newGoogleSubject())
-  store.providerLinks.link(grace, GOOGLE, newGoogleSubject())
+  await store.providerLinks.link(ada, GOOGLE, newGoogleSubject())
+  await store.providerLinks.link(grace, GOOGLE, newGoogleSubject())
 })
 afterEach(() => {
   vi.useRealTimers()

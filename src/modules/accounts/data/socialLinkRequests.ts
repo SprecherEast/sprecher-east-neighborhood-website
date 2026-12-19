@@ -4,6 +4,7 @@ import configPromise from '@payload-config'
 import { getPayload } from 'payload'
 
 import { PENDING_LINK_TTL_MS, SOCIAL_LINK_REQUESTS } from '../domain/googleLink'
+import type { PendingLink } from '../domain/ports'
 import { readSignedValue, signValue } from '../domain/signedValue'
 import {
   SOCIAL_FLOW_COOKIE,
@@ -20,9 +21,6 @@ import { hostCookie, signingKeyFor } from './authCookies'
 
 /** What a pending record holds, as the database adapter returns it. */
 type LinkRow = { id: number; provider: string; subject: string; email: string }
-
-/** What Google said, once the password step takes the record. */
-export type PendingLink = { provider: SocialProvider; subject: string; email: string }
 
 const isProvider = (value: string): value is SocialProvider =>
   (SOCIAL_PROVIDERS as readonly string[]).includes(value)

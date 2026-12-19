@@ -12,6 +12,7 @@ import type { Sessions } from './domain/ports'
 import type { SocialProvider } from './domain/socialSignIn'
 import { accountsAdapter } from './data/adapter'
 import { arePasskeysOn as passkeysOn } from './application/addPasskey'
+import { hasPendingGoogleLink as pendingGoogleLink } from './application/connectGoogle'
 import { getGoogleConnection as googleConnection } from './application/getGoogleConnection'
 import { getVerificationLinkStatus as linkStatus } from './application/getVerificationLinkStatus'
 import { getOwnPasskeys as ownPasskeys } from './application/removePasskey'
@@ -19,8 +20,7 @@ import * as access from './application/requireUser'
 import * as socialSignIn from './application/socialSignIn'
 import { admitToPage } from './ui/admitToPage'
 
-export { hasPendingGoogleLink } from './application/connectGoogle'
-export { getEnabledSocialProviders, startSocialSignIn } from './application/socialSignIn'
+export { getEnabledSocialProviders } from './application/socialSignIn'
 
 /**
  * Who is signed in for this request, or null: the adapter's sessions, asked once per request, so
@@ -61,9 +61,39 @@ export const arePasskeysOn = () => passkeysOn(accountsAdapter)
 export const getVerificationLinkStatus = (value: unknown) =>
   linkStatus(accountsAdapter.signUps, value)
 
-/** Finishes a provider sign-in; a note it sends goes out after the answer. */
-export const finishSocialSignIn = (provider: SocialProvider, search: string, ip: string | null) =>
-  socialSignIn.finishSocialSignIn(provider, search, ip, nextBackgroundTasks)
+/**
+ * Whether this browser holds Google's answer the password step can use, for its page, read from
+ * the adapter's pending links.
+ */
+export const hasPendingGoogleLink = () => pendingGoogleLink(accountsAdapter.pendingLinks)
+
+/**
+ * Starts a provider sign-in. Connecting Google from the account page reads who is signed in and
+ * their links from the adapter.
+ */
+export const startSocialSignIn = (
+  provider: SocialProvider,
+  ip: string | null,
+  options?: Parameters<typeof socialSignIn.startSocialSignIn>[3],
+) => {
+  const { sessions, providerLinks } = accountsAdapter
+  return socialSignIn.startSocialSignIn({ sessions, providerLinks }, provider, ip, options)
+}
+
+/**
+ * Finishes a provider sign-in. Connecting Google links through the adapter, and its note goes out
+ * through the adapter's mail after the answer.
+ */
+export const finishSocialSignIn = (provider: SocialProvider, search: string, ip: string | null) => {
+  const { sessions, providerLinks, emails } = accountsAdapter
+  return socialSignIn.finishSocialSignIn(
+    { sessions, providerLinks, emails },
+    provider,
+    search,
+    ip,
+    nextBackgroundTasks,
+  )
+}
 
 export { AccountMenu } from './ui/AccountMenu.client'
 export { AccountOffer } from './ui/AccountOffer.client'

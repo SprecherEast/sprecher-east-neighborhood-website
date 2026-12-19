@@ -61,8 +61,8 @@ const robotCheck = new TurnstileVerifier()
 
 // The store of accounts the password, sign-up and confirmation flows use, its sessions, the
 // passkeys, challenges, ceremony, relying party and mail adding, removing and signing in with one
-// use, and the provider links disconnecting Google uses: Payload's, through its adapter (decision
-// 0026 §3.2)
+// use, and the provider links and parked answers connecting and disconnecting Google use:
+// Payload's, through its adapter (decision 0026 §3.2)
 const {
   accounts,
   signUps,
@@ -72,6 +72,7 @@ const {
   ceremony,
   relyingParty,
   providerLinks,
+  pendingLinks,
   emails,
   adminPath,
 } = accountsAdapter
@@ -176,7 +177,12 @@ export async function logInWithPasskey(
 export async function connectGoogle(input: unknown): Promise<ActionResult<ConnectGoogleFailure>> {
   const parsed = connectGoogleSchema.safeParse(input)
   if (!parsed.success) return { ok: false, failure: 'failed' }
-  return connectGoogleWithPassword(parsed.data, parseClientIp(await headers()), nextBackgroundTasks)
+  return connectGoogleWithPassword(
+    { pendingLinks, accounts, providerLinks, sessions, emails },
+    parsed.data,
+    parseClientIp(await headers()),
+    nextBackgroundTasks,
+  )
 }
 
 /**

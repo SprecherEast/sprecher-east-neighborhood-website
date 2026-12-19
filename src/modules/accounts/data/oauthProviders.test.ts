@@ -1,5 +1,7 @@
 import type * as OpenIdClient from 'openid-client'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { switchGoogleOn } from '../testing/googleFixtures'
 
 vi.mock('server-only', () => ({}))
 
@@ -29,13 +31,11 @@ const callback = new URL('https://sprechereast.com/auth/google/callback?code=c&s
 
 beforeEach(() => {
   for (const fn of Object.values(oidc)) fn.mockReset()
-  vi.stubEnv('GOOGLE_CLIENT_ID', 'google-id')
-  vi.stubEnv('GOOGLE_CLIENT_SECRET', 'google-secret')
+  switchGoogleOn()
   oidc.discovery.mockResolvedValue({ google: true })
   oidc.buildAuthorizationUrl.mockReturnValue(new URL('https://provider.example/auth'))
   oidc.calculatePKCECodeChallenge.mockResolvedValue('challenge')
 })
-afterEach(() => vi.unstubAllEnvs())
 
 describe('newSocialFlow', () => {
   it('makes a fresh state, PKCE verifier and nonce each time', () => {
