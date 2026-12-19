@@ -7,6 +7,7 @@ import type { SeedAccount } from './accountStoreContract'
 import { type Held, heldAccounts, toKey } from './heldAccounts'
 import { inMemoryPasskeyChallenges } from './inMemoryPasskeyChallenges'
 import { inMemoryPasskeyStore, type InMemoryPasskeyStore } from './inMemoryPasskeyStore'
+import { inMemoryProviderLinks, type InMemoryProviderLinks } from './inMemoryProviderLinks'
 import { inMemorySignUpStore, type InMemorySignUpStore } from './inMemorySignUpStore'
 
 /*
@@ -15,9 +16,10 @@ import { inMemorySignUpStore, type InMemorySignUpStore } from './inMemorySignUpS
  * does on what the contract checks: addresses in any case, one refusal, the lockout, reset links
  * that work once for their lifetime, sessions per browser that a sign-out, a reset or their time
  * ends, each knowing when it began, a session started for an account a passkey proved, an
- * account's standing for that sign-in, sign-ups (`inMemorySignUpStore.ts`), and the accounts' passkeys
+ * account's standing for that sign-in, sign-ups (`inMemorySignUpStore.ts`), the accounts' passkeys
  * (`inMemoryPasskeyStore.ts`) with the challenges each browser holds
- * (`inMemoryPasskeyChallenges.ts`). The accounts themselves are in `heldAccounts.ts`.
+ * (`inMemoryPasskeyChallenges.ts`), and their provider links (`inMemoryProviderLinks.ts`). The
+ * accounts themselves are in `heldAccounts.ts`.
  */
 
 /**
@@ -35,6 +37,8 @@ export type InMemoryAccountStore = AccountStore & {
   passkeys: InMemoryPasskeyStore
   /** The passkey challenges each browser holds, the adapter's `challenges`. */
   challenges: PasskeyChallenges
+  /** The accounts' provider links, the adapter's `providerLinks`. */
+  providerLinks: InMemoryProviderLinks
   /** The token of the last reset link mailed to `email`, or `null` when none was. */
   lastResetLink(email: string): string | null
   /** Answers requests from browser `name` from now on; it starts in browser `first`. */
@@ -125,6 +129,7 @@ export function inMemoryAccountStore(seed: FakeAccount[]): InMemoryAccountStore 
     sessions,
     passkeys: inMemoryPasskeyStore(),
     challenges: inMemoryPasskeyChallenges(() => browser),
+    providerLinks: inMemoryProviderLinks(),
 
     async sendResetLink(email) {
       const account = accounts.byEmail(email)

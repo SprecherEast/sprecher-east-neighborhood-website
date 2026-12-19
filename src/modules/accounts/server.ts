@@ -12,13 +12,14 @@ import type { Sessions } from './domain/ports'
 import type { SocialProvider } from './domain/socialSignIn'
 import { accountsAdapter } from './data/adapter'
 import { arePasskeysOn as passkeysOn } from './application/addPasskey'
+import { getGoogleConnection as googleConnection } from './application/getGoogleConnection'
 import { getVerificationLinkStatus as linkStatus } from './application/getVerificationLinkStatus'
 import { getOwnPasskeys as ownPasskeys } from './application/removePasskey'
 import * as access from './application/requireUser'
 import * as socialSignIn from './application/socialSignIn'
 import { admitToPage } from './ui/admitToPage'
 
-export { getGoogleConnection, hasPendingGoogleLink } from './application/connectGoogle'
+export { hasPendingGoogleLink } from './application/connectGoogle'
 export { getEnabledSocialProviders, startSocialSignIn } from './application/socialSignIn'
 
 /**
@@ -45,6 +46,13 @@ export const requireRole = async (...roles: [Role, ...Role[]]) =>
  * signed-in account (`requireUser`).
  */
 export const getOwnPasskeys = (account: AccountId) => ownPasskeys(accountsAdapter.passkeys, account)
+
+/**
+ * What the account page's Google card shows, read from the adapter's provider links. The page
+ * passes its own signed-in account (`requireUser`).
+ */
+export const getGoogleConnection = (account: AccountId) =>
+  googleConnection(accountsAdapter.providerLinks, account)
 
 /** Whether passkeys are on: the adapter's relying party, which is none while they are off. */
 export const arePasskeysOn = () => passkeysOn(accountsAdapter)
