@@ -1,4 +1,3 @@
-
 import type { ForgotPasswordValues, ResetPasswordValues } from '../domain/credentials'
 import { USERS } from '../domain/usersCollection'
 import { sitePayload } from './sitePayload'

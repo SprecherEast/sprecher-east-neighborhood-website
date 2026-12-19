@@ -1,6 +1,5 @@
 import { randomBytes } from 'node:crypto'
 
-
 import { ROLES } from '@/platform/lib'
 import { getServerSideURL } from '@/platform/lib/getURL'
 import { sha256Hex } from '@/platform/payload/sha256'

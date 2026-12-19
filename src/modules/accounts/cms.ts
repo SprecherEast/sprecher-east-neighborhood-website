@@ -16,9 +16,9 @@ export { SocialLinkRequests } from './cms/socialLinkRequests'
 export { socialLinkRetentionTask } from './cms/socialLinkRetention'
 export { noVerifyMutation } from './cms/verifyFromSiteOnly'
 
-/** The flows of one request: the use cases on this area's hook stores, and the request's log. */
+/** The flows of one request: the use cases on this request's hook stores, and its log. */
 const flowsFor: AccountFlowsFor = (req) =>
-  accountHookFlows({ ...accountsAdapter.hooks, log: req.payload.logger })
+  accountHookFlows({ ...accountsAdapter.hooksFor(req), log: req.payload.logger })
 
 /** The accounts, with the note after a password reset bound to this area's adapter. */
 export const Users = createUsers({ flowsFor })

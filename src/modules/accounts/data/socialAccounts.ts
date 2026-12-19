@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto'
 
+import type { PayloadRequest } from 'payload'
 
 import { ROLES, type WebRequest } from '@/platform/lib'
 
@@ -20,7 +21,7 @@ import {
 import { readSignedValue, signValue } from '../domain/signedValue'
 import { USERS } from '../domain/usersCollection'
 import { hostCookie, signingKeyFor } from './authCookies'
-import { sitePayload } from './sitePayload'
+import { payloadFor, sitePayload } from './sitePayload'
 
 // The account side of a sign-in without a password (#188, decision 0020): finding and creating
 // accounts, and the signed flow cookie. Starting the session is `data/session.ts`.
@@ -79,17 +80,22 @@ export async function findAccountByEmail(email: string): Promise<SocialAccount |
   return row ? toSocialAccount(row) : null
 }
 
-/** Whether this account already has an identity from the provider linked. */
+/**
+ * Whether this account already has an identity from the provider linked; a CMS hook's inside its
+ * own request (`req`).
+ */
 export async function hasLinkedSubject(
   accountId: number,
   provider: SocialProvider,
+  req?: PayloadRequest,
 ): Promise<boolean> {
-  const payload = await sitePayload()
+  const payload = await payloadFor(req)
   const { totalDocs } = await payload.db.count({
     collection: USERS,
     where: {
       and: [{ id: { equals: accountId } }, { [SOCIAL_SUBJECT_FIELDS[provider]]: { exists: true } }],
     },
+    req,
   })
   return totalDocs > 0
 }

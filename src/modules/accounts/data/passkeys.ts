@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto'
 
-import type { Where } from 'payload'
+import type { PayloadRequest, Where } from 'payload'
 
 import {
   PASSKEYS,
@@ -10,7 +10,7 @@ import {
 } from '../domain/passkeys'
 import { USERS } from '../domain/usersCollection'
 import { toAccountId, type AccountRelation } from './accountRelation'
-import { sitePayload } from './sitePayload'
+import { payloadFor, sitePayload } from './sitePayload'
 
 // The saved passkeys and the per-account user handle (#1313, decision 0021). Written by the
 // server with access bypassed: create and update are refused to everyone through the API, and no
@@ -110,14 +110,18 @@ export async function findPasskeyById(id: number): Promise<StoredPasskey | null>
   return row ? toStoredPasskey(row) : null
 }
 
-/** An account's passkeys, oldest first. */
-export async function listPasskeys(accountId: number): Promise<StoredPasskey[]> {
-  const payload = await sitePayload()
+/** An account's passkeys, oldest first; a CMS hook's inside its own request (`req`). */
+export async function listPasskeys(
+  accountId: number,
+  req?: PayloadRequest,
+): Promise<StoredPasskey[]> {
+  const payload = await payloadFor(req)
   const { docs } = await payload.db.find({
     collection: PASSKEYS,
     where: { account: { equals: accountId } },
     sort: 'createdAt',
     pagination: false,
+    req,
   })
   return (docs as PasskeyRow[]).map(toStoredPasskey)
 }

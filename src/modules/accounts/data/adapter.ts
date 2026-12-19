@@ -1,8 +1,15 @@
+import type { PayloadRequest } from 'payload'
+
 import type { EmailSender, WebRequest } from '@/platform/lib'
 import { ADMIN_ROUTE } from '@/platform/payload/adminRoutes'
 
 import type { PasskeyStore } from '../domain/passkeyPorts'
-import type { AccountsAdapter, AccountsRequestAdapter, ProviderLinks } from '../domain/ports'
+import type {
+  AccountHookStores,
+  AccountsAdapter,
+  AccountsRequestAdapter,
+  ProviderLinks,
+} from '../domain/ports'
 import type { SignInStanding } from '../domain/socialSignIn'
 import { emailOfAccount, sendEmailToAccount } from './accountEmail'
 import {
@@ -83,7 +90,7 @@ const toStanding = ({ role, verified, lockedUntil }: SignInStanding): SignInStan
 
 /** The passkeys: the stored rows' reads, insert, user handle, counter update and delete. */
 const passkeys: PasskeyStore = {
-  listFor: listPasskeys,
+  listFor: (account) => listPasskeys(account),
   countFor: countPasskeys,
   find: findPasskeyById,
   findByCredentialId: findPasskeyByCredentialId,
@@ -97,7 +104,7 @@ const passkeys: PasskeyStore = {
 
 /** The provider links: the account row's provider column, written in one conditional write. */
 const providerLinks: ProviderLinks = {
-  isLinked: hasLinkedSubject,
+  isLinked: (account, provider) => hasLinkedSubject(account, provider),
   accountLinkedTo: async (provider, subject) =>
     (await findAccountBySubject(provider, subject))?.id ?? null,
   link: linkSubject,
@@ -106,6 +113,19 @@ const providerLinks: ProviderLinks = {
 
 /** Mail to an account's own address, through Payload's email transport. */
 const emails: EmailSender = { send: ({ to, ...email }) => sendEmailToAccount(to, email) }
+
+/**
+ * The stores a CMS hook's notes run on, bound to the hook's own request as Contact forms' are
+ * (#1881): every read and the mail go through `req.payload`, and the reads take `req`, so they
+ * join its transaction (#1901). Fresh objects holding only the members the port names, so a note
+ * can reach no write, even at runtime.
+ */
+const hookStoresFor = (req: PayloadRequest): AccountHookStores => ({
+  accounts: { emailOf: (account) => emailOfAccount(account, req) },
+  passkeys: { listFor: (account) => listPasskeys(account, req) },
+  providerLinks: { isLinked: (account, provider) => hasLinkedSubject(account, provider, req) },
+  emails: { send: ({ to, ...email }) => sendEmailToAccount(to, email, req) },
+})
 
 /*
  * The Payload adapter, as the composition root binds it (decision 0026 §1.4 and §3.2, rule L12):
@@ -128,8 +148,8 @@ const emails: EmailSender = { send: ({ to, ...email }) => sendEmailToAccount(to,
  * again), the providers' protocol `openid-client`'s wrapper (`oauthProviders.ts`), a password
  * checked by Payload's own login and a passkey's or a provider's session made as that login makes
  * one (`session.ts`), and the mail goes through Payload's email transport (`accountEmail.ts`), as
- * before the ports (#1890, #1891, #1893, #1895, #1896, #1898), and the stores the CMS hooks' notes
- * use are the same ones (#1901). The admin's address is Payload's admin panel, which only data/ may
+ * before the ports (#1890, #1891, #1893, #1895, #1896, #1898). The CMS hooks' notes read and mail
+ * through the same data/ files, inside the hook's own request (`hookStoresFor`, #1901). The admin's address is Payload's admin panel, which only data/ may
  * read from the adapter kit (rule L10). No `server-only` guard here or in the data/ files this
  * loads: `cms.ts` loads it for `payload.config.ts`, which the Payload command line loads outside
  * Next.js, and they reach the site's Payload through `sitePayload.ts`, which imports the config
@@ -168,7 +188,7 @@ const storesFor = (web: WebRequest): AccountsAdapter => ({
 
     createConfirmedFromProvider: createVerifiedAccount,
 
-    emailOf: emailOfAccount,
+    emailOf: (account) => emailOfAccount(account),
   },
 
   signUps: {
@@ -262,12 +282,11 @@ const storesFor = (web: WebRequest): AccountsAdapter => ({
 // caller, and a test comparing what an action passed on, gets the same stores
 const bound = new WeakMap<WebRequest, AccountsAdapter>()
 
-export const accountsAdapter: AccountsRequestAdapter = {
+export const accountsAdapter: AccountsRequestAdapter<PayloadRequest> = {
   on(web) {
     const stores = bound.get(web) ?? storesFor(web)
     bound.set(web, stores)
     return stores
   },
-  // The same stores every request gets; none of them reads the request
-  hooks: { accounts: { emailOf: emailOfAccount }, passkeys, providerLinks, emails },
+  hooksFor: hookStoresFor,
 }

@@ -320,17 +320,18 @@ export type AccountsAdapter = {
  * they answer, read and answered through the kernel's Web request port, so the stores import no
  * framework and the browser a session, a challenge or a flow belongs to is the request's own.
  * `server.ts` and `actions.ts` hand it the Next.js adapter. `data/adapter.ts` exports exactly one
- * value of this type, and nothing else.
+ * value of this type, and nothing else. `HookRequest` is the CMS's own request, which this layer
+ * never reads (as Contact forms' adapter takes it, #1881).
  */
-export type AccountsRequestAdapter = {
+export type AccountsRequestAdapter<HookRequest> = {
   /** The stores for this request; the same ones each time it is asked for the same request. */
   on(request: WebRequest): AccountsAdapter
   /**
-   * The stores the CMS hooks' flows run on (#1901), the same ones `on` gives for any request.
-   * They read an account and mail its own address, and touch no browser, so a hook gets them
-   * for the admin's operations, the REST routes and the Local API alike.
+   * The stores the CMS hooks' flows run on (#1901), inside the hook's own request (its
+   * transaction). They read an account and mail its own address, and touch no browser, so a hook
+   * gets them for the admin's operations, the REST routes and the Local API alike.
    */
-  hooks: AccountHookStores
+  hooksFor(request: HookRequest): AccountHookStores
 }
 
 /**

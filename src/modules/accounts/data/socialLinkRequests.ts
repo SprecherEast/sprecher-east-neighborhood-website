@@ -1,4 +1,3 @@
-
 import type { WebRequest } from '@/platform/lib'
 
 import { PENDING_LINK_TTL_MS, SOCIAL_LINK_REQUESTS } from '../domain/googleLink'
