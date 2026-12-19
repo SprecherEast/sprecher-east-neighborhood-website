@@ -2,6 +2,7 @@ import type { Payload } from 'payload'
 
 import type { ItemId } from '@/platform/lib/itemId'
 
+import type { RedirectTarget } from './redirectRecords'
 import { toStoredId } from './storedId'
 
 /**
@@ -12,7 +13,7 @@ import { toStoredId } from './storedId'
  */
 export async function findVisibleSlug(
   payload: Payload,
-  collection: 'pages' | 'posts' | 'events',
+  collection: RedirectTarget,
   id: ItemId,
 ): Promise<string | null> {
   const storedId = toStoredId(id)
