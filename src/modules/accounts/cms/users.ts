@@ -34,11 +34,20 @@ const resetEmailFor = (token = '') =>
 const verifyEmailFor = (token = '') =>
   toVerifyAccountEmail(toVerifyAccountLink(getServerSideURL(), token))
 
+/** The flows the accounts' hooks use, and no other (#1902). */
+type UsersFlows =
+  'isFirstAccount' | 'isAwaitingConfirmation' | 'forgetPasskeysOf' | 'passwordWasReset'
+
 /**
- * The accounts collection. The note after a reset goes through the flows `cms.ts` binds for each
- * request (#1901).
+ * The accounts collection. The note after a reset (#1901) and the checks and clean-up of the first
+ * account, the reset email and the passkeys (#1902) go through the flows `cms.ts` binds for each
+ * request.
  */
-export const createUsers = ({ flowsFor }: { flowsFor: AccountFlowsFor }): CollectionConfig => ({
+export const createUsers = ({
+  flowsFor,
+}: {
+  flowsFor: AccountFlowsFor<UsersFlows>
+}): CollectionConfig => ({
   slug: USERS,
   access: {
     admin: isAdminOrEditorBoolean,
@@ -85,19 +94,19 @@ export const createUsers = ({ flowsFor }: { flowsFor: AccountFlowsFor }): Collec
     // your own email only through the confirm-by-link flow (#555). An account a Google sign-in
     // creates is always a guest (#188)
     beforeChange: [
-      firstAccountIsAdmin,
+      firstAccountIsAdmin(flowsFor),
       requireCurrentPassword,
       requireConfirmedEmailChange,
       guestOnlyFromProviders,
     ],
     // An account's passkeys go with it (#1313)
-    beforeDelete: [deletePasskeysWithAccount],
+    beforeDelete: [deletePasskeysWithAccount(flowsFor)],
     // An agent's MCP API key is its only credential (#336)
     beforeLogin: [noPasswordSignInForAgents],
     // Forgot password only from the site's page (#282), then no reset email to an account whose
     // email isn't verified yet (#187). The site-only check runs first, so a refused request never
     // reaches the account lookup.
-    beforeOperation: [forgotPasswordFromSiteOnly, noResetEmailWhileUnverified],
+    beforeOperation: [forgotPasswordFromSiteOnly, noResetEmailWhileUnverified(flowsFor)],
     // After a reset, a note to the account listing what can still log in: a reset keeps a
     // connected Google login and the passkeys (#1353)
     afterOperation: [passwordResetNote(flowsFor)],

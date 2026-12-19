@@ -1,6 +1,7 @@
 import type { PayloadRequest } from 'payload'
 
 import type { DraftPictureFlows } from '../domain/draftPicturePorts'
+import type { OwnersWordFlows } from '../domain/ownersWordPorts'
 import type { AgentFlows, RunUpkeep, SuggestionFlows } from '../domain/ports'
 import type { ReviewFlows } from '../domain/reviewPorts'
 import type { PublisherFlows, PublisherReportFlows } from '../domain/publisherPorts'
@@ -61,26 +62,16 @@ export type ReviewFlowsFor = (req: PayloadRequest) => ReviewFlows
  */
 export type DraftPictureFlowsFor = (req: PayloadRequest) => DraftPictureFlows
 
-/** The run check the tool not yet moved to a use case makes with only its request (#1934). */
-export type RunChecks = FlowReach<'checkSourceRun'>
-
 /**
- * The run check each MCP request may make, recorded once its credential is checked
- * (`createMcpOptions`), for `checkSourceRun`, which `publishItem` calls with only its request.
- * Keyed by the request object itself, as its scopes are (`cms/scopes.ts`), so nothing a caller
- * sends can set it, and it ends with the request. Goes once that tool takes its flows as an
- * argument.
+ * How the two tools on the owner's word reach the core (#1934): the flows of their own request,
+ * bound by `cms.ts` to that request's review desks' read, publish and take-back and its run log.
  */
-const recorded = new WeakMap<PayloadRequest, ReturnType<RunChecks>>()
+export type OwnersWordFlowsFor = (req: PayloadRequest) => OwnersWordFlows
 
-/** Records the run check of an MCP request whose credential was checked. */
-export const recordRunChecks = (req: PayloadRequest, checks: RunChecks): void => {
-  recorded.set(req, checks(req))
-}
-
-/** The run check recorded for this request; `null` when it did not pass the MCP check. */
-export const runChecksOf = (req: PayloadRequest): ReturnType<RunChecks> | null =>
-  recorded.get(req) ?? null
+/** The owner's-word flows named, of a request's: all a tool given them may reach. */
+export type OwnersWordReach<Name extends keyof OwnersWordFlows> = (
+  req: PayloadRequest,
+) => Pick<OwnersWordFlows, Name>
 
 /**
  * How the publisher's job reaches the core (#1976): its flow on its own request, bound by `cms.ts`

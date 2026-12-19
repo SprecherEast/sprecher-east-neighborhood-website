@@ -12,7 +12,7 @@ The routes Payload generates and serves under `src/app/(payload)/`: the admin pa
 
 ## How the pieces link
 
-- **Where the settings are:** admin routes and the Forgot and Verify paths are named once in `src/platform/payload/adminRoutes.ts` and read by the config and by `src/proxy.ts`, which sends those two admin pages to the site's own (see [Accounts](../../modules/accounts/README.md)).
+- **Where the settings are:** admin routes and the Forgot and Verify paths are named once in `src/platform/lib/adminRoutes.ts` and read by the config and by `src/proxy.ts`, which sends those two admin pages to the site's own (see [Accounts](../../modules/accounts/README.md)).
 - **The MCP address** `/api/mcp` is served through the same catch-all REST route and is set up by the [AI agent access](../../modules/agents/README.md) area.
 - **The admin's own look:** `custom.scss` and the components named in the config (`src/platform/payload/admin/`: the login notice, the dashboard note, the seed button, the suggestions filter).
 - **Libraries doing real work:** `@payloadcms/next` renders the admin and the routes.

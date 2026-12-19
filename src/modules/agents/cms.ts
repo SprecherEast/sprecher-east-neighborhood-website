@@ -14,6 +14,7 @@ import { randomBytes } from 'node:crypto'
 import { getServerSideURL } from '@/platform/lib/getURL'
 import { startOfToday } from '@/platform/lib/timezone'
 
+import { ownersWordFlows } from './application/ownersWord/ownersWordFlows'
 import { draftPictureFlows } from './application/pictures/draftPictureFlows'
 import { publisherFlows, publisherReportFlows } from './application/publisher/publisherFlows'
 import { reviewFlows } from './application/reviews/reviewFlows'
@@ -26,6 +27,7 @@ import {
   type AgentFlowsFor,
   type DraftPictureFlowsFor,
   flowsOf,
+  type OwnersWordFlowsFor,
   type PublisherFlowsFor,
   type PublisherReportFor,
   type ReviewFlowsFor,
@@ -136,6 +138,27 @@ const draftPicturesFor = (suggestions: SuggestionStores): DraftPictureFlowsFor =
     )
 }
 
+/**
+ * The flows of the two tools on the owner's word of one request (#1934), each on its own stores:
+ * publishing on the review desks' read and publish and the run log, taking back on the desks' read
+ * and take-back alone, never a draft save or an intake, with the time read here.
+ */
+const ownersWordFor = (suggestions: SuggestionStores): OwnersWordFlowsFor => {
+  const publishing = desksOf(suggestions, ['read', 'publish'])
+  const takingBack = desksOf(suggestions, ['read', 'takeBack'])
+  return (req) =>
+    ownersWordFlows(
+      {
+        publish: {
+          desks: { posts: publishing.posts(req), events: publishing.events(req) },
+          runLog: agentsAdapter.runLogFor(req),
+        },
+        takeBack: { desks: { posts: takingBack.posts(req), events: takingBack.events(req) } },
+      },
+      () => new Date(),
+    )
+}
+
 /** The MCP plugin's options, with the tools bound to this area's flows. */
 export const createMcpOptions = ({ suggestions }: Contracts) =>
   mcpOptions({
@@ -144,6 +167,7 @@ export const createMcpOptions = ({ suggestions }: Contracts) =>
     suggestFor: suggestFor(suggestions),
     reviewFor: reviewFor(suggestions),
     draftPicturesFor: draftPicturesFor(suggestions),
+    ownersWordFor: ownersWordFor(suggestions),
   })
 
 /**

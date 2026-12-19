@@ -21,6 +21,8 @@
     "src/platform/{ui,richtext}/**/*.examples{,.client}.tsx": ["exports"],
     // The example the server test must refuse
     "src/platform/ui/testing/handlerFixture.tsx": ["exports"],
+    // An area's declared data links: the map scan reads the list as text (#1879)
+    "src/modules/*/cms/dataLinks.ts": ["exports"],
   },
   "workspaces": {
     ".": {
@@ -57,6 +59,8 @@
         "developer/app/showcase/showcaseRegistry.ts",
         // Bundled by path in the server test of the examples
         "src/platform/ui/testing/handlerFixture.tsx",
+        // An area's declared data links: the map scan reads them as text, and their tests import each by path (#1879)
+        "src/modules/*/cms/dataLinks.ts",
       ],
       "ignoreDependencies": [
         // Loaded from CSS (globals.css `@import` and `@plugin`), which knip doesn't read

@@ -1,6 +1,7 @@
 // The cookie a sign-in with a provider uses (#188, decision 0020), and what it may hold. It is
 // signed (`signedValue.ts`), HttpOnly, SameSite=Lax and Secure in production.
 
+import { isAccountId } from './ids'
 import { parseSocialProvider, type SocialProvider } from './socialSignIn'
 
 /**
@@ -35,9 +36,6 @@ export function toSocialFlow(data: Record<string, unknown> | null): SocialFlow |
   }
   return { provider, state, codeVerifier, nonce, linkAccountId: linkAccountId ?? null }
 }
-
-const isAccountId = (value: unknown): value is number =>
-  typeof value === 'number' && Number.isSafeInteger(value) && value > 0
 
 /** The purpose of the key the pending-link cookie is signed with, apart from the flow's. */
 export const SOCIAL_LINK_KEY_PURPOSE = 'social-link'

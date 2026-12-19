@@ -2,9 +2,7 @@ import type {
   Audience,
   BodyProblems,
   CategoryStore,
-  EventDraft,
   ItemId,
-  PostDraft,
   PublishedItems,
   ReviewDesk,
   StoreAnswer,
@@ -20,6 +18,7 @@ import type { Credential, Grantee, NewCredential, OAuthClient } from './oauth/ty
 import type { LinkLanding } from './linkLanding'
 import type { ReviewJudgment, ReviewStatus } from './review'
 import type { LibraryFile } from './libraryFile'
+import type { ReviewDesks } from './reviewDesks'
 import type {
   ApprovedPictures,
   ReviewDecisions,
@@ -27,7 +26,6 @@ import type {
   SiteDocuments,
 } from './publisherPorts'
 import type { KeeperMark, PublishedType, StoredRun } from './runRetention'
-import type { SourceRunVerdict } from './sourceRun'
 import type { REVIEW_FLAGS, ReviewItemKind, SUGGESTION_COLLECTIONS } from './suggestion'
 
 /*
@@ -304,8 +302,6 @@ export type AgentFlows = {
     caller: Caller | null,
     report: NewReport & { runId: string },
   ): Promise<Reported | 'not-found'>
-  /** Whether the run the caller names as an item's source may be recorded (`judgeSourceRun`). */
-  checkSourceRun(caller: Caller | null, named: string | null | undefined): Promise<SourceRunVerdict>
   /** Whether the caller may report on the run stored under `run`: only when it owns it. */
   mayReportOn(caller: Caller, run: ItemId): Promise<boolean>
 }
@@ -397,11 +393,14 @@ export type LinkCheck = {
  * read, kept where no agent can write (`cms/agentReviews.ts`), for the site's publisher (#1976).
  */
 
-/** What a reviewer reads of the waiting drafts of one kind: the queue, each item and its body. */
-export type ReviewRead<Draft> = Pick<ReviewDesk<Draft, unknown>, 'waiting' | 'read' | 'markdownOf'>
+/** What a reviewer reads of the review desks: the queue, each item and its body. */
+type ReviewReadMethod = 'waiting' | 'read' | 'markdownOf'
+
+/** What a reviewer reads of the waiting drafts of one kind. */
+export type ReviewRead<Draft> = Pick<ReviewDesk<Draft, unknown>, ReviewReadMethod>
 
 /** The review desks' reads, by the collection an item is in, and nothing else of them. */
-export type ReviewReads = { posts: ReviewRead<PostDraft>; events: ReviewRead<EventDraft> }
+export type ReviewReads = ReviewDesks<ReviewReadMethod>
 
 /** An item a review names. */
 export type ReviewedRef = { collection: (typeof SUGGESTION_COLLECTIONS)[number]; item: ItemId }

@@ -21,6 +21,7 @@ const harness: AccountStoreHarness = {
       },
       pendingLinks: store.pendingLinks,
       signInFlows: store.signInFlows,
+      housekeeping: store.housekeeping,
       lastResetLink: store.lastResetLink,
       lastConfirmationLink: signUps.lastConfirmationLink,
       useBrowser: store.useBrowser,

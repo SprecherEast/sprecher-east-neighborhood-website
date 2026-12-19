@@ -1,6 +1,7 @@
 import type { AccountId } from '../domain/ids'
 import type { PasskeyChallenges } from '../domain/passkeyPorts'
 import { type ChallengePurpose, toChallengeExpiry } from '../domain/passkeys'
+import { forgetRows } from './forgetRows'
 
 /*
  * In-memory passkey challenges for the use-case tests (#1891), the adapter's `challenges`, held to
@@ -18,13 +19,27 @@ type Issued = {
   used: boolean
 }
 
+export type InMemoryPasskeyChallenges = PasskeyChallenges & {
+  /** Forgets the challenges issued for `account` (`inMemoryHousekeeping.ts`). */
+  removeAllOf(account: AccountId): void
+  /** Forgets the challenges whose time ran out before `now`, and says how many. */
+  removeExpired(now: Date): number
+}
+
 /** Challenges tied to the browser `browser()` names at each call. */
-export function inMemoryPasskeyChallenges(browser: () => string): PasskeyChallenges {
-  const issued: Issued[] = []
+export function inMemoryPasskeyChallenges(browser: () => string): InMemoryPasskeyChallenges {
+  // A forgotten challenge leaves a gap (`forgetRows`)
+  const issued: (Issued | undefined)[] = []
   // Each browser's copy: which challenge it holds, and until when, as the signed cookie says
   const copies = new Map<string, { index: number; expires: number }>()
 
   return {
+    removeAllOf(account) {
+      forgetRows(issued, (challenge) => challenge.account === account)
+    },
+
+    removeExpired: (now) => forgetRows(issued, ({ expires }) => expires < now.getTime()),
+
     async issue({ purpose, challenge, account, now }) {
       const expires = toChallengeExpiry(now).getTime()
       issued.push({ purpose, challenge, account, expires, used: false })

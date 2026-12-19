@@ -31,7 +31,11 @@ const supportView = {
  * its passkeys (`deletePasskeysWithAccount`). An admin's delete sends the account a note
  * (`passkeyRemovedNote`, #1316) through the flows `cms.ts` binds for each request (#1901).
  */
-export const createPasskeys = ({ flowsFor }: { flowsFor: AccountFlowsFor }): CollectionConfig => ({
+export const createPasskeys = ({
+  flowsFor,
+}: {
+  flowsFor: AccountFlowsFor<'passkeyWasRemoved'>
+}): CollectionConfig => ({
   slug: PASSKEYS,
   access: {
     read: isAdmin,

@@ -131,6 +131,16 @@ export const CONTENT_BASE = {
 export const DATA_LINKS_EXPORT = 'DATA_LINKS'
 
 /**
+ * Where a business area declares the data links to the content types it owns (rule D2, #1879):
+ * its `DATA_LINKS` list, in the same rows as the content base's. Relative to the area's folder:
+ * `cms/`, because the rows name collection slugs and stored field paths, Payload's vocabulary.
+ */
+export const DATA_LINKS_FILE = 'cms/dataLinks.ts'
+
+/** The file of one business area's data links, from its folder name (`AREAS[].folder`). */
+export const areaDataLinksFile = (folder) => `src/modules/${folder}/${DATA_LINKS_FILE}`
+
+/**
  * The operations of Payload's Local API (record 3.3, step 4: L8 and D3), as the installed `payload`
  * package names them on its `BasePayload` class. Any call on `payload.db` (the database adapter) or
  * `payload.jobs` (the job queue) is an operation too.

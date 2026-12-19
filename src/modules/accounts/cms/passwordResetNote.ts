@@ -11,7 +11,7 @@ import type { AccountFlowsFor } from './flows'
  * reset (#1901). It always hands Payload's result back unchanged.
  */
 export const passwordResetNote =
-  (flowsFor: AccountFlowsFor): CollectionAfterOperationHook =>
+  (flowsFor: AccountFlowsFor<'passwordWasReset'>): CollectionAfterOperationHook =>
   async ({ operation, req, result }) => {
     if (operation !== 'resetPassword') return result
     const account = (result as { user?: { id?: unknown } } | undefined)?.user?.id

@@ -21,13 +21,14 @@
 //   `targets`, `exceptTargets`, `targetLayer`, `files` and `areas` (the finding's area; an area's own
 //   port defaults to its own area). `port` limits the selector to one area's copy.
 
-import { CONTENT_BASE } from './vocabulary.mjs'
+import { AREAS, CONTENT_BASE, DATA_LINKS_FILE } from './vocabulary.mjs'
 
 const STORAGE_AREAS = ['events', 'news', 'site', 'directory', 'accounts', 'agents', 'verification']
 const KERNEL = 'src/platform/lib'
 const AREA = 'src/modules/{area}'
 const DOMAIN = `${AREA}/domain`
 const PORTS_FILE = `${DOMAIN}/ports.ts`
+const AREA_FOLDERS = AREAS.map((area) => area.folder)
 
 const port = (row) => ({
   areas: [],
@@ -259,6 +260,24 @@ export const PORTS = [
     resolves: [
       { rule: 'D2', targets: ['collection:users'], areas: ['news', 'agents'] },
       { rule: 'D3', targets: ['collection:users'], areas: ['news', 'agents'] },
+    ],
+  }),
+  // Each owner's list of the links other areas' content types may hold to its types (D2, #1879):
+  // a copy per area that declares one, taking the D2 findings that point at that area's types,
+  // whichever area holds the field
+  port({
+    key: 'data-links',
+    name: "Declared data links: each owner's list in `cms/dataLinks.ts`",
+    label: 'Declared data links',
+    areas: ['events', 'news'],
+    home: `${AREA}/cms`,
+    file: `${AREA}/${DATA_LINKS_FILE}`,
+    usedBy: { text: "Other areas' content types that point at the owner's", fromFindings: true },
+    implementedBy: { text: 'Events, News' },
+    replaces: [21],
+    resolves: [
+      { rule: 'D2', targets: ['collection:events'], areas: AREA_FOLDERS, port: 'events' },
+      { rule: 'D2', targets: ['collection:posts'], areas: AREA_FOLDERS, port: 'news' },
     ],
   }),
   port({
