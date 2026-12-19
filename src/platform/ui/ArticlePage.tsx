@@ -28,7 +28,7 @@ export type ArticlePageProps = {
    */
   redirects: React.ReactNode
   /**
-   * What the page mounts for the editor's live preview, drawn where the redirects are. The layout
+   * What the page mounts for the editor's live preview, drawn after the redirects, where the listener was. The layout
    * does not know editor preview exists: the page passes the listener in draft mode and nothing
    * otherwise (#363, #1864).
    */
