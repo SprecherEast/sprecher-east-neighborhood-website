@@ -12,10 +12,8 @@ import type {
   DraftPicturesRefusal,
   DraftPicturesRequest,
   DraftPicturesSet,
-  PictureLibrary,
-  PictureMedia,
 } from '../../domain/draftPicturePorts'
-import type { RunLog } from '../../domain/ports'
+import type { PictureLibrary, PictureMedia, RunLog } from '../../domain/ports'
 import type { AnyCollectionDesk, ReviewDesks } from '../../domain/reviewDesks'
 
 /** The stores of one request placing pictures on a draft, each only as far as it needs. */

@@ -77,16 +77,16 @@ cannot hear the chat, so the tools are kept to the narrowest thing that serves t
 - **Through the area's contract (#1873):** these tools, `setPictures` and `draftRevision` reach an
   item only through the review desk of the suggestion contract its area binds (`ReviewDesk` in
   `src/platform/lib/suggestions.ts`; News's for posts, Events's for events), which
-  `src/payload.config.ts` passes to `createMcpOptions`. Each tool is given only the desk methods it
+  `src/payload.config.ts` passes to `cms.ts`. Each flow is given only the desk methods it
   calls (`desksOf` in `cms/tools/suggestionStores.ts`): `publishItem` `read` and `publish`,
   `unpublishItem` `read` and `takeBack`, `setPictures` and `draftRevision` `read` and `saveDraft`,
   and `draftRevision` also the area's `readBody`. The desk writes as the server and checks nothing
-  itself, so every rule above runs first; a save the desk refuses is the second answer. For
-  `publishItem` and `unpublishItem` the rules run in their use cases (`publishItem`,
-  `unpublishItem` in `application/ownersWord/`, #1934), in this order: the owner's connection
-  before anything is read, the item, a picture line, the named source run, then the one write. The
-  tool reads its input, hands them the caller the server checked (`Caller`, never from an
-  argument), and words their answers ([binding](#how-the-code-is-bound)).
+  itself, so every rule above runs first; a save the desk refuses is the second answer. The rules
+  of all four run in their use cases in `application/ownersWord/` (#1934, #1935); for `publishItem`
+  in this order: the owner's connection before anything is read, the item, a picture line, the
+  named source run, then the one write. Each tool reads its input, hands its flow the caller the
+  server checked (`Caller`, never from an argument), and words its answers with the same words
+  (`refusalOf` in `cms/tools/publishItem.ts`) ([binding](#how-the-code-is-bound)).
 - **Who has them, mechanically:** an OAuth credential with the `publish` scope, checked before the
   tool runs and again inside it. An API key never gets them, whatever its scopes, because no person
   is behind its calls: they are not offered to it and a call to them is a `403`. Local Scout and
@@ -108,13 +108,14 @@ Summary of his decision (2026-12-02, Claude Duet chat, recorded on #1671): sever
 item, plugged in the same way as `publishItem`, logged and undoable, never for scouts or API keys,
 and no uploads from outside or pictures fetched from links. It replaces the November rule "media
 upload not yet" (#552, #1488) with one principle: **agents never upload; they pick from pictures
-already approved through a reviewed change** (`domain/pictures.ts`, `cms/tools/setPictures.ts`,
-`cms/tools/pictureLibrary.ts`).
+already approved through a reviewed change** (`domain/pictures.ts`,
+`application/ownersWord/setPictures.ts`, the `PictureLibrary` port in `domain/ports.ts` and its
+Payload side `data/pictures/library.ts`).
 
 - **The approved library** is the folder `src/modules/agents/pictures/`: the picture files and
   `library.json`, which gives each its name, alt text and license (our own, or anyone else's with
   its credit and source link). A picture joins it only through a reviewed pull request, which is
-  the approval; `cms/tools/pictureLibrary.test.ts` fails a file that isn't listed or an entry
+  the approval; `data/pictures/library.test.ts` fails a file that isn't listed or an entry
   without its file. The server reads it from the release, which holds the repository whole.
 - **Arguments:** `collection`, `id` and exact `title`, as `publishItem`, and `pictures`, a list of
   library names (at most eight). The same items qualify as for `publishItem`: a suggestion waiting
@@ -133,8 +134,8 @@ already approved through a reviewed change** (`domain/pictures.ts`, `cms/tools/s
   once made, which is fine for a picture already in the public repository.
 - **Undo:** each call replaces what the last one placed (the blocks it placed carry their picture's
   name). An empty list takes every placed picture back out, restores the `[picture: name]` lines,
-  and gives the cover back to the category's default image (`categoryImage`, as `submitSuggestion`
-  chose it), not to a cover staff may have picked on the suggestion meanwhile; that one stays in
+  and gives the cover back to the category's default image (`pickCategoryPicture` on the
+  categories' lineage, as `submitSuggestion` chose it), not to a cover staff may have picked on the suggestion meanwhile; that one stays in
   the item's versions.
 - **Logged:** each call adds a line to `publishDecision` naming the agent account, the time, the
   cover and the pictures in the text, and a line to the log. The line never reads as a publish, so
@@ -151,7 +152,8 @@ The owner's Claude connection fixes a live post or event (a price, a moved regis
 without taking it down (#1488, [decision 0027](decisions/0027-revise-on-owners-word.md)). Summary
 of his decisions, recorded on #1488: an edit to a live item is a draft until he approves it
 (2026-12-02, voice, relayed), and it goes through the connector, in the pattern of `publishItem`
-and `setPictures` (2026-12-08, chat) (`domain/revision.ts`, `cms/tools/draftRevision.ts`):
+and `setPictures` (2026-12-08, chat) (`domain/revision.ts`,
+`application/ownersWord/draftRevision.ts`, `cms/tools/draftRevision.ts`):
 
 - **Arguments:** `collection` (`events` | `posts`), `id`, the item's exact **live** `title`, and
   `changes`: any of `title`, `summary` (a post's search-engine description, an event's
@@ -216,7 +218,7 @@ values and the run fields match, so the two can't drift apart silently.
 ### Pictures on its own draft: `setDraftPictures`
 
 A scout gives the draft it filed a picture before review (#2044), with what `setPictures` uses
-(`domain/pictures.ts`, the approved library, `cms/tools/pictureLibrary.ts`) and none of its
+(`domain/pictures.ts`, the approved library, `data/pictures/library.ts`) and none of its
 reach (`domain/draftPictures.ts`, `application/pictures/setDraftPictures.ts`,
 `cms/tools/setDraftPictures.ts`).
 
@@ -469,10 +471,21 @@ are in the [area note](../../src/modules/agents/README.md#rules-and-the-tests-th
 - **Filing** (#1933): `cms.ts` binds `submitSuggestion` per request (`suggestionFlows`) to the
   areas' intakes, the categories' store and the run log, and the tool gets it alone
   (`SuggestionFlowsFor` in `cms/flows.ts`).
-- **The owner's word** (#1934): `cms.ts` binds `publishItem` on the review desks' `read` and
-  `publish` and the run log, and `unpublishItem` on the desks' `read` and `takeBack` alone
-  (`ownersWordFlows`, each cut with `desksOf`); `cms/mcp.ts` gives each tool only its own flow
-  (`testing/ownersWordComposition.test.ts`).
+- **The owner's word** (#1934, #1935): `cms.ts` binds `publishItem` on the review desks' `read`
+  and `publish` and the run log, `unpublishItem` on the desks' `read` and `takeBack` alone,
+  `draftRevision` on the desks' `read` and `saveDraft` and the areas' body readers
+  (`bodyReadersOf`), and `setPictures` on the desks' `read` and `saveDraft`, the approved picture
+  library and the categories (`ownersWordFlows`, each desk cut with `desksOf`), with the clock and
+  the ids of placed picture blocks read there; `cms/mcp.ts` gives each tool only its own flow
+  (`testing/ownersWordComposition.test.ts`). A revision of an event saves through the events desk,
+  of a post through the posts desk, whose changes have no event field (`AnyCollectionDesk` in
+  `domain/reviewDesks.ts`).
+- **The approved picture library** (#2044, #1935): the `PictureLibrary` port (`domain/ports.ts`,
+  `names` and `mediaOf`) is bound per request through `data/adapter.ts` to
+  `data/pictures/library.ts`, which reads the manifest and the files from the release and finds or
+  makes each picture's media item as the server; both picture flows use it, and use-case tests use
+  `testing/inMemoryPictureLibrary.ts`. The publisher's approved-pictures check reads the same
+  files through the adapter.
 
 ## Run history (`agent-runs`)
 

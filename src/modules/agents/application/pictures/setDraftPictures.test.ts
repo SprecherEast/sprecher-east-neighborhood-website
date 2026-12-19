@@ -7,7 +7,8 @@ import type { Caller } from '../../domain/caller'
 import { misplacedDraftLine, NO_PICTURES } from '../../domain/draftPictures'
 import { markersIn, placedMediaIn, placedOf } from '../../domain/pictures'
 import { takenBackDecision } from '../../domain/publishOnRequest'
-import type { DraftPicturesRequest, PictureLibrary } from '../../domain/draftPicturePorts'
+import type { DraftPicturesRequest } from '../../domain/draftPicturePorts'
+import type { PictureLibrary } from '../../domain/ports'
 import { textOf } from '../../testing/ownersDesk'
 import {
   FILED_POST,

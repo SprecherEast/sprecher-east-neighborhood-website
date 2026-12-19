@@ -16,10 +16,17 @@ export type ReviewDesks<Method extends DeskMethod> = {
 }
 
 /**
- * One desk, whichever collection the caller named, cut down to the methods named: an event's draft
- * is a post's with its day, times and registration link, and its changes may name those too.
+ * A draft as a flow reads it whichever collection the caller named: a post's, and an event's day,
+ * times and registration link when it has them.
+ */
+export type PostOrEventDraft = PostDraft & Partial<EventDraft>
+
+/**
+ * One desk, whichever collection the caller named, cut down to the methods named. It reads either
+ * draft, and saves only the changes a post may take too, so an event-only field is never handed to
+ * a post's desk: a flow that changes an event's day or times saves through the events desk itself.
  */
 export type AnyCollectionDesk<Method extends DeskMethod> = Pick<
-  ReviewDesk<PostDraft & Partial<EventDraft>, EventChanges>,
+  ReviewDesk<PostOrEventDraft, PostChanges>,
   Method
 >

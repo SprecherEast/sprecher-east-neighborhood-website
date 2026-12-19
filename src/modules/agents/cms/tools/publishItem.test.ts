@@ -3,13 +3,14 @@ import { z } from 'zod'
 
 import type { Caller } from '../../domain/caller'
 import type { OwnersWordFlows, OwnersWordRefusal } from '../../domain/ownersWordPorts'
-import { PICTURE_LINES_LEFT } from '../../domain/pictures'
+import { NOT_A_HELD_DRAFT, PICTURE_LINES_LEFT } from '../../domain/pictures'
 import {
   NOT_PUBLISHABLE,
   NOT_SAVED,
   NOT_TAKEN_BACK,
   NOT_YET_REFRESHED,
 } from '../../domain/publishOnRequest'
+import { END_NEXT_DAY, NOT_REVISABLE } from '../../domain/revision'
 import pinned from '../../testing/ownersWordTools.json'
 import { deskOf, heldItem, requestOf, storesOf, TITLE } from '../../testing/ownersDesk'
 import type { OwnersWordFlowsFor } from '../flows'
@@ -17,7 +18,13 @@ import { flowsOf } from '../flows'
 import { callerOfRequest } from '../scopes'
 import type * as scopes from '../scopes'
 import { draftRevisionTool } from './draftRevision'
-import { publishItem, publishItemTool, unpublishItem, unpublishItemTool } from './publishItem'
+import {
+  publishItem,
+  publishItemTool,
+  refusalOf,
+  unpublishItem,
+  unpublishItemTool,
+} from './publishItem'
 import { setPicturesTool } from './setPictures'
 import { bodyReadersOf, desksOf } from './suggestionStores'
 
@@ -61,6 +68,8 @@ beforeEach(() => {
       refreshed: true,
       by: OWNER.id,
     })),
+    draftRevision: vi.fn(),
+    setPictures: vi.fn(),
   }
 })
 
@@ -125,9 +134,26 @@ describe('each refusal keeps its status and words', () => {
     [{ refused: 'not-allowed' }, 403, 'This AI agent is not allowed to do that.'],
     [{ refused: 'not-publishable' }, 400, NOT_PUBLISHABLE],
     [{ refused: 'not-taken-back' }, 400, NOT_TAKEN_BACK],
+    [{ refused: 'not-revisable' }, 400, NOT_REVISABLE],
+    [{ refused: 'not-a-held-draft' }, 400, NOT_A_HELD_DRAFT],
     [{ refused: 'picture-line', problem: PICTURE_LINES_LEFT }, 400, PICTURE_LINES_LEFT],
+    [{ refused: 'changes', problem: END_NEXT_DAY }, 400, END_NEXT_DAY],
+    [
+      { refused: 'pictures', problem: 'Nothing was changed: no such picture.' },
+      400,
+      'Nothing was changed: no such picture.',
+    ],
+    [
+      {
+        refused: 'body',
+        problems: { refused: [{ tag: 'Chart', reason: 'A chart needs a title.' }], unread: [] },
+      },
+      400,
+      'A chart needs a title.',
+    ],
     [{ refused: 'not-saved' }, 400, NOT_SAVED],
   ])('%o', async (refusal, status, message) => {
+    expect(refusalOf(refusal)).toMatchObject({ status, message })
     flows.publishItem.mockResolvedValueOnce(refusal)
     flows.unpublishItem.mockResolvedValueOnce(refusal)
     await expect(publish()).rejects.toMatchObject({ status, message })

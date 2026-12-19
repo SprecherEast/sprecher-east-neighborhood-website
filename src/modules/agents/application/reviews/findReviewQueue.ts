@@ -1,10 +1,11 @@
-import type { EventDraft, ItemId, ListedItem, PostDraft, ReviewedItem } from '@/platform/lib'
+import type { ItemId, ListedItem, ReviewedItem } from '@/platform/lib'
 import { listLimit } from '@/platform/lib'
 
 import type { Caller } from '../../domain/caller'
 import type { ReviewRead, ReviewReads, RunLog } from '../../domain/ports'
 import type { ReviewPacket } from '../../domain/reviewPorts'
 import { canPublish } from '../../domain/publishOnRequest'
+import type { PostOrEventDraft } from '../../domain/reviewDesks'
 import type { SUGGESTION_COLLECTIONS } from '../../domain/suggestion'
 import { filedByAnother } from './separation'
 
@@ -14,7 +15,7 @@ export type QueueStores = { desks: ReviewReads; runLog: Pick<RunLog, 'ownerOf'> 
 type Collection = (typeof SUGGESTION_COLLECTIONS)[number]
 
 /** A draft as a reviewer reads it, whichever collection it is in. */
-type Draft = PostDraft & Partial<EventDraft>
+type Draft = PostOrEventDraft
 
 /** The packet of a read item, its body already written as Markdown. */
 function packetOf(

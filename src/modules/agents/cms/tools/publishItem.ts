@@ -1,24 +1,25 @@
 import { APIError, type PayloadRequest } from 'payload'
 import { z } from 'zod'
 
-import type { PublishAnswer, SaveAnswer } from '@/platform/lib'
 import { getServerSideURL } from '@/platform/lib/getURL'
 import { documentHref } from '@/platform/lib/documentHref'
 import { toItemId } from '@/platform/payload/storedId'
 
-import { isOwnersConnection } from '../../domain/caller'
 import type { OwnersWordRefusal } from '../../domain/ownersWordPorts'
+import { NOT_A_HELD_DRAFT } from '../../domain/pictures'
 import {
   NOT_PUBLISHABLE,
   NOT_SAVED,
   NOT_TAKEN_BACK,
   NOT_YET_REFRESHED,
 } from '../../domain/publishOnRequest'
+import { NOT_REVISABLE } from '../../domain/revision'
 import { SUGGESTION_CAPS, SUGGESTION_COLLECTIONS } from '../../domain/suggestion'
 import type { OwnersWordReach } from '../flows'
-import { callerOfRequest, credentialOfRequest, notAllowed, scopesOfRequest } from '../scopes'
+import { callerOfRequest, notAllowed } from '../scopes'
 import { answerId, toToolAnswer } from './runs'
 import { SOURCE_RUN_HELP } from './schemas'
+import { bodyRefusal } from './submitSuggestion'
 
 /**
  * The two tools that publish on the owner's word (#1659). The owner names an item in chat; his
@@ -64,31 +65,14 @@ const publishShape = {
 const publishInput = z.object(publishShape).strict()
 type PublishInput = z.infer<typeof publishInput>
 
-/**
- * Checked before any tool runs (`cms/scopes.ts`) and again here, so `setPictures` and
- * `draftRevision` never run without them: the owner's connection (`isOwnersConnection`), the
- * `publish` scope and an OAuth credential, since an API key has no person behind it. The two
- * tools below have it checked by their use cases.
- */
-export function requireOwnersConnection(req: PayloadRequest) {
-  const connection = { scopes: scopesOfRequest(req), credential: credentialOfRequest(req) }
-  if (!isOwnersConnection(connection)) throw notAllowed()
-}
-
-export const refuse = (message: string) => new APIError(message, 400, null, true)
+const refuse = (message: string) => new APIError(message, 400, null, true)
 
 /**
- * What the review desk saved. A save it refuses (or a publish it finds stale, though these tools
- * name no version) becomes the tool's own refusal, and the item stays as it was; the reason stays in
- * the log, for staff.
+ * Each refusal of a flow on the owner's word as the agent saw it before the flows moved (#1934,
+ * #1935): the same status and words. The four tools share it, so a refusal reads the same whichever
+ * tool met it.
  */
-export function saved(answer: PublishAnswer): Extract<SaveAnswer, { status: 'saved' }> {
-  if (answer.status !== 'saved') throw refuse(NOT_SAVED)
-  return answer
-}
-
-/** Each refusal as the agent saw it before the flows moved (#1934): the same status and words. */
-function refusalOf(refusal: OwnersWordRefusal): APIError {
+export function refusalOf(refusal: OwnersWordRefusal): APIError {
   switch (refusal.refused) {
     case 'not-allowed':
       return notAllowed()
@@ -96,7 +80,15 @@ function refusalOf(refusal: OwnersWordRefusal): APIError {
       return refuse(NOT_PUBLISHABLE)
     case 'not-taken-back':
       return refuse(NOT_TAKEN_BACK)
+    case 'not-revisable':
+      return refuse(NOT_REVISABLE)
+    case 'not-a-held-draft':
+      return refuse(NOT_A_HELD_DRAFT)
+    case 'body':
+      return bodyRefusal(refusal.problems)
     case 'picture-line':
+    case 'changes':
+    case 'pictures':
       return refuse(refusal.problem)
     case 'not-saved':
       return refuse(NOT_SAVED)

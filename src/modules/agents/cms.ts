@@ -3,7 +3,7 @@
 // suggestion contracts (#1872) with the suggest flow bound to them (#1933), and the run log's
 // keeper hooks and retention task (#1698), bound to its upkeep, which reads what is published
 // through the same contracts (#1874, #1931), the reviewer's tools and `setDraftPictures` bound to
-// theirs (#2044), and the publisher's job bound to its own (#1976), the runs collection to the
+// theirs (#2044), the four tools on the owner's word bound to theirs (#1934, #1935), and the publisher's job bound to its own (#1976), the runs collection to the
 // publisher's report (#1977), for payload.config.ts. It is Payload's composition root, as server.ts
 // is Next.js's (decision 0026 §1.4, the owner's decision of 2026-12-12 on #1809): it binds the
 // tools and hooks to the use cases through the area's adapter, so they know only the flows port
@@ -38,8 +38,8 @@ import { withRunKeepers as keepersOn } from './cms/keepers'
 import { createMcpOptions as mcpOptions } from './cms/mcp'
 import { createPublisherTask as publisherOn } from './cms/publisher'
 import { createRunRetentionTask as retentionOn } from './cms/runRetention'
-import { libraryFiles, payloadPictureLibrary } from './cms/tools/pictureLibrary'
 import {
+  bodyReadersOf,
   desksOf,
   intakesOf,
   publishedOf,
@@ -120,6 +120,9 @@ const reviewFor = (suggestions: SuggestionStores): ReviewFlowsFor => {
     )
 }
 
+/** The ids of the picture blocks a flow places: random, read here so the core imports no Node. */
+const newBlockId = () => randomBytes(12).toString('hex')
+
 /**
  * The flow of `setDraftPictures` of one request (#2044): the review desks' read and draft save
  * alone, the run log and the approved picture library, each on that request.
@@ -131,38 +134,51 @@ const draftPicturesFor = (suggestions: SuggestionStores): DraftPictureFlowsFor =
       {
         desks: { posts: desks.posts(req), events: desks.events(req) },
         runLog: agentsAdapter.runLogFor(req),
-        library: payloadPictureLibrary(req),
+        library: agentsAdapter.pictureLibraryFor(req),
       },
       () => new Date(),
-      () => randomBytes(12).toString('hex'),
+      newBlockId,
     )
 }
 
 /**
- * The flows of the two tools on the owner's word of one request (#1934), each on its own stores:
- * publishing on the review desks' read and publish and the run log, taking back on the desks' read
- * and take-back alone, never a draft save or an intake, with the time read here.
+ * The flows of the four tools on the owner's word of one request (#1934, #1935), each on its own
+ * stores: publishing on the review desks' read and publish and the run log; taking back on the
+ * desks' read and take-back alone; a revision on the desks' read and draft save and the areas' body
+ * readers; pictures on the desks' read and draft save, the approved picture library and the
+ * categories. None gets an intake, and only publishing gets the run log. The time and the ids of
+ * placed picture blocks are read here.
  */
 const ownersWordFor = (suggestions: SuggestionStores): OwnersWordFlowsFor => {
   const publishing = desksOf(suggestions, ['read', 'publish'])
   const takingBack = desksOf(suggestions, ['read', 'takeBack'])
-  return (req) =>
-    ownersWordFlows(
+  const saving = desksOf(suggestions, ['read', 'saveDraft'])
+  const bodies = bodyReadersOf(suggestions)
+  return (req) => {
+    const drafts = { posts: saving.posts(req), events: saving.events(req) }
+    return ownersWordFlows(
       {
         publish: {
           desks: { posts: publishing.posts(req), events: publishing.events(req) },
           runLog: agentsAdapter.runLogFor(req),
         },
         takeBack: { desks: { posts: takingBack.posts(req), events: takingBack.events(req) } },
+        revise: { desks: drafts, bodies: { posts: bodies.posts(req), events: bodies.events(req) } },
+        pictures: {
+          desks: drafts,
+          library: agentsAdapter.pictureLibraryFor(req),
+          categories: agentsAdapter.categories(req.payload),
+        },
       },
       () => new Date(),
+      newBlockId,
     )
+  }
 }
 
 /** The MCP plugin's options, with the tools bound to this area's flows. */
 export const createMcpOptions = ({ suggestions }: Contracts) =>
   mcpOptions({
-    suggestions,
     flowsFor,
     suggestFor: suggestFor(suggestions),
     reviewFor: reviewFor(suggestions),
@@ -196,7 +212,7 @@ const publisherFor = (suggestions: SuggestionStores): PublisherFlowsFor => {
         desks: { posts: desks.posts(req), events: desks.events(req) },
         runLog: agentsAdapter.runLogFor(req),
         categories: agentsAdapter.categories(req.payload),
-        pictures: agentsAdapter.approvedPicturesFor(req, libraryFiles),
+        pictures: agentsAdapter.approvedPicturesFor(req),
         site: agentsAdapter.siteDocuments(req.payload, getServerSideURL()),
         links: agentsAdapter.linkCheck(),
       },

@@ -5,17 +5,22 @@ import type * as flowsModule from '../application/ownersWord/ownersWordFlows'
 import { createMcpOptions } from '../cms'
 import type { OwnersWordFlowsFor } from '../cms/flows'
 import type * as mcp from '../cms/mcp'
+import type * as revisionTool from '../cms/tools/draftRevision'
 import type * as publishTools from '../cms/tools/publishItem'
+import type * as picturesTool from '../cms/tools/setPictures'
 import type { SuggestionStores } from '../cms/tools/suggestionStores'
-import type { OwnersWordFlows, PublishStores, TakeBackStores } from '../domain/ownersWordPorts'
+import type { OwnersWordStores } from '../application/ownersWord/ownersWordFlows'
+import type { OwnersWordFlows } from '../domain/ownersWordPorts'
 import { deskOf, heldItem, storesOf } from './ownersDesk'
 
 /*
- * Least privilege where `cms.ts` binds the flows on the owner's word (#1934): publishing gets each
- * area's review desk cut down to `read` and `publish`, with the request's run log; taking back gets
- * it cut down to `read` and `takeBack`, and nothing else; neither gets a draft save or an intake.
- * And where `cms/mcp.ts` wires the tools: each tool reaches only its own flow. The use cases are
- * tested on their own; this checks the binding and the wiring.
+ * Least privilege where `cms.ts` binds the flows on the owner's word (#1934, #1935): publishing
+ * gets each area's review desk cut down to `read` and `publish`, with the request's run log; taking
+ * back gets it cut down to `read` and `takeBack`, and nothing else; a revision gets `read` and
+ * `saveDraft` with the areas' body readers; pictures get `read` and `saveDraft` with the approved
+ * library and the categories. None gets an intake's store, and only publishing the run log. And
+ * where `cms/mcp.ts` wires the tools: each tool reaches only its own flow. The use cases are tested
+ * on their own; this checks the binding and the wiring.
  */
 
 /** The tools' options as `cms.ts` builds them, kept as given: the test calls `ownersWordFor` itself. */
@@ -25,7 +30,7 @@ vi.mock('../cms/mcp', async (importOriginal) => ({
 }))
 
 /** The stores the flows were built on, as the binding handed them over. */
-let handed: { publish: PublishStores; takeBack: TakeBackStores } | undefined
+let handed: OwnersWordStores | undefined
 vi.mock('../application/ownersWord/ownersWordFlows', async (importOriginal) => {
   const real = await importOriginal<typeof flowsModule>()
   return {
@@ -53,12 +58,40 @@ vi.mock('../cms/tools/publishItem', async (importOriginal) => {
     },
   }
 })
+vi.mock('../cms/tools/draftRevision', async (importOriginal) => {
+  const real = await importOriginal<typeof revisionTool>()
+  return {
+    ...real,
+    draftRevisionTool: (reach: Parameters<typeof real.draftRevisionTool>[0]) => {
+      wired.set('draftRevision', reach)
+      return real.draftRevisionTool(reach)
+    },
+  }
+})
+vi.mock('../cms/tools/setPictures', async (importOriginal) => {
+  const real = await importOriginal<typeof picturesTool>()
+  return {
+    ...real,
+    setPicturesTool: (reach: Parameters<typeof real.setPicturesTool>[0]) => {
+      wired.set('setPictures', reach)
+      return real.setPicturesTool(reach)
+    },
+  }
+})
 
-/** The request's run log, as the adapter gives it. */
+/** The request's run log, picture library and categories, as the adapter gives them. */
 const runLog = { ownerOf: vi.fn() }
-vi.mock('../data/adapter', () => ({ agentsAdapter: { runLogFor: () => runLog } }))
+const library = { names: vi.fn(), mediaOf: vi.fn() }
+const categories = { findLineage: vi.fn() }
+vi.mock('../data/adapter', () => ({
+  agentsAdapter: {
+    runLogFor: () => runLog,
+    pictureLibraryFor: () => library,
+    categories: () => categories,
+  },
+}))
 
-const req = {} as PayloadRequest
+const req = { payload: {} } as PayloadRequest
 const keys = (part: object | undefined) => Object.keys(part ?? {}).sort()
 
 beforeEach(() => {
@@ -73,14 +106,27 @@ describe('the owner’s-word flows `cms.ts` binds', () => {
       ownersWordFor: OwnersWordFlowsFor
     }
 
-    expect(keys(ownersWordFor(req))).toEqual(['publishItem', 'unpublishItem'])
-    expect(keys(handed)).toEqual(['publish', 'takeBack'])
+    expect(keys(ownersWordFor(req))).toEqual([
+      'draftRevision',
+      'publishItem',
+      'setPictures',
+      'unpublishItem',
+    ])
+    expect(keys(handed)).toEqual(['pictures', 'publish', 'revise', 'takeBack'])
     expect(keys(handed?.publish)).toEqual(['desks', 'runLog'])
     expect(handed?.publish.runLog).toBe(runLog)
     expect(keys(handed?.takeBack)).toEqual(['desks'])
+    expect(keys(handed?.revise)).toEqual(['bodies', 'desks'])
+    expect(keys(handed?.pictures)).toEqual(['categories', 'desks', 'library'])
+    expect(handed?.pictures.library).toBe(library)
+    expect(handed?.pictures.categories).toBe(categories)
     for (const collection of ['posts', 'events'] as const) {
       expect(keys(handed?.publish.desks[collection])).toEqual(['publish', 'read'])
       expect(keys(handed?.takeBack.desks[collection])).toEqual(['read', 'takeBack'])
+      expect(keys(handed?.revise.desks[collection])).toEqual(['read', 'saveDraft'])
+      expect(keys(handed?.pictures.desks[collection])).toEqual(['read', 'saveDraft'])
+      // A body reader alone: reading Markdown stores nothing
+      expect(typeof handed?.revise.bodies[collection]).toBe('function')
     }
   })
 })
@@ -88,12 +134,16 @@ describe('the owner’s-word flows `cms.ts` binds', () => {
 describe('the tools `cms/mcp.ts` wires', () => {
   it('hand each tool on the owner’s word only its own flow', async () => {
     const { createMcpOptions: realOptions } = await vi.importActual<typeof mcp>('../cms/mcp')
-    const flows: OwnersWordFlows = { publishItem: vi.fn(), unpublishItem: vi.fn() }
+    const flows: OwnersWordFlows = {
+      publishItem: vi.fn(),
+      unpublishItem: vi.fn(),
+      draftRevision: vi.fn(),
+      setPictures: vi.fn(),
+    }
     const unused = () => {
       throw new Error('Not reached by the tools on the owner’s word.')
     }
     realOptions({
-      suggestions: storesOf(deskOf(heldItem()), deskOf(heldItem())) as SuggestionStores,
       flowsFor: unused,
       suggestFor: unused,
       reviewFor: unused,
@@ -103,5 +153,7 @@ describe('the tools `cms/mcp.ts` wires', () => {
 
     expect(keys(wired.get('publishItem')?.(req))).toEqual(['publishItem'])
     expect(keys(wired.get('unpublishItem')?.(req))).toEqual(['unpublishItem'])
+    expect(keys(wired.get('draftRevision')?.(req))).toEqual(['draftRevision'])
+    expect(keys(wired.get('setPictures')?.(req))).toEqual(['setPictures'])
   })
 })
