@@ -1,9 +1,4 @@
 {
-  "src/app/(frontend)/next/seed/route.ts": {
-    "boundaries/dependencies": {
-      "count": 3
-    }
-  },
   "src/modules/accounts/domain/signedValue.ts": {
     "boundaries/dependencies": {
       "count": 1
@@ -25,11 +20,6 @@
     }
   },
   "src/platform/ui/LivePreviewListener.client.tsx": {
-    "boundaries/dependencies": {
-      "count": 1
-    }
-  },
-  "src/proxy.ts": {
     "boundaries/dependencies": {
       "count": 1
     }
