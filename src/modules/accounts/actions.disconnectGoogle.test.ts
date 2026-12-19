@@ -11,6 +11,7 @@ vi.mock('@payloadcms/next/auth', () => ({ login: vi.fn() }))
 import { nextBackgroundTasks } from '@/platform/service/next'
 
 import { disconnectGoogle } from './actions'
+import { accountsAdapter } from './data/adapter'
 
 beforeEach(() => {
   useCases.disconnectGoogle.mockReset().mockResolvedValue({ ok: true })
@@ -20,8 +21,12 @@ describe('disconnectGoogle (#1353)', () => {
   it('takes no input, so a caller can’t name an account', async () => {
     const call = disconnectGoogle as (...args: unknown[]) => ReturnType<typeof disconnectGoogle>
     expect(await call({ accountId: 8 })).toEqual({ ok: true })
-    // Only the Next.js background tasks the note goes out through
-    expect(useCases.disconnectGoogle).toHaveBeenCalledExactlyOnceWith(nextBackgroundTasks)
+    // Only the adapter's ports and the Next.js background tasks the note goes out through
+    const { providerLinks, sessions, emails } = accountsAdapter
+    expect(useCases.disconnectGoogle).toHaveBeenCalledExactlyOnceWith(
+      { providerLinks, sessions, emails },
+      nextBackgroundTasks,
+    )
   })
 
   it('hands on what the use case answers, such as a request to log in again', async () => {

@@ -42,7 +42,7 @@ vi.mock('../data/socialLinkRequests', () => ({
   takePendingLinkCookie: data.takePendingLinkCookie,
 }))
 
-const { beginGoogleLink, finishGoogleLink, getGoogleConnection, hasPendingGoogleLink, toAccount } =
+const { beginGoogleLink, finishGoogleLink, hasPendingGoogleLink, toAccount } =
   await import('./connectGoogle')
 
 const now = new Date()
@@ -77,16 +77,6 @@ beforeEach(() => {
   data.hasLinkedSubject.mockResolvedValue(false)
   data.linkSubject.mockResolvedValue(true)
   data.getSignInSession.mockResolvedValue(recent())
-})
-
-describe('getGoogleConnection', () => {
-  it('is off without Google’s keys, and says whether the account has Google otherwise', async () => {
-    expect(await getGoogleConnection(7)).toBe('available')
-    data.hasLinkedSubject.mockResolvedValue(true)
-    expect(await getGoogleConnection(7)).toBe('connected')
-    vi.stubEnv('GOOGLE_CLIENT_SECRET', '')
-    expect(await getGoogleConnection(7)).toBe('off')
-  })
 })
 
 describe('beginGoogleLink (from the account page)', () => {

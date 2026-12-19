@@ -4,15 +4,15 @@ import type { SignInValues } from './credentials'
 import type { AccountId } from './ids'
 import type { PasskeyCeremony, PasskeyChallenges, PasskeyStore } from './passkeyPorts'
 import type { RelyingParty } from './passkeys'
-import type { SignInStanding } from './socialSignIn'
+import type { SignInStanding, SocialProvider } from './socialSignIn'
 import type { SignUpStore } from './signUpPorts'
 import type { CurrentUser } from './types'
 
 /*
  * The Accounts storage port (decision 0026 §3.2, #1838, #1884, #1886, #1888, #1890, #1891,
- * #1893): what the password, sign-up and confirmation flows, the sessions, and adding, listing,
- * removing and signing in with passkeys ask of a store of accounts, in their own words, and only
- * that. Sign-up and
+ * #1893, #1895): what the password, sign-up and confirmation flows, the sessions, adding, listing,
+ * removing and signing in with passkeys, and the Google card ask of a store of accounts, in their
+ * own words, and only that. Sign-up and
  * confirming are in `signUpPorts.ts`, the passkeys, their challenges and the ceremony in
  * `passkeyPorts.ts`. Payload's auth stays the engine behind it (0026 §5): it hashes the passwords,
  * keeps the sessions, locks an account after wrong passwords and makes the reset and confirmation
@@ -30,7 +30,8 @@ import type { CurrentUser } from './types'
  *   visitor. The passkey store's members take an account too: the one the use case read from the
  *   session (`signInSession()`), never one a form sends. Signing in with a passkey reads the
  *   owner's standing and starts its session (`signInStanding`, `startFor`) for the account that
- *   holds the passkey the ceremony verified, the store's own answer, never one a caller names.
+ *   holds the passkey the ceremony verified, the store's own answer, never one a caller names. The
+ *   provider links take the account the use case read from the session, never one a form sends.
  * - No answer a visitor gets tells whether an address has an account. Sending a reset link answers
  *   the same for every address, and a sign-in has one refusal, whichever check failed. Sign-up's
  *   `address-taken` stays with the use case, which answers it like `created`. The answers are the
@@ -143,12 +144,32 @@ export type Sessions = {
 }
 
 /**
+ * The identities from sign-in providers linked to accounts (#1895), as the Google card on the
+ * account page reads and clears them. Each member takes the account the use case read from the
+ * session, never one a form or a caller names. Removing carries the account in its own condition,
+ * so it never touches another account's link, whatever the caller checked before. An account the
+ * store never gave has no link.
+ */
+export type ProviderLinks = {
+  /** Whether the account has an identity from `provider` linked now. */
+  isLinked(account: AccountId, provider: SocialProvider): Promise<boolean>
+
+  /**
+   * Removes the account's identity from `provider`, only while it has one, in one conditional
+   * write, and answers whether it did: an account with none answers `false` and changes nothing,
+   * and of two removals at the same moment at most one answers `true`. Other accounts' links stay
+   * as they are. The provider's identity is then on no account, so it can be linked again.
+   */
+  unlink(account: AccountId, provider: SocialProvider): Promise<boolean>
+}
+
+/**
  * What a storage adapter offers the composition root (decision 0026, rule L12): its store of
  * accounts, its sign-ups, its sessions, its passkeys with their challenges and ceremony, the
- * relying party passkeys use (`null` while they are off), how it mails an account's own address
- * (the kernel's Email sender port, #1808), and where the store's own admin screens open, which the
- * header links staff to (#378). `data/adapter.ts` exports exactly one value of this type, and
- * nothing else.
+ * relying party passkeys use (`null` while they are off), the accounts' provider links (#1895), how
+ * it mails an account's own address (the kernel's Email sender port, #1808), and where the store's
+ * own admin screens open, which the header links staff to (#378). `data/adapter.ts` exports
+ * exactly one value of this type, and nothing else.
  */
 export type AccountsAdapter = {
   accounts: AccountStore
@@ -158,6 +179,7 @@ export type AccountsAdapter = {
   challenges: PasskeyChallenges
   ceremony: PasskeyCeremony
   relyingParty(): RelyingParty | null
+  providerLinks: ProviderLinks
   emails: EmailSender
   adminPath: string
 }

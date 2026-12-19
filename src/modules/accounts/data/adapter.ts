@@ -45,7 +45,7 @@ import {
   verifyAccountToken,
   wasVerifiedWithToken,
 } from './signUp'
-import { findAccountById } from './socialAccounts'
+import { findAccountById, hasLinkedSubject, unlinkSubject } from './socialAccounts'
 import {
   makeAuthenticationOptions,
   makeRegistrationOptions,
@@ -63,10 +63,11 @@ import {
  * delete (`passkeys.ts`), a challenge is its stored row and the signed cookie that ties it to this
  * browser, taken in that order (`passkeyChallenges.ts`, `passkeyChallengeCookie.ts`), the
  * ceremony is the WebAuthn library's wrapper (`webauthn.ts`), the relying party the server setting
- * (`passkeySettings.ts`), an owner's standing the account's stored row (`socialAccounts.ts`), a
+ * (`passkeySettings.ts`), an owner's standing the account's stored row and its provider links
+ * that row's provider column, read and cleared in one conditional write (`socialAccounts.ts`), a
  * passkey's session Payload's own, made as its login makes one (`session.ts`), and the mail goes
  * through Payload's email transport (`accountEmail.ts`), as before the ports (#1890, #1891,
- * #1893). The admin's address is Payload's admin panel, which only data/ may read from the
+ * #1893, #1895). The admin's address is Payload's admin panel, which only data/ may read from the
  * adapter kit (rule L10).
  */
 export const accountsAdapter: AccountsAdapter = {
@@ -161,6 +162,8 @@ export const accountsAdapter: AccountsAdapter = {
   },
 
   relyingParty: getPasskeyRelyingParty,
+
+  providerLinks: { isLinked: hasLinkedSubject, unlink: unlinkSubject },
 
   emails: { send: ({ to, ...email }) => sendEmailToAccount(to, email) },
 

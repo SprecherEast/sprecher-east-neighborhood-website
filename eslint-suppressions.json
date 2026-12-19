@@ -9,11 +9,6 @@
       "count": 5
     }
   },
-  "src/modules/accounts/application/disconnectGoogle.ts": {
-    "boundaries/dependencies": {
-      "count": 4
-    }
-  },
   "src/modules/accounts/application/socialSignIn.ts": {
     "boundaries/dependencies": {
       "count": 5

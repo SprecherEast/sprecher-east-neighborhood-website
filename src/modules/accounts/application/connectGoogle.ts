@@ -29,12 +29,7 @@ import {
 import { ACCOUNT_PATH } from '../domain/paths'
 import { SOCIAL_SIGN_IN_LIMITS } from '../domain/requestLimits'
 import type { ActionResult } from '../domain/types'
-import {
-  canSignInTo,
-  enabledProviders,
-  type SocialProfile,
-  type SocialProvider,
-} from '../domain/socialSignIn'
+import { canSignInTo, type SocialProfile, type SocialProvider } from '../domain/socialSignIn'
 import { createRequestGuard, NO_ROBOT_CHECK } from './guardPublicRequest'
 
 // Connecting Google to an account that already has an email and password (#1338, decision 0020),
@@ -49,17 +44,6 @@ export const toAccount = (result: LinkResult) => googleCardPath(result)
 const passwordGuard = createRequestGuard('Google connect', SOCIAL_SIGN_IN_LIMITS)
 
 const FAILED = { ok: false, failure: 'failed' } as const
-
-/**
- * What the account page's card shows: nothing when Google is off, "connected" when the account
- * has a Google identity, otherwise the button. The account is the page's, from the session.
- */
-export async function getGoogleConnection(
-  accountId: number,
-): Promise<'off' | 'connected' | 'available'> {
-  if (!enabledProviders(process.env).includes('google')) return 'off'
-  return (await hasLinkedSubject(accountId, 'google')) ? 'connected' : 'available'
-}
 
 /**
  * Starting a link from the account page: the session must be a recent sign-in, and an account
