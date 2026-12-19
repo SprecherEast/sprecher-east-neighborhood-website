@@ -27,12 +27,18 @@ import {
   type SocialProvider,
   type SocialSignInFailure,
 } from '../domain/socialSignIn'
-import { beginGoogleLink, finishGoogleLink, toAccount } from './connectGoogle'
+import {
+  beginGoogleLink,
+  finishGoogleLink,
+  type GoogleLinkFinishPorts,
+  type GoogleLinkStartPorts,
+  toAccount,
+} from './connectGoogle'
 import { createRequestGuard, NO_ROBOT_CHECK } from './guardPublicRequest'
 
 // Sign in with Google (#188, decision 0020). The routes in src/app/(frontend)/auth/
 // call these two, and redirect wherever they answer. Connecting Google to an existing account is
-// in `connectGoogle.ts` (#1338).
+// in `connectGoogle.ts` (#1338): these two hand it the ports `server.ts` gives them (#1896).
 
 const toLogin = (result: SocialSignInFailure) => `${SIGN_IN_PATH}?${SOCIAL_RESULT_PARAM}=${result}`
 
@@ -60,8 +66,10 @@ const failureTo = (link: boolean, failure: 'failed' | 'too-many') =>
  * (a signed-in neighbor connecting Google from `/account`, #1338) the session must be a recent
  * sign-in, the flow is bound to its account, and failures go back to the account page;
  * `fromAnotherSite` says the request began on another site, where the session isn't read.
+ * `ports` are what starting that link reads.
  */
 export async function startSocialSignIn(
+  ports: GoogleLinkStartPorts,
   provider: SocialProvider,
   ip: string | null,
   { link = false, fromAnotherSite = false }: { link?: boolean; fromAnotherSite?: boolean } = {},
@@ -72,7 +80,7 @@ export async function startSocialSignIn(
     const now = new Date()
     let linkAccountId: number | null = null
     if (link) {
-      const begun = await beginGoogleLink(provider, now, { fromAnotherSite })
+      const begun = await beginGoogleLink(ports, provider, now, { fromAnotherSite })
       if (!begun.ok) return begun.to
       linkAccountId = begun.accountId
     }
@@ -92,9 +100,11 @@ export async function startSocialSignIn(
  * (`decideSocialSignIn`). Answers where to send the person: their account when they're signed in,
  * otherwise `/login` with a fixed message. A failure is logged as the error's class name only (it
  * comes from `openid-client` for a protocol failure), never Google's text, and never shown.
- * Connecting Google sends its note as a background task (`background`), after the answer.
+ * Connecting Google sends its note as a background task (`background`), after the answer, through
+ * `ports`, which finishing that link asks.
  */
 export async function finishSocialSignIn(
+  ports: GoogleLinkFinishPorts,
   provider: SocialProvider,
   search: string,
   ip: string | null,
@@ -119,7 +129,7 @@ export async function finishSocialSignIn(
     return failureTo(link, 'failed')
   }
   if (flow.linkAccountId !== null) {
-    return finishGoogleLink(flow.linkAccountId, profile, now, background)
+    return finishGoogleLink(ports, flow.linkAccountId, profile, now, background)
   }
 
   try {

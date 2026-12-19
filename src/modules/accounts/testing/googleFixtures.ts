@@ -1,7 +1,10 @@
+import { vi } from 'vitest'
+
+import type { PendingLink } from '../domain/ports'
 import type { SocialProvider } from '../domain/socialSignIn'
 
-// The values Google tests use, on any store: pure, so the in-memory fake, the contract's cases and
-// the use-case tests make them the same way (#1895).
+// The values Google tests use, on any store, so the in-memory fake, the contract's cases and the
+// use-case tests make them the same way (#1895, #1896).
 
 /** The provider the Google card connects and disconnects. */
 export const GOOGLE: SocialProvider = 'google'
@@ -11,8 +14,28 @@ let made = 0
 /** A Google identity (its `sub`) no other call makes, since an identity links one account. */
 export const newGoogleSubject = (): string => `google-subject-${++made}`
 
+/**
+ * What Google said about the person who uses `email`, as the sign-in callback parks it for the
+ * password step: a new identity each time.
+ */
+export const googleAnswerFor = (email: string): PendingLink => ({
+  provider: GOOGLE,
+  subject: newGoogleSubject(),
+  email,
+})
+
 /** The moment the Google tests run at. */
 export const GOOGLE_NOW = new Date('2026-12-05T12:00:00.000Z')
 
 /** How `GOOGLE_NOW` reads in a note to the account, in the site's timezone. */
 export const GOOGLE_NOW_IN_NOTE = 'Dec 5, 2026, 6:00 AM CST'
+
+/**
+ * Switches Google on for a test, with keys that reach no real Google: the one place tests set
+ * them. A test that calls it clears them with `vi.unstubAllEnvs()` in its `afterEach`, so a failed
+ * assertion never leaves them set for the tests after it.
+ */
+export function switchGoogleOn(): void {
+  vi.stubEnv('GOOGLE_CLIENT_ID', 'google-id')
+  vi.stubEnv('GOOGLE_CLIENT_SECRET', 'google-secret')
+}

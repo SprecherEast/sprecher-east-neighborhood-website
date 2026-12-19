@@ -15,8 +15,12 @@ const harness: AccountStoreHarness = {
       challenges: store.challenges,
       addPasskey: async (account, label) => store.passkeys.add(newPasskey(account, { label })),
       providerLinks: store.providerLinks,
-      linkProvider: async (account, provider, subject) =>
-        store.providerLinks.link(account, provider, subject),
+      async linkProvider(account, provider, subject) {
+        if (!(await store.providerLinks.link(account, provider, subject)))
+          throw new Error('The link was not stored')
+      },
+      pendingLinks: store.pendingLinks,
+      parkPendingLink: async (link, now) => store.pendingLinks.park(link, now),
       lastResetLink: store.lastResetLink,
       lastConfirmationLink: signUps.lastConfirmationLink,
       useBrowser: store.useBrowser,

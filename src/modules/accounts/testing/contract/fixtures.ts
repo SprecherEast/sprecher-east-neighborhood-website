@@ -43,10 +43,10 @@ export const NEW_PASSWORD = 'a-brand-new-password-1'
 
 /** A minute, for the cases that move the clock. */
 export const MINUTE = 60_000
-const WRONG_PASSWORD = 'not-the-password-at-all'
+export const WRONG_PASSWORD = 'not-the-password-at-all'
 
 /** Wrong passwords enough to lock any account, and more. */
-const MANY_TRIES = 10
+export const MANY_TRIES = 10
 
 /** Signs in with a password and no "Keep me signed in". */
 export const signIn = (store: AccountStore, email: string, password: string) =>

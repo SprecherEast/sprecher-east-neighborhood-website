@@ -1,10 +1,10 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { RecordingEmailSender } from '@/platform/lib/testing/recordingEmailSender'
 import { nextBackgroundTasks } from '@/platform/service/next'
 
 import { ADA, EDITH, signInAs } from './contract/fixtures'
-import { GOOGLE, newGoogleSubject } from './googleFixtures'
+import { GOOGLE, googleAnswerFor, newGoogleSubject, switchGoogleOn } from './googleFixtures'
 import type { InMemoryAccountStore } from './inMemoryAccountStore'
 import { newCredentialId, newPasskey, TEST_RELYING_PARTY } from './passkeyFixtures'
 import type { ScriptedPasskeyCeremony } from './scriptedPasskeyCeremony'
@@ -25,7 +25,10 @@ import type { ScriptedPasskeyCeremony } from './scriptedPasskeyCeremony'
  * Signing in with one (#1893): `actions.ts` asks for the options and signs the passkey's owner in
  * through the adapter's challenges, ceremony, passkeys, store of accounts and sessions. Google's
  * card (#1895): `server.ts` reads whether the account has Google from the adapter's provider links,
- * and `actions.ts` disconnects it through them, the sessions and the adapter's mail.
+ * and `actions.ts` disconnects it through them, the sessions and the adapter's mail. Connecting
+ * Google (#1896): `server.ts` hands the provider sign-in the adapter's sessions, provider links and
+ * mail, and asks its pending links whether the password step is open, and `actions.ts` connects
+ * through those, the store of accounts and the sessions.
  */
 
 const flow = vi.hoisted(() => ({
@@ -48,7 +51,7 @@ vi.mock('../data/adapter', async () => {
   const { TEST_RELYING_PARTY } = await import('./passkeyFixtures')
   const { scriptedPasskeyCeremony } = await import('./scriptedPasskeyCeremony')
   const accounts = inMemoryAccountStore([ADA, EDITH])
-  const { signUps, sessions, passkeys, challenges, providerLinks } = accounts
+  const { signUps, sessions, passkeys, challenges, providerLinks, pendingLinks } = accounts
   const emails = recordingEmailSender()
   return {
     accountsAdapter: {
@@ -60,6 +63,7 @@ vi.mock('../data/adapter', async () => {
       ceremony: scriptedPasskeyCeremony(),
       relyingParty: () => TEST_RELYING_PARTY,
       providerLinks,
+      pendingLinks,
       emails,
       adminPath: ADMIN_PATH,
     },
@@ -75,14 +79,34 @@ const accounts = adapter.accounts as InMemoryAccountStore
 const emails = adapter.emails as RecordingEmailSender
 const ceremony = adapter.ceremony as ScriptedPasskeyCeremony
 
+afterEach(() => {
+  vi.unstubAllEnvs()
+})
+
 describe('server.ts', () => {
-  it('finishes a provider sign-in with the Next.js background tasks', async () => {
+  const { sessions, providerLinks } = adapter
+
+  it('starts a provider sign-in with the adapter’s sessions and provider links', async () => {
+    flow.startSocialSignIn.mockResolvedValue('/account')
+    const link = { link: true, fromAnotherSite: false }
+
+    expect(await server.startSocialSignIn('google', '10.0.0.1', link)).toBe('/account')
+    expect(flow.startSocialSignIn).toHaveBeenCalledExactlyOnceWith(
+      { sessions, providerLinks },
+      'google',
+      '10.0.0.1',
+      link,
+    )
+  })
+
+  it('finishes a provider sign-in with the adapter and the Next.js background tasks', async () => {
     flow.finishSocialSignIn.mockResolvedValue('/account?social=linked')
 
     expect(await finishSocialSignIn('google', '?code=c&state=s', '10.0.0.1')).toBe(
       '/account?social=linked',
     )
     expect(flow.finishSocialSignIn).toHaveBeenCalledExactlyOnceWith(
+      { sessions, providerLinks, emails },
       'google',
       '?code=c&state=s',
       '10.0.0.1',
@@ -220,11 +244,10 @@ describe('signing in with a passkey', () => {
 
 describe('Google’s card', () => {
   it('reads and disconnects the signed-in account’s Google through the adapter, mailing its note', async () => {
-    vi.stubEnv('GOOGLE_CLIENT_ID', 'google-id')
-    vi.stubEnv('GOOGLE_CLIENT_SECRET', 'google-secret')
+    switchGoogleOn()
     const { sessions, useBrowser } = accounts
     const ada = await signInAs({ store: accounts, sessions, useBrowser }, 'first', ADA)
-    accounts.providerLinks.link(ada, GOOGLE, newGoogleSubject())
+    await accounts.providerLinks.link(ada, GOOGLE, newGoogleSubject())
     const sentBefore = emails.sent.length
     expect(await server.getGoogleConnection(ada)).toBe('connected')
 
@@ -234,6 +257,25 @@ describe('Google’s card', () => {
     expect(await server.getGoogleConnection(ada)).toBe('available')
     expect(emails.sent.slice(sentBefore).map(({ to }) => to)).toEqual([ADA.email])
     await actions.signOut()
-    vi.unstubAllEnvs()
+  })
+})
+
+describe('connecting Google', () => {
+  it('opens the password step and connects Google through the adapter, mailing its note', async () => {
+    switchGoogleOn()
+    await actions.signOut()
+    const ada = accounts.idOf(ADA.email)
+    const sentBefore = emails.sent.length
+    accounts.pendingLinks.park(googleAnswerFor(ADA.email), new Date())
+    expect(await server.hasPendingGoogleLink()).toBe(true)
+
+    expect(await actions.connectGoogle({ password: ADA.password })).toEqual({ ok: true })
+    for (const task of answered.splice(0)) await task()
+
+    expect(await server.hasPendingGoogleLink()).toBe(false)
+    expect(await server.getCurrentUser()).toMatchObject({ id: ada })
+    expect(await server.getGoogleConnection(ada)).toBe('connected')
+    expect(emails.sent.slice(sentBefore).map(({ to }) => to)).toEqual([ADA.email])
+    await actions.signOut()
   })
 })

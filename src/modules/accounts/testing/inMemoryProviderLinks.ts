@@ -3,35 +3,35 @@ import type { ProviderLinks } from '../domain/ports'
 import type { SocialProvider } from '../domain/socialSignIn'
 
 /*
- * An in-memory store of the accounts' provider links for the use-case tests (#1895), held to the
- * Accounts storage port's contract (`contract/providerLinks.ts`) like the Payload adapter: a link
- * belongs to one account, an identity is on at most one account, and removing one happens only
- * while that account has it, once. Each call reads and writes with no `await` in between, so two
- * removals at the same moment hold here as on Payload's one conditional write.
+ * An in-memory store of the accounts' provider links for the use-case tests (#1895, #1896), held
+ * to the Accounts storage port's contract (`contract/providerLinks.ts`) like the Payload adapter:
+ * a link belongs to one account, an identity is on at most one account, and linking or removing
+ * one happens only while that account has none or has it, once, and an account the store never
+ * gave (`holds` says no) is linked to nothing. Each call reads and writes with no `await` in
+ * between, so two links or removals at the same moment hold here as on Payload's one conditional
+ * write.
  */
 
-export type InMemoryProviderLinks = ProviderLinks & {
-  /**
-   * Links `subject` from `provider` to the account, as connecting it does, for a test to start
-   * from; refuses an account that has one already or a subject another account holds.
-   */
-  link(account: AccountId, provider: SocialProvider, subject: string): void
-}
-
-export function inMemoryProviderLinks(): InMemoryProviderLinks {
-  const links = new Map<string, string>()
+/** Links for the accounts `holds` says the store holds. */
+export function inMemoryProviderLinks(holds: (account: AccountId) => boolean): ProviderLinks {
+  // Each link by its account and provider, with the account it belongs to and the identity
+  const links = new Map<string, { account: AccountId; provider: SocialProvider; subject: string }>()
   const key = (account: AccountId, provider: SocialProvider) => `${provider}:${account}`
+  const holder = (provider: SocialProvider, subject: string) =>
+    [...links.values()].find((link) => link.provider === provider && link.subject === subject)
 
   return {
-    link(account, provider, subject) {
-      const taken = [...links.entries()].some(
-        ([held, linked]) => linked === subject && held.startsWith(`${provider}:`),
-      )
-      if (links.has(key(account, provider)) || taken) throw new Error('The link was not stored')
-      links.set(key(account, provider), subject)
-    },
-
     isLinked: async (account, provider) => links.has(key(account, provider)),
+
+    accountLinkedTo: async (provider, subject) => holder(provider, subject)?.account ?? null,
+
+    async link(account, provider, subject) {
+      if (!holds(account) || links.has(key(account, provider)) || holder(provider, subject)) {
+        return false
+      }
+      links.set(key(account, provider), { account, provider, subject })
+      return true
+    },
 
     unlink: async (account, provider) => links.delete(key(account, provider)),
   }

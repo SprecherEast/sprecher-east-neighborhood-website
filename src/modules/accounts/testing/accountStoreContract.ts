@@ -4,7 +4,13 @@ import type { Role } from '@/platform/lib'
 
 import type { AccountId, PasskeyId } from '../domain/ids'
 import type { PasskeyChallenges, PasskeyStore } from '../domain/passkeyPorts'
-import type { AccountStore, ProviderLinks, Sessions } from '../domain/ports'
+import type {
+  AccountStore,
+  PendingLink,
+  PendingLinks,
+  ProviderLinks,
+  Sessions,
+} from '../domain/ports'
 import type { SocialProvider } from '../domain/socialSignIn'
 import type { SignUpStore } from '../domain/signUpPorts'
 import { describeAccountSignIn } from './contract/accountSignIn'
@@ -13,6 +19,8 @@ import { describeConfirmation } from './contract/confirmation'
 import { describePasskeys } from './contract/passkeys'
 import { describePasskeyUse } from './contract/passkeyUse'
 import { describePasswordChange } from './contract/passwordChange'
+import { describePasswordCheck } from './contract/passwordCheck'
+import { describePendingLinks } from './contract/pendingLinks'
 import { describeProviderLinks } from './contract/providerLinks'
 import { describeResetLinks } from './contract/resetLinks'
 import { describeSessions } from './contract/sessions'
@@ -21,7 +29,7 @@ import { describeSignUp } from './contract/signUp'
 
 /*
  * The Accounts storage port's contract (decision 0026 §3.2, #1838, #1884, #1886, #1888, #1890,
- * #1891, #1893, #1895):
+ * #1891, #1893, #1895, #1896):
  * one suite, run against every store of accounts, so the in-memory fake the use-case tests rely on
  * behaves as the real store does on what the port promises: the account is the session's own or
  * the link's, no answer a visitor gets tells whether an address has an account, and a refusal
@@ -29,7 +37,8 @@ import { describeSignUp } from './contract/signUp'
  * `contract/signIn.ts`, `contract/resetLinks.ts`, `contract/passwordChange.ts`,
  * `contract/signUp.ts`, `contract/confirmation.ts`, `contract/sessions.ts`,
  * `contract/accountSignIn.ts`, `contract/passkeys.ts`, `contract/passkeyUse.ts`,
- * `contract/challenges.ts` and `contract/providerLinks.ts`. Runners:
+ * `contract/challenges.ts`, `contract/providerLinks.ts`, `contract/passwordCheck.ts` and
+ * `contract/pendingLinks.ts`. Runners:
  * `testing/inMemoryAccountStore.test.ts` (the fake) and `data/accountStore.payload.test.ts` (the
  * real store).
  */
@@ -65,6 +74,13 @@ export type Seeded = {
    * didn't, so a case starts from the link it means.
    */
   linkProvider(account: AccountId, provider: SocialProvider, subject: string): Promise<void>
+  /** Google's answers parked for the password step, tied to the browser the store answers. */
+  pendingLinks: PendingLinks
+  /**
+   * Parks Google's answer for the browser the store answers, at `now`, as the sign-in callback
+   * does when an account already uses its address.
+   */
+  parkPendingLink(link: PendingLink, now: Date): Promise<void>
   /** The token of the last reset link the store mailed to `email`, or `null` when it mailed none. */
   lastResetLink(email: string): string | null
   /**
@@ -119,5 +135,7 @@ export function describeAccountStoreContract(
     describePasskeyUse(() => harness)
     describeChallenges(() => harness)
     describeProviderLinks(() => harness)
+    describePasswordCheck(() => harness)
+    describePendingLinks(() => harness)
   })
 }

@@ -1,13 +1,15 @@
 import type { AccountId } from '../domain/ids'
 import type { PasskeyChallenges } from '../domain/passkeyPorts'
-import type { AccountStore, Sessions } from '../domain/ports'
+import type { AccountStore, ProviderLinks, Sessions } from '../domain/ports'
 import { RESET_LINK_LIFETIME_MS } from '../domain/linkLifetimes'
 import { REMEMBER_ME_LIFETIME_MS } from '../domain/sessionLifetimes'
+import type { SignInStanding } from '../domain/socialSignIn'
 import type { SeedAccount } from './accountStoreContract'
 import { type Held, heldAccounts, toKey } from './heldAccounts'
 import { inMemoryPasskeyChallenges } from './inMemoryPasskeyChallenges'
 import { inMemoryPasskeyStore, type InMemoryPasskeyStore } from './inMemoryPasskeyStore'
-import { inMemoryProviderLinks, type InMemoryProviderLinks } from './inMemoryProviderLinks'
+import { inMemoryPendingLinks, type InMemoryPendingLinks } from './inMemoryPendingLinks'
+import { inMemoryProviderLinks } from './inMemoryProviderLinks'
 import { inMemorySignUpStore, type InMemorySignUpStore } from './inMemorySignUpStore'
 
 /*
@@ -18,8 +20,9 @@ import { inMemorySignUpStore, type InMemorySignUpStore } from './inMemorySignUpS
  * ends, each knowing when it began, a session started for an account a passkey proved, an
  * account's standing for that sign-in, sign-ups (`inMemorySignUpStore.ts`), the accounts' passkeys
  * (`inMemoryPasskeyStore.ts`) with the challenges each browser holds
- * (`inMemoryPasskeyChallenges.ts`), and their provider links (`inMemoryProviderLinks.ts`). The
- * accounts themselves are in `heldAccounts.ts`.
+ * (`inMemoryPasskeyChallenges.ts`), their provider links (`inMemoryProviderLinks.ts`) and Google's
+ * answers parked for the password step (`inMemoryPendingLinks.ts`). The accounts themselves are in
+ * `heldAccounts.ts`.
  */
 
 /**
@@ -38,7 +41,9 @@ export type InMemoryAccountStore = AccountStore & {
   /** The passkey challenges each browser holds, the adapter's `challenges`. */
   challenges: PasskeyChallenges
   /** The accounts' provider links, the adapter's `providerLinks`. */
-  providerLinks: InMemoryProviderLinks
+  providerLinks: ProviderLinks
+  /** Google's answers parked for each browser, the adapter's `pendingLinks`. */
+  pendingLinks: InMemoryPendingLinks
   /** The token of the last reset link mailed to `email`, or `null` when none was. */
   lastResetLink(email: string): string | null
   /** Answers requests from browser `name` from now on; it starts in browser `first`. */
@@ -53,6 +58,13 @@ const LOCK_FOR_MS = 10 * 60_000
 
 /** How long a sign-in lasts without "Keep me signed in": Payload's default, which the site keeps. */
 const SIGN_IN_FOR_MS = 2 * 60 * 60_000
+
+/** What the sign-in rule reads about an account: its role, confirmation and lock. */
+const standingOf = (held: Held): SignInStanding => ({
+  role: held.role,
+  verified: held.confirmed,
+  lockedUntil: held.lockedUntil > 0 ? new Date(held.lockedUntil) : null,
+})
 
 /** A store holding the `seed` accounts, signed in nowhere. */
 export function inMemoryAccountStore(seed: FakeAccount[]): InMemoryAccountStore {
@@ -129,7 +141,8 @@ export function inMemoryAccountStore(seed: FakeAccount[]): InMemoryAccountStore 
     sessions,
     passkeys: inMemoryPasskeyStore(),
     challenges: inMemoryPasskeyChallenges(() => browser),
-    providerLinks: inMemoryProviderLinks(),
+    providerLinks: inMemoryProviderLinks((account) => accounts.withId(account) !== undefined),
+    pendingLinks: inMemoryPendingLinks(() => browser),
 
     async sendResetLink(email) {
       const account = accounts.byEmail(email)
@@ -171,10 +184,15 @@ export function inMemoryAccountStore(seed: FakeAccount[]): InMemoryAccountStore 
 
     async signInStanding(account) {
       const held = accounts.withId(account)
-      if (!held) return null
-      const lockedUntil = held.lockedUntil > 0 ? new Date(held.lockedUntil) : null
-      return { role: held.role, verified: held.confirmed, lockedUntil }
+      return held ? standingOf(held) : null
     },
+
+    async findByEmail(email) {
+      const held = accounts.byEmail(email)
+      return held ? { account: held.id, standing: standingOf(held) } : null
+    },
+
+    isPasswordFor: async (email, password) => checkPassword(accounts.byEmail(email), password),
 
     lastResetLink: (email) => mailed.get(toKey(email)) ?? null,
     useBrowser(name) {
