@@ -40,8 +40,8 @@ vi.mock('payload', async (importOriginal) => ({
 const ADA = 7
 const WHEN = '2026-12-01T10:00:00.000Z'
 
-/** What a database call is given; only the request it runs in matters here. */
-type Query = { req?: unknown }
+/** What a database call is given: the request it runs in, and for a delete the collection. */
+type Query = { req?: unknown; collection?: string }
 
 /** A hook's own request on a Payload of its own, which answers as the stored rows would. */
 function hookRequest() {
