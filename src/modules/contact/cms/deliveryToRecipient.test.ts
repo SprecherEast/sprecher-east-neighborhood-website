@@ -2,7 +2,7 @@ import type { FormattedEmail } from '@payloadcms/plugin-form-builder/types'
 import type { CollectionAfterChangeHook } from 'payload'
 import { describe, expect, it, vi } from 'vitest'
 
-import type { EmailConfirmer } from '@/platform/payload/emailConfirmer'
+import type { EmailConfirmer } from '@/platform/lib/emailConfirmation'
 
 import { fakeRequest } from '../testing/fakeRequest'
 import {
@@ -53,7 +53,10 @@ describe('a verified message reaches the form’s configured recipient (#274)', 
     const guardFormEmails = (await import('./guardFormEmails')).guardFormEmails(() => flows)
     const senderEmail = await import('./senderEmail')
     const requestSenderConfirmation = (confirmer: EmailConfirmer) =>
-      senderEmail.requestSenderConfirmation(confirmer, () => flows)
+      senderEmail.requestSenderConfirmation(
+        () => confirmer,
+        () => flows,
+      )
     const markSubmissionsConfirmed = senderEmail.markSubmissionsConfirmed(() => flows)
     const { sent } = sender
 
@@ -69,18 +72,18 @@ describe('a verified message reaches the form’s configured recipient (#274)', 
       req,
     } as unknown as AfterArgs)
     expect(sent).toEqual([])
-    expect(confirmer.request).toHaveBeenCalledWith('ana@example.com', req)
+    expect(confirmer.request).toHaveBeenCalledWith('ana@example.com')
     expect(submissions.messages[0]?.heldEmails).toEqual([ownerEmail])
 
     // 2. Confirmed: the message goes to the form's recipient, marked confirmed
-    await markSubmissionsConfirmed('ana@example.com', req)
+    await markSubmissionsConfirmed(req)('ana@example.com')
     expect(sent).toEqual([
       { ...ownerEmail, html: '<div>New message</div><p>Sender’s email: confirmed.</p>' },
     ])
     expect(submissions.messages[0]).toMatchObject({ emailConfirmed: true, heldEmails: null })
 
     // 3. A second confirmation sends nothing more
-    await markSubmissionsConfirmed('ana@example.com', req)
+    await markSubmissionsConfirmed(req)('ana@example.com')
     expect(sent).toHaveLength(1)
   })
 })

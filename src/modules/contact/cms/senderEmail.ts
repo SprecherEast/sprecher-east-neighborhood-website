@@ -1,6 +1,11 @@
-import type { CollectionAfterChangeHook, CollectionBeforeChangeHook, Field } from 'payload'
+import type {
+  CollectionAfterChangeHook,
+  CollectionBeforeChangeHook,
+  Field,
+  PayloadRequest,
+} from 'payload'
 
-import type { EmailConfirmedListener, EmailConfirmer } from '@/platform/payload/emailConfirmer'
+import type { EmailConfirmedListener, EmailConfirmer } from '@/platform/lib/emailConfirmation'
 import { isAdminFieldAccess, serverOnlyFieldAccess } from '@/platform/payload/roles'
 import { toItemId } from '@/platform/payload/storedId'
 
@@ -52,10 +57,14 @@ export const senderEmailFields: Field[] = [
  * A hook that records who sent a new submission and whether that address is already confirmed.
  * It always overwrites both fields, and clears the held emails, so a visitor can't send any of
  * them. Runs after the safeguards. The address comes from the form's own fields, through the flows
- * of the hook's own request (`flowsFor`, bound in `cms.ts`).
+ * of the hook's own request (`flowsFor`, bound in `cms.ts`); the answer comes from the confirmer
+ * for that request (`confirmerFor`, which `payload.config.ts` hands in).
  */
 export const recordSenderEmail =
-  (confirmer: EmailConfirmer, flowsFor: ContactFlowsFor): CollectionBeforeChangeHook =>
+  (
+    confirmerFor: (req: PayloadRequest) => EmailConfirmer,
+    flowsFor: ContactFlowsFor,
+  ): CollectionBeforeChangeHook =>
   async ({ data, operation, req }) => {
     if (operation !== 'create') return data
     const formId = typeof data.form === 'object' && data.form !== null ? data.form.id : data.form
@@ -66,7 +75,7 @@ export const recordSenderEmail =
     return {
       ...data,
       senderEmail,
-      emailConfirmed: senderEmail ? await confirmer.isConfirmed(senderEmail, req) : false,
+      emailConfirmed: senderEmail ? await confirmerFor(req).isConfirmed(senderEmail) : false,
       // Only the form's own email step fills this in, after the safety rules (#287)
       heldEmails: null,
     }
@@ -83,7 +92,10 @@ export const recordSenderEmail =
  * their access, which hides both fields.
  */
 export const requestSenderConfirmation =
-  (confirmer: EmailConfirmer, flowsFor: ContactFlowsFor): CollectionAfterChangeHook =>
+  (
+    confirmerFor: (req: PayloadRequest) => EmailConfirmer,
+    flowsFor: ContactFlowsFor,
+  ): CollectionAfterChangeHook =>
   async ({ data, doc, operation, req }) => {
     if (operation === 'create' && typeof data.senderEmail === 'string' && !data.emailConfirmed) {
       await flowsFor(req)
@@ -94,7 +106,7 @@ export const requestSenderConfirmation =
           ),
         )
       if (takeEmailToAddress(data.senderEmail, req)) {
-        await confirmer.request(data.senderEmail, req)
+        await confirmerFor(req).request(data.senderEmail)
       }
     }
     return doc
@@ -102,9 +114,11 @@ export const requestSenderConfirmation =
 
 /**
  * When an address is confirmed, sends the emails its messages were holding (#287), then marks
- * those messages as confirmed, through the flows of the confirmation's own request.
+ * those messages as confirmed: the kernel's `EmailConfirmedListener` for the confirming request,
+ * whose flows it uses, so its writes stay in that request's transaction.
  */
 export const markSubmissionsConfirmed =
-  (flowsFor: ContactFlowsFor): EmailConfirmedListener =>
-  (email, req) =>
-    flowsFor(req).confirmSender(email)
+  (flowsFor: ContactFlowsFor) =>
+  (req: PayloadRequest): EmailConfirmedListener =>
+  (address) =>
+    flowsFor(req).confirmSender(address)

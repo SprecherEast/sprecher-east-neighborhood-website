@@ -1,7 +1,7 @@
 import type { CollectionAfterChangeHook, CollectionBeforeChangeHook, PayloadRequest } from 'payload'
 import { describe, expect, it, vi } from 'vitest'
 
-import type { EmailConfirmer } from '@/platform/payload/emailConfirmer'
+import type { EmailConfirmer } from '@/platform/lib/emailConfirmation'
 
 import type { HeldEmail } from '../domain/heldEmail'
 import {
@@ -42,24 +42,31 @@ async function record(
 ) {
   const flows = inMemoryContact({ '1': CONTACT_FORM })
   const recordSender = vi.spyOn(flows, 'recordSender')
+  const confirmerFor = vi.fn((_req: PayloadRequest) => confirmer)
+  const req = { payload: {} }
   const result = await recordSenderEmail(
-    confirmer,
+    confirmerFor,
     () => flows,
   )({
     data: { form: 1, ...data },
     operation,
-    req: { payload: {} },
+    req,
   } as unknown as BeforeArgs)
-  return { result, recordSender }
+  return { result, recordSender, confirmerFor, req }
 }
 
 describe('recordSenderEmail', () => {
   it('records the address from the form’s email field and whether it is confirmed', async () => {
     const confirmer = fakeConfirmer(true)
     const rows = [{ field: 'email', value: 'Ana@Example.com' }]
-    const { result, recordSender } = await record(confirmer, { submissionData: rows })
+    const { result, recordSender, confirmerFor, req } = await record(confirmer, {
+      submissionData: rows,
+    })
     expect(result).toMatchObject({ senderEmail: 'ana@example.com', emailConfirmed: true })
     expect(recordSender).toHaveBeenCalledWith('1', rows)
+    // Asked of the confirmer for the hook's own request, about the address it recorded (#1903)
+    expect(confirmerFor).toHaveBeenCalledExactlyOnceWith(req)
+    expect(confirmer.isConfirmed).toHaveBeenCalledExactlyOnceWith('ana@example.com')
   })
 
   it('overwrites what a visitor sent for these fields', async () => {
@@ -142,20 +149,21 @@ describe('requestSenderConfirmation', () => {
   ) => {
     const contact = contactWith([waiting('7', null)])
     const req = { context, payload: { logger: { error: vi.fn() } } }
+    const confirmerFor = vi.fn((_req: PayloadRequest) => confirmer)
     return requestSenderConfirmation(
-      confirmer,
+      confirmerFor,
       contact.flowsFor,
     )({
       data,
       doc: { id: 7 },
       operation,
       req,
-    } as unknown as AfterArgs).then(() => ({ req, contact }))
+    } as unknown as AfterArgs).then(() => ({ req, contact, confirmerFor }))
   }
 
   it('stores the held emails on the new message, then asks the sender to confirm (#287)', async () => {
     const confirmer = fakeConfirmer()
-    const { req, contact } = await run(
+    const { req, contact, confirmerFor } = await run(
       confirmer,
       { senderEmail: 'ana@example.com', emailConfirmed: false },
       'create',
@@ -163,7 +171,9 @@ describe('requestSenderConfirmation', () => {
     )
     expect(contact.submissions.messages[0]?.heldEmails).toEqual([heldEmail])
     expect(req.context.heldFormEmails).toBeUndefined()
-    expect(confirmer.request).toHaveBeenCalledWith('ana@example.com', req)
+    // The confirmer for the hook's own request, which reads its client IP for the limits (#1903)
+    expect(confirmerFor).toHaveBeenCalledExactlyOnceWith(req)
+    expect(confirmer.request).toHaveBeenCalledExactlyOnceWith('ana@example.com')
   })
 
   it('still asks the sender when storing the held emails fails, and logs it', async () => {
@@ -173,7 +183,7 @@ describe('requestSenderConfirmation', () => {
     const error = vi.fn()
     const req = { context: { heldFormEmails: [heldEmail] }, payload: { logger: { error } } }
     await requestSenderConfirmation(
-      confirmer,
+      () => confirmer,
       () => flows,
     )({
       data: { senderEmail: 'ana@example.com', emailConfirmed: false },
@@ -209,7 +219,7 @@ describe('markSubmissionsConfirmed', () => {
     // Cleared before it's sent, so a second confirmation finds nothing to send
     const clear = vi.spyOn(contact.submissions, 'clearHeldEmails')
     const send = vi.spyOn(contact.sender, 'send')
-    await markSubmissionsConfirmed(flowsFor)('ana@example.com', req)
+    await markSubmissionsConfirmed(flowsFor)(req)('ana@example.com')
 
     expect(flowsFor).toHaveBeenCalledWith(req)
     expect(clear).toHaveBeenCalledExactlyOnceWith('7')
@@ -224,7 +234,7 @@ describe('markSubmissionsConfirmed', () => {
       { id: '9', emailConfirmed: false, heldEmails: [expect.anything()] },
     ])
 
-    await markSubmissionsConfirmed(flowsFor)('ana@example.com', req)
+    await markSubmissionsConfirmed(flowsFor)(req)('ana@example.com')
     expect(contact.sender.sent).toHaveLength(1)
   })
 
@@ -234,7 +244,7 @@ describe('markSubmissionsConfirmed', () => {
       waiting('8', [{ ...heldEmail, subject: 'Second' }]),
     ])
     vi.spyOn(contact.submissions, 'clearHeldEmails').mockRejectedValueOnce(new Error('locked'))
-    await markSubmissionsConfirmed(contact.flowsFor)('ana@example.com', req)
+    await markSubmissionsConfirmed(contact.flowsFor)(req)('ana@example.com')
     expect(contact.log.error).toHaveBeenCalledWith(
       'Held emails of form submission 7 could not be released (Error)',
     )
@@ -244,7 +254,7 @@ describe('markSubmissionsConfirmed', () => {
   it('logs a held email that fails to send, and still marks the messages', async () => {
     const contact = contactWith([waiting('7', [heldEmail])])
     vi.spyOn(contact.sender, 'send').mockRejectedValue(new Error('SMTP down for info@example.org'))
-    await markSubmissionsConfirmed(contact.flowsFor)('ana@example.com', req)
+    await markSubmissionsConfirmed(contact.flowsFor)(req)('ana@example.com')
     expect(contact.log.error).toHaveBeenCalledWith(
       'Held email of form submission 7 could not be sent (Error)',
     )

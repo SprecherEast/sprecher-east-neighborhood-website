@@ -37,7 +37,10 @@ export const Users = createUsers({ flowsFor })
 /** The saved passkeys, with the note on an admin's delete bound to this area's adapter. */
 export const Passkeys = createPasskeys({ flowsFor })
 
-/** For Email verification's retention: the confirmed addresses an account still uses (#274). */
+/**
+ * For Email verification's retention, for the task's request: the confirmed addresses an account
+ * still uses (#274).
+ */
 export const keepAccountEmails = keepEmails(flowsFor)
 
 /** The hourly task that deletes expired passkey challenges (#1313). */

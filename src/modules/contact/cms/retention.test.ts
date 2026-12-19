@@ -30,10 +30,10 @@ function contactWith(messages: StoredSubmission[]) {
 describe('keepSendersWithMessages', () => {
   it('keeps the addresses that still have a stored message', async () => {
     const { flowsFor } = contactWith([message('1'), message('2', { senderEmail: null })])
-    const kept = await keepSendersWithMessages(flowsFor)(
-      ['ana@example.com', 'gone@example.com'],
-      fakeRequest().req,
-    )
+    const kept = await keepSendersWithMessages(flowsFor)(fakeRequest().req)([
+      'ana@example.com',
+      'gone@example.com',
+    ])
     expect([...kept]).toEqual(['ana@example.com'])
   })
 
@@ -41,7 +41,7 @@ describe('keepSendersWithMessages', () => {
     const { flows } = contactWith([])
     const flowsFor = vi.fn((_req: PayloadRequest) => flows)
     const { req } = fakeRequest()
-    await keepSendersWithMessages(flowsFor)([], req)
+    await keepSendersWithMessages(flowsFor)(req)([])
     expect(flowsFor).toHaveBeenCalledExactlyOnceWith(req)
   })
 })
