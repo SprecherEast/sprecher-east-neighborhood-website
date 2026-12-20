@@ -1,7 +1,6 @@
 import { randomBytes } from 'node:crypto'
 
 import { ROLES } from '@/platform/lib'
-import { getServerSideURL } from '@/platform/lib/getURL'
 import { SIGN_UP_CONTEXT } from '@/platform/payload/hookContextKeys'
 import { sha256Hex } from '@/platform/payload/sha256'
 import { toItemId, toStoredId } from '@/platform/payload/storedId'
@@ -14,8 +13,7 @@ import type {
   PendingConfirmation,
 } from '../domain/signUpPorts'
 import { takeResend } from '../domain/verificationResends'
-import { toVerifyAccountEmail, toVerifyAccountLink } from '../domain/verifyAccountEmail'
-import { VERIFY_ACCOUNT_PATH } from '../paths'
+import { linkEmails } from './linkEmails'
 import { sitePayload } from './sitePayload'
 
 /**
@@ -76,10 +74,10 @@ export async function deleteFailedSignUp(email: string, since: Date): Promise<vo
  * Sends a new verification link to the account that uses `email`, if it isn't verified yet and
  * its resend count allows it (#289). Payload 3.91 has no resend: its `sendVerificationEmail`
  * isn't exported. So this does what Payload's `create` does: a new token, the same way Payload
- * makes it, then the same branded email, now with Payload's `sendEmail`. The old link stops
- * working, and the new one asks for a password before it opens the account. Writes with
- * `db.updateOne`, as Payload's own `verifyEmail` does: the token and the count are server-only
- * fields, and no hook applies to them.
+ * makes it, then the same branded email (`linkEmails.ts`), now with Payload's `sendEmail`. The old
+ * link stops working, and the new one asks for a password before it opens the account. Writes
+ * with `db.updateOne`, as Payload's own `verifyEmail` does: the token and the count are
+ * server-only fields, and no hook applies to them.
  */
 export async function resendVerification(
   email: string,
@@ -117,8 +115,8 @@ export async function resendVerification(
     },
     returning: false,
   })
-  const link = toVerifyAccountLink(getServerSideURL(), VERIFY_ACCOUNT_PATH, token)
-  const message = toVerifyAccountEmail(link)
+  // The same confirmation email Payload's `create` sends (`auth.verify` in `cms/users.ts`)
+  const message = linkEmails.confirm(token)
   await payload.sendEmail({
     to: account.email,
     subject: message.subject,

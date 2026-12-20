@@ -1,8 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { toResetPasswordEmail, toResetPasswordLink } from '../domain/resetEmail'
-import { toVerifyAccountEmail, toVerifyAccountLink } from '../domain/verifyAccountEmail'
-import { RESET_PASSWORD_PATH, VERIFY_ACCOUNT_PATH } from '../paths'
+import { RESET_LINK_LIFETIME_MS } from '../domain/linkLifetimes'
+import { accountLinkEmails, linkEmails } from './linkEmails'
 
 /*
  * The two emails Payload sends with a token it made, the reset link and the account confirmation
@@ -15,12 +14,7 @@ import { RESET_PASSWORD_PATH, VERIFY_ACCOUNT_PATH } from '../paths'
 const SITE = 'https://sprechereast.com'
 const TOKEN = '0123456789abcdef0123456789abcdef01234567'
 
-const emails = {
-  reset: (token: string) =>
-    toResetPasswordEmail(toResetPasswordLink(SITE, RESET_PASSWORD_PATH, token)),
-  confirm: (token: string) =>
-    toVerifyAccountEmail(toVerifyAccountLink(SITE, VERIFY_ACCOUNT_PATH, token)),
-}
+const emails = accountLinkEmails(() => SITE)
 
 /** The kernel's email layout, written out: the paragraphs, the button, then the site's line. */
 const layout = (paragraphs: string[], button: { label: string; href: string }) =>
@@ -70,4 +64,25 @@ describe('the emails Payload sends with its token, as residents read them', () =
       expect(html).not.toContain('/admin')
     },
   )
+
+  it('says "for one hour" only while a reset link lives exactly an hour', () => {
+    // The catalog keeps this one written-out duration (#2107): a new lifetime changes the sentence
+    expect(RESET_LINK_LIFETIME_MS).toBe(60 * 60 * 1000)
+    expect(emails.reset(TOKEN).text).toContain('The link works once, for one hour.')
+  })
+})
+
+describe('the link emails the site sends', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
+  it('link to the configured site address, read for each email', () => {
+    vi.stubEnv('NEXT_PUBLIC_SERVER_URL', 'https://sprechereast.com')
+    expect(linkEmails.reset(TOKEN).html).toContain(`href="${SITE}/reset-password?token=${TOKEN}"`)
+    vi.stubEnv('NEXT_PUBLIC_SERVER_URL', 'https://preview.example.org')
+    expect(linkEmails.confirm(TOKEN).text).toContain(
+      `https://preview.example.org/verify-account?token=${TOKEN}`,
+    )
+  })
 })

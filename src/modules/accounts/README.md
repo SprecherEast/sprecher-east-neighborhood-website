@@ -21,7 +21,7 @@ Six account pages (sign-up, log in, verify, forgot and reset password, `/account
 - **Libraries doing the real work:** `openid-client` for Google (only `data/oauthProviders.ts`, behind the providers port), `@simplewebauthn/server` for passkeys (only `data/webauthn.ts`, behind the ceremony port), both pinned exactly; Payload's auth for sessions, lockout and password hashing.
 - **Flags in request context** that no HTTP caller can set, so a field guard can tell server code from a request: `CURRENT_PASSWORD_CONFIRMED`, `NEW_EMAIL_CONFIRMED`, `SIGN_UP_CONTEXT` and `SOCIAL_SIGN_IN_CONTEXT`, in the adapter kit (`src/platform/payload/hookContextKeys.ts`), which the `data/` file that sets one and the `cms/` hook that reads it both import (#1906).
 - **Server-only fields** on a user (`serverOnlyFieldAccess`): the resend counters, `verificationSetsPassword`, `verifiedTokenHash`, `googleSub`, `passkeyUserHandle`. `role` reaches the browser only as `CurrentUser.role` and the header's `staff` flag (`data/mappers.ts`).
-- Email links are built from the configured site address, never the request's Host (`domain/linkToken.ts`; the pages are in `paths.ts`).
+- **Payload's reset and confirmation emails** are written in `data/linkEmails.ts` from the message catalog (#2107): `cms.ts` hands them to the collection's auth settings and the sign-up resend sends the same one. Their link is the configured site address, never the request's Host, and the page in `paths.ts`, with the token encoded; the contract `data/linkEmails.test.ts` pins both.
 
 ## Behaviors and events
 
