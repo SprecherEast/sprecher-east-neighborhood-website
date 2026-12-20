@@ -1,6 +1,6 @@
 import { GRAPHQL_POST, REST_GET } from '@payloadcms/next/routes'
 import type { Payload, SanitizedConfig } from 'payload'
-import { beforeAll, describe, expect, it } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import {
   type Account,
@@ -101,6 +101,10 @@ async function localPost(slug: string) {
   return docs[0]
 }
 
+afterEach(() => {
+  vi.restoreAllMocks()
+})
+
 const NO_ACCOUNT_FIELD = /@example\.com|"email"|"role"|"_verified"|"hash"|"salt"/
 
 describe('a post’s authors, as a visitor reads them (#1880)', () => {
@@ -139,6 +143,16 @@ describe('a post’s authors, as a visitor reads them (#1880)', () => {
   it('names no one on a post with no authors, or whose only author is gone', async () => {
     expect((await localPost('unsigned')).populatedAuthors).toEqual([])
     expect((await localPost('orphaned')).populatedAuthors).toEqual([])
+  })
+
+  it('leaves out only the author whose read fails, and keeps the others’ names', async () => {
+    const findByID = payload.findByID.bind(payload)
+    vi.spyOn(payload, 'findByID').mockImplementation(((args: Parameters<typeof findByID>[0]) =>
+      args.collection === 'users' && String(args.id) === String(ben.id)
+        ? Promise.reject(new Error('the read failed'))
+        : findByID(args)) as typeof payload.findByID)
+
+    expect((await localPost('signed')).populatedAuthors).toEqual(shown(ana))
   })
 
   it('gives a related post’s card no authors at all', async () => {
