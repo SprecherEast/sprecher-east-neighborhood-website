@@ -1,5 +1,5 @@
 import type { Payload, PayloadRequest } from 'payload'
-import { beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { toItemId } from '@/platform/payload/storedId'
 import {
@@ -40,6 +40,10 @@ beforeAll(async () => {
     overrideAccess: true,
   })
 }, 60_000)
+
+afterEach(() => {
+  vi.restoreAllMocks()
+})
 
 const idOf = (account: Account) => toItemId(account.id)
 
@@ -88,6 +92,23 @@ describe('the account names read (#1880)', () => {
       expect(args).toMatchObject({ collection: 'users', select: { name: true }, depth: 0 })
       expect(args.req).toBe(req)
     }
+  })
+
+  it('leaves out only an account whose read fails, and logs it', async () => {
+    const req = await requestAs(payload)
+    const findByID = req.payload.findByID.bind(req.payload)
+    vi.spyOn(req.payload, 'findByID').mockImplementation(((
+      args: Parameters<typeof findByID>[0],
+    ) =>
+      String(args.id) === String(ben.id)
+        ? Promise.reject(new Error('the read failed'))
+        : findByID(args)) as typeof req.payload.findByID)
+    const logged = vi.spyOn(req.payload.logger, 'error').mockImplementation(() => undefined)
+
+    expect(await adapter.namesFor(req).namesOf([idOf(ben), idOf(ana)])).toEqual([
+      { id: idOf(ana), name: 'ana' },
+    ])
+    expect(logged).toHaveBeenCalledOnce()
   })
 
   it('gives an account with no name as one with an empty name', async () => {

@@ -14,8 +14,9 @@ export type AuthorNamesFor = (req: PayloadRequest) => AuthorNames
  * asks `authorNamesFor` for their names, inside the post's own request, and copies each author's
  * id and name, in the editors' order, into `populatedAuthors`, a field hidden from the admin UI.
  * (GraphQL won't return mutated user data that differs from the schema, hence a separate field.)
- * With no author, or none found, the post is left as it is; a failed read is logged and leaves
- * the post without names rather than failing its read.
+ * With no author, or none found, the post is left as it is. An author whose account can't be read
+ * is left out and the others keep their names; if the ask fails as a whole, that is logged and the
+ * post has no names rather than failing its read.
  */
 export const createPopulateAuthors =
   (authorNamesFor: AuthorNamesFor): CollectionAfterReadHook<Post> =>

@@ -113,8 +113,9 @@ export type SearchIndex = {
 /**
  * Who wrote a post (#1880). Accounts are Accounts's and private, so News asks for its authors'
  * names and nothing else: `namesOf` gives, for each id that names an account, its id and name, in
- * no particular order, and leaves out an id with no account. News imports nothing from Accounts:
- * the composition root (`src/payload.config.ts`) binds Accounts's account reference to this.
+ * no particular order, and leaves out an id with no account, or whose account can't be read. News
+ * imports nothing from Accounts: the composition root (`src/payload.config.ts`) binds Accounts's
+ * account reference to this.
  */
 export type AuthorNames = {
   namesOf(ids: readonly ItemId[]): Promise<AuthorName[]>

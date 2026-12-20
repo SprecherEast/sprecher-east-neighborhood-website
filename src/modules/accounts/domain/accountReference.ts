@@ -13,8 +13,9 @@ export type AccountReference = { id: AccountId; name: string | null }
 /**
  * The names of accounts, for the areas that show who wrote or did something: `namesOf` gives, for
  * each id that names an account, its reference, in no particular order, and leaves out an id with
- * no account (one deleted, or an id the store never gave). A caller passes ids only, and gets
- * nothing but the id and the name, whoever is signed in.
+ * no account (one deleted, or an id the store never gave) and one whose read failed, so one
+ * failure costs only that name. A caller passes ids only, and gets nothing but the id and the
+ * name, whoever is signed in.
  */
 export type AccountNames = {
   namesOf(ids: readonly AccountId[]): Promise<AccountReference[]>
