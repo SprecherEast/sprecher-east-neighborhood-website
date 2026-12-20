@@ -70,6 +70,7 @@ export type Maker = { make(id: number): () => Promise<void> }
 export type Runner = { run(): Promise<void> }
 export type Probes = { probe?: (address: string) => boolean }
 export type Hooks = { check?: () => Promise<void>; must: () => Promise<void> }
+export type Selfish = { go(): Promise<void> }
 `,
   )
   write(
@@ -90,7 +91,7 @@ export const publishFlows = (desk: Pick<Store['desk'], 'read' | 'publish'>): Pub
   write(
     'src/modules/agents/data/maker.ts',
     `import type { Req } from '@/platform/payload/store'
-import type { Hooks, Maker, Runner } from '../domain/ports'
+import type { Hooks, Maker, Runner, Selfish } from '../domain/ports'
 export const payloadMaker = (req: Req): Maker => ({
   make: (id) => async () => req.payload.update({ collection: 'events', id }),
 })
@@ -102,12 +103,28 @@ export const buildHooks = (check: () => Promise<void>, must: () => Promise<void>
   check,
   must,
 })
+/** A store whose member reaches another one by key, so running it can run all of the store. */
+export const selfishStore = (req: Req): Selfish => ({
+  async go() {
+    await this['other']()
+  },
+  other: async () => req.payload.delete({ collection: 'events' }),
+})
 `,
   )
   write(
     'src/modules/agents/cms/tools.ts',
     `import type { Req } from '@/platform/payload/store'
-import type { Hooks, Maker, Probes, PublishFlows, Runner, SubmitFlows, Unbound } from '../domain/ports'
+import type {
+  Hooks,
+  Maker,
+  Probes,
+  PublishFlows,
+  Runner,
+  Selfish,
+  SubmitFlows,
+  Unbound,
+} from '../domain/ports'
 export const submitTool = (reach: (req: Req) => SubmitFlows) => ({
   name: 'submit',
   handler: async (args: Record<string, unknown>, req: Req) => reach(req).submit(String(args.title)),
@@ -116,7 +133,7 @@ export const publishTool = (reach: (req: Req) => PublishFlows) => ({
   name: 'publish',
   handler: async (args: Record<string, unknown>, req: Req) => reach(req).publish(Number(args.id)),
 })
-/** A store made on the spot: only the method the tool calls runs. */
+/** A self-contained store made on the spot: only the method the tool calls runs. */
 const linkStore = (req: Req) => ({
   list: () => req.payload.find({ collection: 'users' }),
   remove: () => req.payload.delete({ collection: 'users' }),
@@ -200,6 +217,10 @@ export const makeTool = (reach: (req: Req) => Maker) => ({
 export const runnerTool = (reach: (req: Req) => Runner) => ({
   name: 'runner',
   handler: async (args: Record<string, unknown>, req: Req) => reach(req).run(),
+})
+export const selfishTool = (reach: (req: Req) => Selfish) => ({
+  name: 'selfish',
+  handler: async (args: Record<string, unknown>, req: Req) => reach(req).go(),
 })
 export const probeTool = (probes: Probes) => ({
   name: 'probe',
@@ -290,6 +311,11 @@ describe('a tool whose contract is a factory call passed in by the config file (
       ['events', ['read (access bypassed)']],
       ['users', ['read (access bypassed)']],
     ])
+  })
+
+  it('counts all of a store whose member reaches another one other than by a plain call', () => {
+    // `go` runs `this['other']()`: the store's other members can run, so all of its code counts
+    expect(rows(reach(TOOLS, 'selfish'))).toEqual([['events', ['delete (access bypassed)']]])
   })
 
   it('names no optional port member nothing in the source gives: the call runs nothing there', () => {

@@ -8,12 +8,16 @@ import { createFixture } from './testProgram.mjs'
  * code, every function written inside it included, so each shape below was found there. Following
  * ports must keep finding at least that. `MAIN` is what that finder found on this fixture (run on
  * `origin/main` 2632128e), one tool per shape: the shapes its own tests cover, the ones reading its
- * code shows, and the ones three reviews of this change found lost. The one row it found that is
- * left out on purpose, a method of an object a factory returns that nothing calls, is tested where
- * ports are (`collectionCallsPorts.test.mjs`) and is not in this fixture. The `passed…` tools hand a
- store to a function that uses it some other way than calling its methods directly (passes it to
- code outside the source, copies a method into a `const`, looks one up by key, binds one, or calls
- it through a type the store is not declared as): each still counts all of the store's code.
+ * code shows, and the ones reviews of this change found lost. The one row it found that is left
+ * out on purpose, a member of a self-contained store a factory returns that nothing calls, is
+ * tested where ports are (`collectionCallsPorts.test.mjs`) and is not in this fixture. The
+ * `passed…` tools hand a store to a function that uses it some other way than calling its methods
+ * directly (passes it to code outside the source, copies a method into a `const`, looks one up by
+ * key, binds one, or calls it through a type the store is not declared as): each still counts all
+ * of the store's code. The last six come from the fifth review: a factory's argument used in the
+ * one method called (`boundAtOnce`, `boundHeld`), a store whose method reaches another through the
+ * `const` it is returned by, `this[…]` or a returned `this` (`aliased`, `thisKey`, `self`), and a
+ * store held by a `var` used outside its block (`var`).
  */
 const fixture = createFixture('reference-collection-parity-')
 const { write, load, root } = fixture
@@ -96,6 +100,39 @@ export const runnerStore = (req: Req) => ({
   run: async () => req.payload.delete({ collection: 'forms' }),
   other: async () => req.payload.update({ collection: 'users' }),
 })
+export const POSTS = 'posts'
+export const makeBound = (req: Req, collection: string) => ({
+  run: async () => req.payload.delete({ collection }),
+  other: async () => undefined,
+})
+export const aliasStore = (req: Req) => {
+  const obj = {
+    run: async () => {
+      const f = obj.other
+      await f()
+    },
+    other: async () => req.payload.update({ collection: 'pages' }),
+  }
+  return obj
+}
+export const keyStore = (req: Req) => ({
+  async run() {
+    await this['other']()
+  },
+  async other() {
+    await req.payload.delete({ collection: 'events' })
+  },
+})
+export const selfStore = (req: Req) => ({
+  self() {
+    return this
+  },
+  other: async () => req.payload.update({ collection: 'users' }),
+})
+export const varStore = (req: Req) => ({
+  run: async () => req.payload.find({ collection: 'forms' }),
+  other: async () => req.payload.delete({ collection: 'users' }),
+})
 `,
   )
   write('vendor/outside.ts', 'export const hand = (value: unknown) => value\n')
@@ -121,14 +158,19 @@ export const asRunner = (s: Runner) => () => s.run()
   write(
     'src/modules/parity/tools.ts',
     `import type { Req } from './helpers'
+import { hand } from '../../../vendor/outside'
 import { asRunner, bound, grab, handOut, keyed } from './passOn'
 import {
   MEDIA,
+  POSTS,
+  aliasStore,
   boundStore,
   countRows,
   grabbedStore,
   handedStore,
+  keyStore,
   keyedStore,
+  makeBound,
   makeDeclared,
   makeHolder,
   makeNamed,
@@ -138,7 +180,9 @@ import {
   pick,
   readPosts,
   runnerStore,
+  selfStore,
   steps,
+  varStore,
   viaCall,
   viaConst,
   withRetry,
@@ -281,6 +325,39 @@ export const passedAsPortTool = {
   name: 'passedAsPort',
   handler: async (args: Args, req: Req) => asRunner(runnerStore(req))(),
 }
+export const boundAtOnceTool = {
+  name: 'boundAtOnce',
+  handler: async (args: Args, req: Req) => makeBound(req, POSTS).run(),
+}
+export const boundHeldTool = {
+  name: 'boundHeld',
+  handler: async (args: Args, req: Req) => {
+    const s = makeBound(req, POSTS)
+    await s.run()
+  },
+}
+export const aliasedTool = {
+  name: 'aliased',
+  handler: async (args: Args, req: Req) => aliasStore(req).run(),
+}
+export const thisKeyTool = {
+  name: 'thisKey',
+  handler: async (args: Args, req: Req) => keyStore(req).run(),
+}
+export const selfTool = {
+  name: 'self',
+  handler: async (args: Args, req: Req) => hand(selfStore(req).self()),
+}
+export const varTool = {
+  name: 'var',
+  handler: async (args: Args, req: Req) => {
+    if (args.early) {
+      var s = varStore(req)
+      await s.run()
+    }
+    hand(s)
+  },
+}
 `,
   )
   reach = toolReach(
@@ -343,6 +420,15 @@ const MAIN = {
   passedAsPort: [
     ['forms', ['delete (access bypassed)']],
     ['users', ['update (access bypassed)']],
+  ],
+  boundAtOnce: [['posts', ['delete (access bypassed)']]],
+  boundHeld: [['posts', ['delete (access bypassed)']]],
+  aliased: [['pages', ['update (access bypassed)']]],
+  thisKey: [['events', ['delete (access bypassed)']]],
+  self: [['users', ['update (access bypassed)']]],
+  var: [
+    ['forms', ['read (access bypassed)']],
+    ['users', ['delete (access bypassed)']],
   ],
 }
 

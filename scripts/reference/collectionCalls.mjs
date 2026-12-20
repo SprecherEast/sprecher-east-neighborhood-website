@@ -25,16 +25,21 @@ import {
   functionOf,
   isBroad,
   isFunctionLike,
+  isLocalConst,
   isPlainFunction,
   isSource,
   knownSlugsIn,
   literalValues,
+  memberCode,
   property,
   propertyValues,
+  referencesTo,
   relativeTo,
-  returnedMethods,
+  selfContained,
   spreadProperty,
+  storeOf,
   targetSymbol,
+  uncalledMembers,
   unwrapped,
   valueOf,
   walkAll,
@@ -197,19 +202,6 @@ function outermost(node) {
   return outer
 }
 
-/** The names in the code around a `const` that stand for it, its declaration left out. */
-function referencesTo(checker, declaration) {
-  const symbol = checker.getSymbolAtLocation(declaration.name)
-  let scope = declaration.parent
-  while (scope && !ts.isBlock(scope) && !ts.isSourceFile(scope)) scope = scope.parent
-  const found = []
-  walkAll(scope, (node) => {
-    const names = ts.isIdentifier(node) && node !== declaration.name
-    if (names && checker.getSymbolAtLocation(node) === symbol) found.push(node)
-  })
-  return found
-}
-
 /** The function a node is written in, or its file. */
 function enclosingFunction(node) {
   let scope = node.parent
@@ -218,39 +210,37 @@ function enclosingFunction(node) {
 }
 
 /**
- * Whether a value is the object of a plain method call written right there (`value.run(…)`,
+ * The method a value is the object of, in a plain method call written right there (`value.run(…)`,
  * `value?.run(…)`), the method found in the source, so the call is followed to its code.
  */
 function methodCalledOn(context, value) {
   const node = outermost(value)
   const access = node.parent
-  if (!ts.isPropertyAccessExpression(access) || access.expression !== node) return false
+  if (!ts.isPropertyAccessExpression(access) || access.expression !== node) return undefined
   const call = access.parent
   const called = ts.isCallExpression(call) && call.expression === access
-  return called && calledDeclarations(context.checker, context.root, call).length > 0
+  const found = called && calledDeclarations(context.checker, context.root, call).length > 0
+  return found ? access.name.text : undefined
 }
 
 /**
- * Whether a call's result is used only by calling its methods directly, where the walk sees each
- * call: a method called on it at once (`make(req).run()`), or a `const` holding it whose every use,
- * in the same function, is such a call. Then a method of the object it is runs only where it is
- * called, and is followed there. Any other use (passed to a function, copied, taken apart, looked
- * up by key, bound, returned, kept, or not used at all) is not, so the result counts all its code.
+ * The methods a call's result is used for, when it is used only by calling them directly, where
+ * the walk sees each call: a method called on it at once (`make(req).run()`), or a `const` (not
+ * exported) whose every use, in the same function, is such a call. Nothing for any other use
+ * (passed to a function, copied, taken apart, looked up by key, bound, returned, kept, held by
+ * `let` or `var`, or not used at all): then the called function counts all its code.
  */
-function usedThroughType(context, value) {
-  if (methodCalledOn(context, value)) return true
+function calledMembers(context, value) {
+  const direct = methodCalledOn(context, value)
+  if (direct) return new Set([direct])
   const declaration = outermost(value).parent
-  const holds =
-    ts.isVariableDeclaration(declaration) &&
-    declaration.initializer === outermost(value) &&
-    ts.isIdentifier(declaration.name)
-  if (!holds) return false
+  const holds = isLocalConst(declaration) && declaration.initializer === outermost(value)
+  if (!holds) return undefined
   const scope = enclosingFunction(declaration)
-  const names = referencesTo(context.checker, declaration)
-  return (
-    names.length > 0 &&
-    names.every((name) => enclosingFunction(name) === scope && methodCalledOn(context, name))
+  const called = referencesTo(context.checker, declaration).map((name) =>
+    enclosingFunction(name) === scope ? methodCalledOn(context, name) : undefined,
   )
+  return called.length > 0 && called.every(Boolean) ? new Set(called) : undefined
 }
 
 /**
@@ -280,11 +270,19 @@ export function findCollectionCalls(
   const { note, notFollowed, result } = createNotes()
   const seen = new Map()
   const implementations = implementationFinder(program, root, knownSlugs)
+  // A store a port member is implemented in counts all of its code, unless it is self-contained
+  const visitStore = (member, bindings) => {
+    const store = storeOf(member)
+    if (!store || selfContained(checker, store)) return
+    const around = enclosingFunction(store)
+    visit(ts.isSourceFile(around) ? store : around, bindings)
+    for (const code of memberCode(checker, store)) visit(code, bindings)
+  }
   // A call on a port's type goes to the code that implements it, bound as its factory's calls
   // bind it. A port member whose implementation is not found is named, unless it is optional and
-  // nothing in the source gives it a value: then the call runs nothing there
+  // no object typed as the port, and no assignment, gives it a value in the source
   const follow = (call, bindings) => {
-    const onlyCalledMethods = usedThroughType(context, call)
+    const called = calledMembers(context, call)
     for (const declaration of calledDeclarations(checker, root, call)) {
       const found = implementations(declaration)
       const unseen = found.length === 0 && isPortMember(declaration) && !payloadMethod(call)
@@ -292,11 +290,12 @@ export function findCollectionCalls(
       if (unseen && !runsNothing) {
         notFollowed(portName(declaration), relativeTo(root, declaration.getSourceFile().fileName))
       }
-      for (const { code, bindings: bound } of found) {
-        const own = bindParameters(context, code, call, bindings)
-        visit(code, new Map([...bound, ...own]), onlyCalledMethods)
+      for (const { code, member, bindings: bound } of found) {
+        const all = new Map([...bound, ...bindParameters(context, code, call, bindings)])
+        visitStore(member, all)
+        visit(code, all, called)
       }
-      visit(declaration, bindParameters(context, declaration, call, bindings), onlyCalledMethods)
+      visit(declaration, bindParameters(context, declaration, call, bindings), called)
     }
   }
   // A function passed to a call by name runs there: one written outside the code being walked is
@@ -342,18 +341,19 @@ export function findCollectionCalls(
     followPassed(call, walked)
   }
   /**
-   * Walks all of a function's code, the functions written inside it included. With
-   * `onlyCalledMethods`, the methods of the object it returns are left out: its caller only calls
-   * them directly, so each runs where it is called and is followed there.
+   * Walks all of a function's code, the functions written inside it included. With `called` (the
+   * only methods its caller calls on its result), the members of a self-contained store it returns
+   * that the caller never calls are left out, since they can't run.
    */
-  function visit(node, bindings = new Map(), onlyCalledMethods = false) {
-    const key = JSON.stringify([onlyCalledMethods, ...bindings])
+  function visit(node, bindings = new Map(), called = undefined) {
+    const key = JSON.stringify([called ? [...called].sort() : null, ...bindings])
     const keys = seen.get(node) ?? new Set()
     if (keys.has(key)) return
     seen.set(node, keys.add(key))
     // A `const` or property holding a function, or naming one, runs that function's own code
     const code = functionOf(node, checker) ?? node
-    const skipped = onlyCalledMethods && isFunctionLike(code) ? returnedMethods(code) : new Set()
+    const skipped =
+      called && isFunctionLike(code) ? uncalledMembers(checker, code, called) : new Set()
     const onNode = (child) => {
       if (ts.isCallExpression(child)) onCall(child, bindings, code)
     }

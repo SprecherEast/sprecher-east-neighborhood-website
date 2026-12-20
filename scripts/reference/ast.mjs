@@ -149,19 +149,139 @@ function memberFunctions(object, found = new Set()) {
   return found
 }
 
+/** The node a value ends up as: past the parentheses, `as` and `satisfies` around it. */
+function wrapped(node) {
+  let outer = node
+  while (outer.parent && unwrapped(outer.parent) === node) outer = outer.parent
+  return outer
+}
+
 /**
- * The methods of the object a function returns (`return { read() {…}, publish: async () => … }`,
- * an arrow's object body, the objects it holds, or a `const` object it returns by name): a store's
- * or a flow's methods. Where the caller only calls its methods directly, each runs only where it
- * is called, which the checker finds, so the walk of the function leaves them out.
+ * The store a member is written in: the outermost object literal it is a member of, through the
+ * objects it nests in (`desk: { publish() {…} }`); nothing when it is not a member of one.
  */
-export function returnedMethods(fn) {
-  const found = new Set()
-  for (const value of returnedValues(fn)) {
-    const object = returnedObject(fn, value)
-    if (object) memberFunctions(object, found)
+export function storeOf(member) {
+  let store
+  let property = member
+  while (property && ts.isObjectLiteralExpression(property.parent)) {
+    if (!property.parent.properties.includes(property)) break
+    store = property.parent
+    const outer = wrapped(store)
+    const holder = outer.parent
+    property = ts.isPropertyAssignment(holder) && holder.initializer === outer ? holder : undefined
+  }
+  return store
+}
+
+const mentionsThis = (node) => {
+  let found = false
+  walkAll(node, (child) => {
+    if (child.kind === ts.SyntaxKind.ThisKeyword) found = true
+  })
+  return found
+}
+
+/** The code of each member of an object literal, the functions its members name included. */
+export function memberCode(checker, object, found = []) {
+  for (const p of object.properties) {
+    const value = ts.isPropertyAssignment(p) ? unwrapped(p.initializer) : undefined
+    if (value && ts.isObjectLiteralExpression(value)) memberCode(checker, value, found)
+    else found.push(functionOf(p, checker) ?? (ts.isMethodDeclaration(p) ? p : (value ?? p)))
   }
   return found
+}
+
+/** Whether a declaration is a `const` with a plain name, not exported: its uses are all in its block. */
+export function isLocalConst(declaration) {
+  const list = declaration.parent
+  const statement = list?.parent
+  const exported =
+    statement &&
+    ts.isVariableStatement(statement) &&
+    (statement.modifiers ?? []).some((m) => m.kind === ts.SyntaxKind.ExportKeyword)
+  return (
+    ts.isVariableDeclaration(declaration) &&
+    ts.isIdentifier(declaration.name) &&
+    Boolean(list.flags & ts.NodeFlags.Const) &&
+    !exported
+  )
+}
+
+/** The names in the code around a `const` that stand for it, its declaration left out. */
+export function referencesTo(checker, declaration) {
+  const symbol = checker.getSymbolAtLocation(declaration.name)
+  let scope = declaration.parent
+  while (scope && !ts.isBlock(scope) && !ts.isSourceFile(scope)) scope = scope.parent
+  const found = []
+  walkAll(scope, (node) => {
+    const names = ts.isIdentifier(node) && node !== declaration.name
+    if (names && checker.getSymbolAtLocation(node) === symbol) found.push(node)
+  })
+  return found
+}
+
+/** Whether a local `const` is only ever returned: `return store`, or an arrow's body `=> store`. */
+function onlyReturned(checker, declaration) {
+  if (!isLocalConst(declaration)) return false
+  return referencesTo(checker, declaration).every((name) => {
+    const parent = wrapped(name).parent
+    const returned = ts.isReturnStatement(parent) && parent.expression
+    return Boolean(returned) || (ts.isArrowFunction(parent) && parent.body === wrapped(name))
+  })
+}
+
+/**
+ * Whether running one member of a store can run only that member's own code and what it calls:
+ * every member has a name of its own (no spread, no computed name), nothing in the store or in
+ * the functions its members name says `this`, and the store itself is only returned (written in a
+ * `return` or an arrow's body, or held by a `const` that is only returned), so no member can reach
+ * it as a value, copy, look up or bind another member, or hand the store on. Anything else, or
+ * what this can't tell, is not.
+ */
+export function selfContained(checker, store) {
+  const named = (object) =>
+    object.properties.every(
+      (p) =>
+        (ts.isPropertyAssignment(p) ||
+          ts.isShorthandPropertyAssignment(p) ||
+          ts.isMethodDeclaration(p)) &&
+        propertyName(p) !== undefined &&
+        (!ts.isPropertyAssignment(p) ||
+          !ts.isObjectLiteralExpression(unwrapped(p.initializer)) ||
+          named(unwrapped(p.initializer))),
+    )
+  if (!named(store) || mentionsThis(store)) return false
+  if (memberCode(checker, store).some((code) => mentionsThis(code))) return false
+  const outer = wrapped(store)
+  const parent = outer.parent
+  if (ts.isReturnStatement(parent)) return true
+  if (ts.isArrowFunction(parent) && parent.body === outer) return true
+  return ts.isVariableDeclaration(parent) && parent.initializer === outer
+    ? onlyReturned(checker, parent)
+    : false
+}
+
+/**
+ * The members of the objects a function returns that its caller never calls, to leave out of its
+ * walk: a caller that only calls `called` directly runs only those, and a member of a
+ * self-contained store can't reach the others. Nothing is left out when any returned object is not
+ * self-contained. A member the caller calls is walked with the function, so the function's own
+ * arguments and locals stay bound in it.
+ */
+export function uncalledMembers(checker, fn, called) {
+  const skipped = new Set()
+  for (const value of returnedValues(fn)) {
+    const object = returnedObject(fn, value)
+    if (!object) continue
+    if (!selfContained(checker, object)) return new Set()
+    for (const p of object.properties) {
+      if (called.has(propertyName(p))) continue
+      const member = ts.isPropertyAssignment(p) ? unwrapped(p.initializer) : p
+      if (isFunctionLike(member)) skipped.add(member)
+      else if (ts.isObjectLiteralExpression(member)) memberFunctions(member, skipped)
+    }
+  }
+  return skipped
 }
 
 /** Like `walkAll`, but not into the nodes of `skipped` (and so not into anything inside them). */

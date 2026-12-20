@@ -168,8 +168,9 @@ function givesValue(name) {
 const finders = new WeakMap()
 
 /**
- * `(declaration) => [{ code, bindings }]`: for a member of a port's type, the code that implements
- * it in the source, each with the collections its enclosing factories are bound to. Nothing for
+ * `(declaration) => [{ code, member, bindings }]`: for a member of a port's type, the code that
+ * implements it in the source (`member` is the declaration that gives it, such as the property of
+ * a store), each with the collections its enclosing factories are bound to. Nothing for
  * any other declaration. Its `given(declaration)` says whether the source gives that member a
  * value anywhere (its references, tests left out, include a property of that name in an object
  * typed as the port, or an assignment to it), whether or not that value's code is found. Answers
@@ -233,15 +234,17 @@ function newFinder(program, root, knownSlugs) {
     if (!isPortMember(declaration) || !declaration.name) return []
     if (found.has(declaration)) return found.get(declaration)
     const answers = ask(declaration.name, (s, f, p) => s.getImplementationAtPosition(f, p))
-    const code = answers
-      .filter((answer) => isSource(path.resolve(answer.fileName), root))
-      .map((answer) => declarationAt(program, answer))
-      .filter((node) => node && !isPortMember(node))
-      .map((node) => codeOf(checker, node))
-      .filter(Boolean)
-    const each = [...new Set(code)].map((node) => ({
-      code: node,
-      bindings: enclosingBindings(node),
+    const byCode = new Map()
+    for (const answer of answers) {
+      if (!isSource(path.resolve(answer.fileName), root)) continue
+      const member = declarationAt(program, answer)
+      const code = member && !isPortMember(member) ? codeOf(checker, member) : undefined
+      if (code && !byCode.has(code)) byCode.set(code, member)
+    }
+    const each = [...byCode].map(([code, member]) => ({
+      code,
+      member,
+      bindings: enclosingBindings(code),
     }))
     found.set(declaration, each)
     return each
