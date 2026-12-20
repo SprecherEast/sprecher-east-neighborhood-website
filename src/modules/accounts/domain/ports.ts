@@ -1,4 +1,4 @@
-import type { WebRequest } from '@/platform/lib'
+import type { OutgoingEmail, WebRequest } from '@/platform/lib'
 
 import type { SignInValues } from './credentials'
 import type { AccountId } from './ids'
@@ -337,6 +337,11 @@ export type AccountsRequestAdapter<HookRequest> = {
    * task's own request (its transaction), on the same terms as `hooksFor`.
    */
   housekeepingFor(request: HookRequest): AccountHousekeeping
+  /**
+   * The emails Payload sends with a token it made (#2107), which `cms.ts` hands the collection's
+   * auth settings; the sign-up resend sends the same one.
+   */
+  linkEmails: AccountLinkEmails
 }
 
 /**
@@ -382,6 +387,21 @@ export type AccountNotes = {
     providers: readonly SocialProvider[]
     passkeys: readonly NotedPasskey[]
   }): Promise<void>
+}
+
+/**
+ * The two emails that carry a token Payload made (#2107): Payload's forgot-password and verify
+ * operations send them, and the sign-up resend sends the confirmation with a new token. The core
+ * names only which email and the token; the adapter writes the wording from the message catalog
+ * and the link from the site's configured address and its own page, never the request's Host, so
+ * another front end brings its own. Each answers the same whoever the token is for, and the token
+ * goes only into the link. The contract (`data/linkEmails.test.ts`) pins both.
+ */
+export type AccountLinkEmails = {
+  /** The email with the link that sets a new password, for the reset token Payload just made. */
+  reset(token: string): OutgoingEmail
+  /** The email with the link that confirms a new account, for its verification token. */
+  confirm(token: string): OutgoingEmail
 }
 
 /** Where a flow reports what went wrong without stopping: the CMS's logger, in tests a spy. */

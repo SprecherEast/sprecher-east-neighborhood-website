@@ -107,6 +107,22 @@ export const ACCOUNTS_MESSAGES = {
     'If you don’t recognize one, or you didn’t reset your password, please tell us through the contact form.',
   'accounts.note.passwordReset.removeOne':
     'You can also log in and remove a way in on your account page.',
+  // The two emails Payload sends with a token it made (#2107): a link to choose a new password and
+  // one to confirm a new account. The link is written out between intro and outro too, for email
+  // apps that hide the button. "For one hour" is the reset email's wording as residents read it,
+  // the catalog test's one written-out duration.
+  'accounts.resetEmail.subject': 'Reset your Sprecher East password',
+  'accounts.resetEmail.intro':
+    'Someone asked to reset the password of the Sprecher East account that uses this email. If it was you, choose a new password:',
+  'accounts.resetEmail.button': 'Choose a new password',
+  'accounts.resetEmail.outro':
+    'The link works once, for one hour. If you didn’t ask for this, ignore this email: your password stays the same.',
+  'accounts.confirmEmail.subject': 'Confirm your email to finish your Sprecher East account',
+  'accounts.confirmEmail.intro':
+    'Someone used this email to create a Sprecher East account. If it was you, confirm your email to finish it:',
+  'accounts.confirmEmail.button': 'Confirm my email',
+  'accounts.confirmEmail.outro':
+    'Then log in with the password you chose. If you didn’t ask for an account, ignore this email: the account can’t be used without this link.',
   // What anyone changing their own email any other way is told: REST, GraphQL or /admin (#555)
   'accounts.emailChange.notAllowed': 'Your email can’t be changed this way. Ask an admin for help.',
 } as const

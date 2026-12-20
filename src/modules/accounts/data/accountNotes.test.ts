@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { recordingEmailSender } from '@/platform/lib/testing/recordingEmailSender'
 
 import type { AccountNotes } from '../domain/ports'
+import { describeAccountNotes } from '../testing/accountNotesContract'
 import { accountNotes } from './accountNotes'
 
 /*
@@ -143,11 +144,14 @@ describe('the account notes, as residents read them', () => {
     expect(email.text).toContain('Its name: “Tom’s "phone" & <key>”.')
     expect(email.html).toContain('Its name: “Tom’s &quot;phone&quot; &amp; &lt;key&gt;”.')
   })
+})
 
-  it('rejects when the sender fails, so the caller logs it', async () => {
-    const sender = recordingEmailSender()
-    sender.failNext(new Error('smtp down'))
-    await expect(accountNotes(sender).googleConnected({ to: TO, at: AT })).rejects.toThrow('smtp down')
-    expect(sender.sent).toEqual([])
-  })
+// Every note goes once to the address named, and a failed send rejects, as on the recording double
+describeAccountNotes('the adapter', () => {
+  const sender = recordingEmailSender()
+  return {
+    notes: accountNotes(sender),
+    sentTo: () => sender.sent.map(({ to }) => to),
+    failNext: (error) => sender.failNext(error),
+  }
 })
