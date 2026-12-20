@@ -7,8 +7,8 @@ import { accountLinkEmails, linkEmails } from './linkEmails'
  * The two emails Payload sends with a token it made, the reset link and the account confirmation
  * (#2107), pinned character for character, their subject, plain text, HTML, button and link, as
  * `main` sent them before their wording left the core. The layout is written out by hand, not
- * built with the kernel's helper, so a change to any sentence, the button, the link, the escaping
- * or the layout fails here.
+ * built with the kernel's helper, so a change to any sentence, the button, the link or the layout
+ * fails here.
  */
 
 const SITE = 'https://sprechereast.com'

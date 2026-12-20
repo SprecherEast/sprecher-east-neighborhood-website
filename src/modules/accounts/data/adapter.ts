@@ -187,10 +187,9 @@ const housekeepingFor = (req: PayloadRequest): AccountHousekeeping => ({
  * the hooks' and retention tasks' checks and clean-up (`housekeepingFor`, `housekeeping.ts`,
  * #1902). Payload's reset and confirmation emails are written by `linkEmails.ts` (#2107). The
  * admin's address is Payload's admin panel, which only data/ may read from the adapter kit (rule
- * L10). No `server-only` guard here or in the data/ files this
- * loads: `cms.ts` loads it for `payload.config.ts`, which the Payload command line loads outside
- * Next.js, and they reach the site's Payload through `sitePayload.ts`, which imports the config
- * only when first called.
+ * L10). No `server-only` guard here or in the data/ files this loads: `cms.ts` loads it for
+ * `payload.config.ts`, which the Payload command line loads outside Next.js, and they reach the
+ * site's Payload through `sitePayload.ts`, which imports the config only when first called.
  */
 const storesFor = (web: WebRequest): AccountsAdapter => ({
   accounts: {

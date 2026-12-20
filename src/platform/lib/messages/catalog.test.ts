@@ -12,15 +12,16 @@ describe('the message catalog', () => {
     }
   })
 
-  // The one exception: the reset email keeps "for one hour" as residents read it, where the blank
+  // The one exception, for those three words only: the reset email keeps "for one hour" as
+  // residents read it, where the blank
   // would write "an hour" (#2107). Its test pins the link's lifetime to that hour
   // (`src/modules/accounts/data/linkEmails.test.ts`), so the two can't drift apart.
   const WRITTEN_OUT_DURATION = 'accounts.resetEmail.outro'
 
   it('has no hard-coded times: durations are blanks', () => {
     for (const [key, sentence] of Object.entries(MESSAGES)) {
-      if (key === WRITTEN_OUT_DURATION) continue
-      expect(sentence, key).not.toMatch(/\b(\d+|one|two|three|24|an?)\s+(hours?|days?|minutes?)\b/i)
+      const checked = key === WRITTEN_OUT_DURATION ? sentence.replace('for one hour', '') : sentence
+      expect(checked, key).not.toMatch(/\b(\d+|one|two|three|24|an?)\s+(hours?|days?|minutes?)\b/i)
     }
     expect(MESSAGES[WRITTEN_OUT_DURATION]).toContain('for one hour.')
   })
