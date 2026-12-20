@@ -108,10 +108,10 @@ export const ADAPTER_FILE = 'data/adapter.ts'
  * The areas whose use cases reach storage only through their port (decision 0026 §3.2): lint holds
  * every rule in every area since #1820, and these may have no entry in its baseline either, so they
  * meet L3, L4 and L12 with no exceptions (`lint-baseline.mjs` checks it in CI). Events is the pilot
- * (#1776, #1777), Email verification (#1887), Roadmap (#1910), Directory (#1863) and Contact forms
- * (#2004) next; an area joins once its own count is zero.
+ * (#1776, #1777), Email verification (#1887), Roadmap (#1910), Directory (#1863), Contact forms
+ * (#2004) and News (#1877) next; an area joins once its own count is zero.
  */
-export const PORTED_AREAS = ['events', 'verification', 'roadmap', 'directory', 'contact']
+export const PORTED_AREAS = ['events', 'verification', 'roadmap', 'directory', 'contact', 'news']
 
 /** The generated Payload types: the file, and the alias code imports it by (rule G9). */
 export const GENERATED_TYPES_FILE = 'src/payload-types.ts'

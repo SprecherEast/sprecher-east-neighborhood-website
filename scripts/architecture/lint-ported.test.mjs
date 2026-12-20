@@ -8,8 +8,9 @@ import { PORTED_AREAS } from './model.mjs'
 
 /*
  * Every area is held to L3, L4 and L12 by lint (#1820); an area whose use cases reach storage only
- * through their port (PORTED_AREAS; Events is the pilot, #1777; Roadmap, #1910, Directory, #1863, and Contact forms, #2004, follow) has no entry in the baseline, so no
- * exceptions. Lint is run on small sources at real paths, so each test fails if its rule stops firing.
+ * through their port (PORTED_AREAS; Events is the pilot, #1777; Roadmap, #1910, Directory, #1863,
+ * Contact forms, #2004, and News, #1877, follow) has no entry in the baseline, so no exceptions.
+ * Lint is run on small sources at real paths, so each test fails if its rule stops firing.
  */
 const eslint = new ESLint({ cwd: process.cwd() })
 
@@ -38,6 +39,41 @@ describe('the ported areas', () => {
 
   it('include Contact forms (#2004)', () => {
     expect(PORTED_AREAS).toContain('contact')
+  })
+
+  it('include News (#1877)', () => {
+    expect(PORTED_AREAS).toContain('news')
+  })
+})
+
+describe('News (#1877): its use cases and entry files reach data/ only through the port', () => {
+  it.each([
+    "import { findSearchResults } from '../data/queries'",
+    "import { newsAdapter } from '../data/adapter'",
+    "import type { StoredTopIssuesBlock } from '../data/mappers'",
+  ])('fails a use case that does %s (L4)', async (source) => {
+    expect(await messagesFor('src/modules/news/application/example.ts', source)).toEqual([
+      expect.stringContaining('(L4)'),
+    ])
+  })
+
+  it.each([
+    "export { findSearchResults } from './data/queries'",
+    "export { toTopIssuesBlockProps } from './data/mappers'",
+    "import { searchMatch } from './data/filters'",
+  ])('fails a server.ts that does %s (L12)', async (source) => {
+    expect(await messagesFor('src/modules/news/server.ts', source)).toEqual([
+      expect.stringContaining('(L12)'),
+    ])
+  })
+
+  it('lets server.ts and actions.ts bind the adapter, and a use case use the port', async () => {
+    for (const entry of ['server.ts', 'actions.ts']) {
+      const source = "import { newsAdapter } from './data/adapter'"
+      expect(await messagesFor(`src/modules/news/${entry}`, source), entry).toEqual([])
+    }
+    const port = "import type { SearchIndex } from '../domain/ports'"
+    expect(await messagesFor('src/modules/news/application/example.ts', port)).toEqual([])
   })
 })
 
@@ -75,8 +111,8 @@ describe('L4: a ported area’s use case reaches storage only through its port',
   })
 
   it('holds an area not yet on its port too: its old breaks are in the baseline, a new one fails', async () => {
-    const source = "import { findPost } from '../data/queries'"
-    expect(await messagesFor('src/modules/news/application/example.ts', source)).toEqual([
+    const source = "import { appendRun } from '../data/runs/runLog'"
+    expect(await messagesFor('src/modules/agents/application/example.ts', source)).toEqual([
       expect.stringContaining('(L4)'),
     ])
   })
