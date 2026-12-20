@@ -66,6 +66,7 @@ export function payloadStore(binding: { collection: Collection }) {
     `export type SubmitFlows = { submit(title: string): Promise<void> }
 export type PublishFlows = { publish(id: number): Promise<void> }
 export type Unbound = { lost(): Promise<void> }
+export type Maker = { make(id: number): () => Promise<void> }
 `,
   )
   write(
@@ -84,9 +85,18 @@ export const publishFlows = (desk: Pick<Store['desk'], 'read' | 'publish'>): Pub
 `,
   )
   write(
+    'src/modules/agents/data/maker.ts',
+    `import type { Req } from '@/platform/payload/store'
+import type { Maker } from '../domain/ports'
+export const payloadMaker = (req: Req): Maker => ({
+  make: (id) => async () => req.payload.update({ collection: 'events', id }),
+})
+`,
+  )
+  write(
     'src/modules/agents/cms/tools.ts',
     `import type { Req } from '@/platform/payload/store'
-import type { PublishFlows, SubmitFlows, Unbound } from '../domain/ports'
+import type { Maker, PublishFlows, SubmitFlows, Unbound } from '../domain/ports'
 export const submitTool = (reach: (req: Req) => SubmitFlows) => ({
   name: 'submit',
   handler: async (args: Record<string, unknown>, req: Req) => reach(req).submit(String(args.title)),
@@ -134,6 +144,48 @@ export const makeOnlyTool = {
     makeRun(req)
   },
 }
+/** Factories that return a function they name, or an object that holds one. */
+function makeNamed(req: Req) {
+  const inner = async () => req.payload.delete({ collection: 'users' })
+  return inner
+}
+function makeDeclared(req: Req) {
+  async function inner() {
+    await req.payload.delete({ collection: 'posts' })
+  }
+  return inner
+}
+const makeHolder = (req: Req) => {
+  const helper = async () => req.payload.create({ collection: 'users' })
+  return { run: helper }
+}
+const makeShorthand = (req: Req) => {
+  const helper = async () => req.payload.find({ collection: 'posts' })
+  return { helper }
+}
+export const namedTool = {
+  name: 'named',
+  handler: async (args: Record<string, unknown>, req: Req) => {
+    const run = makeNamed(req)
+    await run()
+  },
+}
+export const declaredTool = {
+  name: 'declared',
+  handler: async (args: Record<string, unknown>, req: Req) => makeDeclared(req)(),
+}
+export const holderTool = {
+  name: 'holder',
+  handler: async (args: Record<string, unknown>, req: Req) => makeHolder(req).run(),
+}
+export const shorthandTool = {
+  name: 'shorthand',
+  handler: async (args: Record<string, unknown>, req: Req) => makeShorthand(req).helper(),
+}
+export const makeTool = (reach: (req: Req) => Maker) => ({
+  name: 'make',
+  handler: async (args: Record<string, unknown>, req: Req) => reach(req).make(1)(),
+})
 type Clearable = 'posts' | 'events' | 'users'
 /** Clears every row past access, since the task acts for the server. */
 async function clearRows(collection: Clearable, req: Req) {
@@ -233,6 +285,23 @@ describe('a function a factory returns (#2016)', () => {
 
   it('is not followed when the factory is called but its result never is', () => {
     expect(reach(TOOLS, 'makeOnly')).toEqual([])
+  })
+
+  it('is followed when the factory returns a `const` it names', () => {
+    expect(rows(reach(TOOLS, 'named'))).toEqual([['users', ['delete (access bypassed)']]])
+  })
+
+  it('is followed when the factory returns a function it declares', () => {
+    expect(rows(reach(TOOLS, 'declared'))).toEqual([['posts', ['delete (access bypassed)']]])
+  })
+
+  it('is followed when the factory returns an object holding it, by name or shorthand', () => {
+    expect(rows(reach(TOOLS, 'holder'))).toEqual([['users', ['create (access bypassed)']]])
+    expect(rows(reach(TOOLS, 'shorthand'))).toEqual([['posts', ['read (access bypassed)']]])
+  })
+
+  it('is followed when a port member returns it, through the member’s implementation', () => {
+    expect(rows(reach(TOOLS, 'make'))).toEqual([['events', ['update (access bypassed)']]])
   })
 })
 

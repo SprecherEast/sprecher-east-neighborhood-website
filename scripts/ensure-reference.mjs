@@ -1,6 +1,6 @@
 /**
  * Builds the reference when it is not there (#1594). `docs/reference/` and the showcase's import map
- * are build output: ignored by git, made by `npm run docs:generate` (about 20 seconds). A fresh
+ * are build output: ignored by git, made by `npm run docs:generate` (about 25 seconds). A fresh
  * clone, a new worktree and a CI job have neither, so every npm command that reads them runs this
  * first (the `pre…` hooks in package.json). When both are there it does nothing, so tests and the
  * dev server start at once; `--force` rebuilds, and `npm run docs:generate` always does.
@@ -38,7 +38,7 @@ export const failureMessage = (status, signal) =>
     : `The reference build (npm run docs:generate) failed with status ${status}.`
 
 const buildWithNpm = (root) => () => {
-  console.log('Building the reference (npm run docs:generate, about 20 seconds)...')
+  console.log('Building the reference (npm run docs:generate, about 25 seconds)...')
   const { command, args } = BUILD_COMMAND
   const result = spawnSync(command, args, { cwd: root, stdio: 'inherit' })
   if (result.status !== 0) console.error(failureMessage(result.status, result.signal))

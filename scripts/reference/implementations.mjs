@@ -13,6 +13,7 @@ import ts from 'typescript'
 import {
   functionOf,
   isFunctionLike,
+  isPlainFunction,
   isSource,
   isTestFile,
   knownSlugsIn,
@@ -69,20 +70,19 @@ function nameAt(program, { fileName, textSpan }) {
 /** The declaration an answer names: the node whose name starts there. */
 const declarationAt = (program, answer) => nameAt(program, answer)?.parent
 
-/** The code an implementing declaration runs: its function, or what its property names or holds. */
+/**
+ * The code an implementing declaration runs: its function, or what its property names or holds.
+ * Nothing when it names something that is not a function, so the port is named as not followed.
+ */
 function codeOf(checker, declaration) {
   if (isFunctionLike(declaration)) return declaration
-  const named = ts.isShorthandPropertyAssignment(declaration)
-    ? checker.getShorthandAssignmentValueSymbol(declaration)
-    : ts.isPropertyAssignment(declaration) && ts.isIdentifier(declaration.initializer)
-      ? checker.getSymbolAtLocation(declaration.initializer)
-      : undefined
-  if (named) return (named.declarations ?? []).map(functionOf).find(Boolean)
+  const fn = functionOf(declaration, checker)
+  if (fn || ts.isShorthandPropertyAssignment(declaration)) return fn
   const value =
     ts.isPropertyAssignment(declaration) || ts.isVariableDeclaration(declaration)
       ? declaration.initializer
       : undefined
-  return value ?? declaration
+  return value && ts.isIdentifier(value) ? undefined : (value ?? declaration)
 }
 
 /** A member of a type: a method or property in an interface or type literal, which has no body. */
@@ -103,7 +103,7 @@ export function portName(declaration) {
 function factoryName(node) {
   if (ts.isFunctionDeclaration(node)) return node.name
   const holder = node.parent
-  const held = (ts.isArrowFunction(node) || ts.isFunctionExpression(node)) && holder
+  const held = isPlainFunction(node) && holder
   return held && ts.isVariableDeclaration(holder) && ts.isIdentifier(holder.name)
     ? holder.name
     : undefined

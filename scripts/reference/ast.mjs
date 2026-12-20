@@ -34,6 +34,14 @@ export const unwrapped = (node) =>
     ? unwrapped(node.expression)
     : node
 
+/** A symbol, or what it imports or re-exports. */
+export const aliasedSymbol = (checker, symbol) =>
+  symbol && symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol
+
+/** The symbol a name stands for, through the imports and re-exports that lead to it. */
+export const targetSymbol = (checker, node) =>
+  aliasedSymbol(checker, checker.getSymbolAtLocation(node))
+
 /**
  * A property of an object literal, or of a constant object it spreads (`{ ...common, data }`, with
  * `const common = { collection, overrideAccess: false }`), found through imports: the last one
@@ -45,9 +53,7 @@ export function spreadProperty(checker, node, name) {
       if (propertyName(p) === name && valueProperties(node).includes(p)) return p
       continue
     }
-    const symbol = ts.isIdentifier(p.expression) ? checker.getSymbolAtLocation(p.expression) : null
-    const target =
-      symbol && symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol
+    const target = ts.isIdentifier(p.expression) ? targetSymbol(checker, p.expression) : null
     const holder = target?.valueDeclaration
     const value = holder && ts.isVariableDeclaration(holder) && holder.initializer
     const object = value && unwrapped(value)
@@ -96,23 +102,27 @@ export const isPlainFunction = (node) =>
 export const isFunctionLike = (node) => isPlainFunction(node) || ts.isMethodDeclaration(node)
 
 /**
- * The functions a function returns as they are written: an arrow's body that is one, or the value
- * of a `return` in its own code (not in a function written inside it).
+ * The functions a function returns: an arrow's body, or the value of a `return` in its own code
+ * (not in a function written inside it), written there or named (`return inner`, with `inner` a
+ * `const` holding a function or a function declaration, found through `checker`). An object it
+ * returns is not taken apart here: a call on one of its properties goes to that property.
  */
-export function returnedFunctions(fn) {
+export function returnedFunctions(fn, checker) {
   const body = fn.body && unwrapped(fn.body)
   if (!body) return []
-  if (!ts.isBlock(body)) return isPlainFunction(body) ? [body] : []
+  const returned = (value) => {
+    const inner = unwrapped(value)
+    if (isPlainFunction(inner)) return inner
+    return ts.isIdentifier(inner) ? namedFunction(checker, inner) : undefined
+  }
+  if (!ts.isBlock(body)) return [returned(body)].filter(Boolean)
   const found = []
   const look = (node) => {
-    if (ts.isReturnStatement(node) && node.expression) {
-      const value = unwrapped(node.expression)
-      if (isPlainFunction(value)) found.push(value)
-    }
+    if (ts.isReturnStatement(node) && node.expression) found.push(returned(node.expression))
     if (!isFunctionLike(node)) ts.forEachChild(node, look)
   }
   ts.forEachChild(body, look)
-  return found
+  return found.filter(Boolean)
 }
 
 /**
@@ -151,11 +161,28 @@ export const walkCode = (node, visit, top = node) => {
 
 /**
  * The function a declaration is, or the function a `const` or an object's property holds; nothing
- * for anything else.
+ * for anything else. With `checker`, a value that names a function is followed to it too:
+ * `run: helper`, the shorthand `{ helper }` or `const run = helper`.
  */
-export function functionOf(declaration) {
+export function functionOf(declaration, checker, seen = new Set()) {
   if (ts.isFunctionDeclaration(declaration)) return declaration
+  if (seen.has(declaration)) return undefined
+  seen.add(declaration)
+  if (checker && ts.isShorthandPropertyAssignment(declaration)) {
+    const symbol = checker.getShorthandAssignmentValueSymbol(declaration)
+    return functionOfSymbol(checker, aliasedSymbol(checker, symbol), seen)
+  }
   const holds = ts.isVariableDeclaration(declaration) || ts.isPropertyAssignment(declaration)
-  const value = holds ? declaration.initializer : undefined
-  return value && (ts.isArrowFunction(value) || ts.isFunctionExpression(value)) ? value : undefined
+  const value = holds && declaration.initializer ? unwrapped(declaration.initializer) : undefined
+  if (value && isPlainFunction(value)) return value
+  return checker && value && ts.isIdentifier(value)
+    ? namedFunction(checker, value, seen)
+    : undefined
 }
+
+const functionOfSymbol = (checker, symbol, seen) =>
+  (symbol?.declarations ?? []).map((d) => functionOf(d, checker, seen)).find(Boolean)
+
+/** The function a name stands for: a function declaration, or a `const` that holds one. */
+const namedFunction = (checker, name, seen = new Set()) =>
+  checker ? functionOfSymbol(checker, targetSymbol(checker, name), seen) : undefined

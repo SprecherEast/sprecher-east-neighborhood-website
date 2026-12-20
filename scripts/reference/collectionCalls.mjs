@@ -7,7 +7,7 @@ function namedFunctions(sourceFile, name) {
       ts.isVariableDeclaration(node) &&
       node.name.text === name &&
       node.initializer &&
-      (ts.isArrowFunction(node.initializer) || ts.isFunctionExpression(node.initializer))
+      isPlainFunction(node.initializer)
     if (holds) found.push(node.initializer)
   })
   return found
@@ -25,6 +25,7 @@ import {
   functionOf,
   isBroad,
   isFunctionLike,
+  isPlainFunction,
   isSource,
   knownSlugsIn,
   literalValues,
@@ -33,6 +34,7 @@ import {
   relativeTo,
   returnedFunctions,
   spreadProperty,
+  targetSymbol,
   unwrapped,
   valueOf,
   walkAll,
@@ -132,7 +134,7 @@ function parameterSlugs(context, argument, bindings) {
 
 /** The parameters of a function a call goes to, bound to the collections the call passes in. */
 function bindParameters(context, declaration, call, bindings) {
-  const fn = ts.isVariableDeclaration(declaration) ? declaration.initializer : declaration
+  const fn = functionOf(declaration, context.checker) ?? declaration
   const bound = new Map()
   for (const [i, parameter] of (fn?.parameters ?? []).entries()) {
     const slugs = parameterSlugs(context, call.arguments[i], bindings)
@@ -176,11 +178,7 @@ function createNotes() {
 /** The declarations in `src/` of the function a call goes to, through an import. */
 function calledDeclarations(checker, root, call) {
   const callee = call.expression
-  const symbol = checker.getSymbolAtLocation(
-    ts.isPropertyAccessExpression(callee) ? callee.name : callee,
-  )
-  const target =
-    symbol && symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol
+  const target = targetSymbol(checker, ts.isPropertyAccessExpression(callee) ? callee.name : callee)
   return (target?.declarations ?? []).filter((declaration) =>
     isSource(declaration.getSourceFile().fileName, root),
   )
@@ -245,12 +243,19 @@ export function findCollectionCalls(
       }
       visit(declaration, bindParameters(context, declaration, call, bindings))
     }
-    // The function a factory returns runs where the factory's result is called
+    // The function a factory returns runs where the factory's result is called; for a port's
+    // member, the function its implementations return
     const made = factoryCallOf(checker, call)
     for (const declaration of made ? calledDeclarations(checker, root, made) : []) {
-      const factory = functionOf(declaration) ?? declaration
-      const bound = bindParameters(context, declaration, made, bindings)
-      for (const fn of isFunctionLike(factory) ? returnedFunctions(factory) : []) visit(fn, bound)
+      const factories = [
+        { code: functionOf(declaration, checker) ?? declaration, bindings: new Map() },
+        ...implementations(declaration),
+      ]
+      for (const { code, bindings: around } of factories) {
+        const bound = new Map([...around, ...bindParameters(context, code, made, bindings)])
+        const returned = isFunctionLike(code) ? returnedFunctions(code, checker) : []
+        for (const fn of returned) visit(fn, bound)
+      }
     }
   }
   const onPayloadCall = (call, payload, bindings) => {
@@ -284,8 +289,8 @@ export function findCollectionCalls(
     const keys = seen.get(node) ?? new Set()
     if (keys.has(key)) return
     seen.set(node, keys.add(key))
-    // A `const` holding a function runs that function: its own code, not only what it returns
-    walkCode(functionOf(node) ?? node, (child) => {
+    // A `const` or property holding a function, or naming one, runs that function's own code
+    walkCode(functionOf(node, checker) ?? node, (child) => {
       if (ts.isCallExpression(child)) onCall(child, bindings)
     })
   }
