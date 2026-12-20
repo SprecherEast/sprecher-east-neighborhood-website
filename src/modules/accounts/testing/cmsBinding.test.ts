@@ -8,7 +8,7 @@ import type {
   PayloadRequest,
   TaskHandler,
 } from 'payload'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 
 import {
   keepAccountEmails,
@@ -18,6 +18,7 @@ import {
   Users,
 } from '../cms'
 import { accountsAdapter } from '../data/adapter'
+import { toEmailWhen } from '../data/emailWhen'
 
 /*
  * The composition root's hook binding (#1901, #1902), as Contact forms' is (#1881): `cms.ts` builds
@@ -72,6 +73,16 @@ const readsOf = ({ db }: ReturnType<typeof hookRequest>) =>
 const resetNote = () => Users.hooks?.afterOperation?.[0] as CollectionAfterOperationHook
 const removedNote = () => Passkeys.hooks?.afterDelete?.[0] as CollectionAfterDeleteHook
 
+/** Runs the note hook after a password reset on `hook`'s own request, handing it `result`. */
+const afterReset = (hook: ReturnType<typeof hookRequest>, result: object) =>
+  resetNote()({
+    args: {} as never,
+    collection: {} as never,
+    operation: 'resetPassword',
+    req: hook.req,
+    result: result as never,
+  })
+
 beforeEach(() => {
   getPayload.mockReset()
 })
@@ -81,13 +92,7 @@ describe("the CMS hooks' notes, as cms.ts binds them (#1901)", () => {
     const hook = hookRequest()
     const result = { token: 't', user: { id: ADA } }
 
-    const returned = await resetNote()({
-      args: {} as never,
-      collection: {} as never,
-      operation: 'resetPassword',
-      req: hook.req,
-      result: result as never,
-    })
+    const returned = await afterReset(hook, result)
 
     expect(returned).toBe(result)
     expect(hook.db.findOne).toHaveBeenCalledOnce()
@@ -127,13 +132,7 @@ describe("the CMS hooks' notes, as cms.ts binds them (#1901)", () => {
     hook.db.findOne.mockRejectedValueOnce(new TypeError('ada@example.com'))
     const result = { token: 't', user: { id: ADA } }
 
-    const returned = await resetNote()({
-      args: {} as never,
-      collection: {} as never,
-      operation: 'resetPassword',
-      req: hook.req,
-      result: result as never,
-    })
+    const returned = await afterReset(hook, result)
 
     expect(returned).toBe(result)
     expect(hook.payload.logger.error).toHaveBeenCalledExactlyOnceWith(
@@ -141,6 +140,24 @@ describe("the CMS hooks' notes, as cms.ts binds them (#1901)", () => {
     )
     expect(hook.payload.sendEmail).not.toHaveBeenCalled()
     expect(getPayload).not.toHaveBeenCalled()
+  })
+
+  it("dates a note by the server's own clock, read anew each time a hook runs (#1904)", async () => {
+    const expectNoteDated = async (at: Date) => {
+      const hook = hookRequest()
+      await afterReset(hook, { token: 't', user: { id: ADA } })
+      expect(hook.payload.sendEmail).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ text: expect.stringContaining(toEmailWhen(at)) }),
+      )
+    }
+    vi.useFakeTimers({ now: new Date('2026-12-05T12:00:00.000Z'), toFake: ['Date'] })
+    onTestFinished(() => {
+      vi.useRealTimers()
+    })
+    await expectNoteDated(new Date())
+    // a day and a half on: a time read once and kept would still say the first moment
+    vi.setSystemTime(Date.now() + 36 * 3_600_000)
+    await expectNoteDated(new Date())
   })
 
   it('hands the notes only the reading members the port names, so no write is reachable', () => {

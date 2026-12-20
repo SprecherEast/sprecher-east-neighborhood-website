@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { nextWebRequest } from '@/platform/service/next'
 
+import { PENDING_LINK_TTL_MS } from '../domain/googleLink'
+
 import { ADA, EDITH, signInAs } from './contract/fixtures'
 import { GOOGLE, googleAnswerFor, newGoogleSubject, switchGoogleOn } from './googleFixtures'
 import type { InMemoryAccountStore } from './inMemoryAccountStore'
@@ -257,5 +259,20 @@ describe('connecting Google', () => {
     expect(await server.getGoogleConnection(ada)).toBe('connected')
     expect(notes.sent.slice(sentBefore).map(({ to }) => to)).toEqual([ADA.email])
     await actions.signOut()
+  })
+
+  it('reads the password step on the server’s own clock, anew for each request (#1904)', async () => {
+    const now = new Date()
+    vi.useFakeTimers({ now, toFake: ['Date'] })
+    try {
+      await accounts.pendingLinks.openForThisBrowser(googleAnswerFor(ADA.email), now)
+      expect(await server.hasPendingGoogleLink()).toBe(true)
+
+      // A time read once, when the server loaded, would still read the step as open
+      vi.setSystemTime(now.getTime() + PENDING_LINK_TTL_MS + 60_000)
+      expect(await server.hasPendingGoogleLink()).toBe(false)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })
