@@ -13,7 +13,7 @@ const fixture = createFixture('reference-collection-ports-')
 const { write, load, root } = fixture
 let reach
 
-const REQ = `type Api = { find(a: object): void; findByID(a: object): void; create(a: object): void; update(a: object): void; delete(a: object): void }
+const REQ = `type Api = { find(a: object): void; findByID(a: object): void; create(a: object): void; update(a: object): void; delete(a: object): void; db: { deleteMany(a: object): void } }
 export type Req = { payload: Api }
 `
 
@@ -111,6 +111,38 @@ export const lostTool = (reach: (req: Req) => Unbound) => ({
   name: 'lost',
   handler: async (args: Record<string, unknown>, req: Req) => reach(req).lost(),
 })
+/** A factory that returns the function to run. */
+const makeRun = (req: Req) => async () => req.payload.delete({ collection: 'users' })
+function makeSweep(req: Req) {
+  const unused = () => req.payload.create({ collection: 'posts' })
+  return async () => req.payload.find({ collection: 'events' })
+}
+export const runLaterTool = {
+  name: 'runLater',
+  handler: async (args: Record<string, unknown>, req: Req) => {
+    const run = makeRun(req)
+    await run()
+  },
+}
+export const runAtOnceTool = {
+  name: 'runAtOnce',
+  handler: async (args: Record<string, unknown>, req: Req) => (await makeSweep(req))(),
+}
+export const makeOnlyTool = {
+  name: 'makeOnly',
+  handler: async (args: Record<string, unknown>, req: Req) => {
+    makeRun(req)
+  },
+}
+type Clearable = 'posts' | 'events' | 'users'
+/** Clears every row past access, since the task acts for the server. */
+async function clearRows(collection: Clearable, req: Req) {
+  await req.payload.db.deleteMany({ collection })
+}
+export const clearTool = {
+  name: 'clear',
+  handler: async (args: Record<string, unknown>, req: Req) => clearRows('users', req),
+}
 `,
   )
   write(
@@ -182,7 +214,41 @@ describe('a tool whose contract is a factory call passed in by the config file (
     ])
   })
 
-  it('does not follow a port into tests, so a port only a fake implements reaches nothing', () => {
-    expect(reach(TOOLS, 'lost')).toEqual([])
+  it('marks a port whose implementation is not in the source, never leaving it out unseen', () => {
+    // Only a test's fake implements `Unbound.lost`: tests are not followed, so the page must say so
+    expect(reach(TOOLS, 'lost')).toEqual([
+      { port: 'Unbound.lost', file: 'src/modules/agents/domain/ports.ts', operations: [], why: [] },
+    ])
+  })
+})
+
+describe('a function a factory returns (#2016)', () => {
+  it('is followed where the factory’s result is called later', () => {
+    expect(rows(reach(TOOLS, 'runLater'))).toEqual([['users', ['delete (access bypassed)']]])
+  })
+
+  it('is followed where the factory’s result is called at once, and nothing else it writes', () => {
+    expect(rows(reach(TOOLS, 'runAtOnce'))).toEqual([['events', ['read (access bypassed)']]])
+  })
+
+  it('is not followed when the factory is called but its result never is', () => {
+    expect(reach(TOOLS, 'makeOnly')).toEqual([])
+  })
+})
+
+describe('a collection passed to a shared helper as a quoted name (#2016)', () => {
+  it('is shown with what the helper does to it, and why access is bypassed', () => {
+    expect(reach(TOOLS, 'clear')).toEqual([
+      {
+        collection: 'users',
+        operations: ['delete (access bypassed)'],
+        why: [
+          {
+            operation: 'delete',
+            text: 'Clears every row past access, since the task acts for the server.',
+          },
+        ],
+      },
+    ])
   })
 })

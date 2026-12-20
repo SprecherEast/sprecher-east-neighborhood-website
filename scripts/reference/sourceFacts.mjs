@@ -7,7 +7,15 @@
 import path from 'node:path'
 import ts from 'typescript'
 
-import { isSource, propertyValues, property, valueOf, walkAll, relativeTo } from './ast.mjs'
+import {
+  isPlainFunction,
+  isSource,
+  propertyValues,
+  property,
+  valueOf,
+  walkAll,
+  relativeTo,
+} from './ast.mjs'
 
 /**
  * Slug to the files that define a content type with it: an object literal that has both a `slug`
@@ -58,9 +66,6 @@ const hasDirective = (body) =>
   ts.isStringLiteral(body.statements[0].expression) &&
   body.statements[0].expression.text === 'use server'
 
-const isFunctionLike = (node) =>
-  ts.isFunctionDeclaration(node) || ts.isFunctionExpression(node) || ts.isArrowFunction(node)
-
 const isExported = (statement) =>
   statement.modifiers?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword)
 
@@ -82,14 +87,14 @@ export function findServerActions(program, root) {
       if (ts.isFunctionDeclaration(statement) && statement.name) add(statement.name.text)
       if (ts.isVariableStatement(statement)) {
         for (const d of statement.declarationList.declarations) {
-          if (ts.isIdentifier(d.name) && d.initializer && isFunctionLike(d.initializer))
+          if (ts.isIdentifier(d.name) && d.initializer && isPlainFunction(d.initializer))
             add(d.name.text)
         }
       }
     }
     if (wholeFile) continue
     walkAll(sourceFile, (node) => {
-      if (!isFunctionLike(node) || !hasDirective(node.body)) return
+      if (!isPlainFunction(node) || !hasDirective(node.body)) return
       const holder = ts.isFunctionDeclaration(node) ? node : node.parent
       const { name } = holder
       if (name && ts.isIdentifier(name)) add(name.text)

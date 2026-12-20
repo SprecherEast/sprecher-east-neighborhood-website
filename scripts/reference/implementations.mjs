@@ -15,6 +15,7 @@ import {
   isFunctionLike,
   isSource,
   isTestFile,
+  knownSlugsIn,
   literalValues,
   propertyValues,
   walkAll,
@@ -88,6 +89,16 @@ function codeOf(checker, declaration) {
 export const isPortMember = (declaration) =>
   ts.isMethodSignature(declaration) || ts.isPropertySignature(declaration)
 
+/** A port member's name for the page: `SubmitFlows.submit`, from its interface or type alias. */
+export function portName(declaration) {
+  const member = declaration.name.getText()
+  let holder = declaration.parent
+  while (holder && !ts.isInterfaceDeclaration(holder) && !ts.isTypeAliasDeclaration(holder)) {
+    holder = holder.parent
+  }
+  return holder?.name ? `${holder.name.text}.${member}` : member
+}
+
 /** The name node of a function a factory's calls can be found by: a declaration, or the `const` holding it. */
 function factoryName(node) {
   if (ts.isFunctionDeclaration(node)) return node.name
@@ -96,13 +107,6 @@ function factoryName(node) {
   return held && ts.isVariableDeclaration(holder) && ts.isIdentifier(holder.name)
     ? holder.name
     : undefined
-}
-
-/** The known collections a value of a call's argument stands for, unless it could be most of them. */
-function slugsOf(values, knownSlugs) {
-  const slugs = values.filter((value) => knownSlugs.has(value))
-  const broad = knownSlugs.size > 0 && slugs.length > 1 && slugs.length >= knownSlugs.size / 2
-  return broad ? [] : slugs
 }
 
 /**
@@ -114,13 +118,13 @@ function callBindings(checker, knownSlugs, fn, call) {
   for (const [i, argument] of call.arguments.entries()) {
     const parameter = fn.parameters[i]
     if (parameter && ts.isIdentifier(parameter.name)) {
-      const slugs = slugsOf(literalValues(checker, argument), knownSlugs)
+      const slugs = knownSlugsIn(literalValues(checker, argument), knownSlugs)
       if (slugs.length > 0) bound.set(parameter.name.text, slugs)
     }
     if (!ts.isObjectLiteralExpression(argument)) continue
     for (const p of argument.properties) {
       const named = ts.isPropertyAssignment(p) || ts.isShorthandPropertyAssignment(p)
-      const slugs = named ? slugsOf(propertyValues(checker, p), knownSlugs) : []
+      const slugs = named ? knownSlugsIn(propertyValues(checker, p), knownSlugs) : []
       if (slugs.length > 0) bound.set(p.name.text, slugs)
     }
   }

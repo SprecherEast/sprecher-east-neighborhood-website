@@ -29,7 +29,7 @@ export const valueProperties = (node) =>
 export const property = (node, name) => valueProperties(node).find((p) => propertyName(p) === name)
 
 /** An expression without the `as const`, `satisfies` or parentheses around it. */
-const unwrapped = (node) =>
+export const unwrapped = (node) =>
   ts.isAsExpression(node) || ts.isSatisfiesExpression(node) || ts.isParenthesizedExpression(node)
     ? unwrapped(node.expression)
     : node
@@ -88,12 +88,43 @@ export const walkAll = (node, visit) => {
   ts.forEachChild(node, (child) => walkAll(child, visit))
 }
 
-/** A function with code of its own: a declaration, a method, an arrow or a function expression. */
-export const isFunctionLike = (node) =>
-  ts.isFunctionDeclaration(node) ||
-  ts.isMethodDeclaration(node) ||
-  ts.isArrowFunction(node) ||
-  ts.isFunctionExpression(node)
+/** A function written as a declaration, an arrow or a function expression: not a method. */
+export const isPlainFunction = (node) =>
+  ts.isFunctionDeclaration(node) || ts.isArrowFunction(node) || ts.isFunctionExpression(node)
+
+/** A function with code of its own: a plain function or a method. */
+export const isFunctionLike = (node) => isPlainFunction(node) || ts.isMethodDeclaration(node)
+
+/**
+ * The functions a function returns as they are written: an arrow's body that is one, or the value
+ * of a `return` in its own code (not in a function written inside it).
+ */
+export function returnedFunctions(fn) {
+  const body = fn.body && unwrapped(fn.body)
+  if (!body) return []
+  if (!ts.isBlock(body)) return isPlainFunction(body) ? [body] : []
+  const found = []
+  const look = (node) => {
+    if (ts.isReturnStatement(node) && node.expression) {
+      const value = unwrapped(node.expression)
+      if (isPlainFunction(value)) found.push(value)
+    }
+    if (!isFunctionLike(node)) ts.forEachChild(node, look)
+  }
+  ts.forEachChild(body, look)
+  return found
+}
+
+/**
+ * Whether string values could stand for any collection: more than one, and at least half of the
+ * known ones (a type that is every collection's slug says nothing about one).
+ */
+export const isBroad = (values, knownSlugs) =>
+  knownSlugs.size > 0 && values.length > 1 && values.length >= knownSlugs.size / 2
+
+/** The known collections among the values a call's argument can have, unless they are broad. */
+export const knownSlugsIn = (values, knownSlugs) =>
+  isBroad(values, knownSlugs) ? [] : values.filter((value) => knownSlugs.has(value))
 
 /** A nested function runs with the code around it when it is passed to a call, or called at once. */
 function runsHere(fn) {
@@ -107,7 +138,8 @@ function runsHere(fn) {
 /**
  * Every node of a function's code that runs when it is called: it does not go into a function
  * written inside it unless that one is passed to a call (a callback) or called at once. One it
- * returns, or keeps in an object or a `const`, runs only where it is called.
+ * keeps in an object or a `const` runs only where it is called; one it returns runs where the
+ * result of a call to it is called (`returnedFunctions`).
  */
 export const walkCode = (node, visit, top = node) => {
   visit(node)

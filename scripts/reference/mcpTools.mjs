@@ -84,7 +84,7 @@ export function toolNamesByCollection(mcp) {
   const add = (slug, name) => found.set(slug, [...(found.get(slug) ?? []), name])
   for (const tool of mcp.collectionTools) add(tool.target, tool.name)
   for (const tool of mcp.customTools) {
-    for (const { collection } of tool.collections) add(collection, tool.name)
+    for (const { collection } of tool.collections) if (collection) add(collection, tool.name)
   }
   return new Map([...found].map(([slug, names]) => [slug, [...new Set(names)].sort()]))
 }

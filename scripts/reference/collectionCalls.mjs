@@ -23,16 +23,22 @@ import ts from 'typescript'
 import { commentAround } from './callComments.mjs'
 import {
   functionOf,
+  isBroad,
+  isFunctionLike,
   isSource,
+  knownSlugsIn,
   literalValues,
   property,
   propertyValues,
+  relativeTo,
+  returnedFunctions,
   spreadProperty,
+  unwrapped,
   valueOf,
   walkAll,
   walkCode,
 } from './ast.mjs'
-import { implementationFinder } from './implementations.mjs'
+import { implementationFinder, isPortMember, portName } from './implementations.mjs'
 import { injectedFunctions } from './injectedFunctions.mjs'
 
 const OPERATIONS = {
@@ -106,16 +112,22 @@ function entryHandlers(checker, sourceFile, name) {
   })
 }
 
-/** A call that takes any collection (the type is all of them, or half of them) says nothing about one. */
-const isBroad = (values, knownSlugs) =>
-  knownSlugs.size > 0 && values.length > 1 && values.length >= knownSlugs.size / 2
-
 /** The known collections an argument stands for: a named constant, or a parameter bound above. */
 function argumentSlugs({ checker, knownSlugs }, argument, bindings) {
   if (ts.isIdentifier(argument) && bindings.has(argument.text)) return bindings.get(argument.text)
   if (!ts.isIdentifier(argument) && !ts.isPropertyAccessExpression(argument)) return []
-  const values = literalValues(checker, argument)
-  return isBroad(values, knownSlugs) ? [] : values.filter((value) => knownSlugs.has(value))
+  return knownSlugsIn(literalValues(checker, argument), knownSlugs)
+}
+
+/**
+ * The collections an argument binds a parameter of the function it is passed to: those it stands
+ * for, or a quoted name (`deleteExpiredRows('passkey-challenges', …)`), which only says something
+ * once the function's own calls show what it does with it.
+ */
+function parameterSlugs(context, argument, bindings) {
+  if (!argument) return []
+  const quoted = ts.isStringLiteralLike(argument) && context.knownSlugs.has(argument.text)
+  return quoted ? [argument.text] : argumentSlugs(context, argument, bindings)
 }
 
 /** The parameters of a function a call goes to, bound to the collections the call passes in. */
@@ -123,7 +135,7 @@ function bindParameters(context, declaration, call, bindings) {
   const fn = ts.isVariableDeclaration(declaration) ? declaration.initializer : declaration
   const bound = new Map()
   for (const [i, parameter] of (fn?.parameters ?? []).entries()) {
-    const slugs = call.arguments[i] ? argumentSlugs(context, call.arguments[i], bindings) : []
+    const slugs = parameterSlugs(context, call.arguments[i], bindings)
     if (slugs.length > 0 && ts.isIdentifier(parameter.name)) bound.set(parameter.name.text, slugs)
   }
   return bound
@@ -132,6 +144,9 @@ function bindParameters(context, declaration, call, bindings) {
 /** The collections found so far, with each one's operations and the reasons for a bypass. */
 function createNotes() {
   const found = new Map()
+  const ports = new Map()
+  /** A port whose implementation the source does not show: listed, so the page never hides it. */
+  const notFollowed = (port, file) => ports.set(`${port} ${file}`, { port, file })
   const note = (collection, label, why) => {
     const entryFor = found.get(collection) ?? { operations: new Set(), why: [] }
     if (label) entryFor.operations.add(label)
@@ -150,7 +165,12 @@ function createNotes() {
         ),
       }))
       .sort((a, b) => a.collection.localeCompare(b.collection))
-  return { note, result }
+      .concat(
+        [...ports.values()]
+          .sort((a, b) => a.port.localeCompare(b.port) || a.file.localeCompare(b.file))
+          .map((entry) => ({ ...entry, operations: [], why: [] })),
+      )
+  return { note, notFollowed, result }
 }
 
 /** The declarations in `src/` of the function a call goes to, through an import. */
@@ -166,6 +186,26 @@ function calledDeclarations(checker, root, call) {
   )
 }
 
+/** An expression without parentheses, `as` or `await` around it: the value it ends up with. */
+const settled = (node) => {
+  const inner = unwrapped(node)
+  return ts.isAwaitExpression(inner) ? settled(inner.expression) : inner
+}
+
+/**
+ * The call whose result a call calls: `make(req)()`, or `run()` after `const run = make(req)`
+ * (awaited or not). The function `make` returns runs there.
+ */
+function factoryCallOf(checker, call) {
+  const callee = settled(call.expression)
+  if (ts.isCallExpression(callee)) return callee
+  const symbol = ts.isIdentifier(callee) ? checker.getSymbolAtLocation(callee) : undefined
+  const holder = symbol?.valueDeclaration
+  const value = holder && ts.isVariableDeclaration(holder) && holder.initializer
+  const made = value && settled(value)
+  return made && ts.isCallExpression(made) ? made : undefined
+}
+
 /**
  * The collections a tool or task reaches through Payload's Local API (`find`, `create`, `update`,
  * `delete`, also on `payload.db`), with each operation and whether access is checked. It starts
@@ -177,6 +217,8 @@ function calledDeclarations(checker, root, call) {
  * constant whose value is one of `knownSlugs`; no operation is known for it. `why` holds the doc
  * comment of the function around a call that says `overrideAccess: true`. A function the config
  * passes in any other way is not followed, and neither are the hooks a write sets off. Sorted by collection.
+ * A call on a port whose implementation is not in the source adds an entry with `port` and `file`
+ * in place of `collection`, after the collections, so a page names it rather than leaving it out.
  */
 export function findCollectionCalls(
   program,
@@ -188,16 +230,27 @@ export function findCollectionCalls(
   const entry = program.getSourceFile(path.join(root, entryFile))
   if (!entry) return []
   const context = { checker, knownSlugs }
-  const { note, result } = createNotes()
+  const { note, notFollowed, result } = createNotes()
   const seen = new Map()
   const implementations = implementationFinder(program, root, knownSlugs)
   // A call on a port's type goes to the code that implements it, bound as its factory's calls bind it
   const follow = (call, bindings) => {
     for (const declaration of calledDeclarations(checker, root, call)) {
-      for (const { code, bindings: bound } of implementations(declaration)) {
+      const found = implementations(declaration)
+      if (isPortMember(declaration) && found.length === 0 && !payloadMethod(call)) {
+        notFollowed(portName(declaration), relativeTo(root, declaration.getSourceFile().fileName))
+      }
+      for (const { code, bindings: bound } of found) {
         visit(code, new Map([...bound, ...bindParameters(context, code, call, bindings)]))
       }
       visit(declaration, bindParameters(context, declaration, call, bindings))
+    }
+    // The function a factory returns runs where the factory's result is called
+    const made = factoryCallOf(checker, call)
+    for (const declaration of made ? calledDeclarations(checker, root, made) : []) {
+      const factory = functionOf(declaration) ?? declaration
+      const bound = bindParameters(context, declaration, made, bindings)
+      for (const fn of isFunctionLike(factory) ? returnedFunctions(factory) : []) visit(fn, bound)
     }
   }
   const onPayloadCall = (call, payload, bindings) => {
