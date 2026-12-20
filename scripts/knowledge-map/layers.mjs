@@ -1,7 +1,8 @@
 /**
- * The layers inside each business area as nodes (#1706, decision 0026 1.4): the five layer folders, the
- * entry files and the address file, each contained by its area. A layer is made only where the area has source in it. The
- * layer of a file comes from `classify` and `LAYERS` of the architecture model, never a second list. Pure.
+ * The layers inside each business area as nodes (#1706, decision 0026 1.4): the five layer
+ * folders, the entry files and the address file, each contained by its area. A layer is made only
+ * where the area has source in it. The layer of a file comes from `classify` and `LAYERS` of the
+ * architecture model, never a second list. Pure.
  */
 import { ADDRESS_FILE, AREAS, LAYERS, classify } from '../architecture/model.mjs'
 import { makeEdge, makeNode, nodeId } from './graph.mjs'
@@ -44,7 +45,8 @@ export function buildLayers({ files, ownerOf }) {
   for (const id of [...held.keys()].sort()) {
     const [folder, key] = id.slice('layer:'.length).split('/')
     const entry = key === ENTRY
-    const layer = entry ? null : LAYERS.find((l) => keyOf(l.folder) === key) // a folder or the address file
+    // A layer folder or the address file
+    const layer = entry ? null : LAYERS.find((l) => keyOf(l.folder) === key)
     const name = entry ? 'Entry files' : layer.name
     const area = areaName(folder)
     nodes.push(

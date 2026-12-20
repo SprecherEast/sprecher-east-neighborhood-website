@@ -8,7 +8,7 @@ import type {
   PayloadRequest,
   TaskHandler,
 } from 'payload'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
   keepAccountEmails,
@@ -256,5 +256,39 @@ describe("the CMS hooks' and retention tasks' checks and clean-up, as cms.ts bin
       'isAwaitingConfirmation',
       'isFirstAccount',
     ])
+  })
+})
+
+describe("Payload's reset and confirmation emails, as cms.ts binds them (#2107)", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
+  const auth = () => (typeof Users.auth === 'object' ? Users.auth : undefined)
+  // Payload passes the request and the account too; the email reads only the token
+  const TOKEN = '0123456789abcdef0123456789abcdef01234567'
+  const forToken = { token: TOKEN } as never
+
+  it("sends the adapter's reset email, whose link opens the site's reset page, not the admin", async () => {
+    vi.stubEnv('NEXT_PUBLIC_SERVER_URL', 'https://sprechereast.com')
+    const forgot = auth()?.forgotPassword
+    const email = accountsAdapter.linkEmails.reset(TOKEN)
+
+    expect(await forgot?.generateEmailHTML?.(forToken)).toBe(email.html)
+    expect(await forgot?.generateEmailSubject?.(forToken)).toBe(email.subject)
+    expect(email.html).toContain(`href="https://sprechereast.com/reset-password?token=${TOKEN}"`)
+    expect(email.html).not.toContain('/admin')
+  })
+
+  it("sends the adapter's confirmation email, whose link opens the site's verify page, not the admin", async () => {
+    vi.stubEnv('NEXT_PUBLIC_SERVER_URL', 'https://sprechereast.com')
+    const verify = auth()?.verify
+    const settings = typeof verify === 'object' ? verify : undefined
+    const email = accountsAdapter.linkEmails.confirm(TOKEN)
+
+    expect(await settings?.generateEmailHTML?.(forToken)).toBe(email.html)
+    expect(await settings?.generateEmailSubject?.(forToken)).toBe(email.subject)
+    expect(email.html).toContain(`href="https://sprechereast.com/verify-account?token=${TOKEN}"`)
+    expect(email.html).not.toContain('/admin')
   })
 })

@@ -30,6 +30,7 @@ import {
   isAwaitingConfirmation,
   isFirstAccount,
 } from './housekeeping'
+import { linkEmails } from './linkEmails'
 import { authorizationUrl, finishAuthorization, newSocialFlow } from './oauthProviders'
 import { takeChallengeCookie, saveChallengeCookie } from './passkeyChallengeCookie'
 import { createChallenge, takeChallenge } from './passkeyChallenges'
@@ -184,11 +185,11 @@ const housekeepingFor = (req: PayloadRequest): AccountHousekeeping => ({
  * adapter from the message catalog (`accountNotes.ts`, #1982). The CMS hooks' notes read and mail
  * through the same data/ files, inside the hook's own request (`hookStoresFor`, #1901), and so do
  * the hooks' and retention tasks' checks and clean-up (`housekeepingFor`, `housekeeping.ts`,
- * #1902). The admin's address is Payload's admin panel, which only data/ may
- * read from the adapter kit (rule L10). No `server-only` guard here or in the data/ files this
- * loads: `cms.ts` loads it for `payload.config.ts`, which the Payload command line loads outside
- * Next.js, and they reach the site's Payload through `sitePayload.ts`, which imports the config
- * only when first called.
+ * #1902). Payload's reset and confirmation emails are written by `linkEmails.ts` (#2107). The
+ * admin's address is Payload's admin panel, which only data/ may read from the adapter kit (rule
+ * L10). No `server-only` guard here or in the data/ files this loads: `cms.ts` loads it for
+ * `payload.config.ts`, which the Payload command line loads outside Next.js, and they reach the
+ * site's Payload through `sitePayload.ts`, which imports the config only when first called.
  */
 const storesFor = (web: WebRequest): AccountsAdapter => ({
   accounts: {
@@ -325,4 +326,5 @@ export const accountsAdapter: AccountsRequestAdapter<PayloadRequest> = {
   },
   hooksFor: hookStoresFor,
   housekeepingFor,
+  linkEmails,
 }

@@ -192,8 +192,8 @@ from re-exporting `ui/`. The address file (`paths.ts`, beside the entry files, r
 holds the addresses of the area's own pages as constants and pure string helpers and imports
 nothing: a page address is a fact about this site's screens, so `ui/`, `data/`, `cms/` and the
 entry files import it, and `domain/` and `application/` never do (lint refuses both). Only Accounts
-has one today. The components pages render are exported from `server.ts`. If a client component outside the business area ever needs one of its
-components, add a client-safe entry for them then.
+has one today. The components pages render are exported from `server.ts`. If a client component
+outside the business area ever needs one of its components, add a client-safe entry for them then.
 
 A business area only has the folders it needs. Tests sit next to the file they test (`categories.test.ts`).
 
