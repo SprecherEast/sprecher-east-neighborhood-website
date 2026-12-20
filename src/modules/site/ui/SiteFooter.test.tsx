@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { TOUCH_MIN_HEIGHT } from '@/platform/ui/layoutSizes'
 
 import type { FooterContent } from '../domain/nav'
+import { CONTACT_PATH } from './headerButtons'
 import { SiteFooter } from './SiteFooter'
 
 afterEach(cleanup)
@@ -59,6 +60,12 @@ describe('SiteFooter (#741)', () => {
     ])
     expect(links[2]?.textContent).toMatch(/^Neighborhood forum/)
     expect(links[2]?.getAttribute('target')).toBe('_blank')
+  })
+
+  it('links "Contact us" to the Contact page the header’s button opens, from one constant', () => {
+    renderFooter()
+
+    expect(screen.getByRole('link', { name: 'Contact us' }).getAttribute('href')).toBe(CONTACT_PATH)
   })
 
   it('draws no forum link for an address that is not a plain https one', () => {
