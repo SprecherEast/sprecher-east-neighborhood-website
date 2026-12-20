@@ -1,4 +1,4 @@
-import type { EmailSender, WebRequest } from '@/platform/lib'
+import type { WebRequest } from '@/platform/lib'
 
 import type { SignInValues } from './credentials'
 import type { AccountId } from './ids'
@@ -295,9 +295,9 @@ export type SignInFlows = {
  * accounts, its sign-ups, its sessions, its passkeys with their challenges and ceremony, the
  * relying party passkeys use (`null` while they are off), the accounts' provider links (#1895),
  * the answers parked while the password step waits (#1896), the sign-in providers and the flows
- * this browser started (#1898), how it mails an account's own address
- * (the kernel's Email sender port, #1808), and where the store's own admin screens open, which the
- * header links staff to (#378), for one request: `AccountsRequestAdapter` gives it.
+ * this browser started (#1898), the notes it mails to an account's own address (#1982), and where
+ * the store's own admin screens open, which the header links staff to (#378), for one request:
+ * `AccountsRequestAdapter` gives it.
  */
 export type AccountsAdapter = {
   accounts: AccountStore
@@ -311,7 +311,7 @@ export type AccountsAdapter = {
   pendingLinks: PendingLinks
   providers: SignInProviders
   signInFlows: SignInFlows
-  emails: EmailSender
+  notes: AccountNotes
   adminPath: string
 }
 
@@ -341,14 +341,47 @@ export type AccountsRequestAdapter<HookRequest> = {
 
 /**
  * What the CMS hooks' notes read and mail through (#1901): an account's own address, its
- * passkeys and its provider links, and the Email sender. Only reading members, so a note can
+ * passkeys and its provider links, and the notes (#1982). Only reading members, so a note can
  * change nothing.
  */
 export type AccountHookStores = {
   accounts: Pick<AccountStore, 'emailOf'>
   passkeys: Pick<PasskeyStore, 'listFor'>
   providerLinks: Pick<ProviderLinks, 'isLinked'>
-  emails: EmailSender
+  notes: Pick<AccountNotes, 'passkeyRemoved' | 'passwordReset'>
+}
+
+/** A passkey as a note lists it: its label and the day it was added. */
+export type NotedPasskey = { label: string; addedAt: Date }
+
+/**
+ * The notes Accounts mails to an account's own address, in the core's words (decision 0026 §3.2,
+ * the owner's decision of 2026-12-13 on #1904, #1982): which note, to whom, and the facts it
+ * names, never its wording, its layout or a link, which the adapter writes from the message
+ * catalog, so another front end or language writes its own. `to` is the account's own address as
+ * the store or the session gave it, never one a form or a caller sends. A note that fails to send
+ * rejects, and the use case decides what that means: each logs it and never undoes what the note
+ * is about. The contract (`data/accountNotes.test.ts`) pins every note the adapter sends.
+ */
+export type AccountNotes = {
+  /** A passkey named `label` was added to the account at `at`. */
+  passkeyAdded(note: { to: string; label: string; at: Date }): Promise<void>
+  /** A passkey named `label` was removed from the account at `at`, by its owner or an admin. */
+  passkeyRemoved(note: { to: string; label: string; at: Date }): Promise<void>
+  /** Google was connected to the account at `at`. */
+  googleConnected(note: { to: string; at: Date }): Promise<void>
+  /** Google was disconnected from the account at `at`. */
+  googleDisconnected(note: { to: string; at: Date }): Promise<void>
+  /**
+   * The account's password was reset at `at`; `providers` and `passkeys` are what can still log
+   * in, each listed on its own line.
+   */
+  passwordReset(note: {
+    to: string
+    at: Date
+    providers: readonly SocialProvider[]
+    passkeys: readonly NotedPasskey[]
+  }): Promise<void>
 }
 
 /** Where a flow reports what went wrong without stopping: the CMS's logger, in tests a spy. */

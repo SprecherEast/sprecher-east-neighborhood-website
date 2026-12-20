@@ -1,12 +1,12 @@
 import { describe, expect, it, vi } from 'vitest'
 
-import type { RecordingEmailSender } from '@/platform/lib/testing/recordingEmailSender'
 import { nextWebRequest } from '@/platform/service/next'
 
 import { ADA, EDITH, signInAs } from './contract/fixtures'
 import { GOOGLE, googleAnswerFor, newGoogleSubject, switchGoogleOn } from './googleFixtures'
 import type { InMemoryAccountStore } from './inMemoryAccountStore'
 import { newCredentialId, newPasskey, TEST_RELYING_PARTY } from './passkeyFixtures'
+import type { RecordingAccountNotes } from './recordingAccountNotes'
 import type { ScriptedPasskeyCeremony } from './scriptedPasskeyCeremony'
 
 /**
@@ -44,7 +44,7 @@ vi.mock('next/headers', () => ({ headers: async () => new Headers() }))
 vi.mock('next/server', () => ({ after: (task: () => unknown) => answered.push(task) }))
 vi.mock('../data/adapter', async () => {
   const { inMemoryAccountStore } = await import('./inMemoryAccountStore')
-  const { recordingEmailSender } = await import('@/platform/lib/testing/recordingEmailSender')
+  const { recordingAccountNotes } = await import('./recordingAccountNotes')
   const { ADA, EDITH } = await import('./contract/fixtures')
   const { TEST_RELYING_PARTY } = await import('./passkeyFixtures')
   const { scriptedPasskeyCeremony } = await import('./scriptedPasskeyCeremony')
@@ -52,7 +52,7 @@ vi.mock('../data/adapter', async () => {
   const accounts = inMemoryAccountStore([ADA, EDITH])
   const { signUps, sessions, passkeys, challenges, providerLinks, pendingLinks, signInFlows } =
     accounts
-  const emails = recordingEmailSender()
+  const notes = recordingAccountNotes()
   const stores = {
     accounts,
     signUps,
@@ -65,7 +65,7 @@ vi.mock('../data/adapter', async () => {
     pendingLinks,
     providers: scriptedSignInProviders(),
     signInFlows,
-    emails,
+    notes,
     adminPath: ADMIN_PATH,
   }
   return {
@@ -86,7 +86,7 @@ const actions = await import('../actions')
 const boundByModules = [...boundTo]
 const adapter = (await import('../data/adapter')).accountsAdapter.on(nextWebRequest)
 const accounts = adapter.accounts as InMemoryAccountStore
-const emails = adapter.emails as RecordingEmailSender
+const notes = adapter.notes as RecordingAccountNotes
 const ceremony = adapter.ceremony as ScriptedPasskeyCeremony
 
 describe('the request', () => {
@@ -176,7 +176,7 @@ describe('the passkeys', () => {
     for (const task of answered.splice(0)) await task()
 
     expect(await server.getOwnPasskeys(ada)).toEqual([])
-    expect(emails.sent.map(({ to }) => to)).toEqual([ADA.email])
+    expect(notes.sent.map(({ to }) => to)).toEqual([ADA.email])
     await actions.signOut()
   })
 })
@@ -185,7 +185,7 @@ describe('adding a passkey', () => {
   it('asks for the options and adds the passkey through the adapter, mailing its note', async () => {
     const { sessions, useBrowser } = accounts
     const ada = await signInAs({ store: accounts, sessions, useBrowser }, 'first', ADA)
-    const sentBefore = emails.sent.length
+    const sentBefore = notes.sent.length
     expect(server.arePasskeysOn()).toBe(true)
 
     const started = await actions.getPasskeyOptions()
@@ -195,7 +195,7 @@ describe('adding a passkey', () => {
     for (const task of answered.splice(0)) await task()
 
     expect(await server.getOwnPasskeys(ada)).toMatchObject([{ label: 'Laptop' }])
-    expect(emails.sent.slice(sentBefore).map(({ to }) => to)).toEqual([ADA.email])
+    expect(notes.sent.slice(sentBefore).map(({ to }) => to)).toEqual([ADA.email])
     await actions.signOut()
   })
 })
@@ -228,14 +228,14 @@ describe('Google’s card', () => {
     const { sessions, useBrowser } = accounts
     const ada = await signInAs({ store: accounts, sessions, useBrowser }, 'first', ADA)
     await accounts.providerLinks.link(ada, GOOGLE, newGoogleSubject())
-    const sentBefore = emails.sent.length
+    const sentBefore = notes.sent.length
     expect(await server.getGoogleConnection(ada)).toBe('connected')
 
     expect(await actions.disconnectGoogle()).toEqual({ ok: true })
     for (const task of answered.splice(0)) await task()
 
     expect(await server.getGoogleConnection(ada)).toBe('available')
-    expect(emails.sent.slice(sentBefore).map(({ to }) => to)).toEqual([ADA.email])
+    expect(notes.sent.slice(sentBefore).map(({ to }) => to)).toEqual([ADA.email])
     await actions.signOut()
   })
 })
@@ -245,7 +245,7 @@ describe('connecting Google', () => {
     switchGoogleOn()
     await actions.signOut()
     const ada = accounts.idOf(ADA.email)
-    const sentBefore = emails.sent.length
+    const sentBefore = notes.sent.length
     await accounts.pendingLinks.openForThisBrowser(googleAnswerFor(ADA.email), new Date())
     expect(await server.hasPendingGoogleLink()).toBe(true)
 
@@ -255,7 +255,7 @@ describe('connecting Google', () => {
     expect(await server.hasPendingGoogleLink()).toBe(false)
     expect(await server.getCurrentUser()).toMatchObject({ id: ada })
     expect(await server.getGoogleConnection(ada)).toBe('connected')
-    expect(emails.sent.slice(sentBefore).map(({ to }) => to)).toEqual([ADA.email])
+    expect(notes.sent.slice(sentBefore).map(({ to }) => to)).toEqual([ADA.email])
     await actions.signOut()
   })
 })

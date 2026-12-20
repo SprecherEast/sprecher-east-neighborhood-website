@@ -73,7 +73,7 @@ const {
   relyingParty,
   providerLinks,
   pendingLinks,
-  emails,
+  notes,
   adminPath,
 } = accountsAdapter.on(nextWebRequest)
 
@@ -129,7 +129,7 @@ export async function addPasskey(input: unknown): Promise<ActionResult<AddPasske
   const parsed = addPasskeySchema.safeParse(input)
   if (!parsed.success) return { ok: false, failure: 'failed' }
   return finishAddPasskey(
-    { passkeys, challenges, ceremony, sessions, relyingParty, emails },
+    { passkeys, challenges, ceremony, sessions, relyingParty, notes },
     () => new Date(),
     parsed.data,
     nextBackgroundTasks,
@@ -146,7 +146,7 @@ export async function removePasskey(input: unknown): Promise<ActionResult<Remove
   const parsed = removePasskeySchema.safeParse(input)
   if (!parsed.success) return { ok: false, failure: 'failed' }
   return removeOwnPasskey(
-    { passkeys, sessions, emails },
+    { passkeys, sessions, notes },
     new Date(),
     parsed.data,
     nextBackgroundTasks,
@@ -189,7 +189,7 @@ export async function connectGoogle(input: unknown): Promise<ActionResult<Connec
   const parsed = connectGoogleSchema.safeParse(input)
   if (!parsed.success) return { ok: false, failure: 'failed' }
   return connectGoogleWithPassword(
-    { pendingLinks, accounts, providerLinks, sessions, emails },
+    { pendingLinks, accounts, providerLinks, sessions, notes },
     () => new Date(),
     parsed.data,
     await clientIp(),
@@ -202,7 +202,7 @@ export async function connectGoogle(input: unknown): Promise<ActionResult<Connec
  * session, which must be a recent sign-in. Fixed failure codes only.
  */
 export async function disconnectGoogle(): Promise<ActionResult<DisconnectGoogleFailure>> {
-  return disconnectOwnGoogle({ providerLinks, sessions, emails }, new Date(), nextBackgroundTasks)
+  return disconnectOwnGoogle({ providerLinks, sessions, notes }, new Date(), nextBackgroundTasks)
 }
 
 /**

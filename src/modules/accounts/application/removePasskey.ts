@@ -1,11 +1,10 @@
-import type { BackgroundTasks, EmailSender } from '@/platform/lib'
+import type { BackgroundTasks } from '@/platform/lib'
 import { runUseCase } from '@/platform/service'
 
 import type { AccountId, PasskeyId } from '../domain/ids'
-import { toPasskeyRemovedEmail } from '../domain/passkeyEmail'
 import { decideRemovePasskey } from '../domain/passkeys'
 import type { PasskeyStore } from '../domain/passkeyPorts'
-import type { Sessions } from '../domain/ports'
+import type { AccountNotes, Sessions } from '../domain/ports'
 import {
   toPasskeyListItem,
   type PasskeyListItem,
@@ -23,12 +22,12 @@ const FAILED = { ok: false, failure: 'failed' } as const
 
 /**
  * What removing a passkey asks of the composition root: the store of passkeys, who is signed in
- * here, and the sender of the note to the account's own address.
+ * here, and the note to the account's own address.
  */
 export type PasskeyRemovalPorts = {
   passkeys: PasskeyStore
   sessions: Pick<Sessions, 'signInSession'>
-  emails: EmailSender
+  notes: Pick<AccountNotes, 'passkeyRemoved'>
 }
 
 /** The account's passkeys for its page, as plain items. The account is the page's, from the session. */
@@ -63,7 +62,7 @@ export function removePasskey(
 }
 
 async function remove(
-  { passkeys, sessions, emails }: PasskeyRemovalPorts,
+  { passkeys, sessions, notes }: PasskeyRemovalPorts,
   now: Date,
   passkeyId: PasskeyId,
   background: BackgroundTasks,
@@ -83,7 +82,7 @@ async function remove(
 
   // To the session's own address, and only it
   background.run('Passkey removed note', () =>
-    emails.send({ ...toPasskeyRemovedEmail({ label: passkey.label, at: now }), to: session.email }),
+    notes.passkeyRemoved({ to: session.email, label: passkey.label, at: now }),
   )
   return { ok: true }
 }

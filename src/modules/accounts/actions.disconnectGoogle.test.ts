@@ -21,9 +21,9 @@ describe('disconnectGoogle (#1353)', () => {
     const call = disconnectGoogle as (...args: unknown[]) => ReturnType<typeof disconnectGoogle>
     expect(await call({ accountId: 8 })).toEqual({ ok: true })
     // Only the adapter's ports and the Next.js background tasks the note goes out through
-    const { providerLinks, sessions, emails } = accountsAdapter.on(nextWebRequest)
+    const { providerLinks, sessions, notes } = accountsAdapter.on(nextWebRequest)
     expect(useCases.disconnectGoogle).toHaveBeenCalledExactlyOnceWith(
-      { providerLinks, sessions, emails },
+      { providerLinks, sessions, notes },
       expect.any(Date),
       nextBackgroundTasks,
     )

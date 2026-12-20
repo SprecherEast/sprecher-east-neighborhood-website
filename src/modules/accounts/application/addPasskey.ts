@@ -1,4 +1,4 @@
-import type { BackgroundTasks, EmailSender } from '@/platform/lib'
+import type { BackgroundTasks } from '@/platform/lib'
 import { runUseCase } from '@/platform/service'
 
 import type {
@@ -7,14 +7,13 @@ import type {
   StartAddPasskeyResult,
 } from '../domain/addPasskey'
 import type { PasskeyCeremony, PasskeyChallenges, PasskeyStore } from '../domain/passkeyPorts'
-import { toPasskeyAddedEmail } from '../domain/passkeyEmail'
 import {
   decideAddPasskey,
   DEFAULT_PASSKEY_LABEL,
   toPasskeyLabel,
   type RelyingParty,
 } from '../domain/passkeys'
-import type { Sessions, SignInSession } from '../domain/ports'
+import type { AccountNotes, Sessions, SignInSession } from '../domain/ports'
 import { PASSKEY_OPTIONS_LIMITS, PASSKEY_OPTIONS_PER_ACCOUNT_LIMITS } from '../domain/requestLimits'
 import type { ActionResult } from '../domain/types'
 import { createRequestGuard, NO_ROBOT_CHECK } from './guardPublicRequest'
@@ -34,7 +33,7 @@ const FAILED = { ok: false, failure: 'failed' } as const
 /**
  * What adding a passkey asks of the composition root: the store of passkeys, the challenges tied
  * to this browser, the ceremony, who is signed in here, the relying party (`null` while passkeys
- * are off) and the sender of the note to the account's own address.
+ * are off) and the note to the account's own address.
  */
 export type AddPasskeyPorts = {
   passkeys: PasskeyStore
@@ -42,11 +41,11 @@ export type AddPasskeyPorts = {
   ceremony: PasskeyCeremony
   sessions: Pick<Sessions, 'signInSession'>
   relyingParty(): RelyingParty | null
-  emails: EmailSender
+  notes: Pick<AccountNotes, 'passkeyAdded'>
 }
 
 /** Asking for the options mails nothing. */
-export type StartAddPasskeyPorts = Omit<AddPasskeyPorts, 'emails'>
+export type StartAddPasskeyPorts = Omit<AddPasskeyPorts, 'notes'>
 
 /** Whether the add-a-passkey card may show: the switch is on and the site address can be a relying party. */
 export function arePasskeysOn({ relyingParty }: Pick<AddPasskeyPorts, 'relyingParty'>): boolean {
@@ -146,7 +145,7 @@ async function finish(
     ceremony,
     sessions,
     relyingParty: relyingPartyNow,
-    emails,
+    notes,
   }: AddPasskeyPorts,
   clock: () => Date,
   { answer, label }: AddPasskeyInput,
@@ -178,7 +177,7 @@ async function finish(
 
   // To the session's own address, and only it
   background.run('Passkey added note', () =>
-    emails.send({ ...toPasskeyAddedEmail({ label: chosen, at: addedAt }), to: session.email }),
+    notes.passkeyAdded({ to: session.email, label: chosen, at: addedAt }),
   )
   return { ok: true }
 }

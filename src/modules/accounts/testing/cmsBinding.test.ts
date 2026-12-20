@@ -95,7 +95,7 @@ describe("the CMS hooks' notes, as cms.ts binds them (#1901)", () => {
     expect(hook.db.find).toHaveBeenCalledOnce()
     expect(readsOf(hook)).toEqual([hook.req, hook.req, hook.req])
     expect(hook.payload.sendEmail).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({ to: 'ada@example.com' }),
+      expect.objectContaining({ to: 'ada@example.com', subject: 'Your password was reset' }),
     )
     expect(hook.payload.logger.error).not.toHaveBeenCalled()
     expect(getPayload).not.toHaveBeenCalled()
@@ -114,7 +114,10 @@ describe("the CMS hooks' notes, as cms.ts binds them (#1901)", () => {
 
     expect(readsOf(hook)).toEqual([hook.req])
     expect(hook.payload.sendEmail).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({ to: 'ada@example.com' }),
+      expect.objectContaining({
+        to: 'ada@example.com',
+        subject: 'A passkey was removed from your account',
+      }),
     )
     expect(getPayload).not.toHaveBeenCalled()
   })
@@ -142,11 +145,11 @@ describe("the CMS hooks' notes, as cms.ts binds them (#1901)", () => {
 
   it('hands the notes only the reading members the port names, so no write is reachable', () => {
     const stores = accountsAdapter.hooksFor(hookRequest().req)
-    expect(Object.keys(stores).sort()).toEqual(['accounts', 'emails', 'passkeys', 'providerLinks'])
+    expect(Object.keys(stores).sort()).toEqual(['accounts', 'notes', 'passkeys', 'providerLinks'])
     expect(Object.keys(stores.accounts)).toEqual(['emailOf'])
     expect(Object.keys(stores.passkeys)).toEqual(['listFor'])
     expect(Object.keys(stores.providerLinks)).toEqual(['isLinked'])
-    expect(Object.keys(stores.emails)).toEqual(['send'])
+    expect(Object.keys(stores.notes)).toEqual(['passkeyRemoved', 'passwordReset'])
   })
 })
 

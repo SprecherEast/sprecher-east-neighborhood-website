@@ -61,13 +61,12 @@ describe('finishAddPasskey', () => {
       { accountId: ada, credentialId: answer.id, label: 'My phone', counter: 0 },
     ])
     expect(await labelsOf(grace)).toEqual([])
-    expect(world.emails.sent).toEqual([])
+    expect(world.notes.sent).toEqual([])
     expect(world.background.queued).toEqual(['Passkey added note'])
     await world.background.runAll()
-    const [note, ...more] = world.emails.sent
-    expect(more).toEqual([])
-    expect(note?.to).toBe(ADA.email)
-    expect(note?.text).toContain('“My phone”')
+    expect(world.notes.sent).toEqual([
+      { note: 'passkeyAdded', to: ADA.email, label: 'My phone', at: NOW },
+    ])
   })
 
   it('gives an unnamed passkey the default label, and cleans a typed one', async () => {
@@ -78,7 +77,7 @@ describe('finishAddPasskey', () => {
   })
 
   it('still adds when the note can’t be sent: the failure stays in the background task', async () => {
-    world.emails.failNext(new Error('smtp ada@example.com down'))
+    world.notes.failNext(new Error('smtp ada@example.com down'))
 
     expect(await finish(await world.answerFor(ada))).toEqual({ ok: true })
     await world.background.runAll()

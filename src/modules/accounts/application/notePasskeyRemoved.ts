@@ -1,9 +1,8 @@
 import type { AccountId } from '../domain/ids'
-import { toPasskeyRemovedEmail } from '../domain/passkeyEmail'
 import type { AccountHookStores } from '../domain/ports'
 
-/** What the note needs: the account's own address, and the sender. */
-export type PasskeyRemovedNotePorts = Pick<AccountHookStores, 'accounts' | 'emails'>
+/** What the note needs: the account's own address, and the note. */
+export type PasskeyRemovedNotePorts = Pick<AccountHookStores, 'accounts' | 'notes'>
 
 /**
  * A passkey was deleted in the CMS (#1316, decision 0021): sends the account's own address, read
@@ -12,10 +11,10 @@ export type PasskeyRemovedNotePorts = Pick<AccountHookStores, 'accounts' | 'emai
  * rejects; the flows log it (`accountHookFlows.ts`).
  */
 export async function notePasskeyRemoved(
-  { accounts, emails }: PasskeyRemovedNotePorts,
+  { accounts, notes }: PasskeyRemovedNotePorts,
   { account, label, at }: { account: AccountId; label: string; at: Date },
 ): Promise<void> {
   const to = await accounts.emailOf(account)
   if (!to) return
-  await emails.send({ ...toPasskeyRemovedEmail({ label, at }), to })
+  await notes.passkeyRemoved({ to, label, at })
 }

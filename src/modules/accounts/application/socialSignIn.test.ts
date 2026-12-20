@@ -214,7 +214,7 @@ describe('finishSocialSignIn: connecting from the account page', () => {
     expect(await world.callback(nextIp(), profile, grace)).toEqual(linkEnded('linked'))
     expect(await world.store.providerLinks.accountLinkedTo(GOOGLE, profile.subject)).toBe(grace)
     await world.background.runAll()
-    expect(world.emails.sent.map(({ to }) => to)).toEqual([GRACE.email])
+    expect(world.notes.sent.map(({ to }) => to)).toEqual([GRACE.email])
   })
 
   it('sends a failed check of a link flow back to the account page, linking nothing', async () => {
