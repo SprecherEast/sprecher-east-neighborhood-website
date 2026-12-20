@@ -159,7 +159,7 @@ describe('setDraftPictures’ box', () => {
 })
 
 describe('the domain’s operations, as the plugin names their tools', () => {
-  it('names each operation a scope grants by the tool the plugin registers for it', () => {
+  it("names each operation a scope grants by the plugin's naming pattern for its tool", () => {
     for (const kind of ITEM_KINDS) {
       for (const operation of OPERATIONS) {
         const name = pluginToolName(operation, kind)
