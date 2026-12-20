@@ -1,8 +1,9 @@
-import { message, type OutgoingEmail, toEmailHtml } from '@/platform/lib'
+import { message, type OutgoingEmail } from '@/platform/lib'
 import { getServerSideURL } from '@/platform/lib/getURL'
 
 import type { AccountLinkEmails } from '../domain/ports'
 import { RESET_PASSWORD_PATH, VERIFY_ACCOUNT_PATH } from '../paths'
+import { toAccountEmail } from './noteEmail'
 
 /**
  * A link to one of the site's own pages with Payload's token in the query string, built from the
@@ -19,9 +20,9 @@ function toLinkWithToken(siteUrl: string, page: string, token: string): string {
 type LinkEmailKeys = 'accounts.resetEmail' | 'accounts.confirmEmail'
 
 /**
- * A link email as both are laid out: the subject, then the intro, the link written out and the
- * outro, as plain text and in the site's email layout with the link as its button. Payload sends
- * only the HTML, so the link is written out there too, for email apps that hide the button.
+ * A link email: the intro, the link written out and the outro, with the link as its button, in
+ * Accounts' email layout. Payload sends only the HTML, so the link is written out there too, for
+ * email apps that hide the button.
  */
 function toLinkEmail(keys: LinkEmailKeys, link: string): OutgoingEmail {
   const say = (part: 'subject' | 'intro' | 'button' | 'outro') => {
@@ -29,12 +30,10 @@ function toLinkEmail(keys: LinkEmailKeys, link: string): OutgoingEmail {
     const key: Parameters<typeof message>[0] = `${keys}.${part}`
     return message(key)
   }
-  const paragraphs = [say('intro'), link, say('outro')]
-  return {
-    subject: say('subject'),
-    text: `${paragraphs.join('\n\n')}\n`,
-    html: toEmailHtml(paragraphs, { label: say('button'), href: link }),
-  }
+  return toAccountEmail(say('subject'), [say('intro'), link, say('outro')], {
+    label: say('button'),
+    href: link,
+  })
 }
 
 /**
