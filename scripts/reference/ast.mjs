@@ -102,30 +102,6 @@ export const isPlainFunction = (node) =>
 export const isFunctionLike = (node) => isPlainFunction(node) || ts.isMethodDeclaration(node)
 
 /**
- * The functions a function returns: an arrow's body, or the value of a `return` in its own code
- * (not in a function written inside it), written there or named (`return inner`, with `inner` a
- * `const` holding a function or a function declaration, found through `checker`). An object it
- * returns is not taken apart here: a call on one of its properties goes to that property.
- */
-export function returnedFunctions(fn, checker) {
-  const body = fn.body && unwrapped(fn.body)
-  if (!body) return []
-  const returned = (value) => {
-    const inner = unwrapped(value)
-    if (isPlainFunction(inner)) return inner
-    return ts.isIdentifier(inner) ? namedFunction(checker, inner) : undefined
-  }
-  if (!ts.isBlock(body)) return [returned(body)].filter(Boolean)
-  const found = []
-  const look = (node) => {
-    if (ts.isReturnStatement(node) && node.expression) found.push(returned(node.expression))
-    if (!isFunctionLike(node)) ts.forEachChild(node, look)
-  }
-  ts.forEachChild(body, look)
-  return found.filter(Boolean)
-}
-
-/**
  * Whether string values could stand for any collection: more than one, and at least half of the
  * known ones (a type that is every collection's slug says nothing about one).
  */
@@ -136,26 +112,63 @@ export const isBroad = (values, knownSlugs) =>
 export const knownSlugsIn = (values, knownSlugs) =>
   isBroad(values, knownSlugs) ? [] : values.filter((value) => knownSlugs.has(value))
 
-/** A nested function runs with the code around it when it is passed to a call, or called at once. */
-function runsHere(fn) {
-  let written = fn
-  while (ts.isParenthesizedExpression(written.parent)) written = written.parent
-  const call = written.parent
-  const calls = ts.isCallExpression(call) || ts.isNewExpression(call)
-  return calls && (call.expression === written || (call.arguments ?? []).includes(written))
+/** The values a function returns: an arrow's body, or each `return` in its own code. */
+export function returnedValues(fn) {
+  const body = fn.body && unwrapped(fn.body)
+  if (!body) return []
+  if (!ts.isBlock(body)) return [body]
+  const found = []
+  const look = (node) => {
+    if (ts.isReturnStatement(node) && node.expression) found.push(unwrapped(node.expression))
+    if (!isFunctionLike(node)) ts.forEachChild(node, look)
+  }
+  ts.forEachChild(body, look)
+  return found
+}
+
+/** The object literal a returned value is: written there, or a `const` of the function it names. */
+function returnedObject(fn, value) {
+  if (ts.isObjectLiteralExpression(value)) return value
+  if (!ts.isIdentifier(value)) return undefined
+  let object
+  walkAll(fn.body, (node) => {
+    const holds = ts.isVariableDeclaration(node) && ts.isIdentifier(node.name)
+    const initial = holds && node.name.text === value.text && node.initializer
+    if (initial && ts.isObjectLiteralExpression(unwrapped(initial))) object = unwrapped(initial)
+  })
+  return object
+}
+
+/** The functions an object literal holds as its members, in the objects it holds too. */
+function memberFunctions(object, found = new Set()) {
+  for (const p of object.properties) {
+    const value = ts.isPropertyAssignment(p) ? unwrapped(p.initializer) : p
+    if (isFunctionLike(value)) found.add(value)
+    else if (ts.isObjectLiteralExpression(value)) memberFunctions(value, found)
+  }
+  return found
 }
 
 /**
- * Every node of a function's code that runs when it is called: it does not go into a function
- * written inside it unless that one is passed to a call (a callback) or called at once. One it
- * keeps in an object or a `const` runs only where it is called; one it returns runs where the
- * result of a call to it is called (`returnedFunctions`).
+ * The methods of the object a function returns (`return { read() {…}, publish: async () => … }`,
+ * an arrow's object body, the objects it holds, or a `const` object it returns by name): a store's
+ * or a flow's methods. Where the caller uses the result only through its type, each runs only
+ * where it is called, which the checker finds, so the walk of the function leaves them out.
  */
-export const walkCode = (node, visit, top = node) => {
+export function returnedMethods(fn) {
+  const found = new Set()
+  for (const value of returnedValues(fn)) {
+    const object = returnedObject(fn, value)
+    if (object) memberFunctions(object, found)
+  }
+  return found
+}
+
+/** Like `walkAll`, but not into the nodes of `skipped` (and so not into anything inside them). */
+export const walkExcept = (node, visit, skipped) => {
   visit(node)
   ts.forEachChild(node, (child) => {
-    if (child !== top && isFunctionLike(child) && !runsHere(child)) return
-    walkCode(child, visit, top)
+    if (!skipped.has(child)) walkExcept(child, visit, skipped)
   })
 }
 

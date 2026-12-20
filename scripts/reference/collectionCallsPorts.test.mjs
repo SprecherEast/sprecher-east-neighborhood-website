@@ -67,6 +67,8 @@ export function payloadStore(binding: { collection: Collection }) {
 export type PublishFlows = { publish(id: number): Promise<void> }
 export type Unbound = { lost(): Promise<void> }
 export type Maker = { make(id: number): () => Promise<void> }
+export type Runner = { run(): Promise<void> }
+export type Probes = { probe?: (address: string) => boolean }
 `,
   )
   write(
@@ -87,16 +89,19 @@ export const publishFlows = (desk: Pick<Store['desk'], 'read' | 'publish'>): Pub
   write(
     'src/modules/agents/data/maker.ts',
     `import type { Req } from '@/platform/payload/store'
-import type { Maker } from '../domain/ports'
+import type { Maker, Runner } from '../domain/ports'
 export const payloadMaker = (req: Req): Maker => ({
   make: (id) => async () => req.payload.update({ collection: 'events', id }),
 })
+const deleteFlow = (req: Req) => async () => req.payload.delete({ collection: 'users' })
+/** A port member bound to what a factory call returns. */
+export const payloadRunner = (req: Req): Runner => ({ run: deleteFlow(req) })
 `,
   )
   write(
     'src/modules/agents/cms/tools.ts',
     `import type { Req } from '@/platform/payload/store'
-import type { Maker, PublishFlows, SubmitFlows, Unbound } from '../domain/ports'
+import type { Maker, Probes, PublishFlows, Runner, SubmitFlows, Unbound } from '../domain/ports'
 export const submitTool = (reach: (req: Req) => SubmitFlows) => ({
   name: 'submit',
   handler: async (args: Record<string, unknown>, req: Req) => reach(req).submit(String(args.title)),
@@ -186,6 +191,14 @@ export const makeTool = (reach: (req: Req) => Maker) => ({
   name: 'make',
   handler: async (args: Record<string, unknown>, req: Req) => reach(req).make(1)(),
 })
+export const runnerTool = (reach: (req: Req) => Runner) => ({
+  name: 'runner',
+  handler: async (args: Record<string, unknown>, req: Req) => reach(req).run(),
+})
+export const probeTool = (probes: Probes) => ({
+  name: 'probe',
+  handler: async () => probes.probe?.('192.0.2.1'),
+})
 type Clearable = 'posts' | 'events' | 'users'
 /** Clears every row past access, since the task acts for the server. */
 async function clearRows(collection: Clearable, req: Req) {
@@ -266,6 +279,10 @@ describe('a tool whose contract is a factory call passed in by the config file (
     ])
   })
 
+  it('names no optional port member nothing in the source gives: the call runs nothing there', () => {
+    expect(reach(TOOLS, 'probe')).toEqual([])
+  })
+
   it('marks a port whose implementation is not in the source, never leaving it out unseen', () => {
     // Only a test's fake implements `Unbound.lost`: tests are not followed, so the page must say so
     expect(reach(TOOLS, 'lost')).toEqual([
@@ -279,12 +296,16 @@ describe('a function a factory returns (#2016)', () => {
     expect(rows(reach(TOOLS, 'runLater'))).toEqual([['users', ['delete (access bypassed)']]])
   })
 
-  it('is followed where the factory’s result is called at once, and nothing else it writes', () => {
-    expect(rows(reach(TOOLS, 'runAtOnce'))).toEqual([['events', ['read (access bypassed)']]])
+  it('is followed where the factory’s result is called at once, with the rest of its code', () => {
+    // As before ports were followed, a function written inside a followed one counts: never less
+    expect(rows(reach(TOOLS, 'runAtOnce'))).toEqual([
+      ['events', ['read (access bypassed)']],
+      ['posts', ['create (access bypassed)']],
+    ])
   })
 
-  it('is not followed when the factory is called but its result never is', () => {
-    expect(reach(TOOLS, 'makeOnly')).toEqual([])
+  it('is followed when the factory is called, whether or not its result is', () => {
+    expect(rows(reach(TOOLS, 'makeOnly'))).toEqual([['users', ['delete (access bypassed)']]])
   })
 
   it('is followed when the factory returns a `const` it names', () => {
@@ -302,6 +323,11 @@ describe('a function a factory returns (#2016)', () => {
 
   it('is followed when a port member returns it, through the member’s implementation', () => {
     expect(rows(reach(TOOLS, 'make'))).toEqual([['events', ['update (access bypassed)']]])
+  })
+
+  it('is followed when a port member is bound to what a factory call returns', () => {
+    // `{ run: deleteFlow(req) }`: the implementation is a call, so the function it returns runs
+    expect(rows(reach(TOOLS, 'runner'))).toEqual([['users', ['delete (access bypassed)']]])
   })
 })
 

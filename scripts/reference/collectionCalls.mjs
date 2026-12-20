@@ -32,13 +32,14 @@ import {
   property,
   propertyValues,
   relativeTo,
-  returnedFunctions,
+  returnedMethods,
+  returnedValues,
   spreadProperty,
   targetSymbol,
   unwrapped,
   valueOf,
   walkAll,
-  walkCode,
+  walkExcept,
 } from './ast.mjs'
 import { implementationFinder, isPortMember, portName } from './implementations.mjs'
 import { injectedFunctions } from './injectedFunctions.mjs'
@@ -184,24 +185,65 @@ function calledDeclarations(checker, root, call) {
   )
 }
 
-/** An expression without parentheses, `as` or `await` around it: the value it ends up with. */
-const settled = (node) => {
-  const inner = unwrapped(node)
-  return ts.isAwaitExpression(inner) ? settled(inner.expression) : inner
+/** The expression a value ends up in: past the parentheses, `as` and `await` around it. */
+function outermost(node) {
+  const wraps = (parent) =>
+    ts.isParenthesizedExpression(parent) ||
+    ts.isAsExpression(parent) ||
+    ts.isSatisfiesExpression(parent) ||
+    ts.isNonNullExpression(parent) ||
+    ts.isAwaitExpression(parent)
+  let outer = node
+  while (outer.parent && wraps(outer.parent)) outer = outer.parent
+  return outer
 }
 
+/** The names in the code around a `const` that stand for it, its declaration left out. */
+function referencesTo(checker, declaration) {
+  const symbol = checker.getSymbolAtLocation(declaration.name)
+  let scope = declaration.parent
+  while (scope && !ts.isBlock(scope) && !ts.isSourceFile(scope)) scope = scope.parent
+  const found = []
+  walkAll(scope, (node) => {
+    const names = ts.isIdentifier(node) && node !== declaration.name
+    if (names && checker.getSymbolAtLocation(node) === symbol) found.push(node)
+  })
+  return found
+}
+
+/** Whether a function returns what a call gives (`=> make(req)`, `return await make(req)`). */
+const returnsCall = (fn, call) =>
+  returnedValues(fn).some((value) => {
+    const inner = ts.isAwaitExpression(value) ? unwrapped(value.expression) : value
+    return inner === call
+  })
+
 /**
- * The call whose result a call calls: `make(req)()`, or `run()` after `const run = make(req)`
- * (awaited or not). The function `make` returns runs there.
+ * Whether a value is used only through its type, so a method of the object it is runs only where
+ * it is called and the checker finds that call: a member called on it (`make(req).run()`, the
+ * member found in the source), passed to a function of the source (whose own calls on it are
+ * found the same way), or a `const` used only so. Any other use (taken apart, passed elsewhere,
+ * looked up by a computed key, returned, kept, or not used at all) is not.
  */
-function factoryCallOf(checker, call) {
-  const callee = settled(call.expression)
-  if (ts.isCallExpression(callee)) return callee
-  const symbol = ts.isIdentifier(callee) ? checker.getSymbolAtLocation(callee) : undefined
-  const holder = symbol?.valueDeclaration
-  const value = holder && ts.isVariableDeclaration(holder) && holder.initializer
-  const made = value && settled(value)
-  return made && ts.isCallExpression(made) ? made : undefined
+function usedThroughType(context, value) {
+  const { checker, root } = context
+  const node = outermost(value)
+  const parent = node.parent
+  if (ts.isPropertyAccessExpression(parent) && parent.expression === node) {
+    const call = parent.parent
+    const called = ts.isCallExpression(call) && call.expression === parent
+    return called
+      ? calledDeclarations(checker, root, call).length > 0
+      : usedThroughType(context, parent)
+  }
+  if (ts.isCallExpression(parent) && parent.arguments.includes(node)) {
+    return calledDeclarations(checker, root, parent).length > 0
+  }
+  if (ts.isVariableDeclaration(parent) && parent.initializer === node) {
+    const names = ts.isIdentifier(parent.name) ? referencesTo(checker, parent) : []
+    return names.length > 0 && names.every((name) => usedThroughType(context, name))
+  }
+  return false
 }
 
 /**
@@ -227,34 +269,40 @@ export function findCollectionCalls(
   const checker = program.getTypeChecker()
   const entry = program.getSourceFile(path.join(root, entryFile))
   if (!entry) return []
-  const context = { checker, knownSlugs }
+  const context = { checker, knownSlugs, root }
   const { note, notFollowed, result } = createNotes()
   const seen = new Map()
   const implementations = implementationFinder(program, root, knownSlugs)
-  // A call on a port's type goes to the code that implements it, bound as its factory's calls bind it
-  const follow = (call, bindings) => {
+  // A call on a port's type goes to the code that implements it, bound as its factory's calls
+  // bind it. A port member nothing in the source implements is named, unless it is optional: then
+  // nothing in the source gives it, so the call runs nothing there
+  const follow = (call, bindings, returnsThroughType) => {
+    const onlyCalledMethods = returnsThroughType || usedThroughType(context, call)
     for (const declaration of calledDeclarations(checker, root, call)) {
       const found = implementations(declaration)
-      if (isPortMember(declaration) && found.length === 0 && !payloadMethod(call)) {
+      const unseen = found.length === 0 && !declaration.questionToken && !payloadMethod(call)
+      if (isPortMember(declaration) && unseen) {
         notFollowed(portName(declaration), relativeTo(root, declaration.getSourceFile().fileName))
       }
       for (const { code, bindings: bound } of found) {
-        visit(code, new Map([...bound, ...bindParameters(context, code, call, bindings)]))
+        const own = bindParameters(context, code, call, bindings)
+        visit(code, new Map([...bound, ...own]), onlyCalledMethods)
       }
-      visit(declaration, bindParameters(context, declaration, call, bindings))
+      visit(declaration, bindParameters(context, declaration, call, bindings), onlyCalledMethods)
     }
-    // The function a factory returns runs where the factory's result is called; for a port's
-    // member, the function its implementations return
-    const made = factoryCallOf(checker, call)
-    for (const declaration of made ? calledDeclarations(checker, root, made) : []) {
-      const factories = [
-        { code: functionOf(declaration, checker) ?? declaration, bindings: new Map() },
-        ...implementations(declaration),
-      ]
-      for (const { code, bindings: around } of factories) {
-        const bound = new Map([...around, ...bindParameters(context, code, made, bindings)])
-        const returned = isFunctionLike(code) ? returnedFunctions(code, checker) : []
-        for (const fn of returned) visit(fn, bound)
+  }
+  // A function passed to a call by name runs there: one written outside the code being walked is
+  // followed (one inside it is walked with it already)
+  const followPassed = (call, walked) => {
+    for (const argument of call.arguments) {
+      const value = unwrapped(argument)
+      const named = ts.isPropertyAccessExpression(value) ? value.name : value
+      if (!ts.isIdentifier(named)) continue
+      for (const declaration of targetSymbol(checker, named)?.declarations ?? []) {
+        const fn = functionOf(declaration, checker)
+        if (!fn || !isSource(fn.getSourceFile().fileName, root)) continue
+        const sameFile = fn.getSourceFile() === walked.getSourceFile()
+        if (!(sameFile && fn.pos >= walked.pos && fn.end <= walked.end)) visit(fn)
       }
     }
   }
@@ -273,7 +321,7 @@ export function findCollectionCalls(
       note(slug, `${operation} (access ${access})`, text ? { operation, text } : undefined)
     }
   }
-  const onCall = (call, bindings) => {
+  const onCall = (call, bindings, walked, onlyCalledMethods) => {
     const payload = payloadMethod(call)
     if (payload && call.arguments[0] && ts.isObjectLiteralExpression(call.arguments[0])) {
       onPayloadCall(call, payload, bindings)
@@ -282,17 +330,28 @@ export function findCollectionCalls(
         for (const value of argumentSlugs(context, argument, bindings)) note(value)
       }
     }
-    follow(call, bindings)
+    // What the walked function returns is used as its caller uses that function's result
+    const returned = onlyCalledMethods && isFunctionLike(walked) && returnsCall(walked, call)
+    follow(call, bindings, returned)
+    followPassed(call, walked)
   }
-  function visit(node, bindings = new Map()) {
-    const key = JSON.stringify([...bindings])
+  /**
+   * Walks all of a function's code, the functions written inside it included. With
+   * `onlyCalledMethods`, the methods of the object it returns are left out: its caller uses the
+   * result only through its type, so each runs where it is called and is followed there.
+   */
+  function visit(node, bindings = new Map(), onlyCalledMethods = false) {
+    const key = JSON.stringify([onlyCalledMethods, ...bindings])
     const keys = seen.get(node) ?? new Set()
     if (keys.has(key)) return
     seen.set(node, keys.add(key))
     // A `const` or property holding a function, or naming one, runs that function's own code
-    walkCode(functionOf(node, checker) ?? node, (child) => {
-      if (ts.isCallExpression(child)) onCall(child, bindings)
-    })
+    const code = functionOf(node, checker) ?? node
+    const skipped = onlyCalledMethods && isFunctionLike(code) ? returnedMethods(code) : new Set()
+    const onNode = (child) => {
+      if (ts.isCallExpression(child)) onCall(child, bindings, code, onlyCalledMethods)
+    }
+    walkExcept(code, onNode, skipped)
   }
   const starts = hook
     ? namedFunctions(entry, hook)

@@ -1,0 +1,274 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+
+import { toolReach } from './reach.mjs'
+import { createFixture } from './testProgram.mjs'
+
+/*
+ * Parity with the finder before ports were followed (#2016): it walked all of a followed function's
+ * code, every function written inside it included, so each shape below was found there. Following
+ * ports must keep finding at least that. `MAIN` is what that finder found on this fixture (run on
+ * `origin/main` 2632128e), one tool per shape: the shapes its own tests cover, the ones reading its
+ * code shows, and the ones three reviews of this change found lost. The one row it found that is
+ * left out on purpose, a method of an object a factory returns that nothing calls, is tested where
+ * ports are (`collectionCallsPorts.test.mjs`) and is not in this fixture.
+ */
+const fixture = createFixture('reference-collection-parity-')
+const { write, load, root } = fixture
+let reach
+
+const REQ = `type Api = { find(a: object): void; findByID(a: object): void; create(a: object): void; update(a: object): void; delete(a: object): void; db: { deleteMany(a: object): void } }
+export type Req = { payload: Api }
+`
+
+beforeAll(() => {
+  write(
+    'src/modules/parity/helpers.ts',
+    `${REQ}export const MEDIA = 'media'
+/** Runs a step again once if it fails. */
+export async function withRetry<T>(fn: () => Promise<T>) {
+  try {
+    return await fn()
+  } catch {
+    return fn()
+  }
+}
+export function readPosts(req: Req) {
+  req.payload.find({ collection: 'posts' })
+}
+/** Counts a collection's rows past access, since the count is for the server. */
+export function countRows(req: Req, collection: string) {
+  req.payload.find({ collection, overrideAccess: true })
+}
+export const makeRun = (req: Req) => async () => req.payload.delete({ collection: 'users' })
+export function makeNamed(req: Req) {
+  const inner = async () => req.payload.delete({ collection: 'events' })
+  return inner
+}
+export function makeDeclared(req: Req) {
+  async function inner() {
+    await req.payload.delete({ collection: 'pages' })
+  }
+  return inner
+}
+export const makeHolder = (req: Req) => {
+  const helper = async () => req.payload.create({ collection: 'users' })
+  return { run: helper }
+}
+export const makeShorthand = (req: Req) => {
+  const helper = async () => req.payload.find({ collection: 'forms' })
+  return { helper }
+}
+export const viaCall = (req: Req) => ({ run: makeRun(req) })
+export const viaConst = (req: Req) => {
+  const run = makeRun(req)
+  return { run }
+}
+export const makeStore = (req: Req) => ({
+  remove: async (id: number) => req.payload.delete({ collection: 'media', id }),
+  update: async (id: number) => req.payload.update({ collection: 'pages', id }),
+})
+export function pick(req: Req, early: boolean) {
+  return early
+    ? async () => req.payload.create({ collection: 'events' })
+    : async () => req.payload.update({ collection: 'events' })
+}
+export const steps = (req: Req) => [async () => req.payload.create({ collection: 'forms' })]
+`,
+  )
+  write(
+    'src/modules/parity/tools.ts',
+    `import type { Req } from './helpers'
+import {
+  MEDIA,
+  countRows,
+  makeDeclared,
+  makeHolder,
+  makeNamed,
+  makeRun,
+  makeShorthand,
+  makeStore,
+  pick,
+  readPosts,
+  steps,
+  viaCall,
+  viaConst,
+  withRetry,
+} from './helpers'
+type Args = Record<string, unknown>
+export const directTool = {
+  name: 'direct',
+  handler: async (args: Args, req: Req) => req.payload.find({ collection: 'posts', overrideAccess: false }),
+}
+export const helperTool = { name: 'helper', handler: async (args: Args, req: Req) => readPosts(req) }
+export const constantTool = {
+  name: 'constant',
+  handler: async (args: Args, req: Req) => countRows(req, MEDIA),
+}
+export const literalCallbackTool = {
+  name: 'literalCallback',
+  handler: async (args: Args, req: Req) => withRetry(async () => req.payload.find({ collection: 'events' })),
+}
+export const namedCallbackTool = {
+  name: 'namedCallback',
+  handler: async (args: Args, req: Req) => {
+    const cb = async () => req.payload.delete({ collection: 'users' })
+    await withRetry(cb)
+  },
+}
+export const mapCallbackTool = {
+  name: 'mapCallback',
+  handler: async (args: Args, req: Req) => {
+    const cb = async (id: number) => req.payload.delete({ collection: 'posts', id })
+    await Promise.all([1, 2].map(cb))
+  },
+}
+export const laterTool = {
+  name: 'later',
+  handler: async (args: Args, req: Req) => {
+    const run = async () => req.payload.update({ collection: 'forms' })
+    await run()
+  },
+}
+export const declaredInsideTool = {
+  name: 'declaredInside',
+  handler: async (args: Args, req: Req) => {
+    async function inner() {
+      await req.payload.create({ collection: 'media' })
+    }
+    await inner()
+  },
+}
+export const objectInsideTool = {
+  name: 'objectInside',
+  handler: async (args: Args, req: Req) => {
+    const ops = { go: async () => req.payload.delete({ collection: 'forms' }) }
+    await ops.go()
+  },
+}
+export const atOnceTool = {
+  name: 'atOnce',
+  handler: async (args: Args, req: Req) => makeRun(req)(),
+}
+export const heldResultTool = {
+  name: 'heldResult',
+  handler: async (args: Args, req: Req) => {
+    const run = makeRun(req)
+    await run()
+  },
+}
+export const namedReturnTool = {
+  name: 'namedReturn',
+  handler: async (args: Args, req: Req) => makeNamed(req)(),
+}
+export const declaredReturnTool = {
+  name: 'declaredReturn',
+  handler: async (args: Args, req: Req) => makeDeclared(req)(),
+}
+export const holderTool = { name: 'holder', handler: async (args: Args, req: Req) => makeHolder(req).run() }
+export const shorthandTool = {
+  name: 'shorthand',
+  handler: async (args: Args, req: Req) => makeShorthand(req).helper(),
+}
+export const factoryPropertyTool = {
+  name: 'factoryProperty',
+  handler: async (args: Args, req: Req) => viaCall(req).run(),
+}
+export const factoryPropertyHeldTool = {
+  name: 'factoryPropertyHeld',
+  handler: async (args: Args, req: Req) => {
+    const r = viaCall(req)
+    await r.run()
+  },
+}
+export const factoryConstTool = {
+  name: 'factoryConst',
+  handler: async (args: Args, req: Req) => viaConst(req).run(),
+}
+export const destructuredTool = {
+  name: 'destructured',
+  handler: async (args: Args, req: Req) => {
+    const { run } = viaCall(req)
+    await run()
+  },
+}
+export const byReferenceTool = {
+  name: 'byReference',
+  handler: async (args: Args, req: Req) => {
+    const store = makeStore(req)
+    await Promise.all([1, 2].map(store.remove))
+  },
+}
+export const elementTool = {
+  name: 'element',
+  handler: async (args: Args, req: Req) => makeStore(req)['update'](1),
+}
+export const conditionTool = {
+  name: 'condition',
+  handler: async (args: Args, req: Req) => pick(req, Boolean(args.early))(),
+}
+export const listTool = {
+  name: 'list',
+  handler: async (args: Args, req: Req) => {
+    for (const step of steps(req)) await step()
+  },
+}
+`,
+  )
+  reach = toolReach(
+    { program: load(), root },
+    new Set(['posts', 'events', 'users', 'media', 'pages', 'forms']),
+  )
+}, 60_000)
+
+afterAll(() => fixture.cleanup())
+
+const TOOLS = 'src/modules/parity/tools.ts'
+
+/** What the finder found on `origin/main` for each tool: `[collection, operations]` rows. */
+const MAIN = {
+  direct: [['posts', ['read (access checked)']]],
+  helper: [['posts', ['read (access bypassed)']]],
+  constant: [['media', ['read (access bypassed)']]],
+  literalCallback: [['events', ['read (access bypassed)']]],
+  namedCallback: [['users', ['delete (access bypassed)']]],
+  mapCallback: [['posts', ['delete (access bypassed)']]],
+  later: [['forms', ['update (access bypassed)']]],
+  declaredInside: [['media', ['create (access bypassed)']]],
+  objectInside: [['forms', ['delete (access bypassed)']]],
+  atOnce: [['users', ['delete (access bypassed)']]],
+  heldResult: [['users', ['delete (access bypassed)']]],
+  namedReturn: [['events', ['delete (access bypassed)']]],
+  declaredReturn: [['pages', ['delete (access bypassed)']]],
+  holder: [['users', ['create (access bypassed)']]],
+  shorthand: [['forms', ['read (access bypassed)']]],
+  factoryProperty: [['users', ['delete (access bypassed)']]],
+  factoryPropertyHeld: [['users', ['delete (access bypassed)']]],
+  factoryConst: [['users', ['delete (access bypassed)']]],
+  destructured: [['users', ['delete (access bypassed)']]],
+  byReference: [
+    ['media', ['delete (access bypassed)']],
+    ['pages', ['update (access bypassed)']],
+  ],
+  element: [
+    ['media', ['delete (access bypassed)']],
+    ['pages', ['update (access bypassed)']],
+  ],
+  condition: [['events', ['create (access bypassed)', 'update (access bypassed)']]],
+  list: [['forms', ['create (access bypassed)']]],
+}
+
+/** The rows of `expected` the finder misses: a collection, or an operation on it. */
+function missing(found, expected) {
+  const byCollection = new Map(found.map((row) => [row.collection, row.operations]))
+  return expected.flatMap(([collection, operations]) =>
+    operations
+      .filter((operation) => !(byCollection.get(collection) ?? []).includes(operation))
+      .map((operation) => `${collection}: ${operation}`),
+  )
+}
+
+describe('parity with the finder before ports were followed (#2016)', () => {
+  it.each(Object.keys(MAIN))('finds at least what it found for the tool %s', (name) => {
+    expect(missing(reach(TOOLS, name), MAIN[name])).toEqual([])
+  })
+})
