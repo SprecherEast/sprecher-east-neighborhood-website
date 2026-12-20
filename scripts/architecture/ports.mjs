@@ -254,8 +254,15 @@ export const PORTS = [
     name: 'Account reference (Accounts contract)',
     areas: ['accounts'],
     home: DOMAIN,
+    // built for News (#1880): the type and its names read, which the Payload composition root
+    // hands News for a post's authors
+    file: `${DOMAIN}/accountReference.ts`,
     usedBy: { text: 'News, AI agent access', fromFindings: true },
-    implementedBy: { text: 'Accounts', paths: [AREA] },
+    implementedBy: {
+      text: 'Accounts (built for News: `AccountReference` and its names read, #1880)',
+      paths: [AREA],
+    },
+    boundIn: ['src/payload.config.ts'],
     replaces: [21, 22],
     resolves: [
       { rule: 'D2', targets: ['collection:users'], areas: ['news', 'agents'] },
@@ -269,11 +276,11 @@ export const PORTS = [
     key: 'data-links',
     name: "Declared data links: each owner's list in `cms/dataLinks.ts`",
     label: 'Declared data links',
-    areas: ['events', 'news'],
+    areas: ['events', 'news', 'accounts'],
     home: `${AREA}/cms`,
     file: `${AREA}/${DATA_LINKS_FILE}`,
     usedBy: { text: "Other areas' content types that point at the owner's", fromFindings: true },
-    implementedBy: { text: 'Events, News' },
+    implementedBy: { text: 'Events, News, Accounts' },
     replaces: [21],
     resolves: [
       { rule: 'D2', targets: ['collection:events'], areas: AREA_FOLDERS, port: 'events' },

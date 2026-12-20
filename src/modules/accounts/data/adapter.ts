@@ -3,6 +3,7 @@ import type { PayloadRequest } from 'payload'
 import type { EmailSender, WebRequest } from '@/platform/lib'
 import { ADMIN_ROUTE } from '@/platform/lib/adminRoutes'
 
+import type { AccountNames } from '../domain/accountReference'
 import type { PasskeyStore } from '../domain/passkeyPorts'
 import type {
   AccountHookStores,
@@ -13,6 +14,7 @@ import type {
 } from '../domain/ports'
 import type { SignInStanding } from '../domain/socialSignIn'
 import { emailOfAccount, sendEmailToAccount } from './accountEmail'
+import { namesOfAccounts } from './accountNames'
 import {
   confirmationRefusal,
   orRefusal,
@@ -134,6 +136,14 @@ const hookStoresFor = (req: PayloadRequest): AccountHookStores => ({
   passkeys: { listFor: (account) => listPasskeys(account, req) },
   providerLinks: { isLinked: (account, provider) => hasLinkedSubject(account, provider, req) },
   emails: { send: ({ to, ...email }) => sendEmailToAccount(to, email, req) },
+})
+
+/**
+ * The account references other areas name accounts by (#1880), read inside the CMS's own request
+ * (`accountNames.ts`): a fresh object holding only the port's one member.
+ */
+const namesFor = (req: PayloadRequest): AccountNames => ({
+  namesOf: (ids) => namesOfAccounts(ids, req),
 })
 
 /**
@@ -313,6 +323,7 @@ export const accountsAdapter: AccountsRequestAdapter<PayloadRequest> = {
     bound.set(web, stores)
     return stores
   },
+  namesFor,
   hooksFor: hookStoresFor,
   housekeepingFor,
 }

@@ -1,39 +1,35 @@
-import type { CollectionAfterReadHook } from 'payload'
+import type { CollectionAfterReadHook, PayloadRequest } from 'payload'
 
 import type { Post } from '@/payload-types'
+import { toItemId } from '@/platform/payload/storedId'
+
+import { inEditorsOrder } from '../domain/authors'
+import type { AuthorNames } from '../domain/ports'
+
+/** The authors' names for one request, which `payload.config.ts` binds to Accounts (#1880). */
+export type AuthorNamesFor = (req: PayloadRequest) => AuthorNames
 
 /**
- * Users are private, so a post can't show its authors by loading them as a visitor. This hook
- * copies each author's name into `populatedAuthors`, a field hidden from the admin UI. (GraphQL
- * won't return mutated user data that differs from the schema, hence a separate field.)
+ * Accounts are private, so a post can't show its authors by loading them as a visitor. This hook
+ * asks `authorNamesFor` for their names, inside the post's own request, and copies each author's
+ * id and name, in the editors' order, into `populatedAuthors`, a field hidden from the admin UI.
+ * (GraphQL won't return mutated user data that differs from the schema, hence a separate field.)
+ * With no author, or none found, the post is left as it is; a failed read is logged and leaves
+ * the post without names rather than failing its read.
  */
-export const populateAuthors: CollectionAfterReadHook<Post> = async ({ doc, req }) => {
-  if (!doc?.authors || doc.authors.length === 0) return doc
+export const createPopulateAuthors =
+  (authorNamesFor: AuthorNamesFor): CollectionAfterReadHook<Post> =>
+  async ({ doc, req }) => {
+    if (!doc?.authors || doc.authors.length === 0) return doc
 
-  const authorDocs = await Promise.all(
-    doc.authors.map(async (author) => {
-      try {
-        return await req.payload.findByID({
-          id: typeof author === 'object' ? author.id : author,
-          collection: 'users',
-          depth: 0,
-          // Users are private; this reads only the name, which posts show publicly
-          select: { name: true },
-          overrideAccess: true,
-          // A missing author returns null instead of throwing inside the post's request
-          disableErrors: true,
-          req,
-        })
-      } catch {
-        return null
-      }
-    }),
-  )
-
-  const found = authorDocs.flatMap((authorDoc) => (authorDoc ? [authorDoc] : []))
-  if (found.length > 0) {
-    doc.populatedAuthors = found.map(({ id, name }) => ({ id: String(id), name }))
+    const ids = doc.authors.map((author) =>
+      toItemId(typeof author === 'object' ? author.id : author),
+    )
+    try {
+      const authors = inEditorsOrder(ids, await authorNamesFor(req).namesOf(ids))
+      if (authors.length > 0) doc.populatedAuthors = authors
+    } catch (error) {
+      req.payload.logger.error({ err: error, msg: `Could not read the authors of post ${doc.id}` })
+    }
+    return doc
   }
-
-  return doc
-}

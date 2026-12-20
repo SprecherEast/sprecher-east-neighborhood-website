@@ -13,6 +13,7 @@ import { fileURLToPath } from 'url'
 
 import type { Event, Page, Post } from '@/payload-types'
 import {
+  accountNamesFor,
   keepAccountEmails,
   noVerifyMutation,
   PasskeyChallenges,
@@ -214,7 +215,10 @@ export default buildConfig({
   collections: [
     Pages,
     // The run log marks the runs a published item keeps (#1698): agents refresh it on each save
-    withRunKeepers({ suggestions })(createPosts({ contentChanged })),
+    withRunKeepers({ suggestions })(
+      // A post's authors are named through Accounts's account reference (#1880)
+      createPosts({ contentChanged, authorNames: accountNamesFor }),
+    ),
     withRunKeepers({ suggestions })(createEvents({ contentChanged })),
     TeamMembers,
     createResources({ contentChanged }),

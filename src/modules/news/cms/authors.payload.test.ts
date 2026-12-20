@@ -142,7 +142,7 @@ describe('a post’s authors, as a visitor reads them (#1880)', () => {
   })
 
   it('gives a related post’s card no authors at all', async () => {
-    const [card] = (await localPost('signed')).relatedPosts
+    const [card] = (await localPost('signed')).relatedPosts ?? []
 
     expect(card).toMatchObject({ slug: 'related' })
     expect(card).not.toHaveProperty('authors')
