@@ -9,8 +9,9 @@ import { PORTED_AREAS } from './model.mjs'
 /*
  * Every area is held to L3, L4 and L12 by lint (#1820); an area whose use cases reach storage only
  * through their port (PORTED_AREAS; Events is the pilot, #1777; Roadmap, #1910, Directory, #1863,
- * Contact forms, #2004, and Accounts, #1909, follow) has no entry in the baseline, so no
- * exceptions. Lint is run on small sources at real paths, so each test fails if its rule stops firing.
+ * Contact forms, #2004, Accounts, #1909, and Site pages, #1920, follow) has no entry in the
+ * baseline, so no exceptions. Lint is run on small sources at real paths, so each test fails if its
+ * rule stops firing.
  */
 const eslint = new ESLint({ cwd: process.cwd() })
 
@@ -43,6 +44,53 @@ describe('the ported areas', () => {
 
   it('include Accounts (#1909)', () => {
     expect(PORTED_AREAS).toContain('accounts')
+  })
+
+  it('include Site pages (#1920)', () => {
+    expect(PORTED_AREAS).toContain('site')
+  })
+})
+
+describe('Site pages (#1920): its use cases, entry files and screens reach data/ only through the port', () => {
+  const SITE_USE_CASE = 'src/modules/site/application/example.ts'
+
+  it.each([
+    ["import { getFooterContent } from '../data/globals'", '(L4)'],
+    ["import { sitePagesAdapter } from '../data/adapter'", '(L4)'],
+    ["import { findRedirect } from '@/modules/site/data/redirects'", '(L4)'],
+    // a read is cached where the store is bound, never in the core
+    ["import { unstable_cache } from 'next/cache'", '(L3)'],
+  ])('fails a use case that does %s', async (source, rule) => {
+    expect(await messagesFor(SITE_USE_CASE, source)).toEqual([expect.stringContaining(rule)])
+  })
+
+  it.each([
+    ['server.ts', "export { listPageSlugs } from './data/pages'"],
+    ['server.ts', "import { getHeaderLinks } from './data/globals'"],
+    ['cms.ts', "import { findRedirect } from './data/redirects'"],
+  ])('fails a %s that reaches a raw data/ file (L12)', async (entry, source) => {
+    expect(await messagesFor(`src/modules/site/${entry}`, source)).toEqual([
+      expect.stringContaining('(L12)'),
+    ])
+  })
+
+  it.each([
+    "import { getHeaderLinks } from '../data/globals'",
+    "import { sitePagesAdapter } from '../data/adapter'",
+    "import { resolveLink } from '@/platform/payload/resolveLink'",
+  ])('fails a screen that does %s (L10)', async (source) => {
+    expect(await messagesFor('src/modules/site/ui/Example.tsx', source)).toEqual([
+      expect.stringContaining('(L10)'),
+    ])
+  })
+
+  it('lets server.ts bind the adapter, a use case use the port and a screen its plain props', async () => {
+    const bind = "import { sitePagesAdapter } from './data/adapter'"
+    expect(await messagesFor('src/modules/site/server.ts', bind)).toEqual([])
+    const port = "import type { NavigationStore } from '../domain/ports'"
+    expect(await messagesFor(SITE_USE_CASE, port)).toEqual([])
+    const props = "import type { FooterContent } from '../domain/nav'"
+    expect(await messagesFor('src/modules/site/ui/Example.tsx', props)).toEqual([])
   })
 })
 
