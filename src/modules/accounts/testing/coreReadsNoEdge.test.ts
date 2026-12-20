@@ -10,7 +10,8 @@ import { describe, expect, it } from 'vitest'
  * to read later, as adding a passkey and the hooks' notes do) and the settings from the
  * composition roots, `actions.ts`, `server.ts` and `cms.ts`. ESLint's import rules can't see a read,
  * so this reads each source file's syntax: a comment that names one of these never counts, and a
- * read through `globalThis`, by brackets, by destructuring or by a relative path does (#1909).
+ * read through `globalThis`, by a quoted key in brackets (`process['env']`, `globalThis['process']`,
+ * `Date['now']()`), by destructuring or by a relative path does (#1909).
  */
 
 const APPLICATION = path.join(process.cwd(), 'src/modules/accounts/application')
@@ -32,9 +33,28 @@ function isSiteAddress(specifier: string, dir: string): boolean {
   return specifier.replace(/\.ts$/, '') === SITE_ADDRESS_MODULE
 }
 
-/** The expression's text without a leading `globalThis.`, so `globalThis.Date` reads as `Date`. */
-const unprefixed = (node: ts.Expression, file: ts.SourceFile) =>
-  node.getText(file).replace(/^globalThis\s*\.\s*/, '')
+/**
+ * The names an access chain reads, dotted, with a bracket key in quotes read as a name and without
+ * a leading `globalThis`, so `globalThis['Date']['now']` reads as `Date.now`; `null` for any other
+ * expression.
+ */
+function accessPath(node: ts.Expression): string | null {
+  if (ts.isIdentifier(node)) return node.text
+  if (ts.isPropertyAccessExpression(node)) {
+    const base = accessPath(node.expression)
+    return base === null ? null : `${base}.${node.name.text}`
+  }
+  if (ts.isElementAccessExpression(node) && ts.isStringLiteralLike(node.argumentExpression)) {
+    const base = accessPath(node.expression)
+    return base === null ? null : `${base}.${node.argumentExpression.text}`
+  }
+  return null
+}
+const unprefixed = (node: ts.Expression) => accessPath(node)?.replace(/^globalThis\./, '') ?? null
+
+/** Whether `node` is `globalThis['process']`, the bracket form of the global. */
+const isBracketedProcess = (node: ts.Node) =>
+  ts.isElementAccessExpression(node) && accessPath(node) === 'globalThis.process'
 
 /** Whether `node` names the global `process`: not a property name, a key or a declared name. */
 function isProcessReference(node: ts.Node): boolean {
@@ -85,17 +105,19 @@ function edgeReads(code: string, dir = APPLICATION): string[] {
       found.push(`import from ${imported}`)
     } else if (
       ts.isNewExpression(node) &&
-      unprefixed(node.expression, file) === 'Date' &&
+      unprefixed(node.expression) === 'Date' &&
       !node.arguments?.length
     ) {
       found.push(node.getText(file))
     } else if (
       ts.isCallExpression(node) &&
-      /^(Date|performance)\s*\.\s*now$/.test(unprefixed(node.expression, file))
+      ['Date.now', 'performance.now'].includes(unprefixed(node.expression) ?? '')
     ) {
       found.push(node.getText(file))
     } else if (isProcessReference(node)) {
       found.push(`process in ${node.parent.getText(file)}`)
+    } else if (isBracketedProcess(node)) {
+      found.push(`process in ${node.getText(file)}`)
     }
     ts.forEachChild(node, visit)
   }
@@ -143,6 +165,9 @@ describe('Accounts’ core reads no clock, environment or site address (#1904)',
       "import { getServerSideURL } from '../../../platform/lib/getURL'",
       "export { getClientSideURL } from '../../../platform/lib/getURL.ts'",
       "const e = await import('@/platform/lib/getURL')",
+      "const f = globalThis['process'].env",
+      "const g = Date['now']()",
+      "const h = new globalThis['Date']()",
     ].join('\n')
     expect(edgeReads(code)).toEqual([
       'process in { env } = process',
@@ -153,6 +178,9 @@ describe('Accounts’ core reads no clock, environment or site address (#1904)',
       'import from ../../../platform/lib/getURL',
       'import from ../../../platform/lib/getURL.ts',
       `import from ${SITE_ADDRESS_MODULE}`,
+      "process in globalThis['process']",
+      "Date['now']()",
+      "new globalThis['Date']()",
     ])
   })
 
@@ -163,6 +191,8 @@ describe('Accounts’ core reads no clock, environment or site address (#1904)',
       'const { process: step } = flows',
       "import { getURL } from './getURL'",
       'const c = stored.Date.now',
+      "const d = stored['process']",
+      "const e = stored['Date']['now']()",
     ].join('\n')
     expect(edgeReads(code)).toEqual([])
   })

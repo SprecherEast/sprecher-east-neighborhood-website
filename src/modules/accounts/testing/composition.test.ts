@@ -261,9 +261,18 @@ describe('connecting Google', () => {
     await actions.signOut()
   })
 
-  it('reads the password step as closed once its time ran out, on the server’s own clock (#1904)', async () => {
-    const ranOut = new Date(Date.now() - PENDING_LINK_TTL_MS - 60_000)
-    await accounts.pendingLinks.openForThisBrowser(googleAnswerFor(ADA.email), ranOut)
-    expect(await server.hasPendingGoogleLink()).toBe(false)
+  it('reads the password step on the server’s own clock, anew for each request (#1904)', async () => {
+    const now = new Date()
+    vi.useFakeTimers({ now, toFake: ['Date'] })
+    try {
+      await accounts.pendingLinks.openForThisBrowser(googleAnswerFor(ADA.email), now)
+      expect(await server.hasPendingGoogleLink()).toBe(true)
+
+      // A time read once, when the server loaded, would still read the step as open
+      vi.setSystemTime(now.getTime() + PENDING_LINK_TTL_MS + 60_000)
+      expect(await server.hasPendingGoogleLink()).toBe(false)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

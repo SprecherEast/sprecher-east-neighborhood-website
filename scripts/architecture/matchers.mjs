@@ -117,11 +117,7 @@ export const MATCHERS = {
     inLayer(f.from, 'application/') &&
     !ownArea(f, 'domain/', 'application/', 'data/') &&
     !isKernel(f.to) &&
-    !(
-      f.to.group === 'services' &&
-      f.to.area === 'service' &&
-      !f.to.path.startsWith(FRAMEWORK_ADAPTERS_FOLDER)
-    ) &&
+    !(f.to.group === 'services' && f.to.area === 'service' && !isFrameworkAdapter(f.to)) &&
     !isPure(f.to),
   L4: (f) => isImport(f) && inLayer(f.from, 'application/') && ownArea(f, 'data/'),
   L6: (f) =>

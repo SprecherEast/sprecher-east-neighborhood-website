@@ -77,7 +77,7 @@ export const LAYERS_RULES = [
   ),
   rule(
     'L7',
-    'cms/ imports only domain/, the kernel, platform services but their framework adapters (platform/service/next) and Payload; cms.ts, which binds them, may also import application/ and data/adapter.ts',
+    'cms/ imports only domain/, the kernel, platform services except their framework adapters (platform/service/next) and Payload; cms.ts, which binds them, may also import application/ and data/adapter.ts',
     'new',
     'cms/',
     'everything else',
