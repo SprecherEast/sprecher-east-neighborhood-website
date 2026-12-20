@@ -56,10 +56,14 @@ export const PORTS = [
       { rule: 'L4' },
       { rule: 'L12' },
       { rule: 'L10', targetLayer: 'data/' },
-      // item 15: the site header and footer also read the adapter kit; they read through the port
+      // item 15: the site header and footer screens also read the adapter kit; they take plain
+      // props from the port, bound in server.ts (#1916)
       {
         rule: 'L10',
-        files: ['src/modules/site/ui/SiteHeader.tsx', 'src/modules/site/ui/SiteFooter.tsx'],
+        files: [
+          'src/modules/site/ui/SiteHeaderBar.client.tsx',
+          'src/modules/site/ui/SiteFooter.tsx',
+        ],
       },
     ],
   }),
