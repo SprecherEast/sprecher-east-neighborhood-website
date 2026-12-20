@@ -33,7 +33,6 @@ import {
   propertyValues,
   relativeTo,
   returnedMethods,
-  returnedValues,
   spreadProperty,
   targetSymbol,
   unwrapped,
@@ -211,39 +210,47 @@ function referencesTo(checker, declaration) {
   return found
 }
 
-/** Whether a function returns what a call gives (`=> make(req)`, `return await make(req)`). */
-const returnsCall = (fn, call) =>
-  returnedValues(fn).some((value) => {
-    const inner = ts.isAwaitExpression(value) ? unwrapped(value.expression) : value
-    return inner === call
-  })
+/** The function a node is written in, or its file. */
+function enclosingFunction(node) {
+  let scope = node.parent
+  while (scope && !ts.isFunctionLike(scope) && !ts.isSourceFile(scope)) scope = scope.parent
+  return scope
+}
 
 /**
- * Whether a value is used only through its type, so a method of the object it is runs only where
- * it is called and the checker finds that call: a member called on it (`make(req).run()`, the
- * member found in the source), passed to a function of the source (whose own calls on it are
- * found the same way), or a `const` used only so. Any other use (taken apart, passed elsewhere,
- * looked up by a computed key, returned, kept, or not used at all) is not.
+ * Whether a value is the object of a plain method call written right there (`value.run(…)`,
+ * `value?.run(…)`), the method found in the source, so the call is followed to its code.
+ */
+function methodCalledOn(context, value) {
+  const node = outermost(value)
+  const access = node.parent
+  if (!ts.isPropertyAccessExpression(access) || access.expression !== node) return false
+  const call = access.parent
+  const called = ts.isCallExpression(call) && call.expression === access
+  return called && calledDeclarations(context.checker, context.root, call).length > 0
+}
+
+/**
+ * Whether a call's result is used only by calling its methods directly, where the walk sees each
+ * call: a method called on it at once (`make(req).run()`), or a `const` holding it whose every use,
+ * in the same function, is such a call. Then a method of the object it is runs only where it is
+ * called, and is followed there. Any other use (passed to a function, copied, taken apart, looked
+ * up by key, bound, returned, kept, or not used at all) is not, so the result counts all its code.
  */
 function usedThroughType(context, value) {
-  const { checker, root } = context
-  const node = outermost(value)
-  const parent = node.parent
-  if (ts.isPropertyAccessExpression(parent) && parent.expression === node) {
-    const call = parent.parent
-    const called = ts.isCallExpression(call) && call.expression === parent
-    return called
-      ? calledDeclarations(checker, root, call).length > 0
-      : usedThroughType(context, parent)
-  }
-  if (ts.isCallExpression(parent) && parent.arguments.includes(node)) {
-    return calledDeclarations(checker, root, parent).length > 0
-  }
-  if (ts.isVariableDeclaration(parent) && parent.initializer === node) {
-    const names = ts.isIdentifier(parent.name) ? referencesTo(checker, parent) : []
-    return names.length > 0 && names.every((name) => usedThroughType(context, name))
-  }
-  return false
+  if (methodCalledOn(context, value)) return true
+  const declaration = outermost(value).parent
+  const holds =
+    ts.isVariableDeclaration(declaration) &&
+    declaration.initializer === outermost(value) &&
+    ts.isIdentifier(declaration.name)
+  if (!holds) return false
+  const scope = enclosingFunction(declaration)
+  const names = referencesTo(context.checker, declaration)
+  return (
+    names.length > 0 &&
+    names.every((name) => enclosingFunction(name) === scope && methodCalledOn(context, name))
+  )
 }
 
 /**
@@ -274,14 +281,15 @@ export function findCollectionCalls(
   const seen = new Map()
   const implementations = implementationFinder(program, root, knownSlugs)
   // A call on a port's type goes to the code that implements it, bound as its factory's calls
-  // bind it. A port member nothing in the source implements is named, unless it is optional: then
-  // nothing in the source gives it, so the call runs nothing there
-  const follow = (call, bindings, returnsThroughType) => {
-    const onlyCalledMethods = returnsThroughType || usedThroughType(context, call)
+  // bind it. A port member whose implementation is not found is named, unless it is optional and
+  // nothing in the source gives it a value: then the call runs nothing there
+  const follow = (call, bindings) => {
+    const onlyCalledMethods = usedThroughType(context, call)
     for (const declaration of calledDeclarations(checker, root, call)) {
       const found = implementations(declaration)
-      const unseen = found.length === 0 && !declaration.questionToken && !payloadMethod(call)
-      if (isPortMember(declaration) && unseen) {
+      const unseen = found.length === 0 && isPortMember(declaration) && !payloadMethod(call)
+      const runsNothing = declaration.questionToken && !implementations.given(declaration)
+      if (unseen && !runsNothing) {
         notFollowed(portName(declaration), relativeTo(root, declaration.getSourceFile().fileName))
       }
       for (const { code, bindings: bound } of found) {
@@ -321,7 +329,7 @@ export function findCollectionCalls(
       note(slug, `${operation} (access ${access})`, text ? { operation, text } : undefined)
     }
   }
-  const onCall = (call, bindings, walked, onlyCalledMethods) => {
+  const onCall = (call, bindings, walked) => {
     const payload = payloadMethod(call)
     if (payload && call.arguments[0] && ts.isObjectLiteralExpression(call.arguments[0])) {
       onPayloadCall(call, payload, bindings)
@@ -330,15 +338,13 @@ export function findCollectionCalls(
         for (const value of argumentSlugs(context, argument, bindings)) note(value)
       }
     }
-    // What the walked function returns is used as its caller uses that function's result
-    const returned = onlyCalledMethods && isFunctionLike(walked) && returnsCall(walked, call)
-    follow(call, bindings, returned)
+    follow(call, bindings)
     followPassed(call, walked)
   }
   /**
    * Walks all of a function's code, the functions written inside it included. With
-   * `onlyCalledMethods`, the methods of the object it returns are left out: its caller uses the
-   * result only through its type, so each runs where it is called and is followed there.
+   * `onlyCalledMethods`, the methods of the object it returns are left out: its caller only calls
+   * them directly, so each runs where it is called and is followed there.
    */
   function visit(node, bindings = new Map(), onlyCalledMethods = false) {
     const key = JSON.stringify([onlyCalledMethods, ...bindings])
@@ -349,7 +355,7 @@ export function findCollectionCalls(
     const code = functionOf(node, checker) ?? node
     const skipped = onlyCalledMethods && isFunctionLike(code) ? returnedMethods(code) : new Set()
     const onNode = (child) => {
-      if (ts.isCallExpression(child)) onCall(child, bindings, code, onlyCalledMethods)
+      if (ts.isCallExpression(child)) onCall(child, bindings, code)
     }
     walkExcept(code, onNode, skipped)
   }

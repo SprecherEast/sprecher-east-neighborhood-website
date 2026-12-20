@@ -69,6 +69,7 @@ export type Unbound = { lost(): Promise<void> }
 export type Maker = { make(id: number): () => Promise<void> }
 export type Runner = { run(): Promise<void> }
 export type Probes = { probe?: (address: string) => boolean }
+export type Hooks = { check?: () => Promise<void>; must: () => Promise<void> }
 `,
   )
   write(
@@ -89,19 +90,24 @@ export const publishFlows = (desk: Pick<Store['desk'], 'read' | 'publish'>): Pub
   write(
     'src/modules/agents/data/maker.ts',
     `import type { Req } from '@/platform/payload/store'
-import type { Maker, Runner } from '../domain/ports'
+import type { Hooks, Maker, Runner } from '../domain/ports'
 export const payloadMaker = (req: Req): Maker => ({
   make: (id) => async () => req.payload.update({ collection: 'events', id }),
 })
 const deleteFlow = (req: Req) => async () => req.payload.delete({ collection: 'users' })
 /** A port member bound to what a factory call returns. */
 export const payloadRunner = (req: Req): Runner => ({ run: deleteFlow(req) })
+/** Port members given values the source passes in, so their implementation is not found. */
+export const buildHooks = (check: () => Promise<void>, must: () => Promise<void>): Hooks => ({
+  check,
+  must,
+})
 `,
   )
   write(
     'src/modules/agents/cms/tools.ts',
     `import type { Req } from '@/platform/payload/store'
-import type { Maker, Probes, PublishFlows, Runner, SubmitFlows, Unbound } from '../domain/ports'
+import type { Hooks, Maker, Probes, PublishFlows, Runner, SubmitFlows, Unbound } from '../domain/ports'
 export const submitTool = (reach: (req: Req) => SubmitFlows) => ({
   name: 'submit',
   handler: async (args: Record<string, unknown>, req: Req) => reach(req).submit(String(args.title)),
@@ -199,6 +205,13 @@ export const probeTool = (probes: Probes) => ({
   name: 'probe',
   handler: async () => probes.probe?.('192.0.2.1'),
 })
+export const hooksTool = (hooks: Hooks) => ({
+  name: 'hooks',
+  handler: async () => {
+    await hooks.check?.()
+    await hooks.must()
+  },
+})
 type Clearable = 'posts' | 'events' | 'users'
 /** Clears every row past access, since the task acts for the server. */
 async function clearRows(collection: Clearable, req: Req) {
@@ -281,6 +294,15 @@ describe('a tool whose contract is a factory call passed in by the config file (
 
   it('names no optional port member nothing in the source gives: the call runs nothing there', () => {
     expect(reach(TOOLS, 'probe')).toEqual([])
+  })
+
+  it('names an optional port member the source gives when its implementation is not found', () => {
+    // `buildHooks` gives both members values passed in, so neither implementation is found
+    const port = (name) => ({ port: name, file: 'src/modules/agents/domain/ports.ts' })
+    expect(reach(TOOLS, 'hooks')).toEqual([
+      { ...port('Hooks.check'), operations: [], why: [] },
+      { ...port('Hooks.must'), operations: [], why: [] },
+    ])
   })
 
   it('marks a port whose implementation is not in the source, never leaving it out unseen', () => {

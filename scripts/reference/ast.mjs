@@ -113,7 +113,7 @@ export const knownSlugsIn = (values, knownSlugs) =>
   isBroad(values, knownSlugs) ? [] : values.filter((value) => knownSlugs.has(value))
 
 /** The values a function returns: an arrow's body, or each `return` in its own code. */
-export function returnedValues(fn) {
+function returnedValues(fn) {
   const body = fn.body && unwrapped(fn.body)
   if (!body) return []
   if (!ts.isBlock(body)) return [body]
@@ -152,8 +152,8 @@ function memberFunctions(object, found = new Set()) {
 /**
  * The methods of the object a function returns (`return { read() {…}, publish: async () => … }`,
  * an arrow's object body, the objects it holds, or a `const` object it returns by name): a store's
- * or a flow's methods. Where the caller uses the result only through its type, each runs only
- * where it is called, which the checker finds, so the walk of the function leaves them out.
+ * or a flow's methods. Where the caller only calls its methods directly, each runs only where it
+ * is called, which the checker finds, so the walk of the function leaves them out.
  */
 export function returnedMethods(fn) {
   const found = new Set()

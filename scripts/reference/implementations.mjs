@@ -72,10 +72,13 @@ const declarationAt = (program, answer) => nameAt(program, answer)?.parent
 
 /**
  * The code an implementing declaration runs: its function, or what its property names or holds.
- * Nothing when it names something that is not a function, so the port is named as not followed.
+ * Nothing when it names something that is not a function, or a value passed in as a parameter, so
+ * the port is named as not followed.
  */
 function codeOf(checker, declaration) {
   if (isFunctionLike(declaration)) return declaration
+  // A value passed in (`({ must }) …` given a parameter): its code is not known here
+  if (ts.isParameter(declaration) || ts.isBindingElement(declaration)) return undefined
   const fn = functionOf(declaration, checker)
   if (fn || ts.isShorthandPropertyAssignment(declaration)) return fn
   const value =
@@ -143,13 +146,35 @@ function joinBindings(each) {
   return joined
 }
 
+/** Whether a name in the source gives a member a value: `{ probe: … }`, `{ probe }`, `x.probe = …`. */
+function givesValue(name) {
+  const parent = name.parent
+  const named =
+    ts.isPropertyAssignment(parent) ||
+    ts.isShorthandPropertyAssignment(parent) ||
+    ts.isMethodDeclaration(parent) ||
+    ts.isPropertyDeclaration(parent) ||
+    ts.isGetAccessorDeclaration(parent)
+  if (named) return parent.name === name
+  const assigned =
+    ts.isPropertyAccessExpression(parent) &&
+    parent.name === name &&
+    ts.isBinaryExpression(parent.parent) &&
+    parent.parent.left === parent &&
+    parent.parent.operatorToken.kind === ts.SyntaxKind.EqualsToken
+  return assigned
+}
+
 const finders = new WeakMap()
 
 /**
  * `(declaration) => [{ code, bindings }]`: for a member of a port's type, the code that implements
  * it in the source, each with the collections its enclosing factories are bound to. Nothing for
- * any other declaration. Answers are kept for the program, so each member and factory is looked
- * up once however many tools and tasks call it.
+ * any other declaration. Its `given(declaration)` says whether the source gives that member a
+ * value anywhere (its references, tests left out, include a property of that name in an object
+ * typed as the port, or an assignment to it), whether or not that value's code is found. Answers
+ * are kept for the program, so each member and factory is looked up once however many tools and
+ * tasks call it.
  */
 export function implementationFinder(program, root, knownSlugs = new Set()) {
   const byKey = finders.get(program) ?? new Map()
@@ -191,7 +216,20 @@ function newFinder(program, root, knownSlugs) {
     return bound
   }
 
-  return (declaration) => {
+  const gives = new Map()
+  const given = (declaration) => {
+    if (!gives.has(declaration)) {
+      const references = ask(declaration.name, (s, f, p) => s.getReferencesAtPosition(f, p))
+      const answer = references
+        .filter((reference) => isSource(path.resolve(reference.fileName), root))
+        .map((reference) => nameAt(program, reference))
+        .some((name) => name && givesValue(name))
+      gives.set(declaration, answer)
+    }
+    return gives.get(declaration)
+  }
+
+  const implementations = (declaration) => {
     if (!isPortMember(declaration) || !declaration.name) return []
     if (found.has(declaration)) return found.get(declaration)
     const answers = ask(declaration.name, (s, f, p) => s.getImplementationAtPosition(f, p))
@@ -201,11 +239,12 @@ function newFinder(program, root, knownSlugs) {
       .filter((node) => node && !isPortMember(node))
       .map((node) => codeOf(checker, node))
       .filter(Boolean)
-    const implementations = [...new Set(code)].map((node) => ({
+    const each = [...new Set(code)].map((node) => ({
       code: node,
       bindings: enclosingBindings(node),
     }))
-    found.set(declaration, implementations)
-    return implementations
+    found.set(declaration, each)
+    return each
   }
+  return Object.assign(implementations, { given })
 }

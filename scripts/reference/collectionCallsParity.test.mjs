@@ -10,7 +10,10 @@ import { createFixture } from './testProgram.mjs'
  * `origin/main` 2632128e), one tool per shape: the shapes its own tests cover, the ones reading its
  * code shows, and the ones three reviews of this change found lost. The one row it found that is
  * left out on purpose, a method of an object a factory returns that nothing calls, is tested where
- * ports are (`collectionCallsPorts.test.mjs`) and is not in this fixture.
+ * ports are (`collectionCallsPorts.test.mjs`) and is not in this fixture. The `passed…` tools hand a
+ store to a function that uses it some other way than calling its methods directly (passes it to
+ code outside the source, copies a method into a `const`, looks one up by key, binds one, or calls
+ it through a type the store is not declared as): each still counts all of the store's code.
  */
 const fixture = createFixture('reference-collection-parity-')
 const { write, load, root } = fixture
@@ -73,14 +76,59 @@ export function pick(req: Req, early: boolean) {
     : async () => req.payload.update({ collection: 'events' })
 }
 export const steps = (req: Req) => [async () => req.payload.create({ collection: 'forms' })]
+export const handedStore = (req: Req) => ({
+  run: async () => req.payload.delete({ collection: 'users' }),
+  other: async () => req.payload.update({ collection: 'forms' }),
+})
+export const grabbedStore = (req: Req) => ({
+  run: async () => req.payload.create({ collection: 'media' }),
+  other: async () => req.payload.delete({ collection: 'posts' }),
+})
+export const keyedStore = (req: Req) => ({
+  run: async () => req.payload.update({ collection: 'pages' }),
+  other: async () => req.payload.create({ collection: 'events' }),
+})
+export const boundStore = (req: Req) => ({
+  run: async () => req.payload.find({ collection: 'posts' }),
+  other: async () => req.payload.delete({ collection: 'forms' }),
+})
+export const runnerStore = (req: Req) => ({
+  run: async () => req.payload.delete({ collection: 'forms' }),
+  other: async () => req.payload.update({ collection: 'users' }),
+})
+`,
+  )
+  write('vendor/outside.ts', 'export const hand = (value: unknown) => value\n')
+  write(
+    'src/modules/parity/passOn.ts',
+    `import { hand } from '../../../vendor/outside'
+import type { boundStore, grabbedStore, handedStore, keyedStore } from './helpers'
+export type Runner = { run(): Promise<unknown> }
+export const handOut = (s: ReturnType<typeof handedStore>) => hand(s)
+export async function grab(s: ReturnType<typeof grabbedStore>) {
+  const f = s.run
+  await f()
+}
+export async function keyed(s: ReturnType<typeof keyedStore>, k: 'run') {
+  await s[k]()
+}
+export async function bound(s: ReturnType<typeof boundStore>) {
+  await s.run.bind(s)()
+}
+export const asRunner = (s: Runner) => () => s.run()
 `,
   )
   write(
     'src/modules/parity/tools.ts',
     `import type { Req } from './helpers'
+import { asRunner, bound, grab, handOut, keyed } from './passOn'
 import {
   MEDIA,
+  boundStore,
   countRows,
+  grabbedStore,
+  handedStore,
+  keyedStore,
   makeDeclared,
   makeHolder,
   makeNamed,
@@ -89,6 +137,7 @@ import {
   makeStore,
   pick,
   readPosts,
+  runnerStore,
   steps,
   viaCall,
   viaConst,
@@ -212,6 +261,26 @@ export const listTool = {
     for (const step of steps(req)) await step()
   },
 }
+export const passedOutsideTool = {
+  name: 'passedOutside',
+  handler: async (args: Args, req: Req) => handOut(handedStore(req)),
+}
+export const passedGrabbedTool = {
+  name: 'passedGrabbed',
+  handler: async (args: Args, req: Req) => grab(grabbedStore(req)),
+}
+export const passedKeyedTool = {
+  name: 'passedKeyed',
+  handler: async (args: Args, req: Req) => keyed(keyedStore(req), 'run'),
+}
+export const passedBoundTool = {
+  name: 'passedBound',
+  handler: async (args: Args, req: Req) => bound(boundStore(req)),
+}
+export const passedAsPortTool = {
+  name: 'passedAsPort',
+  handler: async (args: Args, req: Req) => asRunner(runnerStore(req))(),
+}
 `,
   )
   reach = toolReach(
@@ -255,6 +324,26 @@ const MAIN = {
   ],
   condition: [['events', ['create (access bypassed)', 'update (access bypassed)']]],
   list: [['forms', ['create (access bypassed)']]],
+  passedOutside: [
+    ['forms', ['update (access bypassed)']],
+    ['users', ['delete (access bypassed)']],
+  ],
+  passedGrabbed: [
+    ['media', ['create (access bypassed)']],
+    ['posts', ['delete (access bypassed)']],
+  ],
+  passedKeyed: [
+    ['events', ['create (access bypassed)']],
+    ['pages', ['update (access bypassed)']],
+  ],
+  passedBound: [
+    ['forms', ['delete (access bypassed)']],
+    ['posts', ['read (access bypassed)']],
+  ],
+  passedAsPort: [
+    ['forms', ['delete (access bypassed)']],
+    ['users', ['update (access bypassed)']],
+  ],
 }
 
 /** The rows of `expected` the finder misses: a collection, or an operation on it. */
