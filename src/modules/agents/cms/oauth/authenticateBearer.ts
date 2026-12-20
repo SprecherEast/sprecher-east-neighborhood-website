@@ -8,31 +8,8 @@ import { toCredential } from '../../domain/oauth/credentialRow'
 import { accountById, credentialByHash, revokedInFamily } from '../../domain/oauth/queries'
 import { hashToken } from '../../domain/oauth/secrets'
 import { checkToken } from '../../domain/oauth/tokens'
-import { effectiveScopes, TOOL_ACCESS_KEY, type Scope } from '../../domain/scopes'
-
-/** Payload's own name for a slug in an API key's boxes: `agent-runs` becomes `agentRuns`. */
-const camel = (slug: string) =>
-  slug.replace(/[-_\s]+(.)?/g, (_, chr: string) => (chr ? chr.toUpperCase() : ''))
-
-const ALL = { find: true, create: true, update: true, delete: true }
-
-/**
- * What an OAuth token may reach: everything the plugin's options offer an agent. That is what an
- * API key with every box ticked reaches, plus `publishItem` and `unpublishItem`, which publish on
- * the owner's word (#1659), and `setPictures`, which puts library pictures on a held suggestion
- * (#1671), and `draftRevision`, which drafts a revision of a live item (#1488); `cms/scopes.ts`
- * offers all four under `publish` to an OAuth credential only, never to
- * a key. The client's scopes narrow this ceiling (#1499), and the agent account's
- * collection access still decides what each tool can do.
- */
-export function accessFromOptions(options: MCPPluginConfig): Record<string, unknown> {
-  const collections = Object.entries(options.collections ?? {}).map(([slug, config]) => [
-    camel(slug),
-    config.enabled === true ? ALL : config.enabled,
-  ])
-  const tools = (options.mcp?.tools ?? []).map((tool) => [camel(tool.name), true])
-  return { ...Object.fromEntries(collections), [TOOL_ACCESS_KEY]: Object.fromEntries(tools) }
-}
+import { effectiveScopes, type Scope } from '../../domain/scopes'
+import { accessFromOptions } from '../pluginAccess'
 
 /**
  * Settings for a request that carries one of our access tokens (#1501), or Unauthorized. The
