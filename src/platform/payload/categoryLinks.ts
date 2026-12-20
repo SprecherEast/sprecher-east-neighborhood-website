@@ -29,6 +29,7 @@ type DataLink = {
  */
 export const DATA_LINKS = [
   { from: 'events', field: 'categories', to: 'categories' },
+  { from: 'posts', field: 'categories', to: 'categories' },
   // Events' "this week" block, stored in Site pages' layout (#1828)
   { from: 'pages', field: 'layout{eventsThisWeek}.rows[].category', to: 'categories' },
   // Site pages' archive block, whose posts News loads (#1912)
