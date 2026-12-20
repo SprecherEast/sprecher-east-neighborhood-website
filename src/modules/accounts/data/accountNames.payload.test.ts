@@ -1,5 +1,5 @@
 import type { Payload, PayloadRequest } from 'payload'
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { toItemId } from '@/platform/payload/storedId'
 import {
@@ -40,10 +40,6 @@ beforeAll(async () => {
     overrideAccess: true,
   })
 }, 60_000)
-
-afterEach(() => {
-  vi.restoreAllMocks()
-})
 
 const idOf = (account: Account) => toItemId(account.id)
 

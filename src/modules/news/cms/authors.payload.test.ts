@@ -1,6 +1,6 @@
 import { GRAPHQL_POST, REST_GET } from '@payloadcms/next/routes'
 import type { Payload, SanitizedConfig } from 'payload'
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 
 import {
   type Account,
@@ -100,10 +100,6 @@ async function localPost(slug: string) {
   })
   return docs[0]
 }
-
-afterEach(() => {
-  vi.restoreAllMocks()
-})
 
 const NO_ACCOUNT_FIELD = /@example\.com|"email"|"role"|"_verified"|"hash"|"salt"/
 

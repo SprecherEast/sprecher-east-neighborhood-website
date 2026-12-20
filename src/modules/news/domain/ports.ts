@@ -115,7 +115,8 @@ export type SearchIndex = {
  * names and nothing else: `namesOf` gives, for each id that names an account, its id and name, in
  * no particular order, and leaves out an id with no account, or whose account can't be read. News
  * imports nothing from Accounts: the composition root (`src/payload.config.ts`) binds Accounts's
- * account reference to this.
+ * account reference to this. The kernel's account names contract
+ * (`src/platform/lib/testing/accountNamesContract.ts`) holds the fake and Accounts's read to it.
  */
 export type AuthorNames = {
   namesOf(ids: readonly ItemId[]): Promise<AuthorName[]>
