@@ -2,35 +2,16 @@ import { describe, expect, it } from 'vitest'
 
 import { recordingEmailSender } from '@/platform/lib/testing/recordingEmailSender'
 
-import { toGoogleConnectedEmail, toGoogleDisconnectedEmail } from '../domain/googleConnectedEmail'
-import { toPasskeyAddedEmail, toPasskeyRemovedEmail } from '../domain/passkeyEmail'
-import { toPasswordResetNote, type ResetNotePasskey } from '../domain/passwordResetNote'
-import type { SocialProvider } from '../domain/socialSignIn'
+import type { AccountNotes } from '../domain/ports'
+import { accountNotes } from './accountNotes'
 
 /*
- * The notes Accounts mails to an account's own address, pinned character for character (#1982):
- * each subject, the plain text and the HTML, as `main` sent them before their wording left the
- * core. The layout below is written out by hand, not built with the kernel's helper, so a change
- * to any sentence, its order, the escaping or the layout fails here.
+ * The notes port's contract on its adapter, with a recording sender (#1982): every note Accounts
+ * mails to an account's own address, pinned character for character, its subject, plain text and
+ * HTML, as `main` sent them before their wording left the core. The layout below is written out
+ * by hand, not built with the kernel's helper, so a change to any sentence, its order, the
+ * escaping or the layout fails here.
  */
-
-// Builds the notes on `main`'s composers, as the adapter will (step one of #1982)
-const notesOn = (sender: ReturnType<typeof recordingEmailSender>) => ({
-  passkeyAdded: ({ to, label, at }: { to: string; label: string; at: Date }) =>
-    sender.send({ ...toPasskeyAddedEmail({ label, at }), to }),
-  passkeyRemoved: ({ to, label, at }: { to: string; label: string; at: Date }) =>
-    sender.send({ ...toPasskeyRemovedEmail({ label, at }), to }),
-  googleConnected: ({ to, at }: { to: string; at: Date }) =>
-    sender.send({ ...toGoogleConnectedEmail({ at }), to }),
-  googleDisconnected: ({ to, at }: { to: string; at: Date }) =>
-    sender.send({ ...toGoogleDisconnectedEmail({ at }), to }),
-  passwordReset: (note: {
-    to: string
-    at: Date
-    providers: readonly SocialProvider[]
-    passkeys: readonly ResetNotePasskey[]
-  }) => sender.send({ ...toPasswordResetNote(note), to: note.to }),
-})
 
 const TO = 'ada@example.com'
 const AT = new Date('2026-11-19T23:05:00.000Z')
@@ -49,9 +30,9 @@ const NOT_YOU_TELL_US =
   'If it wasn’t you, choose “Forgot your password?” on the log in page to set a new password, then tell us through the contact form.'
 
 /** The one email the note sent, after checking it went to the account's own address only. */
-async function sentBy(send: (notes: ReturnType<typeof notesOn>) => Promise<void>) {
+async function sentBy(send: (notes: AccountNotes) => Promise<void>) {
   const sender = recordingEmailSender()
-  await send(notesOn(sender))
+  await send(accountNotes(sender))
   expect(sender.sent).toHaveLength(1)
   const [{ to, ...email }] = sender.sent
   expect(to).toBe(TO)
@@ -166,7 +147,7 @@ describe('the account notes, as residents read them', () => {
   it('rejects when the sender fails, so the caller logs it', async () => {
     const sender = recordingEmailSender()
     sender.failNext(new Error('smtp down'))
-    await expect(notesOn(sender).googleConnected({ to: TO, at: AT })).rejects.toThrow('smtp down')
+    await expect(accountNotes(sender).googleConnected({ to: TO, at: AT })).rejects.toThrow('smtp down')
     expect(sender.sent).toEqual([])
   })
 })

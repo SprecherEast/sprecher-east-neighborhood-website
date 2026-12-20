@@ -68,4 +68,45 @@ export const ACCOUNTS_MESSAGES = {
   'accounts.google.disconnectFailed': 'We couldn’t disconnect Google. Please try again.',
   'accounts.google.disconnectSignInAgain':
     'To keep your account safe, please log in again first. Then you can disconnect Google.',
+  // The notes mailed to an account's own address (#1982): what changed, when, and what to do. None
+  // holds a link: a link in an email is what a phisher copies, and the person knows the way here.
+  'accounts.note.passkeyAdded.subject': 'A passkey was added to your account',
+  'accounts.note.passkeyAdded.intro':
+    'A passkey was added to your Sprecher East account on {when}.',
+  'accounts.note.passkeyAdded.named':
+    'Its name: “{label}”. If that was you, there’s nothing more to do.',
+  'accounts.note.passkeyAdded.notYou':
+    'If it wasn’t you, choose “Forgot your password?” on the log in page to set a new password. Then remove the passkey on your account page.',
+  'accounts.note.passkeyRemoved.subject': 'A passkey was removed from your account',
+  'accounts.note.passkeyRemoved.intro':
+    'A passkey was removed from your Sprecher East account on {when}.',
+  'accounts.note.passkeyRemoved.named':
+    'Its name: “{label}”. If you removed it, or asked us to, there’s nothing more to do.',
+  'accounts.note.googleConnected.subject': 'Google was connected to your account',
+  'accounts.note.googleConnected.intro':
+    'Google was connected to your Sprecher East account on {when}.',
+  'accounts.note.googleConnected.ifYou': 'If that was you, there’s nothing more to do.',
+  'accounts.note.googleConnected.notYou':
+    'If it wasn’t you, choose “Forgot your password?” on the log in page to set a new password, then disconnect Google on your account page.',
+  'accounts.note.googleDisconnected.subject': 'Google was disconnected from your account',
+  'accounts.note.googleDisconnected.intro':
+    'Google was disconnected from your Sprecher East account on {when}. You can no longer log in with Google.',
+  'accounts.note.googleDisconnected.ifYou':
+    'If that was you, there’s nothing more to do. You can connect it again any time.',
+  // The last line of the passkey-removed and Google-disconnected notes
+  'accounts.note.notYouTellUs':
+    'If it wasn’t you, choose “Forgot your password?” on the log in page to set a new password, then tell us through the contact form.',
+  // After a reset: what can still log in, each Google login and passkey on its own line (#1353)
+  'accounts.note.passwordReset.subject': 'Your password was reset',
+  'accounts.note.passwordReset.intro':
+    'The password of your Sprecher East account was reset on {when}, and every device was logged out.',
+  'accounts.note.passwordReset.onlyPassword': 'Only your new password can log in now.',
+  'accounts.note.passwordReset.stillLogIn': 'Besides your new password, these can still log in:',
+  'accounts.note.passwordReset.passkey': 'Passkey “{label}”, added {day}',
+  'accounts.note.passwordReset.notYou':
+    'If you don’t recognize one, or you didn’t reset your password, please tell us through the contact form.',
+  'accounts.note.passwordReset.removeOne':
+    'You can also log in and remove a way in on your account page.',
+  // What anyone changing their own email any other way is told: REST, GraphQL or /admin (#555)
+  'accounts.emailChange.notAllowed': 'Your email can’t be changed this way. Ask an admin for help.',
 } as const

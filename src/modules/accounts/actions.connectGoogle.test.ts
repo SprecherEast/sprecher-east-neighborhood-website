@@ -23,10 +23,10 @@ describe('connectGoogle (#1338)', () => {
   it('passes on the password and the connection’s address, as typed', async () => {
     expect(await connectGoogle({ password: ' pass ' })).toEqual({ ok: true })
     // Only the adapter's ports, then what the caller sent: no account or address of its choosing
-    const { pendingLinks, accounts, providerLinks, sessions, emails } =
+    const { pendingLinks, accounts, providerLinks, sessions, notes } =
       accountsAdapter.on(nextWebRequest)
     expect(useCases.connectGoogleWithPassword).toHaveBeenCalledExactlyOnceWith(
-      { pendingLinks, accounts, providerLinks, sessions, emails },
+      { pendingLinks, accounts, providerLinks, sessions, notes },
       expect.any(Function),
       { password: ' pass ' },
       '203.0.113.9',

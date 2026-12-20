@@ -187,12 +187,12 @@ Entry files are for code outside the business area. Inside it, import the folder
 the entry files never import each other. The one exception: `ui/` may import its own business area's
 `actions.ts`, because server actions must live in a `'use server'` file (the "Load more" feeds).
 `index.ts` exports only types and pure rules from `domain/`, and the area's page addresses from its
-address file, so importing it never pulls in React, Payload or server-only code; lint forbids it from
-re-exporting `ui/`. The address file (`paths.ts`, beside the entry files, rule L11, #1981) holds the
-addresses of the area's own pages as constants and pure string helpers and imports nothing: a page
-address is a fact about this site's screens, so `ui/`, `data/`, `cms/` and the entry files import it,
-and `domain/` and `application/` never do (lint refuses both). Only Accounts has one today. The components pages render
-are exported from `server.ts`. If a client component outside the business area ever needs one of its
+address file, so importing it never pulls in React, Payload or server-only code; lint forbids it
+from re-exporting `ui/`. The address file (`paths.ts`, beside the entry files, rule L11, #1981)
+holds the addresses of the area's own pages as constants and pure string helpers and imports
+nothing: a page address is a fact about this site's screens, so `ui/`, `data/`, `cms/` and the
+entry files import it, and `domain/` and `application/` never do (lint refuses both). Only Accounts
+has one today. The components pages render are exported from `server.ts`. If a client component outside the business area ever needs one of its
 components, add a client-safe entry for them then.
 
 A business area only has the folders it needs. Tests sit next to the file they test (`categories.test.ts`).

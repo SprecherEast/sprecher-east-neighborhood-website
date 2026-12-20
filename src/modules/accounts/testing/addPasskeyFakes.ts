@@ -2,10 +2,6 @@ import {
   queuedBackgroundTasks,
   type QueuedBackgroundTasks,
 } from '@/platform/lib/testing/queuedBackgroundTasks'
-import {
-  recordingEmailSender,
-  type RecordingEmailSender,
-} from '@/platform/lib/testing/recordingEmailSender'
 
 import type { AddPasskeyPorts } from '../application/addPasskey'
 import type { RegistrationAnswer } from '../domain/addPasskey'
@@ -14,20 +10,21 @@ import type { SeedAccount } from './accountStoreContract'
 import { signInAs } from './contract/fixtures'
 import { inMemoryAccountStore, type InMemoryAccountStore } from './inMemoryAccountStore'
 import { newChallenge, TEST_RELYING_PARTY } from './passkeyFixtures'
+import { recordingAccountNotes, type RecordingAccountNotes } from './recordingAccountNotes'
 import { scriptedPasskeyCeremony, type ScriptedPasskeyCeremony } from './scriptedPasskeyCeremony'
 
 /**
  * The world the two steps of adding a passkey run in on the fakes (#1314, #1891), shared by
  * `application/addPasskey.start.test.ts` and `application/addPasskey.finish.test.ts`: the
  * in-memory store of accounts with its passkeys, challenges and sessions, the scripted ceremony,
- * the kernel's recording email sender and queued background tasks, and a relying party that is on
+ * the recording notes and the kernel's queued background tasks, and a relying party that is on
  * until a test switches it off. No module is mocked; the real library and real Payload are in
  * `addPasskey.payload.test.ts`.
  */
 export type AddPasskeyWorld = {
   store: InMemoryAccountStore
   ceremony: ScriptedPasskeyCeremony
-  emails: RecordingEmailSender
+  notes: RecordingAccountNotes
   /** The background tasks port the use case is given: the note waits here until the answer is out */
   background: QueuedBackgroundTasks
   /** The ports as the composition root binds them, on the fakes above. */
@@ -52,7 +49,7 @@ export { NOW } from './passkeyFixtures'
 export function addPasskeyWorld(seed: SeedAccount[]): AddPasskeyWorld {
   const store = inMemoryAccountStore(seed)
   const ceremony = scriptedPasskeyCeremony()
-  const emails = recordingEmailSender()
+  const notes = recordingAccountNotes()
   let on = true
   const { passkeys, challenges, sessions } = store
   const relyingParty = () => (on ? TEST_RELYING_PARTY : null)
@@ -61,9 +58,9 @@ export function addPasskeyWorld(seed: SeedAccount[]): AddPasskeyWorld {
   return {
     store,
     ceremony,
-    emails,
+    notes,
     background: queuedBackgroundTasks(),
-    ports: { passkeys, challenges, ceremony, sessions, relyingParty, emails },
+    ports: { passkeys, challenges, ceremony, sessions, relyingParty, notes },
     issued,
     switchOff() {
       on = false

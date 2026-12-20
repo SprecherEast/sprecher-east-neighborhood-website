@@ -1,6 +1,6 @@
 import type { PayloadRequest } from 'payload'
 
-import type { EmailSender, WebRequest } from '@/platform/lib'
+import type { WebRequest } from '@/platform/lib'
 import { ADMIN_ROUTE } from '@/platform/lib/adminRoutes'
 
 import type { PasskeyStore } from '../domain/passkeyPorts'
@@ -13,6 +13,7 @@ import type {
 } from '../domain/ports'
 import type { SignInStanding } from '../domain/socialSignIn'
 import { emailOfAccount, sendEmailToAccount } from './accountEmail'
+import { accountNotes } from './accountNotes'
 import {
   confirmationRefusal,
   orRefusal,
@@ -120,8 +121,16 @@ const providerLinks: ProviderLinks = {
   unlink: unlinkSubject,
 }
 
-/** Mail to an account's own address, through Payload's email transport. */
-const emails: EmailSender = { send: ({ to, ...email }) => sendEmailToAccount(to, email) }
+/** The notes, written here and mailed to an account's own address through Payload's transport. */
+const notes = accountNotes({ send: ({ to, ...email }) => sendEmailToAccount(to, email) })
+
+/** The two notes a CMS hook sends, mailed through the hook's own request's Payload (#1901). */
+function hookNotesFor(req: PayloadRequest): AccountHookStores['notes'] {
+  const { passkeyRemoved, passwordReset } = accountNotes({
+    send: ({ to, ...email }) => sendEmailToAccount(to, email, req),
+  })
+  return { passkeyRemoved, passwordReset }
+}
 
 /**
  * The stores a CMS hook's notes run on, bound to the hook's own request as Contact forms' are
@@ -133,7 +142,7 @@ const hookStoresFor = (req: PayloadRequest): AccountHookStores => ({
   accounts: { emailOf: (account) => emailOfAccount(account, req) },
   passkeys: { listFor: (account) => listPasskeys(account, req) },
   providerLinks: { isLinked: (account, provider) => hasLinkedSubject(account, provider, req) },
-  emails: { send: ({ to, ...email }) => sendEmailToAccount(to, email, req) },
+  notes: hookNotesFor(req),
 })
 
 /**
@@ -171,7 +180,8 @@ const housekeepingFor = (req: PayloadRequest): AccountHousekeeping => ({
  * again), the providers' protocol `openid-client`'s wrapper (`oauthProviders.ts`), a password
  * checked by Payload's own login and a passkey's or a provider's session made as that login makes
  * one (`session.ts`), and the mail goes through Payload's email transport (`accountEmail.ts`), as
- * before the ports (#1890, #1891, #1893, #1895, #1896, #1898). The CMS hooks' notes read and mail
+ * before the ports (#1890, #1891, #1893, #1895, #1896, #1898), each note written by the notes'
+ * adapter from the message catalog (`accountNotes.ts`, #1982). The CMS hooks' notes read and mail
  * through the same data/ files, inside the hook's own request (`hookStoresFor`, #1901), and so do
  * the hooks' and retention tasks' checks and clean-up (`housekeepingFor`, `housekeeping.ts`,
  * #1902). The admin's address is Payload's admin panel, which only data/ may
@@ -298,7 +308,7 @@ const storesFor = (web: WebRequest): AccountsAdapter => ({
     takeFromThisBrowser: (now) => takeSocialFlow(web, now),
   },
 
-  emails,
+  notes,
 
   adminPath: ADMIN_ROUTE,
 })
