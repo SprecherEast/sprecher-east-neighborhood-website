@@ -1,0 +1,207 @@
+/**
+ * Where a call through a port goes (#2016): a tool, task or hook bound in an area's entry file
+ * calls a member of a port's type (`reach(req).submitSuggestion(…)`, `desk.publish(…)`), which has
+ * no body to follow. TypeScript's own "go to implementation" (the language service, over the same
+ * files and options as the program) finds the code that implements that member: the flow in
+ * `application/`, the adapter's store in `data/` or `platform/`. Tests and `testing/` fakes are
+ * left out. A store a factory makes (`payloadSuggestions({ collection: 'posts' })`) is bound to
+ * the collections the factory's own calls in the source pass it.
+ */
+import path from 'node:path'
+import ts from 'typescript'
+
+import {
+  functionOf,
+  isFunctionLike,
+  isSource,
+  isTestFile,
+  literalValues,
+  propertyValues,
+  walkAll,
+} from './ast.mjs'
+
+const services = new WeakMap()
+
+/** A language service over the program's own files (tests left out) and compiler options, once. */
+function serviceFor(program) {
+  const known = services.get(program)
+  if (known) return known
+  const files = program.getRootFileNames().filter((file) => !isTestFile(file))
+  // The program's own text: none of it changes while the reference is written
+  const text = (file) => program.getSourceFile(file)?.text ?? ts.sys.readFile(file)
+  const service = ts.createLanguageService(
+    {
+      getScriptFileNames: () => files,
+      getScriptVersion: () => '0',
+      getScriptSnapshot: (file) => {
+        const read = text(file)
+        return read === undefined ? undefined : ts.ScriptSnapshot.fromString(read)
+      },
+      getCurrentDirectory: () => program.getCurrentDirectory(),
+      getCompilationSettings: () => program.getCompilerOptions(),
+      getDefaultLibFileName: (options) => ts.getDefaultLibFilePath(options),
+      fileExists: ts.sys.fileExists,
+      readFile: ts.sys.readFile,
+      readDirectory: ts.sys.readDirectory,
+      directoryExists: ts.sys.directoryExists,
+      getDirectories: ts.sys.getDirectories,
+    },
+    ts.createDocumentRegistry(),
+  )
+  services.set(program, service)
+  return service
+}
+
+/** The name of `program` a language service answer points at: an identifier or a quoted name. */
+function nameAt(program, { fileName, textSpan }) {
+  const sourceFile = program.getSourceFile(fileName)
+  let found
+  if (sourceFile) {
+    walkAll(sourceFile, (node) => {
+      const named = ts.isIdentifier(node) || ts.isStringLiteralLike(node)
+      if (!found && named && node.getStart(sourceFile) === textSpan.start) found = node
+    })
+  }
+  return found
+}
+
+/** The declaration an answer names: the node whose name starts there. */
+const declarationAt = (program, answer) => nameAt(program, answer)?.parent
+
+/** The code an implementing declaration runs: its function, or what its property names or holds. */
+function codeOf(checker, declaration) {
+  if (isFunctionLike(declaration)) return declaration
+  const named = ts.isShorthandPropertyAssignment(declaration)
+    ? checker.getShorthandAssignmentValueSymbol(declaration)
+    : ts.isPropertyAssignment(declaration) && ts.isIdentifier(declaration.initializer)
+      ? checker.getSymbolAtLocation(declaration.initializer)
+      : undefined
+  if (named) return (named.declarations ?? []).map(functionOf).find(Boolean)
+  const value =
+    ts.isPropertyAssignment(declaration) || ts.isVariableDeclaration(declaration)
+      ? declaration.initializer
+      : undefined
+  return value ?? declaration
+}
+
+/** A member of a type: a method or property in an interface or type literal, which has no body. */
+export const isPortMember = (declaration) =>
+  ts.isMethodSignature(declaration) || ts.isPropertySignature(declaration)
+
+/** The name node of a function a factory's calls can be found by: a declaration, or the `const` holding it. */
+function factoryName(node) {
+  if (ts.isFunctionDeclaration(node)) return node.name
+  const holder = node.parent
+  const held = (ts.isArrowFunction(node) || ts.isFunctionExpression(node)) && holder
+  return held && ts.isVariableDeclaration(holder) && ts.isIdentifier(holder.name)
+    ? holder.name
+    : undefined
+}
+
+/** The known collections a value of a call's argument stands for, unless it could be most of them. */
+function slugsOf(values, knownSlugs) {
+  const slugs = values.filter((value) => knownSlugs.has(value))
+  const broad = knownSlugs.size > 0 && slugs.length > 1 && slugs.length >= knownSlugs.size / 2
+  return broad ? [] : slugs
+}
+
+/**
+ * The names one call binds to collections: each parameter named alone, and each property of an
+ * object passed in (`{ collection: 'posts' }` binds `collection`, wherever the factory reads it).
+ */
+function callBindings(checker, knownSlugs, fn, call) {
+  const bound = new Map()
+  for (const [i, argument] of call.arguments.entries()) {
+    const parameter = fn.parameters[i]
+    if (parameter && ts.isIdentifier(parameter.name)) {
+      const slugs = slugsOf(literalValues(checker, argument), knownSlugs)
+      if (slugs.length > 0) bound.set(parameter.name.text, slugs)
+    }
+    if (!ts.isObjectLiteralExpression(argument)) continue
+    for (const p of argument.properties) {
+      const named = ts.isPropertyAssignment(p) || ts.isShorthandPropertyAssignment(p)
+      const slugs = named ? slugsOf(propertyValues(checker, p), knownSlugs) : []
+      if (slugs.length > 0) bound.set(p.name.text, slugs)
+    }
+  }
+  return bound
+}
+
+/** A name bound by every call, to all the collections those calls give it; unbound otherwise. */
+function joinBindings(each) {
+  if (each.length === 0) return new Map()
+  const [first, ...rest] = each
+  const joined = new Map()
+  for (const [name, slugs] of first) {
+    if (!rest.every((bound) => bound.has(name))) continue
+    joined.set(name, [...new Set([slugs, ...rest.map((bound) => bound.get(name))].flat())].sort())
+  }
+  return joined
+}
+
+const finders = new WeakMap()
+
+/**
+ * `(declaration) => [{ code, bindings }]`: for a member of a port's type, the code that implements
+ * it in the source, each with the collections its enclosing factories are bound to. Nothing for
+ * any other declaration. Answers are kept for the program, so each member and factory is looked
+ * up once however many tools and tasks call it.
+ */
+export function implementationFinder(program, root, knownSlugs = new Set()) {
+  const byKey = finders.get(program) ?? new Map()
+  finders.set(program, byKey)
+  const key = JSON.stringify([root, [...knownSlugs].sort()])
+  if (!byKey.has(key)) byKey.set(key, newFinder(program, root, knownSlugs))
+  return byKey.get(key)
+}
+
+function newFinder(program, root, knownSlugs) {
+  const checker = program.getTypeChecker()
+  const found = new Map()
+  const factories = new Map()
+  const inSource = (node) => isSource(node.getSourceFile().fileName, root)
+  const ask = (node, question) =>
+    question(serviceFor(program), node.getSourceFile().fileName, node.getStart()) ?? []
+
+  /** The bindings of one factory: from its calls in the source, through each reference to it. */
+  const factoryBindings = (fn) => {
+    if (factories.has(fn)) return factories.get(fn)
+    const name = factoryName(fn)
+    const calls = (name ? ask(name, (s, f, p) => s.getReferencesAtPosition(f, p)) : [])
+      .map((reference) => nameAt(program, reference))
+      .filter((node) => node && ts.isCallExpression(node.parent) && node.parent.expression === node)
+      .map((node) => node.parent)
+      .filter(inSource)
+    const bound = joinBindings(calls.map((call) => callBindings(checker, knownSlugs, fn, call)))
+    factories.set(fn, bound)
+    return bound
+  }
+
+  /** The bindings of every function around a node, the innermost first. */
+  const enclosingBindings = (node) => {
+    const bound = new Map()
+    for (let n = node.parent; n; n = n.parent) {
+      if (!isFunctionLike(n)) continue
+      for (const [name, slugs] of factoryBindings(n)) if (!bound.has(name)) bound.set(name, slugs)
+    }
+    return bound
+  }
+
+  return (declaration) => {
+    if (!isPortMember(declaration) || !declaration.name) return []
+    if (found.has(declaration)) return found.get(declaration)
+    const answers = ask(declaration.name, (s, f, p) => s.getImplementationAtPosition(f, p))
+    const code = answers
+      .filter((answer) => isSource(path.resolve(answer.fileName), root))
+      .map((answer) => declarationAt(program, answer))
+      .filter((node) => node && !isPortMember(node))
+      .map((node) => codeOf(checker, node))
+      .filter(Boolean)
+    const implementations = [...new Set(code)].map((node) => ({
+      code: node,
+      bindings: enclosingBindings(node),
+    }))
+    found.set(declaration, implementations)
+    return implementations
+  }
+}

@@ -114,29 +114,47 @@ function importSources(sourceFile) {
   return imports
 }
 
+/** Each top-level `const` of a file, by name, to the value it is given. */
+function constValues(sourceFile) {
+  const values = new Map()
+  for (const statement of sourceFile.statements) {
+    if (!ts.isVariableStatement(statement)) continue
+    for (const d of statement.declarationList.declarations) {
+      if (ts.isIdentifier(d.name) && d.initializer) values.set(d.name.text, d.initializer)
+    }
+  }
+  return values
+}
+
 /**
  * Plugin package to the modules whose code is named in the options the plugin is called with,
  * read from the config file: `searchPlugin({ ...searchOptions })` with `searchOptions` imported
- * from `@/modules/news/cms` gives `news`. A plugin called with no module code gives none.
+ * from `@/modules/news/cms` gives `news`. A `const` of the config named there is read too, as
+ * `mcpPlugin(createMcpOptions({ suggestions }))` names News's and Events's code through one
+ * (#2016). A plugin called with no module code gives none.
  */
 export function findPluginConfigurers(program, root, configFile) {
   const sourceFile = program.getSourceFile(path.join(root, configFile))
   if (!sourceFile) return new Map()
   const imports = importSources(sourceFile)
+  const consts = constValues(sourceFile)
   const found = new Map()
+  const addModules = (node, modules, read = new Set()) =>
+    walkAll(node, (child) => {
+      if (!ts.isIdentifier(child)) return
+      const match = /^@\/modules\/([^/]+)/.exec(imports.get(child.text) ?? '')
+      if (match) modules.add(match[1])
+      // Each `const` once, so one that names itself ends
+      const held = !match && !read.has(child.text) && consts.get(child.text)
+      if (held) addModules(held, modules, read.add(child.text))
+    })
   walkAll(sourceFile, (node) => {
     if (!ts.isCallExpression(node)) return
     // Only an identifier has `text`, so a call on a property or another call finds no import
     const from = imports.get(node.expression.text)
     if (!from?.startsWith('@payloadcms/plugin-')) return
     const modules = found.get(from) ?? new Set()
-    for (const argument of node.arguments) {
-      walkAll(argument, (child) => {
-        const source = ts.isIdentifier(child) ? imports.get(child.text) : undefined
-        const match = source && /^@\/modules\/([^/]+)/.exec(source)
-        if (match) modules.add(match[1])
-      })
-    }
+    for (const argument of node.arguments) addModules(argument, modules)
     found.set(from, modules)
   })
   return new Map(

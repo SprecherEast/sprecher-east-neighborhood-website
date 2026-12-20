@@ -34,3 +34,7 @@ export const reasonLines = (collections, who = '') =>
     .join('')
 
 export const COUNTED_CALLS_SENTENCE = `The calls counted are ${COUNTED_CALLS.map(code).join(', ')}.`
+
+/** What following a call through a port means (#2016), said the same way on both pages. */
+export const PORTS_SENTENCE =
+  'A call on a port (a method or property of a type, such as the flows or the store an area’s entry file binds) is followed to every function in the source that implements it, as TypeScript’s “go to implementation” finds them, tests and fakes left out: only the methods the code calls are followed, not everything the port offers, and a port with several implementations in the source shows them all. A store a factory makes is shown with the collections the factory’s own calls in the source give it. A function written inside another is followed where it is called or passed to a call, not where it is written. A function handed over as a plain value (a parameter or a list of functions, not a member of a port’s type) is not followed.'

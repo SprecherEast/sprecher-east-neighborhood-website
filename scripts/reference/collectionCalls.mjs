@@ -21,7 +21,18 @@ import path from 'node:path'
 import ts from 'typescript'
 
 import { commentAround } from './callComments.mjs'
-import { isSource, literalValues, property, propertyValues, valueOf, walkAll } from './ast.mjs'
+import {
+  functionOf,
+  isSource,
+  literalValues,
+  property,
+  propertyValues,
+  spreadProperty,
+  valueOf,
+  walkAll,
+  walkCode,
+} from './ast.mjs'
+import { implementationFinder } from './implementations.mjs'
 import { injectedFunctions } from './injectedFunctions.mjs'
 
 const OPERATIONS = {
@@ -68,9 +79,9 @@ function payloadMethod(call) {
  * Whether a Local API call checks access. Payload's Local API skips the check unless the call says
  * `overrideAccess: false`; `payload.db` never checks it.
  */
-function accessOf(argument, onDb) {
+function accessOf(checker, argument, onDb) {
   if (onDb) return 'bypassed'
-  const flag = property(argument, 'overrideAccess')
+  const flag = spreadProperty(checker, argument, 'overrideAccess')
   if (!flag) return 'bypassed'
   const value = valueOf(flag)
   if (value.kind === ts.SyntaxKind.FalseKeyword) return 'checked'
@@ -179,15 +190,21 @@ export function findCollectionCalls(
   const context = { checker, knownSlugs }
   const { note, result } = createNotes()
   const seen = new Map()
+  const implementations = implementationFinder(program, root, knownSlugs)
+  // A call on a port's type goes to the code that implements it, bound as its factory's calls bind it
   const follow = (call, bindings) => {
     for (const declaration of calledDeclarations(checker, root, call)) {
+      for (const { code, bindings: bound } of implementations(declaration)) {
+        visit(code, new Map([...bound, ...bindParameters(context, code, call, bindings)]))
+      }
       visit(declaration, bindParameters(context, declaration, call, bindings))
     }
   }
   const onPayloadCall = (call, payload, bindings) => {
     const argument = call.arguments[0]
-    const collection = property(argument, GLOBAL_CALLS.has(payload.method) ? 'slug' : 'collection')
-    const access = accessOf(argument, payload.onDb)
+    const key = GLOBAL_CALLS.has(payload.method) ? 'slug' : 'collection'
+    const collection = spreadProperty(checker, argument, key)
+    const access = accessOf(checker, argument, payload.onDb)
     const operation = OPERATIONS[payload.method]
     const text = access === 'bypassed' ? commentAround(call) : ''
     const named = collection && ts.isIdentifier(valueOf(collection)) ? valueOf(collection).text : ''
@@ -214,7 +231,8 @@ export function findCollectionCalls(
     const keys = seen.get(node) ?? new Set()
     if (keys.has(key)) return
     seen.set(node, keys.add(key))
-    walkAll(node, (child) => {
+    // A `const` holding a function runs that function: its own code, not only what it returns
+    walkCode(functionOf(node) ?? node, (child) => {
       if (ts.isCallExpression(child)) onCall(child, bindings)
     })
   }

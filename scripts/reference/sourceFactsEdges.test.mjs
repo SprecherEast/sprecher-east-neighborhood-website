@@ -56,6 +56,20 @@ export const handlers = {
       ']',
     ].join('\n'),
   )
+  // The options' module code held in a `const` of the config, as `payload.config.ts` passes one
+  // `suggestions` value to the MCP plugin's options (#2016)
+  write(
+    'src/held.config.ts',
+    [
+      "import { plugin } from '@payloadcms/plugin-x'",
+      "import { postThing } from '@/modules/news/cms'",
+      "import { eventThing } from '@/modules/events/cms'",
+      "import { make } from '@/modules/agents/cms'",
+      'const things = { posts: postThing, events: eventThing }',
+      'const held = things',
+      'export const plugins = [plugin(make({ things: held }))]',
+    ].join('\n'),
+  )
   program = load()
 }, 60_000)
 
@@ -85,6 +99,12 @@ describe('findPluginConfigurers edge cases (#1461)', () => {
   it('reads named and default imports of modules, and skips type imports, side effects, namespace imports and plain calls', () => {
     expect(findPluginConfigurers(program, root, 'src/payload.config.ts')).toEqual(
       new Map([['@payloadcms/plugin-x', ['contact']]]),
+    )
+  })
+
+  it('reads the module code in a `const` of the config the options name, and in one it names', () => {
+    expect(findPluginConfigurers(program, root, 'src/held.config.ts')).toEqual(
+      new Map([['@payloadcms/plugin-x', ['agents', 'events', 'news']]]),
     )
   })
 

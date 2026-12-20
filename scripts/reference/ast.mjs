@@ -28,6 +28,38 @@ export const valueProperties = (node) =>
 
 export const property = (node, name) => valueProperties(node).find((p) => propertyName(p) === name)
 
+/** An expression without the `as const`, `satisfies` or parentheses around it. */
+const unwrapped = (node) =>
+  ts.isAsExpression(node) || ts.isSatisfiesExpression(node) || ts.isParenthesizedExpression(node)
+    ? unwrapped(node.expression)
+    : node
+
+/**
+ * A property of an object literal, or of a constant object it spreads (`{ ...common, data }`, with
+ * `const common = { collection, overrideAccess: false }`), found through imports: the last one
+ * written wins, as it does when the code runs.
+ */
+export function spreadProperty(checker, node, name) {
+  for (const p of [...node.properties].reverse()) {
+    if (!ts.isSpreadAssignment(p)) {
+      if (propertyName(p) === name && valueProperties(node).includes(p)) return p
+      continue
+    }
+    const symbol = ts.isIdentifier(p.expression) ? checker.getSymbolAtLocation(p.expression) : null
+    const target =
+      symbol && symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol
+    const holder = target?.valueDeclaration
+    const value = holder && ts.isVariableDeclaration(holder) && holder.initializer
+    const object = value && unwrapped(value)
+    const found = object && ts.isObjectLiteralExpression(object)
+    if (found) {
+      const inner = spreadProperty(checker, object, name)
+      if (inner) return inner
+    }
+  }
+  return undefined
+}
+
 /** The expression that holds a property's value: `a: expr` and the shorthand `a` both have one. */
 export const valueOf = (p) => (ts.isShorthandPropertyAssignment(p) ? p.name : p.initializer)
 
@@ -54,4 +86,44 @@ export function unionValues(type) {
 export const walkAll = (node, visit) => {
   visit(node)
   ts.forEachChild(node, (child) => walkAll(child, visit))
+}
+
+/** A function with code of its own: a declaration, a method, an arrow or a function expression. */
+export const isFunctionLike = (node) =>
+  ts.isFunctionDeclaration(node) ||
+  ts.isMethodDeclaration(node) ||
+  ts.isArrowFunction(node) ||
+  ts.isFunctionExpression(node)
+
+/** A nested function runs with the code around it when it is passed to a call, or called at once. */
+function runsHere(fn) {
+  let written = fn
+  while (ts.isParenthesizedExpression(written.parent)) written = written.parent
+  const call = written.parent
+  const calls = ts.isCallExpression(call) || ts.isNewExpression(call)
+  return calls && (call.expression === written || (call.arguments ?? []).includes(written))
+}
+
+/**
+ * Every node of a function's code that runs when it is called: it does not go into a function
+ * written inside it unless that one is passed to a call (a callback) or called at once. One it
+ * returns, or keeps in an object or a `const`, runs only where it is called.
+ */
+export const walkCode = (node, visit, top = node) => {
+  visit(node)
+  ts.forEachChild(node, (child) => {
+    if (child !== top && isFunctionLike(child) && !runsHere(child)) return
+    walkCode(child, visit, top)
+  })
+}
+
+/**
+ * The function a declaration is, or the function a `const` or an object's property holds; nothing
+ * for anything else.
+ */
+export function functionOf(declaration) {
+  if (ts.isFunctionDeclaration(declaration)) return declaration
+  const holds = ts.isVariableDeclaration(declaration) || ts.isPropertyAssignment(declaration)
+  const value = holds ? declaration.initializer : undefined
+  return value && (ts.isArrowFunction(value) || ts.isFunctionExpression(value)) ? value : undefined
 }
