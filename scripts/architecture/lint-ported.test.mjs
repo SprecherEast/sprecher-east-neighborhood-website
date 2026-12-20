@@ -8,7 +8,8 @@ import { PORTED_AREAS } from './model.mjs'
 
 /*
  * Every area is held to L3, L4 and L12 by lint (#1820); an area whose use cases reach storage only
- * through their port (PORTED_AREAS; Events is the pilot, #1777; Roadmap, #1910, Directory, #1863, and Contact forms, #2004, follow) has no entry in the baseline, so no
+ * through their port (PORTED_AREAS; Events is the pilot, #1777; Roadmap, #1910, Directory, #1863,
+ * Contact forms, #2004, and Accounts, #1909, follow) has no entry in the baseline, so no
  * exceptions. Lint is run on small sources at real paths, so each test fails if its rule stops firing.
  */
 const eslint = new ESLint({ cwd: process.cwd() })
@@ -39,6 +40,35 @@ describe('the ported areas', () => {
   it('include Contact forms (#2004)', () => {
     expect(PORTED_AREAS).toContain('contact')
   })
+
+  it('include Accounts (#1909)', () => {
+    expect(PORTED_AREAS).toContain('accounts')
+  })
+})
+
+describe('Accounts (#1909): its use cases and entry files reach data/ only through the port', () => {
+  it.each([
+    "import { accountsAdapter } from '../data/adapter'",
+    "import { getCurrentUser } from '../data/session'",
+    "import { getCurrentUser } from '@/modules/accounts/data/session'",
+  ])('fails a use case that does %s (L4)', async (source) => {
+    expect(await messagesFor('src/modules/accounts/application/example.ts', source)).toEqual([
+      expect.stringContaining('(L4)'),
+    ])
+  })
+
+  it.each(['server.ts', 'actions.ts', 'cms.ts'])(
+    'fails a %s that imports a raw data/ file (L12), and lets it bind the adapter',
+    async (entry) => {
+      const file = `src/modules/accounts/${entry}`
+      expect(await messagesFor(file, "import { getCurrentUser } from './data/session'")).toEqual([
+        expect.stringContaining('(L12)'),
+      ])
+      expect(await messagesFor(file, "import { accountsAdapter } from './data/adapter'")).toEqual(
+        [],
+      )
+    },
+  )
 })
 
 describe('Contact forms (#2004): its use cases and entry files reach data/ only through the port', () => {
@@ -108,7 +138,7 @@ describe('L3: a ported area’s use case imports no framework and no adapter', (
   })
 })
 
-describe('L3: the core never binds a framework adapter of platform/service itself (#1837)', () => {
+describe('Only an area’s entry files bind a framework adapter of platform/service (#1837, #1909)', () => {
   // The folder's entry and each adapter's own file, by alias and by relative path: the rule holds the
   // folder, so a deep import (or a new adapter dropped in it) is refused like the entry
   const ADAPTERS = [
@@ -127,6 +157,23 @@ describe('L3: the core never binds a framework adapter of platform/service itsel
   it.each(ADAPTERS)('fails a domain file that does %s', async (source) => {
     const messages = await messagesFor('src/modules/events/domain/example.ts', source)
     expect(messages).toEqual([expect.stringContaining('L1')])
+  })
+
+  // Only an area's entry files bind them (#1909): data/ (L6), cms/ (L7) and ui/ (L10) refuse them
+  // too, so Next.js can't come back into a layer through an adapter of our own
+  it.each([
+    ['src/modules/accounts/data/example.ts', 'L6'],
+    ['src/modules/accounts/cms/example.ts', 'L7'],
+    ['src/modules/accounts/ui/Example.tsx', 'L10'],
+  ])('fails %s binding one (%s)', async (file, rule) => {
+    for (const source of ADAPTERS) {
+      expect(await messagesFor(file, source), source).toEqual([expect.stringContaining(rule)])
+    }
+  })
+
+  it('lets data/ use the framework-free entry of platform/service', async () => {
+    const source = "import { logServerFailure } from '@/platform/service'"
+    expect(await messagesFor('src/modules/accounts/data/example.ts', source)).toEqual([])
   })
 
   it.each(['server.ts', 'actions.ts'])('lets %s bind the adapters', async (entry) => {

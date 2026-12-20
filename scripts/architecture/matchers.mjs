@@ -80,6 +80,9 @@ const isKernel = (to) => to.group === 'kernel'
 const isPure = (to) => to.family === 'pure'
 const isAdapterKit = (to) => to.group === 'services' && to.area === 'payload'
 const isFramework = (to) => ['nextjs', 'react'].includes(to.family)
+// Platform services' framework adapters (#1837): only an area's entry files bind them, so the
+// other layers count an import of them as a framework import (#1909)
+const isFrameworkAdapter = (to) => Boolean(to.path?.startsWith(FRAMEWORK_ADAPTERS_FOLDER))
 const generatedTypesAllowed = (from) =>
   inLayer(from, 'data/', 'cms/') ||
   (from.group === 'services' && ['payload', 'richtext'].includes(from.area)) ||
@@ -121,14 +124,19 @@ export const MATCHERS = {
     ) &&
     !isPure(f.to),
   L4: (f) => isImport(f) && inLayer(f.from, 'application/') && ownArea(f, 'data/'),
-  L6: (f) => isImport(f) && inLayer(f.from, 'data/') && isFramework(f.to),
+  L6: (f) =>
+    isImport(f) && inLayer(f.from, 'data/') && (isFramework(f.to) || isFrameworkAdapter(f.to)),
   // Lint refuses our own folders; the scan sees a framework a hook calls itself (#1765)
-  L7: (f) => isImport(f) && inLayer(f.from, 'cms/') && isFramework(f.to),
+  L7: (f) =>
+    isImport(f) && inLayer(f.from, 'cms/') && (isFramework(f.to) || isFrameworkAdapter(f.to)),
   L8: (f) => f.kind === FACT.payloadCall && inLayer(f.from, 'cms/'),
   L10: (f) =>
     isImport(f) &&
     inLayer(f.from, 'ui/') &&
-    (ownArea(f, 'data/') || f.to.family === 'payload' || isAdapterKit(f.to)),
+    (ownArea(f, 'data/') ||
+      f.to.family === 'payload' ||
+      isAdapterKit(f.to) ||
+      isFrameworkAdapter(f.to)),
   // Binding the adapter is the entry files' job (record 1.4): its one file is not a raw data/ read
   // ...and that file exports only the area's adapter, so the exemption passes no raw read through
   L12: (f) =>

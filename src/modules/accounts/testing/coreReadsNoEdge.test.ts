@@ -8,8 +8,9 @@ import { describe, expect, it } from 'vitest'
  * What lint can't see in Accounts' core (decision 0026 §3.2, #1904): no file in `application/`
  * reads the clock, the environment or the site's address. Each use case takes the time (or a clock
  * to read later, as adding a passkey and the hooks' notes do) and the settings from the
- * composition roots, `actions.ts`, `server.ts` and `cms.ts`. This reads each source file's syntax,
- * so a comment that names one of these never counts.
+ * composition roots, `actions.ts`, `server.ts` and `cms.ts`. ESLint's import rules can't see a read,
+ * so this reads each source file's syntax: a comment that names one of these never counts, and a
+ * read through `globalThis`, by brackets, by destructuring or by a relative path does (#1909).
  */
 
 const APPLICATION = path.join(process.cwd(), 'src/modules/accounts/application')
@@ -21,28 +22,80 @@ const sources = readdirSync(APPLICATION).filter(
 
 /** The site's address comes from this module; only a composition root may import it. */
 const SITE_ADDRESS_MODULE = '@/platform/lib/getURL'
+const SITE_ADDRESS_FILE = path.join(process.cwd(), 'src/platform/lib/getURL')
 
-/** Each place in `code` that reads the clock, the environment or the site's address. */
-function edgeReads(code: string): string[] {
+/** Whether `specifier`, imported from a file in `dir`, is the site-address module. */
+function isSiteAddress(specifier: string, dir: string): boolean {
+  if (specifier.startsWith('.')) {
+    return path.resolve(dir, specifier).replace(/\.ts$/, '') === SITE_ADDRESS_FILE
+  }
+  return specifier.replace(/\.ts$/, '') === SITE_ADDRESS_MODULE
+}
+
+/** The expression's text without a leading `globalThis.`, so `globalThis.Date` reads as `Date`. */
+const unprefixed = (node: ts.Expression, file: ts.SourceFile) =>
+  node.getText(file).replace(/^globalThis\s*\.\s*/, '')
+
+/** Whether `node` names the global `process`: not a property name, a key or a declared name. */
+function isProcessReference(node: ts.Node): boolean {
+  if (!ts.isIdentifier(node) || node.text !== 'process') return false
+  const parent = node.parent
+  if (ts.isPropertyAccessExpression(parent) && parent.name === node) {
+    return parent.expression.getText() === 'globalThis'
+  }
+  if (ts.isPropertyAssignment(parent) && parent.name === node) return false
+  if (ts.isBindingElement(parent) && parent.propertyName === node) return false
+  return !(
+    (ts.isVariableDeclaration(parent) ||
+      ts.isParameter(parent) ||
+      ts.isBindingElement(parent) ||
+      ts.isFunctionDeclaration(parent) ||
+      ts.isImportSpecifier(parent)) &&
+    parent.name === node
+  )
+}
+
+/** The module a static or dynamic import, or a re-export, names. */
+function moduleNamed(node: ts.Node): string | null {
+  if (
+    (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) &&
+    node.moduleSpecifier &&
+    ts.isStringLiteral(node.moduleSpecifier)
+  ) {
+    return node.moduleSpecifier.text
+  }
+  if (
+    ts.isCallExpression(node) &&
+    node.expression.kind === ts.SyntaxKind.ImportKeyword &&
+    node.arguments[0] &&
+    ts.isStringLiteral(node.arguments[0])
+  ) {
+    return node.arguments[0].text
+  }
+  return null
+}
+
+/** Each place in `code`, a file in `dir`, that reads the clock, the environment or the site's address. */
+function edgeReads(code: string, dir = APPLICATION): string[] {
   const file = ts.createSourceFile('file.ts', code, ts.ScriptTarget.Latest, true)
   const found: string[] = []
   const visit = (node: ts.Node): void => {
-    const text = node.getText(file)
-    if (ts.isNewExpression(node) && text.startsWith('new Date') && !node.arguments?.length) {
-      found.push(text)
+    const imported = moduleNamed(node)
+    if (imported !== null && isSiteAddress(imported, dir)) {
+      found.push(`import from ${imported}`)
+    } else if (
+      ts.isNewExpression(node) &&
+      unprefixed(node.expression, file) === 'Date' &&
+      !node.arguments?.length
+    ) {
+      found.push(node.getText(file))
     } else if (
       ts.isCallExpression(node) &&
-      /^(Date|performance)\.now$/.test(node.expression.getText(file))
+      /^(Date|performance)\s*\.\s*now$/.test(unprefixed(node.expression, file))
     ) {
-      found.push(text)
-    } else if (ts.isPropertyAccessExpression(node) && text === 'process.env') {
-      found.push(text)
-    } else if (
-      ts.isImportDeclaration(node) &&
-      ts.isStringLiteral(node.moduleSpecifier) &&
-      node.moduleSpecifier.text === SITE_ADDRESS_MODULE
-    ) {
-      found.push(`import from ${SITE_ADDRESS_MODULE}`)
+      found.push(node.getText(file))
+    } else if (isProcessReference(node)) {
+      found.push(`process in ${node.parent.getText(file)}`)
     }
     ts.forEachChild(node, visit)
   }
@@ -75,8 +128,42 @@ describe('Accounts’ core reads no clock, environment or site address (#1904)',
       'new Date()',
       'new Date',
       'Date.now()',
-      'process.env',
+      'process in process.env',
       'performance.now()',
     ])
+  })
+
+  it('catches the same reads through globalThis, brackets, destructuring or a relative path (#1909)', () => {
+    const code = [
+      'const { env } = process',
+      "const a = process['env']",
+      'const b = globalThis.process.env',
+      'const c = globalThis.Date.now()',
+      'const d = new globalThis.Date()',
+      "import { getServerSideURL } from '../../../platform/lib/getURL'",
+      "export { getClientSideURL } from '../../../platform/lib/getURL.ts'",
+      "const e = await import('@/platform/lib/getURL')",
+    ].join('\n')
+    expect(edgeReads(code)).toEqual([
+      'process in { env } = process',
+      "process in process['env']",
+      'process in globalThis.process',
+      'globalThis.Date.now()',
+      'new globalThis.Date()',
+      'import from ../../../platform/lib/getURL',
+      'import from ../../../platform/lib/getURL.ts',
+      `import from ${SITE_ADDRESS_MODULE}`,
+    ])
+  })
+
+  it('lets a name that only looks like one of them pass: a property, a key or a relative path elsewhere', () => {
+    const code = [
+      'const a = request.process',
+      'const b = { process: 1 }',
+      'const { process: step } = flows',
+      "import { getURL } from './getURL'",
+      'const c = stored.Date.now',
+    ].join('\n')
+    expect(edgeReads(code)).toEqual([])
   })
 })
