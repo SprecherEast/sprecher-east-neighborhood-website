@@ -170,8 +170,8 @@ const finders = new WeakMap()
 /**
  * `(declaration) => [{ code, member, bindings }]`: for a member of a port's type, the code that
  * implements it in the source (`member` is the declaration that gives it, such as the property of
- * a store), each with the collections its enclosing factories are bound to. Nothing for
- * any other declaration. Its `given(declaration)` says whether the source gives that member a
+ * a store, or a shorthand property that names it), each with the collections its enclosing
+ * factories are bound to. Nothing for any other declaration. Its `given(declaration)` says whether the source gives that member a
  * value anywhere (its references, tests left out, include a property of that name in an object
  * typed as the port, or an assignment to it), whether or not that value's code is found. Answers
  * are kept for the program, so each member and factory is looked up once however many tools and
@@ -230,18 +230,37 @@ function newFinder(program, root, knownSlugs) {
     return gives.get(declaration)
   }
 
+  /**
+   * The members of stores an implementing declaration is: itself, or, for a function or `const`
+   * an object names by shorthand (`{ run }`, where "go to implementation" answers the `const`), each
+   * such property in the source, so the store it is written in is found.
+   */
+  const membersNaming = (declaration) => {
+    const named = ts.isVariableDeclaration(declaration) || ts.isFunctionDeclaration(declaration)
+    if (!named || !declaration.name) return [declaration]
+    const shorthands = ask(declaration.name, (s, f, p) => s.getReferencesAtPosition(f, p))
+      .filter((reference) => isSource(path.resolve(reference.fileName), root))
+      .map((reference) => nameAt(program, reference)?.parent)
+      .filter((parent) => parent && ts.isShorthandPropertyAssignment(parent))
+    return shorthands.length > 0 ? shorthands : [declaration]
+  }
+
   const implementations = (declaration) => {
     if (!isPortMember(declaration) || !declaration.name) return []
     if (found.has(declaration)) return found.get(declaration)
     const answers = ask(declaration.name, (s, f, p) => s.getImplementationAtPosition(f, p))
-    const byCode = new Map()
+    const pairs = new Map()
     for (const answer of answers) {
       if (!isSource(path.resolve(answer.fileName), root)) continue
-      const member = declarationAt(program, answer)
-      const code = member && !isPortMember(member) ? codeOf(checker, member) : undefined
-      if (code && !byCode.has(code)) byCode.set(code, member)
+      const declaration = declarationAt(program, answer)
+      const code =
+        declaration && !isPortMember(declaration) ? codeOf(checker, declaration) : undefined
+      if (!code) continue
+      for (const member of membersNaming(declaration)) {
+        pairs.set(`${code.pos} ${code.getSourceFile().fileName} ${member.pos}`, { code, member })
+      }
     }
-    const each = [...byCode].map(([code, member]) => ({
+    const each = [...pairs.values()].map(({ code, member }) => ({
       code,
       member,
       bindings: enclosingBindings(code),

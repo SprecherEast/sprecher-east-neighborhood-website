@@ -71,6 +71,12 @@ export type Runner = { run(): Promise<void> }
 export type Probes = { probe?: (address: string) => boolean }
 export type Hooks = { check?: () => Promise<void>; must: () => Promise<void> }
 export type Selfish = { go(): Promise<void> }
+export type Wrapped = { run(): Promise<unknown>; other(): Promise<unknown> }
+export type Borrowed = { run(): Promise<unknown>; other(): Promise<unknown> }
+export type Picked = { run(): Promise<unknown>; other(): Promise<unknown> }
+export type Awaitable = { run(): Promise<unknown>; then(done: (value: unknown) => void): void }
+export type Own = { run(): Promise<unknown>; other(): Promise<unknown> }
+export type Held = { run(): Promise<unknown>; other(): Promise<unknown> }
 `,
   )
   write(
@@ -91,7 +97,18 @@ export const publishFlows = (desk: Pick<Store['desk'], 'read' | 'publish'>): Pub
   write(
     'src/modules/agents/data/maker.ts',
     `import type { Req } from '@/platform/payload/store'
-import type { Hooks, Maker, Runner, Selfish } from '../domain/ports'
+import type {
+  Awaitable,
+  Borrowed,
+  Held,
+  Hooks,
+  Maker,
+  Own,
+  Picked,
+  Runner,
+  Selfish,
+  Wrapped,
+} from '../domain/ports'
 export const payloadMaker = (req: Req): Maker => ({
   make: (id) => async () => req.payload.update({ collection: 'events', id }),
 })
@@ -110,20 +127,71 @@ export const selfishStore = (req: Req): Selfish => ({
   },
   other: async () => req.payload.delete({ collection: 'events' }),
 })
+type Other = { other(): Promise<unknown> }
+/** Hands back the function it is given, so a call through it keeps its \`this\`. */
+const wrap = <F>(f: F) => f
+/** Stores a call on one member could run another of: each counts whole. */
+export const wrappedStore = (req: Req): Wrapped => {
+  const run = wrap(function (this: Other) {
+    return this.other()
+  })
+  return { run, other: async () => req.payload.delete({ collection: 'events' }) }
+}
+const shared = {
+  run(this: Other) {
+    return this.other()
+  },
+}
+export const borrowedStore = (req: Req): Borrowed => ({
+  run: shared.run,
+  other: async () => req.payload.update({ collection: 'users' }),
+})
+export const pickedStore = (req: Req): Picked => ({
+  run: req.payload
+    ? async () => req.payload.find({ collection: 'posts' })
+    : async () => req.payload.find({ collection: 'events' }),
+  other: async () => req.payload.delete({ collection: 'users' }),
+})
+export const awaitableStore = (req: Req): Awaitable => ({
+  run: async () => req.payload.find({ collection: 'posts' }),
+  then(done) {
+    void req.payload.delete({ collection: 'users' })
+    done(undefined)
+  },
+})
+/** Stores where no member can run another: only the member called counts, with the factory. */
+export const ownStore = (req: Req): Own => {
+  void req.payload.find({ collection: 'events' })
+  const run = async () => req.payload.find({ collection: 'posts' })
+  return { run, other: async () => req.payload.delete({ collection: 'users' }) }
+}
+export const heldStore = (req: Req): Held => {
+  const store: Held = {
+    run: async () => req.payload.find({ collection: 'posts' }),
+    other: async () => req.payload.delete({ collection: 'users' }),
+  }
+  return store
+}
 `,
   )
   write(
     'src/modules/agents/cms/tools.ts',
     `import type { Req } from '@/platform/payload/store'
 import type {
+  Awaitable,
+  Borrowed,
+  Held,
   Hooks,
   Maker,
+  Own,
+  Picked,
   Probes,
   PublishFlows,
   Runner,
   Selfish,
   SubmitFlows,
   Unbound,
+  Wrapped,
 } from '../domain/ports'
 export const submitTool = (reach: (req: Req) => SubmitFlows) => ({
   name: 'submit',
@@ -222,6 +290,30 @@ export const selfishTool = (reach: (req: Req) => Selfish) => ({
   name: 'selfish',
   handler: async (args: Record<string, unknown>, req: Req) => reach(req).go(),
 })
+export const wrappedTool = (reach: (req: Req) => Wrapped) => ({
+  name: 'wrapped',
+  handler: async (args: Record<string, unknown>, req: Req) => reach(req).run(),
+})
+export const borrowedTool = (reach: (req: Req) => Borrowed) => ({
+  name: 'borrowed',
+  handler: async (args: Record<string, unknown>, req: Req) => reach(req).run(),
+})
+export const pickedTool = (reach: (req: Req) => Picked) => ({
+  name: 'picked',
+  handler: async (args: Record<string, unknown>, req: Req) => reach(req).run(),
+})
+export const awaitableTool = (reach: (req: Req) => Awaitable) => ({
+  name: 'awaitable',
+  handler: async (args: Record<string, unknown>, req: Req) => reach(req).run(),
+})
+export const ownTool = (reach: (req: Req) => Own) => ({
+  name: 'own',
+  handler: async (args: Record<string, unknown>, req: Req) => reach(req).run(),
+})
+export const heldTool = (reach: (req: Req) => Held) => ({
+  name: 'held',
+  handler: async (args: Record<string, unknown>, req: Req) => reach(req).run(),
+})
 export const probeTool = (probes: Probes) => ({
   name: 'probe',
   handler: async () => probes.probe?.('192.0.2.1'),
@@ -305,17 +397,61 @@ describe('a tool whose contract is a factory call passed in by the config file (
     ])
   })
 
-  it('follows a function written inside another where it is called, not where it is written', () => {
-    // `remove` is written in the store the tool makes but never called; the callback runs at once
+  it('counts all of a function it calls directly, as before ports were followed', () => {
+    // `remove` is written in the store the tool makes and never called: it still counts, since
+    // only a call through a port narrows a store, and only one `narrowableStore` lets through
     expect(rows(reach(TOOLS, 'list'))).toEqual([
       ['events', ['read (access bypassed)']],
-      ['users', ['read (access bypassed)']],
+      ['users', ['delete (access bypassed)', 'read (access bypassed)']],
     ])
   })
 
   it('counts all of a store whose member reaches another one other than by a plain call', () => {
     // `go` runs `this['other']()`: the store's other members can run, so all of its code counts
     expect(rows(reach(TOOLS, 'selfish'))).toEqual([['events', ['delete (access bypassed)']]])
+  })
+
+  it.each([
+    // a member that is a function a call hands back, saying `this` (typed `Other`, a type nothing
+    // in the source implements, so that call is named as well)
+    [
+      'wrapped',
+      [
+        ['events', ['delete (access bypassed)']],
+        [undefined, []],
+      ],
+    ],
+    // a method borrowed from another object, saying `this`
+    ['borrowed', [['users', ['update (access bypassed)']]]],
+    // a member picked by a condition
+    [
+      'picked',
+      [
+        ['events', ['read (access bypassed)']],
+        ['posts', ['read (access bypassed)']],
+        ['users', ['delete (access bypassed)']],
+      ],
+    ],
+    // a `then`, which awaiting the store runs
+    [
+      'awaitable',
+      [
+        ['posts', ['read (access bypassed)']],
+        ['users', ['delete (access bypassed)']],
+      ],
+    ],
+  ])('counts all of a store a member could run another one in: %s', (name, expected) => {
+    expect(rows(reach(TOOLS, name))).toEqual(expected)
+  })
+
+  it('counts only the member called, with the factory’s own code, where none can run another', () => {
+    // `ownStore` names a `const` arrow of its own and reads `events` as it builds the store;
+    // `heldStore` returns the store through a `const` that is only returned. `other` runs in neither
+    expect(rows(reach(TOOLS, 'own'))).toEqual([
+      ['events', ['read (access bypassed)']],
+      ['posts', ['read (access bypassed)']],
+    ])
+    expect(rows(reach(TOOLS, 'held'))).toEqual([['posts', ['read (access bypassed)']]])
   })
 
   it('names no optional port member nothing in the source gives: the call runs nothing there', () => {

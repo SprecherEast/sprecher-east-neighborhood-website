@@ -22,24 +22,22 @@ import ts from 'typescript'
 
 import { commentAround } from './callComments.mjs'
 import {
+  enclosingFunction,
   functionOf,
   isBroad,
-  isFunctionLike,
-  isLocalConst,
   isPlainFunction,
   isSource,
   knownSlugsIn,
   literalValues,
   memberCode,
+  memberFunctions,
+  narrowableStore,
   property,
   propertyValues,
-  referencesTo,
   relativeTo,
-  selfContained,
   spreadProperty,
   storeOf,
   targetSymbol,
-  uncalledMembers,
   unwrapped,
   valueOf,
   walkAll,
@@ -189,60 +187,6 @@ function calledDeclarations(checker, root, call) {
   )
 }
 
-/** The expression a value ends up in: past the parentheses, `as` and `await` around it. */
-function outermost(node) {
-  const wraps = (parent) =>
-    ts.isParenthesizedExpression(parent) ||
-    ts.isAsExpression(parent) ||
-    ts.isSatisfiesExpression(parent) ||
-    ts.isNonNullExpression(parent) ||
-    ts.isAwaitExpression(parent)
-  let outer = node
-  while (outer.parent && wraps(outer.parent)) outer = outer.parent
-  return outer
-}
-
-/** The function a node is written in, or its file. */
-function enclosingFunction(node) {
-  let scope = node.parent
-  while (scope && !ts.isFunctionLike(scope) && !ts.isSourceFile(scope)) scope = scope.parent
-  return scope
-}
-
-/**
- * The method a value is the object of, in a plain method call written right there (`value.run(…)`,
- * `value?.run(…)`), the method found in the source, so the call is followed to its code.
- */
-function methodCalledOn(context, value) {
-  const node = outermost(value)
-  const access = node.parent
-  if (!ts.isPropertyAccessExpression(access) || access.expression !== node) return undefined
-  const call = access.parent
-  const called = ts.isCallExpression(call) && call.expression === access
-  const found = called && calledDeclarations(context.checker, context.root, call).length > 0
-  return found ? access.name.text : undefined
-}
-
-/**
- * The methods a call's result is used for, when it is used only by calling them directly, where
- * the walk sees each call: a method called on it at once (`make(req).run()`), or a `const` (not
- * exported) whose every use, in the same function, is such a call. Nothing for any other use
- * (passed to a function, copied, taken apart, looked up by key, bound, returned, kept, held by
- * `let` or `var`, or not used at all): then the called function counts all its code.
- */
-function calledMembers(context, value) {
-  const direct = methodCalledOn(context, value)
-  if (direct) return new Set([direct])
-  const declaration = outermost(value).parent
-  const holds = isLocalConst(declaration) && declaration.initializer === outermost(value)
-  if (!holds) return undefined
-  const scope = enclosingFunction(declaration)
-  const called = referencesTo(context.checker, declaration).map((name) =>
-    enclosingFunction(name) === scope ? methodCalledOn(context, name) : undefined,
-  )
-  return called.length > 0 && called.every(Boolean) ? new Set(called) : undefined
-}
-
 /**
  * The collections a tool or task reaches through Payload's Local API (`find`, `create`, `update`,
  * `delete`, also on `payload.db`), with each operation and whether access is checked. It starts
@@ -266,23 +210,30 @@ export function findCollectionCalls(
   const checker = program.getTypeChecker()
   const entry = program.getSourceFile(path.join(root, entryFile))
   if (!entry) return []
-  const context = { checker, knownSlugs, root }
+  const context = { checker, knownSlugs }
   const { note, notFollowed, result } = createNotes()
   const seen = new Map()
   const implementations = implementationFinder(program, root, knownSlugs)
-  // A store a port member is implemented in counts all of its code, unless it is self-contained
-  const visitStore = (member, bindings) => {
+  // The store a port member is implemented in: the function that builds it runs, so its code
+  // counts. Its other members count too, unless the store passes `narrowableStore`, which means no
+  // member can run another: then the members written in it that the call does not name are left out
+  const visitStore = (member, code, bindings) => {
     const store = storeOf(member)
-    if (!store || selfContained(checker, store)) return
+    if (!store) return
     const around = enclosingFunction(store)
+    if (narrowableStore(checker, store)) {
+      const others = memberFunctions(store)
+      others.delete(code)
+      visit(around, bindings, others)
+      return
+    }
     visit(ts.isSourceFile(around) ? store : around, bindings)
-    for (const code of memberCode(checker, store)) visit(code, bindings)
+    for (const each of memberCode(checker, store)) visit(each, bindings)
   }
   // A call on a port's type goes to the code that implements it, bound as its factory's calls
   // bind it. A port member whose implementation is not found is named, unless it is optional and
   // no object typed as the port, and no assignment, gives it a value in the source
   const follow = (call, bindings) => {
-    const called = calledMembers(context, call)
     for (const declaration of calledDeclarations(checker, root, call)) {
       const found = implementations(declaration)
       const unseen = found.length === 0 && isPortMember(declaration) && !payloadMethod(call)
@@ -292,10 +243,10 @@ export function findCollectionCalls(
       }
       for (const { code, member, bindings: bound } of found) {
         const all = new Map([...bound, ...bindParameters(context, code, call, bindings)])
-        visitStore(member, all)
-        visit(code, all, called)
+        visitStore(member, code, all)
+        visit(code, all)
       }
-      visit(declaration, bindParameters(context, declaration, call, bindings), called)
+      visit(declaration, bindParameters(context, declaration, call, bindings))
     }
   }
   // A function passed to a call by name runs there: one written outside the code being walked is
@@ -341,24 +292,22 @@ export function findCollectionCalls(
     followPassed(call, walked)
   }
   /**
-   * Walks all of a function's code, the functions written inside it included. With `called` (the
-   * only methods its caller calls on its result), the members of a self-contained store it returns
-   * that the caller never calls are left out, since they can't run.
+   * Walks all of a function's code, the functions written inside it included, as on `main`. Only
+   * a port's store gives `skipped`: the members written in it that the port call does not name.
    */
-  function visit(node, bindings = new Map(), called = undefined) {
-    const key = JSON.stringify([called ? [...called].sort() : null, ...bindings])
+  function visit(node, bindings = new Map(), skipped = new Set()) {
+    const key = JSON.stringify([[...skipped].map((n) => n.pos).sort((x, y) => x - y), ...bindings])
     const keys = seen.get(node) ?? new Set()
     if (keys.has(key)) return
     seen.set(node, keys.add(key))
     // A `const` or property holding a function, or naming one, runs that function's own code
     const code = functionOf(node, checker) ?? node
-    const skipped =
-      called && isFunctionLike(code) ? uncalledMembers(checker, code, called) : new Set()
     const onNode = (child) => {
       if (ts.isCallExpression(child)) onCall(child, bindings, code)
     }
     walkExcept(code, onNode, skipped)
   }
+
   const starts = hook
     ? namedFunctions(entry, hook)
     : [

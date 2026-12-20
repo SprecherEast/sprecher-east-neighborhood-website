@@ -6,18 +6,20 @@ import { createFixture } from './testProgram.mjs'
 /*
  * Parity with the finder before ports were followed (#2016): it walked all of a followed function's
  * code, every function written inside it included, so each shape below was found there. Following
- * ports must keep finding at least that. `MAIN` is what that finder found on this fixture (run on
- * `origin/main` 2632128e), one tool per shape: the shapes its own tests cover, the ones reading its
- * code shows, and the ones reviews of this change found lost. The one row it found that is left
- * out on purpose, a member of a self-contained store a factory returns that nothing calls, is
- * tested where ports are (`collectionCallsPorts.test.mjs`) and is not in this fixture. The
- * `passed…` tools hand a store to a function that uses it some other way than calling its methods
- * directly (passes it to code outside the source, copies a method into a `const`, looks one up by
- * key, binds one, or calls it through a type the store is not declared as): each still counts all
- * of the store's code. The last six come from the fifth review: a factory's argument used in the
- * one method called (`boundAtOnce`, `boundHeld`), a store whose method reaches another through the
- * `const` it is returned by, `this[…]` or a returned `this` (`aliased`, `thisKey`, `self`), and a
- * store held by a `var` used outside its block (`var`).
+ * ports must keep finding at least that, and does: a followed function counts all its code, as it
+ * did. `MAIN` is what that finder found on this fixture (run on `origin/main` 2632128e), one tool
+ * per shape: the shapes its own tests cover, the ones reading its code shows, and the ones reviews
+ * of this change found lost while it also narrowed a store to the methods its caller called
+ * (since removed). The `passed…` tools hand a store to a function that uses it some other way than
+ * calling its methods directly (passes it to code outside the source, copies a method into a
+ * `const`, looks one up by key, binds one, or calls it through a type the store is not declared
+ * as). From the fifth review: a factory's argument used in the one method called (`boundAtOnce`,
+ * `boundHeld`), a store whose method reaches another through the `const` it is returned by,
+ * `this[…]` or a returned `this` (`aliased`, `thisKey`, `self`), and a store held by a `var` used
+ * outside its block (`var`). From the sixth: a member that is a function a call hands back
+ * (`wrapped`), one picked by a condition (`picked`), a method borrowed from another object
+ * (`borrowed`), each saying `this`; a store whose `then` runs when it is awaited (`awaited`); and a
+ * factory that writes another `const` of the returned name inside a nested function (`decoy`).
  */
 const fixture = createFixture('reference-collection-parity-')
 const { write, load, root } = fixture
@@ -133,6 +135,52 @@ export const varStore = (req: Req) => ({
   run: async () => req.payload.find({ collection: 'forms' }),
   other: async () => req.payload.delete({ collection: 'users' }),
 })
+type Other = { other(): Promise<unknown> }
+/** Hands back the function it is given, so a call through it keeps its \`this\`. */
+const wrap = <F>(f: F) => f
+export const wrapStore = (req: Req) => {
+  const run = wrap(function (this: Other) {
+    return this.other()
+  })
+  return { run, other: async () => req.payload.update({ collection: 'forms' }) }
+}
+const noop = async () => undefined
+export const pickedStore = (req: Req, flag: boolean) => {
+  const run = flag
+    ? function (this: Other) {
+        return this.other()
+      }
+    : noop
+  return { run, other: async () => req.payload.create({ collection: 'pages' }) }
+}
+const shared = {
+  run(this: Other) {
+    return this.other()
+  },
+}
+export const borrowStore = (req: Req) => ({
+  run: shared.run,
+  other: async () => req.payload.delete({ collection: 'users' }),
+})
+export const runner = (req: Req) => ({ run: async () => req.payload.find({ collection: 'posts' }) })
+export const thenStore = (req: Req) => ({
+  then(resolve: (s: ReturnType<typeof runner>) => void) {
+    void req.payload.update({ collection: 'events' })
+    resolve(runner(req))
+  },
+})
+const api = { run: async () => undefined }
+export function decoyStore(req: Req) {
+  const extra = (() => {
+    const api = {
+      run: async () => undefined,
+      other: async () => req.payload.delete({ collection: 'media' }),
+    }
+    return api
+  })()
+  void Promise.resolve(extra).then((e) => e['other']())
+  return api
+}
 `,
   )
   write('vendor/outside.ts', 'export const hand = (value: unknown) => value\n')
@@ -164,8 +212,10 @@ import {
   MEDIA,
   POSTS,
   aliasStore,
+  borrowStore,
   boundStore,
   countRows,
+  decoyStore,
   grabbedStore,
   handedStore,
   keyStore,
@@ -178,14 +228,17 @@ import {
   makeShorthand,
   makeStore,
   pick,
+  pickedStore,
   readPosts,
   runnerStore,
   selfStore,
   steps,
+  thenStore,
   varStore,
   viaCall,
   viaConst,
   withRetry,
+  wrapStore,
 } from './helpers'
 type Args = Record<string, unknown>
 export const directTool = {
@@ -358,6 +411,26 @@ export const varTool = {
     hand(s)
   },
 }
+export const wrappedTool = {
+  name: 'wrapped',
+  handler: async (args: Args, req: Req) => wrapStore(req).run(),
+}
+export const pickedTool = {
+  name: 'picked',
+  handler: async (args: Args, req: Req) => pickedStore(req, Boolean(args.early)).run(),
+}
+export const borrowedTool = {
+  name: 'borrowed',
+  handler: async (args: Args, req: Req) => borrowStore(req).run(),
+}
+export const awaitedTool = {
+  name: 'awaited',
+  handler: async (args: Args, req: Req) => (await thenStore(req)).run(),
+}
+export const decoyTool = {
+  name: 'decoy',
+  handler: async (args: Args, req: Req) => decoyStore(req).run(),
+}
 `,
   )
   reach = toolReach(
@@ -430,6 +503,14 @@ const MAIN = {
     ['forms', ['read (access bypassed)']],
     ['users', ['delete (access bypassed)']],
   ],
+  wrapped: [['forms', ['update (access bypassed)']]],
+  picked: [['pages', ['create (access bypassed)']]],
+  borrowed: [['users', ['delete (access bypassed)']]],
+  awaited: [
+    ['events', ['update (access bypassed)']],
+    ['posts', ['read (access bypassed)']],
+  ],
+  decoy: [['media', ['delete (access bypassed)']]],
 }
 
 /** The rows of `expected` the finder misses: a collection, or an operation on it. */
