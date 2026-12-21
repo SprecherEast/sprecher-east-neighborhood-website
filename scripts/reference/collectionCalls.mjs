@@ -1,3 +1,38 @@
+/**
+ * The collections a tool or task reaches through Payload's Local API (#1461), found by following
+ * the calls from its handler in the source, with each operation and whether access is checked.
+ */
+import path from 'node:path'
+import ts from 'typescript'
+
+import { commentAround } from './callComments.mjs'
+import {
+  enclosingFunction,
+  functionOf,
+  isBroad,
+  isEntryFile,
+  isPlainFunction,
+  isSource,
+  knownSlugsIn,
+  literalValues,
+  memberCode,
+  memberFunctions,
+  narrowableStore,
+  property,
+  propertyValues,
+  relativeTo,
+  spreadProperty,
+  storeOf,
+  targetSymbol,
+  unwrapped,
+  valueOf,
+  walkAll,
+  walkExcept,
+} from './ast.mjs'
+import { createBoundValues, isParameterName } from './boundValues.mjs'
+import { implementationFinder, isPortMember, portName } from './implementations.mjs'
+import { injectedFunctions } from './injectedFunctions.mjs'
+
 /** Whether a `const` is made by a call (`keepSenders(flowsFor)`), which gives the value it holds. */
 const holdsCall = (declaration) =>
   declaration.initializer && ts.isCallExpression(unwrapped(declaration.initializer))
@@ -43,41 +78,6 @@ function namedFunctions(sourceFile, name) {
   })
   return found
 }
-
-/**
- * The collections a tool or task reaches through Payload's Local API (#1461), found by following
- * the calls from its handler in the source, with each operation and whether access is checked.
- */
-import path from 'node:path'
-import ts from 'typescript'
-
-import { commentAround } from './callComments.mjs'
-import {
-  enclosingFunction,
-  functionOf,
-  isBroad,
-  isEntryFile,
-  isPlainFunction,
-  isSource,
-  knownSlugsIn,
-  literalValues,
-  memberCode,
-  memberFunctions,
-  narrowableStore,
-  property,
-  propertyValues,
-  relativeTo,
-  spreadProperty,
-  storeOf,
-  targetSymbol,
-  unwrapped,
-  valueOf,
-  walkAll,
-  walkExcept,
-} from './ast.mjs'
-import { createBoundValues, given, isParameterName } from './boundValues.mjs'
-import { implementationFinder, isPortMember, portName } from './implementations.mjs'
-import { injectedFunctions } from './injectedFunctions.mjs'
 
 const OPERATIONS = {
   find: 'read',

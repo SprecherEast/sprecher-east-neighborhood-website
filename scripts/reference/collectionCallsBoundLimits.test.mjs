@@ -11,7 +11,7 @@ const fixture = createFixture('reference-collection-bound-limits-')
 const { write, load, root } = fixture
 let program
 
-const REQ = `type Api = { find(a: object): void; delete(a: object): void }
+const REQ = `type Api = { find(a: object): void; delete(a: object): void; update(a: object): void }
 export type Req = { payload: Api }
 `
 
@@ -20,6 +20,7 @@ beforeAll(() => {
   write(
     'src/modules/m/actions/steps.ts',
     `${REQ}export const only = (req: Req) => req.payload.find({ collection: 'forms' })
+export const touch = (req: Req) => req.payload.update({ collection: 'users' })
 export const wipe = (req: Req) => req.payload.delete({ collection: 'form-submissions' })
 `,
   )
@@ -29,7 +30,7 @@ export const wipe = (req: Req) => req.payload.delete({ collection: 'form-submiss
     `import { runIt } from '@/platform/payload/run'
 import type { Req } from './actions/steps'
 import { wipe } from './actions/steps'
-import { make, makeNested } from './cms/make'
+import { make, makeDefault, makeIdDefault, makeNested } from './cms/make'
 const flowsFor = (req: Req) => ({
   keep: async () => req.payload.find({ collection: 'forms' }),
   drop: async () => req.payload.delete({ collection: 'form-submissions' }),
@@ -40,6 +41,8 @@ export const keeper = makeKeeper(flowsFor)
 runIt(() => wipe({} as Req))
 make({ keep: wipe })
 makeNested({ inner: { keep: wipe } })
+makeDefault({ keep: wipe })
+makeIdDefault(wipe)
 `,
   )
   write(
@@ -56,9 +59,13 @@ export const byName = {
   )
   write(
     'src/modules/m/cms/make.ts',
-    `import type { Req } from '../actions/steps'
+    `import { touch, type Req } from '../actions/steps'
 export const make = ({ keep }: { keep: (req: Req) => unknown }) => (req: Req) => keep(req)
 export const makeNested = ({ inner: { keep } }: { inner: { keep: (req: Req) => unknown } }) => (req: Req) => keep(req)
+type Run = (req: Req) => unknown
+export const makeDefault = ({ keep = touch }: { keep?: Run } = {}) => (req: Req) => keep(req)
+export const makeIdDefault = (keep: Run = touch) => (req: Req) => keep(req)
+export const shadow = ({ keep }: { keep: Run }) => (req: Req, list: Run[]) => list.forEach((keep) => keep(req))
 export const outer = (d: { keep: (req: Req) => unknown }, req: Req) => make(d)(req)
 `,
   )
@@ -137,6 +144,67 @@ export const viaUnknown = {
 }
 `,
   )
+  write(
+    'src/modules/m/cms/viaDefault.ts',
+    `import { only, touch, type Req } from '../actions/steps'
+import { makeDefault } from './make'
+export const viaDefault = {
+  slug: 'via-default',
+  handler: async ({ req }: { req: Req }) => {
+    makeDefault()(req)
+  },
+}
+`,
+  )
+  write(
+    'src/modules/m/cms/viaDefaultEmpty.ts',
+    `import { only, touch, type Req } from '../actions/steps'
+import { makeDefault } from './make'
+export const viaDefaultEmpty = {
+  slug: 'via-default-empty',
+  handler: async ({ req }: { req: Req }) => {
+    makeDefault({})(req)
+  },
+}
+`,
+  )
+  write(
+    'src/modules/m/cms/viaIdDefault.ts',
+    `import { only, touch, type Req } from '../actions/steps'
+import { makeIdDefault } from './make'
+export const viaIdDefault = {
+  slug: 'via-id-default',
+  handler: async ({ req }: { req: Req }) => {
+    makeIdDefault()(req)
+  },
+}
+`,
+  )
+  write(
+    'src/modules/m/cms/viaShadow.ts',
+    `import { only, touch, type Req } from '../actions/steps'
+import { shadow } from './make'
+export const viaShadow = {
+  slug: 'via-shadow',
+  handler: async ({ req }: { req: Req }) => {
+    shadow({ keep: only })(req, [touch])
+  },
+}
+`,
+  )
+  write(
+    'src/modules/m/cms/viaTwice.ts',
+    `import { only, touch, type Req } from '../actions/steps'
+import { outer } from './make'
+export const viaTwice = {
+  slug: 'via-twice',
+  handler: async ({ req }: { req: Req }) => {
+    outer({ keep: only }, req)
+    outer({ keep: touch }, req)
+  },
+}
+`,
+  )
   // Two task files give the shared helper a different function each
   write(
     'src/modules/m/cms/first.ts',
@@ -187,7 +255,7 @@ export const { listedTask } = makeFlows({ keepersFor: () => [only] })
 
 afterAll(() => fixture.cleanup())
 
-const known = new Set(['forms', 'form-submissions'])
+const known = new Set(['forms', 'form-submissions', 'users'])
 const reach = (entry, name) =>
   findCollectionCalls(program, root, entry, { name, knownSlugs: known }).map((c) => [
     c.collection,
@@ -222,6 +290,30 @@ describe('the limits on what an entry file binds (#2003)', () => {
         ['forms', ['read (access bypassed)']],
       ])
     }
+  })
+
+  it('reads a missing argument or key as the default, never as what entry files pass', () => {
+    for (const [file, name] of [
+      ['viaDefault', 'via-default'],
+      ['viaDefaultEmpty', 'via-default-empty'],
+      ['viaIdDefault', 'via-id-default'],
+    ]) {
+      expect(reach(`src/modules/m/cms/${file}.ts`, name), file).toEqual([
+        ['users', ['update (access bypassed)']],
+      ])
+    }
+  })
+
+  it('tells a callback’s own parameter from an outer one of the same name', () => {
+    const found = reach('src/modules/m/cms/viaShadow.ts', 'via-shadow').map(([c]) => c)
+    expect(found).not.toContain('forms')
+  })
+
+  it('keeps what two calls through one forwarding function give apart', () => {
+    expect(reach('src/modules/m/cms/viaTwice.ts', 'via-twice')).toEqual([
+      ['forms', ['read (access bypassed)']],
+      ['users', ['update (access bypassed)']],
+    ])
   })
 
   it('names an argument it cannot resolve as not followed, with no guess and no empty row', () => {

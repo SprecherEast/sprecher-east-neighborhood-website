@@ -13,8 +13,8 @@ import ts from 'typescript'
 
 import { targetSymbol, unwrapped } from './ast.mjs'
 
-/** The marker in a walk's bindings for a name a call gave an argument. */
-export const given = (name) => `\0given ${name}`
+/** The marker in a walk's bindings for a binding (a parameter or a name in its pattern), by its id. */
+export const given = (id) => `\0given ${id}`
 
 const UNRESOLVED = [{ unresolved: true }]
 /** Whether a declaration is a name of a parameter: the parameter, or a name in its pattern. */
@@ -34,25 +34,50 @@ const keyOf = (name) =>
  */
 export function createBoundValues({ checker, entryArguments }) {
   const stored = new Map()
+  const sets = new Map()
+  const ids = new WeakMap()
+  let lastId = 0
 
-  /** The records for a name an entry file's call gave, resolved in no walk's bindings. */
+  /** A binding's id: bindings are told apart by their declaration, never by the text of the name. */
+  const idOf = (declaration) => {
+    if (!ids.has(declaration)) ids.set(declaration, ++lastId)
+    return ids.get(declaration)
+  }
+
+  /** An id for a set of records, the same for the same content, so a memo keyed by it stays sound. */
+  const intern = (records) => {
+    const signature = records
+      .map((r) =>
+        r.unresolved
+          ? 'unresolved'
+          : `${r.node.getSourceFile().fileName}:${r.node.pos}:${JSON.stringify([...r.bindings])}`,
+      )
+      .join('|')
+    if (!sets.has(signature)) {
+      sets.set(signature, sets.size + 1)
+      stored.set(sets.get(signature), records)
+    }
+    return sets.get(signature)
+  }
+
   const entries = new Map()
+  /** The records for a binding from the calls entry files make: used when the walk did not call it. */
   const fromEntries = (declaration) => {
     if (!entries.has(declaration)) {
-      const name = declaration.name.text
       entries.set(
         declaration,
         entryArguments(declaration).flatMap(
-          ({ parameter, argument }) => namesOf(parameter, argument, new Map()).get(name) ?? [],
+          ({ parameter, argument }) =>
+            valuesOf(parameter, argument, new Map()).get(declaration) ?? [],
         ),
       )
     }
     return entries.get(declaration)
   }
 
-  /** The records a parameter's name stands for: the call's argument, else what entry files pass. */
+  /** The records a binding stands for: what the call being followed gave it, else the entries'. */
   const recordsOf = (declaration, bindings) => {
-    const marked = bindings.get(given(declaration.name.text))
+    const marked = bindings.get(given(idOf(declaration)))
     return marked ? stored.get(marked[0]) : fromEntries(declaration)
   }
 
@@ -90,8 +115,7 @@ export function createBoundValues({ checker, entryArguments }) {
     const declaration = targetSymbol(checker, value)?.declarations?.[0]
     if (!declaration) return UNRESOLVED
     if (isParameterName(declaration) && ts.isIdentifier(declaration.name)) {
-      const records = recordsOf(declaration, bindings)
-      const each = records.map((record) =>
+      const each = recordsOf(declaration, bindings).map((record) =>
         record.unresolved ? UNRESOLVED : propertyOf(record.node, key, record.bindings, depth + 1),
       )
       const found = each.filter(Boolean).flat()
@@ -102,71 +126,82 @@ export function createBoundValues({ checker, entryArguments }) {
     return constant ? propertyOf(declaration.initializer, key, bindings, depth + 1) : UNRESOLVED
   }
 
-  /** Every name in a binding pattern, each with the records the argument gives it. */
-  function namesOf(parameter, argument, bindings, names = new Map()) {
-    const pattern = parameter.name
-    const give = (name, records) => names.set(name, records ?? [])
-    const unresolvedAll = (target) => {
-      if (ts.isIdentifier(target)) give(target.text, UNRESOLVED)
-      else target.elements.forEach((e) => !ts.isOmittedExpression(e) && unresolvedAll(e.name))
-    }
-    if (!argument || ts.isSpreadElement(argument)) {
-      unresolvedAll(pattern)
-    } else if (ts.isIdentifier(pattern)) {
-      give(pattern.text, resolveValue(argument, bindings))
-    } else if (ts.isObjectBindingPattern(pattern)) {
-      for (const element of pattern.elements) {
+  /** The bindings with a name in a pattern: each element with an identifier name, nested ones too. */
+  const namedIn = (pattern) =>
+    ts.isIdentifier(pattern)
+      ? []
+      : pattern.elements.flatMap((e) =>
+          ts.isOmittedExpression(e) ? [] : ts.isIdentifier(e.name) ? [e] : namedIn(e.name),
+        )
+
+  /**
+   * What a call gives each binding of a parameter or pattern element: a `Map` from the declaration
+   * to its records. The argument, else the default, else nothing (`undefined` runs nothing). A
+   * missing key of an object takes the element's default the same way.
+   */
+  function valuesOf(binding, argument, bindings) {
+    const out = new Map()
+    const names = ts.isIdentifier(binding.name) ? [binding] : namedIn(binding.name)
+    const setAll = (records) => names.forEach((name) => out.set(name, records))
+    const supplied = argument ?? binding.initializer
+    if (supplied && ts.isSpreadElement(supplied)) {
+      setAll(UNRESOLVED)
+    } else if (ts.isIdentifier(binding.name)) {
+      out.set(binding, supplied ? resolveValue(supplied, bindings) : [])
+    } else if (!ts.isObjectBindingPattern(binding.name)) {
+      setAll(UNRESOLVED)
+    } else {
+      setAll([])
+      for (const element of binding.name.elements) {
         const key = keyOf(element.propertyName ?? element.name)
         const found =
           element.dotDotDotToken || key === undefined
             ? UNRESOLVED
-            : propertyOf(argument, key, bindings)
-        if (ts.isIdentifier(element.name)) give(element.name.text, found ?? [])
-        else {
-          // A nested pattern: each record is the object the inner names are read from
-          const inner = (found ?? []).map((record) =>
-            record.unresolved
-              ? undefined
-              : namesOf({ name: element.name }, record.node, record.bindings),
-          )
-          for (const [name] of namesIn(element.name)) {
-            give(
-              name,
-              inner.flatMap((got) => (got ? (got.get(name) ?? []) : UNRESOLVED)),
-            )
-          }
+            : supplied
+              ? propertyOf(supplied, key, bindings)
+              : null
+        const records =
+          found ?? (element.initializer ? resolveValue(element.initializer, bindings) : [])
+        if (ts.isIdentifier(element.name)) {
+          out.set(element, records)
+          continue
+        }
+        // A nested pattern: each record is the object its names are read from
+        const inner = namedIn(element.name)
+        for (const record of records) {
+          const got = record.unresolved
+            ? new Map(inner.map((name) => [name, UNRESOLVED]))
+            : valuesOf(element, record.node, record.bindings)
+          for (const [name, more] of got) out.set(name, [...(out.get(name) ?? []), ...more])
         }
       }
-    } else {
-      unresolvedAll(pattern)
     }
-    return names
-  }
-
-  const namesIn = (pattern, found = new Map()) => {
-    if (ts.isIdentifier(pattern)) return found.set(pattern.text, true)
-    for (const e of pattern.elements) if (!ts.isOmittedExpression(e)) namesIn(e.name, found)
-    return found
+    return out
   }
 
   return {
     /**
-     * The bindings a call adds for the parameters it gives an argument: for each name of a
-     * parameter, a marker holding a key to what it was given. Parameters with no argument add none.
+     * The bindings a call adds: for every binding of every parameter of the function it calls, a
+     * marker holding the id of what the call gave it. A missing argument is the parameter's
+     * default, or nothing; the entry files' values are for a function reached without a call.
      */
     bind(parameters, args, bindings) {
       const bound = new Map()
+      // An argument list with a spread says nothing exact about the parameters from there on
+      const spread = args.find((argument) => ts.isSpreadElement(argument))
       for (const [i, parameter] of parameters.entries()) {
-        if (!args[i]) continue
-        for (const [name, records] of namesOf(parameter, args[i], bindings)) {
-          const key = `${args[i].getSourceFile().fileName} ${args[i].pos} ${name}`
-          stored.set(key, records)
-          bound.set(given(name), [key])
+        const spreads = spread && args.indexOf(spread) <= i
+        for (const [declaration, records] of valuesOf(
+          parameter,
+          spreads ? spread : args[i],
+          bindings,
+        )) {
+          bound.set(given(idOf(declaration)), [intern(records)])
         }
       }
       return bound
     },
-    /** The records a parameter's name stands for in a walk: its call's argument, else the entries'. */
+    /** The records a binding stands for in a walk: its call's argument, else the entries'. */
     handed: recordsOf,
   }
 }
