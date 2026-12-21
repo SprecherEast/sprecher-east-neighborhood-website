@@ -2,7 +2,12 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { markerLinesIn, PICTURE_LINES_LEFT, placedMediaIn } from '../../domain/pictures'
+import {
+  markerLinesIn,
+  misplacedLine,
+  PICTURE_LINES_LEFT,
+  placedMediaIn,
+} from '../../domain/pictures'
 import {
   bootPublishOnRequest,
   type PublishOnRequestHarness,
@@ -12,7 +17,7 @@ import { revisionFixtures } from '../../testing/revisionFixtures'
 // A save refreshes the site's pages, which needs Next.js; here it only records the call
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }))
 // A small library of two pictures, in place of the real one
-vi.mock('./pictureLibraryDir', async () => {
+vi.mock('../../data/pictures/libraryDir', async () => {
   const path = await import('node:path')
   const dir = path.join(process.cwd(), 'src', 'modules', 'agents', 'testing', 'pictures')
   return { libraryDir: () => dir }
@@ -95,6 +100,33 @@ describe('nothing goes live with a picture line still in its text', () => {
     await h.answerOf('setPictures', { ...item, pictures: [] })
     expect((await h.call('publishItem', item)).text).toContain(PICTURE_LINES_LEFT)
     expect(await h.isPublished('posts', item.id)).toBe(true)
+  })
+})
+
+describe('a picture line that shares its paragraph is refused, as the reader reads it (#1848)', () => {
+  // A hard break (two spaces, or Shift+Enter in Admin), a line Markdown merges into its
+  // paragraph for want of blank lines, and a checklist item
+  const SHARED = [
+    'Intro  \n[picture: inline-b]',
+    'Intro\n[picture: inline-b]\nAfter',
+    '- [ ] [picture: inline-b]',
+  ]
+
+  it.each(SHARED)('draftRevision refuses %j and saves nothing', async (bodyMarkdown) => {
+    const item = await liveItem('posts')
+    const result = await h.call('draftRevision', { ...item, changes: { bodyMarkdown } })
+    expect(result.isError).toBe(true)
+    expect(result.text).toContain(misplacedLine('inline-b', 'changed', true))
+    expect((await latest('posts', item.id))._status).toBe('published')
+  })
+
+  it.each(SHARED)('setPictures and publishItem refuse a suggestion of %j', async (bodyMarkdown) => {
+    const item = await h.heldDraft({ bodyMarkdown })
+    const pictures = await h.call('setPictures', { ...item, pictures: ['cover-a', 'inline-b'] })
+    expect(pictures.text).toContain(misplacedLine('inline-b', 'changed', false))
+    const publish = await h.call('publishItem', item)
+    expect(publish.text).toContain(misplacedLine('inline-b', 'published', false))
+    expect(await h.isPublished('posts', item.id)).toBe(false)
   })
 })
 

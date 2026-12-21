@@ -5,7 +5,6 @@ import { ArrowRight } from 'lucide-react'
 import React from 'react'
 
 import { isPastEvent } from '@/modules/events'
-import { PayloadRedirects } from '@/modules/site/server'
 import { startOfToday } from '@/platform/lib/timezone'
 import { articleColumnClass } from '@/platform/richtext/articleColumn'
 import { articleToc } from '@/platform/richtext/articleToc'
@@ -26,8 +25,11 @@ import {
   listEventSlugs,
 } from '@/modules/events/server'
 import { Alert, Button } from '@/platform/ui'
+import { LivePreviewListener } from '@/platform/ui/LivePreviewListener.client'
 import { generateMeta } from '@/platform/seo/generateMeta'
 import { Text } from '@/platform/ui/Text'
+
+import { PayloadRedirects } from '../../redirects'
 
 // A scheduled publish or unpublish runs outside a request, where Next can't refresh the cache, so
 // the page also re-renders every 10 minutes (#141, decision 0011)
@@ -65,7 +67,7 @@ export default async function EventPage({ params: paramsPromise }: Args) {
       className="pb-24"
       jsonLd={eventJsonLd(event)}
       redirects={<PayloadRedirects disableNotFound url={url} />}
-      draft={draft}
+      preview={draft ? <LivePreviewListener /> : null}
       image={event.image}
       // The date badge the card lays over the picture, kept on the page too (#1829)
       imageOverlay={<DateBadge date={event.date} size="lg" placement="picture" />}

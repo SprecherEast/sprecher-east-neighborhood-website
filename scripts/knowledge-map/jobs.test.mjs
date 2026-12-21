@@ -32,6 +32,7 @@ const scheduled = {
             why: [],
           },
           { collection: 'forms', operations: ['read (access bypassed)'], why: [] },
+          { port: 'Keepers.keep', file: 'src/contact/ports.ts', operations: [], why: [] },
         ],
       },
       {
@@ -68,7 +69,7 @@ const ownerOf = (file) =>
   file.startsWith('src/modules/contact/') ? { id: 'module:contact', top: 'module:contact' } : null
 
 describe('buildJobs', () => {
-  const { nodes, edges } = buildJobs({
+  const { nodes, edges, gaps } = buildJobs({
     scheduled,
     contentTypeIds,
     ownerOf,
@@ -116,5 +117,16 @@ describe('buildJobs', () => {
       edge('job:deleteExpiredContactMessages', 'collection:form-submissions', 'reads'),
     ).toBeDefined()
     expect(edge('job:deleteExpiredContactMessages', 'collection:forms', 'reads')).toBeDefined()
+  })
+
+  it('lists a port the reference could not follow as a gap, not an edge (#2016)', () => {
+    expect(gaps).toEqual([
+      {
+        kind: 'reference-target-missing',
+        node: 'job:deleteExpiredContactMessages',
+        message:
+          'calls the port "Keepers.keep", whose implementation was not found in the source, so what it reaches is not known',
+      },
+    ])
   })
 })

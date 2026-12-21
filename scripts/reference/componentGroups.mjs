@@ -103,14 +103,23 @@ export const COMPONENT_GROUPS = [
   {
     slug: 'feedback',
     title: 'Feedback and overlays',
-    intro: 'Messages, toasts and dialogs.',
-    components: ['Alert', 'Dismissible', 'Toast', 'BillToastSlot', 'Dialog', 'RouteDialog', 'Zoom'],
+    intro: 'Messages, toasts, the placeholder a page shows while it loads, and dialogs.',
+    components: [
+      'Alert',
+      'Dismissible',
+      'Toast',
+      'BillToastSlot',
+      'PagePlaceholder',
+      'Dialog',
+      'RouteDialog',
+      'Zoom',
+    ],
   },
   {
     slug: 'navigation',
     title: 'Navigation and page tools',
     intro:
-      'Breadcrumbs, the table of contents, paging, the popover menu and the helpers that run beside a page.',
+      'Breadcrumbs, the table of contents, paging, the popover menu and the helpers that run beside a page, such as the bar that shows while the next page loads.',
     components: [
       'Breadcrumbs',
       'OnThisPage',
@@ -120,9 +129,11 @@ export const COMPONENT_GROUPS = [
       'PopoverMenu',
       'PopoverMenuItem',
       'RelatedLinks',
-      'AdminBar',
       'LivePreviewListener',
       'VersionCheck',
+      'NavigationProgress',
+      'LinkPending',
+      'RouteLink',
     ],
   },
   {

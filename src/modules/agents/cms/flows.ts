@@ -1,6 +1,10 @@
 import type { PayloadRequest } from 'payload'
 
+import type { DraftPictureFlows } from '../domain/draftPicturePorts'
+import type { OwnersWordFlows } from '../domain/ownersWordPorts'
 import type { AgentFlows, RunUpkeep, SuggestionFlows } from '../domain/ports'
+import type { ReviewFlows } from '../domain/reviewPorts'
+import type { PublisherFlows, PublisherReportFlows } from '../domain/publisherPorts'
 
 /**
  * How a tool or hook reaches the core (decision 0026 §3.2, the owner's decision of 2026-12-12 on
@@ -42,27 +46,42 @@ export type UpkeepReach<Name extends keyof RunUpkeep> = (
 
 /**
  * How the suggest tool reaches the core (#1933): the flow of its own request, bound by `cms.ts` to
- * that request's intakes, the categories' store, the publish rule's settings and the run log.
+ * that request's intakes, the categories' store and the run log.
  */
 export type SuggestionFlowsFor = (req: PayloadRequest) => SuggestionFlows
 
-/** The run check the tool not yet moved to a use case makes with only its request (#1934). */
-export type RunChecks = FlowReach<'checkSourceRun'>
+/**
+ * How the reviewer's two tools reach the core (#2044): the flows of their own request, bound by
+ * `cms.ts` to that request's review desks' reads, run log and review log.
+ */
+export type ReviewFlowsFor = (req: PayloadRequest) => ReviewFlows
 
 /**
- * The run check each MCP request may make, recorded once its credential is checked
- * (`createMcpOptions`), for `checkSourceRun`, which `publishItem` calls with only its request.
- * Keyed by the request object itself, as its scopes are (`cms/scopes.ts`), so nothing a caller
- * sends can set it, and it ends with the request. Goes once that tool takes its flows as an
- * argument.
+ * How `setDraftPictures` reaches the core (#2044): the flow of its own request, bound by `cms.ts`
+ * to that request's review desks' read and draft save, run log and picture library.
  */
-const recorded = new WeakMap<PayloadRequest, ReturnType<RunChecks>>()
+export type DraftPictureFlowsFor = (req: PayloadRequest) => DraftPictureFlows
 
-/** Records the run check of an MCP request whose credential was checked. */
-export const recordRunChecks = (req: PayloadRequest, checks: RunChecks): void => {
-  recorded.set(req, checks(req))
-}
+/**
+ * How the two tools on the owner's word reach the core (#1934): the flows of their own request,
+ * bound by `cms.ts` to that request's review desks' read, publish and take-back and its run log.
+ */
+export type OwnersWordFlowsFor = (req: PayloadRequest) => OwnersWordFlows
 
-/** The run check recorded for this request; `null` when it did not pass the MCP check. */
-export const runChecksOf = (req: PayloadRequest): ReturnType<RunChecks> | null =>
-  recorded.get(req) ?? null
+/** The owner's-word flows named, of a request's: all a tool given them may reach. */
+export type OwnersWordReach<Name extends keyof OwnersWordFlows> = (
+  req: PayloadRequest,
+) => Pick<OwnersWordFlows, Name>
+
+/**
+ * How the publisher's job reaches the core (#1976): its flow on its own request, bound by `cms.ts`
+ * to that request's review decisions, review desks, run log, categories, pictures, the reviewer's
+ * clients and the link check.
+ */
+export type PublisherFlowsFor = (req: PayloadRequest) => PublisherFlows
+
+/**
+ * How a run's read reaches what the site's publisher decided of the items it filed (#1977): bound
+ * by `cms.ts` to that request's review log and the site's own documents alone.
+ */
+export type PublisherReportFor = (req: PayloadRequest) => PublisherReportFlows

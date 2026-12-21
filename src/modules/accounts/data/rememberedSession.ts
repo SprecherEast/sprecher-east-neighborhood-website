@@ -1,13 +1,12 @@
-import 'server-only'
-
-import configPromise from '@payload-config'
 import type { SQLiteAdapter } from '@payloadcms/db-sqlite'
 import { and, eq } from '@payloadcms/db-sqlite/drizzle'
-import { getPayload, jwtSign } from 'payload'
+import { jwtSign } from 'payload'
+
+import type { WebRequest } from '@/platform/lib'
 
 import { REMEMBER_ME_LIFETIME_MS } from '../domain/sessionLifetimes'
-import { USERS } from '../domain/usersCollection'
 import { setPayloadAuthCookie } from './authCookies'
+import { sitePayload } from './sitePayload'
 
 /** The claims Payload signed into a sign-in token, without the times it adds when it signs. */
 function readClaims(token: string): Record<string, unknown> & { id: number | string; sid: string } {
@@ -32,15 +31,16 @@ function readClaims(token: string): Record<string, unknown> & { id: number | str
  *   sessions past it the next time the account signs in anywhere, which would end this one early;
  * - the token, signed again with the same claims (the same session id, so signing out still
  *   revokes it) and the longer expiry;
- * - the auth cookie, with the same name, scope and flags as Payload's, and the longer expiry.
+ * - the auth cookie on this request, with the same name, scope and flags as Payload's, and the
+ *   longer expiry.
  *
  * Call it only once the person was checked (Payload accepted the password, or the passkey was verified and the account may sign in), with the token that sign-in made. The session
  * is extended first: if a later step throws, the browser still holds the short token and the
  * server holds a session that outlives it, which is harmless.
  */
-export async function keepSignedIn(token: string): Promise<void> {
+export async function keepSignedIn(web: WebRequest, token: string): Promise<void> {
   const { id, sid, ...claims } = readClaims(token)
-  const payload = await getPayload({ config: configPromise })
+  const payload = await sitePayload()
   const seconds = REMEMBER_ME_LIFETIME_MS / 1000
 
   // One UPDATE of this session's own row. Not a read and a write-back of the account's whole
@@ -48,7 +48,7 @@ export async function keepSignedIn(token: string): Promise<void> {
   // change just revoked, and drop one a sign-in elsewhere just added. A session that no longer
   // exists changes no row, and then nothing is extended.
   const adapter = payload.db as unknown as SQLiteAdapter
-  const sessionsTable = adapter.tables[`${USERS}_sessions`]
+  const sessionsTable = adapter.tables['users_sessions']
   if (!sessionsTable) throw new Error('The users collection stores no sessions')
   const extended = await adapter.drizzle
     .update(sessionsTable)
@@ -62,5 +62,5 @@ export async function keepSignedIn(token: string): Promise<void> {
     secret: payload.secret,
     tokenExpiration: seconds,
   })
-  await setPayloadAuthCookie(longToken, seconds)
+  await setPayloadAuthCookie(web, longToken, seconds)
 }

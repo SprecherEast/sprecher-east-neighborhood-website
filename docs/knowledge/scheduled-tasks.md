@@ -38,7 +38,8 @@ text, secrets or personal details: the repository is public.
   which judges the draft's links, rules, content and picture and returns one stage per check. The
   verdicts and a line per link go in the report; they are never sent with the draft, so nothing
   publishes when it is filed ([`prompts/review.md`](../../intelligence/prompts/review.md), #1975).
-- **Ends with:** a report for the owner, listing the drafts it filed and what needs him, in the
+- **Ends with:** a report for the owner, listing the drafts it filed, what the site's publisher put
+  live or held since the last run (#1977), and what needs him, in the
   layout the file sets, saved in the run log, where any session reads it through the connector for
   90 days, or for good when something it led to is published. A push notification goes out only when the run found something to know
   now, could not read its sources, or found the pipeline disabled.

@@ -19,6 +19,7 @@ import {
   ShareStripGallery,
   ShareBillGallery,
 } from './ProgressGallery'
+import { PagePlaceholderGallery } from './PagePlaceholderGallery'
 import { FieldsGallery } from './FieldsGallery.client'
 import { GALLERY_COMPONENTS } from './galleryComponents'
 import { HeadersGallery } from './HeadersGallery'
@@ -77,6 +78,7 @@ export default function GalleryPage() {
         <SwitchGallery />
         <DisplayGallery />
         <ProgressGallery />
+        <PagePlaceholderGallery />
         <BarTrackGallery />
         <ShareStripGallery />
         <ShareBillGallery />

@@ -24,10 +24,22 @@ export { message } from './messages'
 export { isSingleAddress, parseEmailAddress } from './emailAddress'
 export { escapeMarkup } from './escapeMarkup'
 export { toEmailHtml, type OutgoingEmail } from './emailLayout'
-export { appendDecision, lastDecision } from './decisionRecord'
+export { appendDecision, lastDecision, TAKEN_BACK_UNREVIEWED } from './decisionRecord'
 export type { AddressedEmail, EmailSender } from './emailSender'
+export type {
+  ConfirmedEmailKeeper,
+  EmailConfirmedListener,
+  EmailConfirmer,
+} from './emailConfirmation'
 export { cursorAfterLast, parseCursor, type SortCursor, type SortOrder } from './cursor'
-export { MAX_PAGE, parsePageNumber, toPageNumbers, type FeedMore, type FeedPage } from './paging'
+export {
+  listLimit,
+  MAX_PAGE,
+  parsePageNumber,
+  toPageNumbers,
+  type FeedMore,
+  type FeedPage,
+} from './paging'
 export { RETENTION, toConfirmedCutoff, toUnconfirmedCutoff } from './retention'
 export { AUDIENCES, type Audience } from './reviewQueue'
 export { isStaffRole, PERMISSIONS, roleMay, type Permission } from './permissions'
@@ -42,11 +54,15 @@ export type {
   EventChanges,
   EventDraft,
   Filing,
+  ListedItem,
+  LiveCheck,
   PostChanges,
   PostDraft,
+  Provenance,
   PublishedByRun,
   PublishedItem,
   PublishedItems,
+  PublishAnswer,
   ReviewDesk,
   ReviewedItem,
   ReviewState,
@@ -58,3 +74,4 @@ export type {
   Suggestions,
 } from './suggestions'
 export type { ActionResult } from './actionResult'
+export type { CookieFlags, CookieScope, WebCookies, WebRequest } from './webRequest'

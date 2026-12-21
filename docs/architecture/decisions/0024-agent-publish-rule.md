@@ -1,7 +1,7 @@
 # 0024: The publish rule: the server decides when an AI agent's item is published, the caller only proposes
 
 - **Date:** 2026-12-01
-- **Status:** Proposed. It becomes Accepted when the owner has turned the switch on for a real client and a routine item has gone through end to end.
+- **Status:** Proposed. It becomes Accepted when the owner has turned the switch on for a real client and a routine item has gone through end to end. Points 6 and 7 superseded by [0025](0025-publish-on-owners-word.md); its write path (points 1, 3 and 4) amended by [0029](0029-filing-never-publishes.md): filing never publishes, and the rule is the site's publisher's.
 - **Issues and PRs:** #1502, under the epic #1498; builds on #1499 (scopes) and #1501 (OAuth sign-in, decision 0023).
 
 ## Context

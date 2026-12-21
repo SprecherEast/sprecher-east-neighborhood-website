@@ -10,7 +10,7 @@ import { Button, Field, Form, type FormStatus, Link } from '@/platform/ui'
 import { forgotPassword } from '../actions'
 import { forgotPasswordSchema, type ForgotPasswordValues } from '../domain/credentials'
 import { RESET_LINK_LIFETIME_MS } from '../domain/linkLifetimes'
-import { SIGN_IN_PATH } from '../domain/paths'
+import { SIGN_IN_PATH } from '../paths'
 import type { ForgotPasswordFailure } from '../domain/types'
 import { toForgotPasswordErrorMessage } from './resetErrorMessages'
 

@@ -9,7 +9,6 @@ import {
   getPageBySlug,
   listPageSlugs,
   PageHero,
-  PayloadRedirects,
   RenderBlocks,
   toSiteHero,
 } from '@/modules/site/server'
@@ -17,6 +16,7 @@ import { generateMeta } from '@/platform/seo/generateMeta'
 import { HOME_PAGE_SLUG } from '@/platform/lib/documentHref'
 import { LivePreviewListener } from '@/platform/ui/LivePreviewListener.client'
 import { PageBackdrop } from '@/platform/ui/PageBackdrop'
+import { PayloadRedirects } from '../redirects'
 import { pageBlocks } from './pageBlocks'
 
 // A scheduled publish or unpublish runs outside a request, where Next can't refresh the cache, so

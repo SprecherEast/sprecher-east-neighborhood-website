@@ -2,7 +2,7 @@ import type { CollectionBeforeChangeHook } from 'payload'
 
 import { ROLES } from '@/platform/lib'
 
-import { SOCIAL_SIGN_IN_CONTEXT } from '../domain/socialSignIn'
+import { SOCIAL_SIGN_IN_CONTEXT } from '@/platform/payload/hookContextKeys'
 
 /**
  * An account a provider sign-in creates is always a guest (decision 0020), never a

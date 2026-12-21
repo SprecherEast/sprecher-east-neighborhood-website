@@ -1,112 +1,59 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { NOT_SAVED } from '../../domain/publishOnRequest'
-import { NOT_A_HELD_DRAFT, type LibraryPicture } from '../../domain/pictures'
-import { credentialOfRequest } from '../scopes'
+import type { Caller } from '../../domain/caller'
+import type { OwnersWordFlows } from '../../domain/ownersWordPorts'
+import { NOT_A_HELD_DRAFT } from '../../domain/pictures'
+import { requestOf, TITLE } from '../../testing/ownersDesk'
+import { flowsOf, type OwnersWordFlowsFor } from '../flows'
+import { callerOfRequest } from '../scopes'
 import type * as scopes from '../scopes'
-import type * as suggest from './submitSuggestion'
-import {
-  deskOf,
-  heldItem,
-  liveItem,
-  reachOf,
-  requestOf,
-  revisedItem,
-  type StubDesk,
-  textOf,
-  TITLE,
-} from '../../testing/ownersDesk'
-import { categoryImage } from './submitSuggestion'
-import { setPictures } from './setPictures'
+import { setPictures, setPicturesTool } from './setPictures'
 
 /*
- * What `setPictures` asks of the review desk (#1873): the cover and the link-preview picture in the
- * contract's words, the text with its pictures placed, and a save that is a draft version only on a
- * revision. The whole call through the real MCP handler, the library and the Payload store is
- * `setPictures.payload.test.ts` and `draftRevision.pictures.payload.test.ts`.
+ * The edge of `setPictures` (#1935): it reads the arguments, hands the flow the caller the server
+ * checked, never anything from the arguments, and words the flow's answer as the tool did before
+ * the flow moved; each refusal's words are `publishItem.test.ts`'s table. The flow itself:
+ * `application/ownersWord/setPictures.test.ts`; the whole call through the real MCP handler, the
+ * library and the Payload store: `setPictures.payload.test.ts`.
  */
 
 vi.mock('../scopes', async (importOriginal) => ({
   ...(await importOriginal<typeof scopes>()),
-  scopesOfRequest: vi.fn(() => ['read', 'suggest', 'publish']),
-  credentialOfRequest: vi.fn(() => 'oauth'),
-}))
-vi.mock('./submitSuggestion', async (importOriginal) => ({
-  ...(await importOriginal<typeof suggest>()),
-  categoryImage: vi.fn(async () => 20),
+  callerOfRequest: vi.fn(),
 }))
 
-const picture = (name: string): LibraryPicture => ({
-  name,
-  file: `${name}.jpg`,
-  alt: name,
-  license: 'own',
-})
-const MEDIA: Record<string, number> = { 'door-creek': 31, rink: 32 }
-vi.mock('./pictureLibrary', () => ({
-  readLibrary: vi.fn(async () => [picture('door-creek'), picture('rink')]),
-  mediaFor: vi.fn(async (_req: unknown, { name }: LibraryPicture) => MEDIA[name]),
-}))
+const OWNER: Caller = { id: '2', scopes: ['read', 'suggest', 'publish'], credential: 'oauth' }
+const ITEM = { collection: 'events' as const, id: 7, title: TITLE }
 
-let desk: StubDesk
+let place: ReturnType<typeof vi.fn<OwnersWordFlows['setPictures']>>
+const reach = flowsOf((() => ({ setPictures: place })) as unknown as OwnersWordFlowsFor, [
+  'setPictures',
+])
 
 beforeEach(() => {
-  vi.clearAllMocks()
-  vi.mocked(credentialOfRequest).mockReturnValue('oauth')
-  desk = deskOf(heldItem({ body: textOf('Intro.', '[picture: rink]') }))
+  vi.mocked(callerOfRequest).mockReturnValue(OWNER)
+  place = vi.fn(async (_caller, { collection, id, pictures }) => ({
+    status: 'pictures-set' as const,
+    collection,
+    id,
+    cover: pictures[0] ?? null,
+    inText: pictures.slice(1),
+    by: OWNER.id,
+  }))
 })
 
-const set = (pictures: string[], title = TITLE) =>
-  setPictures(requestOf(), { collection: 'events', id: 7, title, pictures }, reachOf(desk))
-
-const savedWith = () => {
-  expect(desk.saveDraft).toHaveBeenCalledOnce()
-  const [id, changes, how] = desk.saveDraft.mock.calls[0] ?? []
-  return { id, changes: changes as Record<string, unknown>, how }
-}
-
-describe('who and what may get pictures', () => {
-  it('refuses a call without the owner’s connection before the desk reads anything', async () => {
-    vi.mocked(credentialOfRequest).mockReturnValue('key')
-    await expect(set(['door-creek', 'rink'])).rejects.toMatchObject({ status: 403 })
-    expect(desk.read).not.toHaveBeenCalled()
-  })
-
-  it.each([
-    ['an id the store never gave', () => deskOf(null)],
-    ['a live item with nothing pending', () => deskOf(liveItem())],
-  ])('refuses %s with one answer, and saves nothing', async (_, make) => {
-    desk = make()
-    await expect(set([])).rejects.toMatchObject({ message: NOT_A_HELD_DRAFT })
-    expect(desk.saveDraft).not.toHaveBeenCalled()
-  })
-
-  it('refuses a plan the text does not match, and saves nothing', async () => {
-    await expect(set(['door-creek'])).rejects.toMatchObject({
-      message: expect.stringContaining('[picture: rink]'),
-    })
-    expect(desk.saveDraft).not.toHaveBeenCalled()
-  })
-
-  it('answers a save the store refuses as its own refusal', async () => {
-    desk.saveDraft.mockResolvedValueOnce({ status: 'refused' })
-    await expect(set(['door-creek', 'rink'])).rejects.toMatchObject({ message: NOT_SAVED })
-  })
-})
-
-describe('a held suggestion', () => {
-  it('gets the cover as both pictures and the others in its text, saved whole', async () => {
-    const answer = await set(['door-creek', 'rink'])
-    const { id, changes, how } = savedWith()
-    expect(id).toBe('7')
-    expect(changes).toMatchObject({ coverId: '31', previewImageId: '31' })
-    expect(JSON.stringify(changes.body)).toContain('"blockName":"picture: rink"')
-    expect(JSON.stringify(changes.body)).toContain('"media":32')
-    expect(how).toEqual({
-      decision: expect.stringMatching(
-        /^Pictures set on request .*: cover door-creek; in the text: rink\.$/,
-      ),
-      versionOnly: false,
+describe('setPictures', () => {
+  it('hands the flow the checked caller and the item by its id, and answers what it placed', async () => {
+    const answer = await setPictures(
+      requestOf(),
+      { ...ITEM, pictures: ['door-creek', 'rink'] },
+      reach,
+    )
+    expect(place).toHaveBeenCalledWith(OWNER, {
+      collection: 'events',
+      id: '7',
+      title: TITLE,
+      pictures: ['door-creek', 'rink'],
     })
     expect(answer).toEqual({
       status: 'pictures-set',
@@ -117,25 +64,38 @@ describe('a held suggestion', () => {
     })
   })
 
-  it('gets its category’s picture back when the pictures are taken out', async () => {
-    desk = deskOf(heldItem({ categoryIds: ['3', '4'] }))
-    await set([])
-    expect(categoryImage).toHaveBeenCalledWith(expect.anything(), [3, 4])
-    expect(savedWith().changes).toMatchObject({ coverId: '20', previewImageId: '20' })
+  it('logs what it placed, or none', async () => {
+    const req = requestOf()
+    await setPictures(req, { ...ITEM, pictures: ['door-creek', 'rink'] }, reach)
+    await setPictures(req, { ...ITEM, pictures: [] }, reach)
+    expect(vi.mocked(req.payload.logger.info).mock.calls).toEqual([
+      ['Pictures set on request: events 7 by agent account 2: door-creek, rink'],
+      ['Pictures set on request: events 7 by agent account 2: none'],
+    ])
+  })
+
+  it('throws the flow’s refusal in its words', async () => {
+    place.mockResolvedValueOnce({ refused: 'not-a-held-draft' })
+    await expect(setPictures(requestOf(), { ...ITEM, pictures: [] }, reach)).rejects.toMatchObject({
+      status: 400,
+      message: NOT_A_HELD_DRAFT,
+    })
   })
 })
 
-describe('a pending revision', () => {
-  it('saves a draft version only, so the live version stays up', async () => {
-    desk = deskOf(revisedItem())
-    await set(['door-creek'], `${TITLE} (revised)`)
-    expect(savedWith().how).toMatchObject({ versionOnly: true })
+describe('the tool', () => {
+  it.each([
+    ['a name the library could never hold', { ...ITEM, pictures: ['../etc/passwd'] }],
+    ['who is calling, in the arguments', { ...ITEM, pictures: [], agentId: 1 }],
+  ])('refuses %s before the flow runs', async (_, args) => {
+    await expect(setPicturesTool(reach).handler(args, requestOf())).rejects.toThrow()
+    expect(place).not.toHaveBeenCalled()
   })
 
-  it('gets the live cover and link-preview picture back when the pictures are taken out', async () => {
-    desk = deskOf(revisedItem())
-    await set([], `${TITLE} (revised)`)
-    expect(savedWith().changes).toMatchObject({ coverId: '11', previewImageId: '12' })
-    expect(categoryImage).not.toHaveBeenCalled()
+  it('answers one line of JSON', async () => {
+    const answer = await setPicturesTool(reach).handler({ ...ITEM, pictures: [] }, requestOf())
+    expect(answer.content[0]?.text).toBe(
+      '{"status":"pictures-set","collection":"events","id":7,"cover":null,"inText":[]}',
+    )
   })
 })

@@ -19,8 +19,11 @@ export type SuggestionsHarness<
   refusable(n: number): Suggestion
   /** A change to a draft that gives it this title. */
   retitle(title: string): Changes
-  /** Markdown the store reads, and Markdown it can't. */
-  markdown: { readable: string; unreadable: string }
+  /**
+   * Markdown the store reads, Markdown it can't, and Markdown with a chart, fact tabs holding a
+   * timeline, and section tabs, which it writes back exactly as it read it.
+   */
+  markdown: { readable: string; unreadable: string; rich: string }
 }
 
 export const FILING = {

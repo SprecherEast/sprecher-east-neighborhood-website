@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
   edges,
-  nextAuthWithEdges,
   nextHeadersWithEdges,
   nextServerWithEdges,
   payloadWithEdges,
@@ -15,7 +14,6 @@ import {
 } from './testing/actionEdges'
 
 vi.mock('payload', async (importActual) => payloadWithEdges(await importActual()))
-vi.mock('@payloadcms/next/auth', () => nextAuthWithEdges())
 vi.mock('@payload-config', () => ({ default: {} }))
 vi.mock('next/headers', () => nextHeadersWithEdges())
 vi.mock('next/server', async (importActual) => nextServerWithEdges(await importActual()))
@@ -58,7 +56,7 @@ describe('signUp', () => {
       context: { signUp: true },
     })
     // No session: the account can't sign in until its email is verified
-    expect(edges.signInHelper).not.toHaveBeenCalled()
+    expect(edges.setCookie).not.toHaveBeenCalled()
   })
 
   it('always makes a guest, whatever role or flag the caller sends', async () => {

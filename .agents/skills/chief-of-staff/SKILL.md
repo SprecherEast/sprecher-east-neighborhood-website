@@ -239,13 +239,13 @@ asks: a neighbor follows each link once, and a link that opens a general page in
 promises sends them hunting.
 
 1. **Before drafting,** the drafter opens every link the item will carry (the registration or
-   action button and each link in the text), runs `node scripts/link-check.mjs <url>...`, and
+   action button and each link in the text), runs `npx tsx scripts/link-check.mjs <url>...`, and
    reads each page against the link's words. The draft carries only links that pass.
 2. **Before the owner is asked to publish,** start a fresh reviewer that had no part in the draft,
    with only the draft and the rule. It opens each link again and reports each one and where it
    landed; a link that fails goes back to the drafter, and the owner sees the item only once all pass.
-3. **After publishing,** run `node scripts/link-check.mjs --page <live address> --outbound` on the
-   live page and open each link once more, so a cache or an edit can't leave an old link live. A
+3. **After publishing,** run `npx tsx scripts/link-check.mjs --page <live address> --outbound` on
+   the live page and open each link once more, so a cache or an edit can't leave an old link live. A
    failure is fixed through a revision on the owner's word, like any other change to a live item.
 
 Record each check, with the links and where they landed, on the issue that asked for the item, or

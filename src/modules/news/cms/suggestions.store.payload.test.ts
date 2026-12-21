@@ -1,9 +1,10 @@
 import { ValidationError } from 'payload'
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
+import { FILING } from '@/platform/lib/testing/suggestionsContractKit'
 import { refusalCause } from '@/platform/payload/suggestionStore'
 import { failAStepAfterSaving } from '@/platform/payload/testing/inMemoryPayload'
-import { bootSuggestionHarness, suggestedItem } from '@/platform/payload/testing/suggestionHarness'
+import { postSuggestionCases } from '@/platform/payload/testing/suggestionHarness'
 
 import { postSuggestions } from './suggestions'
 
@@ -17,34 +18,11 @@ vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }
  * store is bound to posts here; the contract suites run it for events too.
  */
 
-let h: Awaited<ReturnType<typeof bootSuggestionHarness>>
-const FILING = {
-  publish: false,
-  decision: 'Held for review.',
-  agentRunId: 'run-1',
-  sourceRunId: null,
-}
-
-beforeAll(async () => {
-  h = await bootSuggestionHarness('posts')
-}, 60_000)
-
-beforeEach(async () => {
-  await h.empty()
-})
-
-const store = async () => postSuggestions(await h.request())
-const suggestion = (n = 1) => suggestedItem(n, h.categoryIds)
-
-async function stored(publish: boolean) {
-  const answer = await (await store()).intake.store(suggestion(), { ...FILING, publish })
-  if (answer.status !== 'stored') throw new Error('not stored')
-  return answer.id
-}
+const { harness, store, suggestion, stored } = postSuggestionCases(postSuggestions)
 
 describe('filing a suggestion', () => {
   it('stores it as the caller, so a request with no user may not file', async () => {
-    const anonymous = { ...(await h.request()), user: null }
+    const anonymous = { ...(await harness().request()), user: null }
 
     await expect(postSuggestions(anonymous).intake.store(suggestion(), FILING)).rejects.toThrow()
     expect(
@@ -112,14 +90,13 @@ describe('an id that is no stored id', () => {
   it.each(['', '0', '-1', '1.5', '1e3', 'parks', '9007199254740993'])(
     'names nothing: %j',
     async (id) => {
-      const { desk, published, intake } = await store()
+      const { desk, published } = await store()
 
       expect(await desk.read(id)).toBeNull()
       expect(await desk.publish(id, { decision: 'Published.', approve: true })).toEqual({
         status: 'refused',
       })
       expect(await published.among([id])).toEqual([])
-      await expect(intake.hold(id, 'Held.')).rejects.toThrow()
     },
   )
 
@@ -141,6 +118,23 @@ describe('an id that is no stored id', () => {
   })
 })
 
+describe('a read that fails', () => {
+  it('is not taken for an item that is gone: the desk’s read throws, and a publish changes nothing', async () => {
+    const id = await stored(false)
+    const { desk } = await store()
+    const { payload } = harness()
+    const failing = () => Promise.reject(new Error('database is locked'))
+    vi.spyOn(payload, 'findByID').mockImplementationOnce(failing)
+
+    await expect(desk.read(id)).rejects.toThrow('database is locked')
+
+    vi.spyOn(payload, 'findByID').mockImplementationOnce(failing)
+    await expect(desk.publish(id, { decision: 'Published.', approve: true })).rejects.toThrow()
+    vi.restoreAllMocks()
+    expect((await desk.read(id))?.state.liveStatus).toBe('draft')
+  })
+})
+
 describe('what a post keeps of its fields', () => {
   it('reads its card and link-preview text from its search-engine description', async () => {
     const id = await stored(false)
@@ -159,7 +153,7 @@ describe('what a post keeps of its fields', () => {
       summary: 'A new card.',
       previewSummary: 'A new card.',
       previewTitle: 'A new preview',
-      categoryIds: h.categoryIds,
+      categoryIds: harness().categoryIds,
     })
   })
 
@@ -187,7 +181,7 @@ describe('a step after saving that fails', () => {
   it('answers saved, not refreshed, since the row is written', async () => {
     const id = await stored(false)
     const { desk } = await store()
-    const restore = failAStepAfterSaving(h.payload, 'posts')
+    const restore = failAStepAfterSaving(harness().payload, 'posts')
 
     const answer = await desk
       .publish(id, { decision: 'Published on request.', approve: true })

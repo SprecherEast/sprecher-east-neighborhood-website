@@ -1,21 +1,19 @@
 import React from 'react'
 import { MapPin, Mail } from 'lucide-react'
 
-import { resolveLink } from '@/platform/payload/resolveLink'
 import { Link } from '@/platform/ui'
 import { MetaList } from '@/platform/ui/MetaList'
 import { Text } from '@/platform/ui/Text'
 
 import { toForumUrl } from '../domain/forum'
-import { getFooter } from '../data/globals'
+import type { FooterContent } from '../domain/nav'
+import { CONTACT_PATH } from './headerButtons'
 import { LogoLink } from './Logo'
 
-export async function SiteFooter() {
-  const footerData = await getFooter()
-
-  const navItems = footerData?.navItems || []
+/** The site footer: the editors' links, then the forum link, as the composition root reads them. */
+export function SiteFooter({ links, forumAddress }: FooterContent) {
   // One click to the forum from every page, home included (#485)
-  const forumUrl = toForumUrl(footerData?.forumUrl)
+  const forumUrl = toForumUrl(forumAddress)
   const currentYear = new Date().getFullYear()
 
   return (
@@ -36,21 +34,17 @@ export async function SiteFooter() {
               Quick Links
             </Text>
             <nav aria-label="Footer" className="flex flex-col gap-1">
-              {navItems.map(({ link }, i) => {
-                const resolved = resolveLink(link)
-                if (!resolved) return null
-                return (
-                  <Link
-                    key={i}
-                    href={resolved.href}
-                    external={resolved.external}
-                    variant="muted"
-                    className="self-start"
-                  >
-                    {resolved.label}
-                  </Link>
-                )
-              })}
+              {links.map(({ href, label, external }, i) => (
+                <Link
+                  key={i}
+                  href={href}
+                  external={external}
+                  variant="muted"
+                  className="self-start"
+                >
+                  {label}
+                </Link>
+              ))}
               {forumUrl && (
                 <Link href={forumUrl} external variant="muted" className="self-start">
                   Neighborhood forum
@@ -71,7 +65,7 @@ export async function SiteFooter() {
                 {
                   icon: <Mail className="text-primary" />,
                   value: (
-                    <Link href="/contact" variant="muted" className="font-medium">
+                    <Link href={CONTACT_PATH} variant="muted" className="font-medium">
                       Contact us
                     </Link>
                   ),

@@ -4,10 +4,13 @@ import boundaries from 'eslint-plugin-boundaries'
 
 import {
   ADAPTER_FILE,
+  ADDRESS_FILE,
   ENTRY_FILE_NAMES,
   FRAMEWORK_ADAPTERS_FOLDER,
   GENERATED_TYPES_FILE,
   LAYER_FOLDER_NAMES,
+  PAYLOAD_SITE_FOLDER,
+  PAYLOAD_SITE_FOLDER_NAME,
   PAYLOAD_SOURCES,
   PLATFORM_SERVICES,
   BUILD_GUARDS,
@@ -44,11 +47,11 @@ const CHART_LIBRARIES = [
 ]
 
 // Pages and routes that still query Payload themselves. Each leaves this list when its area moves
-// to a module (#131 to #136); any other file in src/app/ that does it fails lint (#137).
-const STILL_QUERYING_PAYLOAD = [
-  '(frontend)/next/preview/route.ts',
-  '(frontend)/next/seed/route.ts',
-].map((file) => `src/app/${file}`.replace(/[\\()[\]{}*?!+@]/g, '\\$&')) // escape glob characters
+// to a module (#131 to #136; the preview route asks Accounts, #1859); any other file in src/app/
+// that does it fails lint (#137).
+const STILL_QUERYING_PAYLOAD = ['(frontend)/next/seed/route.ts'].map(
+  (file) => `src/app/${file}`.replace(/[\\()[\]{}*?!+@]/g, '\\$&'), // escape glob characters
+)
 
 // Inside a module, what each part must not import from the same module (rules 1, 4 and 5).
 // Entry files never import each other; inner folders import folders, not entry files.
@@ -143,7 +146,24 @@ const NOT_PURE = (alsoGuard) => ({
 const NEXT_AND_REACT = ['next', 'next/**', 'react', 'react/**', 'react-dom', 'react-dom/**']
 // The Payload adapter kit (platform/payload/): only data/, cms/ and the config use it
 const ADAPTER_KIT = { to: { element: { type: 'platform', fileInternalPath: 'payload/**' } } }
-// Platform services' framework adapters (#1837), the whole folder: only an area's entry files bind them (L3)
+// ...and what the app shell may not import of it: all of it but the `site/` folder, G10's one
+// listed exception (#1865), named in the model. The kit's top-level files, every folder not named
+// like it, and every folder whose name only starts like it: micromatch's `!(site)` skips a segment
+// that merely starts with `site` (`sitex/`, `siteMap/`), so `site?*` catches those back
+const ADAPTER_KIT_BUT_SITE = {
+  to: {
+    element: {
+      type: 'platform',
+      fileInternalPath: [
+        'payload/*',
+        `payload/!(${PAYLOAD_SITE_FOLDER_NAME})/**`,
+        `payload/${PAYLOAD_SITE_FOLDER_NAME}?*/**`,
+      ],
+    },
+  },
+}
+// Platform services' framework adapters (#1837), the whole folder: only an area's entry files bind
+// them, so a use case (L3), data/ (L6), cms/ (L7) and ui/ (L10) refuse them (#1909)
 const FRAMEWORK_ADAPTERS = {
   to: {
     element: {
@@ -221,6 +241,20 @@ export const boundariesConfig = {
             // A limit that names its own rule (the client one) doesn't get rule 1 added
             message: why.includes('(rule ') ? why : `${why} (${rule(1)})`,
           })),
+          // The area's address file (L11, the owner's decision of 2026-12-13, #1981): ui/, data/,
+          // cms/ and the entry files may import it and index.ts publish it; the core names no page
+          // address, which L1 and L3 already say: neither lists the file among what it may import
+          ...[
+            ['domain', 'domain/ names no page address', 'L1'],
+            ['application', 'A use case names no page address', 'L3'],
+          ].map(([folder, why, id]) => ({
+            from: { element: { type: 'module', fileInternalPath: layers(folder) } },
+            disallow: {
+              to: { element: { type: 'module', fileInternalPath: ADDRESS_FILE } },
+              dependency: OWN,
+            },
+            message: `${why}: ${ADDRESS_FILE} is for ui/, data/, cms/ and the entry files, and code outside the area reads it through index.ts (${id})`,
+          })),
           {
             from: [
               { element: { type: 'app' } },
@@ -259,9 +293,12 @@ export const boundariesConfig = {
             from: {
               element: { type: 'module', fileInternalPath: `${layers('cms')}/!(*.test).{ts,tsx}` },
             },
-            disallow: { to: { module: { source: ['next', 'next/**', 'react', 'react-dom'] } } },
+            disallow: [
+              { to: { module: { source: ['next', 'next/**', 'react', 'react-dom'] } } },
+              FRAMEWORK_ADAPTERS,
+            ],
             message:
-              'cms/ imports no Next.js or React: a hook announces what changed through the Content changed port (src/platform/lib/contentChanged.ts), and the adapter at the app edge refreshes the pages (L7)',
+              'cms/ imports no Next.js or React, nor the framework adapters of platform/service, which only the entry files bind: a hook announces what changed through the Content changed port (src/platform/lib/contentChanged.ts), and the adapter at the app edge refreshes the pages (L7)',
           },
           {
             from: { element: { type: 'module', fileInternalPath: layers('domain') } },
@@ -365,9 +402,9 @@ export const boundariesConfig = {
           },
           {
             from: inArea(NOT_TESTS(layers('data'))),
-            disallow: { to: { module: { source: NEXT_AND_REACT } } },
+            disallow: [{ to: { module: { source: NEXT_AND_REACT } } }, FRAMEWORK_ADAPTERS],
             message:
-              'data/ imports no Next.js or React: request and cache helpers belong in a separate adapter (L6)',
+              'data/ imports no Next.js or React, nor the framework adapters of platform/service, which only the entry files bind: request and cache helpers belong in a separate adapter (L6)',
           },
           {
             from: inArea(NOT_TESTS(layers('ui'))),
@@ -378,9 +415,10 @@ export const boundariesConfig = {
               },
               ...PAYLOAD_AND_TYPES,
               ADAPTER_KIT,
+              FRAMEWORK_ADAPTERS,
             ],
             message:
-              'ui/ imports no data/, no Payload or plugin types and no Payload adapter kit: a screen gets what it shows from a use case, in the domain’s types (L10)',
+              'ui/ imports no data/, no Payload or plugin types, no Payload adapter kit and no framework adapter of platform/service, which only the entry files bind: a screen gets what it shows from a use case, in the domain’s types (L10)',
           },
           {
             from: inArea(entries('server', 'actions', 'cms')),
@@ -421,9 +459,8 @@ export const boundariesConfig = {
           },
           {
             from: [APP_SOURCE, ROOT_SOURCE],
-            disallow: ADAPTER_KIT,
-            message:
-              'The app shell uses platform services only through what they export for it, never the Payload adapter kit: ask the area for what the page needs (G10)',
+            disallow: ADAPTER_KIT_BUT_SITE,
+            message: `The app shell uses platform services only through what they export for it, never the Payload adapter kit but its listed ${PAYLOAD_SITE_FOLDER.slice('src/'.length)} folder: ask the area for what the page needs (G10)`,
           },
         ],
       },
@@ -456,4 +493,26 @@ const ADAPTER_EXPORTS = [
 export const adapterFileConfig = (themeRule) => ({
   files: [`src/modules/*/${ADAPTER_FILE}`],
   rules: { 'no-restricted-syntax': [...themeRule, ...ADAPTER_EXPORTS] },
+})
+
+// The address file (rule L11, #1981): constants and pure string helpers that import nothing, so
+// index.ts can publish them anywhere, the proxy and client components included. Any import, export
+// from another file, dynamic import or require is refused, type-only ones too; its selectors are
+// added to the theme's, which flat config would otherwise replace for this file.
+const ADDRESS_FILE_IMPORTS = [
+  'ImportDeclaration',
+  'ImportExpression',
+  'ExportAllDeclaration',
+  'ExportNamedDeclaration[source]',
+  'TSImportEqualsDeclaration',
+  'TSImportType',
+  "CallExpression[callee.name='require']",
+].map((selector) => ({
+  selector,
+  message: `${ADDRESS_FILE} holds the area's page addresses as constants and pure string helpers and imports nothing, so index.ts can publish it anywhere (L11)`,
+}))
+
+export const addressFileConfig = (themeRule) => ({
+  files: [`src/modules/*/${ADDRESS_FILE}`],
+  rules: { 'no-restricted-syntax': [...themeRule, ...ADDRESS_FILE_IMPORTS] },
 })

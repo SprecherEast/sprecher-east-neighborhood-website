@@ -1,12 +1,9 @@
 import { APIError, NotFound, type PayloadRequest } from 'payload'
 
 import type { BodyProblems } from '@/platform/lib'
-import { payloadCategoryStore } from '@/platform/payload/categoryStore'
-import { toItemId, toStoredId } from '@/platform/payload/storedId'
 import { refusalCause } from '@/platform/payload/suggestionStore'
 
-import type { FallbackLog, SubmitRefusal, Submitted } from '../../domain/ports'
-import { pickCategoryPicture } from '../../domain/suggestion'
+import type { SubmitRefusal, Submitted } from '../../domain/ports'
 import type { SuggestionFlowsFor } from '../flows'
 import { callerOfRequest } from '../scopes'
 import { answerId, toToolAnswer } from './runs'
@@ -28,19 +25,6 @@ export function bodyRefusal({ refused, unread }: BodyProblems): APIError {
     null,
     true,
   )
-}
-
-/**
- * The image a suggestion filed under these categories gets, by their ids: what `setPictures`
- * (#1671) puts back as the cover when it takes its pictures out. The same rule the use case applies
- * (`pickCategoryPicture`), on the content base's categories store; it moves with `setPictures`.
- */
-export async function categoryImage(req: PayloadRequest, ids: readonly number[]) {
-  if (ids.length === 0) return null
-  const chosen = ids.map(toItemId)
-  const lineage = await payloadCategoryStore(async () => req.payload).findLineage(chosen)
-  const picture = pickCategoryPicture(chosen, lineage)
-  return picture === null ? null : toStoredId(picture)
 }
 
 /**
@@ -68,18 +52,6 @@ function refusalOf(req: PayloadRequest, refusal: SubmitRefusal): unknown {
   }
 }
 
-/**
- * The warning a publish attempt that fell back to the held draft leaves in the server log: the
- * item's source id and the failure's name only, since its message can carry the item's own text.
- */
-export const keptAsDraftLog =
-  (req: PayloadRequest): FallbackLog =>
-  (externalId, fallback) => {
-    const failure = 'thrown' in fallback ? fallback.thrown : refusalCause(fallback.refused)
-    const cause = failure instanceof Error ? failure.name : 'unknown'
-    req.payload.logger.warn(`Publish rule: ${externalId} kept as a draft after ${cause}`)
-  }
-
 /** The answer an agent reads: the store's ids as numbers, in the same order as before. */
 const answerOf = (filed: Submitted) =>
   filed.status === 'created'
@@ -88,22 +60,22 @@ const answerOf = (filed: Submitted) =>
 
 /**
  * Stores the item as the agent (its own access applies), with its source, through the area that
- * owns it: News's intake for a post, Events's for an event (#1872). The publish rule decides
- * whether it is published at once; otherwise, and whenever anything is in doubt, it is an
- * unpublished draft with status `suggested`, held by `holdSuggestions` whatever the agent sends.
- * Either way the answer has the same shape and no reason, so a draft is never an error to retry
- * in other words; the reason is recorded on the item for staff. A publish attempt that fails, for
- * any reason, leaves the held draft instead. The same source ID or fingerprint answers `duplicate`
- * with the stored item's id. The flow is the `submitSuggestion` use case (#1933); this edge reads
- * the input, hands it the caller the server checked, and words its answer. The run's counts are
- * the agent's own to keep in its run log, so this tool doesn't touch them.
+ * owns it: News's intake for a post, Events's for an event (#1872). It is always an unpublished
+ * draft with status `suggested`, held by `holdSuggestions` whatever the agent sends: filing never
+ * publishes, whatever the client's scopes, the publish rule's switch or the judgment it sends,
+ * which is accepted and never read (#2040, decision 0029). Only the site's publisher publishes a
+ * suggestion, after a separate review. The answer keeps its shape, `published` always false, and
+ * the reason is recorded on the item for staff. The same source ID or fingerprint answers
+ * `duplicate` with the stored item's id. The flow is the `submitSuggestion` use case (#1933); this
+ * edge reads the input, hands it the caller the server checked, and words its answer. The run's
+ * counts are the agent's own to keep in its run log, so this tool doesn't touch them.
  */
 export async function submitSuggestion(
   req: PayloadRequest,
   input: SubmitSuggestionInput,
   reach: SuggestionFlowsFor,
 ) {
-  const filed = await reach(req).submitSuggestion(callerOfRequest(req), input, keptAsDraftLog(req))
+  const filed = await reach(req).submitSuggestion(callerOfRequest(req), input)
   if ('refused' in filed) throw refusalOf(req, filed)
   return answerOf(filed)
 }
@@ -116,12 +88,11 @@ export const submitSuggestionTool = (reach: SuggestionFlowsFor) => ({
   name: 'submitSuggestion',
   description:
     'Suggest a new event or news post, with its card summary and one or two category slugs from ' +
-    'the categories find, and the first category’s default image. It is stored as an ' +
-    'unpublished draft for staff to review, unless the site’s publish rule lets this client ' +
-    'publish it at once (a routine item from an official source, with your complete routine ' +
-    'judgment); the server decides, and nothing in the item can change that. Answers ' +
-    '{"status":"created","id","published"} or, when the same externalId or contentHash is ' +
-    'already stored, {"status":"duplicate","id"}.',
+    'the categories find, and the first category’s default image. It is always stored as an ' +
+    'unpublished draft for review: filing never publishes, whatever this client’s scopes or ' +
+    'the item say, and the site publishes a suggestion only after a separate review. Answers ' +
+    '{"status":"created","id","published"}, with published false, or, when the same ' +
+    'externalId or contentHash is already stored, {"status":"duplicate","id"}.',
   parameters: submitSuggestionShape,
   handler: async (args: Record<string, unknown>, req: PayloadRequest) =>
     toToolAnswer(await submitSuggestion(req, submitSuggestionInput.parse(args), reach)),

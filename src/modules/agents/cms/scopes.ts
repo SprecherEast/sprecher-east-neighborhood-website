@@ -10,15 +10,16 @@ import {
   callsRefusedTool,
   type Credential,
   firstMissingScope,
-  narrowAccess,
   type Scope,
+  separateScopes,
   toolCallNames,
 } from '../domain/scopes'
+import { narrowAccess } from './pluginAccess'
 
 /**
  * The scopes each MCP request's credential holds and how it signed in, set here once the
- * credential is checked and read by the publish rule (#1502) and by the tools that publish on the
- * owner's word (#1659). Keyed by the request object itself, which the plugin hands on to the
+ * credential is checked and read by the tools that publish on the owner's word (#1659) and by the
+ * run log (`runs`). Keyed by the request object itself, which the plugin hands on to the
  * tools, so nothing a caller sends can set or widen it, and it ends with the request.
  */
 const held = new WeakMap<PayloadRequest, { scopes: readonly Scope[]; credential: Credential }>()
@@ -50,6 +51,14 @@ export const callerOfRequest = (req: PayloadRequest): Caller | null =>
 export const notAllowed = () =>
   new APIError('This AI agent is not allowed to do that.', 403, null, true)
 
+/**
+ * Checked before any tool runs (`applyScopes`) and again by a tool itself, so it never runs
+ * without its scope, whatever settings reach it.
+ */
+export function requireScope(req: PayloadRequest, scope: Scope) {
+  if (!scopesOfRequest(req).includes(scope)) throw notAllowed()
+}
+
 /** The tools a request calls, read from a copy of its body so the plugin still gets the original. */
 async function toolsCalledBy(req: PayloadRequest): Promise<string[]> {
   try {
@@ -67,14 +76,17 @@ async function toolsCalledBy(req: PayloadRequest): Promise<string[]> {
  * options, so a tool outside the scopes is never offered or run; and a call to a tool the scopes
  * do not cover is answered `403` with `insufficient_scope` naming the scope it needs (RFC 6750,
  * MCP scope challenge), instead of the plugin's plain "unknown tool". An API key's call to a tool
- * that acts on the owner's word is refused whatever its scopes (#1659).
+ * that acts on the owner's word is refused whatever its scopes (#1659). A credential holding
+ * `review` with `suggest`, `publish` or `runs` is served without `review` (#2044).
  */
 export async function applyScopes(
   req: PayloadRequest,
   settings: MCPAccessSettings,
-  scopes: readonly Scope[],
+  given: readonly Scope[],
   credential: Credential,
 ): Promise<MCPAccessSettings> {
+  // `review` held with a scope it excludes is dropped here, before anything reads the scopes (#2044)
+  const scopes = separateScopes(given)
   const called = await toolsCalledBy(req)
   // No scope would change this answer, so it carries no scope challenge
   if (callsRefusedTool(called, credential)) throw notAllowed()

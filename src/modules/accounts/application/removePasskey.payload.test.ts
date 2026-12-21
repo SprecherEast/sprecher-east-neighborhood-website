@@ -1,6 +1,7 @@
 import type { Payload } from 'payload'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { inMemoryWebRequest } from '@/platform/lib/testing/inMemoryWebRequest'
 import {
   queuedBackgroundTasks,
   type QueuedBackgroundTasks,
@@ -14,25 +15,26 @@ import {
 } from '@/platform/payload/testing/inMemoryPayload'
 
 import { RECENT_SIGN_IN_WINDOW_MS } from '../domain/signInSession'
-import { newPasskey } from '../testing/passkeyStore'
+import type { AccountsAdapter } from '../domain/ports'
+import { NEVER_GIVEN_PASSKEY, newPasskey } from '../testing/passkeyFixtures'
 import type * as Flow from './removePasskey'
 import type * as Store from '../data/passkeys'
+import { testAccountId } from '../testing/ids'
+import type { PasskeyId } from '../domain/ids'
 
 /**
  * Seeing and removing passkeys end to end (#1316, decision 0021), with real Payload on in-memory
- * SQLite: the real session, the real data layer and the real delete. Only Next's request APIs are
- * replaced, and the note waits in the queued background tasks double until the test runs it.
+ * SQLite: the use cases bound to the real adapter (#1890), so the real session, the real data
+ * layer, the real delete and Payload's email. The request is the Web request port's in-memory
+ * double, and the note waits in the queued background tasks double until the test runs it.
  */
 vi.mock('server-only', () => ({}))
-const request = vi.hoisted(() => ({ headers: new Headers() }))
-vi.mock('next/headers', () => ({
-  headers: async () => request.headers,
-  cookies: async () => ({ get: () => undefined, set: () => undefined }),
-}))
+const request = inMemoryWebRequest()
 
 let payload: Payload
 let flow: typeof Flow
 let store: typeof Store
+let adapter: AccountsAdapter
 let ada: Account
 let bob: Account
 let sendEmail: ReturnType<typeof vi.fn>
@@ -42,6 +44,7 @@ beforeAll(async () => {
   payload = (await bootPayload()).payload
   flow = await import('./removePasskey')
   store = await import('../data/passkeys')
+  adapter = (await import('../data/adapter')).accountsAdapter.on(request)
   ada = await createAccount(payload, 'guest', 'ada')
   bob = await createAccount(payload, 'guest', 'bob')
 }, 60_000)
@@ -56,16 +59,20 @@ beforeEach(async () => {
 })
 
 const signInAs = async (account: Account) => {
-  request.headers = new Headers({ authorization: `JWT ${await signIn(payload, account)}` })
+  request.sent = new Headers({ authorization: `JWT ${await signIn(payload, account)}` })
 }
 
 const save = async (account: Account, label = 'My phone') => {
-  const saved = await store.savePasskey(newPasskey(account.id, { label }))
+  const saved = await store.savePasskey(newPasskey(testAccountId(account.id), { label }))
   if (!saved.saved) throw new Error('not saved')
   return saved.id
 }
 
-const countOf = (account: Account) => store.countPasskeys(account.id)
+const countOf = (account: Account) => store.countPasskeys(testAccountId(account.id))
+
+/** Removes a passkey as the action does: through the adapter's passkeys, sessions and mail. */
+const remove = (passkeyId: PasskeyId) =>
+  flow.removePasskey(adapter, new Date(), { passkeyId }, background)
 
 const ageSession = async (account: Account, ms: number) => {
   const row = await payload.db.findOne<{
@@ -92,7 +99,7 @@ describe('listing', () => {
   it('lists the account’s own passkeys as plain items, and no one else’s', async () => {
     await save(ada, 'Phone')
     await save(bob, 'Bob’s key')
-    const items = await flow.getOwnPasskeys(ada.id)
+    const items = await flow.getOwnPasskeys(adapter.passkeys, testAccountId(ada.id))
     expect(items.map((item) => item.label)).toEqual(['Phone'])
     expect(Object.keys(items[0] ?? {}).sort()).toEqual(['addedAt', 'id', 'label', 'lastUsedAt'])
   })
@@ -103,7 +110,7 @@ describe('removing your own passkey', () => {
     const id = await save(ada, 'Phone')
     const keep = await save(ada, 'Laptop')
     await signInAs(ada)
-    expect(await flow.removePasskey({ passkeyId: id }, background)).toEqual({ ok: true })
+    expect(await remove(id)).toEqual({ ok: true })
     expect(await store.findPasskeyById(id)).toBeNull()
     expect(await store.findPasskeyById(keep)).not.toBeNull()
     expect(sendEmail).not.toHaveBeenCalled()
@@ -116,7 +123,7 @@ describe('removing your own passkey', () => {
   it('lets the last one go, and email and password still sign in', async () => {
     const id = await save(ada)
     await signInAs(ada)
-    expect(await flow.removePasskey({ passkeyId: id }, background)).toEqual({ ok: true })
+    expect(await remove(id)).toEqual({ ok: true })
     expect(await countOf(ada)).toBe(0)
     const { token } = await payload.login({
       collection: 'users',
@@ -128,8 +135,8 @@ describe('removing your own passkey', () => {
   it('removes a passkey once: a second request for it is refused and sends no second note', async () => {
     const id = await save(ada)
     await signInAs(ada)
-    expect(await flow.removePasskey({ passkeyId: id }, background)).toEqual({ ok: true })
-    expect(await flow.removePasskey({ passkeyId: id }, background)).toEqual({
+    expect(await remove(id)).toEqual({ ok: true })
+    expect(await remove(id)).toEqual({
       ok: false,
       failure: 'failed',
     })
@@ -141,7 +148,7 @@ describe('removing what isn’t yours', () => {
   it('refuses another account’s passkey, leaves it in place and sends nothing', async () => {
     const bobs = await save(bob, 'Bob’s key')
     await signInAs(ada)
-    expect(await flow.removePasskey({ passkeyId: bobs }, background)).toEqual({
+    expect(await remove(bobs)).toEqual({
       ok: false,
       failure: 'failed',
     })
@@ -151,7 +158,7 @@ describe('removing what isn’t yours', () => {
 
   it('answers the same for a passkey that does not exist', async () => {
     await signInAs(ada)
-    expect(await flow.removePasskey({ passkeyId: 987654 }, background)).toEqual({
+    expect(await remove(NEVER_GIVEN_PASSKEY)).toEqual({
       ok: false,
       failure: 'failed',
     })
@@ -159,8 +166,8 @@ describe('removing what isn’t yours', () => {
 
   it('refuses when nobody is signed in', async () => {
     const id = await save(ada)
-    request.headers = new Headers()
-    expect(await flow.removePasskey({ passkeyId: id }, background)).toEqual({
+    request.sent = new Headers()
+    expect(await remove(id)).toEqual({
       ok: false,
       failure: 'sign-in-again',
     })
@@ -173,7 +180,7 @@ describe('a recent sign-in', () => {
     const id = await save(ada)
     await signInAs(ada)
     await ageSession(ada, RECENT_SIGN_IN_WINDOW_MS + 60_000)
-    expect(await flow.removePasskey({ passkeyId: id }, background)).toEqual({
+    expect(await remove(id)).toEqual({
       ok: false,
       failure: 'sign-in-again',
     })

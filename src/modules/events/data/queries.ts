@@ -12,6 +12,7 @@ import {
 import { afterCursor, keysetSort, toFeedPage } from '@/platform/payload/keyset'
 import { PUBLISHED } from '@/platform/payload/published'
 import { toStoredId } from '@/platform/payload/storedId'
+import { findVisibleSlug } from '@/platform/payload/visibleSlug'
 
 import type { EventBookmark } from '../domain/bookmark'
 import type { EventListing } from '../domain/ports'
@@ -152,6 +153,14 @@ export function getEventBySlug(slug: string): Promise<EventDetail | null> {
  */
 export function findEventDraftBySlug(slug: string): Promise<EventDetail | null> {
   return findBySlug(slug, true)
+}
+
+/**
+ * The slug of the published event with `id`, as a visitor may read it: access rules apply, so a
+ * draft or an event a visitor can't read gives `null`, and so does an id that names no stored event.
+ */
+export async function findEventSlug(id: ItemId): Promise<string | null> {
+  return findVisibleSlug(await getPayload({ config: configPromise }), 'events', id)
 }
 
 /** Every published event's slug and last edit. */

@@ -3,12 +3,13 @@ import type { Metadata } from 'next'
 import { draftMode } from 'next/headers'
 import React from 'react'
 
-import { ForumPrompt, getForumUrl, PayloadRedirects } from '@/modules/site/server'
+import { ForumPrompt, getForumUrl } from '@/modules/site/server'
 import { articleColumnClass, splitLeadingWideBlocks } from '@/platform/richtext/articleColumn'
 import { articleToc } from '@/platform/richtext/articleToc'
 import { RichText } from '@/platform/richtext/RichText'
 import { richTextBlocks } from '@/platform/richtext/richTextBlocks'
 import { ArticlePage } from '@/platform/ui/ArticlePage'
+import { LivePreviewListener } from '@/platform/ui/LivePreviewListener.client'
 import { SidebarCTA } from '@/platform/ui/SidebarCTA'
 import { findUpcomingEvents, SidebarEvents } from '@/modules/events/server'
 import {
@@ -21,6 +22,8 @@ import {
   SidebarPosts,
 } from '@/modules/news/server'
 import { generateMeta } from '@/platform/seo/generateMeta'
+
+import { PayloadRedirects } from '../../redirects'
 
 // A scheduled publish or unpublish runs outside a request, where Next can't refresh the cache, so
 // the page also re-renders every 10 minutes (#141, decision 0011)
@@ -72,7 +75,7 @@ export default async function Post({ params: paramsPromise }: Args) {
       jsonLd={postJsonLd(post)}
       // Allows redirects for valid pages too
       redirects={<PayloadRedirects disableNotFound url={url} />}
-      draft={draft}
+      preview={draft ? <LivePreviewListener /> : null}
       image={post.heroImage}
       lead={
         lead && (

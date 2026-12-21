@@ -22,7 +22,7 @@ async function messagesFor(filePath, source) {
 }
 
 // by alias, so the same line resolves from any folder under ui/
-const USE_CASE = "import { getPostBySlug } from '@/modules/news/application/getPostBySlug'"
+const USE_CASE = "import { findArchivePosts } from '@/modules/news/application/findArchivePosts'"
 const DATA = "import { findPost } from '@/modules/news/data/queries'"
 const DOMAIN = "import { toSearchHref } from '../domain/search'"
 

@@ -31,11 +31,17 @@ export const createFormBuilderOptions = (
   bindings: Omit<Parameters<typeof formBuilderOptions>[0], 'flowsFor'>,
 ) => formBuilderOptions({ ...bindings, flowsFor })
 
-/** Once an address is confirmed, releases its messages' held emails and marks them confirmed. */
+/**
+ * For Email verification, for the confirming request: once an address is confirmed, releases its
+ * messages' held emails and marks them confirmed, in that request's transaction.
+ */
 export const markSubmissionsConfirmed = releaseOnConfirmation(flowsFor)
 
 /** The hourly task that deletes old messages under the owner's retention rules (#274). */
 export const contactRetentionTask = retentionTask(flowsFor)
 
-/** For Email verification's retention: the confirmed addresses a kept message still needs. */
+/**
+ * For Email verification's retention, for the task's request: the confirmed addresses a kept
+ * message still needs.
+ */
 export const keepSendersWithMessages = keepSenders(flowsFor)

@@ -1,17 +1,14 @@
-import 'server-only'
+import type { WebRequest } from '@/platform/lib'
+import { isStoredId } from '@/platform/payload/storedId'
 
-import configPromise from '@payload-config'
-import { getPayload } from 'payload'
-
-import { PENDING_LINK_TTL_MS, SOCIAL_LINK_REQUESTS } from '../domain/googleLink'
-import { readSignedValue, signValue } from '../domain/signedValue'
-import {
-  SOCIAL_FLOW_COOKIE,
-  SOCIAL_LINK_KEY_PURPOSE,
-  toPendingLinkId,
-} from '../domain/socialCookies'
-import { SOCIAL_PROVIDERS, type SocialProfile, type SocialProvider } from '../domain/socialSignIn'
+import { PENDING_LINK_TTL_MS } from '../domain/googleLink'
+import type { PendingLink } from '../domain/ports'
+import { readSignedValue, signValue } from './signedValue'
+import { SOCIAL_FLOW_COOKIE, SOCIAL_LINK_KEY_PURPOSE } from '../domain/socialCookies'
+import { toPendingLinkId } from './cookieContents'
+import { SOCIAL_PROVIDERS, type SocialProvider } from '../domain/socialSignIn'
 import { hostCookie, signingKeyFor } from './authCookies'
+import { sitePayload } from './sitePayload'
 
 // What Google said while a neighbor enters their password to connect it (#1338, decision 0020):
 // the Google id and the verified email, kept on the server and tied to the browser by the flow's
@@ -21,20 +18,17 @@ import { hostCookie, signingKeyFor } from './authCookies'
 /** What a pending record holds, as the database adapter returns it. */
 type LinkRow = { id: number; provider: string; subject: string; email: string }
 
-/** What Google said, once the password step takes the record. */
-export type PendingLink = { provider: SocialProvider; subject: string; email: string }
-
 const isProvider = (value: string): value is SocialProvider =>
   (SOCIAL_PROVIDERS as readonly string[]).includes(value)
 
 /** Stores Google's checked answer (it needs a verified email) and gives the row's identifier. */
 export async function createPendingLink(
-  { provider, subject, email }: SocialProfile & { email: string },
+  { provider, subject, email }: PendingLink,
   now: Date,
 ): Promise<number> {
-  const payload = await getPayload({ config: configPromise })
+  const payload = await sitePayload()
   const doc = await payload.create({
-    collection: SOCIAL_LINK_REQUESTS,
+    collection: 'social-link-requests',
     data: {
       provider,
       subject,
@@ -53,9 +47,9 @@ export async function createPendingLink(
  * record once (`takePendingLink`).
  */
 export async function isPendingLinkOpen(id: number, now: Date): Promise<boolean> {
-  const payload = await getPayload({ config: configPromise })
+  const payload = await sitePayload()
   const { totalDocs } = await payload.db.count({
-    collection: SOCIAL_LINK_REQUESTS,
+    collection: 'social-link-requests',
     where: {
       and: [
         { id: { equals: id } },
@@ -75,11 +69,11 @@ export async function isPendingLinkOpen(id: number, now: Date): Promise<boolean>
  * identifier is inside the `where`, never the `id` argument, which would skip the conditions.
  */
 export async function takePendingLink(id: number, now: Date): Promise<PendingLink | null> {
-  if (!Number.isSafeInteger(id) || id <= 0) return null
-  const payload = await getPayload({ config: configPromise })
+  if (!isStoredId(id)) return null
+  const payload = await sitePayload()
   const at = now.toISOString()
   const row = (await payload.db.updateOne({
-    collection: SOCIAL_LINK_REQUESTS,
+    collection: 'social-link-requests',
     where: {
       and: [
         { id: { equals: id } },
@@ -94,28 +88,33 @@ export async function takePendingLink(id: number, now: Date): Promise<PendingLin
 }
 
 // The pending-link cookie: the flow's own cookie, set again with the record's row, signed under
-// its own key so it never reads as a flow, and `__Host-` prefixed where cookies are Secure.
+// its own key so it never reads as a flow, and `__Host-` prefixed where cookies are Secure. Set and
+// read on the request it is given (the Web request port, #1899).
 
 /** Keeps the record's row in this browser for the record's lifetime. */
-export async function savePendingLinkCookie(id: number, now: Date): Promise<void> {
+export async function savePendingLinkCookie(
+  web: WebRequest,
+  id: number,
+  now: Date,
+): Promise<void> {
   const value = signValue(
     { pid: id },
     await signingKeyFor(SOCIAL_LINK_KEY_PURPOSE),
     now,
     PENDING_LINK_TTL_MS,
   )
-  await (await hostCookie(SOCIAL_FLOW_COOKIE)).set(value, PENDING_LINK_TTL_MS / 1000)
+  await (await hostCookie(web, SOCIAL_FLOW_COOKIE)).set(value, PENDING_LINK_TTL_MS / 1000)
 }
 
 /** The record this browser was given, or null: reads the cookie and leaves it. */
-export async function readPendingLinkCookie(now: Date): Promise<number | null> {
-  const value = await (await hostCookie(SOCIAL_FLOW_COOKIE)).read()
+export async function readPendingLinkCookie(web: WebRequest, now: Date): Promise<number | null> {
+  const value = await (await hostCookie(web, SOCIAL_FLOW_COOKIE)).read()
   return toPendingLinkId(readSignedValue(value, await signingKeyFor(SOCIAL_LINK_KEY_PURPOSE), now))
 }
 
 /** The record this browser was given, or null. Clears the cookie either way, so it serves one try. */
-export async function takePendingLinkCookie(now: Date): Promise<number | null> {
-  const cookie = await hostCookie(SOCIAL_FLOW_COOKIE)
+export async function takePendingLinkCookie(web: WebRequest, now: Date): Promise<number | null> {
+  const cookie = await hostCookie(web, SOCIAL_FLOW_COOKIE)
   const value = await cookie.read()
   await cookie.clear()
   return toPendingLinkId(readSignedValue(value, await signingKeyFor(SOCIAL_LINK_KEY_PURPOSE), now))

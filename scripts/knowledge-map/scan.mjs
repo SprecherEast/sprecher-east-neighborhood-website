@@ -10,7 +10,7 @@ import { buildAreas, SITE_ID } from './areas.mjs'
 import { buildComponents } from './components.mjs'
 import { buildContentTypes } from './contentTypes.mjs'
 import { readAdapterExports } from './adapterExports.mjs'
-import { readDataLinks } from './dataLinks.mjs'
+import { readDataLinks, unownedDataLinks } from './dataLinks.mjs'
 import { buildFindings, lineRulesOf, withDataRules } from './findings.mjs'
 import { assemble, nodeId } from './graph.mjs'
 import { placeInGroups } from './groups.mjs'
@@ -120,12 +120,13 @@ export function scanGraph(inputs) {
   })
   const layers = buildLayers({ files, ownerOf })
   const sources = readSourceImports({ files, read, ignored: inputs.ignored })
+  const dataLinks = readDataLinks({ files, read })
   const findings = buildFindings({
     sources,
     payloadUses: inputs.payloadUses,
     contentTypes,
     adapterExports: readAdapterExports({ files, read }),
-    dataLinks: readDataLinks({ files, read }),
+    dataLinks,
   })
   const target = buildTargets({
     findings,
@@ -188,6 +189,6 @@ export function scanGraph(inputs) {
   const { graph, errors } = assemble(parts, { exists, vocab: vocabulary(schema) })
   return {
     graph: { ...graph, findings: target.findings, targets: target.targets },
-    errors: [...errors, ...target.errors],
+    errors: [...errors, ...target.errors, ...unownedDataLinks(contentTypes, dataLinks)],
   }
 }

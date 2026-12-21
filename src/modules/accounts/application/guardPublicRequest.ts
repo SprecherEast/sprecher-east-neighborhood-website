@@ -1,5 +1,3 @@
-import 'server-only'
-
 import { type HumanVerifier, SlidingWindowCounter } from '@/platform/lib'
 
 import type { RequestLimits } from '../domain/requestLimits'
@@ -24,7 +22,8 @@ export const NO_ROBOT_CHECK: HumanVerifier = {
  * The checks every public account form that sends email runs first, none of which depends on the
  * email: the per-connection limit, then the robot check (the same Turnstile check as the contact
  * form, decision 0003), then the site-wide limit. Answers the failure, or null to go ahead.
- * `name` is for the server log only.
+ * `name` is for the server log only. `now` is the moment the composition root read for the
+ * request, never a time from input: each window counts back from it.
  */
 export function createRequestGuard(name: string, limits: RequestLimits) {
   const connections = new SlidingWindowCounter(limits.windowMs, limits.trackedConnections)
@@ -34,8 +33,9 @@ export function createRequestGuard(name: string, limits: RequestLimits) {
   return async (
     { token, ip }: PublicRequest,
     verifier: HumanVerifier,
+    at: Date,
   ): Promise<GuardFailure | null> => {
-    const now = Date.now()
+    const now = at.getTime()
     // Without a known IP the per-connection limit can't apply; the site-wide one still does
     if (ip && !connections.tryTake(ip, limits.perConnection, now)) return 'too-many'
 

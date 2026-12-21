@@ -1,12 +1,11 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, expectTypeOf, it } from 'vitest'
 
 import type { Category, Media, Post, Search } from '@/payload-types'
 import { toImageRef } from '@/platform/payload/imageRef'
 
 import {
   type SEARCH_RESULT_FIELDS,
-  toCategoryIds,
-  toPickedPosts,
+  toArchiveRequest,
   toPostDetail,
   toPostSummary,
   toSearchResult,
@@ -50,14 +49,14 @@ const doc: Post = {
 describe('toPostSummary', () => {
   it('keeps what a card shows and names the image', () => {
     expect(toPostSummary(doc)).toEqual({
-      id: 7,
+      id: '7',
+      kind: 'post',
       slug: 'road-study',
-      href: '/posts/road-study',
       title: 'Road study hearings',
       publishedAt: '2026-10-01T12:00:00.000Z',
       categories: [
-        { id: 1, title: 'Neighborhood News' },
-        { id: 2, title: 'City Updates' },
+        { id: '1', title: 'Neighborhood News' },
+        { id: '2', title: 'City Updates' },
       ],
       description: 'Public hearings.',
       image: toImageRef(image),
@@ -67,9 +66,9 @@ describe('toPostSummary', () => {
 
   it('turns missing fields into null and an empty category list', () => {
     expect(toPostSummary({ id: 3, slug: 'hello', title: 'Hello' })).toEqual({
-      id: 3,
+      id: '3',
+      kind: 'post',
       slug: 'hello',
-      href: '/posts/hello',
       title: 'Hello',
       publishedAt: null,
       categories: [],
@@ -87,17 +86,22 @@ describe('toPostSummary', () => {
       categories: [1, city],
       meta: { image: 4 },
     })
-    expect(summary.categories).toEqual([{ id: 2, title: 'City Updates' }])
+    expect(summary.categories).toEqual([{ id: '2', title: 'City Updates' }])
     expect(summary.image).toBeNull()
   })
 
   it('names a category without a title "Untitled category"', () => {
     const summary = toPostSummary({ ...doc, categories: [{ ...news, title: '' }] })
-    expect(summary.categories).toEqual([{ id: 1, title: 'Untitled category' }])
+    expect(summary.categories).toEqual([{ id: '1', title: 'Untitled category' }])
   })
 })
 
 describe('toPostDetail', () => {
+  it('is always a post, and its type says so, so the post page never links as an event', () => {
+    expect(toPostDetail(doc).kind).toBe('post')
+    expectTypeOf(toPostDetail(doc).kind).toEqualTypeOf<'post'>()
+  })
+
   it('adds the hero, content, byline names, dates and search-engine fields', () => {
     expect(toPostDetail(doc)).toMatchObject({
       heroImage: hero,
@@ -135,31 +139,45 @@ describe('toPostDetail', () => {
   })
 })
 
-describe('toCategoryIds', () => {
-  it('takes the id of each category, loaded or not', () => {
-    expect(toCategoryIds([news, 2])).toEqual([1, 2])
+describe('toArchiveRequest (#617)', () => {
+  it('asks for the latest posts in the block’s categories, loaded or not, as opaque ids', () => {
+    expect(toArchiveRequest({ populateBy: 'collection', limit: 6, categories: [news, 2] })).toEqual({
+      source: 'latest',
+      limit: 6,
+      categoryIds: ['1', '2'],
+    })
   })
 
-  it('returns an empty list when no categories are set', () => {
-    expect(toCategoryIds(null)).toEqual([])
-    expect(toCategoryIds(undefined)).toEqual([])
-  })
-})
-
-describe('toPickedPosts', () => {
-  it('shows the picked posts the reader may see, in the editor’s order', () => {
+  it('leaves an empty limit and empty categories for the use case to read', () => {
+    expect(toArchiveRequest({ populateBy: 'collection' })).toEqual({
+      source: 'latest',
+      limit: null,
+      categoryIds: [],
+    })
     expect(
-      toPickedPosts([
-        { relationTo: 'posts', value: related },
-        { relationTo: 'posts', value: 9 },
-        { relationTo: 'posts', value: doc },
-      ]),
-    ).toEqual([toPostSummary(related), toPostSummary(doc)])
+      toArchiveRequest({ populateBy: 'collection', limit: null, categories: null }),
+    ).toMatchObject({ limit: null, categoryIds: [] })
   })
 
-  it('returns an empty list when nothing is picked', () => {
-    expect(toPickedPosts(null)).toEqual([])
-    expect(toPickedPosts(undefined)).toEqual([])
+  it('gives the picked posts the reader may see, in the editor’s order', () => {
+    expect(
+      toArchiveRequest({
+        populateBy: 'selection',
+        selectedDocs: [
+          { relationTo: 'posts', value: related },
+          { relationTo: 'posts', value: 9 },
+          { relationTo: 'posts', value: doc },
+        ],
+      }),
+    ).toEqual({ source: 'picked', posts: [toPostSummary(related), toPostSummary(doc)] })
+  })
+
+  it('gives no posts when nothing is picked', () => {
+    expect(toArchiveRequest({ populateBy: 'selection', selectedDocs: null })).toEqual({
+      source: 'picked',
+      posts: [],
+    })
+    expect(toArchiveRequest({})).toEqual({ source: 'picked', posts: [] })
   })
 })
 
@@ -178,14 +196,15 @@ describe('toSearchResult', () => {
 
   it('shows a search entry as a post card, with the categories it copied', () => {
     expect(toSearchResult(hit)).toEqual({
-      id: 12,
+      // The entry's own id, not the post's (7)
+      id: '12',
+      kind: 'post',
       slug: 'road-study',
-      href: '/posts/road-study',
       title: 'Road study hearings',
       publishedAt: null,
       categories: [
-        { id: 1, title: 'Neighborhood News' },
-        { id: 2, title: 'Untitled category' },
+        { id: '1', title: 'Neighborhood News' },
+        { id: '2', title: 'Untitled category' },
       ],
       description: 'Public hearings.',
       image: toImageRef(image),
@@ -194,9 +213,9 @@ describe('toSearchResult', () => {
     })
   })
 
-  it('links an event to the event’s page, not a post’s (#200)', () => {
+  it('says an event is an event, so it links to the event’s page, not a post’s (#200)', () => {
     const event = { ...hit, doc: { relationTo: 'events' as const, value: 3 }, slug: 'council' }
-    expect(toSearchResult(event)?.href).toBe('/events/council')
+    expect(toSearchResult(event)).toMatchObject({ kind: 'event', slug: 'council' })
   })
 
   it('leaves out an entry without a slug: it has no page to link to', () => {
@@ -205,9 +224,9 @@ describe('toSearchResult', () => {
 
   it('turns missing fields into empty text, null and an empty category list', () => {
     expect(toSearchResult({ id: 13, doc: { relationTo: 'events', value: 3 }, slug: 'x' })).toEqual({
-      id: 13,
+      id: '13',
+      kind: 'event',
       slug: 'x',
-      href: '/events/x',
       title: '',
       publishedAt: null,
       categories: [],
@@ -216,6 +235,13 @@ describe('toSearchResult', () => {
       source: null,
       cancelled: false,
     })
+  })
+
+  it('gives a copied category without an id an empty one, which names no category', () => {
+    const copy = { relationTo: 'categories' as const, categoryID: null, title: 'Parks' }
+    expect(toSearchResult({ ...hit, categories: [copy] })?.categories).toEqual([
+      { id: '', title: 'Parks' },
+    ])
   })
 
   it('marks a cancelled event, as its own card does (#471)', () => {

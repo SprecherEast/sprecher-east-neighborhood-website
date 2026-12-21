@@ -42,11 +42,18 @@ export function nodesWithin(node: LexicalNode): LexicalNode[] {
   return node.children ?? []
 }
 
-/** How many nodes in the tree, this one included, match: the one walk the helpers share */
-export function countNodes(node: LexicalNode, matches: (node: LexicalNode) => boolean): number {
+/**
+ * How many nodes in the tree, this one included, match: the one walk the helpers share. `within`
+ * says what a node holds: its children by default, or `nodesWithin` to count inside section tabs.
+ */
+export function countNodes(
+  node: LexicalNode,
+  matches: (node: LexicalNode) => boolean,
+  within: (node: LexicalNode) => LexicalNode[] = (n) => n.children ?? [],
+): number {
   return (
     (matches(node) ? 1 : 0) +
-    (node.children ?? []).reduce((total, child) => total + countNodes(child, matches), 0)
+    within(node).reduce((total, child) => total + countNodes(child, matches, within), 0)
   )
 }
 

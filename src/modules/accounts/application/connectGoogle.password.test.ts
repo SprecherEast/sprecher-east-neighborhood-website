@@ -1,166 +1,204 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
   queuedBackgroundTasks,
   type QueuedBackgroundTasks,
 } from '@/platform/lib/testing/queuedBackgroundTasks'
 
-vi.mock('server-only', () => ({}))
+import { PENDING_LINK_TTL_MS } from '../domain/googleLink'
+import type { AccountId } from '../domain/ids'
+import type { PendingLink } from '../domain/ports'
+import {
+  ACCOUNTS,
+  ADA,
+  AGENT,
+  GRACE,
+  lockOut,
+  NOBODY,
+  UNCONFIRMED,
+  WRONG_PASSWORD,
+} from '../testing/contract/fixtures'
+import { GOOGLE, GOOGLE_NOW, googleAnswerFor, newGoogleSubject } from '../testing/googleFixtures'
+import { inMemoryAccountStore, type InMemoryAccountStore } from '../testing/inMemoryAccountStore'
+import { recordingAccountNotes, type RecordingAccountNotes } from '../testing/recordingAccountNotes'
+import { connectGoogleWithPassword, type GoogleConnectPorts } from './connectGoogle'
 
-const data = vi.hoisted(() => ({
-  sendEmailToAccount: vi.fn(),
-  getSignInSession: vi.fn(),
-  isPasswordFor: vi.fn(),
-  startSessionFor: vi.fn(),
-  findAccountByEmail: vi.fn(),
-  findAccountBySubject: vi.fn(),
-  hasLinkedSubject: vi.fn(),
-  linkSubject: vi.fn(),
-  isPendingLinkOpen: vi.fn(),
-  readPendingLinkCookie: vi.fn(),
-  takePendingLink: vi.fn(),
-  takePendingLinkCookie: vi.fn(),
-}))
-vi.mock('../data/accountEmail', () => ({ sendEmailToAccount: data.sendEmailToAccount }))
-vi.mock('../data/session', () => ({
-  getSignInSession: data.getSignInSession,
-  isPasswordFor: data.isPasswordFor,
-  startSessionFor: data.startSessionFor,
-}))
-vi.mock('../data/socialAccounts', () => ({
-  findAccountByEmail: data.findAccountByEmail,
-  findAccountBySubject: data.findAccountBySubject,
-  hasLinkedSubject: data.hasLinkedSubject,
-  linkSubject: data.linkSubject,
-}))
-vi.mock('../data/socialLinkRequests', () => ({
-  isPendingLinkOpen: data.isPendingLinkOpen,
-  readPendingLinkCookie: data.readPendingLinkCookie,
-  takePendingLink: data.takePendingLink,
-  takePendingLinkCookie: data.takePendingLinkCookie,
-}))
+// The password step at sign-in (#1338, decision 0020) on the in-memory store, held to the storage
+// port's contract (#1896): Google's answer for Ada's address is parked in this browser, where
+// nobody is signed in, and Ada's password connects it. Every refusal is the one `failed`.
 
-const { connectGoogleWithPassword } = await import('./connectGoogle')
+const FAILED = { ok: false, failure: 'failed' }
 
-const pending = { provider: 'google', subject: 'g-1', email: 'ana@example.com' }
-const guest = { id: 7, role: 'guest', verified: true, lockedUntil: null }
-const recent = () => ({
-  accountId: 7,
-  email: 'ana@example.com',
-  signedInAt: new Date(Date.now() - 60_000),
-})
+let store: InMemoryAccountStore
+let notes: RecordingAccountNotes
+let background: QueuedBackgroundTasks
+let ports: GoogleConnectPorts
+let ada: AccountId
+let answer: PendingLink
 
 // Each test is a different connection, so the limit counts each on its own
 let connection = 0
-let background: QueuedBackgroundTasks
-const connect = (password = 'right', ip = `10.1.0.${++connection}`) =>
-  connectGoogleWithPassword({ password }, ip, background)
+const connect = (password = ADA.password, ip = `10.1.0.${++connection}`) =>
+  connectGoogleWithPassword(ports, () => new Date(), { password }, ip, background)
+const linkedTo = (subject: string) => store.providerLinks.accountLinkedTo(GOOGLE, subject)
+/** Parks Google's answer for `email` in this browser, as the sign-in callback does. */
+const park = async (email: string) => {
+  answer = googleAnswerFor(email)
+  await store.pendingLinks.openForThisBrowser(answer, new Date())
+}
 
-beforeEach(() => {
-  for (const fn of Object.values(data)) fn.mockReset()
-  background = queuedBackgroundTasks()
-  vi.stubEnv('GOOGLE_CLIENT_ID', 'google-id')
-  vi.stubEnv('GOOGLE_CLIENT_SECRET', 'google-secret')
+beforeEach(async () => {
+  vi.useFakeTimers({ now: GOOGLE_NOW, toFake: ['Date'] })
   vi.spyOn(console, 'error').mockImplementation(() => {})
-  vi.spyOn(console, 'warn').mockImplementation(() => {})
-  data.takePendingLinkCookie.mockResolvedValue(31)
-  data.takePendingLink.mockResolvedValue(pending)
-  data.isPasswordFor.mockResolvedValue(true)
-  data.findAccountByEmail.mockResolvedValue(guest)
-  data.findAccountBySubject.mockResolvedValue(null)
-  data.hasLinkedSubject.mockResolvedValue(false)
-  data.linkSubject.mockResolvedValue(true)
-  data.getSignInSession.mockResolvedValue(recent())
+  store = inMemoryAccountStore([...ACCOUNTS, AGENT])
+  notes = recordingAccountNotes()
+  background = queuedBackgroundTasks()
+  const { pendingLinks, providerLinks, sessions } = store
+  ports = { pendingLinks, accounts: store, providerLinks, sessions, notes }
+  ada = store.idOf(ADA.email)
+  await park(ADA.email)
+})
+afterEach(() => {
+  vi.useRealTimers()
+  vi.restoreAllMocks()
 })
 
 describe('connectGoogleWithPassword (the password step at sign-in)', () => {
   it('links Google and signs in only after the right password for the verified email', async () => {
+    const isPasswordFor = vi.spyOn(store, 'isPasswordFor')
     expect(await connect()).toEqual({ ok: true })
-    // The email is the one Google verified, read from the record: never from input
-    expect(data.isPasswordFor).toHaveBeenCalledWith('ana@example.com', 'right')
-    expect(data.linkSubject).toHaveBeenCalledWith(7, 'google', 'g-1')
-    expect(data.startSessionFor).toHaveBeenCalledWith(7)
-    // The note goes out after the answer
-    expect(data.sendEmailToAccount).not.toHaveBeenCalled()
+    // The email is the one Google verified, read from the parked answer: never from input
+    expect(isPasswordFor).toHaveBeenCalledExactlyOnceWith(ADA.email, ADA.password)
+    expect(await linkedTo(answer.subject)).toBe(ada)
+    expect(await store.sessions.current()).toMatchObject({ id: ada, email: ADA.email })
+    // The note goes out after the answer, to the account's own address
+    expect(notes.sent).toEqual([])
     expect(background.queued).toEqual(['Google connected note'])
     await background.runAll()
-    expect(data.sendEmailToAccount).toHaveBeenCalledOnce()
+    expect(notes.sent.map(({ to }) => to)).toEqual([ADA.email])
+  })
+
+  it('dates the note when it is sent, once the password checked out (#1904)', async () => {
+    // The password check takes a while, as a slow hash does
+    const sentAt = new Date(GOOGLE_NOW.getTime() + 2_000)
+    const isPasswordFor = store.isPasswordFor.bind(store)
+    vi.spyOn(store, 'isPasswordFor').mockImplementation(async (email, password) => {
+      vi.setSystemTime(sentAt)
+      return isPasswordFor(email, password)
+    })
+
+    expect(await connect()).toEqual({ ok: true })
+    await background.runAll()
+
+    expect(notes.sent).toEqual([{ note: 'googleConnected', to: ADA.email, at: sentAt }])
+  })
+
+  it('links the account that uses the verified address, never the one signed in here', async () => {
+    expect(await store.signIn({ ...GRACE, rememberMe: false })).toBe('signed-in')
+
+    expect(await connect()).toEqual({ ok: true })
+
+    expect(await linkedTo(answer.subject)).toBe(ada)
+    expect(await store.providerLinks.isLinked(store.idOf(GRACE.email), GOOGLE)).toBe(false)
+    expect(await store.sessions.current()).toMatchObject({ id: ada })
   })
 
   it('writes the link before it signs in', async () => {
-    const order: string[] = []
-    data.linkSubject.mockImplementation(async () => (order.push('link'), true))
-    data.startSessionFor.mockImplementation(async () => void order.push('session'))
+    const link = vi.spyOn(store.providerLinks, 'link')
+    const startFor = vi.spyOn(store.sessions, 'startFor')
     await connect()
-    expect(order).toEqual(['link', 'session'])
+    expect(startFor).toHaveBeenCalledExactlyOnceWith(ada, { rememberMe: false })
+    expect(link.mock.invocationCallOrder[0]).toBeLessThan(startFor.mock.invocationCallOrder[0] ?? 0)
   })
 
   it('refuses a wrong password with the one failure, and links and signs in nothing', async () => {
-    data.isPasswordFor.mockResolvedValue(false)
-    expect(await connect('wrong')).toEqual({ ok: false, failure: 'failed' })
-    expect(data.linkSubject).not.toHaveBeenCalled()
-    expect(data.startSessionFor).not.toHaveBeenCalled()
+    expect(await connect(WRONG_PASSWORD)).toEqual(FAILED)
+    expect(await linkedTo(answer.subject)).toBeNull()
+    expect(await store.sessions.current()).toBeNull()
     expect(background.queued).toEqual([])
   })
 
-  it('uses the record up on every try: the cookie and the row are taken once, a wrong password included', async () => {
-    data.isPasswordFor.mockResolvedValue(false)
-    await connect('wrong')
-    expect(data.takePendingLinkCookie).toHaveBeenCalledOnce()
-    expect(data.takePendingLink).toHaveBeenCalledWith(31, expect.any(Date))
+  it('uses the parked answer up on every try, a wrong password included', async () => {
+    const take = vi.spyOn(store.pendingLinks, 'takeForThisBrowser')
+    expect(await connect(WRONG_PASSWORD)).toEqual(FAILED)
+    expect(take).toHaveBeenCalledOnce()
+
+    // Google has to be asked again: the right password no longer finds the answer
+    expect(await connect()).toEqual(FAILED)
+    expect(await linkedTo(answer.subject)).toBeNull()
   })
 
   it.each([
-    ['no cookie', () => data.takePendingLinkCookie.mockResolvedValue(null)],
-    ['an expired, used or replayed record', () => data.takePendingLink.mockResolvedValue(null)],
+    ['nothing parked in this browser', async () => store.useBrowser('another')],
+    ['an expired answer', async () => vi.setSystemTime(GOOGLE_NOW.getTime() + PENDING_LINK_TTL_MS)],
+    ['a used answer', async () => void (await store.pendingLinks.takeForThisBrowser(new Date()))],
   ])('gives the one failure for %s, without checking any password', async (_, arrange) => {
-    arrange()
-    expect(await connect()).toEqual({ ok: false, failure: 'failed' })
-    expect(data.isPasswordFor).not.toHaveBeenCalled()
-    expect(data.startSessionFor).not.toHaveBeenCalled()
+    await arrange()
+    const isPasswordFor = vi.spyOn(store, 'isPasswordFor')
+    expect(await connect()).toEqual(FAILED)
+    expect(isPasswordFor).not.toHaveBeenCalled()
+    expect(await store.sessions.current()).toBeNull()
   })
 
   it.each([
-    ['a locked account', { lockedUntil: new Date('2999-01-01') }],
-    ['an unverified account', { verified: false }],
-    ['an agent account', { role: 'agent' }],
-  ])('gives the one failure for %s even with the right password', async (_, over) => {
-    data.findAccountByEmail.mockResolvedValue({ ...guest, ...over })
-    expect(await connect()).toEqual({ ok: false, failure: 'failed' })
-    expect(data.linkSubject).not.toHaveBeenCalled()
-    expect(data.startSessionFor).not.toHaveBeenCalled()
+    ['a locked account', ADA.email, () => lockOut(store, ADA.email)],
+    ['an unverified account', UNCONFIRMED.email, async () => {}],
+    ['an agent account', AGENT.email, async () => {}],
+  ])(
+    'gives the one failure for %s even when the password checks out',
+    async (_, email, arrange) => {
+      await arrange()
+      await park(email)
+      // Even past the password check, the sign-in rule still says no
+      vi.spyOn(store, 'isPasswordFor').mockResolvedValue(true)
+      expect(await connect()).toEqual(FAILED)
+      expect(await linkedTo(answer.subject)).toBeNull()
+      expect(await store.sessions.current()).toBeNull()
+    },
+  )
+
+  it('gives the one failure for a locked account, with its own password', async () => {
+    await lockOut(store, ADA.email)
+    expect(await connect()).toEqual(FAILED)
+    expect(await linkedTo(answer.subject)).toBeNull()
   })
 
   it('gives the one failure when no account uses the email any more', async () => {
-    data.findAccountByEmail.mockResolvedValue(null)
-    expect(await connect()).toEqual({ ok: false, failure: 'failed' })
+    await park(NOBODY)
+    vi.spyOn(store, 'isPasswordFor').mockResolvedValue(true)
+    expect(await connect()).toEqual(FAILED)
+    expect(await linkedTo(answer.subject)).toBeNull()
   })
 
   it('refuses a Google identity that is already on an account, and changes nothing', async () => {
-    data.findAccountBySubject.mockResolvedValue({ ...guest, id: 9 })
-    expect(await connect()).toEqual({ ok: false, failure: 'failed' })
-    expect(data.linkSubject).not.toHaveBeenCalled()
-    expect(data.startSessionFor).not.toHaveBeenCalled()
+    const grace = store.idOf(GRACE.email)
+    await store.providerLinks.link(grace, GOOGLE, answer.subject)
+    expect(await connect()).toEqual(FAILED)
+    expect(await linkedTo(answer.subject)).toBe(grace)
+    expect(await store.providerLinks.isLinked(ada, GOOGLE)).toBe(false)
+    expect(await store.sessions.current()).toBeNull()
   })
 
   it('does not sign in when the link was not written (the account has a Google id already)', async () => {
-    data.linkSubject.mockResolvedValue(false)
-    expect(await connect()).toEqual({ ok: false, failure: 'failed' })
-    expect(data.startSessionFor).not.toHaveBeenCalled()
+    await store.providerLinks.link(ada, GOOGLE, newGoogleSubject())
+    expect(await connect()).toEqual(FAILED)
+    expect(await linkedTo(answer.subject)).toBeNull()
+    expect(await store.sessions.current()).toBeNull()
     expect(background.queued).toEqual([])
   })
 
   it('turns any failure on our side into the same one failure, logged', async () => {
-    data.isPasswordFor.mockRejectedValue(new Error('db down'))
-    expect(await connect()).toEqual({ ok: false, failure: 'failed' })
+    vi.spyOn(store, 'isPasswordFor').mockRejectedValue(new Error('db down'))
+    expect(await connect()).toEqual(FAILED)
     expect(console.error).toHaveBeenCalled()
   })
 
-  it('stops one connection after 30 tries an hour, before the record is touched', async () => {
-    data.isPasswordFor.mockResolvedValue(false)
-    for (let i = 0; i < 30; i++) await connect('wrong', '10.9.9.9')
-    data.takePendingLinkCookie.mockClear()
-    expect(await connect('right', '10.9.9.9')).toEqual({ ok: false, failure: 'too-many' })
-    expect(data.takePendingLinkCookie).not.toHaveBeenCalled()
+  it('stops one connection after 30 tries an hour, before the parked answer is touched', async () => {
+    for (let i = 0; i < 30; i++) await connect(WRONG_PASSWORD, '10.9.9.9')
+    const take = vi.spyOn(store.pendingLinks, 'takeForThisBrowser')
+    await park(ADA.email)
+    expect(await connect(ADA.password, '10.9.9.9')).toEqual({ ok: false, failure: 'too-many' })
+    expect(take).not.toHaveBeenCalled()
+    expect(await store.pendingLinks.isOpenForThisBrowser(new Date())).toBe(true)
   })
 })

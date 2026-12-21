@@ -4,6 +4,7 @@ import type {
   CategoryStore,
   ItemId,
   PublishedItems,
+  ReviewDesk,
   StoreAnswer,
   SuggestedEvent,
   SuggestedItem,
@@ -14,8 +15,16 @@ import type {
 import type { Caller } from './caller'
 import type { ConsentRequest } from './oauth/consent'
 import type { Credential, Grantee, NewCredential, OAuthClient } from './oauth/types'
+import type { LinkLanding } from './linkLanding'
+import type { ReviewJudgment, ReviewStatus } from './review'
+import type { ReviewDesks } from './reviewDesks'
+import type {
+  ApprovedPictures,
+  ReviewDecisions,
+  ReviewerClients,
+  SiteDocuments,
+} from './publisherPorts'
 import type { KeeperMark, PublishedType, StoredRun } from './runRetention'
-import type { SourceRunVerdict } from './sourceRun'
 import type { REVIEW_FLAGS, ReviewItemKind, SUGGESTION_COLLECTIONS } from './suggestion'
 
 /*
@@ -292,8 +301,6 @@ export type AgentFlows = {
     caller: Caller | null,
     report: NewReport & { runId: string },
   ): Promise<Reported | 'not-found'>
-  /** Whether the run the caller names as an item's source may be recorded (`judgeSourceRun`). */
-  checkSourceRun(caller: Caller | null, named: string | null | undefined): Promise<SourceRunVerdict>
   /** Whether the caller may report on the run stored under `run`: only when it owns it. */
   mayReportOn(caller: Caller, run: ItemId): Promise<boolean>
 }
@@ -360,32 +367,106 @@ export type SubmitRefusal =
   | { refused: 'store'; answer: StoreAnswer }
   | { refused: 'not-stored' }
 
-/** Why a publish attempt fell back to the held draft: what it threw, or the store's refusal. */
-export type PublishFallback = { thrown: unknown } | { refused: StoreAnswer }
-
-/**
- * Where the use case reports a publish attempt that fell back to the held draft. The edge words the
- * warning, and keeps only the failure's name: its message can carry the item's own text.
- */
-export type FallbackLog = (externalId: string, fallback: PublishFallback) => void
-
 /** The flow the suggest tool asks of the core, bound to one request's stores by `cms.ts`. */
 export type SuggestionFlows = {
-  /** Files what the caller suggests, as the publish rule decides. */
+  /** Files what the caller suggests as a held draft: filing never publishes (#2040). */
   submitSuggestion(
     caller: Caller | null,
     request: SuggestionRequest,
-    log: FallbackLog,
   ): Promise<Submitted | SubmitRefusal>
 }
+
+/**
+ * The link check the publisher runs before an item goes live (#2042): asks each address now and
+ * says whether it answers on the page it names (`domain/linkLanding.ts`). It never reads a page's
+ * body, never asks an address on the server's own network, and never throws: anything it could not
+ * read is a verdict that holds the item.
+ */
+export type LinkCheck = {
+  /** One result per address given, in order; an address given twice is asked once. */
+  check(urls: readonly string[]): Promise<LinkLanding[]>
+}
+
+/*
+ * The review log (#2043): a separate reviewer's judgment of a waiting draft, bound to the version it
+ * read, kept where no agent can write (`cms/agentReviews.ts`), for the site's publisher (#1976).
+ */
+
+/** What a reviewer reads of the review desks: the queue, each item and its body. */
+type ReviewReadMethod = 'waiting' | 'read' | 'markdownOf'
+
+/** What a reviewer reads of the waiting drafts of one kind. */
+export type ReviewRead<Draft> = Pick<ReviewDesk<Draft, unknown>, ReviewReadMethod>
+
+/** The review desks' reads, by the collection an item is in, and nothing else of them. */
+export type ReviewReads = ReviewDesks<ReviewReadMethod>
+
+/** An item a review names. */
+export type ReviewedRef = { collection: (typeof SUGGESTION_COLLECTIONS)[number]; item: ItemId }
+
+/** A review to keep: what was judged, by whom, and the run that filed the item. */
+export type NewReview = ReviewedRef & {
+  /** The item's title and the version token the reviewer read (`ReviewState.latestVersion`). */
+  title: string
+  version: string
+  judgment: ReviewJudgment
+  /** The reviewer's agent account, as the server checked it. */
+  reviewer: ItemId
+  /** The stored run that filed the item; `null` when it is no longer stored. */
+  filingRun: ItemId | null
+  /** When it was recorded, as an ISO date: the caller's time, never the store's clock. */
+  at: string
+}
+
+/** A review as kept. */
+export type StoredReview = NewReview & { id: ItemId; status: ReviewStatus }
+
+/**
+ * The reviews, written and read as the server: no API write reaches them. A reader acts only on
+ * `pendingOf` (a failed supersede can leave older ones pending) and checks the item's latest version
+ * again, since a save can land between the check and the write.
+ */
+export type ReviewLog = {
+  /**
+   * Keeps the review as `pending`, and marks every pending review of the same item stored before it
+   * `superseded` at its time: of reviews recorded at once, the one stored last stays pending. Its id.
+   */
+  record(review: NewReview): Promise<ItemId>
+  /** The pending review of this item, or `null`. */
+  pendingOf(ref: ReviewedRef): Promise<StoredReview | null>
+}
+
+/**
+ * The approved picture library (`modules/agents/pictures/`), as the server reads it now: the only
+ * pictures an agent may put on an item, the owner's `setPictures` (#1671, #1935) and the scout's
+ * `setDraftPictures` (#2044) alike. Agents never upload.
+ */
+export type PictureLibrary = {
+  /** The names of every approved picture, the manifest checked against its rules on each read. */
+  names(): Promise<ReadonlySet<string>>
+  /**
+   * The media item that shows this approved picture, made from the library file the first time it
+   * is used and found again after; a name the library no longer lists rejects, and makes nothing.
+   */
+  mediaOf(name: string): Promise<PictureMedia>
+}
+
+/**
+ * A picture's media item: its id, and the same item as a picture block in a body names it (the
+ * store's own id, which a body keeps as it is).
+ */
+export type PictureMedia = { id: ItemId; inBody: number | string }
 
 /**
  * What a storage adapter offers the composition roots (decision 0026, rule L12): the store itself
  * for this request (`storage`), the sign-in's stores, tickets and viewers on it, and the
  * authorization server on those stores for the MCP address `resource` (#1926); and, for `cms.ts`,
  * the run log of one Payload request (`runLogFor`, #1930), and the categories as a visitor reads
- * them and the publish rule's settings on a store (#1933). `data/adapter.ts` exports exactly one
- * value of this type, and nothing else.
+ * them and the publish rule's settings on a store (#1933); and the review log of one request
+ * (`reviewLogFor`, #2043); and, for the publisher (#1976), the review log's decisions of one
+ * request, the reviewer's clients, the link check, and the approved-pictures check of one request;
+ * and the approved picture library of one request (`pictureLibraryFor`, #2044, #1935).
+ * `data/adapter.ts` exports exactly one value of this type, and nothing else.
  */
 export type AgentsAdapter<Storage, Request> = {
   storage(): Promise<Storage>
@@ -396,4 +477,11 @@ export type AgentsAdapter<Storage, Request> = {
   runLogFor(request: Request): RunLog
   categories(storage: Storage): CategoryStore
   publishRuleSettings(storage: Storage): PublishRuleSettingsStore
+  reviewLogFor(request: Request): ReviewLog
+  reviewDecisionsFor(request: Request): ReviewDecisions
+  reviewerClients(storage: Storage): ReviewerClients
+  linkCheck(): LinkCheck
+  pictureLibraryFor(request: Request): PictureLibrary
+  approvedPicturesFor(request: Request): ApprovedPictures
+  siteDocuments(storage: Storage, origin: string): SiteDocuments
 }

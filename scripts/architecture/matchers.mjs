@@ -22,6 +22,7 @@ import {
   COMPOSITION_ROOT,
   FRAMEWORK_ADAPTERS_FOLDER,
   GENERATED_TYPES_FILE,
+  PAYLOAD_SITE_FOLDER,
   PAYLOAD_SOURCES,
   SEED_FOLDER,
   matchesSources,
@@ -79,6 +80,9 @@ const isKernel = (to) => to.group === 'kernel'
 const isPure = (to) => to.family === 'pure'
 const isAdapterKit = (to) => to.group === 'services' && to.area === 'payload'
 const isFramework = (to) => ['nextjs', 'react'].includes(to.family)
+// Platform services' framework adapters (#1837): only an area's entry files bind them, so the
+// other layers count an import of them as a framework import (#1909)
+const isFrameworkAdapter = (to) => Boolean(to.path?.startsWith(FRAMEWORK_ADAPTERS_FOLDER))
 const generatedTypesAllowed = (from) =>
   inLayer(from, 'data/', 'cms/') ||
   (from.group === 'services' && ['payload', 'richtext'].includes(from.area)) ||
@@ -92,11 +96,13 @@ export const MATCHERS = {
     f.from.group === 'design' &&
     (f.to.family === 'payload' || f.to.group === 'services'),
   G9: (f) => isImport(f) && f.to.path === GENERATED_TYPES_FILE && !generatedTypesAllowed(f.from),
+  // The kit's site/ folder is G10's one listed exception (#1865); every other rule counts it
   G10: (f) =>
     isImport(f) &&
     f.from.group === 'shell' &&
     f.from.path !== COMPOSITION_ROOT &&
-    isAdapterKit(f.to),
+    isAdapterKit(f.to) &&
+    !f.to.path?.startsWith(PAYLOAD_SITE_FOLDER),
   L1: (f) =>
     isImport(f) &&
     inLayer(f.from, 'domain/') &&
@@ -111,21 +117,22 @@ export const MATCHERS = {
     inLayer(f.from, 'application/') &&
     !ownArea(f, 'domain/', 'application/', 'data/') &&
     !isKernel(f.to) &&
-    !(
-      f.to.group === 'services' &&
-      f.to.area === 'service' &&
-      !f.to.path.startsWith(FRAMEWORK_ADAPTERS_FOLDER)
-    ) &&
+    !(f.to.group === 'services' && f.to.area === 'service' && !isFrameworkAdapter(f.to)) &&
     !isPure(f.to),
   L4: (f) => isImport(f) && inLayer(f.from, 'application/') && ownArea(f, 'data/'),
-  L6: (f) => isImport(f) && inLayer(f.from, 'data/') && isFramework(f.to),
+  L6: (f) =>
+    isImport(f) && inLayer(f.from, 'data/') && (isFramework(f.to) || isFrameworkAdapter(f.to)),
   // Lint refuses our own folders; the scan sees a framework a hook calls itself (#1765)
-  L7: (f) => isImport(f) && inLayer(f.from, 'cms/') && isFramework(f.to),
+  L7: (f) =>
+    isImport(f) && inLayer(f.from, 'cms/') && (isFramework(f.to) || isFrameworkAdapter(f.to)),
   L8: (f) => f.kind === FACT.payloadCall && inLayer(f.from, 'cms/'),
   L10: (f) =>
     isImport(f) &&
     inLayer(f.from, 'ui/') &&
-    (ownArea(f, 'data/') || f.to.family === 'payload' || isAdapterKit(f.to)),
+    (ownArea(f, 'data/') ||
+      f.to.family === 'payload' ||
+      isAdapterKit(f.to) ||
+      isFrameworkAdapter(f.to)),
   // Binding the adapter is the entry files' job (record 1.4): its one file is not a raw data/ read
   // ...and that file exports only the area's adapter, so the exemption passes no raw read through
   L12: (f) =>

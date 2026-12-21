@@ -1,12 +1,8 @@
 import type { PayloadRequest } from 'payload'
 import { describe, expect, it, vi } from 'vitest'
 
-import {
-  RETENTION_SCHEDULE,
-  releaseStuckJobs,
-  STUCK_AFTER_MS,
-  withoutPersonalData,
-} from './retentionJobs'
+import { RETENTION_SCHEDULE, releaseStuckJobs, withoutPersonalData } from './retentionJobs'
+import { releaseStuckJobsIn, STUCK_AFTER_MS } from './stuckJobs'
 
 describe('withoutPersonalData (#274)', () => {
   it('passes the result through', async () => {
@@ -36,7 +32,7 @@ describe('withoutPersonalData (#274)', () => {
 describe('releaseStuckJobs (#274)', () => {
   const NOW = Date.parse('2026-10-24T12:00:00.000Z')
 
-  const run = async (stuck: number) => {
+  const run = async (stuck: number, release = releaseStuckJobs) => {
     const db = {
       count: vi.fn(async () => ({ totalDocs: stuck })),
       updateMany: vi.fn(async () => []),
@@ -46,7 +42,7 @@ describe('releaseStuckJobs (#274)', () => {
     const defaultBeforeSchedule = vi.fn(async () => ({ shouldSchedule: true }))
     vi.useFakeTimers()
     vi.setSystemTime(NOW)
-    const result = await releaseStuckJobs({
+    const result = await release({
       defaultBeforeSchedule,
       jobStats: {} as never,
       queueable: { taskConfig: { slug: 'deleteX' } } as never,
@@ -90,5 +86,30 @@ describe('releaseStuckJobs (#274)', () => {
     expect(db.updateMany).not.toHaveBeenCalled()
     expect(warn).not.toHaveBeenCalled()
     expect(defaultBeforeSchedule).toHaveBeenCalled()
+  })
+})
+
+describe('releaseStuckJobsIn (#1976)', () => {
+  it('releases only its own queue’s jobs, and says which queue it speaks for', async () => {
+    const db = {
+      count: vi.fn(async () => ({ totalDocs: 2 })),
+      updateMany: vi.fn(async () => []),
+    }
+    const warn = vi.fn()
+    const req = { payload: { db, logger: { warn } } } as unknown as PayloadRequest
+    await releaseStuckJobsIn(
+      'agent-publisher',
+      'Publisher',
+    )({
+      defaultBeforeSchedule: vi.fn(async () => ({ shouldSchedule: true })),
+      jobStats: {} as never,
+      queueable: { taskConfig: { slug: 'publishX' } } as never,
+      req,
+    })
+    const [{ where }] = db.updateMany.mock.calls[0] as unknown as [{ where: { and: unknown[] } }]
+    expect(where.and[0]).toEqual({ queue: { equals: 'agent-publisher' } })
+    expect(warn).toHaveBeenCalledWith(
+      'Publisher: 2 publishX job(s) were stuck in processing; queued again',
+    )
   })
 })

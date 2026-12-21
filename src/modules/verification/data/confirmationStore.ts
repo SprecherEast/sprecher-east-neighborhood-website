@@ -1,7 +1,7 @@
 import type { CollectionSlug, Payload, PayloadRequest, Where } from 'payload'
 
 import type { EmailConfirmation } from '@/payload-types'
-import { toItemId, toStoredId } from '@/platform/payload/storedId'
+import { toItemId, toStoredId, toStoredIds } from '@/platform/payload/storedId'
 
 import type { ConfirmationStore, NewLink } from '../domain/ports'
 import type { Confirmation } from '../domain/types'
@@ -196,7 +196,7 @@ export function payloadConfirmationStore(
     // An id that is no stored id names nothing
     deleteStillConfirmedBefore: (ids, cutoff) =>
       deleteStillMatching(
-        ids.map(toStoredId).filter((id): id is number => id !== null),
+        toStoredIds(ids),
         { confirmedAt: { less_than: cutoff } },
       ),
   }

@@ -1,90 +1,94 @@
-import 'server-only'
-
-import configPromise from '@payload-config'
-import { login } from '@payloadcms/next/auth'
-import { cookies, headers } from 'next/headers'
 import {
   createLocalReq,
   generateExpiredPayloadCookie,
   getFieldsToSign,
-  getPayload,
   jwtSign,
   logoutOperation,
 } from 'payload'
 import { addSessionToUser } from 'payload/shared'
-import { cache } from 'react'
 
 import type { User } from '@/payload-types'
+import type { WebRequest } from '@/platform/lib'
+import { CURRENT_PASSWORD_CONFIRMED } from '@/platform/payload/hookContextKeys'
+import { toItemId, toStoredId } from '@/platform/payload/storedId'
 
 import type { PasswordChangeValues, SignInValues } from '../domain/credentials'
-import { CURRENT_PASSWORD_CONFIRMED } from '../domain/passwordConfirmation'
-import type { PasswordChangeOutcome } from '../domain/ports'
+import type { AccountId } from '../domain/ids'
+import type { PasswordChangeOutcome, SignInSession } from '../domain/ports'
 import { sessionStartedAt } from '../domain/signInSession'
 import type { CurrentUser } from '../domain/types'
-import { USERS } from '../domain/usersCollection'
 import { setPayloadAuthCookie } from './authCookies'
 import { isRefusal } from './failures'
 import { toCurrentUser } from './mappers'
 import { keepSignedIn } from './rememberedSession'
+import { sitePayload } from './sitePayload'
 
 /** An account from the users collection, as Payload's auth returns it. */
-type SessionAccount = User & { collection: typeof USERS }
+type SessionAccount = User & { collection: 'users' }
+
+// Every function here acts on the request it is given (the Web request port, #1899): its headers
+// say who is signed in, and its answer carries the auth cookie.
 
 /**
  * The Payload user this request's auth cookie belongs to, or null (Payload's own check). Only an
  * account counts: an MCP API key sent as a header authenticates as the key itself (#336).
  */
-async function getSessionPayloadUser(): Promise<SessionAccount | null> {
-  const payload = await getPayload({ config: configPromise })
-  const { user } = await payload.auth({ headers: await headers() })
-  if (!user || user.collection !== USERS || !('email' in user)) return null
-  return { ...user, collection: USERS }
+async function getSessionPayloadUser(web: WebRequest): Promise<SessionAccount | null> {
+  const payload = await sitePayload()
+  const { user } = await payload.auth({ headers: await web.headers() })
+  if (!user || user.collection !== 'users' || !('email' in user)) return null
+  return { ...user, collection: 'users' }
 }
 
 /**
- * Who is signed in for this request, or null, checked by Payload's Local API. Cached per request,
- * so a page, its metadata and the checks it makes ask Payload once.
+ * Who is signed in for this request, or null, checked by Payload's Local API: the sessions port's
+ * `current()`. Not cached here: `server.ts` asks it once per request where it binds it.
  */
-export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
-  const user = await getSessionPayloadUser()
+export async function getCurrentUser(web: WebRequest): Promise<CurrentUser | null> {
+  const user = await getSessionPayloadUser(web)
   return user ? toCurrentUser(user) : null
-})
-
-/** The signed-in account behind this request and when its session was started. */
-export type SignInSession = { accountId: number; email: string; signedInAt: Date | null }
+}
 
 /**
  * The signed-in account and when this session began, or null when nobody is signed in (#1314,
- * decision 0021). Payload stores each sign-in as a session with its own `createdAt` and names it
- * in the token (`_sid`); a refresh only moves the session's end, so the time is when the person
- * really signed in. A missing session, token without an id or unreadable time gives a null
- * `signedInAt`, which counts as not recent. Not cached: a step-up check must see this moment.
+ * decision 0021): the sessions port's `signInSession()` (#1890). Payload stores each sign-in as a
+ * session with its own `createdAt` and names it in the token (`_sid`); a refresh only moves the
+ * session's end, so the time is when the person really signed in. A missing session, token
+ * without an id or unreadable time gives a null `signedInAt`, which counts as not recent. Not
+ * cached: a step-up check must see this moment.
  */
-export async function getSignInSession(): Promise<SignInSession | null> {
-  const user = await getSessionPayloadUser()
+export async function getSignInSession(web: WebRequest): Promise<SignInSession | null> {
+  const user = await getSessionPayloadUser(web)
   if (!user) return null
   const sessionId = (user as { _sid?: unknown })._sid
   return {
-    accountId: user.id,
+    accountId: toItemId(user.id),
     email: user.email,
     signedInAt: sessionStartedAt(user.sessions, sessionId),
   }
 }
 
 /**
- * Signs in with Payload's own Next.js helper (`login` from `@payloadcms/next/auth`): it runs
- * Payload's `login` operation, so a wrong password counts towards the lockout, and sets the auth
- * cookie from the users collection's auth settings (#234: Secure in production), which last two
- * hours. With `rememberMe` ("Keep me signed in") the session then lasts a week instead (#587).
- * Throws Payload's error when it refuses.
+ * Signs in as Payload's own Next.js helper (`login` from `@payloadcms/next/auth`) did, without
+ * Next.js: Payload's `login` operation, so a wrong password counts towards the lockout, then the
+ * auth cookie set on this request with the users collection's auth settings (#234: Secure in
+ * production), which lasts two hours; the same name, flags and lifetime as the helper's (#1899,
+ * `setCookieHeaders.payload.test.ts`). With `rememberMe` ("Keep me signed in") the session
+ * then lasts a week instead (#587). Throws Payload's error when it refuses.
  */
-export async function startSession({ email, password, rememberMe }: SignInValues): Promise<void> {
-  const { token } = await login({ collection: USERS, config: configPromise, email, password })
+export async function startSession(
+  web: WebRequest,
+  { email, password, rememberMe }: SignInValues,
+): Promise<void> {
+  // As the helper asked: a sign-in also starts the job runners, if nothing started them yet
+  const payload = await sitePayload({ cron: true })
+  const { token } = await payload.login({ collection: 'users', data: { email, password } })
+  if (token) await setPayloadAuthCookie(web, token)
   if (!rememberMe) return
   // Payload always returns the token here; if it ever stops, fail rather than keep a short sign-in
   // the person asked to be long
   if (!token) throw new Error('Payload returned no sign-in token')
-  await keepSignedIn(token)
+  await keepSignedIn(web, token)
 }
 
 /**
@@ -97,14 +101,18 @@ export async function startSession({ email, password, rememberMe }: SignInValues
  * Throws when the account is gone or Payload fails.
  */
 export async function startSessionFor(
-  accountId: number,
+  web: WebRequest,
+  account: AccountId,
   { rememberMe = false }: { rememberMe?: boolean } = {},
 ): Promise<void> {
-  const payload = await getPayload({ config: configPromise })
-  const users = payload.collections[USERS].config
+  // An id that is no stored id names no account: gone, as for a deleted one
+  const accountId = toStoredId(account)
+  if (accountId === null) throw new Error('The account to sign in to is gone')
+  const payload = await sitePayload()
+  const users = payload.collections.users.config
   // The stored row, as Payload's login reads it, so the new session is added to its sessions
   const row = await payload.db.findOne<User>({
-    collection: USERS,
+    collection: 'users',
     where: { id: { equals: accountId } },
   })
   if (!row) throw new Error('The account to sign in to is gone')
@@ -120,8 +128,8 @@ export async function startSessionFor(
     secret: payload.secret,
     tokenExpiration: users.auth.tokenExpiration,
   })
-  await setPayloadAuthCookie(token)
-  if (rememberMe) await keepSignedIn(token)
+  await setPayloadAuthCookie(web, token)
+  if (rememberMe) await keepSignedIn(web, token)
 }
 
 /**
@@ -134,11 +142,11 @@ export async function startSessionFor(
  * the auth cookie, leaving the browser signed in. The auth cookie's name, domain and path come
  * from Payload's own expired cookie, so the right one is deleted.
  */
-export async function endSession(): Promise<void> {
-  const payload = await getPayload({ config: configPromise })
-  const users = payload.collections[USERS]
+export async function endSession(web: WebRequest): Promise<void> {
+  const payload = await sitePayload()
+  const users = payload.collections.users
   try {
-    const user = await getSessionPayloadUser()
+    const user = await getSessionPayloadUser(web)
     if (user) {
       await logoutOperation({ collection: users, req: await createLocalReq({ user }, payload) })
     }
@@ -148,8 +156,7 @@ export async function endSession(): Promise<void> {
       cookiePrefix: payload.config.cookiePrefix,
       returnCookieAsObject: true,
     })
-    const cookieStore = await cookies()
-    cookieStore.delete({ name, domain, path, secure })
+    await web.cookies.clear(name, { domain, path, secure })
   }
 }
 
@@ -162,18 +169,16 @@ export async function endSession(): Promise<void> {
  * Payload keeps only this request's session when a password changes, so the browser stays signed
  * in and every other session ends, including the one the check below records.
  */
-export async function setOwnPassword({
-  currentPassword,
-  newPassword,
-}: Pick<PasswordChangeValues, 'currentPassword' | 'newPassword'>): Promise<
-  Exclude<PasswordChangeOutcome, 'rejected'>
-> {
-  const user = await getSessionPayloadUser()
+export async function setOwnPassword(
+  web: WebRequest,
+  { currentPassword, newPassword }: Pick<PasswordChangeValues, 'currentPassword' | 'newPassword'>,
+): Promise<Exclude<PasswordChangeOutcome, 'rejected'>> {
+  const user = await getSessionPayloadUser(web)
   if (!user) return 'signed-out'
-  const payload = await getPayload({ config: configPromise })
+  const payload = await sitePayload()
   if (!(await isPasswordFor(user.email, currentPassword))) return 'wrong-password'
   await payload.update({
-    collection: USERS,
+    collection: 'users',
     id: user.id,
     data: { password: newPassword },
     depth: 0,
@@ -194,10 +199,10 @@ export async function setOwnPassword({
  * password changes (nobody holds its token). Throws when Payload fails rather than refuses.
  */
 export async function isPasswordFor(email: string, password: string): Promise<boolean> {
-  const payload = await getPayload({ config: configPromise })
+  const payload = await sitePayload()
   try {
     await payload.login({
-      collection: USERS,
+      collection: 'users',
       data: { email, password },
       overrideAccess: false,
     })

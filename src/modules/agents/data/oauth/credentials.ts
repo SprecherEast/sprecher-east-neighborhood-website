@@ -1,8 +1,8 @@
-import type { SQLiteAdapter } from '@payloadcms/db-sqlite'
 import { and, eq, isNull } from '@payloadcms/db-sqlite/drizzle'
 import type { Payload } from 'payload'
 
 import type { ItemId } from '@/platform/lib'
+import { sqliteTable } from '@/platform/payload/sqliteTable'
 import { toItemId, toStoredId } from '@/platform/payload/storedId'
 
 import { OAUTH_TOKENS } from '../../domain/oauth/constants'
@@ -28,13 +28,8 @@ const withItemIds = (c: Credential<number>): Credential => ({
   consentedBy: c.consentedBy === null ? null : toItemId(c.consentedBy),
 })
 
-/** The adapter and the tokens table, for the two statements Payload's own API cannot make atomic. */
-function tokensTable(payload: Payload) {
-  const adapter = payload.db as unknown as SQLiteAdapter
-  const table = adapter.tables.oauth_tokens
-  if (!table) throw new Error('The OAuth tokens table is missing')
-  return { adapter, table }
-}
+/** The tokens table, for the two statements Payload's own API cannot make atomic. */
+const tokensTable = (payload: Payload) => sqliteTable(payload, 'oauth_tokens')
 
 /**
  * Codes and tokens on Payload (the `CredentialStore` port, #1924), in the OAuth tokens collection.
@@ -78,8 +73,8 @@ export function payloadCredentialStore(payload: Payload): CredentialStore {
     async spend(id, at) {
       const stored = toStoredId(id)
       if (stored === null) return false
-      const { adapter, table } = tokensTable(payload)
-      const spent = await adapter.drizzle
+      const { db, table } = tokensTable(payload)
+      const spent = await db
         .update(table)
         .set({ usedAt: at.toISOString() })
         .where(and(eq(table.id, stored), isNull(table.usedAt)))
@@ -95,8 +90,8 @@ export function payloadCredentialStore(payload: Payload): CredentialStore {
      * in between.
      */
     async endFamily(family, at) {
-      const { adapter, table } = tokensTable(payload)
-      await adapter.drizzle
+      const { db, table } = tokensTable(payload)
+      await db
         .update(table)
         .set({ revokedAt: at.toISOString() })
         .where(and(eq(table.family, family), isNull(table.revokedAt)))

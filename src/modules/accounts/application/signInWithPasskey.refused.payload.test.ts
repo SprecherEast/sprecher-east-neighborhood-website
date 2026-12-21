@@ -26,9 +26,6 @@ import { newSoftwareCredential } from '../testing/softwareAuthenticator'
  */
 
 vi.mock('server-only', () => ({}))
-vi.mock('next/headers', async () => (await import('../testing/passkeySignInHarness')).nextHeaders)
-vi.mock('next/server', async () => (await import('../testing/passkeySignInHarness')).nextServer)
-vi.mock('@payloadcms/next/auth', () => ({ login: vi.fn() }))
 
 let site: Site
 const whoHolds = () => holds(site)
@@ -160,7 +157,8 @@ describe('a refused sign-in', () => {
     const who = await holder(site.ada)
     const options = await start(site)
     const answer = answerTo(who, options, { counter: 20 })
-    const cookie = request.jar.get(CHALLENGE_COOKIE) as { value: string }
+    const cookie = request.jar.get(CHALLENGE_COOKIE)
+    if (!cookie) throw new Error('No challenge cookie was set')
     expect(await site.flow.finishPasskeySignIn({ answer, rememberMe: false })).toEqual({ ok: true })
 
     request.jar.clear()

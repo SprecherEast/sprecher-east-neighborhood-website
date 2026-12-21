@@ -8,10 +8,12 @@ import type {
   SuggestedItem,
   Suggestions,
 } from '../suggestions'
-import { readMarkdown } from './inMemoryBodyReader'
+import { lastDecision, TAKEN_BACK_UNREVIEWED } from '../decisionRecord'
+import { listLimit } from '../paging'
+import { blankToNull } from '../reviewQueue'
+import { markdownOf, readMarkdown } from './inMemoryBodyReader'
 import {
   latestOf,
-  readOf,
   shopOf,
   type InMemorySuggestionsOptions,
   type Pictured,
@@ -42,6 +44,11 @@ export const eventDraftOf = (suggestion: SuggestedEvent): EventDraft => ({
   registrationUrl: null,
 })
 
+const textOrNull = (value: string) => {
+  const text = blankToNull(value)
+  return typeof text === 'string' ? text : null
+}
+
 function intakeOf<Suggestion extends SuggestedItem, Draft extends Pictured, Changes>(
   shop: Shop<Suggestion, Draft, Changes>,
 ): Suggestions<Suggestion, Draft, Changes>['intake'] {
@@ -69,6 +76,7 @@ function intakeOf<Suggestion extends SuggestedItem, Draft extends Pictured, Chan
       if (stored) return { status: 'duplicate' }
       const id = String(items.size + 1)
       const version: Version<Draft> = {
+        id: shop.nextVersion(),
         status: filing.publish ? 'published' : 'draft',
         moderationStatus: filing.publish ? 'approved' : 'suggested',
         publishDecision: filing.decision,
@@ -77,6 +85,9 @@ function intakeOf<Suggestion extends SuggestedItem, Draft extends Pictured, Chan
       items.set(id, {
         id,
         slug: suggestion.slug,
+        // A blank source is stored as none, as the real store's fields do
+        sourceName: textOrNull(suggestion.sourceName),
+        sourceUrl: textOrNull(suggestion.sourceUrl),
         externalId: suggestion.externalId,
         contentHash: suggestion.contentHash,
         agentRunId: filing.agentRunId,
@@ -85,19 +96,6 @@ function intakeOf<Suggestion extends SuggestedItem, Draft extends Pictured, Chan
         live: filing.publish ? version : null,
       })
       return { status: 'stored', id, published: filing.publish }
-    },
-
-    async hold(id, decision) {
-      const item = items.get(id)
-      if (!item) throw new Error(`No item ${id} to hold`)
-      // The reason replaces the record, as the real store does (the kernel's `hold`)
-      item.versions.push({
-        ...latestOf(item),
-        status: 'draft',
-        moderationStatus: 'suggested',
-        publishDecision: decision,
-      })
-      item.live = null
     },
   }
 }
@@ -109,10 +107,27 @@ function deskOf<Suggestion extends SuggestedItem, Draft extends Pictured, Change
   return {
     async read(id) {
       const item = items.get(id)
-      return item ? readOf(item) : null
+      return item ? shop.readOf(item) : null
     },
 
-    async publish(id, { decision, approve, sourceRunId }) {
+    async waiting(limit) {
+      // Ids are numbers as text in the order the items were stored: the newest has the highest
+      return [...items.values()]
+        .filter((item) => item.live === null && latestOf(item).moderationStatus === 'suggested')
+        .sort((a, b) => Number(b.id) - Number(a.id))
+        .slice(0, listLimit(limit))
+        .map((item) => ({ id: item.id, title: latestOf(item).draft.title }))
+    },
+
+    async markdownOf(body) {
+      return markdownOf(body)
+    },
+
+    async publish(id, { decision, approve, sourceRunId, version }) {
+      const stored = items.get(id)
+      if (stored && version !== undefined && shop.readOf(stored).state.latestVersion !== version) {
+        return { status: 'stale' }
+      }
       return act(id, (item) => {
         const answer = save(
           item,
@@ -125,7 +140,32 @@ function deskOf<Suggestion extends SuggestedItem, Draft extends Pictured, Change
       })
     },
 
-    async takeBack(id, { decision }) {
+    async confirmLive(id, { decision, version }) {
+      const item = items.get(id)
+      if (!item) return { status: 'stale' }
+      // As the real store reads the history: the version below the one that publish wrote
+      const newest = [...item.versions].reverse()
+      const endsWithIt = (at: number) => lastDecision(newest[at]?.publishDecision) === decision
+      const at = newest.findIndex(
+        (v, i) => v.status === 'published' && endsWithIt(i) && !endsWithIt(i + 1),
+      )
+      const below = at >= 0 ? newest[at + 1] : undefined
+      if (shop.historyUnreadable || below === undefined) return { status: 'liveUnreviewed' }
+      if (below.id === version) return { status: 'confirmed' }
+      // Someone published another version just before: it stays live as they published it
+      if (below.status === 'published') return { status: 'stale' }
+      if (item.live) {
+        save(item, { status: 'draft', moderationStatus: 'suggested' }, TAKEN_BACK_UNREVIEWED)
+        item.live = null
+      }
+      return { status: 'stale' }
+    },
+
+    async takeBack(id, { decision, version }) {
+      const stored = items.get(id)
+      if (stored && version !== undefined && shop.readOf(stored).state.latestVersion !== version) {
+        return { status: 'stale' }
+      }
       return act(id, (item) => {
         const answer = save(item, { status: 'draft', moderationStatus: 'suggested' }, decision)
         item.live = null

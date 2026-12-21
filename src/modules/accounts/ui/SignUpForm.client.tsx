@@ -11,7 +11,7 @@ import { HEADER_SCROLL_MARGIN } from '@/platform/ui/scrollMargin'
 
 import { signUp } from '../actions'
 import { signUpSchema, type SignUpInput, type SignUpValues } from '../domain/credentials'
-import { SIGN_IN_PATH } from '../domain/paths'
+import { SIGN_IN_PATH } from '../paths'
 import type { SignUpFailure } from '../domain/types'
 import { NewPasswordFields } from './NewPasswordFields.client'
 import { SignInMethods } from './SignInMethods'

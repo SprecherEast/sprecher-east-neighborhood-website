@@ -7,8 +7,8 @@ import {
   serverOnlyFieldAccess,
 } from '@/platform/payload/roles'
 
-import { PASSKEY_LABEL_MAX_LENGTH, PASSKEYS } from '../domain/passkeys'
-import { USERS } from '../domain/usersCollection'
+import { PASSKEY_LABEL_MAX_LENGTH } from '../domain/passkeys'
+import type { AccountFlowsFor } from './flows'
 import { passkeyRemovedNote } from './passkeyRemovedNote'
 
 /**
@@ -28,10 +28,14 @@ const supportView = {
  * collection through the API; they see their own list through the module's use cases. The
  * credential ID is unique, so a save can only insert, and the owning account's delete removes
  * its passkeys (`deletePasskeysWithAccount`). An admin's delete sends the account a note
- * (`passkeyRemovedNote`, #1316).
+ * (`passkeyRemovedNote`, #1316) through the flows `cms.ts` binds for each request (#1901).
  */
-export const Passkeys: CollectionConfig = {
-  slug: PASSKEYS,
+export const createPasskeys = ({
+  flowsFor,
+}: {
+  flowsFor: AccountFlowsFor<'passkeyWasRemoved'>
+}): CollectionConfig => ({
+  slug: 'passkeys',
   access: {
     read: isAdmin,
     delete: isAdmin,
@@ -44,14 +48,14 @@ export const Passkeys: CollectionConfig = {
       'Passkeys residents added to sign in. Read and delete only, for support: a deleted passkey stops working at once, and the resident can still sign in another way (password, Google, or forgot password).',
     useAsTitle: 'label',
   },
-  hooks: { afterDelete: [passkeyRemovedNote] },
+  hooks: { afterDelete: [passkeyRemovedNote(flowsFor)] },
   defaultSort: '-createdAt',
   disableDuplicate: true,
   fields: [
     {
       name: 'account',
       type: 'relationship',
-      relationTo: USERS,
+      relationTo: 'users',
       required: true,
       index: true,
       access: supportView,
@@ -98,4 +102,4 @@ export const Passkeys: CollectionConfig = {
     { name: 'lastUsedAt', type: 'date', access: supportView },
   ],
   timestamps: true,
-}
+})

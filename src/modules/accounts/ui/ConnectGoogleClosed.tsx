@@ -4,7 +4,7 @@ import { message } from '@/platform/lib'
 import { Alert } from '@/platform/ui/Alert'
 import { Button } from '@/platform/ui/Button'
 
-import { SIGN_IN_PATH } from '../domain/paths'
+import { SIGN_IN_PATH } from '../paths'
 
 /**
  * What the password step says once it can't go on (#1338): one fixed message and the way back to

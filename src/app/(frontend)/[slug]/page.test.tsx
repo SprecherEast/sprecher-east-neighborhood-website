@@ -15,10 +15,6 @@ vi.mock('next/headers', () => ({ draftMode: async () => ({ isEnabled: false }) }
 vi.mock('@/modules/site/server', () => ({
   getPageBySlug: site.getPageBySlug,
   listPageSlugs: site.listPageSlugs,
-  PayloadRedirects: (props: unknown) => {
-    site.redirects(props)
-    return null
-  },
   PageHero: (props: unknown) => {
     site.hero(props)
     return null
@@ -42,6 +38,12 @@ vi.mock('@/platform/ui/PageBackdrop', () => ({
   }) => {
     site.backdrop(image, firstScreen)
     return <>{children}</>
+  },
+}))
+vi.mock('../redirects', () => ({
+  PayloadRedirects: (props: unknown) => {
+    site.redirects(props)
+    return null
   },
 }))
 vi.mock('./pageBlocks', () => ({ pageBlocks: { marker: 'the block registry' } }))

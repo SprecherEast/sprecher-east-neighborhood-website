@@ -8,6 +8,7 @@ import 'server-only'
 import { draftMode } from 'next/headers'
 import { createElement, type ComponentProps } from 'react'
 
+import type { ItemId } from '@/platform/lib'
 import { startOfToday } from '@/platform/lib/timezone'
 import { oncePerRequest, oncePerRequestByValue } from '@/platform/service/next'
 
@@ -18,6 +19,7 @@ import * as eventPage from './application/findEventPage'
 import * as thisWeek from './application/findEventsThisWeek'
 import * as upcoming from './application/findUpcomingEvents'
 import { EventListPage as EventList } from './ui/EventListPage'
+import { eventAddress } from './ui/eventsHref'
 import { toEventsThisWeekProps } from './ui/thisWeekProps'
 
 const { events: store, preview, categories, toThisWeekRequest } = eventsAdapter
@@ -58,6 +60,12 @@ export const findUpcomingEvents = (options?: Parameters<typeof upcoming.findUpco
 export const getEventBySlug = oncePerRequest(async (slug: string) =>
   (await draftMode()).isEnabled ? preview.getBySlug(slug) : events.getBySlug(slug),
 )
+
+/**
+ * The address of the event with `id` as a visitor may see it, or `null` for a draft, a deleted
+ * event or an id no event has: how another area's redirect lands a visitor on an event (#1919).
+ */
+export const findEventAddress = async (id: ItemId) => eventAddress(await events.findSlug(id))
 
 /** Every event's address and last edit, for static pages and the sitemap. */
 export const listEventSlugs = () => events.listSlugs()

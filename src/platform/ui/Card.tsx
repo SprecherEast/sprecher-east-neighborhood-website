@@ -1,8 +1,9 @@
 import { cva, type VariantProps } from 'class-variance-authority'
-import NextLink from 'next/link'
 import React from 'react'
 
 import { cn } from '@/platform/lib/cn'
+
+import { AppLink } from './AppLink'
 
 /*
  * The one card (#163, docs/ui/component-set.md): a box with parts. The variants keep today's looks
@@ -119,13 +120,13 @@ export function CardTitle({
       className={cn('text-lg leading-snug font-semibold text-balance text-foreground', className)}
     >
       {href ? (
-        <NextLink
+        <AppLink
           href={href}
           data-card-link
           className="rounded-sm transition-colors duration-200 group-hover:text-primary-strong after:absolute after:inset-0 after:rounded-[inherit] after:content-[''] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           {children}
-        </NextLink>
+        </AppLink>
       ) : (
         children
       )}

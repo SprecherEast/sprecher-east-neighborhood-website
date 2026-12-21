@@ -53,7 +53,10 @@ const POST_VIEW = [
 
 const CATEGORY_VIEW = ['id', 'title', 'slug', 'parent'] as const satisfies Keys<Category>
 
-/** Everything of a run an agent needs to resume or read back: its cursors, counts, errors and report. */
+/**
+ * Everything of a run an agent needs to resume or read back: its cursors, counts, errors and report,
+ * and what the site's publisher decided of the items it filed (#1977).
+ */
 const RUN_VIEW = [
   'id',
   'runId',
@@ -69,6 +72,7 @@ const RUN_VIEW = [
   'errors',
   'cost',
   'report',
+  'publisherDecisions',
   'createdAt',
   'updatedAt',
 ] as const satisfies Keys<AgentRun>

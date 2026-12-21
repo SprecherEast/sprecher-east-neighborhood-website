@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, it } from 'node:test'
+import * as yaml from 'js-yaml'
 
 import { classifySafety, safetyRules } from '../lib/safety.mjs'
 import { contract, intelligenceDir } from './helpers.mjs'
@@ -189,9 +190,24 @@ describe('classifySafety: no item text', () => {
 })
 
 describe('the definition the stages read', () => {
-  it('is safety.yaml itself, appended to the coverage policy under its own heading', () => {
-    const text = readFileSync(path.join(intelligenceDir, 'safety.yaml'), 'utf8').trim()
-    assert.ok(contract.coverage.includes('## What counts as a safety item (safety.yaml)'))
-    assert.ok(contract.coverage.includes(text))
+  const heading = '## What counts as a safety item (safety.yaml)'
+  const definition = yaml.load(readFileSync(path.join(intelligenceDir, 'safety.yaml'), 'utf8'), {
+    schema: yaml.JSON_SCHEMA,
+  })
+
+  it('is safety.yaml’s meaning and sources, appended to the coverage policy under its own heading', () => {
+    const section = contract.coverage.slice(contract.coverage.indexOf(heading))
+    const block = /```yaml\n([\s\S]*?)\n```/.exec(section)
+    assert.ok(block, 'the section holds a YAML block')
+    assert.deepEqual(yaml.load(block[1], { schema: yaml.JSON_SCHEMA }), {
+      meaning: definition.meaning,
+      sources: definition.sources,
+    })
+  })
+
+  it('leaves out routine, which is the reviewer’s and the publisher’s, not a scout stage’s', () => {
+    assert.ok(definition.routine, 'safety.yaml defines routine')
+    assert.ok(!contract.coverage.includes(definition.routine))
+    assert.ok(!/^routine:/m.test(contract.coverage))
   })
 })

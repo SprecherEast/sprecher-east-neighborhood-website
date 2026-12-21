@@ -1,6 +1,6 @@
 import type { Payload } from 'payload'
 
-import { toItemId, toStoredId } from '@/platform/payload/storedId'
+import { toItemId, toStoredIds } from '@/platform/payload/storedId'
 import { bootPayload, NO_REVALIDATE } from '@/platform/payload/testing/inMemoryPayload'
 
 import {
@@ -37,7 +37,7 @@ async function payloadHarness(): Promise<EventStoreHarness> {
           date: event.date,
           cancelled: event.cancelled ?? false,
           officialBody: event.officialBody ?? null,
-          categories: (event.categories ?? []).flatMap((key) => toStoredId(categoryIds[key] ?? '') ?? []),
+          categories: toStoredIds((event.categories ?? []).map((key) => categoryIds[key] ?? '')),
           _status: event.hidden ? ('draft' as const) : ('published' as const),
         }
         const { id } = await payload.create({ collection: 'events', data, ...write })
@@ -48,7 +48,14 @@ async function payloadHarness(): Promise<EventStoreHarness> {
           await payload.update({ collection: 'events', id, data: edit, draft: true, ...write })
         }
       }
-      return { store: eventStore, eventIds, categoryIds }
+      return {
+        store: eventStore,
+        eventIds,
+        categoryIds,
+        async remove(slug) {
+          await payload.delete({ collection: 'events', where: { slug: { equals: slug } }, ...write })
+        },
+      }
     },
   }
 }

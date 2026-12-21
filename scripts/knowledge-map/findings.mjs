@@ -76,11 +76,8 @@ function adapterFindings(adapterExports) {
   })
 }
 
-/**
- * The owner of each content type (by node id): the shared content base for its types, else the area
- * folder that holds it in the scan's data model, else null (no area owns it: media, Payload's own).
- */
-function ownersOf(contentTypes) {
+/** Content type node id → its owner: an area's folder name, the content base's key, or null. */
+export function ownersOf(contentTypes) {
   const owners = new Map()
   for (const node of contentTypes.nodes) {
     if (node.type !== 'collection' && node.type !== 'global') continue

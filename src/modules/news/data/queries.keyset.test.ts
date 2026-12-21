@@ -1,11 +1,15 @@
 import type { Payload } from 'payload'
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
-import { parseCursor } from '@/platform/lib'
+import { parseCursor, type ItemId } from '@/platform/lib'
+import { toItemId } from '@/platform/payload/storedId'
 import { bootPayload, NO_REVALIDATE, paragraph } from '@/platform/payload/testing/inMemoryPayload'
 import { expectEveryItemOnce, readListing } from '@/platform/payload/testing/readListing'
 
-import type * as Queries from './queries'
+import { toPostBookmark } from '../domain/bookmark'
+import { NEWS_LIST, POSTS_PAGE_SIZE } from '../domain/listing'
+import type { PostStore } from '../domain/ports'
+import { hoursAgo } from '../testing/contract/fixtures'
 
 /**
  * "Load more" on /posts pages by cursor, not by offset (#125): posts that change between two
@@ -13,10 +17,8 @@ import type * as Queries from './queries'
  */
 
 let payload: Payload
-let queries: typeof Queries
+let posts: PostStore
 
-const NOW = Date.parse('2026-06-15T12:00:00.000Z')
-const hoursAgo = (hours: number) => new Date(NOW - hours * 3_600_000).toISOString()
 
 // 22 posts (12 a page), newest first: six share one time, at positions 10 to 15, across the end
 // of page 1
@@ -27,7 +29,7 @@ const DRAFT_HOURS_AGO = [10, 13]
 
 beforeAll(async () => {
   ;({ payload } = await bootPayload())
-  queries = await import('./queries')
+  posts = (await import('./adapter')).newsAdapter.posts
 }, 60_000)
 
 let created = 0
@@ -48,7 +50,7 @@ async function createPost(publishedAt: string, published = true) {
   })
 }
 
-const update = (id: number, data: Record<string, unknown>) =>
+const update = (id: ItemId | number, data: Record<string, unknown>) =>
   payload.update({ collection: 'posts', id, data, overrideAccess: true, context: NO_REVALIDATE })
 
 beforeEach(async () => {
@@ -77,25 +79,31 @@ async function listingNow() {
   })
   // SQLite sorts posts without a date last when newest come first
   return [...docs.filter((doc) => doc.publishedAt), ...docs.filter((doc) => !doc.publishedAt)].map(
-    (doc) => doc.id,
+    (doc) => toItemId(doc.id),
   )
 }
 
+/** Page 1 of the listing, as /posts asks for it. */
+const firstPage = () => posts.findPage({ ...NEWS_LIST, page: 1, limit: POSTS_PAGE_SIZE })
+
+/** The posts after `cursor`, as "Load more" asks for them. */
+function pageAfter(cursor: string | null) {
+  const after = toPostBookmark(cursor)
+  if (!after) throw new Error(`The store returned a bad bookmark: ${cursor}`)
+  return posts.findAfter({ ...NEWS_LIST, after, limit: POSTS_PAGE_SIZE })
+}
+
 /** Reads the listing as a visitor, running `between` while page 1 is on screen. */
-function read(between?: (onScreen: number[]) => Promise<void>) {
+function read(between?: (onScreen: ItemId[]) => Promise<void>) {
   return readListing({
-    first: () => queries.findPostPage(1),
-    after: (cursor) => {
-      const parsed = parseCursor(cursor)
-      if (!parsed) throw new Error(`The server returned a bad cursor: ${cursor}`)
-      return queries.findPostsAfter(parsed)
-    },
+    first: () => firstPage(),
+    after: (cursor) => pageAfter(cursor),
     between,
   })
 }
 
 /** The id at `index` on screen. */
-function onScreenAt(onScreen: number[], index: number): number {
+function onScreenAt(onScreen: ItemId[], index: number): ItemId {
   const id = onScreen[index]
   if (id === undefined) throw new Error(`Nothing at position ${index} on screen`)
   return id
@@ -107,10 +115,8 @@ describe('the news listing', () => {
   })
 
   it('shows posts published at the same time across a page boundary exactly once', async () => {
-    const first = await queries.findPostPage(1)
-    const cursor = parseCursor(first.nextCursor)
-    if (!cursor) throw new Error('Page 1 should have a next cursor')
-    const second = await queries.findPostsAfter(cursor)
+    const first = await firstPage()
+    const second = await pageAfter(first.nextCursor)
     // The shared time really spans the boundary
     expect(first.items.at(-1)?.publishedAt).toBe(second.items[0]?.publishedAt)
 
@@ -124,7 +130,7 @@ describe('the news listing', () => {
 
     const seen = await read()
     expectEveryItemOnce(seen, await listingNow())
-    expect(seen.ids.at(-1)).toBe(post.id)
+    expect(seen.ids.at(-1)).toBe(toItemId(post.id))
   })
 
   it('shows posts without a date across a page boundary exactly once', async () => {
@@ -132,51 +138,54 @@ describe('the news listing', () => {
     for (const id of (await listingNow()).slice(-11)) {
       await payload.db.updateOne({ collection: 'posts', id, data: { publishedAt: null } })
     }
-    const first = await queries.findPostPage(1)
+    const first = await firstPage()
     expect(parseCursor(first.nextCursor)?.key).toBeNull()
 
     expectEveryItemOnce(await read(), await listingNow())
   })
 
-  it.each<[string, (onScreen: number[]) => Promise<number>]>([
+  it.each<[string, (onScreen: ItemId[]) => Promise<ItemId>]>([
     [
       'unpublishing a post on screen',
-      async (onScreen) => (await update(onScreenAt(onScreen, 2), { _status: 'draft' })).id,
+      async (onScreen) =>
+        toItemId((await update(onScreenAt(onScreen, 2), { _status: 'draft' })).id),
     ],
     [
       'deleting a post on screen',
       async (onScreen) =>
-        (
-          await payload.delete({
-            collection: 'posts',
-            id: onScreenAt(onScreen, 2),
-            overrideAccess: true,
-            context: NO_REVALIDATE,
-          })
-        ).id,
+        toItemId(
+          (
+            await payload.delete({
+              collection: 'posts',
+              id: onScreenAt(onScreen, 2),
+              overrideAccess: true,
+              context: NO_REVALIDATE,
+            })
+          ).id,
+        ),
     ],
     [
       're-dating a post on screen to later in the list',
       async (onScreen) =>
-        (await update(onScreenAt(onScreen, 1), { publishedAt: hoursAgo(100) })).id,
+        toItemId((await update(onScreenAt(onScreen, 1), { publishedAt: hoursAgo(100) })).id),
     ],
     [
       'publishing a new post among those on screen',
-      async () => (await createPost(hoursAgo(2))).id,
+      async () => toItemId((await createPost(hoursAgo(2))).id),
     ],
     [
       'publishing a new post among those not loaded yet',
-      async () => (await createPost(hoursAgo(15))).id,
+      async () => toItemId((await createPost(hoursAgo(15))).id),
     ],
     [
       'publishing a draft',
       async () => {
         const draft = await createPost(hoursAgo(13), false)
-        return (await update(draft.id, { _status: 'published' })).id
+        return toItemId((await update(draft.id, { _status: 'published' })).id)
       },
     ],
   ])('skips and repeats nothing else after %s', async (_label, change) => {
-    let changed: number | undefined
+    let changed: ItemId | undefined
     const seen = await read(async (onScreen) => {
       changed = await change(onScreen)
     })

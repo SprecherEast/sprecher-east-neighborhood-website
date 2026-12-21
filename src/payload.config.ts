@@ -23,9 +23,11 @@ import {
   Users,
 } from '@/modules/accounts/cms'
 import {
+  AgentReviews,
   AgentRuns,
   createAgentReviewItems,
   createMcpOptions,
+  createPublisherTask,
   createRunRetentionTask,
   mcpAnswersWhenDone,
   OAuthClients,
@@ -68,7 +70,7 @@ import { emailAdapterFromEnv } from '@/platform/email/emailAdapter'
 import { payloadEmailSender } from '@/platform/email/payloadEmailSender'
 import { restrictEditLocks } from '@/platform/payload/restrictEditLocks'
 import { restrictJobStats } from '@/platform/payload/restrictJobStats'
-import { ADMIN_FORGOT_ROUTE, ADMIN_ROUTE } from '@/platform/payload/adminRoutes'
+import { ADMIN_FORGOT_ROUTE, ADMIN_ROUTE } from '@/platform/lib/adminRoutes'
 import { JOB_RUNNERS } from '@/platform/payload/jobRunners'
 import { documentHref } from '@/platform/lib/documentHref'
 import { expireCacheTag } from '@/platform/payload/expireCacheTag'
@@ -95,14 +97,15 @@ const Pages = createPagesCollection({
 })
 // Email confirmation by link (#183): once an address is confirmed, its contact messages are too.
 // Retention (#274): a confirmed address stays while a message from it is kept, or an account
-// uses it
+// uses it. Each side is bound to one request, as the email sender is: the listener to the
+// confirming request and the keepers to the task's, so their work stays in its transaction (#1903)
 const {
   collection: EmailConfirmations,
-  emailConfirmer,
+  emailConfirmerFor,
   retentionTask: confirmationRetentionTask,
 } = createEmailVerification({
-  onConfirmed: [markSubmissionsConfirmed],
-  keepers: [keepSendersWithMessages, keepAccountEmails],
+  onConfirmedFor: (req) => [markSubmissionsConfirmed(req)],
+  keepersFor: (req) => [keepSendersWithMessages(req), keepAccountEmails(req)],
   emailSenderFor: payloadEmailSender,
 })
 
@@ -149,7 +152,7 @@ const plugins: Plugin[] = [
   // is confirmed through the verification module's confirmer (#183), and the thank-you goes
   // through the email sender port, bound here to Payload's transport (#1808)
   formBuilderPlugin(
-    createFormBuilderOptions({ emailConfirmer, emailSenderFor: payloadEmailSender }),
+    createFormBuilderOptions({ emailConfirmerFor, emailSenderFor: payloadEmailSender }),
   ),
   // Search belongs to news; it also indexes events, which the module doesn't name (0008)
   searchPlugin({ ...searchOptions, collections: ['posts', 'events'] }),
@@ -225,6 +228,7 @@ export default buildConfig({
     EmailConfirmations,
     AgentRuns,
     createAgentReviewItems({ suggestions }),
+    AgentReviews,
     OAuthClients,
     OAuthTokens,
   ],
@@ -253,16 +257,18 @@ export default buildConfig({
     // Payload's default lets any signed-in account run, queue or cancel jobs (#140). Editors
     // queue and cancel scheduled publishes from Admin; only admins may run the queue by hand.
     access: { cancel: isAdminOrEditorBoolean, queue: isAdminOrEditorBoolean, run: isAdminBoolean },
-    // The owner's retention rules (#274, #1698), scheduled every hour
+    // The owner's retention rules (#274, #1698), scheduled every hour, and the AI agent publisher
+    // (#1976), every 15 minutes; it publishes nothing while the publish rule's switch is off
     tasks: [
       contactRetentionTask,
       confirmationRetentionTask,
       passkeyChallengeRetentionTask,
       socialLinkRetentionTask,
       createRunRetentionTask({ suggestions }),
+      createPublisherTask({ suggestions }),
     ],
-    // Runs the retention queue (#274) and scheduled publishing (#141) inside the app's one PM2
-    // process: no separate worker
+    // Runs the retention queue (#274), scheduled publishing (#141) and the publisher's queue (#1976)
+    // inside the app's one PM2 process: no separate worker
     autoRun: JOB_RUNNERS,
   },
   // Absolute links in emails (password reset). Without it Payload derives the origin from the
