@@ -7,7 +7,8 @@ name: Deploy to VPS
 # only runs from `main`, so a workflow on any other branch can't read them (#1071). The jobs that read
 # them, Preflight and Deploy, name it; Build release names none and reads no secret.
 # Both wait for the server to answer first (#1825); a run whose runner never got an answer is re-run
-# once on a fresh runner by deploy-retry.yml.
+# once on a fresh runner by deploy-retry.yml. Both reach it over the private Tailscale network once its
+# repository variables are set, which is why they alone may ask GitHub for an OIDC token (#2121).
 on:
   workflow_call:
   workflow_dispatch:
@@ -21,6 +22,10 @@ jobs:
     name: Preflight
     if: github.ref == 'refs/heads/main'
     environment: production # reads the VPS_* secrets
+    permissions:
+      contents: read
+      actions: read # require-checks.sh reads the check results of the commit
+      id-token: write # the Tailscale federated identity (#2121)
     runs-on: ubuntu-24.04
     timeout-minutes: 30 # up to 15 waiting for the checks, and about 6 for the server to answer (#1825)
     outputs:
@@ -54,6 +59,10 @@ jobs:
           key: ${{ secrets.VPS_SSH_KEY }}
           known-hosts: ${{ secrets.VPS_KNOWN_HOSTS }}
           tries: '5'
+          # Over the tailnet once these are set (#2121, ops/README.md "Deploys over Tailscale"); unset, the public path.
+          tailnet-host: ${{ vars.VPS_TAILNET_HOST }}
+          tailscale-client-id: ${{ vars.TS_OAUTH_CLIENT_ID }}
+          tailscale-audience: ${{ vars.TS_AUDIENCE }}
 
       # Read only, states and counts (ops/server-network-facts.sh): whether anything on the server could drop a runner.
       - name: Report the server's firewall and ban tools (#1825)
@@ -145,7 +154,11 @@ jobs:
   deploy:
     name: Deploy
     needs: [preflight, build]
-    environment: production # reads the VPS_*, UMAMI_ADMIN_PASSWORD and OFFSITE_BACKUP_RCLONE_CONF secrets
+    environment: production # reads the VPS_*, UMAMI_ADMIN_PASSWORD, OFFSITE_BACKUP_RCLONE_CONF and TS_SERVER_AUTHKEY secrets
+    permissions:
+      contents: read
+      actions: read
+      id-token: write # the Tailscale federated identity (#2121)
     runs-on: ubuntu-24.04
     timeout-minutes: 45 # about 6 of them for the server to answer (#1825), up to 12 for the restore drill (#1984)
     concurrency:
@@ -170,6 +183,10 @@ jobs:
           key: ${{ secrets.VPS_SSH_KEY }}
           known-hosts: ${{ secrets.VPS_KNOWN_HOSTS }}
           tries: '5'
+          # Over the tailnet once these are set (#2121, ops/README.md "Deploys over Tailscale"); unset, the public path.
+          tailnet-host: ${{ vars.VPS_TAILNET_HOST }}
+          tailscale-client-id: ${{ vars.TS_OAUTH_CLIENT_ID }}
+          tailscale-audience: ${{ vars.TS_AUDIENCE }}
 
       # Another deploy may have finished while this one waited for its turn.
       - name: Check that a newer commit isn't live already
@@ -233,6 +250,22 @@ jobs:
           [[ "$RELEASE" =~ ^[0-9a-f]{40}(-run[0-9]+)?$ ]] || { echo "::error::bad release name '$RELEASE'"; exit 1; }
           # shellcheck disable=SC2029 # $RELEASE (a commit hash) is meant to expand here
           printf '%s' "$OFFSITE_BACKUP_RCLONE_CONF" | ssh vps "bash /var/www/sprecher-east/releases/$RELEASE/ops/install-offsite-backup.sh --config-stdin"
+
+      # The server's own Tailscale node (#2121, ops/README.md "Deploys over Tailscale"): installs Tailscale from its
+      # official package repository and joins the tailnet as `tag:server`, once, with a one-time auth key the owner sets
+      # as the secret TS_SERVER_AUTHKEY and deletes after this step reports the join. Like the other secrets, the key
+      # goes over the SSH session's stdin, never into a command line, file or log. With no key it only reports whether
+      # the server is on the tailnet. It never fails the deploy, and it changes neither the firewall nor sshd.
+      - name: Join the server to the tailnet (#2121)
+        if: steps.order.outputs.skip != 'true'
+        timeout-minutes: 10
+        env:
+          RELEASE: ${{ needs.preflight.outputs.redeploy == 'true' && format('{0}-run{1}', github.sha, github.run_id) || github.sha }}
+          TS_SERVER_AUTHKEY: ${{ secrets.TS_SERVER_AUTHKEY }}
+        run: |
+          [[ "$RELEASE" =~ ^[0-9a-f]{40}(-run[0-9]+)?$ ]] || { echo "::error::bad release name '$RELEASE'"; exit 1; }
+          # shellcheck disable=SC2029 # $RELEASE (a commit hash) is meant to expand here
+          printf '%s' "$TS_SERVER_AUTHKEY" | ssh vps "bash /var/www/sprecher-east/releases/$RELEASE/ops/install-tailscale.sh --authkey-stdin"
 
       - name: Check that the app, Umami and preview ports are closed to the internet (#118, #948, #1073)
         # Also after a failed deploy step: the outside view is what tells a failure apart (#338).

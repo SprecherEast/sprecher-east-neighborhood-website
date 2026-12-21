@@ -1,0 +1,107 @@
+// Which way the deploy's `ssh vps` goes (#2121): over the tailnet once the Tailscale variables are all set and the
+// runner joined it, otherwise over the public address exactly as before. A missing variable must keep today's path.
+import { spawnSync } from 'node:child_process'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+import { describe, expect, it } from 'vitest'
+
+const SCRIPT = path.join(path.dirname(fileURLToPath(import.meta.url)), 'ssh-route.sh')
+const ALL = {
+  TAILNET_HOST: 'vps.example-tailnet.ts.net',
+  TS_CLIENT_ID: 'fake-client-id',
+  TS_AUDIENCE: 'api.tailscale.com/fake-client-id',
+}
+
+/** Runs the script; returns its exit status, its log and what it wrote to GITHUB_OUTPUT. */
+function run(mode, env = {}) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ssh-route-'))
+  const out = path.join(dir, 'output')
+  fs.writeFileSync(out, '')
+  const result = spawnSync('bash', [SCRIPT, mode], {
+    encoding: 'utf8',
+    env: { PATH: process.env.PATH, GITHUB_OUTPUT: out, ...env },
+  })
+  const outputs = Object.fromEntries(
+    fs
+      .readFileSync(out, 'utf8')
+      .split('\n')
+      .filter(Boolean)
+      .map((line) => line.split('=')),
+  )
+  fs.rmSync(dir, { recursive: true, force: true })
+  return { status: result.status, log: result.stdout + result.stderr, outputs }
+}
+
+describe('plan: whether the runner joins the tailnet', () => {
+  it('does not join, silently, when no Tailscale value is set (previews, and production before setup)', () => {
+    const { status, log, outputs } = run('plan')
+    expect(status).toBe(0)
+    expect(outputs.join).toBe('false')
+    expect(log).not.toContain('::warning')
+    expect(log).not.toContain('::error')
+  })
+
+  it.each(Object.keys(ALL))('does not join, with a warning, when only %s is missing', (missing) => {
+    const { status, log, outputs } = run('plan', { ...ALL, [missing]: '' })
+    expect(status).toBe(0)
+    expect(outputs.join).toBe('false')
+    expect(log).toMatch(/::warning title=Tailscale::.*public address/)
+  })
+
+  it('joins when every value is set', () => {
+    const { status, outputs } = run('plan', ALL)
+    expect(status).toBe(0)
+    expect(outputs.join).toBe('true')
+  })
+
+  it.each(['100.101.102.103', 'vps', 'vps.tail1234.ts.net'])(
+    'accepts the tailnet name %s',
+    (name) => {
+      expect(run('plan', { ...ALL, TAILNET_HOST: name }).outputs.join).toBe('true')
+    },
+  )
+
+  it.each(['-oProxyCommand=x', 'vps;id', 'vps name', 'a..b/c', '.vps'])(
+    'refuses the tailnet name %j, so nothing odd reaches the ssh config',
+    (name) => {
+      const { status, log, outputs } = run('plan', { ...ALL, TAILNET_HOST: name })
+      expect(status).toBe(0)
+      expect(outputs.join).toBe('false')
+      expect(log).toMatch(/::warning title=Tailscale::.*not a host name/)
+      expect(log).not.toContain(name) // a refused value is never echoed
+    },
+  )
+})
+
+describe('pick: the route ssh takes', () => {
+  it('takes the public address when the plan did not join', () => {
+    const { status, log, outputs } = run('pick', { JOIN: 'false', JOINED: 'skipped' })
+    expect(status).toBe(0)
+    expect(outputs.route).toBe('public')
+    expect(log).not.toContain('::warning')
+  })
+
+  it('takes the tailnet when the runner joined, and names the tailnet host in a notice', () => {
+    const { status, log, outputs } = run('pick', { ...ALL, JOIN: 'true', JOINED: 'success' })
+    expect(status).toBe(0)
+    expect(outputs.route).toBe('tailnet')
+    expect(log).toContain(`::notice title=SSH::over the tailnet to ${ALL.TAILNET_HOST}`)
+  })
+
+  it.each(['failure', 'cancelled', ''])(
+    'falls back to the public address with a warning when the join ended %j',
+    (outcome) => {
+      const { status, log, outputs } = run('pick', { ...ALL, JOIN: 'true', JOINED: outcome })
+      expect(status).toBe(0)
+      expect(outputs.route).toBe('public')
+      expect(log).toMatch(/::warning title=Tailscale::.*public address/)
+    },
+  )
+})
+
+it('refuses an unknown mode', () => {
+  expect(run('other').status).toBe(2)
+})

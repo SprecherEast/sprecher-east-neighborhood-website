@@ -31,7 +31,7 @@ Part of the [project facts](../project.md), split by topic so a task loads only 
 - **Hostinger API**: Use `$HOSTINGER_API_KEY` env var for snapshots and management
   - API base: `https://developers.hostinger.com`
   - Snapshot endpoint: `POST /api/vps/v1/virtual-machines/1371281/snapshot`
-- **SSH**: User `root`, port 22, key at `~/.ssh/id_ed25519_sprecher`
+- **SSH**: User `root`, port 22, key at `~/.ssh/id_ed25519_sprecher`; deploys may reach it over Tailscale (#2121)
 - **CI/CD**: every merge to `main` runs `.github/workflows/deploy.yml` from CI, once the required
   checks pass: GitHub Actions builds the release with the server's Node version, uploads it to
   `releases/<commit>`, and the VPS backs up, migrates, switches `current`, reloads PM2 and checks
@@ -46,8 +46,12 @@ Part of the [project facts](../project.md), split by topic so a task loads only 
   re-run keeps the run's commit and build, and the run turns green when it deploys. Every `ssh vps`
   connection, previews included, gives up a dropped connection after 20 seconds and tries it three
   times. Preflight also reports the server's own firewall and ban tools, and where each nftables block rule
-  sits (`ops/server-network-facts.sh`). A private connection for deploys would remove the cause; that
-  choice waits for the owner.
+  sits (`ops/server-network-facts.sh`). The owner chose a private connection for deploys (2026-12-21, #2121):
+  once its repository variables are set, Preflight and Deploy join the owner's Tailscale network as short-lived
+  `tag:ci` nodes, with GitHub's federated identity and no stored Tailscale credential, and SSH to the server's
+  `tag:server` node; with them unset, or when the join fails, SSH uses the public address as before (a warning says
+  so). Public SSH stays open as the fallback until a later step closes it. Setup, the variables and recovery when
+  Tailscale is down: [Deploys over Tailscale](../../ops/README.md#deploys-over-tailscale-2121)
   The server scripts are in [`ops/`](../../ops/README.md)
 - **Branches**: GitHub deletes a pull request's branch when the pull request merges (the repository
   setting "Automatically delete head branches", #1358). Turn it off by setting `delete_branch_on_merge`
