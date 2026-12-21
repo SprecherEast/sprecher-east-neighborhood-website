@@ -11,10 +11,13 @@
  */
 import ts from 'typescript'
 
-import { targetSymbol, unwrapped } from './ast.mjs'
+import { targetSymbol, unwrapped, walkAll } from './ast.mjs'
 
 /** The marker in a walk's bindings for a binding (a parameter or a name in its pattern), by its id. */
 export const given = (id) => `\0given ${id}`
+
+/** The most calls a value may be handed through before it is named as not followed. */
+const MAX_DEPTH = 4
 
 const UNRESOLVED = [{ unresolved: true }]
 /** Whether a declaration is a name of a parameter: the parameter, or a name in its pattern. */
@@ -44,9 +47,42 @@ export function createBoundValues({ checker, entryArguments }) {
     return ids.get(declaration)
   }
 
-  /** An id for a set of records, the same for the same content, so a memo keyed by it stays sound. */
+  const depths = new Map()
+  /** How many calls deep a set of records is: the sets its bindings hold are inside it. */
+  const depthOf = (records) =>
+    1 +
+    Math.max(
+      0,
+      ...records.flatMap((r) =>
+        r.unresolved ? [] : [...r.bindings.values()].map(([id]) => depths.get(id) ?? 0),
+      ),
+    )
+
+  /** Whether a node names a parameter, which only the bindings it was written under can resolve. */
+  const namesParameter = (node) => {
+    let found = false
+    walkAll(node, (child) => {
+      if (found || !ts.isIdentifier(child)) return
+      found = (targetSymbol(checker, child)?.declarations ?? []).some(isParameterName)
+    })
+    return found
+  }
+
+  /**
+   * An id for a set of records, the same for the same content, so a memo keyed by it stays sound.
+   * A value that names no parameter needs no bindings, so it is the same however it was reached.
+   * Sets that nest more than a few calls deep (a function that calls itself with a new argument)
+   * are named as not followed, so a walk always ends.
+   */
   const intern = (records) => {
-    const signature = records
+    const plain = records.map((r) =>
+      r.unresolved || r.bindings.size === 0 || namesParameter(r.node)
+        ? r
+        : { node: r.node, bindings: new Map() },
+    )
+    const deep = depthOf(plain) > MAX_DEPTH
+    const kept = deep ? UNRESOLVED : plain
+    const signature = kept
       .map((r) =>
         r.unresolved
           ? 'unresolved'
@@ -55,7 +91,8 @@ export function createBoundValues({ checker, entryArguments }) {
       .join('|')
     if (!sets.has(signature)) {
       sets.set(signature, sets.size + 1)
-      stored.set(sets.get(signature), records)
+      stored.set(sets.get(signature), kept)
+      depths.set(sets.get(signature), depthOf(kept))
     }
     return sets.get(signature)
   }
