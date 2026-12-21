@@ -3,24 +3,24 @@ const holdsCall = (declaration) =>
   declaration.initializer && ts.isCallExpression(unwrapped(declaration.initializer))
 
 /**
- * Whether a call gives a port: its result is read for a member (`flowsFor(req).deleteExpired()`),
- * or is an object whose members are all functions (the flows of one request), not a function or a
- * list. Each member then runs where it is called, through the port, so what the call is given
- * for it says nothing about which member does.
+ * Whether a call gives a port: an object whose members are all functions (the flows of one
+ * request), read for a member or not. Each member then runs where it is called, through the port,
+ * so what the call is given for it says nothing about which member does. A function, a list, a
+ * tuple, a promise or a text is not a port: what it gives is followed.
  */
 const givesPort = (checker, call) => {
-  if (ts.isPropertyAccessExpression(call.parent) && call.parent.expression === call) return true
   const type = checker.getTypeAtLocation(call)
   const members = type.getProperties()
-  return (
-    members.length > 0 &&
-    type.getCallSignatures().length === 0 &&
-    !checker.isArrayType(type) &&
-    !checker.isTupleType(type) &&
-    members.every(
-      (member) => checker.getTypeOfSymbolAtLocation(member, call).getCallSignatures().length > 0,
-    )
+  const object = (type.flags & ts.TypeFlags.Object) !== 0
+  const list = checker.isArrayType(type) || checker.isTupleType(type)
+  if (!object || list || type.getCallSignatures().length > 0 || type.getProperty('then')) {
+    return false
+  }
+  const read = ts.isPropertyAccessExpression(call.parent) && call.parent.expression === call
+  const functions = members.every(
+    (member) => checker.getTypeOfSymbolAtLocation(member, call).getCallSignatures().length > 0,
   )
+  return members.length > 0 && (functions || read)
 }
 
 /** Whether a declaration is written inside a node. */
@@ -167,6 +167,20 @@ function parameterSlugs(context, argument, bindings) {
   return quoted ? [argument.text] : argumentSlugs(context, argument, bindings)
 }
 
+/** The marker in the bindings of a parameter the call being followed gave an argument. */
+const given = (name) => `\0given ${name}`
+
+/** The names a call's argument gives a parameter: its own, or each property of a destructured one. */
+function namesGiven(parameter, argument) {
+  if (!argument) return []
+  if (ts.isIdentifier(parameter.name)) return [parameter.name.text]
+  if (!ts.isObjectBindingPattern(parameter.name) || !ts.isObjectLiteralExpression(argument))
+    return []
+  return argument.properties
+    .filter((p) => p.name && ts.isIdentifier(p.name))
+    .map((p) => p.name.text)
+}
+
 /** The parameters of a function a call goes to, bound to the collections the call passes in. */
 function bindParameters(context, declaration, call, bindings) {
   const fn = functionOf(declaration, context.checker) ?? declaration
@@ -174,6 +188,7 @@ function bindParameters(context, declaration, call, bindings) {
   for (const [i, parameter] of (fn?.parameters ?? []).entries()) {
     const slugs = parameterSlugs(context, call.arguments[i], bindings)
     if (slugs.length > 0 && ts.isIdentifier(parameter.name)) bound.set(parameter.name.text, slugs)
+    for (const name of namesGiven(parameter, call.arguments[i])) bound.set(given(name), [])
   }
   return bound
 }
@@ -283,7 +298,9 @@ export function findCollectionCalls(
       visit(declaration, bindParameters(context, declaration, call, bindings))
       // A function called through a parameter runs what the source passes in for it. Not when
       // the call gives a port: the implementation of the member called, found above, is what runs
-      if (!givesPort(checker, call)) {
+      // Nor when the call being followed gave that parameter an argument: that argument is the
+      // value, and it is written in code already walked
+      if (!givesPort(checker, call) && !bindings.has(given(declaration.name?.getText()))) {
         for (const value of implementations.supplied(declaration)) visitValue(value)
       }
     }

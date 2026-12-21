@@ -1,0 +1,132 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+
+import { findCollectionCalls } from './collectionCalls.mjs'
+import { createFixture } from './testProgram.mjs'
+
+/*
+ * The limits on following what an entry file binds (#2003): each is what keeps a page from naming
+ * collections a task never reaches, so each has a case that fails without it.
+ */
+const fixture = createFixture('reference-collection-bound-limits-')
+const { write, load, root } = fixture
+let program
+
+const REQ = `type Api = { find(a: object): void; delete(a: object): void }
+export type Req = { payload: Api }
+`
+
+beforeAll(() => {
+  write('src/platform/payload/run.ts', 'export const runIt = (fn: () => unknown) => fn()\n')
+  write(
+    'src/modules/m/actions/steps.ts',
+    `${REQ}export const only = (req: Req) => req.payload.find({ collection: 'forms' })
+export const wipe = (req: Req) => req.payload.delete({ collection: 'form-submissions' })
+`,
+  )
+  // An entry file that passes a function by name to a factory: it only binds
+  write(
+    'src/modules/m/cms.ts',
+    `import { runIt } from '@/platform/payload/run'
+import type { Req } from './actions/steps'
+import { wipe } from './actions/steps'
+const flowsFor = (req: Req) => ({
+  keep: async () => req.payload.find({ collection: 'forms' }),
+  drop: async () => req.payload.delete({ collection: 'form-submissions' }),
+})
+const makeKeeper = (flows: typeof flowsFor) => (req: Req) => () => flows(req).keep()
+export const keeper = makeKeeper(flowsFor)
+// An entry file also calls the shared helper, with another function
+runIt(() => wipe({} as Req))
+`,
+  )
+  write(
+    'src/modules/m/cms/byName.ts',
+    `import { keeper } from '@/modules/m/cms'
+import type { Req } from '../actions/steps'
+export const byName = {
+  slug: 'by-name',
+  handler: async ({ req }: { req: Req }) => {
+    keeper(req)()
+  },
+}
+`,
+  )
+  // Two task files give the shared helper a different function each
+  write(
+    'src/modules/m/cms/first.ts',
+    `import { runIt } from '@/platform/payload/run'
+import { only, type Req } from '../actions/steps'
+export const first = { slug: 'first', handler: async ({ req }: { req: Req }) => { runIt(() => only(req)) } }
+`,
+  )
+  write(
+    'src/modules/n/cms/second.ts',
+    `import { runIt } from '@/platform/payload/run'
+import { wipe, type Req } from '@/modules/m/actions/steps'
+export const second = { slug: 'second', handler: async ({ req }: { req: Req }) => { runIt(() => wipe(req)) } }
+`,
+  )
+  // A parameter that gives a list is followed through it, however the list is read
+  write(
+    'src/modules/m/cms/listed.ts',
+    `import type { Req } from '../actions/steps'
+export type Flows = { run(): Promise<void> }
+export const listedTask = (flowsFor: (req: Req) => Flows) => ({
+  slug: 'listed',
+  handler: async ({ req }: { req: Req }) => { await flowsFor(req).run() },
+})
+export const makeFlows = ({ keepersFor }: { keepersFor: (req: Req) => Array<(req: Req) => unknown> }) => {
+  const flowsFor = (req: Req): Flows => ({ run: async () => { keepersFor(req).map((keeper) => keeper(req)) } })
+  return { listedTask: listedTask(flowsFor) }
+}
+`,
+  )
+  // A call outside an entry file binds nothing for the site
+  write(
+    'src/modules/n/cms/other.ts',
+    `import { wipe } from '@/modules/m/actions/steps'
+import { makeFlows } from '@/modules/m/cms/listed'
+export const other = makeFlows({ keepersFor: () => [wipe] })
+`,
+  )
+  write(
+    'src/payload.config.ts',
+    `import { only } from '@/modules/m/actions/steps'
+import { makeFlows } from '@/modules/m/cms/listed'
+export const { listedTask } = makeFlows({ keepersFor: () => [only] })
+`,
+  )
+  program = load()
+}, 60_000)
+
+afterAll(() => fixture.cleanup())
+
+const known = new Set(['forms', 'form-submissions'])
+const reach = (entry, name) =>
+  findCollectionCalls(program, root, entry, { name, knownSlugs: known }).map((c) => [
+    c.collection,
+    c.operations,
+  ])
+
+describe('the limits on what an entry file binds (#2003)', () => {
+  it('does not follow what a call in an entry file passes by name: it only binds it', () => {
+    expect(reach('src/modules/m/cms/byName.ts', 'by-name')).toEqual([
+      ['forms', ['read (access bypassed)']],
+    ])
+  })
+
+  it('takes a parameter’s value from an entry file only: a helper’s other callers say nothing', () => {
+    expect(reach('src/modules/m/cms/first.ts', 'first')).toEqual([
+      ['forms', ['read (access bypassed)']],
+    ])
+    expect(reach('src/modules/n/cms/second.ts', 'second')).toEqual([
+      ['form-submissions', ['delete (access bypassed)']],
+    ])
+  })
+
+  it('follows a list the parameter gives, read with `map` as well as `for…of`', () => {
+    expect(reach('src/modules/m/cms/listed.ts', 'listed')).toEqual([
+      ['forms', ['read (access bypassed)']],
+    ])
+  })
+})
