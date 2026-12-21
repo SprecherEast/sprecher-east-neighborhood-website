@@ -6,7 +6,12 @@
 import fs from 'node:fs'
 import path from 'node:path'
 
-const GENERATOR = ['scripts/generate-reference.mjs', 'scripts/content-types', 'scripts/reference']
+const GENERATOR = [
+  'scripts/generate-reference.mjs',
+  'scripts/content-types',
+  'scripts/reference',
+  'scripts/architecture/vocabulary.mjs',
+]
 const REAL_FILES = [
   'package.json',
   'tsconfig.json',

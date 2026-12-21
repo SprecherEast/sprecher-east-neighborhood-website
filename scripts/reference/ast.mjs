@@ -4,13 +4,28 @@
  */
 import ts from 'typescript'
 
+import { ENTRY_FILE_NAMES } from '../architecture/vocabulary.mjs'
 import { rootPrefix } from '../content-types/functions.mjs'
+
+const BINDING_ENTRY_NAMES = ENTRY_FILE_NAMES.filter((name) => name !== 'index')
 
 export const isTestFile = (file) =>
   /\.(test|spec|contract)\.[cm]?[jt]sx?$/.test(file) || file.includes('/testing/')
 
 export const isSource = (file, root) =>
   file.startsWith(`${rootPrefix(root)}src/`) && !isTestFile(file) && !file.endsWith('.d.ts')
+
+/**
+ * Where a value is bound for the whole site: Payload's config and an area's entry files, which
+ * bind its adapter and the hooks and tasks that use it (decision 0026). The names are the
+ * architecture model's own, without `index.ts`, the contract, which binds nothing. A path may
+ * use either kind of separator.
+ */
+const ENTRY_FILE = new RegExp(`^src/modules/[^/]+/(${BINDING_ENTRY_NAMES.join('|')})\\.ts$`)
+export const isEntryFile = (file) => {
+  const path = file.replaceAll('\\', '/')
+  return path === 'src/payload.config.ts' || ENTRY_FILE.test(path)
+}
 
 export const propertyName = (property) =>
   ts.isIdentifier(property.name) || ts.isStringLiteralLike(property.name)
