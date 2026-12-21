@@ -4,16 +4,13 @@ import {
   queuedBackgroundTasks,
   type QueuedBackgroundTasks,
 } from '@/platform/lib/testing/queuedBackgroundTasks'
-import {
-  recordingEmailSender,
-  type RecordingEmailSender,
-} from '@/platform/lib/testing/recordingEmailSender'
 
 import type { AccountId } from '../domain/ids'
 import { RECENT_SIGN_IN_WINDOW_MS } from '../domain/signInSession'
 import { ACCOUNTS, ADA, GRACE, signInAs } from '../testing/contract/fixtures'
-import { GOOGLE, GOOGLE_NOW, GOOGLE_NOW_IN_NOTE, newGoogleSubject } from '../testing/googleFixtures'
+import { GOOGLE, GOOGLE_NOW, newGoogleSubject } from '../testing/googleFixtures'
 import { inMemoryAccountStore, type InMemoryAccountStore } from '../testing/inMemoryAccountStore'
+import { recordingAccountNotes, type RecordingAccountNotes } from '../testing/recordingAccountNotes'
 import { disconnectGoogle, type GoogleDisconnectPorts } from './disconnectGoogle'
 
 // Disconnecting Google from the account page (#1353, decision 0020) on the in-memory store, held
@@ -22,7 +19,7 @@ import { disconnectGoogle, type GoogleDisconnectPorts } from './disconnectGoogle
 // another account.
 
 let store: InMemoryAccountStore
-let emails: RecordingEmailSender
+let notes: RecordingAccountNotes
 let background: QueuedBackgroundTasks
 let ports: GoogleDisconnectPorts
 let ada: AccountId
@@ -37,9 +34,9 @@ beforeEach(async () => {
   vi.useFakeTimers({ now: GOOGLE_NOW, toFake: ['Date'] })
   vi.spyOn(console, 'error').mockImplementation(() => {})
   store = inMemoryAccountStore(ACCOUNTS)
-  emails = recordingEmailSender()
+  notes = recordingAccountNotes()
   background = queuedBackgroundTasks()
-  ports = { providerLinks: store.providerLinks, sessions: store.sessions, emails }
+  ports = { providerLinks: store.providerLinks, sessions: store.sessions, notes }
   const browsers = { store, sessions: store.sessions, useBrowser: store.useBrowser }
   grace = await signInAs(browsers, 'another', GRACE)
   ada = await signInAs(browsers, 'first', ADA)
@@ -57,13 +54,10 @@ describe('disconnectGoogle', () => {
 
     expect(await isLinked(ada)).toBe(false)
     expect(await isLinked(grace)).toBe(true)
-    expect(emails.sent).toEqual([])
+    expect(notes.sent).toEqual([])
     expect(background.queued).toEqual(['Google disconnected note'])
     await background.runAll()
-    const [note] = emails.sent
-    expect(note?.to).toBe(ADA.email)
-    expect(note?.subject).toBe('Google was disconnected from your account')
-    expect(note?.text).toContain(GOOGLE_NOW_IN_NOTE)
+    expect(notes.sent).toEqual([{ note: 'googleDisconnected', to: ADA.email, at: GOOGLE_NOW }])
   })
 
   it('asks for a fresh sign-in when nobody is signed in, and changes nothing', async () => {
@@ -113,7 +107,7 @@ describe('disconnectGoogle', () => {
   })
 
   it('keeps the disconnect when the note fails to send', async () => {
-    emails.failNext(new Error('smtp down'))
+    notes.failNext(new Error('smtp down'))
 
     expect(await disconnectGoogle(ports, new Date(), background)).toEqual({ ok: true })
     await background.runAll()

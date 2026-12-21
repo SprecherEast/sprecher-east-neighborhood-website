@@ -62,6 +62,21 @@ describe('buildLayers', () => {
     expect(edges.every((e) => e.type === 'contains')).toBe(true)
   })
 
+  it('holds the address file in a layer of its own, never with the entry files (#1981)', () => {
+    const withAddresses = buildLayers({
+      files: ['src/modules/accounts/server.ts', 'src/modules/accounts/paths.ts'],
+      ownerOf,
+    })
+    expect(withAddresses.layerIdOf('src/modules/accounts/paths.ts')).toBe('layer:accounts/address')
+    expect(withAddresses.layerIdOf('src/modules/accounts/server.ts')).toBe('layer:accounts/entry')
+    const byId = Object.fromEntries(withAddresses.nodes.map((n) => [n.id, n]))
+    expect(byId['layer:accounts/address']).toMatchObject({
+      name: 'Accounts: Address file',
+      path: 'src/modules/accounts/paths.ts',
+    })
+    expect(byId['layer:accounts/entry'].facts).toContainEqual({ label: 'Files', value: '1' })
+  })
+
   it('says which layer holds a file, with the four entry files in one', () => {
     expect(layerIdOf('src/modules/events/domain/rule.ts')).toBe('layer:events/domain')
     expect(layerIdOf('src/modules/events/index.ts')).toBe('layer:events/entry')

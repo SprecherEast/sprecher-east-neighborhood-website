@@ -1,6 +1,6 @@
 import { type HeaderNavLink, toPathname } from '../domain/nav'
 
-/** The page the header's own Contact button opens. */
+/** The Contact page: the header's own Contact button and the footer's "Contact us" open it. */
 export const CONTACT_PATH = '/contact'
 
 // The header always shows a Contact button, so a CMS "Contact" nav item would appear twice

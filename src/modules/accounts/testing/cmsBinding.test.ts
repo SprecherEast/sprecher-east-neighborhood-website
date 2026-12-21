@@ -8,7 +8,7 @@ import type {
   PayloadRequest,
   TaskHandler,
 } from 'payload'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 
 import {
   keepAccountEmails,
@@ -18,6 +18,7 @@ import {
   Users,
 } from '../cms'
 import { accountsAdapter } from '../data/adapter'
+import { toEmailWhen } from '../data/emailWhen'
 
 /*
  * The composition root's hook binding (#1901, #1902), as Contact forms' is (#1881): `cms.ts` builds
@@ -72,6 +73,16 @@ const readsOf = ({ db }: ReturnType<typeof hookRequest>) =>
 const resetNote = () => Users.hooks?.afterOperation?.[0] as CollectionAfterOperationHook
 const removedNote = () => Passkeys.hooks?.afterDelete?.[0] as CollectionAfterDeleteHook
 
+/** Runs the note hook after a password reset on `hook`'s own request, handing it `result`. */
+const afterReset = (hook: ReturnType<typeof hookRequest>, result: object) =>
+  resetNote()({
+    args: {} as never,
+    collection: {} as never,
+    operation: 'resetPassword',
+    req: hook.req,
+    result: result as never,
+  })
+
 beforeEach(() => {
   getPayload.mockReset()
 })
@@ -81,13 +92,7 @@ describe("the CMS hooks' notes, as cms.ts binds them (#1901)", () => {
     const hook = hookRequest()
     const result = { token: 't', user: { id: ADA } }
 
-    const returned = await resetNote()({
-      args: {} as never,
-      collection: {} as never,
-      operation: 'resetPassword',
-      req: hook.req,
-      result: result as never,
-    })
+    const returned = await afterReset(hook, result)
 
     expect(returned).toBe(result)
     expect(hook.db.findOne).toHaveBeenCalledOnce()
@@ -95,7 +100,7 @@ describe("the CMS hooks' notes, as cms.ts binds them (#1901)", () => {
     expect(hook.db.find).toHaveBeenCalledOnce()
     expect(readsOf(hook)).toEqual([hook.req, hook.req, hook.req])
     expect(hook.payload.sendEmail).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({ to: 'ada@example.com' }),
+      expect.objectContaining({ to: 'ada@example.com', subject: 'Your password was reset' }),
     )
     expect(hook.payload.logger.error).not.toHaveBeenCalled()
     expect(getPayload).not.toHaveBeenCalled()
@@ -114,7 +119,10 @@ describe("the CMS hooks' notes, as cms.ts binds them (#1901)", () => {
 
     expect(readsOf(hook)).toEqual([hook.req])
     expect(hook.payload.sendEmail).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({ to: 'ada@example.com' }),
+      expect.objectContaining({
+        to: 'ada@example.com',
+        subject: 'A passkey was removed from your account',
+      }),
     )
     expect(getPayload).not.toHaveBeenCalled()
   })
@@ -124,13 +132,7 @@ describe("the CMS hooks' notes, as cms.ts binds them (#1901)", () => {
     hook.db.findOne.mockRejectedValueOnce(new TypeError('ada@example.com'))
     const result = { token: 't', user: { id: ADA } }
 
-    const returned = await resetNote()({
-      args: {} as never,
-      collection: {} as never,
-      operation: 'resetPassword',
-      req: hook.req,
-      result: result as never,
-    })
+    const returned = await afterReset(hook, result)
 
     expect(returned).toBe(result)
     expect(hook.payload.logger.error).toHaveBeenCalledExactlyOnceWith(
@@ -140,13 +142,31 @@ describe("the CMS hooks' notes, as cms.ts binds them (#1901)", () => {
     expect(getPayload).not.toHaveBeenCalled()
   })
 
+  it("dates a note by the server's own clock, read anew each time a hook runs (#1904)", async () => {
+    const expectNoteDated = async (at: Date) => {
+      const hook = hookRequest()
+      await afterReset(hook, { token: 't', user: { id: ADA } })
+      expect(hook.payload.sendEmail).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ text: expect.stringContaining(toEmailWhen(at)) }),
+      )
+    }
+    vi.useFakeTimers({ now: new Date('2026-12-05T12:00:00.000Z'), toFake: ['Date'] })
+    onTestFinished(() => {
+      vi.useRealTimers()
+    })
+    await expectNoteDated(new Date())
+    // a day and a half on: a time read once and kept would still say the first moment
+    vi.setSystemTime(Date.now() + 36 * 3_600_000)
+    await expectNoteDated(new Date())
+  })
+
   it('hands the notes only the reading members the port names, so no write is reachable', () => {
     const stores = accountsAdapter.hooksFor(hookRequest().req)
-    expect(Object.keys(stores).sort()).toEqual(['accounts', 'emails', 'passkeys', 'providerLinks'])
+    expect(Object.keys(stores).sort()).toEqual(['accounts', 'notes', 'passkeys', 'providerLinks'])
     expect(Object.keys(stores.accounts)).toEqual(['emailOf'])
     expect(Object.keys(stores.passkeys)).toEqual(['listFor'])
     expect(Object.keys(stores.providerLinks)).toEqual(['isLinked'])
-    expect(Object.keys(stores.emails)).toEqual(['send'])
+    expect(Object.keys(stores.notes)).toEqual(['passkeyRemoved', 'passwordReset'])
   })
 })
 
@@ -253,5 +273,39 @@ describe("the CMS hooks' and retention tasks' checks and clean-up, as cms.ts bin
       'isAwaitingConfirmation',
       'isFirstAccount',
     ])
+  })
+})
+
+describe("Payload's reset and confirmation emails, as cms.ts binds them (#2107)", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
+  const auth = () => (typeof Users.auth === 'object' ? Users.auth : undefined)
+  // Payload passes the request and the account too; the email reads only the token
+  const TOKEN = '0123456789abcdef0123456789abcdef01234567'
+  const forToken = { token: TOKEN } as never
+
+  it("sends the adapter's reset email, whose link opens the site's reset page, not the admin", async () => {
+    vi.stubEnv('NEXT_PUBLIC_SERVER_URL', 'https://sprechereast.com')
+    const forgot = auth()?.forgotPassword
+    const email = accountsAdapter.linkEmails.reset(TOKEN)
+
+    expect(await forgot?.generateEmailHTML?.(forToken)).toBe(email.html)
+    expect(await forgot?.generateEmailSubject?.(forToken)).toBe(email.subject)
+    expect(email.html).toContain(`href="https://sprechereast.com/reset-password?token=${TOKEN}"`)
+    expect(email.html).not.toContain('/admin')
+  })
+
+  it("sends the adapter's confirmation email, whose link opens the site's verify page, not the admin", async () => {
+    vi.stubEnv('NEXT_PUBLIC_SERVER_URL', 'https://sprechereast.com')
+    const verify = auth()?.verify
+    const settings = typeof verify === 'object' ? verify : undefined
+    const email = accountsAdapter.linkEmails.confirm(TOKEN)
+
+    expect(await settings?.generateEmailHTML?.(forToken)).toBe(email.html)
+    expect(await settings?.generateEmailSubject?.(forToken)).toBe(email.subject)
+    expect(email.html).toContain(`href="https://sprechereast.com/verify-account?token=${TOKEN}"`)
+    expect(email.html).not.toContain('/admin')
   })
 })

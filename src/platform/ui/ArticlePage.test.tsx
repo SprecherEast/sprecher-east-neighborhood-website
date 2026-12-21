@@ -1,16 +1,11 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 
 import type { ImageRef } from '@/platform/lib/content'
 
 import { ArticlePage } from './ArticlePage'
 import { expectAccessible } from './testing/expectAccessible'
-
-// The listener talks to Payload's admin and the Next router, which a page test has no use for
-vi.mock('./LivePreviewListener.client', () => ({
-  LivePreviewListener: () => <div data-testid="live-preview" />,
-}))
 
 afterEach(cleanup)
 
@@ -20,7 +15,6 @@ const renderArticle = (props: Partial<Parameters<typeof ArticlePage>[0]> = {}) =
       <ArticlePage
         jsonLd={{ '@type': 'NewsArticle' }}
         redirects={<span data-testid="redirects" />}
-        draft={false}
         header={{ variant: 'band', title: 'Park cleanup' }}
         breadcrumbs={[
           { label: 'Home', href: '/' },
@@ -55,13 +49,17 @@ describe('ArticlePage', () => {
     expect(screen.getByRole('article').className).toBe('pb-16 pt-32')
   })
 
-  it('listens for Live Preview only when viewing a draft', () => {
+  it('draws what the preview slot is given, and nothing when it is empty', () => {
     renderArticle()
-    expect(screen.queryByTestId('live-preview')).toBeNull()
+    expect(screen.queryByTestId('preview')).toBeNull()
 
     cleanup()
-    renderArticle({ draft: true })
-    expect(screen.getByTestId('live-preview')).toBeTruthy()
+    renderArticle({ preview: null })
+    expect(screen.queryByTestId('preview')).toBeNull()
+
+    cleanup()
+    renderArticle({ preview: <span data-testid="preview" /> })
+    expect(screen.getByTestId('preview')).toBeTruthy()
   })
 
   describe('the metadata bar (#1002)', () => {

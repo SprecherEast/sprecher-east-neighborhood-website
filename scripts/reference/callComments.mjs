@@ -4,6 +4,8 @@
  */
 import ts from 'typescript'
 
+import { isPlainFunction } from './ast.mjs'
+
 /**
  * The nearest function a node sits in, as the node that carries its doc comment: the declaration,
  * or the `const` statement that holds an arrow or function expression. A `const` that only holds
@@ -12,8 +14,7 @@ import ts from 'typescript'
 function functionAround(node) {
   for (let n = node.parent; n; n = n.parent) {
     if (ts.isFunctionDeclaration(n) || ts.isMethodDeclaration(n)) return n
-    const holdsFunction =
-      (ts.isArrowFunction(n) || ts.isFunctionExpression(n)) && ts.isVariableDeclaration(n.parent)
+    const holdsFunction = isPlainFunction(n) && ts.isVariableDeclaration(n.parent)
     if (holdsFunction) return n.parent.parent.parent
   }
   return undefined

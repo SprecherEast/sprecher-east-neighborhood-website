@@ -31,8 +31,11 @@ const flowsFor: AccountFlowsFor = (req) => ({
   ...accountsAdapter.housekeepingFor(req),
 })
 
-/** The accounts, with their hooks bound to this area's adapter. */
-export const Users = createUsers({ flowsFor })
+/**
+ * The accounts, with their hooks bound to this area's adapter, and Payload's reset and confirmation
+ * emails written by it (#2107).
+ */
+export const Users = createUsers({ flowsFor, linkEmails: accountsAdapter.linkEmails })
 
 /** The saved passkeys, with the note on an admin's delete bound to this area's adapter. */
 export const Passkeys = createPasskeys({ flowsFor })

@@ -1,6 +1,5 @@
 import type { AccountId } from '../domain/ids'
 import type { AccountHookStores } from '../domain/ports'
-import { toPasswordResetNote } from '../domain/passwordResetNote'
 import { SOCIAL_PROVIDERS } from '../domain/socialSignIn'
 
 /**
@@ -12,7 +11,7 @@ import { SOCIAL_PROVIDERS } from '../domain/socialSignIn'
  * (`accountHookFlows.ts`).
  */
 export async function notePasswordReset(
-  { accounts, passkeys, providerLinks, emails }: AccountHookStores,
+  { accounts, passkeys, providerLinks, notes }: AccountHookStores,
   { account, at }: { account: AccountId; at: Date },
 ): Promise<void> {
   const to = await accounts.emailOf(account)
@@ -22,5 +21,5 @@ export async function notePasswordReset(
   )
   const providers = SOCIAL_PROVIDERS.filter((_, index) => linked[index])
   const list = (await passkeys.listFor(account)).map(({ label, addedAt }) => ({ label, addedAt }))
-  await emails.send({ ...toPasswordResetNote({ at, providers, passkeys: list }), to })
+  await notes.passwordReset({ to, at, providers, passkeys: list })
 }
