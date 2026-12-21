@@ -1,0 +1,503 @@
+# What each set of scopes allows, through applyScopes (#1937)
+# offered: the boxes served; passes: past the scope check (a tool not offered is unknown)
+
+## The scopes that offer each tool (scopesGranting; requiredScope is the first)
+findEvents: read
+createEvents: -
+updateEvents: -
+deleteEvents: -
+findPosts: read
+createPosts: -
+updatePosts: -
+deletePosts: -
+findCategories: read
+createCategories: -
+updateCategories: -
+deleteCategories: -
+findAgentRuns: suggest runs
+createAgentRuns: suggest
+updateAgentRuns: suggest
+deleteAgentRuns: -
+findUsers: -
+createUsers: -
+updateUsers: -
+deleteUsers: -
+submitSuggestion: suggest
+reportItem: suggest
+setDraftPictures: suggest
+publishItem: publish
+unpublishItem: publish
+setPictures: publish
+draftRevision: publish
+findReviewQueue: review
+recordReview: review
+otherTool: -
+
+## The boxes every answer writes out
+agentRuns: find create update delete
+categories: find create update delete
+events: find create update delete
+payload-mcp-tool: submitSuggestion reportItem setDraftPictures publishItem unpublishItem setPictures draftRevision findReviewQueue recordReview
+posts: find create update delete
+
+[oauth] (none)
+  held: -
+  offered: -
+  needs publish: publishItem unpublishItem setPictures draftRevision
+  needs read: findEvents findPosts findCategories
+  needs review: findReviewQueue recordReview
+  needs suggest: findAgentRuns createAgentRuns updateAgentRuns submitSuggestion reportItem setDraftPictures
+  passes: createEvents updateEvents deleteEvents createPosts updatePosts deletePosts createCategories updateCategories deleteCategories deleteAgentRuns findUsers createUsers updateUsers deleteUsers otherTool
+
+[oauth] read
+  held: read
+  offered: categories.find events.find posts.find
+  needs publish: publishItem unpublishItem setPictures draftRevision
+  needs review: findReviewQueue recordReview
+  needs suggest: findAgentRuns createAgentRuns updateAgentRuns submitSuggestion reportItem setDraftPictures
+  passes: findEvents createEvents updateEvents deleteEvents findPosts createPosts updatePosts deletePosts findCategories createCategories updateCategories deleteCategories deleteAgentRuns findUsers createUsers updateUsers deleteUsers otherTool
+
+[oauth] suggest
+  held: suggest
+  offered: agentRuns.create agentRuns.find agentRuns.update reportItem setDraftPictures submitSuggestion
+  needs publish: publishItem unpublishItem setPictures draftRevision
+  needs read: findEvents findPosts findCategories
+  needs review: findReviewQueue recordReview
+  passes: createEvents updateEvents deleteEvents createPosts updatePosts deletePosts createCategories updateCategories deleteCategories findAgentRuns createAgentRuns updateAgentRuns deleteAgentRuns findUsers createUsers updateUsers deleteUsers submitSuggestion reportItem setDraftPictures otherTool
+
+[oauth] read suggest
+  held: read suggest
+  offered: agentRuns.create agentRuns.find agentRuns.update categories.find events.find posts.find reportItem setDraftPictures submitSuggestion
+  needs publish: publishItem unpublishItem setPictures draftRevision
+  needs review: findReviewQueue recordReview
+  passes: findEvents createEvents updateEvents deleteEvents findPosts createPosts updatePosts deletePosts findCategories createCategories updateCategories deleteCategories findAgentRuns createAgentRuns updateAgentRuns deleteAgentRuns findUsers createUsers updateUsers deleteUsers submitSuggestion reportItem setDraftPictures otherTool
+
+[oauth] publish
+  held: publish
+  offered: draftRevision publishItem setPictures unpublishItem
+  needs read: findEvents findPosts findCategories
+  needs review: findReviewQueue recordReview
+  needs suggest: findAgentRuns createAgentRuns updateAgentRuns submitSuggestion reportItem setDraftPictures
+  passes: createEvents updateEvents deleteEvents createPosts updatePosts deletePosts createCategories updateCategories deleteCategories deleteAgentRuns findUsers createUsers updateUsers deleteUsers publishItem unpublishItem setPictures draftRevision otherTool
+
+[oauth] read publish
+  held: read publish
+  offered: categories.find draftRevision events.find posts.find publishItem setPictures unpublishItem
+  needs review: findReviewQueue recordReview
+  needs suggest: findAgentRuns createAgentRuns updateAgentRuns submitSuggestion reportItem setDraftPictures
+  passes: findEvents createEvents updateEvents deleteEvents findPosts createPosts updatePosts deletePosts findCategories createCategories updateCategories deleteCategories deleteAgentRuns findUsers createUsers updateUsers deleteUsers publishItem unpublishItem setPictures draftRevision otherTool
+
+[oauth] suggest publish
+  held: suggest publish
+  offered: agentRuns.create agentRuns.find agentRuns.update draftRevision publishItem reportItem setDraftPictures setPictures submitSuggestion unpublishItem
+  needs read: findEvents findPosts findCategories
+  needs review: findReviewQueue recordReview
+  passes: createEvents updateEvents deleteEvents createPosts updatePosts deletePosts createCategories updateCategories deleteCategories findAgentRuns createAgentRuns updateAgentRuns deleteAgentRuns findUsers createUsers updateUsers deleteUsers submitSuggestion reportItem setDraftPictures publishItem unpublishItem setPictures draftRevision otherTool
+
+[oauth] read suggest publish
+  held: read suggest publish
+  offered: agentRuns.create agentRuns.find agentRuns.update categories.find draftRevision events.find posts.find publishItem reportItem setDraftPictures setPictures submitSuggestion unpublishItem
+  needs review: findReviewQueue recordReview
+  passes: findEvents createEvents updateEvents deleteEvents findPosts createPosts updatePosts deletePosts findCategories createCategories updateCategories deleteCategories findAgentRuns createAgentRuns updateAgentRuns deleteAgentRuns findUsers createUsers updateUsers deleteUsers submitSuggestion reportItem setDraftPictures publishItem unpublishItem setPictures draftRevision otherTool
+
+[oauth] runs
+  held: runs
+  offered: agentRuns.find
+  needs publish: publishItem unpublishItem setPictures draftRevision
+  needs read: findEvents findPosts findCategories
+  needs review: findReviewQueue recordReview
+  needs suggest: createAgentRuns updateAgentRuns submitSuggestion reportItem setDraftPictures
+  passes: createEvents updateEvents deleteEvents createPosts updatePosts deletePosts createCategories updateCategories deleteCategories findAgentRuns deleteAgentRuns findUsers createUsers updateUsers deleteUsers otherTool
+
+[oauth] read runs
+  held: read runs
+  offered: agentRuns.find categories.find events.find posts.find
+  needs publish: publishItem unpublishItem setPictures draftRevision
+  needs review: findReviewQueue recordReview
+  needs suggest: createAgentRuns updateAgentRuns submitSuggestion reportItem setDraftPictures
+  passes: findEvents createEvents updateEvents deleteEvents findPosts createPosts updatePosts deletePosts findCategories createCategories updateCategories deleteCategories findAgentRuns deleteAgentRuns findUsers createUsers updateUsers deleteUsers otherTool
+
+[oauth] suggest runs
+  held: suggest runs
+  offered: agentRuns.create agentRuns.find agentRuns.update reportItem setDraftPictures submitSuggestion
+  needs publish: publishItem unpublishItem setPictures draftRevision
+  needs read: findEvents findPosts findCategories
+  needs review: findReviewQueue recordReview
+  passes: createEvents updateEvents deleteEvents createPosts updatePosts deletePosts createCategories updateCategories deleteCategories findAgentRuns createAgentRuns updateAgentRuns deleteAgentRuns findUsers createUsers updateUsers deleteUsers submitSuggestion reportItem setDraftPictures otherTool
+
+[oauth] read suggest runs
+  held: read suggest runs
+  offered: agentRuns.create agentRuns.find agentRuns.update categories.find events.find posts.find reportItem setDraftPictures submitSuggestion
+  needs publish: publishItem unpublishItem setPictures draftRevision
+  needs review: findReviewQueue recordReview
+  passes: findEvents createEvents updateEvents deleteEvents findPosts createPosts updatePosts deletePosts findCategories createCategories updateCategories deleteCategories findAgentRuns createAgentRuns updateAgentRuns deleteAgentRuns findUsers createUsers updateUsers deleteUsers submitSuggestion reportItem setDraftPictures otherTool
+
+[oauth] publish runs
+  held: publish runs
+  offered: agentRuns.find draftRevision publishItem setPictures unpublishItem
+  needs read: findEvents findPosts findCategories
+  needs review: findReviewQueue recordReview
+  needs suggest: createAgentRuns updateAgentRuns submitSuggestion reportItem setDraftPictures
+  passes: createEvents updateEvents deleteEvents createPosts updatePosts deletePosts createCategories updateCategories deleteCategories findAgentRuns deleteAgentRuns findUsers createUsers updateUsers deleteUsers publishItem unpublishItem setPictures draftRevision otherTool
+
+[oauth] read publish runs
+  held: read publish runs
+  offered: agentRuns.find categories.find draftRevision events.find posts.find publishItem setPictures unpublishItem
+  needs review: findReviewQueue recordReview
+  needs suggest: createAgentRuns updateAgentRuns submitSuggestion reportItem setDraftPictures
+  passes: findEvents createEvents updateEvents deleteEvents findPosts createPosts updatePosts deletePosts findCategories createCategories updateCategories deleteCategories findAgentRuns deleteAgentRuns findUsers createUsers updateUsers deleteUsers publishItem unpublishItem setPictures draftRevision otherTool
+
+[oauth] suggest publish runs
+  held: suggest publish runs
+  offered: agentRuns.create agentRuns.find agentRuns.update draftRevision publishItem reportItem setDraftPictures setPictures submitSuggestion unpublishItem
+  needs read: findEvents findPosts findCategories
+  needs review: findReviewQueue recordReview
+  passes: createEvents updateEvents deleteEvents createPosts updatePosts deletePosts createCategories updateCategories deleteCategories findAgentRuns createAgentRuns updateAgentRuns deleteAgentRuns findUsers createUsers updateUsers deleteUsers submitSuggestion reportItem setDraftPictures publishItem unpublishItem setPictures draftRevision otherTool
+
+[oauth] read suggest publish runs
+  held: read suggest publish runs
+  offered: agentRuns.create agentRuns.find agentRuns.update categories.find draftRevision events.find posts.find publishItem reportItem setDraftPictures setPictures submitSuggestion unpublishItem
+  needs review: findReviewQueue recordReview
+  passes: findEvents createEvents updateEvents deleteEvents findPosts createPosts updatePosts deletePosts findCategories createCategories updateCategories deleteCategories findAgentRuns createAgentRuns updateAgentRuns deleteAgentRuns findUsers createUsers updateUsers deleteUsers submitSuggestion reportItem setDraftPictures publishItem unpublishItem setPictures draftRevision otherTool
+
+[oauth] review
+  held: review
+  offered: findReviewQueue recordReview
+  needs publish: publishItem unpublishItem setPictures draftRevision
+  needs read: findEvents findPosts findCategories
+  needs suggest: findAgentRuns createAgentRuns updateAgentRuns submitSuggestion reportItem setDraftPictures
+  passes: createEvents updateEvents deleteEvents createPosts updatePosts deletePosts createCategories updateCategories deleteCategories deleteAgentRuns findUsers createUsers updateUsers deleteUsers findReviewQueue recordReview otherTool
+
+[oauth] read review
+  held: read review
+  offered: categories.find events.find findReviewQueue posts.find recordReview
+  needs publish: publishItem unpublishItem setPictures draftRevision
+  needs suggest: findAgentRuns createAgentRuns updateAgentRuns submitSuggestion reportItem setDraftPictures
+  passes: findEvents createEvents updateEvents deleteEvents findPosts createPosts updatePosts deletePosts findCategories createCategories updateCategories deleteCategories deleteAgentRuns findUsers createUsers updateUsers deleteUsers findReviewQueue recordReview otherTool
+
+[oauth] suggest review
+  held: suggest
+  offered: agentRuns.create agentRuns.find agentRuns.update reportItem setDraftPictures submitSuggestion
+  needs publish: publishItem unpublishItem setPictures draftRevision
+  needs read: findEvents findPosts findCategories
+  needs review: findReviewQueue recordReview
+  passes: createEvents updateEvents deleteEvents createPosts updatePosts deletePosts createCategories updateCategories deleteCategories findAgentRuns createAgentRuns updateAgentRuns deleteAgentRuns findUsers createUsers updateUsers deleteUsers submitSuggestion reportItem setDraftPictures otherTool
+
+[oauth] read suggest review
+  held: read suggest
+  offered: agentRuns.create agentRuns.find agentRuns.update categories.find events.find posts.find reportItem setDraftPictures submitSuggestion
+  needs publish: publishItem unpublishItem setPictures draftRevision
+  needs review: findReviewQueue recordReview
+  passes: findEvents createEvents updateEvents deleteEvents findPosts createPosts updatePosts deletePosts findCategories createCategories updateCategories deleteCategories findAgentRuns createAgentRuns updateAgentRuns deleteAgentRuns findUsers createUsers updateUsers deleteUsers submitSuggestion reportItem setDraftPictures otherTool
+
+[oauth] publish review
+  held: publish
+  offered: draftRevision publishItem setPictures unpublishItem
+  needs read: findEvents findPosts findCategories
+  needs review: findReviewQueue recordReview
+  needs suggest: findAgentRuns createAgentRuns updateAgentRuns submitSuggestion reportItem setDraftPictures
+  passes: createEvents updateEvents deleteEvents createPosts updatePosts deletePosts createCategories updateCategories deleteCategories deleteAgentRuns findUsers createUsers updateUsers deleteUsers publishItem unpublishItem setPictures draftRevision otherTool
+
+[oauth] read publish review
+  held: read publish
+  offered: categories.find draftRevision events.find posts.find publishItem setPictures unpublishItem
+  needs review: findReviewQueue recordReview
+  needs suggest: findAgentRuns createAgentRuns updateAgentRuns submitSuggestion reportItem setDraftPictures
+  passes: findEvents createEvents updateEvents deleteEvents findPosts createPosts updatePosts deletePosts findCategories createCategories updateCategories deleteCategories deleteAgentRuns findUsers createUsers updateUsers deleteUsers publishItem unpublishItem setPictures draftRevision otherTool
+
+[oauth] suggest publish review
+  held: suggest publish
+  offered: agentRuns.create agentRuns.find agentRuns.update draftRevision publishItem reportItem setDraftPictures setPictures submitSuggestion unpublishItem
+  needs read: findEvents findPosts findCategories
+  needs review: findReviewQueue recordReview
+  passes: createEvents updateEvents deleteEvents createPosts updatePosts deletePosts createCategories updateCategories deleteCategories findAgentRuns createAgentRuns updateAgentRuns deleteAgentRuns findUsers createUsers updateUsers deleteUsers submitSuggestion reportItem setDraftPictures publishItem unpublishItem setPictures draftRevision otherTool
+
+[oauth] read suggest publish review
+  held: read suggest publish
+  offered: agentRuns.create agentRuns.find agentRuns.update categories.find draftRevision events.find posts.find publishItem reportItem setDraftPictures setPictures submitSuggestion unpublishItem
+  needs review: findReviewQueue recordReview
+  passes: findEvents createEvents updateEvents deleteEvents findPosts createPosts updatePosts deletePosts findCategories createCategories updateCategories deleteCategories findAgentRuns createAgentRuns updateAgentRuns deleteAgentRuns findUsers createUsers updateUsers deleteUsers submitSuggestion reportItem setDraftPictures publishItem unpublishItem setPictures draftRevision otherTool
+
+[oauth] runs review
+  held: runs
+  offered: agentRuns.find
+  needs publish: publishItem unpublishItem setPictures draftRevision
+  needs read: findEvents findPosts findCategories
+  needs review: findReviewQueue recordReview
+  needs suggest: createAgentRuns updateAgentRuns submitSuggestion reportItem setDraftPictures
+  passes: createEvents updateEvents deleteEvents createPosts updatePosts deletePosts createCategories updateCategories deleteCategories findAgentRuns deleteAgentRuns findUsers createUsers updateUsers deleteUsers otherTool
+
+[oauth] read runs review
+  held: read runs
+  offered: agentRuns.find categories.find events.find posts.find
+  needs publish: publishItem unpublishItem setPictures draftRevision
+  needs review: findReviewQueue recordReview
+  needs suggest: createAgentRuns updateAgentRuns submitSuggestion reportItem setDraftPictures
+  passes: findEvents createEvents updateEvents deleteEvents findPosts createPosts updatePosts deletePosts findCategories createCategories updateCategories deleteCategories findAgentRuns deleteAgentRuns findUsers createUsers updateUsers deleteUsers otherTool
+
+[oauth] suggest runs review
+  held: suggest runs
+  offered: agentRuns.create agentRuns.find agentRuns.update reportItem setDraftPictures submitSuggestion
+  needs publish: publishItem unpublishItem setPictures draftRevision
+  needs read: findEvents findPosts findCategories
+  needs review: findReviewQueue recordReview
+  passes: createEvents updateEvents deleteEvents createPosts updatePosts deletePosts createCategories updateCategories deleteCategories findAgentRuns createAgentRuns updateAgentRuns deleteAgentRuns findUsers createUsers updateUsers deleteUsers submitSuggestion reportItem setDraftPictures otherTool
+
+[oauth] read suggest runs review
+  held: read suggest runs
+  offered: agentRuns.create agentRuns.find agentRuns.update categories.find events.find posts.find reportItem setDraftPictures submitSuggestion
+  needs publish: publishItem unpublishItem setPictures draftRevision
+  needs review: findReviewQueue recordReview
+  passes: findEvents createEvents updateEvents deleteEvents findPosts createPosts updatePosts deletePosts findCategories createCategories updateCategories deleteCategories findAgentRuns createAgentRuns updateAgentRuns deleteAgentRuns findUsers createUsers updateUsers deleteUsers submitSuggestion reportItem setDraftPictures otherTool
+
+[oauth] publish runs review
+  held: publish runs
+  offered: agentRuns.find draftRevision publishItem setPictures unpublishItem
+  needs read: findEvents findPosts findCategories
+  needs review: findReviewQueue recordReview
+  needs suggest: createAgentRuns updateAgentRuns submitSuggestion reportItem setDraftPictures
+  passes: createEvents updateEvents deleteEvents createPosts updatePosts deletePosts createCategories updateCategories deleteCategories findAgentRuns deleteAgentRuns findUsers createUsers updateUsers deleteUsers publishItem unpublishItem setPictures draftRevision otherTool
+
+[oauth] read publish runs review
+  held: read publish runs
+  offered: agentRuns.find categories.find draftRevision events.find posts.find publishItem setPictures unpublishItem
+  needs review: findReviewQueue recordReview
+  needs suggest: createAgentRuns updateAgentRuns submitSuggestion reportItem setDraftPictures
+  passes: findEvents createEvents updateEvents deleteEvents findPosts createPosts updatePosts deletePosts findCategories createCategories updateCategories deleteCategories findAgentRuns deleteAgentRuns findUsers createUsers updateUsers deleteUsers publishItem unpublishItem setPictures draftRevision otherTool
+
+[oauth] suggest publish runs review
+  held: suggest publish runs
+  offered: agentRuns.create agentRuns.find agentRuns.update draftRevision publishItem reportItem setDraftPictures setPictures submitSuggestion unpublishItem
+  needs read: findEvents findPosts findCategories
+  needs review: findReviewQueue recordReview
+  passes: createEvents updateEvents deleteEvents createPosts updatePosts deletePosts createCategories updateCategories deleteCategories findAgentRuns createAgentRuns updateAgentRuns deleteAgentRuns findUsers createUsers updateUsers deleteUsers submitSuggestion reportItem setDraftPictures publishItem unpublishItem setPictures draftRevision otherTool
+
+[oauth] read suggest publish runs review
+  held: read suggest publish runs
+  offered: agentRuns.create agentRuns.find agentRuns.update categories.find draftRevision events.find posts.find publishItem reportItem setDraftPictures setPictures submitSuggestion unpublishItem
+  needs review: findReviewQueue recordReview
+  passes: findEvents createEvents updateEvents deleteEvents findPosts createPosts updatePosts deletePosts findCategories createCategories updateCategories deleteCategories findAgentRuns createAgentRuns updateAgentRuns deleteAgentRuns findUsers createUsers updateUsers deleteUsers submitSuggestion reportItem setDraftPictures publishItem unpublishItem setPictures draftRevision otherTool
+
+[key] (none)
+  held: -
+  offered: -
+  needs read: findEvents findPosts findCategories
+  needs suggest: findAgentRuns createAgentRuns updateAgentRuns submitSuggestion reportItem setDraftPictures
+  passes: createEvents updateEvents deleteEvents createPosts updatePosts deletePosts createCategories updateCategories deleteCategories deleteAgentRuns findUsers createUsers updateUsers deleteUsers otherTool
+  refused: publishItem unpublishItem setPictures draftRevision findReviewQueue recordReview
+
+[key] read
+  held: read
+  offered: categories.find events.find posts.find
+  needs suggest: findAgentRuns createAgentRuns updateAgentRuns submitSuggestion reportItem setDraftPictures
+  passes: findEvents createEvents updateEvents deleteEvents findPosts createPosts updatePosts deletePosts findCategories createCategories updateCategories deleteCategories deleteAgentRuns findUsers createUsers updateUsers deleteUsers otherTool
+  refused: publishItem unpublishItem setPictures draftRevision findReviewQueue recordReview
+
+[key] suggest
+  held: suggest
+  offered: agentRuns.create agentRuns.find agentRuns.update reportItem setDraftPictures submitSuggestion
+  needs read: findEvents findPosts findCategories
+  passes: createEvents updateEvents deleteEvents createPosts updatePosts deletePosts createCategories updateCategories deleteCategories findAgentRuns createAgentRuns updateAgentRuns deleteAgentRuns findUsers createUsers updateUsers deleteUsers submitSuggestion reportItem setDraftPictures otherTool
+  refused: publishItem unpublishItem setPictures draftRevision findReviewQueue recordReview
+
+[key] read suggest
+  held: read suggest
+  offered: agentRuns.create agentRuns.find agentRuns.update categories.find events.find posts.find reportItem setDraftPictures submitSuggestion
+  passes: findEvents createEvents updateEvents deleteEvents findPosts createPosts updatePosts deletePosts findCategories createCategories updateCategories deleteCategories findAgentRuns createAgentRuns updateAgentRuns deleteAgentRuns findUsers createUsers updateUsers deleteUsers submitSuggestion reportItem setDraftPictures otherTool
+  refused: publishItem unpublishItem setPictures draftRevision findReviewQueue recordReview
+
+[key] publish
+  held: publish
+  offered: -
+  needs read: findEvents findPosts findCategories
+  needs suggest: findAgentRuns createAgentRuns updateAgentRuns submitSuggestion reportItem setDraftPictures
+  passes: createEvents updateEvents deleteEvents createPosts updatePosts deletePosts createCategories updateCategories deleteCategories deleteAgentRuns findUsers createUsers updateUsers deleteUsers otherTool
+  refused: publishItem unpublishItem setPictures draftRevision findReviewQueue recordReview
+
+[key] read publish
+  held: read publish
+  offered: categories.find events.find posts.find
+  needs suggest: findAgentRuns createAgentRuns updateAgentRuns submitSuggestion reportItem setDraftPictures
+  passes: findEvents createEvents updateEvents deleteEvents findPosts createPosts updatePosts deletePosts findCategories createCategories updateCategories deleteCategories deleteAgentRuns findUsers createUsers updateUsers deleteUsers otherTool
+  refused: publishItem unpublishItem setPictures draftRevision findReviewQueue recordReview
+
+[key] suggest publish
+  held: suggest publish
+  offered: agentRuns.create agentRuns.find agentRuns.update reportItem setDraftPictures submitSuggestion
+  needs read: findEvents findPosts findCategories
+  passes: createEvents updateEvents deleteEvents createPosts updatePosts deletePosts createCategories updateCategories deleteCategories findAgentRuns createAgentRuns updateAgentRuns deleteAgentRuns findUsers createUsers updateUsers deleteUsers submitSuggestion reportItem setDraftPictures otherTool
+  refused: publishItem unpublishItem setPictures draftRevision findReviewQueue recordReview
+
+[key] read suggest publish
+  held: read suggest publish
+  offered: agentRuns.create agentRuns.find agentRuns.update categories.find events.find posts.find reportItem setDraftPictures submitSuggestion
+  passes: findEvents createEvents updateEvents deleteEvents findPosts createPosts updatePosts deletePosts findCategories createCategories updateCategories deleteCategories findAgentRuns createAgentRuns updateAgentRuns deleteAgentRuns findUsers createUsers updateUsers deleteUsers submitSuggestion reportItem setDraftPictures otherTool
+  refused: publishItem unpublishItem setPictures draftRevision findReviewQueue recordReview
+
+[key] runs
+  held: runs
+  offered: agentRuns.find
+  needs read: findEvents findPosts findCategories
+  needs suggest: createAgentRuns updateAgentRuns submitSuggestion reportItem setDraftPictures
+  passes: createEvents updateEvents deleteEvents createPosts updatePosts deletePosts createCategories updateCategories deleteCategories findAgentRuns deleteAgentRuns findUsers createUsers updateUsers deleteUsers otherTool
+  refused: publishItem unpublishItem setPictures draftRevision findReviewQueue recordReview
+
+[key] read runs
+  held: read runs
+  offered: agentRuns.find categories.find events.find posts.find
+  needs suggest: createAgentRuns updateAgentRuns submitSuggestion reportItem setDraftPictures
+  passes: findEvents createEvents updateEvents deleteEvents findPosts createPosts updatePosts deletePosts findCategories createCategories updateCategories deleteCategories findAgentRuns deleteAgentRuns findUsers createUsers updateUsers deleteUsers otherTool
+  refused: publishItem unpublishItem setPictures draftRevision findReviewQueue recordReview
+
+[key] suggest runs
+  held: suggest runs
+  offered: agentRuns.create agentRuns.find agentRuns.update reportItem setDraftPictures submitSuggestion
+  needs read: findEvents findPosts findCategories
+  passes: createEvents updateEvents deleteEvents createPosts updatePosts deletePosts createCategories updateCategories deleteCategories findAgentRuns createAgentRuns updateAgentRuns deleteAgentRuns findUsers createUsers updateUsers deleteUsers submitSuggestion reportItem setDraftPictures otherTool
+  refused: publishItem unpublishItem setPictures draftRevision findReviewQueue recordReview
+
+[key] read suggest runs
+  held: read suggest runs
+  offered: agentRuns.create agentRuns.find agentRuns.update categories.find events.find posts.find reportItem setDraftPictures submitSuggestion
+  passes: findEvents createEvents updateEvents deleteEvents findPosts createPosts updatePosts deletePosts findCategories createCategories updateCategories deleteCategories findAgentRuns createAgentRuns updateAgentRuns deleteAgentRuns findUsers createUsers updateUsers deleteUsers submitSuggestion reportItem setDraftPictures otherTool
+  refused: publishItem unpublishItem setPictures draftRevision findReviewQueue recordReview
+
+[key] publish runs
+  held: publish runs
+  offered: agentRuns.find
+  needs read: findEvents findPosts findCategories
+  needs suggest: createAgentRuns updateAgentRuns submitSuggestion reportItem setDraftPictures
+  passes: createEvents updateEvents deleteEvents createPosts updatePosts deletePosts createCategories updateCategories deleteCategories findAgentRuns deleteAgentRuns findUsers createUsers updateUsers deleteUsers otherTool
+  refused: publishItem unpublishItem setPictures draftRevision findReviewQueue recordReview
+
+[key] read publish runs
+  held: read publish runs
+  offered: agentRuns.find categories.find events.find posts.find
+  needs suggest: createAgentRuns updateAgentRuns submitSuggestion reportItem setDraftPictures
+  passes: findEvents createEvents updateEvents deleteEvents findPosts createPosts updatePosts deletePosts findCategories createCategories updateCategories deleteCategories findAgentRuns deleteAgentRuns findUsers createUsers updateUsers deleteUsers otherTool
+  refused: publishItem unpublishItem setPictures draftRevision findReviewQueue recordReview
+
+[key] suggest publish runs
+  held: suggest publish runs
+  offered: agentRuns.create agentRuns.find agentRuns.update reportItem setDraftPictures submitSuggestion
+  needs read: findEvents findPosts findCategories
+  passes: createEvents updateEvents deleteEvents createPosts updatePosts deletePosts createCategories updateCategories deleteCategories findAgentRuns createAgentRuns updateAgentRuns deleteAgentRuns findUsers createUsers updateUsers deleteUsers submitSuggestion reportItem setDraftPictures otherTool
+  refused: publishItem unpublishItem setPictures draftRevision findReviewQueue recordReview
+
+[key] read suggest publish runs
+  held: read suggest publish runs
+  offered: agentRuns.create agentRuns.find agentRuns.update categories.find events.find posts.find reportItem setDraftPictures submitSuggestion
+  passes: findEvents createEvents updateEvents deleteEvents findPosts createPosts updatePosts deletePosts findCategories createCategories updateCategories deleteCategories findAgentRuns createAgentRuns updateAgentRuns deleteAgentRuns findUsers createUsers updateUsers deleteUsers submitSuggestion reportItem setDraftPictures otherTool
+  refused: publishItem unpublishItem setPictures draftRevision findReviewQueue recordReview
+
+[key] review
+  held: review
+  offered: -
+  needs read: findEvents findPosts findCategories
+  needs suggest: findAgentRuns createAgentRuns updateAgentRuns submitSuggestion reportItem setDraftPictures
+  passes: createEvents updateEvents deleteEvents createPosts updatePosts deletePosts createCategories updateCategories deleteCategories deleteAgentRuns findUsers createUsers updateUsers deleteUsers otherTool
+  refused: publishItem unpublishItem setPictures draftRevision findReviewQueue recordReview
+
+[key] read review
+  held: read review
+  offered: categories.find events.find posts.find
+  needs suggest: findAgentRuns createAgentRuns updateAgentRuns submitSuggestion reportItem setDraftPictures
+  passes: findEvents createEvents updateEvents deleteEvents findPosts createPosts updatePosts deletePosts findCategories createCategories updateCategories deleteCategories deleteAgentRuns findUsers createUsers updateUsers deleteUsers otherTool
+  refused: publishItem unpublishItem setPictures draftRevision findReviewQueue recordReview
+
+[key] suggest review
+  held: suggest
+  offered: agentRuns.create agentRuns.find agentRuns.update reportItem setDraftPictures submitSuggestion
+  needs read: findEvents findPosts findCategories
+  passes: createEvents updateEvents deleteEvents createPosts updatePosts deletePosts createCategories updateCategories deleteCategories findAgentRuns createAgentRuns updateAgentRuns deleteAgentRuns findUsers createUsers updateUsers deleteUsers submitSuggestion reportItem setDraftPictures otherTool
+  refused: publishItem unpublishItem setPictures draftRevision findReviewQueue recordReview
+
+[key] read suggest review
+  held: read suggest
+  offered: agentRuns.create agentRuns.find agentRuns.update categories.find events.find posts.find reportItem setDraftPictures submitSuggestion
+  passes: findEvents createEvents updateEvents deleteEvents findPosts createPosts updatePosts deletePosts findCategories createCategories updateCategories deleteCategories findAgentRuns createAgentRuns updateAgentRuns deleteAgentRuns findUsers createUsers updateUsers deleteUsers submitSuggestion reportItem setDraftPictures otherTool
+  refused: publishItem unpublishItem setPictures draftRevision findReviewQueue recordReview
+
+[key] publish review
+  held: publish
+  offered: -
+  needs read: findEvents findPosts findCategories
+  needs suggest: findAgentRuns createAgentRuns updateAgentRuns submitSuggestion reportItem setDraftPictures
+  passes: createEvents updateEvents deleteEvents createPosts updatePosts deletePosts createCategories updateCategories deleteCategories deleteAgentRuns findUsers createUsers updateUsers deleteUsers otherTool
+  refused: publishItem unpublishItem setPictures draftRevision findReviewQueue recordReview
+
+[key] read publish review
+  held: read publish
+  offered: categories.find events.find posts.find
+  needs suggest: findAgentRuns createAgentRuns updateAgentRuns submitSuggestion reportItem setDraftPictures
+  passes: findEvents createEvents updateEvents deleteEvents findPosts createPosts updatePosts deletePosts findCategories createCategories updateCategories deleteCategories deleteAgentRuns findUsers createUsers updateUsers deleteUsers otherTool
+  refused: publishItem unpublishItem setPictures draftRevision findReviewQueue recordReview
+
+[key] suggest publish review
+  held: suggest publish
+  offered: agentRuns.create agentRuns.find agentRuns.update reportItem setDraftPictures submitSuggestion
+  needs read: findEvents findPosts findCategories
+  passes: createEvents updateEvents deleteEvents createPosts updatePosts deletePosts createCategories updateCategories deleteCategories findAgentRuns createAgentRuns updateAgentRuns deleteAgentRuns findUsers createUsers updateUsers deleteUsers submitSuggestion reportItem setDraftPictures otherTool
+  refused: publishItem unpublishItem setPictures draftRevision findReviewQueue recordReview
+
+[key] read suggest publish review
+  held: read suggest publish
+  offered: agentRuns.create agentRuns.find agentRuns.update categories.find events.find posts.find reportItem setDraftPictures submitSuggestion
+  passes: findEvents createEvents updateEvents deleteEvents findPosts createPosts updatePosts deletePosts findCategories createCategories updateCategories deleteCategories findAgentRuns createAgentRuns updateAgentRuns deleteAgentRuns findUsers createUsers updateUsers deleteUsers submitSuggestion reportItem setDraftPictures otherTool
+  refused: publishItem unpublishItem setPictures draftRevision findReviewQueue recordReview
+
+[key] runs review
+  held: runs
+  offered: agentRuns.find
+  needs read: findEvents findPosts findCategories
+  needs suggest: createAgentRuns updateAgentRuns submitSuggestion reportItem setDraftPictures
+  passes: createEvents updateEvents deleteEvents createPosts updatePosts deletePosts createCategories updateCategories deleteCategories findAgentRuns deleteAgentRuns findUsers createUsers updateUsers deleteUsers otherTool
+  refused: publishItem unpublishItem setPictures draftRevision findReviewQueue recordReview
+
+[key] read runs review
+  held: read runs
+  offered: agentRuns.find categories.find events.find posts.find
+  needs suggest: createAgentRuns updateAgentRuns submitSuggestion reportItem setDraftPictures
+  passes: findEvents createEvents updateEvents deleteEvents findPosts createPosts updatePosts deletePosts findCategories createCategories updateCategories deleteCategories findAgentRuns deleteAgentRuns findUsers createUsers updateUsers deleteUsers otherTool
+  refused: publishItem unpublishItem setPictures draftRevision findReviewQueue recordReview
+
+[key] suggest runs review
+  held: suggest runs
+  offered: agentRuns.create agentRuns.find agentRuns.update reportItem setDraftPictures submitSuggestion
+  needs read: findEvents findPosts findCategories
+  passes: createEvents updateEvents deleteEvents createPosts updatePosts deletePosts createCategories updateCategories deleteCategories findAgentRuns createAgentRuns updateAgentRuns deleteAgentRuns findUsers createUsers updateUsers deleteUsers submitSuggestion reportItem setDraftPictures otherTool
+  refused: publishItem unpublishItem setPictures draftRevision findReviewQueue recordReview
+
+[key] read suggest runs review
+  held: read suggest runs
+  offered: agentRuns.create agentRuns.find agentRuns.update categories.find events.find posts.find reportItem setDraftPictures submitSuggestion
+  passes: findEvents createEvents updateEvents deleteEvents findPosts createPosts updatePosts deletePosts findCategories createCategories updateCategories deleteCategories findAgentRuns createAgentRuns updateAgentRuns deleteAgentRuns findUsers createUsers updateUsers deleteUsers submitSuggestion reportItem setDraftPictures otherTool
+  refused: publishItem unpublishItem setPictures draftRevision findReviewQueue recordReview
+
+[key] publish runs review
+  held: publish runs
+  offered: agentRuns.find
+  needs read: findEvents findPosts findCategories
+  needs suggest: createAgentRuns updateAgentRuns submitSuggestion reportItem setDraftPictures
+  passes: createEvents updateEvents deleteEvents createPosts updatePosts deletePosts createCategories updateCategories deleteCategories findAgentRuns deleteAgentRuns findUsers createUsers updateUsers deleteUsers otherTool
+  refused: publishItem unpublishItem setPictures draftRevision findReviewQueue recordReview
+
+[key] read publish runs review
+  held: read publish runs
+  offered: agentRuns.find categories.find events.find posts.find
+  needs suggest: createAgentRuns updateAgentRuns submitSuggestion reportItem setDraftPictures
+  passes: findEvents createEvents updateEvents deleteEvents findPosts createPosts updatePosts deletePosts findCategories createCategories updateCategories deleteCategories findAgentRuns deleteAgentRuns findUsers createUsers updateUsers deleteUsers otherTool
+  refused: publishItem unpublishItem setPictures draftRevision findReviewQueue recordReview
+
+[key] suggest publish runs review
+  held: suggest publish runs
+  offered: agentRuns.create agentRuns.find agentRuns.update reportItem setDraftPictures submitSuggestion
+  needs read: findEvents findPosts findCategories
+  passes: createEvents updateEvents deleteEvents createPosts updatePosts deletePosts createCategories updateCategories deleteCategories findAgentRuns createAgentRuns updateAgentRuns deleteAgentRuns findUsers createUsers updateUsers deleteUsers submitSuggestion reportItem setDraftPictures otherTool
+  refused: publishItem unpublishItem setPictures draftRevision findReviewQueue recordReview
+
+[key] read suggest publish runs review
+  held: read suggest publish runs
+  offered: agentRuns.create agentRuns.find agentRuns.update categories.find events.find posts.find reportItem setDraftPictures submitSuggestion
+  passes: findEvents createEvents updateEvents deleteEvents findPosts createPosts updatePosts deletePosts findCategories createCategories updateCategories deleteCategories findAgentRuns createAgentRuns updateAgentRuns deleteAgentRuns findUsers createUsers updateUsers deleteUsers submitSuggestion reportItem setDraftPictures otherTool
+  refused: publishItem unpublishItem setPictures draftRevision findReviewQueue recordReview

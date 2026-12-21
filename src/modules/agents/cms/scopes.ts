@@ -10,11 +10,11 @@ import {
   callsRefusedTool,
   type Credential,
   firstMissingScope,
-  narrowAccess,
   type Scope,
   separateScopes,
   toolCallNames,
 } from '../domain/scopes'
+import { narrowAccess } from './pluginAccess'
 
 /**
  * The scopes each MCP request's credential holds and how it signed in, set here once the

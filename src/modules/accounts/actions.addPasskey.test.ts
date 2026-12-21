@@ -15,7 +15,7 @@ import { accountsAdapter } from './data/adapter'
 import { expectLiveClock } from './testing/liveClock'
 
 // The ports the actions hand the use cases: the adapter's, with its mail for the finish only
-const { passkeys, challenges, ceremony, sessions, relyingParty, emails } =
+const { passkeys, challenges, ceremony, sessions, relyingParty, notes } =
   accountsAdapter.on(nextWebRequest)
 const startPorts = { passkeys, challenges, ceremony, sessions, relyingParty }
 
@@ -60,7 +60,7 @@ describe('addPasskey', () => {
     expect(result).toEqual({ ok: true })
     expect(useCases.finishAddPasskey).toHaveBeenCalledOnce()
     const [ports, , input, background] = useCases.finishAddPasskey.mock.calls[0] ?? []
-    expect(ports).toEqual({ ...startPorts, emails })
+    expect(ports).toEqual({ ...startPorts, notes })
     expect(input).toEqual({
       answer: { ...answer, authenticatorAttachment: undefined },
       label: 'My phone',

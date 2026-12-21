@@ -53,9 +53,10 @@ confirmed this approach, so the record stays Proposed until he does.
   of the accounts module.
 - **Only Google, shaped for more.** Each provider is one entry in a table
   (`data/oauthProviders.ts`: issuer, scope, extra parameters), in `domain/socialSignIn.ts` (its
-  name and keys) and in `data/socialAccounts.ts` (its subject field, #1906). Another OpenID Connect provider is a new entry, a new
-  subject column and its tests, with no change to the flow. A provider that isn't OpenID Connect
-  would need its own protocol code, which this record doesn't cover.
+  name and keys) and in `data/socialAccounts.ts` (its subject field, #1906). Another OpenID Connect
+  provider is a new entry, a new subject column and its tests, with no change to the flow. A
+  provider that isn't OpenID Connect would need its own protocol code, which this record doesn't
+  cover.
 - **Payload's own session.** The callback signs the person in as Payload's `login` does once a
   password matched: a session on the account (`addSessionToUser`), Payload's token (`jwtSign`,
   `getFieldsToSign`) and Payload's cookie (`generatePayloadCookie`). Payload's `local-jwt` then

@@ -1,7 +1,8 @@
 import { APIError, type CollectionBeforeChangeHook } from 'payload'
 
+import { message } from '@/platform/lib'
 import { NEW_EMAIL_CONFIRMED } from '@/platform/payload/hookContextKeys'
-import { EMAIL_CHANGE_NOT_ALLOWED } from '../domain/emailChange'
+
 import { isOwnAccount } from './isOwnAccount'
 
 const normalize = (email: unknown) => (typeof email === 'string' ? email.trim().toLowerCase() : '')
@@ -32,7 +33,7 @@ export const requireConfirmedEmailChange: CollectionBeforeChangeHook = ({
     isOwnAccount(user, collection.slug, originalDoc?.id) &&
     context[NEW_EMAIL_CONFIRMED] !== true
   ) {
-    throw new APIError(EMAIL_CHANGE_NOT_ALLOWED, 403) // a fixed text, public like any 4xx
+    throw new APIError(message('accounts.emailChange.notAllowed'), 403) // a fixed text, public like any 4xx
   }
   return data
 }

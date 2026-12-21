@@ -1,8 +1,11 @@
+import { AGENT_RUNS } from './runs'
+
 /**
  * The named scopes of the AI agent address (#1499): what a connected AI tool, signed in with
- * OAuth or a key, may reach. Pure rules, applied by `cms/scopes.ts`. A scope only narrows: the
- * result is always the overlap of what the scopes grant and what the key's own boxes or the
- * address's options offer, and the agent account's collection access decides the rest.
+ * OAuth or a key, may reach, in the area's own words (#1937). Pure rules, applied by
+ * `cms/scopes.ts`; `cms/pluginAccess.ts` turns them into the MCP plugin's boxes. A scope only
+ * narrows: the result is always the overlap of what the scopes grant and what the key's own boxes
+ * or the address's options offer, and the agent account's collection access decides the rest.
  */
 
 /**
@@ -86,93 +89,90 @@ export const callsRefusedTool = (toolNames: readonly string[], credential: Crede
 /** The set a client gets when it asks for none, and the default of a new client's record. */
 export const MINIMAL_SCOPES: readonly Scope[] = ['read']
 
-type Op = 'find' | 'create' | 'update' | 'delete'
-const OPS: readonly Op[] = ['find', 'create', 'update', 'delete']
+/** What a credential may do to a kind of item. */
+export const OPERATIONS = ['find', 'create', 'update', 'delete'] as const
+export type Operation = (typeof OPERATIONS)[number]
 
-/** Per scope: the plugin's collection boxes (camel-cased slugs) and its custom tools. */
-const GRANTS: Record<
-  Scope,
-  { collections: Record<string, readonly Op[]>; tools: readonly string[] }
-> = {
-  read: {
-    collections: { events: ['find'], posts: ['find'], categories: ['find'] },
-    tools: [],
-  },
-  // `setDraftPictures` only on a waiting draft of the caller's own run (#2044)
-  suggest: {
-    collections: { agentRuns: ['find', 'create', 'update'] },
-    tools: ['submitSuggestion', 'reportItem', 'setDraftPictures'],
-  },
+/** The kinds of item a scope can reach, by the area's names for them. */
+export type ItemKind = 'events' | 'posts' | 'categories' | typeof AGENT_RUNS
+
+/**
+ * One thing a scope lets an AI tool do to a kind of item, with the name of the tool that does it,
+ * as an AI tool sees it at this address (the names are published words, like the area's own
+ * tools'; `cms/pluginAccess.test.ts` checks each is the one the plugin gives that operation).
+ */
+type ItemGrant = { kind: ItemKind; operation: Operation; tool: string }
+
+/** May find published content of these kinds. */
+const FIND_PUBLISHED: readonly ItemGrant[] = [
+  { kind: 'events', operation: 'find', tool: 'findEvents' },
+  { kind: 'posts', operation: 'find', tool: 'findPosts' },
+  { kind: 'categories', operation: 'find', tool: 'findCategories' },
+]
+
+/** Keeps its own run log: finds its runs, starts one and updates it, and never deletes one. */
+const OWN_RUN_LOG: readonly ItemGrant[] = [
+  { kind: AGENT_RUNS, operation: 'find', tool: 'findAgentRuns' },
+  { kind: AGENT_RUNS, operation: 'create', tool: 'createAgentRuns' },
+  { kind: AGENT_RUNS, operation: 'update', tool: 'updateAgentRuns' },
+]
+
+/** Reads every run: the run log's find, which `cms/agentRuns.ts` widens to every agent's runs. */
+const READ_EVERY_RUN = OWN_RUN_LOG.filter((grant) => grant.operation === 'find')
+
+/** What each scope grants: what it may do to kinds of item, and the area's own tools it offers. */
+const GRANTS: Record<Scope, { items: readonly ItemGrant[]; tools: readonly string[] }> = {
+  read: { items: FIND_PUBLISHED, tools: [] },
+  // Files suggestions and reports, and pictures only on a waiting draft of its own run (#2044)
+  suggest: { items: OWN_RUN_LOG, tools: ['submitSuggestion', 'reportItem', 'setDraftPictures'] },
   // Never read by filing (decision 0029): only these tools, on the owner's word
-  publish: {
-    collections: {},
-    tools: ['publishItem', 'unpublishItem', 'setPictures', 'draftRevision'],
-  },
-  // Read only: collection access lets it read every agent's runs (`cms/agentRuns.ts`)
-  runs: { collections: { agentRuns: ['find'] }, tools: [] },
-  // The separate reviewer's two tools over the review log (#2043, #2044); no collection box
-  review: { collections: {}, tools: ['findReviewQueue', 'recordReview'] },
+  publish: { items: [], tools: ['publishItem', 'unpublishItem', 'setPictures', 'draftRevision'] },
+  runs: { items: READ_EVERY_RUN, tools: [] },
+  // The separate reviewer's two tools over the review log (#2043, #2044), and no item
+  review: { items: [], tools: ['findReviewQueue', 'recordReview'] },
 }
 
-const COLLECTIONS = [...new Set(Object.values(GRANTS).flatMap((g) => Object.keys(g.collections)))]
-const TOOLS = [...new Set(Object.values(GRANTS).flatMap((g) => g.tools))]
-export const TOOL_ACCESS_KEY = 'payload-mcp-tool'
+const unique = <T>(values: readonly T[]): T[] => [...new Set(values)]
 
-/** The plugin's name for a collection's tool: `find` and `agentRuns` make `findAgentRuns`. */
-const collectionToolName = (op: Op, key: string) =>
-  `${op}${key.charAt(0).toUpperCase()}${key.slice(1)}`
+/** Every kind of item some scope reaches, in the order the scopes name them. */
+export const ITEM_KINDS: readonly ItemKind[] = unique(
+  SCOPES.flatMap((scope) => GRANTS[scope].items.map((grant) => grant.kind)),
+)
+
+/** Every tool of the area's own that some scope offers, in the order the scopes name them. */
+export const AREA_TOOLS: readonly string[] = unique(SCOPES.flatMap((scope) => GRANTS[scope].tools))
 
 const isScope = (value: string): value is Scope => (SCOPES as readonly string[]).includes(value)
 const inOrder = (values: readonly string[]) => SCOPES.filter((s) => values.includes(s))
 
-/** The access boxes as the plugin reads them: a collection's operations, and the custom tools. */
-export type Access = Record<string, Record<string, boolean>>
-
-const ticked = (box: unknown, name: string): boolean =>
-  typeof box === 'object' && box !== null && (box as Record<string, unknown>)[name] === true
+/**
+ * Whether these scopes let a credential do this to a kind of item. A name that is no scope grants
+ * nothing.
+ */
+export const grantsOperation = (
+  scopes: readonly string[],
+  kind: ItemKind,
+  operation: Operation,
+): boolean =>
+  inOrder(scopes).some((scope) =>
+    GRANTS[scope].items.some((grant) => grant.kind === kind && grant.operation === operation),
+  )
 
 /**
- * What a client may do: every box the ceiling ticks that one of the scopes grants, and nothing
- * else, with each box written out so no leftover setting decides anything. A scope this file does
- * not know grants nothing, and an API key never gets the tools that act on the owner's word.
+ * Whether these scopes offer one of the area's own tools. Only the scopes: an API key is still
+ * never offered the tools in `OAUTH_ONLY_TOOLS` (`callsRefusedTool`).
  */
-export function narrowAccess(
-  ceiling: Record<string, unknown>,
-  scopes: readonly string[],
-  credential: Credential = 'key',
-): Access {
-  const held = SCOPES.filter((scope) => scopes.includes(scope))
-  const access: Access = {}
-  for (const key of COLLECTIONS) {
-    access[key] = Object.fromEntries(
-      OPS.map((op) => [
-        op,
-        ticked(ceiling[key], op) && held.some((s) => GRANTS[s].collections[key]?.includes(op)),
-      ]),
-    )
-  }
-  access[TOOL_ACCESS_KEY] = Object.fromEntries(
-    TOOLS.map((tool) => [
-      tool,
-      ticked(ceiling[TOOL_ACCESS_KEY], tool) &&
-        held.some((s) => GRANTS[s].tools.includes(tool)) &&
-        !callsRefusedTool([tool], credential),
-    ]),
-  )
-  return access
-}
+export const grantsTool = (scopes: readonly string[], tool: string): boolean =>
+  inOrder(scopes).some((scope) => GRANTS[scope].tools.includes(tool))
+
+/** Whether a scope offers a tool, by the name an AI tool calls it. */
+const offers = (scope: Scope, toolName: string): boolean =>
+  GRANTS[scope].tools.includes(toolName) ||
+  GRANTS[scope].items.some((grant) => grant.tool === toolName)
 
 /** Every scope that offers a tool, in order; none for a tool no scope offers. */
 export function scopesGranting(toolName: string): Scope[] {
-  return SCOPES.filter((scope) => {
-    const { collections, tools } = GRANTS[scope]
-    return (
-      tools.includes(toolName) ||
-      Object.entries(collections).some(([key, ops]) =>
-        ops.some((op) => collectionToolName(op, key) === toolName),
-      )
-    )
-  })
+  return SCOPES.filter((scope) => offers(scope, toolName))
 }
 
 /** The first scope that offers a tool, or null for a tool no scope offers. */

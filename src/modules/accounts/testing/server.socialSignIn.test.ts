@@ -18,7 +18,7 @@ import { finishSocialSignIn, getEnabledSocialProviders, startSocialSignIn } from
 import { SITE_ADDRESS, switchGoogleOn } from './googleFixtures'
 import { expectLiveClock } from './liveClock'
 
-const { providers, signInFlows, accounts, providerLinks, pendingLinks, sessions, emails } =
+const { providers, signInFlows, accounts, providerLinks, pendingLinks, sessions, notes } =
   accountsAdapter.on(nextWebRequest)
 const NOW = new Date('2026-12-05T12:00:00.000Z')
 
@@ -86,7 +86,7 @@ describe('finishSocialSignIn', () => {
       '/account?social=linked',
     )
     expect(useCases.finishSocialSignIn).toHaveBeenCalledExactlyOnceWith(
-      { providers, signInFlows, accounts, providerLinks, pendingLinks, sessions, emails },
+      { providers, signInFlows, accounts, providerLinks, pendingLinks, sessions, notes },
       expect.any(Function),
       'google',
       expect.any(Function),
