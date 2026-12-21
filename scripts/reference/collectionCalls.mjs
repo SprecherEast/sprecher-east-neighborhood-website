@@ -170,15 +170,24 @@ function parameterSlugs(context, argument, bindings) {
 /** The marker in the bindings of a parameter the call being followed gave an argument. */
 const given = (name) => `\0given ${name}`
 
-/** The names a call's argument gives a parameter: its own, or each property of a destructured one. */
+/**
+ * What a call's argument gives each name of a parameter, as `[name, expression]`: the argument
+ * itself for a plain parameter. For a destructured one, the matching property of an object
+ * literal, or else the whole argument (a variable holding the object).
+ */
 function namesGiven(parameter, argument) {
   if (!argument) return []
-  if (ts.isIdentifier(parameter.name)) return [parameter.name.text]
-  if (!ts.isObjectBindingPattern(parameter.name) || !ts.isObjectLiteralExpression(argument))
-    return []
-  return argument.properties
-    .filter((p) => p.name && ts.isIdentifier(p.name))
-    .map((p) => p.name.text)
+  if (ts.isIdentifier(parameter.name)) return [[parameter.name.text, argument]]
+  if (!ts.isObjectBindingPattern(parameter.name)) return []
+  return parameter.name.elements
+    .filter((element) => ts.isIdentifier(element.name))
+    .flatMap((element) => {
+      const key = (element.propertyName ?? element.name).getText()
+      if (!ts.isObjectLiteralExpression(argument)) return [[element.name.text, argument]]
+      const given = argument.properties.find((p) => p.name?.getText() === key)
+      const value = given && ts.isPropertyAssignment(given) ? given.initializer : given
+      return value ? [[element.name.text, value]] : []
+    })
 }
 
 /** The parameters of a function a call goes to, bound to the collections the call passes in. */
@@ -188,7 +197,12 @@ function bindParameters(context, declaration, call, bindings) {
   for (const [i, parameter] of (fn?.parameters ?? []).entries()) {
     const slugs = parameterSlugs(context, call.arguments[i], bindings)
     if (slugs.length > 0 && ts.isIdentifier(parameter.name)) bound.set(parameter.name.text, slugs)
-    for (const name of namesGiven(parameter, call.arguments[i])) bound.set(given(name), [])
+    for (const [name, value] of namesGiven(parameter, call.arguments[i])) {
+      // The marker holds a key to the expression, kept for the run, so the bindings stay plain
+      const key = `${value.getSourceFile().fileName} ${value.pos}`
+      context.values.set(key, value)
+      bound.set(given(name), [key])
+    }
   }
   return bound
 }
@@ -259,7 +273,7 @@ export function findCollectionCalls(
   const checker = program.getTypeChecker()
   const entry = program.getSourceFile(path.join(root, entryFile))
   if (!entry) return []
-  const context = { checker, knownSlugs }
+  const context = { checker, knownSlugs, values: new Map() }
   const { note, notFollowed, result } = createNotes()
   const seen = new Map()
   const implementations = implementationFinder(program, root, knownSlugs)
@@ -298,24 +312,35 @@ export function findCollectionCalls(
       visit(declaration, bindParameters(context, declaration, call, bindings))
       // A function called through a parameter runs what the source passes in for it. Not when
       // the call gives a port: the implementation of the member called, found above, is what runs
-      // Nor when the call being followed gave that parameter an argument: that argument is the
-      // value, and it is written in code already walked
-      if (!givesPort(checker, call) && !bindings.has(given(declaration.name?.getText()))) {
-        for (const value of implementations.supplied(declaration)) visitValue(value)
+      // The value is the argument the call being followed gave that parameter, if it gave one
+      if (!givesPort(checker, call)) {
+        const handed = bindings.get(given(declaration.name?.getText()))
+        const values = handed
+          ? handed.map((key) => context.values.get(key))
+          : implementations.supplied(declaration)
+        for (const value of values) visitValue(value)
       }
     }
   }
-  // A value handed over (a function, or the name of a `const` holding a factory's call) runs where
-  // it is called: its own code is followed, and so is each such `const` it names
+  // A value handed over (a function, or the name of a `const` holding a factory's call or an
+  // object of functions) runs where it is called: its own code is followed, and so is each such
+  // `const` it names
+  const handedOver = new Set()
   const visitValue = (value) => {
+    if (handedOver.has(value)) return
+    handedOver.add(value)
     visit(value)
     walkAll(value, (child) => {
       if (!ts.isIdentifier(child)) return
       for (const declaration of targetSymbol(checker, child)?.declarations ?? []) {
-        if (!isSource(declaration.getSourceFile().fileName, root)) continue
-        const made = ts.isVariableDeclaration(declaration) && holdsCall(declaration)
+        if (!isSource(declaration.getSourceFile().fileName, root) || contains(value, declaration)) {
+          continue
+        }
         const fn = functionOf(declaration, checker)
-        if ((made || fn) && !contains(value, declaration)) visit(fn ?? declaration)
+        const held = ts.isVariableDeclaration(declaration) && declaration.initializer
+        if (fn) visit(fn)
+        else if (held && holdsCall(declaration)) visit(declaration)
+        else if (held) visitValue(declaration.initializer)
       }
     })
   }

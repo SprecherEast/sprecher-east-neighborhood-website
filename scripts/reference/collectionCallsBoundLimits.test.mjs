@@ -29,6 +29,7 @@ export const wipe = (req: Req) => req.payload.delete({ collection: 'form-submiss
     `import { runIt } from '@/platform/payload/run'
 import type { Req } from './actions/steps'
 import { wipe } from './actions/steps'
+import { make } from './cms/make'
 const flowsFor = (req: Req) => ({
   keep: async () => req.payload.find({ collection: 'forms' }),
   drop: async () => req.payload.delete({ collection: 'form-submissions' }),
@@ -37,6 +38,7 @@ const makeKeeper = (flows: typeof flowsFor) => (req: Req) => () => flows(req).ke
 export const keeper = makeKeeper(flowsFor)
 // An entry file also calls the shared helper, with another function
 runIt(() => wipe({} as Req))
+make({ keep: wipe })
 `,
   )
   write(
@@ -47,6 +49,37 @@ export const byName = {
   slug: 'by-name',
   handler: async ({ req }: { req: Req }) => {
     keeper(req)()
+  },
+}
+`,
+  )
+  write(
+    'src/modules/m/cms/make.ts',
+    `import type { Req } from '../actions/steps'
+export const make = ({ keep }: { keep: (req: Req) => unknown }) => (req: Req) => keep(req)
+`,
+  )
+  write(
+    'src/modules/m/cms/viaVariable.ts',
+    `import { only, type Req } from '../actions/steps'
+import { make } from './make'
+export const viaVariable = {
+  slug: 'via-variable',
+  handler: async ({ req }: { req: Req }) => {
+    const deps = { keep: only }
+    make(deps)(req)
+  },
+}
+`,
+  )
+  write(
+    'src/modules/m/cms/viaLiteral.ts',
+    `import { only, type Req } from '../actions/steps'
+import { make } from './make'
+export const viaLiteral = {
+  slug: 'via-literal',
+  handler: async ({ req }: { req: Req }) => {
+    make({ keep: only })(req)
   },
 }
 `,
@@ -115,12 +148,29 @@ describe('the limits on what an entry file binds (#2003)', () => {
     ])
   })
 
-  it('takes a parameter’s value from an entry file only: a helper’s other callers say nothing', () => {
+  it('uses the argument a call gave a parameter, not what an entry file passes', () => {
     expect(reach('src/modules/m/cms/first.ts', 'first')).toEqual([
       ['forms', ['read (access bypassed)']],
     ])
     expect(reach('src/modules/n/cms/second.ts', 'second')).toEqual([
       ['form-submissions', ['delete (access bypassed)']],
+    ])
+  })
+
+  it('follows an argument given as a variable, or as a function named in an object', () => {
+    for (const [file, name] of [
+      ['viaVariable', 'via-variable'],
+      ['viaLiteral', 'via-literal'],
+    ]) {
+      expect(reach(`src/modules/m/cms/${file}.ts`, name)).toEqual([
+        ['forms', ['read (access bypassed)']],
+      ])
+    }
+  })
+
+  it('takes a parameter’s value from calls in entry files only', () => {
+    expect(reach('src/modules/m/cms/listed.ts', 'listed')).toEqual([
+      ['forms', ['read (access bypassed)']],
     ])
   })
 
