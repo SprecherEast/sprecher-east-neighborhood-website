@@ -13,6 +13,7 @@ import ts from 'typescript'
 import {
   functionOf,
   isFunctionLike,
+  isEntryFile,
   isPlainFunction,
   isSource,
   isTestFile,
@@ -193,16 +194,22 @@ function newFinder(program, root, knownSlugs) {
   const ask = (node, question) =>
     question(serviceFor(program), node.getSourceFile().fileName, node.getStart()) ?? []
 
-  /** The bindings of one factory: from its calls in the source, through each reference to it. */
-  const factoryBindings = (fn) => {
-    if (factories.has(fn)) return factories.get(fn)
+  /** The calls in the source to a function, found by its name through each reference to it. */
+  const callsTo = (fn) => {
     const name = factoryName(fn)
-    const calls = (name ? ask(name, (s, f, p) => s.getReferencesAtPosition(f, p)) : [])
+    return (name ? ask(name, (s, f, p) => s.getReferencesAtPosition(f, p)) : [])
       .map((reference) => nameAt(program, reference))
       .filter((node) => node && ts.isCallExpression(node.parent) && node.parent.expression === node)
       .map((node) => node.parent)
       .filter(inSource)
-    const bound = joinBindings(calls.map((call) => callBindings(checker, knownSlugs, fn, call)))
+  }
+
+  /** The bindings of one factory: from its calls in the source, through each reference to it. */
+  const factoryBindings = (fn) => {
+    if (factories.has(fn)) return factories.get(fn)
+    const bound = joinBindings(
+      callsTo(fn).map((call) => callBindings(checker, knownSlugs, fn, call)),
+    )
     factories.set(fn, bound)
     return bound
   }
@@ -268,5 +275,32 @@ function newFinder(program, root, knownSlugs) {
     found.set(declaration, each)
     return each
   }
-  return Object.assign(implementations, { given })
+
+  /**
+   * The expressions the source binds for a parameter, in each call to the function it belongs to
+   * written in an entry file: the argument for `keeper`, or the property of the object given for a
+   * destructured `{ keepersFor }`. An entry file binds a value once for the whole site; a call
+   * anywhere else (a shared helper's `fn`, given a different function by each task) says nothing
+   * about which one a walk reached. Nothing for any other declaration, or a function never called
+   * by name.
+   */
+  const supplied = (declaration) => {
+    const binding = ts.isBindingElement(declaration) ? declaration : undefined
+    const pattern = binding?.parent
+    const parameter = binding ? pattern?.parent : declaration
+    if (!parameter || !ts.isParameter(parameter) || !isFunctionLike(parameter.parent)) return []
+    if (binding && !ts.isObjectBindingPattern(pattern)) return []
+    const index = parameter.parent.parameters.indexOf(parameter)
+    const key = binding && (binding.propertyName ?? binding.name)
+    return callsTo(parameter.parent)
+      .filter((call) => isEntryFile(path.relative(root, call.getSourceFile().fileName)))
+      .flatMap((call) => {
+        const argument = call.arguments[index]
+        if (!argument || !binding) return argument ? [argument] : []
+        if (!ts.isObjectLiteralExpression(argument)) return []
+        const given = argument.properties.find((p) => p.name && p.name.text === key.text)
+        return given && ts.isPropertyAssignment(given) ? [given.initializer] : given ? [given] : []
+      })
+  }
+  return Object.assign(implementations, { given, supplied })
 }

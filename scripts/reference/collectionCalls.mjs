@@ -1,3 +1,34 @@
+/** Whether a `const` is made by a call (`keepSenders(flowsFor)`), which gives the value it holds. */
+const holdsCall = (declaration) =>
+  declaration.initializer && ts.isCallExpression(unwrapped(declaration.initializer))
+
+/**
+ * Whether a call gives a port: its result is read for a member (`flowsFor(req).deleteExpired()`),
+ * or is an object whose members are all functions (the flows of one request), not a function or a
+ * list. Each member then runs where it is called, through the port, so what the call is given
+ * for it says nothing about which member does.
+ */
+const givesPort = (checker, call) => {
+  if (ts.isPropertyAccessExpression(call.parent) && call.parent.expression === call) return true
+  const type = checker.getTypeAtLocation(call)
+  const members = type.getProperties()
+  return (
+    members.length > 0 &&
+    type.getCallSignatures().length === 0 &&
+    !checker.isArrayType(type) &&
+    !checker.isTupleType(type) &&
+    members.every(
+      (member) => checker.getTypeOfSymbolAtLocation(member, call).getCallSignatures().length > 0,
+    )
+  )
+}
+
+/** Whether a declaration is written inside a node. */
+const contains = (node, declaration) =>
+  declaration.getSourceFile() === node.getSourceFile() &&
+  declaration.pos >= node.pos &&
+  declaration.end <= node.end
+
 /** The functions named `name` in a file: a declaration, or a `const` holding an arrow or function. */
 function namedFunctions(sourceFile, name) {
   const found = []
@@ -25,6 +56,7 @@ import {
   enclosingFunction,
   functionOf,
   isBroad,
+  isEntryFile,
   isPlainFunction,
   isSource,
   knownSlugsIn,
@@ -196,8 +228,10 @@ function calledDeclarations(checker, root, call) {
  * `configFile`, the functions that file passes to a function of `entryFile` are followed too. Only calls whose `collection` is a
  * known string count. A call to anything else (a helper) counts when it is given a named
  * constant whose value is one of `knownSlugs`; no operation is known for it. `why` holds the doc
- * comment of the function around a call that says `overrideAccess: true`. A function the config
- * passes in any other way is not followed, and neither are the hooks a write sets off. Sorted by collection.
+ * comment of the function around a call that says `overrideAccess: true`. A function called
+ * through a parameter is followed to what an entry file or the config passes in for it, and a `const` holding a
+ * factory's call, through the factory. A function passed in any other way is not followed, and neither are
+ * the hooks a write sets off. Sorted by collection.
  * A call on a port whose implementation is not in the source adds an entry with `port` and `file`
  * in place of `collection`, after the collections, so a page names it rather than leaving it out.
  */
@@ -247,7 +281,26 @@ export function findCollectionCalls(
         visit(code, all)
       }
       visit(declaration, bindParameters(context, declaration, call, bindings))
+      // A function called through a parameter runs what the source passes in for it. Not when
+      // the call gives a port: the implementation of the member called, found above, is what runs
+      if (!givesPort(checker, call)) {
+        for (const value of implementations.supplied(declaration)) visitValue(value)
+      }
     }
+  }
+  // A value handed over (a function, or the name of a `const` holding a factory's call) runs where
+  // it is called: its own code is followed, and so is each such `const` it names
+  const visitValue = (value) => {
+    visit(value)
+    walkAll(value, (child) => {
+      if (!ts.isIdentifier(child)) return
+      for (const declaration of targetSymbol(checker, child)?.declarations ?? []) {
+        if (!isSource(declaration.getSourceFile().fileName, root)) continue
+        const made = ts.isVariableDeclaration(declaration) && holdsCall(declaration)
+        const fn = functionOf(declaration, checker)
+        if ((made || fn) && !contains(value, declaration)) visit(fn ?? declaration)
+      }
+    })
   }
   // A function passed to a call by name runs there: one written outside the code being walked is
   // followed (one inside it is walked with it already)
@@ -289,7 +342,9 @@ export function findCollectionCalls(
       }
     }
     follow(call, bindings)
-    followPassed(call, walked)
+    // A call in an entry file only binds what it is given: the code it makes calls that, through
+    // a port or a parameter, and is followed there
+    if (!isEntryFile(relativeTo(root, call.getSourceFile().fileName))) followPassed(call, walked)
   }
   /**
    * Walks all of a function's code, the functions written inside it included, as on `main`. Only

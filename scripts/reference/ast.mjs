@@ -12,6 +12,13 @@ export const isTestFile = (file) =>
 export const isSource = (file, root) =>
   file.startsWith(`${rootPrefix(root)}src/`) && !isTestFile(file) && !file.endsWith('.d.ts')
 
+/**
+ * Where a value is bound for the whole site: Payload's config and an area's entry files, which
+ * bind its adapter and the hooks and tasks that use it (decision 0026).
+ */
+export const isEntryFile = (file) =>
+  file === 'src/payload.config.ts' || /^src\/modules\/[^/]+\/(cms|server|actions)\.ts$/.test(file)
+
 export const propertyName = (property) =>
   ts.isIdentifier(property.name) || ts.isStringLiteralLike(property.name)
     ? property.name.text
