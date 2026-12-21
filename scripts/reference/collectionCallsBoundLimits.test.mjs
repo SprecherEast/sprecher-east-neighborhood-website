@@ -67,6 +67,7 @@ export const makeDefault = ({ keep = touch }: { keep?: Run } = {}) => (req: Req)
 export const makeIdDefault = (keep: Run = touch) => (req: Req) => keep(req)
 export const shadow = ({ keep }: { keep: Run }) => (req: Req, list: Run[]) => list.forEach((keep) => keep(req))
 export const outer = (d: { keep: (req: Req) => unknown }, req: Req) => make(d)(req)
+export const rec = (k: Run, n: number): Run => (req: Req) => (n ? rec((r) => k(r), n - 1)(req) : k(req))
 `,
   )
   write(
@@ -188,6 +189,18 @@ export const viaShadow = {
   slug: 'via-shadow',
   handler: async ({ req }: { req: Req }) => {
     shadow({ keep: only })(req, [touch])
+  },
+}
+`,
+  )
+  write(
+    'src/modules/m/cms/viaRecursive.ts',
+    `import { only, type Req } from '../actions/steps'
+import { rec } from './make'
+export const viaRecursive = {
+  slug: 'via-recursive',
+  handler: async ({ req }: { req: Req }) => {
+    rec(only, 9)(req)
   },
 }
 `,
@@ -323,6 +336,17 @@ describe('the limits on what an entry file binds (#2003)', () => {
     })
     expect(found.map((c) => [c.collection, c.port, c.file])).toEqual([
       [undefined, 'keep', 'src/modules/m/cms/make.ts'],
+    ])
+  })
+
+  it('ends at a function that calls itself and wraps its parameter, and names the parameter', () => {
+    const found = findCollectionCalls(program, root, 'src/modules/m/cms/viaRecursive.ts', {
+      name: 'via-recursive',
+      knownSlugs: known,
+    })
+    expect(found.map((c) => [c.collection, c.port, c.file])).toEqual([
+      ['forms', undefined, undefined],
+      [undefined, 'k', 'src/modules/m/cms/make.ts'],
     ])
   })
 
