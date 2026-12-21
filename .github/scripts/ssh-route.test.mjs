@@ -2,11 +2,12 @@
 // runner joined it, otherwise over the public address exactly as before. A missing variable must keep today's path.
 import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
+import net from 'node:net'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 const SCRIPT = path.join(path.dirname(fileURLToPath(import.meta.url)), 'ssh-route.sh')
 const ALL = {
@@ -77,6 +78,32 @@ describe('plan: whether the runner joins the tailnet', () => {
 })
 
 describe('pick: the route ssh takes', () => {
+  // The tailnet host stands in as 127.0.0.1: one port that accepts a connection (sshd answering over the tailnet), and
+  // one nothing listens on (the access rules not letting tag:ci through, or sshd not answering there).
+  let server
+  let openPort
+  let closedPort
+  beforeAll(async () => {
+    server = net.createServer((socket) => socket.end())
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+    openPort = server.address().port
+    const probe = net.createServer()
+    await new Promise((resolve) => probe.listen(0, '127.0.0.1', resolve))
+    closedPort = probe.address().port
+    await new Promise((resolve) => probe.close(resolve))
+  })
+  afterAll(async () => {
+    await new Promise((resolve) => server.close(resolve))
+  })
+  const joined = (port) => ({
+    ...ALL,
+    TAILNET_HOST: '127.0.0.1',
+    PORT: String(port),
+    CONNECT_SECONDS: '2',
+    JOIN: 'true',
+    JOINED: 'success',
+  })
+
   it('takes the public address when the plan did not join', () => {
     const { status, log, outputs } = run('pick', { JOIN: 'false', JOINED: 'skipped' })
     expect(status).toBe(0)
@@ -84,11 +111,21 @@ describe('pick: the route ssh takes', () => {
     expect(log).not.toContain('::warning')
   })
 
-  it('takes the tailnet when the runner joined, and names the tailnet host in a notice', () => {
-    const { status, log, outputs } = run('pick', { ...ALL, JOIN: 'true', JOINED: 'success' })
+  it('takes the tailnet when the runner joined and the SSH port answers there, and names the host in a notice', () => {
+    const { status, log, outputs } = run('pick', joined(openPort))
     expect(status).toBe(0)
     expect(outputs.route).toBe('tailnet')
-    expect(log).toContain(`::notice title=SSH::over the tailnet to ${ALL.TAILNET_HOST}`)
+    expect(log).toContain('::notice title=SSH::over the tailnet to 127.0.0.1')
+  })
+
+  it('falls back to the public address with a warning when the join passed but the SSH port gives no answer', () => {
+    const { status, log, outputs } = run('pick', joined(closedPort))
+    expect(status).toBe(0)
+    expect(outputs.route).toBe('public')
+    expect(log).toMatch(
+      /::warning title=Tailscale::.*no answer on its SSH port over the tailnet.*public address/,
+    )
+    expect(log).not.toContain('::notice')
   })
 
   it.each(['failure', 'cancelled', ''])(

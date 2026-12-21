@@ -15,10 +15,12 @@
 #   2. installs Tailscale from Tailscale's official apt repository, unless it is installed already: the repository's
 #      signing key is downloaded and installed only when its fingerprint is the one pinned below, and the source line
 #      names that key, so apt accepts only packages Tailscale signed
-#   3. joins with the key read from a root-only file (`--auth-key=file:`), so it is never in a command line either,
-#      as `tag:server`, without taking DNS or routes from the tailnet. The file is removed whatever happens
-# It changes neither the firewall nor sshd: SSH keeps answering on the public address, as before (closing it is a
-# later step of #2121). Undo: `tailscale logout`, `apt-get remove tailscale`, then delete the two apt files named below.
+#   3. joins with the key read from a root-only file under /run (memory, never the disk; `--auth-key=file:`), so it is
+#      never in a command line either, as `tag:server`, without taking DNS or routes from the tailnet. The file is
+#      removed whatever happens
+# It changes neither our firewall rules nor sshd: SSH keeps answering on the public address, as before (closing it is
+# a later step of #2121). tailscaled itself adds its own netfilter chains, which accept what arrives on tailscale0, so
+# the Tailscale access rules are the only filter on tailnet traffic. Undo: `tailscale logout`, `apt-get remove tailscale`, then delete the two apt files named below.
 set -Eeuo pipefail
 
 . "$(dirname "$0")/lib.sh"
@@ -32,6 +34,7 @@ REPO_URL="https://pkgs.tailscale.com/stable/ubuntu"
 SIGNING_KEY_FINGERPRINT="2596A99EAAB33821893C0A79458CA832957F5868"
 NODE_TAG="tag:server"
 JOIN_SECONDS="${TAILSCALE_JOIN_SECONDS:-120}"
+WORK_PARENT="${TAILSCALE_WORK_PARENT:-/run}" # tmpfs: a killed run or a power cut leaves no key on disk
 
 umask 077
 work=""
@@ -68,7 +71,7 @@ node_name() {
 }
 
 if [ "$(backend_state)" = Running ]; then
-  report "the server is on the tailnet as $(node_name); set VPS_TAILNET_HOST to that name"
+  report "the server is on the tailnet as $(node_name)"
   [ -z "$authkey" ] || report "WARNING: Tailscale: the server is already on the tailnet, so the key in TS_SERVER_AUTHKEY was not used; delete that secret"
   exit 0
 fi
@@ -87,7 +90,7 @@ codename=$(sed -n 's/^VERSION_CODENAME=//p' "$OS_RELEASE" | tr -d '"')
 [ "$os_id" = ubuntu ] || give_up "this script supports Ubuntu only; nothing was changed"
 [[ "$codename" =~ ^[a-z]{3,20}$ ]] || give_up "the Ubuntu release name could not be read; nothing was changed"
 
-work=$(mktemp -d)
+work=$(mktemp -d -p "$WORK_PARENT")
 
 # 2. Tailscale from its official repository, with the signing key checked against the pinned fingerprint
 if ! command -v tailscale >/dev/null 2>&1; then

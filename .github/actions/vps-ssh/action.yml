@@ -75,6 +75,7 @@ runs:
       shell: bash
       env:
         TAILNET_HOST: ${{ inputs.tailnet-host }}
+        PORT: ${{ inputs.port }}
         JOIN: ${{ steps.plan.outputs.join }}
         JOINED: ${{ steps.join.outcome }}
       run: bash "$GITHUB_ACTION_PATH/../../scripts/ssh-route.sh" pick

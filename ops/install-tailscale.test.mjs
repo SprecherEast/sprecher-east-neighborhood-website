@@ -73,7 +73,7 @@ function run({ key = KEY, stdin = true, env = {} } = {}) {
         OS_RELEASE: p('os-release'),
         TAILSCALE_KEYRING: p('keyrings', 'tailscale.gpg'),
         TAILSCALE_SOURCES_LIST: p('sources', 'tailscale.list'),
-        TMPDIR: dir,
+        TAILSCALE_WORK_PARENT: dir,
         ...env,
       },
     },
@@ -103,7 +103,8 @@ describe('without a key', () => {
     running()
     const { status, out } = run({ key: '' })
     expect(status).toBe(0)
-    expect(out).toContain('on the tailnet as srv.tail-fake.ts.net;')
+    expect(out).toContain('on the tailnet as srv.tail-fake.ts.net')
+    expect(out, 'the setup hint is only for the join itself').not.toContain('VPS_TAILNET_HOST')
     expect(log()).not.toContain('tailscale up')
   })
 })
@@ -128,6 +129,9 @@ describe('with a key', () => {
     expect(out).toContain('joined the tailnet as srv.tail-fake.ts.net (tag:server)')
     expect(out).toContain('delete the secret TS_SERVER_AUTHKEY')
     expect(leftovers(), 'the key file is removed').toEqual([])
+    expect(fs.readFileSync(path.join(OPS, 'install-tailscale.sh'), 'utf8')).toMatch(
+      /TAILSCALE_WORK_PARENT:-\/run\}/,
+    )
   })
 
   it('refuses a signing key that is not the pinned one, and installs nothing', () => {

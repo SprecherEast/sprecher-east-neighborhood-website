@@ -3,7 +3,8 @@ name: Deploy to VPS
 # Builds the site in GitHub Actions and ships the build to the VPS, which only migrates, switches
 # and checks (#245; steps in ops/README.md). CI calls this workflow once its "Type-check & Build"
 # job has passed on a push to main; it can also be run by hand on main to redeploy.
-# The deploy secrets (VPS_*, UMAMI_ADMIN_PASSWORD, OFFSITE_BACKUP_RCLONE_CONF) are secrets of the `production` environment, which
+# The deploy secrets (VPS_*, UMAMI_ADMIN_PASSWORD, OFFSITE_BACKUP_RCLONE_CONF and, only while the server joins
+# Tailscale, TS_SERVER_AUTHKEY) are secrets of the `production` environment, which
 # only runs from `main`, so a workflow on any other branch can't read them (#1071). The jobs that read
 # them, Preflight and Deploy, name it; Build release names none and reads no secret.
 # Both wait for the server to answer first (#1825); a run whose runner never got an answer is re-run
@@ -255,7 +256,7 @@ jobs:
       # official package repository and joins the tailnet as `tag:server`, once, with a one-time auth key the owner sets
       # as the secret TS_SERVER_AUTHKEY and deletes after this step reports the join. Like the other secrets, the key
       # goes over the SSH session's stdin, never into a command line, file or log. With no key it only reports whether
-      # the server is on the tailnet. It never fails the deploy, and it changes neither the firewall nor sshd.
+      # the server is on the tailnet. It never fails the deploy, and it changes neither our firewall rules nor sshd.
       - name: Join the server to the tailnet (#2121)
         if: steps.order.outputs.skip != 'true'
         timeout-minutes: 10
