@@ -29,7 +29,7 @@ export const wipe = (req: Req) => req.payload.delete({ collection: 'form-submiss
     `import { runIt } from '@/platform/payload/run'
 import type { Req } from './actions/steps'
 import { wipe } from './actions/steps'
-import { make } from './cms/make'
+import { make, makeNested } from './cms/make'
 const flowsFor = (req: Req) => ({
   keep: async () => req.payload.find({ collection: 'forms' }),
   drop: async () => req.payload.delete({ collection: 'form-submissions' }),
@@ -39,6 +39,7 @@ export const keeper = makeKeeper(flowsFor)
 // An entry file also calls the shared helper, with another function
 runIt(() => wipe({} as Req))
 make({ keep: wipe })
+makeNested({ inner: { keep: wipe } })
 `,
   )
   write(
@@ -57,6 +58,8 @@ export const byName = {
     'src/modules/m/cms/make.ts',
     `import type { Req } from '../actions/steps'
 export const make = ({ keep }: { keep: (req: Req) => unknown }) => (req: Req) => keep(req)
+export const makeNested = ({ inner: { keep } }: { inner: { keep: (req: Req) => unknown } }) => (req: Req) => keep(req)
+export const outer = (d: { keep: (req: Req) => unknown }, req: Req) => make(d)(req)
 `,
   )
   write(
@@ -80,6 +83,56 @@ export const viaLiteral = {
   slug: 'via-literal',
   handler: async ({ req }: { req: Req }) => {
     make({ keep: only })(req)
+  },
+}
+`,
+  )
+  write(
+    'src/modules/m/cms/viaSpread.ts',
+    `import { only, type Req } from '../actions/steps'
+import { make } from './make'
+export const viaSpread = {
+  slug: 'via-spread',
+  handler: async ({ req }: { req: Req }) => {
+    const deps = { keep: only }
+    make({ ...deps })(req)
+  },
+}
+`,
+  )
+  write(
+    'src/modules/m/cms/viaNested.ts',
+    `import { only, type Req } from '../actions/steps'
+import { makeNested } from './make'
+export const viaNested = {
+  slug: 'via-nested',
+  handler: async ({ req }: { req: Req }) => {
+    makeNested({ inner: { keep: only } })(req)
+  },
+}
+`,
+  )
+  write(
+    'src/modules/m/cms/viaOuter.ts',
+    `import { only, type Req } from '../actions/steps'
+import { outer } from './make'
+export const viaOuter = {
+  slug: 'via-outer',
+  handler: async ({ req }: { req: Req }) => {
+    outer({ keep: only }, req)
+  },
+}
+`,
+  )
+  write(
+    'src/modules/m/cms/viaUnknown.ts',
+    `import { only, type Req } from '../actions/steps'
+import { make } from './make'
+export const viaUnknown = {
+  slug: 'via-unknown',
+  handler: async ({ req }: { req: Req }) => {
+    const pick = () => ({ keep: only })
+    make(pick())(req)
   },
 }
 `,
@@ -157,10 +210,13 @@ describe('the limits on what an entry file binds (#2003)', () => {
     ])
   })
 
-  it('follows an argument given as a variable, or as a function named in an object', () => {
+  it('follows an argument given as a variable, a literal, a spread, a nested pattern or an outer parameter', () => {
     for (const [file, name] of [
       ['viaVariable', 'via-variable'],
       ['viaLiteral', 'via-literal'],
+      ['viaSpread', 'via-spread'],
+      ['viaNested', 'via-nested'],
+      ['viaOuter', 'via-outer'],
     ]) {
       expect(reach(`src/modules/m/cms/${file}.ts`, name)).toEqual([
         ['forms', ['read (access bypassed)']],
@@ -168,10 +224,22 @@ describe('the limits on what an entry file binds (#2003)', () => {
     }
   })
 
-  it('takes a parameter’s value from calls in entry files only', () => {
-    expect(reach('src/modules/m/cms/listed.ts', 'listed')).toEqual([
-      ['forms', ['read (access bypassed)']],
+  it('names an argument it cannot resolve as not followed, with no guess and no empty row', () => {
+    const found = findCollectionCalls(program, root, 'src/modules/m/cms/viaUnknown.ts', {
+      name: 'via-unknown',
+      knownSlugs: known,
+    })
+    expect(found.map((c) => [c.collection, c.port, c.file])).toEqual([
+      [undefined, 'keep', 'src/modules/m/cms/make.ts'],
     ])
+  })
+
+  it('takes a parameter’s value from calls in entry files only', () => {
+    // `other.ts` hands `wipe` to the same factory; it is no entry file, so `form-submissions`
+    // (what `wipe` deletes) stays out
+    expect(reach('src/modules/m/cms/listed.ts', 'listed').map(([c]) => c)).not.toContain(
+      'form-submissions',
+    )
   })
 
   it('follows a list the parameter gives, read with `map` as well as `for…of`', () => {

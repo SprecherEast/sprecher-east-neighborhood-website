@@ -277,30 +277,26 @@ function newFinder(program, root, knownSlugs) {
   }
 
   /**
-   * The expressions the source binds for a parameter, in each call to the function it belongs to
-   * written in an entry file: the argument for `keeper`, or the property of the object given for a
-   * destructured `{ keepersFor }`. An entry file binds a value once for the whole site; a call
-   * anywhere else (a shared helper's `fn`, given a different function by each task) says nothing
-   * about which one a walk reached. Nothing for any other declaration, or a function never called
-   * by name.
+   * For a parameter (or a name in its pattern), each `{ parameter, argument }` an entry file or
+   * Payload's config passes in a call to the function it belongs to. An entry file binds a value
+   * once for the whole site; a call anywhere else (a shared helper's `fn`, given a different
+   * function by each task) says nothing about which one a walk reached. Nothing for any other
+   * declaration, or a function never called by name.
    */
-  const supplied = (declaration) => {
-    const binding = ts.isBindingElement(declaration) ? declaration : undefined
-    const pattern = binding?.parent
-    const parameter = binding ? pattern?.parent : declaration
-    if (!parameter || !ts.isParameter(parameter) || !isFunctionLike(parameter.parent)) return []
-    if (binding && !ts.isObjectBindingPattern(pattern)) return []
+  const entryFound = new Map()
+  const entryArguments = (declaration) => {
+    if (!entryFound.has(declaration)) entryFound.set(declaration, entryArgumentsOf(declaration))
+    return entryFound.get(declaration)
+  }
+  const entryArgumentsOf = (declaration) => {
+    let parameter = declaration
+    while (ts.isBindingElement(parameter)) parameter = parameter.parent.parent
+    if (!ts.isParameter(parameter) || !isFunctionLike(parameter.parent)) return []
     const index = parameter.parent.parameters.indexOf(parameter)
-    const key = binding && (binding.propertyName ?? binding.name)
     return callsTo(parameter.parent)
       .filter((call) => isEntryFile(path.relative(root, call.getSourceFile().fileName)))
-      .flatMap((call) => {
-        const argument = call.arguments[index]
-        if (!argument || !binding) return argument ? [argument] : []
-        if (!ts.isObjectLiteralExpression(argument)) return []
-        const given = argument.properties.find((p) => p.name && p.name.text === key.text)
-        return given && ts.isPropertyAssignment(given) ? [given.initializer] : given ? [given] : []
-      })
+      .filter((call) => call.arguments[index])
+      .map((call) => ({ parameter, argument: call.arguments[index] }))
   }
-  return Object.assign(implementations, { given, supplied })
+  return Object.assign(implementations, { given, entryArguments })
 }

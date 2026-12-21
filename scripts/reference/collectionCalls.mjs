@@ -75,6 +75,7 @@ import {
   walkAll,
   walkExcept,
 } from './ast.mjs'
+import { createBoundValues, given, isParameterName } from './boundValues.mjs'
 import { implementationFinder, isPortMember, portName } from './implementations.mjs'
 import { injectedFunctions } from './injectedFunctions.mjs'
 
@@ -167,29 +168,6 @@ function parameterSlugs(context, argument, bindings) {
   return quoted ? [argument.text] : argumentSlugs(context, argument, bindings)
 }
 
-/** The marker in the bindings of a parameter the call being followed gave an argument. */
-const given = (name) => `\0given ${name}`
-
-/**
- * What a call's argument gives each name of a parameter, as `[name, expression]`: the argument
- * itself for a plain parameter. For a destructured one, the matching property of an object
- * literal, or else the whole argument (a variable holding the object).
- */
-function namesGiven(parameter, argument) {
-  if (!argument) return []
-  if (ts.isIdentifier(parameter.name)) return [[parameter.name.text, argument]]
-  if (!ts.isObjectBindingPattern(parameter.name)) return []
-  return parameter.name.elements
-    .filter((element) => ts.isIdentifier(element.name))
-    .flatMap((element) => {
-      const key = (element.propertyName ?? element.name).getText()
-      if (!ts.isObjectLiteralExpression(argument)) return [[element.name.text, argument]]
-      const given = argument.properties.find((p) => p.name?.getText() === key)
-      const value = given && ts.isPropertyAssignment(given) ? given.initializer : given
-      return value ? [[element.name.text, value]] : []
-    })
-}
-
 /** The parameters of a function a call goes to, bound to the collections the call passes in. */
 function bindParameters(context, declaration, call, bindings) {
   const fn = functionOf(declaration, context.checker) ?? declaration
@@ -197,12 +175,9 @@ function bindParameters(context, declaration, call, bindings) {
   for (const [i, parameter] of (fn?.parameters ?? []).entries()) {
     const slugs = parameterSlugs(context, call.arguments[i], bindings)
     if (slugs.length > 0 && ts.isIdentifier(parameter.name)) bound.set(parameter.name.text, slugs)
-    for (const [name, value] of namesGiven(parameter, call.arguments[i])) {
-      // The marker holds a key to the expression, kept for the run, so the bindings stay plain
-      const key = `${value.getSourceFile().fileName} ${value.pos}`
-      context.values.set(key, value)
-      bound.set(given(name), [key])
-    }
+  }
+  for (const [name, key] of context.values.bind(fn?.parameters ?? [], call.arguments, bindings)) {
+    bound.set(name, key)
   }
   return bound
 }
@@ -273,10 +248,14 @@ export function findCollectionCalls(
   const checker = program.getTypeChecker()
   const entry = program.getSourceFile(path.join(root, entryFile))
   if (!entry) return []
-  const context = { checker, knownSlugs, values: new Map() }
+  const implementations = implementationFinder(program, root, knownSlugs)
+  const context = {
+    checker,
+    knownSlugs,
+    values: createBoundValues({ checker, entryArguments: implementations.entryArguments }),
+  }
   const { note, notFollowed, result } = createNotes()
   const seen = new Map()
-  const implementations = implementationFinder(program, root, knownSlugs)
   // The store a port member is implemented in: the function that builds it runs, so its code
   // counts. Its other members count too, unless the store passes `narrowableStore`, which means no
   // member can run another: then the members written in it that the call does not name are left out
@@ -310,37 +289,50 @@ export function findCollectionCalls(
         visit(code, all)
       }
       visit(declaration, bindParameters(context, declaration, call, bindings))
-      // A function called through a parameter runs what the source passes in for it. Not when
-      // the call gives a port: the implementation of the member called, found above, is what runs
-      // The value is the argument the call being followed gave that parameter, if it gave one
-      if (!givesPort(checker, call)) {
-        const handed = bindings.get(given(declaration.name?.getText()))
-        const values = handed
-          ? handed.map((key) => context.values.get(key))
-          : implementations.supplied(declaration)
-        for (const value of values) visitValue(value)
+      // A function called through a parameter runs what was passed in for it: the argument the
+      // call being followed gave, else what the entry files give. Not when the call gives a port:
+      // the implementation of the member called, found above, is what runs
+      // (only a call written on the parameter itself: `keep(req)`, not `deps.keep(req)`)
+      if (
+        ts.isIdentifier(call.expression) &&
+        isParameterName(declaration) &&
+        ts.isIdentifier(declaration.name)
+      ) {
+        if (!givesPort(checker, call)) {
+          for (const record of context.values.handed(declaration, bindings))
+            visitRecord(record, declaration)
+        }
       }
     }
+  }
+  // A value that cannot be resolved is named, as a port is, so the page never shows a guess
+  // or a silent gap
+  const visitRecord = (record, declaration) => {
+    if (!record.unresolved) return visitValue(record.node, record.bindings)
+    notFollowed(declaration.name.text, relativeTo(root, declaration.getSourceFile().fileName))
   }
   // A value handed over (a function, or the name of a `const` holding a factory's call or an
   // object of functions) runs where it is called: its own code is followed, and so is each such
   // `const` it names
-  const handedOver = new Set()
-  const visitValue = (value) => {
-    if (handedOver.has(value)) return
-    handedOver.add(value)
-    visit(value)
+  const handedOver = new Map()
+  const visitValue = (value, bindings = new Map()) => {
+    const key = JSON.stringify([...bindings])
+    const keys = handedOver.get(value) ?? new Set()
+    if (keys.has(key)) return
+    handedOver.set(value, keys.add(key))
+    visit(value, bindings)
     walkAll(value, (child) => {
       if (!ts.isIdentifier(child)) return
       for (const declaration of targetSymbol(checker, child)?.declarations ?? []) {
         if (!isSource(declaration.getSourceFile().fileName, root) || contains(value, declaration)) {
           continue
         }
+        if (isParameterName(declaration)) continue
         const fn = functionOf(declaration, checker)
         const held = ts.isVariableDeclaration(declaration) && declaration.initializer
         if (fn) visit(fn)
         else if (held && holdsCall(declaration)) visit(declaration)
-        else if (held) visitValue(declaration.initializer)
+        else if (held) visitValue(declaration.initializer, bindings)
       }
     })
   }
