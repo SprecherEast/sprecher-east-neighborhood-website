@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 // The use cases are replaced: this tests what the actions do with their input and the request
 const useCases = vi.hoisted(() => ({ startPasskeySignIn: vi.fn(), finishPasskeySignIn: vi.fn() }))
@@ -113,5 +113,25 @@ describe('logInWithPasskey', () => {
   it('answers with whatever fixed failure the use case gives', async () => {
     useCases.finishPasskeySignIn.mockResolvedValue({ ok: false, failure: 'failed' })
     expect(await logInWithPasskey({ answer })).toEqual({ ok: false, failure: 'failed' })
+  })
+})
+
+describe('the time both steps check against', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('is the server’s own, read anew for each request (#1904)', async () => {
+    const now = new Date('2026-12-05T12:00:00.000Z')
+    const later = new Date(now.getTime() + 60_000)
+    vi.useFakeTimers({ now, toFake: ['Date'] })
+    await getPasskeyLoginOptions()
+    await logInWithPasskey({ answer })
+    vi.setSystemTime(later)
+    await getPasskeyLoginOptions()
+    await logInWithPasskey({ answer })
+
+    expect(useCases.startPasskeySignIn.mock.calls.map((call) => call[1])).toEqual([now, later])
+    expect(useCases.finishPasskeySignIn.mock.calls.map((call) => call[1])).toEqual([now, later])
   })
 })

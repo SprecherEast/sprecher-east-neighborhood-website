@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { toPasskeyAddedEmail, toPasskeyRemovedEmail } from './passkeyEmail'
-import { toPasskeyLabel } from './passkeys'
+import { toPasskeyLabel } from '../domain/passkeys'
 
 const at = new Date('2026-11-19T23:05:00.000Z')
 

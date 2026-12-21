@@ -19,6 +19,7 @@ vi.mock('next/server', async (importActual) => nextServerWithEdges(await importA
 vi.mock('@/platform/turnstile/turnstileVerifier', () => robotCheckWithEdges())
 
 import { signUp } from './actions'
+import { accountsAdapter } from './data/adapter'
 
 // Payload's real errors, as its operations throw them
 const { ValidationError } = await vi.importActual<typeof PayloadModule>('payload')
@@ -83,13 +84,15 @@ describe('signUp: resending a lost verification link', () => {
     })
     const token = update.data._verificationToken
     expect(token).toMatch(/^[0-9a-f]{40}$/)
-    expect(edges.sendEmail).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({
-        to: 'ana@example.com',
-        subject: 'Confirm your email to finish your Sprecher East account',
-      }),
-    )
-    expect(edges.sendEmail.mock.calls[0]?.[0].html).toContain(`/verify-account?token=${token}`)
+    // The very email Payload's own verify sends for that token, with the new link (#2107)
+    expect(edges.sendEmail).toHaveBeenCalledExactlyOnceWith({
+      to: 'ana@example.com',
+      ...accountsAdapter.linkEmails.confirm(token),
+    })
+    expect(edges.sendEmail.mock.calls[0]?.[0]).toMatchObject({
+      subject: 'Confirm your email to finish your Sprecher East account',
+      html: expect.stringContaining(`/verify-account?token=${token}"`),
+    })
   })
 
   it('stores the resend at the moment it runs, not when the sign-up came in (#1904)', async () => {

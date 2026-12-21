@@ -6,13 +6,17 @@ import type { NavigationStore } from '../domain/ports'
  * The navigation store's contract (decision 0026 §3.2, #1916): one suite, run against every store
  * of the header's and footer's links, so the in-memory fake behaves as the real store does on what
  * matters: links come back in the editor's order as plain `href`, `label` and `external`; a link
- * that goes nowhere is left out; a header item keeps its usable submenu links, and with none it is
- * a plain link; the footer gives its forum address as stored. No case names the store it runs on.
+ * that goes nowhere (no address, or a page since deleted) is left out; a header item keeps its
+ * usable submenu links, and with none it is a plain link; the footer gives its forum address as
+ * stored, and `null` for none, an empty one included. No case names the store it runs on.
  * Runners: `testing/inMemoryNavigationStore.test.ts` (the fake) and `data/navigationStore.test.ts`
  * (the real store).
  */
 
-/** Where a seeded link goes: a published page by its slug, an address typed in, or a page since deleted. */
+/**
+ * Where a seeded link goes: a published page by its slug, an address typed in (empty for a custom
+ * link saved with none), or a page since deleted.
+ */
 export type SeedTarget =
   { page: string } | { address: string; newTab?: boolean } | { deletedPage: true }
 
@@ -88,6 +92,33 @@ export function describeNavigationStoreContract(
 
       expect((await store.getHeaderLinks()).map(({ label }) => label)).toEqual(['Events', 'News'])
       expect((await store.getFooter()).links.map(({ label }) => label)).toEqual(['Map'])
+    })
+
+    it('leaves out a custom link with no address, in the header, a submenu and the footer', async () => {
+      const store = await harness.seed({
+        header: [
+          custom('Events', '/events'),
+          custom('Nowhere', ''),
+          {
+            ...custom('Resources', '/resources'),
+            subItems: [custom('Nowhere', ''), custom('Map', '/map')],
+          },
+        ],
+        footer: { links: [custom('Nowhere', ''), custom('Map', '/map')] },
+      })
+
+      expect(await store.getHeaderLinks()).toEqual([
+        { href: '/events', label: 'Events', external: false },
+        {
+          href: '/resources',
+          label: 'Resources',
+          external: false,
+          children: [{ href: '/map', label: 'Map', external: false }],
+        },
+      ])
+      expect((await store.getFooter()).links).toEqual([
+        { href: '/map', label: 'Map', external: false },
+      ])
     })
 
     it('keeps every link that goes somewhere, a Contact page included', async () => {
@@ -166,6 +197,12 @@ export function describeNavigationStoreContract(
       const store = await harness.seed({ header: [], footer: { links: [], forumAddress: null } })
 
       expect(await store.getHeaderLinks()).toEqual([])
+      expect(await store.getFooter()).toEqual({ links: [], forumAddress: null })
+    })
+
+    it('gives no forum address, not an empty one, for a forum address left empty', async () => {
+      const store = await harness.seed({ footer: { forumAddress: '' } })
+
       expect(await store.getFooter()).toEqual({ links: [], forumAddress: null })
     })
   })

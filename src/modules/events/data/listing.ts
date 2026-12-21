@@ -4,18 +4,15 @@ import type { Where } from 'payload'
 
 import type { ItemId } from '@/platform/lib'
 import { PUBLISHED } from '@/platform/payload/published'
-import { toStoredId } from '@/platform/payload/storedId'
+import { MATCHES_NO_ROW, toStoredId } from '@/platform/payload/storedId'
 
 import type { EventScope } from '../domain/scope'
 import { inScope } from './scope'
 
-/** Matches no event: every stored event has an id. */
-const NO_EVENT: Where = { id: { exists: false } }
-
 /** Events in the category `categoryId` names, or none when it names no stored category (#1826). */
 function inCategory(categoryId: ItemId): Where {
   const stored = toStoredId(categoryId)
-  return stored === null ? NO_EVENT : { categories: { in: [stored] } }
+  return stored === null ? MATCHES_NO_ROW : { categories: { in: [stored] } }
 }
 
 /**

@@ -162,7 +162,8 @@ const ADAPTER_KIT_BUT_SITE = {
     },
   },
 }
-// Platform services' framework adapters (#1837), the whole folder: only an area's entry files bind them (L3)
+// Platform services' framework adapters (#1837), the whole folder: only an area's entry files bind
+// them, so a use case (L3), data/ (L6), cms/ (L7) and ui/ (L10) refuse them (#1909)
 const FRAMEWORK_ADAPTERS = {
   to: {
     element: {
@@ -292,9 +293,12 @@ export const boundariesConfig = {
             from: {
               element: { type: 'module', fileInternalPath: `${layers('cms')}/!(*.test).{ts,tsx}` },
             },
-            disallow: { to: { module: { source: ['next', 'next/**', 'react', 'react-dom'] } } },
+            disallow: [
+              { to: { module: { source: ['next', 'next/**', 'react', 'react-dom'] } } },
+              FRAMEWORK_ADAPTERS,
+            ],
             message:
-              'cms/ imports no Next.js or React: a hook announces what changed through the Content changed port (src/platform/lib/contentChanged.ts), and the adapter at the app edge refreshes the pages (L7)',
+              'cms/ imports no Next.js or React, nor the framework adapters of platform/service, which only the entry files bind: a hook announces what changed through the Content changed port (src/platform/lib/contentChanged.ts), and the adapter at the app edge refreshes the pages (L7)',
           },
           {
             from: { element: { type: 'module', fileInternalPath: layers('domain') } },
@@ -398,9 +402,9 @@ export const boundariesConfig = {
           },
           {
             from: inArea(NOT_TESTS(layers('data'))),
-            disallow: { to: { module: { source: NEXT_AND_REACT } } },
+            disallow: [{ to: { module: { source: NEXT_AND_REACT } } }, FRAMEWORK_ADAPTERS],
             message:
-              'data/ imports no Next.js or React: request and cache helpers belong in a separate adapter (L6)',
+              'data/ imports no Next.js or React, nor the framework adapters of platform/service, which only the entry files bind: request and cache helpers belong in a separate adapter (L6)',
           },
           {
             from: inArea(NOT_TESTS(layers('ui'))),
@@ -411,9 +415,10 @@ export const boundariesConfig = {
               },
               ...PAYLOAD_AND_TYPES,
               ADAPTER_KIT,
+              FRAMEWORK_ADAPTERS,
             ],
             message:
-              'ui/ imports no data/, no Payload or plugin types and no Payload adapter kit: a screen gets what it shows from a use case, in the domain’s types (L10)',
+              'ui/ imports no data/, no Payload or plugin types, no Payload adapter kit and no framework adapter of platform/service, which only the entry files bind: a screen gets what it shows from a use case, in the domain’s types (L10)',
           },
           {
             from: inArea(entries('server', 'actions', 'cms')),

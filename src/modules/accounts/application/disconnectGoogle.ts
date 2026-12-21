@@ -1,9 +1,8 @@
-import type { BackgroundTasks, EmailSender } from '@/platform/lib'
+import type { BackgroundTasks } from '@/platform/lib'
 import { runUseCase } from '@/platform/service'
 
-import { toGoogleDisconnectedEmail } from '../domain/googleConnectedEmail'
 import type { DisconnectGoogleFailure } from '../domain/googleLink'
-import type { ProviderLinks, Sessions } from '../domain/ports'
+import type { AccountNotes, ProviderLinks, Sessions } from '../domain/ports'
 import { isRecentSignIn } from '../domain/signInSession'
 import type { ActionResult } from '../domain/types'
 
@@ -17,12 +16,12 @@ const FAILED = { ok: false, failure: 'failed' } as const
 
 /**
  * What disconnecting Google asks of the composition root: the accounts' provider links, who is
- * signed in here, and the sender of the note to the account's own address.
+ * signed in here, and the note to the account's own address.
  */
 export type GoogleDisconnectPorts = {
   providerLinks: Pick<ProviderLinks, 'unlink'>
   sessions: Pick<Sessions, 'signInSession'>
-  emails: EmailSender
+  notes: Pick<AccountNotes, 'googleDisconnected'>
 }
 
 /**
@@ -44,7 +43,7 @@ export function disconnectGoogle(
 }
 
 async function disconnect(
-  { providerLinks, sessions, emails }: GoogleDisconnectPorts,
+  { providerLinks, sessions, notes }: GoogleDisconnectPorts,
   now: Date,
   background: BackgroundTasks,
 ): Promise<ActionResult<DisconnectGoogleFailure>> {
@@ -56,7 +55,7 @@ async function disconnect(
 
   // To the session's own address, and only it
   background.run('Google disconnected note', () =>
-    emails.send({ ...toGoogleDisconnectedEmail({ at: now }), to: session.email }),
+    notes.googleDisconnected({ to: session.email, at: now }),
   )
   return { ok: true }
 }

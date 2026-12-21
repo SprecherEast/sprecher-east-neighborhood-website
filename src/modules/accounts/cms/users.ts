@@ -1,7 +1,6 @@
 import type { CollectionConfig } from 'payload'
 
 import { ACCOUNTS_COLLECTION, ROLES } from '@/platform/lib'
-import { getServerSideURL } from '@/platform/lib/getURL'
 import {
   isAdmin,
   isAdminFieldAccess,
@@ -11,9 +10,7 @@ import {
 } from '@/platform/payload/roles'
 
 import { RESET_LINK_LIFETIME_MS } from '../domain/linkLifetimes'
-import { toResetPasswordEmail, toResetPasswordLink } from '../domain/resetEmail'
-import { toVerifyAccountEmail, toVerifyAccountLink } from '../domain/verifyAccountEmail'
-import { RESET_PASSWORD_PATH, VERIFY_ACCOUNT_PATH } from '../paths'
+import type { AccountLinkEmails } from '../domain/ports'
 import { firstAccountIsAdmin } from './firstAccountIsAdmin'
 import { forgotPasswordFromSiteOnly } from './forgotPasswordFromSiteOnly'
 import { verifyEndpointFromSiteOnly } from './verifyFromSiteOnly'
@@ -26,14 +23,6 @@ import { deletePasskeysWithAccount } from './deletePasskeysWithAccount'
 import type { AccountFlowsFor } from './flows'
 import { passwordResetNote } from './passwordResetNote'
 
-/** The reset email for a token Payload just made: its link opens the site's reset page. */
-const resetEmailFor = (token = '') =>
-  toResetPasswordEmail(toResetPasswordLink(getServerSideURL(), RESET_PASSWORD_PATH, token))
-
-/** The verification email for a new account's token: its link opens the site's verify page. */
-const verifyEmailFor = (token = '') =>
-  toVerifyAccountEmail(toVerifyAccountLink(getServerSideURL(), VERIFY_ACCOUNT_PATH, token))
-
 /** The flows the accounts' hooks use, and no other (#1902). */
 type UsersFlows =
   'isFirstAccount' | 'isAwaitingConfirmation' | 'forgetPasskeysOf' | 'passwordWasReset'
@@ -41,12 +30,15 @@ type UsersFlows =
 /**
  * The accounts collection. The note after a reset (#1901) and the checks and clean-up of the first
  * account, the reset email and the passkeys (#1902) go through the flows `cms.ts` binds for each
- * request.
+ * request, and the reset and confirmation emails Payload sends are the adapter's, which `cms.ts`
+ * hands in (#2107).
  */
 export const createUsers = ({
   flowsFor,
+  linkEmails,
 }: {
   flowsFor: AccountFlowsFor<UsersFlows>
+  linkEmails: AccountLinkEmails
 }): CollectionConfig => ({
   // The kernel's name for the accounts collection, which AI agent access and the role checks read
   slug: ACCOUNTS_COLLECTION,
@@ -74,20 +66,20 @@ export const createUsers = ({
       // over plain http in production (the IP on port 80) stops working, on purpose.
       secure: process.env.NODE_ENV === 'production',
     },
-    // Payload's forgot-password email, branded and linking to the site's /reset-password page
-    // instead of /admin/reset, so residents never land in the admin (#269). The link uses the
-    // configured site address, never the request's Host header.
+    // Payload's forgot-password email, branded and linking to the site's reset page instead of
+    // /admin/reset, so residents never land in the admin (#269). Payload sends only its HTML and
+    // subject, for the token it just made.
     forgotPassword: {
       expiration: RESET_LINK_LIFETIME_MS,
-      generateEmailHTML: (args) => resetEmailFor(args?.token).html,
-      generateEmailSubject: (args) => resetEmailFor(args?.token).subject,
+      generateEmailHTML: (args) => linkEmails.reset(args?.token ?? '').html,
+      generateEmailSubject: (args) => linkEmails.reset(args?.token ?? '').subject,
     },
     // A new account can't sign in until its email is verified through Payload's one-time link
-    // (#187), branded and linking to the site's /verify-account page instead of the admin.
-    // Accounts from before this are marked verified by the migration that turned it on.
+    // (#187), branded and linking to the site's verify page instead of the admin. Accounts from
+    // before this are marked verified by the migration that turned it on.
     verify: {
-      generateEmailHTML: (args) => verifyEmailFor(args?.token).html,
-      generateEmailSubject: (args) => verifyEmailFor(args?.token).subject,
+      generateEmailHTML: (args) => linkEmails.confirm(args?.token ?? '').html,
+      generateEmailSubject: (args) => linkEmails.confirm(args?.token ?? '').subject,
     },
   },
   hooks: {

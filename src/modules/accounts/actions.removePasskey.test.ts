@@ -22,9 +22,9 @@ describe('removePasskey', () => {
     const passkeyId = testPasskeyId(12)
     const accountId = testAccountId(8)
     expect(await removePasskey({ passkeyId, accountId, userId: accountId })).toEqual({ ok: true })
-    const { passkeys, sessions, emails } = accountsAdapter.on(nextWebRequest)
+    const { passkeys, sessions, notes } = accountsAdapter.on(nextWebRequest)
     expect(useCases.removePasskey).toHaveBeenCalledExactlyOnceWith(
-      { passkeys, sessions, emails },
+      { passkeys, sessions, notes },
       expect.any(Date),
       { passkeyId },
       nextBackgroundTasks,

@@ -39,6 +39,9 @@ describe('findCollectionCalls receivers (#1461)', () => {
       name: 'receivers',
       knownSlugs: new Set(),
     })
-    expect(found.map((entry) => entry.collection)).toEqual(['events', 'faq', 'posts'])
+    // A call on a type with no code in the source (`cache.find`, `cache.db.count`) is named as a
+    // port not followed
+    expect(found.flatMap((entry) => entry.collection ?? [])).toEqual(['events', 'faq', 'posts'])
+    expect(found.flatMap((entry) => entry.port ?? [])).toEqual(['Api.count', 'Api.find'])
   })
 })

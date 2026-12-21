@@ -7,6 +7,7 @@ import { Text } from '@/platform/ui/Text'
 
 import { toForumUrl } from '../domain/forum'
 import type { FooterContent } from '../domain/nav'
+import { CONTACT_PATH } from './headerButtons'
 import { LogoLink } from './Logo'
 
 /** The site footer: the editors' links, then the forum link, as the composition root reads them. */
@@ -64,7 +65,7 @@ export function SiteFooter({ links, forumAddress }: FooterContent) {
                 {
                   icon: <Mail className="text-primary" />,
                   value: (
-                    <Link href="/contact" variant="muted" className="font-medium">
+                    <Link href={CONTACT_PATH} variant="muted" className="font-medium">
                       Contact us
                     </Link>
                   ),

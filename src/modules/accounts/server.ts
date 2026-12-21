@@ -114,11 +114,10 @@ export const finishSocialSignIn = async (
   search: string,
   ip: string | null,
 ): Promise<string> => {
-  const { providers, signInFlows, accounts, providerLinks, pendingLinks, sessions, emails } =
-    adapter
+  const { providers, signInFlows, accounts, providerLinks, pendingLinks, sessions, notes } = adapter
   return socialSignInAddress(
     await socialSignIn.finishSocialSignIn(
-      { providers, signInFlows, accounts, providerLinks, pendingLinks, sessions, emails },
+      { providers, signInFlows, accounts, providerLinks, pendingLinks, sessions, notes },
       () => new Date(),
       provider,
       () => socialReturnAddress(provider, getServerSideURL(), search),

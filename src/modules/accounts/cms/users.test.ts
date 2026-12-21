@@ -22,13 +22,28 @@ import { noPasswordSignInForAgents } from './noPasswordSignInForAgents'
 import { requireConfirmedEmailChange } from './requireConfirmedEmailChange'
 import { requireCurrentPassword } from './requireCurrentPassword'
 import { RESET_LINK_LIFETIME_MS } from '../domain/linkLifetimes'
+import type { AccountLinkEmails } from '../domain/ports'
 import { guestOnlyFromProviders } from './guestOnlyFromProviders'
 import { testAccountId, testStoredId } from '../testing/ids'
 import { recordingHookFlows } from '../testing/recordingHookFlows'
 import { createUsers } from './users'
 
 const flows = recordingHookFlows()
-const Users = createUsers({ flowsFor: () => flows })
+// Emails that name the token they were written for; their wording is the adapter's, pinned by
+// `data/linkEmails.test.ts`, and `testing/cmsBinding.test.ts` shows `cms.ts` hands those in
+const linkEmails: AccountLinkEmails = {
+  reset: (token) => ({
+    subject: `Reset ${token}`,
+    text: `reset ${token}`,
+    html: `<p>reset ${token}</p>`,
+  }),
+  confirm: (token) => ({
+    subject: `Confirm ${token}`,
+    text: `confirm ${token}`,
+    html: `<p>confirm ${token}</p>`,
+  }),
+}
+const Users = createUsers({ flowsFor: () => flows, linkEmails })
 
 describe('Users', () => {
   it('uses the shared role checks for every operation', () => {
@@ -58,31 +73,21 @@ describe('Users', () => {
     })
   })
 
-  it('sends a branded verification email whose link opens the site’s verify page (#187)', async () => {
-    vi.stubEnv('NEXT_PUBLIC_SERVER_URL', 'https://sprechereast.com')
+  it('has Payload send the confirmation email it is given, for the new account’s token (#187)', async () => {
     const auth = typeof Users.auth === 'object' ? Users.auth.verify : undefined
     const email = typeof auth === 'object' ? auth : undefined
     // Payload passes the request and the new user too; the email reads only the token
     const args = { token: 'abc123' } as Parameters<
       NonNullable<NonNullable<typeof email>['generateEmailHTML']>
     >[0]
-    const html = await email?.generateEmailHTML?.(args)
-    expect(html).toContain('href="https://sprechereast.com/verify-account?token=abc123"')
-    expect(html).not.toContain('/admin')
-    expect(await email?.generateEmailSubject?.(args)).toBe(
-      'Confirm your email to finish your Sprecher East account',
-    )
+    expect(await email?.generateEmailHTML?.(args)).toBe('<p>confirm abc123</p>')
+    expect(await email?.generateEmailSubject?.(args)).toBe('Confirm abc123')
   })
 
-  it('sends a branded reset email whose link opens the site’s reset page, not the admin', async () => {
-    vi.stubEnv('NEXT_PUBLIC_SERVER_URL', 'https://sprechereast.com')
+  it('has Payload send the reset email it is given, for the token it just made (#269)', async () => {
     const forgot = typeof Users.auth === 'object' ? Users.auth.forgotPassword : undefined
-    const html = await forgot?.generateEmailHTML?.({ token: 'abc123' })
-    expect(html).toContain('href="https://sprechereast.com/reset-password?token=abc123"')
-    expect(html).not.toContain('/admin')
-    expect(await forgot?.generateEmailSubject?.({ token: 'abc123' })).toBe(
-      'Reset your Sprecher East password',
-    )
+    expect(await forgot?.generateEmailHTML?.({ token: 'abc123' })).toBe('<p>reset abc123</p>')
+    expect(await forgot?.generateEmailSubject?.({ token: 'abc123' })).toBe('Reset abc123')
   })
 
   it('lets a reset link work for the lifetime the forgot-password page tells people', () => {

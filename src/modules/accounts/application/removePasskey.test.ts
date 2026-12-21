@@ -4,16 +4,13 @@ import {
   queuedBackgroundTasks,
   type QueuedBackgroundTasks,
 } from '@/platform/lib/testing/queuedBackgroundTasks'
-import {
-  recordingEmailSender,
-  type RecordingEmailSender,
-} from '@/platform/lib/testing/recordingEmailSender'
 
 import type { AccountId } from '../domain/ids'
 import { RECENT_SIGN_IN_WINDOW_MS } from '../domain/signInSession'
 import { ACCOUNTS, ADA, GRACE, signInAs } from '../testing/contract/fixtures'
 import { inMemoryAccountStore, type InMemoryAccountStore } from '../testing/inMemoryAccountStore'
 import { NEVER_GIVEN_PASSKEY, newPasskey } from '../testing/passkeyFixtures'
+import { recordingAccountNotes, type RecordingAccountNotes } from '../testing/recordingAccountNotes'
 import { getOwnPasskeys, removePasskey, type PasskeyRemovalPorts } from './removePasskey'
 
 // Removing a passkey on the in-memory store, held to the storage port's contract (#1890): the
@@ -22,7 +19,7 @@ import { getOwnPasskeys, removePasskey, type PasskeyRemovalPorts } from './remov
 
 const NOW = new Date('2026-11-20T12:00:00.000Z')
 let store: InMemoryAccountStore
-let emails: RecordingEmailSender
+let notes: RecordingAccountNotes
 let background: QueuedBackgroundTasks
 let ports: PasskeyRemovalPorts
 let ada: AccountId
@@ -42,9 +39,9 @@ beforeEach(async () => {
   vi.useFakeTimers({ now: NOW, toFake: ['Date'] })
   vi.spyOn(console, 'error').mockImplementation(() => {})
   store = inMemoryAccountStore(ACCOUNTS)
-  emails = recordingEmailSender()
+  notes = recordingAccountNotes()
   background = queuedBackgroundTasks()
-  ports = { passkeys: store.passkeys, sessions: store.sessions, emails }
+  ports = { passkeys: store.passkeys, sessions: store.sessions, notes }
   const browsers = { store, sessions: store.sessions, useBrowser: store.useBrowser }
   grace = await signInAs(browsers, 'another', GRACE)
   ada = await signInAs(browsers, 'first', ADA)
@@ -64,13 +61,12 @@ describe('removePasskey', () => {
     })
 
     expect(await labelsOf(ada)).toEqual(['Laptop'])
-    expect(emails.sent).toEqual([])
+    expect(notes.sent).toEqual([])
     expect(background.queued).toEqual(['Passkey removed note'])
     await background.runAll()
-    const [note] = emails.sent
-    expect(note?.to).toBe(ADA.email)
-    expect(note?.text).toContain('“My phone”')
-    expect(note?.text).toContain('Nov 20, 2026, 6:00 AM CST')
+    expect(notes.sent).toEqual([
+      { note: 'passkeyRemoved', to: ADA.email, label: 'My phone', at: NOW },
+    ])
   })
 
   it('refuses another account’s passkey with the same failure as a missing one, and leaves it', async () => {
@@ -134,7 +130,7 @@ describe('removePasskey', () => {
 
   it('a failed note never undoes the removal', async () => {
     const phone = give(ada)
-    emails.failNext(new Error('smtp down'))
+    notes.failNext(new Error('smtp down'))
 
     expect(await removePasskey(ports, new Date(), { passkeyId: phone }, background)).toEqual({
       ok: true,

@@ -1,10 +1,9 @@
-import { type OutgoingEmail, toEmailHtml } from '@/platform/lib'
+import { message, type OutgoingEmail } from '@/platform/lib'
 
+import type { NotedPasskey } from '../domain/ports'
+import { SOCIAL_PROVIDER_NAMES, type SocialProvider } from '../domain/socialSignIn'
 import { toEmailDay, toEmailWhen } from './emailWhen'
-import { SOCIAL_PROVIDER_NAMES, type SocialProvider } from './socialSignIn'
-
-/** A passkey as the note names it: its label and the day it was added. */
-export type ResetNotePasskey = { label: string; addedAt: Date }
+import { toNoteEmail } from './noteEmail'
 
 /**
  * The note sent to an account's own address after its password is reset (#1353, decision 0020).
@@ -16,7 +15,8 @@ export type ResetNotePasskey = { label: string; addedAt: Date }
  * when it was saved, and escaped in the HTML. The subject is fixed. A Google login is listed even
  * while Google sign-in is switched off, since it logs in again once it is on; the contact form is
  * then the way to have it removed. The fixed text keeps to the brand voice's email length; the list
- * itself is the account's data and may run longer (up to the passkey cap).
+ * itself is the account's data and may run longer (up to the passkey cap). The sentences are the
+ * message catalog's.
  */
 export function toPasswordResetNote({
   at,
@@ -25,22 +25,19 @@ export function toPasswordResetNote({
 }: {
   at: Date
   providers: readonly SocialProvider[]
-  passkeys: readonly ResetNotePasskey[]
+  passkeys: readonly NotedPasskey[]
 }): OutgoingEmail {
-  const intro = `The password of your Sprecher East account was reset on ${toEmailWhen(at)}, and every device was logged out.`
+  const intro = message('accounts.note.passwordReset.intro', { when: toEmailWhen(at) })
   const methods = [
     ...providers.map((provider) => SOCIAL_PROVIDER_NAMES[provider]),
-    ...passkeys.map(({ label, addedAt }) => `Passkey “${label}”, added ${toEmailDay(addedAt)}`),
+    ...passkeys.map(({ label, addedAt }) =>
+      message('accounts.note.passwordReset.passkey', { label, day: toEmailDay(addedAt) }),
+    ),
   ]
-  const outro =
-    'If you don’t recognize one, or you didn’t reset your password, please tell us through the contact form. You can also log in and remove a way in on your account page.'
+  const outro = `${message('accounts.note.passwordReset.notYou')} ${message('accounts.note.passwordReset.removeOne')}`
   const paragraphs =
     methods.length === 0
-      ? [intro, 'Only your new password can log in now.', outro]
-      : [intro, 'Besides your new password, these can still log in:', ...methods, outro]
-  return {
-    subject: 'Your password was reset',
-    text: `${paragraphs.join('\n\n')}\n`,
-    html: toEmailHtml(paragraphs),
-  }
+      ? [intro, message('accounts.note.passwordReset.onlyPassword'), outro]
+      : [intro, message('accounts.note.passwordReset.stillLogIn'), ...methods, outro]
+  return toNoteEmail(message('accounts.note.passwordReset.subject'), paragraphs)
 }

@@ -4,25 +4,15 @@ import {
   queuedBackgroundTasks,
   type QueuedBackgroundTasks,
 } from '@/platform/lib/testing/queuedBackgroundTasks'
-import {
-  recordingEmailSender,
-  type RecordingEmailSender,
-} from '@/platform/lib/testing/recordingEmailSender'
 
 import { PENDING_LINK_TTL_MS } from '../domain/googleLink'
-import { toGoogleConnectedEmail } from '../domain/googleConnectedEmail'
 import type { AccountId } from '../domain/ids'
 import { RECENT_SIGN_IN_WINDOW_MS } from '../domain/signInSession'
 import type { SocialProfile } from '../domain/socialSignIn'
 import { ACCOUNTS, ADA, GRACE, MINUTE, signInAs } from '../testing/contract/fixtures'
-import {
-  GOOGLE,
-  GOOGLE_NOW,
-  GOOGLE_NOW_IN_NOTE,
-  googleAnswerFor,
-  newGoogleSubject,
-} from '../testing/googleFixtures'
+import { GOOGLE, GOOGLE_NOW, googleAnswerFor, newGoogleSubject } from '../testing/googleFixtures'
 import { inMemoryAccountStore, type InMemoryAccountStore } from '../testing/inMemoryAccountStore'
+import { recordingAccountNotes, type RecordingAccountNotes } from '../testing/recordingAccountNotes'
 import {
   beginGoogleLink,
   finishGoogleLink,
@@ -37,7 +27,7 @@ import {
 // at the moment the tests run; Grace is signed in in another.
 
 let store: InMemoryAccountStore
-let emails: RecordingEmailSender
+let notes: RecordingAccountNotes
 let background: QueuedBackgroundTasks
 let start: GoogleLinkStartPorts
 let finish: GoogleLinkFinishPorts
@@ -63,11 +53,11 @@ beforeEach(async () => {
   vi.useFakeTimers({ now: GOOGLE_NOW, toFake: ['Date'] })
   vi.spyOn(console, 'error').mockImplementation(() => {})
   store = inMemoryAccountStore(ACCOUNTS)
-  emails = recordingEmailSender()
+  notes = recordingAccountNotes()
   background = queuedBackgroundTasks()
   const { sessions, providerLinks } = store
   start = { sessions, providerLinks }
-  finish = { sessions, providerLinks, emails }
+  finish = { sessions, providerLinks, notes }
   const browsers = { store, sessions: store.sessions, useBrowser: store.useBrowser }
   grace = await signInAs(browsers, 'another', GRACE)
   ada = await signInAs(browsers, 'first', ADA)
@@ -109,18 +99,14 @@ describe('beginGoogleLink (from the account page)', () => {
 })
 
 describe('finishGoogleLink (from the account page)', () => {
-  it('attaches Google to the session’s account and notes it, with no link in the note', async () => {
+  it('attaches Google to the session’s account and notes it to the account’s own address', async () => {
     const answer = adasAnswer()
     expect(await finishGoogleLink(finish, ada, answer, times(), background)).toBe('linked')
     expect(await linkedTo(answer.subject)).toBe(ada)
-    expect(emails.sent).toEqual([])
+    expect(notes.sent).toEqual([])
     expect(background.queued).toEqual(['Google connected note'])
     await background.runAll()
-    const [note] = emails.sent
-    expect(note?.to).toBe(ADA.email)
-    expect(note?.subject).toBe('Google was connected to your account')
-    expect(note?.text).toContain(GOOGLE_NOW_IN_NOTE)
-    expect(note?.text).not.toMatch(/https?:/)
+    expect(notes.sent).toEqual([{ note: 'googleConnected', to: ADA.email, at: GOOGLE_NOW }])
   })
 
   it('checks at the request’s moment, and dates the note when it is sent (#1904)', async () => {
@@ -132,7 +118,7 @@ describe('finishGoogleLink (from the account page)', () => {
     ).toBe('linked')
     expect(clock).toHaveBeenCalledOnce()
     await background.runAll()
-    expect(emails.sent).toEqual([{ ...toGoogleConnectedEmail({ at: sentAt }), to: ADA.email }])
+    expect(notes.sent).toEqual([{ note: 'googleConnected', to: ADA.email, at: sentAt }])
   })
 
   it('refuses when the sign-in went old at Google, writing nothing', async () => {
@@ -189,7 +175,7 @@ describe('finishGoogleLink (from the account page)', () => {
   })
 
   it('never lets a failed note undo the link', async () => {
-    emails.failNext(new Error('smtp down'))
+    notes.failNext(new Error('smtp down'))
     expect(await finishGoogleLink(finish, ada, adasAnswer(), times(), background)).toBe('linked')
     await background.runAll()
     expect(background.failed).toEqual(['Google connected note'])
