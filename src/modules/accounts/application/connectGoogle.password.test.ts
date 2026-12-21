@@ -4,12 +4,7 @@ import {
   queuedBackgroundTasks,
   type QueuedBackgroundTasks,
 } from '@/platform/lib/testing/queuedBackgroundTasks'
-import {
-  recordingEmailSender,
-  type RecordingEmailSender,
-} from '@/platform/lib/testing/recordingEmailSender'
 
-import { toGoogleConnectedEmail } from '../domain/googleConnectedEmail'
 import { PENDING_LINK_TTL_MS } from '../domain/googleLink'
 import type { AccountId } from '../domain/ids'
 import type { PendingLink } from '../domain/ports'
@@ -25,6 +20,7 @@ import {
 } from '../testing/contract/fixtures'
 import { GOOGLE, GOOGLE_NOW, googleAnswerFor, newGoogleSubject } from '../testing/googleFixtures'
 import { inMemoryAccountStore, type InMemoryAccountStore } from '../testing/inMemoryAccountStore'
+import { recordingAccountNotes, type RecordingAccountNotes } from '../testing/recordingAccountNotes'
 import { connectGoogleWithPassword, type GoogleConnectPorts } from './connectGoogle'
 
 // The password step at sign-in (#1338, decision 0020) on the in-memory store, held to the storage
@@ -34,7 +30,7 @@ import { connectGoogleWithPassword, type GoogleConnectPorts } from './connectGoo
 const FAILED = { ok: false, failure: 'failed' }
 
 let store: InMemoryAccountStore
-let emails: RecordingEmailSender
+let notes: RecordingAccountNotes
 let background: QueuedBackgroundTasks
 let ports: GoogleConnectPorts
 let ada: AccountId
@@ -55,10 +51,10 @@ beforeEach(async () => {
   vi.useFakeTimers({ now: GOOGLE_NOW, toFake: ['Date'] })
   vi.spyOn(console, 'error').mockImplementation(() => {})
   store = inMemoryAccountStore([...ACCOUNTS, AGENT])
-  emails = recordingEmailSender()
+  notes = recordingAccountNotes()
   background = queuedBackgroundTasks()
   const { pendingLinks, providerLinks, sessions } = store
-  ports = { pendingLinks, accounts: store, providerLinks, sessions, emails }
+  ports = { pendingLinks, accounts: store, providerLinks, sessions, notes }
   ada = store.idOf(ADA.email)
   await park(ADA.email)
 })
@@ -76,10 +72,10 @@ describe('connectGoogleWithPassword (the password step at sign-in)', () => {
     expect(await linkedTo(answer.subject)).toBe(ada)
     expect(await store.sessions.current()).toMatchObject({ id: ada, email: ADA.email })
     // The note goes out after the answer, to the account's own address
-    expect(emails.sent).toEqual([])
+    expect(notes.sent).toEqual([])
     expect(background.queued).toEqual(['Google connected note'])
     await background.runAll()
-    expect(emails.sent.map(({ to }) => to)).toEqual([ADA.email])
+    expect(notes.sent.map(({ to }) => to)).toEqual([ADA.email])
   })
 
   it('dates the note when it is sent, once the password checked out (#1904)', async () => {
@@ -94,7 +90,7 @@ describe('connectGoogleWithPassword (the password step at sign-in)', () => {
     expect(await connect()).toEqual({ ok: true })
     await background.runAll()
 
-    expect(emails.sent).toEqual([{ ...toGoogleConnectedEmail({ at: sentAt }), to: ADA.email }])
+    expect(notes.sent).toEqual([{ note: 'googleConnected', to: ADA.email, at: sentAt }])
   })
 
   it('links the account that uses the verified address, never the one signed in here', async () => {

@@ -319,7 +319,7 @@ const WORK = {
       'src/modules/events/domain/thisWeek.ts',
       'src/modules/events/application/findEventsThisWeek.ts',
       'src/modules/events/data/queries.ts',
-      'src/modules/accounts/domain/emailWhen.ts',
+      'src/modules/accounts/data/emailWhen.ts',
       'src/modules/roadmap/domain/stats.ts',
       'src/platform/lib/timezone.ts',
       'src/app/(frontend)/events/page.tsx',

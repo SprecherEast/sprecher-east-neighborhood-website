@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { MAX_PASSKEYS_PER_ACCOUNT, PASSKEY_LABEL_MAX_LENGTH } from './passkeys'
+import { MAX_PASSKEYS_PER_ACCOUNT, PASSKEY_LABEL_MAX_LENGTH } from '../domain/passkeys'
 import { toPasswordResetNote } from './passwordResetNote'
 
 // The note after a password reset (#1353, decision 0020): what can still log in, so the owner can

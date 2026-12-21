@@ -2,10 +2,6 @@ import {
   queuedBackgroundTasks,
   type QueuedBackgroundTasks,
 } from '@/platform/lib/testing/queuedBackgroundTasks'
-import {
-  recordingEmailSender,
-  type RecordingEmailSender,
-} from '@/platform/lib/testing/recordingEmailSender'
 
 import {
   finishSocialSignIn,
@@ -22,20 +18,21 @@ import type { SeedAccount } from './accountStoreContract'
 import { NEWCOMER } from './contract/fixtures'
 import { GOOGLE, googleFlow, newGoogleSubject, SITE_ADDRESS } from './googleFixtures'
 import { inMemoryAccountStore, type InMemoryAccountStore } from './inMemoryAccountStore'
+import { recordingAccountNotes, type RecordingAccountNotes } from './recordingAccountNotes'
 import { scriptedSignInProviders, type ScriptedSignInProviders } from './scriptedSignInProviders'
 
 /**
  * The world signing in with Google runs in on the fakes (#1898), for
  * `application/socialSignIn.test.ts` and `application/socialSignIn.start.test.ts`: the in-memory
  * store of accounts with its sessions, provider links, parked answers and this browser's flows,
- * the scripted provider, and mail sent after the answer. No module is mocked; the real library is
+ * the scripted provider, and notes sent after the answer. No module is mocked; the real library is
  * in `data/oauthProviders.test.ts`, and the real store's side in
  * `data/socialAccounts.payload.test.ts` and the contract run on Payload.
  */
 export type SocialSignInWorld = {
   store: InMemoryAccountStore
   providers: ScriptedSignInProviders
-  emails: RecordingEmailSender
+  notes: RecordingAccountNotes
   background: QueuedBackgroundTasks
   /** Every port both steps take, as `server.ts` binds them, on the fakes above. */
   ports: SocialSignInStartPorts & SocialSignInFinishPorts
@@ -114,7 +111,7 @@ export const googleProfile = (over: Partial<SocialProfile> = {}): SocialProfile 
 export function socialSignInWorld(seed: SeedAccount[]): SocialSignInWorld {
   const store = inMemoryAccountStore(seed)
   const providers = scriptedSignInProviders()
-  const emails = recordingEmailSender()
+  const notes = recordingAccountNotes()
   const background = queuedBackgroundTasks()
   const { signInFlows, providerLinks, pendingLinks, sessions } = store
   const ports = {
@@ -124,7 +121,7 @@ export function socialSignInWorld(seed: SeedAccount[]): SocialSignInWorld {
     providerLinks,
     pendingLinks,
     sessions,
-    emails,
+    notes,
   }
 
   const finish = (search: string, ip: string) =>
@@ -140,7 +137,7 @@ export function socialSignInWorld(seed: SeedAccount[]): SocialSignInWorld {
   return {
     store,
     providers,
-    emails,
+    notes,
     background,
     ports,
     finish,

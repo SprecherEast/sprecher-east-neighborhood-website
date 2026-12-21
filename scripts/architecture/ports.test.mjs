@@ -93,6 +93,15 @@ describe('the target ports of section 3.2', () => {
     }
   })
 
+  it('narrows by files that exist, so a moved or deleted file never leaves a selector matching nothing', () => {
+    const root = new URL('../../', import.meta.url)
+    for (const p of PORTS) {
+      for (const file of p.resolves.flatMap((s) => s.files ?? [])) {
+        expect(fs.existsSync(new URL(file, root)), `${p.key}: ${file}`).toBe(true)
+      }
+    }
+  })
+
   it('lists the two ports that already exist with the file they are declared in', () => {
     const existing = PORTS.filter((p) => p.replaces.length === 0 && !p.source)
     expect(existing.map((p) => [p.key, p.file])).toEqual([

@@ -55,9 +55,6 @@ export const GOOGLE_SIGN_IN_ADDRESS = 'https://accounts.google.com/o/oauth2/auth
 /** The moment the Google tests run at. */
 export const GOOGLE_NOW = new Date('2026-12-05T12:00:00.000Z')
 
-/** How `GOOGLE_NOW` reads in a note to the account, in the site's timezone. */
-export const GOOGLE_NOW_IN_NOTE = 'Dec 5, 2026, 6:00 AM CST'
-
 /**
  * Switches Google on for a test, with keys that reach no real Google: the one place tests set
  * them. The test config (`unstubEnvs: true` in `vitest.config.ts`) undoes stubbed env vars before

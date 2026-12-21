@@ -1,7 +1,6 @@
-import type { BackgroundTasks, EmailSender } from '@/platform/lib'
+import type { BackgroundTasks } from '@/platform/lib'
 import { logServerFailure, runUseCase } from '@/platform/service'
 
-import { toGoogleConnectedEmail } from '../domain/googleConnectedEmail'
 import {
   decideFinishLink,
   decideStartLink,
@@ -10,7 +9,13 @@ import {
   type LinkResult,
 } from '../domain/googleLink'
 import type { AccountId } from '../domain/ids'
-import type { AccountStore, PendingLinks, ProviderLinks, Sessions } from '../domain/ports'
+import type {
+  AccountNotes,
+  AccountStore,
+  PendingLinks,
+  ProviderLinks,
+  Sessions,
+} from '../domain/ports'
 import { SOCIAL_SIGN_IN_LIMITS } from '../domain/requestLimits'
 import type { ActionResult } from '../domain/types'
 import { canSignInTo, type SocialProfile, type SocialProvider } from '../domain/socialSignIn'
@@ -28,29 +33,32 @@ const passwordGuard = createRequestGuard('Google connect', SOCIAL_SIGN_IN_LIMITS
 
 const FAILED = { ok: false, failure: 'failed' } as const
 
+/** The one note connecting Google sends, to the account's own address. */
+type GoogleConnectedNote = Pick<AccountNotes, 'googleConnected'>
+
 /** What starting a link from the account page reads: who is signed in here, and their links. */
 export type GoogleLinkStartPorts = {
   sessions: Pick<Sessions, 'signInSession'>
   providerLinks: Pick<ProviderLinks, 'isLinked'>
 }
 
-/** What finishing it asks: who is signed in here, the links, and the sender of the note. */
+/** What finishing it asks: who is signed in here, the links, and the note. */
 export type GoogleLinkFinishPorts = {
   sessions: Pick<Sessions, 'signInSession'>
   providerLinks: Pick<ProviderLinks, 'accountLinkedTo' | 'link'>
-  emails: EmailSender
+  notes: GoogleConnectedNote
 }
 
 /**
  * What the password step asks: this browser's parked answer, the account that uses its address
- * and its password, the links, signing this browser in, and the sender of the note.
+ * and its password, the links, signing this browser in, and the note.
  */
 export type GoogleConnectPorts = {
   pendingLinks: Pick<PendingLinks, 'takeForThisBrowser'>
   accounts: Pick<AccountStore, 'findByEmail' | 'isPasswordFor'>
   providerLinks: Pick<ProviderLinks, 'accountLinkedTo' | 'link'>
   sessions: Pick<Sessions, 'startFor'>
-  emails: EmailSender
+  notes: GoogleConnectedNote
 }
 
 /**
@@ -101,7 +109,7 @@ export type RequestTimes = { now: Date; clock: () => Date }
  * account page's Google card shows: a fixed code, never Google's text.
  */
 export async function finishGoogleLink(
-  { sessions, providerLinks, emails }: GoogleLinkFinishPorts,
+  { sessions, providerLinks, notes }: GoogleLinkFinishPorts,
   flowAccountId: AccountId,
   profile: SocialProfile,
   { now, clock }: RequestTimes,
@@ -121,7 +129,7 @@ export async function finishGoogleLink(
     if (!(await providerLinks.link(session.accountId, profile.provider, profile.subject))) {
       return 'failed'
     }
-    notifyConnected(emails, session.email, clock(), background)
+    notifyConnected(notes, session.email, clock(), background)
     return 'linked'
   } catch (error) {
     logServerFailure(`${profile.provider} connect`, error)
@@ -171,7 +179,7 @@ export function connectGoogleWithPassword(
 }
 
 async function connect(
-  { pendingLinks, accounts, providerLinks, sessions, emails }: GoogleConnectPorts,
+  { pendingLinks, accounts, providerLinks, sessions, notes }: GoogleConnectPorts,
   clock: () => Date,
   password: string,
   ip: string | null,
@@ -193,7 +201,7 @@ async function connect(
   if (!(await providerLinks.link(found.account, pending.provider, pending.subject))) return FAILED
 
   await sessions.startFor(found.account, { rememberMe: false })
-  notifyConnected(emails, pending.email, clock(), background)
+  notifyConnected(notes, pending.email, clock(), background)
   return { ok: true }
 }
 
@@ -202,12 +210,10 @@ async function connect(
  * task once the answer has gone out: a failed send is only logged.
  */
 function notifyConnected(
-  emails: EmailSender,
+  notes: GoogleConnectedNote,
   to: string,
   at: Date,
   background: BackgroundTasks,
 ): void {
-  background.run('Google connected note', () =>
-    emails.send({ ...toGoogleConnectedEmail({ at }), to }),
-  )
+  background.run('Google connected note', () => notes.googleConnected({ to, at }))
 }

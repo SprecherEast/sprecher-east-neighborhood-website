@@ -38,7 +38,8 @@ export function inMemoryNavigationStore({
       }),
     getFooter: async () => ({
       links: usable(footer.links ?? []),
-      forumAddress: footer.forumAddress ?? null,
+      // An empty address is none, as the Payload adapter gives it
+      forumAddress: footer.forumAddress || null,
     }),
   }
 }
