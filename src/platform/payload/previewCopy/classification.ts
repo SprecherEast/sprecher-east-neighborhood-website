@@ -86,6 +86,8 @@ export const PREVIEW_COPY: Readonly<Record<string, PreviewCopyEntry>> = {
       'categories',
       SEO,
       'publishedAt',
+      // Which list a reader finds the post on, News or Past news (#1817)
+      'activeUntil',
       'populatedAuthors',
       'slug',
       'generateSlug',

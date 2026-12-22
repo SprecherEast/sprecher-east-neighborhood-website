@@ -20,8 +20,9 @@ import { intakesOf, type SuggestionStores } from './suggestionStores'
  * through the real MCP handler, `publishRule.payload.test.ts`, `publishRuleInjection.payload.test.ts`,
  * `cms/sourceRun.payload.test.ts` and the `src/payload.config.*Suggestion*.test.ts` files. Also
  * here: the tool an AI sees keeps its name, description and input, pinned from `main` before the
- * move (`testing/submitSuggestionTools.json`); only the tool's and the judgment's descriptions
- * changed since, when filing stopped publishing (#2040).
+ * move (`testing/submitSuggestionTools.json`); since then, the tool's and the judgment's
+ * descriptions changed when filing stopped publishing (#2040), and a post's `activeUntil` was
+ * added (#1817).
  */
 
 vi.mock('../scopes', async (importOriginal) => ({
@@ -96,6 +97,32 @@ describe('the flow it calls', () => {
     await expect(call({ ...POST, collection: 'events' })).rejects.toThrow('An event needs startsAt')
     await expect(call({ ...POST, categories: ['news', 'news'] })).rejects.toThrow()
     expect(flows.submitSuggestion).not.toHaveBeenCalled()
+  })
+
+  it('hands on the day a post stays current until, and refuses it elsewhere (#1817)', async () => {
+    await call({ ...POST, activeUntil: '2026-12-08' })
+    expect(flows.submitSuggestion).toHaveBeenCalledExactlyOnceWith(CALLER, {
+      ...POST,
+      activeUntil: '2026-12-08',
+    })
+    const event = { ...POST, collection: 'events', startsAt: '2026-12-05T23:00:00Z' }
+    await expect(call({ ...event, activeUntil: '2026-12-08' })).rejects.toThrow(
+      'Only a post has activeUntil',
+    )
+    await expect(call({ ...POST, activeUntil: '2026-12-08T12:00:00Z' })).rejects.toThrow()
+    expect(flows.submitSuggestion).toHaveBeenCalledTimes(1)
+  })
+
+  it('refuses a day that doesn’t exist, which would roll into the next month (#1817)', async () => {
+    for (const day of ['2026-02-31', '2026-02-29', '2026-04-31', '2026-13-01', '2026-00-10']) {
+      await expect(call({ ...POST, activeUntil: day })).rejects.toThrow()
+    }
+    // A leap day is a real day
+    await call({ ...POST, activeUntil: '2028-02-29' })
+    expect(flows.submitSuggestion).toHaveBeenCalledExactlyOnceWith(CALLER, {
+      ...POST,
+      activeUntil: '2028-02-29',
+    })
   })
 
   it('lets a failure of the flow through as it was', async () => {

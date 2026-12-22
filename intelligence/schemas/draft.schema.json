@@ -90,6 +90,17 @@
         }
       ]
     },
+    "activeUntil": {
+      "description": "Posts only, optional (#1817): the last day, YYYY-MM-DD, the post is current news. The next day it leaves the News list for Past news and keeps its address. Set it when the post is about something with an end (a holiday, a closure, a seasonal service); otherwise leave it out or null. Events: null or left out.",
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/date"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
     "audience": {
       "type": "array",
       "items": {
@@ -186,6 +197,22 @@
             "type": "null"
           },
           "address": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "collection": {
+            "const": "events"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "activeUntil": {
             "type": "null"
           }
         }

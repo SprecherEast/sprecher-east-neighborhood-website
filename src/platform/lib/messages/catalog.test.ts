@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { ACCOUNTS_MESSAGES } from './accounts'
 import { MESSAGES } from './catalog'
 import { CONTACT_MESSAGES } from './contact'
+import { NEWS_MESSAGES } from './news'
 import { message } from './index'
 
 describe('the message catalog', () => {
@@ -28,7 +29,9 @@ describe('the message catalog', () => {
 
   it('never lets one area overwrite another’s key', () => {
     expect(Object.keys(MESSAGES)).toHaveLength(
-      Object.keys(CONTACT_MESSAGES).length + Object.keys(ACCOUNTS_MESSAGES).length,
+      Object.keys(CONTACT_MESSAGES).length +
+        Object.keys(ACCOUNTS_MESSAGES).length +
+        Object.keys(NEWS_MESSAGES).length,
     )
   })
 

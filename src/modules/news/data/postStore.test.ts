@@ -56,6 +56,8 @@ async function payloadHarness(): Promise<PostStoreHarness> {
           slug: post.slug,
           content: paragraph('News.'),
           publishedAt: post.publishedAt,
+          // An editor's day, as the admin's day-only picker saves it: noon UTC (#1817)
+          activeUntil: post.currentUntil ? `${post.currentUntil}T12:00:00.000Z` : null,
           authors,
           categories: (post.categories ?? []).flatMap((key) => toStoredId(categoryIds[key] ?? '') ?? []),
           _status: post.hidden === 'draft' ? ('draft' as const) : ('published' as const),

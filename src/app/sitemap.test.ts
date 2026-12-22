@@ -4,11 +4,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 const mocks = vi.hoisted(() => ({
   listPageSlugs: vi.fn(),
   listPostSlugs: vi.fn(),
+  hasPastNews: vi.fn(),
   listEventSlugs: vi.fn(),
   cacheOptions: vi.fn(),
 }))
 vi.mock('@/modules/site/server', () => ({ listPageSlugs: mocks.listPageSlugs }))
-vi.mock('@/modules/news/server', () => ({ listPostSlugs: mocks.listPostSlugs }))
+vi.mock('@/modules/news/server', () => ({
+  listPostSlugs: mocks.listPostSlugs,
+  hasPastNews: mocks.hasPastNews,
+}))
 vi.mock('@/modules/events/server', () => ({ listEventSlugs: mocks.listEventSlugs }))
 vi.mock('next/cache', () => ({
   unstable_cache: (fn: () => unknown, keys: string[], options: unknown) => {
@@ -20,6 +24,7 @@ vi.mock('next/cache', () => ({
 import sitemap, { dynamic } from './sitemap'
 
 beforeEach(() => {
+  mocks.hasPastNews.mockResolvedValue(false)
   vi.stubEnv('NEXT_PUBLIC_SERVER_URL', 'https://sprechereast.example')
   vi.useFakeTimers()
   vi.setSystemTime(new Date('2026-10-22T12:00:00Z'))
@@ -62,6 +67,23 @@ describe('sitemap', () => {
         lastModified: '2026-10-05T00:00:00.000Z',
       },
     ])
+  })
+
+  it('lists Past news before the posts only while it holds a post (#1817)', async () => {
+    mocks.listPageSlugs.mockResolvedValue([])
+    mocks.listPostSlugs.mockResolvedValue([
+      { slug: 'leaf-pickup', updatedAt: '2026-10-04T00:00:00.000Z' },
+    ])
+    mocks.listEventSlugs.mockResolvedValue([])
+    const paths = async () => (await sitemap()).map(({ url }) => new URL(url).pathname)
+
+    mocks.hasPastNews.mockResolvedValue(false)
+    expect(await paths()).not.toContain('/past-news')
+
+    mocks.hasPastNews.mockResolvedValue(true)
+    const listed = await paths()
+    // A past post keeps its own address in the sitemap either way
+    expect(listed.slice(listed.indexOf('/past-news'))).toEqual(['/past-news', '/posts/leaf-pickup'])
   })
 
   it('leaves out the sign-in, account and confirmation pages, even as CMS page slugs (#280)', async () => {

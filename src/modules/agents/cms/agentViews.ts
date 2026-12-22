@@ -47,6 +47,8 @@ const POST_VIEW = [
   'slug',
   'categories',
   'publishedAt',
+  // The last day it is current news; after it, Past news (#1817)
+  'activeUntil',
   'meta',
   ...REVIEW_QUEUE,
 ] as const satisfies Keys<Post>

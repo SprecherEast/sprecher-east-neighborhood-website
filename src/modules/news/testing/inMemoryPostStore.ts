@@ -1,7 +1,8 @@
 import type { ItemId, RichTextValue } from '@/platform/lib'
 import { inMemoryFeed } from '@/platform/lib/testing/inMemoryFeed'
 
-import type { PostStore } from '../domain/ports'
+import { isCurrentOn, shelfOn } from '../domain/current'
+import type { PostListing, PostStore } from '../domain/ports'
 import type { PostDetail, PostSummary } from '../domain/types'
 
 /**
@@ -26,6 +27,7 @@ export function fakePost(
     description: null,
     image: null,
     source: null,
+    currentUntil: null,
     heroImage: null,
     backdrop: null,
     content: {} as RichTextValue,
@@ -41,7 +43,18 @@ export function fakePost(
 /** What a card shows of a post. */
 function toSummary(post: StoredFakePost): PostSummary {
   const { id, kind, slug, title, publishedAt, categories, description, image, source } = post
-  return { id, kind, slug, title, publishedAt, categories, description, image, source }
+  return {
+    id,
+    kind,
+    slug,
+    title,
+    publishedAt,
+    categories,
+    description,
+    image,
+    source,
+    currentUntil: post.currentUntil,
+  }
 }
 
 /** The number this store keeps behind an id it gave. */
@@ -70,23 +83,29 @@ const feed = inMemoryFeed(({ id, publishedAt }: PostSummary) => ({ key: publishe
  * take a post out between two reads, as a removal would.
  */
 export function inMemoryPostStore(posts: StoredFakePost[] = []): PostStore {
-  const listing = () => posts.map(toSummary).sort(compare)
+  // Every post, or a listing's: those on its shelf on its day (#1817, `domain/current.ts`)
+  const listing = (on?: PostListing) =>
+    posts
+      .map(toSummary)
+      .filter(({ currentUntil }) => !on || shelfOn(currentUntil, on.today) === on.shelf)
+      .sort(compare)
 
   return {
     async findPage(query) {
-      return feed.page(listing(), query)
+      return feed.page(listing(query), query)
     },
 
     async findAfter(query) {
       return feed.after(
-        listing(),
+        listing(query),
         query,
         (post, { key, id }) => compare(post, { id, publishedAt: key }) > 0,
       )
     },
 
-    async findLatest({ limit, excludeIds = [], categoryIds = [] }) {
+    async findLatest({ today, limit, excludeIds = [], categoryIds = [] }) {
       return listing()
+        .filter(({ currentUntil }) => isCurrentOn(currentUntil, today))
         .filter(({ id }) => !excludeIds.includes(id))
         .filter(
           ({ categories }) =>
@@ -114,8 +133,8 @@ export function inMemoryPostStore(posts: StoredFakePost[] = []): PostStore {
       return posts.map(({ slug, updatedAt }) => ({ slug, updatedAt }))
     },
 
-    async countPublished() {
-      return posts.length
+    async countPublished(query) {
+      return listing(query).length
     },
   }
 }
