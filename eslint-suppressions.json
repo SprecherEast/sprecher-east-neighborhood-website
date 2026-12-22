@@ -8,10 +8,5 @@
     "boundaries/dependencies": {
       "count": 2
     }
-  },
-  "src/platform/ui/LivePreviewListener.client.tsx": {
-    "boundaries/dependencies": {
-      "count": 1
-    }
   }
 }

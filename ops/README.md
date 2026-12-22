@@ -38,6 +38,7 @@ on the VPS. Nothing here is run by hand during a normal deploy. Changes to the s
 | `releases-lib.sh`            | VPS    | `point_link_at`, `point_current_at`, `prune_releases`: the atomic link switch and the removal of old releases (`deploy-release.sh`, `rollback.sh`, `developer-site.sh`)                                                                                                                                                                                                                                                                                                                                                                     | #1459        |
 | `preview-access-lib.sh`      | VPS    | `refuse`, the number and commit checks, the check that an unpacked release links nowhere outside itself and the unpacked size of an archive; used by the scripts above                                                                                                                                                                                                                                                                                                                                                                      | #1345        |
 | `lib.sh`                     | VPS    | Shared helpers: annotations, reading non-secret settings, checking the site through Caddy, the `current` link, and the Caddy import check, reload check and rollback                                                                                                                                                                                                                                                                                                                                                                        |              |
+| `install-tailscale.sh`       | VPS    | Puts the server on the private Tailscale network as `tag:server`, from Tailscale's official apt repository with its signing key checked against a pinned fingerprint, using a one-time auth key read from stdin; with no key it only reports; changes neither our firewall rules nor sshd (tailscaled adds its own chains for `tailscale0`); see [Deploys over Tailscale](#deploys-over-tailscale-2121)                                                                                                                                     | #2121        |
 | `secret-lib.sh`              | VPS    | Makes one random secret (`openssl rand -hex 32`) and checks its shape, so no script writes an empty or short one; used by `install-umami.sh`, `preview-settings.sh` and `preview-accounts.sh`                                                                                                                                                                                                                                                                                                                                               | #1344        |
 | `migrate-lib.sh`             | VPS    | `run_migrate`: `payload migrate`, run once more only after `SQLITE_BUSY` before any migration began (sourced by `deploy-release.sh`)                                                                                                                                                                                                                                                                                                                                                                                                        | #1147        |
 
@@ -49,7 +50,7 @@ from `NEXT_PUBLIC_SERVER_URL` in `.env.local`, and the check goes to Caddy on th
 ## Where the deploy secrets live
 
 The secrets the deploy reads (`VPS_HOST`, `VPS_USER`, `VPS_PORT`, `VPS_SSH_KEY`, `VPS_KNOWN_HOSTS`,
-`UMAMI_ADMIN_PASSWORD` and `OFFSITE_BACKUP_RCLONE_CONF`) are secrets of the GitHub environment `production` (Settings →
+`UMAMI_ADMIN_PASSWORD`, `OFFSITE_BACKUP_RCLONE_CONF` and, only while the server joins Tailscale, `TS_SERVER_AUTHKEY`) are secrets of the GitHub environment `production` (Settings →
 Environments → production). That environment only runs from `main`, so a workflow on any other
 branch cannot read them (#1071). A job that names an environment still sees repository secrets, so
 they are only out of reach once the repository-level copies of the same names are deleted. Only the jobs that read them, Preflight and
@@ -119,6 +120,68 @@ or by an agent, within the limits in [`wrapped`](../.agents/skills/wrapped/SKILL
 
 Until the switch, a failure stops the deploy and the live release keeps serving. The reload is the
 only moment the site is unavailable: the few seconds Next takes to start.
+
+## Deploys over Tailscale (#2121)
+
+Some GitHub runners get no answer from the server's public address (#1825, #1993). Preflight and Deploy can instead
+reach SSH over the owner's private Tailscale network (the tailnet), which does not depend on the runner's address.
+The SSH login, key and pinned host key stay the same; only the route changes. This is step 1 of #2121: public SSH stays
+open and is the fallback. Step 2, once several deploys in a row have gone over the tailnet, closes SSH to the internet.
+
+**How a job connects.** The `vps-ssh` action decides the route with `.github/scripts/ssh-route.sh`:
+
+- With the three repository variables `VPS_TAILNET_HOST` (the server's tailnet name or address), `TS_OAUTH_CLIENT_ID`
+  and `TS_AUDIENCE` (the federated identity's client ID and audience; neither is secret) all set, the runner joins the
+  tailnet with the official `tailscale/github-action`, pinned to a commit, as an ephemeral `tag:ci` node. It signs in
+  with GitHub's short-lived OIDC token (federated identity), so no Tailscale credential is stored in GitHub; Preflight
+  and Deploy are the only jobs given `id-token: write`. The node is logged out when the job ends. `ssh vps` then goes
+  to `VPS_TAILNET_HOST`, and the run shows a notice `SSH: over the tailnet to <name>`.
+- With none of them set, nothing changes: the public address, as before, with no annotation.
+- With only some set, an invalid tailnet name, a join that fails, or a joined runner whose probe of the server's SSH
+  port over the tailnet gets no answer (the access rules not letting `tag:ci` through to that port, or sshd not
+  answering there), SSH falls back to the public address and the run shows a `Tailscale` warning saying why.
+
+The host key in `VPS_KNOWN_HOSTS` is checked on either route (`HostKeyAlias` names the public host). The checks that the
+app's ports are closed and that HTTPS answers still look from the public internet, on purpose.
+
+**Setup, once** (admin steps in the Tailscale console, then GitHub settings):
+
+1. Tailscale access rules: tags `tag:ci` and `tag:server`, owned by the admins; one grant from `tag:ci` to `tag:server`
+   on the SSH port (TCP) and nothing else; no rule that lets `tag:server` reach any other device, and the owner's own
+   devices kept out of every rule whose destination is `tag:server` (unless he wants SSH from one of them). A tailnet
+   that still has the default allow-all rule must narrow it first, or the server could reach the owner's devices.
+   These rules are the only filter on tailnet traffic: tailscaled adds its own netfilter chains on the server, which
+   accept what arrives on `tailscale0` ahead of the server's other firewall rules. And any local account on the
+   server, the preview account included, can read the server's view of the tailnet (`tailscale status`): the names
+   and addresses of every device the server can reach or that can reach it, which is why the rule above keeps the
+   owner's devices out.
+2. A federated identity (Settings → Trust credentials) for GitHub, with the `auth_keys` (write) scope and tag
+   `tag:ci`, its subject limited to this repository's `production` environment
+   (`repo:SprecherEast/sprecher-east-neighborhood-website:environment:production`). Its client ID and audience go into
+   the repository variables `TS_OAUTH_CLIENT_ID` and `TS_AUDIENCE` (Settings → Secrets and variables → Actions →
+   Variables) only after step 4, so the deploy keeps the public path until the server is on the tailnet.
+3. An auth key for the server: one-time (not reusable), pre-approved, tagged `tag:server`, not ephemeral, with a short
+   expiry. It goes into the secret `TS_SERVER_AUTHKEY` of the `production` environment.
+4. Run Deploy to VPS on `main` (or merge anything that deploys). The step "Join the server to the tailnet" runs
+   `ops/install-tailscale.sh`, which installs Tailscale from its official repository (the signing key is checked
+   against the fingerprint pinned in the script) and joins as `tag:server`, without Tailscale SSH and without taking
+   DNS or routes from the tailnet. The key goes over the SSH session's stdin and into a root-only file under `/run` (memory, never the disk) for
+   `tailscale up --auth-key=file:`, removed straight after; it is never printed. The notice names the server's tailnet
+   name. Nobody installs anything on the server by hand.
+5. Delete the secret `TS_SERVER_AUTHKEY`. Set `VPS_TAILNET_HOST` to the name from the notice, and the two variables from
+   step 2. The next deploy goes over the tailnet. Tagged devices don't expire by default; check that key expiry is off
+   for the server in the Tailscale console.
+
+**If Tailscale is down** (or the identity, the rules or the server's node break): the join fails, or the probe of the
+SSH port over the tailnet gets no answer, so the route falls back to the public address with a warning, and the
+deploy goes on as before step 1. To force the public path, delete
+the repository variable `VPS_TAILNET_HOST`. If the server's node itself is lost, put a new one-time key in
+`TS_SERVER_AUTHKEY` and deploy: the script joins again. After step 2 (public SSH closed) there is no fallback, so the
+recovery there is Hostinger's browser terminal; step 2 documents it.
+
+**Undo** (on the server, through a pull request that runs it from the deploy): `tailscale logout`,
+`apt-get remove tailscale`, then delete `/etc/apt/sources.list.d/tailscale.list` and
+`/usr/share/keyrings/tailscale-archive-keyring.gpg`; delete the three repository variables.
 
 ## Pull request preview flow
 
