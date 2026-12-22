@@ -23,6 +23,18 @@ export type SeedEntry = {
   description?: string
   /** An event called off (#471); posts are never cancelled */
   cancelled?: boolean
+  /**
+   * One a visitor may not see: a draft never published, or one published and then taken back.
+   * The index keeps it the way it keeps such items, and the contract says it never comes back.
+   */
+  hidden?: 'draft' | 'taken-back'
+  /**
+   * For a published entry: a later edit saved but not published. A visitor still sees the
+   * published version, so the index keeps that one.
+   */
+  unpublishedEdit?: { title: string }
+  /** The titles of the categories it is filed under, in the order an editor set them */
+  categories?: string[]
 }
 
 /** An index under test: `seed` replaces every entry it holds with these, indexed in this order. */
@@ -125,6 +137,62 @@ export function describeSearchIndexContract(
       ])
 
       expect(slugs(await index.find('leaf', ROOMY))).toEqual(['leaf-pickup'])
+    })
+
+    it('counts an entry with no slug toward the limit before leaving it out', async () => {
+      // Indexed last, so the entry with no slug comes first and takes the only place
+      const index = await harness.seed([
+        { kind: 'post', slug: 'leaf-pickup', title: 'Leaf pickup' },
+        { kind: 'post', slug: null, title: 'Leaf drop-off' },
+      ])
+
+      expect(slugs(await index.find('leaf', 1))).toEqual([])
+      expect(slugs(await index.find('leaf', 2))).toEqual(['leaf-pickup'])
+    })
+
+    it('leaves out drafts and what was taken back, and keeps a published version', async () => {
+      const index = await harness.seed([
+        { kind: 'post', slug: 'leaf-pickup', title: 'Leaf pickup' },
+        { kind: 'post', slug: 'leaf-draft', title: 'Leaf draft', hidden: 'draft' },
+        { kind: 'post', slug: 'leaf-withdrawn', title: 'Leaf withdrawn', hidden: 'taken-back' },
+        { kind: 'event', slug: 'leaf-day', title: 'Leaf day', hidden: 'draft' },
+        { kind: 'event', slug: 'leaf-walk', title: 'Leaf walk', hidden: 'taken-back' },
+        {
+          kind: 'post',
+          slug: 'leaf-rules',
+          title: 'Leaf rules',
+          unpublishedEdit: { title: 'Brush rules' },
+        },
+      ])
+
+      expect(slugs(await index.find('leaf', ROOMY))).toEqual(['leaf-rules', 'leaf-pickup'])
+      // The edit waiting to be published is not what a visitor finds
+      expect(slugs(await index.find('brush', ROOMY))).toEqual([])
+    })
+
+    it("keeps the categories an entry is filed under, in the editor's order", async () => {
+      const index = await harness.seed([
+        {
+          kind: 'post',
+          slug: 'leaf-pickup',
+          title: 'Leaf pickup',
+          categories: ['Streets', 'City'],
+        },
+        { kind: 'event', slug: 'park-cleanup', title: 'Park cleanup', categories: ['Parks'] },
+        { kind: 'post', slug: 'budget-2027', title: 'City budget' },
+      ])
+      const titles = Object.fromEntries(
+        (await index.find('', ROOMY)).map(({ slug, categories }) => [
+          slug,
+          categories.map(({ title }) => title),
+        ]),
+      )
+
+      expect(titles).toEqual({
+        'leaf-pickup': ['Streets', 'City'],
+        'park-cleanup': ['Parks'],
+        'budget-2027': [],
+      })
     })
   })
 }
