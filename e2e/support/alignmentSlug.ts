@@ -6,3 +6,6 @@ export const EDGES_EVENT_SLUG = 'edges-check'
 
 // The post the whole-bill test measures: the "Your share" tab with its estimator, answer and rows
 export const BILL_POST_SLUG = 'your-share-check'
+
+// The post the code block test loads (#2038): a code block between two paragraphs
+export const CODE_POST_SLUG = 'code-check'
