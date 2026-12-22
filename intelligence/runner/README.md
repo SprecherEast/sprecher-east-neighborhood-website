@@ -95,6 +95,14 @@ the area's words stands) or `unplaced` (the item names no place). Reports for an
   copy is older than `maxAgeDays` (365); then run `node run.mjs --refresh-boundary` and open a
   pull request with the diff. A copy that fails its checks stops the start.
 
+## Dependency overrides
+
+`package.json` overrides `parse5` to ^8.1.1, because `cheerio` 1.2.0 still asks for `parse5` 7,
+whose versions all carry a high-severity denial-of-service advisory, and CI's audit of the
+runner fails on it (#2129). parse5 8 ships ES modules only, which suits the runner, and it needs
+Node 20.19 or later. Remove the override once a `cheerio` release depends on a fixed `parse5`.
+`css-what` still has moderate advisories that only a newer `cheerio` can fix; the audit allows them.
+
 ## Not built yet
 
 - **The Playwright fallback** (#352): no pilot source needs it. The HTML sources (#390, #995) are
