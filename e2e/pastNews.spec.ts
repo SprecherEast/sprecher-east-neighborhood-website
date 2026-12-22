@@ -29,11 +29,20 @@ test.describe('Past news', () => {
     const link = page.getByRole('link', { name: 'See past news' })
     const box = await link.boundingBox()
     expect(box?.height).toBeGreaterThanOrEqual(TARGET)
+    // It ends the list on the end-of-list line's axis, below it with the footer's own gap
+    const end = await page.getByText(/^That's all \d+ posts$/).boundingBox()
+    const centre = (b: { x: number; width: number }) => b.x + b.width / 2
+    expect(end && box && Math.abs(centre(end) - centre(box))).toBeLessThanOrEqual(1)
+    expect(end && box && box.y - (end.y + end.height)).toBeGreaterThanOrEqual(16)
     await expectAccessible(page)
 
     await link.click()
     await expect(page).toHaveURL(/\/past-news$/)
     await expect(page.getByRole('heading', { level: 1, name: 'Past News' })).toBeVisible()
+
+    // Past news's own page leads back to the News list
+    await page.getByRole('link', { name: 'Back to the latest news' }).click()
+    await expect(page).toHaveURL(/\/posts$/)
   })
 
   test('lists a page of past posts, newest first, then loads the rest', async ({ page }) => {
