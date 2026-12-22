@@ -16,6 +16,9 @@ describe('the Past news link under the News list (#1817)', () => {
     expect(link.getAttribute('href')).toBe('/past-news')
     // A link on its own is a touch target: the kit's action link is 44 px tall
     expect(link.className).toContain('min-h-11')
+    // It ends the list on the end-of-list line's axis, with the list footer's own gap
+    expect(link.parentElement?.className).toContain('text-center')
+    expect(link.parentElement?.className).toContain('mt-4')
     await expectAccessible(container)
   })
 

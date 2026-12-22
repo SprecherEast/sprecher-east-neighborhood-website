@@ -47,4 +47,11 @@ describe('the News list and Past news pages (#1817)', () => {
     const back = screen.getByRole('link', { name: 'Back to past news' })
     expect(back.getAttribute('href')).toBe('/past-news')
   })
+
+  it('leads Past news’s own page back to the News list', () => {
+    render(<NewsListPage shelf="past" posts={posts} hasPastNews={false} />)
+
+    const back = screen.getByRole('link', { name: 'Back to the latest news' })
+    expect(back.getAttribute('href')).toBe('/posts')
+  })
 })
