@@ -51,3 +51,9 @@ export const passkeyChallengeRetentionTask = challengeRetention(flowsFor)
 
 /** The hourly task that deletes expired pending Google links (#1338). */
 export const socialLinkRetentionTask = linkRetention(flowsFor)
+
+/**
+ * The account references for the CMS's request (#1880): the names another area shows, for
+ * `payload.config.ts` to hand News for a post's authors.
+ */
+export const accountNamesFor = accountsAdapter.namesFor

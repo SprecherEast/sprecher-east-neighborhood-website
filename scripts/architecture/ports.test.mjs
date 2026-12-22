@@ -144,6 +144,17 @@ describe('portInstances', () => {
       boundIn: ['src/modules/agents/server.ts', 'src/modules/agents/actions.ts'],
     })
   })
+
+  it('draws the account reference where Accounts declares it and the Payload root binds it (#1880)', () => {
+    expect(instances.find((i) => i.id === 'port:account-reference:accounts')).toMatchObject({
+      file: 'src/modules/accounts/domain/accountReference.ts',
+      implementedBy: { paths: ['src/modules/accounts'] },
+      boundIn: ['src/payload.config.ts'],
+    })
+    expect(instances.find((i) => i.id === 'port:data-links:accounts')).toMatchObject({
+      file: 'src/modules/accounts/cms/dataLinks.ts',
+    })
+  })
 })
 
 describe('selects', () => {
