@@ -29,7 +29,8 @@ type NewsListPageProps = {
  * The News list or Past news (#1817), or one of their crawlable no-JavaScript pages: page 1 loads
  * more as you scroll, and its "Load more" links to the next numbered page when JavaScript is
  * unavailable. The News list ends with the link to Past news while Past news holds a post. A
- * numbered page names its number and links back to its shelf; a page past the end is not found.
+ * numbered page names its number and links back to its shelf, and Past news's own page links back
+ * to the News list; a page past the end is not found.
  */
 export function NewsListPage({ shelf, page, posts, hasPastNews }: NewsListPageProps) {
   if (page !== undefined && page > 1 && page > posts.pageCount) notFound()
@@ -41,9 +42,7 @@ export function NewsListPage({ shelf, page, posts, hasPastNews }: NewsListPagePr
         eyebrow={text.eyebrow}
         title={text.title}
         description={text.description}
-        backLink={
-          page === undefined ? undefined : { href: newsListHref(shelf), label: text.backLink }
-        }
+        backLink={backLinkFor(shelf, page, text.backLink)}
       />
 
       <PostsFeed shelf={shelf} initial={posts} />
@@ -51,4 +50,12 @@ export function NewsListPage({ shelf, page, posts, hasPastNews }: NewsListPagePr
       {shelf === 'current' && <PastNewsLink shown={hasPastNews} />}
     </div>
   )
+}
+
+/** A numbered page leads back to its shelf; Past news's own page leads back to the News list. */
+function backLinkFor(shelf: NewsShelf, page: number | undefined, label: string) {
+  if (page !== undefined) return { href: newsListHref(shelf), label }
+  if (shelf === 'past')
+    return { href: newsListHref('current'), label: newsListText('current').backLink }
+  return undefined
 }
