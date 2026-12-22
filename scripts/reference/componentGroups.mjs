@@ -129,7 +129,6 @@ export const COMPONENT_GROUPS = [
       'PopoverMenu',
       'PopoverMenuItem',
       'RelatedLinks',
-      'LivePreviewListener',
       'VersionCheck',
       'NavigationProgress',
       'LinkPending',

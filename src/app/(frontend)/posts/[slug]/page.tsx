@@ -9,7 +9,7 @@ import { articleToc } from '@/platform/richtext/articleToc'
 import { RichText } from '@/platform/richtext/RichText'
 import { richTextBlocks } from '@/platform/richtext/richTextBlocks'
 import { ArticlePage } from '@/platform/ui/ArticlePage'
-import { LivePreviewListener } from '@/platform/ui/LivePreviewListener.client'
+import { LivePreviewListener } from '@/platform/payload/site/LivePreviewListener.client'
 import { SidebarCTA } from '@/platform/ui/SidebarCTA'
 import { findUpcomingEvents, SidebarEvents } from '@/modules/events/server'
 import {
