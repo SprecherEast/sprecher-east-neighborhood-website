@@ -109,7 +109,8 @@ export const ADAPTER_FILE = 'data/adapter.ts'
  * every rule in every area since #1820, and these may have no entry in its baseline either, so they
  * meet L3, L4 and L12 with no exceptions (`lint-baseline.mjs` checks it in CI). Events is the pilot
  * (#1776, #1777), Email verification (#1887), Roadmap (#1910), Directory (#1863), Contact forms
- * (#2004), Accounts (#1909) and Site pages (#1920) next; an area joins once its own count is zero.
+ * (#2004), Accounts (#1909), Site pages (#1920) and News (#1877) next; an area joins once its own
+ * count is zero.
  */
 export const PORTED_AREAS = [
   'events',
@@ -119,6 +120,7 @@ export const PORTED_AREAS = [
   'contact',
   'accounts',
   'site',
+  'news',
 ]
 
 /** The generated Payload types: the file, and the alias code imports it by (rule G9). */

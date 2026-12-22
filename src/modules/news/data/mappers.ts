@@ -207,6 +207,9 @@ function toTopIssue({ title, summary, link }: StoredIssue): TopIssue | null {
   }
 }
 
+/** A "top issues" block as it is stored: what `toTopIssuesBlockProps` reads of it. */
+export type StoredTopIssuesBlock = Pick<TopIssuesBlock, 'id' | 'heading' | 'reviewedAt' | 'items'>
+
 /**
  * "Top issues" as it draws (#484), from the stored block: the issues that can be shown, in the
  * editor's order, at most five. With none left the block draws nothing, so this gives `null`.
@@ -216,7 +219,7 @@ export function toTopIssuesBlockProps({
   heading,
   reviewedAt,
   items,
-}: Pick<TopIssuesBlock, 'id' | 'heading' | 'reviewedAt' | 'items'>): TopIssuesBlockProps | null {
+}: StoredTopIssuesBlock): TopIssuesBlockProps | null {
   const shown = (items ?? [])
     .flatMap((item) => toTopIssue(item) ?? [])
     .slice(0, TOP_ISSUES_LIMITS.items.max)

@@ -188,20 +188,18 @@ export async function countPublishedPosts(listing: PostListing): Promise<number>
   return totalDocs
 }
 
-/** How many results the search page shows. */
-const SEARCH_RESULTS_LIMIT = 12
-
 /**
- * Search entries (posts and events) whose title, slug or search-engine title or description
- * contains `query`; every entry when `query` is empty.
+ * At most `limit` search entries (posts and events) whose title, slug or search-engine title or
+ * description holds every word of `query` (Payload's `like`); every entry when `query` is empty. In
+ * the collection's default order, the entry indexed last first (`SearchIndex` in domain/ports.ts).
  */
-export async function findSearchResults(query: string): Promise<PostSummary[]> {
+export async function findSearchResults(query: string, limit: number): Promise<PostSummary[]> {
   const payload = await getPayload({ config: configPromise })
 
   const result = await payload.find({
     collection: 'search',
     depth: 1,
-    limit: SEARCH_RESULTS_LIMIT,
+    limit,
     // No page count needed: the page shows the first results only
     pagination: false,
     overrideAccess: false,
