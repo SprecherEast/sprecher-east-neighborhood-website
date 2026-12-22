@@ -25,7 +25,7 @@ import {
   listEventSlugs,
 } from '@/modules/events/server'
 import { Alert, Button } from '@/platform/ui'
-import { LivePreviewListener } from '@/platform/ui/LivePreviewListener.client'
+import { LivePreviewListener } from '@/platform/payload/site/LivePreviewListener.client'
 import { generateMeta } from '@/platform/seo/generateMeta'
 import { Text } from '@/platform/ui/Text'
 

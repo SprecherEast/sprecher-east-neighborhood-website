@@ -353,5 +353,6 @@ jobs:
     permissions:
       contents: read
       actions: read
+      id-token: write # only the deploy's Preflight and Deploy jobs take it, for Tailscale (#2121)
     uses: ./.github/workflows/deploy.yml
     secrets: inherit

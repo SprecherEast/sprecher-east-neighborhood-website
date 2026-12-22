@@ -13,7 +13,7 @@ import {
 } from '@/modules/site/server'
 import { generateMeta } from '@/platform/seo/generateMeta'
 import { HOME_PAGE_SLUG } from '@/platform/lib/documentHref'
-import { LivePreviewListener } from '@/platform/ui/LivePreviewListener.client'
+import { LivePreviewListener } from '@/platform/payload/site/LivePreviewListener.client'
 import { PageBackdrop } from '@/platform/ui/PageBackdrop'
 import { PayloadRedirects } from '../redirects'
 import { pageBlocks } from './pageBlocks'
