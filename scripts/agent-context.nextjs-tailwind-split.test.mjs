@@ -88,7 +88,7 @@ const INSTRUCTIONS = {
     '`text-muted-foreground`). How the pieces fit i',
     '[theme note](../../src/platform/theme/README.m',
     'Use `next/image` for all images \u2014 never raw `<',
-    'Set `priority` on hero/above-fold images',
+    "Set `firstScreen` on the first screen's larges",
     'Below-fold images use default lazy loading',
     'Payload Media component (`src/platform/ui/Medi',
     'Responsive Design \u2014 6-Viewport Testing',

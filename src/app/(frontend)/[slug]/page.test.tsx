@@ -27,8 +27,16 @@ vi.mock('@/modules/site/server', () => ({
 }))
 // The backdrop is tested on its own (PageBackdrop.test.tsx): here, what the page hands it
 vi.mock('@/platform/ui/PageBackdrop', () => ({
-  PageBackdrop: ({ image, children }: { image: unknown; children: React.ReactNode }) => {
-    site.backdrop(image)
+  PageBackdrop: ({
+    image,
+    firstScreen,
+    children,
+  }: {
+    image: unknown
+    firstScreen?: boolean
+    children: React.ReactNode
+  }) => {
+    site.backdrop(image, firstScreen)
     return <>{children}</>
   },
 }))
@@ -97,7 +105,7 @@ describe('/[slug]', () => {
 
     render(await Page(params('get-involved')))
 
-    expect(site.backdrop).toHaveBeenCalledExactlyOnceWith(backdrop)
+    expect(site.backdrop).toHaveBeenCalledExactlyOnceWith(backdrop, true)
     expect(site.hero).toHaveBeenCalled()
     expect(site.blocks).toHaveBeenCalled()
   })
@@ -105,11 +113,30 @@ describe('/[slug]', () => {
   it('hands the backdrop none when the page has no photo, as the starter home page does', async () => {
     site.getPageBySlug.mockResolvedValue({ slug: 'about', hero: null, layout: [], backdrop: null })
     render(await Page(params('about')))
-    expect(site.backdrop).toHaveBeenLastCalledWith(null)
+    expect(site.backdrop).toHaveBeenLastCalledWith(null, true)
 
     site.getPageBySlug.mockResolvedValue(null)
     render(await Page(params()))
-    expect(site.backdrop).toHaveBeenLastCalledWith(null)
+    expect(site.backdrop).toHaveBeenLastCalledWith(null, expect.any(Boolean))
+  })
+
+  // One early picture per page (#2036, #794): a hero that draws its own photo is the first screen's
+  // picture, so the backdrop behind it waits; without one, the backdrop is the first picture
+  it('loads the backdrop first only when the hero draws no photo of its own', async () => {
+    const backdrop = { url: '/api/media/file/dusk.jpg', alt: 'Dusk', width: 1920, height: 983 }
+    const image = { url: '/api/media/file/pond.jpg', alt: 'Pond', width: 1600, height: 900 }
+    for (const [hero, firstScreen] of [
+      [{ variant: 'high', image, links: [] }, false],
+      [{ variant: 'medium', image, links: [] }, false],
+      [{ variant: 'high', links: [] }, true],
+      [{ variant: 'low', body: { root: {} } }, true],
+      [null, true],
+    ] as const) {
+      site.getPageBySlug.mockResolvedValue({ slug: 'get-involved', hero, layout: [], backdrop })
+      render(await Page(params('get-involved')))
+      expect(site.backdrop, JSON.stringify(hero)).toHaveBeenLastCalledWith(backdrop, firstScreen)
+      cleanup()
+    }
   })
 
   // #1304: the home hero's photo runs on under the first section and fades; the sections sit above it

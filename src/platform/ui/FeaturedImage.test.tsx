@@ -42,10 +42,11 @@ describe('FeaturedImage (#1013, #1023, #1055)', () => {
     await expectAccessible(container)
   })
 
-  it('is the first visible image, so it loads early', () => {
+  it('is the first visible image, so it loads early and at high priority (#2036)', () => {
     render(<FeaturedImage image={picture} />)
 
-    expect(screen.getByRole('img').getAttribute('loading')).not.toBe('lazy')
+    expect(screen.getByRole('img').getAttribute('loading')).toBe('eager')
+    expect(screen.getByRole('img').getAttribute('fetchpriority')).toBe('high')
   })
 
   it('is full width on a phone, half the column from a tablet, a third from the desktop', () => {

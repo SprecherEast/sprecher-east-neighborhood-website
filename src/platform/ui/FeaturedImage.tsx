@@ -34,7 +34,7 @@ export function FeaturedImage({
       size="half-then-third"
       zoom={false}
       overlay={overlay}
-      priority
+      firstScreen
       caption={credit}
       // The bar above already leaves its space, and the text's first line is the picture's top
       className={className ? `mt-0 md:mt-0 ${className}` : 'mt-0 md:mt-0'}
