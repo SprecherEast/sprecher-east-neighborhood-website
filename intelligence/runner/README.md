@@ -99,9 +99,10 @@ the area's words stands) or `unplaced` (the item names no place). Reports for an
 
 `package.json` overrides `parse5` to ^8.1.1, because `cheerio` 1.2.0 still asks for `parse5` 7,
 whose versions all carry a high-severity denial-of-service advisory, and CI's audit of the
-runner fails on it (#2129). parse5 8 ships ES modules only, which suits the runner, and it needs
-Node 20.19 or later. Remove the override once a `cheerio` release depends on a fixed `parse5`.
-`css-what` still has moderate advisories that only a newer `cheerio` can fix; the audit allows them.
+runner fails on it (#2129). parse5 8 ships ES modules only, which suits the runner, and its
+`entities` 9 needs Node 20.19 or later. Remove the override once a `cheerio` release depends on a fixed `parse5`.
+`css-what` still has moderate advisories, held back by `cheerio-select` 2.1.0, which pins `css-what`
+6 and `css-select` 5; the audit allows them.
 
 ## Not built yet
 
