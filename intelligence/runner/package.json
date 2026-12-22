@@ -5,7 +5,7 @@
   "description": "Runs the intelligence pipeline in ../ (#364): fetch, validate and submit in code; the model stages through a pluggable adapter (OpenClaw by default).",
   "type": "module",
   "engines": {
-    "node": ">=20.18.1"
+    "node": ">=20.19.0"
   },
   "bin": {
     "sprecher-east-intel": "./run.mjs"
@@ -20,5 +20,8 @@
     "fast-xml-parser": "^5.12.1",
     "ical.js": "^2.2.1",
     "js-yaml": "^5.5.0"
+  },
+  "overrides": {
+    "parse5": "^8.1.1"
   }
 }
