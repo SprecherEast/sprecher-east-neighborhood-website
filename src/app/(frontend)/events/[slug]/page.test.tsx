@@ -16,7 +16,7 @@ const mockEvent = vi.hoisted(() => ({
 // The modules are replaced: this tests the page's wiring, not events or the renderer
 vi.mock('next/headers', () => ({ draftMode: async () => ({ isEnabled: mockEvent.draft }) }))
 // The listener talks to Payload's admin and the Next router, which a page test has no use for
-vi.mock('@/platform/ui/LivePreviewListener.client', () => ({
+vi.mock('@/platform/payload/site/LivePreviewListener.client', () => ({
   LivePreviewListener: () => <div data-testid="live-preview" />,
 }))
 vi.mock('@/modules/events/server', () => ({
