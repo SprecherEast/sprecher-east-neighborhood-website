@@ -1,19 +1,25 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { ArchiveRequest } from '../domain/archive'
+import type { TopIssuesBlockProps } from '../domain/topIssues'
 import { fakePost } from './inMemoryPostStore'
 
 /**
  * The composition root (#1876): `server.ts` binds the use cases to the adapter under the names the
  * pages import, with today in the site timezone read from the clock (#1817), turns a stored archive
  * block into the use case's request, and in draft mode reads a post from the editor's preview
- * instead of what a visitor may see.
+ * instead of what a visitor may see. Search and "top issues" come through the adapter too (#1877).
  */
 
 const draft = vi.hoisted(() => ({ isEnabled: false }))
 vi.mock('next/headers', () => ({ draftMode: async () => draft }))
 
 const REQUEST: ArchiveRequest = { source: 'latest', limit: null, categoryIds: [] }
+const TOP_ISSUES: TopIssuesBlockProps = {
+  heading: 'Top issues right now',
+  reviewedAt: null,
+  items: [{ title: 'Leaf pickup', summary: null, link: { href: '/posts/leaf', external: false } }],
+}
 
 vi.mock('../data/adapter', async () => {
   const { fakePost, inMemoryPostStore } = await import('./inMemoryPostStore')
@@ -31,7 +37,15 @@ vi.mock('../data/adapter', async () => {
     }),
   ])
   const preview = inMemoryPostStore([fakePost({ id: '9', slug: 'post-1', title: 'Latest draft' })])
-  return { newsAdapter: { posts, preview, toArchiveRequest: () => REQUEST } }
+  const { fakeSearchEntry, inMemorySearchIndex } = await import('./inMemorySearchIndex')
+  // 15 entries, more than the search page shows
+  const search = inMemorySearchIndex(
+    [...Array(15).keys()].map((n) =>
+      fakeSearchEntry({ id: String(n + 1), slug: `entry-${n + 1}` }),
+    ),
+  )
+  const toTopIssues = (block: { heading: string }) => (block.heading ? TOP_ISSUES : null)
+  return { newsAdapter: { posts, preview, search, toArchiveRequest: () => REQUEST, toTopIssues } }
 })
 
 const {
@@ -39,12 +53,14 @@ const {
   findPostAddress,
   findPostPage,
   findRecentPosts,
+  findSearchResults,
   getPostBySlug,
   hasPastNews,
   listPostPageNumbers,
   listPostSlugs,
   numberedNewsListRoute,
   postPageParams,
+  toTopIssuesBlockProps,
 } = await import('../server')
 
 const slugs = (items: readonly { slug: string }[]) => items.map(({ slug }) => slug)
@@ -120,5 +136,20 @@ describe('the News composition root (#1876)', () => {
   it('gives the address of a post by its id, and none for an id no post has (#1919)', async () => {
     expect(await findPostAddress('2')).toBe('/posts/post-2')
     expect(await findPostAddress('99')).toBeNull()
+  })
+
+  it('binds search to the index, the first 12 results (#1877)', async () => {
+    const results = await findSearchResults('')
+
+    expect(results).toHaveLength(12)
+    expect(slugs(results)[0]).toBe('entry-15')
+    expect(slugs(await findSearchResults('entry-3'))).toEqual(['entry-3'])
+  })
+
+  it('draws "top issues" with the adapter’s translator, under the same name (#1877)', () => {
+    const stored = { id: 'b1', heading: 'Top issues right now', reviewedAt: null, items: [] }
+
+    expect(toTopIssuesBlockProps(stored)).toBe(TOP_ISSUES)
+    expect(toTopIssuesBlockProps({ ...stored, heading: '' })).toBeNull()
   })
 })

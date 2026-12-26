@@ -2,10 +2,12 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { toPostBookmark } from '../domain/bookmark'
 import { fakePost, inMemoryPostStore } from '../testing/inMemoryPostStore'
+import { fakeSearchEntry, inMemorySearchIndex } from '../testing/inMemorySearchIndex'
 import { findArchivePosts } from './findArchivePosts'
 import { findPostPage } from './findPostPage'
 import { findPostsAfter } from './findPostsAfter'
 import { findRecentPosts } from './findRecentPosts'
+import { findSearchResults } from './findSearchResults'
 import { hasPastNews } from './hasPastNews'
 import { listPostPageNumbers } from './listPostPageNumbers'
 import { DAY, hoursAgo, NEWS_LIST, PAST_NEWS, TODAY } from '../testing/contract/fixtures'
@@ -14,7 +16,8 @@ import { DAY, hoursAgo, NEWS_LIST, PAST_NEWS, TODAY } from '../testing/contract/
  * News's use cases on the in-memory store: the News list and Past news at their page size, an
  * archive block's default limit and its picks, "You may also like" leaving out what the sidebar
  * lists, and the numbered pages. Each takes the day it is read on, which only the composition root
- * reads from the clock. The store's own behavior is held to the real one by the contract tests.
+ * reads from the clock. Search's first results come from the in-memory index (#1877). The stores'
+ * own behavior is held to the real ones by the contract tests.
  */
 
 const CIVIC = { id: '3', title: 'Civic' }
@@ -176,5 +179,25 @@ describe('"You may also like"', () => {
     const post = { id: '1', relatedPosts: [fakePost({ id: '3', slug: 'post-3' })] }
 
     expect(slugs(await findRecentPosts(posts, TODAY, post))).toEqual(['post-2', 'post-4', 'post-5'])
+  })
+})
+
+describe('search (#1877)', () => {
+  // 15 entries, the one indexed last first in the results
+  const index = inMemorySearchIndex(
+    [...Array(15).keys()].map((n) =>
+      fakeSearchEntry({ id: String(n + 1), slug: `entry-${n + 1}` }),
+    ),
+  )
+
+  it('shows the first 12 entries for an empty query, the one indexed last first', async () => {
+    const results = await findSearchResults(index, '')
+
+    expect(results).toHaveLength(12)
+    expect(slugs(results).slice(0, 2)).toEqual(['entry-15', 'entry-14'])
+  })
+
+  it('shows only the entries matching the query', async () => {
+    expect(slugs(await findSearchResults(index, 'entry-12'))).toEqual(['entry-12'])
   })
 })

@@ -2,8 +2,8 @@
 // exports them, and the components pages render (decision 0026 §1.4 and §3.2). The per-request
 // memo (`platform/service/next`), Next.js's draft mode and the clock (today in the site timezone,
 // for "Current until", #1817) stay here, at the edge, out of the use cases; so do the screens' page
-// addresses, made in ui/ (#1827). Search and "top issues" still come straight from data/ until
-// they join the adapter (#1877).
+// addresses, made in ui/ (#1827). It imports data/adapter.ts and no other data/ file (rule L12):
+// search and "top issues" come through the adapter too (#1877).
 import 'server-only'
 
 import type { Metadata } from 'next'
@@ -23,11 +23,12 @@ import * as pastNews from './application/hasPastNews'
 import * as listing from './application/findPostPage'
 import * as pageNumbers from './application/listPostPageNumbers'
 import * as recent from './application/findRecentPosts'
+import * as search from './application/findSearchResults'
 import { NewsListPage as NewsList } from './ui/NewsListPage'
 import { newsListText } from './ui/newsListText'
 import { postAddress, withPostHref } from './ui/postHref'
 
-const { posts, preview, toArchiveRequest } = newsAdapter
+const { posts, preview, search: searchIndex, toArchiveRequest, toTopIssues } = newsAdapter
 
 /**
  * A numbered page of a shelf today: the News list (`/posts` and its no-JavaScript pages) or Past
@@ -122,8 +123,15 @@ export function numberedNewsListRoute(shelf: NewsShelf) {
   }
 }
 
-export { findSearchResults } from './data/queries'
-export { toTopIssuesBlockProps } from './data/mappers'
+/** The search page's results for `query` (`parseSearchQuery`): posts and events, the first 12. */
+export const findSearchResults = (query: string) => search.findSearchResults(searchIndex, query)
+
+/**
+ * "Top issues" as it draws, from the block as it is stored, or `null` when nothing is left to draw
+ * (#484): the page-block registry's name for the adapter's translator.
+ */
+export const toTopIssuesBlockProps = (block: Parameters<typeof toTopIssues>[0]) =>
+  toTopIssues(block)
 
 export { newsListText }
 export { PostGrid } from './ui/PostGrid'

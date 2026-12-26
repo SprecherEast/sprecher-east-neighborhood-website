@@ -4,11 +4,6 @@
       "count": 1
     }
   },
-  "src/modules/news/server.ts": {
-    "boundaries/dependencies": {
-      "count": 2
-    }
-  },
   "src/platform/lib/cn.ts": {
     "boundaries/dependencies": {
       "count": 2

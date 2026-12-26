@@ -4,3 +4,6 @@
 export function parseSearchQuery(value: string | string[] | undefined): string {
   return (Array.isArray(value) ? value[0] : value)?.trim() ?? ''
 }
+
+/** How many results the search page shows: the first ones only, with no paging yet (#841). */
+export const SEARCH_RESULTS_LIMIT = 12

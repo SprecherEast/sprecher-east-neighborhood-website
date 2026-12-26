@@ -11,6 +11,7 @@ import type {
 import type { ArchiveRequest } from './archive'
 import type { PostBookmark } from './bookmark'
 import type { NewsShelf } from './current'
+import type { TopIssuesBlockProps } from './topIssues'
 import type { PostDetail, PostSitemapEntry, PostSummary } from './types'
 
 /*
@@ -95,15 +96,32 @@ export type PostStore = {
 export type PostPreviewStore = Pick<PostStore, 'getBySlug'>
 
 /**
- * What a storage adapter offers the composition root (decision 0026, rule L12): its stores, and the
- * translator of a stored archive block (`StoredArchive`, the adapter's own shape) into the use
- * case's request. `data/adapter.ts` exports exactly one value of this type, and nothing else.
- * Search and "top issues" join it in #1877.
+ * The search index (#1877): entries for the posts and events a visitor may see, as the search page
+ * lists them. A query matches an entry when one of its fields (title, slug, search-engine title or
+ * description) holds every word of the query, in any order and any case; an empty query matches
+ * every entry. Entries come in the index's order, the one indexed last first. An entry keeps no
+ * date; it says whether it is a post or an event, and marks a cancelled event. An entry with no
+ * slug has no page to link to and is left out. The contract tests (`testing/contract/search.ts`)
+ * hold every index to this.
  */
-export type NewsAdapter<StoredArchive> = {
+export type SearchIndex = {
+  /** At most `limit` entries matching `query`, in the index's order. */
+  find(query: string, limit: number): Promise<PostSummary[]>
+}
+
+/**
+ * What a storage adapter offers the composition root (decision 0026, rule L12): its stores, and the
+ * translators of the blocks it stores: an archive block (`StoredArchive`, the adapter's own shape)
+ * into the use case's request, and a "top issues" block (`StoredTopIssues`) into what it draws, or
+ * `null` when nothing is left to draw. `data/adapter.ts` exports exactly one value of this type,
+ * and nothing else.
+ */
+export type NewsAdapter<StoredArchive, StoredTopIssues> = {
   posts: PostStore
   preview: PostPreviewStore
+  search: SearchIndex
   toArchiveRequest(block: StoredArchive): ArchiveRequest
+  toTopIssues(block: StoredTopIssues): TopIssuesBlockProps | null
 }
 
 /*
