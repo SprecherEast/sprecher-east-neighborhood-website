@@ -11,3 +11,8 @@ export {
 export { RETURN_PARAM, safeReturnPath } from './domain/returnPath'
 export { parseLinkToken } from './domain/linkToken'
 export { parseSocialProvider, SOCIAL_RESULT_PARAM } from './domain/socialSignIn'
+/**
+ * @public What another area may know of an account (#1880): News's authors take it through the
+ * composition root, so no area imports it yet
+ */
+export type { AccountNames, AccountReference } from './domain/accountReference'

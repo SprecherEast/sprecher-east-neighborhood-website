@@ -7,6 +7,7 @@ import type { RelyingParty } from './passkeys'
 import type { SocialFlow } from './socialCookies'
 import type { SignInStanding, SocialProfile, SocialProvider } from './socialSignIn'
 import type { SignUpStore } from './signUpPorts'
+import type { AccountNames } from './accountReference'
 import type { CurrentUser } from './types'
 
 /*
@@ -326,6 +327,11 @@ export type AccountsAdapter = {
 export type AccountsRequestAdapter<HookRequest> = {
   /** The stores for this request; the same ones each time it is asked for the same request. */
   on(request: WebRequest): AccountsAdapter
+  /**
+   * The account references another area names accounts by (#1880): the names, read inside the
+   * CMS's own request (its transaction), which the composition root hands that area.
+   */
+  namesFor(request: HookRequest): AccountNames
   /**
    * The stores the CMS hooks' flows run on (#1901), inside the hook's own request (its
    * transaction). They read an account and mail its own address, and touch no browser, so a hook

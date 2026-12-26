@@ -9,6 +9,7 @@ import type {
 } from '@/platform/lib'
 
 import type { ArchiveRequest } from './archive'
+import type { AuthorName } from './authors'
 import type { PostBookmark } from './bookmark'
 import type { NewsShelf } from './current'
 import type { TopIssuesBlockProps } from './topIssues'
@@ -107,6 +108,18 @@ export type PostPreviewStore = Pick<PostStore, 'getBySlug'>
 export type SearchIndex = {
   /** At most `limit` entries matching `query`, in the index's order. */
   find(query: string, limit: number): Promise<PostSummary[]>
+}
+
+/**
+ * Who wrote a post (#1880). Accounts are Accounts's and private, so News asks for its authors'
+ * names and nothing else: `namesOf` gives, for each id that names an account, its id and name, in
+ * no particular order, and leaves out an id with no account, or whose account can't be read. News
+ * imports nothing from Accounts: the composition root (`src/payload.config.ts`) binds Accounts's
+ * account reference to this. The kernel's account names contract
+ * (`src/platform/lib/testing/accountNamesContract.ts`) holds the fake and Accounts's read to it.
+ */
+export type AuthorNames = {
+  namesOf(ids: readonly ItemId[]): Promise<AuthorName[]>
 }
 
 /**

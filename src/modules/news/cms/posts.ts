@@ -19,14 +19,19 @@ import { seoTab } from '@/platform/payload/seoTab'
 import type { ContentChanged } from '@/platform/lib'
 import { announcePublishedChanges } from '@/platform/payload/contentChangeHooks'
 
-import { populateAuthors } from './populateAuthors'
+import { type AuthorNamesFor, createPopulateAuthors } from './populateAuthors'
 import { POST_CONTENT } from '../domain/contentKind'
 
-/** The posts collection; `payload.config.ts` passes the port its saves are announced through. */
+/**
+ * The posts collection; `payload.config.ts` passes the port its saves are announced through and
+ * Accounts's reader of the authors' names (#1880).
+ */
 export const createPosts = ({
   contentChanged,
+  authorNames,
 }: {
   contentChanged: ContentChanged
+  authorNames: AuthorNamesFor
 }): CollectionConfig<'posts'> => ({
   slug: 'posts',
   defaultSort: '-publishedAt',
@@ -154,9 +159,9 @@ export const createPosts = ({
       hasMany: true,
       relationTo: 'users',
     },
-    // This field is only used to populate the user data via the `populateAuthors` hook
-    // This is because the `user` collection has access control locked to protect user privacy
-    // GraphQL will also not return mutated user data that differs from the underlying schema
+    // This field is only filled by the `populateAuthors` hook, with each author's id and name read
+    // through Accounts (#1880), because accounts are private. GraphQL will also not return mutated
+    // user data that differs from the underlying schema
     {
       name: 'populatedAuthors',
       type: 'array',
@@ -184,7 +189,7 @@ export const createPosts = ({
   hooks: {
     ...announcePublishedChanges(contentChanged, POST_CONTENT),
     beforeChange: [holdSuggestions],
-    afterRead: [populateAuthors],
+    afterRead: [createPopulateAuthors(authorNames)],
   },
   versions: draftVersions(50),
 })
