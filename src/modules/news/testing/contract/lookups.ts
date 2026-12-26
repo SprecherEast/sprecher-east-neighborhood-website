@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { NEWS_LIST } from '../../domain/listing'
 import type { PostStoreHarness, SeedPost } from '../postStoreContract'
-import { hoursAgo, slugs } from './fixtures'
+import { hoursAgo, NEWS_LIST, slugs, TODAY } from './fixtures'
 
 /** The contract's cases on the latest posts, one post by its address, the sitemap and the count. */
 export function describeLookups(harness: () => PostStoreHarness) {
@@ -24,15 +23,17 @@ export function describeLookups(harness: () => PostStoreHarness) {
     it('gives the newest, at most `limit`', async () => {
       const { store } = await seed()
 
-      expect(slugs(await store.findLatest({ limit: 3 }))).toEqual(NEWEST_FIRST.slice(0, 3))
-      expect(slugs(await store.findLatest({ limit: 12 }))).toEqual(NEWEST_FIRST)
+      expect(slugs(await store.findLatest({ today: TODAY, limit: 3 }))).toEqual(
+        NEWEST_FIRST.slice(0, 3),
+      )
+      expect(slugs(await store.findLatest({ today: TODAY, limit: 12 }))).toEqual(NEWEST_FIRST)
     })
 
     it('leaves out the posts it is asked to', async () => {
       const { store, postIds } = await seed()
       const excludeIds = [postIds['parks-new'] ?? '', postIds.plain ?? '']
 
-      expect(slugs(await store.findLatest({ limit: 12, excludeIds }))).toEqual([
+      expect(slugs(await store.findLatest({ today: TODAY, limit: 12, excludeIds }))).toEqual([
         'civic-new',
         'both',
         'civic-old',
@@ -43,16 +44,15 @@ export function describeLookups(harness: () => PostStoreHarness) {
       const { store, categoryIds } = await seed()
       const { civic = '', parks = '' } = categoryIds
 
-      expect(slugs(await store.findLatest({ limit: 12, categoryIds: [civic] }))).toEqual([
-        'civic-new',
-        'both',
-        'civic-old',
-      ])
-      expect(slugs(await store.findLatest({ limit: 2, categoryIds: [parks, civic] }))).toEqual([
-        'civic-new',
-        'parks-new',
-      ])
-      expect(slugs(await store.findLatest({ limit: 12, categoryIds: [] }))).toEqual(NEWEST_FIRST)
+      expect(
+        slugs(await store.findLatest({ today: TODAY, limit: 12, categoryIds: [civic] })),
+      ).toEqual(['civic-new', 'both', 'civic-old'])
+      expect(
+        slugs(await store.findLatest({ today: TODAY, limit: 2, categoryIds: [parks, civic] })),
+      ).toEqual(['civic-new', 'parks-new'])
+      expect(slugs(await store.findLatest({ today: TODAY, limit: 12, categoryIds: [] }))).toEqual(
+        NEWEST_FIRST,
+      )
     })
 
     // Ids are opaque text: one that is no id of this store names nothing, and is no error (#1826)
@@ -61,7 +61,9 @@ export function describeLookups(harness: () => PostStoreHarness) {
     it.each(NOT_IDS)('leaves out nothing for the post %j', async (id) => {
       const { store } = await seed()
 
-      expect(slugs(await store.findLatest({ limit: 12, excludeIds: [id] }))).toEqual(NEWEST_FIRST)
+      expect(slugs(await store.findLatest({ today: TODAY, limit: 12, excludeIds: [id] }))).toEqual(
+        NEWEST_FIRST,
+      )
     })
 
     it.each(NOT_IDS)(
@@ -69,9 +71,15 @@ export function describeLookups(harness: () => PostStoreHarness) {
       async (id) => {
         const { store, categoryIds } = await seed()
 
-        expect(await store.findLatest({ limit: 12, categoryIds: [id] })).toEqual([])
+        expect(await store.findLatest({ today: TODAY, limit: 12, categoryIds: [id] })).toEqual([])
         expect(
-          slugs(await store.findLatest({ limit: 12, categoryIds: [id, categoryIds.parks ?? ''] })),
+          slugs(
+            await store.findLatest({
+              today: TODAY,
+              limit: 12,
+              categoryIds: [id, categoryIds.parks ?? ''],
+            }),
+          ),
         ).toEqual(['parks-new', 'both'])
       },
     )

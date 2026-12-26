@@ -19,3 +19,23 @@ describe('createPosts', () => {
     })
   })
 })
+
+describe('"Current until" (#1817)', () => {
+  const posts = createPosts({ contentChanged: { announce: () => {} } })
+  const field = posts.fields.find((f) => 'name' in f && f.name === 'activeUntil')
+
+  it('is an optional day in the sidebar, empty by default, that says the post is kept', () => {
+    expect(field).toMatchObject({
+      type: 'date',
+      label: 'Current until',
+      admin: { position: 'sidebar', date: { pickerAppearance: 'dayOnly' } },
+    })
+    expect(field).not.toHaveProperty('required')
+    expect(field).not.toHaveProperty('defaultValue')
+    expect(JSON.stringify(field)).toMatch(/keeps its address/)
+  })
+
+  it('comes with a related or picked post, which shows as a card', () => {
+    expect(posts.defaultPopulate).toMatchObject({ activeUntil: true })
+  })
+})

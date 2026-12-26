@@ -13,18 +13,27 @@ const harness: PostStoreHarness = {
     const postIds = Object.fromEntries(posts.map(({ slug }, index) => [slug, String(index + 1)]))
     const held: StoredFakePost[] = posts
       .filter(({ hidden }) => !hidden)
-      .map(({ slug, publishedAt, categories: keys = [], authors = [], related = [] }) =>
-        fakePost({
-          id: postIds[slug] ?? '',
+      .map(
+        ({
           slug,
           publishedAt,
-          authors,
-          relatedIds: related.map((relatedSlug) => postIds[relatedSlug] ?? ''),
-          categories: keys.map((key) => ({
-            id: categoryIds[key] ?? '',
-            title: categories.find((category) => category.key === key)?.title ?? '',
-          })),
-        }),
+          currentUntil = null,
+          categories: keys = [],
+          authors = [],
+          related = [],
+        }) =>
+          fakePost({
+            id: postIds[slug] ?? '',
+            slug,
+            publishedAt,
+            currentUntil,
+            authors,
+            relatedIds: related.map((relatedSlug) => postIds[relatedSlug] ?? ''),
+            categories: keys.map((key) => ({
+              id: categoryIds[key] ?? '',
+              title: categories.find((category) => category.key === key)?.title ?? '',
+            })),
+          }),
       )
     return {
       store: inMemoryPostStore(held),

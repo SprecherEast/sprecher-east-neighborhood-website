@@ -78,6 +78,14 @@ const REPORT = {
   sourceUrl: 'https://e.com/a',
 }
 const long = (n: number) => 'x'.repeat(n + 1)
+// A post, which alone may say the day it stays current until (#1817)
+const POST_SAMPLE = {
+  ...SUGGESTION,
+  collection: 'posts',
+  startsAt: null,
+  allDay: null,
+  venue: null,
+}
 
 /** The submit evals' items that become a suggestion, as the submit stage builds its arguments. */
 function evalSuggestions(): Record<string, unknown>[] {
@@ -130,6 +138,10 @@ describe('submitSuggestion arguments', () => {
     ['a long category slug', { ...SUGGESTION, categories: [`p${'-a'.repeat(50)}`] }],
     // What Payload's slug field makes of "Sports & Recreation" and "Kids_Club"
     ['slugs Payload makes', { ...SUGGESTION, categories: ['sports--recreation', 'kids_club'] }],
+    ['a post current until a day', { ...POST_SAMPLE, activeUntil: '2026-12-08' }],
+    ['a post current until a time', { ...POST_SAMPLE, activeUntil: '2026-12-08T12:00:00Z' }],
+    ['a post current until no day', { ...POST_SAMPLE, activeUntil: null }],
+    ['an event current until a day', { ...SUGGESTION, activeUntil: '2026-12-08' }],
   ]
 
   it('found the evals’ suggestions', () => {

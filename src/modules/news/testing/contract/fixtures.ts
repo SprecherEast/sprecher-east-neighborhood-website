@@ -1,8 +1,7 @@
 import { expect } from 'vitest'
 
 import { toPostBookmark, type PostBookmark } from '../../domain/bookmark'
-import { NEWS_LIST } from '../../domain/listing'
-import type { PostStore } from '../../domain/ports'
+import type { PostListing, PostStore } from '../../domain/ports'
 import type { PostSummary } from '../../domain/types'
 import type { SeedPost } from '../postStoreContract'
 
@@ -11,6 +10,16 @@ import type { SeedPost } from '../postStoreContract'
 const NOW = Date.parse('2026-06-15T12:00:00.000Z')
 /** A publishing time `hours` hours before the cases' now, as a store keeps it. */
 export const hoursAgo = (hours: number) => new Date(NOW - hours * 3_600_000).toISOString()
+
+/** The day the cases run on, as the composition root reads it: the site's date at midnight UTC. */
+export const TODAY = '2026-06-15T00:00:00.000Z'
+/** The cases' day and the days around it, as an editor sets "Current until" (#1817). */
+export const DAY = { yesterday: '2026-06-14', today: '2026-06-15', tomorrow: '2026-06-16' }
+
+/** The News list on the cases' day: the posts current then. */
+export const NEWS_LIST: PostListing = { shelf: 'current', today: TODAY }
+/** Past news on the cases' day: the posts whose "Current until" day is over (#1817). */
+export const PAST_NEWS: PostListing = { shelf: 'past', today: TODAY }
 
 export const slugs = (posts: readonly Pick<PostSummary, 'slug'>[]) => posts.map(({ slug }) => slug)
 
@@ -28,13 +37,16 @@ export function inOrder(posts: readonly SeedPost[]): string[] {
     .map(({ post }) => post.slug)
 }
 
-/** The whole News list as a reader gets it: page 1, then "Load more" from each bookmark. */
-export async function readAll(store: PostStore, limit: number) {
-  const first = await store.findPage({ ...NEWS_LIST, page: 1, limit })
+/**
+ * A whole listing as a reader gets it, the News list unless another is named: page 1, then "Load
+ * more" from each bookmark.
+ */
+export async function readAll(store: PostStore, limit: number, listing: PostListing = NEWS_LIST) {
+  const first = await store.findPage({ ...listing, page: 1, limit })
   const seen = [...first.items]
   let bookmark: PostBookmark | null = toPostBookmark(first.nextCursor)
   while (bookmark) {
-    const more = await store.findAfter({ ...NEWS_LIST, after: bookmark, limit })
+    const more = await store.findAfter({ ...listing, after: bookmark, limit })
     expect(more.total).toBe(first.total)
     seen.push(...more.items)
     bookmark = toPostBookmark(more.nextCursor)

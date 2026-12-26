@@ -5,14 +5,15 @@ import type { ItemId } from '@/platform/lib'
 import type { PostStore } from '../domain/ports'
 import { describeListing } from './contract/listing'
 import { describeLookups } from './contract/lookups'
+import { describeShelves } from './contract/shelves'
 
 /*
  * The News read port's contract (decision 0026 §3.2, #1876): one suite, run against every store of
  * posts, so the in-memory fake the use-case tests rely on behaves as the real store does on what
  * matters: only posts a visitor may see, their order, paging by bookmark, the latest posts and one
  * post by its address. No case names the store it runs on; the cases are in `contract/listing.ts`
- * (visible posts only, order, paging) and `contract/lookups.ts` (the latest posts, one post, the
- * sitemap and the count). Runners: `testing/inMemoryPostStore.test.ts` (the fake) and
+ * (visible posts only, order, paging), `contract/lookups.ts` (the latest posts, one post, the
+ * sitemap and the count) and `contract/shelves.ts` (the News list and Past news, #1817). Runners: `testing/inMemoryPostStore.test.ts` (the fake) and
  * `data/postStore.test.ts` (the real store).
  */
 
@@ -24,6 +25,8 @@ export type SeedPost = {
   slug: string
   /** When it was published, or `null` for a published post stored without a date */
   publishedAt: string | null
+  /** The last day it is current, `YYYY-MM-DD`, as an editor sets "Current until"; none by default */
+  currentUntil?: string
   /**
    * One a visitor may not see: a draft never published, or a post published and then taken back.
    * The store keeps it the way it keeps such posts, and the contract says it never comes back.
@@ -68,5 +71,6 @@ export function describePostStoreContract(name: string, setup: () => Promise<Pos
 
     describeListing(() => harness)
     describeLookups(() => harness)
+    describeShelves(() => harness)
   })
 }

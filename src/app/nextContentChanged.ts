@@ -53,6 +53,9 @@ const SHOWN_ON: Record<string, (id: string, site: SiteServices) => Refresh[]> = 
     ['path', `/posts/${slug}`],
     ['path', '/posts'],
     ['route', '/(frontend)/posts/page/[pageNumber]'],
+    // A post with a "Current until" day may sit on Past news instead (#1817)
+    ['path', '/past-news'],
+    ['route', '/(frontend)/past-news/page/[pageNumber]'],
     ...PAGES_THAT_LINK,
     ['tag', POSTS_SITEMAP_CACHE_TAG],
   ],

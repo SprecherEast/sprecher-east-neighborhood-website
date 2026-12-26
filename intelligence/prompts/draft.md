@@ -33,7 +33,9 @@ One item with `$.candidate`, `$.taxonomy` (the site's category tree), `$.verific
    attributed to them ("Alder O'Brien writes ...").
 3. For events, copy the confirmed facts: `$.startsAt`, `$.endsAt` and `$.allDay` (ISO 8601 with
    the America/Chicago offset) from `$.candidate`, and `$.venue` and `$.address` from
-   `$.verification.location`. For posts, those are null.
+   `$.verification.location`. For posts, those are null. For a post about something with an end
+   (a holiday, a closure, a seasonal service), set `$.activeUntil` to its last day, `YYYY-MM-DD`,
+   from the input; leave it out otherwise. The day after, the post moves to Past news (#1817).
 4. Copy `$.curation.audiences` into `$.audience`. Put the official pages in `$.officialLinks` (at
    most three, primary sources first) and link them in the body too. Keep a registration,
    application or document link only when `$.verification.evidence` shows it opened that exact

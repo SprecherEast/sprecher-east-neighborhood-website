@@ -150,7 +150,10 @@ never `accept` (see "Review passes"): it is `needs-review` unless rule 4 routes 
 4. **Resolved or past.** A resolved incident with nothing left to do and nothing published is
    rejected as `past`. When the CMS already holds the item (`$.known`), route the resolution or
    correction as an `update`, so the editor adds it with the date and the record stays; never
-   `reject` or remove it. An old incident stays findable, with its resolution first.
+   `reject` or remove it. An old incident stays findable, with its resolution first. A post about
+   something with an end is drafted with `activeUntil`, its last day: the day after, it moves from
+   the News list to Past news at the same address. Out-of-date news is archived that way, never
+   removed (#1817).
 5. **Always a reason.** Every accept, reject and `needs-review` has at least one reason an editor can check.
 6. **A police-reported incident (the bar, #993).** The site is never a crime list, so a new
    incident from the City's police reports reaches the editor only when it is both of these,

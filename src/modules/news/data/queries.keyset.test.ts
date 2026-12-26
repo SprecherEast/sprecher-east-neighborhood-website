@@ -7,9 +7,9 @@ import { bootPayload, NO_REVALIDATE, paragraph } from '@/platform/payload/testin
 import { expectEveryItemOnce, readListing } from '@/platform/payload/testing/readListing'
 
 import { toPostBookmark } from '../domain/bookmark'
-import { NEWS_LIST, POSTS_PAGE_SIZE } from '../domain/listing'
+import { POSTS_PAGE_SIZE } from '../domain/listing'
 import type { PostStore } from '../domain/ports'
-import { hoursAgo } from '../testing/contract/fixtures'
+import { hoursAgo, NEWS_LIST } from '../testing/contract/fixtures'
 
 /**
  * "Load more" on /posts pages by cursor, not by offset (#125): posts that change between two

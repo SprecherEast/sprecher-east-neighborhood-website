@@ -353,6 +353,10 @@ export interface Post {
     description?: string | null
   }
   publishedAt?: string | null
+  /**
+   * Optional: the last day this post is current news. The next day it moves from the News list to Past news and keeps its address, so links to it still work. Leave empty to keep it on the News list.
+   */
+  activeUntil?: string | null
   authors?: (number | User)[] | null
   populatedAuthors?:
     | {
@@ -1544,7 +1548,7 @@ export interface AgentReview {
   /**
    * Once published: whether its page and links landed when checked live, or it was taken back.
    */
-  liveCheck?: ('lands' | 'taken-back' | 'skipped') | null
+  liveCheck?: ('lands' | 'taken-back' | 'skipped' | 'unreachable' | 'not-taken-back') | null
   liveCheckedAt?: string | null
   liveCheckTries?: number | null
   updatedAt: string
@@ -2379,6 +2383,7 @@ export interface PostsSelect<T extends boolean = true> {
         description?: T
       }
   publishedAt?: T
+  activeUntil?: T
   authors?: T
   populatedAuthors?:
     | T

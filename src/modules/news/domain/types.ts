@@ -38,6 +38,11 @@ export type PostSummary = {
   image: ImageRef | null
   /** Where the news came from, or `null` for the site's own posts */
   source: PostSource | null
+  /**
+   * The last day, `YYYY-MM-DD`, the post is current news (#1817, `current.ts`), or `null` for no
+   * end; always `null` in search results, which list every post
+   */
+  currentUntil: string | null
   /** True only for a cancelled event in search results, which cards mark "Cancelled" (#471) */
   cancelled?: boolean
 }

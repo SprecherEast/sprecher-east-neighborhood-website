@@ -22,3 +22,8 @@ context", which links here. Change the standard here and that summary together.
 - **Keep the record, correct it.** When there is a new development, a resolution or an error,
   update or correct the item and say so with the date. Never silently delete or rewrite an
   accurate record; an old incident stays findable, with its resolution shown first, and is not featured again unless there is a new development.
+  A post that is out of date is archived, never deleted or unpublished: its **Current until** day
+  takes it off the News list the next day and onto Past news, at the same address, so links to it
+  still work. Set the day when the post is about something with an end (a holiday, a closure, a
+  seasonal service), and leave it empty otherwise. Unpublishing is only for what must not be public
+  at all (#1817).

@@ -45,6 +45,7 @@ import * as migration_20261214_213810_review_log from './20261214_213810_review_
 import * as migration_20261214_223214_review_connections from './20261214_223214_review_connections'
 import * as migration_20261215_055932_live_check from './20261215_055932_live_check'
 import * as migration_20261218_120910_publish_switch_on from './20261218_120910_publish_switch_on'
+import * as migration_20261218_130314_current_until from './20261218_130314_current_until'
 
 export const migrations = [
   {
@@ -281,5 +282,10 @@ export const migrations = [
     up: migration_20261218_120910_publish_switch_on.up,
     down: migration_20261218_120910_publish_switch_on.down,
     name: '20261218_120910_publish_switch_on',
+  },
+  {
+    up: migration_20261218_130314_current_until.up,
+    down: migration_20261218_130314_current_until.down,
+    name: '20261218_130314_current_until',
   },
 ]

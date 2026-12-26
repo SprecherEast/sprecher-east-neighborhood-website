@@ -10,10 +10,11 @@ const isEventListTail = ([scope, page, ...rest]: string[]) =>
   rest.length === 0 && isEventScope(scope) && parsePageNumber(page) !== null
 
 /**
- * Answers 404 for malformed paging URLs (`/posts/page/zz`, `/events/list/x/1`) before Next
- * renders them. The pages would 404 too, but only after caching the result on disk, so a client
- * requesting many junk URLs could grow the page cache without limit (#119). Valid formats are a
- * bounded set (page 1 to MAX_PAGE, two event scopes), so the cache stays bounded on these routes.
+ * Answers 404 for malformed paging URLs (`/posts/page/zz`, `/past-news/page/0`, `/events/list/x/1`)
+ * before Next renders them. The pages would 404 too, but only after caching the result on disk, so
+ * a client requesting many junk URLs could grow the page cache without limit (#119). Valid formats
+ * are a bounded set (page 1 to MAX_PAGE, two event scopes), so the cache stays bounded on these
+ * routes.
  * A category filter (`/events/category/<slug>`, and its list pages, #122) must have a slug's shape;
  * whether the category exists is the page's question, as it is for an event's slug.
  */
@@ -21,7 +22,8 @@ export function isValidPagingPath(pathname: string): boolean {
   const segments = pathname.split('/').filter(Boolean)
   // `/posts/page` and `/events/list` alone are slug pages (a post called "Page"), not paging URLs.
   if (segments.length <= 2) return true
-  if (segments[0] === 'posts' && segments[1] === 'page') {
+  // The News list's and Past news's numbered pages (#1817)
+  if ((segments[0] === 'posts' || segments[0] === 'past-news') && segments[1] === 'page') {
     return segments.length === 3 && parsePageNumber(segments[2]) !== null
   }
   if (segments[0] === 'events' && segments[1] === 'list') {
@@ -78,6 +80,7 @@ export function proxy(request: NextRequest): NextResponse {
 export const config = {
   matcher: [
     '/posts/page/:path+',
+    '/past-news/page/:path+',
     '/events/list/:path+',
     '/events/category/:path+',
     { source: '/events', has: [{ type: 'query', key: 'category' }] },

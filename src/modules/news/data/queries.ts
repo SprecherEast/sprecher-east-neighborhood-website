@@ -11,7 +11,7 @@ import { findVisibleSlug } from '@/platform/payload/visibleSlug'
 import type { PostBookmark } from '../domain/bookmark'
 import type { PostListing } from '../domain/ports'
 import type { PostDetail, PostSitemapEntry, PostSummary } from '../domain/types'
-import { latestPostsWhere, searchMatch } from './filters'
+import { latestPostsWhere, listingWhere, searchMatch } from './filters'
 import {
   SEARCH_RESULT_FIELDS,
   SUMMARY_FIELDS,
@@ -23,12 +23,13 @@ import {
 /** The News list's order: newest first, the id as tie-break for equal dates (#125). */
 const ORDER = 'desc'
 
-/** One page of the News list, `limit` a page: page `page`, or the page after `after`. */
+/** One page of a listing, `limit` a page: page `page`, or the page after `after`. */
 async function findListingPage({
   page,
   after,
   limit,
-}: {
+  ...listing
+}: PostListing & {
   page?: number
   after?: PostBookmark
   limit: number
@@ -44,7 +45,9 @@ async function findListingPage({
     page,
     sort: keysetSort('publishedAt', ORDER),
     overrideAccess: false,
-    where: cursor ? { and: [PUBLISHED, afterCursor('publishedAt', ORDER, cursor)] } : PUBLISHED,
+    where: cursor
+      ? { and: [listingWhere(listing), afterCursor('publishedAt', ORDER, cursor)] }
+      : listingWhere(listing),
     select: SUMMARY_FIELDS,
   })
 
@@ -55,19 +58,15 @@ async function findListingPage({
   })
 }
 
-/** One numbered page of published posts, newest first: the first page and the no-JS pages. */
-export function findPostPage({
-  page,
-  limit,
-}: PostListing & {
-  page: number
-  limit: number
-}): Promise<FeedPage<PostSummary>> {
-  return findListingPage({ page, limit })
+/** One numbered page of a listing, newest first: the first page and the no-JS pages. */
+export function findPostPage(
+  query: PostListing & { page: number; limit: number },
+): Promise<FeedPage<PostSummary>> {
+  return findListingPage(query)
 }
 
 /**
- * The published posts after the bookmark `after` ("Load more"). Asking for what comes after the
+ * The posts of a listing after the bookmark `after` ("Load more"). Asking for what comes after the
  * last post shown, not for page n, means a post removed in between skips nothing (#125).
  */
 export async function findPostsAfter({
@@ -79,7 +78,7 @@ export async function findPostsAfter({
   limit: number
 }): Promise<FeedMore<PostSummary>> {
   const [result, total] = await Promise.all([
-    findListingPage({ after, limit }),
+    findListingPage({ ...listing, after, limit }),
     countPublishedPosts(listing),
   ])
 
@@ -87,14 +86,16 @@ export async function findPostsAfter({
 }
 
 /**
- * The newest published posts, leaving out `excludeIds`, and only those in `categoryIds` when
- * any are given; an id that names no stored item is dropped (#1826).
+ * The newest published posts current on `today` (#1817), leaving out `excludeIds`, and only those
+ * in `categoryIds` when any are given; an id that names no stored item is dropped (#1826).
  */
 export async function findLatestPosts({
+  today,
   limit,
   excludeIds,
   categoryIds,
 }: {
+  today: string
   limit: number
   excludeIds?: readonly ItemId[]
   categoryIds?: readonly ItemId[]
@@ -107,7 +108,7 @@ export async function findLatestPosts({
     limit,
     sort: '-publishedAt',
     overrideAccess: false,
-    where: latestPostsWhere({ excludeIds, categoryIds }),
+    where: latestPostsWhere({ today, excludeIds, categoryIds }),
     select: SUMMARY_FIELDS,
   })
 
@@ -174,14 +175,14 @@ export async function listPostSlugs(): Promise<PostSitemapEntry[]> {
   return result.docs.map(({ slug, updatedAt }) => ({ slug, updatedAt }))
 }
 
-/** How many posts the listing holds: every published one, until it has a field (#1817). */
-export async function countPublishedPosts(_listing: PostListing): Promise<number> {
+/** How many published posts the listing holds: on its shelf, on its day (#1817). */
+export async function countPublishedPosts(listing: PostListing): Promise<number> {
   const payload = await getPayload({ config: configPromise })
 
   const { totalDocs } = await payload.count({
     collection: 'posts',
     overrideAccess: false,
-    where: PUBLISHED,
+    where: listingWhere(listing),
   })
 
   return totalDocs

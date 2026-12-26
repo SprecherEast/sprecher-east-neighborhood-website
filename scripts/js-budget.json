@@ -20,6 +20,8 @@
     "/login": 364,
     "/oauth/approve": 365,
     "/oauth/authorize": 365,
+    "/past-news": 372,
+    "/past-news/page/[pageNumber]": 372,
     "/posts": 369,
     "/posts/[slug]": 426,
     "/posts/page/[pageNumber]": 369,
