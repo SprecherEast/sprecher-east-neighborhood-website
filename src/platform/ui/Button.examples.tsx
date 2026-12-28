@@ -105,7 +105,7 @@ export const ExternalLink = defineExample({
   purpose: 'A link to another site opens in a new tab and says so to screen readers',
   render: () => (
     <Button href="https://example.com" external variant="secondary">
-      Visit the city website
+      Visit example.com
     </Button>
   ),
 })
