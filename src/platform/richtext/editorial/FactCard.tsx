@@ -11,6 +11,7 @@ import { FACT_ICONS } from './factIcons'
 import type { KeyFact } from './keyFacts'
 
 /**
+ * One fact as a small card, with how sure we are and its source.
  * One fact as a small card (#509, #660, #674): the icon beside what the fact is about, in bold
  * body-size text, on the first row; the big short value under it; an optional one-line
  * explanation; then how sure we are in words and the source. The same order on screen and for

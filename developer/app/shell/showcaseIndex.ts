@@ -3,7 +3,7 @@ import path from 'node:path'
 
 import { exampleAnchor } from '../../../scripts/reference/exampleNames.mjs'
 
-import type { NavComponent, NavConfiguration, NavGroup } from './filterNav'
+import type { NavComponent, NavGroup } from './filterNav'
 import { oneLine } from './oneLine'
 
 /** The generated list of every shared component (`npm run docs:generate`); not committed, so a build makes it first. */

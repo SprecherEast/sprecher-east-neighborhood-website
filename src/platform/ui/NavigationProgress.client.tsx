@@ -34,6 +34,7 @@ const FILL_CLASS: Record<State, string> = {
 }
 
 /**
+ * The bar along the top of the screen while the next page loads.
  * The bar along the top of the screen while the next page loads (#1966), for every page move
  * the store knows about (links through `AppLink`). While one is on its way, it checks the address
  * every 50 ms, so a move from a link that left the screen ends when the new page shows. It waits a moment before it shows, then a

@@ -17,9 +17,12 @@ export function ClientExample({ file, name }: Pick<ExampleSource, 'file' | 'name
   const [problem, setProblem] = useState<unknown>(null)
 
   useEffect(() => {
-    import(
-      /* @vite-ignore */ `../../../src/platform/${exampleStem(file)}.examples.client.tsx`
-    ).then((examples: Record<string, Example>) => setExample(examples[name]), setProblem)
+    import(/* @vite-ignore */ `../../../src/platform/${exampleStem(file)}.examples.client.tsx`)
+      .then((examples: Record<string, Example>) => {
+        if (!examples[name]) throw new Error(`${file} has no example ${name}`)
+        setExample(examples[name])
+      })
+      .catch(setProblem)
   }, [file, name])
 
   if (problem) throw problem

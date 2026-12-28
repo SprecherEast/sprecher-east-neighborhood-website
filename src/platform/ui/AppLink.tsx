@@ -6,6 +6,7 @@ import { RouteLink } from './RouteLink.client'
 type AppLinkProps = ComponentProps<typeof NextLink> & { href: string }
 
 /**
+ * A link inside the site or on the page, which every other link is built from.
  * A `RouteLink` for routes, so the page-move progress bar shows while the next page loads (#1966),
  * and a plain `<a>` for any link with a `#` part, which the browser follows itself. In the page:
  * next/link scrolls to a fragment without moving focus, so a skip link through it would leave

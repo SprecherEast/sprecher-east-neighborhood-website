@@ -20,6 +20,7 @@ export type FieldMoneyProps = Omit<
 }
 
 /**
+ * A box for whole dollars, with commas as the reader types.
  * A whole-dollar box (#1035): the reader types digits and the box shows them grouped by commas
  * after a dollar sign, as they go; cents are cut. The caret stays after the digit the reader just
  * typed or deleted, even when commas appear before it. Deleting a number's first digit keeps the

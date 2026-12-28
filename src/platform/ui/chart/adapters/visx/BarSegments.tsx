@@ -22,6 +22,7 @@ function shape(segment: PlacedSegment, y: number, props: ShapeProps) {
 }
 
 /**
+ * One colored piece of a bar.
  * One mark: the segment in its palette colour (`fill-chart-N`), with the hatch laid over it where
  * the segment is hatched. The mark holds no text; its value is a label beside it.
  */

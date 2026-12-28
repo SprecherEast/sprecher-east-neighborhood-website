@@ -25,6 +25,7 @@ type Store = {
 const FiguresContext = createContext<Store | null>(null)
 
 /**
+ * Keeps a tab's button and its heading on the same City figures.
  * Shares each tab's City figures between its button and its heading, which sit apart in the tab
  * list and the panel (#1029). The whole bill in a panel reports the figures for the home estimated
  * and the year chosen; the button and the heading read them. Rendered on the server with the

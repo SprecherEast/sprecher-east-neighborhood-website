@@ -68,6 +68,13 @@ describe('a preview', () => {
     expect(screen.getByText('The rest of the page')).toBeTruthy()
   })
 
+  it('whose client file has no such example says so too', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    render(await previewOf({ file: `${BADGES}.client.tsx`, name: 'Missing', kind: 'client' }))
+    await comeNear()
+    expect(await screen.findByText('This preview did not load.')).toBeTruthy()
+  })
+
   it.each(['server', 'client'] as const)(
     'whose %s example is not there says so instead of failing the page',
     async (kind) => {

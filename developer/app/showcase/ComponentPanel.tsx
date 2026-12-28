@@ -39,10 +39,8 @@ function Configurations({ configurations }: Pick<ShowcaseComponent, 'configurati
           key={id}
           id={id}
           tabIndex={-1}
-          className={cn(
-            HEADER_SCROLL_MARGIN,
-            'rounded-sm px-1 target:bg-primary/10 target:text-primary-strong focus-visible:outline-2 focus-visible:outline-ring',
-          )}
+          // The scroll margin leaves room for the header and the panel's preview and name above the list
+          className="scroll-mt-96 rounded-sm px-1 target:bg-primary/10 target:text-primary-strong focus-visible:outline-2 focus-visible:outline-ring"
         >
           {title}
         </li>
