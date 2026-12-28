@@ -2,11 +2,12 @@ import type { Payload, PayloadRequest } from 'payload'
 
 import { payloadCategoryStore } from '@/platform/payload/categoryStore'
 
+import { agentAccountsOf } from '../domain/agentAccounts'
 import type { AgentsAdapter, OAuthStores } from '../domain/ports'
 import { createAuthorizationServer } from './oauth/authorizationServer'
 import { nodeLinkCheck } from './links/linkCheck'
 import { payloadSiteDocuments } from './links/siteDocuments'
-import { payloadAgentAccounts, payloadClientRegistry, payloadReviewerClients } from './oauth/clients'
+import { payloadClientRegistry, payloadReviewerClients } from './oauth/clients'
 import { signedConsentTickets } from './oauth/consentTickets'
 import { getOAuthPayload } from './oauth/context'
 import { payloadCredentialStore } from './oauth/credentials'
@@ -17,18 +18,21 @@ import { payloadPublishRuleSettings } from './publishRule/settings'
 import { payloadReviewDecisions, payloadReviewLog } from './reviews/reviewLog'
 import { payloadRunLog } from './runs/runLog'
 
-/** The sign-in's three stores on one Payload */
+/** The sign-in's two stores on one Payload */
 const oauthStores = (payload: Payload): OAuthStores => ({
   clients: payloadClientRegistry(payload),
   credentials: payloadCredentialStore(payload),
-  accounts: payloadAgentAccounts(payload),
 })
+
+/** No account is an agent's: what an authorization server given no accounts is told. */
+const noAccounts = agentAccountsOf({ find: async () => null })
 
 /*
  * The Payload adapter, as the composition roots bind it (decision 0026 §1.4 and §3.2, rule L12):
  * the one data/ file the entry files may import, exporting one value of the port's `AgentsAdapter`
  * type and nothing else. The authorization server runs the OAuth library on the sign-in's stores
- * and reads the clock here, at the edge (#1924, #1926); the approval page's tickets are signed here
+ * and on the accounts the entry file hands it, which this area never reads itself (#1929), and reads
+ * the clock here, at the edge (#1924, #1926); the approval page's tickets are signed here
  * with the site's secret, which no use case sees (#1925, #1927), and its viewer is read from the
  * headers the entry files pass (#1925). The run log is built on the request of the tool or hook
  * that asks, so it reads and writes as that agent (#1930). The categories are the content base's
@@ -48,8 +52,12 @@ const oauthStores = (payload: Payload): OAuthStores => ({
 export const agentsAdapter: AgentsAdapter<Payload, PayloadRequest> = {
   storage: getOAuthPayload,
   oauthStores,
-  authorizationServer: (payload, resource) =>
-    createAuthorizationServer(oauthStores(payload), resource, () => new Date()),
+  authorizationServer: (payload, resource, accounts = noAccounts) =>
+    createAuthorizationServer(
+      { ...oauthStores(payload), accounts },
+      resource,
+      () => new Date(),
+    ),
   consentTickets: (payload) => signedConsentTickets(payload.secret),
   viewers: payloadViewers,
   runLogFor: payloadRunLog,

@@ -75,7 +75,14 @@ checks on every call.
   again, in that order, and only then asks the authorization server for a code.
 - **The library's storage** (#1924): the library's model reaches storage only through the sign-in's
   three ports in `domain/ports.ts` (`ClientRegistry`, `CredentialStore`, `AgentAccounts`), with ids
-  as the kernel's `ItemId` and the clock passed in, and `data/adapter.ts` binds them.
+  as the kernel's `ItemId` and the clock passed in; `data/adapter.ts` binds the first two.
+- **The accounts** (#1929): the sign-in reads no account itself. Accounts supplies a reader (an
+  account's id, name and whether it is an agent's), the approval page and the token route hand it
+  in, and `agentAccountsOf` (`domain/agentAccounts.ts`) makes `AgentAccounts` of it. Only a plain yes
+  counts: an account that is gone, has another role or can't be read ends the exchange with no
+  tokens. The approve button hands in none, since issuing a code asks about no account, and a server
+  given none exchanges nothing (`src/app/(frontend)/oauth/token/token.payload.test.ts`,
+  `application/oauth/guards.payload.test.ts`).
 
 ## Scopes
 

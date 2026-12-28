@@ -29,8 +29,8 @@ import type { REVIEW_FLAGS, ReviewItemKind, SUGGESTION_COLLECTIONS } from './sug
 
 /*
  * The sign-in's storage ports (decision 0026 §3.2, #1924): what the OAuth sign-in asks of the
- * store that keeps registered AI tools, their codes and tokens, and the agent accounts they act as,
- * in this area's own words. The OAuth library runs the protocol; these stores keep what it
+ * store that keeps registered AI tools, their codes and tokens, and of the accounts they act as, in
+ * this area's own words. The OAuth library runs the protocol; these stores keep what it
  * remembers, and three of the rules the library leaves to its model rest on them: a code or
  * refresh token is spent by exactly one request (`spend`), a spent one used again ends its family
  * (`endFamily`, `isFamilyEnded`), and a token's client is read as it is now (`findBySecret`).
@@ -77,7 +77,10 @@ export type CredentialStore = {
   isFamilyEnded(family: string): Promise<boolean>
 }
 
-/** The accounts a client acts as. Accounts' own reference replaces this (#1929). */
+/**
+ * The accounts a client acts as, answered from the reader Accounts supplies (`agentAccountsOf` in
+ * `agentAccounts.ts`, #1929): this area reads no account itself.
+ */
 export type AgentAccounts = {
   /** Whether this account still exists and is an agent: a changed role ends its tokens. */
   isAgent(id: ItemId): Promise<boolean>
@@ -89,12 +92,14 @@ export type AgentAccounts = {
   displayName(id: ItemId): Promise<string | null>
 }
 
-/** The three stores the sign-in reads and writes. */
+/** The two stores the sign-in reads and writes. */
 export type OAuthStores = {
   clients: ClientRegistry
   credentials: CredentialStore
-  accounts: AgentAccounts
 }
+
+/** What the authorization server runs on: the stores, and the accounts the clients act as. */
+export type AuthorizationStores = OAuthStores & { accounts: AgentAccounts }
 
 /**
  * The tickets the approval page carries to its buttons (CSRF defence, #1501): one signs the admin
@@ -462,7 +467,9 @@ export type PictureMedia = { id: ItemId; inBody: number | string }
 /**
  * What a storage adapter offers the composition roots (decision 0026, rule L12): the store itself
  * for this request (`storage`), the sign-in's stores, tickets and viewers on it, and the
- * authorization server on those stores for the MCP address `resource` (#1926); and, for `cms.ts`,
+ * authorization server on those stores for the MCP address `resource` (#1926), asking `accounts`
+ * whether a token's account is still an agent's; given none, as the approval gives none because
+ * issuing a code asks about no account, it exchanges nothing (#1929); and, for `cms.ts`,
  * the run log of one Payload request (`runLogFor`, #1930), and the categories as a visitor reads
  * them and the publish rule's settings on a store (#1933); and the review log of one request
  * (`reviewLogFor`, #2043); and, for the publisher (#1976), the review log's decisions of one
@@ -473,7 +480,11 @@ export type PictureMedia = { id: ItemId; inBody: number | string }
 export type AgentsAdapter<Storage, Request> = {
   storage(): Promise<Storage>
   oauthStores(storage: Storage): OAuthStores
-  authorizationServer(storage: Storage, resource: string): AuthorizationServer
+  authorizationServer(
+    storage: Storage,
+    resource: string,
+    accounts?: AgentAccounts,
+  ): AuthorizationServer
   consentTickets(storage: Storage): ConsentTickets
   viewers(storage: Storage): Viewers
   runLogFor(request: Request): RunLog

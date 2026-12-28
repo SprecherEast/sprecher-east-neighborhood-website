@@ -3,6 +3,7 @@ import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 
 import { RETURN_PARAM, SIGN_IN_PATH } from '@/modules/accounts'
+import { agentAccounts } from '@/modules/accounts/server'
 import { CONNECTION_DESCRIPTION } from '@/modules/agents'
 import {
   beginAuthorization,
@@ -32,10 +33,16 @@ export const dynamic = 'force-dynamic'
  * on this site, so the session is read as on any page. The request is checked again before
  * anything is asked: a request that can't be trusted is explained here, one with an error goes
  * back to the tool, a visitor is sent to log in and back to this same request, and only a
- * signed-in admin sees the approval. The accounts and agents modules meet here.
+ * signed-in admin sees the approval. The accounts and agents modules meet here:
+ * Accounts reads the agent account the approval names.
  */
 export default async function ApprovePage({ searchParams }: ConnectionPageProps) {
-  const begun = await beginAuthorization(await searchParams, await headers(), await getViewer())
+  const begun = await beginAuthorization(
+    await searchParams,
+    await headers(),
+    await getViewer(),
+    agentAccounts,
+  )
   if (begun.kind === 'redirect') redirect(begun.url)
   const signInHref =
     begun.kind === 'sign-in-needed'

@@ -101,6 +101,22 @@ describe('the publisher’s job', () => {
     )
   })
 
+  it('keeps the draft once the reviewer’s account is no longer an agent, with the reason on it', async () => {
+    const draft = await job.reviewedDraft()
+    const setRole = (role: 'agent' | 'guest') =>
+      h.payload.db.updateOne({ collection: 'users', id: job.reviewer.id, data: { role } })
+    await setRole('guest')
+    try {
+      await job.runPass()
+    } finally {
+      await setRole('agent')
+    }
+    expect(await h.isPublished('posts', draft.id)).toBe(false)
+    const review = await job.reviewOf(draft.review)
+    expect(review).toMatchObject({ status: 'held' })
+    expect(JSON.stringify(review)).toContain(PUBLISHER_HOLD.reviewer)
+  })
+
   it('keeps the draft when its source link is broken now, and leaves it pending on a timeout', async () => {
     const broken = await job.reviewedDraft()
     network.verdicts.set(broken.sourceUrl, { verdict: 'broken', status: 404 })

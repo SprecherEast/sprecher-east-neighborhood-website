@@ -3,13 +3,15 @@ import { createHash } from 'node:crypto'
 import type { ItemId } from '@/platform/lib'
 
 import type { Credential, OAuthClient } from '../domain/oauth/types'
-import type { OAuthStores } from '../domain/ports'
+import { agentAccountsOf } from '../domain/agentAccounts'
+import type { AuthorizationStores } from '../domain/ports'
 
 /*
  * The sign-in's stores in memory, for the model's tests (#1924). Held to the same contract as the
  * Payload stores (`oauthStoreContract.ts`), so a test on it says what the real stores do. It keeps
  * a hash of each secret, never the secret, and joins each credential to its client as the client
- * is now. Ids are text it gives in order; one it never gave names nothing.
+ * is now. The accounts are a fake of the reader Accounts supplies, whose real one Accounts holds to a
+ * contract of its own (#1928, #1929). Ids are text it gives in order; one it never gave names nothing.
  */
 
 /** What the fake holds at the start: registered clients, the ids of the agent accounts, and names. */
@@ -37,12 +39,12 @@ export const fakeClient = (over: Partial<OAuthClient> = {}): OAuthClient => ({
   ...over,
 })
 
-/** The three stores over one in-memory set of clients, credentials and agent accounts. */
+/** The two stores over one in-memory set of clients and credentials, and the agent accounts. */
 export function inMemoryOAuthStores({
   clients = [],
   agentIds = [],
   names = {},
-}: OAuthStoresSeed = {}): OAuthStores {
+}: OAuthStoresSeed = {}): AuthorizationStores {
   const credentials = new Map<ItemId, Kept>()
   let lastId = 0
 
@@ -105,13 +107,12 @@ export function inMemoryOAuthStores({
       },
     },
 
-    accounts: {
-      async isAgent(id) {
-        return agentIds.includes(id)
+    accounts: agentAccountsOf({
+      async find(id) {
+        const isAgent = agentIds.includes(id)
+        const name = Object.hasOwn(names, id) ? (names[id] ?? null) : null
+        return isAgent || name !== null ? { name, isAgent } : null
       },
-      async displayName(id) {
-        return Object.hasOwn(names, id) ? (names[id] ?? null) : null
-      },
-    },
+    }),
   }
 }

@@ -18,7 +18,7 @@ import { redirectUriMatches } from '../../domain/oauth/redirectUri'
 import { generateToken } from '../../domain/oauth/secrets'
 import { checkToken } from '../../domain/oauth/tokens'
 import type { Credential, Grantee } from '../../domain/oauth/types'
-import type { CredentialStore, OAuthStores } from '../../domain/ports'
+import type { AuthorizationStores, CredentialStore } from '../../domain/ports'
 import { recordAllows } from '../../domain/scopes'
 
 /** The answer when the approval these tokens would come from was ended by a replay */
@@ -75,7 +75,7 @@ const grantee = (c: Credential): Grantee => ({
  * `now` is the clock, read at each step as the old code read it.
  */
 export function createOAuthModel(
-  { clients, credentials, accounts }: OAuthStores,
+  { clients, credentials, accounts }: AuthorizationStores,
   expectedResource: string,
   now: () => Date,
 ): OAuthModel {

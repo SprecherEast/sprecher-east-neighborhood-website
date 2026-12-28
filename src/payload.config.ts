@@ -12,6 +12,7 @@ import { fileURLToPath } from 'url'
 
 import {
   accountNamesFor,
+  agentAccounts,
   keepAccountEmails,
   noVerifyMutation,
   PasskeyChallenges,
@@ -133,10 +134,7 @@ const plugins: Plugin[] = [
   // No `collections`: Pages, Posts and Events build their own SEO tab (with an image) from the
   // plugin's fields. Listing them here added a second `meta` group without one, which reads
   // returned, so no share image or card thumbnail ever showed (#196).
-  seoPlugin({
-    generateTitle,
-    generateURL,
-  }),
+  seoPlugin({ generateTitle, generateURL }),
   // Forms, submissions and their safeguards belong to the contact module; the sender's address
   // is confirmed through the verification module's confirmer (#183), and the thank-you goes
   // through the email sender port, bound here to Payload's transport (#1808)
@@ -256,7 +254,7 @@ export default buildConfig({
       passkeyChallengeRetentionTask,
       socialLinkRetentionTask,
       createRunRetentionTask({ suggestions }),
-      createPublisherTask({ suggestions }),
+      createPublisherTask({ suggestions, accounts: agentAccounts }),
     ],
     // Runs the retention queue (#274), scheduled publishing (#141) and the publisher's queue (#1976)
     // inside the app's one PM2 process: no separate worker

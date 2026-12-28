@@ -6,7 +6,7 @@ import {
   OAUTH_ERROR_NAMES,
   OAUTH_LIFETIMES,
 } from '../../domain/oauth/constants'
-import type { AuthorizationServer, OAuthStores } from '../../domain/ports'
+import type { AuthorizationServer, AuthorizationStores } from '../../domain/ports'
 import { createOAuthModel } from './model'
 
 const { Request, Response, OAuthError } = OAuth2Server
@@ -31,7 +31,7 @@ const failureName = (error: unknown): string => {
  * name, `server_error` or a class name.
  */
 export function createAuthorizationServer(
-  stores: OAuthStores,
+  stores: AuthorizationStores,
   resource: string,
   now: () => Date,
 ): AuthorizationServer {

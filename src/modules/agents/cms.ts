@@ -11,9 +11,12 @@
 // outside Next.js.
 import { randomBytes } from 'node:crypto'
 
+import type { PayloadRequest } from 'payload'
+
 import { getServerSideURL } from '@/platform/lib/getURL'
 import { startOfToday } from '@/platform/lib/timezone'
 
+import { type AccountReader, agentAccountsOf } from './domain/agentAccounts'
 import { ownersWordFlows } from './application/ownersWord/ownersWordFlows'
 import { draftPictureFlows } from './application/pictures/draftPictureFlows'
 import { publisherFlows, publisherReportFlows } from './application/publisher/publisherFlows'
@@ -57,6 +60,9 @@ export { PublishRuleSettings } from './cms/publishRuleSettings'
 
 /** The areas' suggestion contracts, as `payload.config.ts` passes them to each part built here. */
 type Contracts = { suggestions: SuggestionStores }
+
+/** Accounts' reader for one request, as `payload.config.ts` passes it to the publisher (#1929). */
+type AccountsFor = (req: PayloadRequest) => AccountReader
 
 /** The flows of one request: the use cases on that request's run log. */
 const flowsFor: AgentFlowsFor = (req) => agentFlows(agentsAdapter.runLogFor(req))
@@ -197,11 +203,15 @@ export const createMcpOptions = ({
 /**
  * The publisher's flows of one request (#1976): the review desks' read, Markdown writer, publish,
  * draft save and take-back (for the live check, #1977) alone, the review log's decisions, the run
- * log's owner read, the categories, the approved pictures, the reviewer's clients and accounts,
+ * log's owner read, the categories, the approved pictures, the reviewer's clients, whether its
+ * account is still an agent's (asked of Accounts' reader, #1929),
  * the publish rule's settings, the site's own documents at its public address and the link check,
  * with the time and the site's own day read here.
  */
-const publisherFor = (suggestions: SuggestionStores): PublisherFlowsFor => {
+const publisherFor = (
+  suggestions: SuggestionStores,
+  accountsFor: AccountsFor,
+): PublisherFlowsFor => {
   const desks = desksOf(suggestions, [
     'read',
     'markdownOf',
@@ -216,7 +226,7 @@ const publisherFor = (suggestions: SuggestionStores): PublisherFlowsFor => {
         settings: agentsAdapter.publishRuleSettings(req.payload),
         reviews: agentsAdapter.reviewDecisionsFor(req),
         reviewers: agentsAdapter.reviewerClients(req.payload),
-        accounts: agentsAdapter.oauthStores(req.payload).accounts,
+        accounts: agentAccountsOf(accountsFor(req)),
         desks: { posts: desks.posts(req), events: desks.events(req) },
         runLog: agentsAdapter.runLogFor(req),
         categories: agentsAdapter.categories(req.payload),
@@ -229,8 +239,10 @@ const publisherFor = (suggestions: SuggestionStores): PublisherFlowsFor => {
 }
 
 /** The publisher's job (#1976): one pass every 15 minutes on its own queue. */
-export const createPublisherTask = ({ suggestions }: Contracts) =>
-  publisherOn(publisherFor(suggestions))
+export const createPublisherTask = ({
+  suggestions,
+  accounts,
+}: Contracts & { accounts: AccountsFor }) => publisherOn(publisherFor(suggestions, accounts))
 
 /**
  * What the publisher decided of a run's items, for that run's read (#1977): the review log's

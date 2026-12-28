@@ -488,6 +488,9 @@ are in the [area note](../../src/modules/agents/README.md#rules-and-the-tests-th
   makes each picture's media item as the server; both picture flows use it, and use-case tests use
   `testing/inMemoryPictureLibrary.ts`. The publisher's approved-pictures check reads the same
   files through the adapter.
+- **The reviewer's account** (#1929): `src/payload.config.ts` hands `createPublisherTask` Accounts'
+  reader for each request, which the publisher asks whether the reviewer's account is still an
+  agent's; one that is gone or can't be read is not (`cms/publisher.payload.test.ts`).
 
 ## Run history (`agent-runs`)
 
