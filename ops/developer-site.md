@@ -20,11 +20,12 @@ less isolated than #1459 decided) and copying prerendered pages out of the site'
 on Next.js's internal output layout, and the pages' paths would clash with the home page). The pages cannot call
 Payload (there is no database at export time) and a page that needs data reads files in the repository.
 
-**What the pages may import (#2156).** The site never imports `developer/`. The other way, lint holds `developer/`
-(tests included) to the site's dependency rules (`eslint.boundaries.config.mjs`): of `src/`, the pages take
-`src/platform/` and a business area's `index.ts` and `server.ts`. An area's inner files, its `actions.ts` and
-`cms.ts`, the app shell (`src/app/`), the seed and the root files of `src/` are refused, by alias or relative path,
-in an `import`, `export from`, `import()` or `require()` (`developer/lint.test.ts` checks).
+**What the pages may import (#2156).** The site never imports `developer/`. The other way, lint checks what
+`developer/` (tests included) imports from the site (`eslint.boundaries.config.mjs`). The pages may use
+`src/platform/` and a business area's `index.ts` and `server.ts`. Lint refuses an area's other files (its
+`actions.ts` and `cms.ts` included), the app shell (`src/app/`), the seed and the files at the top of `src/`, by
+alias or relative path, in an `import`, `export from`, `import()` or `require()` (`developer/lint.test.ts` checks).
+Packages are not restricted by this rule.
 
 ```text
 /var/www/sprecher-east-developer/       root-owned, a sibling of production's and the previews' folders

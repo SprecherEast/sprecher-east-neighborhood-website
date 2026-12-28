@@ -70,7 +70,7 @@ describe('the developer pages follow the dependency rules (#2156)', () => {
   it.each(forms)('refuses an inner folder by %s, alias or relative path', async (_, form) => {
     for (const to of ['@/modules/news/ui/PostCard', '../../src/modules/news/ui/PostCard']) {
       const messages = await broken(form(to))
-      expect(messages.map((m) => m.message).join('\n'), to).toContain('developer pages import')
+      expect(messages.map((m) => m.message).join('\n'), to).toContain('The developer pages import')
     }
   })
 

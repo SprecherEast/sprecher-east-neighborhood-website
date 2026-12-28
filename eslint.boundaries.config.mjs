@@ -181,7 +181,7 @@ export const RAW_DATA = [`data/!(${ADAPTER_NAME}).ts`, 'data/*.tsx', 'data/*/**'
 const rule = (number) => `docs/architecture/README.md rule ${number}`
 
 // What the developer pages (developer/, a second Next.js project, #1530) may not import of src/:
-// they take platform/ and an area's index.ts and server.ts (#2156)
+// an area's files other than index.ts and server.ts, the app shell, the seed, a root file (#2156)
 const NOT_FOR_DEVELOPER = [
   {
     to: {
@@ -478,7 +478,7 @@ export const boundariesConfig = {
           {
             from: { element: { type: 'developer' } },
             disallow: NOT_FOR_DEVELOPER,
-            message: `The developer pages import src/ only through platform/ and an area's index.ts and server.ts, never its inner files, the app shell, the seed or a root file (${rule(2)}, #2156)`,
+            message: `The developer pages import a business area only through its index.ts and server.ts, and never the app shell, the seed or a root file of src/ (${rule(2)}, #2156)`,
           },
         ],
       },
