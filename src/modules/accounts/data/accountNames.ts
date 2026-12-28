@@ -2,11 +2,11 @@ import type { PayloadRequest } from 'payload'
 
 import { toItemId, toStoredIds } from '@/platform/payload/storedId'
 
-import type { AccountReference } from '../domain/accountReference'
+import type { AccountName } from '../domain/accountReference'
 import type { AccountId } from '../domain/ids'
 
 /**
- * The account references for `ids` (#1880): each account's id and name, read inside `req` (its
+ * The account names for `ids` (#1880): each account's id and name, read inside `req` (its
  * transaction), one account at a time as the post's hook read them before (#1880 moved the read,
  * not its shape); an account that is gone, or an id that is no stored id, is left out, and with
  * none left nothing is read. A read that fails is logged and leaves out that account alone, so
@@ -17,7 +17,7 @@ import type { AccountId } from '../domain/ids'
 export async function namesOfAccounts(
   ids: readonly AccountId[],
   req: PayloadRequest,
-): Promise<AccountReference[]> {
+): Promise<AccountName[]> {
   const found = await Promise.all(
     [...new Set(toStoredIds(ids))].map((id) =>
       req.payload
