@@ -83,6 +83,13 @@ describe('the showcase page', () => {
     expect(document.activeElement).toBe(trigger)
   })
 
+  it('lets no preview make its panel wider', async () => {
+    const { container } = render(await Page())
+    for (const preview of container.querySelectorAll('[data-preview]')) {
+      expect(preview.parentElement?.className).toContain('min-w-0')
+    }
+  })
+
   it('names the link to the code, for a screen reader and on hover', async () => {
     render(await Page())
     const link = panel('Alert').getByRole('link', { name: /^Code of Alert on GitHub/ })

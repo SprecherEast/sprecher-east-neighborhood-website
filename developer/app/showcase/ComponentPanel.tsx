@@ -109,7 +109,8 @@ export function ComponentPanel({
         padding="none"
         className={cn(SUBGRID_FOUR_ROWS, LANDING)}
       >
-        <div>
+        {/* Never wider than the panel, however wide the preview is */}
+        <div className="min-w-0">
           {preview}
           <Text variant="subsection" as="h3" id={`name-of-${id}`} className="px-4 pt-4 break-words">
             {name}

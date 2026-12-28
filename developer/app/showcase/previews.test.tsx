@@ -89,23 +89,31 @@ describe('a preview', () => {
 })
 
 describe('a preview in its box', () => {
-  /** Where each element stands: jsdom has no layout, so the tests say it (`left,top,width,height`). */
-  const place = () => {
-    const at = (element: Element) => {
-      const [x, y, width, height] = (element.getAttribute('data-at') ?? '0,0,0,0')
-        .split(',')
-        .map(Number)
-      return new DOMRect(x, y, width, height)
-    }
+  /**
+   * jsdom has no layout, so the tests say it: the box is 300 x 164 with 16 px of padding, and an element stands where
+   * its `data-at` (`left,top,width,height`) says. The zoom of the preview's own wrapper makes all of it smaller, and
+   * `tall` is how tall what is drawn is, before the zoom and for the width it is given.
+   */
+  const place = (tall: (wide: number) => number = () => 80) => {
     vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
       this: Element,
     ) {
-      // The box, 32 px of it padding, and the preview's own wrappers fill 300 x 164
-      return this.hasAttribute('data-at') ? at(this) : new DOMRect(0, 0, 300, 164)
+      const zoomed = document.querySelector<HTMLElement>('[data-zoomed]')
+      const zoom = Number(zoomed?.style.zoom || 1)
+      if (this === zoomed) {
+        const wide = parseFloat(zoomed.style.width) || 268 / zoom
+        return new DOMRect(16, 0, wide * zoom, tall(wide) * zoom)
+      }
+      const at = this.getAttribute('data-at')
+      if (at === null) return new DOMRect(16, 0, 268, 164)
+      const [x, y, width, height] = at.split(',').map(Number)
+      return new DOMRect(16 + x * zoom, y * zoom, width * zoom, height * zoom)
     })
     vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(164)
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(300)
   }
   const box = (children: React.ReactNode) => {
+    cleanup()
     const { container } = render(
       <div style={{ padding: 16 }}>
         <FitPreview>{children}</FitPreview>
@@ -135,14 +143,14 @@ describe('a preview in its box', () => {
         <span data-at="70,30,30,24" style={PAINTED} />
       </div>,
     )
-    // 100 px of 300 are drawn, from the left edge
-    expect(moved.style.translate).toBe('100px')
+    // 100 px of 268 are drawn, from the left edge
+    expect(moved.style.translate).toBe('84px')
   })
 
   it('leaves one that fills the box, or centers itself, where it is', () => {
     place()
-    expect(box(<div data-at="0,0,300,40" style={PAINTED} />).moved.style.translate).toBe('')
-    expect(box(<i data-at="120,0,60,24" style={PAINTED} />).moved.style.translate).toBe('')
+    expect(box(<div data-at="0,0,268,40" style={PAINTED} />).moved.style.translate).toBe('')
+    expect(box(<i data-at="104,0,60,24" style={PAINTED} />).moved.style.translate).toBe('')
   })
 
   it('centers what replaces the waiting block, when it is just as tall', async () => {
@@ -152,20 +160,68 @@ describe('a preview in its box', () => {
         <FitPreview>{drawn}</FitPreview>
       </div>
     )
-    const { container, rerender } = render(preview(<i data-at="120,0,60,36" style={PAINTED} />))
+    const { container, rerender } = render(preview(<i data-at="104,0,60,36" style={PAINTED} />))
     changeSize()
     rerender(preview(<b data-at="0,0,100,36" style={PAINTED} />))
     // No size changed, so nothing says so but the new element itself
     const moved = container.firstElementChild?.firstElementChild as HTMLElement
-    await vi.waitFor(() => expect(moved.style.translate).toBe('100px'))
+    await vi.waitFor(() => expect(moved.style.translate).toBe('84px'))
+  })
+
+  it('is fitted once more when a font arrives, which changes no size a box has', () => {
+    place()
+    const fonts = new EventTarget()
+    Object.defineProperty(document, 'fonts', { value: fonts, configurable: true })
+    const { moved } = box(<b data-at="0,0,100,36" style={PAINTED} />)
+    moved.querySelector('b')?.setAttribute('data-at', '0,0,60,36')
+    fonts.dispatchEvent(new Event('loadingdone'))
+    expect(moved.style.translate).toBe('104px')
+    cleanup()
+    moved.style.translate = '1px'
+    fonts.dispatchEvent(new Event('loadingdone'))
+    expect(moved.style.translate).toBe('1px')
+    Reflect.deleteProperty(document, 'fonts')
+  })
+
+  it('shows one that is too wide whole, smaller and in the middle', () => {
+    place()
+    const { moved, zoomed } = box(<div data-at="0,0,536,100" style={PAINTED} />)
+    expect(zoomed.style.zoom).toBe('0.5')
+    expect(moved.style.translate).toBe('')
+  })
+
+  it('shows one that is too wide and too tall by the smaller of the two', () => {
+    place(() => 528)
+    const { moved, zoomed } = box(<div data-at="0,0,536,528" style={PAINTED} />)
+    expect(zoomed.style.zoom).toBe('0.25')
+    // 134 px of 268 are left to share
+    expect(moved.style.translate).toBe('67px')
+  })
+
+  it('shows one that grows with its width, such as a picture, whole too', () => {
+    place((wide) => wide)
+    const { zoomed } = box(<div />)
+    const { width, height } = zoomed.getBoundingClientRect()
+    expect(height).toBeCloseTo(132)
+    expect(width).toBeCloseTo(132)
+  })
+
+  it('leaves out what the example itself cuts off, such as the end of a long name', () => {
+    place()
+    const { moved, zoomed } = box(
+      <div data-at="0,0,100,24" style={{ overflowX: 'hidden' }}>
+        <b data-at="0,0,900,24" style={PAINTED} />
+      </div>,
+    )
+    expect(zoomed.style.zoom).toBe('')
+    expect(moved.style.translate).toBe('84px')
   })
 
   it.each([
     ['shows one that is too tall smaller, whole', 528, '0.25'],
     ['leaves one that fits as it is', 80, ''],
   ])('%s', (_what, height, zoom) => {
-    place()
-    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(height)
+    place(() => height)
     expect(box('Tall').zoomed.style.zoom).toBe(zoom)
   })
 })

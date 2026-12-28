@@ -23,6 +23,7 @@ const SCRIPTS = [
   'releases-lib.sh',
 ]
 const HOST = 'dev.sprechereast.com'
+const BRAND = path.join(OPS, '../public/brand')
 const PROD = 'https://sprechereast.com'
 
 let dir = ''
@@ -57,6 +58,8 @@ function makeRelease(name, { live = true, pages = true, storybook = true } = {})
   // The release carries the whole repository, so the check finds the theme's font folder in it
   for (const face of siteFaces())
     write(path.join(code, 'src/platform/theme/fonts', `${face}.woff2`), 'wOF2')
+  // and the site's logos, which the pages' build writes into the pages (#1533)
+  fs.cpSync(BRAND, path.join(code, 'public/brand'), { recursive: true })
   const html = `<!doctype html><title>${name}</title>\n`
   if (pages) {
     const dest = path.join(code, 'developer-site/pages')
@@ -64,6 +67,7 @@ function makeRelease(name, { live = true, pages = true, storybook = true } = {})
       write(path.join(dest, f), html)
     write(path.join(dest, '_next/static/chunks/page.js'), `console.log("${name}")\n`)
     writePagesFonts(dest)
+    fs.cpSync(BRAND, path.join(dest, 'brand'), { recursive: true })
   }
   if (storybook) {
     const dest = path.join(code, 'developer-site/storybook')
@@ -212,6 +216,7 @@ describe('developer-site.sh: the first publish', () => {
     expect(fs.readdirSync(p('dev/current')).sort()).toEqual([
       '404.html',
       '_next',
+      'brand',
       'index.html',
       'map',
       'showcase',
@@ -1057,6 +1062,7 @@ describe('developer-site.sh: leftovers, the folder being served, and what is kep
     expect(fs.readdirSync(p('dev/current')).sort()).toEqual([
       '404.html',
       '_next',
+      'brand',
       'index.html',
       'map',
       'showcase',

@@ -80,6 +80,50 @@ describe('developer-site-check.sh: a folder that may be served', () => {
     await refused(`a brand file is missing or differs: brand/${logo}`)
   })
 
+  it('refuses anything else beside the logos: a file, a folder and what is in it, a hidden name', async () => {
+    write('brand/extra.png')
+    await refused("not one of the site's brand files: brand/extra.png")
+    fs.rmSync(p('brand/extra.png'))
+    write('brand/sub/index.html', '<script></script>')
+    await refused("not one of the site's brand files: brand/sub\n")
+    await refused("not one of the site's brand files: brand/sub/index.html")
+    fs.rmSync(p('brand/sub'), { recursive: true })
+    write('brand/.x')
+    await refused("not one of the site's brand files: brand/.x")
+  })
+
+  it('refuses a link in place of a logo, of the folder, or beside the logos', async () => {
+    const [logo] = fs.readdirSync(BRAND)
+    fs.symlinkSync(path.join(BRAND, logo), p('brand/other.png'))
+    await refused("not one of the site's brand files: brand/other.png")
+    fs.rmSync(p('brand/other.png'))
+    fs.rmSync(p('brand', logo))
+    fs.symlinkSync(path.join(BRAND, logo), p('brand', logo))
+    await refused(`a link: brand/${logo}`)
+    fs.rmSync(p('brand'), { recursive: true })
+    fs.symlinkSync(BRAND, p('brand'))
+    await refused('a link: brand')
+  })
+
+  it('refuses every file in brand/ when the release holds no public/brand/', async () => {
+    const release = path.join(dir, 'release')
+    for (const f of [
+      'ops/developer-site-check.sh',
+      'ops/environment.sh',
+      'src/platform/theme/fonts',
+    ])
+      fs.cpSync(path.join(OPS, '..', f), path.join(release, f), { recursive: true })
+    const script = path.join(release, 'ops/developer-site-check.sh')
+    const run = () =>
+      spawnSync('bash', [script, p()], { env: { PATH: process.env.PATH }, encoding: 'utf8' })
+    const { status, stdout } = run()
+    expect(status).toBe(1)
+    for (const logo of fs.readdirSync(BRAND))
+      expect(stdout).toContain(`not one of the site's brand files: brand/${logo}`)
+    fs.rmSync(p('brand'), { recursive: true })
+    expect(run().status).toBe(0)
+  })
+
   it('refuses no folder, a missing folder and a link in place of the folder', async () => {
     expect((await check([])).code).toBe(1)
     expect((await check(p('nothing'))).code).toBe(1)

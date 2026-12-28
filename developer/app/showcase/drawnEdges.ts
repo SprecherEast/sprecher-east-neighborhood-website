@@ -1,8 +1,7 @@
 /** Whether an element draws something of its own, and is not only a box around others. */
-function draws(element: Element): boolean {
+function draws(element: Element, style: CSSStyleDeclaration): boolean {
   if (element.matches('img, svg, video, canvas, input, textarea, select, progress')) return true
-  const { backgroundColor, backgroundImage, borderTopWidth, borderTopStyle, boxShadow } =
-    getComputedStyle(element)
+  const { backgroundColor, backgroundImage, borderTopWidth, borderTopStyle, boxShadow } = style
   const filled = backgroundColor !== '' && !/^(transparent|rgba\(.*, 0\))$/.test(backgroundColor)
   const lined = parseFloat(borderTopWidth) > 0 && !/^(none|hidden|)$/.test(borderTopStyle)
   return (
@@ -24,21 +23,39 @@ function textRects(element: Element): DOMRect[] {
     })
 }
 
+export type Edges = { left: number; right: number }
+
+const within = ({ left, right }: Edges, limits: Edges): Edges => ({
+  left: Math.max(left, limits.left),
+  right: Math.min(right, limits.right),
+})
+
+/** What an element and all in it draw, inside the limits of the boxes around it that cut off what sticks out. */
+function drawnIn(element: Element, limits: Edges): Edges[] {
+  if (element.matches('.sr-only')) return []
+  const style = getComputedStyle(element)
+  const box = element.getBoundingClientRect()
+  // A box that scrolls hides nothing for good: what is in it counts, so a wide table is shown whole
+  const inside = /^(hidden|clip)$/.test(style.overflowX) ? within(box, limits) : limits
+  return [
+    ...(draws(element, style) ? [within(box, limits)] : []),
+    ...textRects(element).map((rect) => within(rect, inside)),
+    ...[...element.children].flatMap((child) => drawnIn(child, inside)),
+  ]
+}
+
 /**
  * The left and right edges of what an example draws, on the screen: its text, pictures, controls and anything with a
- * fill or a line, and not the empty boxes around them. Words for screen readers only, which stand in a box of a pixel,
- * don't count. Null when it draws nothing.
+ * fill or a line, and not the empty boxes around them. What the example itself cuts off (the end of a long name) and
+ * words for screen readers only don't count. Null when it draws nothing.
  */
-export function drawnEdges(example: Element): { left: number; right: number } | null {
-  const rects = [...example.querySelectorAll('*')].flatMap((element) => {
-    const own = element.getBoundingClientRect()
-    if (element.matches('.sr-only, .sr-only *')) return []
-    return draws(element) ? [own, ...textRects(element)] : textRects(element)
-  })
-  const seen = rects.filter((rect) => rect.width > 1)
+export function drawnEdges(example: Element): Edges | null {
+  const seen = [...example.children]
+    .flatMap((child) => drawnIn(child, { left: -Infinity, right: Infinity }))
+    .filter(({ left, right }) => right - left > 1)
   if (seen.length === 0) return null
   return {
-    left: Math.min(...seen.map((rect) => rect.left)),
-    right: Math.max(...seen.map((rect) => rect.right)),
+    left: Math.min(...seen.map(({ left }) => left)),
+    right: Math.max(...seen.map(({ right }) => right)),
   }
 }

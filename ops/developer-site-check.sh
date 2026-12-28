@@ -72,6 +72,12 @@ for logo in "$release/public/brand"/*; do
   [ -f "$logo" ] || continue
   cmp -s "$logo" "brand/$(basename "$logo")" || fail "a brand file is missing or differs: brand/$(basename "$logo")"
 done
+# and nothing else beside them: here the exact contents are known, also when the release holds no logo.
+if [ -d brand ]; then
+  while IFS= read -r -d '' path; do
+    [ -f "$release/public/$path" ] || fail "not one of the site's brand files: $path"
+  done < <(find brand -mindepth 1 -print0)
+fi
 [ -d _next/static ] || fail "_next/static is missing"
 if [ -e storybook ]; then
   for needed in storybook/index.html storybook/iframe.html; do
