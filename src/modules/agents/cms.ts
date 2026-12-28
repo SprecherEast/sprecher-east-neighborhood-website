@@ -24,6 +24,7 @@ import { reviewFlows } from './application/reviews/reviewFlows'
 import { agentFlows } from './application/runs/agentFlows'
 import { runUpkeep } from './application/runs/runUpkeep'
 import { suggestionFlows } from './application/suggestions/suggestionFlows'
+import type { ContentForAgents } from './cms/agentViews'
 import { agentReviewItems } from './cms/agentReviewItems'
 import { createAgentRuns } from './cms/agentRuns'
 import {
@@ -182,9 +183,16 @@ const ownersWordFor = (suggestions: SuggestionStores): OwnersWordFlowsFor => {
   }
 }
 
-/** The MCP plugin's options, with the tools bound to this area's flows. */
-export const createMcpOptions = ({ suggestions }: Contracts) =>
+/**
+ * The MCP plugin's options, with the tools bound to this area's flows, and what an agent may read of
+ * other owners' content as each declares it (#1938).
+ */
+export const createMcpOptions = ({
+  suggestions,
+  contentForAgents,
+}: Contracts & { contentForAgents: ContentForAgents }) =>
   mcpOptions({
+    contentForAgents,
     flowsFor,
     suggestFor: suggestFor(suggestions),
     reviewFor: reviewFor(suggestions),

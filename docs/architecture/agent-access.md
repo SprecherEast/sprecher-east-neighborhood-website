@@ -424,8 +424,10 @@ client holding `runs`, is "not found" either way.
   working when its account is no longer an agent or it has passed its expiry (`checkAgentKey` in
   `cms/mcp.ts`); its scopes narrow its boxes (`cms/scopes.ts`).
 - **No personal data to the model** (`domain/agentView.ts`): every find answer is rebuilt from
-  an allowlist of fields per collection (`cms/agentViews.ts`, checked against the generated
-  types, so a renamed field fails `tsc`); related documents become ids; no authors, emails or
+  an allowlist of fields per collection, declared by the content's owner (Events, News, the shared
+  content base; the run log's is in `cms/agentViews.ts`), checked against the generated
+  types, so a renamed field fails `tsc`, and pinned whole in
+  `src/payload.config.agentViews.test.ts` (#1938); related documents become ids; no authors, emails or
   rich text. The two tools answer only a status and an id.
 - **Limits** (`domain/mcpLimits.ts`): 120 requests a minute per connection, counted before the
   key is looked up, so guessing keys is slow; then 60 a minute per key. Past either, 429. Caddy caps request

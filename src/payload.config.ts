@@ -45,10 +45,16 @@ import {
   markSubmissionsConfirmed,
 } from '@/modules/contact/cms'
 import { createFaq, createResources, TeamMembers } from '@/modules/directory/cms'
-import { createEvents, eventSuggestions, EventsThisWeekBlock } from '@/modules/events/cms'
+import {
+  createEvents,
+  eventsForAgents,
+  eventSuggestions,
+  EventsThisWeekBlock,
+} from '@/modules/events/cms'
 import {
   Categories,
   createPosts,
+  postsForAgents,
   postSuggestions,
   searchOptions,
   TopIssuesBlock,
@@ -62,6 +68,7 @@ import {
   SITE_LAYOUT_BLOCKS,
 } from '@/modules/site/cms'
 import { createEmailVerification } from '@/modules/verification/cms'
+import { categoriesForAgents } from '@/platform/payload/categoryAgentView'
 import { Media } from '@/platform/payload/media'
 import { defaultLexical } from '@/platform/payload/defaultLexical'
 import { SQLITE_BUSY_TIMEOUT_MS } from '@/platform/payload/sqliteBusyTimeout'
@@ -135,6 +142,9 @@ const generateURL: GenerateURL<Post | Page | Event> = ({ doc, collectionConfig }
 // owner's word and reads what is published through them, never their tables (#1872, #1874)
 const suggestions = { posts: postSuggestions, events: eventSuggestions }
 
+// What an AI agent may read of each content type, as its owner declares it (#1938)
+const contentForAgents = [eventsForAgents, postsForAgents, categoriesForAgents] as const
+
 // Plugins are composed here too: several modules each bring their own options (0008)
 const plugins: Plugin[] = [
   // A redirect may point at the collections in `REDIRECT_TARGETS` (#838)
@@ -160,13 +170,12 @@ const plugins: Plugin[] = [
   searchPlugin({ ...searchOptions, collections: ['posts', 'events'] }),
   // Agents find content and suggest drafts at /api/mcp, as agent accounts (#336), filing each
   // suggestion through the owning area's suggestion contract (#1872)
-  mcpPlugin(createMcpOptions({ suggestions })),
+  mcpPlugin(createMcpOptions({ suggestions, contentForAgents })),
   // Runs after it: a call answers once its tool has finished, so its refreshes apply (#1853)
   mcpAnswersWhenDone(),
 ]
 
-const filename = fileURLToPath(import.meta.url)
-const dirname = path.dirname(filename)
+const dirname = path.dirname(fileURLToPath(import.meta.url))
 
 // Edit locks get staff-only access after Payload has added them (#147), and the job stats
 // admin-only (#274)

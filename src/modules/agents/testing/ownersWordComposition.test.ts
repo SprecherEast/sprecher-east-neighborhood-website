@@ -11,6 +11,7 @@ import type * as picturesTool from '../cms/tools/setPictures'
 import type { SuggestionStores } from '../cms/tools/suggestionStores'
 import type { OwnersWordStores } from '../application/ownersWord/ownersWordFlows'
 import type { OwnersWordFlows } from '../domain/ownersWordPorts'
+import { CONTENT_FOR_AGENTS } from './contentForAgents'
 import { deskOf, heldItem, storesOf } from './ownersDesk'
 
 /*
@@ -102,7 +103,10 @@ beforeEach(() => {
 describe('the owner’s-word flows `cms.ts` binds', () => {
   it('give each flow only the desk methods it calls, and the run log only to publishing', () => {
     const suggestions = storesOf(deskOf(heldItem()), deskOf(heldItem())) as SuggestionStores
-    const { ownersWordFor } = createMcpOptions({ suggestions }) as unknown as {
+    const { ownersWordFor } = createMcpOptions({
+      suggestions,
+      contentForAgents: CONTENT_FOR_AGENTS,
+    }) as unknown as {
       ownersWordFor: OwnersWordFlowsFor
     }
 
@@ -144,6 +148,7 @@ describe('the tools `cms/mcp.ts` wires', () => {
       throw new Error('Not reached by the tools on the owner’s word.')
     }
     realOptions({
+      contentForAgents: CONTENT_FOR_AGENTS,
       flowsFor: unused,
       suggestFor: unused,
       reviewFor: unused,
