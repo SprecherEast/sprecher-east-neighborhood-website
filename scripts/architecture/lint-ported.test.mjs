@@ -9,9 +9,9 @@ import { PORTED_AREAS } from './model.mjs'
 /*
  * Every area is held to L3, L4 and L12 by lint (#1820); an area whose use cases reach storage only
  * through their port (PORTED_AREAS; Events is the pilot, #1777; Roadmap, #1910, Directory, #1863,
- * Contact forms, #2004, Accounts, #1909, Site pages, #1920, and News, #1877, follow) has no entry
- * in the baseline, so no exceptions. Lint is run on small sources at real paths, so each test fails
- * if its rule stops firing.
+ * Contact forms, #2004, Accounts, #1909, Site pages, #1920, News, #1877, and AI agent access, #1939,
+ * follow, the last of the nine) has no entry in the baseline, so no exceptions. Lint is run on small
+ * sources at real paths, so each test fails if its rule stops firing.
  */
 const eslint = new ESLint({ cwd: process.cwd() })
 
@@ -52,6 +52,59 @@ describe('the ported areas', () => {
 
   it('include News (#1877)', () => {
     expect(PORTED_AREAS).toContain('news')
+  })
+
+  it('include AI agent access (#1939)', () => {
+    expect(PORTED_AREAS).toContain('agents')
+  })
+})
+
+describe('AI agent access (#1939): its use cases and entry files reach storage and the OAuth library only through the ports', () => {
+  const AGENTS_USE_CASE = 'src/modules/agents/application/runs/example.ts'
+
+  it.each([
+    ["import { payloadRunLog } from '../../data/runs/runLog'", '(L4)'],
+    ["import { agentsAdapter } from '../../data/adapter'", '(L4)'],
+    ["import { payloadRunLog } from '@/modules/agents/data/runs/runLog'", '(L4)'],
+    ["import { inMemoryRunLog } from '../../testing/inMemoryRunLog'", '(L4)'],
+    // the OAuth library sits behind the AuthorizationServer port, hashing behind the stores
+    ["import OAuth2Server from '@node-oauth/oauth2-server'", '(L3)'],
+    ["import { createHmac } from 'node:crypto'", '(L3)'],
+    ["import type { PayloadRequest } from 'payload'", '(L3)'],
+    ["import 'server-only'", '(L3)'],
+  ])('fails a use case that does %s', async (source, rule) => {
+    expect(await messagesFor(AGENTS_USE_CASE, source)).toEqual([expect.stringContaining(rule)])
+  })
+
+  it.each([
+    "import OAuth2Server from '@node-oauth/oauth2-server'",
+    "import { createHmac } from 'node:crypto'",
+    "import type { Where } from 'payload'",
+  ])('fails a domain file that does %s (L1)', async (source) => {
+    expect(await messagesFor('src/modules/agents/domain/oauth/example.ts', source)).toEqual([
+      expect.stringContaining('L1)'),
+    ])
+  })
+
+  it.each([
+    ['server.ts', "import { payloadViewers } from './data/oauth/viewer'"],
+    ['actions.ts', "import { signedConsentTickets } from './data/oauth/consentTickets'"],
+    ['cms.ts', "import { payloadRunLog } from './data/runs/runLog'"],
+  ])('fails a %s that reaches a raw data/ file (L12)', async (entry, source) => {
+    expect(await messagesFor(`src/modules/agents/${entry}`, source)).toEqual([
+      expect.stringContaining('(L12)'),
+    ])
+  })
+
+  it('lets the entry files bind the adapter, a use case use the port and data/ the OAuth library', async () => {
+    const bind = "import { agentsAdapter } from './data/adapter'"
+    for (const entry of ['server.ts', 'actions.ts', 'cms.ts']) {
+      expect(await messagesFor(`src/modules/agents/${entry}`, bind), entry).toEqual([])
+    }
+    const port = "import type { RunLog } from '../../domain/ports'"
+    expect(await messagesFor(AGENTS_USE_CASE, port)).toEqual([])
+    const library = "import OAuth2Server from '@node-oauth/oauth2-server'"
+    expect(await messagesFor('src/modules/agents/data/oauth/example.ts', library)).toEqual([])
   })
 })
 
@@ -185,13 +238,6 @@ describe('L4: a ported area’s use case reaches storage only through its port',
     expect(
       await messagesFor(USE_CASE, "import type { EventStore } from '../domain/ports'"),
     ).toEqual([])
-  })
-
-  it('holds an area not yet on its port too: its old breaks are in the baseline, a new one fails', async () => {
-    const source = "import { appendRun } from '../data/runs/runLog'"
-    expect(await messagesFor('src/modules/agents/application/example.ts', source)).toEqual([
-      expect.stringContaining('(L4)'),
-    ])
   })
 })
 
