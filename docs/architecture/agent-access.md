@@ -2,7 +2,7 @@
 
 How the neighborhood agents (#255) read the site's content and suggest events and posts (#336).
 They use Payload's official MCP plugin (`@payloadcms/plugin-mcp`) at `/api/mcp`; the `agents`
-module (`src/modules/agents/`) holds its options, two tools of ours and the run history. What
+module (`src/modules/agents/`) holds its options, nine tools of ours and the run history. What
 they suggest waits in the [review queue](review-queue.md) until staff publish it.
 
 ## Who can do what
@@ -428,7 +428,10 @@ client holding `runs`, is "not found" either way.
   content base; the run log's is in `cms/agentViews.ts`), checked against the generated
   types, so a renamed field fails `tsc`, and pinned whole in
   `src/payload.config.agentViews.test.ts` (#1938); related documents become ids; no authors, emails or
-  rich text. The two tools answer only a status and an id.
+  rich text. Of our own tools, `findReviewQueue` answers the waiting drafts themselves (title,
+  card text, body, event details, category and picture ids, source), never the filing account or
+  run; the other eight answer a status with ids and facts of the call or the item (collection,
+  address, title, picture names, names of changed fields), never its body or card text.
 - **Limits** (`domain/mcpLimits.ts`): 120 requests a minute per connection, counted before the
   key is looked up, so guessing keys is slow; then 60 a minute per key. Past either, 429. Caddy caps request
   bodies at 256 KB (`ops/caddy/form-limits.caddy`).

@@ -38,9 +38,8 @@ This note is the signpost. Each component, or small group of components, has its
 
 ## Boundaries
 
-- **May rely on:** the [Shared kernel](../lib/README.md), [Theme](../theme/README.md) tokens and its own UI libraries (Radix, `cva`, `react-hook-form`, `lucide-react`, `clsx` and `tailwind-merge` (for `cn`), `@visx/*` under `chart/adapters/` only). Rule G7 in [0026](../../../docs/architecture/decisions/0026-architecture-model.md) §2.1 (status N, not enforced yet).
-- **Must not rely on:** any business area (lint enforces it, G3), Payload, generated types or platform services (G7 is new, not enforced yet).
-- **To remove** (planned, 0026 §3.1, items by number): `Media` stays here and already takes the kernel's own `ImageRef` (`mediaProps.ts`, #1697) (24); the generated showcase registry importing rich-text files, the one edge to the Rich-text adapter (25).
+- **May rely on:** the [Shared kernel](../lib/README.md), [Theme](../theme/README.md) tokens and its own UI libraries (Radix, `cva`, `react-hook-form`, `lucide-react`, `clsx` and `tailwind-merge` (for `cn`), `@visx/*` under `chart/adapters/` only). Rule G7 in [0026](../../../docs/architecture/decisions/0026-architecture-model.md) §2.1.
+- **Must not rely on:** any business area (lint enforces it, G3), Payload, generated types or platform services (lint enforces it, G7).
 
 ## Decisions
 
