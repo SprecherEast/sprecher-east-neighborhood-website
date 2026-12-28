@@ -1,6 +1,8 @@
 import fs from 'node:fs'
 import path from 'node:path'
 
+import { exampleAnchor } from '../../../scripts/reference/exampleNames.mjs'
+
 import type { NavComponent, NavConfiguration, NavGroup } from './filterNav'
 
 /** The generated list of every shared component (`npm run docs:generate`); not committed, so a build makes it first. */
@@ -26,8 +28,6 @@ export type ShowcaseGroup = Omit<NavGroup, 'components'> & {
   components: ShowcaseComponent[]
 }
 
-const idOf = (name: string) => name.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase()
-
 /** Every shared component of the repository at `root`, grouped and in the order of the generated index. */
 export function readShowcase(root: string): ShowcaseGroup[] {
   const file = path.join(root, INDEX_PATH)
@@ -48,7 +48,7 @@ export function readShowcase(root: string): ShowcaseGroup[] {
       components: [],
     }
     groups.set(slug, group)
-    const id = idOf(name)
+    const id = exampleAnchor(name)
     group.components.push({
       name,
       id,

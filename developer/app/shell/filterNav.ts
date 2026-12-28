@@ -1,3 +1,5 @@
+import { exampleTitle } from '../../../scripts/reference/exampleNames.mjs'
+
 /** One place the side navigation leads to: a component, or one of its configurations. */
 type NavTarget = { id: string }
 export type NavConfiguration = NavTarget & { title: string }
@@ -7,8 +9,7 @@ export type NavGroup = { slug: string; title: string; components: NavComponent[]
 const wordsOf = (query: string) => query.toLowerCase().split(/\s+/).filter(Boolean)
 
 /** What a component's name is searched by: as written, and as separate words (`KeyFacts`, "key facts"). */
-const nameText = (name: string) =>
-  `${name} ${name.replace(/([a-z])([A-Z])/g, '$1 $2')}`.toLowerCase()
+const nameText = (name: string) => `${name} ${exampleTitle(name)}`.toLowerCase()
 
 const holds = (text: string, words: string[]) => words.every((word) => text.includes(word))
 const configurationText = (component: NavComponent, { title }: NavConfiguration) =>

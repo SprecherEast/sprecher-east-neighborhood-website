@@ -28,6 +28,8 @@ export default function ShowcasePage() {
     <>
       <PageHeader
         variant="compact"
+        // The title is 36 px tall and the search box beside it 44: this puts them on one line
+        className="lg:pt-1"
         title="Component showcase"
         description="Every shared piece of the site, by group. Live examples are on their way."
       />
