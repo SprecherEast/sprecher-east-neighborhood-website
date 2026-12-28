@@ -46,7 +46,7 @@ const INSTRUCTIONS = {
     'Use `generateMeta()` from `src/platform/seo/ge',
     "For custom routes, return `{ title: 'Page Name",
     'When writing fallback strings with template li',
-    'The SEO plugin `generateTitle` (`src/payload.c',
+    'The SEO plugin `generateTitle` (`src/platf',
     'Use React `cache()` to deduplicate server-side',
     'Pages refresh on save through the Content chan',
     'Never call Route Handlers from Server Componen',
