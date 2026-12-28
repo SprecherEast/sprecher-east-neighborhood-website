@@ -15,11 +15,11 @@ import type { ItemId } from '@/platform/lib'
 import { clientIsOn } from '../../domain/oauth/client'
 import { OAUTH_GRANTS, OAUTH_LIFETIMES } from '../../domain/oauth/constants'
 import { redirectUriMatches } from '../../domain/oauth/redirectUri'
-import { generateToken } from '../../domain/oauth/secrets'
 import { checkToken } from '../../domain/oauth/tokens'
 import type { Credential, Grantee } from '../../domain/oauth/types'
 import type { AuthorizationStores, CredentialStore } from '../../domain/ports'
 import { recordAllows } from '../../domain/scopes'
+import { generateToken } from './secrets'
 
 /** The answer when the approval these tokens would come from was ended by a replay */
 const ended = () => new OAuth2Server.InvalidGrantError('Invalid grant: the grant has ended')
@@ -214,7 +214,7 @@ export function createOAuthModel(
       return spendOrEndFamily(credentials, token as WithRow<RefreshToken>, now())
     },
 
-    // Our own check authenticates MCP requests (cms/oauth/authenticateBearer.ts)
+    // Our own check lets MCP requests in (application/oauth/checkAccessToken.ts)
     async getAccessToken() {
       return false
     },

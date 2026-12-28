@@ -17,7 +17,7 @@ export async function loadSources({ importConfig, importAgents, step }) {
   return { config, mcpOptions }
 }
 
-/** The suggestion contracts, left unbound: describing the tools never calls them. */
+/** The suggestion contracts and Accounts' reads, left unbound: describing the tools never calls them. */
 const unbound = () => {
   throw new Error('The reference generator describes the AI agent tools and never runs one.')
 }
@@ -36,6 +36,8 @@ export async function importAgentOptions() {
     mcpOptions: createMcpOptions({
       suggestions: { posts: unbound, events: unbound },
       contentForAgents: [eventsForAgents, postsForAgents, categoriesForAgents],
+      agentAccounts: unbound,
+      findAgentUser: unbound,
     }),
   }
 }

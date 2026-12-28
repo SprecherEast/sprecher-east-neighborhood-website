@@ -11,7 +11,7 @@ import type * as picturesTool from '../cms/tools/setPictures'
 import type { SuggestionStores } from '../cms/tools/suggestionStores'
 import type { OwnersWordStores } from '../application/ownersWord/ownersWordFlows'
 import type { OwnersWordFlows } from '../domain/ownersWordPorts'
-import { CONTENT_FOR_AGENTS } from './contentForAgents'
+import { CONTENT_FOR_AGENTS, NO_ACCOUNTS } from './contentForAgents'
 import { deskOf, heldItem, storesOf } from './ownersDesk'
 
 /*
@@ -106,6 +106,7 @@ describe('the owner’s-word flows `cms.ts` binds', () => {
     const { ownersWordFor } = createMcpOptions({
       suggestions,
       contentForAgents: CONTENT_FOR_AGENTS,
+      ...NO_ACCOUNTS,
     }) as unknown as {
       ownersWordFor: OwnersWordFlowsFor
     }
@@ -149,6 +150,8 @@ describe('the tools `cms/mcp.ts` wires', () => {
     }
     realOptions({
       contentForAgents: CONTENT_FOR_AGENTS,
+      accessFor: unused,
+      findAgentUser: unused,
       flowsFor: unused,
       suggestFor: unused,
       reviewFor: unused,

@@ -10,17 +10,20 @@ import { ACCOUNTS_COLLECTION } from '@/platform/lib'
 import { isAdmin, isAdminFieldAccess } from '@/platform/payload/roles'
 
 import { OAUTH_CLIENTS, OAUTH_TOKENS } from '../../domain/oauth/constants'
-import { isRevokingFamily, revokeUnrevoked } from './revokeTokens'
+import type { RevocationsFor } from '../flows'
+import { isRevokingFamily } from './revokeTokens'
 
 /**
  * Revoking one credential in Admin revokes its whole family (the codes, access tokens and
  * refresh tokens that came from one approval), so the tool really is signed out.
  */
-const revokeFamily: CollectionAfterChangeHook = async ({ doc, previousDoc, req }) => {
-  if (isRevokingFamily(req) || !doc.revokedAt || previousDoc?.revokedAt) return doc
-  await revokeUnrevoked(req, { family: { equals: doc.family } }, doc.revokedAt)
-  return doc
-}
+const revokeFamily =
+  (revocationsFor: RevocationsFor): CollectionAfterChangeHook =>
+  async ({ doc, previousDoc, req }) => {
+    if (isRevokingFamily(req) || !doc.revokedAt || previousDoc?.revokedAt) return doc
+    await revocationsFor(req).revokeUnrevoked({ family: doc.family }, new Date(doc.revokedAt))
+    return doc
+  }
 
 /** A revoked row stays revoked: the date can be neither cleared nor moved by an admin. */
 const keepRevoked: CollectionBeforeChangeHook = ({ data, originalDoc }) => {
@@ -41,7 +44,7 @@ const readOnly = { read: isAdminFieldAccess, create: never, update: never }
  * credential itself is shown to the client once and never stored. Admins can read the rows and
  * revoke them (set `revokedAt`, which then stays); nothing creates or edits them through the API.
  */
-export const OAuthTokens: CollectionConfig = {
+export const createOAuthTokens = (revocationsFor: RevocationsFor): CollectionConfig => ({
   slug: OAUTH_TOKENS,
   labels: { singular: 'OAuth token', plural: 'OAuth tokens' },
   admin: {
@@ -51,7 +54,7 @@ export const OAuthTokens: CollectionConfig = {
       'Sign-ins of AI tools, stored as hashes. Set "Revoked at" on any row to sign that tool out.',
   },
   access: { create: () => false, read: isAdmin, update: isAdmin, delete: isAdmin },
-  hooks: { beforeChange: [keepRevoked], afterChange: [revokeFamily] },
+  hooks: { beforeChange: [keepRevoked], afterChange: [revokeFamily(revocationsFor)] },
   timestamps: true,
   fields: [
     {
@@ -99,4 +102,4 @@ export const OAuthTokens: CollectionConfig = {
     { name: 'redirectUri', type: 'text', access: readOnly },
     { name: 'codeChallenge', type: 'text', access: readOnly, admin: { hidden: true } },
   ],
-}
+})

@@ -1,9 +1,4 @@
 {
-  "src/modules/agents/domain/oauth/secrets.ts": {
-    "boundaries/dependencies": {
-      "count": 1
-    }
-  },
   "src/platform/lib/cn.ts": {
     "boundaries/dependencies": {
       "count": 2

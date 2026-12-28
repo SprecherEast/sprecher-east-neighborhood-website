@@ -24,6 +24,7 @@ import type {
   ReviewerClients,
   SiteDocuments,
 } from './publisherPorts'
+import type { Scope } from './scopes'
 import type { KeeperMark, PublishedType, StoredRun } from './runRetention'
 import type { REVIEW_FLAGS, ReviewItemKind, SUGGESTION_COLLECTIONS } from './suggestion'
 
@@ -75,6 +76,50 @@ export type CredentialStore = {
 
   /** Whether any credential of the family has been ended, which ends every one it holds or will hold. */
   isFamilyEnded(family: string): Promise<boolean>
+
+  /**
+   * Ends, at `at`, every credential of a client or of a family that has not ended yet; one that has
+   * keeps the moment it first ended. For an admin's change in Admin (a client moved to another agent
+   * account, a token revoked), so the store's own rules for a change of a credential apply to each.
+   * Not one step, as `endFamily` is: the sign-in ends a replayed family with that one, never this.
+   */
+  revokeUnrevoked(which: RevokedTogether, at: Date): Promise<void>
+
+  /** Deletes every credential of a client, which is about to be deleted itself. */
+  deleteAllOfClient(clientRecord: ItemId): Promise<void>
+}
+
+/** Whose credentials an admin's change ends: a client's, by its record's id, or a family's. */
+export type RevokedTogether = { clientRecord: ItemId } | { family: string }
+
+/** The part of the credential store an admin's change in Admin reaches (#1936). */
+export type CredentialRevocations = Pick<CredentialStore, 'revokeUnrevoked' | 'deleteAllOfClient'>
+
+/** The public ids of the AI tools an admin registers. */
+export type ClientIds = {
+  /** A new id no other client has, which nobody could guess. */
+  newClientId(): string
+}
+
+/**
+ * The answer to an access token: whose it is and what it may do now, or a plain no. A no carries no
+ * reason, so nothing that hears it can tell the caller which check failed.
+ */
+export type AccessTokenAnswer =
+  | {
+      ok: true
+      /** The record of the client the token was given to */
+      clientRecord: ItemId
+      /** The agent account it acts as */
+      agentId: ItemId
+      scopes: Scope[]
+    }
+  | { ok: false }
+
+/** The check on every MCP call with an access token (#1936), bound to one request by `cms.ts`. */
+export type AccessTokenFlows = {
+  /** Whether `token` may be used now at the MCP address `resource`. A failed read throws. */
+  checkAccessToken(token: string, resource: string): Promise<AccessTokenAnswer>
 }
 
 /**
@@ -470,8 +515,9 @@ export type PictureMedia = { id: ItemId; inBody: number | string }
  * authorization server on those stores for the MCP address `resource` (#1926), asking `accounts`
  * whether a token's account is still an agent's; given none, as the approval gives none because
  * issuing a code asks about no account, it exchanges nothing (#1929); and, for `cms.ts`,
- * the run log of one Payload request (`runLogFor`, #1930), and the categories as a visitor reads
- * them and the publish rule's settings on a store (#1933); and the review log of one request
+ * what ends or deletes a client's credentials inside one Payload request (`revocationsFor`) and new
+ * clients' public ids (#1936), the run log of one Payload request (`runLogFor`, #1930), and the
+ * categories as a visitor reads them and the publish rule's settings on a store (#1933); and the review log of one request
  * (`reviewLogFor`, #2043); and, for the publisher (#1976), the review log's decisions of one
  * request, the reviewer's clients, the link check, and the approved-pictures check of one request;
  * and the approved picture library of one request (`pictureLibraryFor`, #2044, #1935).
@@ -480,6 +526,8 @@ export type PictureMedia = { id: ItemId; inBody: number | string }
 export type AgentsAdapter<Storage, Request> = {
   storage(): Promise<Storage>
   oauthStores(storage: Storage): OAuthStores
+  revocationsFor(request: Request): CredentialRevocations
+  clientIds: ClientIds
   authorizationServer(
     storage: Storage,
     resource: string,

@@ -7,44 +7,46 @@ import type {
 
 import { ACCOUNTS_COLLECTION, relationId, ROLES } from '@/platform/lib'
 import { isAdmin, isAdminFieldAccess } from '@/platform/payload/roles'
+import { toItemId } from '@/platform/payload/storedId'
 
-import { OAUTH_CLIENTS, OAUTH_TOKENS } from '../../domain/oauth/constants'
+import { OAUTH_CLIENTS } from '../../domain/oauth/constants'
 import { checkRegisteredRedirectUri } from '../../domain/oauth/redirectUri'
-import { generateClientId } from '../../domain/oauth/secrets'
+import type { ClientIds } from '../../domain/ports'
 import { clientAccessFields } from '../clientAccessFields'
-import { revokeUnrevoked } from './revokeTokens'
+import type { RevocationsFor } from '../flows'
+
+/** What this collection's hooks ask of the core's side, bound by `cms.ts` (#1936). */
+export type ClientHookPorts = { clientIds: ClientIds; revocationsFor: RevocationsFor }
 
 /** The client's public ID is made by the server when it is registered, and never changes. */
-const giveClientId: CollectionBeforeValidateHook = ({ data, operation, originalDoc }) => {
-  if (operation === 'create') return { ...data, clientId: generateClientId() }
-  return { ...data, clientId: originalDoc?.clientId }
-}
+const giveClientId =
+  (clientIds: ClientIds): CollectionBeforeValidateHook =>
+  ({ data, operation, originalDoc }) => {
+    if (operation === 'create') return { ...data, clientId: clientIds.newClientId() }
+    return { ...data, clientId: originalDoc?.clientId }
+  }
 
 /** A client's sign-ins go with it, so deleting a client is never blocked by its own rows. */
-const deleteTokensWithClient: CollectionBeforeDeleteHook = async ({ id, req }) => {
-  await req.payload.delete({
-    collection: OAUTH_TOKENS,
-    where: { client: { equals: id } },
-    overrideAccess: true,
-    req,
-  })
-}
+const deleteTokensWithClient =
+  (revocationsFor: RevocationsFor): CollectionBeforeDeleteHook =>
+  async ({ id, req }) => {
+    await revocationsFor(req).deleteAllOfClient(toItemId(id))
+  }
 
 /**
  * Moving a client to another agent account ends what it was given as the old one: every code,
  * access token and refresh token of the client is revoked, for good (moving it back does not
  * bring them back). The tool signs in again and acts as the new account.
  */
-const revokeWhenAgentChanges: CollectionAfterChangeHook = async ({
-  doc,
-  previousDoc,
-  operation,
-  req,
-}) => {
-  if (operation !== 'update' || relationId(previousDoc?.agent) === relationId(doc.agent)) return doc
-  await revokeUnrevoked(req, { client: { equals: doc.id } }, new Date().toISOString())
-  return doc
-}
+const revokeWhenAgentChanges =
+  (revocationsFor: RevocationsFor): CollectionAfterChangeHook =>
+  async ({ doc, previousDoc, operation, req }) => {
+    if (operation !== 'update' || relationId(previousDoc?.agent) === relationId(doc.agent)) {
+      return doc
+    }
+    await revocationsFor(req).revokeUnrevoked({ clientRecord: toItemId(doc.id) }, new Date())
+    return doc
+  }
 
 /**
  * The AI tools an admin has allowed to sign in to the MCP address (#1501), registered by hand:
@@ -52,7 +54,10 @@ const revokeWhenAgentChanges: CollectionAfterChangeHook = async ({
  * what that account's role allows, and nothing a person's account could do. Admin-only in every
  * operation, and the redirect addresses are validated on save, not only in the form.
  */
-export const OAuthClients: CollectionConfig = {
+export const createOAuthClients = ({
+  clientIds,
+  revocationsFor,
+}: ClientHookPorts): CollectionConfig => ({
   slug: OAUTH_CLIENTS,
   labels: { singular: 'OAuth client', plural: 'OAuth clients' },
   admin: {
@@ -64,9 +69,9 @@ export const OAuthClients: CollectionConfig = {
   },
   access: { create: isAdmin, read: isAdmin, update: isAdmin, delete: isAdmin },
   hooks: {
-    beforeValidate: [giveClientId],
-    afterChange: [revokeWhenAgentChanges],
-    beforeDelete: [deleteTokensWithClient],
+    beforeValidate: [giveClientId(clientIds)],
+    afterChange: [revokeWhenAgentChanges(revocationsFor)],
+    beforeDelete: [deleteTokensWithClient(revocationsFor)],
   },
   timestamps: true,
   fields: [
@@ -127,4 +132,4 @@ export const OAuthClients: CollectionConfig = {
       },
     },
   ],
-}
+})
