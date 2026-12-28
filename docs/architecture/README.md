@@ -438,5 +438,7 @@ The seed script (`src/endpoints/seed/index.ts`) is the one hand-written file abo
 - [Glossary](glossary.md): business terms, defined once.
 - [Data model](data-model.md): every collection and global, its fields and its access rules.
 - [Review queue](review-queue.md): how suggested events and posts wait for staff.
+- [Account ports](account-ports.md): the port, binding, fake and contract cases of each sign-in and
+  account flow.
 - [Agent access](agent-access.md): how agents read content and suggest it over MCP.
 - [Decision records](decisions/README.md): why things are the way they are.
