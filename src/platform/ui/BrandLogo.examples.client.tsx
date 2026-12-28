@@ -12,16 +12,18 @@ const WAYS_IN: Record<Brand, string> = {
 }
 
 export const Default = defineExample({
-  purpose: "A sign-in button with the provider's own mark, kept exactly as supplied",
+  purpose: 'The marks of the ways to sign in, kept exactly as supplied, each the same height',
   render: () => (
-    <Button variant="secondary" size="lg" fullWidth iconStart={<BrandLogo brand="google" />}>
-      {WAYS_IN.google}
-    </Button>
+    <div className="flex items-center justify-center gap-4">
+      {(Object.keys(WAYS_IN) as Brand[]).map((brand) => (
+        <BrandLogo key={brand} brand={brand} />
+      ))}
+    </div>
   ),
 })
 
-export const Brands = defineExample({
-  purpose: 'Every mark, each the same height, so the ways to sign in line up',
+export const OnTheirButtons = defineExample({
+  purpose: 'On its large, full-width sign-in button, where the ways in line up',
   render: () => (
     <div className="flex flex-col gap-3">
       {(Object.keys(WAYS_IN) as Brand[]).map((brand) => (

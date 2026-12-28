@@ -19,7 +19,7 @@ export const Default = defineExample({
 })
 
 export const Tones = defineExample({
-  purpose: 'Four tones, each with its own icon, so colour is never the only sign',
+  purpose: 'Four tones, each with its own icon, so color is never the only sign',
   render: () => (
     <div className="flex flex-col gap-3">
       {(Object.keys(MESSAGES) as AlertTone[]).map((tone) => (

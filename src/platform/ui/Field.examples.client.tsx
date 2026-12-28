@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useId, useState } from 'react'
 
 import { defineExample } from './example'
 import { BAR_ASIDE_CONTROL, BAR_ASIDE_LABEL, Field } from './Field.client'
@@ -45,13 +45,14 @@ export const HiddenLabel = defineExample({
 /** The picker keeps no state of its own, so this holds the picked year. */
 function YearAside() {
   const [selected, setSelected] = useState(1)
+  const labelId = useId()
   return (
     <>
-      <span id="example-tax-year" className={BAR_ASIDE_LABEL}>
+      <span id={labelId} className={BAR_ASIDE_LABEL}>
         Tax year
       </span>
       <SegmentedControl
-        labelledBy="example-tax-year"
+        labelledBy={labelId}
         options={[
           { key: '2025', label: '2025' },
           { key: '2026', label: '2026' },
@@ -68,7 +69,7 @@ export const WithChoiceBeside = defineExample({
   purpose: 'The `bar` layout with a short choice beside the box, such as a tax year',
   render: () => (
     <Field label="Home value" layout="bar" actionPlacement="inside" aside={<YearAside />}>
-      <Field.Input inputMode="numeric" autoComplete="off" />
+      <Field.Input inputMode="numeric" autoComplete="off" defaultValue="$350,000" />
     </Field>
   ),
 })

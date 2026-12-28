@@ -85,6 +85,7 @@ export const ExternalSite = defineExample({
   purpose: 'A link to another site opens in a new tab and says so to screen readers',
   render: () => (
     <Link
+      variant="action"
       href="https://example.com"
       external
       icon={<ExternalLink aria-hidden="true" />}

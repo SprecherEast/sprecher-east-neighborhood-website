@@ -8,7 +8,7 @@ function ParkDrawing() {
       viewBox="0 0 200 80"
       role="img"
       aria-label="Drawing of two trees and a path"
-      className="w-full"
+      className="mx-auto w-full max-w-60"
     >
       <rect width="200" height="80" rx="8" className="fill-surface" />
       <path d="M0 68 Q60 52 110 64 T200 58" className="fill-none stroke-border" strokeWidth="6" />
@@ -30,7 +30,7 @@ export const Default = defineExample({
 })
 
 export const WithButton = defineExample({
-  purpose: 'An "Enlarge" button under the view, as charts have',
+  purpose: 'A button that says "Enlarge" instead of the icon, as charts have',
   render: () => (
     <Zoom title="A park path">
       <ParkDrawing />

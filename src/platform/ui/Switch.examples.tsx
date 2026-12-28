@@ -8,7 +8,7 @@ export const Default = defineExample({
 })
 
 export const Off = defineExample({
-  purpose: 'Off: the thumb rests at the start of the track',
+  purpose: 'Off, with the thumb resting at the start of the track',
   render: () => <Switch label="Dark mode" />,
 })
 
@@ -27,8 +27,8 @@ export const HiddenLabel = defineExample({
   render: () => <Switch label="Show past events" hideLabel />,
 })
 
-export const OwnColour = defineExample({
-  purpose: 'A track in its own colour, for a switch that stands for a line on a chart',
+export const OwnColor = defineExample({
+  purpose: 'A track in its own color, for a switch that stands for a line on a chart',
   render: () => <Switch label="City share" colour="var(--primary-strong)" defaultChecked />,
 })
 

@@ -3,7 +3,7 @@ import { defineExample, EXAMPLE_ROW } from './example'
 import { Text } from './Text'
 
 export const Default = defineExample({
-  purpose: 'The word and an icon on a cancelled event, so colour is never the only sign',
+  purpose: 'The word and an icon on a cancelled event, so color is never the only sign',
   render: () => <CancelledBadge />,
 })
 
