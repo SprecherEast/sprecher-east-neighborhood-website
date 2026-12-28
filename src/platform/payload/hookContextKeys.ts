@@ -3,7 +3,7 @@
 // context, so no HTTP caller can set them. Both sides import them from here: the `data/` file that
 // sets a key and the `cms/` hook that reads it may not import each other, and the domain names no
 // Payload vocabulary (decision 0026, rule L2, #1906). The values are unchanged from when each
-// lived in Accounts' domain.
+// lived in its area.
 
 /**
  * Set by the public sign-up's create, so the first-account rule skips it: the public sign-up

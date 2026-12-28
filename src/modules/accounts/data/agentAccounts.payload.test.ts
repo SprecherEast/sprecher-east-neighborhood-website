@@ -137,8 +137,8 @@ describe('the stored agent user, for Payload’s own side (#1928)', () => {
     })
   })
 
-  it('answers the user the MCP check reads today, with no password or session secret', async () => {
-    const today = await payload.findByID({
+  it('answers the same account Payload reads, with no password or session secret', async () => {
+    const read = await payload.findByID({
       collection: 'users',
       id: agent.id,
       depth: 0,
@@ -146,7 +146,7 @@ describe('the stored agent user, for Payload’s own side (#1928)', () => {
     })
     const user = await adapter.agentUser(payload, idOf(agent))
 
-    expect(user).toEqual(today)
+    expect(user).toEqual(read)
     for (const secret of ['password', 'hash', 'salt', 'resetPasswordToken']) {
       expect(user).not.toHaveProperty(secret)
     }

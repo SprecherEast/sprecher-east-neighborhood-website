@@ -516,8 +516,8 @@ export type PictureMedia = { id: ItemId; inBody: number | string }
  * whether a token's account is still an agent's; given none, as the approval gives none because
  * issuing a code asks about no account, it exchanges nothing (#1929); and, for `cms.ts`,
  * what ends or deletes a client's credentials inside one Payload request (`revocationsFor`) and new
- * clients' public ids (#1936), the run log of one Payload request (`runLogFor`, #1930), and the categories as a visitor reads
- * them and the publish rule's settings on a store (#1933); and the review log of one request
+ * clients' public ids (#1936), the run log of one Payload request (`runLogFor`, #1930), and the
+ * categories as a visitor reads them and the publish rule's settings on a store (#1933); and the review log of one request
  * (`reviewLogFor`, #2043); and, for the publisher (#1976), the review log's decisions of one
  * request, the reviewer's clients, the link check, and the approved-pictures check of one request;
  * and the approved picture library of one request (`pictureLibraryFor`, #2044, #1935).

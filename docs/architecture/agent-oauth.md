@@ -41,16 +41,17 @@ What the owner does at connect time: register the client, give the tool its ID a
 
 ## Where things are
 
-| Part                                              | File                                                                                 |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| Rules: redirect addresses, audience, token checks | `domain/oauth/redirectUri.ts`, `resource.ts`, `tokens.ts`, `queries.ts`              |
-| The request, the ticket, the documents            | `domain/oauth/authorizeRequest.ts`, `consent.ts`, `metadata.ts`                      |
-| Hashing and generating credentials                | `domain/oauth/secrets.ts` (Node `crypto`: random bytes and HMAC-SHA256)              |
-| Signing the approval's ticket (#1927)             | `data/oauth/consentTickets.ts` (HMAC-SHA256 with the site secret)                    |
-| Storage the OAuth library asks for                | `data/oauth/model.ts`, `credentials.ts`, `clients.ts`                                |
-| The OAuth library, behind its port (#1926)        | `data/oauth/authorizationServer.ts`; the port in `domain/ports.ts`                   |
-| The two pages, approval and token address         | `application/oauth/*.ts`, `actions.ts`, `ui/Co*.tsx`, `src/app/(frontend)/oauth/`    |
-| Collections and the MCP check                     | `cms/oauth/oauthClients.ts`, `oauthTokens.ts`, `authenticateBearer.ts`, `cms/mcp.ts` |
+| Part                                              | File                                                                                              |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Rules: redirect addresses, audience, token checks | `domain/oauth/redirectUri.ts`, `resource.ts`, `tokens.ts`                                         |
+| The request, the ticket, the documents            | `domain/oauth/authorizeRequest.ts`, `consent.ts`, `metadata.ts`                                   |
+| Hashing and generating credentials                | `data/oauth/secrets.ts` (Node `crypto`: random bytes and HMAC-SHA256)                             |
+| Signing the approval's ticket (#1927)             | `data/oauth/consentTickets.ts` (HMAC-SHA256 with the site secret)                                 |
+| Storage the OAuth library asks for                | `data/oauth/model.ts`, `credentials.ts`, `clients.ts`, `credentialRow.ts`                         |
+| The OAuth library, behind its port (#1926)        | `data/oauth/authorizationServer.ts`; the port in `domain/ports.ts`                                |
+| The two pages, approval and token address         | `application/oauth/*.ts`, `actions.ts`, `ui/Co*.tsx`, `src/app/(frontend)/oauth/`                 |
+| The check on every call (#1936)                   | `application/oauth/checkAccessToken.ts`; its edge `cms/oauth/authenticateBearer.ts`, `cms/mcp.ts` |
+| Collections, and what their hooks revoke (#1936)  | `cms/oauth/oauthClients.ts`, `oauthTokens.ts`; `data/oauth/revocations.ts`                        |
 
 `@node-oauth/oauth2-server` 5.3.1 does the protocol: it validates the code, the PKCE verifier (S256
 only, 43 to 128 characters), the redirect address, the state and the client, spends the code before
@@ -83,6 +84,33 @@ checks on every call.
   tokens. The approve button hands in none, since issuing a code asks about no account, and a server
   given none exchanges nothing (`src/app/(frontend)/oauth/token/token.payload.test.ts`,
   `application/oauth/guards.payload.test.ts`).
+
+### The check on every call
+
+Each `/api/mcp` call with an access token is decided anew, and nothing of the last call is
+remembered (#1936):
+
+- **The core decides** (`checkAccessToken`), in this order: a credential is stored for the token; it
+  is an access token, live, unrevoked, for exactly the MCP address, and its client is on, unexpired
+  and acts as the same agent account; nothing of its family was revoked; its account is still an
+  agent's, asked of Accounts' reader. Its yes names the client's record, the account and the scopes.
+  Its no has no reason, not even for the code that called it.
+- **The edge serves it** (`authenticateOAuth`): any no is the same 401 with the same challenge. For a
+  yes it reads the stored account from Accounts (`findAgentUser`), because the MCP plugin applies
+  collection access to it; an account that stopped being an agent's in between is that 401 too.
+- **A read that fails lets nobody in.** A failed account read is the same 401, and Accounts logs the
+  account's id with the error's class name and database code (`Error SQLITE_BUSY`), never the error.
+  A failed read of the token or its family is a 500 that says nothing of it.
+- **`src/payload.config.ts` hands in** Accounts' two reads, because one area may not import another,
+  and `cms.ts` binds the check to that request's stores with the time.
+- **An admin's change in Admin** (a token revoked, a client moved or deleted) reaches the tokens
+  through two methods of `CredentialStore` made for those hooks, `revokeUnrevoked` and
+  `deleteAllOfClient`, which run inside the save's own request through Payload's own update and
+  delete. They are not the sign-in's `endFamily`, one database statement that no token being saved
+  can slip past, and the two stay apart.
+
+`cms/oauth/mcpRefusals.payload.test.ts` proves each refusal through the real address, and
+`testing/oauthRevocationContract.ts` holds both stores to the revocations.
 
 ## Scopes
 
