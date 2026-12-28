@@ -165,6 +165,22 @@ describe('what stops the very next call of a token that worked', () => {
     expect((await rowOf(tool, 'access')).revokedAt).toBeTruthy()
     expect((await rowOf(tool, 'refresh')).revokedAt).toBeTruthy()
   })
+
+  it('an admin revoked another credential of its family in Admin, which marks every one', async () => {
+    const tool = await connected('revoked')
+    const at = '2026-12-01T10:00:00.000Z'
+    await payload.update({
+      collection: 'oauth-tokens',
+      id: (await rowOf(tool, 'refresh')).id,
+      data: { revokedAt: at },
+      user: admin,
+      overrideAccess: false,
+    })
+    await expectRefused(await list(tool.token))
+    for (const kind of ['code', 'access', 'refresh'] as const) {
+      expect((await rowOf(tool, kind)).revokedAt).toBe(at)
+    }
+  })
 })
 
 describe('a read that fails lets nobody in', () => {
