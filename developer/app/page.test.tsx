@@ -2,6 +2,8 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 
+import { expectAccessible } from '@/platform/ui/testing/expectAccessible'
+
 import Page from './page'
 
 afterEach(cleanup)
@@ -30,5 +32,10 @@ describe('the developer home page', () => {
     expect(container.textContent).toMatch(/unofficial/i)
     expect(container.textContent).toMatch(/AI tools/)
     expect(container.textContent).not.toMatch(/claude|gemini|grok|gpt/i)
+  })
+
+  it('passes an axe check', async () => {
+    const { container } = render(<Page />)
+    await expectAccessible(container)
   })
 })

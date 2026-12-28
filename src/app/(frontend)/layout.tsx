@@ -17,6 +17,7 @@ import { SITE_NAME } from '@/platform/seo/siteName'
 import { LikelyHumanClicks } from '@/platform/analytics/LikelyHumanClicks.client'
 import { UmamiScript } from '@/platform/analytics/UmamiScript'
 import { NavigationProgress } from '@/platform/ui/NavigationProgress.client'
+import { MAIN_ID, SKIP_LINK } from '@/platform/ui/page-behaviors/skipLink'
 import { VersionCheck } from '@/platform/ui/VersionCheck.client'
 import { draftMode } from 'next/headers'
 
@@ -24,9 +25,6 @@ import './globals.css'
 import { getServerSideURL } from '@/platform/lib/getURL'
 import { Button } from '@/platform/ui'
 import { TabLinkScript } from '@/platform/theme/TabLinkScript'
-
-// The page's main content: the skip link jumps to it, and it is marked busy while a page loads
-const MAIN_ID = 'main-content'
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const { isEnabled } = await draftMode()
@@ -47,11 +45,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       </head>
       <body>
         <Providers>
-          <Button
-            href={`#${MAIN_ID}`}
-            size="sm"
-            className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-60 focus:px-4"
-          >
+          <Button href={`#${MAIN_ID}`} size="sm" className={SKIP_LINK}>
             Skip to content
           </Button>
           <AdminBar

@@ -60,7 +60,7 @@ export function SystemMap({ graph, builtAt, rebuildCommand }: SystemMapProps) {
     // the map follows the site's light or dark mode; map.css recolours the kit inside it with the map tokens
     <div
       ref={root}
-      className="map-root relative h-dvh w-full overflow-hidden bg-background text-foreground"
+      className="map-root relative h-[calc(100dvh-var(--header-height))] w-full overflow-hidden bg-background text-foreground"
     >
       {/* the glow sits at the 65% across and 35% down the drawing, between the panels, not of the whole page */}
       <div
