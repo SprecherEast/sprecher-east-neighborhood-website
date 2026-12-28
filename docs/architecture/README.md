@@ -368,7 +368,7 @@ fails any new one. The list may only shrink:
   `npx eslint . --prune-suppressions` and commit the smaller file.
 - **The list never grows.** A CI step (`node scripts/architecture/lint-baseline.mjs --against origin/main`)
   fails a pull request whose list holds a file that `main` doesn't, or more breaks in a file, or any
-  entry for a ported area (Events). Moving a listed file is a new entry, so fix its breaks
+  entry for a ported area (all nine, since #1939). Moving a listed file is a new entry, so fix its breaks
   as you move it. Never add an entry by hand or with `--suppress-all`: fix the import instead, or
   raise an exception with the owner ([Exceptions](#exceptions)).
 
