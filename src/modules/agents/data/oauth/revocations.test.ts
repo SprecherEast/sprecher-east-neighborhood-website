@@ -5,7 +5,8 @@ import { agentsAdapter } from '../adapter'
 
 /**
  * What an admin's change does to a client's credentials, as the adapter binds it to a hook's request
- * (#1501, #1936): Payload's own update, so the collection's hooks see each row, inside that request.
+ * (#1501, #1936): Payload's own update and delete, so the collection's hooks see each row, inside that
+ * request.
  * What the rows are afterwards is the store contract's (`testing/oauthRevocationContract.ts`).
  */
 
@@ -37,6 +38,15 @@ describe('the revocations of one request', () => {
       ],
     ])
     expect(update.mock.calls[0]?.[0].req).toBe(req)
+  })
+
+  it('delete every token of the client named, and nothing else, inside that request', async () => {
+    const { req, remove, revocations } = setup()
+    await revocations.deleteAllOfClient('7')
+    expect(remove.mock.calls).toEqual([
+      [{ collection: 'oauth-tokens', where: { client: { equals: 7 } }, overrideAccess: true, req }],
+    ])
+    expect(remove.mock.calls[0]?.[0].req).toBe(req)
   })
 
   it('write nothing for an id that is no stored one, rather than asking without it', async () => {
