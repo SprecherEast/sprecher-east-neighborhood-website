@@ -16,6 +16,8 @@ export const DATA_LINKS = [
   { from: 'oauth-clients', field: 'agent', to: 'users' },
   { from: 'oauth-tokens', field: 'agent', to: 'users' },
   { from: 'oauth-tokens', field: 'consentedBy', to: 'users' },
+  // The agent account that reviewed a waiting draft (the review log, #2043)
+  { from: 'agent-reviews', field: 'reviewer', to: 'users' },
   // The account an API key acts as: the MCP plugin's own collection
   { from: 'payload-mcp-api-keys', field: 'user', to: 'users' },
 ] as const
