@@ -430,7 +430,7 @@ describe('the real knowledge map: shared helpers', () => {
   const lib = parseKnowledgeMap(real).find((e) => e.source === 'src/platform/lib/README.md')
 
   it('maps every shared helper to the shared helpers note', () => {
-    expect(describes(lib, 'src/platform/lib/cn.ts')).toBe(true)
+    expect(describes(lib, 'src/platform/lib/paging.ts')).toBe(true)
     expect(describes(lib, 'src/platform/lib/messages/accounts.ts')).toBe(true)
     expect(describes(lib, 'src/platform/lib/canUseDOM.ts')).toBe(true)
   })

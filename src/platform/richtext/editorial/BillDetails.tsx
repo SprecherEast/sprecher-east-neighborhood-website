@@ -1,7 +1,7 @@
 import React, { type ReactNode } from 'react'
 
 import type { ResolvedLink } from '@/platform/lib'
-import { cn } from '@/platform/lib/cn'
+import { cn } from '@/platform/ui/cn'
 import { Card } from '@/platform/ui/Card'
 import { Disclosure } from '@/platform/ui/Disclosure'
 import { Link } from '@/platform/ui/Link'

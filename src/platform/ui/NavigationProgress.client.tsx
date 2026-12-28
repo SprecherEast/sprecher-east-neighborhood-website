@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 
-import { cn } from '@/platform/lib/cn'
+import { cn } from '@/platform/ui/cn'
 
 import {
   clearNavigations,

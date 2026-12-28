@@ -143,7 +143,7 @@ const WORK = {
       'eslint.theme.config.mjs',
       'src/platform/lib/chart/spec.ts',
       'src/platform/lib/chart/breakdown.ts',
-      'src/platform/lib/cn.ts',
+      'src/platform/ui/cn.ts',
       'src/platform/lib/emailLayout.ts',
       'src/platform/lib/getMediaUrl.ts',
       'src/platform/lib/focalPoint.ts',

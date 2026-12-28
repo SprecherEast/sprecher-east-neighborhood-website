@@ -1,6 +1,6 @@
 import React, { type ReactNode, useId } from 'react'
 
-import { cn } from '@/platform/lib/cn'
+import { cn } from '@/platform/ui/cn'
 import { Card } from '@/platform/ui/Card'
 import { SliceName } from '@/platform/ui/ShareBill'
 import { Text } from '@/platform/ui/Text'

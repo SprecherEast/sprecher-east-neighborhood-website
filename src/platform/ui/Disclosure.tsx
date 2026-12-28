@@ -2,7 +2,7 @@ import { cva } from 'class-variance-authority'
 import { ChevronDown } from 'lucide-react'
 import React from 'react'
 
-import { cn } from '@/platform/lib/cn'
+import { cn } from '@/platform/ui/cn'
 
 import { cardVariants } from './Card'
 import { linkVariants } from './Link'

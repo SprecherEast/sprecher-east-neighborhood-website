@@ -4,7 +4,7 @@ import * as ToastPrimitive from '@radix-ui/react-toast'
 import { X } from 'lucide-react'
 import React, { useRef } from 'react'
 
-import { cn } from '@/platform/lib/cn'
+import { cn } from '@/platform/ui/cn'
 
 import { ALERT_ICONS, ALERT_TONE_CLASSES, type AlertTone } from './Alert'
 import { Button } from './Button'

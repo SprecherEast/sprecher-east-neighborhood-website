@@ -1,7 +1,7 @@
 import { cva, type VariantProps } from 'class-variance-authority'
 import React from 'react'
 
-import { cn } from '@/platform/lib/cn'
+import { cn } from '@/platform/ui/cn'
 
 /** Small body text: also the look of a figure's caption (`Caption`), so the two can't drift apart */
 export const SMALL_TEXT = 'text-sm leading-relaxed text-muted-foreground'

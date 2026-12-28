@@ -13,11 +13,25 @@ import { importFact, rulesBroken } from './model.mjs'
  * lint as eslint-plugin-boundaries policies, the scan as the model's matchers. This test runs both
  * on the real `src/` and fails when they flag different files for any import rule lint enforces, so
  * the two can't drift (#1820). The lint run ignores the baseline (ESLint's Node API never applies
- * bulk suppressions), so today's known breaks count on both sides.
+ * bulk suppressions), so any break the baseline holds counts on both sides.
  */
 const root = path.resolve(import.meta.dirname, '../..')
 const pairs = (list) => [...new Set(list)].sort()
 
+/** The rule ids each side reports for one file's imports. */
+const scanIds = ({ file, imports }) =>
+  imports.flatMap((imported) => {
+    const fact = importFact(file, imported)
+    return fact ? rulesBroken(fact).map((r) => r.id) : []
+  })
+const lintIds = (results) =>
+  results.flatMap((result) =>
+    result.messages
+      .filter((m) => m.ruleId === 'boundaries/dependencies')
+      .flatMap((m) => m.message.match(/\b[GL]\d{1,2}\b/g) ?? []),
+  )
+
+let eslint
 let scan
 let lint
 
@@ -26,15 +40,10 @@ beforeAll(async () => {
   const sources = readSourceImports(repository)
   const files = sources.map((s) => s.file)
   scan = pairs(
-    sources.flatMap(({ file, imports }) =>
-      imports.flatMap((imported) => {
-        const fact = importFact(file, imported)
-        return fact ? rulesBroken(fact).map((r) => `${file} ${r.id}`) : []
-      }),
-    ),
+    sources.flatMap((source) => scanIds(source).map((id) => `${source.file} ${id}`)),
   ).filter((pair) => LINT_RULES.includes(pair.split(' ')[1]))
 
-  const eslint = new ESLint({
+  eslint = new ESLint({
     cwd: root,
     ruleFilter: ({ ruleId }) => ruleId === 'boundaries/dependencies',
   })
@@ -42,9 +51,7 @@ beforeAll(async () => {
   lint = pairs(
     results.flatMap((result) => {
       const file = path.relative(root, result.filePath)
-      return result.messages
-        .filter((m) => m.ruleId === 'boundaries/dependencies')
-        .flatMap((m) => (m.message.match(/\b[GL]\d{1,2}\b/g) ?? []).map((id) => `${file} ${id}`))
+      return lintIds([result]).map((id) => `${file} ${id}`)
     }),
   ).filter((pair) => LINT_RULES.includes(pair.split(' ')[1]))
 }, 300_000)
@@ -56,7 +63,16 @@ describe('lint and the system map scan', () => {
     expect({ onlyLint, onlyScan }).toEqual({ onlyLint: [], onlyScan: [] })
   })
 
-  it('both see breaks, so the comparison is not empty by accident', () => {
-    expect(scan.length).toBeGreaterThan(0)
+  // The real `src/` may hold no break at all, so each side is shown one of its own.
+  it('both see a planted break, so an empty comparison is not empty by accident', async () => {
+    const file = 'src/modules/news/domain/planted.ts'
+    const text = "import { createHash } from 'node:crypto'\n"
+    const { read } = readRepository(root)
+    const [planted] = readSourceImports({
+      files: ['tsconfig.json', file],
+      read: (name) => (name === file ? text : read(name)),
+    })
+    expect(scanIds(planted)).toContain('L1')
+    expect(lintIds(await eslint.lintText(text, { filePath: file }))).toContain('L1')
   })
 })

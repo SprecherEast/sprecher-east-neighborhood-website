@@ -3,7 +3,7 @@
 import { ChevronDown, ChevronUp, GripHorizontal, GripVertical, X } from 'lucide-react'
 import React, { useEffect, useRef, useState } from 'react'
 
-import { cn } from '@/platform/lib/cn'
+import { cn } from '@/platform/ui/cn'
 import { Button } from '@/platform/ui/Button'
 
 import { GLASS_SURFACE as GLASS } from '@/platform/ui/glassSurface'

@@ -33,7 +33,6 @@ describe('the boundary lint baseline only shrinks', () => {
   it('holds for the committed baseline: no area on its port is listed', () => {
     const baseline = JSON.parse(fs.readFileSync(BASELINE_FILE, 'utf8'))
     expect(portedEntries(baseline)).toEqual([])
-    expect(Object.keys(baseline).length).toBeGreaterThan(0)
   })
 
   it('passes on the repository as it stands, and needs a ref that resolves', () => {

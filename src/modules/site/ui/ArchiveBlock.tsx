@@ -4,7 +4,7 @@ import { RichText } from '@/platform/richtext/RichText'
 import { Section } from '@/platform/ui/Section'
 
 import type { ArchiveBlockProps } from '../domain/blocks'
-import { cn } from '@/platform/lib/cn'
+import { cn } from '@/platform/ui/cn'
 import { READING_WIDTH } from '@/platform/ui/layoutSizes'
 
 /**

@@ -8,7 +8,7 @@ const files = [
   'src/modules/demo/domain/rule.ts',
   'src/modules/demo/ui/Card.tsx',
   'src/modules/demo/domain/sub/x.ts',
-  'src/platform/lib/cn.ts',
+  'src/platform/lib/paging.ts',
   'docs/reference/routes.md',
   'src/app/(frontend)/layout.tsx',
 ]
@@ -86,11 +86,11 @@ describe('resolves', () => {
   it.each([
     ['domain/rule.ts', true], // beside the note
     ['ui/', true], // a folder
-    ['lib/cn.ts', true], // under src/platform
-    ['src/platform/lib/cn.ts', true],
+    ['lib/paging.ts', true], // under src/platform
+    ['src/platform/lib/paging.ts', true],
     ['app/(frontend)/layout.tsx', true], // under src
     ['layout.tsx', true], // under src/app/(frontend)
-    ['cn.ts', true], // a bare name listed after its folder, found elsewhere
+    ['paging.ts', true], // a bare name listed after its folder, found elsewhere
     ['domain/', true],
     ['layout*.tsx', true],
     ['(frontend)/layout.tsx', true], // the end of a longer path
@@ -133,10 +133,10 @@ describe('links, as decision 0022 states them', () => {
   })
 
   it('treats a bare link like an abbreviation, and ./ and ../ links as exact', () => {
-    expect(resolves('cn.ts', ctx)).toBe(true)
-    expect(resolves('./cn.ts', ctx)).toBe(false)
-    expect(resolves('../../platform/lib/cn.ts', ctx)).toBe(true)
-    expect(resolves('../lib/cn.ts', ctx)).toBe(false)
+    expect(resolves('paging.ts', ctx)).toBe(true)
+    expect(resolves('./paging.ts', ctx)).toBe(false)
+    expect(resolves('../../platform/lib/paging.ts', ctx)).toBe(true)
+    expect(resolves('../lib/paging.ts', ctx)).toBe(false)
   })
 })
 

@@ -1,6 +1,6 @@
 import React from 'react'
 
-import { cn } from '@/platform/lib/cn'
+import { cn } from '@/platform/ui/cn'
 import type { ImageRef } from '@/platform/lib/content'
 
 import { Breadcrumbs, type BreadcrumbItem } from './Breadcrumbs'

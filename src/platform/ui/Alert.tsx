@@ -2,7 +2,7 @@ import { cva } from 'class-variance-authority'
 import { CircleAlert, CircleCheck, Info, TriangleAlert, type LucideIcon } from 'lucide-react'
 import React from 'react'
 
-import { cn } from '@/platform/lib/cn'
+import { cn } from '@/platform/ui/cn'
 
 /*
  * A message box in one of four tones (#226). Each tone is a 10% tint of its colour with the
