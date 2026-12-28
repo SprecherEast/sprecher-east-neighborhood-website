@@ -91,7 +91,7 @@ export const ExternalSite = defineExample({
       icon={<ExternalLink aria-hidden="true" />}
       iconPosition="end"
     >
-      Visit the city website
+      Visit example.com
     </Link>
   ),
 })

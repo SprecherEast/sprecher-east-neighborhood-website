@@ -23,6 +23,25 @@ function ShowToast({ roomy, ...props }: Omit<ToastProps, 'onDismiss'> & { roomy?
   )
 }
 
+// `Record`s over the toast's choices: one added to `Toast` fails the type-check until it has words
+const ENDINGS: Record<NonNullable<ToastProps['ending']>, string> = {
+  fade: 'Saved. This note goes by itself.',
+  close: 'Times can change. Close this when you have read it.',
+  accept: 'Times can change. Please check before you go.',
+}
+const TONES: Record<NonNullable<ToastProps['tone']>, string> = {
+  info: "We're checking the new date.",
+  success: 'Thanks. Your note is in.',
+  warning: 'Paths can be icy this week.',
+  error: "That didn't go through. Please try again.",
+}
+const PLACEMENTS: Record<NonNullable<ToastProps['placement']>, string> = {
+  screen: 'At the bottom of the screen.',
+  above: 'Just above this panel.',
+  panel: 'On this panel.',
+  floor: 'Low on the screen.',
+}
+
 export const Default = defineExample({
   purpose: 'A short notice at the bottom of the screen that fades after a few seconds',
   render: () => <ShowToast message="Saved. Your choices are up to date." />,
@@ -33,9 +52,7 @@ export const Endings = defineExample({
   settings: {
     ending: { kind: 'choice', options: ['fade', 'close', 'accept'], default: 'close' },
   },
-  render: ({ ending }) => (
-    <ShowToast key={ending} ending={ending} message="Times can change. Check before you go." />
-  ),
+  render: ({ ending }) => <ShowToast key={ending} ending={ending} message={ENDINGS[ending]} />,
 })
 
 export const Tones = defineExample({
@@ -43,9 +60,7 @@ export const Tones = defineExample({
   settings: {
     tone: { kind: 'choice', options: ['info', 'success', 'warning', 'error'], default: 'success' },
   },
-  render: ({ tone }) => (
-    <ShowToast key={tone} tone={tone} title="Heads up" message="Here's a short note for you." />
-  ),
+  render: ({ tone }) => <ShowToast key={tone} tone={tone} title="Heads up" message={TONES[tone]} />,
 })
 
 export const Placements = defineExample({
@@ -58,6 +73,6 @@ export const Placements = defineExample({
     },
   },
   render: ({ placement }) => (
-    <ShowToast roomy key={placement} placement={placement} message="This is an estimate." />
+    <ShowToast roomy key={placement} placement={placement} message={PLACEMENTS[placement]} />
   ),
 })

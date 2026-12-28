@@ -4,6 +4,16 @@ import { Search } from 'lucide-react'
 
 import { defineExample } from './example'
 import { Field } from './Field.client'
+import type { FieldInputProps } from './FieldInput.client'
+
+// A `Record` over the kinds: one added to `Field.Input` fails the type-check until it has a label
+const LABELS: Record<NonNullable<FieldInputProps['type']>, string> = {
+  text: 'Street',
+  email: 'Email',
+  number: 'How many are coming?',
+  password: 'Password',
+  search: 'Search the site',
+}
 
 export const Default = defineExample({
   purpose: 'One line of text',
@@ -24,7 +34,7 @@ export const Kinds = defineExample({
     },
   },
   render: ({ type }) => (
-    <Field label="Your answer">
+    <Field label={LABELS[type]}>
       <Field.Input type={type} autoComplete="off" />
     </Field>
   ),
