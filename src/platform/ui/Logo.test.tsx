@@ -35,7 +35,7 @@ describe('LogoLink (#741)', () => {
     const { container } = render(
       <>
         <LogoLink />
-        <Logo className="text-2xl" />
+        <Logo />
       </>,
     )
     await expectAccessible(container)

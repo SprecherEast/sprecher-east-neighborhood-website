@@ -6,8 +6,8 @@ export const Default = defineExample({
   render: () => <LogoLink />,
 })
 
-export const Large = defineExample({
-  purpose: 'The name alone, larger, as the footer shows it',
+export const NameAlone = defineExample({
+  purpose: 'The name alone, for a place that is not a link',
   of: 'Logo',
-  render: () => <Logo className="text-2xl" />,
+  render: () => <Logo />,
 })

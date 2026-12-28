@@ -46,8 +46,8 @@ export function BrandLogoGallery() {
         <GalleryVariant label="a link to the home page, as in the header">
           <LogoLink />
         </GalleryVariant>
-        <GalleryVariant label="larger, as in the footer">
-          <Logo className="text-2xl" />
+        <GalleryVariant label="the name alone, not a link">
+          <Logo />
         </GalleryVariant>
       </GalleryEntry>
       <GalleryEntry name="TextDivider">
