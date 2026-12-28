@@ -3,7 +3,7 @@
 // context, so no HTTP caller can set them. Both sides import them from here: the `data/` file that
 // sets a key and the `cms/` hook that reads it may not import each other, and the domain names no
 // Payload vocabulary (decision 0026, rule L2, #1906). The values are unchanged from when each
-// lived in Accounts' domain.
+// lived in its area.
 
 /**
  * Set by the public sign-up's create, so the first-account rule skips it: the public sign-up
@@ -25,3 +25,9 @@ export const CURRENT_PASSWORD_CONFIRMED = 'accounts.currentPasswordConfirmed'
  * change-your-email flow).
  */
 export const NEW_EMAIL_CONFIRMED = 'accounts.newEmailConfirmed'
+
+/**
+ * Set while AI agent access ends a client's or a family's tokens, so the tokens collection's hook
+ * does not start another revocation for each row that one changes (#1501, #1936).
+ */
+export const REVOKING_OAUTH_FAMILY = 'revokingOAuthFamily'

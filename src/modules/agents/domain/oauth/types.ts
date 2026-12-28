@@ -4,23 +4,21 @@ import type { Scope } from '../scopes'
 import type { TokenKind } from './constants'
 
 /*
- * Ids are the kernel's opaque `ItemId` (decision 0026 §3.2): the sign-in only hands back an id a
- * store gave, and the store translates it at its edge (#1924). `Id` stays a parameter for one
- * reader only: the stored row's mapper (`credentialRow.ts`), which still reads Payload's own
- * numbers for the MCP credential check until that check moves onto the ports (#1936).
+ * Ids are the kernel's opaque `ItemId` (decision 0026 §3.2): the core only hands back an id a store
+ * gave, and the store translates it at its edge (#1924, #1936).
  */
 
 /** An AI tool an admin registered, as the sign-in rules need it. */
-export type OAuthClient<Id = ItemId> = {
+export type OAuthClient = {
   /** The record's own id */
-  id: Id
+  id: ItemId
   /** The public name the tool is given */
   clientId: string
   name: string
   redirectUris: string[]
   enabled: boolean
   /** The agent account every token of this client acts as */
-  agentId: Id
+  agentId: ItemId
   /** What it may be given: a token carries at most these, and a change applies on the next call */
   scopes: Scope[]
   /** After this moment the client is refused, with every token it holds; null for none */
@@ -31,14 +29,14 @@ export type OAuthClient<Id = ItemId> = {
  * A stored code, access token or refresh token: everything but the secret itself. A family is one
  * approval and everything issued from it, so a replay can end all of it at once.
  */
-export type Credential<Id = ItemId> = {
-  id: Id
+export type Credential = {
+  id: ItemId
   kind: TokenKind
   family: string
   /** Its client as it is now, so a client switched off, expired or moved is seen at once */
-  client: Pick<OAuthClient<Id>, 'id' | 'clientId' | 'enabled' | 'agentId' | 'scopes' | 'expiresAt'>
-  agentId: Id
-  consentedBy: Id | null
+  client: Pick<OAuthClient, 'id' | 'clientId' | 'enabled' | 'agentId' | 'scopes' | 'expiresAt'>
+  agentId: ItemId
+  consentedBy: ItemId | null
   resource: string
   scope: string[]
   expiresAt: Date

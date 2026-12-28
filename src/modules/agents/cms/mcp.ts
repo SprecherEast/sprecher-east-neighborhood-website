@@ -16,6 +16,7 @@ import { AGENT_RUNS } from '../domain/runs'
 import { agentViewsOf, type ContentForAgents } from './agentViews'
 import { adminOnlyApiKeys } from './apiKeys'
 import {
+  type AccessTokenFlowsFor,
   type AgentFlowsFor,
   type DraftPictureFlowsFor,
   flowsOf,
@@ -23,7 +24,7 @@ import {
   type ReviewFlowsFor,
   type SuggestionFlowsFor,
 } from './flows'
-import { authenticateOAuth } from './oauth/authenticateBearer'
+import { authenticateOAuth, type FindAgentUser } from './oauth/authenticateBearer'
 import { applyScopes } from './scopes'
 import { publishItemTool, unpublishItemTool } from './tools/publishItem'
 import { setPicturesTool } from './tools/setPictures'
@@ -81,6 +82,9 @@ const authenticateKey = async (
   return { settings, scopes: scopesOf(record.scopes) }
 }
 
+/** What lets an access token in: the core's check, and Accounts' read of the user it acts as. */
+type OAuthAccess = { accessFor: AccessTokenFlowsFor; findAgentUser: FindAgentUser }
+
 /**
  * A per-connection limit counted before the credential is looked up, so guessing keys is slow;
  * then the credential, either one of our OAuth access tokens (#1501, recognised by its prefix,
@@ -90,7 +94,7 @@ const authenticateKey = async (
  * valid credential, 401 pointing at the OAuth metadata. Last, the credential's scopes narrow what
  * the plugin serves, and a call outside them is a 403 naming the scope it needs (`cms/scopes.ts`).
  */
-const checkAgentKeyFor = (optionsOf: () => MCPPluginConfig) =>
+const checkAgentKeyFor = (access: OAuthAccess, optionsOf: () => MCPPluginConfig) =>
   async function checkAgentKey(
     req: PayloadRequest,
     defaultSettings: (apiKey?: null | string) => Promise<MCPAccessSettings>,
@@ -103,7 +107,13 @@ const checkAgentKeyFor = (optionsOf: () => MCPPluginConfig) =>
       const credential = token !== null && tokenKindOf(token) === 'access' ? 'oauth' : 'key'
       const { settings, scopes } =
         credential === 'oauth' && token !== null
-          ? await authenticateOAuth(req, token, mcpResource(getServerSideURL()), optionsOf())
+          ? await authenticateOAuth(
+              access,
+              req,
+              token,
+              mcpResource(getServerSideURL()),
+              optionsOf(),
+            )
           : await authenticateKey(defaultSettings, new Date(now))
       if (!hasAgent(settings.user)) throw new UnauthorizedError()
       if (!requests.tryTake(String(settings.id), MCP_LIMITS.perKey, now)) throw tooMany()
@@ -133,11 +143,15 @@ const checkAgentKeyFor = (optionsOf: () => MCPPluginConfig) =>
  * pictures) through `ownersWordFor`; those flows reach the items only through the suggestion
  * contracts News and Events bind, which `payload.config.ts`, the composition root, passes to
  * `cms.ts` (#1872, #1873). What an agent may read of events, posts and categories, and the words that
- * describe them, come from their owners the same way (`contentForAgents`, #1938).
+ * describe them, come from their owners the same way (`contentForAgents`, #1938). An access token is
+ * checked by the core through `accessFor`, and the account it acts as is read by Accounts
+ * (`findAgentUser`, #1936).
  * Each tool is given only the part it needs.
  */
 export function createMcpOptions({
   contentForAgents,
+  accessFor,
+  findAgentUser,
   flowsFor,
   suggestFor,
   reviewFor,
@@ -150,7 +164,7 @@ export function createMcpOptions({
   reviewFor: ReviewFlowsFor
   draftPicturesFor: DraftPictureFlowsFor
   ownersWordFor: OwnersWordFlowsFor
-}): MCPPluginConfig {
+} & OAuthAccess): MCPPluginConfig {
   const [events, posts, categories] = contentForAgents
   const views = agentViewsOf(contentForAgents)
   /** Another owner's content: found and nothing more, described in its owner's words. */
@@ -179,7 +193,7 @@ export function createMcpOptions({
     },
     overrideApiKeyCollection: adminOnlyApiKeys,
     // An OAuth token reaches what these options offer (`authenticateOAuth`)
-    overrideAuth: checkAgentKeyFor(() => options),
+    overrideAuth: checkAgentKeyFor({ accessFor, findAgentUser }, () => options),
     mcp: {
       tools: [
         // Only its flow, on the intakes: the suggest-scope tool never holds the review desks

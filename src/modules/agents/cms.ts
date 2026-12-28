@@ -17,6 +17,7 @@ import { getServerSideURL } from '@/platform/lib/getURL'
 import { startOfToday } from '@/platform/lib/timezone'
 
 import { type AccountReader, agentAccountsOf } from './domain/agentAccounts'
+import { checkAccessToken } from './application/oauth/checkAccessToken'
 import { ownersWordFlows } from './application/ownersWord/ownersWordFlows'
 import { draftPictureFlows } from './application/pictures/draftPictureFlows'
 import { publisherFlows, publisherReportFlows } from './application/publisher/publisherFlows'
@@ -28,6 +29,7 @@ import type { ContentForAgents } from './cms/agentViews'
 import { agentReviewItems } from './cms/agentReviewItems'
 import { createAgentRuns } from './cms/agentRuns'
 import {
+  type AccessTokenFlowsFor,
   type AgentFlowsFor,
   type DraftPictureFlowsFor,
   flowsOf,
@@ -40,6 +42,9 @@ import {
 } from './cms/flows'
 import { withRunKeepers as keepersOn } from './cms/keepers'
 import { createMcpOptions as mcpOptions } from './cms/mcp'
+import type { FindAgentUser } from './cms/oauth/authenticateBearer'
+import { createOAuthClients } from './cms/oauth/oauthClients'
+import { createOAuthTokens } from './cms/oauth/oauthTokens'
 import { createPublisherTask as publisherOn } from './cms/publisher'
 import { createRunRetentionTask as retentionOn } from './cms/runRetention'
 import {
@@ -54,18 +59,50 @@ import { agentsAdapter } from './data/adapter'
 
 export { AgentReviews } from './cms/agentReviews'
 export { mcpAnswersWhenDone } from './cms/mcpWholeAnswer'
-export { OAuthClients } from './cms/oauth/oauthClients'
-export { OAuthTokens } from './cms/oauth/oauthTokens'
 export { PublishRuleSettings } from './cms/publishRuleSettings'
 
 /** The areas' suggestion contracts, as `payload.config.ts` passes them to each part built here. */
 type Contracts = { suggestions: SuggestionStores }
 
-/** Accounts' reader for one request, as `payload.config.ts` passes it to the publisher (#1929). */
+/**
+ * Accounts' reader for one request, as `payload.config.ts` passes it to the publisher (#1929) and to
+ * the check on every MCP call (#1936).
+ */
 type AccountsFor = (req: PayloadRequest) => AccountReader
 
 /** The flows of one request: the use cases on that request's run log. */
 const flowsFor: AgentFlowsFor = (req) => agentFlows(agentsAdapter.runLogFor(req))
+
+/**
+ * What the OAuth collections' hooks do to a client's credentials, inside the save's own request: the
+ * two methods for them alone, never the sign-in's (#1936).
+ */
+const { revocationsFor, clientIds } = agentsAdapter
+
+/** The AI tools an admin registered, with their public ids and revocations bound. */
+export const OAuthClients = createOAuthClients({ clientIds, revocationsFor })
+
+/** The sign-ins of those tools, with the family's revocation bound. */
+export const OAuthTokens = createOAuthTokens(revocationsFor)
+
+/**
+ * The check on every MCP call with an access token (#1936): the credential store and Accounts'
+ * reader, each on that request, with the time read here at each check.
+ */
+const accessFor =
+  (accountsFor: AccountsFor): AccessTokenFlowsFor =>
+  (req) => ({
+    checkAccessToken: (token, resource) =>
+      checkAccessToken(
+        {
+          credentials: agentsAdapter.oauthStores(req.payload).credentials,
+          accounts: agentAccountsOf(accountsFor(req)),
+        },
+        token,
+        resource,
+        new Date(),
+      ),
+  })
 
 /**
  * The run log's upkeep of one request (#1931): its use cases on that request's run log and the
@@ -183,16 +220,28 @@ const ownersWordFor = (suggestions: SuggestionStores): OwnersWordFlowsFor => {
   }
 }
 
+/** What `payload.config.ts` hands the MCP plugin's options from the other areas. */
+type McpParts = Contracts & {
+  contentForAgents: ContentForAgents
+  agentAccounts: AccountsFor
+  findAgentUser: FindAgentUser
+}
+
 /**
- * The MCP plugin's options, with the tools bound to this area's flows, and what an agent may read of
- * other owners' content as each declares it (#1938).
+ * The MCP plugin's options, with the tools bound to this area's flows, what an agent may read of
+ * other owners' content as each declares it (#1938), and the check of an access token bound to
+ * Accounts' two reads of the account it acts as (#1936).
  */
 export const createMcpOptions = ({
   suggestions,
   contentForAgents,
-}: Contracts & { contentForAgents: ContentForAgents }) =>
+  agentAccounts,
+  findAgentUser,
+}: McpParts) =>
   mcpOptions({
     contentForAgents,
+    accessFor: accessFor(agentAccounts),
+    findAgentUser,
     flowsFor,
     suggestFor: suggestFor(suggestions),
     reviewFor: reviewFor(suggestions),

@@ -7,7 +7,8 @@ import { agentAccountsOf } from '../domain/agentAccounts'
 import type { AuthorizationStores } from '../domain/ports'
 
 /*
- * The sign-in's stores in memory, for the model's tests (#1924). Held to the same contract as the
+ * The sign-in's stores in memory, for the tests of the OAuth library's model (#1924) and of the
+ * check on every MCP call (#1936). Held to the same contract as the
  * Payload stores (`oauthStoreContract.ts`), so a test on it says what the real stores do. It keeps
  * a hash of each secret, never the secret, and joins each credential to its client as the client
  * is now. The accounts are a fake of the reader Accounts supplies, whose real one Accounts holds to a
@@ -104,6 +105,20 @@ export function inMemoryOAuthStores({
 
       async isFamilyEnded(family) {
         return [...credentials.values()].some((c) => c.family === family && c.revokedAt)
+      },
+
+      async revokeUnrevoked(which, at) {
+        for (const kept of credentials.values()) {
+          const named =
+            'family' in which ? kept.family === which.family : kept.clientId === which.clientRecord
+          if (named && !kept.revokedAt) kept.revokedAt = at
+        }
+      },
+
+      async deleteAllOfClient(clientRecord) {
+        for (const [id, kept] of credentials) {
+          if (kept.clientId === clientRecord) credentials.delete(id)
+        }
       },
     },
 

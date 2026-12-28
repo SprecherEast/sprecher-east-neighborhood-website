@@ -491,6 +491,8 @@ are in the [area note](../../src/modules/agents/README.md#rules-and-the-tests-th
 - **The reviewer's account** (#1929): `src/payload.config.ts` hands `createPublisherTask` Accounts'
   reader for each request, which the publisher asks whether the reviewer's account is still an
   agent's; one that is gone or can't be read is not (`cms/publisher.payload.test.ts`).
+- **The check on every call with an access token** (#1936):
+  [agent OAuth](agent-oauth.md#the-check-on-every-call).
 
 ## Run history (`agent-runs`)
 

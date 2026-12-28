@@ -1,7 +1,1 @@
-{
-  "src/modules/agents/domain/oauth/secrets.ts": {
-    "boundaries/dependencies": {
-      "count": 1
-    }
-  }
-}
+{}

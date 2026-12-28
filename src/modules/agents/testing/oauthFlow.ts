@@ -9,10 +9,11 @@ import { getServerSideURL } from '@/platform/lib/getURL'
 import { toItemId } from '@/platform/payload/storedId'
 import type { Account } from '@/platform/payload/testing/inMemoryPayload'
 
+import { hashToken } from '../data/oauth/secrets'
 import type { AccountReader } from '../domain/agentAccounts'
 import type { RawParams } from '../domain/oauth/authorizeRequest'
 import type { ConsentRequest } from '../domain/oauth/consent'
-import { OAUTH_CLIENTS } from '../domain/oauth/constants'
+import { OAUTH_CLIENTS, OAUTH_TOKENS, type TokenKind } from '../domain/oauth/constants'
 import { mcpResource, siteAddressesOf } from '../domain/oauth/resource'
 import { SCOPES, type Scope } from '../domain/scopes'
 import type { Decision } from '../application/oauth/decideConsent'
@@ -144,6 +145,18 @@ export function onlyDoc<T>(result: { docs: T[] }): T {
   if (doc === undefined) throw new Error('The query found nothing')
   return doc
 }
+
+/** The stored row of a token of this kind, found as the store finds it: by its hash. */
+export const storedToken = async (payload: Payload, kind: TokenKind, token: string) =>
+  onlyDoc(
+    await payload.find({
+      collection: OAUTH_TOKENS,
+      where: { tokenHash: { equals: hashToken(token, payload.secret) }, kind: { equals: kind } },
+      limit: 1,
+      depth: 0,
+      overrideAccess: true,
+    }),
+  )
 
 export const codeFrom = (url: string): string => new URL(url).searchParams.get('code') ?? ''
 

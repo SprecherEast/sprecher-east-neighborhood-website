@@ -11,6 +11,8 @@ import { payloadClientRegistry, payloadReviewerClients } from './oauth/clients'
 import { signedConsentTickets } from './oauth/consentTickets'
 import { getOAuthPayload } from './oauth/context'
 import { payloadCredentialStore } from './oauth/credentials'
+import { payloadRevocations } from './oauth/revocations'
+import { randomClientIds } from './oauth/secrets'
 import { payloadViewers } from './oauth/viewer'
 import { payloadApprovedPictures } from './pictures/approvedPictures'
 import { libraryFiles, payloadPictureLibrary } from './pictures/library'
@@ -34,8 +36,9 @@ const noAccounts = agentAccountsOf({ find: async () => null })
  * and on the accounts the entry file hands it, which this area never reads itself (#1929), and reads
  * the clock here, at the edge (#1924, #1926); the approval page's tickets are signed here
  * with the site's secret, which no use case sees (#1925, #1927), and its viewer is read from the
- * headers the entry files pass (#1925). The run log is built on the request of the tool or hook
- * that asks, so it reads and writes as that agent (#1930). The categories are the content base's
+ * headers the entry files pass (#1925). What an admin's change in Admin does to a client's
+ * credentials runs on the request of the hook that asks (#1936). The run log is built on the
+ * request of the tool or hook that asks, so it reads and writes as that agent (#1930). The categories are the content base's
  * store, read as a visitor reads them, and the publish rule's settings are read past access, both
  * on the request's Payload (#1933). The review log is kept past access, on the request (#2043),
  * and settled there by the publisher, which also reads the reviewer's clients past access and asks
@@ -52,6 +55,8 @@ const noAccounts = agentAccountsOf({ find: async () => null })
 export const agentsAdapter: AgentsAdapter<Payload, PayloadRequest> = {
   storage: getOAuthPayload,
   oauthStores,
+  revocationsFor: (req) => payloadRevocations(req.payload, req),
+  clientIds: randomClientIds,
   authorizationServer: (payload, resource, accounts = noAccounts) =>
     createAuthorizationServer(
       { ...oauthStores(payload), accounts },

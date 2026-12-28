@@ -60,14 +60,15 @@ export const accountNamesFor = accountsAdapter.namesFor
 
 /**
  * The accounts AI agents act as, for the CMS's request (#1928): each one's id, its name and whether
- * it is an agent's.
- * @public For AI agent access through `payload.config.ts`, whose own steps switch over (#1923)
+ * it is an agent's. `payload.config.ts` hands it to AI agent access, for its publisher (#1929) and
+ * its check on every MCP call (#1936).
  */
 export const agentAccounts = accountsAdapter.agentAccountsFor
 
 /**
  * The stored account an agent's credential acts as, or null when it is gone or no longer an
  * agent's (#1928): for the MCP plugin, which applies collection access to it, never for a core.
- * @public For AI agent access through `payload.config.ts`, whose own steps switch over (#1936)
+ * `payload.config.ts` hands it to AI agent access, which reads it on every MCP call with an access
+ * token (#1936).
  */
 export const findAgentUser = accountsAdapter.agentUser

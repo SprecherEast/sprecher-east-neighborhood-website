@@ -3,14 +3,44 @@ import type { Payload } from 'payload'
 
 import type { ItemId } from '@/platform/lib'
 import { sqliteTable } from '@/platform/payload/sqliteTable'
-import { toItemId, toStoredId } from '@/platform/payload/storedId'
+import { toStoredId } from '@/platform/payload/storedId'
 
-import { OAUTH_TOKENS } from '../../domain/oauth/constants'
-import { toCredential } from '../../domain/oauth/credentialRow'
-import { credentialByHash, revokedInFamily } from '../../domain/oauth/queries'
-import { hashToken } from '../../domain/oauth/secrets'
-import type { Credential } from '../../domain/oauth/types'
+import { OAUTH_CLIENTS, OAUTH_TOKENS } from '../../domain/oauth/constants'
 import type { CredentialStore } from '../../domain/ports'
+import { toCredential } from './credentialRow'
+import { payloadRevocations } from './revocations'
+import { hashToken } from './secrets'
+
+/** The stored credential for an HMAC hash, with the client fields its rules read (#1499 adds scopes and expiry). */
+const credentialByHash = (tokenHash: string) =>
+  ({
+    collection: OAUTH_TOKENS,
+    where: { tokenHash: { equals: tokenHash } },
+    limit: 1,
+    depth: 1,
+    pagination: false,
+    populate: {
+      [OAUTH_CLIENTS]: {
+        clientId: true,
+        enabled: true,
+        agent: true,
+        scopes: true,
+        expiresAt: true,
+      },
+    },
+    overrideAccess: true,
+  }) as const
+
+/** Rows of a family that have been revoked: one is enough to end the whole family. */
+const revokedInFamily = (family: string) =>
+  ({
+    collection: OAUTH_TOKENS,
+    where: { family: { equals: family }, revokedAt: { exists: true } },
+    limit: 1,
+    depth: 0,
+    pagination: false,
+    overrideAccess: true,
+  }) as const
 
 /** A stored id the store must have: one it never gave is the caller's mistake, never stored. */
 function storedIdOf(id: ItemId, what: string): number {
@@ -18,15 +48,6 @@ function storedIdOf(id: ItemId, what: string): number {
   if (stored === null) throw new Error(`The OAuth credential names no stored ${what}`)
   return stored
 }
-
-/** The row's Payload ids as the core's opaque ids */
-const withItemIds = (c: Credential<number>): Credential => ({
-  ...c,
-  id: toItemId(c.id),
-  client: { ...c.client, id: toItemId(c.client.id), agentId: toItemId(c.client.agentId) },
-  agentId: toItemId(c.agentId),
-  consentedBy: c.consentedBy === null ? null : toItemId(c.consentedBy),
-})
 
 /** The tokens table, for the two statements Payload's own API cannot make atomic. */
 const tokensTable = (payload: Payload) => sqliteTable(payload, 'oauth_tokens')
@@ -62,8 +83,7 @@ export function payloadCredentialStore(payload: Payload): CredentialStore {
     // Also the client's state now
     async findBySecret(secret) {
       const { docs } = await payload.find(credentialByHash(hashToken(secret, payload.secret)))
-      const row = docs[0] ? toCredential(docs[0]) : null
-      return row ? withItemIds(row) : null
+      return docs[0] ? toCredential(docs[0]) : null
     },
 
     /**
@@ -102,5 +122,7 @@ export function payloadCredentialStore(payload: Payload): CredentialStore {
       const { docs } = await payload.find(revokedInFamily(family))
       return docs.length > 0
     },
+
+    ...payloadRevocations(payload),
   }
 }
