@@ -3,6 +3,7 @@ import { Logo, LogoLink } from './Logo'
 
 export const Default = defineExample({
   purpose: 'The link to the home page, at the start of a header or a menu',
+  of: 'LogoLink',
   render: () => <LogoLink />,
 })
 

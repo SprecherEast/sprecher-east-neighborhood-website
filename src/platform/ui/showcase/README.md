@@ -38,4 +38,4 @@ How the kit is shown: Storybook, and the native showcase built from an examples 
 
 ## Known gaps
 
-- None known.
+- Some components can't be shown without a change to the component or the reader: `Form`, `DateBadge`, `RouteDialog`, `BillToastSlot`, and the `action` of `Field` and `Toast` (the reader reads an attribute of that name as an address); #2165.
