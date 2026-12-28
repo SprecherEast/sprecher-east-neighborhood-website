@@ -20,8 +20,9 @@ export interface DismissibleProps {
   children: React.ReactNode
 }
 
-/**
- * A notice a visitor can close, and it stays closed (#814). The server renders it, so it shows without
+/** A notice a visitor can close, and it stays closed. */
+/*
+ * The server renders it (#814), so it shows without
  * scripting and the cached page needs no cookie; a visitor who closed it earlier sees it
  * collapse as the page loads, before it is painted.
  */

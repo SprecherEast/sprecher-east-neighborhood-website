@@ -71,8 +71,9 @@ export type ArticlePageProps = {
   children: React.ReactNode
 }
 
-/**
- * The page of a post or an event: title, facts, picture, text and related content. It also brings the
+/** The page of a post or an event: title, facts, picture, text and related content. */
+/*
+ * It also brings the
  * structured data and the breadcrumbs, and lays the text and the left rail out with `DetailLayout`. Written once for both; each page keeps what is its own (the
  * metadata, the text above the body, the related content).
  */

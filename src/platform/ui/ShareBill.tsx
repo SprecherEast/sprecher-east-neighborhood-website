@@ -24,7 +24,8 @@ export type ShareSlice = {
 }
 
 /**
- * A slice's name, shortened on the narrowest phones: when it has a short form, the rest hides there but
+ * A slice's name, shortened on the narrowest phones.
+ * When it has a short form, the rest hides there but
  * stays for screen readers.
  */
 export function SliceName({ name, shortName }: { name: string; shortName?: string }) {

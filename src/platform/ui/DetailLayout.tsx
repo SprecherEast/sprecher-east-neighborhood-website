@@ -19,9 +19,9 @@ export type DetailLayoutProps = {
   className?: string
 }
 
-/**
- * Two columns, a rail beside the main content, that stack on a phone (#434, #677): a post's or an
- * event's page under its header. From `lg` the rail is on the left. The rail holds the page menu, a divider, then the
+/** Two columns, a rail beside the main content, that stack on a phone. */
+/*
+ * A post's or an event's page under its header (#434, #677). From `lg` the rail is on the left. The rail holds the page menu, a divider, then the
  * related content, and sticks as one piece, scrolling inside itself when it is taller than the
  * screen. Below `lg` it is one column in reading order: the page menu bar, the article, then the
  * related content under it, never directly under the page menu.

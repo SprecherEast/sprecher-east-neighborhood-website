@@ -28,9 +28,9 @@ const SHOWN_AT: Record<string, string> = {
 
 const showKey = (sizes: BackdropSize[]) => sizes.join(' ')
 
-/**
- * The faded photo behind the title of a post or an event, cropped for each screen (#1024): edge to
- * edge, slightly grayed, then washed with a `--surface` scrim, so the title and the category keep the
+/** The faded photo behind the title of a post or an event, cropped for each screen. */
+/*
+ * It runs edge to edge (#1024), slightly grayed, then washed with a `--surface` scrim, so the title and the category keep the
  * contrast the theme was checked for over the lightest and the darkest a photo can be, in light
  * and dark (`BAND_PHOTO_ALPHA` and `BAND_SCRIM_ALPHA` in the theme contract, tested in
  * `themes.test.ts`; the classes below carry the same numbers, tested here). Each crop

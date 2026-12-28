@@ -15,8 +15,9 @@ type Props = {
   children: React.ReactNode
 }
 
-/**
- * A dialog with an address of its own, which the back button closes (#946). The page that opens it is still behind, and closing
+/** A dialog with an address of its own, which the back button closes. */
+/*
+ * The page that opens it is still behind (#946), and closing
  * it, with the close button or Escape too, goes back one step in the browser's
  * history, so the reader lands where they were. It is meant for an intercepted route, which a
  * direct visit shows as the full page (Next.js parallel and intercepting routes). It is always

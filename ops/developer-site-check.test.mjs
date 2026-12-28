@@ -11,6 +11,9 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { siteFaces, writePagesFonts, writeShowcaseFonts } from './developer-site-fonts.mjs'
 import { OPS } from './umami-harness.mjs'
 
+/** The site's logos: the one source the developer pages' build reads them from (#1533) */
+const BRAND = path.join(OPS, '../public/brand')
+
 let dir = ''
 const p = (...parts) => path.join(dir, 'site', ...parts)
 const write = (name, text = 'x\n') => {
@@ -34,6 +37,7 @@ beforeEach(() => {
   write('storybook/assets/app.js', 'console.log(1)\n')
   writePagesFonts(p())
   writeShowcaseFonts(p('storybook'))
+  fs.cpSync(BRAND, p('brand'), { recursive: true })
 })
 afterEach(() => fs.rmSync(dir, { recursive: true, force: true }))
 
@@ -66,6 +70,14 @@ describe('developer-site-check.sh: a folder that may be served', () => {
     fs.rmSync(p('storybook'), { recursive: true })
     const { code, out } = await check()
     expect(code, out).toBe(0)
+  })
+
+  it('refuses the pages without one of the site’s logos, or with another file under its name', async () => {
+    const [logo] = fs.readdirSync(BRAND)
+    write(`brand/${logo}`, 'another picture')
+    await refused(`a brand file is missing or differs: brand/${logo}`)
+    fs.rmSync(p('brand'), { recursive: true })
+    await refused(`a brand file is missing or differs: brand/${logo}`)
   })
 
   it('refuses no folder, a missing folder and a link in place of the folder', async () => {

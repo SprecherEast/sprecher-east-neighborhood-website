@@ -20,8 +20,8 @@ export type FieldMoneyProps = Omit<
 }
 
 /**
- * A box for whole dollars, with commas as the reader types (#1035): a dollar sign
- * stands before the digits, and cents are cut. The caret stays after the digit the reader just
+ * A box for whole dollars, with commas as the reader types.
+ * A dollar sign stands before the digits, and cents are cut (#1035). The caret stays after the digit the reader just
  * typed or deleted, even when commas appear before it. Deleting a number's first digit keeps the
  * zeros left in front until the reader leaves the box, so the digit typed next replaces it and the
  * number keeps its size (#1172). Place it inside a `Field`.

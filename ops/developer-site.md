@@ -54,7 +54,7 @@ developer site, files and block, as it was:
    a link into the file it points to. Then they are copied into a staging folder (the pages at the top, the
    showcase in `storybook/`; a page called `storybook` is refused), which `developer-site-check.sh` judges again:
    only the names Next.js exports (`index.html`, `404.html`, `index.txt`, `__next.*.txt`, `_next/`, `_not-found/`,
-   `404/`, `showcase/`, `map/`) and `storybook/`, and a new top-level page is added to that list in the script on purpose;
+   `404/`, `showcase/`, `map/`, `brand/`) and `storybook/`, with each of the site's logos (`public/brand/`, which the build reads: `developer/app/brand/`) in `brand/` as the release holds it, and a new top-level page is added to that list in the script on purpose;
    no link, no file with another name elsewhere, no hidden name, no file named like a database (with its `-wal` and
    `-shm`), key, dump, archive, backup, log or environment file, in any letter case, nothing writable by anyone, at
    most `DEVELOPER_MAX_BYTES` (100 MiB), no mention of Google's font hosts in any file, in any letter case, and each

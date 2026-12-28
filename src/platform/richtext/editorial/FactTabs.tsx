@@ -148,8 +148,9 @@ function FactTabPanel({
 }
 
 /**
- * Key facts as tabs, each opening its own charts or timelines (#664): each fact is a tab button
- * (`FactCard` as a tab), and its panel has a heading, a definition and those pictures. `Tabs` renders every panel on the server and
+ * Key facts as tabs, each opening its own charts or timelines.
+ * Each fact is a tab button (`FactCard` as a tab), and its panel has a heading, a definition and those
+ * pictures (#664). `Tabs` renders every panel on the server and
  * shows one at a time only when scripting is on, so with it off the panels read stacked, each under
  * its heading. A tab with no renderable picture still shows its definition.
  */

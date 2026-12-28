@@ -32,9 +32,9 @@ export type MetaBarProps = {
   className?: string
 }
 
-/**
- * The one line of facts above an article, with a groove under it (#1002, the industry's "byline" or
- * "meta bar"). It is thin, small text at the left edge of the article's column, labels kept (small,
+/** The one line of facts above an article, with a groove under it. */
+/*
+ * The industry's "byline" or "meta bar" (#1002): thin, small text at the left edge of the article's column, labels kept (small,
  * uppercase, muted) and a hairline between the items; the groove is straight and as wide as the
  * column. There is no box, tab or pill: the line is the only frame, and it is the same
  * at every width.

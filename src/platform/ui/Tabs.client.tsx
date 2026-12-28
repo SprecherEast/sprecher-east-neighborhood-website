@@ -58,9 +58,9 @@ const TAB_LOOK = [
   'data-[state=active]:tab-selected data-[state=active]:hover:bg-primary/10',
 ].join(' ')
 
-/**
- * Equal tabs in one row above a panel, one panel open at a time (#661, docs/ui/component-set.md). They
- * read without JavaScript too. Radix Tabs gives the pattern:
+/** Equal tabs in one row above a panel, one panel open at a time. */
+/*
+ * They read without JavaScript too (#661, docs/ui/component-set.md). Radix Tabs gives the pattern:
  * roving focus, arrow keys, Home and End, and the ARIA roles. Every panel is rendered by the server
  * (`forceMount`, which also leaves Radix's `hidden` off), so what a panel holds, such as a chart,
  * never reaches the browser as code. The `scripted` variant (`@media (scripting: enabled)`) is

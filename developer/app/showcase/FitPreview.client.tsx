@@ -2,33 +2,50 @@
 
 import React, { useLayoutEffect, useRef } from 'react'
 
+import { drawnEdges } from './drawnEdges'
+
+/** A difference this small, in pixels, is rounding. */
+const ROUNDING = 1
+
 /**
  * Centers a preview in its box and shows one that is taller than the box, a whole page say, smaller, so that all of it
- * is in view. A button, a badge or a row of them sits in the middle, wrapped or not; a block fills the width.
+ * is in view. The example is drawn as it is anywhere else: only this component's own two elements are moved and
+ * zoomed, by what the example is measured to draw, and no style reaches the example's elements (centering them with a
+ * class pushed a switch's thumb out of its track).
  */
 export function FitPreview({ children }: { children: React.ReactNode }) {
-  const content = useRef<HTMLDivElement>(null)
+  const moved = useRef<HTMLDivElement>(null)
+  const zoomed = useRef<HTMLDivElement>(null)
 
   useLayoutEffect(() => {
-    const drawn = content.current
-    const box = drawn?.parentElement
-    if (!drawn || !box) return
-    // What is drawn may arrive later (a client example), so it is measured whenever it changes size, until it has
-    // been made to fit once: the smaller size would be measured as a change too
-    const observer = new ResizeObserver(() => {
+    const mover = moved.current
+    const zoomer = zoomed.current
+    const box = mover?.parentElement
+    if (!mover || !zoomer || !box) return
+
+    // Measured whenever the box or what is drawn changes size (a client example arrives later), each time from scratch
+    const fit = () => {
+      mover.style.translate = ''
+      zoomer.style.zoom = ''
       const { paddingTop, paddingBottom } = getComputedStyle(box)
       const room = box.clientHeight - parseFloat(paddingTop) - parseFloat(paddingBottom)
-      if (drawn.offsetHeight <= room) return
-      drawn.style.zoom = String(room / drawn.offsetHeight)
-      observer.disconnect()
-    })
-    observer.observe(drawn)
+      if (zoomer.offsetHeight > room) zoomer.style.zoom = String(room / zoomer.offsetHeight)
+
+      const drawn = drawnEdges(zoomer)
+      if (!drawn) return
+      const { left, right } = mover.getBoundingClientRect()
+      const shift = (left + right - drawn.left - drawn.right) / 2
+      if (Math.abs(shift) >= ROUNDING) mover.style.translate = `${shift}px`
+    }
+    const observer = new ResizeObserver(fit)
+    observer.observe(box)
+    observer.observe(zoomer)
     return () => observer.disconnect()
   }, [])
 
   return (
-    <div ref={content} className="w-full min-w-0 text-center *:justify-center *:text-left">
-      {children}
+    <div ref={moved} className="w-full min-w-0">
+      <div ref={zoomed}>{children}</div>
     </div>
   )
 }

@@ -56,15 +56,21 @@ fi
 
 # The one list of what may sit at the top: the pages Next.js exports (a page is a folder with an
 # `index.html`, and `index.txt` and `__next.*.txt` are what its client-side navigation reads), its assets in
-# `_next/`, and the Storybook showcase (the system map, #1463, is the `map` page). A new top-level page is added here, on purpose.
+# `_next/`, and the Storybook showcase (the system map, #1463, is the `map` page; `brand` holds the site's
+# logos, #1533). A new top-level page is added here, on purpose.
 while IFS= read -r -d '' entry; do
   case "${entry#./}" in
-    index.html | 404.html | index.txt | __next.*.txt | _next | _not-found | 404 | showcase | map | storybook) ;;
+    index.html | 404.html | index.txt | __next.*.txt | _next | _not-found | 404 | brand | showcase | map | storybook) ;;
     *) fail "unexpected entry at the top: ${entry#./}" ;;
   esac
 done < <(find . -mindepth 1 -maxdepth 1 -print0)
 for needed in index.html 404.html showcase/index.html map/index.html; do
   [ -f "$needed" ] || fail "$needed is missing"
+done
+# The site's logos, each as the release holds it: a page that draws one would show a broken picture without it.
+for logo in "$release/public/brand"/*; do
+  [ -f "$logo" ] || continue
+  cmp -s "$logo" "brand/$(basename "$logo")" || fail "a brand file is missing or differs: brand/$(basename "$logo")"
 done
 [ -d _next/static ] || fail "_next/static is missing"
 if [ -e storybook ]; then

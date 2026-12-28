@@ -10,8 +10,9 @@ export type DateTimeProps = {
   className?: string
 }
 
-/**
- * A date people can read and machines can too (#432). The `dateTime` attribute always comes from
+/** A date people can read and machines can too. */
+/*
+ * The `dateTime` attribute (#432) always comes from
  * `toDateTimeAttr`, so a day-only date is a calendar date, not the instant the evening before; the
  * text is formatted in UTC for day-only dates and in the site's time zone otherwise.
  */

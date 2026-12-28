@@ -89,19 +89,70 @@ describe('a preview', () => {
 })
 
 describe('a preview in its box', () => {
-  it.each([
-    ['shows one that is too tall smaller, whole', 400, '0.25'],
-    ['leaves one that fits as it is', 80, ''],
-  ])('%s', (_what, height, zoom) => {
-    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(132)
-    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(height)
+  /** Where each element stands: jsdom has no layout, so the tests say it (`left,top,width,height`). */
+  const place = () => {
+    const at = (element: Element) => {
+      const [x, y, width, height] = (element.getAttribute('data-at') ?? '0,0,0,0')
+        .split(',')
+        .map(Number)
+      return new DOMRect(x, y, width, height)
+    }
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: Element,
+    ) {
+      // The box, 32 px of it padding, and the preview's own wrappers fill 300 x 164
+      return this.hasAttribute('data-at') ? at(this) : new DOMRect(0, 0, 300, 164)
+    })
+    Range.prototype.getClientRects = () => [] as unknown as DOMRectList
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(164)
+  }
+  const box = (children: React.ReactNode) => {
     const { container } = render(
       <div style={{ padding: 16 }}>
-        <FitPreview>Tall</FitPreview>
+        <FitPreview>{children}</FitPreview>
       </div>,
     )
     changeSize()
-    expect(container.querySelector<HTMLElement>('div > div > div')?.style.zoom).toBe(zoom)
+    const moved = container.firstElementChild?.firstElementChild as HTMLElement
+    return { moved, zoomed: moved.firstElementChild as HTMLElement }
+  }
+  const PAINTED = { backgroundColor: 'rgb(1, 2, 3)' }
+
+  it('leaves the example’s own elements as the example wrote them', () => {
+    place()
+    const { moved } = box(<button className="mine">On</button>)
+    expect(moved.querySelector('button')?.outerHTML).toBe('<button class="mine">On</button>')
+    // Nor from above: a class such as `*:justify-center` would style them without touching them
+    for (let own = moved.querySelector('button')?.parentElement; own; own = own.parentElement) {
+      expect(own.className).not.toMatch(/(^|\s)(\*|\[&)/)
+    }
+  })
+
+  it('puts what the example draws in the middle, not the empty box around it', () => {
+    place()
+    const { moved } = box(
+      <div>
+        <span data-at="0,0,60,24" style={PAINTED} />
+        <span data-at="70,30,30,24" style={PAINTED} />
+      </div>,
+    )
+    // 100 px of 300 are drawn, from the left edge
+    expect(moved.style.translate).toBe('100px')
+  })
+
+  it('leaves one that fills the box, or centers itself, where it is', () => {
+    place()
+    expect(box(<div data-at="0,0,300,40" style={PAINTED} />).moved.style.translate).toBe('')
+    expect(box(<i data-at="120,0,60,24" style={PAINTED} />).moved.style.translate).toBe('')
+  })
+
+  it.each([
+    ['shows one that is too tall smaller, whole', 528, '0.25'],
+    ['leaves one that fits as it is', 80, ''],
+  ])('%s', (_what, height, zoom) => {
+    place()
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(height)
+    expect(box('Tall').zoomed.style.zoom).toBe(zoom)
   })
 })
 

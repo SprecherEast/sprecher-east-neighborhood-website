@@ -12,8 +12,9 @@ export type DisclosureSummaryProps = {
   onOpening?: () => void
 }
 
-/**
- * The row of a `Disclosure` that opens it and keeps what opened in view (#1152). It is the only client code
+/** The row of a Disclosure that opens it and keeps what opened in view. */
+/*
+ * The only client code (#1152)
  * of one that sits in the page. When a reader opens the box,
  * the page scrolls just far enough to show its end; a box taller than the screen stops with this
  * row at the top instead, and a box already in view moves nothing, or, when the box names an anchor,

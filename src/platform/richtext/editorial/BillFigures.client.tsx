@@ -25,8 +25,8 @@ type Store = {
 const FiguresContext = createContext<Store | null>(null)
 
 /**
- * Keeps a tab's button and its heading on the same City figures (#1029): the two sit apart, in the
- * tab list and the panel. The whole bill in a panel reports the figures for the home estimated
+ * Keeps a tab's button and its heading on the same City figures.
+ * The two sit apart, in the tab list and the panel (#1029). The whole bill in a panel reports the figures for the home estimated
  * and the year chosen; the button and the heading read them. Rendered on the server with the
  * average home's figures, so nothing flashes wrong before scripts run.
  */

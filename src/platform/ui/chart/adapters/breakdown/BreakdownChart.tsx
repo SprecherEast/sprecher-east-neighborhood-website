@@ -130,7 +130,8 @@ type Props = {
 }
 
 /**
- * What a total is made of, as squares and ranked bars (#866): a grid of squares worth a fixed amount each, the key beside it in dollars
+ * What a total is made of, as squares and ranked bars.
+ * First comes a grid of squares worth a fixed amount each (#866), the key beside it in dollars
  * (both left out when the chart hides its squares), then ranked bars with the areas' main pieces nested under them, and the other pieces in one
  * list biggest first. Color follows size down the page, from orange to green to gray. Only the
  * grid is an image; the key and the bars are text, so a screen reader reads every figure.
