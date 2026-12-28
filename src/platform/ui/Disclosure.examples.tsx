@@ -62,15 +62,23 @@ export const RowsInOneCard = defineExample({
 export const MenuRow = defineExample({
   purpose: 'A menu row that opens to the links under it',
   render: () => (
-    <Disclosure variant="nav" summary="Community">
-      <div className="flex flex-col">
-        <Link variant="nav" href="#menu-row">
-          Events
-        </Link>
-        <Link variant="nav" href="#menu-row">
-          News
-        </Link>
-      </div>
-    </Disclosure>
+    <div className="flex flex-col gap-3">
+      <Disclosure variant="nav" summary="About the cleanup">
+        <div className="flex flex-col">
+          <Link variant="nav" href="#menu-meet">
+            Where we meet
+          </Link>
+          <Link variant="nav" href="#menu-bring">
+            What to bring
+          </Link>
+        </div>
+      </Disclosure>
+      <Text variant="small" id="menu-meet">
+        Where we meet: the park shelter.
+      </Text>
+      <Text variant="small" id="menu-bring">
+        What to bring: sturdy shoes and a water bottle.
+      </Text>
+    </div>
   ),
 })

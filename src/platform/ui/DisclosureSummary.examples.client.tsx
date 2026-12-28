@@ -18,7 +18,7 @@ function CountedBox() {
   )
 }
 
-export const ReadyOnOpening = defineExample({
-  purpose: 'The summary row tells the box it is about to open, so its words are ready in time',
+export const CountsOpenings = defineExample({
+  purpose: 'The summary row reports each opening before the box opens; here the box counts them',
   render: () => <CountedBox />,
 })
