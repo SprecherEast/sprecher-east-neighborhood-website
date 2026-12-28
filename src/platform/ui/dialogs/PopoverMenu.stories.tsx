@@ -26,7 +26,10 @@ const meta = {
     children: items,
   },
   argTypes: {
-    surface: { description: '`menu`: the header submenu panel; `glass`: a rounded glass panel' },
+    surface: {
+      description:
+        '`menu`: the header submenu panel; `list`: the same panel, which scrolls; `glass`: a rounded glass panel',
+    },
     inPlace: { description: 'Renders the panel where it is placed, not at the end of the page' },
     trigger: { control: false },
     children: { control: false },
@@ -37,5 +40,6 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 export const Menu: Story = {}
+export const List: Story = { args: { surface: 'list' } }
 
 export const Glass: Story = { args: { surface: 'glass', inPlace: true } }

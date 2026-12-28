@@ -15,7 +15,7 @@ const markClasses = (palette: ChartPalette, slotIndex: number, hatched: boolean 
   cn(slotAt(palette, slotIndex).bg, hatched && 'bg-hatch')
 
 /**
- * 100 squares in a 10 by 10 grid, filled part by part in the parts' colours (largest remainder, so
+ * 100 squares in a 10 by 10 grid, filled part by part in the parts' colors (largest remainder, so
  * exactly 100). Marks carry no text: the key and the table say what each colour is.
  */
 export function SquareGrid({ data, palette }: { data: Datum[]; palette: ChartPalette }) {
@@ -38,7 +38,7 @@ export function SquareGrid({ data, palette }: { data: Datum[]; palette: ChartPal
   )
 }
 
-/** One tile per part (three across, six once the group's own box is 32rem wide: the thumbnail is 20rem, the dialog 40rem), the part's name and amount as text under it (never on the colour) */
+/** One tile per part (three across, six once the group's own box is 32rem wide: the thumbnail is 20rem, the dialog 40rem), the part's name and amount as text under it (never on the color) */
 export function TileGrid({
   data,
   unit,

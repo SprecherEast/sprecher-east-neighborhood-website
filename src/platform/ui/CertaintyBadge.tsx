@@ -12,7 +12,7 @@ const BADGE: Record<Certainty, { variant: BadgeProps['variant']; Icon: typeof Ch
 }
 
 /**
- * How sure we are, in words and an icon (#509), so the colour is never the only cue. The key
+ * How sure we are, in words and an icon (#509), so the color is never the only cue. The key
  * facts block and a chart's caption (#639) show it the same way. Given `onPress` it is a button
  * that says why (#1417): its words, then what it does for a screen reader.
  */

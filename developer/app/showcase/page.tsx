@@ -7,7 +7,7 @@ import { PageHeader } from '@/platform/ui/PageHeader'
 import { Text } from '@/platform/ui/Text'
 
 import { readShowcase, type ShowcaseGroup } from '../shell/showcaseIndex'
-import { ComponentPanel, PanelGrid } from './ComponentPanel'
+import { ComponentPanel, PanelGrid, WaitingPanel } from './ComponentPanel'
 import { previewOf } from './Preview'
 
 /** The drawn preview of each component that has one, by the component's id. */
@@ -39,11 +39,11 @@ function Group({ group, previews }: { group: ShowcaseGroup; previews: Previews }
       {waiting.length > 0 && (
         <>
           <Text variant="small" className={cn('mb-3', shown.length > 0 && 'mt-6')}>
-            Not in the showcase yet
+            {waiting.length} not in the showcase yet
           </Text>
-          <PanelGrid>
+          <PanelGrid rowsOnPhone>
             {waiting.map((component) => (
-              <ComponentPanel key={component.id} component={component} />
+              <WaitingPanel key={component.id} component={component} />
             ))}
           </PanelGrid>
         </>

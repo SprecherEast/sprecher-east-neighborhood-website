@@ -47,7 +47,7 @@ describe('the showcase page', () => {
       expect(article?.textContent, name).toContain(
         usedBy.length === 0 ? 'Not used yet' : `Used in ${usedBy.length} file`,
       )
-      expect(article?.querySelector('a')?.getAttribute('href')).toMatch(new RegExp(`/${file}$`))
+      expect(article?.querySelector('a')?.getAttribute('href')?.endsWith(`/${file}`)).toBe(true)
     }
   })
 
@@ -55,24 +55,38 @@ describe('the showcase page', () => {
     const { container } = render(await Page())
     const drawn = [...container.querySelectorAll('article:has([data-preview])')].map((a) => a.id)
     expect(drawn).toEqual(components.filter((c) => c.preview).map((c) => c.id))
-    expect(screen.queryAllByText('Not in the showcase yet')).toHaveLength(
-      groups.filter((group) => group.components.some((c) => !c.preview)).length,
+    expect(
+      screen.queryAllByText(/not in the showcase yet$/).map((line) => line.textContent),
+    ).toEqual(
+      groups
+        .map((group) => group.components.filter((c) => !c.preview).length)
+        .filter((count) => count > 0)
+        .map((count) => `${count} not in the showcase yet`),
     )
   })
 
-  it('opens the list of files from the use count, and the keyboard can reach a long one', async () => {
+  it('lists the files over the page from the use count, so no panel grows, and Escape closes them', async () => {
     render(await Page())
-    const button = panel('Button')
-    const used = components.find((c) => c.name === 'Button')?.usedBy ?? []
-    const row = button.getByText(`Used in ${used.length} files`)
-    const box = row.closest('details')
-    expect(box?.open).toBe(false)
+    const usedBy = components.find((c) => c.name === 'Button')?.usedBy ?? []
+    const trigger = panel('Button').getByRole('button', { name: `Used in ${usedBy.length} files` })
+    await userEvent.click(trigger)
 
-    await userEvent.click(row)
-    expect(box?.open).toBe(true)
-    const list = button.getByRole('group', { name: 'Files that use Button' })
-    expect(list.tabIndex).toBe(0)
-    expect(within(list).getAllByRole('listitem')).toHaveLength(used.length)
+    const list = screen.getByRole('dialog', { name: 'Files that use Button' })
+    expect(document.getElementById('button')?.contains(list)).toBe(false)
+    const links = within(list).getAllByRole('link')
+    expect(
+      links.map((link) => decodeURIComponent(link.getAttribute('href') ?? '').split('/main/')[1]),
+    ).toEqual(usedBy)
+
+    await userEvent.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(document.activeElement).toBe(trigger)
+  })
+
+  it('names the link to the code, for a screen reader and on hover', async () => {
+    render(await Page())
+    const link = panel('Alert').getByRole('link', { name: /^Code of Alert on GitHub/ })
+    expect(link.title).toBe('See the code of Alert on GitHub')
   })
 
   it('gives every link of the side navigation the place it names, which can take focus', async () => {

@@ -27,7 +27,7 @@ export type ShowcaseComponent = NavComponent & {
   description: string
   /** Its source file */
   file: string
-  /** The files of the site that use it */
+  /** The files of the site that use it, without the component gallery's own */
   usedBy: string[]
   /** The configuration its panel draws, the first of its examples; null while it has none */
   preview: ExampleSource | null
@@ -36,6 +36,9 @@ export type ShowcaseGroup = Omit<NavGroup, 'components'> & {
   id: string
   components: ShowcaseComponent[]
 }
+
+/** The old component gallery (`/dev/gallery`) shows every component, so a file of it is not a use on the site. */
+export const GALLERY = 'src/app/(frontend)/dev/gallery/'
 
 /** Every shared component of the repository at `root`, grouped and in the order of the generated index. */
 export function readShowcase(root: string): ShowcaseGroup[] {
@@ -65,7 +68,7 @@ export function readShowcase(root: string): ShowcaseGroup[] {
       id,
       description: oneLine(description),
       file: source,
-      usedBy: usedBy.files,
+      usedBy: usedBy.files.filter((used) => !used.startsWith(GALLERY)),
       configurations: examples.map(({ title, anchor }) => ({ title, id: `${id}--${anchor}` })),
       preview: examples[0]
         ? { name: examples[0].name, file: examples[0].file, kind: examples[0].kind }

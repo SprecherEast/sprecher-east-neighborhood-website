@@ -4,13 +4,13 @@ import path from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
-import { INDEX_PATH, navOf, readShowcase } from './showcaseIndex'
+import { GALLERY, INDEX_PATH, navOf, readShowcase } from './showcaseIndex'
 
 const ROOT = path.resolve(__dirname, '../../..')
 const index = JSON.parse(fs.readFileSync(path.join(ROOT, INDEX_PATH), 'utf8')) as {
   components: {
     name: string
-    usedBy: { count: number }
+    usedBy: { files: string[] }
     examples: { items: { name: string }[] } | null
   }[]
 }
@@ -34,13 +34,21 @@ describe('the showcase as the developer pages read it', () => {
     expect(without, 'a component needs a /** … */ comment right above its export').toEqual([])
     for (const { name, description } of components) {
       expect(description, name).not.toMatch(/`|\n|#\d/)
+      expect(description, `${name} in American spelling`).not.toMatch(
+        /colour|grey|centre|neighbour|favour|behaviour|licence|(organ|real|recogn|custom)is/i,
+      )
     }
   })
 
-  it('names every file that uses a component, and the first of its examples as its preview', () => {
-    expect(components.map((c) => c.usedBy.length)).toEqual(
-      index.components.map((c) => c.usedBy.count),
+  it('names every file that uses a component, without the gallery that shows them all', () => {
+    const files = index.components.map((c) => c.usedBy.files)
+    expect(files.flat().some((file) => file.startsWith(GALLERY))).toBe(true)
+    expect(components.map((c) => c.usedBy)).toEqual(
+      files.map((used) => used.filter((file) => !file.startsWith(GALLERY))),
     )
+  })
+
+  it('takes the first example of a component as its preview', () => {
     expect(components.map((c) => c.preview?.name)).toEqual(
       index.components.map((c) => c.examples?.items[0]?.name),
     )

@@ -11,19 +11,20 @@ import { GLASS_SURFACE } from '../glassSurface'
 /**
  * How the panel looks and how far it stands from its trigger. `menu` is the site header's submenu panel; `glass` is
  * the glass of a floating tool panel (the system map's), rounded like those panels, and set further off so it clears
- * a pill that holds its trigger.
+ * a pill that holds its trigger; `list` is the menu's panel for a list of any length, which scrolls inside it.
  */
 const panelVariants = cva('', {
   variants: {
     surface: {
       menu: 'z-50 min-w-60 nav-menu-slide rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-lg',
+      list: 'z-50 max-h-[min(20rem,var(--radix-popover-content-available-height))] w-72 nav-menu-slide overflow-y-auto overscroll-contain rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-lg',
       glass: cn('pointer-events-auto z-30 min-w-44 rounded-2xl p-1.5', GLASS_SURFACE),
     },
   },
   defaultVariants: { surface: 'menu' },
 })
 
-const OFFSET = { menu: 8, glass: 16 } as const
+const OFFSET = { menu: 8, list: 8, glass: 16 } as const
 
 export type PopoverMenuProps = {
   /** The element that opens the panel when pressed (a button); it gets the expanded state and the panel's id */
@@ -32,7 +33,7 @@ export type PopoverMenuProps = {
   label: string
   /** Its rows: one `PopoverMenuItem` each */
   children: React.ReactNode
-  surface?: 'menu' | 'glass'
+  surface?: 'menu' | 'list' | 'glass'
   align?: 'start' | 'center' | 'end'
   /**
    * Renders the panel where it is placed rather than at the end of the page, so it takes the surface tokens of the

@@ -37,8 +37,8 @@ export async function previewOf(example: ExampleSource): Promise<React.ReactNode
       data-preview
       className="flex h-36 items-center-safe border-b border-border bg-background p-4 contain-content sm:h-40"
     >
-      {/* A button or a badge sits in the middle; a block fills the width and keeps its own alignment */}
-      <div className="w-full min-w-0 text-center *:text-left">
+      {/* A button, a badge or a row of them sits in the middle, wrapped or not; a block fills the width */}
+      <div className="w-full min-w-0 text-center *:justify-center *:text-left">
         <WhenNear fallback={PROBLEM}>{await drawn(example)}</WhenNear>
       </div>
     </div>

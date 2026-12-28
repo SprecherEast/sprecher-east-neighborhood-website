@@ -18,7 +18,7 @@ function Sample({
 }: {
   onPick?: (name: string) => void
   inPlace?: boolean
-  surface?: 'menu' | 'glass'
+  surface?: 'menu' | 'list' | 'glass'
   onCloseFocus?: (event: Event) => void
 }) {
   return (
@@ -54,6 +54,12 @@ describe('PopoverMenu', () => {
     const panel = screen.getByRole('dialog', { name: 'More steps' })
     expect(within(panel).getAllByRole('listitem')).toHaveLength(2)
     await expectAccessible(document.body)
+  })
+
+  it('keeps a long list in a panel that scrolls', async () => {
+    render(<Sample surface="list" />)
+    await userEvent.click(screen.getByRole('button', { name: 'More' }))
+    expect(screen.getByRole('dialog').className).toContain('overflow-y-auto')
   })
 
   it('closes on a pick, after running it, and on Escape with focus back on its trigger', async () => {
