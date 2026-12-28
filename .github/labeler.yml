@@ -62,7 +62,6 @@ shared-component:
             'src/modules/site/ui/SiteHeader*',
             'src/modules/site/ui/HeaderNav*',
             'src/modules/site/ui/SiteFooter*',
-            'src/modules/site/ui/Logo*',
           ]
 
 infra:
