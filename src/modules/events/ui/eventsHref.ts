@@ -4,8 +4,8 @@ import type { EventScope } from '../domain/scope'
 
 /*
  * The Events pages' addresses (#122, decision 0015): /events, each category's page, their
- * numbered no-JavaScript list pages and each event's page. Screens build them here, at the edge, so the core holds no
- * route (#1827).
+ * numbered no-JavaScript list pages and each event's page. Screens build them here, at the edge,
+ * so the core holds no route (#1827).
  */
 
 /** /events, or the page of one category. */
