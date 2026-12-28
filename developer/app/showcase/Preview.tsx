@@ -5,6 +5,7 @@ import { defaultSettings, type Example } from '@/platform/ui/example'
 
 import type { ExampleSource } from '../shell/showcaseIndex'
 import { ClientExample } from './ClientExample.client'
+import { FitPreview } from './FitPreview.client'
 import { exampleStem } from './exampleStem'
 import { WhenNear } from './WhenNear.client'
 
@@ -35,12 +36,11 @@ export async function previewOf(example: ExampleSource): Promise<React.ReactNode
     <div
       inert
       data-preview
-      className="flex h-36 items-center-safe border-b border-border bg-background p-4 contain-content sm:h-40"
+      className="flex h-36 items-center border-b border-border bg-background p-4 contain-content sm:h-40"
     >
-      {/* A button, a badge or a row of them sits in the middle, wrapped or not; a block fills the width */}
-      <div className="w-full min-w-0 text-center *:justify-center *:text-left">
+      <FitPreview>
         <WhenNear fallback={PROBLEM}>{await drawn(example)}</WhenNear>
-      </div>
+      </FitPreview>
     </div>
   )
 }

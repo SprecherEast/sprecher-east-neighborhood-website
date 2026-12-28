@@ -17,8 +17,8 @@ import { githubUrl } from '../map/links'
 export function UsedBy({ name, files }: { name: string; files: string[] }) {
   if (files.length === 0) {
     return (
-      <Text variant="small" as="span">
-        Not used yet
+      <Text variant="small" as="span" className="in-data-waiting:@max-lg:pr-2">
+        Not used directly
       </Text>
     )
   }

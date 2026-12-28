@@ -2,10 +2,15 @@ import { act } from '@testing-library/react'
 import { vi } from 'vitest'
 
 let waiting: (() => void)[] = []
+let resized: (() => void)[] = []
 
-/** jsdom has no `IntersectionObserver`: this one waits until `comeNear` says the previews are near the screen. */
+/**
+ * jsdom has no `IntersectionObserver` or `ResizeObserver`. The first waits until `comeNear` says the previews are near the screen;
+ * the second until `changeSize`.
+ */
 export function holdPreviews() {
   waiting = []
+  resized = []
   vi.stubGlobal(
     'IntersectionObserver',
     class {
@@ -16,7 +21,20 @@ export function holdPreviews() {
       disconnect() {}
     },
   )
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(private changed: () => void) {}
+      observe() {
+        resized.push(this.changed)
+      }
+      disconnect() {}
+    },
+  )
 }
+
+/** Tells what a preview has drawn that its size changed. */
+export const changeSize = () => resized.forEach((changed) => changed())
 
 /** Scrolls every preview near the screen, so each one is drawn. */
 export const comeNear = () => act(async () => waiting.forEach((see) => see()))

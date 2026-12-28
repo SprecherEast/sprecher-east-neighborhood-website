@@ -45,7 +45,7 @@ describe('the showcase page', () => {
       const article = container.querySelector(`[id="${id}"]`)
       expect(article?.textContent, name).toContain(description)
       expect(article?.textContent, name).toContain(
-        usedBy.length === 0 ? 'Not used yet' : `Used in ${usedBy.length} file`,
+        usedBy.length === 0 ? 'Not used directly' : `Used in ${usedBy.length} file`,
       )
       expect(article?.querySelector('a')?.getAttribute('href')?.endsWith(`/${file}`)).toBe(true)
     }

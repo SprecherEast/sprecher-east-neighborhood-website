@@ -7,7 +7,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { readShowcase } from '../shell/showcaseIndex'
 import { exampleStem } from './exampleStem'
-import { comeNear, holdPreviews } from './nearScreen.testkit'
+import { FitPreview } from './FitPreview.client'
+import { changeSize, comeNear, holdPreviews } from './nearScreen.testkit'
 import Page from './page'
 import { previewOf } from './Preview'
 import { EXAMPLES_LOADERS } from './showcaseRegistry'
@@ -85,6 +86,23 @@ describe('a preview', () => {
       expect(await screen.findByText('This preview did not load.')).toBeTruthy()
     },
   )
+})
+
+describe('a preview in its box', () => {
+  it.each([
+    ['shows one that is too tall smaller, whole', 400, '0.25'],
+    ['leaves one that fits as it is', 80, ''],
+  ])('%s', (_what, height, zoom) => {
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(132)
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(height)
+    const { container } = render(
+      <div style={{ padding: 16 }}>
+        <FitPreview>Tall</FitPreview>
+      </div>,
+    )
+    changeSize()
+    expect(container.querySelector<HTMLElement>('div > div > div')?.style.zoom).toBe(zoom)
+  })
 })
 
 describe('the examples files a preview loads', () => {
