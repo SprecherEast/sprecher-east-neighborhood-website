@@ -3,6 +3,7 @@ import { Button } from '@/platform/ui'
 import { Copy } from 'lucide-react'
 import { useState } from 'react'
 
+/** Copies the code beside it. */
 export function CopyButton({ code }: { code: string }) {
   const [text, setText] = useState('Copy')
 

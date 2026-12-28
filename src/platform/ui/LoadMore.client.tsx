@@ -87,6 +87,7 @@ type LoadMoreFooterProps = {
   className?: string
 }
 
+/** The end of a long list: how much is showing, and a way to load more. */
 export const LoadMoreFooter: React.FC<LoadMoreFooterProps> = ({
   noun,
   shownCount,

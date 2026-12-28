@@ -19,6 +19,7 @@ export type DisclosureSummaryProps = {
  * with the anchor kept under the sticky header (`reveal.client.ts`, #1178). Closing never scrolls,
  * and neither does a box that is open when the page loads: only a click asks.
  */
+/** The row of a Disclosure that opens it and keeps what opened in view. */
 export function DisclosureSummary({ className, children, onOpening }: DisclosureSummaryProps) {
   const revealWhenOpened = (event: React.MouseEvent<HTMLElement>) => {
     const details = event.currentTarget.parentElement

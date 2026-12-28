@@ -81,6 +81,7 @@ export type LinkProps = Omit<ComponentProps<typeof NextLink>, 'href' | 'classNam
     iconOnly?: boolean
   }
 
+/** Every text link, with the current page marked. */
 export function Link({
   variant,
   size,

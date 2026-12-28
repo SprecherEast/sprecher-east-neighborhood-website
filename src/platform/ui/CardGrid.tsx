@@ -32,6 +32,7 @@ export type CardGridProps = VariantProps<typeof cardGridVariants> & {
   children: React.ReactNode
 }
 
+/** Cards in rows: one column on a phone, more as the screen grows. */
 export function CardGrid({ as = 'ul', columns, gap, className, children }: CardGridProps) {
   const classes = cn(cardGridVariants({ columns, gap }), className)
   // `role="list"`: Safari drops list semantics from a list without bullets

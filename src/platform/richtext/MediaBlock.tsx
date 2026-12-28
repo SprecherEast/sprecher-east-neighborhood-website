@@ -28,6 +28,7 @@ type Props = MediaBlockProps & {
   staticImage?: StaticImageData
 }
 
+/** A picture or a video placed in the text, with its caption. */
 export const MediaBlock: React.FC<Props> = (props) => {
   const {
     captionClassName,

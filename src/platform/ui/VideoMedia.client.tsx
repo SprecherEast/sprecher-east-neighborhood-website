@@ -7,6 +7,7 @@ import type { MediaProps } from './mediaProps'
 
 import { getMediaUrl } from '@/platform/lib/getMediaUrl'
 
+/** A video from the library that plays silently in a loop. */
 export const VideoMedia: React.FC<MediaProps> = (props) => {
   const { onClick, resource, videoClassName } = props
 

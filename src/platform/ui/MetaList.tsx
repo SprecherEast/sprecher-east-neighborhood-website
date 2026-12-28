@@ -18,6 +18,7 @@ export type MetaListProps = {
   className?: string
 }
 
+/** Small facts about a page, one on each line: a date, a time, a place. */
 export function MetaList({ items, className }: MetaListProps) {
   const labelled = items.some((item) => item.label !== undefined)
   const List = labelled ? 'dl' : 'ul'

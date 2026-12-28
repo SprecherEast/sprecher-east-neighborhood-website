@@ -82,6 +82,7 @@ const BAND_PADDING =
  * events show it (#461, #571, #1013): the article starts on the
  * first screen, and the page's picture is shown whole in the article, never cropped behind the title.
  */
+/** The top of a page: its title and a line on what the page holds. */
 export function PageHeader(props: PageHeaderProps) {
   if (props.variant === 'compact') {
     const { title, description, className } = props

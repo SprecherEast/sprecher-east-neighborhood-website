@@ -69,6 +69,7 @@ function ListShape() {
   )
 }
 
+/** The shape of a page while its content is on its way. */
 export function PagePlaceholder({ layout }: PagePlaceholderProps) {
   return (
     <div role="status" data-page-placeholder={layout}>

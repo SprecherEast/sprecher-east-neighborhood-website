@@ -56,6 +56,7 @@ export type SectionProps = VariantProps<typeof sectionVariants> & {
   children: React.ReactNode
 }
 
+/** A band of a page: its background, its spacing and how wide its content runs. */
 export function Section({
   width = 'page',
   tone,

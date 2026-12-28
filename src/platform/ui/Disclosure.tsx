@@ -109,6 +109,7 @@ export type DisclosureProps = {
   revealAnchor?: string
 }
 
+/** One row that opens to show more, and closes again. */
 export function Disclosure({
   variant,
   summary,

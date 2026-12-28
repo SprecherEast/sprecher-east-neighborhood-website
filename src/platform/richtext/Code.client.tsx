@@ -8,6 +8,7 @@ type Props = {
   language?: string
 }
 
+/** Lines of code with their colors and line numbers. */
 export const Code: React.FC<Props> = ({ code, language = '' }) => {
   if (!code) return null
 

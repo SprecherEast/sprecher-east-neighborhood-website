@@ -27,6 +27,7 @@ export type PeriodNavProps = {
   className?: string
 }
 
+/** Two arrows around the period on show, to go one back or one forward. */
 export function PeriodNav({
   title,
   previousLabel,

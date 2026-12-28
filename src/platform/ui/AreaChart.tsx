@@ -45,6 +45,7 @@ export type AreaChartProps = {
   className?: string
 }
 
+/** How much happened over time, as a smooth curve. */
 export function AreaChart({
   values,
   days,

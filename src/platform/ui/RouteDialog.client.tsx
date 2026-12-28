@@ -22,6 +22,7 @@ type Props = {
  * direct visit shows as the full page (Next.js parallel and intercepting routes). It is always
  * open: the route being there is what opens it.
  */
+/** A dialog with an address of its own, which the back button closes. */
 export function RouteDialog({ title, backLabel, children }: Props) {
   const router = useRouter()
   const close = () => router.back()

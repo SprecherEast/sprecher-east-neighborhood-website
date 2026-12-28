@@ -58,6 +58,7 @@ export type CardProps = VariantProps<typeof cardVariants> &
     children: React.ReactNode
   }
 
+/** A box with a border and round corners that holds one item or one panel. */
 export function Card({
   as: Element = 'div',
   variant,

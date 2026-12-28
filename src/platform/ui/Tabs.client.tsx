@@ -67,6 +67,7 @@ const TAB_LOOK = [
  * headings hidden. With scripting off every panel shows, stacked, each under its heading.
  * The tabs sit in one row at every width, as separate equal buttons above the panel (#1112).
  */
+/** Equal tabs in one row above a panel, one panel open at a time. */
 export function Tabs({ label, items, defaultValue, headingAs = 'h3', className }: TabsProps) {
   // The fade runs after the reader changes tab, not on the page's first paint
   const [changed, setChanged] = useState(false)

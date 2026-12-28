@@ -63,6 +63,7 @@ export type BadgeProps = VariantProps<typeof badgeVariants> & {
   onPress?: () => void
 }
 
+/** A short label, such as a category or a status. */
 export function Badge({ variant, size, className, children, onPress }: BadgeProps) {
   const look = cn(badgeVariants({ variant, size }), className)
   if (!onPress) return <span className={look}>{children}</span>

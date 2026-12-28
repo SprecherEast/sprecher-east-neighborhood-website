@@ -41,6 +41,7 @@ export type TextProps = VariantProps<typeof textVariants> & {
   children: React.ReactNode
 }
 
+/** The text styles of the site: headings, labels, lead text and small print. */
 export function Text({ variant, as, clamp, id, className, children }: TextProps) {
   const Element = as ?? (HEADINGS.has(variant) ? 'h2' : 'p')
   return (

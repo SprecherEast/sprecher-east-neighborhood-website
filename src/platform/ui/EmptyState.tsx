@@ -29,6 +29,7 @@ export type EmptyStateProps = VariantProps<typeof emptyStateVariants> & {
   className?: string
 }
 
+/** What a list or a page shows when it has nothing to show. */
 export function EmptyState({ variant, title, description, action, className }: EmptyStateProps) {
   const isPage = variant === 'page'
   const Title = isPage ? 'h1' : 'p'

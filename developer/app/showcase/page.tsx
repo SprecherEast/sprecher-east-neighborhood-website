@@ -1,29 +1,68 @@
 import type { Metadata } from 'next'
+import type React from 'react'
 
-import { Card } from '@/platform/ui/Card'
-import { PageHeader } from '@/platform/ui/PageHeader'
-import { HEADER_SCROLL_MARGIN } from '@/platform/ui/scrollMargin'
-import { Text } from '@/platform/ui/Text'
 import { cn } from '@/platform/ui/cn'
+import { HEADER_SCROLL_MARGIN } from '@/platform/ui/scrollMargin'
+import { PageHeader } from '@/platform/ui/PageHeader'
+import { Text } from '@/platform/ui/Text'
 
-import { readShowcase } from '../shell/showcaseIndex'
+import { readShowcase, type ShowcaseGroup } from '../shell/showcaseIndex'
+import { ComponentPanel, PanelGrid } from './ComponentPanel'
+import { previewOf } from './Preview'
+
+/** The drawn preview of each component that has one, by the component's id. */
+type Previews = ReadonlyMap<string, React.ReactNode>
 
 export const metadata: Metadata = { title: 'Component showcase' }
 
-// Where a link in the side navigation lands: it takes focus, so the Tab key goes on from there
-const LANDING = cn(
-  HEADER_SCROLL_MARGIN,
-  'rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring',
-)
-const usesText = (uses: number) => `Used in ${uses} file${uses === 1 ? '' : 's'}`
+/** A group's panels: the components with a preview first, then the ones that wait for theirs, which is said once. */
+function Group({ group, previews }: { group: ShowcaseGroup; previews: Previews }) {
+  const { id, title, components } = group
+  const shown = components.filter((component) => previews.has(component.id))
+  const waiting = components.filter((component) => !previews.has(component.id))
+  return (
+    <section aria-labelledby={id}>
+      <Text variant="section" id={id} className={cn('mb-4', HEADER_SCROLL_MARGIN)}>
+        {title}
+      </Text>
+      {shown.length > 0 && (
+        <PanelGrid>
+          {shown.map((component) => (
+            <ComponentPanel
+              key={component.id}
+              component={component}
+              preview={previews.get(component.id)}
+            />
+          ))}
+        </PanelGrid>
+      )}
+      {waiting.length > 0 && (
+        <>
+          <Text variant="small" className={cn('mb-3', shown.length > 0 && 'mt-6')}>
+            Not in the showcase yet
+          </Text>
+          <PanelGrid>
+            {waiting.map((component) => (
+              <ComponentPanel key={component.id} component={component} />
+            ))}
+          </PanelGrid>
+        </>
+      )}
+    </section>
+  )
+}
 
 /**
- * The component showcase: every shared component by group, with its configurations, each at an address of its own for
- * the side navigation to land on. The list is what the generated index holds; its panels with live examples come with
- * #1533 and #1534.
+ * The component showcase (#1533): every shared component of the generated index, by group, each in a panel of its own.
+ * A component's page, with every configuration drawn, comes with #1534.
  */
-export default function ShowcasePage() {
+export default async function ShowcasePage() {
   const groups = readShowcase(process.cwd())
+  const components = groups.flatMap((group) => group.components)
+  const drawn = components.flatMap(({ id, preview }) =>
+    preview ? [previewOf(preview).then((node) => [id, node] as const)] : [],
+  )
+  const previews: Previews = new Map(await Promise.all(drawn))
   return (
     <>
       <PageHeader
@@ -31,53 +70,11 @@ export default function ShowcasePage() {
         // The title is 36 px tall and the search box beside it 44: this puts them on one line
         className="lg:pt-1"
         title="Component showcase"
-        description="Every shared piece of the site, by group. Live examples are on their way."
+        description={`Every shared piece of the site, by group. ${previews.size} of ${components.length} have a live preview so far.`}
       />
       <div className="space-y-12">
         {groups.map((group) => (
-          <section key={group.id} aria-labelledby={group.id}>
-            <Text variant="section" id={group.id} className="mb-4">
-              {group.title}
-            </Text>
-            <Card padding="none">
-              <ul role="list" className="divide-y divide-border">
-                {group.components.map((component) => (
-                  <li key={component.id} className="px-6 py-4">
-                    <div className="flex items-baseline justify-between gap-4">
-                      <h3
-                        id={component.id}
-                        tabIndex={-1}
-                        className={cn('min-w-0 font-semibold break-words', LANDING)}
-                      >
-                        {component.name}
-                      </h3>
-                      <Text variant="small" as="span" className="shrink-0 tabular-nums">
-                        {usesText(component.uses)}
-                      </Text>
-                    </div>
-                    {component.configurations.length > 0 && (
-                      <dl className="mt-4 space-y-3 border-l-2 border-border pl-4">
-                        {component.configurations.map((configuration) => (
-                          <div key={configuration.id}>
-                            <dt
-                              id={configuration.id}
-                              tabIndex={-1}
-                              className={cn('text-sm font-medium', LANDING)}
-                            >
-                              {configuration.title}
-                            </dt>
-                            <dd>
-                              <Text variant="small">{configuration.purpose}</Text>
-                            </dd>
-                          </div>
-                        ))}
-                      </dl>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </Card>
-          </section>
+          <Group key={group.id} group={group} previews={previews} />
         ))}
       </div>
     </>

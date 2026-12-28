@@ -5,6 +5,7 @@ import type { MediaProps } from './mediaProps'
 import { ImageMedia } from './ImageMedia.client'
 import { VideoMedia } from './VideoMedia.client'
 
+/** A picture or a video from the library, whichever the item is. */
 export const Media: React.FC<MediaProps> = (props) => {
   const { className, htmlElement = 'div', resource } = props
 

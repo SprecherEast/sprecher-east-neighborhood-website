@@ -34,6 +34,7 @@ export type DetailLayoutProps = {
  * the reading and tab order are the same as what is on the screen. The cost: on a small screen a
  * keyboard or screen-reader user reaches the related content before the article text (#677).
  */
+/** Two columns, a rail beside the main content, that stack on a phone. */
 export function DetailLayout({ children, aside, toc, className }: DetailLayoutProps) {
   const hasAside = aside !== null && aside !== undefined && aside !== false
   // With neither part there is no empty column: the article takes the whole width

@@ -103,6 +103,7 @@ export type FieldProps = Omit<VariantProps<typeof fieldVariants>, 'layout'> & {
   children: ReactElement
 }
 
+/** One form field: its label, a hint, an error message and exactly one control. */
 export function Field({
   label,
   hideLabel = false,

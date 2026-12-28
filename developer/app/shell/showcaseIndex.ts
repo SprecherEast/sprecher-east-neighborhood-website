@@ -4,6 +4,7 @@ import path from 'node:path'
 import { exampleAnchor } from '../../../scripts/reference/exampleNames.mjs'
 
 import type { NavComponent, NavConfiguration, NavGroup } from './filterNav'
+import { oneLine } from './oneLine'
 
 /** The generated list of every shared component (`npm run docs:generate`); not committed, so a build makes it first. */
 export const INDEX_PATH = 'docs/reference/showcase-index.json'
@@ -13,15 +14,23 @@ type IndexComponent = {
   name: string
   group: string
   groupTitle: string
-  usedBy: { count: number }
-  examples: { items: { title: string; anchor: string; purpose: string }[] } | null
+  file: string
+  description: string
+  usedBy: { files: string[] }
+  examples: { items: (ExampleSource & { title: string; anchor: string })[] } | null
 }
 
-type ShowcaseConfiguration = NavConfiguration & { purpose: string }
-type ShowcaseComponent = Omit<NavComponent, 'configurations'> & {
-  /** How many files of the site use it */
-  uses: number
-  configurations: ShowcaseConfiguration[]
+/** Where an example is, and whether a server page or a client component draws it (docs/ui/showcase-examples.md). */
+export type ExampleSource = { name: string; file: string; kind: 'server' | 'client' }
+export type ShowcaseComponent = NavComponent & {
+  /** What it is, in one line */
+  description: string
+  /** Its source file */
+  file: string
+  /** The files of the site that use it */
+  usedBy: string[]
+  /** The configuration its panel draws, the first of its examples; null while it has none */
+  preview: ExampleSource | null
 }
 export type ShowcaseGroup = Omit<NavGroup, 'components'> & {
   id: string
@@ -40,7 +49,9 @@ export function readShowcase(root: string): ShowcaseGroup[] {
     components: IndexComponent[]
   }
   const groups = new Map<string, ShowcaseGroup>()
-  for (const { name, group: slug, groupTitle, usedBy, examples } of components) {
+  for (const component of components) {
+    const { name, group: slug, groupTitle, file: source, description, usedBy } = component
+    const examples = component.examples?.items ?? []
     const group = groups.get(slug) ?? {
       slug,
       id: `group-${slug}`,
@@ -52,12 +63,13 @@ export function readShowcase(root: string): ShowcaseGroup[] {
     group.components.push({
       name,
       id,
-      uses: usedBy.count,
-      configurations: (examples?.items ?? []).map(({ title, anchor, purpose }) => ({
-        title,
-        id: `${id}--${anchor}`,
-        purpose: purpose.replaceAll('`', ''),
-      })),
+      description: oneLine(description),
+      file: source,
+      usedBy: usedBy.files,
+      configurations: examples.map(({ title, anchor }) => ({ title, id: `${id}--${anchor}` })),
+      preview: examples[0]
+        ? { name: examples[0].name, file: examples[0].file, kind: examples[0].kind }
+        : null,
     })
   }
   return [...groups.values()]
@@ -71,9 +83,6 @@ export const navOf = (groups: ShowcaseGroup[]): NavGroup[] =>
     components: components.map(({ name, id, configurations }) => ({
       name,
       id,
-      configurations: configurations.map(({ title: configuration, id: at }) => ({
-        title: configuration,
-        id: at,
-      })),
+      configurations,
     })),
   }))

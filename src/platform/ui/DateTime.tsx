@@ -15,6 +15,7 @@ export type DateTimeProps = {
  * `toDateTimeAttr`, so a day-only date is a calendar date, not the instant the evening before; the
  * text is formatted in UTC for day-only dates and in the site's time zone otherwise.
  */
+/** A date people can read and machines can too. */
 export function DateTime({ value, format = 'short', className }: DateTimeProps) {
   // Bad data shows nothing rather than "Invalid Date" or a thrown error
   if (Number.isNaN(Date.parse(value))) return null

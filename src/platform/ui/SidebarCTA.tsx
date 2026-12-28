@@ -4,6 +4,7 @@ import React from 'react'
 import { Card } from './Card'
 import { Text } from './Text'
 
+/** A tinted box beside an article that invites a neighbor to one next step. */
 export const SidebarCTA: React.FC<{
   heading: string
   /** Left out when the heading and button already say it */

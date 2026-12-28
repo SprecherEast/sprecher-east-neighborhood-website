@@ -107,6 +107,7 @@ const wrapper = (label: string, selection?: DaySelection) =>
     ? ({ role: 'group', 'aria-label': label } as const)
     : ({ role: 'img', 'aria-label': label } as const)
 
+/** How much happened each day, as squares: darker means more. */
 export function HeatMap({
   days,
   values,

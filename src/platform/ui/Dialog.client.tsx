@@ -58,6 +58,7 @@ const LOOKS = {
  * scroll, and focus goes back to the trigger. `placement="center"` is a panel over a dimmed page
  * instead (#946), and `placement="drawer"` a panel that slides in from the left over one (#1531).
  */
+/** A panel over the page that waits for a visitor to read it or answer, then closes. */
 export function Dialog({
   open,
   onOpenChange,

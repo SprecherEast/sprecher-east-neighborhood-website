@@ -20,6 +20,7 @@ export interface GlassPanelProps {
   className?: string
 }
 
+/** A frosted glass panel for text over a photo. */
 export function GlassPanel({ children, className }: GlassPanelProps) {
   return (
     <div

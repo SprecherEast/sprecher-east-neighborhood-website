@@ -12,6 +12,7 @@ type Props = CodeBlockProps & {
   className?: string
 }
 
+/** A block of code in a post, with a button to copy it. */
 export const CodeBlock: React.FC<Props> = ({ className, code, language }) => {
   return (
     <div className={[className, 'not-prose'].filter(Boolean).join(' ')}>

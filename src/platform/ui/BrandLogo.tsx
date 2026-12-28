@@ -35,6 +35,7 @@ const LOGOS = {
 
 export type Brand = keyof typeof LOGOS
 
+/** The logo of a way to sign in, such as Google, shown on its button. */
 export function BrandLogo({ brand }: { brand: Brand }) {
   const { src, width, height } = LOGOS[brand]
   return (

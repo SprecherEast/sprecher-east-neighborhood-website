@@ -29,6 +29,7 @@ export type ProgressBarProps = {
   className?: string
 }
 
+/** How far along something is, as a bar that fills. */
 export function ProgressBar({ value, max, label, size, className }: ProgressBarProps) {
   // An element with a `max` of 0 is invalid: with nothing to count, show an empty bar
   const safeMax = max > 0 ? max : 1

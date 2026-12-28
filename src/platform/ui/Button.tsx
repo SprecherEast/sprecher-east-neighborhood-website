@@ -85,6 +85,7 @@ type ButtonLinkProps = Look &
 
 export type ButtonProps = ButtonElementProps | ButtonLinkProps
 
+/** The one button: a press that does something, or a link that looks like a button. */
 export function Button(props: ButtonProps) {
   return props.href === undefined ? <ButtonElement {...props} /> : <ButtonLink {...props} />
 }

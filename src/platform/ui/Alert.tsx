@@ -46,6 +46,7 @@ export interface AlertProps {
   children: React.ReactNode
 }
 
+/** A message box in one of four tones, each with its own icon. */
 export function Alert({ tone, title, live = true, className, children }: AlertProps) {
   const Icon = ALERT_ICONS[tone]
   const announce = live

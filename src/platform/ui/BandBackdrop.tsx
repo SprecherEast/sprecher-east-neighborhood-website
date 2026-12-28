@@ -39,6 +39,7 @@ const showKey = (sizes: BackdropSize[]) => sizes.join(' ')
  * It is the band's own background, so it draws nothing when no crop is set. Fill the nearest
  * positioned ancestor (the band).
  */
+/** The faded photo behind the title of a post or an event, cropped for each screen. */
 export function BandBackdrop({ backdrop }: { backdrop: Backdrop | null | undefined }) {
   const slots = resolveBandBackdrop(backdrop)
   if (slots.length === 0) return null

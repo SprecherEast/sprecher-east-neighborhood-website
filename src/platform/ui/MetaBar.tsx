@@ -50,6 +50,7 @@ export type MetaBarProps = {
  * A post's bar is `align="end"` (#1055): the same labels and groove, in the smaller type, always one
  * row ending on the column's right edge, with a long name cut by an ellipsis rather than wrapped.
  */
+/** The one line of facts above an article, with a groove under it. */
 export function MetaBar({ items, align = 'start', className }: MetaBarProps) {
   if (items.length === 0) return null
   // With a cut value in the row it is the one that gives up width; the others stay whole

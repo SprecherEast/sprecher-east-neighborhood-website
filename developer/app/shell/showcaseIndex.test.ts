@@ -8,7 +8,11 @@ import { INDEX_PATH, navOf, readShowcase } from './showcaseIndex'
 
 const ROOT = path.resolve(__dirname, '../../..')
 const index = JSON.parse(fs.readFileSync(path.join(ROOT, INDEX_PATH), 'utf8')) as {
-  components: { name: string; examples: { items: unknown[] } | null }[]
+  components: {
+    name: string
+    usedBy: { count: number }
+    examples: { items: { name: string }[] } | null
+  }[]
 }
 
 describe('the showcase as the developer pages read it', () => {
@@ -25,6 +29,23 @@ describe('the showcase as the developer pages read it', () => {
     )
   })
 
+  it('says in one line what each component is', () => {
+    const without = components.filter((c) => c.description === '').map((c) => c.name)
+    expect(without, 'a component needs a /** … */ comment right above its export').toEqual([])
+    for (const { name, description } of components) {
+      expect(description, name).not.toMatch(/`|\n|#\d/)
+    }
+  })
+
+  it('names every file that uses a component, and the first of its examples as its preview', () => {
+    expect(components.map((c) => c.usedBy.length)).toEqual(
+      index.components.map((c) => c.usedBy.count),
+    )
+    expect(components.map((c) => c.preview?.name)).toEqual(
+      index.components.map((c) => c.examples?.items[0]?.name),
+    )
+  })
+
   it('gives every group, component and configuration an address of its own', () => {
     const ids = groups.flatMap((group) => [
       group.id,
@@ -35,7 +56,7 @@ describe('the showcase as the developer pages read it', () => {
   })
 
   it('hands the navigation only names and addresses', () => {
-    expect(JSON.stringify(navOf(groups))).not.toMatch(/"(uses|purpose)":/)
+    expect(JSON.stringify(navOf(groups))).not.toMatch(/"(description|file|usedBy|preview)":/)
     expect(navOf(groups).flatMap((g) => g.components)).toHaveLength(components.length)
   })
 

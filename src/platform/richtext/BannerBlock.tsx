@@ -12,6 +12,7 @@ type Props = {
 } & BannerBlockProps
 
 // A banner is part of the post, read in its place: not announced like a form's message
+/** A highlighted note inside a post. */
 export const BannerBlock: React.FC<Props> = ({
   className,
   content,

@@ -66,6 +66,7 @@ const PLACEMENT_CLASSES = {
  * decides when it shows and goes; `visible` drives the slide in and out, which the theme's
  * `toast-motion` skips for a reader who asked for less movement.
  */
+/** A short notice that appears over the page and fades by itself. */
 export function Toast({
   message,
   title,

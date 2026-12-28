@@ -8,6 +8,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 const POLL_INTERVAL = 30_000 // 30 seconds
 const ACTIVITY_TIMEOUT = 30_000 // Consider idle after 30s of no interaction
 
+/** Tells a visitor who has the page open that a newer version of the site is ready. */
 export function VersionCheck() {
   const [updateAvailable, setUpdateAvailable] = useState(false)
   const [visible, setVisible] = useState(false)

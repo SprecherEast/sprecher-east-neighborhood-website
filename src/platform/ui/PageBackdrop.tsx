@@ -23,6 +23,7 @@ export type PageBackdropProps = {
   children: React.ReactNode
 }
 
+/** A faint photo behind the top of a page. */
 export function PageBackdrop({ image, children }: PageBackdropProps) {
   if (!image) return <>{children}</>
 

@@ -25,6 +25,7 @@ export interface DismissibleProps {
  * scripting and the cached page needs no cookie; a visitor who closed it earlier sees it
  * collapse as the page loads, before it is painted.
  */
+/** A notice a visitor can close, and it stays closed. */
 export function Dismissible({
   id,
   showUntil,
