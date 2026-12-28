@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import React from 'react'
 
-import { cn } from '@/platform/lib/cn'
+import { cn } from '@/platform/ui/cn'
 import { NOT_INDEXED } from '@/platform/seo/notIndexed'
 import { poppins, poppinsLatinExt } from '@/platform/theme/fonts'
 import { InitTheme } from '@/platform/theme/InitTheme'

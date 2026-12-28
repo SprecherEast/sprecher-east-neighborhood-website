@@ -1,7 +1,7 @@
 import { ExternalLink } from 'lucide-react'
 import React from 'react'
 
-import { cn } from '@/platform/lib/cn'
+import { cn } from '@/platform/ui/cn'
 import { Link } from '@/platform/ui'
 import { Text } from '@/platform/ui/Text'
 import { READING_COLUMN } from '@/platform/ui/layoutSizes'

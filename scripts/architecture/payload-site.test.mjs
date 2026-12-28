@@ -46,7 +46,7 @@ describe("the adapter kit's site/ folder imports nothing else of the kit, and no
         'src/platform/payload/roles.ts',
         'src/platform/payload/admin/BeforeLogin.tsx',
         `${PAYLOAD_SITE_FOLDER}other.ts`,
-        'src/platform/lib/cn.ts',
+        'src/platform/lib/paging.ts',
         null,
       ),
       source('src/platform/payload/published.ts', 'src/platform/payload/roles.ts'),

@@ -1,6 +1,6 @@
 import React, { type ReactNode } from 'react'
 
-import { cn } from '@/platform/lib/cn'
+import { cn } from '@/platform/ui/cn'
 
 import { BarTrack } from './BarTrack'
 import { Text } from './Text'

@@ -1,7 +1,7 @@
 'use client'
 import { useRouter } from 'next/navigation'
 import React, { useMemo, useState } from 'react'
-import { cn } from '@/platform/lib/cn'
+import { cn } from '@/platform/ui/cn'
 import { RichText } from '@/platform/richtext/RichText'
 import { Button, Form, type FormStatus } from '@/platform/ui'
 import { Card } from '@/platform/ui/Card'

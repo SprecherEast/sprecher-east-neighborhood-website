@@ -1,6 +1,6 @@
 'use client'
 
-import { cn } from '@/platform/lib/cn'
+import { cn } from '@/platform/ui/cn'
 import React, { useEffect, useRef } from 'react'
 
 import type { MediaProps } from './mediaProps'

@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, type RefObject } from 'react'
 
-import { cn } from '@/platform/lib/cn'
+import { cn } from '@/platform/ui/cn'
 import { GLASS_SURFACE } from '@/platform/ui/glassSurface'
 
 import type { GraphHandle } from './graphTypes'

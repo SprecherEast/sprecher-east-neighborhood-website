@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 
-import { cn } from '@/platform/lib/cn'
+import { cn } from '@/platform/ui/cn'
 import React from 'react'
 
 import { AdminBar } from '@/platform/payload/site/AdminBar.client'

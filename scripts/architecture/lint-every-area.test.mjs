@@ -29,7 +29,7 @@ describe.each([
     'G7',
     'src/platform/ui/Example.tsx',
     "import { PUBLISHED } from '@/platform/payload/published'",
-    "import { cn } from '@/platform/lib/cn'",
+    "import { getMediaUrl } from '@/platform/lib/getMediaUrl'",
   ],
   [
     'G9',

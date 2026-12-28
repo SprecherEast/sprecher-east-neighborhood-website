@@ -1,7 +1,7 @@
 import { cva, type VariantProps } from 'class-variance-authority'
 import React from 'react'
 
-import { cn } from '@/platform/lib/cn'
+import { cn } from '@/platform/ui/cn'
 
 /*
  * Cards in a responsive grid (#163): one column on phones, two from `sm`, then `columns` from `lg`.

@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react'
 
-import { cn } from '@/platform/lib/cn'
+import { cn } from '@/platform/ui/cn'
 import { Disclosure } from '@/platform/ui/Disclosure'
 import { Field } from '@/platform/ui/Field.client'
 import { SegmentedControl } from '@/platform/ui/SegmentedControl'

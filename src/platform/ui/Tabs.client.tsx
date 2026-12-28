@@ -3,7 +3,7 @@
 import * as RadixTabs from '@radix-ui/react-tabs'
 import React, { useEffect, useRef, useState } from 'react'
 
-import { cn } from '@/platform/lib/cn'
+import { cn } from '@/platform/ui/cn'
 
 import { cardVariants } from './Card'
 import { HEADER_SCROLL_MARGIN } from './scrollMargin'

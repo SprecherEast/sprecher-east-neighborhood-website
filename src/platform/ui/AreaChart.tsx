@@ -1,6 +1,6 @@
 import React, { useId } from 'react'
 
-import { cn } from '@/platform/lib/cn'
+import { cn } from '@/platform/ui/cn'
 import { smoothLinePath } from '@/platform/lib/smoothPath'
 
 /*

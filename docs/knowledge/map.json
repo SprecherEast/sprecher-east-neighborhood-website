@@ -75,6 +75,7 @@
     "paths": [
       "src/platform/ui/README.md",
       "src/platform/ui/index.*",
+      "src/platform/ui/cn.*",
       "src/platform/ui/layoutSizes.*",
       "src/platform/ui/scrollMargin.*",
       "src/platform/ui/motion.client.*",

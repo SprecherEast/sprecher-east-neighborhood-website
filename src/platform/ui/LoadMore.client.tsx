@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { Button } from './Button'
 
 import type { FeedMore, FeedPage } from '@/platform/lib'
-import { cn } from '@/platform/lib/cn'
+import { cn } from '@/platform/ui/cn'
 
 /**
  * Pages loaded automatically while scrolling, counting the first page. After that the

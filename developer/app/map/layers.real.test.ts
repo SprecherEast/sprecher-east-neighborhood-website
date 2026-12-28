@@ -82,12 +82,12 @@ describeOnRealGraph('the two layers’ numbers on the real graph', (g) => {
     }
   })
 
+  // The real graph may have no such line to draw; `layers.test.ts` pins that one is drawn.
   it('draws a line to remove only between drawn nodes, one line for each drawn pair', () => {
     for (const key of ['module:accounts', 'module:agents', 'platform-area:ui']) {
       const v = viewOf([key])
       const ids = new Set(v.nodes.map((n) => n.id))
       const lines = v.links.filter((l) => l.layer === 'to-remove')
-      expect(lines.length, key).toBeGreaterThan(0)
       for (const l of lines) {
         expect(ids.has(endId(l.source)), l.key).toBe(true)
         expect(ids.has(endId(l.target)), l.key).toBe(true)

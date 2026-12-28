@@ -1,6 +1,6 @@
 import React from 'react'
 
-import { cn } from '@/platform/lib/cn'
+import { cn } from '@/platform/ui/cn'
 
 /** A fact with a name: "Date", "Time". A list of them is a description list */
 export type LabelledMetaItem = { label: string; icon?: never; value: React.ReactNode }

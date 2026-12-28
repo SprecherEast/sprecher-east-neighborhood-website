@@ -1,6 +1,6 @@
 import React from 'react'
 
-import { cn } from '@/platform/lib/cn'
+import { cn } from '@/platform/ui/cn'
 import { formatValue } from '@/platform/lib/chart/format'
 import { SQUARES_PER_HUNDRED, type ChartUnit } from '@/platform/lib/chart/spec'
 import { toUnitCells } from '@/platform/lib/chart/unitCells'

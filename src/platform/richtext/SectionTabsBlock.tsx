@@ -1,7 +1,7 @@
 import React from 'react'
 
 import type { RichTextValue } from '@/platform/lib'
-import { cn } from '@/platform/lib/cn'
+import { cn } from '@/platform/ui/cn'
 import type { SectionTabsBlock as StoredSectionTabs } from '@/payload-types'
 
 import { PICTURE_ROW_COLUMNS } from '@/platform/ui/layoutSizes'
