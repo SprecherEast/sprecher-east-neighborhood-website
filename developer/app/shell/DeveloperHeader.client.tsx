@@ -4,7 +4,7 @@ import { Menu } from 'lucide-react'
 import { useSelectedLayoutSegment } from 'next/navigation'
 import React, { useEffect, useRef, useState } from 'react'
 
-// The site's own logo. It has no public entry, and copying it would let the two drift (the decision is on #1531)
+// The site's own logo. It has no public entry, and copying it would let the two drift (#2152 moves it to the kit)
 import { LogoLink } from '@/modules/site/ui/Logo'
 import { Button, Link } from '@/platform/ui'
 import { cn } from '@/platform/ui/cn'

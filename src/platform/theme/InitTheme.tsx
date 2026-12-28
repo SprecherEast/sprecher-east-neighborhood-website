@@ -4,17 +4,11 @@ import Script from 'next/script'
 import { defaultTheme, themeLocalStorageKey } from './theme'
 
 /**
- * Sets `data-theme` on <html> before first paint to avoid flash of wrong theme.
- * Runs as a blocking inline script so the correct theme is applied immediately.
+ * The script itself, as text. A layout that can't have even a slow first load show the wrong theme puts it in its
+ * `<head>` as a plain script (the developer pages do, #1531): `next/script` runs an inline `beforeInteractive` one
+ * only once the framework's code has loaded (`TabLinkScript.tsx` says the same).
  */
-export const InitTheme: React.FC = () => {
-  return (
-    // The rule predates the App Router: there, beforeInteractive belongs in the root layout, which
-    // is where this renders (app/(frontend)/layout.tsx)
-    // eslint-disable-next-line @next/next/no-before-interactive-script-outside-document
-    <Script
-      dangerouslySetInnerHTML={{
-        __html: `
+export const THEME_SCRIPT = `
   (function() {
     var key = ${JSON.stringify(themeLocalStorageKey)};
     var defaultTheme = ${JSON.stringify(defaultTheme)};
@@ -27,7 +21,20 @@ export const InitTheme: React.FC = () => {
       document.documentElement.setAttribute('data-theme', prefersDark ? 'dark' : defaultTheme);
     }
   })();
-`,
+`
+
+/**
+ * Sets `data-theme` on <html> before first paint to avoid flash of wrong theme.
+ * Runs as a blocking inline script so the correct theme is applied immediately.
+ */
+export const InitTheme: React.FC = () => {
+  return (
+    // The rule predates the App Router: there, beforeInteractive belongs in the root layout, which
+    // is where this renders (app/(frontend)/layout.tsx)
+    // eslint-disable-next-line @next/next/no-before-interactive-script-outside-document
+    <Script
+      dangerouslySetInnerHTML={{
+        __html: THEME_SCRIPT,
       }}
       id="theme-init"
       strategy="beforeInteractive"

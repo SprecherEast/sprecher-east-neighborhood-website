@@ -7,7 +7,7 @@ import { NavigationProgress } from '@/platform/ui/NavigationProgress.client'
 import { MAIN_ID, SKIP_LINK } from '@/platform/ui/page-behaviors/skipLink'
 import { NOT_INDEXED } from '@/platform/seo/notIndexed'
 import { poppins, poppinsLatinExt } from '@/platform/theme/fonts'
-import { InitTheme } from '@/platform/theme/InitTheme'
+import { THEME_SCRIPT } from '@/platform/theme/InitTheme'
 import { Providers } from '@/platform/theme/Providers'
 
 import { DeveloperHeader } from './shell/DeveloperHeader.client'
@@ -36,7 +36,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       suppressHydrationWarning
     >
       <head>
-        <InitTheme />
+        {/* A plain script, not `InitTheme`: it runs before the body is read, so no wrong theme shows first */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
       <body>
         <Providers>

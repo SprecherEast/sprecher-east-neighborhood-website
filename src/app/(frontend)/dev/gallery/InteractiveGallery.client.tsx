@@ -5,7 +5,7 @@ import React, { useState } from 'react'
 
 import type { AlertTone } from '@/platform/ui/Alert'
 import { Button } from '@/platform/ui/Button'
-import { Dialog } from '@/platform/ui/Dialog.client'
+import { Dialog, type DialogProps } from '@/platform/ui/Dialog.client'
 import { LoadMoreFooter } from '@/platform/ui/LoadMore.client'
 import { MapEmbed } from '@/platform/ui/MapEmbed.client'
 import { Toast, type ToastProps } from '@/platform/ui/Toast.client'
@@ -16,9 +16,15 @@ import { GalleryEntry, GalleryVariant } from './GalleryEntry'
 export function InteractiveGallery() {
   return (
     <>
-      <GalleryEntry name="Dialog" description="A full-screen sheet; Radix gives the behaviour.">
+      <GalleryEntry
+        name="Dialog"
+        description="A full-screen sheet, or a drawer from the left edge; Radix gives the behaviour."
+      >
         <GalleryVariant label="sheet">
           <SampleDialog />
+        </GalleryVariant>
+        <GalleryVariant label="drawer">
+          <SampleDialog placement="drawer" />
         </GalleryVariant>
       </GalleryEntry>
 
@@ -96,14 +102,19 @@ export function InteractiveGallery() {
   )
 }
 
-function SampleDialog() {
+function SampleDialog({ placement }: Pick<DialogProps, 'placement'>) {
   const [open, setOpen] = useState(false)
   return (
     <Dialog
       open={open}
       onOpenChange={setOpen}
       title="Sample dialog"
-      trigger={<Button variant="secondary">Open the dialog</Button>}
+      placement={placement}
+      trigger={
+        <Button variant="secondary">
+          {placement === 'drawer' ? 'Open the drawer' : 'Open the dialog'}
+        </Button>
+      }
     >
       <div className="container py-8">
         <p className="max-w-prose">

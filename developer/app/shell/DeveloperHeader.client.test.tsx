@@ -129,7 +129,7 @@ describe('DeveloperHeader', () => {
     const read = (file: string) => readFileSync(path.resolve(__dirname, '../../..', file), 'utf8')
     const lg = /--breakpoint-lg:\s*([\d.]+rem)/.exec(read('src/app/(frontend)/globals.css'))?.[1]
     expect(WIDE_QUERY).toBe(`(min-width: ${lg})`)
-    // The site's bar can't be shared without changing it (#1531), so a change to its look fails here
+    // The site's bar is not shared yet (#2152), so a change to its look fails here
     expect(read('src/modules/site/ui/SiteHeaderBar.client.tsx')).toContain(HEADER_BAR)
   })
 })

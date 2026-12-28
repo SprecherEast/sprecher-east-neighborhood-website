@@ -13,6 +13,7 @@ The kit parts that act on the page as a whole. Props, variants and where each is
 ## How the pieces link
 
 - `AppLink` ([actions](../actions/README.md)) renders every route link as a `RouteLink`, which reports its move two ways (below); they and later the moves started from code (#1967) report to one store (`navigationPending.client.ts`), which `NavigationProgress` reads. The pages built on each visit show a `PagePlaceholder` ([toast, alerts and progress](../notices/README.md)) while the bar runs.
+- `skipLink.ts` holds the main content's id and the look of the "Skip to content" button, which the site's root layout and the developer pages' share (#1531).
 - `VersionCheck` shows its prompt as a `Toast` ([toast, alerts and progress](../notices/README.md)).
 - The admin bar and the live-preview listener (see below) are not kit parts: each wraps a Payload package, so they live in the [Payload adapter kit](../../payload/README.md)'s `site/` folder (#1865, #1866).
 

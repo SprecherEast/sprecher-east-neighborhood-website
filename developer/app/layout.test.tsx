@@ -3,6 +3,8 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { NOT_INDEXED } from '@/platform/seo/notIndexed'
 
+import { THEME_SCRIPT } from '@/platform/theme/InitTheme'
+
 import RootLayout, { metadata } from './layout'
 
 vi.mock('next/font/local', () => ({ default: () => ({ variable: 'font-poppins' }) }))
@@ -10,13 +12,6 @@ vi.mock('next/navigation', () => ({
   useSelectedLayoutSegment: () => null,
   usePathname: () => '/',
 }))
-// Next.js writes this script into the page itself; outside its build it draws nothing
-vi.mock('next/script', () => ({
-  default: ({ id, dangerouslySetInnerHTML }: React.ComponentProps<'script'>) => (
-    <script id={id} dangerouslySetInnerHTML={dangerouslySetInnerHTML} />
-  ),
-}))
-
 describe('the developer pages layout', () => {
   it('keeps every page out of search results (the host sends the header too)', () => {
     expect(metadata.robots).toEqual(NOT_INDEXED)
@@ -29,10 +24,9 @@ describe('the developer pages layout', () => {
   describe('the shell around every page', () => {
     const html = renderToStaticMarkup(<RootLayout>The page</RootLayout>)
 
-    it('sets the theme in the head, before anything is painted', () => {
-      const script = html.indexOf('data-theme')
-      expect(script).toBeGreaterThan(-1)
-      expect(script).toBeLessThan(html.indexOf('</head>'))
+    it('sets the theme from a plain script in the head, which runs before the body is read', () => {
+      const head = html.slice(html.indexOf('<head>'), html.indexOf('</head>'))
+      expect(head).toContain(`<script>${THEME_SCRIPT}</script>`)
     })
 
     it('starts with a skip link to the main content, then the header', () => {
