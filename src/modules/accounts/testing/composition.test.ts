@@ -46,6 +46,7 @@ vi.mock('next/headers', () => ({ headers: async () => new Headers() }))
 vi.mock('next/server', () => ({ after: (task: () => unknown) => answered.push(task) }))
 vi.mock('../data/adapter', async () => {
   const { inMemoryAccountStore } = await import('./inMemoryAccountStore')
+  const { inMemoryAgentAccounts } = await import('./inMemoryAgentAccounts')
   const { recordingAccountNotes } = await import('./recordingAccountNotes')
   const { ADA, EDITH } = await import('./contract/fixtures')
   const { TEST_RELYING_PARTY } = await import('./passkeyFixtures')
@@ -68,6 +69,7 @@ vi.mock('../data/adapter', async () => {
     providers: scriptedSignInProviders(),
     signInFlows,
     notes,
+    agentAccounts: inMemoryAgentAccounts([{ id: '9', name: 'scout', isAgent: true }]),
     adminPath: ADMIN_PATH,
   }
   return {
@@ -94,6 +96,13 @@ const ceremony = adapter.ceremony as ScriptedPasskeyCeremony
 describe('the request', () => {
   it('binds the adapter to the Next.js web request, in server.ts and actions.ts alike', () => {
     expect(boundByModules).toEqual([nextWebRequest, nextWebRequest])
+  })
+})
+
+describe('the agent accounts', () => {
+  it('are the adapter’s, as server.ts hands them to the app shell (#1928)', async () => {
+    expect(await server.agentAccounts.find('9')).toEqual({ id: '9', name: 'scout', isAgent: true })
+    expect(await server.agentAccounts.find('10')).toBeNull()
   })
 })
 
