@@ -39,3 +39,4 @@ How the kit is shown: Storybook, and the native showcase built from an examples 
 ## Known gaps
 
 - Some components can't be shown without a change to the component or the reader: `Form`, `DateBadge`, `RouteDialog`, `BillToastSlot`, and the `action` of `Field` and `Toast` (the reader reads an attribute of that name as an address); #2165.
+- The same holds for `DateTime`, `PageHeader`, `FeaturedImage`, `Media`, `ImageMedia`, `VideoMedia` and `Figure`, which reach the environment and so are off the safe list, and for the `action` of `EmptyState`; #2170.
