@@ -4,6 +4,7 @@ import { draftMode } from 'next/headers'
 import React from 'react'
 
 import { ForumPrompt, getForumUrl } from '@/modules/site/server'
+import { documentHref } from '@/platform/lib/documentHref'
 import { articleColumnClass, splitLeadingWideBlocks } from '@/platform/richtext/articleColumn'
 import { articleToc } from '@/platform/richtext/articleToc'
 import { RichText } from '@/platform/richtext/RichText'
@@ -18,6 +19,7 @@ import {
   listPostSlugs,
   postByline,
   postHeaderProps,
+  postHref,
   postJsonLd,
   SidebarPosts,
 } from '@/modules/news/server'
@@ -50,7 +52,7 @@ export default async function Post({ params: paramsPromise }: Args) {
   const { slug = '' } = await paramsPromise
   // Decode to support slugs with special characters
   const decodedSlug = decodeURIComponent(slug)
-  const url = '/posts/' + decodedSlug
+  const url = documentHref('posts', decodedSlug)
   const post = await getPostBySlug(decodedSlug)
 
   if (!post) return <PayloadRedirects url={url} />
@@ -138,7 +140,7 @@ export async function generateMetadata({ params: paramsPromise }: Args): Promise
     ...meta,
     openGraph: {
       ...(meta.openGraph ?? {}),
-      url: post.href,
+      url: postHref(post),
     },
   }
 }

@@ -2,6 +2,8 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { documentHref } from '@/platform/lib/documentHref'
+
 const mockEvent = vi.hoisted(() => ({
   id: 1,
   slug: 'leaf-raking',
@@ -21,6 +23,7 @@ vi.mock('@/platform/payload/site/LivePreviewListener.client', () => ({
   LivePreviewListener: () => <div data-testid="live-preview" />,
 }))
 vi.mock('@/modules/events/server', () => ({
+  eventHref: (slug: string) => documentHref('events', slug),
   eventByline: () => [{ label: 'When', value: 'Sat, Nov 7' }],
   eventHeaderProps: () => ({ title: 'Leaf raking' }),
   EventLocation: () => null,

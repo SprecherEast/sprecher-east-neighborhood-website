@@ -2,6 +2,7 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { documentHref } from '@/platform/lib/documentHref'
 import { richTextBlocks } from '@/platform/richtext/richTextBlocks'
 import { READING_COLUMN } from '@/platform/ui/layoutSizes'
 
@@ -19,6 +20,7 @@ vi.mock('@/platform/payload/site/LivePreviewListener.client', () => ({
   LivePreviewListener: () => <div data-testid="live-preview" />,
 }))
 vi.mock('@/modules/news/server', () => ({
+  postHref: ({ slug }: { slug: string }) => documentHref('posts', slug),
   findRecentPosts: async () => [],
   getPostBySlug: mocks.getPostBySlug,
   listPostSlugs: async () => [],
@@ -169,7 +171,6 @@ describe('/posts/[slug] addresses', () => {
       kind: 'post',
       slug: 'park-cleanup',
       title: 'Park cleanup',
-      href: '/posts/park-cleanup',
       content,
     })
 

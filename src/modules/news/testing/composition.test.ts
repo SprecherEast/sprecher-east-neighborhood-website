@@ -123,8 +123,8 @@ describe('the News composition root (#1876)', () => {
     expect(slugs(await findRecentPosts(post))).toEqual(['post-2', 'post-4', 'leaf-pickup'])
   })
 
-  it('shows a visitor the published post, with its page’s address', async () => {
-    expect(await getPostBySlug('post-1')).toMatchObject({ title: 'post-1', href: '/posts/post-1' })
+  it('shows a visitor the published post', async () => {
+    expect(await getPostBySlug('post-1')).toMatchObject({ title: 'post-1' })
   })
 
   it('shows an editor in draft mode the latest draft', async () => {

@@ -2,6 +2,7 @@ import { getServerSideURL, toAbsoluteURL } from '@/platform/lib/getURL'
 
 import { formatOfficialBody } from '../domain/officialMeetings'
 import type { EventDetail } from '../domain/types'
+import { eventHref } from './eventsHref'
 
 const ATTENDANCE_MODE = {
   'in-person': 'https://schema.org/OfflineEventAttendanceMode',
@@ -19,7 +20,7 @@ export function eventJsonLd(event: EventDetail): Record<string, unknown> {
     '@context': 'https://schema.org',
     '@type': 'Event',
     name: title,
-    url: `${siteUrl}/events/${slug}`,
+    url: `${siteUrl}${eventHref(slug)}`,
     startDate: date,
     description: description || '',
     eventStatus: event.cancelled

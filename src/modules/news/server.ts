@@ -26,7 +26,7 @@ import * as recent from './application/findRecentPosts'
 import * as search from './application/findSearchResults'
 import { NewsListPage as NewsList } from './ui/NewsListPage'
 import { newsListText } from './ui/newsListText'
-import { postAddress, withPostHref } from './ui/postHref'
+import { postAddress } from './ui/postHref'
 
 const { posts, preview, search: searchIndex, toArchiveRequest, toTopIssues } = newsAdapter
 
@@ -52,15 +52,9 @@ export const findRecentPosts = (post: Parameters<typeof recent.findRecentPosts>[
  * The post at `slug`, or `null`, read once per request (the page and its metadata): in draft mode,
  * the editor's preview of its latest draft; otherwise what a visitor may see.
  */
-const findPostBySlug = oncePerRequest(async (slug: string) =>
+export const getPostBySlug = oncePerRequest(async (slug: string) =>
   (await draftMode()).isEnabled ? preview.getBySlug(slug) : posts.getBySlug(slug),
 )
-
-/** The post at `slug` with its page's address, which the page's metadata names, or `null`. */
-export async function getPostBySlug(slug: string) {
-  const post = await findPostBySlug(slug)
-  return post && withPostHref(post)
-}
 
 /**
  * The address of the post with `id` as a visitor may see it, or `null` for a draft, a deleted post
@@ -136,6 +130,7 @@ export const toTopIssuesBlockProps = (block: Parameters<typeof toTopIssues>[0]) 
 export { newsListText }
 export { PostGrid } from './ui/PostGrid'
 export { postByline, postHeaderProps } from './ui/postHeader'
+export { postHref } from './ui/postHref'
 export { postJsonLd } from './ui/postJsonLd'
 export { SearchBox } from './ui/SearchBox.client'
 export { SidebarPosts } from './ui/SidebarPosts'

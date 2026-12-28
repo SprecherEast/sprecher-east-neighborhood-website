@@ -11,6 +11,7 @@ import { MetaList, type IconMetaItem } from '@/platform/ui/MetaList'
 import { Text } from '@/platform/ui/Text'
 
 import type { EventSummary } from '../domain/types'
+import { eventHref } from './eventsHref'
 import { EventTitleLabels } from './EventTitleLabels'
 
 /** A place on one line, cut with an ellipsis, so cards in a row stay level (#873); the event page has it in full. */
@@ -30,7 +31,7 @@ export const EventCard: React.FC<{
 
   if (!slug) return null
 
-  const href = `/events/${slug}`
+  const href = eventHref(slug)
 
   if (compact) {
     return (
