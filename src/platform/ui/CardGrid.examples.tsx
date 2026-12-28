@@ -24,14 +24,19 @@ function placeCards() {
 }
 
 export const Default = defineExample({
-  purpose: 'One column on a phone, two on a tablet, three on a wide screen; a list by default',
+  purpose: 'One column on a phone, two from a tablet up; a list by default',
   of: ['CardGrid', 'CardGridItem'],
-  render: () => <CardGrid>{placeCards()}</CardGrid>,
+  render: () => (
+    <CardGrid columns={2} gap="sm">
+      {placeCards()}
+    </CardGrid>
+  ),
 })
 
 export const Columns = defineExample({
-  purpose: 'How many columns on wide screens; with "none" the caller sets them, here by the room',
-  settings: { columns: { kind: 'choice', options: ['2', '3', '4', 'none'], default: '2' } },
+  purpose:
+    'Columns on wide screens, three unless set; with "none" the caller sets them, here by the room',
+  settings: { columns: { kind: 'choice', options: ['2', '3', '4', 'none'], default: '3' } },
   render: ({ columns }) => (
     <div className="@container">
       <CardGrid

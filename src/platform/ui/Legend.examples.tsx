@@ -39,6 +39,8 @@ export const Attached = defineExample({
       {(Object.keys(ATTACH) as Attach[]).map((attach) => (
         <div key={attach}>
           <Text variant="small">{ATTACH[attach]}</Text>
+          {/* Stands for the picture above, with the room an image block leaves under itself */}
+          <div aria-hidden="true" className="mb-[var(--figure-gap)] h-16 rounded-xl bg-muted" />
           <Legend attach={attach} label={ATTACH[attach]} items={PLACES} />
         </div>
       ))}

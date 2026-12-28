@@ -117,7 +117,11 @@ export const Spacing = defineExample({
     <div className="flex flex-col gap-3">
       {(Object.keys(SPACE) as (keyof typeof SPACE)[]).map((padding) => (
         <Card key={padding} padding={padding} variant="outline">
-          {SPACE[padding]}
+          {padding === 'none' ? (
+            <div className="bg-primary/10 py-3 text-center">{SPACE[padding]}</div>
+          ) : (
+            SPACE[padding]
+          )}
         </Card>
       ))}
     </div>

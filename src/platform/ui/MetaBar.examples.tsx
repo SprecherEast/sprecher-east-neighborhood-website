@@ -15,13 +15,13 @@ const ITEMS: Record<MetaBarAlign, MetaBarItem[]> = {
 }
 
 export const Default = defineExample({
-  purpose: "An event's facts, grouped at the left; on a phone they stack in two columns",
-  render: () => <MetaBar items={ITEMS.start} />,
+  purpose: "A post's facts: smaller type on one row, ending at the right edge",
+  render: () => <MetaBar align="end" items={ITEMS.end} />,
 })
 
 export const Alignment = defineExample({
-  purpose: 'At the start for an event; at the end, in smaller type on one row, for a post',
-  settings: { align: { kind: 'choice', options: ['start', 'end'], default: 'end' } },
+  purpose: 'At the start for an event, two columns on a phone; at the end for a post',
+  settings: { align: { kind: 'choice', options: ['start', 'end'], default: 'start' } },
   render: ({ align }) => <MetaBar align={align} items={ITEMS[align]} />,
 })
 
