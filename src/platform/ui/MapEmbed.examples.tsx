@@ -5,7 +5,7 @@ import { Text } from './Text'
 // Google's "Embed a map" address for the crossing of Sprecher Road and Cottage Grove Road: it needs
 // no key, and nothing is asked of Google until a reader opens the map
 const CROSSING =
-  'https://www.google.com/maps/embed?pb=!1m14!1m12!1m3!1d11660!2d-89.2586!3d43.0839!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!5e0!3m2!1sen!2sus'
+  'https://www.google.com/maps/embed?pb=!1m14!1m12!1m3!1d11660!2d-89.2668!3d43.0849!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!5e0!3m2!1sen!2sus'
 
 /**
  * A drawn stand-in for the map picture: two roads that cross, and a creek to the east. It is made of
