@@ -1,18 +1,11 @@
 import clsx from 'clsx'
 import React from 'react'
 
-import { AppLink } from '@/platform/ui/AppLink'
-import { TOUCH_MIN_HEIGHT } from '@/platform/ui/layoutSizes'
+import { AppLink } from './AppLink'
+import { TOUCH_MIN_HEIGHT } from './layoutSizes'
 
-interface Props {
-  className?: string
-  loading?: 'lazy' | 'eager'
-  priority?: 'auto' | 'high' | 'low'
-}
-
-export const Logo = (props: Props) => {
-  const { className } = props
-
+/** The site's name as its logo: "Sprecher" bold in the brand's color, "East" light beside it. */
+export const Logo = ({ className }: { className?: string }) => {
   return (
     <span className={clsx('inline-flex items-baseline gap-1.5 text-xl tracking-tight', className)}>
       <span className="font-bold text-primary">Sprecher</span>

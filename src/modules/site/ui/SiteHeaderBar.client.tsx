@@ -4,8 +4,9 @@ import React, { type ReactNode, useCallback, useEffect, useState } from 'react'
 
 import { Button } from '@/platform/ui'
 import { Dialog } from '@/platform/ui/Dialog.client'
+import { HEADER_BAR, WIDE_QUERY } from '@/platform/ui/layoutSizes'
+import { LogoLink } from '@/platform/ui/Logo'
 import { Menu } from 'lucide-react'
-import { LogoLink } from './Logo'
 import type { HeaderNavLink } from '../domain/nav'
 import { HeaderNav } from './HeaderNav.client'
 import { CONTACT_PATH, withoutHeaderButtons } from './headerButtons'
@@ -53,7 +54,7 @@ export const SiteHeaderBar: React.FC<SiteHeaderBarProps> = ({
   // Close the mobile menu if the viewport grows past the desktop breakpoint (e.g. a tablet
   // rotated with the menu open): its close button hides there, and the scroll lock would stay
   useEffect(() => {
-    const desktop = window.matchMedia('(min-width: 60rem)') // Tailwind's lg (globals.css), in rem so it tracks font size
+    const desktop = window.matchMedia(WIDE_QUERY)
     const onChange = (event: MediaQueryListEvent) => {
       if (event.matches) setMobileOpen(false)
     }
@@ -63,7 +64,7 @@ export const SiteHeaderBar: React.FC<SiteHeaderBarProps> = ({
 
   return (
     <header
-      className={`sticky top-0 z-50 border-b border-border bg-background/95 backdrop-blur-md transition-[background-color,border-color,box-shadow] duration-200 ${
+      className={`${HEADER_BAR} transition-[background-color,border-color,box-shadow] duration-200 ${
         scrolled ? 'shadow-md' : 'shadow-sm'
       }`}
     >
