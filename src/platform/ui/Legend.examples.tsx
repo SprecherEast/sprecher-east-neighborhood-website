@@ -48,33 +48,30 @@ export const Attached = defineExample({
   ),
 })
 
+/** A chart's legend: swatches in a plain list. */
+function chartKey(items: LegendSwatchItem[]) {
+  return <Legend marker="swatch" attach="none" items={items} />
+}
+
 export const ChartColors = defineExample({
   purpose: 'Chart colors, one for each of the six slots, always beside words',
-  render: () => (
-    <Legend
-      marker="swatch"
-      attach="none"
-      items={(Object.entries(SLOTS) as [string, string][]).map(([slot, label]) => ({
+  render: () =>
+    chartKey(
+      (Object.entries(SLOTS) as [string, string][]).map(([slot, label]) => ({
         slot: Number(slot) as Slot,
         label,
         text: null,
-      }))}
-    />
-  ),
+      })),
+    ),
 })
 
 export const Hatched = defineExample({
   purpose: 'A striped swatch, so color is not the only clue',
-  render: () => (
-    <Legend
-      marker="swatch"
-      attach="none"
-      items={[
-        { slot: 1, label: 'Decided', text: 'Solid' },
-        { slot: 1, label: 'Proposed', text: 'Striped', pattern: 'hatch' },
-      ]}
-    />
-  ),
+  render: () =>
+    chartKey([
+      { slot: 1, label: 'Decided', text: 'Solid' },
+      { slot: 1, label: 'Proposed', text: 'Striped', pattern: 'hatch' },
+    ]),
 })
 
 export const Layouts = defineExample({
