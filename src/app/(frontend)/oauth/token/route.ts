@@ -1,3 +1,4 @@
+import { agentAccounts } from '@/modules/accounts/server'
 import { FORM_CONTENT_TYPE, tokenError, type TokenAnswer } from '@/modules/agents'
 import { exchangeToken } from '@/modules/agents/server'
 import { readLimitedBody } from '@/platform/lib/readLimitedBody'
@@ -12,7 +13,8 @@ const invalidRequest = (description: string) =>
 
 /**
  * The OAuth token address (#1501): `POST application/x-www-form-urlencoded`, as RFC 6749
- * requires. The form is read here into plain strings and the rest is the agents module's. No
+ * requires. The form is read here into plain strings and the rest is the agents module's, which
+ * asks Accounts, handed in here, whether a token's account is still an agent's. No
  * CORS headers: the AI tools call it from their servers, and a web page has no business here.
  */
 export async function POST(request: Request): Promise<Response> {
@@ -32,5 +34,5 @@ export async function POST(request: Request): Promise<Response> {
     const earlier = form[name]
     form[name] = earlier === undefined ? value : [...[earlier].flat(), value]
   }
-  return respond(await exchangeToken(form, request.headers))
+  return respond(await exchangeToken(form, request.headers, agentAccounts))
 }

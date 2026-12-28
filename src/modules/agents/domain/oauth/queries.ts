@@ -3,8 +3,8 @@ import { ACCOUNTS_COLLECTION } from '@/platform/lib'
 import { OAUTH_CLIENTS, OAUTH_TOKENS } from './constants'
 
 /**
- * The lookups both the sign-in storage (`data/`) and the MCP credential check (`cms/`) make, each
- * written once as the arguments of a Payload query. The two layers may not import each other, and
+ * The lookups of a credential both the sign-in storage (`data/`) and the MCP credential check
+ * (`cms/`) make, each written once as the arguments of a Payload query. The two layers may not import each other, and
  * both may import this, so a credential is found and judged the same way wherever it is used
  * (#1501). Plain data, no Payload import.
  */
@@ -40,6 +40,9 @@ export const revokedInFamily = (family: string) =>
     overrideAccess: true,
   }) as const
 
-/** An agent account by id, in full: whether it still is an agent is `hasAgent`'s to say. */
+/**
+ * An agent account by id, in full, for the MCP credential check alone (the sign-in asks Accounts'
+ * reader instead, #1929): whether it still is an agent is `hasAgent`'s to say.
+ */
 export const accountById = (id: number) =>
   ({ collection: ACCOUNTS_COLLECTION, id, depth: 0, overrideAccess: true }) as const

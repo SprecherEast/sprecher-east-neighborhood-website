@@ -15,8 +15,6 @@ describeOAuthStoreContract('the in-memory fake', async () => {
   return {
     stores: inMemoryOAuthStores({
       clients: Object.values(clients),
-      agentIds: [agentId],
-      names: { [agentId]: 'scout' },
     }),
     agentId,
     personId: '11',

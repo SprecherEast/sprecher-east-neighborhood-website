@@ -14,6 +14,7 @@ import { fileURLToPath } from 'url'
 import type { Event, Page, Post } from '@/payload-types'
 import {
   accountNamesFor,
+  agentAccounts,
   keepAccountEmails,
   noVerifyMutation,
   PasskeyChallenges,
@@ -269,7 +270,7 @@ export default buildConfig({
       passkeyChallengeRetentionTask,
       socialLinkRetentionTask,
       createRunRetentionTask({ suggestions }),
-      createPublisherTask({ suggestions }),
+      createPublisherTask({ suggestions, accounts: agentAccounts }),
     ],
     // Runs the retention queue (#274), scheduled publishing (#141) and the publisher's queue (#1976)
     // inside the app's one PM2 process: no separate worker

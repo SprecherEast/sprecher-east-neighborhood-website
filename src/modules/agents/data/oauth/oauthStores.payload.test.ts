@@ -7,8 +7,8 @@ import { OAUTH_CLIENTS } from '../../domain/oauth/constants'
 import { describeOAuthStoreContract, SEEDED_CLIENT } from '../../testing/oauthStoreContract'
 
 /**
- * The Payload stores, as `data/adapter.ts` binds them, against the sign-in's storage contract, on
- * in-memory SQLite. Clients are registered as an admin registers them; their public ids come from
+ * The Payload stores of clients and credentials, as `data/adapter.ts` binds them, against the
+ * sign-in's storage contract, on in-memory SQLite. Clients are registered as an admin registers them; their public ids come from
  * the collection's own hook.
  */
 

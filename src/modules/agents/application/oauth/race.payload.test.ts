@@ -8,6 +8,7 @@ import {
   type Account,
 } from '@/platform/payload/testing/inMemoryPayload'
 
+import { agentAccountsOf } from '../../domain/agentAccounts'
 import {
   approve,
   authorizeParams,
@@ -19,6 +20,7 @@ import {
   RESOURCE,
   onlyDoc,
   signIn,
+  storedAccounts,
   type TokenBody,
 } from '../../testing/oauthFlow'
 
@@ -41,7 +43,11 @@ const ROUNDS = 6
 async function modelOn(on: Payload) {
   const { agentsAdapter } = await import('../../data/adapter')
   const { createOAuthModel } = await import('../../data/oauth/model')
-  return createOAuthModel(agentsAdapter.oauthStores(on), RESOURCE, () => new Date())
+  const stores = {
+    ...agentsAdapter.oauthStores(on),
+    accounts: agentAccountsOf(await storedAccounts()),
+  }
+  return createOAuthModel(stores, RESOURCE, () => new Date())
 }
 
 let payload: Payload

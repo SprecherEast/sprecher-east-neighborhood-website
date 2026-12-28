@@ -2,16 +2,22 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import type { Payload } from 'payload'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { createHash, randomBytes } from 'node:crypto'
-
-import { CONNECTION_REFUSED, MINIMAL_SCOPES } from '@/modules/agents'
-import { getServerSideURL } from '@/platform/lib/getURL'
+import { CONNECTION_REFUSED } from '@/modules/agents'
 import {
   bootPayload,
   createAccount,
   testPassword,
   type Account,
 } from '@/platform/payload/testing/inMemoryPayload'
+
+import {
+  approvalFor,
+  BROWSER,
+  clientFor,
+  pkcePair,
+  pressed,
+  requestFor,
+} from './testing/connection'
 
 /**
  * The connection pages as a browser reaches them (#1501), with a real sign-in cookie and the
@@ -34,6 +40,7 @@ vi.mock('next/navigation', () => ({
 
 let payload: Payload
 let admin: Account
+let agent: Account
 let clientId: string
 let challenge: string
 let cookie: string
@@ -47,19 +54,6 @@ const sessionCookie = async (account: Account) => {
   return `payload-token=${token}`
 }
 
-/** The headers of a browser opening a page: from the AI tool's site, or from this one */
-const BROWSER = {
-  fromTheTool: {
-    'sec-fetch-site': 'cross-site',
-    'sec-fetch-mode': 'navigate',
-    'sec-fetch-dest': 'document',
-  },
-  fromThisSite: {
-    'sec-fetch-site': 'same-origin',
-    'sec-fetch-mode': 'navigate',
-    'sec-fetch-dest': 'document',
-  },
-} as const
 const open = (from: keyof typeof BROWSER, cookies?: string) => {
   request.headers = new Headers({ ...BROWSER[from], ...(cookies ? { cookie: cookies } : {}) })
 }
@@ -69,34 +63,20 @@ const html = async (route: 'authorize' | 'approve', query: Record<string, string
     route === 'authorize' ? await import('./authorize/page') : await import('./approve/page')
   return renderToStaticMarkup(await Page({ searchParams: Promise.resolve(query) }))
 }
-const REDIRECT = 'https://claude.ai/api/mcp/auth_callback'
-const query = () => ({
-  response_type: 'code',
-  client_id: clientId,
-  redirect_uri: REDIRECT,
-  code_challenge: challenge,
-  code_challenge_method: 'S256',
-  state: 'state-1',
-  resource: `${getServerSideURL()}/api/mcp`,
-})
+const query = () => requestFor(clientId, challenge)
 
 beforeAll(async () => {
   ;({ payload } = await bootPayload())
   admin = await createAccount(payload, 'admin', 'ana')
-  const agent = await createAccount(payload, 'agent', 'scout')
+  agent = await createAccount(payload, 'agent', 'scout')
   const client = await payload.create({
     collection: 'oauth-clients',
-    data: {
-      name: 'Claude',
-      agent: agent.id,
-      redirectUris: [{ uri: REDIRECT }],
-      scopes: [...MINIMAL_SCOPES],
-    },
+    data: clientFor(agent.id),
     user: admin,
     overrideAccess: false,
   })
   clientId = client.clientId ?? ''
-  challenge = createHash('sha256').update(randomBytes(32)).digest('base64url')
+  challenge = pkcePair().challenge
   cookie = await sessionCookie(admin)
   editorCookie = await sessionCookie(await createAccount(payload, 'editor', 'ed'))
 }, 60_000)
@@ -156,6 +136,23 @@ describe('the approval page, opened from this site', () => {
     expect(page).toContain('Allow this connection')
     expect(page).toContain('Claude')
     expect(page).toContain('scout')
+    expect(page).not.toContain(agent.email)
+  })
+
+  it("never falls back to the agent account's email address when it has no name", async () => {
+    const carried = await params()
+    const named = (name: string | null) =>
+      payload.db.updateOne({ collection: 'users', id: agent.id, data: { name } })
+    await named(null)
+    try {
+      open('fromThisSite', cookie)
+      const page = await html('approve', carried)
+      expect(page).toContain('Allow this connection')
+      expect(page).toContain('The agent account')
+      expect(page).not.toContain(agent.email)
+    } finally {
+      await named('scout')
+    }
   })
 
   it('is not an approval for a request opened from another site: the cookie is ignored there', async () => {
@@ -202,28 +199,12 @@ describe('the approval page, opened from this site', () => {
 })
 
 describe('pressing a button on the approval page', () => {
-  /** The admin as the approval page sees them signed in */
-  const asAdmin = () => ({ id: String(admin.id), role: 'admin' }) as const
-
-  /** The form's fields as the browser sends them: the pressed button's name and value */
-  const pressed = (decision: string) => {
-    const form = new FormData()
-    form.set('decision', decision)
-    return form
-  }
-
   /** The page's server action, as the browser calls it from this site with the session cookie */
   const press = async (decision: 'approve' | 'deny') => {
-    const { beginAuthorization } = await import('@/modules/agents/server')
-    const begun = await beginAuthorization(query(), new Headers(), asAdmin())
-    if (begun.kind !== 'consent') throw new Error('expected the approval')
+    const view = await approvalFor(admin.id, query())
     const { decideConnectionForm } = await import('@/modules/agents/actions')
     open('fromThisSite', cookie)
-    return decideConnectionForm(
-      { request: begun.view.request, ticket: begun.view.ticket },
-      null,
-      pressed(decision),
-    )
+    return decideConnectionForm(view, null, pressed(decision))
   }
 
   it('sends the browser back to the AI tool with a code when a signed-in admin allows it', async () => {
@@ -244,16 +225,10 @@ describe('pressing a button on the approval page', () => {
   })
 
   it('is refused from another site, where the session is not read', async () => {
-    const { beginAuthorization } = await import('@/modules/agents/server')
-    const begun = await beginAuthorization(query(), new Headers(), asAdmin())
-    if (begun.kind !== 'consent') throw new Error('expected the approval')
+    const view = await approvalFor(admin.id, query())
     const { decideConnectionForm } = await import('@/modules/agents/actions')
     open('fromTheTool', cookie)
-    const answer = await decideConnectionForm(
-      { request: begun.view.request, ticket: begun.view.ticket },
-      null,
-      pressed('approve'),
-    )
+    const answer = await decideConnectionForm(view, null, pressed('approve'))
     expect(answer.message).toBe(CONNECTION_REFUSED)
   })
 })
