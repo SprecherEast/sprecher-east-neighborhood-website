@@ -35,9 +35,8 @@ const PICTURE = 'relative @3xl:order-2 @3xl:col-span-3'
 const TEXT = 'space-y-4 @3xl:order-1 @3xl:col-span-5'
 
 /**
- * A picture of a map that opens a live one when pressed.
- * A map picture with its text under it, and a live Google map in a dialog when a neighbor taps
- * the picture, its expand icon (#1426) or the text button (#764); the picture
+ * A picture of a map that opens a live one when pressed: its text is under it, and the Google map
+ * opens in a dialog from the picture, its expand icon (#1426) or the text button (#764). The picture
  * is for mouse and touch only, so the keyboard reaches two controls. It fills the width it is given:
  * the section it sits in decides how wide and where it goes (#884), and the picture sits beside the
  * text when that width allows (#1419). The frame is created only once the dialog is

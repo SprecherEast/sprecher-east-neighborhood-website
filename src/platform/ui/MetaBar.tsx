@@ -32,15 +32,15 @@ export type MetaBarProps = {
   className?: string
 }
 
-/*
- * The metadata bar of a post or an event page (#1002, the industry's "byline" or "meta bar"): one
- * thin line of small text at the left edge of the article's column, labels kept (small, uppercase,
- * muted) and a hairline between the items, with one straight groove line directly under it across
- * the whole column. There is no box, tab or pill: the line is the only frame, and it is the same
+/**
+ * The one line of facts above an article, with a groove under it (#1002, the industry's "byline" or
+ * "meta bar"). It is thin, small text at the left edge of the article's column, labels kept (small,
+ * uppercase, muted) and a hairline between the items; the groove is straight and as wide as the
+ * column. There is no box, tab or pill: the line is the only frame, and it is the same
  * at every width.
  *
  * From `md` the items sit in one row, aligned on their text baseline, so a link or its icon never
- * lowers its neighbour, and they stay grouped at the left: a cut value is capped at 20rem, so a
+ * lowers its neighbor, and they stay grouped at the left: a cut value is capped at 20rem, so a
  * long place never spreads them across the row. Below `md` they become a two-column list, labels in one column and values
  * in the other, both starting at the left edge, above the line. A value that is too long for one line (a place) is
  * cut with an ellipsis, with its whole text in the page (assistive technology and the Location panel have it) and in `title`, an extra for a mouse that a touch screen does not show.
@@ -50,7 +50,6 @@ export type MetaBarProps = {
  * A post's bar is `align="end"` (#1055): the same labels and groove, in the smaller type, always one
  * row ending on the column's right edge, with a long name cut by an ellipsis rather than wrapped.
  */
-/** The one line of facts above an article, with a groove under it. */
 export function MetaBar({ items, align = 'start', className }: MetaBarProps) {
   if (items.length === 0) return null
   // With a cut value in the row it is the one that gives up width; the others stay whole

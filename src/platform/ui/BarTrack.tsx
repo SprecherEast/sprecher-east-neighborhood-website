@@ -3,8 +3,7 @@ import React from 'react'
 import { cn } from '@/platform/ui/cn'
 
 /**
- * One bar on its track, as wide as its share.
- * One bar on its track: a muted rounded track and, on it, a fill as wide as `width` (a percent, 0 to
+ * One bar on its track, as wide as its share: a muted rounded track and, on it, a fill as wide as `width` (a percent, 0 to
  * 100), the way the bill's rows and the breakdown's rows both draw it (#1196). The caller sets the
  * height through `className` and says what the mark is through `mark` (a `data-*` attribute tests and
  * scripts find it by). `reveal` is a class that animates the fill when drawn; `edge` outlines it.

@@ -69,9 +69,8 @@ export const BILL_GAP = 'space-y-5'
 export const BILL_PAIR = 'grid items-stretch gap-5 md:grid-cols-2'
 
 /**
- * The whole property tax bill, in the order a neighbor needs it.
- * The whole property-tax bill at the top of a fact tab (#1018, #1111), one column on every width,
- * in the order a neighbor needs it: the bill block's one intro line, the Rough Estimator (the home
+ * The whole property tax bill, in the order a neighbor needs it (#1018, #1111). It stands at the top of a
+ * fact tab, one column on every width: the bill block's one intro line, the Rough Estimator (the home
  * value the reader can change, which starts at the City's average home, and the switch between tax
  * years), the answer card (the City's tax on the home and year, its increase, the year's status), the
  * whole bill (its own card: the total, one bar whose slices are as wide as their shares, and the receipt

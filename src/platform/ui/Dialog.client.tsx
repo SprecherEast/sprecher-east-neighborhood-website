@@ -51,14 +51,13 @@ const LOOKS = {
   },
 } as const
 
-/*
- * A modal panel (#437, docs/ui/component-set.md). `sheet` fills the screen, with a top bar the
- * height of the site header: `start` on the left and the close button where the menu button was. Radix Dialog gives the behaviour: focus moves in and is trapped,
+/**
+ * A panel over the page that waits for a visitor to read it or answer, then closes (#437, docs/ui/component-set.md). `sheet` fills the screen, with a top bar the
+ * height of the site header: `start` on the left and the close button where the menu button was. Radix Dialog gives the behavior: focus moves in and is trapped,
  * Escape and an outside click close it, the page behind is hidden from assistive tech and doesn't
  * scroll, and focus goes back to the trigger. `placement="center"` is a panel over a dimmed page
  * instead (#946), and `placement="drawer"` a panel that slides in from the left over one (#1531).
  */
-/** A panel over the page that waits for a visitor to read it or answer, then closes. */
 export function Dialog({
   open,
   onOpenChange,

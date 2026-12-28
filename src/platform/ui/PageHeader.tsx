@@ -75,14 +75,13 @@ const EYEBROW_CLASS = 'mb-3'
 const BAND_PADDING =
   '[--band-gap:calc(var(--spacing)*6)] pt-[calc(var(--header-height)+var(--band-gap))] pb-(--band-gap)'
 
-/*
- * The top of a page (#430, docs/ui/component-set.md). `default` heads a list page: eyebrow, title,
+/**
+ * The top of a page: its title and a line on what the page holds (#430, docs/ui/component-set.md). `default` heads a list page: eyebrow, title,
  * description, an optional way back and control, left-aligned. `compact` is the small header of a form page, inside the page's own column.
  * `band` puts the title on a short plain band, a themed surface under the site header, as posts and
  * events show it (#461, #571, #1013): the article starts on the
  * first screen, and the page's picture is shown whole in the article, never cropped behind the title.
  */
-/** The top of a page: its title and a line on what the page holds. */
 export function PageHeader(props: PageHeaderProps) {
   if (props.variant === 'compact') {
     const { title, description, className } = props

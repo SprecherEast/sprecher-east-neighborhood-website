@@ -1,9 +1,8 @@
 import React from 'react'
 
 /**
- * A few words between two groups, with a line on each side.
- * A short line of words between two groups, with a rule on each side, such as "Or use your email
- * and password" between the quick ways to log in and the form (#1365). The rules are decoration:
+ * A few words between two groups, with a line on each side: "Or use your email
+ * and password" between the quick ways to log in and the form, say (#1365). The lines are decoration:
  * screen readers read only the words.
  */
 export function TextDivider({ children }: { children: React.ReactNode }) {

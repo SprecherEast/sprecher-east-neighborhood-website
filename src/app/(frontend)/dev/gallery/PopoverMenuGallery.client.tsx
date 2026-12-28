@@ -10,14 +10,14 @@ import { GalleryEntry, GalleryVariant } from './GalleryEntry'
 
 const STEPS = ['Sample: a group', 'Sample: an area']
 
-/** A button that opens a short list of actions: the header menu's panel, or a rounded glass panel */
+/** A button that opens a short list of actions: the header menu's panel, the same one for a longer list, or a rounded glass panel */
 export function PopoverMenuGallery() {
   return (
     <GalleryEntry
       name="PopoverMenu"
-      description="A button that opens a short list of actions or links when pressed; closes on Escape, a press elsewhere or a pick. The header menu and the system map's folded breadcrumb use it."
+      description="A button that opens a short list of actions or links when pressed; closes on Escape, a press elsewhere or a pick. The header menu, the system map's folded breadcrumb and the showcase's lists of files use it."
     >
-      {(['menu', 'glass'] as const).map((surface) => (
+      {(['menu', 'list', 'glass'] as const).map((surface) => (
         <GalleryVariant key={surface} label={surface} className="block min-h-40">
           <PopoverMenu
             label="More steps"

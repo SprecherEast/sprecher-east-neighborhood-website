@@ -12,14 +12,14 @@ export type DisclosureSummaryProps = {
   onOpening?: () => void
 }
 
-/*
- * The summary row of a `Disclosure` that sits in the page, and its only client code (#1152). When a reader opens the box,
+/**
+ * The row of a `Disclosure` that opens it and keeps what opened in view (#1152). It is the only client code
+ * of one that sits in the page. When a reader opens the box,
  * the page scrolls just far enough to show its end; a box taller than the screen stops with this
  * row at the top instead, and a box already in view moves nothing, or, when the box names an anchor,
  * with the anchor kept under the sticky header (`reveal.client.ts`, #1178). Closing never scrolls,
  * and neither does a box that is open when the page loads: only a click asks.
  */
-/** The row of a Disclosure that opens it and keeps what opened in view. */
 export function DisclosureSummary({ className, children, onOpening }: DisclosureSummaryProps) {
   const revealWhenOpened = (event: React.MouseEvent<HTMLElement>) => {
     const details = event.currentTarget.parentElement

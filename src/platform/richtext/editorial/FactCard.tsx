@@ -11,12 +11,11 @@ import { FACT_ICONS } from './factIcons'
 import type { KeyFact } from './keyFacts'
 
 /**
- * One fact as a small card, with how sure we are and its source.
- * One fact as a small card (#509, #660, #674): the icon beside what the fact is about, in bold
+ * One fact as a small card, with how sure we are and its source (#509, #660, #674): the icon beside what the fact is about, in bold
  * body-size text, on the first row; the big short value under it; an optional one-line
- * explanation; then how sure we are in words and the source. The same order on screen and for
+ * explanation; then the certainty in words and the source. The same order on screen and for
  * screen readers (`dt`, then `dd`s). The icon sits inside the `dt`, decorative, and aligned to the
- * label's first line so a label that wraps doesn't centre it awkwardly. Drawn here so the key
+ * label's first line so a label that wraps doesn't center it awkwardly. Drawn here so the key
  * facts row and any later block that shows a fact look the same.
  *
  * `variant="tab"` (#664, #1112) is the face of a tab button: only the label shows, in phrasing

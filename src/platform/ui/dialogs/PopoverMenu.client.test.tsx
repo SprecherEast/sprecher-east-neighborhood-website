@@ -56,10 +56,34 @@ describe('PopoverMenu', () => {
     await expectAccessible(document.body)
   })
 
-  it('keeps a long list in a panel that scrolls', async () => {
-    render(<Sample surface="list" />)
+  // The header's submenu and the system map draw these: a change here changes how the site looks
+  it.each([
+    [
+      'menu',
+      'z-50 min-w-60 nav-menu-slide rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-lg',
+    ],
+    [
+      'glass',
+      'pointer-events-auto z-30 min-w-44 rounded-2xl p-1.5 border border-border/60 bg-card/88 text-card-foreground shadow-xl backdrop-blur-xl backdrop-saturate-150 supports-[not(backdrop-filter:blur(1px))]:bg-card [@media(prefers-reduced-transparency:reduce)]:bg-card [@media(prefers-reduced-transparency:reduce)]:backdrop-blur-none',
+    ],
+  ] as const)('draws the %s panel with exactly these classes', async (surface, classes) => {
+    render(<Sample surface={surface} />)
     await userEvent.click(screen.getByRole('button', { name: 'More' }))
-    expect(screen.getByRole('dialog').className).toContain('overflow-y-auto')
+    expect(screen.getByRole('dialog').className).toBe(classes)
+  })
+
+  it('draws the list as the menu’s panel, with a size of its own, that scrolls', async () => {
+    const classesOf = async (surface: 'menu' | 'list') => {
+      render(<Sample surface={surface} />)
+      await userEvent.click(screen.getByRole('button', { name: 'More' }))
+      const classes = screen.getByRole('dialog').className.split(' ')
+      cleanup()
+      return classes
+    }
+    const list = await classesOf('list')
+    const shared = (await classesOf('menu')).filter((name) => name !== 'min-w-60')
+    expect(list).toEqual(expect.arrayContaining(shared))
+    expect(list).toContain('overflow-y-auto')
   })
 
   it('closes on a pick, after running it, and on Escape with focus back on its trigger', async () => {

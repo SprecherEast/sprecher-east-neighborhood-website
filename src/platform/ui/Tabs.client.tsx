@@ -58,16 +58,16 @@ const TAB_LOOK = [
   'data-[state=active]:tab-selected data-[state=active]:hover:bg-primary/10',
 ].join(' ')
 
-/*
- * Tabs that read without JavaScript (#661, docs/ui/component-set.md). Radix Tabs gives the pattern:
+/**
+ * Equal tabs in one row above a panel, one panel open at a time (#661, docs/ui/component-set.md). They
+ * read without JavaScript too. Radix Tabs gives the pattern:
  * roving focus, arrow keys, Home and End, and the ARIA roles. Every panel is rendered by the server
  * (`forceMount`, which also leaves Radix's `hidden` off), so what a panel holds, such as a chart,
  * never reaches the browser as code. The `scripted` variant (`@media (scripting: enabled)`) is
  * what turns it into tabs: only then are the tab list shown and the inactive panels and their
  * headings hidden. With scripting off every panel shows, stacked, each under its heading.
- * The tabs sit in one row at every width, as separate equal buttons above the panel (#1112).
+ * The row stays one at every width, its tabs separate buttons (#1112).
  */
-/** Equal tabs in one row above a panel, one panel open at a time. */
 export function Tabs({ label, items, defaultValue, headingAs = 'h3', className }: TabsProps) {
   // The fade runs after the reader changes tab, not on the page's first paint
   const [changed, setChanged] = useState(false)

@@ -59,14 +59,13 @@ const PLACEMENT_CLASSES = {
   screen: 'fixed z-50 inset-x-4 bottom-6 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2',
 } as const
 
-/*
- * A short notice (#434, #1377), such as "New version available". It is built on Radix Toast,
+/**
+ * A short notice that appears over the page and fades by itself (#434, #1377): "New version available", say. It is built on Radix Toast,
  * which times the fade (and waits while the reader points at it or has focus in it), announces it
  * to screen readers (politely, an error assertively) and handles Escape and swiping. The caller
  * decides when it shows and goes; `visible` drives the slide in and out, which the theme's
  * `toast-motion` skips for a reader who asked for less movement.
  */
-/** A short notice that appears over the page and fades by itself. */
 export function Toast({
   message,
   title,

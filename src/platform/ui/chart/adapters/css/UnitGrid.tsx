@@ -16,7 +16,7 @@ const markClasses = (palette: ChartPalette, slotIndex: number, hatched: boolean 
 
 /**
  * 100 squares in a 10 by 10 grid, filled part by part in the parts' colors (largest remainder, so
- * exactly 100). Marks carry no text: the key and the table say what each colour is.
+ * exactly 100). Marks carry no text: the key and the table say what each color is.
  */
 export function SquareGrid({ data, palette }: { data: Datum[]; palette: ChartPalette }) {
   return (

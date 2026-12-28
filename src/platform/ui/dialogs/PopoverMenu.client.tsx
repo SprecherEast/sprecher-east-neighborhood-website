@@ -8,6 +8,14 @@ import { cn } from '@/platform/ui/cn'
 
 import { GLASS_SURFACE } from '../glassSurface'
 
+/** The header submenu's panel, with the size of the look that uses it: `menu` and `list` are the same panel. */
+const menuPanel = (size: string) =>
+  cn(
+    'z-50',
+    size,
+    'nav-menu-slide rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-lg',
+  )
+
 /**
  * How the panel looks and how far it stands from its trigger. `menu` is the site header's submenu panel; `glass` is
  * the glass of a floating tool panel (the system map's), rounded like those panels, and set further off so it clears
@@ -16,8 +24,10 @@ import { GLASS_SURFACE } from '../glassSurface'
 const panelVariants = cva('', {
   variants: {
     surface: {
-      menu: 'z-50 min-w-60 nav-menu-slide rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-lg',
-      list: 'z-50 max-h-[min(20rem,var(--radix-popover-content-available-height))] w-72 nav-menu-slide overflow-y-auto overscroll-contain rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-lg',
+      menu: menuPanel('min-w-60'),
+      list: menuPanel(
+        'max-h-[min(20rem,var(--radix-popover-content-available-height))] w-72 overflow-y-auto overscroll-contain',
+      ),
       glass: cn('pointer-events-auto z-30 min-w-44 rounded-2xl p-1.5', GLASS_SURFACE),
     },
   },

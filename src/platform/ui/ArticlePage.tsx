@@ -71,12 +71,11 @@ export type ArticlePageProps = {
   children: React.ReactNode
 }
 
-/*
- * A post's or an event's page: the article with its structured data, header, breadcrumbs, and the
- * `DetailLayout` of text and left rail. Written once for both; each page keeps what is its own (the
+/**
+ * The page of a post or an event: title, facts, picture, text and related content. It also brings the
+ * structured data and the breadcrumbs, and lays the text and the left rail out with `DetailLayout`. Written once for both; each page keeps what is its own (the
  * metadata, the text above the body, the related content).
  */
-/** The page of a post or an event: title, facts, picture, text and related content. */
 export function ArticlePage({
   jsonLd,
   redirects,

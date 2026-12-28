@@ -28,18 +28,17 @@ const SHOWN_AT: Record<string, string> = {
 
 const showKey = (sizes: BackdropSize[]) => sizes.join(' ')
 
-/*
- * A neighborhood photo behind a post's or an event's title band (#1024): edge to edge, faded and
- * slightly grayed, then washed with a `--surface` scrim, so the title and the category keep the
+/**
+ * The faded photo behind the title of a post or an event, cropped for each screen (#1024): edge to
+ * edge, slightly grayed, then washed with a `--surface` scrim, so the title and the category keep the
  * contrast the theme was checked for over the lightest and the darkest a photo can be, in light
  * and dark (`BAND_PHOTO_ALPHA` and `BAND_SCRIM_ALPHA` in the theme contract, tested in
- * `themes.test.ts`; the classes below carry the same numbers, tested here). It has one crop per
- * screen size, each the part of a photo an editor chose for that size, kept in view by the upload's
+ * `themes.test.ts`; the classes below carry the same numbers, tested here). Each crop
+ * is the part of a photo an editor chose for that screen size, kept in view by the upload's
  * focal point (`Media atFocalPoint`). A decoration: hidden from assistive tech, with an empty alt.
  * It is the band's own background, so it draws nothing when no crop is set. Fill the nearest
  * positioned ancestor (the band).
  */
-/** The faded photo behind the title of a post or an event, cropped for each screen. */
 export function BandBackdrop({ backdrop }: { backdrop: Backdrop | null | undefined }) {
   const slots = resolveBandBackdrop(backdrop)
   if (slots.length === 0) return null

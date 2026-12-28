@@ -15,14 +15,13 @@ type Props = {
   children: React.ReactNode
 }
 
-/*
- * A dialog that is a page of its own (#946): the page that opens it is still behind, and closing
- * it, with the close button, the back button or Escape, goes back one step in the browser's
+/**
+ * A dialog with an address of its own, which the back button closes (#946). The page that opens it is still behind, and closing
+ * it, with the close button or Escape too, goes back one step in the browser's
  * history, so the reader lands where they were. It is meant for an intercepted route, which a
  * direct visit shows as the full page (Next.js parallel and intercepting routes). It is always
  * open: the route being there is what opens it.
  */
-/** A dialog with an address of its own, which the back button closes. */
 export function RouteDialog({ title, backLabel, children }: Props) {
   const router = useRouter()
   const close = () => router.back()
