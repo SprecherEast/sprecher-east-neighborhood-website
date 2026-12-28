@@ -24,8 +24,8 @@ export const THEME_SCRIPT = `
 `
 
 /**
- * Sets `data-theme` on <html> before first paint to avoid flash of wrong theme.
- * Runs as a blocking inline script so the correct theme is applied immediately.
+ * Sets `data-theme` on <html> as soon as the framework's code has loaded. On a slow first load the page can paint
+ * before that, so a dark visit may show light first (#421); `THEME_SCRIPT` as a plain script does not wait.
  */
 export const InitTheme: React.FC = () => {
   return (

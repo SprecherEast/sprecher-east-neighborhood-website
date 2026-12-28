@@ -1,15 +1,13 @@
 // @vitest-environment jsdom
-import { readFileSync } from 'node:fs'
-import path from 'node:path'
-
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ThemeProvider } from '@/platform/theme/ThemeProvider.client'
+import { WIDE_QUERY } from '@/platform/ui/layoutSizes'
 import { expectAccessible } from '@/platform/ui/testing/expectAccessible'
 
-import { DeveloperHeader, HEADER_BAR, WIDE_QUERY } from './DeveloperHeader.client'
+import { DeveloperHeader } from './DeveloperHeader.client'
 
 const open = vi.hoisted(() => ({ segment: null as string | null }))
 vi.mock('next/navigation', () => ({
@@ -123,13 +121,5 @@ describe('DeveloperHeader', () => {
     await openMenu()
     widen()
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-  })
-
-  it("starts the wide layout at the theme's `lg`, and draws the site header's own bar", () => {
-    const read = (file: string) => readFileSync(path.resolve(__dirname, '../../..', file), 'utf8')
-    const lg = /--breakpoint-lg:\s*([\d.]+rem)/.exec(read('src/app/(frontend)/globals.css'))?.[1]
-    expect(WIDE_QUERY).toBe(`(min-width: ${lg})`)
-    // The site's bar is not shared yet (#2152), so a change to its look fails here
-    expect(read('src/modules/site/ui/SiteHeaderBar.client.tsx')).toContain(HEADER_BAR)
   })
 })
