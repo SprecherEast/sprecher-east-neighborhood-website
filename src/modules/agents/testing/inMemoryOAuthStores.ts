@@ -105,6 +105,20 @@ export function inMemoryOAuthStores({
       async isFamilyEnded(family) {
         return [...credentials.values()].some((c) => c.family === family && c.revokedAt)
       },
+
+      async revokeUnrevoked(which, at) {
+        for (const kept of credentials.values()) {
+          const named =
+            'family' in which ? kept.family === which.family : kept.clientId === which.clientRecord
+          if (named && !kept.revokedAt) kept.revokedAt = at
+        }
+      },
+
+      async deleteAllOfClient(clientRecord) {
+        for (const [id, kept] of credentials) {
+          if (kept.clientId === clientRecord) credentials.delete(id)
+        }
+      },
     },
 
     accounts: agentAccountsOf({

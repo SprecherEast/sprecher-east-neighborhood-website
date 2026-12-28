@@ -2,6 +2,7 @@ import type { Payload, PayloadRequest } from 'payload'
 
 import type { User } from '@/payload-types'
 import { ROLES } from '@/platform/lib'
+import { failureKind } from '@/platform/payload/failureKind'
 import { hasAgent } from '@/platform/payload/roles'
 import { toItemId, toStoredId } from '@/platform/payload/storedId'
 
@@ -19,9 +20,12 @@ import { payloadFor } from './sitePayload'
 /** An account as Payload stores it, for its own side only. */
 export type StoredUser = User
 
-/** Logs a failed read by the account's id, and answers it as no account. */
+/**
+ * Logs a failed read by the account's id and the kind of failure, and answers it as no account.
+ * Never the error itself: every MCP call reads an account (#1936), and an error can hold more of it.
+ */
 const noAccountAfter = (payload: Payload, id: number) => (error: unknown) => {
-  payload.logger.error({ err: error, msg: `Could not read account ${id}` })
+  payload.logger.error(`Could not read account ${id} (${failureKind(error)})`)
   return null
 }
 

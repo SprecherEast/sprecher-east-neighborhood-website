@@ -25,3 +25,9 @@ export const CURRENT_PASSWORD_CONFIRMED = 'accounts.currentPasswordConfirmed'
  * change-your-email flow).
  */
 export const NEW_EMAIL_CONFIRMED = 'accounts.newEmailConfirmed'
+
+/**
+ * Set while AI agent access ends a client's or a family's tokens, so the tokens collection's hook
+ * does not start another revocation for each row that one changes (#1501, #1936).
+ */
+export const REVOKING_OAUTH_FAMILY = 'revokingOAuthFamily'

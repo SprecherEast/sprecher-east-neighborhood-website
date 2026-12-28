@@ -2,7 +2,13 @@ import type { PayloadRequest } from 'payload'
 
 import type { DraftPictureFlows } from '../domain/draftPicturePorts'
 import type { OwnersWordFlows } from '../domain/ownersWordPorts'
-import type { AgentFlows, RunUpkeep, SuggestionFlows } from '../domain/ports'
+import type {
+  AccessTokenFlows,
+  AgentFlows,
+  CredentialRevocations,
+  RunUpkeep,
+  SuggestionFlows,
+} from '../domain/ports'
 import type { ReviewFlows } from '../domain/reviewPorts'
 import type { PublisherFlows, PublisherReportFlows } from '../domain/publisherPorts'
 
@@ -85,3 +91,15 @@ export type PublisherFlowsFor = (req: PayloadRequest) => PublisherFlows
  * by `cms.ts` to that request's review log and the site's own documents alone.
  */
 export type PublisherReportFor = (req: PayloadRequest) => PublisherReportFlows
+
+/**
+ * How the MCP address's check of an access token reaches the core (#1936): bound by `cms.ts` to the
+ * sign-in's stores and to Accounts' reader for that request.
+ */
+export type AccessTokenFlowsFor = (req: PayloadRequest) => AccessTokenFlows
+
+/**
+ * How the hooks of the OAuth collections end or delete a client's credentials (#1936): inside the
+ * request of the save that asked, bound by `cms.ts` to the store's two methods for them alone.
+ */
+export type RevocationsFor = (req: PayloadRequest) => CredentialRevocations

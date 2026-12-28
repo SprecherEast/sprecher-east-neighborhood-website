@@ -54,6 +54,15 @@ afterEach(() => {
 })
 
 const idOf = (account: Account) => toItemId(account.id)
+/** A failed read as the database gives it, whose message repeats what the query asked */
+const failedRead = () =>
+  new Error('Failed query: select "email" … params: scout@example.com', {
+    cause: Object.assign(new Error('database is locked'), { code: 'SQLITE_BUSY' }),
+  })
+/** What the log says of it: the account's id and the kind of failure, and nothing else */
+const logOf = (account: Account) => [
+  [`Could not read account ${account.id} (Error SQLITE_BUSY)`],
+]
 const seededIds = () => ({
   agent: idOf(agent),
   unnamedAgent: idOf(unnamedAgent),
@@ -111,11 +120,11 @@ describe('the agent accounts read (#1928)', () => {
 
   it('answers null when the read fails, so no one is taken for an agent, and logs it', async () => {
     const req = await requestAs(payload)
-    vi.spyOn(req.payload, 'findByID').mockRejectedValueOnce(new Error('the read failed'))
+    vi.spyOn(req.payload, 'findByID').mockRejectedValueOnce(failedRead())
     const logged = vi.spyOn(req.payload.logger, 'error').mockImplementation(() => undefined)
 
     expect(await adapter.agentAccountsFor(req).find(idOf(agent))).toBeNull()
-    expect(logged).toHaveBeenCalledOnce()
+    expect(logged.mock.calls).toEqual(logOf(agent))
   })
 })
 
@@ -160,10 +169,10 @@ describe('the stored agent user, for Payload’s own side (#1928)', () => {
   })
 
   it('answers null when the read fails, and logs it', async () => {
-    vi.spyOn(payload, 'findByID').mockRejectedValueOnce(new Error('the read failed'))
+    vi.spyOn(payload, 'findByID').mockRejectedValueOnce(failedRead())
     const logged = vi.spyOn(payload.logger, 'error').mockImplementation(() => undefined)
 
     expect(await adapter.agentUser(payload, idOf(agent))).toBeNull()
-    expect(logged).toHaveBeenCalledOnce()
+    expect(logged.mock.calls).toEqual(logOf(agent))
   })
 })

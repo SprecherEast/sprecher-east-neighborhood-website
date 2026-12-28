@@ -1,8 +1,9 @@
 import { relationId, type Relation } from '@/platform/lib'
+import { toItemId } from '@/platform/payload/storedId'
 
-import { scopeList, scopesOf } from '../scopes'
-import type { TokenKind } from './constants'
-import type { Credential } from './types'
+import type { TokenKind } from '../../domain/oauth/constants'
+import type { Credential } from '../../domain/oauth/types'
+import { scopeList, scopesOf } from '../../domain/scopes'
 
 /** A row of the OAuth tokens collection, as Payload returns it with its client populated. */
 export type CredentialRow = {
@@ -33,27 +34,27 @@ export type CredentialRow = {
 const date = (value: string | null | undefined) => (value ? new Date(value) : null)
 
 /**
- * The row as the rules read it, with Payload's own ids; null when its client was not loaded (so it
- * cannot be judged). The sign-in's store gives the core these ids as `ItemId`s (#1924); the MCP
- * credential check reads them as they are until it moves onto the ports (#1936).
+ * The row as the rules read it, with Payload's ids as the core's opaque ones; null when its client
+ * was not loaded (so it cannot be judged).
  */
-export function toCredential(row: CredentialRow): Credential<number> | null {
+export function toCredential(row: CredentialRow): Credential | null {
   if (typeof row.client !== 'object') return null
+  const consentedBy = relationId(row.consentedBy)
   return {
-    id: row.id,
+    id: toItemId(row.id),
     kind: row.kind,
     family: row.family,
     client: {
-      id: row.client.id,
+      id: toItemId(row.client.id),
       clientId: row.client.clientId ?? '',
       enabled: row.client.enabled !== false,
       // Unknown when the row did not carry it, which can never equal an agent: it reads as changed
-      agentId: relationId(row.client.agent) ?? 0,
+      agentId: toItemId(relationId(row.client.agent) ?? 0),
       scopes: scopesOf(row.client.scopes),
       expiresAt: date(row.client.expiresAt),
     },
-    agentId: relationId(row.agent) ?? 0,
-    consentedBy: relationId(row.consentedBy),
+    agentId: toItemId(relationId(row.agent) ?? 0),
+    consentedBy: consentedBy === null ? null : toItemId(consentedBy),
     resource: row.resource,
     scope: scopeList(row.scope),
     expiresAt: new Date(row.expiresAt),

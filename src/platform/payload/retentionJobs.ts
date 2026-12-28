@@ -1,5 +1,6 @@
 import type { TaskConfig } from 'payload'
 
+import { failureKind } from './failureKind'
 import { releaseStuckJobsIn } from './stuckJobs'
 
 /**
@@ -22,16 +23,6 @@ export const RETENTION_SCHEDULE: NonNullable<TaskConfig['schedule']> = [
   { cron: '0 * * * *', queue: RETENTION_QUEUE, hooks: { beforeSchedule: releaseStuckJobs } },
 ]
 
-/** A database error's code (`SQLITE_BUSY`…), from the error or one it wraps; never its text. */
-function errorCode(error: unknown): string | null {
-  for (let e: unknown = error, depth = 0; e && depth < 4; depth++) {
-    const code = (e as { code?: unknown }).code
-    if (typeof code === 'string' && /^[A-Z][A-Z0-9_]*$/.test(code)) return code
-    e = (e as { cause?: unknown }).cause
-  }
-  return null
-}
-
 /**
  * Runs a retention task's work, and replaces a failure with an error that says only which task
  * failed, the error's name and its code. Payload logs a task's error and stores it on the job,
@@ -41,8 +32,6 @@ export async function withoutPersonalData<T>(task: string, work: () => Promise<T
   try {
     return await work()
   } catch (error) {
-    const name = error instanceof Error ? error.name : 'Error'
-    const code = errorCode(error)
-    throw new Error(`Retention task ${task} failed (${code ? `${name} ${code}` : name})`)
+    throw new Error(`Retention task ${task} failed (${failureKind(error)})`)
   }
 }

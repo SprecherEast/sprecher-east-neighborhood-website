@@ -13,6 +13,7 @@ import { fileURLToPath } from 'url'
 import {
   accountNamesFor,
   agentAccounts,
+  findAgentUser,
   keepAccountEmails,
   noVerifyMutation,
   PasskeyChallenges,
@@ -144,8 +145,9 @@ const plugins: Plugin[] = [
   // Search belongs to news; it also indexes events, which the module doesn't name (0008)
   searchPlugin({ ...searchOptions, collections: ['posts', 'events'] }),
   // Agents find content and suggest drafts at /api/mcp, as agent accounts (#336), filing each
-  // suggestion through the owning area's suggestion contract (#1872)
-  mcpPlugin(createMcpOptions({ suggestions, contentForAgents })),
+  // suggestion through the owning area's suggestion contract (#1872); Accounts says which account a
+  // token acts as, on every call (#1936)
+  mcpPlugin(createMcpOptions({ suggestions, contentForAgents, agentAccounts, findAgentUser })),
   // Runs after it: a call answers once its tool has finished, so its refreshes apply (#1853)
   mcpAnswersWhenDone(),
 ]
