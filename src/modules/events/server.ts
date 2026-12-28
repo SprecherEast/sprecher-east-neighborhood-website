@@ -81,6 +81,7 @@ type AfterToday<T extends unknown[]> = T extends [unknown, string, ...infer Rest
 
 export { eventByline, eventHeaderProps } from './ui/eventHeader'
 export { eventJsonLd } from './ui/eventJsonLd'
+export { eventHref } from './ui/eventsHref'
 export { eventListTitle } from './ui/listingLabels'
 export { EventFilters } from './ui/EventFilters.client'
 export { EventLocation } from './ui/EventLocation'

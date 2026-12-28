@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { eventAddress, eventsHref, eventsListHref } from './eventsHref'
+import { eventAddress, eventHref, eventsHref, eventsListHref } from './eventsHref'
 
 describe('event listing addresses', () => {
   it('links /events, or a category page', () => {
@@ -12,6 +12,14 @@ describe('event listing addresses', () => {
   it('keeps the category on the no-JavaScript list pages', () => {
     expect(eventsListHref('past', 2)).toBe('/events/list/past/2')
     expect(eventsListHref('upcoming', 3, 'civic')).toBe('/events/category/civic/list/upcoming/3')
+  })
+})
+
+describe('eventHref', () => {
+  it('is the event’s own page, whatever its slug', () => {
+    expect(eventHref('block-party')).toBe('/events/block-party')
+    expect(eventHref('café-night')).toBe('/events/café-night')
+    expect(eventHref('home')).toBe('/events/home')
   })
 })
 

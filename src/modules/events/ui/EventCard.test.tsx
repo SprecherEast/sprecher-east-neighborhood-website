@@ -218,3 +218,22 @@ describe('EventCard, its picture under the date badge (#1842)', () => {
     expect(img.className).toContain('origin-top-left')
   })
 })
+
+// The addresses, pinned as they were before `documentHref` made them (#2067)
+describe('the event page a card or the sidebar links to', () => {
+  it.each([false, true])('is /events/<slug> on a card (compact: %s)', (compact) => {
+    render(<EventCard event={event} compact={compact} />)
+
+    expect(screen.getByRole('link', { name: 'Fall potluck' }).getAttribute('href')).toBe(
+      '/events/potluck',
+    )
+  })
+
+  it('is /events/<slug> in the sidebar', () => {
+    render(<SidebarEvents events={[event]} />)
+
+    expect(screen.getByRole('link', { name: /Fall potluck/ }).getAttribute('href')).toBe(
+      '/events/potluck',
+    )
+  })
+})
