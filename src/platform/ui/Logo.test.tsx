@@ -2,9 +2,9 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { TOUCH_MIN_HEIGHT } from '@/platform/ui/layoutSizes'
-
-import { LogoLink } from './Logo'
+import { TOUCH_MIN_HEIGHT } from './layoutSizes'
+import { Logo, LogoLink } from './Logo'
+import { expectAccessible } from './testing/expectAccessible'
 
 afterEach(cleanup)
 
@@ -29,5 +29,15 @@ describe('LogoLink (#741)', () => {
     fireEvent.click(screen.getByRole('link'))
 
     expect(onClick).toHaveBeenCalledOnce()
+  })
+
+  it('passes an axe check, as a link and alone', async () => {
+    const { container } = render(
+      <>
+        <LogoLink />
+        <Logo className="text-2xl" />
+      </>,
+    )
+    await expectAccessible(container)
   })
 })

@@ -2,13 +2,13 @@ import React from 'react'
 import { MapPin, Mail } from 'lucide-react'
 
 import { Link } from '@/platform/ui'
+import { LogoLink } from '@/platform/ui/Logo'
 import { MetaList } from '@/platform/ui/MetaList'
 import { Text } from '@/platform/ui/Text'
 
 import { toForumUrl } from '../domain/forum'
 import type { FooterContent } from '../domain/nav'
 import { CONTACT_PATH } from './headerButtons'
-import { LogoLink } from './Logo'
 
 /** The site footer: the editors' links, then the forum link, as the composition root reads them. */
 export function SiteFooter({ links, forumAddress }: FooterContent) {

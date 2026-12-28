@@ -2,11 +2,12 @@ import React from 'react'
 
 import { BrandLogo } from '@/platform/ui/BrandLogo'
 import { Button } from '@/platform/ui/Button'
+import { Logo, LogoLink } from '@/platform/ui/Logo'
 import { TextDivider } from '@/platform/ui/TextDivider'
 
 import { GalleryEntry, GalleryVariant } from './GalleryEntry'
 
-/** The sign-in logos on their buttons, and the divider that sets them off from a form (#1365) */
+/** The sign-in logos on their buttons, the site's own logo, and the divider that sets them off from a form (#1365) */
 export function BrandLogoGallery() {
   return (
     <>
@@ -39,6 +40,14 @@ export function BrandLogoGallery() {
               Log in with a passkey
             </Button>
           </div>
+        </GalleryVariant>
+      </GalleryEntry>
+      <GalleryEntry name="Logo" description="The site's name as its logo.">
+        <GalleryVariant label="a link to the home page, as in the header">
+          <LogoLink />
+        </GalleryVariant>
+        <GalleryVariant label="larger, as in the footer">
+          <Logo className="text-2xl" />
         </GalleryVariant>
       </GalleryEntry>
       <GalleryEntry name="TextDivider">
