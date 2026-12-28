@@ -1,4 +1,4 @@
-import type { PayloadRequest } from 'payload'
+import type { Payload, PayloadRequest } from 'payload'
 
 import type { WebRequest } from '@/platform/lib'
 import { ADMIN_ROUTE } from '@/platform/lib/adminRoutes'
@@ -16,6 +16,7 @@ import type { SignInStanding } from '../domain/socialSignIn'
 import { emailOfAccount, sendEmailToAccount } from './accountEmail'
 import { namesOfAccounts } from './accountNames'
 import { accountNotes } from './accountNotes'
+import { agentAccountsFor, findAgentUser, type StoredUser } from './agentAccounts'
 import {
   confirmationRefusal,
   orRefusal,
@@ -321,6 +322,8 @@ const storesFor = (web: WebRequest): AccountsAdapter => ({
 
   notes,
 
+  agentAccounts: agentAccountsFor(),
+
   adminPath: ADMIN_ROUTE,
 })
 
@@ -328,13 +331,15 @@ const storesFor = (web: WebRequest): AccountsAdapter => ({
 // caller, and a test comparing what an action passed on, gets the same stores
 const bound = new WeakMap<WebRequest, AccountsAdapter>()
 
-export const accountsAdapter: AccountsRequestAdapter<PayloadRequest> = {
+export const accountsAdapter: AccountsRequestAdapter<PayloadRequest, Payload, StoredUser> = {
   on(web) {
     const stores = bound.get(web) ?? storesFor(web)
     bound.set(web, stores)
     return stores
   },
   namesFor,
+  agentAccountsFor,
+  agentUser: findAgentUser,
   hooksFor: hookStoresFor,
   housekeepingFor,
   linkEmails,

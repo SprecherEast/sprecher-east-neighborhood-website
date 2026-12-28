@@ -63,6 +63,12 @@ export const getOwnPasskeys = (account: AccountId) => ownPasskeys(adapter.passke
 export const getGoogleConnection = (account: AccountId) =>
   googleConnection(adapter.providerLinks, getEnabledSocialProviders().includes('google'), account)
 
+/**
+ * The accounts AI agents act as, from the adapter (#1928): each one's id, its name and whether it
+ * is an agent's, for the app shell to hand AI agent access's sign-in pages (#1929).
+ */
+export const agentAccounts = adapter.agentAccounts
+
 /** Whether passkeys are on: the adapter's relying party, which is none while they are off. */
 export const arePasskeysOn = () => passkeysOn(adapter)
 
