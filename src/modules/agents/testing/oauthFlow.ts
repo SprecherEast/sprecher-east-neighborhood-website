@@ -28,8 +28,8 @@ import type { Decision } from '../application/oauth/decideConsent'
 
 /**
  * The accounts as stored now, in place of Accounts' own reader, which only the app shell may hand in
- * (#1929): `src/app/(frontend)/oauth/connection.payload.test.tsx` runs the page and the token address
- * on the real one.
+ * (#1929). The app shell's tests run the real one: the page in `connection.payload.test.tsx` and the
+ * token address in `token/token.payload.test.ts`, both in `src/app/(frontend)/oauth/`.
  */
 export const storedAccounts = async (): Promise<AccountReader> => {
   const payload = await (await import('../data/adapter')).agentsAdapter.storage()
