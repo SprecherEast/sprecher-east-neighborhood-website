@@ -5,13 +5,11 @@ import { nestedDocsPlugin } from '@payloadcms/plugin-nested-docs'
 import { redirectsPlugin } from '@payloadcms/plugin-redirects'
 import { searchPlugin } from '@payloadcms/plugin-search'
 import { seoPlugin } from '@payloadcms/plugin-seo'
-import type { GenerateTitle, GenerateURL } from '@payloadcms/plugin-seo/types'
 import sharp from 'sharp'
 import path from 'path'
 import { buildConfig, type Plugin } from 'payload'
 import { fileURLToPath } from 'url'
 
-import type { Event, Page, Post } from '@/payload-types'
 import {
   accountNamesFor,
   keepAccountEmails,
@@ -70,10 +68,10 @@ import { createEmailVerification } from '@/modules/verification/cms'
 import { categoriesForAgents } from '@/platform/payload/categoryAgentView'
 import { Media } from '@/platform/payload/media'
 import { defaultLexical } from '@/platform/payload/defaultLexical'
+import { generateTitle, generateURL } from '@/platform/payload/seoGenerators'
 import { SQLITE_BUSY_TIMEOUT_MS } from '@/platform/payload/sqliteBusyTimeout'
 import { isAdminBoolean, isAdminOrEditor, isAdminOrEditorBoolean } from '@/platform/payload/roles'
 import { getServerSideURL } from '@/platform/lib/getURL'
-import { SITE_NAME } from '@/platform/seo/siteName'
 import { emailAdapterFromEnv } from '@/platform/email/emailAdapter'
 import { payloadEmailSender } from '@/platform/email/payloadEmailSender'
 import { restrictEditLocks } from '@/platform/payload/restrictEditLocks'
@@ -116,26 +114,6 @@ const {
   keepersFor: (req) => [keepSendersWithMessages(req), keepAccountEmails(req)],
   emailSenderFor: payloadEmailSender,
 })
-
-const generateTitle: GenerateTitle<Post | Page | Event> = ({ doc }) => {
-  return doc?.title || SITE_NAME
-}
-
-const generateURL: GenerateURL<Post | Page | Event> = ({ doc, collectionConfig }) => {
-  const url = getServerSideURL()
-
-  if (!doc?.slug) return url
-
-  if (collectionConfig?.slug === 'events') {
-    return `${url}/events/${doc.slug}`
-  }
-
-  if (collectionConfig?.slug === 'posts') {
-    return `${url}/posts/${doc.slug}`
-  }
-
-  return `${url}/${doc.slug}`
-}
 
 // Events and News each bind a suggestion contract; AI agent access files suggestions, acts on the
 // owner's word and reads what is published through them, never their tables (#1872, #1874)
