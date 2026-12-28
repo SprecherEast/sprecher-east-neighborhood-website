@@ -32,13 +32,15 @@ const lintIds = (results) =>
   )
 
 let eslint
+let files
+let linted
 let scan
 let lint
 
 beforeAll(async () => {
   const repository = readRepository(root)
   const sources = readSourceImports(repository)
-  const files = sources.map((s) => s.file)
+  files = sources.map((s) => s.file)
   scan = pairs(
     sources.flatMap((source) => scanIds(source).map((id) => `${source.file} ${id}`)),
   ).filter((pair) => LINT_RULES.includes(pair.split(' ')[1]))
@@ -48,6 +50,7 @@ beforeAll(async () => {
     ruleFilter: ({ ruleId }) => ruleId === 'boundaries/dependencies',
   })
   const results = await eslint.lintFiles(files)
+  linted = results.length
   lint = pairs(
     results.flatMap((result) => {
       const file = path.relative(root, result.filePath)
@@ -57,6 +60,12 @@ beforeAll(async () => {
 }, 300_000)
 
 describe('lint and the system map scan', () => {
+  // With no real break left, two empty lists would agree even if nothing had been read.
+  it('both read the real `src/`: there are sources, and lint answered for each', () => {
+    expect(files.length).toBeGreaterThan(0)
+    expect(linted).toBe(files.length)
+  })
+
   it('flag the same files for every import rule lint enforces', () => {
     const onlyLint = lint.filter((pair) => !scan.includes(pair))
     const onlyScan = scan.filter((pair) => !lint.includes(pair))

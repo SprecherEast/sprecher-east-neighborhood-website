@@ -46,10 +46,11 @@ A `to…` mapper in `data/` builds them from Payload documents. When generated P
 - `index.ts` exports types and pure rules from `domain/`, nothing else. Any code may import it:
   the proxy (`src/proxy.ts`), client components and scripts get no React, Payload or server-only
   code with it.
-- `server.ts` starts with `import 'server-only'` and re-exports the business area's use cases (from
-  `application/`), its plain reads (straight from `data/`, #521) and the components pages render (from `ui/`).
+- `server.ts` starts with `import 'server-only'`, binds the business area's use cases (from
+  `application/`) to `data/adapter.ts`, and exports them, its plain reads (the bound port methods,
+  #521) and the components pages render (from `ui/`).
 - `actions.ts` starts with `'use server'` and exports server actions; each one validates its
-  input and calls a use case or a plain `data/` read.
+  input and calls a use case.
 - `cms.ts` exports the area's collection and global configs, blocks and plugin options for
   `payload.config.ts`. Nothing it reaches may be server-only, because the Payload CLI loads it
   outside Next.js.
@@ -73,11 +74,10 @@ loads hooks outside Next.js, where `server-only` code can't run. Once two areas 
 port moves to the shared kernel (`lib/`) and the adapter to a folder of its own in platform
 services (`HumanVerifier` and `platform/turnstile/`, used by `contact`, `accounts` and `verification`).
 
-**Today** there are two ports: `HumanVerifier` (an outside service, the robot check; in the shared kernel, `platform/lib/`) and `ChartAdapter` (swappable chart libraries; in the design system, `platform/ui/chart/`). Ports in `domain/` are the target. Storage has none: use cases import
-their own `data/` functions directly, and `server.ts` re-exports them
-([decision 0002](decisions/0002-no-repository-layer.md), superseded in part by 0026). New code that
-touches an outside service declares a port. As the team's working rule (not an owner decision), new
-storage code follows the target when its area has begun it, and otherwise today's practice. Values that change between environments come from env
+**Today** every business area declares its ports in `domain/`, for its storage too
+([decision 0002](decisions/0002-no-repository-layer.md), superseded in part by 0026), and the ports
+areas share are in the shared kernel. New storage code goes behind its area's port, and new code that
+touches an outside service declares one. Values that change between environments come from env
 vars read in one place, never literals in code.
 
 ## One rule, one place
