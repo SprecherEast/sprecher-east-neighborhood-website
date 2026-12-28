@@ -67,18 +67,16 @@ page, a hook, a server action) calls the core; a driven adapter (Payload, SMTP, 
 by the core through a port. Name the port after the capability and the adapter after the provider:
 `HumanVerifier`, `TurnstileVerifier`.
 
-**Target.** Every area declares its ports in `domain/`, including for its own storage, and
-`server.ts` binds each use case to its adapters (rule L4 and L12 in the record). The adapter goes
-in an outer layer, never the core: `data/` for storage, `cms/` for a Payload hook, because the Payload CLI
-loads hooks outside Next.js, where `server-only` code can't run. Once two areas use a port, the
-port moves to the shared kernel (`lib/`) and the adapter to a folder of its own in platform
-services (`HumanVerifier` and `platform/turnstile/`, used by `contact`, `accounts` and `verification`).
-
-**Today** every business area declares its ports in `domain/`, for its storage too
-([decision 0002](decisions/0002-no-repository-layer.md), superseded in part by 0026), and the ports
-areas share are in the shared kernel. New storage code goes behind its area's port, and new code that
-touches an outside service declares one. Values that change between environments come from env
-vars read in one place, never literals in code.
+Every business area declares its ports in `domain/`, for its storage too
+([decision 0002](decisions/0002-no-repository-layer.md), superseded in part by 0026), and
+`server.ts`, `actions.ts` or `cms.ts` binds them to adapters (rules L4 and L12 in the record). The
+adapter goes in an outer layer, never the core: `data/` for storage, `cms/` for a Payload hook,
+because the Payload CLI loads hooks outside Next.js, where `server-only` code can't run. Once two
+areas use a port, the port moves to the shared kernel (`lib/`) and the adapter to a folder of its own
+in platform services (`HumanVerifier` and `platform/turnstile/`, used by `contact`, `accounts` and
+`verification`). New storage code goes behind its area's port, and new code that touches an outside
+service declares one. Values that change between environments come from env vars read in one place,
+never literals in code.
 
 ## One rule, one place
 

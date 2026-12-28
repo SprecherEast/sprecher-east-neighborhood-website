@@ -374,20 +374,24 @@ comes later ([0026 section 2.4](decisions/0026-architecture-model.md#24-how-they
 
 ## Today vs target
 
-This page describes what lint enforces today. The model also asks for a core with no Payload,
-Next.js or React, ports, and one owner per content type.
-[0026 section 3](decisions/0026-architecture-model.md#3-today-vs-target) lists the gap connection by
-connection as it was recorded; `npm run knowledge:map` prints what is left. The system
-map (`developer/app/map/`, built by `npm run developer:build`, see [tooling](../project/tooling.md))
-draws today's imports as plain lines. The record's [section 3.3](decisions/0026-architecture-model.md#33-how-the-scanner-derives-the-two-layers)
-plans two layers on it: the **to remove** status on today's lines and the **to build** target lines.
-The scan already gives every line its status and lists each connection to remove, with its rule
-(`npm run knowledge:map` prints the count per rule and per area, #1696), and adds the target ports
-with their to-build lines and the findings each replaces (#1707). The model file keeps a copy of
-every row of the record's 3.2 table, not only the few ports 3.3 names, and a test holds the copy to
-the record; where each port lives and which findings it takes are engineering choices marked as
-such there. The map draws both as layers, each behind a switch (#1709). Phase one changes no code
-under `src/`.
+This page describes how the code is today and what lint enforces.
+[0026 section 3](decisions/0026-architecture-model.md#3-today-vs-target) lists, connection by
+connection, the gap to the model as it was recorded. `npm run knowledge:map` prints what the scan can
+count: each connection to remove, per rule and per area (#1696), and the ports still to build. The
+scan can't see all that is left, such as Payload's stored shapes copied into the shared kernel (item 3)
+and the block schemas sharing a folder with their renderers (item 26); the notes of the
+[Shared kernel](../../src/platform/lib/README.md),
+[Payload adapter kit](../../src/platform/payload/README.md) and
+[Rich-text adapter](../../src/platform/richtext/README.md) list those.
+
+The system map (`developer/app/map/`, built by `npm run developer:build`, see
+[tooling](../project/tooling.md)) draws today's lines and the two layers of the record's
+[section 3.3](decisions/0026-architecture-model.md#33-how-the-scanner-derives-the-two-layers), **to
+remove** and **to build**, each behind a switch (#1709). The scan gives every line its status and adds
+the target ports with their to-build lines and the findings each replaces (#1707). The model file
+keeps a copy of every row of the record's 3.2 table, not only the few ports 3.3 names, and a test
+holds the copy to the record; where each port lives and which findings it takes are engineering
+choices marked as such there.
 
 ## Where does it go?
 
@@ -395,7 +399,7 @@ under `src/`.
 | --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | A business rule (the event categories, `isEventScope`)                | the business area's `domain/`, with a unit test                                                                                                                             |
 | A use case other code calls (list, submit, publish)                   | the business area's `application/`, exported from `server.ts`; a server action calls it. A plain read has none                                                              |
-| A database read or write                                              | the business area's `data/`, behind a port in `domain/` that `server.ts`, `actions.ts` or `cms.ts` binds; hook: `req.payload`                                               |
+| A database read or write                                              | the business area's `data/`, behind a port in `domain/` that `server.ts`, `actions.ts` or `cms.ts` binds; a hook goes the same way, with its `req`                          |
 | A color, font, corner radius or shadow                                | a token in `platform/theme/tokens.ts`, with its value in `src/themes/default/`                                                                                              |
 | A seasonal ornament or other per-theme behaviour tokens can't express | an option in `platform/theme/options.ts` (with a default), set per theme in `platform/theme/registry.ts`                                                                    |
 | A button size, card style or other UI variant                         | the primitive in `platform/ui/` (its `cva` variants), not in the feature component                                                                                          |
