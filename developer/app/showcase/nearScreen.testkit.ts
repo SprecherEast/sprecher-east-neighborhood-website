@@ -11,6 +11,8 @@ let resized: (() => void)[] = []
 export function holdPreviews() {
   waiting = []
   resized = []
+  // jsdom has no layout, so no text has a place
+  Range.prototype.getClientRects = () => [] as unknown as DOMRectList
   vi.stubGlobal(
     'IntersectionObserver',
     class {

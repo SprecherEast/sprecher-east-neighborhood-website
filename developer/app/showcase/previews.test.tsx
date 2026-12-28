@@ -103,7 +103,6 @@ describe('a preview in its box', () => {
       // The box, 32 px of it padding, and the preview's own wrappers fill 300 x 164
       return this.hasAttribute('data-at') ? at(this) : new DOMRect(0, 0, 300, 164)
     })
-    Range.prototype.getClientRects = () => [] as unknown as DOMRectList
     vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(164)
   }
   const box = (children: React.ReactNode) => {
@@ -144,6 +143,21 @@ describe('a preview in its box', () => {
     place()
     expect(box(<div data-at="0,0,300,40" style={PAINTED} />).moved.style.translate).toBe('')
     expect(box(<i data-at="120,0,60,24" style={PAINTED} />).moved.style.translate).toBe('')
+  })
+
+  it('centers what replaces the waiting block, when it is just as tall', async () => {
+    place()
+    const preview = (drawn: React.ReactNode) => (
+      <div style={{ padding: 16 }}>
+        <FitPreview>{drawn}</FitPreview>
+      </div>
+    )
+    const { container, rerender } = render(preview(<i data-at="120,0,60,36" style={PAINTED} />))
+    changeSize()
+    rerender(preview(<b data-at="0,0,100,36" style={PAINTED} />))
+    // No size changed, so nothing says so but the new element itself
+    const moved = container.firstElementChild?.firstElementChild as HTMLElement
+    await vi.waitFor(() => expect(moved.style.translate).toBe('100px'))
   })
 
   it.each([

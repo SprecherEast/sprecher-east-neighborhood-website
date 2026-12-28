@@ -40,7 +40,13 @@ export function FitPreview({ children }: { children: React.ReactNode }) {
     const observer = new ResizeObserver(fit)
     observer.observe(box)
     observer.observe(zoomer)
-    return () => observer.disconnect()
+    // What replaces the waiting block may be exactly as tall as it, and then no size changes
+    const swapped = new MutationObserver(fit)
+    swapped.observe(zoomer, { childList: true, subtree: true })
+    return () => {
+      observer.disconnect()
+      swapped.disconnect()
+    }
   }, [])
 
   return (
