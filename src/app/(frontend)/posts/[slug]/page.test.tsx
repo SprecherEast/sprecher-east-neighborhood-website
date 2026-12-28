@@ -27,6 +27,7 @@ vi.mock('@/modules/news/server', () => ({
   postJsonLd: () => ({}),
   SidebarPosts: () => null,
 }))
+vi.mock('@/platform/seo/generateMeta', () => ({ generateMeta: async () => ({}) }))
 vi.mock('@/modules/events/server', () => ({
   findUpcomingEvents: async () => [],
   SidebarEvents: () => null,
@@ -50,7 +51,7 @@ vi.mock('../../redirects', () => ({
     return null
   },
 }))
-import PostPage from './page'
+import PostPage, { generateMetadata } from './page'
 
 afterEach(cleanup)
 beforeEach(() => {
@@ -135,5 +136,45 @@ describe('/posts/[slug]', () => {
 
     expect(mocks.redirects).toHaveBeenCalledWith({ url: '/posts/gone' })
     expect(mocks.richText).not.toHaveBeenCalled()
+  })
+})
+
+// The addresses the page names, pinned as they were before `documentHref` made them (#2067)
+describe('/posts/[slug] addresses', () => {
+  const content = { root: { type: 'root', children: [] } }
+
+  it.each([
+    ['park-cleanup', '/posts/park-cleanup'],
+    ['caf%C3%A9-night', '/posts/café-night'],
+  ])(
+    'looks up a redirect for %s at %s, when there is no post and when there is',
+    async (slug, url) => {
+      mocks.getPostBySlug.mockResolvedValue(null)
+      render(await PostPage(params(slug)))
+      expect(mocks.redirects).toHaveBeenLastCalledWith({ url })
+
+      cleanup()
+      mocks.getPostBySlug.mockResolvedValue({
+        slug: 'park-cleanup',
+        title: 'Park cleanup',
+        content,
+      })
+      render(await PostPage(params(slug)))
+      expect(mocks.redirects).toHaveBeenLastCalledWith({ disableNotFound: true, url })
+    },
+  )
+
+  it('names the post’s page as its og:url', async () => {
+    mocks.getPostBySlug.mockResolvedValue({
+      kind: 'post',
+      slug: 'park-cleanup',
+      title: 'Park cleanup',
+      href: '/posts/park-cleanup',
+      content,
+    })
+
+    const meta = await generateMetadata(params('park-cleanup'))
+
+    expect(meta.openGraph?.url).toBe('/posts/park-cleanup')
   })
 })
