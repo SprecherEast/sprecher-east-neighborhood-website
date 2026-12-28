@@ -80,6 +80,10 @@ export const createMcpOptions = () => ({
   },
 })
 `,
+  // What an AI agent may read of each content type, which the generator hands to the agent tools
+  'src/modules/events/cms.ts': `export const eventsForAgents = {}\n`,
+  'src/modules/news/cms.ts': `export const postsForAgents = {}\n`,
+  'src/platform/payload/categoryAgentView.ts': `export const categoriesForAgents = {}\n`,
   'src/app/(frontend)/page.tsx': `export default function Page() {\n  return null\n}\n`,
   'src/app/(payload)/admin/[[...segments]]/page.tsx': `export default function Admin() {\n  return null\n}\n`,
   'src/app/(payload)/api/[...slug]/route.ts': `export const GET = () => new Response('')\n`,

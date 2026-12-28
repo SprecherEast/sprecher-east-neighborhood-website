@@ -19,6 +19,7 @@ import type * as mcp from '../cms/mcp'
 import type * as retention from '../cms/runRetention'
 import type { SuggestionStores } from '../cms/tools/suggestionStores'
 import type { PublishedReads, RunLog } from '../domain/ports'
+import { CONTENT_FOR_AGENTS } from './contentForAgents'
 import { contractOf } from './publishedContracts'
 import { type Harness, harness, POST } from './submitHarness'
 
@@ -147,7 +148,10 @@ describe('the suggest flow `cms.ts` binds', () => {
       posts: () => posts,
       events: () => events,
     } as unknown as SuggestionStores
-    const { suggestFor } = createMcpOptions({ suggestions }) as unknown as {
+    const { suggestFor } = createMcpOptions({
+      suggestions,
+      contentForAgents: CONTENT_FOR_AGENTS,
+    }) as unknown as {
       suggestFor: SuggestionFlowsFor
     }
 
