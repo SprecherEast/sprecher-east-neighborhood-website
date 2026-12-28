@@ -96,6 +96,17 @@ const READABLE: Readonly<Record<string, readonly string[]>> = {
   ],
 }
 
+/**
+ * The operations the plugin offers on each collection, the most any credential can be given: its
+ * scopes only narrow them. Agents never update or delete content through the plugin's own tools.
+ */
+const OPERATIONS = {
+  events: { find: true },
+  posts: { find: true },
+  categories: { find: true },
+  'agent-runs': { find: true, create: true, update: true },
+}
+
 /** Collections that hold people's accounts, sign-ups, messages, confirmations, contacts or keys. */
 const PERSONAL_COLLECTIONS = [
   'users',
@@ -229,8 +240,10 @@ describe('what an AI agent can read, over the loaded config', () => {
     expect(walker.drainProblems()).toEqual([])
   })
 
-  it('covers every collection and nothing else the plugin could offer', () => {
+  it('covers every collection the plugin offers, each with exactly its pinned operations', () => {
     expect(Object.keys(offered).sort()).toEqual(Object.keys(READABLE).sort())
+    const operations = Object.entries(offered).map(([slug, { enabled }]) => [slug, enabled])
+    expect(Object.fromEntries(operations)).toEqual(OPERATIONS)
     expect(given?.globals).toBeUndefined()
     expect(given?.experimental).toBeUndefined()
   })
