@@ -1,9 +1,9 @@
 import type { Page } from '@playwright/test'
 
 import { connectionClientId } from './support/db'
-import { CONNECT, connectionRequest, hydrated, routeTheTool } from './support/connection'
-import { logIn } from './support/account'
-import { expect, expectAccessible, test } from './support/test'
+import { CONNECT, connectionRequest, routeTheTool } from './support/connection'
+import { logIn, submitLogIn } from './support/account'
+import { expect, expectAccessible, hydrated, test } from './support/test'
 
 // An AI tool such as the Claude connector asking to be let in to the AI agent address (#1501), as
 // the admin goes through it on a phone and on a desktop. The tool's site is a page on another
@@ -155,10 +155,7 @@ test.describe('connecting an AI tool', () => {
     await page.locator('a[href^="/login?next="]').click()
     await expect(page).toHaveURL(/\/login\?next=/)
 
-    const form = page.getByRole('form', { name: 'Log in' })
-    await form.getByLabel('Email').fill(CONNECT.adminEmail)
-    await form.getByLabel('Password').fill(CONNECT.password)
-    await form.getByRole('button', { name: 'Log In', exact: true }).click()
+    await submitLogIn(page, CONNECT.adminEmail, CONNECT.password)
 
     // Back at the same pending request, not the account page
     await expect(page).toHaveURL(/\/oauth\/approve\?/)
@@ -180,10 +177,7 @@ test.describe('connecting an AI tool', () => {
   }) => {
     for (const next of ['https://evil.example/', '//evil.example/', '/account']) {
       await page.goto(`/login?next=${encodeURIComponent(next)}`)
-      const form = page.getByRole('form', { name: 'Log in' })
-      await form.getByLabel('Email').fill(CONNECT.guestEmail)
-      await form.getByLabel('Password').fill(CONNECT.password)
-      await form.getByRole('button', { name: 'Log In', exact: true }).click()
+      await submitLogIn(page, CONNECT.guestEmail, CONNECT.password)
       await expect(page).toHaveURL(/\/account/)
       await page.context().clearCookies()
     }
