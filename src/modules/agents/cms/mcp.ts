@@ -129,10 +129,10 @@ const checkAgentKeyFor = (access: OAuthAccess, optionsOf: () => MCPPluginConfig)
  * an API key, or an OAuth access token (#1501), that acts as an agent account, so collection access decides what it may do: find
  * published events, posts and categories, suggest drafts and report items with its two tools,
  * and keep its own run history. Filing never publishes (decision 0029). A client with the
- * publish scope, signed in with OAuth, may publish an item waiting for review that the owner names, or take it back, with
- * `publishItem` and `unpublishItem` (#1659), and give such an item pictures from the approved
- * library with `setPictures` (#1671), and draft a revision of a live item he names with
- * `draftRevision` (#1488), which `publishItem` makes live. With `suggest`, an agent also puts
+ * publish scope, signed in with OAuth, may publish an item waiting for review on the owner's word or
+ * his standing permission (decision 0032), or take it back, with `publishItem` and `unpublishItem`
+ * (#1659), and give such an item pictures from the approved library with `setPictures` (#1671), and
+ * draft a revision of a live item with `draftRevision` (#1488), which `publishItem` makes live. With `suggest`, an agent also puts
  * library pictures on its own waiting draft (`setDraftPictures`); with `review`, which is never
  * held with `suggest`, `publish` or `runs`, a separate reviewer reads the waiting drafts and records its
  * judgment of one (`findReviewQueue`, `recordReview`, #2044) for the site's publisher.
@@ -217,9 +217,10 @@ export function createMcpOptions({
           'suggest new ones for staff to review. What you suggest is always stored as a draft for ' +
           'review: filing never publishes, and the site publishes a suggestion only after a ' +
           'separate review. With the publish scope, publishItem publishes a ' +
-          'draft only when the site owner names it in their own words, or as a routine item ' +
-          'in the daily publishing run he permits; draftRevision drafts a revision of a live item he names ' +
-          'while it stays up; and setPictures gives such a draft pictures from the approved ' +
+          'draft only when the site owner names it in their own words, or on the standing ' +
+          'permission its description states, for a routine item or one of two small fixes to a ' +
+          'live one. draftRevision drafts a revision of a live ' +
+          'item while it stays up, and setPictures gives a draft pictures from the approved ' +
           'library. With the review scope, findReviewQueue and ' +
           'recordReview let a separate reviewer judge drafts another agent filed.',
       },

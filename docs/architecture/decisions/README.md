@@ -32,12 +32,12 @@ that supersedes the old one; don't edit history.
 | [0024](0024-agent-publish-rule.md)                           | The server decides when an AI agent's item is published             | 2026-12-01 | Proposed; 6, 7 superseded by 0025; 0029 amends   |
 | [0025](0025-publish-on-owners-word.md)                       | Two OAuth-only tools publish a held suggestion the owner names      | 2026-12-02 | Proposed; extended by 0027 and 0032              |
 | [0026](0026-architecture-model.md)                           | The architecture model: groups, layers, rules, core free of Payload | 2026-12-04 | Accepted; supersedes part of 0002                |
-| [0027](0027-revise-on-owners-word.md)                        | An OAuth-only tool drafts a revision of a live item the owner names | 2026-12-11 | Proposed; extends 0025 point 1                   |
+| [0027](0027-revise-on-owners-word.md)                        | An OAuth-only tool drafts a revision of a live item the owner names | 2026-12-11 | Proposed; extends 0025; 0032 amends              |
 | [0028](0028-load-heavy-client-parts-where-used.md)           | Heavy client parts load lazily through one entry, within a budget   | 2026-12-14 | Proposed; adds to 0026                           |
 | [0029](0029-filing-never-publishes.md)                       | Filing never publishes; only the site's publisher does              | 2026-12-14 | Proposed; amends 0024; amended by 0032           |
 | [0030](0030-publisher-after-separate-review.md)              | The site's publisher publishes only after a separate review         | 2026-12-15 | Proposed; runs 0024's rule; 6 amended by 0031    |
 | [0031](0031-publisher-live-check-and-report.md)              | The publisher checks its items live; reports list its decisions     | 2026-12-15 | Proposed; adds to 0030                           |
-| [0032](0032-standing-permission-daily-run.md)                | The daily run publishes routine items on a standing permission      | 2026-12-28 | Proposed; extends 0025, amends 0029              |
+| [0032](0032-standing-permission-daily-run.md)                | The daily run publishes routine items on a standing permission      | 2026-12-28 | Proposed; extends 0025, amends 0027, 0029        |
 
 Template for a new record: **Context** (the problem and the forces), **Decision**, **Consequences**
 (what gets easier, what gets harder), **Links** (issues, PRs, sources).

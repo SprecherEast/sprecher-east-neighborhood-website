@@ -1,7 +1,7 @@
 # 0027: Revising a live item on the owner's word: a draft revision beside the live version
 
 - **Date:** 2026-12-11
-- **Status:** Proposed. It becomes Accepted when the owner has had a real revision drafted and published through the Claude connection, end to end.
+- **Status:** Proposed; amended by [0032](0032-standing-permission-daily-run.md), point 8: two small fixes to a live item need no word in chat. It becomes Accepted when the owner has had a real revision drafted and published through the Claude connection, end to end.
 - **Issues and PRs:** #1488, #1943, #1848, #2189; builds on #1659 and #1671 (decision 0025, `publishItem` and `setPictures`), #1499 (scopes) and #1501 (OAuth sign-in, decision 0023). Supersedes, in part, point 1 of decision 0025 and the content-agent role first planned on #1488 and #552.
 
 ## Context
