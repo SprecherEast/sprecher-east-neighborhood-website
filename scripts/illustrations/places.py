@@ -5,6 +5,8 @@ outline never changes, whatever the scene.
 - `park_sign`: the Door Creek Park entrance sign, from the owner's photo of the sign.
 - `pinney_library`: Madison Public Library's Pinney branch, 516 Cottage Grove Road, see its docstring
   for what it is traced from.
+- `garver_hall`, `garver_front`: Garver Feed Mill, 3241 Garver Green, inside and outside, from the
+  photographs their docstrings name.
 - `conifer`, `woods`: generic park trees, not a real place.
 
 A new real place is added here with its source named, never redrawn inside a scene.
@@ -201,4 +203,103 @@ def pinney_library(x, y, ppm, sign=None):
             yy += hh
     # registered last, so a scene can mark it as its focal subject: the library's own frontage
     place("building", x, y - (gh + 1.05) * ppm, x + w * ppm, y, size=gh * ppm, label="Pinney Library")
+    return g
+
+
+GARVER_BRICK, GARVER_BRICK2, GARVER_JOINT = "#c99a6b", "#b57f52", "#a87a50"   # the buff and rust brick
+GARVER_STEEL, GARVER_TEAL = "#2b2f38", "#2f6f73"                              # black steel, teal window frames
+
+def _garver_bricks(x0, y0, x1, y1, bw=46, bh=17):
+    """Buff brick filling a box, with darker bricks scattered through it as in the real walls."""
+    g = f'<rect x="{x0:g}" y="{y0:g}" width="{x1 - x0:g}" height="{y1 - y0:g}" fill="{GARVER_BRICK}"/>'
+    for r in range(int((y1 - y0) / bh) + 1):
+        y = y0 + r * bh
+        if r: g += f'<path d="M{x0:g},{y:g} L{x1:g},{y:g}" stroke="{GARVER_JOINT}" stroke-width="1.5" opacity=".55"/>'
+        for k in range(int((x1 - x0) / bw) + 1):
+            x = x0 + k * bw + (r % 2) * bw / 2
+            if (r * 7 + k * 5) % 11 in (0, 4) and x + bw <= x1 and y + bh <= y1:
+                g += f'<rect x="{x:g}" y="{y:g}" width="{bw:g}" height="{bh:g}" fill="{GARVER_BRICK2}" opacity=".55"/>'
+    return g
+
+def _garver_window(cx, y0, y1, w, cols, rows, rise, glass="#d6ebf2", ring=16, view=""):
+    """A window with a shallow arched head in a ring of rust brick: its head at y0, its sill at y1; `view`
+    is what shows through the glass."""
+    a, b = cx - w / 2, cx + w / 2
+    shape = lambda d: f'M{a - d:g},{y1:g} L{a - d:g},{y0 + rise:g} Q{cx:g},{y0 - rise - 2 * d:g} {b + d:g},{y0 + rise:g} L{b + d:g},{y1:g} Z'
+    cid = f"gw{cx:.0f}{y0:.0f}"
+    g = f'<path d="{shape(ring)}" fill="{GARVER_BRICK2}" {O}/><path d="{shape(0)}" fill="{glass}"/>'
+    g += f'<clipPath id="{cid}"><path d="{shape(0)}"/></clipPath><g clip-path="url(#{cid})">{view}</g><g clip-path="url(#{cid})" stroke="{GARVER_TEAL}" stroke-width="{max(3, w / 32):.1f}">'
+    g += "".join(f'<path d="M{a + w * k / cols:g},{y0 - rise:g} L{a + w * k / cols:g},{y1:g}"/>' for k in range(1, cols))
+    g += "".join(f'<path d="M{a:g},{y1 - (y1 - y0) * k / rows:g} L{b:g},{y1 - (y1 - y0) * k / rows:g}"/>' for k in range(1, rows)) + '</g>'
+    g += f'<path d="{shape(0)}" fill="none" stroke="{GARVER_TEAL}" stroke-width="{max(5, w / 18):.1f}"/>'
+    return g + f'<rect x="{a - ring - 6:g}" y="{y1:g}" width="{w + 2 * ring + 12:g}" height="{max(8, w / 14):.1f}" fill="#e4d8c2" {O}/>'
+
+def garver_hall(floor_y, windows=(165, 475, 785)):
+    """The hall of Garver Feed Mill, where the winter farmers' market is held: buff brick with tall
+    teal-framed windows under shallow arches, a black steel truss with small lights strung below it,
+    a concrete floor from `floor_y` down. Fills the frame behind a scene.
+
+    Drawn from four photographs, simplified to flat shapes:
+    - Madison365, Dec. 2025, the winter market from above: the brick, the arched teal windows, the
+      black trusses with string lights, the pale concrete floor.
+    - The Daily Cardinal, March 2026, a cheese stand at the market: the brick arches behind the stands.
+    - The Badger Herald, Feb. 2020, the market from the balcony: the trusses and the hall's height.
+    - Garver Feed Mill's own site, the hall by day: the truss webs, the lights, the window frames.
+    """
+    place("building", -10, 0, W, floor_y, bleed=True, label="the brick hall of Garver Feed Mill")
+    g = _garver_bricks(-10, 0, W + 10, floor_y)
+    for cx in windows:
+        sill = floor_y - 175                                 # snow falling outside, and lying on the sill
+        snow = "".join(f'<circle cx="{cx + dx}" cy="{dy}" r="6" fill="#fff"/>' for dx, dy in ((-68, 232), (-22, 262), (24, 226), (68, 268), (-66, 318), (-20, 352), (22, 312), (66, 372), (-66, 412), (20, 432)))
+        snow += f'<path d="M{cx - 100},{sill} v-34 q50,-24 100,-6 t100,-8 v48 Z" fill="#fff"/>'
+        g += _garver_window(cx, 185, sill, 180, 4, 6, 26, "#c3dfea", view=snow)
+    g += f'<rect x="-10" y="{floor_y:g}" width="{W + 20}" height="{H - floor_y + 10:g}" fill="#d9d2c4" {O}/>'
+    g += f'<path d="M-10,{floor_y + 70:g} L{W + 10},{floor_y + 70:g}" stroke="#c4bba9" stroke-width="3"/>'
+    chord, step = 86, 155                                    # the truss: lower chord, posts and diagonals
+    for k in range(-1, 11):
+        x = 10 + k * step
+        g += f'<path d="M{x},{chord} L{x + step / 2:g},-10 L{x + step},{chord} M{x},{chord} L{x},-10" fill="none" stroke="{GARVER_STEEL}" stroke-width="13"/>'
+        g += f'<path d="M{x - 24},{chord + 2} L{x},{chord - 24} L{x + 24},{chord + 2} Z" fill="{GARVER_STEEL}"/>'
+    g += f'<rect x="-10" y="{chord}" width="{W + 20}" height="24" fill="{GARVER_STEEL}" {O}/>'
+    for a in range(-20, W, 310):                             # small warm lights strung under it
+        g += f'<path d="M{a},{chord + 24} Q{a + 155},{chord + 58} {a + 310},{chord + 24}" fill="none" stroke="{GARVER_STEEL}" stroke-width="3"/>'
+        for k in range(1, 8):
+            t = k / 8; bx, by = a + 310 * t, chord + 24 + 68 * t * (1 - t) + 6
+            g += f'<circle cx="{bx:.0f}" cy="{by:.0f}" r="13" fill="{YEL}" opacity=".28"/><circle cx="{bx:.0f}" cy="{by:.0f}" r="7" fill="#ffe28a" stroke="{NAVY}" stroke-width="1.5"/>'
+    return g
+
+def garver_front(ground, ppm):
+    """The long front of Garver Feed Mill in the snow, `ppm` pixels a metre, standing on `ground`: two
+    storeys of buff brick, the taller middle bay, arched openings below and paired windows above, the
+    entrance under its black steel canopy up a few concrete steps. It runs out of the frame both ways.
+
+    Drawn from the photographs of the restored front on Towns and Nature (Aug. 2024) and the Goodman
+    Community Center's history of the building (the front lit at dusk), and the 1900s layout of the
+    bays in the old photograph on Towns and Nature. No name is lettered on it: none shows on the
+    restored front.
+    """
+    m = lambda v: v * ppm
+    wing, bay, bx0, bx1 = ground - m(8.6), ground - m(9.8), 490, 850
+    place("building", -10, bay, W, ground, bleed=True, label="Garver Feed Mill, the long front")
+    g = _garver_bricks(-10, wing, W + 10, ground, 34, 12) + f'<path d="M-10,{wing:g} L{W + 10},{wing:g}" stroke="{NAVY}" stroke-width="3"/>'
+    g += _garver_bricks(bx0, bay, bx1, ground, 34, 12) + f'<rect x="{bx0}" y="{bay:g}" width="{bx1 - bx0}" height="{ground - bay:g}" fill="none" {O}/>'
+    for a, b, top in ((-10, bx0, wing), (bx0, bx1, bay), (bx1, W + 10, wing)):   # cornice, belt course, snow
+        g += f'<rect x="{a}" y="{top + m(.55):g}" width="{b - a}" height="{m(.2):g}" fill="{GARVER_BRICK2}" stroke="{NAVY}" stroke-width="2"/>'
+        g += f'<rect x="{a}" y="{ground - m(4.7):g}" width="{b - a}" height="{m(.22):g}" fill="#e4d8c2" stroke="{NAVY}" stroke-width="2"/>'
+        g += f'<path d="M{a - 4},{top + 5:g} Q{a + 30},{top - 16:g} {(a + b) / 2:g},{top - 12:g} Q{b - 30},{top - 17:g} {b + 4},{top + 5:g} Z" fill="#fff" {O}/>'
+    warm = "#ffe3a0"
+    for cx in (65, 170, 320, 425, 570, 670, 770, 900):
+        g += _garver_window(cx, ground - m(7.4), ground - m(5.35), m(.9), 3, 4, 7, warm, 8)
+    for cx in (65, 570, 670, 770, 900):
+        g += _garver_window(cx, ground - m(3.7), ground - m(1.3), m(.95), 3, 4, 24, warm, 9)
+    ex0, ex1 = 165, 435                                      # the entrance and its canopy
+    g += f'<rect x="{ex0}" y="{ground - m(3.6):g}" width="{ex1 - ex0}" height="{m(3.0):g}" fill="{GARVER_STEEL}" {O}/>'
+    for k in range(4):
+        g += f'<rect x="{ex0 + 14 + k * 62}" y="{ground - m(3.3):g}" width="54" height="{m(2.7):g}" fill="{warm}" stroke="{GARVER_TEAL}" stroke-width="5"/>'
+    g += f'<rect x="{ex0 - 26}" y="{ground - m(4.15):g}" width="{ex1 - ex0 + 52}" height="{m(.5):g}" fill="{GARVER_STEEL}" {O}/>'
+    g += f'<path d="M{ex0 - 28},{ground - m(4.12):g} q20,-16 80,-12 q100,-8 160,0 q60,-6 84,12 Z" fill="#fff" {O}/>'
+    for k in range(3):                                       # the steps
+        g += f'<rect x="{ex0 - 12 * k}" y="{ground - m(.6) + k * m(.2):g}" width="{ex1 - ex0 + 24 * k}" height="{m(.2):g}" fill="#d5d3cd" {O}/>'
+    # registered last, so a scene can mark it as its focal subject: the front, as far as the safe area shows it
+    place("building", SAFE_MARGIN, bay, PANEL_X - SAFE_MARGIN, ground, size=m(9.8), label="Garver Feed Mill")
     return g
