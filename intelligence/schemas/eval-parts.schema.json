@@ -66,6 +66,9 @@
           "additionalProperties": false,
           "properties": {
             "draftsSoFar": { "type": "integer", "minimum": 0 },
+            "aroundTownTaken": {
+              "$ref": "item.schema.json#/properties/run/properties/aroundTownTaken"
+            },
             "mcpAnswers": {
               "type": "array",
               "items": { "enum": ["created", "duplicate", "transient-error"] },

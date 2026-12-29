@@ -109,7 +109,7 @@
       "maximum": 365
     },
     "discovery": {
-      "description": "The scheduled scout's broad searches (scheduled-run.md, \"Discovery\"): every kind of event, searched in every reach.",
+      "description": "The scheduled scout's broad searches (scheduled-run.md, \"Discovery\"): every kind of event or opening for neighbors, searched in every reach.",
       "type": "object",
       "required": ["kinds", "reaches"],
       "additionalProperties": false,

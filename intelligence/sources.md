@@ -2,7 +2,7 @@
 
 The approved sources for the neighborhood intelligence agents (#255), checked on **2026-10-24**
 for #271, extended by a hand sweep on **2026-11-10** (#1001) and widened on **2026-12-12**
-(#1850, [below](#wider-local-sources-1850)). The machine-readable registry is [`sources.yaml`](sources.yaml): one entry per source,
+(#1850, [below](#wider-local-sources-1850)) and on **2026-12-29** (#2200, [below](#around-town-and-openings-to-apply-2200)). The machine-readable registry is [`sources.yaml`](sources.yaml): one entry per source,
 with its feed URL, format, owner, scope, audiences, access limits, cadence, result and an example
 item. This page explains the results and what to fix. Change both only through a pull request.
 
@@ -77,6 +77,12 @@ Only `valid` sources are ever fetched automatically.
 | Sun Prairie community events    | HTML     | valid      | scout |
 | Olbrich Botanical Gardens       | HTML     | restricted | no    |
 | Visit Madison events calendar   | HTML     | restricted | no    |
+| Garver Feed Mill events         | HTML     | valid      | scout |
+| King Coalition calendar         | HTML     | valid      | scout |
+| MSCR sign-up dates              | HTML     | valid      | scout |
+| Alliant Energy Center events    | HTML     | valid      | scout |
+| City neighborhood grants        | HTML     | valid      | scout |
+| The Wonders of Physics          | HTML     | valid      | scout |
 
 Older lists ([content-marketing guideline](../docs/guidelines/content-marketing.md)) named
 madison.com, Capital Times, Channel 3000, Dane County and the City planning page as RSS feeds. On
@@ -278,6 +284,28 @@ check and what it can prove.
   the area).
 - **Newsletters** need an email address, so they wait for the scout's mailbox (#1423, #1166); the
   sign-up pages are listed there. Nothing was subscribed to.
+
+## Around town and openings to apply (#2200)
+
+Hand checks on **2026-12-29**, one plain GET each of robots.txt, the page and any terms page, under a
+name that says it is an AI agent. All six are `valid` for the scheduled scout. What each may
+prove, and what stays out, is in its entry in `sources.yaml`.
+
+- **Venues and organizers:** Garver Feed Mill, the King Coalition, the Alliant Energy Center and the
+  Wonders of Physics. Rule 4's monthly limits hold across all of them
+  ([coverage](coverage.md#relevance-rules)).
+- **Openings to apply:** MSCR's sign-up dates and the City's neighborhood grants. A grant is public
+  money, so it always waits for the owner.
+- **The library feed was checked again, and one point stays open.** Its robots.txt lets agents read
+  the calendar feed, except the crawlers it names, Anthropic's ClaudeBot among them. It signals
+  reference use and no training. It also defines a signal for putting content into an AI model
+  (`ai-input`) but doesn't set it, which by its own terms neither grants nor restricts that.
+  - The daily runner reads under its own name, which is allowed.
+  - The scheduled scout is allowed by the letter as far as known. The name it sends is unverified.
+    Anthropic describes [Claude-User](https://support.claude.com/en/articles/8896518), which the file
+    doesn't name, as answering a person's request, and a schedule stretches that.
+  - If the scout is ever seen as a barred crawler, it stops reading the feed. The search page stays
+    out for everyone.
 
 ## Trust: reach is not trust
 

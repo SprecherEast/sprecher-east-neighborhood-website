@@ -42,6 +42,11 @@ export const ALWAYS_HELD_SOURCES: readonly { id: string; locations: readonly Sou
 /** The official sources of `intelligence/sources.yaml`, each with the locations its links may be on. */
 export const TRUSTED_SOURCES: readonly { id: string; locations: readonly SourceLocation[] }[] = [
   { id: 'alder-weekly-roundups', locations: [{ host: 'cityofmadison.com', path: '/council' }] },
+  {
+    id: 'alliant-energy-center-events',
+    locations: [{ host: 'alliantenergycenter.com', path: '/upcoming-events' }],
+  },
+  { id: 'city-neighborhood-grants', locations: [{ host: 'cityofmadison.com', path: '/dpced' }] },
   { id: 'city-news', locations: [{ host: 'cityofmadison.com', path: '/news' }] },
   { id: 'city-public-info-meetings', locations: [{ host: 'cityofmadison.com', path: '/events' }] },
   {
@@ -121,6 +126,10 @@ export const TRUSTED_SOURCES: readonly { id: string; locations: readonly SourceL
     ],
   },
   { id: 'mpo-events', locations: [{ host: 'cityofmadison.com', path: '/mpo' }] },
+  {
+    id: 'mscr-program-guide',
+    locations: [{ host: 'mscr.org', path: '/registration-information' }],
+  },
   { id: 'nws-api', locations: [{ host: 'weather.gov', path: '/documentation' }] },
   { id: 'overture-center', locations: [{ host: 'overture.org', path: '/events' }] },
   {
@@ -141,6 +150,10 @@ export const TRUSTED_SOURCES: readonly { id: string; locations: readonly SourceL
   {
     id: 'wisdot-i39-90-94',
     locations: [{ host: 'i399094project.wisconsindot.gov', path: '/news-and-meetings' }],
+  },
+  {
+    id: 'wonders-of-physics',
+    locations: [{ host: 'wonders.physics.wisc.edu', path: '/annual-shows' }],
   },
 ]
 

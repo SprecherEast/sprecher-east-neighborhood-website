@@ -126,6 +126,9 @@ run the same folder.
   this after the run, since it would be gone before neighbors saw it on the site. Recurring
   series, updates and cancellations of items already on the site, and items that are not events
   (meetings, news, closures) keep their own rules. `0` turns it off.
+- **Around-town limit** (`$.run.aroundTownTaken`, #2200): curate judges one item at a time, so it
+  can't hold the month's limit on around-town standouts (`coverage.md`, rule 4) alone. The scheduled
+  scout gives it the count; the daily runner doesn't yet (#2224), so its standouts go to review.
 - **Low-water mark** (`lowWater.upcomingEvents`, #995): at the end of each run, code counts the
   published, uncancelled upcoming events with the MCP find tool (exact up to the mark). Under the
   mark, the run log gets a "Low events" line in its errors (a note: it doesn't make the run
@@ -133,7 +136,7 @@ run the same folder.
   count fails, the digest shows `count: null`, never zero. The CMS run log has no field of its
   own for it yet.
 - **Budgets** (`budgets` in `pipeline.yaml`): at most $0.50 and 15 minutes per run, $15 per month,
-  50 items per source, 40 items sent to a model and 10 drafts per run. The runtime stops when a
+  50 items per source, 6 items sent to a model and 10 drafts per run. The runtime stops when a
   limit is reached, logs the run as `stopped-budget`, and leaves the rest for the next run. The
   dollar limits apply to a runtime billed per call; on the owner's flat subscription a run costs
   nothing per call, so the runner logs `usd: 0` and the time and item limits are the ones that
