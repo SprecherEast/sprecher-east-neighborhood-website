@@ -1058,7 +1058,7 @@ print(json.dumps([new, b.build(new)[1]]))`,
       )
       expect(r.stderr).toBe('')
       const [names, problems] = JSON.parse(r.stdout)
-      expect(names).toHaveLength(17)
+      expect(names).toHaveLength(19)
       expect(problems).toEqual([])
     })
 
