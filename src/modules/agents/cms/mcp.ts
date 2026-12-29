@@ -218,8 +218,8 @@ export function createMcpOptions({
           'review: filing never publishes, and the site publishes a suggestion only after a ' +
           'separate review. With the publish scope, publishItem publishes a ' +
           'draft only when the site owner names it in their own words, or on the standing ' +
-          'permission its description states: a routine item, or a revision that corrects a wrong ' +
-          'link or sets a finished post’s last day. draftRevision drafts a revision of a live ' +
+          'permission its description states, for a routine item or one of two small fixes to a ' +
+          'live one. draftRevision drafts a revision of a live ' +
           'item while it stays up, and setPictures gives a draft pictures from the approved ' +
           'library. With the review scope, findReviewQueue and ' +
           'recordReview let a separate reviewer judge drafts another agent filed.',

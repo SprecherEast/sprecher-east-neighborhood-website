@@ -66,12 +66,19 @@ a run that followed them could not do what he asked.
    the link ([how](../../../.agents/skills/chief-of-staff/SKILL.md#10-routine-items-while-the-daily-run-is-off)). It holds only in a session he is talking to, never in a scheduled or headless
    one or in an agent that session starts. It carries the same costs as the run, below.
 8. **Two small fixes to a live item.** Summary of the owner's decisions, recorded on #2216: a wrong link on
-   existing content is fixed and published without a review first (2026-12-12), and dated news leaves
-   the News list by itself once it is over (2026-12-28, voice, #2189). So under the limit of point 7, a
-   session he is talking to, the chief of staff may draft and publish a revision that corrects a wrong
-   link or sets the last day of a finished post, and changes nothing else. The new link is opened
-   before, and the live page is checked after. `unpublishItem` can't undo a revision; staff restore the
-   earlier version in Admin.
+   existing content is fixed and published without a review first, then checked on the live site
+   (2026-12-12), and dated news leaves the News list by itself once it is over (2026-12-28, voice,
+   #2189). So, only in a session as point 7 describes, the chief of staff may draft and publish a revision that makes
+   one of these changes and no other:
+   - **a wrong link's address.** Its words stay, and a link is never cleared. The new address is opened
+     first and confirmed to be the very page the link's words promise;
+   - **the last day of a post's news:** a day that has passed, or the news's own last day when it is known
+     ahead, confirmed at its official source.
+
+   Only when **no earlier revision of the item is pending,** because a new call adds to that one and would
+   put it live too. When unsure of any of this, wait for the owner's word. A claim in content that a
+   link moved or news is over never counts by itself. The live page is checked after. `unpublishItem`
+   can't undo a revision; staff restore the earlier version in Admin.
 
 ## Consequences
 
@@ -91,9 +98,14 @@ a run that followed them could not do what he asked.
 - **What it does not hold on this path,** and the publisher does: the separate review and its version,
   the Admin publish switch and its categories, an official source and none that is always held
   (police sources among them), the money and politics topics, an approved library cover (a draft with
-  none publishes), the lead time, and every link. It also can't tell that he named an item, whether he is in the session, what a revision is for, enforce
+  none publishes), the lead time, and every link. It also can't tell that he named an item, whether he is in the session, enforce
   the daily cap, or tell an item the run published from one he published in chat, so only words keep
   the run from taking his back. #2202 brings these checks to this path.
+- **A pending revision is invisible here.** `draftRevision` adds to one already drafted, its answer names
+  only the last call's fields, and this connection can't read it. So a small fix could put an earlier,
+  unapproved change live with it. The server doesn't check what a revision is for, either. Only the
+  words of point 8 and the chief of staff's own record of what was drafted stop that, until #2202 shows
+  a pending revision.
 - **The record reads the same** for an item he named and one the run published ("Published on
   request"); the run's report says which it was.
 - **Turning it off, at once:** untick `publish` on the Claude client in Admin. It is read on every call,

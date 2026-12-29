@@ -13,9 +13,9 @@ import { AGENT_RUNS } from './runs'
  * two filing tools attach to a run, and `setDraftPictures`, which puts library pictures only on a
  * waiting draft that run filed (#2044). `publish` never lets filing publish (decision 0029): to an OAuth
  * client it offers the two tools that publish an item waiting for review, or take it back, on the owner's
- * word (#1659, `domain/publishOnRequest.ts`), and the one that puts approved library pictures on
+ * word or standing permission (decision 0032; #1659, `domain/publishOnRequest.ts`), and the one that puts approved library pictures on
  * such an item (#1671, `domain/pictures.ts`), and the one that drafts a revision of a live item
- * he names (#1488, `domain/revision.ts`). It offers no collection write. `runs` reads every
+ * (#1488, `domain/revision.ts`). It offers no collection write. `runs` reads every
  * agent's run log, reports included, and writes nothing (#1698): for a trusted client, such as
  * the owner's own AI tool, to read what a scheduled run found from another session. Like
  * `publish`, a new client's record never holds it until an admin ticks it. `review` reads the

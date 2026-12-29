@@ -1,6 +1,7 @@
 /**
  * Revising a live item on the owner's word (#1488): his AI tool drafts a revision of a live post or
- * event, the live version stays up, and `publishItem` makes the revision live once he names it.
+ * event, the live version stays up, and `publishItem` makes the revision live on his word or his standing
+ * permission (decision 0032).
  * The server can't hear the chat, so these rules keep the tool to the narrowest thing that serves
  * that request: one live item, named by id and its exact live title, with nothing pending on it
  * but a revision these tools drafted, unsaved by anyone since. Pure rules; the use cases in

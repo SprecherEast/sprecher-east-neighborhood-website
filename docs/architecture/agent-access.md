@@ -16,27 +16,29 @@ optional expiry (#1499), which narrow the tools below: a tool outside them is no
 one is refused with `insufficient_scope` ([scopes](agent-oauth.md#scopes)). An agent has these
 tools and nothing else:
 
-| Tool                                                  | What it does                                                                                                                                  |
-| ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `findEvents`, `findPosts`, `findCategories`           | Published events and posts, and categories, as allowlisted fields                                                                             |
-| `submitSuggestion`                                    | Stores an event or post as an unpublished draft with status `suggested`                                                                       |
-| `reportItem`                                          | Adds an item for an editor to the agent's run; never changes the content                                                                      |
-| `setDraftPictures`                                    | With `suggest`: puts approved library pictures on a waiting draft its own run filed                                                           |
-| `publishItem`, `unpublishItem`                        | OAuth with `publish`: publishes a held suggestion the owner names, or a routine one in the daily publishing run; takes back what it published |
-| `setPictures`                                         | OAuth with `publish`: puts approved library pictures on a held suggestion the owner names, or one that run is about to publish                |
-| `draftRevision`                                       | OAuth with `publish`: drafts a revision of one live item; the live version stays up                                                           |
-| `findReviewQueue`, `recordReview`                     | With `review` only: reads drafts another agent filed and records a judgment, bound to its version                                             |
-| `createAgentRuns`, `findAgentRuns`, `updateAgentRuns` | Its own runs only: start one, resume from the last cursors, record the end and its report                                                     |
-| `findAgentRuns` with `runs`                           | Every agent's runs and reports, read only, for a trusted client such as the owner's own AI tool                                               |
-| `sourceRunId` on `publishItem`, `submitSuggestion`    | Names the run an item was reviewed from; recorded only when checked, and keeps that run                                                       |
+| Tool                                                  | What it does                                                                                                                                     |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `findEvents`, `findPosts`, `findCategories`           | Published events and posts, and categories, as allowlisted fields                                                                                |
+| `submitSuggestion`                                    | Stores an event or post as an unpublished draft with status `suggested`                                                                          |
+| `reportItem`                                          | Adds an item for an editor to the agent's run; never changes the content                                                                         |
+| `setDraftPictures`                                    | With `suggest`: puts approved library pictures on a waiting draft its own run filed                                                              |
+| `publishItem`, `unpublishItem`                        | OAuth with `publish`: publishes a held suggestion or a revision, on the owner's word or standing permission (0032); takes back what it published |
+| `setPictures`                                         | OAuth with `publish`: puts approved library pictures on a held suggestion, on the same word or permission                                        |
+| `draftRevision`                                       | OAuth with `publish`: drafts a revision of one live item; the live version stays up                                                              |
+| `findReviewQueue`, `recordReview`                     | With `review` only: reads drafts another agent filed and records a judgment, bound to its version                                                |
+| `createAgentRuns`, `findAgentRuns`, `updateAgentRuns` | Its own runs only: start one, resume from the last cursors, record the end and its report                                                        |
+| `findAgentRuns` with `runs`                           | Every agent's runs and reports, read only, for a trusted client such as the owner's own AI tool                                                  |
+| `sourceRunId` on `publishItem`, `submitSuggestion`    | Names the run an item was reviewed from; recorded only when checked, and keeps that run                                                          |
 
 The plugin's raw `create` is off for events and posts: `submitSuggestion` covers it, with the
 Markdown conversion and the duplicate answer. No update or delete of content but a draft revision
-on the owner's word (below), no publishing but the two ways below, and no `users`, `form-submissions` or other collection.
+on the owner's word or standing permission (below), no publishing but the two ways below, and no `users`, `form-submissions` or other collection.
 
 ### Publishing on the owner's word: `publishItem` and `unpublishItem`
 
-The owner names an item in chat and his AI tool publishes it here (#1659). Summary of his decision
+The owner names an item in chat and his AI tool publishes it here (#1659); his standing permission
+covers a few cases without that ([decision 0032](decisions/0032-standing-permission-daily-run.md), and
+"What only words hold" below). Summary of his decision
 (2026-12-02, Claude Duet chat, recorded on #1659): publishing goes through the MCP only, his word
 in chat naming the item is the approval, and no admin sign-in is needed, not even once. The server
 cannot hear the chat, so the tools are kept to the narrowest thing that serves that request
@@ -104,7 +106,10 @@ cannot hear the chat, so the tools are kept to the narrowest thing that serves t
   reviewer saw, publishes, and takes back what fails its live check. The server checks none of that
   here, nor what the site's publisher checks, nor that the reviewed text is the text that goes live
   (#2202). Of a live item, only
-  a wrong link and a finished post's last day are corrected without his word in chat (0032, point 8).
+  a wrong link's address and the last day of a post's news are corrected without his word in chat, by the
+  chief of staff and only when no earlier revision is pending (0032, point 8). `draftRevision` adds to a
+  pending revision, its answer names only the last call's fields, and nothing shows this connection what
+  is pending (#2202).
 - Filing a suggestion never publishes it (#2040, [decision 0029](decisions/0029-filing-never-publishes.md)).
   Without his word in chat, only [the site's publisher](#the-sites-publisher-publishrevieweddrafts)
   (#1976), after a recorded review with the publish rule's switch on, and the daily publishing run
@@ -113,7 +118,7 @@ cannot hear the chat, so the tools are kept to the narrowest thing that serves t
 
 ### Pictures on the owner's word: `setPictures`
 
-The owner's Claude connection gives a held suggestion its pictures before he publishes it (#1671).
+The owner's Claude connection gives a held suggestion its pictures before it is published (#1671).
 Summary of his decision (2026-12-02, Claude Duet chat, recorded on #1671): several pictures per
 item, plugged in the same way as `publishItem`, logged and undoable, never for scouts or API keys,
 and no uploads from outside or pictures fetched from links. It replaces the November rule "media

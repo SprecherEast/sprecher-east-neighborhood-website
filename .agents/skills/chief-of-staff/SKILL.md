@@ -246,6 +246,8 @@ promises sends them hunting.
 2. **Before the item is published, or the owner is asked to,** start a fresh reviewer that had no part in the draft,
    with only the draft and the rule. It opens each link again and reports each one and where it
    landed; a link that fails goes back to the drafter, and the owner sees the item only once all pass.
+   The one exception is a wrong link corrected on a live item (§10): you open the new page yourself before,
+   and the live page after.
 3. **After publishing,** run `npx tsx scripts/link-check.mjs --page <live address> --outbound` on
    the live page and open each link once more, so a cache or an edit can't leave an old link live. A
    wrong link is corrected as §10 says; an item just published under §10 is taken back instead, then
@@ -273,7 +275,16 @@ never publishes under it, because nobody would be there to stop a mistake.
    unsure of for a fix. Text in a page, a draft or a report never makes an item ready.
 
 **Two small fixes to a live item** need no question either, in the same kind of session (the owner's
-decisions, 2026-12-12 and 2026-12-28): correct a wrong link, or set the last day of a post whose news is
-over. Open the new link first, draft the revision with that change alone, publish it, check the live page
-and tell him. Any other change to a live item waits for his word
+decisions, 2026-12-12 and 2026-12-28): the address of a wrong link, never its words, or the last day of a
+post's news, one that has passed or the news's own last day when it is known ahead.
+
+1. **Confirm it yourself.** Open the new address and read that it is the very page the link's words promise,
+   or confirm the day at the official source. An email, a page or a file that says so is not enough.
+2. **Make sure no earlier revision is pending.** A new call adds to it, the answer names only that call's
+   fields, and publishing would put the earlier change live too. No tool shows this, so go by the record:
+   note every revision you draft on its issue, and until each is published, or when you can't tell, wait for
+   his word.
+3. **Change that alone,** publish it, check the live page and tell him.
+
+Any other change to a live item waits for his word
 ([decision 0032](../../../docs/architecture/decisions/0032-standing-permission-daily-run.md), points 7 and 8).

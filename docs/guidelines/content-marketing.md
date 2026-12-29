@@ -137,6 +137,11 @@ the page loads.
   without relying on the author's check. On the automatic path, that reviewer is a
   fresh agent, and another opens every link again on the live page, so a cache can't hide an old one
   ([the daily publishing run](../../intelligence/daily-publishing.md#the-order)).
+- **One exception: a wrong link on a live item.** The chief of staff corrects its address without a second
+  reader or a question first (the owner's decision, 2026-12-12;
+  [decision 0032](../architecture/decisions/0032-standing-permission-daily-run.md), point 8). Two checks
+  remain: the new page is opened before, to confirm it is what the words promise, and the link is opened
+  again on the live page after.
 - **The mechanical half is a script.** `npx tsx scripts/link-check.mjs <url>...` or
   `--page <url> --outbound` reports each link's final status and flags one that redirects to a
   different page. Every link answers 200 (a site that refuses scripts is opened by hand), and a
@@ -180,8 +185,8 @@ through the site's AI connector, and nothing is published without its illustrati
   without waiting for him, in [the daily publishing run's order](../../intelligence/daily-publishing.md#the-order).
   That run is off until #2202 is done; meanwhile the chief of staff publishes them
   ([how](../../.agents/skills/chief-of-staff/SKILL.md#10-routine-items-while-the-daily-run-is-off)). Safety items,
-  money and politics, anything uncertain and changes to live items still wait for him, except a wrong link and a finished
-  post's last day ([decision 0032](../architecture/decisions/0032-standing-permission-daily-run.md), point 8). How it works
+  money and politics, anything uncertain and changes to live items still wait for him, except a wrong link's address and the last
+  day of a post's news ([decision 0032](../architecture/decisions/0032-standing-permission-daily-run.md), point 8). How it works
   and how to switch it off: [automatic publishing](../../intelligence/README.md#automatic-publishing).
 
 ## Agent Coordination

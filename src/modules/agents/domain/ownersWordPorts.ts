@@ -7,7 +7,8 @@ import type { ReviewDesks } from './reviewDesks'
 import type { SUGGESTION_COLLECTIONS } from './suggestion'
 
 /*
- * Acting on the owner's word (#1659, #1934, #1935): the owner names an item in chat and his AI tool
+ * Acting on the owner's word (#1659, #1934, #1935): the owner names an item in chat, or his standing
+ * permission covers it (decision 0032), and his AI tool
  * publishes it, takes back what it published, drafts a revision of a live item, or puts library
  * pictures on a held draft or a pending revision. The flows reach the item only through the review
  * desk of the suggestion contract its area binds, each only through the methods it calls.
