@@ -134,9 +134,9 @@ the page loads.
 
 - **Checked twice before it goes live, by two people.** The author opens every link a change adds
   or edits; then a reviewer who had no part in it opens each one again on the final version,
-  without relying on the author's check. On the automatic path, the site's publisher checks every
-  link once more right before it publishes. A check of the live page after publishing, so a cache
-  can't hide an old link, is separate work (#1977) and not built yet.
+  without relying on the author's check. On the automatic path, that reviewer is a
+  fresh agent, and another opens every link again on the live page, so a cache can't hide an old one
+  ([the daily publishing run](../../intelligence/scheduled-run.md#the-daily-publishing-run)).
 - **The mechanical half is a script.** `npx tsx scripts/link-check.mjs <url>...` or
   `--page <url> --outbound` reports each link's final status and flags one that redirects to a
   different page. Every link answers 200 (a site that refuses scripts is opened by hand), and a
