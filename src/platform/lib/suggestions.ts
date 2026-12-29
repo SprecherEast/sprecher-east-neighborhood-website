@@ -150,8 +150,11 @@ export type EventDraft = PostDraft & {
   registrationUrl: string | null
 }
 
-/** What a save may change: any field of the draft but its categories. */
-export type PostChanges = Partial<Omit<PostDraft, 'categoryIds'>>
+/**
+ * What a save may change: any field of the draft but its categories, and on a post the last day,
+ * `YYYY-MM-DD`, it is current news (`SuggestedPost`), `null` for none.
+ */
+export type PostChanges = Partial<Omit<PostDraft, 'categoryIds'>> & { currentUntil?: string | null }
 export type EventChanges = Partial<Omit<EventDraft, 'categoryIds'>>
 
 /** An item the owner names, as the review rules read it. */

@@ -130,6 +130,14 @@ def seedling_pot(x, y, ppm):
     g += f'<path d="M0,-.24 L0,-.36 M0,-.31 Q-.1,-.33 -.13,-.4 M0,-.31 Q.1,-.33 .13,-.4" fill="none" stroke="{GREEN}" stroke-width=".04" stroke-linecap="round"/>'
     return g + '</g>'
 
+def crate_front(x, y, w, h, wood, slat, slat_fmt="g"):
+    """The slatted front of a wooden crate, w by h pixels, its bottom left corner at (x, y): a `wood`
+    board with two `slat` lines at thirds. `slat_fmt` formats their heights (".0f" snaps them to whole pixels)."""
+    top = y - h
+    return (f'<rect x="{x:g}" y="{top:g}" width="{w:g}" height="{h:g}" fill="{wood}" {O}/>'
+            + "".join(f'<path d="M{x:g},{format(top + k * h / 3, slat_fmt)} l{w:g},0" stroke="{slat}" stroke-width="5"/>' for k in (1, 2)))
+
+
 def cut_fir(x, y, ppm, h=1.9, turn=0, trunk=0):
     """A cut holiday tree h metres long with nothing on it, no stand, lights or bag: the sawn end of its
     trunk at (x, y), leaning `turn` degrees clockwise from upright, `trunk` metres more of it bare below the

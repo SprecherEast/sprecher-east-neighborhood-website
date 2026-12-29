@@ -151,6 +151,10 @@ function toEventChanges(changes: RevisionChanges, draft: PostOrEventDraft): Step
   }
 }
 
+/** A post's own change: the last day it is current news (#2189), or none. */
+const toPostChanges = ({ activeUntil }: RevisionChanges): PostChanges =>
+  activeUntil !== undefined ? { currentUntil: activeUntil } : {}
+
 /**
  * Drafts a revision of the live item the owner named (#1488, #1935), with every step in this
  * order: the owner's connection, before anything is read (`isOwnersConnection`); the item, live and
@@ -158,8 +162,8 @@ function toEventChanges(changes: RevisionChanges, draft: PostOrEventDraft): Step
  * (`canRevise`); the changes, built only from the fields a revision may change: the words, with
  * the search and link-preview texts that follow them (`followsOld`), then the new text (read by the
  * area that owns the item, its library pictures kept, nothing it held lost) or its links fixed,
- * then on an event its day, times and registration link; then the one save, a draft version only,
- * so the live version a visitor reads is not written. An event's changes go to the events desk, a
+ * then on an event its day, times and registration link, or on a post its last current day; then
+ * the one save, a draft version only, so the live version a visitor reads is not written. An event's changes go to the events desk, a
  * post's to the posts desk, which takes no event field. Each refusal changes nothing and comes back
  * as a value; a store's failure rejects as it came.
  */
@@ -186,7 +190,7 @@ export async function draftRevision(
   const answer =
     collection === 'events'
       ? await desks.events.saveDraft(id, { ...words, ...text.ok, ...own.ok }, how)
-      : await desks.posts.saveDraft(id, { ...words, ...text.ok }, how)
+      : await desks.posts.saveDraft(id, { ...words, ...text.ok, ...toPostChanges(changes) }, how)
   if (answer.status !== 'saved') return { refused: 'not-saved' }
   return {
     status: 'revision-drafted',
