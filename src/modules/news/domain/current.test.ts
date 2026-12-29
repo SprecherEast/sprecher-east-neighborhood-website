@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { isCurrentOn, isNewsShelf, shelfOn } from './current'
+import { isCurrentOn, isNewsShelf, shelfOn, toDay } from './current'
 
 /*
  * "Current until" (#1817): an optional last day a post is current. `today` is the site-timezone
@@ -9,6 +9,16 @@ import { isCurrentOn, isNewsShelf, shelfOn } from './current'
 
 const DEC_8 = '2026-12-08T00:00:00.000Z'
 const DEC_9 = '2026-12-09T00:00:00.000Z'
+
+describe('the stored day', () => {
+  it('is the day the editor picked (#1817), or none', () => {
+    // The admin's day-only picker saves noon UTC on that day; an agent may send midnight
+    for (const stored of ['2026-12-08T12:00:00.000Z', '2026-12-08T00:00:00.000Z']) {
+      expect(toDay(stored)).toBe('2026-12-08')
+    }
+    for (const empty of [null, undefined, '']) expect(toDay(empty)).toBeNull()
+  })
+})
 
 describe('a post current on a given day', () => {
   it('is current with no date, whatever the day', () => {
