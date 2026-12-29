@@ -9,15 +9,15 @@ type Sections = ComponentProps<typeof OnThisPage>['sections']
 /** The menu and the headings it lists. The padding takes the menu's full-width bleed on a phone. */
 function Article({ sections }: { sections: Sections }) {
   return (
-    <div className="w-full px-4 md:px-8 lg:px-0">
+    <div className="w-full px-4 md:px-8 lg:grid lg:grid-cols-2 lg:items-start lg:gap-4 lg:px-0">
       <OnThisPage sections={sections} />
-      <div className="flex flex-col gap-6 lg:mt-6">
+      <div className="flex flex-col gap-4">
         {sections.map(({ id, text, level }) => (
           <div key={id} id={id} className="scroll-mt-[var(--anchor-offset)]">
             <Text variant="label" as={level === 2 ? 'h3' : 'h4'}>
               {text}
             </Text>
-            <Text variant="small">Words under the heading “{text}”.</Text>
+            <Text variant="small">A few words.</Text>
           </div>
         ))}
       </div>

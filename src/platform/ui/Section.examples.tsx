@@ -30,10 +30,9 @@ export const Tones = defineExample({
   render: () => (
     <div className="w-full">
       {(Object.keys(TONES) as (keyof typeof TONES)[]).map((tone) => (
-        <Section key={tone} tone={tone} spacing="sm">
-          <Text variant="label" as="p">
-            {TONES[tone]}
-          </Text>
+        <Section key={tone} tone={tone} spacing="none">
+          {/* A plain paragraph takes the band's own text color, which is light on the brand band */}
+          <p className="py-3 text-sm font-semibold">{TONES[tone]}</p>
         </Section>
       ))}
     </div>

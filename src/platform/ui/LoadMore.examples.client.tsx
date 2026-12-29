@@ -31,7 +31,7 @@ function Tips({
   const [status, setStatus] = useState(start)
   return (
     <div className="w-full">
-      <ul id={id} className="flex flex-col gap-1">
+      <ul id={id} className="flex flex-col items-center gap-1">
         {Array.from({ length: shown }, (_, index) => (
           <li key={index}>
             <Text variant="small">Walking tip {first + index}</Text>
@@ -70,7 +70,7 @@ export const EachStatus = defineExample({
     <div className="flex w-full flex-col gap-8">
       {(Object.keys(STATUSES) as Status[]).map((status) => (
         <div key={status}>
-          <Text variant="label" as="p" className="mb-2">
+          <Text variant="label" as="p" className="mb-2 text-center">
             {STATUSES[status]}
           </Text>
           <Tips id={`tips-${status}`} start={status} />

@@ -27,23 +27,7 @@ export const Default = defineExample({
       items={[
         { id: 'related-meet', label: 'Where we meet' },
         { id: 'related-bring', label: 'What to bring' },
-        { id: 'related-home', label: 'Getting home' },
       ]}
     />
-  ),
-})
-
-export const LongLinks = defineExample({
-  purpose: 'A long link wraps onto a second line and keeps its full tap height',
-  render: () => (
-    <div className="max-w-52">
-      <Related
-        title="Before you come"
-        items={[
-          { id: 'long-weather', label: 'What we do when rain or ice is in the forecast' },
-          { id: 'long-kids', label: 'Bringing children, strollers and dogs along' },
-        ]}
-      />
-    </div>
   ),
 })

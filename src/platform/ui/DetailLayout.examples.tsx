@@ -40,7 +40,8 @@ function Related({ id }: { id: string }) {
 
 function Page({ id, aside, toc }: { id: string; aside: ReactNode; toc?: ReactNode }) {
   return (
-    <div className="w-full">
+    // Wide enough for the rail and the text side by side: a narrow box shows it smaller, not squeezed
+    <div className="w-full lg:min-w-2xl">
       <DetailLayout aside={aside} toc={toc}>
         <Article id={id} />
       </DetailLayout>
