@@ -150,6 +150,17 @@ describe('the review input schema', () => {
     )
   })
 
+  it('always says a post’s last day, a day or none, and gives an event none (#2206)', () => {
+    const event = evals.cases.find((c) => c.input.draft.collection === 'events').input
+    const post = evals.cases.find((c) => c.input.draft.collection === 'posts').input
+    const withDay = (input, activeUntil) => ({ ...input, draft: { ...input.draft, activeUntil } })
+    expect(checkInput(withDay(post, '2026-12-26'))).toBe(true)
+    expect(checkInput(withDay(post, null))).toBe(true)
+    expect(checkInput(withDay(post, undefined))).toBe(false)
+    expect(checkInput(withDay(post, '2026-12-26T12:00:00.000Z'))).toBe(false)
+    expect(checkInput(withDay(event, '2026-12-26'))).toBe(false)
+  })
+
   it('holds an event’s details to events and a post’s to none', () => {
     const event = evals.cases.find((c) => c.input.draft.collection === 'events').input
     const post = evals.cases.find((c) => c.input.draft.collection === 'posts').input
@@ -173,6 +184,7 @@ describe('the review eval cases', () => {
       'date-badge',
       'link-preview',
       'library',
+      'last-day',
     ])
       expect(
         failing.some((c) => c.tags?.includes(tag)),

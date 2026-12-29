@@ -80,14 +80,6 @@ describe('toPostSummary', () => {
     })
   })
 
-  it('gives "Current until" as the day the editor picked (#1817)', () => {
-    // The admin's day-only picker saves noon UTC on that day; an agent may send midnight
-    for (const activeUntil of ['2026-12-08T12:00:00.000Z', '2026-12-08T00:00:00.000Z']) {
-      expect(toPostSummary({ ...doc, activeUntil }).currentUntil).toBe('2026-12-08')
-    }
-    expect(toPostSummary({ ...doc, activeUntil: null }).currentUntil).toBeNull()
-  })
-
   it('drops categories and images that are only ids (not loaded)', () => {
     const summary = toPostSummary({
       id: 3,

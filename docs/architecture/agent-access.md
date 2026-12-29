@@ -271,9 +271,9 @@ OAuth client with `review`, which no credential holds with `suggest`, `publish` 
 ([scopes](agent-oauth.md#scopes)). An API key is never offered them and its call is refused
 (`OAUTH_ONLY_TOOLS`, #1976): reviews come only from an OAuth reviewer connection, the one the
 publisher checks.
-`findReviewQueue` reads the waiting drafts another agent filed, with the version a review must
-name; `recordReview` keeps a judgment of one, as the credential's account. Each refusal is in
-fixed words; recording publishes nothing. A queue item is the review prompt's input as it stands,
+`findReviewQueue` reads the waiting drafts another agent filed, with a post's last day as current
+news (`activeUntil`, null when it names none, #2206) and the version a review must name;
+`recordReview` keeps a judgment of one, as the credential's account. Each refusal is in fixed words; recording publishes nothing. A queue item is the review prompt's input as it stands,
 and `recordReview`'s arguments are its output's `record` (`intelligence/prompts/review.md`, #2062);
 `cms/tools/reviews.test.ts` holds both to those schemas, loaded with
 `testing/intelligenceSchemas.ts`.
@@ -456,8 +456,8 @@ client holding `runs`, is "not found" either way.
   types, so a renamed field fails `tsc`, and pinned whole in
   `src/payload.config.agentViews.test.ts` (#1938); related documents become ids; no authors, emails or
   rich text. Of our own tools, `findReviewQueue` answers the waiting drafts themselves (title,
-  card text, body, event details, category and picture ids, source), never the filing account or
-  run; the other eight answer a status with ids and facts of the call or the item (collection,
+  card text, body, a post's last day, event details, category and picture ids, source), never the
+  filing account or run; the other eight answer a status with ids and facts of the call or the item (collection,
   address, title, picture names, names of changed fields), never its body or card text.
 - **Limits** (`domain/mcpLimits.ts`): 120 requests a minute per connection, counted before the
   key is looked up, so guessing keys is slow; then 60 a minute per key. Past either, 429. Caddy caps request

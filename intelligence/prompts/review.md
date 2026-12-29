@@ -22,8 +22,9 @@ stage you are unsure of is never routine.
 version token of what you read), `$.draft.summary` (the card text), `$.draft.bodyMarkdown` (the
 page's text), `$.draft.categoryIds`, the cover `$.draft.coverId` and the link preview's
 `$.draft.previewImageId` (media ids, null when none is placed), `$.draft.source` (`$.draft.source.name`
-and `$.draft.source.url`, where its facts came from) and, for an event, `$.draft.event`:
-`$.draft.event.day` (the calendar day is its first ten characters), `$.draft.event.timeStart`,
+and `$.draft.source.url`, where its facts came from), `$.draft.activeUntil` (the last day a post is
+current news, null when the draft names none, and always for an event) and, for an event,
+`$.draft.event`: `$.draft.event.day` (the calendar day is its first ten characters), `$.draft.event.timeStart`,
 `$.draft.event.timeEnd` and `$.draft.event.registrationUrl`. A post's `$.draft.event` is null.
 `$.picture` is the library picture the cover will be, given only by the
 [daily publishing run](../daily-publishing.md), which builds `$.draft` from the
@@ -61,7 +62,15 @@ Judge four stages, each on its own, and give each a verdict and a reason a neigh
 2. **Rules.** The brand voice (the name is "Sprecher East", we and us, plain words, no hype), every
    fact in the draft against its source page and the official pages it links (a fact none of them
    states fails), the lead time (an event whose day is fewer than `$.minLeadDays` days after
-   `$.runDate` fails), duplicates (look for the same item among the published events and posts,
+   `$.runDate` fails), the last day (a post whose news ends, so that after some day it no longer
+   helps a neighbor, needs `$.draft.activeUntil`, because the site takes it off the News list only
+   by that day: judge by what the news means, whatever its subject or wording. The last day is the
+   one after which nothing in the post still helps a neighbor, so with several dates it is the
+   latest that still matters. A period the official page states ends on its last calendar day. No
+   day fails, even when no official page gives one, and the reason says the last day is missing. A
+   day that is not that one, that no official page gives, or that is before `$.runDate` fails too.
+   News with no end needs none), duplicates (look for the same
+   item among the published events and posts,
    through the connector's find tools or the live site's public pages; one already there fails),
    the safety definition in `safety.yaml` and the sensitive topics. A safety or police item is
    `safety`, never routine. Money and taxes, or politics and city decisions, go in

@@ -233,7 +233,7 @@ describe('which tools each connection is offered', () => {
 
 describe('a review through the reviewer’s connection', () => {
   it('reads another agent’s draft and records it under the reviewer’s own account', async () => {
-    const filed = await h.answerOf(h.item(), SUGGESTER)
+    const filed = await h.answerOf(h.item({ activeUntil: '2026-12-26' }), SUGGESTER)
     const queue = (await json('findReviewQueue', { limit: 5 }, reviewerToken)) as {
       status: string
       items: Array<{ id: number; title: string; version: string; collection: string }>
@@ -241,6 +241,7 @@ describe('a review through the reviewer’s connection', () => {
     expect(queue.status).toBe('queue')
     const packet = queue.items.find((item) => item.id === filed.id)
     if (!packet) throw new Error('The filed draft is not in the queue')
+    expect(packet).toMatchObject({ activeUntil: '2026-12-26' })
     const kept = await json(
       'recordReview',
       {

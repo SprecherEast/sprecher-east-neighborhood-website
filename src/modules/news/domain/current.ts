@@ -14,6 +14,13 @@ export const isNewsShelf = (value: unknown): value is NewsShelf =>
   NEWS_SHELVES.some((shelf) => shelf === value)
 
 /**
+ * "Current until" as the day the editor picked, `YYYY-MM-DD` (#1817). The admin's day-only picker
+ * stores noon on that day and an agent may send midnight UTC; either way the date part is the day.
+ */
+export const toDay = (stored: string | null | undefined): string | null =>
+  stored?.slice(0, 10) || null
+
+/**
  * Whether a post current until `currentUntil` (a `YYYY-MM-DD` day, or `null` for no end) is
  * current on `today`: through that day, and not from the next.
  */

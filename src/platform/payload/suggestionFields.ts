@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from 'node:util'
 
-import type { ItemId, PostChanges, PostDraft, Provenance, SuggestedItem } from '@/platform/lib'
+import type { ItemDraft, ItemId, PostChanges, Provenance, SuggestedItem } from '@/platform/lib'
 import { relationId, type Relation } from '@/platform/lib/relationId'
 import { root } from '@/platform/lib/lexicalNodes'
 
@@ -54,7 +54,7 @@ export function sharedStored(suggestion: SuggestedItem): StoredDoc | null {
 }
 
 /** The shared fields of a stored document, as the draft reads them. */
-export function sharedDraft(doc: StoredDoc): Omit<PostDraft, 'summary' | 'previewSummary'> {
+export function sharedDraft(doc: StoredDoc): Omit<ItemDraft, 'summary' | 'previewSummary'> {
   const meta = objectOf(doc.meta)
   const categories = Array.isArray(doc.categories) ? doc.categories : []
   return {

@@ -10,6 +10,7 @@ import {
   textOf,
 } from '@/platform/payload/suggestionFields'
 
+import { toDay } from '../domain/current'
 import type { PostSuggestions } from '../domain/ports'
 
 /*
@@ -42,7 +43,12 @@ export const postSuggestions: (req: PayloadRequest) => PostSuggestions = payload
 
   toDraft(doc) {
     const description = textOf(objectOf(doc.meta).description) ?? ''
-    return { ...sharedDraft(doc), summary: description, previewSummary: description }
+    return {
+      ...sharedDraft(doc),
+      summary: description,
+      previewSummary: description,
+      currentUntil: toDay(textOf(doc.activeUntil)),
+    }
   },
 
   toStoredChanges(changes, latest) {

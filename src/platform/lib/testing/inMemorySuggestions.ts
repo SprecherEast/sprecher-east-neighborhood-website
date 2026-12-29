@@ -3,12 +3,14 @@ import type {
   EventChanges,
   EventDraft,
   Filing,
+  ItemDraft,
   PostChanges,
   PostDraft,
   SuggestedEvent,
   SuggestedItem,
   Suggestions,
 } from '../suggestions'
+import type { SuggestedPost } from '../suggestedPost'
 import { lastDecision, TAKEN_BACK_UNREVIEWED } from '../decisionRecord'
 import { listLimit } from '../paging'
 import { blankToNull } from '../reviewQueue'
@@ -24,8 +26,8 @@ import {
 
 export type { InMemorySuggestionsOptions } from './inMemoryShop'
 
-/** The draft of a suggested post. */
-export const postDraftOf = (suggestion: SuggestedItem): PostDraft => ({
+/** The fields every draft starts with. */
+const itemDraftOf = (suggestion: SuggestedItem): ItemDraft => ({
   title: suggestion.title,
   summary: suggestion.summary,
   previewTitle: null,
@@ -36,9 +38,15 @@ export const postDraftOf = (suggestion: SuggestedItem): PostDraft => ({
   categoryIds: suggestion.categoryIds,
 })
 
+/** The draft of a suggested post. */
+export const postDraftOf = (suggestion: SuggestedPost): PostDraft => ({
+  ...itemDraftOf(suggestion),
+  currentUntil: suggestion.currentUntil ?? null,
+})
+
 /** The draft of a suggested event. */
 export const eventDraftOf = (suggestion: SuggestedEvent): EventDraft => ({
-  ...postDraftOf(suggestion),
+  ...itemDraftOf(suggestion),
   day: suggestion.day,
   timeStart: suggestion.timeStart,
   timeEnd: suggestion.timeEnd,
@@ -236,7 +244,7 @@ export function inMemorySuggestions<
 
 /** A store of suggested posts. */
 export const inMemoryPostSuggestions = (
-  options: Partial<InMemorySuggestionsOptions<SuggestedItem, PostDraft, PostChanges>> = {},
+  options: Partial<InMemorySuggestionsOptions<SuggestedPost, PostDraft, PostChanges>> = {},
 ) => inMemorySuggestions({ toDraft: postDraftOf, ...options })
 
 /** A store of suggested events. */

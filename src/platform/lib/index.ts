@@ -54,6 +54,7 @@ export type {
   EventChanges,
   EventDraft,
   Filing,
+  ItemDraft,
   ListedItem,
   LiveCheck,
   PostChanges,
