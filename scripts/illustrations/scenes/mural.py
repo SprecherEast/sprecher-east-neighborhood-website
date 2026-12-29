@@ -13,7 +13,7 @@ from ..parts import *
 from ..props import s_person
 from ..table import arm
 
-PANEL = (["Neighborhood", "grants"], ["Email by Fri., Jan. 15", "Apply by Mon., Feb. 8", "5 or more neighbors", "About $25,000 in all"])
+PANEL = (["Neighborhood", "grants"], ["Email staff by Jan. 15", "Apply by Mon., Feb. 8", "5 or more neighbors", "About $25,000 in all"])
 PPM = 195
 GROUND = 716
 PLUM, CORAL, SUN, TEAL, SKYB = "#8a3f8c", "#e8643c", "#f2b632", "#2f9a94", "#5aa7d6"

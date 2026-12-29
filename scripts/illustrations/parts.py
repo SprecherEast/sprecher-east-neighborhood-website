@@ -10,7 +10,7 @@ SW=OUTLINE_WIDTH
 O=f'stroke="{NAVY}" stroke-width="{SW}" stroke-linejoin="round"'  # the outline every shape shares at full scale
 
 SNOW, SNOW2, SNOW3 = "#f3f7fa", "#dfe9f1", "#c5d3de"          # fresh snow, snow in shade, and its darkest edge
-WOODS2, DUSK_SNOW = "#2f3a5a", "#9fb0cc"                   # far woods and snow at dusk
+WOODS, WOODS2, DUSK_SNOW, TRAIL = "#1f2742", "#2f3a5a", "#9fb0cc", "#d3ddeb"   # at dusk: near and far woods, snow, a packed path
 FLAME, AMBER = "#ffd76a", "#f39a2e"                      # small lights: the flame and its warm edge
 TRIM, LIT, DOOR = "#fbf8f1", "#f6d98a", "#2f4a3a"            # a house: white trim, a lit pane, a dark green door
 
@@ -263,6 +263,17 @@ def bulbs(x0, x1, y, sag, n):
         t = k / n; bx = x0 + (x1 - x0) * t; by = y + 4 * sag * t * (1 - t)
         g += f'<circle cx="{bx:g}" cy="{by + 10:g}" r="9" fill="#f2b632"/><circle cx="{bx:g}" cy="{by + 10:g}" r="18" fill="#f2b632" opacity=".18"/>'
     return g
+
+def balloon(x, y, r, fill, hand=None):
+    """A balloon of radius r centred on (x, y), its string loose; `hand` is a point that holds the string, for a
+    balloon near enough to show a highlight."""
+    if hand is None:
+        return (f'<path d="M{x},{y + r} q-6,40 4,80" stroke="#c6cdd9" stroke-width="2" fill="none"/>'
+                f'<ellipse cx="{x}" cy="{y}" rx="{r * .85:g}" ry="{r}" fill="{fill}" {O}/>'
+                f'<path d="M{x - 5},{y + r} l5,9 l5,-9 Z" fill="{fill}" {O}/>')
+    return (f'<path d="M{x},{y + r + 6} Q{x + 10},{(y + hand[1]) / 2:g} {hand[0]},{hand[1]}" fill="none" stroke="#e8edf4" stroke-width="3"/>'
+            f'<ellipse cx="{x}" cy="{y}" rx="{r * .86:g}" ry="{r}" fill="{fill}" {O}/><path d="M{x - 6},{y + r + 7} l6,-8 l6,8 Z" fill="{fill}" {O}/>'
+            f'<ellipse cx="{x - r * .3:g}" cy="{y - r * .35:g}" rx="5" ry="9" fill="#fff" opacity=".6"/>')
 
 def cloud(x,y,s=1):
     return (f'<g transform="translate({x},{y}) scale({s})" fill="#fff" stroke="{NAVY}" stroke-width="{SW/s:.2f}" stroke-linejoin="round">'

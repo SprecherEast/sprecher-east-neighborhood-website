@@ -163,3 +163,19 @@ def cut_fir(x, y, ppm, h=1.9, turn=0, trunk=0):
     box = [turned(u, v - bare) for u, v in edge]
     place("cut tree", min(p[0] for p in box), min(p[1] for p in box), max(p[0] for p in box), max(p[1] for p in box), size=L + bare)
     return g + '</g>'
+
+BOOKS = ("#c0392b", "#4f8fc0", "#f2b632", "#7d3c98", "#2f7a3f", "#e3dcc8", "#a8714f", "#1f2a44", "#d9532f")
+
+def book(x, y, w, h, c, tilt=0):
+    """One book standing on (x, y), w by h pixels, with a spine band, tilted by `tilt` degrees."""
+    return (f'<g transform="rotate({tilt} {x + w / 2:g} {y:g})"><rect x="{x:g}" y="{y - h:g}" width="{w:g}" height="{h:g}" rx="4" fill="{c}" {O}/>'
+            f'<rect x="{x + 4:g}" y="{y - h * .78:g}" width="{w - 8:g}" height="{h * .08:g}" fill="#ffffff" opacity=".7"/></g>')
+
+def library_books(x, y):
+    """A stack of two library books lying on a shelf at y, its left end at x, spine labels showing."""
+    g = ""
+    for k, (w, c) in enumerate(((230, "#4f8fc0"), (210, "#c0392b"))):
+        bx = x + (k * 13) % 30
+        g += f'<rect x="{bx}" y="{y - 34 * (k + 1)}" width="{w}" height="32" rx="3" fill="{c}" {O}/>'
+        g += f'<rect x="{bx + w - 40}" y="{y - 34 * (k + 1) + 8}" width="24" height="16" fill="#ffffff" {O}/>'
+    return g

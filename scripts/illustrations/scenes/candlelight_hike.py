@@ -14,7 +14,6 @@ from ..parts import *
 from ..props import s_person
 
 PANEL = (["Candlelight", "hike"], ["Sat., Jan. 16", "4:30 to 7 p.m.", "Free, no sign-up", "330 Femrite Drive", "Shuttle: Ahuska Park"])
-WOODS, TRAIL = "#1f2742", "#d3ddeb"
 PPM = 175          # the pair in front; whoever is farther up the trail is drawn smaller
 HORIZON = 530
 SPAN = H + 10 - HORIZON

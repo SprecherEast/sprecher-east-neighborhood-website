@@ -62,11 +62,12 @@ def scene_community_dinner():
     floor = 560
     sf, sn, kid = s_person(FAR, 1.72), s_person(NEAR, 1.72), s_person(NEAR, 1.28, 15)
     room = symphony_room(floor)
-    # the buffet across the room: someone serves, a neighbor holds out a plate
+    # the buffet across the room: two neighbors serve, one hand on a pan's rim, the other on a spoon
     c = at_table(836, 520, sf, "#fbf8f1", SKIN_DARK, "#2a1d17", hidden=93) + at_table(676, 520, sf, "#fbf8f1", SKIN_LIGHTEST, "#8d9099", hidden=93, bun=True)
     c += buffet(590, 905, 520, 652)
-    c += arm(((836 - 20 * sf, 520 - 65 * sf), (786, 474), (770, 492)), "#fbf8f1", SKIN_DARK, sf) + outlined("M770,494 L752,506", "#c9d0dc", 5, 2.5)
-    c += arm(((676 + 20 * sf, 520 - 65 * sf), (724, 462), (716, 480)), "#fbf8f1", SKIN_LIGHTEST, sf) + outlined("M716,482 L702,502", "#c9d0dc", 5, 2.5)
+    c += arm(((836 - 20 * sf, 520 - 65 * sf), (776, 450), (792, 472)), "#fbf8f1", SKIN_DARK, sf) + outlined("M791,476 L778,494", "#c9d0dc", 5, 2.5)
+    c += arm(((836 + 20 * sf, 520 - 65 * sf), (888, 460), (878, 497)), "#fbf8f1", SKIN_DARK, sf) + arm(((676 - 20 * sf, 520 - 65 * sf), (620, 460), (612, 497)), "#fbf8f1", SKIN_LIGHTEST, sf)
+    c += arm(((676 + 20 * sf, 520 - 65 * sf), (724, 462), (716, 480)), "#fbf8f1", SKIN_LIGHTEST, sf) + outlined("M715,484 L704,497", "#c9d0dc", 5, 2.5)
     # a table farther back, already full
     for x, shirt, skin, hair, long in ((86, "#4f8fc0", SKIN_LIGHT, "#5a3524", True), (206, "#5d7a4a", SKIN_DARKEST, "#2a1d17", False), (326, "#e0a030", SKIN_LIGHTEST, "#c98f4a", False), (446, "#7d5ba6", SKIN_DARK, "#2a1d17", True)):
         c += at_table(x, 552, sf, shirt, skin, hair, long=long)
@@ -82,12 +83,12 @@ def scene_community_dinner():
     place("long table", 46, far, 874, 900)
     c += "".join(full_plate(x, y, 92) for x, y in ((160, 716), (330, 718), (496, 716), (672, 718))) + "".join(cup(x, y, 36) for x, y in ((236, 728), (566, 728), (420, 744)))
     c += pumpkin_pie(792, 732, 98, cream=False)
-    b0 = (410, 674)                                                                              # the basket goes from hand to hand
-    c += "".join(f'<ellipse cx="{b0[0] + dx}" cy="{b0[1] - 30 + dy}" rx="17" ry="11" fill="{DISHES["biscuits"]}" {O}/>' for dx, dy in ((-20, 0), (18, 0), (0, -10)))
-    c += f'<path d="M{b0[0] - 46},{b0[1] - 28} H{b0[0] + 46} L{b0[0] + 34},{b0[1] + 4} H{b0[0] - 34} Z" fill="#b98a4e" {O}/><path d="M{b0[0] - 40},{b0[1] - 14} H{b0[0] + 40}" stroke="#8f6632" stroke-width="4" stroke-dasharray="10 6"/>'
+    b0 = (422, 672)                                                                              # the basket goes from hand to hand
+    c += "".join(f'<ellipse cx="{b0[0] + dx}" cy="{b0[1] - 30 + dy}" rx="17" ry="11" fill="{DISHES["biscuits"]}" {O}/>' for dx, dy in ((-17, 0), (16, 0), (0, -10)))
+    c += f'<path d="M{b0[0] - 40},{b0[1] - 28} H{b0[0] + 40} L{b0[0] + 30},{b0[1] + 4} H{b0[0] - 30} Z" fill="#b98a4e" {O}/><path d="M{b0[0] - 34},{b0[1] - 14} H{b0[0] + 34}" stroke="#8f6632" stroke-width="4" stroke-dasharray="10 6"/>'
     top, ktop = far - 36 * sn, far - 28 * kid
-    c += arm(((330 + 21 * sn, top), (384, 668), (372, 650)), "#3f7f6b", SKIN_LIGHTEST, sn) + arm(((330 - 21 * sn, top), (284, 676), (300, 708)), "#3f7f6b", SKIN_LIGHTEST, sn)
-    c += arm(((496 - 21 * kid, ktop), (458, 680), (452, 654)), "#d9532f", SKIN_DARK, kid) + arm(((496 + 21 * kid, ktop), (540, 688), (522, 710)), "#d9532f", SKIN_DARK, kid)
+    c += arm(((330 + 21 * sn, top), (364, 688), (386, 652)), "#3f7f6b", SKIN_LIGHTEST, sn) + arm(((330 - 21 * sn, top), (284, 676), (300, 708)), "#3f7f6b", SKIN_LIGHTEST, sn)
+    c += arm(((496 - 21 * kid, ktop), (474, 686), (458, 652)), "#d9532f", SKIN_DARK, kid) + arm(((496 + 21 * kid, ktop), (540, 688), (522, 710)), "#d9532f", SKIN_DARK, kid)
     c += arm(((160 + 21 * sn, top), (222, 664), (238, 626)), "#8a3f6e", SKIN_DARKEST, sn) + arm(((160 - 21 * sn, top), (110, 676), (124, 710)), "#8a3f6e", SKIN_DARKEST, sn)
     c += arm(((672 - 21 * sn, top), (622, 676), (640, 710)), "#4f6fb0", SKIN_LIGHT, sn) + arm(((672 + 21 * sn, top), (724, 676), (738, 710)), "#4f6fb0", SKIN_LIGHT, sn)
     for x, shirt, skin, hair, reach, long in ((246, "#c9a02f", SKIN_LIGHT, "#5a3524", (190, 766), False), (590, "#5b8f8a", SKIN_DARKEST, "#2a1d17", (534, 764), True)):

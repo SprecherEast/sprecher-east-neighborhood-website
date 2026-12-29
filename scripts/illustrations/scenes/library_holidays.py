@@ -3,6 +3,7 @@ and a stack of library books waiting on the shelf below it, a pine sprig beside 
 is the subject; it is drawn as a real month (December 2026 starts on a Tuesday) and the panel lists
 every closed day, January's included."""
 from ..parts import *
+from ..props import library_books
 
 PPM = 760          # pixels per metre: a close view of one wall
 WALL = "#e9e3d6"
@@ -36,16 +37,6 @@ def wall_calendar(x, y, ppm, w=.98, h=.78):
             g += f'<rect x="{cx0 + 4:g}" y="{cy0 + 4:g}" width="{cw - 8:g}" height="{gh - 8:g}" rx="8" fill="{RED}" {O}/>'
             fill = "#ffffff"
         g += text_in(str(day), (cx0 + 4, cy0 + 4, cx0 + cw - 4, cy0 + gh - 4), 46, fill=fill, role="lettering")
-    return g
-
-
-def library_books(x, y):
-    """A stack of two library books lying on a shelf at y, its left end at x, spine labels showing."""
-    g = ""
-    for k, (w, c) in enumerate(((230, "#4f8fc0"), (210, "#c0392b"))):
-        bx = x + (k * 13) % 30
-        g += f'<rect x="{bx}" y="{y - 34 * (k + 1)}" width="{w}" height="32" rx="3" fill="{c}" {O}/>'
-        g += f'<rect x="{bx + w - 40}" y="{y - 34 * (k + 1) + 8}" width="24" height="16" fill="#ffffff" {O}/>'
     return g
 
 
