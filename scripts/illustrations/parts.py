@@ -109,6 +109,10 @@ def person_torso(shirt,o,hem=-96,shade=True):
     if shade: g+=f'<path d="M3,-170 Q14,-170 23,-166 L20,{hem} Q10,{hem+3} 3,{hem+3} Z" fill="#000" opacity=".12"/>'
     return g
 
+def knit_hat(hr,cap,o):
+    """A knit hat with its bobble on the crown, on a head of radius hr, in person() units."""
+    return f'<circle cx="0" cy="{-190-hr-4}" r="5" fill="{cap}" {o}/><path d="M{-hr-1},-191 Q{-hr-1},{-190-hr-2} 0,{-190-hr-2} Q{hr+1},{-190-hr-2} {hr+1},-191 Z" fill="{cap}" {o}/><rect x="{-hr-3}" y="-197" width="{2*hr+6}" height="8" rx="3.5" fill="{cap}" {o}/>'
+
 def person_head(skin,hair,hr,o,hat=None,cap=None):
     """Neck, head and hair (or a hat) of a person facing us, in person() units."""
     g=[]
@@ -117,17 +121,51 @@ def person_head(skin,hair,hr,o,hat=None,cap=None):
     if hat=="beanie":
         g.append(f'<path d="M{-hr-1},-192 Q0,{-190-hr-12} {hr+1},-192 Z" fill="{cap or RED}" {o}/><rect x="{-hr-2}" y="-196" width="{2*hr+4}" height="7" rx="3" fill="{cap or RED}" {o}/><circle cx="0" cy="{-190-hr-10}" r="4" fill="{cap or RED}" {o}/>')
     elif hat=="knit":  # a knit hat whose bobble sits on the crown (the beanie's floats; published pictures keep it)
-        g.append(f'<circle cx="0" cy="{-190-hr-4}" r="5" fill="{cap or RED}" {o}/><path d="M{-hr-1},-191 Q{-hr-1},{-190-hr-2} 0,{-190-hr-2} Q{hr+1},{-190-hr-2} {hr+1},-191 Z" fill="{cap or RED}" {o}/><rect x="{-hr-3}" y="-197" width="{2*hr+6}" height="8" rx="3.5" fill="{cap or RED}" {o}/>')
+        g.append(knit_hat(hr,cap or RED,o))
     elif hat=="police":
         g.append(f'<path d="M{-hr-2},-197 Q0,{-190-hr-14} {hr+2},-197 L{hr+2},-192 L{-hr-2},-192 Z" fill="{NAVY}" {o}/><rect x="{-hr-4}" y="-194" width="{2*hr+14}" height="5" rx="2" fill="#111827" {o}/>')
     else:
         g.append(f'<path d="M{-hr},-191 Q{-hr+1},{-190-hr-3} 0,{-190-hr-3} Q{hr+1},{-190-hr-3} {hr},-191 Q{hr-3},-198 0,-197 Q{-hr+3},-198 {-hr},-191 Z" fill="{hair}" {o}/>')
     return "".join(g)
 
-def person(x,y,s=1,shirt=BLUE,pants=NAVY,skin=SKIN_DARK,hair="#2a1d17",hat=None,arm="down",hr=13,flip=False,cap=None,child=False):
+def _walking(x,y,s,coat,pants,hair,hr,flip,cap,child,mittens,scarf=None,snowshoes=False,holds=None,leads=None):
+    """person() in stride, three-quarters from behind and heading right: the front knee bent, the back heel
+    lifted, in a quilted winter coat, a knit hat and mittens. `holds` and `leads` are points on
+    the canvas (another's hand) that the back and the front hand reach; without them the arms swing."""
+    sx=-s if flip else s
+    o=f'stroke="{NAVY}" stroke-width="{SW/s:.2f}" stroke-linejoin="round" stroke-linecap="round"'
+    path=lambda *pts: "M"+" L".join(f"{a:.1f},{b:.1f}" for a,b in pts)
+    sleeve=lambda pts,end: limb(path(*pts),coat,(*end,7.5,mittens),o,fmt=".1f",join=True)
+    leg=lambda *pts: limb(path(*pts),pants,s=1.2,fmt=".1f",join=True)
+    shoe=lambda cx,cy,t: f'<g transform="translate({cx},{cy}) rotate({t})"><ellipse rx="29" ry="7" fill="#f2b632" {o}/><path d="M-18,0 H18 M-8,-5 V5 M8,-5 V5" stroke="{NAVY}" stroke-width="1.8"/></g>'
+    boot=lambda cx,cy,t: f'<path transform="translate({cx},{cy}) rotate({t})" d="M-8,-20 H8 V-9 Q20,-8 20,0 H-9 Z" fill="#5a4030" {o}/>'
+    hand=((holds[0]-x)/sx,(holds[1]-y)/s) if holds else (-31,-103)
+    elbow=((-21+hand[0])/2-5,(-157+hand[1])/2+4) if holds else (-37,-130)
+    g=f'<g transform="translate({x:g},{y:g}) scale({sx:.4f},{s:.4f})"><ellipse cx="0" cy="2" rx="40" ry="6" fill="#000" opacity=".14"/>'
+    front=((leads[0]-x)/sx,(leads[1]-y)/s) if leads else (48,-115)
+    g+=sleeve(((20,-157),((20+front[0])/2+3,(-157+front[1])/2+4),front),front)   # the far arm swings forward
+    if snowshoes: g+=shoe(-24,-3,26)+shoe(25,-1,0)
+    g+=leg((-6,-92),(-7,-52),(-25,-22))+boot(-27,-8,34)                                               # the back leg, heel lifted
+    g+=leg((7,-92),(23,-54),(19,-18))+boot(20,0,0)                                                    # the front leg, knee bent
+    g+=f'<path d="M-22,-165 Q0,-175 22,-165 Q27,-124 27,-84 Q0,-76 -27,-84 Q-27,-124 -22,-165 Z" fill="{coat}" {o}/><path d="M5,-170 Q14,-170 22,-165 Q27,-124 27,-84 Q16,-80 7,-79 Z" fill="#000" opacity=".12"/>'
+    g+="".join(f'<path d="M{-w},{v} Q0,{v+7} {w},{v}" fill="none" stroke="{NAVY}" stroke-width="1.6" opacity=".55"/>' for v,w in ((-145,23),(-124,25),(-103,26)))
+    g+=sleeve(((-21,-157),elbow,hand),hand)
+    hy=-190
+    g+=f'<circle cx="0" cy="{hy}" r="{hr}" fill="{hair}" {o}/>'        # the back of the head
+    g+=f'<rect x="-15" y="-180" width="30" height="13" rx="6" fill="{scarf or coat}" {o}/>'
+    if scarf: g+=f'<path d="M-9,-170 L-20,-138 L-9,-134 L0,-168 Z" fill="{scarf}" {o}/>'
+    g+=knit_hat(hr,cap,o)+'</g>'
+    reach=[x+sx*hand[0],x+sx*front[0]]
+    place("child" if child else "person",min(x-40*s,min(reach)-8*s),y-(190+hr+9)*s,max(x+40*s,max(reach)+8*s),y+8*s,size=(190+hr+6)*s)
+    return g
+
+def person(x,y,s=1,shirt=BLUE,pants=NAVY,skin=SKIN_DARK,hair="#2a1d17",hat=None,arm="down",hr=13,flip=False,cap=None,child=False,walk=None):
     """A standing person at (x, y). arm: "down", "wave", "pad", "reach" (one arm forward at chest height), or "none" when the scene draws the arms itself.
-    child: the person stands for a child, whose real height is smaller (see REAL_SIZE_M)."""
+    child: the person stands for a child, whose real height is smaller (see REAL_SIZE_M).
+    walk: a dict (mittens, and optionally scarf, snowshoes, holds, leads) draws them walking instead, seen from behind
+    and dressed for winter, `shirt` the coat's colour and `cap` the hat's; see _walking()."""
     s=sc(s)
+    if walk is not None: return _walking(x,y,s,shirt,pants,hair,hr,flip,cap or RED,child,**walk)
     top=(217 if arm=="wave" else 190+hr+3)*s
     place("child" if child else "person",x-52*s,y-top,x+52*s,y+8*s,size=(190+hr+3+3)*s)
     sx=-s if flip else s
@@ -163,6 +201,34 @@ def tree(x,y,h=300,c="#6fae6c",d="#4f8e56",trunk="#6b4b3a"):
     f'<circle cx="{x+r*.75}" cy="{y-h*.52}" r="{r*.8}" fill="{c}" stroke="{NAVY}" stroke-width="{SW}"/>'
     f'<circle cx="{x-r*.15}" cy="{y-h*.72}" r="{r*.8}" fill="{c}" stroke="{NAVY}" stroke-width="{SW}"/>'
     f'<circle cx="{x-r*.35}" cy="{y-h*.78}" r="{r*.32}" fill="#fff" opacity=".18"/></g>')
+
+def bare_tree(x, y, h, wood="#7b6656", fine=False):
+    """A leafless tree in winter, h pixels tall, its foot at (x, y): scenery, too far back to share the scale.
+    `fine` tapers its limbs and forks them down to twigs, for a tree near enough to be looked at."""
+    place("tree", x - .36 * h, y - h, x + .36 * h, y, bleed="sides")
+    if fine: return _forked_tree(x, y, h, wood)
+    g = f'<g fill="none" stroke="{wood}" stroke-linecap="round"><path d="M{x},{y} V{y - .55 * h:g}" stroke-width="{h * .045:.1f}"/>'
+    for dx, a, b in ((-.26, .4, .86), (.27, .45, .9), (-.13, .52, 1), (.12, .54, .98), (-.33, .52, .7), (.34, .54, .74)):
+        g += f'<path d="M{x},{y - a * h:g} Q{x + dx * h * .4:g},{y - (a + b) / 2 * h:g} {x + dx * h:g},{y - b * h:g}" stroke-width="{h * .022:.1f}"/>'
+    return g + '</g>'
+
+def _forked_tree(x, y, h, wood):
+    """bare_tree's limbs forked six times over, each thinner than the one it grows from, fitted to its box."""
+    limbs=[]
+    def grow(px,py,angle,length,level):
+        qx,qy=px+length*math.sin(angle),py-length*math.cos(angle)
+        limbs.append((px,py,qx,qy,level))
+        if level<6:
+            turn=.36+.05*((level*5+len(limbs))%3)
+            for k in ((-1,0,1) if level in (1,3) else (-1,1)):
+                grow(qx,qy,angle*.86+k*turn,length*(.8 if k else .92)*(1-.05*((len(limbs)+level)%3)),level+1)
+    grow(0,0,0,1.15,0)
+    kx=.36*h/max(abs(q[2]) for q in limbs); ky=h/-min(q[3] for q in limbs)
+    g=f'<g fill="none" stroke="{wood}" stroke-linecap="round">'
+    for level in range(7):
+        d="".join(f'M{x+a*kx:.1f},{y+b*ky:.1f}L{x+c*kx:.1f},{y+e*ky:.1f}' for a,b,c,e,n in limbs if n==level)
+        g+=f'<path d="{d}" stroke-width="{max(.8,h*.042*.62**level):.1f}"/>'
+    return g+'</g>'
 
 def cloud(x,y,s=1):
     return (f'<g transform="translate({x},{y}) scale({s})" fill="#fff" stroke="{NAVY}" stroke-width="{SW/s:.2f}" stroke-linejoin="round">'

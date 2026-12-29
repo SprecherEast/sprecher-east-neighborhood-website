@@ -24,15 +24,6 @@ def snowfall(points, r=5):
     return "".join(flake(x, y, r, edge=SNOW3) for x, y in points)
 
 
-def bare_tree(x, y, h):
-    """A street tree in winter, h pixels tall, its foot at (x, y): scenery, too far back to share the scale."""
-    place("tree", x - .36 * h, y - h, x + .36 * h, y, bleed="sides")
-    g = f'<g fill="none" stroke="#7b6656" stroke-linecap="round"><path d="M{x},{y} V{y - .55 * h:g}" stroke-width="{h * .045:.1f}"/>'
-    for dx, a, b in ((-.26, .4, .86), (.27, .45, .9), (-.13, .52, 1), (.12, .54, .98), (-.33, .52, .7), (.34, .54, .74)):
-        g += f'<path d="M{x},{y - a * h:g} Q{x + dx * h * .4:g},{y - (a + b) / 2 * h:g} {x + dx * h:g},{y - b * h:g}" stroke-width="{h * .022:.1f}"/>'
-    return g + '</g>'
-
-
 def truck_back(cx, y, ppm, w=2.5):
     """The back of the City's collection truck, w metres wide, standing on y and centred on cx."""
     m = lambda v: v * ppm
