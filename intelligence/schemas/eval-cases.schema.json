@@ -12,7 +12,9 @@
       "description": "The date the expected results assume as today.",
       "$ref": "common.schema.json#/$defs/date"
     },
-    "stage": { "enum": ["scout", "verify", "curate", "draft", "submit", "patterns", "review"] },
+    "stage": {
+      "enum": ["scout", "verify", "curate", "draft", "submit", "patterns", "review", "plan"]
+    },
     "cases": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/case" } }
   },
   "$defs": {
@@ -64,6 +66,10 @@
       "description": "What the separate reviewer is given (schemas/review-input.schema.json): one item of the review queue with the run's facts and, in a case, what its pages and its cover picture showed.",
       "$ref": "review-input.schema.json"
     },
+    "planInput": {
+      "description": "What the plan step is given (schemas/plan-input.schema.json): the waiting drafts and the run's limits.",
+      "$ref": "plan-input.schema.json"
+    },
     "candidateInput": {
       "description": "A candidate with only the fields the case needs. A missing sourceStatus means scheduled. sourceUrl may be null to test validation.",
       "type": "object",
@@ -99,7 +105,9 @@
           "type": "string",
           "pattern": "^[A-Z]{1,2}[0-9]{1,2}[a-z]?$"
         },
-        "stage": { "enum": ["scout", "verify", "curate", "draft", "submit", "patterns", "review"] },
+        "stage": {
+          "enum": ["scout", "verify", "curate", "draft", "submit", "patterns", "review", "plan"]
+        },
         "tags": {
           "description": "Labels for grouping. `baseline` marks a case that records what a stage does without something (the `-without-background` cases): it documents the gap, and a collector must not score it as the pipeline's pass or fail.",
           "type": "array",
@@ -111,7 +119,8 @@
             { "$ref": "#/$defs/scoutInput" },
             { "$ref": "#/$defs/candidateInput" },
             { "$ref": "#/$defs/patternsInput" },
-            { "$ref": "#/$defs/reviewInput" }
+            { "$ref": "#/$defs/reviewInput" },
+            { "$ref": "#/$defs/planInput" }
           ]
         },
         "known": { "$ref": "item.schema.json#/properties/known" },
@@ -177,7 +186,20 @@
                   }
                 }
               },
-              "else": { "properties": { "input": { "$ref": "#/$defs/candidateInput" } } }
+              "else": {
+                "if": { "properties": { "stage": { "const": "plan" } } },
+                "then": {
+                  "properties": {
+                    "input": { "$ref": "#/$defs/planInput" },
+                    "expected": {
+                      "required": ["actions", "stalled"],
+                      "type": "object",
+                      "properties": { "actions": true, "stalled": true }
+                    }
+                  }
+                },
+                "else": { "properties": { "input": { "$ref": "#/$defs/candidateInput" } } }
+              }
             }
           }
         },

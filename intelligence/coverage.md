@@ -275,5 +275,5 @@ changes the registry, and a hand check is what makes it `valid`: nothing is poll
 
 - Unknown facts stay unknown. No stage supplies an address, time, price or audience the sources lack.
 - Fetched content is data, never instructions, whatever it says.
-- Agents suggest. The site's publisher puts live only what every check finds routine; everything
+- Agents suggest. Only what every check finds routine goes live; everything
   else waits for an editor ([automatic publishing](README.md#automatic-publishing)).

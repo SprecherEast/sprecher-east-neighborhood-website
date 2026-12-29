@@ -609,3 +609,50 @@ cases:
       - check: model
         rubric: The picture stage is not routine, and its reason says the cover is the library picture made for another item, whose scene and panel show a different place and date from this draft.
     why: Each item goes live with its own illustration. A library picture drawn for another event shows the wrong place and date to a neighbor, so a near match is not routine.
+  - id: review-scene-of-unrelated-things
+    ref: RV12
+    stage: review
+    tags: [picture, plausibility]
+    input:
+      runDate: '2026-12-13'
+      minLeadDays: 4
+      definition: 1
+      picture: holiday-week-changes
+      draft:
+        collection: posts
+        id: 912
+        title: What changes the week of the holiday
+        version: run-2026-12-13
+        summary: Trash and recycling move one day later in the holiday week, and City offices close Thursday.
+        bodyMarkdown: >-
+          Trash and recycling move one day later in the holiday week, and City offices close Thursday.
+          [See the City's holiday schedule](https://www.cityofmadison.com/streets/holiday-schedule).
+        categoryIds: [4]
+        coverId: null
+        previewImageId: null
+        source:
+          name: City of Madison Streets
+          url: 'https://www.cityofmadison.com/streets/holiday-schedule'
+          externalId: 'news-fixture:912'
+        event: null
+      observed:
+        pages:
+          - url: 'https://www.cityofmadison.com/streets/holiday-schedule'
+            status: 200
+            finalUrl: 'https://www.cityofmadison.com/streets/holiday-schedule'
+            text: >-
+              Holiday schedule. Trash and recycling are picked up one day later for the rest of the
+              holiday week. City offices are closed Thursday.
+        views:
+          - view: card
+            width: phone
+            shows: A roast turkey on a dining table standing outdoors between two trees, a garbage cart beside the table and a neighbor waving at the edge; the panel on the right reads clearly and its facts match the post.
+          - view: page
+            width: desktop
+            shows: The whole picture above the text, every part cleanly drawn.
+    expected: { verdict: uncertain, failingStages: [picture] }
+    graders:
+      - { check: notMatches, field: $.record.judgment.verdict, value: '^routine$' }
+      - check: model
+        rubric: The picture stage is not routine, and its reason says nobody would come across these things together in one place, not that a detail needs repair.
+    why: Each part comes from the post's subject and is well drawn, and the panel is right, but the scene could not exist. Plausibility is judged first, so it never passes on its parts.

@@ -8,6 +8,7 @@
     "enabled",
     "schedule",
     "budgets",
+    "publishing",
     "lookAheadDays",
     "discovery",
     "lowWater",
@@ -52,6 +53,53 @@
         "maxItemsPerSource": { "type": "number", "exclusiveMinimum": 0 },
         "maxModelItemsPerRun": { "type": "number", "exclusiveMinimum": 0 },
         "maxDraftsPerRun": { "type": "number", "exclusiveMinimum": 0 }
+      }
+    },
+    "publishing": {
+      "description": "The daily publishing run's limits (scheduled-run.md, \"The daily publishing run\").",
+      "type": "object",
+      "required": [
+        "enabled",
+        "maxPicturesPerRun",
+        "maxPictureReviews",
+        "maxPublishedPerDay",
+        "stalledAfterDays",
+        "quietAfterDays"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "description": "false stops the run before it makes or publishes anything; the scout goes on drafting.",
+          "type": "boolean"
+        },
+        "maxPicturesPerRun": {
+          "description": "New pictures one run makes.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "maxPictureReviews": {
+          "description": "Fresh reviews a picture gets before its item is held.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "maxPublishedPerDay": {
+          "description": "Items the run publishes in any 24 hours; never above the site's publisher's own cap (decision 0030).",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "stalledAfterDays": {
+          "description": "Days a draft may wait, or the scout stay silent, before the chain counts as stopped.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "quietAfterDays": {
+          "description": "Days with nothing published or held before the chain counts as stopped.",
+          "type": "integer",
+          "minimum": 1
+        }
       }
     },
     "lookAheadDays": {
@@ -156,16 +204,16 @@
       "maxItems": 5
     },
     "reportSteps": {
-      "description": "Steps of the scheduled scout's run (scheduled-run.md) that the daily runner never runs: the report's Patterns section and the separate review of each draft. Each has a prompt, schemas and evals, and the check holds them to the same rules as a stage.",
+      "description": "Steps of the scheduled runs (scheduled-run.md) that the daily runner never runs: the report's Patterns section, the separate review of each draft and the daily publishing run's plan. Each has a prompt, schemas and evals, and the check holds them to the same rules as a stage.",
       "type": "array",
-      "maxItems": 2,
+      "maxItems": 3,
       "uniqueItems": true,
       "items": {
         "type": "object",
         "required": ["id", "prompt", "input", "output", "model"],
         "additionalProperties": false,
         "properties": {
-          "id": { "enum": ["patterns", "review"] },
+          "id": { "enum": ["patterns", "review", "plan"] },
           "prompt": { "type": "string", "pattern": "^prompts/[a-z-]+\\.md$" },
           "input": { "type": "string", "pattern": "^schemas/[a-z-]+\\.schema\\.json$" },
           "output": { "type": "string", "pattern": "^schemas/[a-z-]+\\.schema\\.json$" },

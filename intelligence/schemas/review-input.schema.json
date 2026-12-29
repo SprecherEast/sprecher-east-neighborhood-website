@@ -125,6 +125,10 @@
       "then": { "type": "object", "properties": { "event": { "type": "object" } } },
       "else": { "type": "object", "properties": { "event": { "type": "null" } } }
     },
+    "picture": {
+      "description": "Given by the daily publishing run, whose connection can't read a waiting draft's media: the approved library picture it will place as cover and link preview. Left out when the draft comes from the review queue.",
+      "$ref": "plan-input.schema.json#/$defs/picture"
+    },
     "observed": {
       "description": "Eval fixtures only: what each page the reviewer opens showed (the draft's links, its source, the live site's lists) and what the placed picture looked like in place, as a scout case gives its fetch responses. In a run it is never given: the reviewer opens and looks itself.",
       "type": "object",
