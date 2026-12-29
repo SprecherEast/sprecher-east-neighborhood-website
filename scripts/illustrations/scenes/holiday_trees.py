@@ -18,6 +18,7 @@ PANEL = (["Holiday tree", "collection"], ["Round 1: Mon., Jan. 4", "Round 2: Tue
 TAN, TAN2, TAN3 = "#c3a988", "#a98f6f", "#8a7156"
 STREET = "#aeb7c2"
 HI_VIS = "#c8dc3c"
+BUTT = ' fill="none"'        # the truck's bars end square
 
 
 def snowfall(points, r=5):
@@ -32,13 +33,12 @@ def truck_back(cx, y, ppm, w=2.5):
     box = lambda a, b, c, d, fill, rx=0: f'<rect x="{X(a):.1f}" y="{Y(d):.1f}" width="{m(c - a):.1f}" height="{m(d - b):.1f}" rx="{rx}" fill="{fill}" {O}/>'
     poly = lambda pts, fill: f'<path d="M{" L".join(f"{X(a):.1f},{Y(b):.1f}" for a, b in pts)} Z" fill="{fill}" {O}/>'
     lamp = lambda a, b, c, r=.075: f'<circle cx="{X(a):.1f}" cy="{Y(b):.1f}" r="{m(r):.1f}" fill="{c}" {O}/>'
-    pipe = lambda d, c, t: f'<path d="{d}" fill="none" stroke="{NAVY}" stroke-width="{t + 6}"/><path d="{d}" fill="none" stroke="{c}" stroke-width="{t}"/>'
     g = f'<ellipse cx="{cx}" cy="{y + 2}" rx="{m(w) * .56:g}" ry="14" fill="#000" opacity=".18"/>'
     g += "".join(box(a, 0, a + .42, .75, "#1a2033", 10) for a in (-1.08, .66))
     g += poly([(-1.1, 2.75), (1.1, 2.75), (.98, 3.4), (-.98, 3.4)], "#e4ddd0")                  # the upper tailgate
     g += "".join(lamp(a, 3.2, c) for a, c in ((-.8, "#f0a030"), (-.56, RED), (-.2, RED), (0, RED), (.2, RED), (.56, RED), (.8, "#f0a030")))
     g += box(-1.25, 2.42, 1.25, 2.82, TAN, 4)
-    g += "".join(pipe(f"M{X(a):.1f},{Y(2.4):.1f} L{X(a * .92):.1f},{Y(3.4):.1f}", TAN, 9) for a in (-.38, .38))
+    g += "".join(outlined(f"M{X(a):.1f},{Y(2.4):.1f} L{X(a * .92):.1f},{Y(3.4):.1f}", TAN, 9, extra=BUTT) for a in (-.38, .38))
     g += box(-1.25, .82, 1.25, 2.42, TAN)                                                        # the frame around the hopper
     g += poly([(-1.08, .9), (1.08, .9), (1.08, 2.3), (-1.08, 2.3)], "#4a3a2e")                   # inside: dark, side walls lighter
     g += "".join(poly([(d * 1.08, .9), (d * .82, 1.12), (d * .82, 2.18), (d * 1.08, 2.3)], TAN3) for d in (-1, 1))
@@ -46,7 +46,7 @@ def truck_back(cx, y, ppm, w=2.5):
     g += "".join(poly([(a - .1, 2.12), (a + .1, 2.12), (a + .06, 1.5), (a - .06, 1.5)], "#7f6954") + lamp(a, 2.0, TAN2, .06) for a in (-.5, .5))
     g += "".join(f'<rect x="{X(-1.25 + k * .25):.1f}" y="{Y(2.42):.1f}" width="{m(.25):.1f}" height="{m(.09):.1f}" fill="{"#c63d2c" if k % 2 == 0 else "#fff"}"/>' for k in range(10))
     g += box(-1.25, 2.33, 1.25, 2.42, "none")
-    g += "".join(pipe(f"M{X(d * 1.25):.1f},{Y(2.3):.1f} q{d * 24},4 {d * 24},24 v44 q0,18 {-d * 24},22", "#fff", 6) for d in (-1, 1))   # grab rails
+    g += "".join(outlined(f"M{X(d * 1.25):.1f},{Y(2.3):.1f} q{d * 24},4 {d * 24},24 v44 q0,18 {-d * 24},22", "#fff", 6, extra=BUTT) for d in (-1, 1))   # grab rails
     g += box(-1.25, .42, 1.25, .86, TAN) + box(-1.25, .82, 1.25, .95, "#3b3f49")                 # the light bar and the sill
     g += "".join(lamp(d * a, .62, c) for d in (-1, 1) for a, c in ((1.08, "#f0a030"), (.88, "#c63d2c"), (.7, "#efe6d2")))
     for a in (-.38, .38):                                                                        # the yellow cart lifters

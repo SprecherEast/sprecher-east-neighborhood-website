@@ -67,25 +67,30 @@ def flake(x, y, r, edge=NAVY, opacity=None):
     line = f' stroke="{edge}" stroke-width="1.5"' if edge else ""
     return f'<circle cx="{x}" cy="{y}" r="{r}" fill="#fff"{line}{fade}/>'
 
+def outlined(d, colour, width, edge=3, extra=' fill="none" stroke-linecap="round"', fmt="g"):
+    """A line along the path `d`, `width` thick in `colour`, with a navy edge `edge` thick on both sides."""
+    return "".join(f'<path d="{d}" stroke="{c}" stroke-width="{format(w, fmt)}"{extra}/>' for c, w in ((NAVY, width + 2 * edge), (colour, width)))
+
 def limb(d, sleeve, hand=None, outline=O, s=1, fmt="g", join=False, widths=(15, 10.5)):
     """An outlined arm along the path `d` in the `sleeve` colour, its outline and sleeve `widths` wide in
     person() units, times `s`. `hand` is (x, y, radius, colour), edged with `outline`; `join` rounds a
     bent arm's elbow. `fmt` formats the widths and the hand's place."""
     bend = ' stroke-linejoin="round" fill="none"' if join else ""
-    g = "".join(f'<path d="{d}" stroke="{c}" stroke-width="{format(w * s, fmt)}" stroke-linecap="round"{bend}/>' for c, w in zip((NAVY, sleeve), widths))
+    outer, inner = (w * s for w in widths)
+    g = outlined(d, sleeve, inner, (outer - inner) / 2, f' stroke-linecap="round"{bend}', fmt)
     if hand:
         x, y, r, colour = hand
         g += f'<circle cx="{format(x, fmt)}" cy="{format(y, fmt)}" r="{r}" fill="{colour}" {outline}/>'
     return g
 
-def window(x0, y0, x1, y1, cols=1, mullion_grid=(2, 2), sashes=True, outline=O, frame=12, bar=5, fmt=None):
-    """A lit window in white trim, its glass from (x0, y0) to (x1, y1) and the frame `frame` wider all
+def window(x0, y0, x1, y1, cols=1, mullion_grid=(2, 2), sashes=True, outline=O, frame=12, bar=5, fmt=None, glass=LIT):
+    """A window in white trim, lit unless `glass` gives another colour, its glass from (x0, y0) to (x1, y1) and the frame `frame` wider all
     round: `cols` sashes side by side, each with a grid of `bar` wide strips in its upper sash. `fmt`
     formats the coordinates."""
     n = lambda v: format(v, fmt or "g")
     m = lambda v: format(v, fmt or ".0f")
     g = f'<rect x="{n(x0 - frame)}" y="{n(y0 - frame)}" width="{n(x1 - x0 + 2 * frame)}" height="{n(y1 - y0 + 2 * frame)}" fill="{TRIM}" {outline}/>'
-    g += f'<rect x="{n(x0)}" y="{n(y0)}" width="{n(x1 - x0)}" height="{n(y1 - y0)}" fill="{LIT}" {outline}/>'
+    g += f'<rect x="{n(x0)}" y="{n(y0)}" width="{n(x1 - x0)}" height="{n(y1 - y0)}" fill="{glass}" {outline}/>'
     w = (x1 - x0) / cols
     for c in range(cols):
         a = x0 + c * w
@@ -373,8 +378,18 @@ def calendar_page(x,y,month,day,w=230,h=250):
             +text_in(day,free,size)
             +f'<circle cx="{x+w*.226:.0f}" cy="{y+2}" r="9" fill="{NAVY}"/><circle cx="{x+w*.774:.0f}" cy="{y+2}" r="9" fill="{NAVY}"/></g>')
 
-def roast_turkey(x,y,s=1):
-    """A roast turkey on its platter, the platter's centre at (x, y)."""
+def roast_turkey(x,y,s=1,full=False):
+    """A roast turkey on its platter, the platter's centre at (x, y). `full` draws the whole bird from its
+    side, with its drumstick, wing and a bed of greens; without it, the small plain one of earlier pictures."""
+    if full:
+        o=f'stroke="{NAVY}" stroke-width="{SW/s:.2f}" stroke-linejoin="round" stroke-linecap="round"'
+        g=f'<g transform="translate({x:g},{y:g}) scale({s:g})"><ellipse cx="0" cy="6" rx="128" ry="24" fill="#fff" {o}/>'
+        g+="".join(f'<circle cx="{cx}" cy="{cy}" r="13" fill="#4f8e56" {o}/>' for cx,cy in ((-94,-2),(-76,8),(-52,13),(-26,15),(0,16),(28,15),(54,13),(78,7),(95,-3)))
+        g+=f'<path d="M-88,-8 Q-96,-52 -48,-76 Q6,-98 52,-70 Q86,-48 84,-8 Q40,12 -8,10 Q-60,10 -88,-8 Z" fill="#c9782f" {o}/>'
+        g+='<path d="M-66,-44 Q-34,-76 22,-72 Q-14,-60 -34,-36 Q-48,-24 -66,-44 Z" fill="#e6a24e" opacity=".9"/>'
+        g+=f'<path d="M-46,-14 Q-34,-40 -4,-32 Q8,-20 -8,-10 Q-26,0 -46,-14 Z" fill="#b5652a" {o}/>'
+        g+=outlined("M88,-46 L112,-60",CREAM,10)+f'<circle cx="114" cy="-64" r="7" fill="#f5ede1" {o}/><circle cx="118" cy="-55" r="7" fill="#f5ede1" {o}/>'
+        return g+f'<path d="M28,-6 Q16,-44 50,-52 Q78,-56 96,-50 Q100,-42 88,-32 Q70,2 28,-6 Z" fill="#d98a3c" {o}/></g>'
     s=f"{s:g}".removeprefix("0")
     return (f'<g transform="translate({x},{y}) scale({s})"><ellipse cx="0" cy="6" rx="110" ry="16" fill="#fff" stroke="{NAVY}" stroke-width="{SW}"/>'
             f'<ellipse cx="0" cy="-14" rx="76" ry="38" fill="#c9843c" stroke="{NAVY}" stroke-width="{SW}"/><ellipse cx="-20" cy="-26" rx="40" ry="16" fill="#e0a257" opacity=".8"/>'
