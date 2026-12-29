@@ -11,7 +11,7 @@ rules are in [Images made for the site](../../docs/guidelines/images.md).
 | `parts.py`    | Shared parts: people, bicycles, trees, cars, carts, calendar page, roast turkey, backdrop, text panel; `place` and `focal` register what is drawn. |
 | `props.py`    | Parts drawn at true scale (bin, box bundle, raised bed, sunflower, soil sack...) and the helpers that size every part from one pixels-per-metre.   |
 | `checks.py`   | The rules the build judges by itself: one scale, safe area, balance, a large focal subject, a layout of its own.                                   |
-| `places.py`   | Established real places (the Door Creek shelter, Pinney Library), reused exactly and never redrawn in a scene.                                     |
+| `places.py`   | Established real places (the Door Creek shelter, Pinney Library, Garver Feed Mill), reused exactly and never redrawn in a scene.                   |
 | `measure.py`  | Measures text with the Poppins file, so parts centre what they hold by its ink.                                                                    |
 | `scenes/`     | One function per picture, registered in `scenes/__init__.py`.                                                                                      |
 | `build.py`    | Builds SVGs, checks every panel, exports JPGs.                                                                                                     |
