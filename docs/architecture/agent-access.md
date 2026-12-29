@@ -98,8 +98,9 @@ cannot hear the chat, so the tools are kept to the narrowest thing that serves t
   the owner's own words in the conversation, or in the daily publishing run, never on content), the run's own
   instructions, and his AI tool's confirmation rules.
 - **The daily publishing run** (#2187, [decision 0032](decisions/0032-standing-permission-daily-run.md))
-  has his standing permission (2026-12-28) to publish a new routine item that a fresh reviewer, with no
-  part in the draft or its picture, judged routine at every stage. It then places the picture that
+  is off until #2202 is done. It has his standing permission (2026-12-28) to publish a new routine
+  item that a fresh reviewer, with no part in the draft or its picture, judged routine at every stage.
+  It then places the picture that
   reviewer saw, publishes, and takes back what fails its live check. The server checks none of that
   here, nor what the site's publisher checks, nor that the reviewed text is the text that goes live
   (#2202). A revision of a live item still needs his word in chat.

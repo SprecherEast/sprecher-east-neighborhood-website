@@ -54,10 +54,13 @@ a run that followed them could not do what he asked.
    publish, and a report of everything published or held. The cap is set by #2185 under `publishing`
    in `intelligence/pipeline.yaml`; it is apart from the publisher's own 10 in 24 hours (0030).
 5. **No server check changes.** The tools refuse what they refused before.
+6. **Off until the server checks it.** The daily publishing run stays off (`publishing.enabled: false` in
+   `intelligence/pipeline.yaml`) until #2202 is done, as the owner was told on 2026-12-28 (recorded on
+   #2187, with what happens to reviewed items meanwhile).
 
 ## Consequences
 
-- Routine items go live with nothing for him to start or approve.
+- Once the run is on, routine items go live with nothing for him to start or approve.
 - **What it costs:** one connection can draft and publish with no person in between, so the separation
   between author and reviewer rests on the run's instructions, not on the server. A page that misled
   both the scout and the reviewer could put a wrong item live.

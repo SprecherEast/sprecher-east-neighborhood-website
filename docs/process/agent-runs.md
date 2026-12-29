@@ -19,7 +19,7 @@ listed here does not start agent work; add the line in the same pull request tha
 | Five to ten merged pull requests, or a week                        | Chief of staff | The outsider reviewer                                          | Nothing: it reports                                                                                        |
 | A week passes, or the owner asks                                   | Chief of staff | The [weekly review](weekly-review.md)                          | Issues and comments; a rule change goes through a pull request the owner decides                           |
 | A session in another tool given one issue                          | Owner          | A worker on that issue ([start a session](start-a-session.md)) | As a worker                                                                                                |
-| The weekday evening schedule in the owner's account                | Owner          | The [neighborhood scout](../knowledge/scheduled-tasks.md)      | Its own report, one notification and drafts of accepted items; never a publish, an issue or a pull request |
+| The daily evening schedule in the owner's account                  | Owner          | The [neighborhood scout](../knowledge/scheduled-tasks.md)      | Its own report, one notification and drafts of accepted items; never a publish, an issue or a pull request |
 
 GitHub events also run fixed scripts with no model. They are not agent runs, but they change the
 same issues and pull requests, so they are listed too:

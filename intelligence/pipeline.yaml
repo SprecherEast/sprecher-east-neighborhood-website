@@ -15,9 +15,10 @@ budgets:
   maxModelItemsPerRun: 6
   maxDraftsPerRun: 10
 # The daily publishing run (scheduled-run.md, #2185). `enabled: false` stops it alone; the scout goes
-# on drafting. The last two numbers say when the chain counts as stopped.
+# on drafting. It stays false until #2202 is done: the server doesn't yet check on this path what the
+# site's own publisher checks. The last two numbers say when the chain counts as stopped.
 publishing:
-  enabled: true
+  enabled: false
   maxPicturesPerRun: 3
   maxPictureReviews: 3
   maxPublishedPerDay: 5

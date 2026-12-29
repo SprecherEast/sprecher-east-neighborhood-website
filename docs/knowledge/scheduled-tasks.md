@@ -16,7 +16,7 @@ and each schedule's prompt only points there. Where a prompt and the file differ
 - **The scout** reads a fresh checkout of `main` and the sources, drafts accepted items through the
   site's connector, and saves a report in the site's run log. It publishes nothing and opens no issue
   or pull request. Its schedule may also hold a temporary watch item set by the owner.
-- **The daily publishing run** (#2185) makes the missing pictures, has each item judged by an agent that
+- **The daily publishing run** (#2185) is off until #2202 is done. Once on, it makes the missing pictures, has each item judged by an agent that
   had no part in it, publishes what is routine, checks it live and reports in the same run log. Besides
   the connector it needs GitHub, for the pictures' pull request and the issue that says the chain has
   stopped. Its limits are in `publishing` in `intelligence/pipeline.yaml`

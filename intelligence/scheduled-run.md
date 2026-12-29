@@ -1,16 +1,18 @@
 # Scheduled runs
 
 The rules for the runs on a schedule in the owner's Claude account: the scout (#1356) and the
-[daily publishing run](#the-daily-publishing-run) (#2185). Every day, weekends included, in this
-order, Central time:
+[daily publishing run](#the-daily-publishing-run) (#2185). **The second is off until #2202 is done.**
+Every day, weekends included, in this order, Central time:
 
-| Starts    | Run                                           | Leaves behind                              |
-| --------- | --------------------------------------------- | ------------------------------------------ |
-| 6 p.m.    | The scout: the rest of this page              | Drafts, and a report holding each in full  |
-| 7:30 p.m. | [Daily publishing](#the-daily-publishing-run) | Routine items live, the rest with a reason |
+| Starts    | Run                                                | Leaves behind                              |
+| --------- | -------------------------------------------------- | ------------------------------------------ |
+| 6 p.m.    | The scout: the rest of this page                   | Drafts, and a report holding each in full  |
+| 7:30 p.m. | [Daily publishing](#the-daily-publishing-run), off | Routine items live, the rest with a reason |
 
-The scout has ended by the second start. A picture's pull request and its deploy take about an hour
-together, so an item usually goes live the same evening. The
+While it is off, it makes and publishes nothing, and the scout still saves every draft in full in its
+report. What happens to reviewed items meanwhile is on #2187. The scout has ended by the second
+start. A picture's pull request and its deploy take about an hour together, so once the run is on, an
+item usually goes live the same evening. The
 [separate reviewer's routine](#reviewing-each-draft) is not running yet.
 
 Each schedule (time, model, connectors, network) lives in that account, because this repository cannot
@@ -155,6 +157,9 @@ scout places it right after filing, with the connection's `setDraftPictures` too
 - When the library has no picture made for the item, or the call is refused, place nothing and say so
   under the draft in the report: the [daily publishing run](#the-daily-publishing-run) makes the
   picture and places it.
+- While that run is off, after filing, also read the drafts the scout's earlier reports list as filed
+  with no picture, and place each one's own picture once, as above, when the library now holds it. A
+  refusal means the draft no longer waits, so leave it. Say in the report which were placed this way.
 
 ## New sites
 
@@ -198,6 +203,11 @@ rule's two checks still happen without repeating it here.
   that say what it is.
 
 ## The daily publishing run
+
+**Off until #2202 is done** (`publishing.enabled` in [`pipeline.yaml`](pipeline.yaml)). On this path the
+server doesn't yet tie the reviewed draft to the one that goes live, or make the checks the site's own
+publisher makes. The owner was told so on 2026-12-28 (recorded on #2187). Turning it on is a reviewed
+change of that setting, made once #2202 is closed.
 
 Summary of the owner's decision (2026-12-28, voice, recorded on #2185 and in
 [decision 0032](../docs/architecture/decisions/0032-standing-permission-daily-run.md)): routine

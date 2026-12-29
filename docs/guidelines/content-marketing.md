@@ -178,7 +178,7 @@ through the site's AI connector, and nothing is published without its illustrati
 - **Routine items publish themselves once every check passes.** Summary of the owner's decision
   (2026-12-13, voice, #1973): a scout item a separate reviewer finds routine against these rules,
   the [brand voice](brand-voice.md) and the [image rules](images.md) goes live
-  without waiting for him, in the daily publishing run (#2185). Safety items,
+  without waiting for him (#2185), in the daily publishing run, which is off until #2202 is done. Safety items,
   money and politics, anything uncertain and changes to live items still wait for him. How it works
   and how to switch it off: [automatic publishing](../../intelligence/README.md#automatic-publishing).
 

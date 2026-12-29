@@ -6,7 +6,7 @@ the data contracts and the test cases. It holds no code that runs on the site, n
 personal data. It changes only through pull requests, which CI checks.
 
 The scout never publishes. It creates **suggested drafts**. A draft that an agent with no part in it
-finds routine at every stage goes live in the daily publishing run; everything else waits for a
+finds routine at every stage can go live without the owner; everything else waits for a
 person ([automatic publishing](#automatic-publishing), #1973).
 
 ## What's here
@@ -220,7 +220,8 @@ Until #336 is live, a run writes the same calls and its run log as a digest for 
 Summary of the owner's decisions (2026-12-13, #1973, and 2026-12-28, #2185, voice): routine items go
 live without waiting for him, once every check passes.
 
-**As it runs today,** two runs a day ([times and rules](scheduled-run.md)):
+**The chain,** two runs a day ([times and rules](scheduled-run.md)). The second is **off until #2202 is
+done**; what happens to reviewed items meanwhile is on #2187:
 
 1. **The scout files.** It drafts each accepted item with `submitSuggestion`, which only ever makes a
    held draft, and never calls a tool that publishes.
@@ -251,7 +252,7 @@ definition, 2026-12-13, #1658); everything else waits for the owner.
 - **Stop at once:** an admin switches off the agent's OAuth client (Admin, Agents, OAuth clients)
   or revokes its API key in the CMS. Every call fails; nothing else on the site changes.
 - **Undo suggestions:** suggested drafts are never public. An editor deletes or rejects them.
-- **Stop the daily publishing run:** set `publishing.enabled: false` in `pipeline.yaml` through a PR, or
+- **Stop the daily publishing run** (off now, until #2202): set `publishing.enabled: false` in `pipeline.yaml` through a PR, or
   pause its schedule. To stop it at once, untick `publish` on the Claude client in Admin (Agents, OAuth
   clients), which also stops publishing from the owner's chats. The switch below does not stop it. An
   item it put live is taken back with `unpublishItem` or in Admin.
