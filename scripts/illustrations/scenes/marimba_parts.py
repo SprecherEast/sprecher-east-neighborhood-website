@@ -50,8 +50,7 @@ def abox(cam,x0,x1,y0,y1,z0,z1,fills):
 def stroke(cam,pts,col,w):
     """A rounded limb or shaft along world points, outlined like the people in parts.py."""
     d="M"+" L".join(f"{x:.1f},{y:.1f}" for x,y in (cam.pr(p) for p in pts))
-    return (f'<path d="{d}" fill="none" stroke="{NAVY}" stroke-width="{w+SW*2:.1f}" stroke-linecap="round" stroke-linejoin="round"/>'
-            f'<path d="{d}" fill="none" stroke="{col}" stroke-width="{w:.1f}" stroke-linecap="round" stroke-linejoin="round"/>')
+    return limb(d,col,join=True,fmt=".1f",widths=(w+SW*2,w))
 
 # ---- The marimba
 L=2.3; N=15; P=L/N; BW=P*.84; ZB=.9

@@ -15,6 +15,6 @@ def scene_winter():
     random_flakes=[(70*i%900+30,(i*97)%360+200) for i in range(1,26)]
     for fx,fy in random_flakes:
         if fx<260 and fy<200: continue
-        b+=f'<circle cx="{fx}" cy="{fy}" r="4" fill="#fff" stroke="{NAVY}" stroke-width="1.5" opacity=".85"/>'
+        b+=flake(fx,fy,4,opacity=".85")
     b+=panel(["Winter at","Door Creek"],["Ice rink","Ski trails","Fireplace pavilion","Open once it is cold"])
     return b

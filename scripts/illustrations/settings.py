@@ -26,7 +26,6 @@ BULLET_LINE = 74
 PANEL_PAD = 40          # inner padding on the left
 PANEL_RIGHT_MARGIN = 24 # text may not come closer than this to the panel's right edge
 BULLET_INDENT = 48      # bullet text starts this far in from the panel's left edge
-GLYPH_EM = 0.53         # fallback glyph width in em when the font cannot be measured
 PANEL_MAX_HEIGHT = H - 80
 
 # The card overlays a date badge on an event's picture, top left. Measured on the live events page
@@ -62,7 +61,7 @@ SKIN_LIGHTEST = "#f0d6b0"; SKIN_LIGHT = "#d09a73"; SKIN_MID = "#b9825c"; SKIN_DA
 REAL_SIZE_M = {
     "person": (1.5, 1.95), "child": (1.0, 1.5), "car": (4.0, 5.3), "cart": (0.95, 1.2),
     "bike": (1.5, 2.0), "tree": (3, 22), "building": (3, 14), "bin": (1.0, 2.6), "bed": (0.3, 0.8),
-    "figure": (1.2, 2.2), "table": (1.0, 3.0), "wall calendar": (0.3, 1.2), "bag": (0.3, 0.8), "crate": (0.25, 0.6), "deck": (0.3, 0.9), "guitar": (0.85, 1.2), "drum": (0.45, 0.7), "bus": (9.0, 14.0), "road sign": (2.0, 9.0),
+    "figure": (1.2, 2.2), "table": (1.0, 3.0), "wall calendar": (0.3, 1.2), "bag": (0.3, 0.8), "crate": (0.25, 0.6), "deck": (0.3, 0.9), "guitar": (0.85, 1.2), "drum": (0.45, 0.7), "bus": (9.0, 14.0), "road sign": (2.0, 9.0), "cut tree": (1.2, 2.6), "truck back": (2.3, 2.6),
 }
 # The safe area: nothing registered comes closer to an edge than this, and nothing runs behind the panel.
 SAFE_MARGIN = 40

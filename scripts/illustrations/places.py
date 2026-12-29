@@ -250,7 +250,7 @@ def garver_hall(floor_y, windows=(165, 475, 785)):
     g = _garver_bricks(-10, 0, W + 10, floor_y)
     for cx in windows:
         sill = floor_y - 175                                 # snow falling outside, and lying on the sill
-        snow = "".join(f'<circle cx="{cx + dx}" cy="{dy}" r="6" fill="#fff"/>' for dx, dy in ((-68, 232), (-22, 262), (24, 226), (68, 268), (-66, 318), (-20, 352), (22, 312), (66, 372), (-66, 412), (20, 432)))
+        snow = "".join(flake(cx + dx, dy, 6, edge=None) for dx, dy in ((-68, 232), (-22, 262), (24, 226), (68, 268), (-66, 318), (-20, 352), (22, 312), (66, 372), (-66, 412), (20, 432)))
         snow += f'<path d="M{cx - 100},{sill} v-34 q50,-24 100,-6 t100,-8 v48 Z" fill="#fff"/>'
         g += _garver_window(cx, 185, sill, 180, 4, 6, 26, "#c3dfea", view=snow)
     g += f'<rect x="-10" y="{floor_y:g}" width="{W + 20}" height="{H - floor_y + 10:g}" fill="#d9d2c4" {O}/>'
