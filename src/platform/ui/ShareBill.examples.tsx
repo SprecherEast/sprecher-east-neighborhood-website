@@ -8,7 +8,7 @@ type Tone = ShareSlice['tone']
 
 // A made-up $200 picnic bill: the percents add up to 100 and the amounts to the total
 const SLICES: ShareSlice[] = [
-  { key: 'food', name: 'Food', amount: '$80', percent: 40, share: 40, tone: 'rust' },
+  { key: 'food', name: 'Food', amount: '$100', percent: 50, share: 50, tone: 'rust' },
   { key: 'games', name: 'Games', amount: '$60', percent: 30, share: 30, tone: 'amber' },
   {
     key: 'supplies',
@@ -19,7 +19,6 @@ const SLICES: ShareSlice[] = [
     share: 20,
     tone: 'mint',
   },
-  { key: 'thanks', name: 'Thank-you cards', amount: '$20', percent: 10, share: 10, tone: 'green' },
 ]
 
 export const Default = defineExample({

@@ -13,7 +13,7 @@ type Title = NonNullable<Props['title']>
 const SHARED_COSTS: Props['spec'] = {
   kind: 'breakdown',
   title: 'Sample: shared garden costs',
-  summary: 'Made-up figures, multiplied for the number of beds you pick.',
+  summary: 'Made-up figures.',
   unit: 'usd',
   hideSquares: true,
   asOf: 'Sample figures, spring',
@@ -29,7 +29,9 @@ const SHARED_COSTS: Props['spec'] = {
 export const Default = defineExample({
   purpose: 'Every amount is multiplied by a factor in the browser; the percents stay the same',
   settings: { factor: { kind: 'choice', options: ['1', '2', '3'], default: '1' } },
-  render: ({ factor }) => <ScaledBreakdown spec={SHARED_COSTS} factor={Number(factor)} />,
+  render: ({ factor }) => (
+    <ScaledBreakdown spec={SHARED_COSTS} factor={Number(factor)} title="screen-reader" hideSource />
+  ),
 })
 
 function Refill() {
@@ -51,11 +53,11 @@ export const FillsAgain = defineExample({
   render: () => <Refill />,
 })
 
-export const WithoutSource = defineExample({
-  purpose: 'For a page that shows the title and the source elsewhere',
+export const TitleAndSource = defineExample({
+  purpose: 'The title and the source show, unless the page already shows them elsewhere',
   settings: {
-    title: { kind: 'choice', options: ['visible', 'screen-reader'], default: 'screen-reader' },
-    hideSource: { kind: 'boolean', default: true },
+    title: { kind: 'choice', options: ['visible', 'screen-reader'], default: 'visible' },
+    hideSource: { kind: 'boolean', default: false },
   },
   render: ({ title, hideSource }) => {
     const titles: Record<Title, Title> = { visible: 'visible', 'screen-reader': 'screen-reader' }

@@ -4,6 +4,7 @@ import { Chart, type ChartProps } from './Chart'
 
 type Spec = ChartProps['spec']
 type Kind = Spec['kind']
+type Unit = Spec['unit']
 type Numbers = NonNullable<ChartProps['numbers']>
 type Heading = NonNullable<ChartProps['heading']>
 type Palette = NonNullable<Spec['palette']>
@@ -28,7 +29,7 @@ const UNITS: Extract<Spec, { kind: 'units' }> = {
   title: 'Sample: each $100 of a picnic fund',
   summary: 'Made-up figures. Food takes more than half.',
   unit: 'usd',
-  unitNote: 'One square is $1 of every $100.',
+  unitNote: 'Food includes the drinks.',
   groups: [
     {
       key: 'fund',
@@ -99,9 +100,14 @@ const BREAKDOWN: Extract<Spec, { kind: 'breakdown' }> = {
 }
 
 export const Default = defineExample({
-  purpose:
-    'Bar: compare a few amounts. The visx adapter draws one SVG; press Enlarge for a bigger one',
-  render: () => <Chart spec={BAR} />,
+  purpose: 'Bar: compare a few amounts. The visx adapter draws them as one SVG',
+  render: () => (
+    <Chart
+      spec={{ ...BAR, title: 'Sample: garden hours', summary: 'Made-up figures.' }}
+      zoom={false}
+      numbers="screen-reader"
+    />
+  ),
 })
 
 export const Units = defineExample({
@@ -151,6 +157,35 @@ export const UnitModes = defineExample({
   },
 })
 
+export const Measures = defineExample({
+  purpose: 'What a number counts: dollars, percent, mills or a plain count',
+  settings: {
+    unit: { kind: 'choice', options: ['usd', 'percent', 'mills', 'count'], default: 'percent' },
+  },
+  render: ({ unit }) => {
+    const titles: Record<Unit, string> = {
+      usd: 'Sample amounts in dollars',
+      percent: 'Sample shares in percent',
+      mills: 'Sample rates in mills',
+      count: 'Sample counts',
+    }
+    return (
+      <Chart
+        spec={{
+          ...BAR,
+          unit,
+          title: titles[unit],
+          summary: 'Made-up figures.',
+          data: [
+            { key: 'first', label: 'First sample', value: 60 },
+            { key: 'second', label: 'Second sample', value: 40 },
+          ],
+        }}
+      />
+    )
+  },
+})
+
 export const Palettes = defineExample({
   purpose: 'The usual colors, or warm orange and gray; stripes and words tell the parts apart too',
   render: () => {
@@ -186,11 +221,11 @@ export const CaptionAndSource = defineExample({
 export const Options = defineExample({
   purpose: 'With or without Enlarge, and where the title and the numbers table go',
   settings: {
-    zoom: { kind: 'boolean', default: false },
+    zoom: { kind: 'boolean', default: true },
     numbers: {
       kind: 'choice',
       options: ['disclosure', 'screen-reader'],
-      default: 'screen-reader',
+      default: 'disclosure',
     },
     heading: { kind: 'choice', options: ['visible', 'screen-reader'], default: 'visible' },
   },

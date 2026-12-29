@@ -165,7 +165,7 @@ const billOf = (container: Element) => ({
     dollars(row.children[2]?.textContent ?? ''),
   ),
   total: dollars(
-    container.querySelector('[data-share-bill] > div:last-child > p')!.lastChild!.textContent!,
+    find(container, '[data-share-bill] > div:last-child > p').lastChild?.textContent ?? '',
   ),
 })
 

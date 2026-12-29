@@ -32,7 +32,7 @@ const BUDGET: Model = {
 }
 
 export const Default = defineExample({
-  purpose: 'Ranked bars for a made-up budget, with smaller pieces folded away',
+  purpose: 'Ranked bars for a made-up budget, without the squares',
   settings: { compact: { kind: 'boolean', default: false } },
   render: ({ compact }) => (
     <div className="space-y-2">
@@ -40,7 +40,12 @@ export const Default = defineExample({
         Sample: a $10,000 club budget
       </Text>
       <BreakdownChart
-        model={{ ...BUDGET, showSquares: false }}
+        model={{
+          ...BUDGET,
+          showSquares: false,
+          areas: BUDGET.areas.map((area) => ({ ...area, shown: [] })),
+          smaller: [],
+        }}
         squareValue={100}
         titleId="breakdown-bars-title"
         descId="breakdown-bars-title"
@@ -51,7 +56,7 @@ export const Default = defineExample({
 })
 
 export const WithSquares = defineExample({
-  purpose: 'A square for each $100, a key in dollars, then the bars',
+  purpose: 'A square for each $100, a key, then bars with pieces under an area or folded away',
   render: () => (
     <div className="space-y-2">
       <Text variant="small" as="p" id="breakdown-squares-title">
