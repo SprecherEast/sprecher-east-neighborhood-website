@@ -167,7 +167,10 @@ and `setPictures` (2026-12-08, chat) (`domain/revision.ts`,
   description), `bodyMarkdown` (the whole new text, through the same converter and tag checks as
   `submitSuggestion`), and for events `startsAt`, `endsAt`, `allDay` (the day and times in the site
   timezone, as for a suggestion; `endsAt` and `allDay` need `startsAt`) and `registrationUrl` (an
-  `http(s)` link, or null to take it off). `replaceLinks` (#1943) takes up to 20 `{ from, to, text? }`
+  `http(s)` link, or null to take it off). For a post, `activeUntil` (#2189) is the last day it is
+  current news, `YYYY-MM-DD`, or null for none: once the revision is live, the post moves from News
+  to Past news the day after, at the same address; an event or a day that doesn't exist is refused,
+  as in `submitSuggestion`. `replaceLinks` (#1943) takes up to 20 `{ from, to, text? }`
   and changes only the links of the current text with that exact address, in the text and inside
   blocks, saving every other node as it was; `to` is an `http(s)` address (500 characters at most) or a site path, an autolink then shows its new address, a `from`
   that matches nothing, or named twice, refuses the call, and it isn't sent with `bodyMarkdown`. The schema is strict: `_status`, review fields, slugs,

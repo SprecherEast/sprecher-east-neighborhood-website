@@ -2,7 +2,7 @@
 
 - **Date:** 2026-12-11
 - **Status:** Proposed. It becomes Accepted when the owner has had a real revision drafted and published through the Claude connection, end to end.
-- **Issues and PRs:** #1488, #1943, #1848; builds on #1659 and #1671 (decision 0025, `publishItem` and `setPictures`), #1499 (scopes) and #1501 (OAuth sign-in, decision 0023). Supersedes, in part, point 1 of decision 0025 and the content-agent role first planned on #1488 and #552.
+- **Issues and PRs:** #1488, #1943, #1848, #2189; builds on #1659 and #1671 (decision 0025, `publishItem` and `setPictures`), #1499 (scopes) and #1501 (OAuth sign-in, decision 0023). Supersedes, in part, point 1 of decision 0025 and the content-agent role first planned on #1488 and #552.
 
 ## Context
 
@@ -43,7 +43,8 @@ calls, so a key-run job never edits live content.
 3. **Only named fields change:** title, card text (a post's search-engine description, an event's
    description), the body as Markdown through the same converter and tag checks as
    `submitSuggestion`, an event's day and times from `startsAt`, `endsAt` and `allDay`, and an
-   event's `registrationUrl` (an `http(s)` address, or null to take it off). The schema is strict,
+   event's `registrationUrl` (an `http(s)` address, or null to take it off), and a post's last
+   current day, `activeUntil` (#2189, below). The schema is strict,
    so `_status`, review fields, slugs, categories, authors and every other field are refused; only
    `posts` and `events` are named; one id, never a `where`. An argument the tool does not define is
    dropped by the MCP server before the handler, as for every tool.
@@ -56,6 +57,10 @@ calls, so a key-run job never edits live content.
    (`isLinkAddress`: no script, protocol-relative or backslash form, no spaces); at most 20 per call;
    not together with `bodyMarkdown`. It takes the same scope, connection, title and pending-revision
    rules as every other change; the decision line names `replaceLinks`.
+   **A post's last current day (#2189):** summary of the owner's request (2026-12-28, voice): dated
+   news leaves the News list once it is over, its address kept. `activeUntil` sets the day #1817
+   added, or clears it with null, on a live post, checked and refused as `submitSuggestion` does (here `null` on an event is refused too); it
+   is drafted and published like every other change.
 4. **A body may not drop what Markdown can't rebuild:** a new body is refused when the current text
    holds a picture or block (a chart, tabs, an uploaded picture) the new one lacks. A library picture
    is kept when the new text has its `[picture: name]` line: the server puts it back there with the

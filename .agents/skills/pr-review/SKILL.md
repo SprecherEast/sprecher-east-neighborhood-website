@@ -153,9 +153,9 @@ change: [decision 0019](../../../docs/architecture/decisions/0019-knowledge-laye
 
 ## 2d. Check the browser tests (UI changes)
 
-The `End-to-end tests` job runs on a UI change by itself
+The browser tests run on a UI change by themselves and report as `End-to-end tests`
 ([`development-ui.md`](../../../docs/guidelines/development-ui.md#visual-qa-is-mandatory-for-uiux-changes)); read
-its "End-to-end gate" summary in the job log for the decision and the files that counted.
+the `End-to-end gate` job's log for the decision and the files that counted.
 
 1. **Exemption.** If the description holds `End-to-end exemption: <reason>` (anything but `none` or
    `run`), the reason must be true of the diff: no markup, class, style, theme or layout change a
@@ -170,7 +170,7 @@ its "End-to-end gate" summary in the job log for the decision and the files that
 3. **Alarms.** If the gate fired and nothing visual changed, say **false alarm** in the review. These
    verdicts are what measures the gate (#882).
 4. A PR that touches the gate itself (`scripts/ui-change.mjs`, `.github/scripts/e2e-gate.mjs`,
-   the `End-to-end tests` job) is a policy change: list it under **Policy changes**.
+   `.github/scripts/e2e-verdict.mjs`, the end-to-end jobs in `ci.yml`) is a policy change: list it under **Policy changes**.
 
 ## 3. Check the change
 

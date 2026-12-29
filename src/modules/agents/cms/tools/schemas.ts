@@ -36,6 +36,13 @@ const values = <T extends string>(options: readonly { value: T }[]) =>
   options.map((option) => option.value) as [T, ...T[]]
 const unique = <T>(items: T[]) => new Set(items).size === items.length
 const isSet = (value: unknown) => value !== null && value !== undefined
+/**
+ * A post's last current day (#1817), or `null` for none: from the next day the post is Past news.
+ * Zod's calendar date refuses a day that doesn't exist (Feb 31), which a plain pattern lets through.
+ */
+export const lastCurrentDay = optional(z.iso.date())
+/** The refusal of a last current day on anything but a post, wherever a tool takes one. */
+export const ONLY_A_POST_HAS_A_LAST_DAY = 'Only a post has activeUntil'
 const runId = text(CAPS.runId).describe('The runId of your current run in agent-runs.')
 
 export const submitSuggestionShape = {
@@ -58,9 +65,7 @@ export const submitSuggestionShape = {
   allDay: optional(z.boolean()),
   venue: optional(text(CAPS.venue)),
   address: optional(text(CAPS.address)),
-  // Posts only (#1817): the last day the post is current; from the next, it is Past news. Zod's
-  // calendar date refuses a day that doesn't exist (Feb 31), which the plain pattern let through
-  activeUntil: optional(z.iso.date()).describe(
+  activeUntil: lastCurrentDay.describe(
     'Posts only, optional: the last day, YYYY-MM-DD, the post is current news.',
   ),
   sourceName: text(CAPS.sourceName),
@@ -114,7 +119,7 @@ export const submitSuggestionInput = z
     path: ['startsAt'],
   })
   .refine((s) => s.collection === 'posts' || !isSet(s.activeUntil), {
-    message: 'Only a post has activeUntil',
+    message: ONLY_A_POST_HAS_A_LAST_DAY,
     path: ['activeUntil'],
   })
 
