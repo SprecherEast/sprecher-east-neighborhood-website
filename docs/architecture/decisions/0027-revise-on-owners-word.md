@@ -59,7 +59,7 @@ calls, so a key-run job never edits live content.
    rules as every other change; the decision line names `replaceLinks`.
    **A post's last current day (#2189):** summary of the owner's request (2026-12-28, voice): dated
    news leaves the News list once it is over, its address kept. `activeUntil` sets the day #1817
-   added, or clears it with null, on a live post, checked and refused as `submitSuggestion` does; it
+   added, or clears it with null, on a live post, checked and refused as `submitSuggestion` does (here `null` on an event is refused too); it
    is drafted and published like every other change.
 4. **A body may not drop what Markdown can't rebuild:** a new body is refused when the current text
    holds a picture or block (a chart, tabs, an uploaded picture) the new one lacks. A library picture
