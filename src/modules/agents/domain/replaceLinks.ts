@@ -7,19 +7,21 @@
  */
 
 import { isNode } from './pictures'
+import { isLinkNode, type Node, rewriteNodes, wordsOf } from './richTextWalk'
 
-type Node = Record<string, unknown>
-
-/** One link to change: the address it has now, the address it gets, and optionally its new words. */
-export type LinkReplacement = { from: string; to: string; text?: string }
+/**
+ * One link to change: the address it has now, its current words when only the one link with those
+ * words is meant (#2208), the address it gets, and optionally its new words.
+ */
+export type LinkReplacement = { from: string; words?: string; to: string; text?: string }
 
 export type LinkReplacementResult = {
   content: unknown
   /** The positions in the list of replacements that matched no link, so a typo is never silent. */
   unmatched: number[]
+  /** The positions of those naming one link by its words that matched several. */
+  repeated: number[]
 }
-
-const isLinkNode = (node: Node) => node.type === 'link' || node.type === 'autolink'
 
 /** The address an editor's link node holds, unless it points at a document (`internal`). */
 function addressOf(node: Node): string | null {
@@ -36,59 +38,54 @@ function withWords(children: unknown, text: string): unknown[] {
 }
 
 /**
- * The text with each named link changed. A link matches by its address, exactly as stored, and all
- * replacements read the addresses as they were before the call, so one result is never replaced
- * again. Two kinds of link are matched: an editor link node (`fields.url`, its words the node's
- * text) and a block's link, a `linkUrl` with its `linkLabel` beside it.
+ * The text with each named link changed. A link matches by its address, exactly as stored, and by
+ * its words too when the replacement names them; every replacement reads the links as they were
+ * before the call, so one result is never replaced again. Two kinds of link are matched: an editor
+ * link node (`fields.url`, its words the node's text) and a block's link, a `linkUrl` with its
+ * `linkLabel` beside it.
  */
 export function replaceLinksIn(
   content: unknown,
   replacements: readonly LinkReplacement[],
 ): LinkReplacementResult {
-  const used = new Set<number>()
-  const find = (address: string) => {
-    const at = replacements.findIndex((r) => r.from === address)
-    if (at >= 0) used.add(at)
-    return at >= 0 ? replacements[at] : null
+  const matches = replacements.map(() => 0)
+  const find = (address: string, words: unknown) => {
+    const at = replacements.findIndex(
+      (r) => r.from === address && (r.words === undefined || r.words === words),
+    )
+    if (at >= 0) matches[at] = (matches[at] ?? 0) + 1
+    return replacements[at]
   }
 
-  const walk = (value: unknown): unknown => {
-    if (Array.isArray(value)) {
-      const items = value.map(walk)
-      return items.some((item, i) => item !== value[i]) ? items : value
-    }
-    if (!isNode(value)) return value
-    let next: Node = value
-    const set = (changes: Node) => (next = { ...next, ...changes })
-
-    const address = addressOf(value)
-    const hit = address === null ? null : find(address)
-    const words = hit ? (hit.text ?? (value.type === 'autolink' ? hit.to : undefined)) : undefined
+  const changed = rewriteNodes(content, (node) => {
+    let next = node
+    const address = addressOf(node)
+    const hit = address === null ? undefined : find(address, wordsOf(node))
     if (hit) {
-      set({
-        fields: { ...(value.fields as Node), url: hit.to },
-        // An autolink shows its address, so without new words it shows the new address
-        ...(words === undefined ? {} : { children: withWords(value.children, words) }),
-      })
+      // An autolink shows its address, so without new words it shows the new address
+      const words = hit.text ?? (node.type === 'autolink' ? hit.to : undefined)
+      next = {
+        ...next,
+        fields: { ...(node.fields as Node), url: hit.to },
+        ...(words === undefined ? {} : { children: withWords(node.children, words) }),
+      }
     }
-    if (typeof value.linkUrl === 'string') {
-      const found = find(value.linkUrl)
-      if (found)
-        set({ linkUrl: found.to, ...(found.text === undefined ? {} : { linkLabel: found.text }) })
-    }
-    for (const [key, child] of Object.entries(next)) {
-      // A link node's words are its own; only other children are walked
-      if (hit && key === 'children') continue
-      const walked = walk(child)
-      if (walked !== child) set({ [key]: walked })
+    const inBlock = typeof node.linkUrl === 'string' && find(node.linkUrl, node.linkLabel)
+    if (inBlock) {
+      next = {
+        ...next,
+        linkUrl: inBlock.to,
+        ...(inBlock.text === undefined ? {} : { linkLabel: inBlock.text }),
+      }
     }
     return next
-  }
-
-  const changed = isNode(content) ? walk(content) : content
+  })
+  const positions = (wrong: (count: number, r: LinkReplacement) => boolean) =>
+    replacements.flatMap((r, i) => (wrong(matches[i] ?? 0, r) ? [i] : []))
   return {
     content: changed,
-    unmatched: replacements.flatMap((_, i) => (used.has(i) ? [] : [i])),
+    unmatched: positions((count) => count === 0),
+    repeated: positions((count, { words }) => words !== undefined && count > 1),
   }
 }
 

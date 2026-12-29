@@ -17,11 +17,13 @@ import {
   placePictures,
 } from '../../domain/pictures'
 import { replaceLinksIn } from '../../domain/replaceLinks'
+import { replaceTextIn } from '../../domain/replaceText'
 import {
   canRevise,
   END_NEXT_DAY,
   followsOld,
   linksNotFound,
+  linksRepeated,
   lostFromText,
   movedEnd,
   revisionDecision,
@@ -62,15 +64,20 @@ async function toBody(
   return { ok: asBody(content) }
 }
 
-/** The current text with only the named links changed; refused when one is not in the text. */
-function toLinkedBody(
-  replacements: NonNullable<RevisionChanges['replaceLinks']>,
+/**
+ * The current text with only the named words and links changed; refused when one of them can't be
+ * told apart in it. The words go first, and never touch a link's.
+ */
+function toCorrectedBody(
+  { replaceText = [], replaceLinks = [] }: RevisionChanges,
   old: RichTextValue,
 ): Step<RichTextValue> {
-  const { content, unmatched } = replaceLinksIn(old, replacements)
-  if (unmatched.length > 0) {
-    return { refusal: { refused: 'changes', problem: linksNotFound(unmatched) } }
-  }
+  const refuse = (problem: string) => ({ refusal: { refused: 'changes' as const, problem } })
+  const worded = replaceTextIn(old, replaceText)
+  if ('problem' in worded) return refuse(worded.problem)
+  const { content, unmatched, repeated } = replaceLinksIn(worded.content, replaceLinks)
+  if (unmatched.length > 0) return refuse(linksNotFound(unmatched))
+  if (repeated.length > 0) return refuse(linksRepeated(repeated))
   return { ok: asBody(content) }
 }
 
@@ -92,7 +99,7 @@ function toWords(changes: RevisionChanges, draft: PostOrEventDraft): PostChanges
   }
 }
 
-/** The text: a whole new one, or the current one with links fixed, or none when neither is asked. */
+/** The text: a whole new one, or the current one corrected, or none when neither is asked. */
 async function toText(
   changes: RevisionChanges,
   readBody: BodyReaders['posts'],
@@ -103,8 +110,8 @@ async function toText(
     const body = await toBody(readBody, changes.bodyMarkdown, old, newId)
     return 'refusal' in body ? body : { ok: { body: body.ok } }
   }
-  if (changes.replaceLinks !== undefined) {
-    const body = toLinkedBody(changes.replaceLinks, old)
+  if (changes.replaceLinks !== undefined || changes.replaceText !== undefined) {
+    const body = toCorrectedBody(changes, old)
     return 'refusal' in body ? body : { ok: { body: body.ok } }
   }
   return { ok: {} }
@@ -159,18 +166,21 @@ const toPostChanges = ({ activeUntil }: RevisionChanges): PostChanges =>
  * Drafts a revision of the live item the owner named (#1488, #1935), with every step in this
  * order: the owner's connection, before anything is read (`isOwnersConnection`); the item, live and
  * named by its exact live title, with nothing pending on it but a revision these tools drafted
- * (`canRevise`); the changes, built only from the fields a revision may change: the words, with
+ * (`canRevise`), and that one only when the call asks to add to it (`addToPending`, #2208); the
+ * changes, built only from the fields a revision may change: the words, with
  * the search and link-preview texts that follow them (`followsOld`), then the new text (read by the
- * area that owns the item, its library pictures kept, nothing it held lost) or its links fixed,
+ * area that owns the item, its library pictures kept, nothing it held lost) or its links and exact words corrected,
  * then on an event its day, times and registration link, or on a post its last current day; then
- * the one save, a draft version only, so the live version a visitor reads is not written. An event's changes go to the events desk, a
- * post's to the posts desk, which takes no event field. Each refusal changes nothing and comes back
+ * the one save, over the version read only (`stale` when another came since), a draft version only, so the live version a visitor reads is not written. An event's changes go to the events desk, a
+ * post's to the posts desk, which takes no event field. The item is
+ * then read back, so the answer names every field that differs from the live version, whoever drafted
+ * it. Each refusal changes nothing and comes back
  * as a value; a store's failure rejects as it came.
  */
 export async function draftRevision(
   { desks, bodies }: RevisionStores,
   caller: Caller | null,
-  { collection, id, title, changes }: RevisionRequest,
+  { collection, id, title, changes, addToPending = false }: RevisionRequest,
   now: Date,
   newId: () => string,
 ): Promise<RevisionDrafted | OwnersWordRefusal> {
@@ -178,12 +188,17 @@ export async function draftRevision(
   const desk: AnyCollectionDesk<'read'> = desks[collection]
   const item = await desk.read(id)
   if (!item || !canRevise(item.state, title)) return { refused: 'not-revisable' }
+  if (item.state.latestStatus === 'draft' && !addToPending) {
+    return { refused: 'pending', differsFromLive: item.differsFromLive }
+  }
+  const { latestVersion: version } = item.state
+  if (version === null) return { refused: 'stale' }
 
   const changed = Object.keys(changes)
   const words = toWords(changes, item.draft)
   const text = await toText(changes, bodies[collection], item.draft.body, newId)
   if ('refusal' in text) return text.refusal
-  const how = { decision: revisionDecision(caller.id, now, changed), versionOnly: true }
+  const how = { decision: revisionDecision(caller.id, now, changed), versionOnly: true, version }
   const own: Step<EventChanges> =
     collection === 'events' ? toEventChanges(changes, item.draft) : { ok: {} }
   if ('refusal' in own) return own.refusal
@@ -191,13 +206,17 @@ export async function draftRevision(
     collection === 'events'
       ? await desks.events.saveDraft(id, { ...words, ...text.ok, ...own.ok }, how)
       : await desks.posts.saveDraft(id, { ...words, ...text.ok, ...toPostChanges(changes) }, how)
+  if (answer.status === 'stale') return { refused: 'stale' }
   if (answer.status !== 'saved') return { refused: 'not-saved' }
+  // Saved already, so a read that fails now is answered as not known, never as a failed call
+  const saved = await desk.read(id).catch(() => null)
   return {
     status: 'revision-drafted',
     collection,
     id,
     title: changes.title ?? item.state.title,
     changed,
+    differsFromLive: saved?.differsFromLive ?? null,
     by: caller.id,
   }
 }

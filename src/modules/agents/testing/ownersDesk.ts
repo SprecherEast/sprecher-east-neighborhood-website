@@ -8,6 +8,7 @@ import type {
   ReviewState,
   RichTextValue,
   SaveAnswer,
+  VersionedSaveAnswer,
 } from '@/platform/lib'
 import { p, root } from '@/platform/lib/lexicalNodes'
 
@@ -66,6 +67,7 @@ const item = (
   slug: 'door-creek-skating',
   draft: draftOf(draft),
   livePictures,
+  differsFromLive: null,
   provenance: {
     sourceName: 'City of Madison',
     sourceUrl: 'https://example.com/source',
@@ -78,16 +80,18 @@ const item = (
 export const heldItem = (draft: Partial<EventDraft> = {}) => item(state({}), draft)
 
 /** A live item with nothing pending on it. */
-export const liveItem = (draft: Partial<EventDraft> = {}) =>
-  item(
+export const liveItem = (draft: Partial<EventDraft> = {}) => ({
+  ...item(
     state({ liveStatus: 'published', latestStatus: 'published', moderationStatus: null }),
     draft,
     { coverId: '11', previewImageId: '12' },
-  )
+  ),
+  differsFromLive: [],
+})
 
 /** A live item with a revision these tools drafted pending, named by the revision's title. */
-export const revisedItem = (title = `${TITLE} (revised)`, draft: Partial<EventDraft> = {}) =>
-  item(
+export const revisedItem = (title = `${TITLE} (revised)`, draft: Partial<EventDraft> = {}) => ({
+  ...item(
     state({
       liveStatus: 'published',
       latestStatus: 'draft',
@@ -98,7 +102,9 @@ export const revisedItem = (title = `${TITLE} (revised)`, draft: Partial<EventDr
     }),
     { title, ...draft },
     { coverId: '11', previewImageId: '12' },
-  )
+  ),
+  differsFromLive: ['title'],
+})
 
 /** A live item these tools published, unsaved since. */
 export const publishedOnRequest = () =>
@@ -120,7 +126,7 @@ export function deskOf(found: ReviewedItem<EventDraft> | null) {
     read: vi.fn(async (_id: ItemId) => found),
     publish: vi.fn(async (..._args: unknown[]): Promise<SaveAnswer> => SAVED),
     takeBack: vi.fn(async (..._args: unknown[]): Promise<SaveAnswer> => SAVED),
-    saveDraft: vi.fn(async (..._args: unknown[]): Promise<SaveAnswer> => SAVED),
+    saveDraft: vi.fn(async (..._args: unknown[]): Promise<VersionedSaveAnswer> => SAVED),
   }
 }
 export type StubDesk = ReturnType<typeof deskOf>

@@ -144,7 +144,7 @@ describe('draftRevision: replaceLinks', () => {
     expect(await h.isPublished('posts', item.id)).toBe(true)
   })
 
-  it('changes the other fields of the same call and adds to a pending revision', async () => {
+  it('changes the other fields of the same call and adds to a pending revision when asked to', async () => {
     const item = await liveItem('posts', { content: richText() })
     await h.answerOf('draftRevision', {
       ...item,
@@ -153,6 +153,7 @@ describe('draftRevision: replaceLinks', () => {
     await h.answerOf('draftRevision', {
       ...item,
       changes: { replaceLinks: [{ from: KEEP, to: '/events' }] },
+      addToPending: true,
     })
     const draft = await latest('posts', item.id)
     expect(JSON.stringify(draft.content)).not.toContain(`"url":"${KEEP}"`)

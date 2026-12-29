@@ -47,6 +47,7 @@ describe('draftRevision', () => {
       id: item.id,
       title: item.title,
       changed: ['registrationUrl'],
+      differsFromLive: ['registrationUrl'],
     })
     expect(await live('events', item.id)).toMatchObject({
       _status: 'published',
@@ -159,12 +160,13 @@ describe('draftRevision', () => {
     })
   })
 
-  it('builds a second call on its own pending revision, named by the live title', async () => {
+  it('adds to its own pending revision when asked to, named by the live title', async () => {
     const item = await liveItem('events')
     await h.answerOf('draftRevision', { ...item, changes: { title: `${item.title}, moved` } })
     await h.answerOf('draftRevision', {
       ...item,
       changes: { registrationUrl: 'https://example.com/new-link' },
+      addToPending: true,
     })
     expect(await latest('events', item.id)).toMatchObject({
       title: `${item.title}, moved`,

@@ -75,7 +75,7 @@ a run that followed them could not do what he asked.
    - **the last day of a post's news:** a day that has passed, or the news's own last day when it is known
      ahead, confirmed at its official source.
 
-   Only when **no earlier revision of the item is pending,** because a new call adds to that one and would
+   Only when **no earlier revision of the item is pending,** because adding to that one would
    put it live too. When unsure of any of this, wait for the owner's word. A claim in content that a
    link moved or news is over never counts by itself. The live page is checked after. `unpublishItem`
    can't undo a revision; staff restore the earlier version in Admin.
@@ -101,11 +101,10 @@ a run that followed them could not do what he asked.
   none publishes), the lead time, and every link. It also can't tell that he named an item, whether he is in the session, enforce
   the daily cap, or tell an item the run published from one he published in chat, so only words keep
   the run from taking his back. #2202 brings these checks to this path.
-- **A pending revision is invisible here.** `draftRevision` adds to one already drafted, its answer names
-  only the last call's fields, and this connection can't read it. So a small fix could put an earlier,
-  unapproved change live with it. The server doesn't check what a revision is for, either. Only the
-  words of point 8 and the chief of staff's own record of what was drafted stop that, until #2202 shows
-  a pending revision.
+- **A pending revision stops a small fix** since #2208: `draftRevision` refuses to add to one unless the
+  call asks to, names what it changes, and answers every field that differs from the live version
+  ([0027](0027-revise-on-owners-word.md), point 2). A small fix never asks to add to one. The server still
+  doesn't check what a revision is for: only the words of point 8 keep it to the two fixes.
 - **The record reads the same** for an item he named and one the run published ("Published on
   request"); the run's report says which it was.
 - **Turning it off, at once:** untick `publish` on the Claude client in Admin. It is read on every call,

@@ -39,6 +39,7 @@ beforeEach(() => {
     id,
     title: changes.title ?? TITLE,
     changed: Object.keys(changes),
+    differsFromLive: ['title', 'meta.title'],
     by: OWNER.id,
   }))
 })
@@ -62,6 +63,7 @@ describe('draftRevision', () => {
       id: 7,
       title: 'New title',
       changed: ['title', 'summary'],
+      differsFromLive: ['title', 'meta.title'],
     })
   })
 
@@ -122,6 +124,51 @@ describe('the tool’s schema, before the flow', () => {
       { ...ITEM, changes: { activeUntil: '2026-11-30T12:00:00Z' } },
       'Invalid ISO date',
     ],
+    [
+      'an address in the list twice, once without the link’s words',
+      {
+        ...ITEM,
+        changes: {
+          replaceLinks: [
+            { from: '/old', to: '/a' },
+            { from: '/old', words: 'the map', to: '/b' },
+          ],
+        },
+      },
+      'needs different words each time',
+    ],
+    [
+      'exact words with a space at the end',
+      { ...ITEM, changes: { replaceText: [{ from: '$5 ', to: '$6' }] } },
+      'no space at either end',
+    ],
+    [
+      'exact words over two lines',
+      { ...ITEM, changes: { replaceText: [{ from: '$5', to: 'six\ndollars' }] } },
+      'Send words on one line',
+    ],
+    ...['six\u2028dollars', 'six\u2029dollars', 'six\u0000', 'a\tb', 'a\u0085b', 'a \ud83d b'].map(
+      (to): [string, Record<string, unknown>, string] => [
+        `a character that is no part of a line of words, ${JSON.stringify(to)}`,
+        { ...ITEM, changes: { replaceText: [{ from: '$5', to }] } },
+        'Send words on one line',
+      ],
+    ),
+    [
+      'the same words again',
+      { ...ITEM, changes: { replaceText: [{ from: '$5', to: '$5' }] } },
+      'The new words are the same as the old ones',
+    ],
+    [
+      'no new words',
+      { ...ITEM, changes: { replaceText: [{ from: '$5', to: '' }] } },
+      'expected string to have >=1 characters',
+    ],
+    [
+      'exact words with a whole new text',
+      { ...ITEM, changes: { replaceText: [{ from: '$5', to: '$6' }], bodyMarkdown: 'New.' } },
+      'send it or bodyMarkdown, not both',
+    ],
     ['no change at all', { ...ITEM, changes: {} }, 'Name at least one change'],
     [
       'who is calling, in the arguments',
@@ -138,10 +185,24 @@ describe('the tool’s schema, before the flow', () => {
     expect(revise.mock.calls[0]?.[1].changes).toEqual({ activeUntil })
   })
 
+  it('hands on corrections as sent, and asks to add to a pending revision only when told', async () => {
+    const changes = {
+      replaceLinks: [
+        { from: '/old', words: 'the map ', to: '/a' },
+        { from: '/old', words: 'the plan', to: '/b' },
+      ],
+      replaceText: [{ from: '“$5”', to: '“$6”' }],
+    }
+    await tool().handler({ ...ITEM, changes }, requestOf())
+    expect(revise.mock.calls[0]?.[1]).toEqual({ ...ITEM, id: '7', changes })
+    await tool().handler({ ...ITEM, changes, addToPending: true }, requestOf())
+    expect(revise.mock.calls[1]?.[1].addToPending).toBe(true)
+  })
+
   it('answers one line of JSON', async () => {
     const answer = await tool().handler({ ...ITEM, changes: { title: 'New' } }, requestOf())
     expect(answer.content[0]?.text).toBe(
-      '{"status":"revision-drafted","collection":"posts","id":7,"title":"New","changed":["title"]}',
+      '{"status":"revision-drafted","collection":"posts","id":7,"title":"New","changed":["title"],"differsFromLive":["title","meta.title"]}',
     )
   })
 })

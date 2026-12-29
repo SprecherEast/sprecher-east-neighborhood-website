@@ -13,7 +13,7 @@ import {
   NOT_TAKEN_BACK,
   NOT_YET_REFRESHED,
 } from '../../domain/publishOnRequest'
-import { NOT_REVISABLE } from '../../domain/revision'
+import { NOT_REVISABLE, revisionPending, SAVED_MEANWHILE } from '../../domain/revision'
 import { SUGGESTION_CAPS, SUGGESTION_COLLECTIONS } from '../../domain/suggestion'
 import type { OwnersWordReach } from '../flows'
 import { callerOfRequest, notAllowed } from '../scopes'
@@ -83,6 +83,8 @@ export function refusalOf(refusal: OwnersWordRefusal): APIError {
       return refuse(NOT_TAKEN_BACK)
     case 'not-revisable':
       return refuse(NOT_REVISABLE)
+    case 'pending':
+      return refuse(revisionPending(refusal.differsFromLive))
     case 'not-a-held-draft':
       return refuse(NOT_A_HELD_DRAFT)
     case 'body':
@@ -91,6 +93,8 @@ export function refusalOf(refusal: OwnersWordRefusal): APIError {
     case 'changes':
     case 'pictures':
       return refuse(refusal.problem)
+    case 'stale':
+      return refuse(SAVED_MEANWHILE)
     case 'not-saved':
       return refuse(NOT_SAVED)
   }
