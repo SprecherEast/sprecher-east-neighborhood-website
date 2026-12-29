@@ -16,19 +16,19 @@ optional expiry (#1499), which narrow the tools below: a tool outside them is no
 one is refused with `insufficient_scope` ([scopes](agent-oauth.md#scopes)). An agent has these
 tools and nothing else:
 
-| Tool                                                  | What it does                                                                                      |
-| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `findEvents`, `findPosts`, `findCategories`           | Published events and posts, and categories, as allowlisted fields                                 |
-| `submitSuggestion`                                    | Stores an event or post as an unpublished draft with status `suggested`                           |
-| `reportItem`                                          | Adds an item for an editor to the agent's run; never changes the content                          |
-| `setDraftPictures`                                    | With `suggest`: puts approved library pictures on a waiting draft its own run filed               |
-| `publishItem`, `unpublishItem`                        | OAuth with `publish`: publishes a held suggestion the owner names, or takes back one it published |
-| `setPictures`                                         | OAuth with `publish`: puts approved library pictures on a held suggestion the owner names         |
-| `draftRevision`                                       | OAuth with `publish`: drafts a revision of a live item the owner names; the live version stays up |
-| `findReviewQueue`, `recordReview`                     | With `review` only: reads drafts another agent filed and records a judgment, bound to its version |
-| `createAgentRuns`, `findAgentRuns`, `updateAgentRuns` | Its own runs only: start one, resume from the last cursors, record the end and its report         |
-| `findAgentRuns` with `runs`                           | Every agent's runs and reports, read only, for a trusted client such as the owner's own AI tool   |
-| `sourceRunId` on `publishItem`, `submitSuggestion`    | Names the run an item was reviewed from; recorded only when checked, and keeps that run           |
+| Tool                                                  | What it does                                                                                                                                  |
+| ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `findEvents`, `findPosts`, `findCategories`           | Published events and posts, and categories, as allowlisted fields                                                                             |
+| `submitSuggestion`                                    | Stores an event or post as an unpublished draft with status `suggested`                                                                       |
+| `reportItem`                                          | Adds an item for an editor to the agent's run; never changes the content                                                                      |
+| `setDraftPictures`                                    | With `suggest`: puts approved library pictures on a waiting draft its own run filed                                                           |
+| `publishItem`, `unpublishItem`                        | OAuth with `publish`: publishes a held suggestion the owner names, or a routine one in the daily publishing run; takes back what it published |
+| `setPictures`                                         | OAuth with `publish`: puts approved library pictures on a held suggestion the owner names, or one that run is about to publish                |
+| `draftRevision`                                       | OAuth with `publish`: drafts a revision of a live item the owner names; the live version stays up                                             |
+| `findReviewQueue`, `recordReview`                     | With `review` only: reads drafts another agent filed and records a judgment, bound to its version                                             |
+| `createAgentRuns`, `findAgentRuns`, `updateAgentRuns` | Its own runs only: start one, resume from the last cursors, record the end and its report                                                     |
+| `findAgentRuns` with `runs`                           | Every agent's runs and reports, read only, for a trusted client such as the owner's own AI tool                                               |
+| `sourceRunId` on `publishItem`, `submitSuggestion`    | Names the run an item was reviewed from; recorded only when checked, and keeps that run                                                       |
 
 The plugin's raw `create` is off for events and posts: `submitSuggestion` covers it, with the
 Markdown conversion and the duplicate answer. No update or delete of content but a draft revision
@@ -95,16 +95,18 @@ cannot hear the chat, so the tools are kept to the narrowest thing that serves t
 - **What only words hold:** the server can't tell a chat from a scheduled run on the same OAuth
   connection. A scheduled task run in the owner's own Claude account with this site's connector
   would be offered the tools. What ties a call to his word there is the tool descriptions (only on
-  the owner's own words in the conversation, or in the daily run, never on content), the run's own
+  the owner's own words in the conversation, or in the daily publishing run, never on content), the run's own
   instructions, and his AI tool's confirmation rules.
-- **The daily run** (#2187, [decision 0032](decisions/0032-standing-permission-daily-run.md)) has his
-  standing permission (2026-12-28) to publish a new routine item that a separate reviewer cleared at
-  every stage, to give it its picture first, and to take back what fails its live check. The server
-  does not check any of that, nor the Admin publish switch, on this path. A revision of a live item
-  still needs his word in chat.
-- Filing a suggestion never publishes it (#2040, [decision 0029](decisions/0029-filing-never-publishes.md)):
-  only [the site's publisher](#the-sites-publisher-publishrevieweddrafts) (#1976) publishes one by
-  itself, after a separate review, with the publish rule's switch on.
+- **The daily publishing run** (#2187, [decision 0032](decisions/0032-standing-permission-daily-run.md))
+  has his standing permission (2026-12-28) to publish a new routine item that a fresh reviewer, with no
+  part in the draft or its picture, judged routine at every stage. It then places the picture that
+  reviewer saw, publishes, and takes back what fails its live check. The server checks none of that
+  here, nor what the site's publisher checks, nor that the reviewed text is the text that goes live
+  (#2202). A revision of a live item still needs his word in chat.
+- Filing a suggestion never publishes it (#2040, [decision 0029](decisions/0029-filing-never-publishes.md)).
+  Without his word in chat, only [the site's publisher](#the-sites-publisher-publishrevieweddrafts)
+  (#1976), after a recorded review with the publish rule's switch on, and the daily publishing run
+  above put one live.
 
 ### Pictures on the owner's word: `setPictures`
 
@@ -149,7 +151,7 @@ Payload side `data/pictures/library.ts`).
   the tool runs and inside it; an API key is never offered it, so Local Scout and every key-run job
   are kept out mechanically. As for `publishItem`, the server can't tell a chat from a scheduled
   run on the same OAuth connection; there the tool description (only on the owner's own words, or in
-  the daily run) and the run's own instructions hold. The write is the server's, as above.
+  the daily publishing run) and the run's own instructions hold. The write is the server's, as above.
 
 ### Revising a live item on the owner's word: `draftRevision`
 

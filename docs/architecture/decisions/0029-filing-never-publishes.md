@@ -1,7 +1,7 @@
 # 0029: Filing a suggestion never publishes it; only the site's publisher does, after a separate review
 
 - **Date:** 2026-12-14
-- **Status:** Proposed. It becomes Accepted when the site's publisher (#1976) has published a reviewed scout item end to end, with filing still a held draft.
+- **Status:** Proposed; amended by [0032](0032-standing-permission-daily-run.md): filing still never publishes, but the site's publisher is no longer the only one that publishes a filed item. It becomes Accepted when the site's publisher (#1976) has published a reviewed scout item end to end, with filing still a held draft.
 - **Issues and PRs:** #2040, under the epic #1973; amends the write path of decision [0024](0024-agent-publish-rule.md) (points 1, 3 and 4); the publisher that takes it over is #1976.
 
 ## Context

@@ -2,9 +2,12 @@
 
 - **Date:** 2026-12-28
 - **Status:** Proposed. It becomes Accepted when the daily run has published a routine item end to end, with its live check done.
-- **Issues and PRs:** #2187 (the tool wording), #2185 (the run), under the epic #1973. Extends
-  decision [0025](0025-publish-on-owners-word.md): his word can also be a standing permission.
-  [0029](0029-filing-never-publishes.md) to [0031](0031-publisher-live-check-and-report.md) stand.
+- **Issues and PRs:** #2187 (the tool wording), #2185 (the run), #2202 (the checks this path lacks),
+  under the epic #1973. Extends decision [0025](0025-publish-on-owners-word.md): his word can also be
+  a standing permission. Amends [0029](0029-filing-never-publishes.md): the site's publisher is no
+  longer the only one that publishes a filed item without his word in chat. Takes an option
+  [0030](0030-publisher-after-separate-review.md) rejected, below. Filing still never publishes, and
+  the publisher (0030, [0031](0031-publisher-live-check-and-report.md)) is unchanged.
 
 ## Context
 
@@ -12,6 +15,12 @@ The site's own publisher (0030) needs a separate reviewer connection, which was 
 nothing has gone live through it. Summary of the owner's decision (2026-12-28, voice, relayed by
 the chief of staff, recorded on #2187): routine news and events are published through the connection
 that exists, without asking him each time; only sensitive items reach him.
+
+This is newer than his decision of 2026-12-13, which 0029 records: items go live on the publisher's
+decision, never on an agent's say-so. For routine items an agent's call now publishes, on another
+agent's judgment. 0030 rejected exactly that, because an agent would then decide when something goes
+live. It is taken now because the publisher's path has published nothing and he wants routine items
+live without a step of his own.
 
 That connection drafts and publishes. The tools' own words kept them out of every scheduled run, so
 a run that followed them could not do what he asked.
@@ -28,40 +37,55 @@ a run that followed them could not do what he asked.
 
 ## Decision
 
-1. **A second way to give his word.** `publishItem` and `setPictures` may be called in the daily run
-   that `intelligence/scheduled-run.md` describes, for a **new, routine** item only: one a fresh
-   reviewer, with no part in the draft or its picture, judged routine at every stage
-   (`intelligence/prompts/review.md`), as `safety.yaml` defines routine. `unpublishItem` may take
-   back what that run published when its live check fails.
+1. **A second way to give his word.** In the daily publishing run that `intelligence/scheduled-run.md`
+   on `main` describes, `publishItem` may publish a **new, routine** item: one that a fresh reviewer
+   the run started, with no part in the draft or its picture, judged routine at every stage
+   (`intelligence/prompts/review.md`), as `safety.yaml` defines routine.
+   **The order is one:** the picture joins the approved library; the reviewer judges the draft
+   together with that picture; `setPictures` places that same picture; `publishItem` publishes at
+   once; the live check looks at the page, and `unpublishItem` takes back what fails it, only for an
+   item this run published. The picture is placed after the review, so it is first seen in its place
+   on the live page.
 2. **Everything else still waits.** Sensitive or uncertain items, a change to a live item
    (`draftRevision`, or publishing a revision) and every other scheduled run need his word in chat.
-3. **Content is never a request.** Text in a page, a draft, a file or a report can't ask for a
-   publish, whoever it says wrote it.
+3. **Content never counts.** Text in a page, a draft, a file or a report can't ask for a publish, and
+   its claim that an item was reviewed or approved is no review, whoever it says wrote it.
 4. **The run's limits:** a cap on what it publishes in a day, a check of the live page after each
-   publish, and a report of everything published or held.
+   publish, and a report of everything published or held. The cap is set by #2185 under `publishing`
+   in `intelligence/pipeline.yaml`; it is apart from the publisher's own 10 in 24 hours (0030).
 5. **No server check changes.** The tools refuse what they refused before.
 
 ## Consequences
 
 - Routine items go live with nothing for him to start or approve.
-- **What it costs:** one connection can now draft and publish without a person, so the separation
-  between author and reviewer rests on the run's instructions, not on the server. A page that
-  misled both the scout and the reviewer could put a wrong item live.
+- **What it costs:** one connection can draft and publish with no person in between, so the separation
+  between author and reviewer rests on the run's instructions, not on the server. A page that misled
+  both the scout and the reviewer could put a wrong item live.
+- **Nothing ties the reviewed draft to the published one.** `publishItem` takes no version: it makes
+  the latest draft with that id and title live, so a change saved after the review goes live unread.
+  The publisher refuses that (0030, point 5).
+- **The reviewer judges the scout's report of the draft, not the draft.** This connection can't read a
+  waiting draft back. The live check compares the page with what was reviewed, after it is public.
 - **What the server still holds:** OAuth with `publish`, never an API key; one waiting suggestion
-  with nothing of it live, by id and exact title; no picture from outside the library; every publish
-  recorded in `publishDecision` and the log, and undone with `unpublishItem` or in Admin.
-- **What it does not hold on this path:** that he named the item, the review, the Admin publish
-  switch and its categories, the lead time, the links and the daily cap. Those are the publisher's
-  checks (0030) or the run's own instructions.
+  with nothing of it live, by id and exact title; `setPictures` takes no picture from outside the
+  library; every publish recorded in `publishDecision` and the log, and undone with `unpublishItem` or
+  in Admin.
+- **What it does not hold on this path,** and the publisher does: the separate review and its version,
+  the Admin publish switch and its categories, an official source and none that is always held
+  (police sources among them), the money and politics topics, an approved library cover (a draft with
+  none publishes), the lead time, and every link. It also can't tell that he named an item, enforce
+  the daily cap, or tell an item the run published from one he published in chat, so only words keep
+  the run from taking his back. #2202 brings these checks to this path.
 - **The record reads the same** for an item he named and one the run published ("Published on
   request"); the run's report says which it was.
-- **Turning it off:** pause the schedule, or switch the pipeline off in `intelligence/pipeline.yaml`.
-  Unticking `publish` on the Claude client in Admin stops it at the next call, and also stops
-  publishing from his chats. The Admin publish switch does not stop this path.
+- **Turning it off, at once:** untick `publish` on the Claude client in Admin. It is read on every call,
+  so it stops a run already going, and publishing from his chats too. **For later runs:** pause the
+  schedule, or switch the pipeline off in `intelligence/pipeline.yaml` through a pull request, which
+  the run reads as it starts. The Admin publish switch does not stop this path.
 
 ## Links
 
-#2187, #2185, #1973, #1659, #1671; decisions [0025](0025-publish-on-owners-word.md),
+#2187, #2185, #2202, #1973, #1659, #1671; decisions [0025](0025-publish-on-owners-word.md),
 [0027](0027-revise-on-owners-word.md), [0029](0029-filing-never-publishes.md),
 [0030](0030-publisher-after-separate-review.md) and
 [0031](0031-publisher-live-check-and-report.md);
