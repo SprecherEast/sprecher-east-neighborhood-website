@@ -130,16 +130,17 @@ def seedling_pot(x, y, ppm):
     g += f'<path d="M0,-.24 L0,-.36 M0,-.31 Q-.1,-.33 -.13,-.4 M0,-.31 Q.1,-.33 .13,-.4" fill="none" stroke="{GREEN}" stroke-width=".04" stroke-linecap="round"/>'
     return g + '</g>'
 
-def cut_fir(x, y, ppm, h=1.9, turn=0):
+def cut_fir(x, y, ppm, h=1.9, turn=0, trunk=0):
     """A cut holiday tree h metres long with nothing on it, no stand, lights or bag: the sawn end of its
-    trunk at (x, y), leaning `turn` degrees clockwise from upright. Ragged layers of branches, after the
+    trunk at (x, y), leaning `turn` degrees clockwise from upright, `trunk` metres more of it bare below the
+    boughs. Ragged layers of branches, after the
     trees in the City's photographs of tree collection."""
-    L = h * ppm
+    L, bare = (h - trunk) * ppm, trunk * ppm
     a = math.radians(turn)
     turned = lambda u, v: (x + u * math.cos(a) - v * math.sin(a), y + u * math.sin(a) + v * math.cos(a))
-    g = f'<g data-part="cut-fir" transform="translate({x:g},{y:g}) rotate({turn:g})">'
-    g += f'<rect x="{-.028 * L:g}" y="{-.2 * L:g}" width="{.056 * L:g}" height="{.2 * L:g}" fill="#8a6242" {O}/><ellipse cx="0" cy="0" rx="{.028 * L:g}" ry="{.014 * L:g}" fill="#e6c79a" {O}/>'
-    edge = [(0, -L), (0, 0)]
+    g = f'<g data-part="cut-fir" transform="translate({x:g},{y:g}) rotate({turn:g}) translate(0,{-bare:g})">'
+    g += f'<rect x="{-.028 * L:g}" y="{-.2 * L:g}" width="{.056 * L:g}" height="{.2 * L + bare:g}" fill="#8a6242" {O}/><ellipse cx="0" cy="{bare:g}" rx="{.028 * L:g}" ry="{.018 * L:g}" fill="#f0d9b0" {O}/>'
+    edge = [(0, -L), (0, bare)]
     for i in range(6):                                       # layers of boughs, the lowest drawn first
         foot, top, half = -L * (.13 + .135 * i), -L * min(1, .42 + .135 * i), L * (.25 - .036 * i)
         n = 8 - i // 2
@@ -152,6 +153,6 @@ def cut_fir(x, y, ppm, h=1.9, turn=0):
         for k in (-.55, -.2, .2, .55):                       # a few sprays of needles
             g += f'<path d="M{half * k:.1f},{foot - .1 * L + .05 * L * abs(k):.1f} l{half * k * .35:.1f},{.055 * L:.1f}" stroke="#6fae6c" stroke-width="4" stroke-linecap="round"/>'
         edge += [(half, foot), (-half, foot)]
-    box = [turned(u, v) for u, v in edge]
-    place("cut tree", min(p[0] for p in box), min(p[1] for p in box), max(p[0] for p in box), max(p[1] for p in box), size=L)
+    box = [turned(u, v - bare) for u, v in edge]
+    place("cut tree", min(p[0] for p in box), min(p[1] for p in box), max(p[0] for p in box), max(p[1] for p in box), size=L + bare)
     return g + '</g>'

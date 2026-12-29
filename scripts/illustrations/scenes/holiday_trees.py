@@ -9,10 +9,12 @@ Have Your Holiday Tree Collected". Two concepts, one moment each:
 - `tree_terrace`: a neighbor drags a bare tree over the snow to the terrace in front of home. The house is
   the kind in the Streets Division's own picture of a Madison street: one storey, red siding, white trim.
 """
+import math
+
 from ..parts import *
 from ..props import cut_fir, s_person
 
-PANEL = (["Holiday tree", "collection"], ["Round 1: Mon., Jan. 4", "Round 2: Tue., Jan. 19", "Out by 6:30 a.m.", "No stand, lights or bag"])
+PANEL = (["Holiday tree", "collection"], ["Round 1: Mon., Jan. 4", "Round 2: Tue., Jan. 19", "Out by 6:30 a.m.", "No stand or lights", "No tree bag"])
 TAN, TAN2, TAN3 = "#c3a988", "#a98f6f", "#8a7156"
 SNOW, SNOW2, STREET = "#f3f7fa", "#dfe9f1", "#aeb7c2"
 HI_VIS = "#c8dc3c"
@@ -23,7 +25,8 @@ def snowfall(points, r=5):
 
 
 def bare_tree(x, y, h):
-    """A street tree in winter, h pixels tall, its foot at (x, y): scenery, far enough back to be thin."""
+    """A street tree in winter, h pixels tall, its foot at (x, y): scenery, too far back to share the scale."""
+    place("tree", x - .36 * h, y - h, x + .36 * h, y, bleed="sides")
     g = f'<g fill="none" stroke="#7b6656" stroke-linecap="round"><path d="M{x},{y} V{y - .55 * h:g}" stroke-width="{h * .045:.1f}"/>'
     for dx, a, b in ((-.26, .4, .86), (.27, .45, .9), (-.13, .52, 1), (.12, .54, .98), (-.33, .52, .7), (.34, .54, .74)):
         g += f'<path d="M{x},{y - a * h:g} Q{x + dx * h * .4:g},{y - (a + b) / 2 * h:g} {x + dx * h:g},{y - b * h:g}" stroke-width="{h * .022:.1f}"/>'
@@ -67,18 +70,22 @@ def scene_tree_truck():
     b = (f'<defs><linearGradient id="dawn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfe0ec"/><stop offset="1" stop-color="#f4f1ea"/></linearGradient></defs>'
          f'<rect width="{W}" height="{H}" fill="url(#dawn)"/>')
     b += f'<path d="M-10,560 Q300,520 600,545 T{W + 10},540 V{H} H-10 Z" fill="{SNOW2}" {O}/>'
-    b += "".join(bare_tree(x, 590, h) for x, h in ((62, 430), (160, 270), (905, 330)))
+    b += "".join(bare_tree(x, 590, h) for x, h in ((52, 430), (150, 270)))
     b += f'<path d="M-10,582 Q120,574 260,584 T{W + 10},580 V{H + 10} H-10 Z" fill="{SNOW}" {O}/>'
     b += f'<path d="M430,585 H760 L{W - 250},{H + 5} H-160 Z" fill="{STREET}" {O}/>'             # the street, plowed
-    s, wx, wy = s_person(p, 1.76), 232, y + 14
+    s, wx, wy = s_person(p, 1.76), 200, y + 14
+    end, turn = (263, 639), 66                                                                   # the sawn end, and the trunk's lean
+    on_trunk = lambda d: (end[0] + d * math.sin(math.radians(turn)), end[1] - d * math.cos(math.radians(turn)))
     c = truck_back(620, y, p)
     c += person(wx, wy, s, shirt=HI_VIS, pants="#2b3556", skin=SKIN_DARK, hat="knit", cap="#e8772e", arm="none")
-    c += cut_fir(318, wy - 122 * s, p, 1.95, 66)
+    c += cut_fir(*end, p, 2.1, turn, trunk=.3)
     b += focal_group(c, "a crew member lifting a tree into the City's truck", 3)
-    b += f'<g transform="translate({wx},{wy}) scale({s:.3f})">' + "".join(f'<path d="M-21,{v} Q0,{v + 5} 21,{v}" fill="none" stroke="#eef2f6" stroke-width="7"/>' for v in (-140, -116))
-    for x0, y0, x1, y1 in ((-18, -156, 58, -116), (22, -158, 74, -134)):                         # both arms on the trunk
-        b += f'<path d="M{x0},{y0} L{x1},{y1}" stroke="{NAVY}" stroke-width="15" stroke-linecap="round"/><path d="M{x0},{y0} L{x1},{y1}" stroke="{HI_VIS}" stroke-width="10.5" stroke-linecap="round"/><circle cx="{x1 + 3}" cy="{y1 + 1}" r="7.5" fill="#6b4b3a" stroke="{NAVY}" stroke-width="{SW / s:.2f}"/>'
-    b += '</g>' + snowfall(((60, 90), (160, 200), (250, 70), (330, 250), (120, 330), (900, 120), (915, 300), (300, 150), (40, 450), (230, 400)))
+    b += "".join(f'<path d="M{wx - e * s:.1f},{wy + v * s:.1f} Q{wx},{wy + (v + 5) * s:.1f} {wx + e * s:.1f},{wy + v * s:.1f}" fill="none" stroke="#eef2f6" stroke-width="11"/>' for v, e in ((-140, 20.4), (-116, 19.4)))
+    for shoulder, d in ((-18, 45), (22, 82)):                                                    # both gloved hands on the trunk
+        (x0, y0), (x1, y1) = (wx + shoulder * s, wy - 156 * s), on_trunk(d)
+        arm = f'd="M{x0:.1f},{y0:.1f} L{x1:.1f},{y1:.1f}" stroke-linecap="round"'
+        b += f'<path {arm} stroke="{NAVY}" stroke-width="{15 * s:.1f}"/><path {arm} stroke="{HI_VIS}" stroke-width="{10.5 * s:.1f}"/><circle cx="{x1:.1f}" cy="{y1:.1f}" r="13" fill="#e8772e" {O}/>'
+    b += snowfall(((60, 90), (160, 200), (250, 70), (330, 250), (120, 330), (900, 120), (870, 60), (300, 150), (40, 450), (230, 400)))
     return b + panel(*PANEL)
 
 
@@ -95,7 +102,7 @@ def ranch_house(x, y, k):
 
 def scene_tree_terrace():
     p, y = 215, 800
-    b = f'<rect width="{W}" height="{H}" fill="#dbe7f0"/>' + bare_tree(815, 560, 470) + bare_tree(-6, 560, 420)
+    b = f'<rect width="{W}" height="{H}" fill="#dbe7f0"/>' + bare_tree(730, 560, 470) + bare_tree(-6, 560, 420)
     place("building", 40, 130, 905, 560, bleed=True, label="house")
     b += f'<rect x="-10" y="560" width="{W + 20}" height="{H}" fill="{SNOW}" {O}/>' + ranch_house(120, 562, 92)
     b += f'<path d="M508,562 h110 L640,690 H470 Z" fill="#d3d8de" {O}/><rect x="-10" y="690" width="{W + 20}" height="34" fill="#d3d8de" {O}/>'   # the walk, the sidewalk
