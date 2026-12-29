@@ -21,7 +21,7 @@ HI_VIS = "#c8dc3c"
 
 
 def snowfall(points, r=5):
-    return "".join(flake(x, y, r, edge="#c5d3de") for x, y in points)
+    return "".join(flake(x, y, r, edge=SNOW3) for x, y in points)
 
 
 def bare_tree(x, y, h):

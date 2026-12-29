@@ -132,21 +132,53 @@ print(json.dumps([len(ratios), [x for x in ratios if not .999 <= x[0] <= 1.01]])
     const r = run(
       NO_FONT +
         `from scripts.illustrations.glyph_widths import ADVANCES
-print(all(measure.text_width(chr(0x2603), 1000, w) == max(t.values()) for w, t in ADVANCES.items()), sorted(ADVANCES))`,
+print([measure.text_width(chr(0x2603), 1000, w) == max(ADVANCES.values()) for w in ('bold', 'semibold')])`,
     )
     expect(r.stderr).toBe('')
-    expect(r.stdout.trim()).toBe("True ['bold', 'semibold']")
+    expect(r.stdout.trim()).toBe('[True, True]')
+  })
+
+  it.skipIf(!hasFont)('holds the width table that the installed font gives', () => {
+    const r = run(
+      `from scripts.illustrations import measure
+print(measure.table_source() == open('scripts/illustrations/glyph_widths.py').read())`,
+    )
+    expect(r.stderr).toBe('')
+    expect(r.stdout.trim()).toBe('True')
   })
 
   it('does not measure with another font that stands in for a missing Poppins', () => {
     const r = run(
       `import subprocess
 from scripts.illustrations import measure
-subprocess.check_output = lambda *a, **k: b'DejaVu Sans|/usr/share/fonts/DejaVuSans.ttf'
+subprocess.check_output = lambda *a, **k: b'DejaVu Sans|Bold|/usr/share/fonts/DejaVuSans-Bold.ttf'
 print(measure.has_font())`,
     )
     expect(r.stderr).toBe('')
     expect(r.stdout.trim()).toBe('False')
+  })
+
+  // The published bullets are drawn with Bold, so "semibold" asks for Bold by name, even where a real
+  // SemiBold is installed. Any other style in Bold's place counts as no font.
+  it('measures both weights with Poppins Bold and refuses any other style', () => {
+    const r = run(
+      `import subprocess
+from scripts.illustrations import measure
+asked = []
+def answer(style):
+    def fc_match(command, **k):
+        asked.append(command[-1])
+        return f'Poppins|{style}|/fonts/{style}.ttf'.encode()
+    subprocess.check_output = fc_match
+    return [measure._font_file(w) for w in ('bold', 'semibold')]
+print(answer('Bold'), set(asked))
+print([answer(s) for s in ('SemiBold', 'SemiBold,Regular', 'Medium,Regular', 'Bold Italic')])`,
+    )
+    expect(r.stderr).toBe('')
+    expect(r.stdout.trim().split('\n')).toEqual([
+      "['/fonts/Bold.ttf', '/fonts/Bold.ttf'] {'Poppins:bold'}",
+      '[[None, None], [None, None], [None, None], [None, None]]',
+    ])
   })
 
   it('fails a scene that has no text panel', () => {

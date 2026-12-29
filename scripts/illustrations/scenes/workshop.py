@@ -35,8 +35,7 @@ def tile(i,x,y,w,h,bg,shirt,skin,hair,style,extra=None):
     g.append(f'<path d="{smile}" fill="none" stroke="{NAVY}" stroke-width="3.5" stroke-linecap="round"/>' if style!="bald" else
              f'<path d="M{cx-11},{cy+16} Q{cx},{cy+24} {cx+11},{cy+16}" fill="none" stroke="{NAVY}" stroke-width="3.5" stroke-linecap="round"/>')
     if extra=="wave":
-        g.append(f'<path d="M{cx+50},{y+h} L{cx+66},{cy-6}" stroke="{NAVY}" stroke-width="22" stroke-linecap="round"/><path d="M{cx+50},{y+h} L{cx+66},{cy-6}" stroke="{shirt}" stroke-width="16" stroke-linecap="round"/>')
-        g.append(f'<circle cx="{cx+68}" cy="{cy-16}" r="12" fill="{skin}" {O}/>')
+        g.append(limb(f"M{cx+50},{y+h} L{cx+66},{cy-6}",shirt,(cx+68,cy-16,12,skin),widths=(22,16)))
     if extra=="sketch":
         g.append(f'<g transform="translate({cx+30},{cy+2}) rotate(6)"><rect width="50" height="62" rx="3" fill="#fff" {O}/></g>')
         g.append(sk_tree(cx+56,cy+46,.62,4))

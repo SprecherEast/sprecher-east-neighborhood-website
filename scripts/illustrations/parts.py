@@ -9,7 +9,7 @@ from .settings import *
 SW=OUTLINE_WIDTH
 O=f'stroke="{NAVY}" stroke-width="{SW}" stroke-linejoin="round"'  # the outline every shape shares at full scale
 
-SNOW, SNOW2 = "#f3f7fa", "#dfe9f1"                          # fresh snow, and snow in shade
+SNOW, SNOW2, SNOW3 = "#f3f7fa", "#dfe9f1", "#c5d3de"          # fresh snow, snow in shade, and its darkest edge
 TRIM, LIT, DOOR = "#fbf8f1", "#f6d98a", "#2f4a3a"            # a house: white trim, a lit pane, a dark green door
 
 def sc(v):
@@ -62,16 +62,17 @@ def lowered(content, k=None):
     return f'<g transform="translate({SCENE_WIDTH*(1-k):g},{H*(1-k):g}) scale({k:g})">{content}</g>'
 
 def flake(x, y, r, edge=NAVY, opacity=None):
-    """One falling snowflake of radius r centred on (x, y), edged in `edge`."""
+    """One falling snowflake of radius r centred on (x, y), edged in `edge` (None: no edge)."""
     fade = "" if opacity is None else f' opacity="{opacity}"'
-    return f'<circle cx="{x}" cy="{y}" r="{r}" fill="#fff" stroke="{edge}" stroke-width="1.5"{fade}/>'
+    line = f' stroke="{edge}" stroke-width="1.5"' if edge else ""
+    return f'<circle cx="{x}" cy="{y}" r="{r}" fill="#fff"{line}{fade}/>'
 
-def limb(d, sleeve, hand=None, outline=O, s=1, fmt="g", join=False):
-    """An outlined arm along the path `d` in the `sleeve` colour, `s` times person() units thick. `hand`
-    is (x, y, radius, colour), edged with `outline`; `join` rounds a bent arm's elbow. `fmt` formats the
-    widths and the hand's place."""
+def limb(d, sleeve, hand=None, outline=O, s=1, fmt="g", join=False, widths=(15, 10.5)):
+    """An outlined arm along the path `d` in the `sleeve` colour, its outline and sleeve `widths` wide in
+    person() units, times `s`. `hand` is (x, y, radius, colour), edged with `outline`; `join` rounds a
+    bent arm's elbow. `fmt` formats the widths and the hand's place."""
     bend = ' stroke-linejoin="round" fill="none"' if join else ""
-    g = "".join(f'<path d="{d}" stroke="{c}" stroke-width="{format(w * s, fmt)}" stroke-linecap="round"{bend}/>' for c, w in ((NAVY, 15), (sleeve, 10.5)))
+    g = "".join(f'<path d="{d}" stroke="{c}" stroke-width="{format(w * s, fmt)}" stroke-linecap="round"{bend}/>' for c, w in zip((NAVY, sleeve), widths))
     if hand:
         x, y, r, colour = hand
         g += f'<circle cx="{format(x, fmt)}" cy="{format(y, fmt)}" r="{r}" fill="{colour}" {outline}/>'
