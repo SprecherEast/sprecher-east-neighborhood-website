@@ -128,7 +128,7 @@ run the same folder.
   (meetings, news, closures) keep their own rules. `0` turns it off.
 - **Around-town limit** (`$.run.aroundTownTaken`, #2200): curate judges one item at a time, so it
   can't count the few around-town standouts a month that `coverage.md` rule 4 allows. The scheduled
-  scout gives it the count; the daily runner doesn't yet, so its standouts go to review.
+  scout gives it the count; the daily runner doesn't yet (#2224), so its standouts go to review.
 - **Low-water mark** (`lowWater.upcomingEvents`, #995): at the end of each run, code counts the
   published, uncancelled upcoming events with the MCP find tool (exact up to the mark). Under the
   mark, the run log gets a "Low events" line in its errors (a note: it doesn't make the run
