@@ -10,8 +10,7 @@ def upper(dy,skin,shirt,hair,hr=13,long_hair=False,grey=False):
     g+=person_torso(shirt,O,hem=-100,shade=False)
     for s in (-1,1):
         d=f"M{s*24},-162 L{s*28},-118 L{s*12},-104"
-        g+=f'<path d="{d}" fill="none" stroke="{NAVY}" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/><path d="{d}" fill="none" stroke="{shirt}" stroke-width="10.5" stroke-linecap="round" stroke-linejoin="round"/>'
-        g+=f'<circle cx="{s*10}" cy="-103" r="6" fill="{skin}" {O}/>'
+        g+=limb(d,shirt,(s*10,-103,6,skin),join=True)
     g+=person_head(skin,"#c6cdd9" if grey else hair,hr,O)
     return g+'</g>'
 

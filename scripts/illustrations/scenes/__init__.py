@@ -24,6 +24,7 @@ from .library_holidays import scene_library_holidays
 from .pathways import scene_pathways
 from .sylvee_shows import scene_atmosphere, scene_needtobreathe
 from .garver_market import scene_garver_arrival, scene_garver_market
+from .holiday_trees import scene_tree_terrace, scene_tree_truck
 
 SCENES = {
     "school": scene_school,
@@ -53,4 +54,6 @@ SCENES = {
     "needtobreathe": scene_needtobreathe,
     "garver_market": scene_garver_market,
     "garver_arrival": scene_garver_arrival,
+    "tree_truck": scene_tree_truck,
+    "tree_terrace": scene_tree_terrace,
 }

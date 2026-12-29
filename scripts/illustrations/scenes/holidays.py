@@ -7,12 +7,12 @@ garage), a neighbor sets the recycling cart out in the snow beside the trash car
 carries the facts.
 """
 import math
+from functools import partial
 
 from ..parts import *
 from ..props import *
 
 PANEL = (["Holiday", "pickup"], ["Thu. moves to Wed.", "Fri. moves to Mon.", "Both holiday weeks", "Drop-offs closed"])
-SNOW, SNOW2 = "#f3f7fa", "#dfe9f1"
 LIGHTS = (RED, YEL, "#4f8fc0", "#3a9a5c")
 
 
@@ -57,7 +57,7 @@ def flakes(seed, n, box):
     for i in range(1, n + 1):
         fx = x0 + (i * 137 + seed * 53) % (x1 - x0)
         fy = y0 + (i * 89 + seed * 31) % (y1 - y0)
-        g += f'<circle cx="{fx}" cy="{fy}" r="4.5" fill="#fff" stroke="{NAVY}" stroke-width="1.5" opacity=".9"/>'
+        g += flake(fx, fy, 4.5, opacity=".9")
     return g
 
 
@@ -77,10 +77,8 @@ SIDING, SIDING_LINE = "#a9b98f", "#93a37a"
 SHAKE, SHAKE_LINE = "#d8c29a", "#bfa77c"
 STONE, STONE2, STONE_LINE = "#c7b79c", "#b0a084", "#8f8068"
 ROOF, ROOF_LINE = "#6e5546", "#5a4538"
-DOOR = "#2f4a3a"
-TRIM = "#fbf8f1"
-LIT = "#f6d98a"
 OW = SW / REF_K          # the outline, in reference pixels, so it draws at the canvas's width
+house_window = partial(window, outline=f'stroke="{NAVY}" stroke-width="{OW}"')
 
 
 def cx_(rx):
@@ -145,28 +143,6 @@ def shake_gable(cid, peak, left, right, bottom):
     return g
 
 
-def window(x0, y0, x1, y1, cols=1, mullion_grid=(2, 2), sashes=True):
-    """A window in white trim: `cols` sashes side by side, each with a grid in its upper sash."""
-    g = f'<rect x="{x0 - 12}" y="{y0 - 12}" width="{x1 - x0 + 24}" height="{y1 - y0 + 24}" fill="{TRIM}" stroke="{NAVY}" stroke-width="{OW}"/>'
-    g += f'<rect x="{x0}" y="{y0}" width="{x1 - x0}" height="{y1 - y0}" fill="{LIT}" stroke="{NAVY}" stroke-width="{OW}"/>'
-    w = (x1 - x0) / cols
-    for c in range(cols):
-        a = x0 + c * w
-        if c:
-            g += f'<rect x="{a - 5:.0f}" y="{y0}" width="10" height="{y1 - y0}" fill="{TRIM}" stroke="{NAVY}" stroke-width="2.5"/>'
-        mid = y0 + (y1 - y0) * (.48 if sashes else 1)
-        gx, gy = mullion_grid
-        for i in range(1, gx):
-            xx = a + w * i / gx
-            g += f'<path d="M{xx:.0f},{y0} L{xx:.0f},{mid:.0f}" stroke="{TRIM}" stroke-width="5"/>'
-        for j in range(1, gy):
-            yy = y0 + (mid - y0) * j / gy
-            g += f'<path d="M{a:.0f},{yy:.0f} L{a + w:.0f},{yy:.0f}" stroke="{TRIM}" stroke-width="5"/>'
-        if sashes:
-            g += f'<path d="M{a:.0f},{mid:.0f} L{a + w:.0f},{mid:.0f}" stroke="{TRIM}" stroke-width="9"/>'
-    return g
-
-
 def snow_on(points, depth):
     """Snow lying on a roof plane: the polygon's top edge, a wavy edge `depth` below it."""
     (x0, y0), (x1, y1) = points
@@ -206,24 +182,24 @@ def house_reference(base):
     t += f'<polygon points="236,160 780,160 780,300 150,300" fill="{ROOF}" stroke="{NAVY}" stroke-width="{OW}"/>'
     t += snow_on(((236, 160), (780, 160)), 44)
     t += f'<rect x="150" y="290" width="560" height="18" fill="{TRIM}" stroke="{NAVY}" stroke-width="{OW}"/>'
-    t += window(270, 352, 348, 432) + window(538, 370, 614, 448)
+    t += house_window(270, 352, 348, 432) + house_window(538, 370, 614, 448)
     # the back gable, tallest, between the upper storey and the bay
     t += shake_gable("hg1", (975, 160), (665, 330), (1240, 330), 335)
     # the bay on the right, under the front gable, with triple windows up and down
     t += siding(935, 372, 1285, 1000)
     t += shake_gable("hg2", (1120, 192), (895, 372), (1340, 372), 380)
     t += f'<rect x="925" y="378" width="370" height="16" fill="{TRIM}" stroke="{NAVY}" stroke-width="{OW}"/>'
-    t += window(1012, 410, 1212, 552, cols=3) + window(1015, 698, 1212, 884, cols=3)
+    t += house_window(1012, 410, 1212, 552, cols=3) + house_window(1015, 698, 1212, 884, cols=3)
     # the first floor on the left, its shed roof, the stone base and the wide window
     t += siding(178, 605, 935, 1000)
     t += f'<polygon points="200,486 760,486 690,600 132,600" fill="{ROOF}" stroke="{NAVY}" stroke-width="{OW}"/>'
     t += snow_on(((200, 486), (740, 486)), 40)
     t += f'<rect x="128" y="596" width="560" height="20" fill="{TRIM}" stroke="{NAVY}" stroke-width="{OW}"/>'
     t += stones(178, 896, 672, 1000, 4)
-    t += window(318, 664, 578, 884, cols=3)
+    t += house_window(318, 664, 578, 884, cols=3)
     # the porch: its gable on two square columns, the door with a sidelight and a transom
     t += f'<rect x="722" y="700" width="134" height="286" fill="{TRIM}" stroke="{NAVY}" stroke-width="{OW}"/>'
-    t += window(734, 710, 842, 732, cols=4, mullion_grid=(1, 1), sashes=False)
+    t += house_window(734, 710, 842, 732, cols=4, mullion_grid=(1, 1), sashes=False)
     t += f'<rect x="734" y="748" width="70" height="236" fill="{DOOR}" stroke="{NAVY}" stroke-width="{OW}"/>'
     t += f'<rect x="746" y="764" width="46" height="96" fill="{LIT}" stroke="{NAVY}" stroke-width="2.5"/>'
     t += f'<rect x="814" y="752" width="28" height="226" fill="{LIT}" stroke="{NAVY}" stroke-width="{OW}"/>'
