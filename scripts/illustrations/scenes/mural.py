@@ -1,4 +1,5 @@
-"""The City of Madison's neighborhood grants (cityofmadison.com/dpced/planning/neighborhoods/grants): neighbors
+"""The City of Madison's neighborhood grants (cityofmadison.com/dpced/planning/neighborhoods/grants, its 2027
+guidelines, and its workshop slides, which ask applicants to reach out to staff by January 15): neighbors
 paint a flower mural on the wall of a small park building, half of it still outlines waiting for paint.
 
 A mural is a kind of project the source documents. Drawn from the photographs in the City's 2027 guidelines and
@@ -12,7 +13,7 @@ from ..parts import *
 from ..props import s_person
 from ..table import arm
 
-PANEL = (["Neighborhood", "grants"], ["Apply by Mon., Feb. 8", "By 4:30 p.m.", "5 or more neighbors", "About $25,000 in all"])
+PANEL = (["Neighborhood", "grants"], ["Email by Fri., Jan. 15", "Apply by Mon., Feb. 8", "5 or more neighbors", "About $25,000 in all"])
 PPM = 195
 GROUND = 716
 PLUM, CORAL, SUN, TEAL, SKYB = "#8a3f8c", "#e8643c", "#f2b632", "#2f9a94", "#5aa7d6"

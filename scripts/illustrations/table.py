@@ -31,14 +31,15 @@ def chair_back(x, y, w=104, h=120, frame=WOOD, slats=WOOD2):
     return g + outlined(bow, frame, 10)
 
 
-def near_side(x, floor, ppm, shirt, skin, hair, reach, long=False, frame=WOOD, slats=WOOD2):
+def near_side(x, floor, ppm, shirt, skin, hair, reach, long=False, frame=WOOD, slats=WOOD2, elbow=(38, 74)):
     """Someone on a dining chair on our side of the table, seen from behind, the chair's feet at `floor`:
-    the left hand goes to `reach` on the table, the right one is in front of them, out of sight."""
+    the left hand goes to `reach` on the table, the right one is in front of them, out of sight. `elbow` is
+    how far out from the middle and down from the crown the left elbow bends, in person() units."""
     s = s_person(ppm, 1.7)
     seat = floor - .46 * ppm
     top = seat - 112 * s                                     # the crown of the head
     o = f'stroke="{NAVY}" stroke-width="{SW / s:.2f}" stroke-linejoin="round"'
-    g = arm(((x - 20 * s, top + 54 * s), (x - 38 * s, top + 74 * s), reach), shirt, skin, s)
+    g = arm(((x - 20 * s, top + 54 * s), (x - elbow[0] * s, top + elbow[1] * s), reach), shirt, skin, s)
     g += "".join(f'<rect x="{x + d * 26 - 12:g}" y="{seat:g}" width="24" height="{floor - seat - 8:g}" fill="#2b3556" {O}/><ellipse cx="{x + d * 26:g}" cy="{floor - 8:g}" rx="17" ry="8" fill="#2b2b36" {O}/>' for d in (-1, 1))
     g += f'<g transform="translate({x},{top + 206 * s:.1f}) scale({s:.3f})">' + person_back(shirt, skin, hair, o, long=long) + '</g>'
     g += f'<rect x="{x - 60}" y="{seat - 6:g}" width="120" height="18" rx="6" fill="{frame}" {O}/>' + "".join(outlined(f"M{x + d * 50},{seat + 10:g} L{x + d * 56},{floor}", frame, 10) for d in (-1, 1))

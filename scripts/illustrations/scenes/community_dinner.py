@@ -92,6 +92,6 @@ def scene_community_dinner():
     c += arm(((672 - 21 * sn, top), (622, 676), (640, 710)), "#4f6fb0", SKIN_LIGHT, sn) + arm(((672 + 21 * sn, top), (724, 676), (738, 710)), "#4f6fb0", SKIN_LIGHT, sn)
     for x, shirt, skin, hair, reach, long in ((246, "#c9a02f", SKIN_LIGHT, "#5a3524", (190, 766), False), (590, "#5b8f8a", SKIN_DARKEST, "#2a1d17", (534, 764), True)):
         c += full_plate(reach[0] - 50, reach[1] + 2, 88) + outlined(f"M{reach[0]},{reach[1]} L{reach[0] - 34},{reach[1] - 3}", "#c9d0dc", 4, 2.5)
-        c += near_side(x, 1036, NEAR * 1.04, shirt, skin, hair, reach, long=long, frame=METAL, slats=METAL2)
+        c += near_side(x, 1036, NEAR * 1.04, shirt, skin, hair, reach, long=long, frame=METAL, slats=METAL2, elbow=(53, 64))
     c = focal_group(c, "a long table of neighbors at dinner", 7)
     return room + lowered(c, 1) + panel(*PANEL)
