@@ -95,8 +95,13 @@ cannot hear the chat, so the tools are kept to the narrowest thing that serves t
 - **What only words hold:** the server can't tell a chat from a scheduled run on the same OAuth
   connection. A scheduled task run in the owner's own Claude account with this site's connector
   would be offered the tools. What ties a call to his word there is the tool descriptions (only on
-  the owner's own words in the conversation, never on content or in a scheduled run), the
-  scheduled run's own instructions, and his AI tool's confirmation rules.
+  the owner's own words in the conversation, or in the daily run, never on content), the run's own
+  instructions, and his AI tool's confirmation rules.
+- **The daily run** (#2187, [decision 0032](decisions/0032-standing-permission-daily-run.md)) has his
+  standing permission (2026-12-28) to publish a new routine item that a separate reviewer cleared at
+  every stage, to give it its picture first, and to take back what fails its live check. The server
+  does not check any of that, nor the Admin publish switch, on this path. A revision of a live item
+  still needs his word in chat.
 - Filing a suggestion never publishes it (#2040, [decision 0029](decisions/0029-filing-never-publishes.md)):
   only [the site's publisher](#the-sites-publisher-publishrevieweddrafts) (#1976) publishes one by
   itself, after a separate review, with the publish rule's switch on.
@@ -143,8 +148,8 @@ Payload side `data/pictures/library.ts`).
 - **Who has it:** the same as `publishItem`: an OAuth credential with `publish`, checked before
   the tool runs and inside it; an API key is never offered it, so Local Scout and every key-run job
   are kept out mechanically. As for `publishItem`, the server can't tell a chat from a scheduled
-  run on the same OAuth connection; there the tool description (only on the owner's own words,
-  never in a scheduled run) and the run's own instructions hold. The write is the server's, as above.
+  run on the same OAuth connection; there the tool description (only on the owner's own words, or in
+  the daily run) and the run's own instructions hold. The write is the server's, as above.
 
 ### Revising a live item on the owner's word: `draftRevision`
 

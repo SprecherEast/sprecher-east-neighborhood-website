@@ -217,9 +217,10 @@ export function createMcpOptions({
           'suggest new ones for staff to review. What you suggest is always stored as a draft for ' +
           'review: filing never publishes, and the site publishes a suggestion only after a ' +
           'separate review. With the publish scope, publishItem publishes a ' +
-          'draft only when the site owner names it in their own words, draftRevision drafts a ' +
-          'revision of a live item he names while it stays up, and setPictures gives such a ' +
-          'draft pictures from the approved library. With the review scope, findReviewQueue and ' +
+          'draft only when the site owner names it in their own words, or as a routine item in ' +
+          'the daily run he permits; draftRevision drafts a revision of a live item he names ' +
+          'while it stays up; and setPictures gives such a draft pictures from the approved ' +
+          'library. With the review scope, findReviewQueue and ' +
           'recordReview let a separate reviewer judge drafts another agent filed.',
       },
     },
