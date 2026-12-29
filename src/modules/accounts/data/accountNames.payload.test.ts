@@ -39,7 +39,7 @@ beforeAll(async () => {
     data: { name: null },
     overrideAccess: true,
   })
-}, 60_000)
+})
 
 const idOf = (account: Account) => toItemId(account.id)
 

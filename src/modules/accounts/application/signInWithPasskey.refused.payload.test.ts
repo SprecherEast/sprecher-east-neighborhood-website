@@ -32,7 +32,7 @@ const whoHolds = () => holds(site)
 
 beforeAll(async () => {
   site = await boot()
-}, 60_000)
+})
 afterAll(() => vi.unstubAllEnvs())
 beforeEach(resetRequest)
 

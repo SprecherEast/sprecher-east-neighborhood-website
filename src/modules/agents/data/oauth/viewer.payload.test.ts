@@ -54,7 +54,7 @@ beforeAll(async () => {
   cookies.editor = await cookieFor(await createAccount(payload, 'editor', 'ed'))
   cookies.guest = await cookieFor(await createAccount(payload, 'guest', 'gus'))
   await createMcpKey(payload, admin, agent.id, KEY)
-}, 60_000)
+})
 describe('the viewers on Payload', () => {
   it('says an admin is an admin, with their account id', async () => {
     expect(await viewer({ ...SAME_ORIGIN, cookie: cookies.admin ?? '' })).toEqual({

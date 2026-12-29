@@ -62,7 +62,7 @@ beforeAll(async () => {
   const agent = await createAccount(payload, 'agent', 'scout')
   clientId = await registerClient(payload, admin, agent)
   mcp = mcpClient(config)
-}, 60_000)
+})
 
 /** Whether the AI agent address lets this access token in */
 const accepted = async (token: string) => (await mcp.call('tools/list', {}, token)).status === 200

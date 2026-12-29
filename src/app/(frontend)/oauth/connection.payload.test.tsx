@@ -79,7 +79,7 @@ beforeAll(async () => {
   challenge = pkcePair().challenge
   cookie = await sessionCookie(admin)
   editorCookie = await sessionCookie(await createAccount(payload, 'editor', 'ed'))
-}, 60_000)
+})
 beforeEach(() => {
   request.headers = new Headers()
 })

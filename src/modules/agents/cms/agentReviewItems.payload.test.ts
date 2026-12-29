@@ -70,7 +70,7 @@ beforeAll(async () => {
   other = await createAccount(payload, 'agent', 'other')
   ownRun = await createRun('scout-hook-own', scout)
   othersRun = await createRun('other-hook-own', other)
-}, 60_000)
+})
 
 describe('a review item written straight to the collection by an agent', () => {
   it('is refused as not found on another agent’s run, and nothing is stored', async () => {

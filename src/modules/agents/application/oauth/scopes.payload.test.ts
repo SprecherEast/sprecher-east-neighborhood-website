@@ -37,7 +37,7 @@ let agent: Account
 
 beforeAll(async () => {
   ;({ payload, admin, agent } = await bootOAuth())
-}, 60_000)
+})
 
 /** Leaves the scopes out, as the Admin form can: the default fills them in */
 const NO_SCOPES = {} as { scopes: never }

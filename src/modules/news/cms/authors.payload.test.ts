@@ -74,7 +74,7 @@ beforeAll(async () => {
     ...write,
   })
   await payload.delete({ collection: 'users', id: gone.id, overrideAccess: true })
-}, 60_000)
+})
 
 /** A post's JSON over REST, by slug, as a visitor or with a signed-in account's token. */
 async function restPost(slug: string, token?: string) {

@@ -28,7 +28,7 @@ beforeAll(async () => {
   const { getPayload } = await import('payload')
   payload = await getPayload({ config: await (await import('@payload-config')).default })
   data = await import('./socialAccounts')
-}, 60_000)
+})
 
 beforeEach(() => {
   web.reset()

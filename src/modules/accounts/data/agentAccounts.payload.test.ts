@@ -48,7 +48,7 @@ async function seed() {
   await payload.delete({ collection: 'users', id: gone.id, overrideAccess: true })
 }
 
-beforeAll(seedOnce, 60_000)
+beforeAll(seedOnce)
 afterEach(() => {
   vi.restoreAllMocks()
 })

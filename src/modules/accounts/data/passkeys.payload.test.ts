@@ -31,7 +31,7 @@ beforeAll(async () => {
   payload = (await bootPayload()).payload
   challenges = await import('./passkeyChallenges')
   passkeys = await import('./passkeys')
-}, 60_000)
+})
 
 const makeAccount = () => account(payload)
 

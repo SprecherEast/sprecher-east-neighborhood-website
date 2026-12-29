@@ -29,7 +29,7 @@ let agent: Account
 
 beforeAll(async () => {
   ;({ payload, admin, agent } = await bootOAuth())
-}, 60_000)
+})
 
 /** Changes what a client's record allows, as an admin does in Admin */
 const setScopes = async (clientId: string, scopes: ('read' | 'suggest')[]) => {

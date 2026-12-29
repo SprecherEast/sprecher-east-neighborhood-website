@@ -35,7 +35,7 @@ let clientId: string
 
 beforeAll(async () => {
   ;({ payload, admin, clientId } = await bootOAuth())
-}, 60_000)
+})
 
 const setRole = (account: Account, role: Account['role']) =>
   payload.db.updateOne({ collection: 'users', id: account.id, data: { role } })

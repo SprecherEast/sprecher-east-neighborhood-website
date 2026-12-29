@@ -20,7 +20,7 @@ let challenges: typeof Challenges
 beforeAll(async () => {
   payload = (await bootPayload()).payload
   challenges = await import('./passkeyChallenges')
-}, 60_000)
+})
 
 describe('a challenge is taken once', () => {
   const make = (over: Partial<Parameters<typeof challenges.createChallenge>[0]> = {}) =>

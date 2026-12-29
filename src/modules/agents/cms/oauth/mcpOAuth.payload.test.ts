@@ -62,7 +62,7 @@ beforeAll(async () => {
     user: agent,
     overrideAccess: false,
   })
-}, 60_000)
+})
 
 const accessToken = async () => (await signIn(payload, admin, clientId)).body.access_token
 const toolNames = async (token: string | null) => {
@@ -244,7 +244,7 @@ describe('a request that is not let in', () => {
     expect(statuses.slice(0, 60).every((s) => s === 200)).toBe(true)
     expect(statuses[60]).toBe(429)
     expect(JSON.stringify(answers[60]?.body)).toContain(TOO_MANY_REQUESTS)
-  }, 60_000)
+  })
 })
 
 describe('the API-key path', () => {

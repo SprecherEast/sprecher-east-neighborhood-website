@@ -31,7 +31,7 @@ beforeAll(async () => {
   payload = (await bootPayload()).payload
   session = await import('./session')
   ada = await createAccount(payload, 'guest', 'ada')
-}, 60_000)
+})
 afterAll(() => vi.unstubAllEnvs())
 beforeEach(() => web.reset())
 

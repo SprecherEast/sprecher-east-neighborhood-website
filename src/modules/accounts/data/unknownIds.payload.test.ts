@@ -46,7 +46,7 @@ beforeAll(async () => {
   housekeeping = await import('./housekeeping')
   challenges = await import('./passkeyChallenges')
   signUp = await import('./signUp')
-}, 60_000)
+})
 
 /** Spies on Payload's writes, both its own and the database adapter's, for one case. */
 function spyOnWrites() {
