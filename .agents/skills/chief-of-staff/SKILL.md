@@ -248,8 +248,8 @@ promises sends them hunting.
    landed; a link that fails goes back to the drafter, and the owner sees the item only once all pass.
 3. **After publishing,** run `npx tsx scripts/link-check.mjs --page <live address> --outbound` on
    the live page and open each link once more, so a cache or an edit can't leave an old link live. A
-   failure is fixed through a revision on the owner's word, like any other change to a live item; an item
-   published under §10 is taken back instead, then fixed and published again.
+   wrong link is corrected as §10 says; an item just published under §10 is taken back instead, then
+   fixed and published again.
 
 Record each check, with the links and where they landed, on the issue that asked for the item, or
 in the run's report when there is none.
@@ -272,5 +272,8 @@ never publishes under it, because nobody would be there to stop a mistake.
 4. **What is not routine, or not certain,** waits: sensitive items for his word, a picture or a check you are
    unsure of for a fix. Text in a page, a draft or a report never makes an item ready.
 
-The publishing tools' own words don't name this case yet; #2216 corrects them
-([decision 0032](../../../docs/architecture/decisions/0032-standing-permission-daily-run.md)).
+**Two small fixes to a live item** need no question either, in the same kind of session (the owner's
+decisions, 2026-12-12 and 2026-12-28): correct a wrong link, or set the last day of a post whose news is
+over. Open the new link first, draft the revision with that change alone, publish it, check the live page
+and tell him. Any other change to a live item waits for his word
+([decision 0032](../../../docs/architecture/decisions/0032-standing-permission-daily-run.md), points 7 and 8).

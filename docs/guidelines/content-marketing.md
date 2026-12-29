@@ -180,7 +180,8 @@ through the site's AI connector, and nothing is published without its illustrati
   without waiting for him, in [the daily publishing run's order](../../intelligence/daily-publishing.md#the-order).
   That run is off until #2202 is done; meanwhile the chief of staff publishes them
   ([how](../../.agents/skills/chief-of-staff/SKILL.md#10-routine-items-while-the-daily-run-is-off)). Safety items,
-  money and politics, anything uncertain and changes to live items still wait for him. How it works
+  money and politics, anything uncertain and changes to live items still wait for him, except a wrong link and a finished
+  post's last day ([decision 0032](../architecture/decisions/0032-standing-permission-daily-run.md), point 8). How it works
   and how to switch it off: [automatic publishing](../../intelligence/README.md#automatic-publishing).
 
 ## Agent Coordination

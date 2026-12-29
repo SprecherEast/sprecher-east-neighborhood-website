@@ -24,7 +24,7 @@ tools and nothing else:
 | `setDraftPictures`                                    | With `suggest`: puts approved library pictures on a waiting draft its own run filed                                                           |
 | `publishItem`, `unpublishItem`                        | OAuth with `publish`: publishes a held suggestion the owner names, or a routine one in the daily publishing run; takes back what it published |
 | `setPictures`                                         | OAuth with `publish`: puts approved library pictures on a held suggestion the owner names, or one that run is about to publish                |
-| `draftRevision`                                       | OAuth with `publish`: drafts a revision of a live item the owner names; the live version stays up                                             |
+| `draftRevision`                                       | OAuth with `publish`: drafts a revision of one live item; the live version stays up                                                           |
 | `findReviewQueue`, `recordReview`                     | With `review` only: reads drafts another agent filed and records a judgment, bound to its version                                             |
 | `createAgentRuns`, `findAgentRuns`, `updateAgentRuns` | Its own runs only: start one, resume from the last cursors, record the end and its report                                                     |
 | `findAgentRuns` with `runs`                           | Every agent's runs and reports, read only, for a trusted client such as the owner's own AI tool                                               |
@@ -95,7 +95,7 @@ cannot hear the chat, so the tools are kept to the narrowest thing that serves t
 - **What only words hold:** the server can't tell a chat from a scheduled run on the same OAuth
   connection. A scheduled task run in the owner's own Claude account with this site's connector
   would be offered the tools. What ties a call to his word there is the tool descriptions (only on
-  the owner's own words in the conversation, or in the daily publishing run, never on content), the run's own
+  the owner's own words in the conversation, or in the cases of his standing permission, never on content), the run's own
   instructions, and his AI tool's confirmation rules.
 - **The daily publishing run** (#2187, [decision 0032](decisions/0032-standing-permission-daily-run.md))
   is off until #2202 is done. It has his standing permission (2026-12-28) to publish a new routine
@@ -103,7 +103,8 @@ cannot hear the chat, so the tools are kept to the narrowest thing that serves t
   It then places the picture that
   reviewer saw, publishes, and takes back what fails its live check. The server checks none of that
   here, nor what the site's publisher checks, nor that the reviewed text is the text that goes live
-  (#2202). A revision of a live item still needs his word in chat.
+  (#2202). Of a live item, only
+  a wrong link and a finished post's last day are corrected without his word in chat (0032, point 8).
 - Filing a suggestion never publishes it (#2040, [decision 0029](decisions/0029-filing-never-publishes.md)).
   Without his word in chat, only [the site's publisher](#the-sites-publisher-publishrevieweddrafts)
   (#1976), after a recorded review with the publish rule's switch on, and the daily publishing run
@@ -153,7 +154,7 @@ Payload side `data/pictures/library.ts`).
   the tool runs and inside it; an API key is never offered it, so Local Scout and every key-run job
   are kept out mechanically. As for `publishItem`, the server can't tell a chat from a scheduled
   run on the same OAuth connection; there the tool description (only on the owner's own words, or in
-  the daily publishing run) and the run's own instructions hold. The write is the server's, as above.
+  the cases of his standing permission) and the run's own instructions hold. The write is the server's, as above.
 
 ### Revising a live item on the owner's word: `draftRevision`
 

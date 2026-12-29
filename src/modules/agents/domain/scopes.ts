@@ -30,7 +30,7 @@ export type Scope = (typeof SCOPES)[number]
 export const SCOPE_LABELS: Record<Scope, string> = {
   read: 'Read published events, posts and categories',
   suggest: 'Suggest drafts and items for us to review, and keep its own run log',
-  publish: 'Publish or revise what the owner names',
+  publish: 'Publish, take back or revise items on the owner’s word or standing permission',
   runs: 'Read every AI agent’s run log and reports, without changing them',
   review: 'Review drafts another AI agent suggested, for the site’s publisher',
 }
