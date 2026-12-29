@@ -49,7 +49,7 @@ function Menu({
 
 export const MenuPanel = defineExample({
   purpose: 'A button that opens a short list of links; picking one closes the list',
-  of: ['PopoverMenu', 'PopoverMenuItem'],
+  of: 'PopoverMenu',
   render: () => (
     <Menu
       id="popover"
@@ -60,6 +60,27 @@ export const MenuPanel = defineExample({
       }
       bring={
         <Link variant="nav" href="#popover-bring">
+          What to bring
+        </Link>
+      }
+    />
+  ),
+})
+
+export const Rows = defineExample({
+  purpose: 'Each row holds one link or button; pressing it closes the list',
+  of: 'PopoverMenuItem',
+  render: () => (
+    <Menu
+      id="popover-row"
+      label="Open the rows"
+      meet={
+        <Link variant="nav" href="#popover-row-meet">
+          Where we meet
+        </Link>
+      }
+      bring={
+        <Link variant="nav" href="#popover-row-bring">
           What to bring
         </Link>
       }
