@@ -11,13 +11,14 @@ Market: Saturdays, January 2 through April 3, 2027, 8:00 am to 12:00 pm). Two co
 from ..parts import *
 from ..places import conifer, garver_front, garver_hall
 from ..props import crate_front, s_person
+from ..table import table_top
 
 PANEL = (["Winter market", "at Garver"], ["Sat., 8 a.m. to noon", "Jan. 2 to April 3", "3241 Garver Green", "Indoors, across town"])
 PPM = 205          # the stand and the people
 FLOOR = 690        # where the hall's wall meets the floor
 WOOD, WOOD2 = "#cfa468", "#a87f48"
-CLOTH = "#f7f1e6"   # the table top
-LEAF, LEAF2 = "#4f8e56", "#6fae6c"
+CLOTH = LINEN   # the table top
+LEAF, LEAF2 = TREE_DARK, TREE_GREEN
 CRUST, SCORE = "#c67f3d", "#f0c98f"      # bread and the cuts in it
 
 
@@ -85,7 +86,7 @@ def stand(x, y, w=3.0, h=.78):
     produce heaped along it and a paper banner across the cloth."""
     W_, top = w * PPM, y - h * PPM
     g = f'<ellipse cx="{x + W_ / 2:g}" cy="{y + 2}" rx="{W_ / 2 + 14:g}" ry="12" fill="#000" opacity=".16"/>'
-    g += f'<path d="M{x + 14},{top - 26:g} H{x + W_ - 14:g} L{x + W_:g},{top:g} H{x} Z" fill="{CLOTH}" {O}/>'
+    g += table_top(x + 14, x + W_ - 14, top - 26, top, 14, CLOTH)
     b = top - 6
     g += crate(x + 12, b, 150, 62, carrots(x + 42, b - 62, 5, 23))
     g += crate(x + 168, b, 124, 62, rounds(x + 194, b - 70, 3, 36, 20, "#8e2f56", lambda cx, cy: leaves(cx, cy + 4, 30)))
