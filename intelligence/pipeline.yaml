@@ -14,6 +14,15 @@ budgets:
   # Sampling while the sources are new (#390): a few items per run, taken in turns by source
   maxModelItemsPerRun: 6
   maxDraftsPerRun: 10
+# The daily publishing run (scheduled-run.md, #2185). `enabled: false` stops it alone; the scout goes
+# on drafting. The last two numbers say when the chain counts as stopped.
+publishing:
+  enabled: true
+  maxPicturesPerRun: 3
+  maxPictureReviews: 3
+  maxPublishedPerDay: 5
+  stalledAfterDays: 2
+  quietAfterDays: 7
 # How far ahead scout reads, in days, for a source that doesn't set its own `lookAheadDays` in
 # sources.yaml (#995, #1850). About ten weeks: events announced early are seen early, and each is
 # read again every run, so a change closer to its date comes back as an update.
@@ -118,8 +127,9 @@ stages:
     output: schemas/submission.schema.json
     model: none
 # Steps of the scheduled scout's run, not of the daily runner (scheduled-run.md): the report's
-# Patterns section, drawn from the scout's earlier reports (#1854), and the review of each draft by a
-# separate agent (#1975). Checked like a stage; never run by the runner.
+# Patterns section, drawn from the scout's earlier reports (#1854), the review of each draft by a
+# separate agent (#1975), and the daily publishing run's plan (#2185). Checked like a stage; never run
+# by the runner.
 reportSteps:
   - id: patterns
     prompt: prompts/patterns.md
@@ -130,4 +140,9 @@ reportSteps:
     prompt: prompts/review.md
     input: schemas/review-input.schema.json
     output: schemas/review.schema.json
+    model: high
+  - id: plan
+    prompt: prompts/plan.md
+    input: schemas/plan-input.schema.json
+    output: schemas/plan.schema.json
     model: high

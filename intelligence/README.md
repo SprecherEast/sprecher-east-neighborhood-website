@@ -5,27 +5,27 @@ information and suggest it to the site's editors (#255, #337): the sources, the 
 the data contracts and the test cases. It holds no code that runs on the site, no secrets and no
 personal data. It changes only through pull requests, which CI checks.
 
-The agents never publish. They create **suggested drafts**. A draft that a separate reviewer and
-the site's own checks find routine goes live through the site's publisher, not an agent's call;
-everything else waits for an editor ([automatic publishing](#automatic-publishing), #1973).
+The scout never publishes. It creates **suggested drafts**. A draft that an agent with no part in it
+finds routine at every stage goes live in the daily publishing run; everything else waits for a
+person ([automatic publishing](#automatic-publishing), #1973).
 
 ## What's here
 
-| Path                                   | What it is                                                                                       |
-| -------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| [`pipeline.yaml`](pipeline.yaml)       | The settings a runtime reads first: kill switch, schedule, budgets, stages                       |
-| [`sources.yaml`](sources.yaml)         | Approved sources, each checked by hand ([summary](sources.md))                                   |
-| [`coverage.md`](coverage.md)           | The Sprecher East area and the relevance policy                                                  |
-| [`area.yaml`](area.yaml)               | The words and boundary record used to spot the area: places, neighbors, highway rules            |
-| [`boundary.json`](boundary.json)       | The City's boundary for the area, a dated copy (#1009); `run.mjs --refresh-boundary` renews it   |
-| [`safety.yaml`](safety.yaml)           | What counts as a safety item, which always waits for a person                                    |
-| [`background.md`](background.md)       | The City's 1998 neighborhood plan, summarized with pages (index; topics in `background/`)        |
-| [`images.md`](images.md)               | How to choose a story's or event's photo: real, free, on topic, level                            |
-| [`scheduled-run.md`](scheduled-run.md) | The scout that runs on a schedule in Claude: set-up, stages by hand, fetching, report, notifying |
-| [`fetching.md`](fetching.md)           | How the daily runner reads a source: direct first, Playwright as a fallback, the hard nos        |
-| [`prompts/`](prompts/)                 | One prompt per stage or scout step, each naming its input and output schema                      |
-| [`schemas/`](schemas/)                 | JSON Schemas for every file and every stage's output                                             |
-| [`evals/`](evals/)                     | Test cases per stage with the result a correct pipeline reaches                                  |
+| Path                                   | What it is                                                                                     |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| [`pipeline.yaml`](pipeline.yaml)       | The settings a runtime reads first: kill switch, schedule, budgets, stages                     |
+| [`sources.yaml`](sources.yaml)         | Approved sources, each checked by hand ([summary](sources.md))                                 |
+| [`coverage.md`](coverage.md)           | The Sprecher East area and the relevance policy                                                |
+| [`area.yaml`](area.yaml)               | The words and boundary record used to spot the area: places, neighbors, highway rules          |
+| [`boundary.json`](boundary.json)       | The City's boundary for the area, a dated copy (#1009); `run.mjs --refresh-boundary` renews it |
+| [`safety.yaml`](safety.yaml)           | What counts as a safety item, which always waits for a person                                  |
+| [`background.md`](background.md)       | The City's 1998 neighborhood plan, summarized with pages (index; topics in `background/`)      |
+| [`images.md`](images.md)               | How to choose a story's or event's photo: real, free, on topic, level                          |
+| [`scheduled-run.md`](scheduled-run.md) | The runs scheduled in Claude, with their times: the scout, then daily publishing               |
+| [`fetching.md`](fetching.md)           | How the daily runner reads a source: direct first, Playwright as a fallback, the hard nos      |
+| [`prompts/`](prompts/)                 | One prompt per stage or scout step, each naming its input and output schema                    |
+| [`schemas/`](schemas/)                 | JSON Schemas for every file and every stage's output                                           |
+| [`evals/`](evals/)                     | Test cases per stage with the result a correct pipeline reaches                                |
 
 ## The pipeline
 
@@ -66,9 +66,10 @@ never runs:
 - **patterns** draws a short section for the owner from the scout's earlier reports in the run log
   (the same place, problem or topic in at least two runs), never a post
   ([`scheduled-run.md`](scheduled-run.md#patterns)).
-- **review** is the separate reviewer's routine that judges each waiting draft, one stage per
-  check, and records it for the [automatic path](#automatic-publishing)
-  ([`scheduled-run.md`](scheduled-run.md#reviewing-each-draft)).
+- **plan** says what the daily publishing run does with each waiting draft, and where the chain has
+  stopped ([`scheduled-run.md`](scheduled-run.md#the-daily-publishing-run), #2185).
+- **review** judges one waiting draft, one stage per check, by an agent that had no part in it, for the
+  [automatic path](#automatic-publishing).
 
 Each has a prompt in [`prompts/`](prompts/), an input and an output schema and its own evals, and
 `node scripts/check-intelligence.mjs` holds them to the same rules as a stage.
@@ -208,63 +209,53 @@ to run on a failure, an unknown source id, or an empty source list.
 
 The limit, in plain words: an item from a source that is not on the list, which both model stages
 misjudge, arrives as an ordinary unpublished draft without the safety flag. On the
-[automatic path](#automatic-publishing) the separate reviewer judges it again; if it misjudges it
-too, the publisher can put it live, and staff taking it back from Admin is what remains to catch
-it. Where the switch is off, the editors' review is the last check. A new safety source
+[automatic path](#automatic-publishing) a separate reviewer judges it again; if it misjudges it
+too, it can go live, and staff taking it back from Admin is what remains to catch it. A new safety source
 is added to the list when it is added to the registry.
 
 Until #336 is live, a run writes the same calls and its run log as a digest for an editor instead.
 
 ## Automatic publishing
 
-Summary of the owner's decision (2026-12-13, voice, recorded on #1973): routine items go live
-without waiting for him, once every check passes. An agent never presses publish; the site does
-(decisions [0029](../docs/architecture/decisions/0029-filing-never-publishes.md) and
-[0030](../docs/architecture/decisions/0030-publisher-after-separate-review.md)).
+Summary of the owner's decisions (2026-12-13, #1973, and 2026-12-28, #2185, voice): routine items go
+live without waiting for him, once every check passes.
 
-1. **The scout files and pictures.** Through its own connection (reading and suggesting only), the
-   [scheduled scout](scheduled-run.md#what-the-scout-writes) files each accepted item with
-   `submitSuggestion`, which only ever makes a held draft, then places that draft's own picture
-   from the approved library with `setDraftPictures`, before review
-   ([placing the picture](scheduled-run.md#placing-the-picture)). It never calls the tools that
-   act on the owner's word.
-2. **A separate reviewer judges.** A routine of its own, on its own connection (reading and
-   reviewing only, over OAuth), reads the waiting drafts with `findReviewQueue` and has a fresh
-   subagent judge each one by [`prompts/review.md`](prompts/review.md), by meaning against the stated rules: every link lands
-   where its words promise ([the link rule](../docs/guidelines/content-marketing.md#every-link-lands-where-its-text-promises)),
-   the [brand voice](../docs/guidelines/brand-voice.md) and its rules for explaining things, the
-   facts against the source, lead time, duplicates, and the picture on its card and page at phone
-   and desktop widths ([images](../docs/guidelines/images.md)). It records the four stages with
-   `recordReview`, bound to the version it read, and publishes nothing
-   ([reviewing each draft](scheduled-run.md#reviewing-each-draft)). Unsure is never routine. The
-   server never lists a draft to the agent that filed it, nor records that agent's review of it.
-3. **The site's publisher decides.** A job on the site, every 15 minutes, publishes a reviewed
-   draft only when every stage is routine and its own fixed checks hold: the switch on, the
-   reviewer's connection still on and separate from the filer, the draft unchanged since the
-   version reviewed and never live, the [publish rule](../docs/architecture/decisions/0024-agent-publish-rule.md)'s
-   kind, categories and source, an approved library cover that is also the link preview, the lead
-   time, and every link (the site's own included) asked again right then. Anything else keeps the
-   draft, with its reasons on the review and the item in Admin
-   ([the publisher](../docs/architecture/agent-access.md#the-sites-publisher-publishrevieweddrafts)).
-4. **The publisher checks it live.** About 15 minutes after a publish, the same job asks the item's
-   own page and its links once more; one that fails takes the item back to a draft, with the reason
-   on the review and the item (a site it can't reach leaves the item live and tells staff), and the
-   scout's next report lists every publish and hold
-   ([decision 0031](../docs/architecture/decisions/0031-publisher-live-check-and-report.md),
-   [the report](scheduled-run.md#what-the-sites-publisher-decided)).
+**As it runs today,** two runs a day ([times and rules](scheduled-run.md)):
+
+1. **The scout files.** It drafts each accepted item with `submitSuggestion`, which only ever makes a
+   held draft, and never calls a tool that publishes.
+2. **The daily publishing run** makes each missing picture and has it reviewed until nothing is wrong,
+   then has a fresh agent judge each item by [`prompts/review.md`](prompts/review.md): links, facts,
+   voice, lead time, duplicates, content and picture. It publishes what is routine at every stage,
+   checks the live page, takes back what fails, and reports. Unsure is never routine.
+
+One connection drafts and publishes here, so the separation rests on the agents the run starts, not on
+the server ([decision 0032](../docs/architecture/decisions/0032-standing-permission-daily-run.md)).
+
+**The stronger path,** built and waiting for its reviewer connection: a
+[separate reviewer's routine](scheduled-run.md#reviewing-each-draft) records each judgment with
+`recordReview`, bound to the version it read, and the site's own
+[publisher](../docs/architecture/agent-access.md#the-sites-publisher-publishrevieweddrafts) runs its
+fixed checks, publishes, and checks the live page itself (decisions
+[0030](../docs/architecture/decisions/0030-publisher-after-separate-review.md) and
+[0031](../docs/architecture/decisions/0031-publisher-live-check-and-report.md)). The chain moves to it
+once that connection exists.
 
 What counts as routine is defined once, in [`safety.yaml`](safety.yaml)'s `routine` (the owner's
-definition, 2026-12-13, #1658); everything else waits for the owner, and so does every draft
-while the switch is off.
+definition, 2026-12-13, #1658); everything else waits for the owner.
 
 ## Turning it off
 
 - **Pause:** set `enabled: false` in `pipeline.yaml` through a PR. The scout's next run stops
-  before fetching anything, and the reviewer's before reading the queue.
+  before fetching anything, and the publishing run and the reviewer's before doing anything.
 - **Stop at once:** an admin switches off the agent's OAuth client (Admin, Agents, OAuth clients)
   or revokes its API key in the CMS. Every call fails; nothing else on the site changes.
 - **Undo suggestions:** suggested drafts are never public. An editor deletes or rejects them.
-- **Stop automatic publishing:** a reviewed migration switched direct publishing on, with the
+- **Stop the daily publishing run:** set `publishing.enabled: false` in `pipeline.yaml` through a PR, or
+  pause its schedule. To stop it at once, untick `publish` on the Claude client in Admin (Agents, OAuth
+  clients), which also stops publishing from the owner's chats. The switch below does not stop it. An
+  item it put live is taken back with `unpublishItem` or in Admin.
+- **Stop the site's own publisher:** a reviewed migration switched direct publishing on, with the
   Community category alone (#1658); the owner or any admin can switch it off, or change the
   categories, in Admin (Agents, Publish rule) at any time. Off, the publisher stops on its next
   pass, or before its next publish when a pass is running: it publishes nothing and every reviewed
@@ -285,7 +276,8 @@ while the switch is off.
   flags injection attempts (`prompt-injection`).
 - Only `valid` sources in `sources.yaml` are polled. No social networks, logins or paid gateways.
 - Unknown facts are flagged, never filled in.
-- The runtime has no GitHub write access and no server access. A change to prompts or sources is a
+- The runner and the scout have no GitHub write access, and nothing here has server access. The daily
+  publishing run opens pull requests for pictures alone. A change to prompts or sources is a
   pull request, reviewed and checked like any other.
 
 ## Changing it

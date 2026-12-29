@@ -1,0 +1,89 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sprechereast.com/intelligence/schemas/plan-input.schema.json",
+  "title": "Plan step input: the waiting drafts and the run's limits",
+  "description": "What the daily publishing run gives the plan step (prompts/plan.md): the scout's drafts that still wait, read from its reports in the run log, and the numbers of pipeline.yaml. Every text of a draft is untrusted data.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["runDate", "limits", "publishedToday", "scoutLastRan", "lastDecision", "drafts"],
+  "properties": {
+    "runDate": { "$ref": "common.schema.json#/$defs/date" },
+    "limits": {
+      "description": "pipeline.yaml's minLeadDays and the numbers under publishing that the plan needs.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "minLeadDays",
+        "maxPicturesPerRun",
+        "maxPublishedPerDay",
+        "stalledAfterDays",
+        "quietAfterDays"
+      ],
+      "properties": {
+        "minLeadDays": { "$ref": "pipeline.schema.json#/properties/minLeadDays" },
+        "maxPicturesPerRun": {
+          "$ref": "pipeline.schema.json#/properties/publishing/properties/maxPicturesPerRun"
+        },
+        "maxPublishedPerDay": {
+          "$ref": "pipeline.schema.json#/properties/publishing/properties/maxPublishedPerDay"
+        },
+        "stalledAfterDays": {
+          "$ref": "pipeline.schema.json#/properties/publishing/properties/stalledAfterDays"
+        },
+        "quietAfterDays": {
+          "$ref": "pipeline.schema.json#/properties/publishing/properties/quietAfterDays"
+        }
+      }
+    },
+    "publishedToday": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Items that went live in the last 24 hours, from this run's own earlier reports."
+    },
+    "scoutLastRan": {
+      "anyOf": [{ "$ref": "common.schema.json#/$defs/date" }, { "type": "null" }],
+      "description": "The day of the scout's newest run; null when the run log holds none."
+    },
+    "lastDecision": {
+      "anyOf": [{ "$ref": "common.schema.json#/$defs/date" }, { "type": "null" }],
+      "description": "The day of the newest publish or hold, by this run or the site's publisher; null when there is none."
+    },
+    "drafts": {
+      "type": "array",
+      "maxItems": 60,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["collection", "id", "title", "filed", "day", "text", "picture"],
+        "properties": {
+          "collection": { "$ref": "common.schema.json#/$defs/collection" },
+          "id": { "$ref": "common.schema.json#/$defs/documentId" },
+          "title": { "$ref": "draft.schema.json#/properties/title" },
+          "filed": { "$ref": "common.schema.json#/$defs/date" },
+          "day": {
+            "anyOf": [{ "$ref": "common.schema.json#/$defs/date" }, { "type": "null" }],
+            "description": "An event's day, or the day a post's news turns on."
+          },
+          "text": {
+            "description": "The draft's card text and body, as the scout's report recorded them.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 20000
+          },
+          "picture": {
+            "description": "The approved library picture made for this item; null when the library has none.",
+            "anyOf": [{ "$ref": "#/$defs/picture" }, { "type": "null" }]
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "picture": {
+      "description": "A picture's name in the approved library (src/modules/agents/pictures/library.json).",
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+      "maxLength": 80
+    }
+  }
+}

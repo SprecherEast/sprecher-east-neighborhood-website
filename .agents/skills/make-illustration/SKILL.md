@@ -6,15 +6,18 @@ description: Make a picture for a post or an event with the shared illustration 
 # make-illustration
 
 One tool makes every post and event picture: [`scripts/illustrations/`](../../../scripts/illustrations/README.md).
-Read its README for the layout. The rules about what a good picture is live in
+Read its README for the layout. Which model makes a picture is in
+[model selection](../../../docs/process/agent-runs.md#model-selection); start another agent on it when
+you are not that model. The rules about what a good picture is live in
 [Images made for the site](../../../docs/guidelines/images.md); this skill is the procedure.
 
 ## What a good picture is
 
 - **The scene shows the subject.** With the panel hidden, a neighbor can say what the item is about.
   One focal subject is drawn large, taken from what the item is about (the place, the object, the
-  action), never generic people on a street. Mark it with `parts.focal` (or `parts.focal_group` for one
-  moment made of a few parts). A place the post names is the real one, drawn from photographs; a kind
+  action), in one place a person could really come across, never generic people on a street or
+  separate things from the text side by side. Mark it with `parts.focal` (or `parts.focal_group` for one
+  moment made of a few parts). It is drawn from photographs (step 2); a kind
   of project is one the source documents.
 - **One real-world scale.** People, vehicles, buildings and objects in a scene share one
   pixels-per-metre, and buildings and the focal subject are larger than people. Size parts with the
@@ -41,11 +44,14 @@ What it cannot judge (does the scene say the subject?) is the author's critique,
 1. **Find the subject's facts.** Read the post or event (live, through its API page) and take its
    panel lines from it. If the item already has panel text, use it word for word. Check the site for
    an existing picture of the same subject first.
-2. **Reuse what is established.** A real place that already has an illustration is a part in
-   `places.py`. Use it unchanged. If the owner supplied a photo or aerial, trace it into a new part
-   there and name the source in its docstring. If nothing was supplied, draw a sensible scene with no
-   invented named landmark and do not stop to ask for a photo.
-3. **Concept, then mock up.** Name the focal subject in one sentence, from the item's own text. For a
+2. **Look before drawing.** A real place that already has an illustration is a part in
+   `places.py`. Use it unchanged. For anything else, find several real photographs of the subject,
+   whether a place, an event or an object, and study its shape, colors, materials, sign and
+   character ([images](../../../docs/guidelines/images.md), rule 29). List each in the pull request:
+   its address and what it shows. If the owner supplied a photo or aerial, trace it into a new part
+   and name the source in its docstring. Don't stop to ask for a photo, and invent no named landmark.
+3. **Concept, then mock up.** Say in one sentence what a person standing there would see, from the
+   item's own text and the photographs; if nobody could ever stand there, choose another concept. For a
    new subject sketch two distinct concepts. Add each as a function in `scripts/illustrations/scenes/`,
    register it in `scenes/__init__.py`, and build it: `python3 -m scripts.illustrations.build --out DIR
 --render --only NAME`. Build from `parts.py` and `props.py`; a part drawn the second time is added
@@ -59,16 +65,18 @@ What it cannot judge (does the scene say the subject?) is the author's critique,
 5. **Agree the look.** Show the owner every mockup beside the current picture at card size, and make
    the final only after he agrees; for a new subject, show each of the two concepts. For a routine
    item that publishes itself, a reviewer that had no part in the picture agrees the look in his
-   place, picks between the two concepts for a new subject, and judges it at card size and at phone and desktop width
-   against the rules of the item's kind (the news scenes for a post or an event; for an event, its
-   date badge fully visible too); anything the reviewer is unsure of goes to him
-   ([images](../../../docs/guidelines/images.md), rule 27).
+   place and picks between the two concepts for a new subject. It follows
+   [`references/picture-review.md`](references/picture-review.md): fix what it finds and have a fresh
+   reviewer look again, until no finding is left. An unattended run stops at `maxPictureReviews`
+   (`intelligence/pipeline.yaml`), and then the item is held, never published with a weak picture.
+   Anything the reviewer is unsure of goes to him ([images](../../../docs/guidelines/images.md),
+   rule 27).
 6. **Check.** `python3 -m scripts.illustrations.build --check` must report no problems. Pictures made
    before the rules are skipped until redrawn (`PRE_RULES_SCENES`); `--audit` judges them too.
 7. **Review, publish, verify.** Run [`visual-design-review`](../visual-design-review/SKILL.md) on the
    finished JPG, then compare every panel line with the item's text. An agent adds it to the
    approved library (`src/modules/agents/pictures/` and its `library.json` entry, with its license and alt text
-   that includes the panel's words) through its own pull request, never an upload
+   that includes the panel's words) through a pull request that holds only pictures, never an upload
    ([images](../../../docs/guidelines/images.md)); once merged, the item gets it as both its picture
    and its link-preview picture. Once the item is live, open its page at phone and desktop width:
    right after the owner publishes it, or, for a routine item, once the site's publisher (#1976)

@@ -33,7 +33,9 @@ Five things, in this order, in one reply. Nothing here waits for the owner befor
    that failed again and again is a wall the workers keep hitting: say so in one line with
    its count, and file or find the issue that fixes its cause
    ([watch list](../../../docs/process/watch-list.md)). Add anything else from the watch list that
-   repeated. Nothing repeated: say nothing.
+   repeated. Nothing repeated: say nothing. An open issue titled "Daily publishing needs attention"
+   comes first ([when the chain stops](../../../intelligence/scheduled-run.md#the-daily-publishing-run)):
+   fix what stopped it, and bring the owner only what is his.
 
 2. **The owner's open questions.** Everything labeled `needs owner`, open, oldest first, one line
    each: number, plain title, how long it has waited. Pull requests count too (the issues endpoint
