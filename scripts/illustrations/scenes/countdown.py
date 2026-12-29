@@ -34,12 +34,6 @@ def stage(x0, x1, ppm):
     return g
 
 
-def balloon(x, y, r, fill):
-    return (f'<path d="M{x},{y + r} q-6,40 4,80" stroke="#c6cdd9" stroke-width="2" fill="none"/>'
-            f'<ellipse cx="{x}" cy="{y}" rx="{r * .85:g}" ry="{r}" fill="{fill}" {O}/>'
-            f'<path d="M{x - 5},{y + r} l5,9 l5,-9 Z" fill="{fill}" {O}/>')
-
-
 def scene_countdown():
     k = EVENT_SCENE_SCALE
     b = f'<rect width="{W}" height="{H}" fill="{ROOM}"/>'

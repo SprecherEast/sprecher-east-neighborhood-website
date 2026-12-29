@@ -1,7 +1,7 @@
 from ..parts import *
 from ..places import *
 import math
-LEAFC=["#d98a3c","#e8b83b","#c4562f","#e2a032","#b64329"]
+LEAFC=["#d98a3c",GOLDEN,"#c4562f","#e2a032","#b64329"]
 
 def leaf(cx,cy,r,rot,col):
     return (f'<g transform="translate({cx:.1f},{cy:.1f}) rotate({rot})"><path d="M0,{-r} Q{r*.95},{-r*.25} 0,{r} Q{-r*.95},{-r*.25} 0,{-r} Z" fill="{col}" stroke="{NAVY}" stroke-width="2.2" stroke-linejoin="round"/>'
@@ -65,7 +65,7 @@ def scene_trash():
 def scene_leaves():
     b=grass()
     b+=street(650,40)+f'<rect x="-10" y="690" width="1700" height="54" fill="#bcd6b4" stroke="{NAVY}" stroke-width="{SW}"/><rect x="-10" y="744" width="1700" height="14" fill="#d8dde6" stroke="{NAVY}" stroke-width="{SW}"/><rect x="-10" y="758" width="1700" height="150" fill="#34405f" stroke="{NAVY}" stroke-width="{SW}"/><path d="M0,840 L1700,840" stroke="{YEL}" stroke-width="5" stroke-dasharray="40 26"/>'
-    b+=tree(150,650,500,c="#e2a032",d="#c4762b")+tree(480,650,450,c="#d9583a",d="#b64329")+tree(790,650,410,c="#e8b83b",d="#d0902c")
+    b+=tree(150,650,500,c="#e2a032",d="#c4762b")+tree(480,650,450,c="#d9583a",d="#b64329")+tree(790,650,410,c=GOLDEN,d="#d0902c")
     b+=mound(270,732,300,150,"a",1)+mound(650,732,260,130,"b",2)+bag(840,736)
     b+=person(460,740,.95,shirt="#4f8fc0",pants="#2b3556",skin="#a8714f",hat="beanie",cap=RED)
     b+=rake_between(395,732,445,625)

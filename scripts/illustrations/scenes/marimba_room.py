@@ -24,7 +24,7 @@ def sitter(x,y,s,skin,shirt,pants,hair,pose="chair",**kw):
         g+=f'<rect x="-34" y="-62" width="68" height="10" rx="3" fill="#8c96a8" {o}/>'
         for s_ in (-1,1):
             g+=f'<rect x="{-20 if s_<0 else 2}" y="-72" width="18" height="22" rx="5" fill="{pants}" {o}/><rect x="{-19 if s_<0 else 4}" y="-54" width="15" height="50" rx="5" fill="{pants}" {o}/>'
-            g+=f'<ellipse cx="{s_*12}" cy="-4" rx="12" ry="5.5" fill="#2b2b36" {o}/>'
+            g+=f'<ellipse cx="{s_*12}" cy="-4" rx="12" ry="5.5" fill="{SHOE}" {o}/>'
         g+=upper(42,skin,shirt,hair,**kw)
     else:
         g+=f'<path d="M-44,-6 Q-44,-26 -14,-24 L0,-16 L14,-24 Q44,-26 44,-6 Q44,4 30,2 L-30,2 Q-44,4 -44,-6 Z" fill="{pants}" {o}/>'

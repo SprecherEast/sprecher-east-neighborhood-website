@@ -84,15 +84,6 @@ def kick_drum(x, y, ppm, lines, d=.66):
     return g
 
 
-def string_lights(x0, x1, y, sag, n):
-    """A sagging string of warm bulbs from x0 to x1 at height y."""
-    g = f'<path d="M{x0},{y} Q{(x0 + x1) / 2:g},{y + 2 * sag} {x1},{y}" fill="none" stroke="#4a5168" stroke-width="3"/>'
-    for k in range(1, n):
-        t = k / n; bx = x0 + (x1 - x0) * t; by = y + 4 * sag * t * (1 - t)
-        g += f'<circle cx="{bx:g}" cy="{by + 10:g}" r="9" fill="#f2b632"/><circle cx="{bx:g}" cy="{by + 10:g}" r="18" fill="#f2b632" opacity=".18"/>'
-    return g
-
-
 def scene_atmosphere():
     p = 1150                                                               # a close view of the deck
     b = f'<rect width="{W}" height="{H}" fill="{ROOM}"/>'
@@ -111,7 +102,7 @@ def scene_needtobreathe():
     p = 560                                                                # guitars, drum and stool at one scale
     b = f'<rect width="{W}" height="{H}" fill="{ROOM}"/>'
     c = floor()
-    c += string_lights(440, 940, 70, 40, 9) + string_lights(440, 940, 190, 30, 7)
+    c += bulbs(440, 940, 70, 40, 9) + bulbs(440, 940, 190, 30, 7)
     c += kick_drum(735, STAGE + 60, p, ["THE LONG", "SURRENDER", "TOUR"])
     c += f'<rect x="300" y="{STAGE - 160}" width="150" height="18" rx="6" fill="#8b6a46" {O}/>'      # a stool
     c += f'<path d="M318,{STAGE - 142} L300,{STAGE + 60} M432,{STAGE - 142} L450,{STAGE + 60} M310,{STAGE - 20} L440,{STAGE - 20}" stroke="#6b4b3a" stroke-width="10"/>'

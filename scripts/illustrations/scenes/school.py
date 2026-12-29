@@ -3,7 +3,7 @@ from ..places import *
 
 def scene_school():
     b=backdrop()
-    b+=tree(910,716,300,c="#7fb877",d="#5a9a60")
+    b+=tree(910,716,300,c=TREE_PALE,d="#5a9a60")
     b+=cloud(640,150,1.2)
     d=f'stroke="{NAVY}" stroke-width="{SW}" stroke-dasharray="14 10" stroke-linejoin="round"'
     t=f'fill="none" stroke="{NAVY}" stroke-width="3" stroke-dasharray="8 6"'

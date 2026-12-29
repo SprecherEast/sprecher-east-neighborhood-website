@@ -78,7 +78,7 @@ def scene_parking():
         left_edge,right_edge=x,x+ROAD_W
         b+=snow_bank(left_edge,TOP+14,BOTTOM-10,10 if cars_left else 15,14 if cars_left else 25,+1)
         b+=snow_bank(right_edge,TOP+14,BOTTOM-10,15 if cars_left else 10,25 if cars_left else 14,-1)
-        for k,col in enumerate((BLUE,RED,"#e8b83b")):
+        for k,col in enumerate((BLUE,RED,GOLDEN)):
             b+=car_from_above(x+(16 if cars_left else 152),TOP+20+k*172,col)
         lane_cx=x+ROAD_W*.75 if cars_left else x+ROAD_W*.25
         if cars_left:   # the plow drives up the clear right lane

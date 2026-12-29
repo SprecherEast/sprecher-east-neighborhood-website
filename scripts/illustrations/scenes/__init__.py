@@ -27,6 +27,11 @@ from .garver_market import scene_garver_arrival, scene_garver_market
 from .holiday_trees import scene_tree_terrace, scene_tree_truck
 from .candlelight_hike import scene_candle_trail
 from .thanksgiving_table import scene_thanksgiving_bags, scene_thanksgiving_table
+from .physics_show import scene_physics_show
+from .mural import scene_mural
+from .community_dinner import scene_community_dinner
+from .garver_birthday import scene_garver_birthday
+from .reading_bingo import scene_reading_bingo
 
 SCENES = {
     "school": scene_school,
@@ -61,4 +66,9 @@ SCENES = {
     "candle_trail": scene_candle_trail,
     "thanksgiving_table": scene_thanksgiving_table,
     "thanksgiving_bags": scene_thanksgiving_bags,
+    "physics_show": scene_physics_show,
+    "mural": scene_mural,
+    "community_dinner": scene_community_dinner,
+    "garver_birthday": scene_garver_birthday,
+    "reading_bingo": scene_reading_bingo,
 }
