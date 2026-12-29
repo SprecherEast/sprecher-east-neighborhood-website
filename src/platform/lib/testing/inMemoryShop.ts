@@ -139,7 +139,7 @@ function readOf<Draft extends Pictured>(
       coverId: live?.draft.coverId ?? null,
       previewImageId: live?.draft.previewImageId ?? null,
     },
-    differsFromLive: live && fieldsApart(live.draft, latest.draft),
+    differsFromLive: live && !historyUnreadable ? fieldsApart(live.draft, latest.draft) : null,
     provenance: {
       sourceName: item.sourceName,
       sourceUrl: item.sourceUrl,

@@ -146,19 +146,16 @@ export function payloadSuggestions<
           const item = await readStored(req, collection, id)
           if (!item) return null
           const { coverId, previewImageId } = binding.toDraft(item.live)
+          const isLive = item.state.liveStatus === 'published'
           return {
             state: item.state,
             slug: item.slug,
             draft: binding.toDraft(item.latest),
-            // Nothing is live while the live row is a draft
-            livePictures:
-              item.state.liveStatus === 'published'
-                ? { coverId, previewImageId }
-                : { coverId: null, previewImageId: null },
+            livePictures: isLive
+              ? { coverId, previewImageId }
+              : { coverId: null, previewImageId: null },
             differsFromLive:
-              item.state.liveStatus === 'published'
-                ? differingFields(item.live, item.latest)
-                : null,
+              isLive && item.state.latestVersion ? differingFields(item.live, item.latest) : null,
             provenance: provenanceOf(item.latest),
           }
         },
