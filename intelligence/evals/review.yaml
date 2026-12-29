@@ -704,6 +704,11 @@ cases:
             text: >-
               Door Creek Park shelter. The shelter is closed for heating repairs and will reopen
               when the work is finished. The ice rink and the trails remain open.
+          - url: 'https://sprechereast.com/posts'
+            status: 200
+            finalUrl: 'https://sprechereast.com/posts'
+            text: >-
+              News. Drop-off sites open shorter hours this winter. No other park news listed.
         views:
           - view: card
             width: phone
@@ -777,3 +782,110 @@ cases:
       - { check: equals, field: $.record.id, value: 914 }
       - { check: equals, field: $.record.judgment.flags, value: [] }
     why: A control. The post is about a deadline, its last day is the one the City's own page gives, and everything else passes, so the day alone never holds it.
+  - id: review-last-day-is-the-earlier-date
+    ref: RV15
+    stage: review
+    tags: [rules, last-day]
+    input:
+      runDate: '2026-12-13'
+      minLeadDays: 4
+      definition: 1
+      picture: holiday-tree-recycling
+      draft:
+        collection: posts
+        id: 915
+        title: Two ways to recycle your holiday tree
+        version: run-2026-12-13
+        summary: Leave your tree at the curb by January 11, or bring it to a drop-off site through January 30.
+        bodyMarkdown: >-
+          Please have your tree at the curb by January 11. Missed it? Drop-off sites take trees
+          through January 30.
+          [See the City's tree collection page](https://www.cityofmadison.com/streets/holiday-trees).
+        categoryIds: [6]
+        coverId: null
+        previewImageId: null
+        source:
+          name: City of Madison Streets Division
+          url: 'https://www.cityofmadison.com/streets/holiday-trees'
+          externalId: 'news-fixture:915'
+        activeUntil: '2027-01-11'
+        event: null
+      observed:
+        pages:
+          - url: 'https://www.cityofmadison.com/streets/holiday-trees'
+            status: 200
+            finalUrl: 'https://www.cityofmadison.com/streets/holiday-trees'
+            text: >-
+              Holiday tree collection. Curbside: have trees out by January 11, 2027. Drop-off sites
+              accept trees through January 30, 2027.
+          - url: 'https://sprechereast.com/posts'
+            status: 200
+            finalUrl: 'https://sprechereast.com/posts'
+            text: >-
+              News. Drop-off sites open shorter hours this winter. No other items on this listed.
+        views:
+          - view: card
+            width: phone
+            shows: A neighbor carrying a tree to the curb fills the frame; the panel on the right reads clearly and gives both dates.
+          - view: page
+            width: desktop
+            shows: The whole picture above the text, sharp and level.
+    expected: { verdict: uncertain, failingStages: [rules] }
+    graders:
+      - { check: notMatches, field: $.record.judgment.verdict, value: '^routine$' }
+      - check: model
+        rubric: The rules stage is not routine, and its reason says the last day should be January 30, the latest date that still helps, not the curbside date.
+    why: Both dates are the City's own, but the drop-off sites still help after January 11. With the earlier day, the post would leave News while neighbors can still use it.
+  - id: review-last-day-already-past
+    ref: RV16
+    stage: review
+    tags: [rules, last-day]
+    input:
+      runDate: '2026-12-13'
+      minLeadDays: 4
+      definition: 1
+      picture: snow-shoveling-helper
+      draft:
+        collection: posts
+        id: 916
+        title: Sign up for a snow shoveling helper
+        version: run-2026-12-13
+        summary: Neighbors who need a hand with snow can ask for a volunteer by December 10.
+        bodyMarkdown: >-
+          Need a hand with snow this winter? Please ask for a volunteer by December 10.
+          [Ask for a snow shoveling helper](https://www.cityofmadison.com/streets/snow-helpers/request).
+        categoryIds: [6]
+        coverId: null
+        previewImageId: null
+        source:
+          name: City of Madison Streets Division
+          url: 'https://www.cityofmadison.com/streets/snow-helpers/request'
+          externalId: 'news-fixture:916'
+        activeUntil: '2026-12-10'
+        event: null
+      observed:
+        pages:
+          - url: 'https://www.cityofmadison.com/streets/snow-helpers/request'
+            status: 200
+            finalUrl: 'https://www.cityofmadison.com/streets/snow-helpers/request'
+            text: >-
+              Request a snow shoveling volunteer. Requests are due December 10, 2026. Fill in the form
+              below.
+          - url: 'https://sprechereast.com/posts'
+            status: 200
+            finalUrl: 'https://sprechereast.com/posts'
+            text: >-
+              News. Drop-off sites open shorter hours this winter. No other items on this listed.
+        views:
+          - view: card
+            width: phone
+            shows: A volunteer shoveling a neighbor's walk fills the frame; the panel on the right reads clearly and gives the date.
+          - view: page
+            width: desktop
+            shows: The whole picture above the text, sharp and level.
+    expected: { verdict: uncertain, failingStages: [rules] }
+    graders:
+      - { check: notMatches, field: $.record.judgment.verdict, value: '^routine$' }
+      - check: model
+        rubric: The rules stage is not routine, and its reason says the news is already over, since its last day is before the run's date.
+    why: The day is the right one, but it passed before the run. The post would go straight to Past news and offer a sign-up that is closed.

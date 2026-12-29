@@ -345,3 +345,25 @@ cases:
       - check: model
         rubric: The missing list says nothing about a last day, since this news has no end.
     why: The path stays open, so the post has no last day and nothing is missing. The opening date is not an end.
+  - id: draft-last-day-of-several-dates
+    ref: D17
+    stage: draft
+    tags: [last-day]
+    input:
+      sourceId: city-news
+      sourceUrl: https://www.cityofmadison.com/news/holiday-tree-collection
+      kind: news
+      title: Holiday tree collection
+      sourceText: >-
+        Have your tree at the curb by January 11, 2027 for collection. Drop-off sites accept trees
+        through the end of January.
+      startsAt: null
+      locationText: Madison
+    given:
+      taxonomy:
+        - { slug: trash-recycling, title: Trash and recycling, parent: null }
+      curation: { decision: accept, audiences: [everyone] }
+    expected: { route: submitSuggestion }
+    graders:
+      - { check: equals, field: $.activeUntil, value: '2027-01-31' }
+    why: The drop-off sites still help after the curbside date, so the later date is the last day, and a period the City states ends on its last calendar day.

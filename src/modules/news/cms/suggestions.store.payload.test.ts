@@ -150,6 +150,19 @@ describe('"Current until" (#1817)', () => {
     await desk.saveDraft(id, { currentUntil: null }, how)
     expect(await activeUntilOf(id)).toBeNull()
   })
+
+  it('reads the day back as a calendar day, or none (#2206)', async () => {
+    const id = await stored(false)
+    const { desk } = await store()
+    const dayRead = async () => (await desk.read(id))?.draft.currentUntil
+    expect(await dayRead()).toBeNull()
+    await desk.saveDraft(
+      id,
+      { currentUntil: '2026-12-08' },
+      { decision: 'Set.', versionOnly: false },
+    )
+    expect(await dayRead()).toBe('2026-12-08')
+  })
 })
 
 describe('a read that fails', () => {
