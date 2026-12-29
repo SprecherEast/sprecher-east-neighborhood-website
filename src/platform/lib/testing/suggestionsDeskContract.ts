@@ -116,6 +116,20 @@ export function describeDeskContract<
       expect(lastDecision(item?.state.publishDecision)).toBe('Edited.')
     })
 
+    it('saves over the version named only while it is the latest (#2208)', async () => {
+      const { store, id } = await withStored()
+      const version = (await store.desk.read(id))?.state.latestVersion ?? ''
+      const how = { decision: 'Edited.', versionOnly: false, version }
+
+      const first = await store.desk.saveDraft(id, harness.retitle('Edited'), how)
+      const before = await store.desk.read(id)
+      const second = await store.desk.saveDraft(id, harness.retitle('Edited late'), how)
+
+      expect(first).toMatchObject({ status: 'saved' })
+      expect(second).toEqual({ status: 'stale' })
+      expect(await store.desk.read(id)).toEqual(before)
+    })
+
     it('refuses a full save on a live item and changes nothing', async () => {
       const store = await harness.create()
       const suggestion = harness.suggestion(1)

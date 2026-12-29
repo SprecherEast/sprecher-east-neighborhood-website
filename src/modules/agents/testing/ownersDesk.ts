@@ -8,6 +8,7 @@ import type {
   ReviewState,
   RichTextValue,
   SaveAnswer,
+  VersionedSaveAnswer,
 } from '@/platform/lib'
 import { p, root } from '@/platform/lib/lexicalNodes'
 
@@ -125,7 +126,7 @@ export function deskOf(found: ReviewedItem<EventDraft> | null) {
     read: vi.fn(async (_id: ItemId) => found),
     publish: vi.fn(async (..._args: unknown[]): Promise<SaveAnswer> => SAVED),
     takeBack: vi.fn(async (..._args: unknown[]): Promise<SaveAnswer> => SAVED),
-    saveDraft: vi.fn(async (..._args: unknown[]): Promise<SaveAnswer> => SAVED),
+    saveDraft: vi.fn(async (..._args: unknown[]): Promise<VersionedSaveAnswer> => SAVED),
   }
 }
 export type StubDesk = ReturnType<typeof deskOf>

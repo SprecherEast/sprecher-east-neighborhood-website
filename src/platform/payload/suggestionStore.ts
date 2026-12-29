@@ -27,6 +27,7 @@ import {
   isUniqueRefusal,
   readStored,
   sourceIdWhere,
+  type Stored,
   writeAsServer,
 } from './suggestionRecord'
 import { findWaiting } from './waitingSuggestions'
@@ -71,8 +72,12 @@ const refusedBy = (error?: unknown): StoreAnswer => {
   return answer
 }
 
-/** The review rules' answer for an id that names nothing: a fresh one each time, so no caller can change another's. */
+/** The answer for an id that names nothing: a fresh one each time, so no caller can change another's. */
 const refused = (): SaveAnswer => ({ status: 'refused' })
+
+/** Whether the version a caller names is no longer the latest; an unknown latest one is stale too. */
+const isStale = ({ state }: Stored, version: string | undefined) =>
+  version !== undefined && state.latestVersion !== version
 
 /**
  * The store over the request's Payload. The request's user is the caller of `store`; everything
@@ -175,9 +180,7 @@ export function payloadSuggestions<
           const item = await readStored(req, collection, id)
           if (!item) return refused()
           // Only the version the caller read goes live (#1976): an unknown latest version is stale too
-          if (version !== undefined && item.state.latestVersion !== version) {
-            return { status: 'stale' }
-          }
+          if (isStale(item, version)) return { status: 'stale' }
           const data = {
             _status: 'published',
             ...(approve ? { moderationStatus: 'approved' } : {}),
@@ -198,25 +201,22 @@ export function payloadSuggestions<
         async takeBack(id, { decision, version }) {
           const item = await readStored(req, collection, id)
           if (!item) return refused()
-          // Only the version the caller read is taken back (#1977), as a publish names its own; a
-          // save landing between this read and the write is still taken back with it
-          if (version !== undefined && item.state.latestVersion !== version) {
-            return { status: 'stale' }
-          }
+          // Only the version read (#1977); a save landing after this check goes back with it
+          if (isStale(item, version)) return { status: 'stale' }
           const data = { _status: 'draft', moderationStatus: 'suggested' }
           return writeAsServer(req, collection, item, data, decision)
         },
 
-        async saveDraft(id, changes, { decision, versionOnly }) {
+        async saveDraft(id, changes, { decision, versionOnly, version }) {
           const item = await readStored(req, collection, id)
           // A full save is for an item that is not live: on a live one it would change the site
           if (!item || (!versionOnly && item.state.liveStatus === 'published')) return refused()
+          if (isStale(item, version)) return { status: 'stale' }
           const own = binding.toStoredChanges(changes, item.latest)
           if (own === null) return refused()
           // A revision of a live item is a draft version only; the live row is not written
-          return writeAsServer(req, collection, item, { ...own, _status: 'draft' }, decision, {
-            draft: versionOnly,
-          })
+          const as = { draft: versionOnly }
+          return writeAsServer(req, collection, item, { ...own, _status: 'draft' }, decision, as)
         },
       },
 

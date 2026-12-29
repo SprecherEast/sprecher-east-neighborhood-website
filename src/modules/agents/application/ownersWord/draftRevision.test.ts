@@ -89,6 +89,7 @@ describe('who and what may be revised', () => {
     expect(how).toEqual({
       decision: `${REVISION_PREFIX} (agent account 2, ${AT.toISOString()}): title, summary.`,
       versionOnly: true,
+      version: 'v2',
     })
     expect(answer).toEqual({
       status: 'revision-drafted',

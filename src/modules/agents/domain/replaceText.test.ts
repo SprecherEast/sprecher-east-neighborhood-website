@@ -78,8 +78,39 @@ describe('replaceTextIn', () => {
     ['5 PM', 'Doors open at 6:15 PM.'],
     ['rent', 'Skates are for rental.'],
     ['ice', 'A new price.'],
+    ['can', 'You can’t skate.'],
+    ['won', "It won't open."],
+    ['t', 'You can’t go.'],
+    ['’t', 'You can’t skate.'],
+    ['can’', 'You can’t skate.'],
+    ['neighbor', 'A neighbor’s skates.'],
+    ['$5.', 'Rental is $5.50.'],
+    ['cafe', 'At the cafe\u0301.'],
+    ['\ud83d', 'Fun 😀 day'],
+    ['\ude00', 'Fun 😀 day'],
+    ['👨', 'For 👨‍👩‍👧 today'],
+    ['👧', 'For 👨‍👩‍👧 today'],
+    ['👍', 'Good 👍🏽 ice'],
+    ['🇺', 'Flag 🇺🇸 day'],
   ])('refuses %s in “%s”, where it is only part of a word or number', (words, line) => {
     expect(problemOf(doc(paragraph(text(line))), [words, 'x'])).toContain('part of a longer')
+  })
+
+  it.each([
+    ['word', "The 'word' here."],
+    ['word', 'The ‘word’ here.'],
+    ['word', 'The “word” here.'],
+    ['can’t', 'You can’t skate.'],
+    ['neighbors', 'The neighbors’ skates.'],
+    ['90s', 'The ’90s night.'],
+    ['cafe\u0301', 'At the cafe\u0301.'],
+    ['👨‍👩‍👧', 'For 👨‍👩‍👧 today'],
+    ['$5', 'It is $5, or $4.'],
+    ['ten', 'Open ten-ish.'],
+  ])('changes %s in “%s”, where it is a whole word', (words, line) => {
+    expect(change(doc(paragraph(text(line))), [words, 'x'])).toEqual({
+      content: doc(paragraph(text(line.replace(words, 'x')))),
+    })
   })
 
   it('takes quotes and spaces exactly: straight ones don’t match curly ones', () => {

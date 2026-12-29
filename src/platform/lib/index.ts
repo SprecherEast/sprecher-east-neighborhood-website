@@ -72,6 +72,7 @@ export type {
   SuggestedItem,
   SuggestionIntake,
   Suggestions,
+  VersionedSaveAnswer,
 } from './suggestions'
 export type { SuggestedPost } from './suggestedPost'
 export type { ActionResult } from './actionResult'

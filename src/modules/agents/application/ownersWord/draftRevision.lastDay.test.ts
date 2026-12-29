@@ -48,6 +48,7 @@ describe('a post’s last current day', () => {
       {
         decision: `${REVISION_PREFIX} (agent account 2, ${AT.toISOString()}): activeUntil.`,
         versionOnly: true,
+        version: 'v2',
       },
     )
     expect(events.saveDraft).not.toHaveBeenCalled()

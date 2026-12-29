@@ -192,8 +192,11 @@ export type SaveAnswer =
  */
 export type PublishAnswer = SaveAnswer | LiveCheck
 
-/** What taking back did: a save's answer, or `stale` when the version named is no longer the latest. */
-export type TakeBackAnswer = SaveAnswer | { status: 'stale' }
+/**
+ * What taking back or saving a draft did: a save's answer, or `stale` when the version named is no
+ * longer the latest.
+ */
+export type VersionedSaveAnswer = SaveAnswer | { status: 'stale' }
 
 /**
  * What `confirmLive` found of a publish that named a version: `confirmed` when it went live from
@@ -255,19 +258,22 @@ export type ReviewDesk<Draft, Changes> = {
    * narrows that window rather than closing it: a save landing between the store's own read and its
    * write is taken back with the item.
    */
-  takeBack(id: ItemId, how: { decision: string; version?: string }): Promise<TakeBackAnswer>
+  takeBack(id: ItemId, how: { decision: string; version?: string }): Promise<VersionedSaveAnswer>
 
   /**
    * Saves changes to the latest draft. With `versionOnly`, the live version stays as it was and
    * only a draft version is saved: a revision waiting to go live. Without it, the item must not be
    * live: a full save on a live item answers `refused` and changes nothing, so a save can never
    * put a change on the site or take the item off it (take it back, or save a version only).
+   * With `version` (a `latestVersion` the caller read), only while that version is the latest:
+   * otherwise it answers `stale` and changes nothing (#2208); as for `takeBack`, a save landing
+   * between the store's own read and its write is not seen.
    */
   saveDraft(
     id: ItemId,
     changes: Changes,
-    how: { decision: string; versionOnly: boolean },
-  ): Promise<SaveAnswer>
+    how: { decision: string; versionOnly: boolean; version?: string },
+  ): Promise<VersionedSaveAnswer>
 }
 
 /** A published item, as the run log names it. */

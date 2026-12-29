@@ -84,15 +84,30 @@ function pieceHolding(run: Run, start: number, end: number) {
 
 type Edit = { piece: Piece; at: number; from: string; to: string }
 
+/** What a reader sees as one character: a letter with its accents, a whole emoji. */
+const characters = new Intl.Segmenter('en', { granularity: 'grapheme' })
+
+/** Every way a word or number goes on past a place in a line: what is before it, and after it. */
+const GOES_ON: readonly [before: RegExp, after: RegExp][] = [
+  [/[\p{L}\p{N}\p{M}]$/u, /^[\p{L}\p{N}]/u],
+  // The apostrophe of can’t, on either side of it; a closing quote has no letter after it
+  [/[\p{L}\p{N}\p{M}]$/u, /^['’]\p{L}/u],
+  [/[\p{L}\p{N}\p{M}]['’]$/u, /^\p{L}/u],
+  // The point of $5.50, on either side of it
+  [/\p{N}$/u, /^[.,:]\p{N}/u],
+  [/\p{N}[.,:]$/u, /^\p{N}/u],
+]
+
 /**
- * Whether words found in a line are only part of a longer word or number there, as $5 is in $50 or
- * $5.50, so changing them would change something else than the caller read.
+ * Whether a place in a line is inside a word, a number or a character, as the end of $5 is in $50
+ * and the end of can is in can’t, so changing words up to there would break what is around them.
  */
-const cutsAWord = (line: string, start: number, end: number): boolean =>
-  (/[\p{L}\p{N}]$/u.test(line.slice(0, end)) &&
-    /^(?:[\p{L}\p{N}]|[.,:]\p{N})/u.test(line.slice(end))) ||
-  (/^[\p{L}\p{N}]/u.test(line.slice(start)) &&
-    /(?:[\p{L}\p{N}]|\p{N}[.,:])$/u.test(line.slice(0, start)))
+function cutsAt(line: string, place: number): boolean {
+  if (place === 0 || place === line.length) return false
+  if (characters.segment(line).containing(place)?.index !== place) return true
+  const [before, after] = [line.slice(0, place), line.slice(place)]
+  return GOES_ON.some(([ends, starts]) => starts.test(after) && ends.test(before))
+}
 
 /** The one place a replacement changes, or why there is none. */
 function editFor({ from, to }: TextReplacement, runs: readonly Run[]): Edit | { reason: string } {
@@ -109,7 +124,7 @@ function editFor({ from, to }: TextReplacement, runs: readonly Run[]): Edit | { 
       reason: `is in the current text ${found.length} times: name more of the words around it`,
     }
   }
-  if (cutsAWord(only.line, only.start, only.end)) {
+  if (cutsAt(only.line, only.start) || cutsAt(only.line, only.end)) {
     return { reason: 'is only part of a longer word or number there: name the whole of it' }
   }
   const held = pieceHolding(only.run, only.start, only.end)

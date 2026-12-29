@@ -114,7 +114,8 @@ export type PicturesSet = {
  * `[picture: name]` line left in the text or where no picture can go, with the words the picture
  * rules give it (`picture-line`); a new body the area's reader can't read, with its problems
  * (`body`); changes the item can't take, with the words the revision rules give it (`changes`); a
- * list of pictures the library or the text can't take (`pictures`); or a save the store would not
+ * list of pictures the library or the text can't take (`pictures`); an item saved since it was
+ * read (`stale`); or a save the store would not
  * make (`not-saved`).
  */
 export type OwnersWordRefusal =
@@ -128,6 +129,7 @@ export type OwnersWordRefusal =
   | { refused: 'body'; problems: BodyProblems }
   | { refused: 'changes'; problem: string }
   | { refused: 'pictures'; problem: string }
+  | { refused: 'stale' }
   | { refused: 'not-saved' }
 
 /** The stores publishing reads and writes: the desks' `read` and `publish`, and the run log's owner read. */

@@ -10,6 +10,8 @@ import {
   text,
 } from '@/platform/lib/lexicalNodes'
 
+import { NO_REVALIDATE } from '@/platform/payload/testing/inMemoryPayload'
+
 import { NOT_SAVED } from '../../domain/publishOnRequest'
 import {
   bootPublishOnRequest,
@@ -191,5 +193,36 @@ describe('an earlier revision still pending', () => {
       changes: { replaceText: [{ from: '$12', to: '$15' }] },
     })
     expect(next.differsFromLive).toEqual(['content'])
+  })
+})
+
+describe('a save by staff landing between the read and ours', () => {
+  it('is kept, and the call refused, so it never goes live with a small fix', async () => {
+    const item = await liveItem('posts', { content: content() })
+    const update = h.payload.update.bind(h.payload)
+    const find = h.payload.findByID.bind(h.payload)
+    let drafts = 0
+    // The desk reads the draft once for the rules and once more to save: staff save in between
+    const spy = vi.spyOn(h.payload, 'findByID').mockImplementation((async (args: never) => {
+      const { draft } = args as { draft?: boolean }
+      if (draft && ++drafts === 2) {
+        const data = { meta: { description: 'Half typed' } }
+        const staff = { user: h.admin, context: NO_REVALIDATE }
+        await update({ collection: 'posts', id: item.id, data, draft: true, ...staff })
+      }
+      return find(args)
+    }) as never)
+    try {
+      const result = await revise(item, { activeUntil: '2026-11-30' })
+      expect(result.isError).toBe(true)
+      expect(result.text).toContain('saved while this call was running')
+    } finally {
+      spy.mockRestore()
+    }
+    const waiting = await latest('posts', item.id)
+    expect(waiting).toMatchObject({ _status: 'draft', meta: { description: 'Half typed' } })
+    expect(waiting.activeUntil ?? null).toBeNull()
+    // Staff's draft is theirs: the tool can't put it live
+    expect((await h.call('publishItem', item)).isError).toBe(true)
   })
 })

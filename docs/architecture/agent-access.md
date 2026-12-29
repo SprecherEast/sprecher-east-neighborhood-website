@@ -184,14 +184,15 @@ and `setPictures` (2026-12-08, chat) (`domain/revision.ts`,
   that matches nothing, or named twice without different `words`, refuses the call, and it isn't sent with `bodyMarkdown`.
   `replaceText` (#2208) takes up to 10 `{ from, to }` and changes a few exact words, in the text and in
   a block's words, formatting kept (`domain/replaceText.ts`): words found zero or several times, across
-  formatting, in a link, as part of a longer word or number, or in a `[picture: name]` line refuse the
+  formatting, in a link, as part of a longer word or number (`can` in `can’t` too), or in a `[picture: name]` line refuse the
   call. It is plain text, isn't sent with `bodyMarkdown`, and always needs his word.
   `addToPending: true`, beside `changes`, adds to a revision already pending. The schema is strict: `_status`, review fields, slugs,
   categories and every other field are refused, and so is a change that names nothing. One id,
   never a `where`. The item's address (slug) never changes.
 - **Which items:** a live item with nothing pending on it, or with a pending revision these tools
   drafted that nobody saved since. That pending revision is added to only with `addToPending: true`;
-  without it the call is refused, naming the fields it changes (#2208). A draft staff saved over the live
+  without it the call is refused, naming the fields it changes (#2208). A save landing after the
+  tool read the item refuses the call too (`stale`). A draft staff saved over the live
   item, or any save after the revision, ends that: every save adds a version carrying
   `publishDecision` forward. An unreadable version history refuses. Anything else gets one answer.
 - **A new body keeps what Markdown can't rebuild:** it is refused, naming what it leaves out, when

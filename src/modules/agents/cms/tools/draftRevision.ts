@@ -162,7 +162,9 @@ export const draftRevisionTool = (reach: OwnersWordReach<'draftRevision'>) => ({
     'deletes anything. Answers ' +
     '{"status":"revision-drafted","collection","id","title","changed","differsFromLive"}: ' +
     'changed is this call’s fields, differsFromLive every field that would go live, by its stored ' +
-    'name. When that names more than was approved, or is null (not known), don’t publish: ask ' +
+    'name. A new title or card text brings its search and link-preview text with it (meta.title, ' +
+    'meta.description) when that was empty or the same, as part of the same change. When ' +
+    'differsFromLive names more than was approved, or is null (not known), don’t publish: ask ' +
     'the owner.',
   parameters: shape,
   handler: async (args: Record<string, unknown>, req: PayloadRequest) =>

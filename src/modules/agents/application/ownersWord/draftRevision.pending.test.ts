@@ -56,7 +56,24 @@ describe('a pending revision', () => {
 
   it('has an answer that names its fields, or says they are not known', () => {
     expect(revisionPending(['title', 'content'])).toContain('live version in: title, content.')
-    expect(revisionPending(null)).toContain('live version in: not known.')
+    expect(revisionPending(null)).toContain('What it changes is not known.')
+    expect(revisionPending([])).toContain('So far it changes nothing.')
+  })
+})
+
+describe('a save landing between the read and ours', () => {
+  it('asks the desk to save only over the version it read, and says so when another came', async () => {
+    posts = deskOf(liveItem())
+    posts.saveDraft.mockResolvedValueOnce({ status: 'stale' })
+    expect(await revise()).toEqual({ refused: 'stale' })
+    expect(posts.saveDraft.mock.calls[0]?.[2]).toMatchObject({ version: 'v2', versionOnly: true })
+  })
+
+  it('refuses before saving when the version read is not known', async () => {
+    const item = liveItem()
+    posts = deskOf({ ...item, state: { ...item.state, latestVersion: null } })
+    expect(await revise()).toEqual({ refused: 'stale' })
+    expect(posts.saveDraft).not.toHaveBeenCalled()
   })
 })
 

@@ -49,8 +49,22 @@ export const NOT_REVISABLE =
  */
 export const revisionPending = (fields: readonly string[] | null): string =>
   'Nothing was changed: an earlier revision of this item is still pending, and publishing would ' +
-  `put both live. It differs from the live version in: ${fields?.join(', ') || 'not known'}. Tell ` +
-  'the owner, and only on his word send the call again with addToPending: true.'
+  `put both live. ${whatItChanges(fields)} Tell the owner, and only on his word send the call ` +
+  'again with addToPending: true.'
+
+function whatItChanges(fields: readonly string[] | null): string {
+  if (fields === null) return 'What it changes is not known.'
+  if (fields.length === 0) return 'So far it changes nothing.'
+  return `It differs from the live version in: ${fields.join(', ')}.`
+}
+
+/**
+ * The answer when another save landed between the read the rules decided on and the write, or the
+ * latest version can't be told, so a change nobody looked at is never built on (#2208).
+ */
+export const SAVED_MEANWHILE =
+  'Nothing was changed: the item was saved while this call was running, or its latest version ' +
+  'can’t be told. Try once more; if it is refused again, ask staff to look at it in Admin.'
 
 /** Why a new text was refused: it leaves out pictures or blocks the current text holds (`lostFromText`). */
 export const textLeavesOut = (lost: readonly string[]): string =>

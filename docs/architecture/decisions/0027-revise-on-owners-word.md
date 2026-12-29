@@ -46,7 +46,11 @@ calls, so a key-run job never edits live content.
    asks for the refusal, which protects only a caller who remembers it. Every answer also has
    `differsFromLive`, each field in which the revision differs from the live version, by its stored
    name (`content`, `meta.title`), compared on the whole stored item and read back after the save; it
-   is null when that read fails, since the revision is saved by then.
+   is null when that read fails, since the revision is saved by then. A new title or card text brings
+   its search and link-preview text with it (point 5), so those are named too.
+   **It saves only over the version it read (#2208):** the desk's `saveDraft` takes that version, as
+   `publish` and `takeBack` do, and answers `stale` when another came since; the call is then refused,
+   as it is when the latest version can't be told.
 3. **Only named fields change:** title, card text (a post's search-engine description, an event's
    description), the body as Markdown through the same converter and tag checks as
    `submitSuggestion`, an event's day and times from `startsAt`, `endsAt` and `allDay`, and an
@@ -72,8 +76,9 @@ calls, so a key-run job never edits live content.
    of a block that hold words. The words must be there exactly once as a reader sees the text:
    formatting, links and blocks are all counted, so one of two is never changed by chance. Words that
    run across formatting or into a link, are a link's own, or are only part of a longer word or number
-   (`$5` in `$50`) are refused, as is a change that would make, break or rename a `[picture: name]`
-   line. Quotes and spaces are taken as they are. The new words are plain text. It needs the owner's
+   (`$5` in `$50`, `can` in `can’t`, a letter without its accent, half an emoji) are refused, as is a change that would make, break or rename a `[picture: name]`
+   line. Quotes and spaces are taken as they are; control characters, line breaks and new words the same
+   as the old ones are refused. The new words are plain text. It needs the owner's
    word, always: it is not one of the two small fixes of 0032. A headless Lexical editor was not used
    for it: it writes every node again and doesn't reach a block's own fields.
    **A post's last current day (#2189):** summary of the owner's request (2026-12-28, voice): dated
@@ -126,8 +131,9 @@ calls, so a key-run job never edits live content.
 - **What only words hold,** as in 0025: the server can't tell his chat from a scheduled run or from
   content his AI tool read on the same OAuth connection. The tool description, the run's own
   instructions and his AI tool's confirmation rules hold that line.
-- **A read-then-write window,** as in 0025: a staff save landing in the same instant as the tool's
-  is not seen, since the database runs without transactions.
+- **A read-then-write window,** as in 0025, is down to the write itself for `draftRevision` (#2208): a
+  staff save landing after the store has checked the version is not seen, since the database runs
+  without transactions; `setPictures` still has the wider one.
 - **Scheduled publishing, a known gap:** posts and events can be scheduled to publish in Admin
   (decision 0011). A publish staff scheduled on a live item would make a pending revision live
   without the owner's word. It is unlikely, since a revision is refused while a staff draft is

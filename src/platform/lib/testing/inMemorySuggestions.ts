@@ -1,3 +1,4 @@
+import type { ItemId } from '../itemId'
 import type {
   EventChanges,
   EventDraft,
@@ -104,6 +105,15 @@ function deskOf<Suggestion extends SuggestedItem, Draft extends Pictured, Change
   shop: Shop<Suggestion, Draft, Changes>,
 ): Suggestions<Suggestion, Draft, Changes>['desk'] {
   const { items, save, act } = shop
+  /** Whether the version a caller names is no longer the latest of an item the store has. */
+  const isStale = (id: ItemId, version: string | undefined) => {
+    const item = items.get(id)
+    return (
+      item !== undefined &&
+      version !== undefined &&
+      shop.readOf(item).state.latestVersion !== version
+    )
+  }
   return {
     async read(id) {
       const item = items.get(id)
@@ -124,10 +134,7 @@ function deskOf<Suggestion extends SuggestedItem, Draft extends Pictured, Change
     },
 
     async publish(id, { decision, approve, sourceRunId, version }) {
-      const stored = items.get(id)
-      if (stored && version !== undefined && shop.readOf(stored).state.latestVersion !== version) {
-        return { status: 'stale' }
-      }
+      if (isStale(id, version)) return { status: 'stale' }
       return act(id, (item) => {
         const answer = save(
           item,
@@ -162,10 +169,7 @@ function deskOf<Suggestion extends SuggestedItem, Draft extends Pictured, Change
     },
 
     async takeBack(id, { decision, version }) {
-      const stored = items.get(id)
-      if (stored && version !== undefined && shop.readOf(stored).state.latestVersion !== version) {
-        return { status: 'stale' }
-      }
+      if (isStale(id, version)) return { status: 'stale' }
       return act(id, (item) => {
         const answer = save(item, { status: 'draft', moderationStatus: 'suggested' }, decision)
         item.live = null
@@ -173,7 +177,8 @@ function deskOf<Suggestion extends SuggestedItem, Draft extends Pictured, Change
       })
     },
 
-    async saveDraft(id, changes, { decision, versionOnly }) {
+    async saveDraft(id, changes, { decision, versionOnly, version }) {
+      if (isStale(id, version)) return { status: 'stale' }
       return act(id, (item) => {
         // A full save is for an item that is not live: on a live one it would change the site
         if (!versionOnly && item.live) return { status: 'refused' }

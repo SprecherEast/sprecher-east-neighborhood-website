@@ -22,14 +22,17 @@ const EXACT_WORDS_MAX = 200
 /** The longest words a link may be named by; an editor's link has no limit of its own. */
 const LINK_WORDS_MAX = 300
 
+/** What is no part of a line of words: control characters, line breaks and half a character. */
+const NOT_IN_A_LINE = /[\p{Cc}\p{Cs}\p{Zl}\p{Zp}]/u
+
 /** Words of a text exactly as they are: refused, never trimmed, when they don't fit one line. */
 const exactWords = z
   .string()
   .min(1)
   .max(EXACT_WORDS_MAX)
   .refine(
-    (words) => words === words.trim() && !/[\r\n]/.test(words),
-    'Send words on one line, with no space at either end',
+    (words) => words === words.trim() && !NOT_IN_A_LINE.test(words),
+    'Send words on one line, with no space at either end and no control character',
   )
 
 const textReplacement = z
@@ -38,6 +41,7 @@ const textReplacement = z
     to: exactWords.describe('The words that take their place, as plain text, not Markdown.'),
   })
   .strict()
+  .refine(({ from, to }) => from !== to, 'The new words are the same as the old ones')
 
 /** The tightest limit a link address is stored under (a chart source's), so a draft never holds one a publish would refuse. */
 const LINK_TO_MAX = CHART_LIMITS.sourceHref

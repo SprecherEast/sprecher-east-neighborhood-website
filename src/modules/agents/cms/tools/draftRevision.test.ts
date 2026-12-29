@@ -147,6 +147,18 @@ describe('the tool’s schema, before the flow', () => {
       { ...ITEM, changes: { replaceText: [{ from: '$5', to: 'six\ndollars' }] } },
       'Send words on one line',
     ],
+    ...['six\u2028dollars', 'six\u2029dollars', 'six\u0000', 'a\tb', 'a\u0085b', 'a \ud83d b'].map(
+      (to): [string, Record<string, unknown>, string] => [
+        `a character that is no part of a line of words, ${JSON.stringify(to)}`,
+        { ...ITEM, changes: { replaceText: [{ from: '$5', to }] } },
+        'Send words on one line',
+      ],
+    ),
+    [
+      'the same words again',
+      { ...ITEM, changes: { replaceText: [{ from: '$5', to: '$5' }] } },
+      'The new words are the same as the old ones',
+    ],
     [
       'no new words',
       { ...ITEM, changes: { replaceText: [{ from: '$5', to: '' }] } },

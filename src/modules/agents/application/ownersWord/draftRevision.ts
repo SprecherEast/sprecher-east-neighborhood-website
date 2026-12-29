@@ -171,7 +171,7 @@ const toPostChanges = ({ activeUntil }: RevisionChanges): PostChanges =>
  * the search and link-preview texts that follow them (`followsOld`), then the new text (read by the
  * area that owns the item, its library pictures kept, nothing it held lost) or its links and exact words corrected,
  * then on an event its day, times and registration link, or on a post its last current day; then
- * the one save, a draft version only, so the live version a visitor reads is not written. An event's changes go to the events desk, a
+ * the one save, over the version read only (`stale` when another came since), a draft version only, so the live version a visitor reads is not written. An event's changes go to the events desk, a
  * post's to the posts desk, which takes no event field. The item is
  * then read back, so the answer names every field that differs from the live version, whoever drafted
  * it. Each refusal changes nothing and comes back
@@ -191,12 +191,14 @@ export async function draftRevision(
   if (item.state.latestStatus === 'draft' && !addToPending) {
     return { refused: 'pending', differsFromLive: item.differsFromLive }
   }
+  const { latestVersion: version } = item.state
+  if (version === null) return { refused: 'stale' }
 
   const changed = Object.keys(changes)
   const words = toWords(changes, item.draft)
   const text = await toText(changes, bodies[collection], item.draft.body, newId)
   if ('refusal' in text) return text.refusal
-  const how = { decision: revisionDecision(caller.id, now, changed), versionOnly: true }
+  const how = { decision: revisionDecision(caller.id, now, changed), versionOnly: true, version }
   const own: Step<EventChanges> =
     collection === 'events' ? toEventChanges(changes, item.draft) : { ok: {} }
   if ('refusal' in own) return own.refusal
@@ -204,6 +206,7 @@ export async function draftRevision(
     collection === 'events'
       ? await desks.events.saveDraft(id, { ...words, ...text.ok, ...own.ok }, how)
       : await desks.posts.saveDraft(id, { ...words, ...text.ok, ...toPostChanges(changes) }, how)
+  if (answer.status === 'stale') return { refused: 'stale' }
   if (answer.status !== 'saved') return { refused: 'not-saved' }
   // Saved already, so a read that fails now is answered as not known, never as a failed call
   const saved = await desk.read(id).catch(() => null)
