@@ -71,7 +71,7 @@ export const Widths = defineExample({
 export const Placements = defineExample({
   purpose: 'A band of the page, or a part of a layout that already owns the space around it',
   render: () => (
-    <div className="w-full">
+    <div className="flex w-full flex-col gap-3">
       {(Object.keys(PLACEMENTS) as SectionPlacement[]).map((placement) => (
         <Section key={placement} placement={placement} tone="surface" spacing="sm">
           <Text variant="small">{PLACEMENTS[placement]}</Text>

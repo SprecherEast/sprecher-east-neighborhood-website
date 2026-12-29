@@ -32,7 +32,7 @@ function Menu({
   align?: PopoverMenuProps['align']
 }) {
   return (
-    <div className="flex w-full flex-col items-center gap-3">
+    <div className="flex w-full flex-col items-center gap-3 text-center">
       <PopoverMenu {...look} label={label} trigger={<Button variant="secondary">{label}</Button>}>
         <PopoverMenuItem>{meet}</PopoverMenuItem>
         <PopoverMenuItem>{bring}</PopoverMenuItem>

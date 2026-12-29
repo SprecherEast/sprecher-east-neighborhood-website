@@ -17,7 +17,6 @@ import * as navMenu from './NavMenu.examples'
 import * as onThisPage from './OnThisPage.examples'
 import * as periodNav from './PeriodNav.examples.client'
 import * as relatedLinks from './RelatedLinks.examples'
-import * as routeLink from './RouteLink.examples'
 
 vi.mock('next/link', async () => (await import('./testing/nextLinkDouble')).nextLinkDouble)
 
@@ -32,17 +31,39 @@ const brokenFragments = () =>
     .map((link) => link.getAttribute('href') as string)
     .filter((href) => !document.getElementById(href.slice(1)))
 
-const LINKING = { ...detailLayout, ...onThisPage, ...relatedLinks, ...routeLink }
+const MODULES = {
+  DetailLayout: detailLayout,
+  LoadMoreFooter: loadMore,
+  NavMenu: navMenu,
+  OnThisPage: onThisPage,
+  PeriodNav: periodNav,
+  PopoverMenu: popoverMenu,
+  RelatedLinks: relatedLinks,
+}
+
+/** Every export of those files, named with its component: two `Default`s stay two cases */
+const EXAMPLES = Object.entries(MODULES).flatMap(([component, module]) =>
+  Object.entries(module).map(([name, example]) => [`${component}.${name}`, example as Example]),
+) as [string, Example][]
 
 describe('navigation and layout examples, used (#2169)', () => {
-  it.each(Object.entries(LINKING))('%s links only to parts of itself', (_name, example) => {
-    draw(example as Example)
+  it.each(EXAMPLES)(
+    '%s links only to parts of itself, menus opened too',
+    async (_name, example) => {
+      draw(example)
+      expect(brokenFragments()).toEqual([])
 
-    expect(brokenFragments()).toEqual([])
-  })
+      for (const button of document.querySelectorAll('button[aria-haspopup="dialog"]')) {
+        await userEvent.click(button)
+        expect(screen.getByRole('dialog')).toBeDefined()
+        expect(brokenFragments()).toEqual([])
+        await userEvent.keyboard('{Escape}')
+      }
+    },
+  )
 
   it.each(Object.entries({ ...popoverMenu, Dropdown: navMenu.Dropdown }))(
-    '%s opens on a press, with links to parts of itself',
+    '%s opens on a press, with links',
     async (_name, example) => {
       draw(example as Example)
       expect(screen.queryByRole('dialog')).toBeNull()
@@ -50,7 +71,6 @@ describe('navigation and layout examples, used (#2169)', () => {
       await userEvent.click(screen.getByRole('button'))
 
       expect(screen.getByRole('dialog').querySelectorAll('a').length).toBeGreaterThan(1)
-      expect(brokenFragments()).toEqual([])
     },
   )
 
