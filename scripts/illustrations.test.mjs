@@ -243,6 +243,31 @@ print(arms(parts.person(0, 0)), arms(parts.person(0, 0, arm="none")), 'circle cx
     expect(r.stdout.trim()).toBe('2 0 True')
   })
 
+  it('draws a person walking in winter clothes only when a scene asks for it', () => {
+    const r = run(
+      `from scripts.illustrations import parts
+stands = parts.person(100, 500)
+walks = parts.person(100, 500, walk={'mittens': '#123456', 'holds': (40, 400)})
+shoes = parts.person(100, 500, walk={'mittens': '#123456', 'snowshoes': True})
+box = parts.PLACED[1]
+print('#123456' in stands, stands == parts.person(100, 500, walk=None), walks.count('fill="#123456"'), 'cx="-60.0" cy="-100.0"' in walks, box['kind'], box['box'][0] < 40, shoes.count('rx="29"'), walks.count('rx="29"'))`,
+    )
+    expect(r.stderr).toBe('')
+    expect(r.stdout.trim()).toBe('False True 2 True person True 2 0')
+  })
+
+  it('forks a leafless tree to its twigs within the same box, only when asked', () => {
+    const r = run(
+      `import re
+from scripts.illustrations import parts
+plain, fine = parts.bare_tree(500, 600, 400), parts.bare_tree(500, 600, 400, fine=True)
+pts = [(float(a), float(b)) for a, b in re.findall(r'[ML](-?[\\d.]+),(-?[\\d.]+)', fine)]
+print(plain.count('<path'), len(pts) > 200, min(x for x, _ in pts) >= 355, max(x for x, _ in pts) <= 645, min(y for _, y in pts) >= 199.9, parts.PLACED[0]['box'] == parts.PLACED[1]['box'])`,
+    )
+    expect(r.stderr).toBe('')
+    expect(r.stdout.trim()).toBe('7 True True True True True')
+  })
+
   it('scales everything drawn in a scene from one named setting', () => {
     const r = run(
       `from scripts.illustrations import settings as s, parts
@@ -1033,7 +1058,7 @@ print(json.dumps([new, b.build(new)[1]]))`,
       )
       expect(r.stderr).toBe('')
       const [names, problems] = JSON.parse(r.stdout)
-      expect(names).toHaveLength(16)
+      expect(names).toHaveLength(17)
       expect(problems).toEqual([])
     })
 

@@ -123,8 +123,7 @@ def in_hat(x, y, s, cap, **kw):
     """A neighbor in a knit hat with its bobble sitting on the crown. The shared beanie's bobble floats a
     little above the hat; pictures already published use it, so it stays as it is there."""
     o = f'stroke="{NAVY}" stroke-width="{SW / s:.2f}" stroke-linejoin="round"'
-    return (person(x, y, s, **kw) + f'<g transform="translate({x},{y}) scale({s})"><circle cx="0" cy="-207" r="5" fill="{cap}" {o}/>'
-            f'<path d="M-14,-191 Q-14,-205 0,-205 Q14,-205 14,-191 Z" fill="{cap}" {o}/><rect x="-16" y="-197" width="32" height="8" rx="3.5" fill="{cap}" {o}/></g>')
+    return person(x, y, s, **kw) + f'<g transform="translate({x},{y}) scale({s})">' + knit_hat(13, cap, o) + '</g>'
 
 
 def scene_garver_market():
