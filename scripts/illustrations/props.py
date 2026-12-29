@@ -4,6 +4,8 @@ A scene picks one `ppm` and sizes every part with the helpers here, so a car, a 
 agree. Parts here are drawn in metres inside one group, so a size in the code is a size in life,
 and each registers itself for the build's checks (`parts.place`).
 """
+import math
+
 from .parts import *
 
 
@@ -126,4 +128,30 @@ def seedling_pot(x, y, ppm):
     g = _g(x, y, ppm)
     g += _poly([(-.1, -.2), (.1, -.2), (.08, 0), (-.08, 0)], "#c4562f", ppm) + _rect(-.12, -.24, .24, .06, "#d9683a", ppm)
     g += f'<path d="M0,-.24 L0,-.36 M0,-.31 Q-.1,-.33 -.13,-.4 M0,-.31 Q.1,-.33 .13,-.4" fill="none" stroke="{GREEN}" stroke-width=".04" stroke-linecap="round"/>'
+    return g + '</g>'
+
+def cut_fir(x, y, ppm, h=1.9, turn=0):
+    """A cut holiday tree h metres long with nothing on it, no stand, lights or bag: the sawn end of its
+    trunk at (x, y), leaning `turn` degrees clockwise from upright. Ragged layers of branches, after the
+    trees in the City's photographs of tree collection."""
+    L = h * ppm
+    a = math.radians(turn)
+    turned = lambda u, v: (x + u * math.cos(a) - v * math.sin(a), y + u * math.sin(a) + v * math.cos(a))
+    g = f'<g data-part="cut-fir" transform="translate({x:g},{y:g}) rotate({turn:g})">'
+    g += f'<rect x="{-.028 * L:g}" y="{-.2 * L:g}" width="{.056 * L:g}" height="{.2 * L:g}" fill="#8a6242" {O}/><ellipse cx="0" cy="0" rx="{.028 * L:g}" ry="{.014 * L:g}" fill="#e6c79a" {O}/>'
+    edge = [(0, -L), (0, 0)]
+    for i in range(6):                                       # layers of boughs, the lowest drawn first
+        foot, top, half = -L * (.13 + .135 * i), -L * min(1, .42 + .135 * i), L * (.25 - .036 * i)
+        n = 8 - i // 2
+        pts = [(0, top), (half * .5, foot - (foot - top) * .36), (half * .62, foot - (foot - top) * .3), (half, foot - .02 * L)]
+        for k in range(1, 2 * n):                            # the ragged lower edge
+            u = half * (1 - k / n)
+            pts.append((u, foot + (.03 * L if k % 2 == 0 else -.012 * L) * (1 - .5 * abs(u) / half)))
+        pts += [(-half, foot - .02 * L), (-half * .62, foot - (foot - top) * .3), (-half * .5, foot - (foot - top) * .36)]
+        g += f'<path d="M{" L".join(f"{u:.1f},{v:.1f}" for u, v in pts)} Z" fill="{"#2f6b45" if i % 2 == 0 else "#3a7d50"}" {O}/>'
+        for k in (-.55, -.2, .2, .55):                       # a few sprays of needles
+            g += f'<path d="M{half * k:.1f},{foot - .1 * L + .05 * L * abs(k):.1f} l{half * k * .35:.1f},{.055 * L:.1f}" stroke="#6fae6c" stroke-width="4" stroke-linecap="round"/>'
+        edge += [(half, foot), (-half, foot)]
+    box = [turned(u, v) for u, v in edge]
+    place("cut tree", min(p[0] for p in box), min(p[1] for p in box), max(p[0] for p in box), max(p[1] for p in box), size=L)
     return g + '</g>'

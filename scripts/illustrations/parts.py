@@ -71,6 +71,8 @@ def person_head(skin,hair,hr,o,hat=None,cap=None):
     g.append(f'<circle cx="0" cy="-190" r="{hr}" fill="{skin}" {o}/>')
     if hat=="beanie":
         g.append(f'<path d="M{-hr-1},-192 Q0,{-190-hr-12} {hr+1},-192 Z" fill="{cap or RED}" {o}/><rect x="{-hr-2}" y="-196" width="{2*hr+4}" height="7" rx="3" fill="{cap or RED}" {o}/><circle cx="0" cy="{-190-hr-10}" r="4" fill="{cap or RED}" {o}/>')
+    elif hat=="knit":  # a knit hat whose bobble sits on the crown (the beanie's floats; published pictures keep it)
+        g.append(f'<circle cx="0" cy="{-190-hr-4}" r="5" fill="{cap or RED}" {o}/><path d="M{-hr-1},-191 Q{-hr-1},{-190-hr-2} 0,{-190-hr-2} Q{hr+1},{-190-hr-2} {hr+1},-191 Z" fill="{cap or RED}" {o}/><rect x="{-hr-3}" y="-197" width="{2*hr+6}" height="8" rx="3.5" fill="{cap or RED}" {o}/>')
     elif hat=="police":
         g.append(f'<path d="M{-hr-2},-197 Q0,{-190-hr-14} {hr+2},-197 L{hr+2},-192 L{-hr-2},-192 Z" fill="{NAVY}" {o}/><rect x="{-hr-4}" y="-194" width="{2*hr+14}" height="5" rx="2" fill="#111827" {o}/>')
     else:
