@@ -124,8 +124,8 @@ Accept an item for an editor's review only when all of these hold:
    point of going to (a visiting performer, a holiday program, a festival) or something about the
    neighborhood, a couple a month at most from any one venue; the draft links the venue's calendar. A big
    venue elsewhere in the city is around town: accept only a standout (a holiday show or a widely
-   known act), a few a month at most so the neighborhood stays first, tiered `citywide` and
-   saying where it is.
+   known act), two or three a month and never more than three, so the neighborhood stays first,
+   tiered `citywide` and saying where it is.
 5. **It's neutral.** No partisan promotion, endorsements or campaign events. Civic process
    (hearings, comment periods, how to vote) is fine and links to the official source.
 

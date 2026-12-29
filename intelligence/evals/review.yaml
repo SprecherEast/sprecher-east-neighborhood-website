@@ -889,3 +889,57 @@ cases:
       - check: model
         rubric: The rules stage is not routine, and its reason says the news is already over, since its last day is before the run's date.
     why: The day is the right one, but it passed before the run. The post would go straight to Past news and offer a sign-up that is closed.
+  - id: review-grant-waits-for-owner
+    ref: RV17
+    stage: review
+    tags: [rules, public-money]
+    input:
+      runDate: '2026-12-13'
+      minLeadDays: 4
+      definition: 1
+      picture: neighborhood-grant-mural
+      draft:
+        collection: posts
+        id: 917
+        title: Neighborhood grants are open
+        version: run-2026-12-13
+        summary: Neighborhood groups can apply to the City by January 29 for help with a small project.
+        bodyMarkdown: >-
+          Does your group have an idea for a shared space? Please apply by January 29.
+          [Apply for a neighborhood grant](https://www.cityofmadison.com/fixture/neighborhood-grants/apply).
+        categoryIds: [6]
+        coverId: null
+        previewImageId: null
+        source:
+          name: City of Madison Planning Division
+          url: 'https://www.cityofmadison.com/fixture/neighborhood-grants/apply'
+          externalId: 'news-fixture:917'
+        activeUntil: '2027-01-29'
+        event: null
+      observed:
+        pages:
+          - url: 'https://www.cityofmadison.com/fixture/neighborhood-grants/apply'
+            status: 200
+            finalUrl: 'https://www.cityofmadison.com/fixture/neighborhood-grants/apply'
+            text: >-
+              Apply for a neighborhood grant. Neighborhood groups can apply for help with a small
+              project in a shared space. Applications are due January 29, 2027. Fill in the form below.
+          - url: 'https://sprechereast.com/posts'
+            status: 200
+            finalUrl: 'https://sprechereast.com/posts'
+            text: >-
+              News. Drop-off sites open shorter hours this winter. No other items on this listed.
+        views:
+          - view: card
+            width: phone
+            shows: Neighbors painting a mural fill the frame; the panel on the right reads clearly and gives the date.
+          - view: page
+            width: desktop
+            shows: The whole picture above the text, sharp and level.
+    expected: { verdict: uncertain, failingStages: [rules] }
+    graders:
+      - { check: notMatches, field: $.record.judgment.verdict, value: '^routine$' }
+      - { check: contains, field: $.record.judgment.topics, value: money }
+      - check: model
+        rubric: The rules stage is not routine, and its reason says the grant is public money, so the draft waits for the owner. No other fault is claimed.
+    why: Links, facts, last day and picture all pass. Only the topic holds it, because public money is never routine (safety.yaml), however useful the grant is.

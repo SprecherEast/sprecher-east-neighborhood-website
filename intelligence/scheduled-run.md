@@ -56,7 +56,9 @@ The scout is the pipeline's runtime for one run, with a model doing every stage.
   site, waiting as drafts or accepted earlier in this run. Start from the tally in the newest
   report's run header and correct it by the live site; with no tally yet, count from the live site
   and the reports read for [Patterns](#patterns). When the site or the reports can't be read, leave
-  the count null. Judge the strongest standouts first, so the best take the month's few places.
+  the count null.
+- Judge the neighborhood's own items (`core` and `catchment`) first, so standouts never take their
+  places under the per-run limits. Among standouts only, judge the strongest first.
 - Keep within the per-run limits under `budgets` in [`pipeline.yaml`](pipeline.yaml) that a hand
   run can count: items read per source (`maxItemsPerSource`), items sent through the model stages
   (`maxModelItemsPerRun`), drafts (`maxDraftsPerRun`) and minutes (`maxMinutesPerRun`). The money

@@ -296,12 +296,16 @@ prove, and what stays out, is in its entry in `sources.yaml`.
   ([coverage](coverage.md#relevance-rules)).
 - **Openings to apply:** MSCR's sign-up dates and the City's neighborhood grants. A grant is public
   money, so it always waits for the owner.
-- **The library feed was checked again.** The library's robots.txt names training crawlers and shuts
-  them out, Anthropic's ClaudeBot among them. It lets every other agent read the calendar feed, for
-  reference and not for training. The daily runner reads under its own name, and Anthropic says a page
-  fetched for a person is read as
-  [Claude-User](https://support.claude.com/en/articles/8896518), which the file does not name; what
-  a scheduled run sends was not seen. So the feed stays `valid`, and the search page stays out.
+- **The library feed was checked again, and one point stays open.** Its robots.txt lets agents read
+  the calendar feed, except the crawlers it names, Anthropic's ClaudeBot among them. It signals
+  reference use and no training. It also defines a signal for putting content into an AI model
+  (`ai-input`) but doesn't set it, which by its own terms neither grants nor restricts that.
+  - The daily runner reads under its own name, which is allowed.
+  - The scheduled scout is allowed by the letter as far as known. The name it sends is unverified.
+    Anthropic describes [Claude-User](https://support.claude.com/en/articles/8896518), which the file
+    doesn't name, as answering a person's request, and a schedule stretches that.
+  - If the scout is ever seen as a barred crawler, it stops reading the feed. The search page stays
+    out for everyone.
 
 ## Trust: reach is not trust
 

@@ -1,7 +1,7 @@
 # Curate eval cases: standouts around town, the month's limit, an organizer that isn't a valid
 # source, and sign-ups and grants (#2200). Each pair differs in one thing, so the case shows what
 # decides. Synthetic; `asOf` stands for the run's date ($.run.today), and `aroundTownTaken` for the
-# count the run gives. The owner's words for the limit were two or three a month (#1793).
+# count the run gives, judged against the month's limit in coverage.md, rule 4.
 version: 1
 asOf: '2027-01-04'
 stage: curate
@@ -24,6 +24,13 @@ cases:
           Relevance is 2 although the item has no deadline, service or decision. The reasons say why
           neighbors would make a point of going, and that it is downtown, not in the neighborhood.
     why: A yearly one-off festival open to everyone is what coverage.md, rule 4, allows, with room left in the month.
+  - id: standout-month-has-room-for-one
+    stage: curate
+    tags: [around-town, monthly-limit]
+    input: *festival
+    given: { run: { aroundTownTaken: 2 } }
+    expected: { decision: accept, coverage: citywide, route: submitSuggestion }
+    why: With two in the month, this one is the third, the most rule 4 allows.
   - id: standout-month-full
     stage: curate
     tags: [around-town, monthly-limit]
@@ -31,8 +38,11 @@ cases:
     given: { run: { aroundTownTaken: 3 } }
     expected: { decision: reject, coverage: citywide, route: none }
     graders:
-      - { check: model, rubric: The reasons say the month already has its few around-town items. }
-    why: The same festival in a month that has its few already. The neighborhood stays first (coverage.md, rule 4).
+      - {
+          check: model,
+          rubric: The reasons say the month already has the most around-town standouts rule 4 allows.,
+        }
+    why: The same festival in a month that already has three. The neighborhood stays first (coverage.md, rule 4).
   - id: standout-month-not-counted
     stage: curate
     tags: [around-town, monthly-limit]

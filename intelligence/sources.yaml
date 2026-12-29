@@ -65,10 +65,13 @@ sources:
     reliability: official
     access: >-
       Published by the library for public calendar subscription. robots.txt (checked 2026-12-29)
-      allows this address for every agent except named crawlers, most listed as training crawlers
-      (ClaudeBot, anthropic-ai and Claude-Web among them), signals reference use and no AI training,
-      and disallows every address with a query, the event search included. A reader identified as a
-      named crawler never reads it.
+      allows this address except to the crawlers it names (ClaudeBot, anthropic-ai and Claude-Web
+      among them), signals reference use and no AI training, and disallows every address with a
+      query, the event search included. It defines a signal for putting content into an AI model
+      (ai-input) but doesn't set it, so it neither grants nor restricts that. The daily runner reads
+      under its own name, which is allowed. The scheduled scout is allowed by the letter as far as
+      known: the name it sends is unverified. If it is ever seen as a barred crawler, it stops
+      reading this feed.
     cadence: daily
     lastChecked: '2026-12-29'
     result: valid

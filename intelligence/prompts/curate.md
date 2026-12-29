@@ -50,9 +50,9 @@ item's month already has (`$.run.aroundTownTaken`).
    `accept`:
    - **A valid source.** An item that meets every other rule but whose organizer isn't a `valid`
      source is `needs-review`: never accepted before the source's hand check, and never lost.
-   - **Room in the month.** Rule 4 allows a few around-town standouts a month, and you see one item.
-     When `$.run.aroundTownTaken` shows the month has its few, `reject` and say so; when it is
-     missing or null, the standout is `needs-review`.
+   - **Room in the month.** Rule 4 sets the most around-town standouts a month may have, and you see
+     one item. When `$.run.aroundTownTaken` has reached it, `reject` and say so; when it is missing
+     or null, the standout is `needs-review`.
 5. **Explain** in `$.reasons`: one to five short reasons an editor can check. For accepted items,
    fill `$.audiences` (`everyone`, `families`, `youth`, `seniors`, `volunteers`,
    `association-leaders`, the CMS's values, from what the text says), `$.whyItMatters` (one
