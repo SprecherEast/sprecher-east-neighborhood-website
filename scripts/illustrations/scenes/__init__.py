@@ -25,6 +25,8 @@ from .pathways import scene_pathways
 from .sylvee_shows import scene_atmosphere, scene_needtobreathe
 from .garver_market import scene_garver_arrival, scene_garver_market
 from .holiday_trees import scene_tree_terrace, scene_tree_truck
+from .candlelight_hike import scene_candle_trail
+from .thanksgiving_table import scene_thanksgiving_bags, scene_thanksgiving_table
 
 SCENES = {
     "school": scene_school,
@@ -56,4 +58,7 @@ SCENES = {
     "garver_arrival": scene_garver_arrival,
     "tree_truck": scene_tree_truck,
     "tree_terrace": scene_tree_terrace,
+    "candle_trail": scene_candle_trail,
+    "thanksgiving_table": scene_thanksgiving_table,
+    "thanksgiving_bags": scene_thanksgiving_bags,
 }
