@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from 'node:util'
 
-import type { ItemId, PostChanges, PostDraft, Provenance, SuggestedItem } from '@/platform/lib'
+import type { ItemDraft, ItemId, PostChanges, Provenance, SuggestedItem } from '@/platform/lib'
 import { relationId, type Relation } from '@/platform/lib/relationId'
 import { root } from '@/platform/lib/lexicalNodes'
 
@@ -10,8 +10,7 @@ import { toItemId, toStoredId } from './storedId'
 /*
  * The fields an event and a post store the same way, for the content types' suggestion bindings
  * (#1871): the title, slug, body, categories and cover, and the link preview's title and picture.
- * A post's last current day is read here too, `null` on an event. What else differs (the card text,
- * an event's day and place) stays in each binding. An id that is no
+ * What differs (the card text, an event's day and place) stays in each binding. An id that is no
  * stored id names nothing, so the mappers answer `null` for it and the store refuses.
  */
 
@@ -55,7 +54,7 @@ export function sharedStored(suggestion: SuggestedItem): StoredDoc | null {
 }
 
 /** The shared fields of a stored document, as the draft reads them. */
-export function sharedDraft(doc: StoredDoc): Omit<PostDraft, 'summary' | 'previewSummary'> {
+export function sharedDraft(doc: StoredDoc): Omit<ItemDraft, 'summary' | 'previewSummary'> {
   const meta = objectOf(doc.meta)
   const categories = Array.isArray(doc.categories) ? doc.categories : []
   return {
@@ -64,8 +63,6 @@ export function sharedDraft(doc: StoredDoc): Omit<PostDraft, 'summary' | 'previe
     body: toRichTextValue((doc.content ?? root([])) as { root: object }),
     coverId: refOf(doc.heroImage),
     previewImageId: refOf(meta.image),
-    // Stored at noon UTC on the day; an event stores none, so it reads as `null`
-    currentUntil: textOf(doc.activeUntil)?.slice(0, 10) || null,
     categoryIds: categories.flatMap((category) => refOf(category) ?? []),
   }
 }

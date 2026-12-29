@@ -4,6 +4,7 @@ import { vi } from 'vitest'
 import type {
   EventDraft,
   ItemId,
+  PostDraft,
   ReviewedItem,
   ReviewState,
   RichTextValue,
@@ -28,8 +29,11 @@ export const TITLE = 'Door Creek skating'
 /** A text of plain paragraphs, as the contract carries it. */
 export const textOf = (...lines: string[]) => root(lines.map(p)) as unknown as RichTextValue
 
+/** One draft either desk can give: an event's fields, and a post's last day. */
+type EitherDraft = EventDraft & PostDraft
+
 /** A draft with every field set, so a test sees what a tool changes. */
-export const draftOf = (extra: Partial<EventDraft> = {}): EventDraft => ({
+export const draftOf = (extra: Partial<EitherDraft> = {}): EitherDraft => ({
   title: TITLE,
   summary: 'Skating at Door Creek.',
   previewTitle: null,
@@ -61,9 +65,9 @@ const state = (extra: Partial<ReviewState>): ReviewState => ({
 
 const item = (
   reviewState: ReviewState,
-  draft: Partial<EventDraft> = {},
-  livePictures: ReviewedItem<EventDraft>['livePictures'] = { coverId: null, previewImageId: null },
-): ReviewedItem<EventDraft> => ({
+  draft: Partial<EitherDraft> = {},
+  livePictures: ReviewedItem<EitherDraft>['livePictures'] = { coverId: null, previewImageId: null },
+): ReviewedItem<EitherDraft> => ({
   state: reviewState,
   slug: 'door-creek-skating',
   draft: draftOf(draft),
@@ -78,10 +82,10 @@ const item = (
 })
 
 /** A suggestion waiting in the review queue, nothing of it live. */
-export const heldItem = (draft: Partial<EventDraft> = {}) => item(state({}), draft)
+export const heldItem = (draft: Partial<EitherDraft> = {}) => item(state({}), draft)
 
 /** A live item with nothing pending on it. */
-export const liveItem = (draft: Partial<EventDraft> = {}) => ({
+export const liveItem = (draft: Partial<EitherDraft> = {}) => ({
   ...item(
     state({ liveStatus: 'published', latestStatus: 'published', moderationStatus: null }),
     draft,
@@ -91,7 +95,7 @@ export const liveItem = (draft: Partial<EventDraft> = {}) => ({
 })
 
 /** A live item with a revision these tools drafted pending, named by the revision's title. */
-export const revisedItem = (title = `${TITLE} (revised)`, draft: Partial<EventDraft> = {}) => ({
+export const revisedItem = (title = `${TITLE} (revised)`, draft: Partial<EitherDraft> = {}) => ({
   ...item(
     state({
       liveStatus: 'published',
@@ -122,7 +126,7 @@ export const publishedOnRequest = () =>
 const SAVED: SaveAnswer = { status: 'saved', slug: 'door-creek-skating', refreshed: true }
 
 /** A desk that reads `found` and saves everything, recording every call. */
-export function deskOf(found: ReviewedItem<EventDraft> | null) {
+export function deskOf(found: ReviewedItem<EitherDraft> | null) {
   return {
     read: vi.fn(async (_id: ItemId) => found),
     publish: vi.fn(async (..._args: unknown[]): Promise<SaveAnswer> => SAVED),

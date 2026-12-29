@@ -23,6 +23,9 @@ import type { PostSuggestions } from '../domain/ports'
 /** A `YYYY-MM-DD` day as the admin's day-only picker stores it, noon UTC on that day, or none. */
 const toStoredDay = (day: string | null | undefined) => (day ? `${day}T12:00:00.000Z` : null)
 
+/** The day stored that way, as a calendar day again, or none. */
+const toDay = (stored: unknown) => textOf(stored)?.slice(0, 10) || null
+
 export const postSuggestions: (req: PayloadRequest) => PostSuggestions = payloadSuggestions<
   SuggestedPost,
   PostDraft,
@@ -42,7 +45,12 @@ export const postSuggestions: (req: PayloadRequest) => PostSuggestions = payload
 
   toDraft(doc) {
     const description = textOf(objectOf(doc.meta).description) ?? ''
-    return { ...sharedDraft(doc), summary: description, previewSummary: description }
+    return {
+      ...sharedDraft(doc),
+      summary: description,
+      previewSummary: description,
+      currentUntil: toDay(doc.activeUntil),
+    }
   },
 
   toStoredChanges(changes, latest) {

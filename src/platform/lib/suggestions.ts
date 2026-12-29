@@ -129,8 +129,8 @@ export type Provenance = {
   agentRunId: string | null
 }
 
-/** The latest draft of a post: what the owner's tool reads and may change. */
-export type PostDraft = {
+/** What the latest draft of any item holds: what the owner's tool reads and may change. */
+export type ItemDraft = {
   title: string
   summary: string
   previewTitle: string | null
@@ -138,23 +138,24 @@ export type PostDraft = {
   body: RichTextValue
   coverId: ItemId | null
   previewImageId: ItemId | null
-  /** The last day, `YYYY-MM-DD`, a post is current news (`SuggestedPost`); `null` for none, and on an event. */
-  currentUntil: string | null
   /** Read only: a change cannot set it. */
   categoryIds: readonly ItemId[]
 }
 
-/** An event's draft: a post's and the day, the times and where to register. */
-export type EventDraft = PostDraft & {
+/** A post's draft: an item's and the last day, `YYYY-MM-DD`, it is current news, `null` for none. */
+export type PostDraft = ItemDraft & { currentUntil: string | null }
+
+/** An event's draft: an item's and the day, the times and where to register. */
+export type EventDraft = ItemDraft & {
   day: string
   timeStart: string | null
   timeEnd: string | null
   registrationUrl: string | null
 }
 
-/** What a save may change: any field of the draft but its categories, and an event has no last day. */
+/** What a save may change: any field of the draft but its categories. */
 export type PostChanges = Partial<Omit<PostDraft, 'categoryIds'>>
-export type EventChanges = Partial<Omit<EventDraft, 'categoryIds' | 'currentUntil'>>
+export type EventChanges = Partial<Omit<EventDraft, 'categoryIds'>>
 
 /** An item the owner names, as the review rules read it. */
 export type ReviewedItem<Draft> = {

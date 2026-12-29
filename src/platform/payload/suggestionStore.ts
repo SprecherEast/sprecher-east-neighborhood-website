@@ -5,7 +5,7 @@ import {
   type BodyReading,
   type Filing,
   type PostChanges,
-  type PostDraft,
+  type ItemDraft,
   type PublishedByRun,
   type ReviewedItem,
   type SaveAnswer,
@@ -50,7 +50,7 @@ import { findWaiting } from './waitingSuggestions'
 /** How one content type maps onto its collection; the store does the rest. */
 export type SuggestionBinding<
   Suggestion extends SuggestedItem,
-  Draft extends PostDraft,
+  Draft extends ItemDraft,
   Changes extends PostChanges,
 > = {
   collection: Collection
@@ -85,7 +85,7 @@ const isStale = ({ state }: Stored, version: string | undefined) =>
  */
 export function payloadSuggestions<
   Suggestion extends SuggestedItem,
-  Draft extends PostDraft,
+  Draft extends ItemDraft,
   Changes extends PostChanges,
 >(binding: SuggestionBinding<Suggestion, Draft, Changes>) {
   const { collection } = binding

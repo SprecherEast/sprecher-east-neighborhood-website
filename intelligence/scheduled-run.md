@@ -336,8 +336,9 @@ is the report of a disabled pipeline, which is the run header alone.
    applied.
 2. **Accepted drafts, ready for review:** for each draft filed, its title and id (or that filing
    failed), one line on why it matters, every field sent to `submitSuggestion` as filed (the daily
-   publishing run reviews from it) and
-   the [picture placed](#placing-the-picture), or why none was. Never a safety or police item.
+   publishing run reviews from it), its `missing` list, so whoever picks it up sees what was not
+   given (never passed to the reviewer, who judges for itself), and the
+   [picture placed](#placing-the-picture), or why none was. Never a safety or police item.
 3. **Published automatically:** each item the site's publisher put live since the last run
    ([What the site's publisher decided](#what-the-sites-publisher-decided)), with its title, its
    live address and the reasons it passed.

@@ -3,6 +3,7 @@ import type {
   EventChanges,
   EventDraft,
   Filing,
+  ItemDraft,
   PostChanges,
   PostDraft,
   SuggestedEvent,
@@ -25,8 +26,8 @@ import {
 
 export type { InMemorySuggestionsOptions } from './inMemoryShop'
 
-/** The draft of a suggested post. */
-export const postDraftOf = (suggestion: SuggestedPost): PostDraft => ({
+/** The fields every draft starts with. */
+const itemDraftOf = (suggestion: SuggestedItem): ItemDraft => ({
   title: suggestion.title,
   summary: suggestion.summary,
   previewTitle: null,
@@ -34,13 +35,18 @@ export const postDraftOf = (suggestion: SuggestedPost): PostDraft => ({
   body: suggestion.body,
   coverId: suggestion.imageId,
   previewImageId: null,
-  currentUntil: suggestion.currentUntil ?? null,
   categoryIds: suggestion.categoryIds,
+})
+
+/** The draft of a suggested post. */
+export const postDraftOf = (suggestion: SuggestedPost): PostDraft => ({
+  ...itemDraftOf(suggestion),
+  currentUntil: suggestion.currentUntil ?? null,
 })
 
 /** The draft of a suggested event. */
 export const eventDraftOf = (suggestion: SuggestedEvent): EventDraft => ({
-  ...postDraftOf(suggestion),
+  ...itemDraftOf(suggestion),
   day: suggestion.day,
   timeStart: suggestion.timeStart,
   timeEnd: suggestion.timeEnd,

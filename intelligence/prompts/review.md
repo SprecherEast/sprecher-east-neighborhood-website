@@ -64,9 +64,12 @@ Judge four stages, each on its own, and give each a verdict and a reason a neigh
    states fails), the lead time (an event whose day is fewer than `$.minLeadDays` days after
    `$.runDate` fails), the last day (a post whose news ends, so that after some day it no longer
    helps a neighbor, needs `$.draft.activeUntil`, because the site takes it off the News list only
-   by that day: judge by what the news means, whatever its subject or wording. Without the day it
-   fails, even when no official page gives one, and the reason says the last day is missing. A day
-   no official page gives fails too. News with no end needs none), duplicates (look for the same
+   by that day: judge by what the news means, whatever its subject or wording. The last day is the
+   one after which nothing in the post still helps a neighbor, so with several dates it is the
+   latest that still matters. A period the official page states ends on its last calendar day. No
+   day fails, even when no official page gives one, and the reason says the last day is missing. A
+   day that is not that one, that no official page gives, or that is before `$.runDate` fails too.
+   News with no end needs none), duplicates (look for the same
    item among the published events and posts,
    through the connector's find tools or the live site's public pages; one already there fails),
    the safety definition in `safety.yaml` and the sensitive topics. A safety or police item is
