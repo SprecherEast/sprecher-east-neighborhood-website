@@ -142,6 +142,18 @@ describe('chart examples (#1538)', () => {
     expect(dialog.innerHTML).toContain('max-w-[var(--chart-large-width)]')
   })
 
+  it('a press fills the bars again', async () => {
+    // jsdom has no animations: stand in for the ones a browser gives each bar
+    const play = vi.fn()
+    Element.prototype.getAnimations = () => [{ cancel: vi.fn(), play } as unknown as Animation]
+    draw(scaled.FillsAgain)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Fill the bars again' }))
+
+    expect(play).toHaveBeenCalled()
+    Reflect.deleteProperty(Element.prototype, 'getAnimations')
+  })
+
   it('a doubled breakdown doubles its amounts', () => {
     const amounts = (factor: string) => {
       const { container } = draw(scaled.Default, { factor })
