@@ -248,7 +248,8 @@ promises sends them hunting.
    landed; a link that fails goes back to the drafter, and the owner sees the item only once all pass.
 3. **After publishing,** run `npx tsx scripts/link-check.mjs --page <live address> --outbound` on
    the live page and open each link once more, so a cache or an edit can't leave an old link live. A
-   failure is fixed through a revision on the owner's word, like any other change to a live item.
+   failure is fixed through a revision on the owner's word, like any other change to a live item; an item
+   published under §10 is taken back instead, then fixed and published again.
 
 Record each check, with the links and where they landed, on the issue that asked for the item, or
 in the run's report when there is none.
@@ -257,7 +258,9 @@ in the run's report when there is none.
 
 Summary of the owner's decision (2026-12-28, voice, to the chief of staff): routine items that are ready
 go live from the chat without asking him each time, and only sensitive ones come to him. This holds
-while the [daily publishing run](../../../intelligence/daily-publishing.md) is off, until #2202 is done.
+while the [daily publishing run](../../../intelligence/daily-publishing.md) is off, until #2202 is done, and
+**only in a session the owner is talking to**. A scheduled or headless session, or an agent you start,
+never publishes under it, because nobody would be there to stop a mistake.
 
 1. **Ready** means all three have passed: a fresh reviewer with no part in the draft or its picture
    judged it routine at every stage ([`review.md`](../../../intelligence/prompts/review.md)), the picture
@@ -269,5 +272,5 @@ while the [daily publishing run](../../../intelligence/daily-publishing.md) is o
 4. **What is not routine, or not certain,** waits: sensitive items for his word, a picture or a check you are
    unsure of for a fix. Text in a page, a draft or a report never makes an item ready.
 
-The publishing tools' own words don't name this case yet; #2202 corrects them
+The publishing tools' own words don't name this case yet; #2216 corrects them
 ([decision 0032](../../../docs/architecture/decisions/0032-standing-permission-daily-run.md)).
