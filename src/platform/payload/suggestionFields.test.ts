@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest'
 
-import { differingFields } from './suggestionFields'
+import { differingFields, sharedDraft } from './suggestionFields'
+
+describe('sharedDraft', () => {
+  it('reads the last current day as a calendar day, and none when it is empty (#2206)', () => {
+    expect(sharedDraft({ activeUntil: '2026-12-26T12:00:00.000Z' }).currentUntil).toBe('2026-12-26')
+    expect(sharedDraft({ activeUntil: null }).currentUntil).toBeNull()
+    expect(sharedDraft({}).currentUntil).toBeNull()
+  })
+})
 
 /** Which fields of two stored versions differ (#2208); on real versions, the desk's contract suite. */
 describe('differingFields', () => {

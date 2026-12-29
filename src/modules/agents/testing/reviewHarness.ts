@@ -1,4 +1,4 @@
-import type { ItemId, RichTextValue, SuggestedEvent, SuggestedItem } from '@/platform/lib'
+import type { ItemId, RichTextValue, SuggestedEvent, SuggestedPost } from '@/platform/lib'
 import {
   inMemoryEventSuggestions,
   inMemoryPostSuggestions,
@@ -22,7 +22,7 @@ export const REVIEWER: Caller = { id: '11', scopes: ['read', 'review'], credenti
 /** A body as the fake reads it from Markdown. */
 const body = (markdown: string) => ({ markdown }) as unknown as RichTextValue
 
-export const FILED_POST: SuggestedItem = {
+export const FILED_POST: SuggestedPost = {
   title: 'Holiday trash pickup moves a day',
   slug: 'holiday-trash-pickup-moves-a-day-abcdef12',
   summary: 'Trash pickup moves one day later this week.',
@@ -71,7 +71,7 @@ export function reviewHarness({ historyUnreadable = false } = {}) {
 
   /** Files a held draft on `run`, as `submitSuggestion` would; its id. */
   async function file(
-    suggestion: SuggestedItem | SuggestedEvent = FILED_POST,
+    suggestion: SuggestedPost | SuggestedEvent = FILED_POST,
     run = 'scout-1',
   ): Promise<ItemId> {
     const filing = { publish: false, decision: 'Filed.', agentRunId: run, sourceRunId: null }
