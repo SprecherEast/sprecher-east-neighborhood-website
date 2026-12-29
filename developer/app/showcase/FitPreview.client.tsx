@@ -23,7 +23,7 @@ function roomIn(box: HTMLElement) {
  * class pushed a switch's thumb out of its track).
  *
  * It uses `scale`, which changes the drawing and not the layout. `zoom` gives the example more width to lay itself out
- * in: one with a container query then changed its layout and its height, was measured again, and so on without end.
+ * in, which can make it taller than it was measured: a picture that fills the width grows with it, and was cut off.
  * It has no transition either: for a reader who asked for less motion the theme gives every element a very short one, and
  * a size read while it runs is the old one.
  */

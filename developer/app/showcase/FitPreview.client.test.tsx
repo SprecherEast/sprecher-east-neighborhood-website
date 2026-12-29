@@ -158,7 +158,7 @@ describe('a preview in its box', () => {
     expect([left, right]).toEqual([83, 217])
   })
 
-  it('leaves the layout of one that is too tall alone, so its container query has nothing to answer', () => {
+  it('leaves the layout of one that is too tall alone, so its height stays the one that was measured', () => {
     // Beside each other from 400 px, above each other before that
     place((wide) => (wide < 400 ? 528 : 100))
     const fitted = box('Tall')
